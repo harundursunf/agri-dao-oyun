@@ -6,6 +6,7 @@ export const STILLER = [
   { kod: 'minyatur', ad: 'Minyatür', aciklama: 'Matrakçı minyatürü gibi: kâğıt zemin, kök boya renkleri, mürekkep çizgi.', yukle: () => import('./minyatur.js') },
   { kod: 'gercek', ad: 'Gerçekçi gündüz', aciklama: 'Fiziksel ışık, gerçek gök, pus, kodla üretilen yüzey dokusu.', yukle: () => import('./gercek.js') },
   { kod: 'aksam', ad: 'Gerçekçi ikindi', aciklama: 'Aynı gerçekçi çizim, alçak ve sıcak güneş, uzun gölgeler.', yukle: () => import('./aksam.js') },
+  { kod: 'canli', ad: 'Canlı gerçekçi', aciklama: 'Parlak gün ışığı, canlı renkler, kodla kilit taşı/asfalt/sıva desenleri, ortam gölgesi.', yukle: () => import('./canli.js') },
 ];
 
 // Seçilen üslubun denemeleri (1–6 tuşlarında yok; ?stil=<kod> ile açılır)

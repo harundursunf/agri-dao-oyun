@@ -37,7 +37,7 @@ try {
       sayfa = await tarayici.newPage({ viewport: { width: W, height: H } });
       sayfa.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') gunluk.push(`${m.type()}: ${m.text()}`); });
       sayfa.on('pageerror', (e) => gunluk.push(`pageerror: ${e.message}`));
-      await sayfa.goto(`http://localhost:${PORT}/?foto&stil=${s}&gorus=${g}`, { timeout: 60000 });
+      await sayfa.goto(`http://localhost:${PORT}/?foto&stil=${s}&gorus=${g}${process.env.EK ? "&" + process.env.EK : ""}`, { timeout: 60000 });
       try { await sayfa.waitForSelector('html[data-hazir]', { timeout: 300000 }); } catch { tamam = false; gunluk.push('zaman aşımı: sahne hazır olmadı'); }
       await sayfa.screenshot({ path: path.join(CIKTI, dosya), timeout: 180000 });
       bilgi = await sayfa.evaluate(() => window.__bilgi ?? null);

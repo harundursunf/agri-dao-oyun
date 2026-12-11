@@ -5,7 +5,9 @@ import { Sky } from 'three/addons/objects/Sky.js';
 // Malzemeye dünya konumuna bağlı, kodla üretilmiş yüzey dokusu ekler (parlaklık oynaması).
 // katmanlar: [[ölçek_m, güç], ...]  ör. [[3, 0.1], [25, 0.12]]
 // sari: büyük ölçekte (tarla lekeleri gibi) sarıya kayma gücü; sariOlcek: o lekelerin boyu (m)
-export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250 } = {}) {
+// parke: { en, boy, harc (m), koyu (harç koyuluğu 0..1), oyna (taş başına ton oynaması) } → kilit taşı / plak döşeme;
+// taş ekranda küçüldükçe desen söner (uzakta titreşmesin)
+export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null } = {}) {
   const f = (v) => v.toFixed(4);
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
@@ -27,9 +29,20 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250 } = {}) {
         float dkT = 1.0;
         ${katmanlar.map(([o, g], i) => `dkT += ${f(g)} * (dkF(vDk.xz / ${f(o)} + ${f(i * 13.7)}) - 0.47) * 2.0;`).join('\n        ')}
         diffuseColor.rgb *= dkT;
+        ${parke ? `{
+          vec2 pk = vDk.xz / vec2(${f(parke.en)}, ${f(parke.boy)});
+          float sira = floor(pk.y);
+          pk.x += mod(sira, 2.0) * 0.5;
+          vec2 hf = fract(pk), w = fwidth(pk), h = vec2(${f(parke.harc)}) / vec2(${f(parke.en)}, ${f(parke.boy)});
+          float ic = smoothstep(h.x, h.x + w.x, hf.x) * smoothstep(h.x, h.x + w.x, 1.0 - hf.x)
+                   * smoothstep(h.y, h.y + w.y, hf.y) * smoothstep(h.y, h.y + w.y, 1.0 - hf.y);
+          float uzak = clamp(max(w.x, w.y) * 1.6 - 0.2, 0.0, 1.0);
+          float ton = 1.0 + ${f(parke.oyna ?? 0.1)} * (dkH(floor(pk) + 3.7) - 0.5) * 2.0;
+          diffuseColor.rgb *= mix(mix(1.0 - ${f(parke.koyu ?? 0.4)}, ton, ic), 1.0 - ${f((parke.koyu ?? 0.4) * 0.3)}, uzak);
+        }` : ''}
         ${sari ? `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.10, 1.03, 0.80), ${f(sari)} * smoothstep(0.35, 0.65, dkF(vDk.xz / ${f(sariOlcek)} + 3.3)));` : ''}`);
   };
-  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek;
+  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke);
   return m;
 }
 

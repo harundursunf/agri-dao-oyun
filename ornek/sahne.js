@@ -3,6 +3,8 @@
 import * as THREE from './lib/three.module.js';
 import { sarayKur } from './saray.js';
 import { sokakKur } from './sokak.js';
+import { arabaOlustur } from './araba.js';
+export { arabaOlustur };
 import { binaYap, binaGeometrisi, varsayilanTanim, Toplayici as BinaToplayici } from './bina.js';
 
 export const PARCA = 512;
@@ -190,7 +192,7 @@ export function yenidenOrnekle(p, adim) { // [[x, z, s]]: en çok "adim" metre a
   return r;
 }
 
-function serit(par, zemin, pts, gen, c, pay, kopru, kesikCizgi) {
+function serit(par, zemin, pts, gen, c, pay, kopru, kesikCizgi, kenarCizgi = false) {
   const n = pts.length, L = pts[n - 1][2] || 1, yA = zemin.y(pts[0][0], pts[0][1]), yB = zemin.y(pts[n - 1][0], pts[n - 1][1]);
   const K = pts.map(([x, z, s], k) => {
     const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)];
@@ -210,6 +212,13 @@ function serit(par, zemin, pts, gen, c, pay, kopru, kesikCizgi) {
       const b1 = t.nokta(B.x - B.tz * w, yBo, B.z + B.tx * w, PALET.cizgi), b2 = t.nokta(B.x + B.tz * w, yBo, B.z - B.tx * w, PALET.cizgi);
       t.ucgen(a1, b1, a2); t.ucgen(a2, b1, b2);
     }
+    if (kenarCizgi) for (const yan of [1, -1]) { // sürekli kenar çizgisi, kenardan 0,35 m içeride
+      const d = (gen / 2 - 0.35) * yan, w = 0.07;
+      const y = (Q, dd) => (Q.yl + Q.yr) / 2 + ((Q.yl - Q.yr) * dd) / gen + 0.06;
+      const P = (Q, dd) => t.nokta(Q.x - Q.tz * dd, y(Q, dd), Q.z + Q.tx * dd, PALET.cizgi);
+      const a1 = P(A, d + w), a2 = P(A, d - w), b1 = P(B, d + w), b2 = P(B, d - w);
+      t.ucgen(a1, b1, a2); t.ucgen(a2, b1, b2);
+    }
   }
   return K;
 }
@@ -219,7 +228,7 @@ export function yollarOlustur(yollar, dereler, zemin) {
   for (const d of dereler) serit(par, zemin, yenidenOrnekle(d.p, 4), d.g, PALET.su, 0.3, false, false);
   for (const y of yollar) {
     const pts = yenidenOrnekle(y.p, 3);
-    const K = serit(par, zemin, pts, y.g, PALET.yol[y.s], YOL_PAY[y.s], !!y.k, y.s === 'ana');
+    const K = serit(par, zemin, pts, y.g, PALET.yol[y.s], YOL_PAY[y.s], !!y.k, y.s === 'ana' || y.s === 'ara', y.s === 'ana' && y.g >= 7);
     if (y.k) {
       const n = K.map((k) => ({ x: k.x, z: k.z, y: (k.yl + k.yr) / 2 }));
       const xs = n.map((v) => v.x), zs = n.map((v) => v.z), m = y.g;
@@ -364,9 +373,9 @@ function kavakGeometrisi() {
   g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   return g;
 }
-export function agaclarOlustur(yollar, dereler, zemin, dizin, sinir = 7000) {
+export function agaclarOlustur(yollar, dereler, zemin, dizin, sinir = 7000, haric = null) {
   const yerler = [];
-  const diz = (p, adim, pay, olasilik, ikiYan, tohum) => {
+  const diz = (p, adim, pay, olasilik, ikiYan, tohum, haricKutu = null) => {
     const pts = yenidenOrnekle(p, adim);
     for (let k = 1; k < pts.length - 1 && yerler.length < sinir; k++) {
       const [x, z] = pts[k], a = pts[k - 1], b = pts[k + 1];
@@ -375,12 +384,13 @@ export function agaclarOlustur(yollar, dereler, zemin, dizin, sinir = 7000) {
         if (karistir(x + yan, z, tohum) > olasilik) continue;
         const px = x - tz * pay * yan, pz = z + tx * pay * yan;
         if (!zemin.yakin.icinde(px, pz, 60) || dizin.icinde(px, pz)) continue;
+        if (haricKutu && px >= haricKutu[0] && px <= haricKutu[2] && pz >= haricKutu[1] && pz <= haricKutu[3]) continue;
         yerler.push([px, pz]);
       }
     }
   };
   for (const d of dereler) diz(d.p, 7, d.g / 2 + 3, 0.35, true, 8);
-  for (const y of yollar) if (y.s === 'sokak' || y.s === 'ara') diz(y.p, 13, y.g / 2 + 2.4, 0.42, false, 7);
+  for (const y of yollar) if (y.s === 'sokak' || y.s === 'ara') diz(y.p, 13, y.g / 2 + 2.4, 0.42, false, 7, haric);
   const m = new THREE.InstancedMesh(kavakGeometrisi(), malzeme('agac', { vertexColors: true, flatShading: true }), yerler.length);
   const o = new THREE.Object3D(), c = new THREE.Color();
   yerler.forEach(([x, z], i) => {
@@ -407,33 +417,6 @@ export function gokOlustur(ufuk) {
   m.renderOrder = -1;
   m.frustumCulled = false;
   return m;
-}
-
-// ---------- araba ----------
-export function arabaOlustur() {
-  const grup = new THREE.Group();
-  const M = (c, e) => malzeme('araba', { color: c, emissive: e ?? 0x000000 });
-  const A = PALET.araba, govde = M(A.govde), cam = M(A.cam), krom = M(A.krom), far = M(A.far, A.farIsik), stop = M(A.stop, A.stopIsik), lastik = M(A.lastik), jant = M(A.jant);
-  const kutu = (w, h, d, m, x, y, z, ust = grup) => {
-    const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-    k.position.set(x, y, z); k.castShadow = true; ust.add(k); return k;
-  };
-  kutu(1.76, 0.55, 4.3, govde, 0, 0.62, 0);        // gövde
-  kutu(1.56, 0.52, 2.2, govde, 0, 1.15, -0.25);    // kabin
-  kutu(1.6, 0.38, 2.24, cam, 0, 1.14, -0.25);      // camlar
-  kutu(1.8, 0.16, 0.12, krom, 0, 0.45, 2.17);      // ön tampon
-  kutu(1.8, 0.16, 0.12, krom, 0, 0.45, -2.17);     // arka tampon
-  for (const s of [-1, 1]) { kutu(0.34, 0.16, 0.05, far, s * 0.6, 0.7, 2.16); kutu(0.36, 0.14, 0.05, stop, s * 0.62, 0.72, -2.16); }
-  const tekerG = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 14).rotateZ(Math.PI / 2);
-  const jantG = new THREE.CylinderGeometry(0.2, 0.2, 0.26, 8).rotateZ(Math.PI / 2);
-  const tekerler = [], onlar = [];
-  for (const [x, z] of [[0.82, 1.35], [-0.82, 1.35], [0.82, -1.35], [-0.82, -1.35]]) {
-    const mil = new THREE.Group(); mil.position.set(x, 0.34, z); grup.add(mil);
-    const t = new THREE.Mesh(tekerG, lastik); t.castShadow = true; t.add(new THREE.Mesh(jantG, jant)); mil.add(t);
-    tekerler.push(t); if (z > 0) onlar.push(mil);
-  }
-  grup.rotation.order = 'YXZ';
-  return { grup, tekerler, onlar };
 }
 
 // ---------- sürüş (fizik motoru yok: oyun hissi veren basit model) ----------
@@ -507,8 +490,9 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const B = binalarOlustur(binaTanim, zemin, binaM, baglam, ayri);
   const binalar = [...B.meshler, ...B.tek.values()];
   const saray = sarayOlustur(sehir.saray, zemin, binaM);
-  const sokak = sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin);
-  const agaclar = agaclarOlustur(sehir.yollar, sehir.dereler, zemin, dizin);
+  const sokak = sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin, binaTanim, yd);
+  const carsiHaric = bolgeler?.carsi?.kutu ? [bolgeler.carsi.kutu[0] - 300, bolgeler.carsi.kutu[1] - 300, bolgeler.carsi.kutu[2] + 300, bolgeler.carsi.kutu[3] + 300] : null;
+  const agaclar = agaclarOlustur(sehir.yollar, sehir.dereler, zemin, dizin, 7000, carsiHaric);
   const hedef = { ...meta.hedef, y: zemin.y(meta.hedef.x, meta.hedef.z) };
   const isik = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 260, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#f2c14e', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
   isik.position.set(hedef.x, hedef.y + 130, hedef.z);

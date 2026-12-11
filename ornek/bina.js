@@ -143,7 +143,12 @@ export function varsayilanTanim(b, { PALET } = {}) {
     dukkan: false, vitrin: '#3a4a55', kepenk: '#9aa3a8', tabela: '', tabelaRenk: '#9b2d20', yaziRenk: '#ffffff', tente: false, tenteRenk: '#c0503d',
     catiRenk: hex(cati), kubbeRenk: '#8e99a2',
   };
-  if (tur === 'apartman') { t.balkon = kat >= 3 && r2 > 0.3; t.cati = r2 < 0.55 ? 'kirma' : 'duz'; }
+  if (tur === 'apartman') {
+    t.balkon = kat >= 3 && r2 > 0.3; t.cati = r2 < 0.55 ? 'kirma' : 'duz';
+    t.silme = kat >= 2 && karistir(cx, cz, 5) > 0.4; // kat bandı: koyu ton ya da vurgu rengi
+    const vurgu = ['#9b3b2e', '#7d8b96', '#b98d55', '#f4f1ea'], r5 = karistir(cz, cx, 6);
+    if (r5 < 0.5) t.silmeRenk = vurgu[Math.floor(r5 * 8)];
+  }
   if (tur !== 'cami' && tur !== 'depo') t.kat = kat;
   if (tur === 'tarihi' && !b.kat) t.kat = A > 250 ? 2 : 1; // taş yapılar alçak (kat bilgisi yoksa)
   return t;
@@ -185,6 +190,14 @@ function pencereEkle(t, E, s, y0, y1, T, kapi = false) {
   if (s1 - s0 < 0.3 || y1 - y0 < 0.3) return;
   yuz(t, E, s0 - 0.08, s1 + 0.08, y0 - 0.08, y1 + 0.08, 0.03, rk(T.cerceve, '#efece6'));
   yuz(t, E, s0, s1, y0, y1, 0.05, rk(kapi ? '#3b2f28' : T.cam, '#33404a'));
+  if (!kapi) { // denizlik: yalnız görünen ön ve üst yüz (4 üçgen)
+    const c = rk(T.cerceve, '#efece6'), P = (q, o, y) => t.nokta(E.ax + E.ex * q + E.nx * o, y, E.az + E.ez * q + E.nz * o, c);
+    const a = s0 - 0.1, b = s1 + 0.1, yA = y0 - 0.16, yB = y0 - 0.07;
+    let v0 = P(a, 0.14, yA), v1 = P(b, 0.14, yA), v2 = P(b, 0.14, yB), v3 = P(a, 0.14, yB);
+    t.ucgen(v0, v1, v2); t.ucgen(v0, v2, v3);
+    v0 = P(a, 0, yB); v1 = P(b, 0, yB); v2 = P(b, 0.14, yB); v3 = P(a, 0.14, yB);
+    t.yonlu(v0, v1, v2, 0, 1, 0); t.yonlu(v0, v2, v3, 0, 1, 0);
+  }
 }
 
 // Ön yüz: yola bakan kenarlar (dükkân, balkon, kapı buraya). Tanımda onYuz (tanim.taban sırasıyla kenar

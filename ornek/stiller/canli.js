@@ -1,0 +1,61 @@
+// 7. Canlı gerçekçi: parlak gün ışığı, doygun ama Doğubayazıt'a uygun renkler, kodla üretilen yüzey desenleri
+// (asfalt, sıva, kilit taşı kaldırım, çarşıda taş plak) ve ortam gölgesi (GTAO). Resim dosyası yok.
+import * as THREE from 'three';
+import { gercekAraziRengi } from './gercek.js';
+import { dokuEkle, gokKur } from './ortak.js';
+
+const palet = {
+  arazi: { yesil: '#8f9a4c', bozkir: '#c2a564', kahve: '#9b7a50', kaya: '#6f5b4a', gri: '#7c766e', kar: '#f6f8fa' },
+  yol: { ana: '#4b4f57', ara: '#50545b', sokak: '#575a60', servis: '#5f6165', toprak: '#97805d', tas: '#8a7f72', yaya: '#bcb1a0' },
+  su: '#4f8796', cizgi: '#f4f1ea', pencereCam: '#2c4250',
+  cephe: ['#f2e2c4', '#e9c98f', '#f0b89a', '#cfe0c8', '#d6dde3', '#f6efe2', '#e3a47c', '#efd6a8', '#c9d3c0', '#f3d9c9', '#e7e2d6', '#d9b48a'],
+  cati: ['#a8432f', '#8e3b2d', '#6d6f72', '#9a5a3c', '#b4513a'],
+  tas: '#cfa67a', tasCati: '#a9845c', kavakGovde: '#5e4836', kavakTac: '#5f8f34',
+  araba: { govde: '#d9842b', cam: '#1d2a33', krom: '#dcd8cf' },
+};
+
+// mevcut malzemenin köşe rengi ve derinlik kaydırma ayarlarını koruyarak yeni (desenli) malzeme
+const desenli = (eski, ek, katman, secenek) => dokuEkle(new THREE.MeshStandardMaterial({
+  vertexColors: eski?.vertexColors ?? true, polygonOffset: eski?.polygonOffset ?? false,
+  polygonOffsetFactor: eski?.polygonOffsetFactor ?? 0, polygonOffsetUnits: eski?.polygonOffsetUnits ?? 0, metalness: 0, ...ek,
+}), katman, secenek);
+
+export default {
+  ad: 'Canlı gerçekçi',
+  palet,
+  araziRengi: gercekAraziRengi,
+  malzeme(tur, oz) {
+    const std = (ek) => new THREE.MeshStandardMaterial({ ...oz, metalness: 0, ...ek });
+    if (tur === 'arazi') return dokuEkle(std({ flatShading: false, roughness: 0.96 }), [[2.5, 0.08], [20, 0.1], [150, 0.07]], { sari: 0.4, sariOlcek: 220 });
+    if (tur === 'yol') return dokuEkle(std({ roughness: 0.88 }), [[0.8, 0.07], [12, 0.05]]);
+    if (tur === 'bina') return dokuEkle(std({ roughness: 0.85 }), [[1.6, 0.035]]);
+    if (tur === 'agac') return std({ roughness: 0.9 });
+    if (tur === 'araba') return std({ roughness: 0.35, metalness: 0.25 });
+    return null;
+  },
+  async ortam(o) {
+    gokKur(o, { yukseklik: 38, azimut: 228, bulaniklik: 2.4, rayleigh: 1.3, mie: 0.004, ton: 'notr', pozlama: 1.0, gunesGucu: 3.4, gunesRengi: '#fff0d8', ortamGucu: 0.1, sis: '#cdd8e0', sisYogunluk: 1.2e-5 });
+    o.gunes.shadow.radius = 2.5;
+
+    // kaldırım: 40×20 cm kilit taşı; yaya çarşısı: 60×60 cm taş plak
+    const s = o.dunya.gruplar.sokak, kaldirim = s?.getObjectByName('kaldirim') ?? s?.getObjectByName('kaldirim_yaya'), doseme = s?.getObjectByName('yaya_doseme');
+    if (kaldirim) kaldirim.material = desenli(kaldirim.material, { roughness: 0.9 }, [[3, 0.04]], { parke: { en: 0.4, boy: 0.2, harc: 0.012, koyu: 0.35 } });
+    if (doseme) doseme.material = desenli(doseme.material, { roughness: 0.85 }, [[4, 0.03]], { parke: { en: 0.6, boy: 0.6, harc: 0.01, koyu: 0.25, oyna: 0.06 } });
+
+    // ortam gölgesi (köşelerde, duvar diplerinde koyulaşma); ?ao=0 kapatır (zayıf ekran kartı için)
+    if (new URLSearchParams(location.search).get('ao') === '0') return;
+    const [{ EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }] = await Promise.all([
+      import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'),
+      import('three/addons/postprocessing/GTAOPass.js'), import('three/addons/postprocessing/OutputPass.js'),
+    ]);
+    const r = o.renderer, pr = r.getPixelRatio();
+    const comp = new EffectComposer(r, new THREE.WebGLRenderTarget(innerWidth * pr, innerHeight * pr, { type: THREE.HalfFloatType, samples: 4 }));
+    comp.addPass(new RenderPass(o.sahne, o.kamera));
+    const ao = new GTAOPass(o.sahne, o.kamera, innerWidth, innerHeight);
+    ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 12 });
+    comp.addPass(ao);
+    comp.addPass(new OutputPass());
+    o.ciz = () => comp.render();
+    o.boyut = (w, h) => comp.setSize(w, h);
+  },
+};

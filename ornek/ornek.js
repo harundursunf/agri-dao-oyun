@@ -190,6 +190,7 @@ async function basla() {
     renderer.setSize(innerWidth, innerHeight);
     kamera.aspect = innerWidth / innerHeight;
     kamera.updateProjectionMatrix();
+    o.boyut?.(innerWidth, innerHeight);
   });
 
   // ---- mini harita: bütün harita bir kez çizilir, her karede döndürülüp kırpılır ----
