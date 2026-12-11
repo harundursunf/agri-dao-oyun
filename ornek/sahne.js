@@ -4,6 +4,7 @@ import * as THREE from './lib/three.module.js';
 import { sarayKur } from './saray.js';
 import { sokakKur } from './sokak.js';
 import { yolAyrintiKur } from './yolayrinti.js';
+import { KaziAlani } from './kazi.js';
 import { yerlerKur } from './yerler.js';
 import { dagKur } from './dag.js';
 import { arabaOlustur } from './araba.js';
@@ -158,7 +159,8 @@ function araziRengi(h, tan, r, c, sinif = 0) {
   c.lerp(A.kar, yumusak(3850, 4250, h) * (1 - 0.5 * yumusak(1.0, 1.8, tan)));
   return c.multiplyScalar(0.93 + 0.14 * r);
 }
-export function araziOlustur(iz, { alcalt = null, etek = false } = {}) {
+// delik: [x0, z0, x1, z1] → bu kutunun içinde kalan hücreler çizilmez (yerine kazılabilir alan gelir)
+export function araziOlustur(iz, { alcalt = null, etek = false, delik = null } = {}) {
   const { nx, nz, dx, dz, x0, z0, h, ortu } = iz, P = new Float32Array(nx * nz * 3), C = new Float32Array(nx * nz * 3), c = new THREE.Color();
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, x = x0 + i * dx, z = z0 + j * dz;
@@ -175,13 +177,14 @@ export function araziOlustur(iz, { alcalt = null, etek = false } = {}) {
   let q = 0;
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
     const a = j * nx + i, b = a + 1, cc = a + nx, d = cc + 1;
+    if (delik && x0 + i * dx >= delik[0] - 0.01 && x0 + (i + 1) * dx <= delik[2] + 0.01 && z0 + j * dz >= delik[1] - 0.01 && z0 + (j + 1) * dz <= delik[3] + 0.01) continue;
     I[q++] = a; I[q++] = cc; I[q++] = b; // Izgara.yukseklik ile aynı köşegen
     I[q++] = b; I[q++] = cc; I[q++] = d;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   g.setAttribute('color', new THREE.BufferAttribute(C, 3));
-  g.setIndex(new THREE.BufferAttribute(I, 1));
+  g.setIndex(new THREE.BufferAttribute(q === I.length ? I : I.slice(0, q), 1));
   g.computeVertexNormals();
   g.computeBoundingSphere();
   return g;
@@ -531,7 +534,18 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const araziM = malzeme('arazi', { vertexColors: true, flatShading: true });
   const yakinArazi = Object.assign(new THREE.Mesh(araziOlustur(yakin), araziM), { receiveShadow: true });
   const uzakArazi = new THREE.Mesh(araziOlustur(uzak, { alcalt: [yakin, ...ekIzgaralar], etek: true }), araziM);
-  const ekArazi = ekIzgaralar.map((e) => Object.assign(new THREE.Mesh(araziOlustur(e), araziM), { receiveShadow: true, name: 'arazi_' + e.ad }));
+  // Ağrı Dağı eteğinde şantiye: kazılabilir zemin (kazi.js). Kutu dağ ızgarasının hücre çizgilerine hizalı (4×4 hücre)
+  const dagI = ekIzgaralar.find((e) => e.ad === 'dag');
+  let kazi = null;
+  if (dagI) {
+    const hx = (v) => dagI.x0 + Math.round((v - dagI.x0) / dagI.dx) * dagI.dx, hz = (v) => dagI.z0 + Math.round((v - dagI.z0) / dagI.dz) * dagI.dz;
+    const kutu = [hx(7900 - 90), hz(-13000 - 90), hx(7900 + 90), hz(-13000 + 90)];
+    kazi = new KaziAlani((x, z) => zemin.y(x, z), kutu, { adim: (kutu[2] - kutu[0]) / 120, malzeme: araziM, ad: 'Şantiye' });
+    const eskiY = zemin.y.bind(zemin);
+    zemin.y = (x, z) => (kazi.icinde(x, z) ? kazi.y(x, z) : eskiY(x, z));
+  }
+  const ekArazi = ekIzgaralar.map((e) => Object.assign(new THREE.Mesh(araziOlustur(e, e === dagI && kazi ? { delik: [kazi.x0, kazi.z0, kazi.x1, kazi.z1] } : {}), araziM), { receiveShadow: true, name: 'arazi_' + e.ad }));
+  if (kazi) ekArazi.push(kazi.mesh);
   const yollar = yollarOlustur(sehir.yollar, sehir.dereler, zemin); // köprüleri zemine kaydeder: araçtan önce
   // çukur, yama, rögar, kasis, toprak yol izi (araç hisseder: yolAyrinti.duzensizlik)
   const yolAyrinti = yolAyrintiKur(sehir.yollar, zemin, malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), { yolUst: YOL_UST, payi: YOL_PAY });
@@ -598,7 +612,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const gruplar = { arazi: [yakinArazi, uzakArazi, ...ekArazi], araziDag, yol: yollar, bina: binalar, saray, yerler: yerlerGrup, dag: dagDonati, sokak, agac: agaclar, araba: araba.grup, isik };
   return {
     nesneler, gruplar, zemin, dizin, araba, surus, hedef,
-    binaTanim, binaTek: B.tek, tabelalar: B.tabelalar,
+    binaTanim, binaTek: B.tek, tabelalar: B.tabelalar, kazi,
     bina: { geometri: (T) => binaGeometrisi(T, zemin, baglam), malzeme: binaM, baglam },
     sayi: { yol: yollar.length, binaParca: B.meshler.length, binaTek: B.tek.size, bina: binaTanim.size, agac: agaclar.count },
   };

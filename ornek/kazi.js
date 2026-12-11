@@ -62,7 +62,7 @@ export class KaziAlani {
     if (!toplamW) return 0;
     let alinan = 0;
     for (const [k, w] of agirlik) {
-      const dz = Math.min((hacim / A) * (w / toplamW) * agirlik.length * 0.5 * w, this.h[k] - (this.taban[k] - 7));
+      const dz = Math.min((hacim / A) * (w / toplamW), this.h[k] - (this.taban[k] - 7)); // toplam tam olarak `hacim`
       if (dz <= 0) continue;
       this.h[k] -= dz; alinan += dz * A; this.islak[k] = Math.min(1, this.islak[k] + 0.25);
     }

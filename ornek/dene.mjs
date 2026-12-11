@@ -65,3 +65,12 @@ if (bozuk || ![s.x, s.y, s.z, s.hiz].every(Number.isFinite)) { console.error('HA
 const zirve = d.zemin.y(14603, -20135);
 console.log(`Ağrı Dağı zirvesi (ek ızgara): ${zirve.toFixed(0)} m · ızgara: ${d.zemin.izgara(14603, -20135).ad ?? 'uzak'}`);
 if (!(zirve > 4900)) { console.error('HATA: Ağrı Dağı ek arazisi yüklenmedi'); process.exit(1); }
+// Şantiye: kazılabilir zemin
+if (d.kazi) {
+  const k = d.kazi, [cx, cz] = [(k.x0 + k.x1) / 2, (k.z0 + k.z1) / 2], y0 = d.zemin.y(cx, cz);
+  const alinan = k.kaz(cx, cz, 2.5, 3), y1 = d.zemin.y(cx, cz);
+  k.dok(cx + 20, cz, 3, alinan); const y2 = d.zemin.y(cx + 20, cz) - k.taban[Math.round((cz - k.z0) / k.adim) * k.nx + Math.round((cx + 20 - k.x0) / k.adim)];
+  const kenarFark = Math.abs(d.zemin.y(k.x0, cz) - d.zemin.izgara(k.x0 - 1, cz).yukseklik(k.x0, cz));
+  console.log(`şantiye ${k.nx}×${k.nz} · kazı ${alinan.toFixed(2)} m³, zemin ${y0.toFixed(2)} → ${y1.toFixed(2)} m · döküm yığını +${y2.toFixed(2)} m · kenar dikişi farkı ${kenarFark.toFixed(3)} m`);
+  if (!(y1 < y0) || !(y2 > 0) || kenarFark > 0.05) { console.error('HATA: kazı alanı'); process.exit(1); }
+}
