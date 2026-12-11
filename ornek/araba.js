@@ -1,8 +1,7 @@
-// Araba v2: kodla üretilen 80–90'lar genel Türk sokak arabası silueti (hazır model/resim yok).
+// Araba v2: kodla üretilen 80–90'lar genel Türk sokak arabası (hazır model/resim yok).
+// İki katmanlı gerçekçi siluet: çamurluk oyuklu alt gövde + kenarları içeri daralan kabin (greenhouse),
+// eğimli ön/arka camlar, belirgin stoplar, ön/arka tampon, kaput/bagaj/kapı çizgileri, plaka ve 5 kollu jantlar.
 // Sözleşme: export function arabaOlustur(sec?) → { grup, tekerler, onlar }
-//   - arabaOlustur() | arabaOlustur('#renk') | arabaOlustur({ renk, sade, plaka })
-//   - sade: park etmiş araçlar için < 800 üçgenlik hafif sürüm (aynı siluet).
-//   - arabaSadeGeometri(): sokak.js'te InstancedMesh park araçları için { govde, ayrinti } geometrileri.
 import * as THREE from './lib/three.module.js';
 import { PALET, AYAR } from './sahne.js';
 
@@ -13,85 +12,148 @@ function malzAl(oz, ozelMalzeme) {
   return AYAR.malzeme?.('araba', oz, THREE) ?? new THREE.MeshLambertMaterial(oz);
 }
 
-// Yan profil Shape: +x2d → aracın önü (+Z), y2d → yükseklik (+Y).
-function govdeProfili(sade = false) {
+// Alt gövde profili (y = 0.28..0.90, z = -2.06..+2.06). +x2d → aracın önü (+Z), y2d → yükseklik (+Y).
+function altGovdeProfili(sade = false) {
   const s = new THREE.Shape();
   if (sade) {
-    // Sade profil (çamurluk oyuksuz, sadeleştirilmiş köşeler → düşük üçgen)
-    s.moveTo(-2.02, 0.34);
-    s.lineTo(2.04, 0.34);
-    s.lineTo(2.08, 0.56);
-    s.lineTo(2.00, 0.76);
-    s.lineTo(0.95, 0.86);
-    s.lineTo(0.42, 1.38);
-    s.lineTo(-0.84, 1.39);
-    s.lineTo(-1.54, 0.90);
-    s.lineTo(-2.02, 0.84);
-    s.lineTo(-2.06, 0.54);
+    s.moveTo(-2.06, 0.34);
+    s.lineTo(2.06, 0.34);
+    s.lineTo(2.09, 0.56);
+    s.lineTo(2.02, 0.78);
+    s.lineTo(0.95, 0.89);
+    s.lineTo(-1.50, 0.90);
+    s.lineTo(-2.05, 0.86);
+    s.lineTo(-2.08, 0.56);
     s.closePath();
     return s;
   }
-  // Ayrıntılı profil: ön ve arka tekerlek davlumbaz oyuklu 80–90'lar kompakt sedan/hatchback
-  s.moveTo(-2.02, 0.34);
-  s.lineTo(-1.68, 0.31);
+  s.moveTo(-2.02, 0.36);
+  s.lineTo(-1.68, 0.32);
   // Arka çamurluk oyuğu (z = -1.28)
-  s.lineTo(-1.64, 0.50);
-  s.lineTo(-1.48, 0.67);
-  s.lineTo(-1.28, 0.71);
-  s.lineTo(-1.08, 0.67);
-  s.lineTo(-0.92, 0.50);
-  s.lineTo(-0.88, 0.29);
-  // Alt marşpiyel
-  s.lineTo(0.90, 0.29);
+  s.lineTo(-1.64, 0.52);
+  s.lineTo(-1.48, 0.69);
+  s.lineTo(-1.28, 0.73);
+  s.lineTo(-1.08, 0.69);
+  s.lineTo(-0.92, 0.52);
+  s.lineTo(-0.88, 0.31);
+  // Marşpiyel
+  s.lineTo(0.90, 0.31);
   // Ön çamurluk oyuğu (z = +1.30)
-  s.lineTo(0.94, 0.50);
-  s.lineTo(1.10, 0.67);
-  s.lineTo(1.30, 0.71);
-  s.lineTo(1.50, 0.67);
-  s.lineTo(1.66, 0.50);
-  s.lineTo(1.70, 0.31);
-  // Ön burun, kaput, ön cam, tavan, arka eğim ve kısa bagaj
-  s.lineTo(2.04, 0.34);
-  s.lineTo(2.08, 0.56);
-  s.lineTo(2.00, 0.76);
-  s.lineTo(0.95, 0.86);
-  s.lineTo(0.42, 1.38);
-  s.lineTo(-0.84, 1.39);
-  s.lineTo(-1.54, 0.90);
-  s.lineTo(-2.02, 0.84);
-  s.lineTo(-2.06, 0.54);
+  s.lineTo(0.94, 0.52);
+  s.lineTo(1.10, 0.69);
+  s.lineTo(1.30, 0.73);
+  s.lineTo(1.50, 0.69);
+  s.lineTo(1.66, 0.52);
+  s.lineTo(1.70, 0.32);
+  // Ön burun, hafif eğimli kaput, omuz çizgisi ve kısa bagaj
+  s.lineTo(2.02, 0.36);
+  s.lineTo(2.05, 0.56);
+  s.lineTo(1.98, 0.77);
+  s.lineTo(0.94, 0.87);
+  s.lineTo(-1.50, 0.88);
+  s.lineTo(-2.02, 0.85);
+  s.lineTo(-2.05, 0.56);
   s.closePath();
   return s;
 }
 
-function govdeGeometrisi(sade = false) {
-  const geo = new THREE.ExtrudeGeometry(govdeProfili(sade), {
-    depth: 1.54,
+function altGovdeGeometrisi(sade = false) {
+  const depth = sade ? 1.64 : 1.56;
+  const geo = new THREE.ExtrudeGeometry(altGovdeProfili(sade), {
+    depth,
     bevelEnabled: !sade,
-    bevelThickness: sade ? 0 : 0.08,
-    bevelSize: sade ? 0 : 0.06,
+    bevelThickness: sade ? 0 : 0.05,
+    bevelSize: sade ? 0 : 0.04,
     bevelSegments: sade ? 0 : 2,
-    curveSegments: sade ? 1 : 3,
+    curveSegments: sade ? 1 : 2,
   });
-  geo.translate(0, 0, -0.77);
-  // x2d → +Z (ön), extrude derinliği z2d → X (genişlik)
+  geo.translate(0, 0, -depth / 2);
+  // x2d → +Z (ön), extrude derinliği z2d → X (genişlik: sade ±0.82, detaylı ±0.83; Z: ±2.09)
   geo.rotateY(-Math.PI / 2);
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
   return geo;
 }
 
-function parcalariBirlestir(parcalar) {
+// Dışa bakan dörtgen/kutu biriktirici (içeri daralan kabin ve eğimli cam panelleri için kesin koordinatlar)
+class KabaAg {
+  constructor() { this.p = []; this.n = []; this.c = []; this.u = []; }
+  dortgen(a, b, c, d, col, ciftYon = false) {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const L = Math.hypot(nx, ny, nz) || 1;
+    nx /= L; ny /= L; nz /= L;
+    const ekle = (q, sn) => {
+      this.p.push(q[0], q[1], q[2]);
+      this.n.push(nx * sn, ny * sn, nz * sn);
+      this.c.push(col.r, col.g, col.b);
+      this.u.push(0, 0);
+    };
+    for (const q of [a, b, c, a, c, d]) ekle(q, 1);
+    if (ciftYon) for (const q of [a, c, b, a, d, c]) ekle(q, -1);
+  }
+  // Bir dörtgen yüzeyin (bl, br, tr, tl) iç bölgesine (u0..u1, v0..v1) normali boyunca `pay` dışarıda düzlem koy
+  panel(bl, br, tr, tl, u0, u1, v0, v1, pay, col) {
+    const ux = br[0] - bl[0], uy = br[1] - bl[1], uz = br[2] - bl[2];
+    const vx = tl[0] - bl[0], vy = tl[1] - bl[1], vz = tl[2] - bl[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const L = Math.hypot(nx, ny, nz) || 1;
+    nx = (nx / L) * pay; ny = (ny / L) * pay; nz = (nz / L) * pay;
+    const pt = (u, v) => {
+      const a0 = bl[0] + (br[0] - bl[0]) * u, a1 = bl[1] + (br[1] - bl[1]) * u, a2 = bl[2] + (br[2] - bl[2]) * u;
+      const b0 = tl[0] + (tr[0] - tl[0]) * u, b1 = tl[1] + (tr[1] - tl[1]) * u, b2 = tl[2] + (tr[2] - tl[2]) * u;
+      return [a0 + (b0 - a0) * v + nx, a1 + (b1 - a1) * v + ny, a2 + (b2 - a2) * v + nz];
+    };
+    this.dortgen(pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1), col);
+  }
+  geometri() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
+    g.computeBoundingSphere();
+    return g;
+  }
+}
+
+// İçeri daralan kabin (greenhouse) köşeleri: taban genişliği 1,56 m → tavan genişliği 1,24 m
+const KABIN = {
+  // Taban (y = 0.87; ön z = +0.94, arka z = -1.50, yarı en = 0.78)
+  FL0: [0.78, 0.87, 0.94], FR0: [-0.78, 0.87, 0.94],
+  RL0: [0.78, 0.87, -1.50], RR0: [-0.78, 0.87, -1.50],
+  // Tavan (y = 1.44; ön z = +0.34, arka z = -0.84, yarı en = 0.62 — kenarlar 16 cm içeri çekik!)
+  FL1: [0.62, 1.44, 0.34], FR1: [-0.62, 1.44, 0.34],
+  RL1: [0.62, 1.44, -0.84], RR1: [-0.62, 1.44, -0.84],
+};
+
+function kabinGeometrisi() {
+  const ag = new KabaAg();
+  const w = new THREE.Color('#ffffff');
+  const { FL0, FR0, RL0, RR0, FL1, FR1, RL1, RR1 } = KABIN;
+  // Dışa bakan yüzler (saat tersi)
+  ag.dortgen(FR0, FL0, FL1, FR1, w); // Ön (+Z eğimli)
+  ag.dortgen(RL0, RR0, RR1, RL1, w); // Arka (-Z eğimli)
+  ag.dortgen(FL0, RL0, RL1, FL1, w); // Sol (+X eğimli)
+  ag.dortgen(RR0, FR0, FR1, RR1, w); // Sağ (-X eğimli)
+  ag.dortgen(FR1, FL1, RL1, RR1, w); // Tavan (+Y)
+  return ag.geometri();
+}
+
+function geometrileriBirlestir(list) {
   const P = [], N = [], C = [], U = [];
-  for (const [ham, renkHex] of parcalar) {
+  for (const [ham, renkHex] of list) {
     const g = ham.index ? ham.toNonIndexed() : ham;
-    g.computeVertexNormals();
-    const pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv;
-    const col = renkHex instanceof THREE.Color ? renkHex : new THREE.Color(renkHex);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv, colAttr = g.attributes.color;
+    const col = renkHex ? (renkHex instanceof THREE.Color ? renkHex : new THREE.Color(renkHex)) : null;
     for (let i = 0; i < pos.count; i++) {
       P.push(pos.getX(i), pos.getY(i), pos.getZ(i));
       N.push(nor.getX(i), nor.getY(i), nor.getZ(i));
-      C.push(col.r, col.g, col.b);
+      if (col) C.push(col.r, col.g, col.b);
+      else if (colAttr) C.push(colAttr.getX(i), colAttr.getY(i), colAttr.getZ(i));
+      else C.push(1, 1, 1);
       U.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
     }
     if (g !== ham) g.dispose();
@@ -106,11 +168,39 @@ function parcalariBirlestir(parcalar) {
   return b;
 }
 
-// Kurgusal "04 …" Ağrı plakası: tarayıcıda CanvasTexture, Node'da düz beyaz
-function plakaMalzemesi(metin, ozelMalzeme) {
-  if (typeof document === 'undefined') {
-    return malzAl({ color: '#f0eee6' }, ozelMalzeme);
+// Kabin cam panelleri (çerçeve + koyu cam, kesin yüzey normali boyunca dışarıda → asla gömülmez)
+function camPanelleriGeometrisi(camHex, cerceveHex, sade = false) {
+  const ag = new KabaAg();
+  const camC = camHex instanceof THREE.Color ? camHex : new THREE.Color(camHex);
+  const cerC = new THREE.Color(cerceveHex);
+  const { FL0, FR0, RL0, RR0, FL1, FR1, RL1, RR1 } = KABIN;
+
+  // Ön cam (+Z eğimli)
+  if (!sade) ag.panel(FR0, FL0, FL1, FR1, 0.06, 0.94, 0.06, 0.93, 0.012, cerC);
+  ag.panel(FR0, FL0, FL1, FR1, 0.09, 0.91, 0.10, 0.89, 0.020, camC);
+
+  // Arka cam (-Z eğimli) — takip kamerasından en belirgin yüzey!
+  if (!sade) ag.panel(RL0, RR0, RR1, RL1, 0.07, 0.93, 0.08, 0.92, 0.012, cerC);
+  ag.panel(RL0, RR0, RR1, RL1, 0.10, 0.90, 0.12, 0.88, 0.020, camC);
+
+  // Sol (+X) ve Sağ (-X) yan camlar
+  for (const [bl, br, tr, tl] of [[FL0, RL0, RL1, FL1], [RR0, FR0, FR1, RR1]]) {
+    if (sade) {
+      ag.panel(bl, br, tr, tl, 0.14, 0.86, 0.14, 0.86, 0.016, camC);
+    } else {
+      // Koyu cam çerçevesi + 3 ayrı cam bölmesi (ön kapı, arka kapı, kelebek cam)
+      ag.panel(bl, br, tr, tl, 0.11, 0.89, 0.10, 0.90, 0.012, cerC);
+      ag.panel(bl, br, tr, tl, 0.14, 0.48, 0.14, 0.85, 0.020, camC);
+      ag.panel(bl, br, tr, tl, 0.52, 0.77, 0.14, 0.85, 0.020, camC);
+      ag.panel(bl, br, tr, tl, 0.80, 0.87, 0.16, 0.83, 0.020, camC);
+    }
   }
+  return ag.geometri();
+}
+
+// Kurgusal "04 …" Ağrı plakası: tarayıcıda önbellekli CanvasTexture, Node'da düz beyaz
+function plakaMalzemesi(metin, ozelMalzeme) {
+  if (typeof document === 'undefined') return malzAl({ color: '#f0eee6' }, ozelMalzeme);
   let tex = PLAKA_ONBELLEK.get(metin);
   if (!tex) {
     const c = document.createElement('canvas');
@@ -133,33 +223,31 @@ function plakaMalzemesi(metin, ozelMalzeme) {
   return m;
 }
 
-// Park etmiş araçlar (InstancedMesh) ve sade araba için paylaşılan < 800 üçgenlik geometriler
+// Park etmiş araçlar (InstancedMesh) ve sade araba için paylaşılan < 300 üçgenlik geometriler (aynı daralan kabin silueti!)
 export function arabaSadeGeometri() {
-  const govde = govdeGeometrisi(true); // ~40 üçgen!
-  // Camlar, tamponlar, far/stop ve 4 tekerlek tek köşe-renkli geometride (~420 üçgen)
+  // Boyanan gövde (alt gövde + daralan kabin: ~46 üçgen)
+  const govde = geometrileriBirlestir([
+    [altGovdeGeometrisi(true), '#ffffff'],
+    [kabinGeometrisi(), '#ffffff'],
+  ]);
+  // Camlar + tamponlar + far/stop + 4 teker (~180 üçgen; toplam ~226 üçgen < 800!)
   const parcalar = [
-    // Ön cam (eğik düzlem kutusu)
-    [new THREE.BoxGeometry(1.42, 0.56, 0.05).rotateX(-0.78).translate(0, 1.11, 0.69), '#273640'],
-    // Arka cam
-    [new THREE.BoxGeometry(1.40, 0.62, 0.05).rotateX(0.95).translate(0, 1.14, -1.19), '#273640'],
-    // Yan cam bandı (sol/sağ)
-    [new THREE.BoxGeometry(1.57, 0.36, 1.48).translate(0, 1.12, -0.26), '#273640'],
-    // Ön ve arka tampon
-    [new THREE.BoxGeometry(1.66, 0.16, 0.14).translate(0, 0.42, 2.09), '#26282b'],
-    [new THREE.BoxGeometry(1.66, 0.16, 0.14).translate(0, 0.42, -2.07), '#26282b'],
-    // Ön panjur
-    [new THREE.BoxGeometry(0.84, 0.16, 0.05).translate(0, 0.63, 2.06), '#1d1f22'],
-    // Farlar ve stoplar
-    [new THREE.BoxGeometry(0.32, 0.14, 0.05).translate(0.58, 0.64, 2.06), '#fff1c2'],
-    [new THREE.BoxGeometry(0.32, 0.14, 0.05).translate(-0.58, 0.64, 2.06), '#fff1c2'],
-    [new THREE.BoxGeometry(0.36, 0.14, 0.05).translate(0.58, 0.66, -2.05), '#bd2920'],
-    [new THREE.BoxGeometry(0.36, 0.14, 0.05).translate(-0.58, 0.66, -2.05), '#bd2920'],
+    [camPanelleriGeometrisi('#22313b', '#1c1f24', true), null],
+    // Ön ve arka tampon (gövde ucu ±2.08'in belirgin biçimde dışında)
+    [new THREE.BoxGeometry(1.68, 0.16, 0.14).translate(0, 0.45, 2.13), '#24272b'],
+    [new THREE.BoxGeometry(1.68, 0.16, 0.14).translate(0, 0.45, -2.13), '#24272b'],
+    // Ön panjur + far şeridi, arka stop şeridi + plaka
+    [new THREE.BoxGeometry(1.48, 0.15, 0.05).translate(0, 0.68, 2.09), '#202226'],
+    [new THREE.BoxGeometry(0.34, 0.13, 0.05).translate(0.56, 0.68, 2.105), '#fff1c2'],
+    [new THREE.BoxGeometry(0.34, 0.13, 0.05).translate(-0.56, 0.68, 2.105), '#fff1c2'],
+    [new THREE.BoxGeometry(0.42, 0.14, 0.05).translate(0.55, 0.72, -2.105), '#c9251c'],
+    [new THREE.BoxGeometry(0.42, 0.14, 0.05).translate(-0.55, 0.72, -2.105), '#c9251c'],
+    [new THREE.BoxGeometry(0.46, 0.11, 0.04).translate(0, 0.68, -2.10), '#eeece4'],
   ];
-  for (const [x, z] of [[0.76, 1.30], [-0.76, 1.30], [0.76, -1.28], [-0.76, -1.28]]) {
+  for (const [x, z] of [[0.78, 1.30], [-0.78, 1.30], [0.78, -1.28], [-0.78, -1.28]]) {
     parcalar.push([new THREE.CylinderGeometry(0.33, 0.33, 0.22, 6).rotateZ(Math.PI / 2).translate(x, 0.33, z), '#1e1d1c']);
-    parcalar.push([new THREE.BoxGeometry(0.24, 0.22, 0.22).translate(x, 0.33, z), '#b9b5ac']);
   }
-  const ayrinti = parcalariBirlestir(parcalar);
+  const ayrinti = geometrileriBirlestir(parcalar);
   return { govde, ayrinti };
 }
 
@@ -188,16 +276,16 @@ export function arabaOlustur(sec = {}) {
     return { grup, tekerler: [], onlar: [] };
   }
 
-  // ---- Ayrıntılı sürüm (< 6 bin üçgen) ----
+  // ---- Ayrıntılı oyuncu arabası (< 6 bin üçgen) ----
   const govdeM = M(govdeRenk);
-  const camM = M(A.cam);
-  const cerceveM = M('#202226');
-  const tamponM = M('#27292c');
+  const camPanelM = malzAl({ vertexColors: true }, ozelMalzeme);
+  const cerceveM = M('#1f2226');
+  const tamponM = M('#26292d');
   const kromM = M(A.krom);
   const farM = M(A.far, A.farIsik);
-  const sinyalM = M('#e39324', '#4d2b05');
-  const stopM = M(A.stop, A.stopIsik);
-  const geriM = M('#ebe9df');
+  const sinyalM = M('#e89422', '#5c3406');
+  const stopM = M('#d92218', '#6b0d08');
+  const geriM = M('#f0eee4');
   const lastikM = M(A.lastik);
   const jantM = M(A.jant);
   const gobekM = M('#383b40');
@@ -214,82 +302,87 @@ export function arabaOlustur(sec = {}) {
   const kutu = (w, h, d, m, x, y, z, ust = grup, golge = true) =>
     ekle(new THREE.BoxGeometry(w, h, d), m, x, y, z, ust, golge);
 
-  // 1) Yuvarlatılmış ana gövde (bevel'lı ExtrudeGeometry)
-  ekle(govdeGeometrisi(false), govdeM, 0, 0, 0, grup, true);
+  // 1) Alt gövde (bevel'lı ExtrudeGeometry, dış sınır: x ±0.83, z ±2.09, y 0.27..0.92) + içeri daralan kabin (greenhouse)
+  ekle(altGovdeGeometrisi(false), govdeM, 0, 0, 0, grup, true);
+  ekle(kabinGeometrisi(), govdeM, 0, 0, 0, grup, true);
 
-  // 2) Ön ve arka tampon + ince krom çıta
-  kutu(1.74, 0.17, 0.16, tamponM, 0, 0.42, 2.13);
-  kutu(1.70, 0.035, 0.04, kromM, 0, 0.44, 2.20, grup, false);
-  kutu(1.74, 0.17, 0.16, tamponM, 0, 0.42, -2.11);
-  kutu(1.70, 0.035, 0.04, kromM, 0, 0.44, -2.18, grup, false);
-  // Tampon yan sarıcıları
+  // 2) Ön, arka ve yan cam panelleri + koyu çerçeveler (kabin yüzeyinin hemen dışında)
+  ekle(camPanelleriGeometrisi(A.cam, '#1d2024', false), camPanelM, 0, 0, 0, grup, false);
+
+  // 3) Ön ve arka tampon (gövde uçları ±2.09'dan dışa taşar, krom çıtalı + egzoz)
+  kutu(1.74, 0.17, 0.17, tamponM, 0, 0.48, 2.15);
+  kutu(1.70, 0.032, 0.04, kromM, 0, 0.50, 2.23, grup, false);
+  kutu(1.74, 0.17, 0.17, tamponM, 0, 0.48, -2.15);
+  kutu(1.70, 0.032, 0.04, kromM, 0, 0.50, -2.23, grup, false);
+  // Tampon yan sarıcıları + sol arka egzoz ucu
   for (const s of [-1, 1]) {
-    kutu(0.08, 0.16, 0.34, tamponM, s * 0.85, 0.42, 1.98);
-    kutu(0.08, 0.16, 0.32, tamponM, s * 0.85, 0.42, -1.96);
+    kutu(0.08, 0.16, 0.36, tamponM, s * 0.85, 0.48, 2.00);
+    kutu(0.08, 0.16, 0.36, tamponM, s * 0.85, 0.48, -2.00);
+  }
+  ekle(new THREE.CylinderGeometry(0.036, 0.036, 0.18, 8).rotateX(Math.PI / 2), kromM, 0.48, 0.36, -2.14, grup, false);
+
+  // 4) Ön panjur + farlar + sinyaller (z = +2.10..+2.13, gövde önü +2.09'un kesin dışında)
+  kutu(0.84, 0.17, 0.05, cerceveM, 0, 0.68, 2.105, grup, false);
+  for (const dy of [-0.045, 0, 0.045]) kutu(0.80, 0.018, 0.03, kromM, 0, 0.68 + dy, 2.125, grup, false);
+  for (const s of [-1, 1]) {
+    kutu(0.32, 0.15, 0.05, farM, s * 0.57, 0.69, 2.108, grup, false);
+    kutu(0.11, 0.15, 0.06, sinyalM, s * 0.77, 0.69, 2.095, grup, false);
   }
 
-  // 3) Ön panjur (ızgara + 3 yatay çıta)
-  kutu(0.86, 0.17, 0.05, cerceveM, 0, 0.63, 2.09, grup, false);
-  for (const dy of [-0.045, 0, 0.045]) kutu(0.82, 0.018, 0.03, kromM, 0, 0.63 + dy, 2.11, grup, false);
-
-  // 4) Farlar + sinyal köşeleri + arka stop kümesi
+  // 5) Arka stop kümesi + bagaj reflektör bandı + plaka yuvası (z = -2.10..-2.14, gövde arkası -2.09'un kesin dışında!)
+  // Koyu çerçeve ve belirgin kırmızı/turuncu/beyaz stoplar
   for (const s of [-1, 1]) {
-    kutu(0.30, 0.14, 0.05, farM, s * 0.56, 0.64, 2.09, grup, false);
-    kutu(0.11, 0.14, 0.06, sinyalM, s * 0.77, 0.64, 2.08, grup, false);
-    // Arka stop: kırmızı fren + sarı sinyal + küçük geri vites
-    kutu(0.28, 0.13, 0.05, stopM, s * 0.56, 0.67, -2.07, grup, false);
-    kutu(0.12, 0.13, 0.05, sinyalM, s * 0.76, 0.67, -2.07, grup, false);
-    kutu(0.10, 0.06, 0.05, geriM, s * 0.38, 0.64, -2.07, grup, false);
+    kutu(0.52, 0.18, 0.04, cerceveM, s * 0.56, 0.75, -2.102, grup, false);
+    kutu(0.28, 0.14, 0.05, stopM, s * 0.64, 0.76, -2.115, grup, false);
+    kutu(0.11, 0.14, 0.05, sinyalM, s * 0.77, 0.76, -2.116, grup, false);
+    kutu(0.12, 0.09, 0.05, geriM, s * 0.43, 0.74, -2.115, grup, false);
+  }
+  // Arka plaka koyu yuvası + üst bagaj açma çıtası
+  kutu(0.58, 0.16, 0.035, cerceveM, 0, 0.73, -2.102, grup, false);
+  kutu(0.62, 0.028, 0.04, kromM, 0, 0.83, -2.11, grup, false);
+
+  // 6) Bagaj ve kaput panel çizgileri (üst yüzeylerde ince koyu oluk çizgisi)
+  // Bagaj kapağı çizgisi (y ≈ 0.915)
+  kutu(1.26, 0.014, 0.018, cerceveM, 0, 0.918, -1.56, grup, false);
+  kutu(0.018, 0.014, 0.48, cerceveM, 0.62, 0.912, -1.80, grup, false);
+  kutu(0.018, 0.014, 0.48, cerceveM, -0.62, 0.912, -1.80, grup, false);
+  kutu(0.018, 0.24, 0.018, cerceveM, 0.62, 0.78, -2.095, grup, false);
+  kutu(0.018, 0.24, 0.018, cerceveM, -0.62, 0.78, -2.095, grup, false);
+  // Kaput çizgisi (ön eğimli kaput üstü)
+  for (const s of [-1, 1]) {
+    const kaputCizgi = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.014, 0.98), cerceveM);
+    kaputCizgi.position.set(s * 0.64, 0.865, 1.46);
+    kaputCizgi.rotation.x = 0.095;
+    grup.add(kaputCizgi);
   }
 
-  // 5) Ön/arka camlar ve cam çerçeveleri
-  const onCamGrup = new THREE.Group();
-  onCamGrup.position.set(0, 1.13, 0.70);
-  onCamGrup.rotation.x = -0.80;
-  kutu(1.48, 0.62, 0.04, cerceveM, 0, 0, 0, onCamGrup, false);
-  kutu(1.38, 0.54, 0.045, camM, 0, 0, 0.005, onCamGrup, false);
-  grup.add(onCamGrup);
-
-  const arkaCamGrup = new THREE.Group();
-  arkaCamGrup.position.set(0, 1.16, -1.21);
-  arkaCamGrup.rotation.x = 0.96;
-  kutu(1.46, 0.68, 0.04, cerceveM, 0, 0, 0, arkaCamGrup, false);
-  kutu(1.36, 0.58, 0.045, camM, 0, 0, -0.005, arkaCamGrup, false);
-  grup.add(arkaCamGrup);
-
-  // Yan camlar, cam çerçeveleri, B/C sütunları, kapı çizgileri, yan çıta ve kapı kolları
+  // 7) Kapı çizgileri, yan çıta, kapı kolları ve yan aynalar
   for (const s of [-1, 1]) {
-    const xYuz = s * 0.835;
-    // Cam çerçevesi + koyu yan cam şeridi
-    kutu(0.03, 0.40, 1.44, cerceveM, xYuz, 1.13, -0.25, grup, false);
-    kutu(0.035, 0.34, 0.60, camM, xYuz + s * 0.005, 1.13, 0.14, grup, false);   // ön kapı camı
-    kutu(0.035, 0.34, 0.52, camM, xYuz + s * 0.005, 1.13, -0.49, grup, false);  // arka kapı camı
-    kutu(0.035, 0.30, 0.16, camM, xYuz + s * 0.005, 1.12, -0.87, grup, false);  // kelebek cam
-    // Kapı çizgileri (ince koyu şeritler)
-    kutu(0.02, 0.56, 0.018, cerceveM, xYuz + s * 0.01, 0.60, 0.56, grup, false);  // ön kapı ön çizgi
-    kutu(0.02, 0.56, 0.018, cerceveM, xYuz + s * 0.01, 0.60, -0.19, grup, false); // orta kapı çizgi
-    kutu(0.02, 0.52, 0.018, cerceveM, xYuz + s * 0.01, 0.62, -0.82, grup, false); // arka kapı çizgi
-    kutu(0.02, 0.016, 1.38, cerceveM, xYuz + s * 0.01, 0.34, -0.13, grup, false); // alt kapı çizgi
-    // Yan koruma çıtası ve kapı kolları
-    kutu(0.035, 0.055, 1.66, tamponM, xYuz + s * 0.012, 0.58, -0.02, grup, false);
-    kutu(0.04, 0.035, 0.14, cerceveM, xYuz + s * 0.02, 0.80, -0.08, grup, false);
-    kutu(0.04, 0.035, 0.14, cerceveM, xYuz + s * 0.02, 0.80, -0.70, grup, false);
+    const xYuz = s * 0.838;
+    kutu(0.018, 0.56, 0.018, cerceveM, xYuz, 0.60, 0.58, grup, false);
+    kutu(0.018, 0.56, 0.018, cerceveM, xYuz, 0.60, -0.18, grup, false);
+    kutu(0.018, 0.52, 0.018, cerceveM, xYuz, 0.62, -0.84, grup, false);
+    kutu(0.018, 0.016, 1.40, cerceveM, xYuz, 0.34, -0.13, grup, false);
+    // Yan koruma çıtası + kapı kolları
+    kutu(0.032, 0.055, 1.66, tamponM, xYuz + s * 0.008, 0.58, -0.02, grup, false);
+    kutu(0.038, 0.034, 0.14, cerceveM, xYuz + s * 0.015, 0.80, -0.06, grup, false);
+    kutu(0.038, 0.034, 0.14, cerceveM, xYuz + s * 0.015, 0.80, -0.70, grup, false);
     // Yan aynalar
-    kutu(0.09, 0.04, 0.05, cerceveM, s * 0.87, 0.94, 0.56, grup, false);
-    kutu(0.14, 0.10, 0.08, tamponM, s * 0.94, 0.96, 0.54, grup, true);
+    kutu(0.10, 0.04, 0.05, cerceveM, s * 0.85, 0.95, 0.56, grup, false);
+    kutu(0.14, 0.10, 0.08, tamponM, s * 0.94, 0.97, 0.54, grup, true);
   }
 
-  // 6) Ön ve arka plaka ("04 …")
+  // 8) Ön ve arka plaka ("04 AGR 04")
   const onPlaka = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.11), plakaM);
-  onPlaka.position.set(0, 0.42, 2.215);
+  onPlaka.position.set(0, 0.48, 2.242);
   grup.add(onPlaka);
-  const arkaPlaka = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.11), plakaM);
-  arkaPlaka.position.set(0, 0.60, -2.09);
+  const arkaPlaka = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.12), plakaM);
+  arkaPlaka.position.set(0, 0.73, -2.126);
   arkaPlaka.rotation.y = Math.PI;
   grup.add(arkaPlaka);
 
-  // 7) 5 kollu jantlı 4 tekerlek (mil → direksiyon, teker → dönüş)
-  const lastikG = new THREE.CylinderGeometry(0.33, 0.33, 0.23, 16).rotateZ(Math.PI / 2);
+  // 9) 5 kollu jantlı 4 tekerlek (mil → direksiyon, teker → dönüş)
+  const lastikG = new THREE.CylinderGeometry(0.34, 0.34, 0.23, 16).rotateZ(Math.PI / 2);
   const jantHalkaG = new THREE.CylinderGeometry(0.21, 0.21, 0.236, 14).rotateZ(Math.PI / 2);
   const icKoyuG = new THREE.CylinderGeometry(0.18, 0.18, 0.242, 12).rotateZ(Math.PI / 2);
   const gobekG = new THREE.CylinderGeometry(0.055, 0.055, 0.254, 10).rotateZ(Math.PI / 2);
@@ -298,7 +391,7 @@ export function arabaOlustur(sec = {}) {
   const tekerler = [], onlar = [];
   for (const [x, z] of [[0.79, 1.30], [-0.79, 1.30], [0.79, -1.28], [-0.79, -1.28]]) {
     const mil = new THREE.Group();
-    mil.position.set(x, 0.33, z);
+    mil.position.set(x, 0.34, z);
     grup.add(mil);
 
     const teker = new THREE.Group();
@@ -310,7 +403,6 @@ export function arabaOlustur(sec = {}) {
       new THREE.Mesh(icKoyuG, gobekM),
       new THREE.Mesh(gobekG, jantM),
     );
-    // 5 kollu jant kolları
     for (let i = 0; i < 5; i++) {
       const a = (Math.PI * 2 * i) / 5;
       const kol = new THREE.Mesh(kolG, jantM);

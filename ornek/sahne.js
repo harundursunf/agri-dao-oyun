@@ -8,6 +8,7 @@ export { arabaOlustur };
 import { binaYap, binaGeometrisi, varsayilanTanim, Toplayici as BinaToplayici } from './bina.js';
 
 export const PARCA = 512;
+export const YOL_UST = 0.45; // m: araç yüksekliği için yol kaplamasının zeminden ortalama payı
 export const BINA_LOD = 450; // m: bina parçası bu uzaklıktan sonra sade çizilir // m. Yol ve binalar bu boyda parçalara bölünür: görünmeyen parça çizilmez.
 
 // ---------- yardımcılar ----------
@@ -113,7 +114,7 @@ export class Zemin {
         if (Math.hypot(a.x + ex * t - x, a.z + ez * t - z) < k.yg) return a.y + (b.y - a.y) * t;
       }
     }
-    return this.y(x, z);
+    return this.y(x, z) + YOL_UST; // yol kaplaması zeminden biraz yukarıda: araç gömülmesin
   }
 }
 

@@ -280,7 +280,8 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   const parkKova = noktaKova(10);
   const konteynerKova = noktaKova(24);
   const agacKova = noktaKova(14);
-  const MAX_PARK = 210; // üçgen bütçesi güvencesi
+  const MAX_PARK = 285; // tüm sokaklara eşit yayılan bütçe sınırı (önce tüm adaylar toplanır)
+  const parkAday = [];
 
   for (const y of sehir.yollar) {
     if (!y.p || y.p.length < 4 || y.s === 'toprak' || y.k) continue;
@@ -425,29 +426,36 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
       }
     }
 
-    // 5) Park etmiş araçlar (sokak/ara kenarında, kaldırıma bitişik, ~%30 doluluk, kavşak >= 12 m)
-    if ((y.s === 'sokak' || y.s === 'ara') && parkYer.length < MAX_PARK) {
+    // 5) Park etmiş araçlar: tüm sokak/ara yollarından adayları topla (sonra eşit dağıtım)
+    if (y.s === 'sokak' || y.s === 'ara') {
       const dPark = Math.max(0.8, dIc - 0.92);
-      const yanlar = y.g >= 6.4 ? [1, -1] : [1]; // dar sokakta tek yan park (geçiş açık kalsın)
+      const yanlar = y.g >= 6.4 ? [1, -1] : [1];
       for (const yan of yanlar) {
-        for (let mes = 14; mes < toplamL - 14 && parkYer.length < MAX_PARK; mes += 6.5) {
+        for (let mes = 13; mes < toplamL - 13; mes += 6.5) {
           const P = K.find((q) => q.s >= mes);
           if (!P || !icindeKutu(P.x, P.z)) continue;
           const px = P.x + P.nx * dPark * yan, pz = P.z + P.nz * dPark * yan;
           if (karistir(px, pz, 41) > 0.30) continue; // ~%30 doluluk
           if (kavsakKova.yakinMi(px, pz, 12) || parkKova.yakinMi(px, pz, 5.8)) continue;
-          // Ön/arka tampon binaya girmesin
           if (binaIcinde(px, pz) || binaIcinde(px + P.tx * 2.1, pz + P.tz * 2.1) || binaIcinde(px - P.tx * 2.1, pz - P.tz * 2.1)) continue;
           parkKova.ekle(px, pz);
-          // Sağ şeritte gidiş yönüne, sol şeritte ters yöne paralel park
           const yonX = yan > 0 ? P.tx : -P.tx, yonZ = yan > 0 ? P.tz : -P.tz;
           const rot = Math.atan2(yonX, yonZ);
-          parkYer.push([px, zemin.y(px, pz) + pay, pz, rot]);
           const rC = karistir(pz, px, 47);
-          parkRenkler.push(new THREE.Color(PARK_RENKLERI[Math.floor(rC * PARK_RENKLERI.length)]));
+          const renk = new THREE.Color(PARK_RENKLERI[Math.floor(rC * PARK_RENKLERI.length)]);
+          parkAday.push({ yer: [px, zemin.y(px, pz) + pay, pz, rot], renk, sira: karistir(px, pz, 53) });
         }
       }
     }
+  }
+
+  // Tüm sokaklardan toplanan adaylar bütçe sınırını aşarsa tüm alana eşit (rastgele-deterministik) seyrelt
+  const secilenPark = parkAday.length <= MAX_PARK
+    ? parkAday
+    : parkAday.sort((a, b) => a.sira - b.sira).slice(0, MAX_PARK);
+  for (const a of secilenPark) {
+    parkYer.push(a.yer);
+    parkRenkler.push(a.renk);
   }
 
   // ---- 6) Bahçe duvarı (0,6 m) + demir parmaklık (1,0 m dikey çubuklar InstancedMesh) ----
