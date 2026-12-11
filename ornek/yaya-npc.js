@@ -62,8 +62,15 @@ export function yayaNpcKur(sahne, sehir, zemin, bolgeler, adet = 48) {
     });
   }
 
+  let aktifAdet = yayalar.length;
+  function sinirla(oran) {
+    aktifAdet = Math.max(4, Math.min(yayalar.length, Math.round(yayalar.length * oran)));
+    for (let i = aktifAdet; i < yayalar.length; i++) yayalar[i].kar.grup.visible = false;
+  }
+
   function guncelle(dt, oyuncu, araba, arabaEtkin) {
-    for (const w of yayalar) {
+    for (let idx = 0; idx < aktifAdet; idx++) {
+      const w = yayalar[idx];
       const a = w.hat.pts[w.parca];
       const b = w.hat.pts[w.parca + 1];
       const dx = b[0] - a[0], dz = b[1] - a[1];
@@ -117,5 +124,5 @@ export function yayaNpcKur(sahne, sehir, zemin, bolgeler, adet = 48) {
     }
   }
 
-  return { grup, yayalar, guncelle };
+  return { grup, yayalar, guncelle, sinirla };
 }

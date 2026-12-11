@@ -67,6 +67,11 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 24, darbeCb = null } = 
   }
 
   let ilkYerlesim = false;
+  let aktifAdet = araclar.length;
+  function sinirla(oran) {
+    aktifAdet = Math.max(4, Math.min(araclar.length, Math.round(araclar.length * oran)));
+    for (let i = aktifAdet; i < araclar.length; i++) araclar[i].grup.visible = false;
+  }
 
   function guncelle(dt, oyuncu, surus, arabaEtkin) {
     // Oyuncu kasaba dışında (dağda vb.) ise trafiği gizle
@@ -79,7 +84,7 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 24, darbeCb = null } = 
       ilkYerlesim = true;
     }
 
-    for (let i = 0; i < araclar.length; i++) {
+    for (let i = 0; i < aktifAdet; i++) {
       const a = araclar[i];
       if (a.darbeBekle > 0) a.darbeBekle -= dt;
       if (!a.aktif || Math.hypot(a.x - oyuncu.x, a.z - oyuncu.z) > 640) {
@@ -110,7 +115,7 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 24, darbeCb = null } = 
       if (bak(oyuncu.x, oyuncu.z)) onEngel = true;
       if (!onEngel && arabaEtkin && surus && bak(surus.x, surus.z)) onEngel = true;
       if (!onEngel) {
-        for (let j = 0; j < araclar.length; j++) {
+        for (let j = 0; j < aktifAdet; j++) {
           if (i === j || !araclar[j].aktif) continue;
           if (bak(araclar[j].x, araclar[j].z)) { onEngel = true; break; }
         }
@@ -178,5 +183,5 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 24, darbeCb = null } = 
     }
   }
 
-  return { grup, araclar, guncelle };
+  return { grup, araclar, guncelle, sinirla };
 }

@@ -419,46 +419,101 @@ export function oyunUiKur(ctx, {
     }
   }
 
-  // ---- Açılış menüsü ----
-  const menuEl = $('acilisMenu');
-  let menuAcik = !!(menuEl && !document.documentElement.classList.contains('foto'));
+  // ---- Açılış menüsü (ilk kare çizilince DOM'a eklenir: donmuş siyah ekran ve erken tıklama olmaz) ----
+  let menuEl = null;
+  let menuAcik = !document.documentElement.classList.contains('foto');
+  document.documentElement.classList.toggle('menu-acik', menuAcik);
   const menuKapat = () => {
+    if (!menuAcik) return;
     menuAcik = false;
+    document.documentElement.classList.remove('menu-acik');
     if (menuEl) menuEl.style.display = 'none';
     onBasla?.();
   };
-  if (menuEl && menuAcik) {
+  addEventListener('keydown', (e) => {
+    if (menuAcik && menuEl && (e.code === 'Enter' || e.code === 'NumpadEnter')) {
+      e.preventDefault();
+      menuKapat();
+    }
+  });
+
+  function menuGoster() {
+    if (!menuAcik || menuEl) return;
+    menuEl = document.createElement('div');
+    menuEl.id = 'acilisMenu';
+    menuEl.innerHTML =
+      '<div id="menuSol">' +
+        '<span class="ustEtiket">Ağrı</span>' +
+        '<h1>DOĞUBAYAZIT</h1>' +
+        '<div id="menuDugmeler">' +
+          '<button id="menuBasla" type="button">Başla</button>' +
+          '<button id="menuAyarlar" type="button">Ayarlar</button>' +
+          '<button id="menuKontroller" type="button">Kontroller</button>' +
+          '<button id="menuKunye" type="button">Künye</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="menuAltPanel"></div>';
+    document.body.appendChild(menuEl);
     menuEl.style.display = 'flex';
     const altEl = $('menuAltPanel');
+    const secButon = (id) => {
+      for (const b of document.querySelectorAll('#menuDugmeler button')) b.classList.toggle('etkin', b.id === id);
+      altEl.style.display = 'block';
+    };
+
     $('menuBasla')?.addEventListener('click', menuKapat);
-    $('menuKontroller')?.addEventListener('click', () => {
+
+    let ayarSekme = 'goruntu';
+    const ayarCiz = () => {
+      secButon('menuAyarlar');
+      const stilSec = stiller.map((s, i) => `<option value="${s.kod}" ${s.kod === aktifStil.kod ? 'selected' : ''}>${i + 1}. ${s.ad}</option>`).join('');
+      let govde = '';
+      if (ayarSekme === 'goruntu') {
+        govde =
+          `<div class="ayarSatir"><span>Görsel üslup</span><select id="mStil">${stilSec}</select></div>` +
+          `<div class="ayarSatir"><span>Kalite</span><select id="mKal"><option value="oto" ${kalite === 'oto' ? 'selected' : ''}>Otomatik (FPS)</option><option value="normal" ${kalite === 'normal' ? 'selected' : ''}>Normal</option><option value="dusuk" ${kalite === 'dusuk' ? 'selected' : ''}>Düşük</option></select></div>` +
+          `<div class="ayarSatir"><span>Mevsim</span><select id="mMev"><option value="yaz" ${mevsim !== 'kis' ? 'selected' : ''}>Yaz / Bahar</option><option value="kis" ${mevsim === 'kis' ? 'selected' : ''}>Kış (Karlı)</option></select></div>`;
+      } else if (ayarSekme === 'dunya') {
+        govde =
+          `<div class="ayarSatir"><span>Gün saati</span><div class="saatPreset" style="width:200px"><button type="button" data-ms="7">07</button><button type="button" data-ms="13">13</button><button type="button" data-ms="16">16</button><button type="button" data-ms="19.5">19:30</button><button type="button" data-ms="22">22</button></div></div>` +
+          `<div class="ayarSatir"><span>Kayıtlı bakiye</span><b>${isler.para.toLocaleString('tr-TR')} ₺</b></div>` +
+          `<div class="ayarSatir"><span>Damga / Başarım</span><b>${damgaSet.size}/${DAMGA_YERLERI.length} · ${basarimSet.size}/${BASARIMLAR.length}</b></div>`;
+      } else {
+        govde = `<div class="ayarSatir"><span>Ses</span><button type="button" id="mSes">${ses.sessiz ? 'Kapalı → Aç' : 'Açık → Kapat'}</button></div>`;
+      }
       altEl.innerHTML =
-        '<h3>Kontroller</h3>' +
-        '<div class="kontrolListe">' +
-        '<div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Sür / Yürü / Kayak / At-Katır-Eşek</div>' +
-        '<div><kbd>Shift</kbd> Koş / Dörtnala · <kbd>Boşluk</kbd> El freni / Zıpla / Balon brülörü</div>' +
-        '<div><kbd>F</kbd> İn–bin, bilgi kartı, pasaj girişi, kayak tak, balona bin</div>' +
-        '<div><kbd>T</kbd> Telefon (Kurye işleri, Cüzdan, Damgalar, Ayarlar)</div>' +
-        '<div><kbd>H</kbd> Büyük harita ve hızlı yolculuk (Ağrı Dağı, Balon Alanı, Saray...)</div>' +
-        '<div><kbd>C</kbd> Kamera açısı · <kbd>Fare</kbd> Kamera döndür · <kbd>R</kbd> Sıfırla</div>' +
-        '<div><kbd>M</kbd> Ses aç/kapa · <kbd>1</kbd>–<kbd>7</kbd> Görsel üslup</div>' +
+        '<h3>Ayarlar</h3>' +
+        `<div class="menuSekmeBar"><button type="button" data-as="goruntu" class="${ayarSekme === 'goruntu' ? 'etkin' : ''}">Görüntü</button><button type="button" data-as="dunya" class="${ayarSekme === 'dunya' ? 'etkin' : ''}">Dünya</button><button type="button" data-as="ses" class="${ayarSekme === 'ses' ? 'etkin' : ''}">Ses</button></div>` +
+        govde;
+      for (const b of altEl.querySelectorAll('[data-as]')) b.addEventListener('click', () => { ayarSekme = b.dataset.as; ayarCiz(); });
+      $('mStil')?.addEventListener('change', (e) => urlDegistir({ stil: e.target.value }));
+      $('mMev')?.addEventListener('change', (e) => urlDegistir({ mevsim: e.target.value === 'kis' ? 'kis' : null }));
+      $('mKal')?.addEventListener('change', (e) => urlDegistir({ kalite: e.target.value === 'oto' ? null : e.target.value, ao: e.target.value === 'dusuk' ? '0' : null }));
+      for (const b of altEl.querySelectorAll('[data-ms]')) b.addEventListener('click', () => { if (zaman) { zaman.ayarla(Number(b.dataset.ms)); kaydet(); } });
+      $('mSes')?.addEventListener('click', () => { const kap = ses.sessizDegistir(); if ($('sesDurum')) $('sesDurum').textContent = kap ? 'Sessiz' : 'Ses'; kaydet(); ayarCiz(); });
+    };
+
+    $('menuAyarlar')?.addEventListener('click', ayarCiz);
+    $('menuKontroller')?.addEventListener('click', () => {
+      secButon('menuKontroller');
+      altEl.innerHTML =
+        '<h3>Kontroller</h3><div class="kontrolGrid">' +
+        '<div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div>Sür / Yürü / Kayak / At–Katır–Eşek</div>' +
+        '<div><kbd>Shift</kbd> / <kbd>Boşluk</kbd></div><div>Koş / El freni, zıpla, balon brülörü</div>' +
+        '<div><kbd>F</kbd></div><div>İn–bin, bilgi, pasaj, kayak, yakıt, esnaf</div>' +
+        '<div><kbd>T</kbd> / <kbd>H</kbd></div><div>Telefon (işler) / Hızlı yolculuk haritası</div>' +
+        '<div><kbd>C</kbd> / <kbd>Fare</kbd></div><div>Kamera açısı / Serbest bakış</div>' +
+        '<div><kbd>J</kbd><kbd>L</kbd><kbd>I</kbd><kbd>K</kbd><kbd>U</kbd><kbd>O</kbd><kbd>N</kbd><kbd>M</kbd></div><div>Kepçe kabin, bom, arm, kova</div>' +
+        '<div><kbd>R</kbd><kbd>G</kbd> / <kbd>B</kbd></div><div>Dozer bıçağı / Kamyon damperi</div>' +
+        '<div><kbd>M</kbd> / <kbd>1</kbd>–<kbd>7</kbd></div><div>Ses / Görsel üslup</div>' +
         '</div>';
     });
-    $('menuAyarlar')?.addEventListener('click', () => {
-      altEl.innerHTML =
-        '<h3>Hızlı Ayarlar</h3>' +
-        `<div class="menuAyarSatir"><button type="button" id="mYaz">Yaz / Bahar</button><button type="button" id="mKis">Kış (Karlı)</button></div>` +
-        `<div class="menuAyarSatir"><button type="button" id="mNorm">Normal Kalite</button><button type="button" id="mDus">Düşük Kalite</button></div>`;
-      $('mYaz')?.addEventListener('click', () => urlDegistir({ mevsim: null }));
-      $('mKis')?.addEventListener('click', () => urlDegistir({ mevsim: 'kis' }));
-      $('mNorm')?.addEventListener('click', () => urlDegistir({ kalite: null, ao: null }));
-      $('mDus')?.addEventListener('click', () => urlDegistir({ kalite: 'dusuk', ao: '0' }));
-    });
     $('menuKunye')?.addEventListener('click', () => {
+      secButon('menuKunye');
       altEl.innerHTML =
-        '<h3>Künye ve Veri Kaynakları</h3>' +
-        `<p>${meta.atif}</p>` +
-        '<p>Tarihî bilgiler: TDV İslâm Ansiklopedisi, T.C. Kültür ve Turizm Bakanlığı, T.C. Ağrı Valiliği. Ağrı Dağı resmî yüksekliği: 5.137 m (HGM / TDF). Tüm 3B modeller, dokular ve sesler kodla üretilmiştir.</p>';
+        '<h3>Künye</h3>' +
+        `<p style="margin:0 0 8px;font-size:12px;color:var(--mut)">${meta.atif}</p>` +
+        '<p style="margin:0;font-size:12px;color:var(--mut)">Kaynaklar: TDV İslâm Ansiklopedisi, T.C. Kültür ve Turizm Bakanlığı, T.C. Ağrı Valiliği, HGM / TDF (Ağrı Dağı 5.137 m). Tüm 3B yapılar, dokular ve sesler kodla üretilmiştir.</p>';
     });
   }
 
@@ -546,6 +601,7 @@ export function oyunUiKur(ctx, {
 
   return {
     get menuAcik() { return menuAcik; },
+    menuGoster,
     get telAcik() { return telAcik; },
     telefonAcKapa,
     telefonKapat,

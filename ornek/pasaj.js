@@ -373,9 +373,17 @@ export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
   }
   sahne.add(disGrup);
 
-  // 2) İç mekân grubu (y = -2000)
-  const { grup: icGrup, sahipler } = icMekanKur(maxAniso);
-  sahne.add(icGrup);
+  // 2) İç mekân grubu (y = -2000) — TEMBEL kurulum: ilk pasaja girişte kurulur (açılış hızlı!)
+  let icGrup = null;
+  let sahipler = [];
+  function icHazirla() {
+    if (icGrup) return icGrup;
+    const kurulan = icMekanKur(maxAniso);
+    icGrup = kurulan.grup;
+    sahipler = kurulan.sahipler;
+    sahne.add(icGrup);
+    return icGrup;
+  }
 
   let icerde = false;
   let aktifPasaj = null;
@@ -423,6 +431,7 @@ export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
 
   function gir(pasaj) {
     if (icerde) return;
+    icHazirla();
     icerde = true;
     aktifPasaj = pasaj;
 
@@ -508,8 +517,9 @@ export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
 
   return {
     get icerde() { return icerde; },
-    icGrup,
+    get icGrup() { return icHazirla(); },
     disGrup,
+    icHazirla,
     yuzeyY,
     carpti,
     gir,
