@@ -387,6 +387,41 @@ function prizma(t, zemin, halkalar, yukseklik, duvarRengi, catiRengi, pencereli)
 }
 
 // tanimlar: Map<id, tanım> (bina.js). ayri(tanım) true ise bina birleşik parçaya girmez, tek mesh olur (düzenleyici).
+// Ayrıntılı bina geometrisi tembel üretilir: açılışta yalnız sade (duvar + çatı) hâl; kamera bir parçaya
+// BINA_LOD + 200 m'den fazla yaklaşınca o parçanın pencereli/balkonlu hâli o an üretilir (açılış süresi yarıya iner).
+class BinaParcasi extends THREE.LOD {
+  constructor(tanimlar, zemin, malzeme, baglam, sade, merkez) {
+    super();
+    this.position.copy(merkez);
+    this.tanimlar = tanimlar; this.zemin = zemin; this.baglam = baglam;
+    const ayar = { castShadow: true, receiveShadow: true };
+    this.ayrinti = Object.assign(new THREE.Mesh(new THREE.BufferGeometry(), malzeme), ayar);
+    this.addLevel(this.ayrinti, 0);
+    this.addLevel(Object.assign(new THREE.Mesh(sade, malzeme), ayar), BINA_LOD);
+    this.hazir = false;
+  }
+  update(kamera) {
+    if (!this.hazir) {
+      const d = kamera.getWorldPosition(_kv).distanceTo(this.getWorldPosition(_lv));
+      // çok yakınsa hemen; değilse karede en çok bir parça (takılma olmasın)
+      if (d < BINA_LOD || (d < BINA_LOD + 200 && performance.now() - _sonUretim > 30)) { this.ayrintiUret(); _sonUretim = performance.now(); }
+    }
+    super.update(kamera);
+  }
+  ayrintiUret() {
+    const t = new BinaToplayici();
+    for (const T of this.tanimlar) binaYap(T, this.zemin, t, this.baglam);
+    const g = t.geometri(), m = this.position;
+    g.translate(-m.x, -m.y, -m.z);
+    this.ayrinti.geometry.dispose();
+    this.ayrinti.geometry = g;
+    this.hazir = true;
+  }
+}
+const _kv = new THREE.Vector3(), _lv = new THREE.Vector3();
+let _sonUretim = 0;
+
+// tanimlar: Map<id, tanım> (bina.js). ayri(tanım) true ise bina birleşik parçaya girmez, tek mesh olur (düzenleyici).
 export function binalarOlustur(tanimlar, zemin, malzeme, baglam, ayri = null) {
   const par = new Map(), tek = new Map(), tabelalar = [];
   const ayar = { castShadow: true, receiveShadow: true };
@@ -404,19 +439,16 @@ export function binalarOlustur(tanimlar, zemin, malzeme, baglam, ayri = null) {
     for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; }
     const k = Math.floor(cx / (p.length / 2) / PARCA) + ',' + Math.floor(cz / (p.length / 2) / PARCA);
     let t = par.get(k);
-    if (!t) par.set(k, (t = { d: new BinaToplayici(), s: new BinaToplayici() }));
-    for (const x of binaYap(T, zemin, t.d, baglam).tabelalar) tabelalar.push({ ...x, id: T.id });
+    if (!t) par.set(k, (t = { s: new BinaToplayici(), liste: [] }));
+    t.liste.push(T);
     binaYap(T, zemin, t.s, baglam, { sade: true });
+    // tabelası yazılı dükkânların tabela bilgisi açılışta gerekir (yalnız onlar için ayrıntılı üretim, atılır)
+    if (T.dukkan && T.tabela) for (const x of binaYap(T, zemin, new BinaToplayici(), baglam).tabelalar) tabelalar.push({ ...x, id: T.id });
   }
-  // her parça bir LOD: yakında ayrıntılı, BINA_LOD metreden sonra sade (uzaklık parça merkezine göre ölçülür)
-  const meshler = [...par.values()].filter((t) => t.d.n).map((t) => {
-    const gd = t.d.geometri(), gs = t.s.geometri(), m = gd.boundingSphere.center.clone();
-    gd.translate(-m.x, -m.y, -m.z); gs.translate(-m.x, -m.y, -m.z);
-    const lod = new THREE.LOD();
-    lod.position.copy(m);
-    lod.addLevel(Object.assign(new THREE.Mesh(gd, malzeme), ayar), 0);
-    lod.addLevel(Object.assign(new THREE.Mesh(gs, malzeme), ayar), BINA_LOD);
-    return lod;
+  const meshler = [...par.values()].filter((t) => t.s.n).map((t) => {
+    const gs = t.s.geometri(), m = gs.boundingSphere.center.clone();
+    gs.translate(-m.x, -m.y, -m.z);
+    return new BinaParcasi(t.liste, zemin, malzeme, baglam, gs, m);
   });
   return { meshler, tek, tabelalar };
 }

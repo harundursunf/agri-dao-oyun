@@ -14,6 +14,10 @@ let t = performance.now();
 const ekler = Object.fromEntries(Object.entries(meta.ekler ?? {}).map(([k, b]) => [k, f32(oku(b.dosya))]));
 const d = dunyaKur(meta, f32(oku('yakin.bin')), f32(oku('uzak.bin')), sehir, { ortu, ekler });
 const kurulum = performance.now() - t;
+// tembel bina ayrıntılarını da üret (sınama için; oyunda yaklaşınca üretilir)
+t = performance.now();
+for (const n of d.nesneler) n.traverse((o) => o.ayrintiUret?.());
+const ayrintiSure = performance.now() - t;
 
 let ucgen = 0, kose = 0, bozuk = 0, cagri = 0;
 let lodSade = 0;
@@ -21,6 +25,7 @@ for (const n of d.nesneler) n.traverse((o) => {
   if (o.parent?.isLOD && o.parent.levels[1]?.object === o) { lodSade += o.geometry.index.count / 3; return; }
   if (!o.isMesh) return;
   cagri++;
+  if (!o.geometry.attributes.position) return;
   const g = o.geometry, p = g.attributes.position.array, col = g.attributes.color?.array;
   kose += g.attributes.position.count * (o.isInstancedMesh ? o.count : 1);
   ucgen += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1);
@@ -28,7 +33,7 @@ for (const n of d.nesneler) n.traverse((o) => {
   if (col) for (let i = 0; i < col.length; i++) if (!Number.isFinite(col[i])) { bozuk++; break; }
   if (g.boundingSphere && !Number.isFinite(g.boundingSphere.radius)) bozuk++;
 });
-console.log(`kurulum ${kurulum.toFixed(0)} ms · nesne ${cagri} · köşe ${(kose / 1e6).toFixed(2)} M · üçgen ${(ucgen / 1e6).toFixed(2)} M · bozuk ${bozuk}`);
+console.log(`kurulum ${kurulum.toFixed(0)} ms (+ tüm bina ayrıntısı ${ayrintiSure.toFixed(0)} ms) · nesne ${cagri} · köşe ${(kose / 1e6).toFixed(2)} M · üçgen ${(ucgen / 1e6).toFixed(2)} M · bozuk ${bozuk}`);
 console.log(`uzak (sade) bina üçgeni ${(lodSade / 1e6).toFixed(2)} M (yakında çizilmez)`);
 console.log(`parça: yol ${d.sayi.yol}, bina ${d.sayi.binaParca}, ağaç ${d.sayi.agac}, köprü ${d.zemin.kopruler.length}`);
 
