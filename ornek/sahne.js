@@ -4,7 +4,8 @@ import * as THREE from './lib/three.module.js';
 import { sarayKur } from './saray.js';
 import { sokakKur } from './sokak.js';
 import { arabaOlustur } from './araba.js';
-export { arabaOlustur };
+import { Surus } from './surus.js';
+export { arabaOlustur, Surus };
 import { binaYap, binaGeometrisi, varsayilanTanim, Toplayici as BinaToplayici } from './bina.js';
 
 export const PARCA = 512;
@@ -103,8 +104,10 @@ export class Izgara {
 }
 
 export class Zemin {
-  constructor(yakin, uzak) { this.yakin = yakin; this.uzak = uzak; this.kopruler = []; }
-  y(x, z) { return this.yakin.icinde(x, z) ? this.yakin.yukseklik(x, z) : this.uzak.yukseklik(x, z); }
+  constructor(yakin, uzak, ekler = []) { this.yakin = yakin; this.uzak = uzak; this.ekler = ekler; this.kopruler = []; }
+  // önce kasaba, sonra ek bölgeler (Ağrı Dağı...), en son uzak arazi
+  izgara(x, z) { if (this.yakin.icinde(x, z)) return this.yakin; for (const e of this.ekler) if (e.icinde(x, z)) return e; return this.uzak; }
+  y(x, z) { return this.izgara(x, z).yukseklik(x, z); }
   yolY(x, z) { const k = this.kopruY(x, z); return k !== null ? k : this.y(x, z) + YOL_UST; }
   yuzeyY(x, z) { return this.yolY(x, z); } // dunyaKur yol dizinini kurunca yol/arazi ayrımlı olanla değişir
   kopruY(x, z) { // köprü üstündeyse köprünün yüksekliği, değilse null
@@ -159,7 +162,7 @@ export function araziOlustur(iz, { alcalt = null, etek = false } = {}) {
     const gz = (h[Math.min(j + 1, nz - 1) * nx + i] - h[Math.max(j - 1, 0) * nx + i]) / (2 * dz);
     (AYAR.araziRengi ?? araziRengi)(h[k], Math.hypot(gx, gz), karistir(x, z, 3), c, ortu ? ortu[k] : 0);
     let y = h[k];
-    if (alcalt && alcalt.icinde(x, z, dx)) y -= 30; // yakın arazinin altında kalsın
+    if (alcalt && (Array.isArray(alcalt) ? alcalt : [alcalt]).some((a) => a.icinde(x, z, dx))) y -= 30; // ayrıntılı arazilerin altında kalsın
     if (etek && (i === 0 || j === 0 || i === nx - 1 || j === nz - 1)) y -= 1500; // ufukta kenar görünmesin
     P[k * 3] = x; P[k * 3 + 1] = y; P[k * 3 + 2] = z;
     C[k * 3] = c.r; C[k * 3 + 1] = c.g; C[k * 3 + 2] = c.b;
@@ -276,8 +279,8 @@ export function yolDizini(yollar) {
   return { mesafe, uzerinde, yaya: (x, z) => mesafe(x, z, (s) => s.sinif === 'yaya') < 0 };
 }
 
-export function binaDizini(binalar) { // "bu nokta bir binanın içinde mi?" sorusu için 32 m'lik kova ızgarası
-  const H = 32, kova = new Map();
+export function binaDizini(binalar) { // "bu nokta bir binanın içinde mi?" + en yakın kenar / kamera ışın kesişimi
+  const H = 32, kova = new Map(), isaret = binalar.map((b) => (alan(b.p) > 0 ? -1 : 1));
   binalar.forEach((b, k) => {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (let i = 0; i < b.p.length; i += 2) { x0 = Math.min(x0, b.p[i]); x1 = Math.max(x1, b.p[i]); z0 = Math.min(z0, b.p[i + 1]); z1 = Math.max(z1, b.p[i + 1]); }
@@ -285,17 +288,68 @@ export function binaDizini(binalar) { // "bu nokta bir binanın içinde mi?" sor
       const key = a + ',' + c; if (!kova.has(key)) kova.set(key, []); kova.get(key).push(k);
     }
   });
+  const icindePoli = (x, z, p) => {
+    let ic = false;
+    for (let i = 0, j = p.length / 2 - 1; i < p.length / 2; j = i++) {
+      const xi = p[i * 2], zi = p[i * 2 + 1], xj = p[j * 2], zj = p[j * 2 + 1];
+      if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) ic = !ic;
+    }
+    return ic;
+  };
   return {
     icinde(x, z) {
       for (const k of kova.get(Math.floor(x / H) + ',' + Math.floor(z / H)) ?? []) {
-        const p = binalar[k].p; let ic = false;
-        for (let i = 0, j = p.length / 2 - 1; i < p.length / 2; j = i++) {
-          const xi = p[i * 2], zi = p[i * 2 + 1], xj = p[j * 2], zj = p[j * 2 + 1];
-          if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) ic = !ic;
-        }
-        if (ic) return true;
+        if (icindePoli(x, z, binalar[k].p)) return true;
       }
       return false;
+    },
+    enYakinKenar(x, z, r = 6) {
+      const gx = Math.floor(x / H), gz = Math.floor(z / H), s = Math.max(1, Math.ceil(r / H));
+      const gorulen = new Set();
+      let en = null, enD2 = r * r;
+      for (let dx = -s; dx <= s; dx++) for (let dz = -s; dz <= s; dz++) {
+        for (const k of kova.get(`${gx + dx},${gz + dz}`) ?? []) {
+          if (gorulen.has(k)) continue;
+          gorulen.add(k);
+          const p = binalar[k].p, n = p.length / 2, sgn = isaret[k];
+          for (let i = 0; i < n; i++) {
+            const j = (i + 1) % n, ax = p[i * 2], az = p[i * 2 + 1], bx = p[j * 2], bz = p[j * 2 + 1];
+            const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez;
+            if (L2 < 1e-4) continue;
+            const t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / L2));
+            const px = ax + ex * t, pz = az + ez * t, d2 = (x - px) ** 2 + (z - pz) ** 2;
+            if (d2 < enD2) {
+              const L = Math.sqrt(L2);
+              enD2 = d2;
+              en = { mesafe: Math.sqrt(d2), nx: (-ez / L) * sgn, nz: (ex / L) * sgn, px, pz };
+            }
+          }
+        }
+      }
+      return en;
+    },
+    // (ax,az) → (bx,bz) doğru parçasının ilk bina duvarına çarptığı t ∈ (0,1) değeri (kamera engel denetimi)
+    kesisim(ax, az, bx, bz) {
+      const x0 = Math.floor(Math.min(ax, bx) / H), x1 = Math.floor(Math.max(ax, bx) / H);
+      const z0 = Math.floor(Math.min(az, bz) / H), z1 = Math.floor(Math.max(az, bz) / H);
+      const rx = bx - ax, rz = bz - az, gorulen = new Set();
+      let enT = 1;
+      for (let a = x0; a <= x1; a++) for (let c = z0; c <= z1; c++) {
+        for (const k of kova.get(`${a},${c}`) ?? []) {
+          if (gorulen.has(k)) continue;
+          gorulen.add(k);
+          const p = binalar[k].p, n = p.length / 2;
+          for (let i = 0; i < n; i++) {
+            const j = (i + 1) % n, cx = p[i * 2], cz = p[i * 2 + 1], sx = p[j * 2] - cx, sz = p[j * 2 + 1] - cz;
+            const payda = rx * sz - rz * sx;
+            if (Math.abs(payda) < 1e-6) continue;
+            const t = ((cx - ax) * sz - (cz - az) * sx) / payda;
+            const u = ((cx - ax) * rz - (cz - az) * rx) / payda;
+            if (t > 0.02 && t < enT && u >= 0 && u <= 1) enT = t;
+          }
+        }
+      }
+      return enT < 1 ? enT : null;
     },
   };
 }
@@ -431,58 +485,17 @@ export function gokOlustur(ufuk) {
   return m;
 }
 
-// ---------- sürüş (fizik motoru yok: oyun hissi veren basit model) ----------
-export class Surus {
-  constructor(zemin, dizin, bas) {
-    this.zemin = zemin; this.dizin = dizin; this.bas = { ...bas };
-    this.sifirla();
-  }
-  sifirla() {
-    Object.assign(this, { x: this.bas.x, z: this.bas.z, yon: this.bas.yon, hiz: 0, dir: 0, egim: 0, yatis: 0 });
-    this.y = this.zemin.yuzeyY(this.x, this.z);
-  }
-  guncelle(dt, g) {
-    const MAX = 27, Z = this.zemin, fx = Math.sin(this.yon), fz = Math.cos(this.yon);
-    const hOn = Z.yuzeyY(this.x + fx * 1.4, this.z + fz * 1.4), hArka = Z.yuzeyY(this.x - fx * 1.4, this.z - fz * 1.4);
-    const tan = (hOn - hArka) / 2.8;
-    let a = 0;
-    if (g.gaz) a += this.hiz < -0.5 ? 14 : 7.5 * Math.max(0, 1 - this.hiz / MAX);
-    if (g.fren) a += this.hiz > 0.5 ? -14 : -5 * Math.max(0, 1 + this.hiz / 7);
-    const bos = !g.gaz && !g.fren;
-    if (!(bos && Math.abs(this.hiz) < 1)) a -= 9.81 * tan * 0.85; // yokuş
-    this.hiz += a * dt;
-    const surt = (bos && Math.abs(this.hiz) < 1 ? 6 : 0.3 + 0.0045 * this.hiz * this.hiz) + (g.elFreni ? 9 : 0);
-    this.hiz = Math.sign(this.hiz) * Math.max(0, Math.abs(this.hiz) - surt * dt);
-    this.hiz = Math.min(MAX, Math.max(-7, this.hiz));
-
-    const hedefDir = ((g.sol ? 1 : 0) - (g.sag ? 1 : 0)) * 0.55 / (1 + Math.abs(this.hiz) / 14);
-    this.dir += Math.max(-2.5 * dt, Math.min(2.5 * dt, hedefDir - this.dir));
-    this.yon += (this.hiz * Math.tan(this.dir) / 2.6) * dt;
-
-    const nx = this.x + Math.sin(this.yon) * this.hiz * dt, nz = this.z + Math.cos(this.yon) * this.hiz * dt;
-    const yonIsareti = Math.sign(this.hiz) || 1;
-    const burunX = nx + Math.sin(this.yon) * 2.2 * yonIsareti, burunZ = nz + Math.cos(this.yon) * 2.2 * yonIsareti;
-    if (!Z.yakin.icinde(nx, nz, 60) || this.dizin.icinde(burunX, burunZ) || Z.yayaMi?.(burunX, burunZ)) this.hiz *= -0.25; // duvar ya da harita kenarı
-    else { this.x = nx; this.z = nz; }
-
-    const k = 1 - Math.exp(-dt * 10);
-    // dört teker teması (yolda kaplamaya, yoldan çıkınca araziye basar; araba o yana yatar/iner)
-    const gx = Math.sin(this.yon), gz = Math.cos(this.yon), T = (a, b) => Z.yuzeyY(this.x + gx * a + gz * b, this.z + gz * a - gx * b);
-    const sOn = T(1.35, 0.82), sgOn = T(1.35, -0.82), sArka = T(-1.35, 0.82), sgArka = T(-1.35, -0.82);
-    this.tekerY = [sOn, sgOn, sArka, sgArka];
-    this.y += ((sOn + sgOn + sArka + sgArka) / 4 - this.y) * Math.min(1, k * 2);
-    this.egim += (Math.atan2((sOn + sgOn - sArka - sgArka) / 2, 2.7) - this.egim) * k;
-    this.yatis += (Math.atan2((sOn + sArka - sgOn - sgArka) / 2, 1.64) - this.yatis) * k;
-  }
-}
-
 // ---------- hepsini kur ----------
-export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = null, ortu = null, duzen = null, ayri = null, bolgeler = null } = {}) {
+export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = null, ortu = null, duzen = null, ayri = null, bolgeler = null, ekler = null } = {}) {
   stiliUygula(stil);
-  const yakin = new Izgara(meta.yakin, yakinH, ortu?.yakin ?? null), uzak = new Izgara(meta.uzak, uzakH, ortu?.uzak ?? null), zemin = new Zemin(yakin, uzak);
+  const yakin = new Izgara(meta.yakin, yakinH, ortu?.yakin ?? null), uzak = new Izgara(meta.uzak, uzakH, ortu?.uzak ?? null);
+  // ek ayrıntılı araziler (meta.ekler; ör. dag: Ağrı Dağı 45 m). ekler = { dag: Float32Array } verilmezse atlanır
+  const ekIzgaralar = Object.entries(meta.ekler ?? {}).filter(([k]) => ekler?.[k]).map(([k, b]) => Object.assign(new Izgara(b, ekler[k]), { ad: k }));
+  const zemin = new Zemin(yakin, uzak, ekIzgaralar);
   const araziM = malzeme('arazi', { vertexColors: true, flatShading: true });
   const yakinArazi = Object.assign(new THREE.Mesh(araziOlustur(yakin), araziM), { receiveShadow: true });
-  const uzakArazi = new THREE.Mesh(araziOlustur(uzak, { alcalt: yakin, etek: true }), araziM);
+  const uzakArazi = new THREE.Mesh(araziOlustur(uzak, { alcalt: [yakin, ...ekIzgaralar], etek: true }), araziM);
+  const ekArazi = ekIzgaralar.map((e) => Object.assign(new THREE.Mesh(araziOlustur(e), araziM), { receiveShadow: true, name: 'arazi_' + e.ad }));
   const yollar = yollarOlustur(sehir.yollar, sehir.dereler, zemin); // köprüleri zemine kaydeder: araçtan önce
   const yd = yolDizini(sehir.yollar);
   zemin.yayaMi = yd.yaya;
@@ -520,8 +533,8 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   isik.position.set(hedef.x, hedef.y + 130, hedef.z);
   const araba = arabaOlustur();
   const surus = new Surus(zemin, dizin, meta.baslangic);
-  const nesneler = [yakinArazi, uzakArazi, ...yollar, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(sokak?.children.length ? [sokak] : [])];
-  const gruplar = { arazi: [yakinArazi, uzakArazi], yol: yollar, bina: binalar, saray, sokak, agac: agaclar, araba: araba.grup, isik };
+  const nesneler = [yakinArazi, uzakArazi, ...ekArazi, ...yollar, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(sokak?.children.length ? [sokak] : [])];
+  const gruplar = { arazi: [yakinArazi, uzakArazi, ...ekArazi], yol: yollar, bina: binalar, saray, sokak, agac: agaclar, araba: araba.grup, isik };
   return {
     nesneler, gruplar, zemin, dizin, araba, surus, hedef,
     binaTanim, binaTek: B.tek, tabelalar: B.tabelalar,

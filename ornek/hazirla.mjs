@@ -69,6 +69,9 @@ function izgara(a) {
   return { bilgi: { x0: a.x0, z0: a.z0, dx, dz, nx, nz }, h };
 }
 const yakin = izgara(YAKIN), uzak = izgara(UZAK);
+// Ağrı Dağı bölgesi (Büyük Ağrı zirvesi ~39,702 K 44,298 D; Küçük Ağrı ~39,650 K 44,406 D): tırmanış ve kayak için 45 m ızgara
+const DAG = { x0: 6100, x1: 28460, z0: -25490, z1: -8840, adim: 45 };
+const dag = izgara(DAG);
 
 // --- arazi örtüsü (ESA WorldCover 10 m) ---
 const ORTU_AD = { 10: 'ağaç', 20: 'çalı', 30: 'çayır', 40: 'tarla', 50: 'yerleşim', 60: 'çıplak', 70: 'kar-buz', 80: 'su', 90: 'sulak', 100: 'yosun' };
@@ -271,10 +274,11 @@ if (hedefYolu) {
 fs.mkdirSync(CIKTI, { recursive: true });
 fs.writeFileSync(path.join(CIKTI, 'yakin.bin'), Buffer.from(yakin.h.buffer));
 fs.writeFileSync(path.join(CIKTI, 'uzak.bin'), Buffer.from(uzak.h.buffer));
+fs.writeFileSync(path.join(CIKTI, 'dag.bin'), Buffer.from(dag.h.buffer));
 fs.writeFileSync(path.join(CIKTI, 'yakin-ortu.bin'), Buffer.from(yakinOrtu.buffer));
 fs.writeFileSync(path.join(CIKTI, 'uzak-ortu.bin'), Buffer.from(uzakOrtu.buffer));
 fs.writeFileSync(path.join(CIKTI, 'meta.json'), JSON.stringify({
-  lat0: LAT0, lon0: LON0, mlat: MLAT, mlon: MLON, yakin: yakin.bilgi, uzak: uzak.bilgi, baslangic, hedef,
+  lat0: LAT0, lon0: LON0, mlat: MLAT, mlon: MLON, yakin: yakin.bilgi, uzak: uzak.bilgi, ekler: { dag: { ...dag.bilgi, dosya: 'dag.bin', ad: 'Ağrı Dağı' } }, baslangic, hedef,
   atif: 'Harita © OpenStreetMap katkıda bulunanları (ODbL) · Bina tabanları: Microsoft (ODbL) · Yükselti: Copernicus GLO-30 © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, AB ve ESA tarafından Copernicus kapsamında sağlanmıştır · Arazi örtüsü: ESA WorldCover 2021 (CC BY 4.0)',
 }, null, 1));
 fs.writeFileSync(path.join(CIKTI, 'sehir.json'), JSON.stringify({ yollar, dereler, binalar, saray }));

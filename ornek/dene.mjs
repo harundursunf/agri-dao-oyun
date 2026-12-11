@@ -11,7 +11,8 @@ const meta = JSON.parse(oku('meta.json')), sehir = JSON.parse(oku('sehir.json'))
 const ortu = { yakin: okuIstegeBagli('yakin-ortu.bin'), uzak: okuIstegeBagli('uzak-ortu.bin') };
 
 let t = performance.now();
-const d = dunyaKur(meta, f32(oku('yakin.bin')), f32(oku('uzak.bin')), sehir, { ortu });
+const ekler = Object.fromEntries(Object.entries(meta.ekler ?? {}).map(([k, b]) => [k, f32(oku(b.dosya))]));
+const d = dunyaKur(meta, f32(oku('yakin.bin')), f32(oku('uzak.bin')), sehir, { ortu, ekler });
 const kurulum = performance.now() - t;
 
 let ucgen = 0, kose = 0, bozuk = 0, cagri = 0;
@@ -55,3 +56,7 @@ console.log(`40 sn gaz: konum (${s.x.toFixed(0)}, ${s.z.toFixed(0)}), y ${s.y.to
 for (let i = 0; i < 5 * 60; i++) s.guncelle(1 / 60, { fren: true });
 console.log(`5 sn fren: hız ${(s.hiz * 3.6).toFixed(0)} km/sa`);
 if (bozuk || ![s.x, s.y, s.z, s.hiz].every(Number.isFinite)) { console.error('HATA: bozuk sayı var'); process.exit(1); }
+// Ağrı Dağı ek arazisi: zirve yüksekliği ve zemin sorgusunun ek ızgarayı kullandığı
+const zirve = d.zemin.y(14603, -20135);
+console.log(`Ağrı Dağı zirvesi (ek ızgara): ${zirve.toFixed(0)} m · ızgara: ${d.zemin.izgara(14603, -20135).ad ?? 'uzak'}`);
+if (!(zirve > 4900)) { console.error('HATA: Ağrı Dağı ek arazisi yüklenmedi'); process.exit(1); }
