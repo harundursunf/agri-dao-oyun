@@ -78,11 +78,24 @@ export default {
     comp.addPass(new OutputPass());
     // uyarlamalı: ortalama kare süresi 30 ms üstündeyse (yaklaşık 33 FPS altı) köşe gölgesi kendiliğinden kapanır
     let aoAcik = true, sayac = 0, toplam = 0, onceki = performance.now();
+    // dinamik çözünürlük: 60 karelik ortalama 34 ms'yi aşarsa piksel oranı 0,6'ya kadar iner, 22 ms altında geri çıkar
+    const prEn = r.getPixelRatio();
+    let olcek = prEn, dSayac = 0, dToplam = 0;
+    const prAyarla = (yeni) => { olcek = yeni; r.setPixelRatio(olcek); comp.setPixelRatio?.(olcek); console.info("çözünürlük ölçeği", olcek.toFixed(2)); };
     o.ciz = (s, k) => {
       const simdi = performance.now(), dt = simdi - onceki; onceki = simdi;
       if (aoAcik && dt < 200) {
         toplam += dt;
         if (++sayac === 90) { if (toplam / sayac > 30) { aoAcik = false; console.info('köşe gölgesi kapatıldı, kare süresi', (toplam / sayac).toFixed(1), 'ms'); } sayac = 0; toplam = 0; }
+      }
+      if (dt < 200) {
+        dToplam += dt;
+        if (++dSayac === 60) {
+          const ort = dToplam / dSayac;
+          if (ort > 34 && olcek > 0.6) prAyarla(Math.max(0.6, olcek - 0.15));
+          else if (ort < 22 && olcek < prEn) prAyarla(Math.min(prEn, olcek + 0.1));
+          dSayac = 0; dToplam = 0;
+        }
       }
       if (aoAcik) comp.render(); else r.render(s, k);
     };
