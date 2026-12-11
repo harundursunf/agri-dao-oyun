@@ -58,8 +58,15 @@ export default {
     } else gokKur(o, { yukseklik: 38, azimut: 228, bulaniklik: 2.4, rayleigh: 1.3, mie: 0.004, ton: 'notr', pozlama: 1.0, gunesGucu: 3.4, gunesRengi: '#fff0d8', ortamGucu: 0.1, sis: '#cdd8e0', sisYogunluk: 1.2e-5 });
     o.gunes.shadow.radius = 2.5;
     // ?saat=HH(.5) : sabit gün saati (akan zaman oyun döngüsünden; bkz. zaman.js)
+    // gün saati ön derlemeden ÖNCE kurulur (gece pencere gölgelendiricisi de ön derlemeye girsin, ilk karede yeniden
+    // derleme olmasın). ?saat=HH sabit saat; yoksa kayıtlı saat ya da 16:00, akan (1 gerçek sn = 1 oyun dk).
+    // Kışta ve yağmurda sis/ışık üslubun kendisinde: gün saati durgun bir yer tutucu.
     const saat = new URLSearchParams(location.search).get('saat');
-    if (saat !== null) { const { zamanKur } = await import('../zaman.js'); o.zaman = zamanKur(o, { saat: +saat, hiz: 0 }); }
+    if (!KIS && !YAGMUR) {
+      let kayitli; try { kayitli = JSON.parse(localStorage.getItem('agrida_kayit_v1') ?? 'null')?.saat; } catch {}
+      const { zamanKur } = await import('../zaman.js');
+      o.zaman = zamanKur(o, { saat: saat !== null ? +saat : kayitli ?? 16, hiz: saat !== null ? 0 : 1 });
+    } else o.zaman = { saat: 12, hiz: 0, gece: 0, yukseklik: 30, guncelle() {}, ayarla() {} };
 
     // kaldırım: 40×20 cm kilit taşı; yaya çarşısı: 60×60 cm taş plak
     const s = o.dunya.gruplar.sokak, kaldirim = s?.getObjectByName('kaldirim') ?? s?.getObjectByName('kaldirim_yaya'), doseme = s?.getObjectByName('yaya_doseme');
@@ -83,7 +90,9 @@ export default {
     comp.addPass(ao);
     comp.addPass(new OutputPass());
     // uyarlamalı: ortalama kare süresi 30 ms üstündeyse (yaklaşık 33 FPS altı) köşe gölgesi kendiliğinden kapanır
-    let aoAcik = true, sayac = 0, toplam = 0, onceki = performance.now();
+    // köşe gölgesi ilk 1,5 sn kapalı: gölgelendiricisi menü ekrandayken derlenir (görüntü kipinde hemen açık)
+    let aoAcik = /[?&]foto/.test(location.search), sayac = 0, toplam = 0, onceki = performance.now();
+    if (!aoAcik) setTimeout(() => { aoAcik = true; sayac = 0; toplam = 0; }, 1500);
     // dinamik çözünürlük: 60 karelik ortalama 34 ms'yi aşarsa piksel oranı 0,6'ya kadar iner, 22 ms altında geri çıkar
     const prEn = r.getPixelRatio();
     let olcek = prEn, dSayac = 0, dToplam = 0;
