@@ -5,21 +5,24 @@ import { dunyaKur, yenidenOrnekle } from './sahne.js';
 
 const V = path.join(import.meta.dirname, 'veri');
 const oku = (f) => fs.readFileSync(path.join(V, f));
+const okuIstegeBagli = (f) => { const p = path.join(V, f); return fs.existsSync(p) ? new Uint8Array(fs.readFileSync(p)) : null; };
 const f32 = (b) => new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
 const meta = JSON.parse(oku('meta.json')), sehir = JSON.parse(oku('sehir.json'));
+const ortu = { yakin: okuIstegeBagli('yakin-ortu.bin'), uzak: okuIstegeBagli('uzak-ortu.bin') };
 
 let t = performance.now();
-const d = dunyaKur(meta, f32(oku('yakin.bin')), f32(oku('uzak.bin')), sehir);
+const d = dunyaKur(meta, f32(oku('yakin.bin')), f32(oku('uzak.bin')), sehir, { ortu });
 const kurulum = performance.now() - t;
 
 let ucgen = 0, kose = 0, bozuk = 0, cagri = 0;
 for (const n of d.nesneler) n.traverse((o) => {
   if (!o.isMesh) return;
   cagri++;
-  const g = o.geometry, p = g.attributes.position.array;
+  const g = o.geometry, p = g.attributes.position.array, col = g.attributes.color?.array;
   kose += g.attributes.position.count * (o.isInstancedMesh ? o.count : 1);
   ucgen += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1);
   for (let i = 0; i < p.length; i++) if (!Number.isFinite(p[i])) { bozuk++; break; }
+  if (col) for (let i = 0; i < col.length; i++) if (!Number.isFinite(col[i])) { bozuk++; break; }
   if (g.boundingSphere && !Number.isFinite(g.boundingSphere.radius)) bozuk++;
 });
 console.log(`kurulum ${kurulum.toFixed(0)} ms · nesne ${cagri} · köşe ${(kose / 1e6).toFixed(2)} M · üçgen ${(ucgen / 1e6).toFixed(2)} M · bozuk ${bozuk}`);

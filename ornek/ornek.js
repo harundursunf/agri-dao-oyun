@@ -19,6 +19,10 @@ const getir = async (yol, json) => {
   if (!r.ok) throw new Error(`${yol} yüklenemedi (${r.status})`);
   return json ? r.json() : r.arrayBuffer();
 };
+const getirIstegeBagli = async (yol) => {
+  const r = await fetch(yol);
+  return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+};
 
 function pencereDokusuYap(renderer) { // bir pencere aralığı × bir kat; beyaz yerler bina rengini alır
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -66,10 +70,12 @@ async function basla() {
   gunes.shadow.normalBias = 0.6;
   sahne.add(gunes, gunes.target);
 
-  const [meta, yakinB, uzakB, sehir] = await Promise.all([
+  const [meta, yakinB, uzakB, sehir, yakinOrtu, uzakOrtu] = await Promise.all([
     getir('veri/meta.json', true), getir('veri/yakin.bin'), getir('veri/uzak.bin'), getir('veri/sehir.json', true),
+    getirIstegeBagli('veri/yakin-ortu.bin'), getirIstegeBagli('veri/uzak-ortu.bin'),
   ]);
-  const d = dunyaKur(meta, new Float32Array(yakinB), new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil });
+  const ortu = yakinOrtu || uzakOrtu ? { yakin: yakinOrtu, uzak: uzakOrtu } : null;
+  const d = dunyaKur(meta, new Float32Array(yakinB), new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil, ortu });
   for (const n of d.nesneler) sahne.add(n);
   const { surus, araba, zemin, hedef } = d;
 

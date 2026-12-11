@@ -22,7 +22,7 @@ const yukari = (P, a, b, c) => { // üçgenin yüzü yukarı mı (y+)
 // ---------- üslup ----------
 // Bir üslup dosyası (stiller/*.js) renkleri, arazi boyamasını ve malzemeleri değiştirebilir. Arayüz: stiller/README.md
 const VARSAYILAN_PALET = {
-  arazi: { yesil: '#a3a55e', bozkir: '#c2ac72', kahve: '#a08462', kaya: '#857563', gri: '#918b86', kar: '#f4f6f8' },
+  arazi: { yesil: '#a3a55e', bozkir: '#c2ac72', kahve: '#a08462', kaya: '#857563', gri: '#918b86', kar: '#f4f6f8', orman: '#748449', tarla: '#b8b263', yerlesim: '#b6aea1' },
   yol: { ana: '#4b4845', ara: '#56534f', sokak: '#625e58', servis: '#6d6862', toprak: '#9b8565', tas: '#8d8173' },
   su: '#6f9296', cizgi: '#efe9dc',
   cephe: ['#e9dfc8', '#dccaa6', '#e6bf98', '#d2d7d8', '#e8d6ba', '#cbb9a5', '#bda48c', '#e4cbc4', '#aebbc1', '#dcd3a6', '#f0ebe0', '#c9c3b8'],
@@ -75,9 +75,10 @@ class Parcalar {
 
 // ---------- yükseklik ----------
 export class Izgara {
-  constructor(b, h) {
+  constructor(b, h, ortu = null) {
     Object.assign(this, b);
     this.h = h;
+    this.ortu = ortu && ortu.length === b.nx * b.nz ? ortu : null;
     this.x1 = b.x0 + (b.nx - 1) * b.dx;
     this.z1 = b.z0 + (b.nz - 1) * b.dz;
   }
@@ -110,21 +111,43 @@ export class Zemin {
 }
 
 // ---------- arazi ----------
-function araziRengi(h, tan, r, c) {
-  c.copy(PALET.arazi.yesil).lerp(PALET.arazi.bozkir, yumusak(1580, 1800, h));
-  c.lerp(PALET.arazi.kahve, yumusak(0.22, 0.45, tan));
-  c.lerp(PALET.arazi.kaya, yumusak(0.55, 0.95, tan));
-  c.lerp(PALET.arazi.gri, yumusak(2700, 3300, h) * 0.8);
-  c.lerp(PALET.arazi.kar, yumusak(3850, 4250, h) * (1 - 0.5 * yumusak(1.0, 1.8, tan)));
+// ESA WorldCover sınıfları: 10 ağaç, 20 çalı, 30 çayır, 40 tarla, 50 yerleşim, 60 çıplak, 70 kar-buz, 80 su, 90 sulak, 100 yosun
+function araziRengi(h, tan, r, c, sinif = 0) {
+  const A = PALET.arazi;
+  if (!sinif) {
+    c.copy(A.yesil).lerp(A.bozkir, yumusak(1580, 1800, h));
+    c.lerp(A.kahve, yumusak(0.22, 0.45, tan));
+    c.lerp(A.kaya, yumusak(0.55, 0.95, tan));
+    c.lerp(A.gri, yumusak(2700, 3300, h) * 0.8);
+    c.lerp(A.kar, yumusak(3850, 4250, h) * (1 - 0.5 * yumusak(1.0, 1.8, tan)));
+    return c.multiplyScalar(0.93 + 0.14 * r);
+  }
+  if (sinif === 80) return c.copy(PALET.su).multiplyScalar(0.96 + 0.08 * r);
+  if (sinif === 70) return c.copy(A.kar).multiplyScalar(0.97 + 0.05 * r);
+  if (sinif === 10) c.copy(A.orman);
+  else if (sinif === 20) c.copy(A.yesil).lerp(A.bozkir, 0.42);
+  else if (sinif === 30) c.copy(A.yesil).lerp(A.bozkir, 0.28 + 0.45 * yumusak(1650, 2300, h));
+  else if (sinif === 40) c.copy(A.tarla).lerp(A.yesil, 0.3 * r);
+  else if (sinif === 50) c.copy(A.yerlesim);
+  else if (sinif === 60) c.copy(A.bozkir).lerp(A.kahve, 0.35 + 0.35 * yumusak(1800, 2600, h));
+  else if (sinif === 90) c.copy(A.yesil).lerp(PALET.su, 0.35);
+  else if (sinif === 100) c.copy(A.gri).lerp(A.yesil, 0.35);
+  else c.copy(A.bozkir);
+
+  const egimPay = sinif === 50 ? 0.35 : 1;
+  c.lerp(A.kahve, yumusak(0.28, 0.55, tan) * 0.75 * egimPay);
+  c.lerp(A.kaya, yumusak(0.55, 0.95, tan) * egimPay);
+  c.lerp(A.gri, yumusak(2700, 3300, h) * 0.75);
+  c.lerp(A.kar, yumusak(3850, 4250, h) * (1 - 0.5 * yumusak(1.0, 1.8, tan)));
   return c.multiplyScalar(0.93 + 0.14 * r);
 }
 export function araziOlustur(iz, { alcalt = null, etek = false } = {}) {
-  const { nx, nz, dx, dz, x0, z0, h } = iz, P = new Float32Array(nx * nz * 3), C = new Float32Array(nx * nz * 3), c = new THREE.Color();
+  const { nx, nz, dx, dz, x0, z0, h, ortu } = iz, P = new Float32Array(nx * nz * 3), C = new Float32Array(nx * nz * 3), c = new THREE.Color();
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, x = x0 + i * dx, z = z0 + j * dz;
     const gx = (h[j * nx + Math.min(i + 1, nx - 1)] - h[j * nx + Math.max(i - 1, 0)]) / (2 * dx);
     const gz = (h[Math.min(j + 1, nz - 1) * nx + i] - h[Math.max(j - 1, 0) * nx + i]) / (2 * dz);
-    (AYAR.araziRengi ?? araziRengi)(h[k], Math.hypot(gx, gz), karistir(x, z, 3), c);
+    (AYAR.araziRengi ?? araziRengi)(h[k], Math.hypot(gx, gz), karistir(x, z, 3), c, ortu ? ortu[k] : 0);
     let y = h[k];
     if (alcalt && alcalt.icinde(x, z, dx)) y -= 30; // yakın arazinin altında kalsın
     if (etek && (i === 0 || j === 0 || i === nx - 1 || j === nz - 1)) y -= 1500; // ufukta kenar görünmesin
@@ -411,9 +434,9 @@ export class Surus {
 }
 
 // ---------- hepsini kur ----------
-export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = null } = {}) {
+export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = null, ortu = null } = {}) {
   stiliUygula(stil);
-  const yakin = new Izgara(meta.yakin, yakinH), uzak = new Izgara(meta.uzak, uzakH), zemin = new Zemin(yakin, uzak);
+  const yakin = new Izgara(meta.yakin, yakinH, ortu?.yakin ?? null), uzak = new Izgara(meta.uzak, uzakH, ortu?.uzak ?? null), zemin = new Zemin(yakin, uzak);
   const araziM = malzeme('arazi', { vertexColors: true, flatShading: true });
   const yakinArazi = Object.assign(new THREE.Mesh(araziOlustur(yakin), araziM), { receiveShadow: true });
   const uzakArazi = new THREE.Mesh(araziOlustur(uzak, { alcalt: yakin, etek: true }), araziM);

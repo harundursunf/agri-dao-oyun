@@ -2,6 +2,7 @@
 // Girdi: eski projenin önbelleği (C:/agrioyun/araclar/onbellek): OSM (Overpass), Microsoft bina tabanları,
 //        Copernicus GLO-30 yükseklik (E043, E044 paftaları).
 // Çıktı: ornek/veri/  meta.json, yakin.bin (saray çevresi ~16 m ızgara), uzak.bin (Ağrı Dağı dahil ~200 m ızgara),
+//        yakin-ortu.bin, uzak-ortu.bin (ESA WorldCover 10 m arazi örtüsü sınıfı, Uint8),
 //        sehir.json (yollar, dereler, binalar, saray; yerel metre koordinatında).
 //
 // Koordinat: başlangıç noktası saray. x = doğu (m), z = güney (m), y = deniz seviyesinden yükseklik (m).
@@ -67,6 +68,69 @@ function izgara(a) {
   return { bilgi: { x0: a.x0, z0: a.z0, dx, dz, nx, nz }, h };
 }
 const yakin = izgara(YAKIN), uzak = izgara(UZAK);
+
+// --- arazi örtüsü (ESA WorldCover 10 m) ---
+const ORTU_AD = { 10: 'ağaç', 20: 'çalı', 30: 'çayır', 40: 'tarla', 50: 'yerleşim', 60: 'çıplak', 70: 'kar-buz', 80: 'su', 90: 'sulak', 100: 'yosun' };
+async function ortuPencere(tiff, img0, katman, kutu) {
+  const img = await tiff.getImage(katman);
+  const [ox, oy] = img0.getOrigin(), [rx0, ry0] = img0.getResolution();
+  const W = img.getWidth(), H = img.getHeight();
+  const rx = rx0 * (img0.getWidth() / W), ry = ry0 * (img0.getHeight() / H);
+  const c0 = Math.max(0, Math.floor((kutu.lonA - ox) / rx) - 2), c1 = Math.min(W, Math.ceil((kutu.lonB - ox) / rx) + 2);
+  const r0 = Math.max(0, Math.floor((kutu.latB - oy) / ry) - 2), r1 = Math.min(H, Math.ceil((kutu.latA - oy) / ry) + 2);
+  if (c1 <= c0 || r1 <= r0) return null;
+  const [veri] = await img.readRasters({ window: [c0, r0, c1, r1] });
+  return { veri, w: c1 - c0, h: r1 - r0, ox: ox + c0 * rx, oy: oy + r0 * ry, rx, ry };
+}
+function ortuIzgara(b, p, mod) {
+  const out = new Uint8Array(b.nx * b.nz);
+  if (!p) return out;
+  const say = new Uint16Array(101);
+  for (let j = 0; j < b.nz; j++) for (let i = 0; i < b.nx; i++) {
+    const x = b.x0 + i * b.dx, z = b.z0 + j * b.dz;
+    if (!mod) {
+      const [lat, lon] = latlon(x, z);
+      const c = Math.floor((lon - p.ox) / p.rx), r = Math.floor((lat - p.oy) / p.ry);
+      out[j * b.nx + i] = c >= 0 && c < p.w && r >= 0 && r < p.h ? p.veri[r * p.w + c] : 0;
+      continue;
+    }
+    const [latUst, lonSol] = latlon(x - b.dx / 2, z - b.dz / 2);
+    const [latAlt, lonSag] = latlon(x + b.dx / 2, z + b.dz / 2);
+    const c0 = Math.max(0, Math.floor((lonSol - p.ox) / p.rx)), c1 = Math.min(p.w - 1, Math.floor((lonSag - p.ox) / p.rx));
+    const r0 = Math.max(0, Math.floor((latUst - p.oy) / p.ry)), r1 = Math.min(p.h - 1, Math.floor((latAlt - p.oy) / p.ry));
+    if (c1 < c0 || r1 < r0) continue;
+    let enSinif = 0, enSay = 0;
+    const gorulen = [];
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      const v = p.veri[r * p.w + c];
+      if (!v || v > 100) continue;
+      if (say[v] === 0) gorulen.push(v);
+      const s = ++say[v];
+      if (s > enSay) { enSay = s; enSinif = v; }
+    }
+    for (const v of gorulen) say[v] = 0;
+    out[j * b.nx + i] = enSinif;
+  }
+  return out;
+}
+function ortuDagilim(arr) {
+  const m = new Map();
+  for (const v of arr) m.set(v, (m.get(v) ?? 0) + 1);
+  return [...m.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => `${k} ${ORTU_AD[k] ?? 'yok'} %${((n * 100) / arr.length).toFixed(1)}`)
+    .join(', ');
+}
+const wcTiff = await GT.fromFile(path.join(ONB, 'worldcover/ESA_WorldCover_10m_2021_v200_N39E042_Map.tif'));
+const wcImg0 = await wcTiff.getImage(0);
+const [yLatA] = latlon(0, YAKIN.z1), [yLatB] = latlon(0, YAKIN.z0);
+const [, yLonA] = latlon(YAKIN.x0, 0), [, yLonB] = latlon(YAKIN.x1, 0);
+const [wcYakinP, wcUzakP] = await Promise.all([
+  ortuPencere(wcTiff, wcImg0, 0, { latA: yLatA, latB: yLatB, lonA: yLonA, lonB: yLonB }),
+  ortuPencere(wcTiff, wcImg0, 4, { latA, latB, lonA, lonB }),
+]);
+const yakinOrtu = ortuIzgara(yakin.bilgi, wcYakinP, true);
+const uzakOrtu = ortuIzgara(uzak.bilgi, wcUzakP, false);
 
 // --- OSM ---
 const osm = JSON.parse(fs.readFileSync(path.join(ONB, 'osm/dogubayazit-8km.json'), 'utf8')).elements;
@@ -194,15 +258,19 @@ if (hedefYolu) {
 fs.mkdirSync(CIKTI, { recursive: true });
 fs.writeFileSync(path.join(CIKTI, 'yakin.bin'), Buffer.from(yakin.h.buffer));
 fs.writeFileSync(path.join(CIKTI, 'uzak.bin'), Buffer.from(uzak.h.buffer));
+fs.writeFileSync(path.join(CIKTI, 'yakin-ortu.bin'), Buffer.from(yakinOrtu.buffer));
+fs.writeFileSync(path.join(CIKTI, 'uzak-ortu.bin'), Buffer.from(uzakOrtu.buffer));
 fs.writeFileSync(path.join(CIKTI, 'meta.json'), JSON.stringify({
   lat0: LAT0, lon0: LON0, mlat: MLAT, mlon: MLON, yakin: yakin.bilgi, uzak: uzak.bilgi, baslangic, hedef,
-  atif: 'Harita © OpenStreetMap katkıda bulunanları (ODbL) · Bina tabanları: Microsoft (ODbL) · Yükselti: Copernicus GLO-30 © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, AB ve ESA tarafından Copernicus kapsamında sağlanmıştır',
+  atif: 'Harita © OpenStreetMap katkıda bulunanları (ODbL) · Bina tabanları: Microsoft (ODbL) · Yükselti: Copernicus GLO-30 © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, AB ve ESA tarafından Copernicus kapsamında sağlanmıştır · Arazi örtüsü: ESA WorldCover 2021 (CC BY 4.0)',
 }, null, 1));
 fs.writeFileSync(path.join(CIKTI, 'sehir.json'), JSON.stringify({ yollar, dereler, binalar, saray }));
 
 const mb = (f) => (fs.statSync(path.join(CIKTI, f)).size / 1048576).toFixed(2) + ' MB';
 const hs = (g) => { let a = Infinity, b = -Infinity; for (const v of g.h) { a = Math.min(a, v); b = Math.max(b, v); } return `${a.toFixed(0)}–${b.toFixed(0)} m`; };
 console.log(`yakın ızgara ${yakin.bilgi.nx}×${yakin.bilgi.nz} (${hs(yakin)}), uzak ${uzak.bilgi.nx}×${uzak.bilgi.nz} (${hs(uzak)})`);
+console.log(`yakın örtü: ${ortuDagilim(yakinOrtu)}`);
+console.log(`uzak örtü: ${ortuDagilim(uzakOrtu)}`);
 console.log(`yol ${yollar.length}, dere ${dereler.length}, bina ${binalar.length} (OSM ${osmBinalar.length}, Microsoft ${ms}), saray ${saray ? saray.dis.length + ' dış/' + saray.ic.length + ' iç halka' : 'YOK'}`);
 console.log(`başlangıç ${JSON.stringify(baslangic)}, hedef ${JSON.stringify(hedef)}`);
-console.log(`dosyalar: yakin.bin ${mb('yakin.bin')}, uzak.bin ${mb('uzak.bin')}, sehir.json ${mb('sehir.json')}`);
+console.log(`dosyalar: yakin.bin ${mb('yakin.bin')}, uzak.bin ${mb('uzak.bin')}, yakin-ortu.bin ${mb('yakin-ortu.bin')}, uzak-ortu.bin ${mb('uzak-ortu.bin')}, sehir.json ${mb('sehir.json')}`);
