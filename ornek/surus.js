@@ -34,6 +34,7 @@ export class Surus {
       gazOrani: 0,
       geriBekleme: 0,
       sonDarbe: 0,
+      yakit: 100, // 0..100 % yakıt
       tekerY: null,
     });
     const y0 = this.zemin.yuzeyY ? this.zemin.yuzeyY(this.x, this.z) : this.zemin.yolY(this.x, this.z);
@@ -56,7 +57,9 @@ export class Surus {
     const tan = (hOn - hArka) / 2.8;
 
     const oncekiHiz = this.hiz;
-    const gaz = !!g.gaz, fren = !!g.fren, elFreni = !!g.elFreni;
+    const yakitVar = this.yakit > 0.05;
+    const gaz = !!g.gaz && yakitVar, fren = !!g.fren, elFreni = !!g.elFreni;
+    if (gaz) this.yakit = Math.max(0, this.yakit - (0.09 + Math.abs(this.hiz) * 0.005) * dt);
     this.gazOrani += ((gaz ? 1 : 0) - this.gazOrani) * Math.min(1, dt * 8);
 
     // 1) Hızlanma eğrisi, motor freni ve fren→geri geçişte kısa bekleme

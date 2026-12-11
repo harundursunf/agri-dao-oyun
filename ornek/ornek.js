@@ -16,6 +16,7 @@ import { balonOlustur, BALON_ALANI } from './balon.js';
 import { KaziAlani } from './kazi.js';
 import { kepceOlustur, dozerOlustur, kamyonOlustur, santiyeDonatiKur, SANTIYE_MERKEZ } from './santiye.js';
 import { dogalYerlerKur, DOGAL_NOKTALAR } from './dogal.js';
+import { hayatKur } from './hayat.js';
 import { binekOlustur } from './binek.js';
 import { haritaSistemiKur } from './harita.js';
 import { pasajSistemiKur, IC_Y } from './pasaj.js';
@@ -504,6 +505,16 @@ async function basla() {
   ctx.kip.kaydet('santiye', santiyeKip);
   const dogalYerler = dogalYerlerKur(zemin, renderer.capabilities.getMaxAnisotropy());
   sahne.add(dogalYerler.grup);
+  const hayat = hayatKur(ctx, {
+    sehir,
+    maxAniso: renderer.capabilities.getMaxAnisotropy(),
+    paraHarca: (tl) => {
+      const ode = Math.min(isler.para, tl);
+      isler.para -= ode;
+      return ode;
+    },
+    bildir: oyunUi.bildir,
+  });
 
   // ---- Tarihi yer bilgi kartları (yaya kipinde F · Bilgi) ----
   const bilgiKart = $('bilgiKart');
@@ -675,6 +686,7 @@ async function basla() {
     if (!pasaj.icerde) {
       yayalar.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
       trafik.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
+      hayat.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
     }
     oyunUi.guncelle(dt, k);
     if (!pasaj.icerde) {
@@ -739,6 +751,10 @@ async function basla() {
       $('vites').textContent = k.vites ?? '';
       $('hiz').textContent = Math.round(k.hiz * 3.6);
       $('rakim').textContent = Math.round(k.y).toLocaleString('tr-TR');
+      if ($('yakitSpan')) {
+        $('yakitSpan').style.display = ctx.kip.aktifAd === 'arac' ? 'inline' : 'none';
+        $('yakit').textContent = Math.round(surus.yakit);
+      }
       if (zaman && $('saatGosterge')) {
         $('saatGosterge').textContent = `${String(Math.floor(zaman.saat)).padStart(2, '0')}:${String(Math.floor((zaman.saat % 1) * 60)).padStart(2, '0')}`;
       }
