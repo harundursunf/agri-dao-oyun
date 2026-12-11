@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const KOK = import.meta.dirname, PORT = Number(process.env.PORT ?? 8080);
 const DUZEN = path.join(KOK, 'veri', 'duzen');
-const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.bin': 'application/octet-stream', '.css': 'text/css; charset=utf-8' };
+const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.bin': 'application/octet-stream', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 const MAX_GOVDE = 16 * 1024 * 1024;
 const DUZEN_YOL = /^\/api\/duzen\/([a-z0-9-]+)$/;
 
