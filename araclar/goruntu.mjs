@@ -54,7 +54,7 @@ try {
 }
 
 fs.writeFileSync(path.join(CIKTI, 'rapor.json'), JSON.stringify(rapor, null, 1));
-const GAD = { saray: 'Saray manzarası', yol: 'Saray yolu', sokak: 'Kasaba sokağı' };
+const GAD = { saray: 'Saray manzarası', yol: 'Saray yolu', sokak: 'Ana yol', carsi: 'Yaya çarşısı', mahalle: 'Mahalle sokağı', araba: 'Araba' };
 const satirlar = stiller.map((s, i) => {
   const st = TUM_STILLER.find((x) => x.kod === s) ?? { ad: s, aciklama: '' };
   return `<section><h2><span>${i + 1}</span> ${st.ad}</h2><p>${st.aciklama}</p><div class="sira">${goruslar

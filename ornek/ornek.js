@@ -128,6 +128,16 @@ async function basla() {
       kamera.position.set(cx, y, cz);
       kamera.lookAt(cx + Math.sin(b) * Math.cos(e) * 1000, y + Math.sin(e) * 1000, cz - Math.cos(b) * Math.cos(e) * 1000);
     } else {
+      if (GORUS === 'mahalle') { // çarşının kuzeyinde bir mahalle sokağı: park etmiş araçlar, parmaklıklar, ağaçlar
+        let en = null;
+        for (const r of sehir.yollar) if (r.s === 'sokak') {
+          const n = yenidenOrnekle(r.p, 3);
+          if (n.length < 30) continue;
+          const m = n[Math.floor(n.length / 2)], d = Math.hypot(m[0] + 3900, m[1] + 3050);
+          if (!en || d < en.d) en = { d, n };
+        }
+        if (en) { const { n } = en, i = Math.floor(n.length / 2) - 8; Object.assign(surus, { x: n[i][0], z: n[i][1], yon: Math.atan2(n[i + 2][0] - n[i][0], n[i + 2][1] - n[i][1]) }); }
+      }
       if (GORUS === 'yol') { // saray yolunda, saraya ~550 m kala
         let en = null;
         for (const r of sehir.yollar) if (r.ad === 'İshak Paşa Sarayı yolu') {
@@ -147,6 +157,11 @@ async function basla() {
         const dx = surus.x - hedef.x, dz = surus.z - hedef.z, L = Math.hypot(dx, dz);
         kamera.position.set(surus.x + (dx / L) * 12, surus.y + 5, surus.z + (dz / L) * 12);
         kamera.lookAt(hedef.x, hedef.y + 5, hedef.z);
+      } else if (GORUS === 'araba') { // arabaya yakından, arka çeyrekten
+        const rx = -fz(), rz = fx();
+        kamera.fov = 50;
+        kamera.position.set(surus.x - fx() * 5.5 + rx * 3.2, surus.y + 1.9, surus.z - fz() * 5.5 + rz * 3.2);
+        kamera.lookAt(surus.x + fx() * 0.5, surus.y + 0.7, surus.z + fz() * 0.5);
       } else {
         kamera.position.set(surus.x - fx() * 10, surus.y + 3.6, surus.z - fz() * 10);
         kamera.lookAt(surus.x + fx() * 6, surus.y + 1.3, surus.z + fz() * 6);
