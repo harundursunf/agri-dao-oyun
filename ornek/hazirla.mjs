@@ -151,7 +151,7 @@ function kirp(noktalar, pay = 30) {
 const SINIF = {
   trunk: ['ana', 11], primary: ['ana', 10], secondary: ['ana', 8], tertiary: ['ara', 7],
   trunk_link: ['ana', 7], primary_link: ['ana', 7], secondary_link: ['ana', 6], tertiary_link: ['ara', 6],
-  unclassified: ['sokak', 6], residential: ['sokak', 6], living_street: ['sokak', 5], pedestrian: ['sokak', 5],
+  unclassified: ['sokak', 6], residential: ['sokak', 6], living_street: ['sokak', 5], pedestrian: ['yaya', 9],
   service: ['servis', 4], track: ['toprak', 3.5],
 };
 const TOPRAK = new Set(['unpaved', 'gravel', 'dirt', 'ground', 'earth', 'compacted', 'fine_gravel', 'sand']);
@@ -177,7 +177,7 @@ for (const e of osm) {
     const n = cizgi(e.geometry);
     if (!n.every(([x, z]) => icinde(x, z, 5))) continue;
     const tarihi = !!t.historic || ['castle', 'mosque', 'ruins'].includes(t.building);
-    binalar.push({ p: n.slice(0, -1).flat().map(yuvarla), kat: Number(t['building:levels']) || 0, tarihi: tarihi ? 1 : 0, osm: 1 });
+    binalar.push({ id: 'o' + e.id, p: n.slice(0, -1).flat().map(yuvarla), kat: Number(t['building:levels']) || 0, tarihi: tarihi ? 1 : 0, osm: 1 });
   }
 }
 
@@ -196,6 +196,7 @@ const sarayKutu = saray ? (() => {
   return { x0: Math.min(...xs) - 15, x1: Math.max(...xs) + 15, z0: Math.min(...zs) - 15, z1: Math.max(...zs) + 15 };
 })() : null;
 let ms = 0;
+const kimlikler = new Set();
 for (const dosya of fs.readdirSync(path.join(ONB, 'ms-binalar'))) {
   const satirlar = zlib.gunzipSync(fs.readFileSync(path.join(ONB, 'ms-binalar', dosya))).toString('utf8').split('\n');
   for (const s of satirlar) {
@@ -208,7 +209,10 @@ for (const dosya of fs.readdirSync(path.join(ONB, 'ms-binalar'))) {
     const cx = n.reduce((a, b) => a + b[0], 0) / n.length, cz = n.reduce((a, b) => a + b[1], 0) / n.length;
     if (sarayKutu && cx > sarayKutu.x0 && cx < sarayKutu.x1 && cz > sarayKutu.z0 && cz < sarayKutu.z1) continue;
     if (osmBinalar.some((b) => icindeMi(cx, cz, b.p))) continue;
-    binalar.push({ p: n.flat().map(yuvarla), kat: 0, tarihi: 0, osm: 0 });
+    let id = 'm' + Math.round(cx) + '_' + Math.round(cz);
+    while (kimlikler.has(id)) id += 'b';
+    kimlikler.add(id);
+    binalar.push({ id, p: n.flat().map(yuvarla), kat: 0, tarihi: 0, osm: 0 });
     ms++;
   }
 }

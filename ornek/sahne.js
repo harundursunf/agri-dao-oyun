@@ -2,8 +2,10 @@
 // Hiç hazır model ya da resim yok: arazi, yol, bina, ağaç, araba hepsi burada üretilir.
 import * as THREE from './lib/three.module.js';
 import { sarayKur } from './saray.js';
+import { binaYap, binaGeometrisi, varsayilanTanim, Toplayici as BinaToplayici } from './bina.js';
 
-export const PARCA = 512; // m. Yol ve binalar bu boyda parçalara bölünür: görünmeyen parça çizilmez.
+export const PARCA = 512;
+export const BINA_LOD = 450; // m: bina parçası bu uzaklıktan sonra sade çizilir // m. Yol ve binalar bu boyda parçalara bölünür: görünmeyen parça çizilmez.
 
 // ---------- yardımcılar ----------
 export function karistir(x, z, tohum = 0) { // konuma bağlı, her açılışta aynı 0..1 sayı
@@ -24,7 +26,8 @@ const yukari = (P, a, b, c) => { // üçgenin yüzü yukarı mı (y+)
 // Bir üslup dosyası (stiller/*.js) renkleri, arazi boyamasını ve malzemeleri değiştirebilir. Arayüz: stiller/README.md
 const VARSAYILAN_PALET = {
   arazi: { yesil: '#a3a55e', bozkir: '#c2ac72', kahve: '#a08462', kaya: '#857563', gri: '#918b86', kar: '#f4f6f8', orman: '#748449', tarla: '#b8b263', yerlesim: '#b6aea1' },
-  yol: { ana: '#4b4845', ara: '#56534f', sokak: '#625e58', servis: '#6d6862', toprak: '#9b8565', tas: '#8d8173' },
+  yol: { ana: '#4b4845', ara: '#56534f', sokak: '#625e58', servis: '#6d6862', toprak: '#9b8565', tas: '#8d8173', yaya: '#b9ab94' },
+  pencereCam: '#33404a',
   su: '#6f9296', cizgi: '#efe9dc',
   cephe: ['#e9dfc8', '#dccaa6', '#e6bf98', '#d2d7d8', '#e8d6ba', '#cbb9a5', '#bda48c', '#e4cbc4', '#aebbc1', '#dcd3a6', '#f0ebe0', '#c9c3b8'],
   cati: ['#8f8a84', '#9c968c', '#7e858a', '#8c5f50', '#a39a8a'],
@@ -172,7 +175,7 @@ export function araziOlustur(iz, { alcalt = null, etek = false } = {}) {
 }
 
 // ---------- yollar ve dereler ----------
-const YOL_PAY = { ana: 0.5, ara: 0.46, sokak: 0.42, servis: 0.4, toprak: 0.36, tas: 0.44 };
+const YOL_PAY = { ana: 0.5, ara: 0.46, sokak: 0.42, servis: 0.4, toprak: 0.36, tas: 0.44, yaya: 0.48 };
 
 export function yenidenOrnekle(p, adim) { // [[x, z, s]]: en çok "adim" metre arayla noktalar
   const r = [[p[0], p[1], 0]];
@@ -228,6 +231,29 @@ export function yollarOlustur(yollar, dereler, zemin) {
 // ---------- binalar ----------
 const KAT = 3.0, BOLME = 3.2; // bir kat 3 m, bir pencere aralığı 3,2 m
 
+// "En yakın yol kenarı ne kadar uzakta?" (m; yol içinde negatif). Dükkân/balkon cephesi ve yaya alanı için.
+export function yolDizini(yollar) {
+  const H = 24, kova = new Map(), S = [];
+  for (const y of yollar) for (let i = 2; i < y.p.length; i += 2) {
+    const s = { ax: y.p[i - 2], az: y.p[i - 1], bx: y.p[i], bz: y.p[i + 1], g: y.g, sinif: y.s }, pay = y.g / 2 + 8, k = S.push(s) - 1;
+    for (let a = Math.floor((Math.min(s.ax, s.bx) - pay) / H); a <= Math.floor((Math.max(s.ax, s.bx) + pay) / H); a++)
+      for (let c = Math.floor((Math.min(s.az, s.bz) - pay) / H); c <= Math.floor((Math.max(s.az, s.bz) + pay) / H); c++) {
+        const key = a + ',' + c; if (!kova.has(key)) kova.set(key, []); kova.get(key).push(k);
+      }
+  }
+  const mesafe = (x, z, filtre = null) => {
+    let en = Infinity;
+    for (const k of kova.get(Math.floor(x / H) + ',' + Math.floor(z / H)) ?? []) {
+      const s = S[k];
+      if (filtre && !filtre(s)) continue;
+      const ex = s.bx - s.ax, ez = s.bz - s.az, L2 = ex * ex + ez * ez || 1, t = Math.min(1, Math.max(0, ((x - s.ax) * ex + (z - s.az) * ez) / L2));
+      en = Math.min(en, Math.hypot(s.ax + ex * t - x, s.az + ez * t - z) - s.g / 2);
+    }
+    return en;
+  };
+  return { mesafe, yaya: (x, z) => mesafe(x, z, (s) => s.sinif === 'yaya') < 0 };
+}
+
 export function binaDizini(binalar) { // "bu nokta bir binanın içinde mi?" sorusu için 32 m'lik kova ızgarası
   const H = 32, kova = new Map();
   binalar.forEach((b, k) => {
@@ -281,19 +307,39 @@ function prizma(t, zemin, halkalar, yukseklik, duvarRengi, catiRengi, pencereli)
   }
 }
 
-export function binalarOlustur(binalar, zemin, malzeme) {
-  const par = new Parcalar();
-  for (const b of binalar) {
-    const A = Math.abs(alan(b.p));
-    if (b.p.length < 6 || A < 12) continue;
+// tanimlar: Map<id, tanım> (bina.js). ayri(tanım) true ise bina birleşik parçaya girmez, tek mesh olur (düzenleyici).
+export function binalarOlustur(tanimlar, zemin, malzeme, baglam, ayri = null) {
+  const par = new Map(), tek = new Map(), tabelalar = [];
+  const ayar = { castShadow: true, receiveShadow: true };
+  for (const T of tanimlar.values()) {
+    if (ayri?.(T)) {
+      const { geometri, tabelalar: tb } = binaGeometrisi(T, zemin, baglam);
+      const m = Object.assign(new THREE.Mesh(geometri, malzeme), ayar);
+      m.userData.binaId = T.id;
+      tek.set(T.id, m);
+      for (const x of tb) tabelalar.push({ ...x, id: T.id });
+      continue;
+    }
+    const p = T.taban;
     let cx = 0, cz = 0;
-    for (let i = 0; i < b.p.length; i += 2) { cx += b.p[i]; cz += b.p[i + 1]; }
-    cx /= b.p.length / 2; cz /= b.p.length / 2;
-    const r = karistir(cx, cz, 1);
-    const kat = b.kat || (A < 60 ? 1 : A < 140 ? (r < 0.6 ? 1 : 2) : A < 350 ? 2 + Math.floor(r * 3) : 3 + Math.floor(r * 3));
-    prizma(par.al(cx, cz), zemin, [b.p], kat * KAT, b.tarihi ? PALET.tas : PALET.cephe[Math.floor(r * PALET.cephe.length)], b.tarihi ? PALET.tasCati : PALET.cati[Math.floor(karistir(cz, cx, 2) * PALET.cati.length)], !b.tarihi);
+    for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; }
+    const k = Math.floor(cx / (p.length / 2) / PARCA) + ',' + Math.floor(cz / (p.length / 2) / PARCA);
+    let t = par.get(k);
+    if (!t) par.set(k, (t = { d: new BinaToplayici(), s: new BinaToplayici() }));
+    for (const x of binaYap(T, zemin, t.d, baglam).tabelalar) tabelalar.push({ ...x, id: T.id });
+    binaYap(T, zemin, t.s, baglam, { sade: true });
   }
-  return par.meshler(malzeme, { castShadow: true, receiveShadow: true });
+  // her parça bir LOD: yakında ayrıntılı, BINA_LOD metreden sonra sade (uzaklık parça merkezine göre ölçülür)
+  const meshler = [...par.values()].filter((t) => t.d.n).map((t) => {
+    const gd = t.d.geometri(), gs = t.s.geometri(), m = gd.boundingSphere.center.clone();
+    gd.translate(-m.x, -m.y, -m.z); gs.translate(-m.x, -m.y, -m.z);
+    const lod = new THREE.LOD();
+    lod.position.copy(m);
+    lod.addLevel(Object.assign(new THREE.Mesh(gd, malzeme), ayar), 0);
+    lod.addLevel(Object.assign(new THREE.Mesh(gs, malzeme), ayar), BINA_LOD);
+    return lod;
+  });
+  return { meshler, tek, tabelalar };
 }
 
 export function sarayOlustur(saray, zemin) {
@@ -421,7 +467,7 @@ export class Surus {
     const nx = this.x + Math.sin(this.yon) * this.hiz * dt, nz = this.z + Math.cos(this.yon) * this.hiz * dt;
     const yonIsareti = Math.sign(this.hiz) || 1;
     const burunX = nx + Math.sin(this.yon) * 2.2 * yonIsareti, burunZ = nz + Math.cos(this.yon) * 2.2 * yonIsareti;
-    if (!Z.yakin.icinde(nx, nz, 60) || this.dizin.icinde(burunX, burunZ)) this.hiz *= -0.25; // duvar ya da harita kenarı
+    if (!Z.yakin.icinde(nx, nz, 60) || this.dizin.icinde(burunX, burunZ) || Z.yayaMi?.(burunX, burunZ)) this.hiz *= -0.25; // duvar ya da harita kenarı
     else { this.x = nx; this.z = nz; }
 
     const k = 1 - Math.exp(-dt * 10);
@@ -432,19 +478,33 @@ export class Surus {
 }
 
 // ---------- hepsini kur ----------
-export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = null, ortu = null } = {}) {
+export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = null, ortu = null, duzen = null, ayri = null } = {}) {
   stiliUygula(stil);
   const yakin = new Izgara(meta.yakin, yakinH, ortu?.yakin ?? null), uzak = new Izgara(meta.uzak, uzakH, ortu?.uzak ?? null), zemin = new Zemin(yakin, uzak);
   const araziM = malzeme('arazi', { vertexColors: true, flatShading: true });
   const yakinArazi = Object.assign(new THREE.Mesh(araziOlustur(yakin), araziM), { receiveShadow: true });
   const uzakArazi = new THREE.Mesh(araziOlustur(uzak, { alcalt: yakin, etek: true }), araziM);
   const yollar = yollarOlustur(sehir.yollar, sehir.dereler, zemin); // köprüleri zemine kaydeder: araçtan önce
+  const yd = yolDizini(sehir.yollar);
+  zemin.yayaMi = yd.yaya;
+  const baglam = { PALET, yolMesafe: (x, z) => yd.mesafe(x, z) };
+  // bina tanımları: veriden tahmin + kullanıcının düzenlemeleri (veri/duzen/*.json)
+  const sil = new Set(duzen?.silinen ?? []), binaTanim = new Map();
+  sehir.binalar.forEach((b, i) => {
+    const id = b.id ?? 'i' + i;
+    if (sil.has(id) || b.p.length < 6 || Math.abs(alan(b.p)) < 12) return;
+    const ek = duzen?.binalar?.[id], v = varsayilanTanim({ ...b, id }, baglam);
+    binaTanim.set(id, ek ? { ...v, ...ek, id } : v);
+  });
+  for (const [id, ek] of Object.entries(duzen?.binalar ?? {}))
+    if (!binaTanim.has(id) && !sil.has(id) && ek?.taban?.length >= 6) binaTanim.set(id, { ...varsayilanTanim({ id, p: ek.taban, kat: ek.kat }, baglam), ...ek, id });
   const dizin = binaDizini([
-    ...sehir.binalar.filter((b) => b.p.length >= 6 && Math.abs(alan(b.p)) >= 12),
+    ...[...binaTanim.values()].map((T) => ({ p: T.taban })),
     ...(sehir.saray?.dis?.length ? [{ p: sehir.saray.dis[0] }] : []),
   ]);
-  const binaM = malzeme('bina', { vertexColors: true, map: pencereDokusu });
-  const binalar = binalarOlustur(sehir.binalar, zemin, binaM);
+  const binaM = malzeme('bina', { vertexColors: true });
+  const B = binalarOlustur(binaTanim, zemin, binaM, baglam, ayri);
+  const binalar = [...B.meshler, ...B.tek.values()];
   const saray = sarayOlustur(sehir.saray, zemin, binaM);
   const agaclar = agaclarOlustur(sehir.yollar, sehir.dereler, zemin, dizin);
   const hedef = { ...meta.hedef, y: zemin.y(meta.hedef.x, meta.hedef.z) };
@@ -454,5 +514,10 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const surus = new Surus(zemin, dizin, meta.baslangic);
   const nesneler = [yakinArazi, uzakArazi, ...yollar, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : [])];
   const gruplar = { arazi: [yakinArazi, uzakArazi], yol: yollar, bina: binalar, saray, agac: agaclar, araba: araba.grup, isik };
-  return { nesneler, gruplar, zemin, dizin, araba, surus, hedef, sayi: { yol: yollar.length, binaParca: binalar.length, agac: agaclar.count } };
+  return {
+    nesneler, gruplar, zemin, dizin, araba, surus, hedef,
+    binaTanim, binaTek: B.tek, tabelalar: B.tabelalar,
+    bina: { geometri: (T) => binaGeometrisi(T, zemin, baglam), malzeme: binaM, baglam },
+    sayi: { yol: yollar.length, binaParca: B.meshler.length, binaTek: B.tek.size, bina: binaTanim.size, agac: agaclar.count },
+  };
 }

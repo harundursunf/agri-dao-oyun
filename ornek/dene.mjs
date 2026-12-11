@@ -15,7 +15,9 @@ const d = dunyaKur(meta, f32(oku('yakin.bin')), f32(oku('uzak.bin')), sehir, { o
 const kurulum = performance.now() - t;
 
 let ucgen = 0, kose = 0, bozuk = 0, cagri = 0;
+let lodSade = 0;
 for (const n of d.nesneler) n.traverse((o) => {
+  if (o.parent?.isLOD && o.parent.levels[1]?.object === o) { lodSade += o.geometry.index.count / 3; return; }
   if (!o.isMesh) return;
   cagri++;
   const g = o.geometry, p = g.attributes.position.array, col = g.attributes.color?.array;
@@ -26,6 +28,7 @@ for (const n of d.nesneler) n.traverse((o) => {
   if (g.boundingSphere && !Number.isFinite(g.boundingSphere.radius)) bozuk++;
 });
 console.log(`kurulum ${kurulum.toFixed(0)} ms · nesne ${cagri} · köşe ${(kose / 1e6).toFixed(2)} M · üçgen ${(ucgen / 1e6).toFixed(2)} M · bozuk ${bozuk}`);
+console.log(`uzak (sade) bina üçgeni ${(lodSade / 1e6).toFixed(2)} M (yakında çizilmez)`);
 console.log(`parça: yol ${d.sayi.yol}, bina ${d.sayi.binaParca}, ağaç ${d.sayi.agac}, köprü ${d.zemin.kopruler.length}`);
 
 const s = d.surus, mesafe = () => Math.hypot(s.x - d.hedef.x, s.z - d.hedef.z);
