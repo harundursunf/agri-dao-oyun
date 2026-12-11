@@ -7,3 +7,14 @@ export const STILLER = [
   { kod: 'gercek', ad: 'Gerçekçi gündüz', aciklama: 'Fiziksel ışık, gerçek gök, pus, kodla üretilen yüzey dokusu.', yukle: () => import('./gercek.js') },
   { kod: 'aksam', ad: 'Gerçekçi ikindi', aciklama: 'Aynı gerçekçi çizim, alçak ve sıcak güneş, uzun gölgeler.', yukle: () => import('./aksam.js') },
 ];
+
+// Seçilen üslubun denemeleri (1–6 tuşlarında yok; ?stil=<kod> ile açılır)
+const V = (kod, ad, aciklama, ad2) => ({ kod, ad, aciklama, yukle: () => import('./aksam-varyantlar.js').then((m) => ({ default: m[ad2] })) });
+export const VARYANTLAR = [
+  V('aksam-a', '6a · Şimdiki', 'Karşılaştırma için şimdiki hâli.', 'simdiki'),
+  V('aksam-b', '6b · Daha canlı', 'Doygun renkler, sıcak sıvalar, pas-kırmızı çatılar; renkleri koruyan ton eşleme.', 'canli'),
+  V('aksam-c', '6c · Altın saat', 'Güneş daha alçakta, turuncu ışık, uzun gölgeler, sıcak pus.', 'altin'),
+  V('aksam-d', '6d · Berrak hava', 'Az pus, keskin uzak dağlar, net gölgeler.', 'berrak'),
+  V('aksam-e', '6e · Sinematik', 'Derin gök, güçlü gölge, film tonu.', 'sinema'),
+];
+export const TUM_STILLER = [...STILLER, ...VARYANTLAR];

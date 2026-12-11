@@ -1,12 +1,12 @@
 // Tarayıcı tarafı: çizici, kamera, klavye, gösterge ve mini harita. Dünyanın kendisi sahne.js'te.
 import * as THREE from './lib/three.module.js';
 import { dunyaKur, gokOlustur, yenidenOrnekle } from './sahne.js';
-import { STILLER } from './stiller/index.js';
+import { STILLER, TUM_STILLER } from './stiller/index.js';
 import { tabelaGrupKur } from './tabela.js';
 
 const P = new URLSearchParams(location.search);
 const FOTO = P.has('foto'), GORUS = P.get('gorus') ?? 'yol';
-const STIL = STILLER.find((x) => x.kod === P.get('stil')) ?? STILLER[0];
+const STIL = TUM_STILLER.find((x) => x.kod === P.get('stil')) ?? STILLER[0];
 if (FOTO) document.documentElement.classList.add('foto');
 
 const $ = (id) => document.getElementById(id);

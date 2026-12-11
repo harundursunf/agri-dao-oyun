@@ -34,7 +34,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250 } = {}) {
 }
 
 // Fiziksel gök (Preetham), gökten ortam ışığı (PMREM), güneş yönü, ton eşleme ve pus.
-// a: { yukseklik (°), azimut (° pusula: 0 kuzey, 90 doğu, 180 güney), bulaniklik, rayleigh, mie, mieG,
+// a: { ton ('aces' | 'agx' | 'notr'), yukseklik (°), azimut (° pusula: 0 kuzey, 90 doğu, 180 güney), bulaniklik, rayleigh, mie, mieG,
 //      pozlama, gunesGucu, gunesRengi, ortamGucu, hemiGucu, sis, sisYogunluk }
 export function gokKur(o, a) {
   const { renderer, sahne, gunes, hemi, kamera } = o;
@@ -51,7 +51,7 @@ export function gokKur(o, a) {
   o.GUNES.copy(yon);
   o.gok.visible = false;
 
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = { aces: THREE.ACESFilmicToneMapping, agx: THREE.AgXToneMapping, notr: THREE.NeutralToneMapping }[a.ton ?? 'aces'];
   renderer.toneMappingExposure = a.pozlama ?? 0.6;
   const pmrem = new THREE.PMREMGenerator(renderer);
   const ortam = new THREE.Scene();

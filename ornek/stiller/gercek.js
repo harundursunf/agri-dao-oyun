@@ -1,5 +1,6 @@
 // 5. Gerçekçi gündüz: fiziksel tabanlı malzeme, fiziksel gök ve ondan gelen ortam ışığı, hava pusu,
 // kodla üretilen yüzey dokusu. Renkler Doğubayazıt yazının kuru bozkırına, sıvalı/briket binalarına göre.
+import * as THREE from 'three';
 import { PALET } from '../sahne.js';
 import { dokuEkle, gokKur } from './ortak.js';
 
@@ -15,9 +16,15 @@ export const gercekPalet = {
   araba: { govde: '#9e3b2b', cam: '#1f262c', krom: '#c9c5bc' },
 };
 
-export function gercekAraziRengi(h, tan, r, c) {
+const YERLESIM = new THREE.Color('#a39a8b');
+export function gercekAraziRengi(h, tan, r, c, sinif = 0) {
   const A = PALET.arazi;
+  if (sinif === 80) return c.copy(PALET.su);
   c.copy(A.yesil).lerp(A.bozkir, Math.min(1, Math.max(0, yumusak(1590, 1720, h) * 0.85 + (r - 0.5) * 0.35)));
+  if (sinif === 40) c.lerp(A.yesil, 0.55);              // tarla
+  else if (sinif === 50) c.lerp(YERLESIM, 0.6);          // yerleşim
+  else if (sinif === 60) c.lerp(A.kahve, 0.35);          // çıplak / seyrek
+  else if (sinif === 10 || sinif === 20) c.lerp(A.yesil, 0.7).multiplyScalar(0.85); // ağaç, çalı
   c.lerp(A.kahve, yumusak(0.18, 0.4, tan));
   c.lerp(A.kaya, yumusak(0.5, 0.9, tan));
   c.lerp(A.gri, yumusak(2600, 3200, h) * 0.7);

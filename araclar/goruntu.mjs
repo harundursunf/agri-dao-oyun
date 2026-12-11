@@ -4,7 +4,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { STILLER } from '../ornek/stiller/index.js';
+import { STILLER, TUM_STILLER } from '../ornek/stiller/index.js';
 
 const KOK = path.join(import.meta.dirname, '..'), CIKTI = path.join(KOK, 'ciktilar', 'stiller'), PORT = 8090;
 const stiller = (process.env.STILLER ?? STILLER.map((s) => s.kod).join(',')).split(',');
@@ -56,8 +56,8 @@ try {
 fs.writeFileSync(path.join(CIKTI, 'rapor.json'), JSON.stringify(rapor, null, 1));
 const GAD = { saray: 'Saray manzarası', yol: 'Saray yolu', sokak: 'Kasaba sokağı' };
 const satirlar = stiller.map((s, i) => {
-  const st = STILLER.find((x) => x.kod === s) ?? { ad: s, aciklama: '' };
-  return `<section><h2><span>${STILLER.indexOf(st) + 1 || i + 1}</span> ${st.ad}</h2><p>${st.aciklama}</p><div class="sira">${goruslar
+  const st = TUM_STILLER.find((x) => x.kod === s) ?? { ad: s, aciklama: '' };
+  return `<section><h2><span>${i + 1}</span> ${st.ad}</h2><p>${st.aciklama}</p><div class="sira">${goruslar
     .map((g) => `<figure><a href="${s}-${g}.png"><img src="${s}-${g}.png" loading="lazy"></a><figcaption>${GAD[g] ?? g}</figcaption></figure>`).join('')}</div></section>`;
 }).join('\n');
 fs.writeFileSync(path.join(CIKTI, 'index.html'), `<!doctype html><html lang="tr"><meta charset="utf-8"><title>Üslup seçimi · Doğubayazıt</title>
