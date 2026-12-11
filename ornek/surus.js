@@ -33,6 +33,7 @@ export class Surus {
       kayma: 0,
       gazOrani: 0,
       geriBekleme: 0,
+      sonDarbe: 0,
       tekerY: null,
     });
     const y0 = this.zemin.yuzeyY ? this.zemin.yuzeyY(this.x, this.z) : this.zemin.yolY(this.x, this.z);
@@ -44,6 +45,7 @@ export class Surus {
     const MAX = 29.5; // ~106 km/sa
     const MAX_GERI = 8.0;
     const Z = this.zemin;
+    this.sonDarbe = 0;
     const yuzey = (px, pz) => (Z.yuzeyY ? Z.yuzeyY(px, pz) : Z.yolY(px, pz));
 
     const fx = Math.sin(this.yon), fz = Math.cos(this.yon);
@@ -145,6 +147,7 @@ export class Surus {
       this.hiz *= -0.22;
       this.yanalHiz *= 0.3;
     } else if (binaCarpti) {
+      if (Math.abs(this.hiz) > 4.8) this.sonDarbe = Math.min(3, Math.abs(this.hiz) / 5.5);
       const kenar = this.dizin.enYakinKenar?.(burunX, burunZ, 6);
       if (kenar) {
         const { nx: wnx, nz: wnz } = kenar;

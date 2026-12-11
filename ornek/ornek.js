@@ -16,9 +16,16 @@ import { binekOlustur } from './binek.js';
 import { haritaSistemiKur } from './harita.js';
 import { pasajSistemiKur, IC_Y } from './pasaj.js';
 import { DAG_NOKTALAR } from './dag.js';
+import { IsYoneticisi } from './is.js';
+import { yayaNpcKur } from './yaya-npc.js';
+import { trafikKur } from './trafik.js';
+import { oyunUiKur, kayitOku } from './oyun-ui.js';
+import { zamanKur } from './zaman.js';
 
 const P = new URLSearchParams(location.search);
 const FOTO = P.has('foto'), GORUS = P.get('gorus') ?? 'yol';
+const MEVSIM = P.get('mevsim') ?? 'yaz';
+const KALITE = P.get('kalite') ?? 'normal';
 const STIL = TUM_STILLER.find((x) => x.kod === P.get('stil')) ?? STILLER.find((x) => x.kod === 'canli') ?? STILLER[0];
 if (FOTO) document.documentElement.classList.add('foto');
 
@@ -78,8 +85,8 @@ function pencereDokusuYap(renderer) {
 async function basla() {
   const stil = (await STIL.yukle()).default ?? {};
   $('stil').textContent = `${STILLER.indexOf(STIL) + 1}. ${STIL.ad}`;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const renderer = new THREE.WebGLRenderer({ antialias: KALITE !== 'dusuk', powerPreference: 'high-performance' });
+  renderer.setPixelRatio(KALITE === 'dusuk' ? 1 : Math.min(devicePixelRatio, 1.5));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -98,7 +105,8 @@ async function basla() {
   const gunes = new THREE.DirectionalLight('#fff1dc', 2.8);
   const GUNES = new THREE.Vector3(-0.45, 0.75, 0.5).normalize();
   gunes.castShadow = true;
-  gunes.shadow.mapSize.set(2048, 2048);
+  const golgeBoy = KALITE === 'dusuk' ? 1024 : 2048;
+  gunes.shadow.mapSize.set(golgeBoy, golgeBoy);
   Object.assign(gunes.shadow.camera, { left: -140, right: 140, top: 140, bottom: -140, near: 1, far: 1500 });
   gunes.shadow.camera.updateProjectionMatrix();
   gunes.shadow.bias = -0.0004;
@@ -124,6 +132,11 @@ async function basla() {
 
   const o = { THREE, renderer, sahne, kamera, gunes, hemi, gok, GUNES, ufuk: UFUK, dunya: d, ciz: (s, k) => renderer.render(s, k) };
   await stil.ortam?.(o);
+  // ?kalite=dusuk ise köşe gölgesi (GTAO) kapalı olsun
+  if (KALITE === 'dusuk') {
+    o.ciz = (s, k) => renderer.render(s, k);
+    o.boyut = null;
+  }
 
   // ---- görüntü kipi (?foto&gorus=saray|yol|sokak|araba|carsi|mahalle|karakter): arayüzsüz, sabit kamera ----
   if (FOTO) {
@@ -392,6 +405,38 @@ async function basla() {
     },
   });
 
+  // ---- Akan gün saati (7. üslup, yaz; 1 gerçek sn = 1 oyun dk; açılış 16:00 veya kayıtlı saat) ----
+  const kayit = kayitOku();
+  let zaman = o.zaman ?? null;
+  if (!zaman && STIL.kod === 'canli' && MEVSIM !== 'kis' && o.gokMesh) {
+    zaman = zamanKur(o, { saat: kayit.saat ?? 16.0, hiz: 1 });
+    o.zaman = zaman;
+  }
+
+  // ---- Gece oyuncu aracı farları (iki SpotLight + emissive) ----
+  const farIsiklari = [];
+  for (const fx of [-0.56, 0.56]) {
+    const spot = new THREE.SpotLight('#fff0c8', 0, 58, Math.PI / 4.8, 0.45, 1.3);
+    spot.position.set(fx, 0.74, 2.15);
+    const hedefN = new THREE.Object3D();
+    hedefN.position.set(fx * 0.7, 0.2, 22);
+    araba.grup.add(spot, hedefN);
+    spot.target = hedefN;
+    farIsiklari.push(spot);
+  }
+
+  // ---- Kurye işleri, yaşayan yayalar, trafik ve oyun arayüzü ----
+  const isler = new IsYoneticisi(d, { yollar: sehir.yollar });
+  const yayalar = yayaNpcKur(sahne, sehir, zemin, bolgeler, KALITE === 'dusuk' ? 32 : 48);
+  const trafik = trafikKur(sahne, isler.ag, zemin, {
+    adet: KALITE === 'dusuk' ? 16 : 24,
+    darbeCb: (s) => isler.darbe(s),
+  });
+  const oyunUi = oyunUiKur(ctx, {
+    isler, stiller: STILLER, aktifStil: STIL, zaman, mevsim: MEVSIM, kalite: KALITE, meta, ses, kayit,
+    onBasla: () => ses.baslat(),
+  });
+
   // ---- Tarihi yer bilgi kartları (yaya kipinde F · Bilgi) ----
   const bilgiKart = $('bilgiKart');
   let acikBilgiId = null;
@@ -466,6 +511,19 @@ async function basla() {
     m.translate(R, R); m.rotate(k.yon - Math.PI); m.scale(ZOOM, ZOOM);
     m.translate(-(k.x - Y.x0) * S, -(k.z - Y.z0) * S);
     m.drawImage(hc, 0, 0);
+    // Etkin kurye işinin rotası mini haritada altın çizgi olarak çizilir
+    const rotaN = oyunUi.etkinRota();
+    if (rotaN && rotaN.length > 1) {
+      m.strokeStyle = '#f2c14e';
+      m.lineWidth = 3 / ZOOM;
+      m.beginPath();
+      rotaN.forEach(([rx2, rz2], idx) => {
+        const px = (rx2 - Y.x0) * S, pz = (rz2 - Y.z0) * S;
+        if (idx === 0) m.moveTo(px, pz);
+        else m.lineTo(px, pz);
+      });
+      m.stroke();
+    }
     m.restore();
     // Yaya iken arabanın konumunu küçük mavi nokta olarak göster
     const a = k.yon - Math.PI;
@@ -498,19 +556,48 @@ async function basla() {
       const kapali = ses.sessizDegistir();
       $('sesDurum').textContent = kapali ? 'Sessiz' : 'Ses açık';
     }
-    if (girdi.tusuAldi('KeyH')) {
-      if (acikBilgiId) bilgiKapat();
-      harita.acKapa();
-    } else if (harita.acikMi() && girdi.tusuAldi('Escape')) {
-      harita.kapat();
+    if (!oyunUi.menuAcik) {
+      if (girdi.tusuAldi('KeyT')) {
+        if (acikBilgiId) bilgiKapat();
+        if (harita.acikMi()) harita.kapat();
+        oyunUi.telefonAcKapa();
+      } else if (oyunUi.telAcik && girdi.tusuAldi('Escape')) {
+        oyunUi.telefonKapat();
+      } else if (girdi.tusuAldi('KeyH')) {
+        if (acikBilgiId) bilgiKapat();
+        if (oyunUi.telAcik) oyunUi.telefonKapat();
+        harita.acKapa();
+      } else if (harita.acikMi() && girdi.tusuAldi('Escape')) {
+        harita.kapat();
+      }
     }
 
-    if (!harita.acikMi()) {
-      ctx.kip.guncelle(dt);
-      if (!pasaj.icerde) balonKip.susGuncelle(dt);
+    // Akan gün saati ve gece araç farları
+    if (zaman && !pasaj.icerde) {
+      zaman.guncelle(dt);
+      const farGuc = zaman.gece > 0.2 ? zaman.gece * 65 : 0;
+      for (const fl of farIsiklari) fl.intensity = farGuc;
+    }
+
+    // Telefon oyunu duraklatmaz, yalnız oyuncu girdisini alır; menü/telefon açıkken kamera canlı kalır
+    if (!harita.acikMi() && !oyunUi.menuAcik) {
+      if (!oyunUi.telAcik) ctx.kip.guncelle(dt);
+      else ctx.kip.aktif?.kamera?.(ctx, dt);
+      if (surus.sonDarbe > 0) isler.darbe(surus.sonDarbe);
+      if (!pasaj.icerde) {
+        balonKip.susGuncelle(dt, zaman?.saat ?? null);
+      }
       pasaj.guncelle(dt);
+    } else if (oyunUi.menuAcik) {
+      ctx.kip.aktif?.kamera?.(ctx, dt);
+      balonKip.susGuncelle(dt, zaman?.saat ?? null);
     }
     const k = ctx.kip.konum();
+    if (!pasaj.icerde) {
+      yayalar.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
+      trafik.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
+    }
+    oyunUi.guncelle(dt, k);
     dagGorunurluk(k.x, k.z);
     if (ctx.kip.aktifAd !== 'balon') ses.ruzgarGuncelle(pasaj.icerde ? 1600 : k.y);
 
@@ -569,6 +656,9 @@ async function basla() {
       $('vites').textContent = k.vites ?? '';
       $('hiz').textContent = Math.round(k.hiz * 3.6);
       $('rakim').textContent = Math.round(k.y).toLocaleString('tr-TR');
+      if (zaman && $('saatGosterge')) {
+        $('saatGosterge').textContent = `${String(Math.floor(zaman.saat)).padStart(2, '0')}:${String(Math.floor((zaman.saat % 1) * 60)).padStart(2, '0')}`;
+      }
       $('mesafe').textContent = mesafe > 1000 ? (mesafe / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(mesafe) + ' m';
       $('olcum').textContent = `${Math.round((kareSay * 1000) / (simdi - olcumZamani))} FPS · ${i.calls} çizim · ${(i.triangles / 1e6).toFixed(2)} M üçgen`;
       kareSay = 0; olcumZamani = simdi;

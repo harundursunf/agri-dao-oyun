@@ -1,0 +1,554 @@
+// Oyun arayüzü katmanı: Telefon (T), kurye yol gösterme (3B yön okları + parlayan hedef halkası +
+// dönüş bilgisi + teslimat fişi), pasaport damgaları, başarımlar, localStorage kayıt ve açılış menüsü.
+import * as THREE from './lib/three.module.js';
+import { DAG_NOKTALAR } from './dag.js';
+
+const KAYIT_ANAHTAR = 'agrida_kayit_v1';
+
+export const DAMGA_YERLERI = [
+  { id: 'r1382693',     ad: 'İshak Paşa Sarayı',  x: 0,      z: 0,      r: 55 },
+  { id: 'w304043708',   ad: 'Eski Bayezıd Camii', x: 277,    z: -91.9,  r: 32 },
+  { id: 'w361317175',   ad: 'Ahmed-i Hani',       x: 479.4,  z: 20.1,   r: 35 },
+  { id: 'n1502162942',  ad: 'Doğubayazıt Kalesi', x: 323.8,  z: -103.5, r: 48 },
+  { id: 'n12862758801', ad: 'Urartu Kaya Mezarı', x: 313.7,  z: -126.1, r: 28 },
+  { id: 'w95822701',    ad: 'Eski Doğubayazıt',   x: -287.9, z: 77.8,   r: 65 },
+];
+
+export const BASARIMLAR = [
+  { id: 'ilk-teslimat', ad: 'İlk Teslimat',       aciklama: 'Doğubayazıt\'ta ilk kurye işini tamamla.' },
+  { id: 'saray',        ad: 'Saray Ziyaretçisi',  aciklama: 'İshak Paşa Sarayı\'na ulaş.' },
+  { id: 'kale',         ad: 'Kale Gözcüsü',       aciklama: 'Doğubayazıt Kalesi\'ne çık.' },
+  { id: 'pasaj',        ad: 'Çarşı Esnafı',       aciklama: 'Doğubayazıt pasajlarından birine gir.' },
+  { id: 'balon',        ad: 'Gökyüzü Yolcusu',    aciklama: 'Sıcak hava balonuyla havalan.' },
+  { id: 'kayak',        ad: 'Ağrı Kayakçısı',     aciklama: '3.900 m üstünde kayak yap.' },
+  { id: 'zirve',        ad: '5.137 m Zirve',      aciklama: 'Büyük Ağrı zirvesine ulaş.' },
+  { id: 'meteor-nuh',   ad: 'Meteor & Durupınar', aciklama: 'Yakında: Meteor Çukuru ve Nuh\'un Gemisi izi.' },
+];
+
+export function kayitOku() {
+  try {
+    const ham = localStorage.getItem(KAYIT_ANAHTAR);
+    if (!ham) return { para: 0, gecmis: [], damgalar: [], basarimlar: [], saat: 16, ayarlar: {} };
+    const v = JSON.parse(ham);
+    return {
+      para: Number(v.para) || 0,
+      gecmis: Array.isArray(v.gecmis) ? v.gecmis.slice(-15) : [],
+      damgalar: Array.isArray(v.damgalar) ? v.damgalar : [],
+      basarimlar: Array.isArray(v.basarimlar) ? v.basarimlar : [],
+      saat: Number.isFinite(v.saat) ? v.saat : 16,
+      ayarlar: v.ayarlar && typeof v.ayarlar === 'object' ? v.ayarlar : {},
+    };
+  } catch {
+    return { para: 0, gecmis: [], damgalar: [], basarimlar: [], saat: 16, ayarlar: {} };
+  }
+}
+
+export function kayitYaz(veri) {
+  try {
+    localStorage.setItem(KAYIT_ANAHTAR, JSON.stringify(veri));
+  } catch {
+    // depolama kapalıysa sessiz geç
+  }
+}
+
+// 3B yön oku geometrisi (yol üstünde parlayan düz V oku)
+function okGeometrisi() {
+  const s = new THREE.Shape();
+  s.moveTo(0, 1.05);
+  s.lineTo(0.85, -0.55);
+  s.lineTo(0.35, -0.55);
+  s.lineTo(0, 0.15);
+  s.lineTo(-0.35, -0.55);
+  s.lineTo(-0.85, -0.55);
+  s.closePath();
+  const g = new THREE.ShapeGeometry(s);
+  g.rotateX(Math.PI / 2); // +Y ucu +Z ileri yönüne baksın (atan2(dx, dz) ile uyumlu)
+  return g;
+}
+
+// Rota boyunca 150 m içindeki yön oklarını ve sıradaki dönüşü hesapla
+function rotaOrnekle(noktalar, adim = 7.5, maxBoy = 155) {
+  if (!noktalar || noktalar.length < 2) return [];
+  const sonuc = [];
+  let kalan = 3.5;
+  let toplam = 0;
+  for (let i = 1; i < noktalar.length && toplam < maxBoy; i++) {
+    const [ax, az] = noktalar[i - 1], [bx, bz] = noktalar[i];
+    const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+    if (L < 0.2) continue;
+    const yon = Math.atan2(dx, dz);
+    let pos = kalan;
+    while (pos <= L && toplam + pos < maxBoy) {
+      sonuc.push([ax + (dx / L) * pos, az + (dz / L) * pos, yon]);
+      pos += adim;
+    }
+    kalan = pos - L;
+    toplam += L;
+  }
+  return sonuc;
+}
+
+function siradakiDonus(noktalar) {
+  if (!noktalar || noktalar.length < 3) return { yazi: '↑ Hedefe düz devam', mesafe: 0 };
+  let birikim = 0;
+  for (let i = 1; i < noktalar.length - 1; i++) {
+    const [ax, az] = noktalar[i - 1], [bx, bz] = noktalar[i], [cx, cz] = noktalar[i + 1];
+    const u1x = bx - ax, u1z = bz - az, L1 = Math.hypot(u1x, u1z);
+    const u2x = cx - bx, u2z = cz - bz, L2 = Math.hypot(u2x, u2z);
+    birikim += L1;
+    if (L1 < 2 || L2 < 2) continue;
+    const capraz = (u1x * u2z - u1z * u2x) / (L1 * L2);
+    const nokta = (u1x * u2x + u1z * u2z) / (L1 * L2);
+    const aci = Math.atan2(capraz, nokta);
+    if (Math.abs(aci) > 0.45) {
+      const m = Math.round(birikim / 5) * 5;
+      return {
+        yazi: aci > 0 ? `↱ ${m} m sonra sağa dön` : `↰ ${m} m sonra sola dön`,
+        mesafe: birikim,
+      };
+    }
+    if (birikim > 180) break;
+  }
+  return { yazi: '↑ Düz devam et', mesafe: 0 };
+}
+
+export function oyunUiKur(ctx, {
+  isler,
+  stiller,
+  aktifStil,
+  zaman,
+  mevsim,
+  kalite,
+  meta,
+  ses,
+  kayit,
+  onBasla,
+}) {
+  const { sahne, zemin } = ctx;
+  const $ = (id) => document.getElementById(id);
+
+  // Kayıttan para ve geçmişi IsYoneticisi'ne aktar
+  isler.para = kayit.para;
+  isler.gecmis = [...kayit.gecmis];
+
+  const damgaSet = new Set(kayit.damgalar);
+  const basarimSet = new Set(kayit.basarimlar);
+
+  function kaydet() {
+    kayitYaz({
+      para: isler.para,
+      gecmis: isler.gecmis.slice(-15),
+      damgalar: [...damgaSet],
+      basarimlar: [...basarimSet],
+      saat: zaman ? Number(zaman.saat.toFixed(2)) : kayit.saat,
+      ayarlar: { kalite, mevsim, sessiz: ses.sessiz },
+    });
+  }
+
+  // ---- Bildirim şeridi (damga / başarım / kurye olayı) ----
+  const bildirimEl = $('bildirim');
+  let bildirimZaman = 0;
+  function bildir(yazi) {
+    if (!bildirimEl) return;
+    bildirimEl.textContent = yazi;
+    bildirimEl.style.display = 'block';
+    bildirimZaman = 3.8;
+  }
+
+  function damgaAc(id, ad) {
+    if (damgaSet.has(id)) return;
+    damgaSet.add(id);
+    bildir(`Pasaport damgası: ${ad}`);
+    kaydet();
+    if (telAcik && aktifSekme === 'damga') sekmeCiz();
+  }
+
+  function basarimAc(id) {
+    if (basarimSet.has(id)) return;
+    const b = BASARIMLAR.find((x) => x.id === id);
+    if (!b) return;
+    basarimSet.add(id);
+    bildir(`Başarım açıldı: ${b.ad}`);
+    kaydet();
+    if (telAcik && aktifSekme === 'damga') sekmeCiz();
+  }
+
+  // ---- 3B Kurye yol gösterme (hedef halkası + 22 yön oku) ----
+  const rotaGrup = new THREE.Group();
+  rotaGrup.name = 'kurye_rota_3b';
+  sahne.add(rotaGrup);
+
+  const halkaMat = new THREE.MeshBasicMaterial({ color: '#f2b938', side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+  halkaMat.userData.outlineParameters = { visible: false };
+  const hedefHalka = new THREE.Mesh(new THREE.RingGeometry(2.1, 3.0, 28).rotateX(-Math.PI / 2), halkaMat);
+  hedefHalka.visible = false;
+  const sutunMat = new THREE.MeshBasicMaterial({ color: '#f2b938', transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+  const hedefSutun = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 28, 16, 1, true), sutunMat);
+  hedefSutun.position.y = 14;
+  hedefHalka.add(hedefSutun);
+  rotaGrup.add(hedefHalka);
+
+  const MAX_OK = 22;
+  const okMat = new THREE.MeshBasicMaterial({ color: '#f5c542', side: THREE.DoubleSide, transparent: true, opacity: 0.88, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  okMat.userData.outlineParameters = { visible: false };
+  const okInst = new THREE.InstancedMesh(okGeometrisi(), okMat, MAX_OK);
+  okInst.count = 0;
+  okInst.frustumCulled = false;
+  rotaGrup.add(okInst);
+
+  let sonRota = null;
+  let rotaSayac = 0;
+  const rotaEl = $('rotaBilgi');
+  const tmpObj = new THREE.Object3D();
+
+  function rotaYenile(px, pz) {
+    const h = isler.hedef();
+    if (!h) {
+      sonRota = null;
+      hedefHalka.visible = false;
+      okInst.count = 0;
+      if (rotaEl) rotaEl.style.display = 'none';
+      return;
+    }
+    const teslim = isler.etkin?.asama === 'teslim';
+    const renk = teslim ? '#3bd176' : '#f2b938';
+    halkaMat.color.set(renk);
+    sutunMat.color.set(renk);
+    const hy = zemin.yuzeyY ? zemin.yuzeyY(h.x, h.z) : zemin.y(h.x, h.z);
+    hedefHalka.position.set(h.x, hy + 0.16, h.z);
+    hedefHalka.visible = true;
+
+    sonRota = isler.rota(px, pz);
+    const oklar = rotaOrnekle(sonRota?.nokta, 7.5, 155);
+    okInst.count = Math.min(MAX_OK, oklar.length);
+    for (let i = 0; i < okInst.count; i++) {
+      const [ox, oz, oyon] = oklar[i];
+      const oy = (zemin.yuzeyY ? zemin.yuzeyY(ox, oz) : zemin.y(ox, oz)) + 0.22;
+      tmpObj.position.set(ox, oy, oz);
+      tmpObj.rotation.set(0, oyon, 0);
+      tmpObj.scale.set(1, 1, 1);
+      tmpObj.updateMatrix();
+      okInst.setMatrixAt(i, tmpObj.matrix);
+    }
+    okInst.instanceMatrix.needsUpdate = true;
+  }
+
+  // ---- Teslimat fişi paneli ----
+  const fisEl = $('fisPanel');
+  const fisKapat = () => { if (fisEl) fisEl.style.display = 'none'; };
+  $('fisTamam')?.addEventListener('click', fisKapat);
+
+  function fisGoster(fis) {
+    if (!fisEl) return;
+    const yildiz = '★'.repeat(fis.yildiz) + '☆'.repeat(3 - fis.yildiz);
+    $('fisYildiz').textContent = yildiz;
+    $('fisBaslik').textContent = `${fis.is.alis.ad} · ${fis.is.yuk.ad}`;
+    $('fisSatirlar').innerHTML =
+      `<div><span>Süre</span><b>${fis.gecen} sn ${fis.zamaninda ? '(Zamanında)' : '(Geç)'}</b></div>` +
+      `<div><span>Temel ücret</span><b>${fis.is.ucret} ₺</b></div>` +
+      `<div><span>Zamanında primi</span><b style="color:#78d98b">+${fis.prim} ₺</b></div>` +
+      `<div><span>Hasar kesintisi</span><b style="color:#f07b68">-${fis.kesinti} ₺</b></div>` +
+      `<div class="toplam"><span>Toplam kazanç</span><b>${fis.toplam} ₺</b></div>`;
+    fisEl.style.display = 'block';
+  }
+
+  // ---- Telefon arayüzü (T tuşu veya köşe simgesi) ----
+  const telEl = $('telefon');
+  const telIcerik = $('telIcerik');
+  const telBtn = $('telBtn');
+  let telAcik = false;
+  let aktifSekme = 'isler';
+  let mevcutTeklifler = [];
+
+  function telefonKapat() {
+    telAcik = false;
+    if (telEl) telEl.style.display = 'none';
+  }
+
+  function telefonAc(sekme = aktifSekme) {
+    telAcik = true;
+    aktifSekme = sekme;
+    if (telEl) telEl.style.display = 'flex';
+    const k = ctx.kip.konum();
+    if (!mevcutTeklifler.length && !isler.etkin) mevcutTeklifler = isler.teklifler(k.x, k.z, 5);
+    sekmeCiz();
+  }
+
+  function telefonAcKapa() {
+    if (telAcik) telefonKapat();
+    else telefonAc();
+  }
+
+  telBtn?.addEventListener('click', () => telefonAcKapa());
+  $('telKapat')?.addEventListener('click', telefonKapat);
+  for (const btn of document.querySelectorAll('#telSekmeler button')) {
+    btn.addEventListener('click', () => {
+      aktifSekme = btn.dataset.sekme;
+      sekmeCiz();
+    });
+  }
+
+  function urlDegistir(degisiklik) {
+    const p = new URLSearchParams(location.search);
+    for (const [k, v] of Object.entries(degisiklik)) {
+      if (v === null || v === undefined || v === '') p.delete(k);
+      else p.set(k, v);
+    }
+    kaydet();
+    location.search = '?' + p.toString();
+  }
+
+  function sekmeCiz() {
+    for (const btn of document.querySelectorAll('#telSekmeler button')) {
+      btn.classList.toggle('etkin', btn.dataset.sekme === aktifSekme);
+    }
+    const saatMetin = zaman
+      ? `${String(Math.floor(zaman.saat)).padStart(2, '0')}:${String(Math.floor((zaman.saat % 1) * 60)).padStart(2, '0')}`
+      : '16:00';
+    if ($('telSaat')) $('telSaat').textContent = saatMetin;
+    if ($('telBakiye')) $('telBakiye').textContent = `${isler.para.toLocaleString('tr-TR')} ₺`;
+
+    if (!telIcerik) return;
+    if (aktifSekme === 'isler') {
+      if (isler.etkin) {
+        const e = isler.etkin;
+        telIcerik.innerHTML = `
+          <div class="telKart etkinIs">
+            <b>Etkin İş · ${e.asama === 'alis' ? 'Dükkândan Al' : 'Adrese Teslim Et'}</b>
+            <div>${e.alis.ad} · ${e.yuk.ad}</div>
+            <small>Mesafe ${e.mesafe} m · Ücret ${e.ucret} ₺ · Hasar ${e.hasar.toFixed(1)}</small>
+            <button type="button" id="isIptalBtn" class="telBtnKirmizi">İşi iptal et</button>
+          </div>`;
+        $('isIptalBtn')?.addEventListener('click', () => {
+          isler.etkin = null;
+          rotaYenile(0, 0);
+          const k = ctx.kip.konum();
+          mevcutTeklifler = isler.teklifler(k.x, k.z, 5);
+          sekmeCiz();
+        });
+      } else {
+        const kartlar = mevcutTeklifler.map((t, idx) => `
+          <div class="telKart">
+            <div class="telSatir"><b>${t.alis.ad}</b><span class="ucret">${t.ucret} ₺</span></div>
+            <small>${t.yuk.ad} · ${t.mesafe} m · ~${t.dakikaBasi} ₺/dk · sana ${t.sanaUzaklik} m</small>
+            <button type="button" class="telBtnAltin" data-al="${idx}">İşi al</button>
+          </div>`).join('');
+        telIcerik.innerHTML =
+          `<div class="telUstBar"><span>Yakındaki işler</span><button type="button" id="teklifYenile">Yenile</button></div>` +
+          (kartlar || '<div class="telBos">Yakında uygun kurye işi bulunamadı. Çarşıya yaklaş!</div>');
+        $('teklifYenile')?.addEventListener('click', () => {
+          const k = ctx.kip.konum();
+          mevcutTeklifler = isler.teklifler(k.x, k.z, 5);
+          sekmeCiz();
+        });
+        for (const btn of telIcerik.querySelectorAll('[data-al]')) {
+          btn.addEventListener('click', () => {
+            const t = mevcutTeklifler[Number(btn.dataset.al)];
+            if (!t) return;
+            isler.kabul(t);
+            const k = ctx.kip.konum();
+            rotaYenile(k.x, k.z);
+            bildir(`İş alındı: ${t.alis.ad} → ${t.yuk.ad}`);
+            telefonKapat();
+          });
+        }
+      }
+    } else if (aktifSekme === 'cuzdan') {
+      const gecmisHtml = isler.gecmis.slice().reverse().map((f) => `
+        <div class="telKart">
+          <div class="telSatir"><b>${f.is?.alis?.ad ?? 'Teslimat'}</b><span class="ucret">+${f.toplam} ₺</span></div>
+          <small>${'★'.repeat(f.yildiz)}${'☆'.repeat(3 - f.yildiz)} · ${f.gecen} sn · prim +${f.prim} ₺</small>
+        </div>`).join('');
+      telIcerik.innerHTML =
+        `<div class="telBakiyeKutu"><small>Toplam Bakiye</small><b>${isler.para.toLocaleString('tr-TR')} ₺</b><small>${isler.gecmis.length} tamamlanan teslimat</small></div>` +
+        (gecmisHtml || '<div class="telBos">Henüz teslimat yok. İşler sekmesinden ilk işini al!</div>');
+    } else if (aktifSekme === 'damga') {
+      const damgaHtml = DAMGA_YERLERI.map((d) => {
+        const varMi = damgaSet.has(d.id);
+        return `<div class="damgaKutu ${varMi ? 'acik' : ''}"><span>${varMi ? '✓' : '○'}</span><b>${d.ad}</b></div>`;
+      }).join('');
+      const basarimHtml = BASARIMLAR.map((b) => {
+        const varMi = basarimSet.has(b.id);
+        return `<div class="telKart ${varMi ? 'basarimAcik' : ''}"><b>${varMi ? '★ ' : '☆ '}${b.ad}</b><small>${b.aciklama}</small></div>`;
+      }).join('');
+      telIcerik.innerHTML =
+        `<div class="telAltBaslik">Pasaport Damgaları (${damgaSet.size}/${DAMGA_YERLERI.length})</div><div class="damgaIzgara">${damgaHtml}</div>` +
+        `<div class="telAltBaslik">Başarımlar (${basarimSet.size}/${BASARIMLAR.length})</div>${basarimHtml}`;
+    } else if (aktifSekme === 'ayarlar') {
+      const stilSecenek = stiller.map((s, i) => `<option value="${s.kod}" ${s.kod === aktifStil.kod ? 'selected' : ''}>${i + 1}. ${s.ad}</option>`).join('');
+      const sVal = zaman ? zaman.saat.toFixed(1) : '16.0';
+      telIcerik.innerHTML = `
+        <div class="telAyar">
+          <label>Görsel üslup<select id="ayStil">${stilSecenek}</select></label>
+          <label>Gün saati (${saatMetin})<input id="aySaat" type="range" min="0" max="23.9" step="0.25" value="${sVal}" ${zaman ? '' : 'disabled'}></label>
+          <div class="saatPreset">
+            <button type="button" data-saat="7">07:00</button>
+            <button type="button" data-saat="13">13:00</button>
+            <button type="button" data-saat="16">16:00</button>
+            <button type="button" data-saat="19.5">19:30</button>
+            <button type="button" data-saat="22">22:00</button>
+          </div>
+          <label>Mevsim<select id="ayMevsim"><option value="yaz" ${mevsim !== 'kis' ? 'selected' : ''}>Yaz / Bahar</option><option value="kis" ${mevsim === 'kis' ? 'selected' : ''}>Kış (Karlı)</option></select></label>
+          <label>Grafik kalitesi<select id="ayKalite"><option value="normal" ${kalite !== 'dusuk' ? 'selected' : ''}>Normal</option><option value="dusuk" ${kalite === 'dusuk' ? 'selected' : ''}>Düşük (Hızlı)</option></select></label>
+          <button type="button" id="aySes" class="telBtnAltin">${ses.sessiz ? 'Sesi Aç (M)' : 'Sesi Kapat (M)'}</button>
+        </div>`;
+      $('ayStil')?.addEventListener('change', (e) => urlDegistir({ stil: e.target.value }));
+      $('ayMevsim')?.addEventListener('change', (e) => urlDegistir({ mevsim: e.target.value === 'kis' ? 'kis' : null }));
+      $('ayKalite')?.addEventListener('change', (e) => urlDegistir({ kalite: e.target.value === 'dusuk' ? 'dusuk' : null, ao: e.target.value === 'dusuk' ? '0' : null }));
+      $('aySaat')?.addEventListener('input', (e) => {
+        if (!zaman) return;
+        zaman.ayarla(Number(e.target.value));
+        sekmeCiz();
+      });
+      for (const b of telIcerik.querySelectorAll('[data-saat]')) {
+        b.addEventListener('click', () => {
+          if (!zaman) return;
+          zaman.ayarla(Number(b.dataset.saat));
+          kaydet();
+          sekmeCiz();
+        });
+      }
+      $('aySes')?.addEventListener('click', () => {
+        const kapali = ses.sessizDegistir();
+        if ($('sesDurum')) $('sesDurum').textContent = kapali ? 'Sessiz' : 'Ses açık';
+        kaydet();
+        sekmeCiz();
+      });
+    }
+  }
+
+  // ---- Açılış menüsü ----
+  const menuEl = $('acilisMenu');
+  let menuAcik = !!(menuEl && !document.documentElement.classList.contains('foto'));
+  const menuKapat = () => {
+    menuAcik = false;
+    if (menuEl) menuEl.style.display = 'none';
+    onBasla?.();
+  };
+  if (menuEl && menuAcik) {
+    menuEl.style.display = 'flex';
+    const altEl = $('menuAltPanel');
+    $('menuBasla')?.addEventListener('click', menuKapat);
+    $('menuKontroller')?.addEventListener('click', () => {
+      altEl.innerHTML =
+        '<h3>Kontroller</h3>' +
+        '<div class="kontrolListe">' +
+        '<div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Sür / Yürü / Kayak / At-Katır-Eşek</div>' +
+        '<div><kbd>Shift</kbd> Koş / Dörtnala · <kbd>Boşluk</kbd> El freni / Zıpla / Balon brülörü</div>' +
+        '<div><kbd>F</kbd> İn–bin, bilgi kartı, pasaj girişi, kayak tak, balona bin</div>' +
+        '<div><kbd>T</kbd> Telefon (Kurye işleri, Cüzdan, Damgalar, Ayarlar)</div>' +
+        '<div><kbd>H</kbd> Büyük harita ve hızlı yolculuk (Ağrı Dağı, Balon Alanı, Saray...)</div>' +
+        '<div><kbd>C</kbd> Kamera açısı · <kbd>Fare</kbd> Kamera döndür · <kbd>R</kbd> Sıfırla</div>' +
+        '<div><kbd>M</kbd> Ses aç/kapa · <kbd>1</kbd>–<kbd>7</kbd> Görsel üslup</div>' +
+        '</div>';
+    });
+    $('menuAyarlar')?.addEventListener('click', () => {
+      altEl.innerHTML =
+        '<h3>Hızlı Ayarlar</h3>' +
+        `<div class="menuAyarSatir"><button type="button" id="mYaz">Yaz / Bahar</button><button type="button" id="mKis">Kış (Karlı)</button></div>` +
+        `<div class="menuAyarSatir"><button type="button" id="mNorm">Normal Kalite</button><button type="button" id="mDus">Düşük Kalite</button></div>`;
+      $('mYaz')?.addEventListener('click', () => urlDegistir({ mevsim: null }));
+      $('mKis')?.addEventListener('click', () => urlDegistir({ mevsim: 'kis' }));
+      $('mNorm')?.addEventListener('click', () => urlDegistir({ kalite: null, ao: null }));
+      $('mDus')?.addEventListener('click', () => urlDegistir({ kalite: 'dusuk', ao: '0' }));
+    });
+    $('menuKunye')?.addEventListener('click', () => {
+      altEl.innerHTML =
+        '<h3>Künye ve Veri Kaynakları</h3>' +
+        `<p>${meta.atif}</p>` +
+        '<p>Tarihî bilgiler: TDV İslâm Ansiklopedisi, T.C. Kültür ve Turizm Bakanlığı, T.C. Ağrı Valiliği. Ağrı Dağı resmî yüksekliği: 5.137 m (HGM / TDF). Tüm 3B modeller, dokular ve sesler kodla üretilmiştir.</p>';
+    });
+  }
+
+  // ---- Her kare güncelleme ----
+  let gecenOyunSn = 0;
+  let kayitSayac = 0;
+
+  function guncelle(dt, k) {
+    gecenOyunSn += dt;
+    kayitSayac += dt;
+    if (kayitSayac > 15) { kayitSayac = 0; kaydet(); }
+
+    if (bildirimZaman > 0) {
+      bildirimZaman -= dt;
+      if (bildirimZaman <= 0 && bildirimEl) bildirimEl.style.display = 'none';
+    }
+
+    // Hedef halka nabız animasyonu
+    if (hedefHalka.visible) {
+      const s = 1 + Math.sin(gecenOyunSn * 4.5) * 0.12;
+      hedefHalka.scale.set(s, 1, s);
+    }
+
+    // Kurye işi durum güncelleme (6 m'ye girince otomatik alış/teslim)
+    const olay = isler.guncelle(k.x, k.z, gecenOyunSn);
+    if (olay?.olay === 'alindi') {
+      bildir(`Yük alındı: ${olay.is.yuk.ad} → teslim adresine götür!`);
+      rotaYenile(k.x, k.z);
+    } else if (olay?.olay === 'teslim') {
+      fisGoster(olay.fis);
+      basarimAc('ilk-teslimat');
+      mevcutTeklifler = [];
+      rotaYenile(k.x, k.z);
+      kaydet();
+    }
+
+    // Etkin işte 2 sn'de bir rotayı güncelle + HUD dönüş bilgisini yenile
+    if (isler.etkin) {
+      rotaSayac += dt;
+      if (rotaSayac >= 2.0) {
+        rotaSayac = 0;
+        rotaYenile(k.x, k.z);
+      }
+      if (rotaEl) {
+        const e = isler.etkin;
+        const h = isler.hedef();
+        const kalanMes = Math.round(sonRota?.uzunluk ?? Math.hypot(h.x - k.x, h.z - k.z));
+        const don = siradakiDonus(sonRota?.nokta);
+        const sureSatir = e.asama === 'teslim'
+          ? ` · Süre ${Math.max(0, Math.round(e.sure - (gecenOyunSn - e.baslangic)))} sn`
+          : '';
+        rotaEl.innerHTML =
+          `<b>${e.asama === 'alis' ? 'ALIŞ' : 'TESLİM'} · ${e.alis.ad}</b> (${e.yuk.ad})<br>` +
+          `<small>${don.yazi} · ${kalanMes > 1000 ? (kalanMes / 1000).toFixed(1) + ' km' : kalanMes + ' m'}${sureSatir}</small>`;
+        rotaEl.style.display = 'block';
+      }
+    } else if (rotaEl) {
+      rotaEl.style.display = 'none';
+    }
+
+    // Pasaport damgaları & başarımlar denetimi (pasaj dışındayken)
+    if (!ctx.pasaj?.icerde) {
+      for (const d of DAMGA_YERLERI) {
+        if (!damgaSet.has(d.id) && Math.hypot(k.x - d.x, k.z - d.z) < d.r) {
+          damgaAc(d.id, d.ad);
+          if (d.id === 'r1382693') basarimAc('saray');
+          if (d.id === 'n1502162942') basarimAc('kale');
+        }
+      }
+      if (!basarimSet.has('zirve') && (k.y >= 5060 || Math.hypot(k.x - DAG_NOKTALAR.zirve.x, k.z - DAG_NOKTALAR.zirve.z) < 95)) {
+        basarimAc('zirve');
+      }
+      if (!basarimSet.has('kayak') && ctx.kip.aktifAd === 'kayak') basarimAc('kayak');
+      if (!basarimSet.has('balon') && ctx.kip.aktifAd === 'balon' && k.y > zemin.y(k.x, k.z) + 12) basarimAc('balon');
+    } else {
+      if (!basarimSet.has('pasaj')) basarimAc('pasaj');
+    }
+
+    // Telefon açıkken saat göstergesini taze tut
+    if (telAcik && $('telSaat') && zaman) {
+      $('telSaat').textContent = `${String(Math.floor(zaman.saat)).padStart(2, '0')}:${String(Math.floor((zaman.saat % 1) * 60)).padStart(2, '0')}`;
+    }
+  }
+
+  return {
+    get menuAcik() { return menuAcik; },
+    get telAcik() { return telAcik; },
+    telefonAcKapa,
+    telefonKapat,
+    fisKapat,
+    etkinRota: () => sonRota?.nokta ?? null,
+    guncelle,
+    bildir,
+  };
+}
