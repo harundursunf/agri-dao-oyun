@@ -3,6 +3,7 @@
 import * as THREE from './lib/three.module.js';
 import { sarayKur } from './saray.js';
 import { sokakKur } from './sokak.js';
+import { yolAyrintiKur } from './yolayrinti.js';
 import { yerlerKur } from './yerler.js';
 import { dagKur } from './dag.js';
 import { arabaOlustur } from './araba.js';
@@ -532,6 +533,8 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const uzakArazi = new THREE.Mesh(araziOlustur(uzak, { alcalt: [yakin, ...ekIzgaralar], etek: true }), araziM);
   const ekArazi = ekIzgaralar.map((e) => Object.assign(new THREE.Mesh(araziOlustur(e), araziM), { receiveShadow: true, name: 'arazi_' + e.ad }));
   const yollar = yollarOlustur(sehir.yollar, sehir.dereler, zemin); // köprüleri zemine kaydeder: araçtan önce
+  // çukur, yama, rögar, kasis, toprak yol izi (araç hisseder: yolAyrinti.duzensizlik)
+  const yolAyrinti = yolAyrintiKur(sehir.yollar, zemin, malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), { yolUst: YOL_UST, payi: YOL_PAY });
   const yd = yolDizini(sehir.yollar);
   const saray = sarayOlustur(sehir.saray, zemin);
   zemin.yayaMi = yd.yaya;
@@ -549,7 +552,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
     const k = zemin.kopruY(x, z);
     if (k !== null) return k;
     const s = yd.uzerinde(x, z);
-    if (s) return zemin.y(x, z) + (YOL_PAY[s] ?? YOL_UST);
+    if (s) return zemin.y(x, z) + (YOL_PAY[s] ?? YOL_UST) + yolAyrinti.duzensizlik(x, z);
     if (kaldirimda(x, z)) return zemin.y(x, z) + YOL_UST + 0.15; // teker bordürü tırmanır, kaldırıma gömülmez
     return zemin.y(x, z);
   };
@@ -591,7 +594,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const araba = arabaOlustur();
   const surus = new Surus(zemin, dizin, meta.baslangic);
   const araziDag = ekArazi.find((m) => m.name === 'arazi_dag') ?? null;
-  const nesneler = [yakinArazi, uzakArazi, ...ekArazi, ...yollar, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(yerlerGrup?.children.length ? [yerlerGrup] : []), ...(dagDonati?.children.length ? [dagDonati] : []), ...(sokak?.children.length ? [sokak] : [])];
+  const nesneler = [yakinArazi, uzakArazi, ...ekArazi, ...yollar, ...yolAyrinti.meshler, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(yerlerGrup?.children.length ? [yerlerGrup] : []), ...(dagDonati?.children.length ? [dagDonati] : []), ...(sokak?.children.length ? [sokak] : [])];
   const gruplar = { arazi: [yakinArazi, uzakArazi, ...ekArazi], araziDag, yol: yollar, bina: binalar, saray, yerler: yerlerGrup, dag: dagDonati, sokak, agac: agaclar, araba: araba.grup, isik };
   return {
     nesneler, gruplar, zemin, dizin, araba, surus, hedef,
