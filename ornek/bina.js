@@ -143,6 +143,13 @@ export function varsayilanTanim(b, { PALET } = {}) {
     dukkan: false, vitrin: '#3a4a55', kepenk: '#9aa3a8', tabela: '', tabelaRenk: '#9b2d20', yaziRenk: '#ffffff', tente: false, tenteRenk: '#c0503d',
     catiRenk: hex(cati), kubbeRenk: '#8e99a2',
   };
+  const merkezUzak = Math.hypot(cx + 3950, cz + 2860);
+  if ((tur === 'mustakil' || tur === 'depo' || (tur === 'apartman' && kat <= 3)) && merkezUzak > 700 && karistir(cx, cz, 26) < 0.45) {
+    const BRIKET = ['#9b968e', '#a8a39a', '#8f8a83', '#b0a898'];
+    t.cephe = BRIKET[Math.floor(karistir(cz, cx, 27) * BRIKET.length)]; t.zemin = t.cephe; t.silme = false;
+    t.catiRenk = karistir(cx, cz, 28) < 0.6 ? '#7b7f84' : '#8c5444'; // çinko saç ya da paslı saç
+    t.cerceve = '#cfcac0';
+  }
   if (tur === 'apartman') {
     t.balkon = kat >= 3 && r2 > 0.3; t.cati = r2 < 0.55 ? 'kirma' : 'duz';
     t.silme = kat >= 2 && karistir(cx, cz, 5) > 0.4; // kat bandı: koyu ton ya da vurgu rengi
@@ -351,7 +358,35 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
       geometriEkle(t, new THREE.ConeGeometry(1.05, 5, 10), x, y0 + govdeY + 2.5, z, kRenk);                // külah
     }
   }
+  if (!sade && !cami && !tarihi && T.tur !== 'depo') aksesuar(t, T, p, E, on, duz ? govde : ust, kot, zYuk, kat, cephe);
   return { tabelalar, onYuz: [...on].map(cevir).sort((a, b) => a - b) };
+}
+
+// Doğu Anadolu kasabalarında çok yaygın: düz damda güneşli su ısıtıcısı (güneye eğik panel + depo), cephede çanak anten
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _o = new THREE.Vector3(1, 1, 1);
+function geometriMatris(t, g, x, y, z, rx, ry, rz, c) {
+  g.applyMatrix4(_m.compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), _o));
+  geometriEkle(t, g, 0, 0, 0, c);
+}
+function aksesuar(t, T, p, E, on, damY, kot, zYuk, kat, cephe) {
+  let cx = 0, cz = 0; for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; } cx /= p.length / 2; cz /= p.length / 2;
+  const r = karistir(cx, cz, 21), r2 = karistir(cz, cx, 22), BEYAZ = rk('#eceae4'), PANEL = rk('#26384a'), METAL = rk('#b9bcbf');
+  if (T.cati === 'duz' && r < 0.55) { // güneşli su ısıtıcısı: panel güneye (+z) 40° eğik, arkasında yatay depo
+    const y = damY + 0.55;
+    geometriMatris(t, new THREE.BoxGeometry(2.0, 0.06, 1.15), cx, y, cz + 0.2, -0.7, 0, 0, PANEL);
+    geometriMatris(t, new THREE.CylinderGeometry(0.26, 0.26, 2.0, 8).rotateZ(Math.PI / 2), cx, y + 0.55, cz - 0.35, 0, 0, 0, BEYAZ);
+    for (const sx of [-0.85, 0.85]) geometriMatris(t, new THREE.BoxGeometry(0.05, 0.9, 0.05), cx + sx, damY + 0.45, cz - 0.3, 0, 0, 0, METAL);
+  }
+  if (r2 < 0.6 && kat >= 2) { // çanak anten: ön yüzde, bir pencerenin yanında
+    const ons = E.filter((e) => on.has(e.k) && e.L > 4);
+    const e = ons[Math.floor(karistir(cx, cz, 23) * ons.length)];
+    if (e) {
+      const s = e.L * (0.2 + 0.6 * karistir(cz, cx, 24)), f = 1 + Math.floor(karistir(cx, cz, 25) * (kat - 1)), y = kot + zYuk + (f - 1) * T.katYuk + 1.9;
+      const x = e.ax + e.ex * s + e.nx * 0.45, z = e.az + e.ez * s + e.nz * 0.45, yon = Math.atan2(e.nx, e.nz);
+      geometriMatris(t, new THREE.CylinderGeometry(0.42, 0.36, 0.06, 12).rotateX(Math.PI / 2), x, y, z, -0.35, yon, 0, BEYAZ);
+      geometriMatris(t, new THREE.BoxGeometry(0.05, 0.05, 0.5), e.ax + e.ex * s + e.nx * 0.2, y - 0.25, e.az + e.ez * s + e.nz * 0.2, 0, yon, 0, METAL);
+    }
+  }
 }
 
 function geometriEkle(t, g, x, y, z, c) {
