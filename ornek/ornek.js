@@ -30,11 +30,11 @@ const getirIstegeBagli = async (yol, json = false) => {
   }
 };
 
-async function duzenYukle() {
+async function bolgeVeDuzenYukle() {
   const bolgeler = await getirIstegeBagli('veri/bolgeler.json', true);
-  if (!bolgeler || typeof bolgeler !== 'object') return null;
+  if (!bolgeler || typeof bolgeler !== 'object') return { bolgeler: null, duzen: null };
   const kodlar = Object.keys(bolgeler).filter((k) => /^[a-z0-9-]+$/.test(k));
-  if (!kodlar.length) return null;
+  if (!kodlar.length) return { bolgeler, duzen: null };
   const dosyalar = await Promise.all(kodlar.map((k) => getirIstegeBagli(`veri/duzen/${k}.json`, true)));
   const binalar = {}, silinen = new Set();
   for (const d of dosyalar) {
@@ -42,8 +42,8 @@ async function duzenYukle() {
     if (d.binalar && typeof d.binalar === 'object') Object.assign(binalar, d.binalar);
     if (Array.isArray(d.silinen)) for (const id of d.silinen) silinen.add(id);
   }
-  if (!Object.keys(binalar).length && !silinen.size) return null;
-  return { binalar, silinen: [...silinen] };
+  const duzen = Object.keys(binalar).length || silinen.size ? { binalar, silinen: [...silinen] } : null;
+  return { bolgeler, duzen };
 }
 
 function pencereDokusuYap(renderer) { // bir pencere aralığı × bir kat; beyaz yerler bina rengini alır
@@ -92,12 +92,12 @@ async function basla() {
   gunes.shadow.normalBias = 0.6;
   sahne.add(gunes, gunes.target);
 
-  const [meta, yakinB, uzakB, sehir, yakinOrtu, uzakOrtu, duzen] = await Promise.all([
+  const [meta, yakinB, uzakB, sehir, yakinOrtu, uzakOrtu, { bolgeler, duzen }] = await Promise.all([
     getir('veri/meta.json', true), getir('veri/yakin.bin'), getir('veri/uzak.bin'), getir('veri/sehir.json', true),
-    getirIstegeBagli('veri/yakin-ortu.bin'), getirIstegeBagli('veri/uzak-ortu.bin'), duzenYukle(),
+    getirIstegeBagli('veri/yakin-ortu.bin'), getirIstegeBagli('veri/uzak-ortu.bin'), bolgeVeDuzenYukle(),
   ]);
   const ortu = yakinOrtu || uzakOrtu ? { yakin: yakinOrtu, uzak: uzakOrtu } : null;
-  const d = dunyaKur(meta, new Float32Array(yakinB), new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil, ortu, duzen });
+  const d = dunyaKur(meta, new Float32Array(yakinB), new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil, ortu, duzen, bolgeler });
   for (const n of d.nesneler) sahne.add(n);
   if (d.tabelalar?.length) sahne.add(tabelaGrupKur(d.tabelalar, renderer.capabilities.getMaxAnisotropy()));
   const { surus, araba, zemin, hedef } = d;
@@ -108,6 +108,7 @@ async function basla() {
 
   // ---- görüntü kipi (?foto&gorus=saray|yol|sokak): arayüzsüz, sabit kamera ----
   if (FOTO) {
+    if (d.gruplar.isik) d.gruplar.isik.visible = false; // hedef huzmesi görüntüde olmasın
     const fx = () => Math.sin(surus.yon), fz = () => Math.cos(surus.yon);
     if (GORUS === 'saray') { // sarayın güneyinden kuzeye: önde saray, solda kasaba, sağda Ağrı Dağı
       araba.grup.visible = false;

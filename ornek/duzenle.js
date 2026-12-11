@@ -278,7 +278,7 @@ async function basla() {
     return bolgede(cx, cz);
   };
 
-  const d = dunyaKur(meta, new Float32Array(yakinB), new Float32Array(uzakB), sehir, { ortu, duzen, ayri });
+  const d = dunyaKur(meta, new Float32Array(yakinB), new Float32Array(uzakB), sehir, { ortu, duzen, ayri, bolgeler });
   for (const n of d.nesneler) sahne.add(n);
   if (d.araba?.grup) d.araba.grup.visible = false;
   if (d.gruplar?.isik) d.gruplar.isik.visible = false;

@@ -2,6 +2,7 @@
 // Hiç hazır model ya da resim yok: arazi, yol, bina, ağaç, araba hepsi burada üretilir.
 import * as THREE from './lib/three.module.js';
 import { sarayKur } from './saray.js';
+import { sokakKur } from './sokak.js';
 import { binaYap, binaGeometrisi, varsayilanTanim, Toplayici as BinaToplayici } from './bina.js';
 
 export const PARCA = 512;
@@ -478,7 +479,7 @@ export class Surus {
 }
 
 // ---------- hepsini kur ----------
-export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = null, ortu = null, duzen = null, ayri = null } = {}) {
+export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = null, ortu = null, duzen = null, ayri = null, bolgeler = null } = {}) {
   stiliUygula(stil);
   const yakin = new Izgara(meta.yakin, yakinH, ortu?.yakin ?? null), uzak = new Izgara(meta.uzak, uzakH, ortu?.uzak ?? null), zemin = new Zemin(yakin, uzak);
   const araziM = malzeme('arazi', { vertexColors: true, flatShading: true });
@@ -506,14 +507,15 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const B = binalarOlustur(binaTanim, zemin, binaM, baglam, ayri);
   const binalar = [...B.meshler, ...B.tek.values()];
   const saray = sarayOlustur(sehir.saray, zemin, binaM);
+  const sokak = sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin);
   const agaclar = agaclarOlustur(sehir.yollar, sehir.dereler, zemin, dizin);
   const hedef = { ...meta.hedef, y: zemin.y(meta.hedef.x, meta.hedef.z) };
   const isik = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 260, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#f2c14e', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
   isik.position.set(hedef.x, hedef.y + 130, hedef.z);
   const araba = arabaOlustur();
   const surus = new Surus(zemin, dizin, meta.baslangic);
-  const nesneler = [yakinArazi, uzakArazi, ...yollar, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : [])];
-  const gruplar = { arazi: [yakinArazi, uzakArazi], yol: yollar, bina: binalar, saray, agac: agaclar, araba: araba.grup, isik };
+  const nesneler = [yakinArazi, uzakArazi, ...yollar, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(sokak?.children.length ? [sokak] : [])];
+  const gruplar = { arazi: [yakinArazi, uzakArazi], yol: yollar, bina: binalar, saray, sokak, agac: agaclar, araba: araba.grup, isik };
   return {
     nesneler, gruplar, zemin, dizin, araba, surus, hedef,
     binaTanim, binaTek: B.tek, tabelalar: B.tabelalar,
