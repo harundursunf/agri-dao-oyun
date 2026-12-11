@@ -1,6 +1,7 @@
 // Dünyayı kodla kuran saf işlevler. DOM kullanmaz: tarayıcıda da Node'da da çalışır (Node'da duman testi: dene.mjs).
 // Hiç hazır model ya da resim yok: arazi, yol, bina, ağaç, araba hepsi burada üretilir.
 import * as THREE from './lib/three.module.js';
+import { sarayKur } from './saray.js';
 
 export const PARCA = 512; // m. Yol ve binalar bu boyda parçalara bölünür: görünmeyen parça çizilmez.
 
@@ -295,11 +296,8 @@ export function binalarOlustur(binalar, zemin, malzeme) {
   return par.meshler(malzeme, { castShadow: true, receiveShadow: true });
 }
 
-export function sarayOlustur(saray, zemin, malzeme) {
-  if (!saray?.dis?.length) return null;
-  const t = new Toplayici();
-  prizma(t, zemin, [saray.dis[0], ...saray.ic], 9, PALET.tas, PALET.tasCati, false);
-  return Object.assign(new THREE.Mesh(t.geometri(), malzeme), { castShadow: true, receiveShadow: true });
+export function sarayOlustur(saray, zemin) {
+  return sarayKur(saray, zemin, malzeme, PALET);
 }
 
 // ---------- ağaçlar (kavak) ----------
