@@ -7,6 +7,7 @@ export function sesSistemiKur() {
   let motorOsc1 = null, motorOsc2 = null, motorFiltre = null, motorKazanc = null;
   let kaymaFiltre = null, kaymaKazanc = null, ruzgarFiltre = null, ruzgarKazanc = null;
   let brulorFiltre = null, brulorKazanc = null, ugultuFiltre = null, ugultuKazanc = null, gurultuBuf = null;
+  let dizelOsc = null, dizelFiltre = null, dizelKazanc = null, hidroOsc = null, hidroKazanc = null;
   let sessiz = false, hazir = false;
 
   function baslat() {
@@ -127,6 +128,30 @@ export function sesSistemiKur() {
       ugultuKazanc.connect(ana);
       ugultuSrc.start();
 
+      // 6) İş makinesi dizel motoru + hidrolik pompası
+      dizelOsc = ctx.createOscillator();
+      dizelOsc.type = 'sawtooth';
+      dizelOsc.frequency.value = 32;
+      dizelFiltre = ctx.createBiquadFilter();
+      dizelFiltre.type = 'lowpass';
+      dizelFiltre.frequency.value = 135;
+      dizelFiltre.Q.value = 2.6;
+      dizelKazanc = ctx.createGain();
+      dizelKazanc.gain.value = 0.0001;
+      dizelOsc.connect(dizelFiltre);
+      dizelFiltre.connect(dizelKazanc);
+      dizelKazanc.connect(ana);
+      dizelOsc.start();
+
+      hidroOsc = ctx.createOscillator();
+      hidroOsc.type = 'sine';
+      hidroOsc.frequency.value = 640;
+      hidroKazanc = ctx.createGain();
+      hidroKazanc.gain.value = 0.0001;
+      hidroOsc.connect(hidroKazanc);
+      hidroKazanc.connect(ana);
+      hidroOsc.start();
+
       hazir = true;
     } catch {
       hazir = false;
@@ -209,6 +234,22 @@ export function sesSistemiKur() {
     ugultuKazanc.gain.setTargetAtTime(etkin ? 0.075 * dalga : 0.0001, t, 0.2);
   }
 
+  function dizelGuncelle(yuk, etkin) {
+    if (!hazir || !ctx || !dizelKazanc) return;
+    const t = ctx.currentTime;
+    const y = Math.max(0, Math.min(1, yuk));
+    dizelOsc.frequency.setTargetAtTime(26 + y * 30, t, 0.08);
+    dizelFiltre.frequency.setTargetAtTime(110 + y * 240, t, 0.08);
+    dizelKazanc.gain.setTargetAtTime(etkin ? 0.14 + y * 0.15 : 0.0001, t, 0.1);
+  }
+
+  function hidrolikGuncelle(etkin) {
+    if (!hazir || !ctx || !hidroKazanc) return;
+    const t = ctx.currentTime;
+    hidroOsc.frequency.setTargetAtTime(etkin ? 660 + Math.sin(t * 14) * 35 : 580, t, 0.06);
+    hidroKazanc.gain.setTargetAtTime(etkin ? 0.055 : 0.0001, t, 0.06);
+  }
+
   function sessizDegistir() {
     sessiz = !sessiz;
     if (hazir && ana && ctx) ana.gain.setTargetAtTime(sessiz ? 0 : 0.45, ctx.currentTime, 0.04);
@@ -224,6 +265,8 @@ export function sesSistemiKur() {
     ruzgarGuncelle,
     brulorGuncelle,
     ugultuGuncelle,
+    dizelGuncelle,
+    hidrolikGuncelle,
     sessizDegistir,
     get sessiz() { return sessiz; },
   };

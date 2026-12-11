@@ -2,6 +2,7 @@
 // Duraklar: Çarşı, İshak Paşa Sarayı, Eli Köyü (çıkış), Ağrı Dağı 1. Kamp, 2. Kamp, Zirve Yakını, Küçük Ağrı Eteği.
 import { DAG_NOKTALAR } from './dag.js';
 import { BALON_ALANI } from './balon.js';
+import { SANTIYE_MERKEZ } from './santiye.js';
 
 const HARITA_SINIR = { x0: -5800, x1: 28200, z0: -25200, z1: 2200 };
 
@@ -9,6 +10,7 @@ export const HIZLI_DURAKLAR = [
   { id: 'carsi',         ad: 'Doğubayazıt Çarşısı',          x: -3950, z: -2880, yon: 0.9,  arac: true,  not: 'İlçe merkezi (~1.600 m)' },
   { id: 'balon',         ad: 'Balon Alanı',                  x: BALON_ALANI.x - 10, z: BALON_ALANI.z + 10, yon: 0.7, arac: true, not: 'Sıcak hava balonu kalkışı (~1.620 m)' },
   { id: 'saray',         ad: 'İshak Paşa Sarayı',            x: 56,    z: 58,    yon: -2.0, arac: true,  not: 'Doğu girişi önü (~1.935 m)' },
+  { id: 'santiye',       ad: 'Şantiye (Kepçe / Dozer)',      x: SANTIYE_MERKEZ.x - 16, z: SANTIYE_MERKEZ.z + 12, yon: 0.7, arac: true, not: 'Ağrı Dağı eteği kazı alanı (~1.955 m)' },
   { id: 'eli',           ad: DAG_NOKTALAR.eli.ad,            x: DAG_NOKTALAR.eli.x,           z: DAG_NOKTALAR.eli.z,           yon: -0.38, arac: true,  not: DAG_NOKTALAR.eli.aciklama },
   { id: 'kamp1',         ad: DAG_NOKTALAR.kamp1.ad,          x: DAG_NOKTALAR.kamp1.x,         z: DAG_NOKTALAR.kamp1.z,         yon: -0.38, arac: false, not: DAG_NOKTALAR.kamp1.aciklama },
   { id: 'kamp2',         ad: DAG_NOKTALAR.kamp2.ad,          x: DAG_NOKTALAR.kamp2.x,         z: DAG_NOKTALAR.kamp2.z,         yon: -0.38, arac: false, not: DAG_NOKTALAR.kamp2.aciklama },

@@ -11,7 +11,10 @@ import { yayaKipiKur } from './kipler/yaya.js';
 import { binekKipiKur } from './kipler/binek.js';
 import { kayakKipiKur, kayakTakimiOlustur, karTozuOlustur } from './kipler/kayak.js';
 import { balonKipiKur } from './kipler/balon.js';
+import { santiyeKipiKur } from './kipler/santiye.js';
 import { balonOlustur, BALON_ALANI } from './balon.js';
+import { KaziAlani } from './kazi.js';
+import { kepceOlustur, dozerOlustur, kamyonOlustur, santiyeDonatiKur, SANTIYE_MERKEZ } from './santiye.js';
 import { binekOlustur } from './binek.js';
 import { haritaSistemiKur } from './harita.js';
 import { pasajSistemiKur, IC_Y } from './pasaj.js';
@@ -170,6 +173,40 @@ async function basla() {
       kamera.position.set(a[0], y + 2.4, a[1]);
       kamera.lookAt(b[0], zemin.yuzeyY(b[0], b[1]) + 2.6, b[1]);
       golgeMerkez = new THREE.Vector3(b[0], y, b[1]);
+    } else if (GORUS === 'santiye') { // Ağrı Dağı eteği şantiye: kepçe, dozer, damperli kamyon, kazı çukuru, işçiler ve ofis
+      araba.grup.visible = false;
+      if (d.gruplar.araziDag) d.gruplar.araziDag.visible = true;
+      if (d.gruplar.dag) d.gruplar.dag.visible = true;
+      const kazi = d.kazi ?? (() => {
+        const k = new KaziAlani((x, z) => zemin.y(x, z), [SANTIYE_MERKEZ.x - 90, SANTIYE_MERKEZ.z - 90, SANTIYE_MERKEZ.x + 90, SANTIYE_MERKEZ.z + 90]);
+        k.mesh.position.y = 0.08;
+        sahne.add(k.mesh);
+        return k;
+      })();
+      const mx = (kazi.x0 + kazi.x1) / 2, mz = (kazi.z0 + kazi.z1) / 2;
+      // Fotoğrafta gerçek kazılmış çukur ve yığın görünsün
+      kazi.kaz(mx - 2, mz - 2, 4.5, 22);
+      kazi.dok(mx + 6, mz - 6, 4.0, 14);
+      kazi.guncelle();
+      const zy = (x, z) => (kazi.icinde(x, z) ? kazi.y(x, z) : zemin.y(x, z));
+      const don = santiyeDonatiKur({ x: mx, z: mz }, { y: zy }, renderer.capabilities.getMaxAnisotropy());
+      const kep = kepceOlustur();
+      kep.grup.position.set(mx - 6, zy(mx - 6, mz - 4), mz - 4);
+      kep.grup.rotation.y = 0.7;
+      kep.toprakOran(0.85);
+      const doz = dozerOlustur();
+      doz.grup.position.set(mx + 11, zy(mx + 11, mz - 7), mz - 7);
+      doz.grup.rotation.y = -0.6;
+      const kam = kamyonOlustur();
+      kam.grup.position.set(mx + 1, zy(mx + 1, mz + 5), mz + 5);
+      kam.grup.rotation.y = 0.9;
+      kam.yukOran(0.75);
+      sahne.add(don.grup, kep.grup, doz.grup, kam.grup);
+      const cx = mx - 18, cz = mz + 24, cy = zy(cx, cz) + 9.5;
+      kamera.fov = 56;
+      kamera.position.set(cx, cy, cz);
+      kamera.lookAt(mx + 4, zy(mx, mz) + 2.5, mz - 6);
+      golgeMerkez = new THREE.Vector3(mx, zy(mx, mz), mz);
     } else if (GORUS === 'pasaj') { // Doğubayazıt pasajı iç mekânı: karo zemin, vitrinler, tabelalar, 2. kat galerisi ve dükkân sahipleri
       for (const ch of sahne.children) ch.visible = false;
       sahne.fog = null;
@@ -316,7 +353,7 @@ async function basla() {
       }
     }
     // Uzaktayken ayrıntılı dağ ağını gizle (uzak arazi zaten var)
-    if (GORUS !== 'dag' && GORUS !== 'kayak') {
+    if (GORUS !== 'dag' && GORUS !== 'kayak' && GORUS !== 'santiye') {
       if (d.gruplar.araziDag) d.gruplar.araziDag.visible = false;
       if (d.gruplar.dag) d.gruplar.dag.visible = false;
     }
@@ -436,6 +473,12 @@ async function basla() {
     isler, stiller: STILLER, aktifStil: STIL, zaman, mevsim: MEVSIM, kalite: KALITE, meta, ses, kayit,
     onBasla: () => ses.baslat(),
   });
+  const santiyeKip = santiyeKipiKur(ctx, {
+    maxAniso: renderer.capabilities.getMaxAnisotropy(),
+    paraEkle: (tl) => { isler.para += tl; },
+    bildir: oyunUi.bildir,
+  });
+  ctx.kip.kaydet('santiye', santiyeKip);
 
   // ---- Tarihi yer bilgi kartları (yaya kipinde F · Bilgi) ----
   const bilgiKart = $('bilgiKart');
@@ -598,6 +641,7 @@ async function basla() {
       trafik.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
     }
     oyunUi.guncelle(dt, k);
+    if (!pasaj.icerde) santiyeKip.guncelleArkaPlan(dt, k.x, k.z);
     dagGorunurluk(k.x, k.z);
     if (ctx.kip.aktifAd !== 'balon') ses.ruzgarGuncelle(pasaj.icerde ? 1600 : k.y);
 
