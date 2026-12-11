@@ -1,0 +1,15 @@
+{
+  "name": "agri-dao-oyun",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "ornek:hazirla": "node ornek/hazirla.mjs",
+    "ornek": "node ornek/sunucu.mjs",
+    "kanal": "node araclar/kanal.mjs",
+    "ornek:dene": "node ornek/dene.mjs",
+    "goruntu:kur": "npm i --no-save playwright@1 && npx playwright install --with-deps chromium",
+    "goruntu": "node araclar/goruntu.mjs",
+    "uzak": "node araclar/uzak.mjs"
+  }
+}

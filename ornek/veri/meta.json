@@ -1,0 +1,32 @@
+{
+ "lat0": 39.52038,
+ "lon0": 44.1291,
+ "mlat": 111025,
+ "mlon": 86011,
+ "yakin": {
+  "x0": -5500,
+  "z0": -3900,
+  "dx": 16.007905138339922,
+  "dz": 16.010498687664043,
+  "nx": 507,
+  "nz": 382
+ },
+ "uzak": {
+  "x0": -40000,
+  "z0": -38000,
+  "dx": 200,
+  "dz": 200,
+  "nx": 426,
+  "nz": 316
+ },
+ "baslangic": {
+  "x": -3710.6091520999753,
+  "z": -2663.7340049994473,
+  "yon": 0.9199296507500503
+ },
+ "hedef": {
+  "x": 43.6,
+  "z": 78.9
+ },
+ "atif": "Harita © OpenStreetMap katkıda bulunanları (ODbL) · Bina tabanları: Microsoft (ODbL) · Yükselti: Copernicus GLO-30 © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, AB ve ESA tarafından Copernicus kapsamında sağlanmıştır"
+}
