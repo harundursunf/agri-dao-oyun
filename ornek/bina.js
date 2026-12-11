@@ -186,9 +186,10 @@ function pencereEkle(t, E, s, y0, y1, T, kapi = false) {
   yuz(t, E, s0, s1, y0, y1, 0.05, rk(kapi ? '#3b2f28' : T.cam, '#33404a'));
 }
 
-// Ön yüz: yola bakan kenarlar (dükkân, balkon, kapı buraya). Tanımda onYuz verilmişse o kullanılır.
-function onYuzler(E, T, baglam) {
-  if (Array.isArray(T.onYuz)) return new Set(T.onYuz);
+// Ön yüz: yola bakan kenarlar (dükkân, balkon, kapı buraya). Tanımda onYuz (tanim.taban sırasıyla kenar
+// numaraları: i = taban[i] → taban[i+1]) verilmişse o kullanılır. cevir: iç sıradan tanım sırasına numara çevirici.
+function onYuzler(E, T, baglam, cevir) {
+  if (Array.isArray(T.onYuz)) { const ist = new Set(T.onYuz); return new Set(E.filter((e) => ist.has(cevir(e.k))).map((e) => e.k)); }
   const s = new Set();
   if (baglam?.yolMesafe) for (const e of E) {
     if (e.L < 2.5) continue;
@@ -209,7 +210,8 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
   };
   let p = T.taban;
   if (!p || p.length < 6 || Math.abs(alan(p)) < 2) return { tabelalar: [] };
-  if (alan(p) > 0) p = tersCevir(p);
+  const ters = alan(p) > 0, nK = p.length / 2, cevir = (k) => (ters ? (nK - 2 - k + nK) % nK : k);
+  if (ters) p = tersCevir(p);
   let yMin = Infinity, yMax = -Infinity;
   for (let i = 0; i < p.length; i += 2) { const y = zemin.y(p[i], p[i + 1]); yMin = Math.min(yMin, y); yMax = Math.max(yMax, y); }
   const cami = T.tur === 'cami', tarihi = T.tur === 'tarihi';
@@ -219,7 +221,7 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
   const duz = T.cati === 'duz' || cami || tarihi;
   const ust = govde + (duz ? 0.5 : 0); // düz çatıda korkuluk duvarı
   const cephe = rk(T.cephe, '#ddd2bd'), zRenk = rk(T.zemin ?? T.cephe, '#cfc4af');
-  const E = kenarlar(p), on = onYuzler(E, T, baglam), tabelalar = [];
+  const E = kenarlar(p), on = onYuzler(E, T, baglam, cevir), tabelalar = [];
   let kapiKondu = dukkan;
 
   for (const e of E) {
@@ -327,7 +329,7 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
       geometriEkle(t, new THREE.ConeGeometry(1.05, 5, 10), x, y0 + govdeY + 2.5, z, kRenk);                // külah
     }
   }
-  return { tabelalar };
+  return { tabelalar, onYuz: [...on].map(cevir).sort((a, b) => a - b) };
 }
 
 function geometriEkle(t, g, x, y, z, c) {
@@ -340,6 +342,6 @@ function geometriEkle(t, g, x, y, z, c) {
 }
 
 export function binaGeometrisi(tanim, zemin, baglam) {
-  const t = new Toplayici(), { tabelalar } = binaYap(tanim, zemin, t, baglam);
-  return { geometri: t.geometri(), tabelalar };
+  const t = new Toplayici(), { tabelalar, onYuz } = binaYap(tanim, zemin, t, baglam);
+  return { geometri: t.geometri(), tabelalar, onYuz };
 }
