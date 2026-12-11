@@ -10,6 +10,7 @@
     "ornek:dene": "node ornek/dene.mjs",
     "goruntu:kur": "npm i --no-save playwright@1 && npx playwright install --with-deps chromium",
     "goruntu": "node araclar/goruntu.mjs",
-    "uzak": "node araclar/uzak.mjs"
+    "uzak": "node araclar/uzak.mjs",
+    "goruntu:yerel": "node araclar/goruntu-yerel.mjs"
   }
 }

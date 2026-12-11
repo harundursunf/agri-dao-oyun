@@ -1,7 +1,6 @@
 // Üslup görüntüleri: her üslubu her açıdan başsız Chromium'da (yazılım WebGL) çeker, galeri sayfası yazar.
 // GitHub'da çalışır: node araclar/uzak.mjs "npm run goruntu:kur && npm run goruntu"
 // Ortam: STILLER=lowpoly,gercek  GORUSLER=saray,yol,sokak  GENISLIK=1600 YUKSEKLIK=900
-import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +15,15 @@ fs.mkdirSync(CIKTI, { recursive: true });
 const sunucu = spawn(process.execPath, [path.join(KOK, 'ornek', 'sunucu.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'inherit' });
 for (let i = 0; i < 50; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await new Promise((c) => setTimeout(c, 200)); }
 
-const tarayici = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// Sunucuda: playwright + yazılım WebGL. Bu bilgisayarda (YEREL=1): eski projenin playwright-core'u + kurulu Edge,
+// gerçek ekran kartıyla; sayfalar tek tek açılır.
+const YEREL = process.env.YEREL === '1';
+const { chromium } = YEREL
+  ? await import(new URL('file:///' + (process.env.AGRI_ESKI ?? 'C:/agrioyun') + '/node_modules/playwright-core/index.mjs').href)
+  : await import('playwright');
+const tarayici = await chromium.launch(YEREL
+  ? { channel: 'msedge', args: ['--ignore-gpu-blocklist'] }
+  : { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const rapor = [];
 let hataVar = false;
 for (const s of stiller) for (const g of goruslar) {
