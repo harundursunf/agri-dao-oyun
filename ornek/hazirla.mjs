@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { merkeziDoldur } from './doldur.mjs';
 
 const ESKI = process.env.AGRI_ESKI ?? 'C:/agrioyun';
 const ONB = path.join(ESKI, 'araclar/onbellek');
@@ -242,6 +243,14 @@ for (const dosya of fs.readdirSync(path.join(ONB, 'ms-binalar'))) {
   const once = binalar.length;
   binalar.splice(0, binalar.length, ...binalar.filter((_, k) => !atilacak.has(k)));
   console.log(`yola taşan ${once - binalar.length} bina tabanı atıldı`);
+}
+
+// --- şehir merkezini sıklaştır (açık veride eksik cephe binaları; bkz. doldur.mjs) ---
+{
+  const t0 = Date.now();
+  const yeni = merkeziDoldur(yollar, binalar, { merkez: [-3950, -2860], yaricap: 1300, sinir: (x, z) => icinde(x, z, 120), yuvarla });
+  binalar.push(...yeni);
+  console.log(`merkez sıklaştırma: ${yeni.length} bina üretildi (${Date.now() - t0} ms)`);
 }
 
 // --- başlangıç ve hedef ---

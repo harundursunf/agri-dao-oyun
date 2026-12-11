@@ -150,7 +150,15 @@ export function varsayilanTanim(b, { PALET } = {}) {
     if (r5 < 0.5) t.silmeRenk = vurgu[Math.floor(r5 * 8)];
   }
   if (tur !== 'cami' && tur !== 'depo') t.kat = kat;
-  if (tur === 'tarihi' && !b.kat) t.kat = A > 250 ? 2 : 1; // taş yapılar alçak (kat bilgisi yoksa)
+  if (tur === 'tarihi' && !b.kat) t.kat = A > 250 ? 2 : 1;
+  if (b.dukkan) { t.dukkan = true; t.tente = karistir(cx, cz, 7) < 0.35; } // merkez sıklaştırmadan gelen ticari cepheler
+  // balkon korkuluğu: çoğu cephe renginde beton, bir kısmı koyu demir; tabela ve vitrin renkleri çeşitli
+  const r8 = karistir(cx, cz, 8), r9 = karistir(cz, cx, 9);
+  t.korkuluk = r8 < 0.7 ? hex(cephe.clone().multiplyScalar(0.93)) : ['#3d3f42', '#5b4a3a', '#e9e6df'][Math.floor(r9 * 3)];
+  const TABELA = [['#9b2d20', '#ffffff'], ['#1f4e8c', '#ffffff'], ['#2e7d4f', '#ffffff'], ['#d9a21b', '#2b211a'], ['#f2efe8', '#9b2d20'], ['#6b2d5c', '#ffffff'], ['#1d1d1f', '#f2c14e']];
+  [t.tabelaRenk, t.yaziRenk] = TABELA[Math.floor(r9 * TABELA.length)];
+  t.vitrin = r8 < 0.5 ? '#3a4a55' : '#4b5d68';
+  t.tenteRenk = ['#c0503d', '#2f6f9f', '#3f8a4e', '#d9a21b'][Math.floor(r8 * 4)]; // taş yapılar alçak (kat bilgisi yoksa)
   return t;
 }
 
