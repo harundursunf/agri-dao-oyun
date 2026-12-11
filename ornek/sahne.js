@@ -536,13 +536,22 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const saray = sarayOlustur(sehir.saray, zemin);
   zemin.yayaMi = yd.yaya;
   zemin.yolUstunde = yd.uzerinde;
+  // kaldırımlar (sokak.js: çarşı kutusu + 300 m; yaya/toprak dışı yolların iki yanında 1,8 m; yoldan 0,15 m yüksek)
+  const kk = bolgeler?.carsi?.kutu, KP = 300;
+  const kaldirimda = (x, z) => {
+    if (!kk || x < kk[0] - KP || x > kk[2] + KP || z < kk[1] - KP || z > kk[3] + KP) return false;
+    const d = yd.mesafe(x, z, (q) => q.sinif !== 'yaya' && q.sinif !== 'toprak');
+    return d >= 0 && d < 1.8;
+  };
   zemin.yuzeyY = (x, z) => {
     const sy = saray?.userData?.yuzeyY?.(x, z);
     if (sy !== null && sy !== undefined) return sy;
     const k = zemin.kopruY(x, z);
     if (k !== null) return k;
     const s = yd.uzerinde(x, z);
-    return zemin.y(x, z) + (s ? YOL_PAY[s] ?? YOL_UST : 0);
+    if (s) return zemin.y(x, z) + (YOL_PAY[s] ?? YOL_UST);
+    if (kaldirimda(x, z)) return zemin.y(x, z) + YOL_UST + 0.15; // teker bordürü tırmanır, kaldırıma gömülmez
+    return zemin.y(x, z);
   };
   const baglam = { PALET, yolMesafe: (x, z) => yd.mesafe(x, z) };
   // bina tanımları: veriden tahmin + kullanıcının düzenlemeleri (veri/duzen/*.json)
