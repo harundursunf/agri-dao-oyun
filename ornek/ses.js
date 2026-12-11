@@ -5,7 +5,8 @@
 export function sesSistemiKur() {
   let ctx = null, ana = null;
   let motorOsc1 = null, motorOsc2 = null, motorFiltre = null, motorKazanc = null;
-  let kaymaFiltre = null, kaymaKazanc = null, ruzgarFiltre = null, ruzgarKazanc = null, gurultuBuf = null;
+  let kaymaFiltre = null, kaymaKazanc = null, ruzgarFiltre = null, ruzgarKazanc = null;
+  let brulorFiltre = null, brulorKazanc = null, gurultuBuf = null;
   let sessiz = false, hazir = false;
 
   function baslat() {
@@ -90,6 +91,24 @@ export function sesSistemiKur() {
       ruzgarKazanc.connect(ana);
       ruzgarSrc.start();
 
+      // 4) Balon brülör gürlemesi (alçak-orta gürül gürül gaz alevi)
+      const brulorSrc = ctx.createBufferSource();
+      brulorSrc.buffer = gurultuBuf;
+      brulorSrc.loop = true;
+
+      brulorFiltre = ctx.createBiquadFilter();
+      brulorFiltre.type = 'lowpass';
+      brulorFiltre.frequency.value = 340;
+      brulorFiltre.Q.value = 1.4;
+
+      brulorKazanc = ctx.createGain();
+      brulorKazanc.gain.value = 0.0001;
+
+      brulorSrc.connect(brulorFiltre);
+      brulorFiltre.connect(brulorKazanc);
+      brulorKazanc.connect(ana);
+      brulorSrc.start();
+
       hazir = true;
     } catch {
       hazir = false;
@@ -146,13 +165,22 @@ export function sesSistemiKur() {
     src.start(t, Math.random() * 1.5, 0.07);
   }
 
-  function ruzgarGuncelle(rakim) {
+  function ruzgarGuncelle(rakim, ek = 0) {
     if (!hazir || !ctx || !ruzgarKazanc) return;
     const t = ctx.currentTime;
-    const oran = Math.max(0, Math.min(1, (rakim - 2900) / 2100));
+    const oran = Math.max(ek, Math.max(0, Math.min(1, (rakim - 2900) / 2100)));
     const dalga = 0.85 + 0.15 * Math.sin(t * 0.9);
     ruzgarFiltre.frequency.setTargetAtTime(280 + oran * 390 * dalga, t, 0.25);
     ruzgarKazanc.gain.setTargetAtTime(oran > 0.02 ? oran * oran * 0.26 * dalga : 0.0001, t, 0.25);
+  }
+
+  function brulorGuncelle(siddet) {
+    if (!hazir || !ctx || !brulorKazanc) return;
+    const t = ctx.currentTime;
+    const s = Math.max(0, Math.min(1, siddet));
+    const tit = 0.9 + 0.1 * Math.sin(t * 28);
+    brulorFiltre.frequency.setTargetAtTime(220 + s * 320 * tit, t, 0.05);
+    brulorKazanc.gain.setTargetAtTime(s > 0.02 ? s * 0.38 * tit : 0.0001, t, 0.06);
   }
 
   function sessizDegistir() {
@@ -168,6 +196,7 @@ export function sesSistemiKur() {
     kapiSesi,
     adimSesi,
     ruzgarGuncelle,
+    brulorGuncelle,
     sessizDegistir,
     get sessiz() { return sessiz; },
   };

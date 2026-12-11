@@ -10,6 +10,8 @@ import { aracKipiKur } from './kipler/arac.js';
 import { yayaKipiKur } from './kipler/yaya.js';
 import { binekKipiKur } from './kipler/binek.js';
 import { kayakKipiKur, kayakTakimiOlustur, karTozuOlustur } from './kipler/kayak.js';
+import { balonKipiKur } from './kipler/balon.js';
+import { balonOlustur, BALON_ALANI } from './balon.js';
 import { binekOlustur } from './binek.js';
 import { haritaSistemiKur } from './harita.js';
 import { DAG_NOKTALAR } from './dag.js';
@@ -154,6 +156,33 @@ async function basla() {
       kamera.position.set(a[0], y + 2.4, a[1]);
       kamera.lookAt(b[0], zemin.yuzeyY(b[0], b[1]) + 2.6, b[1]);
       golgeMerkez = new THREE.Vector3(b[0], y, b[1]);
+    } else if (GORUS === 'balon') { // Balon turu: ateşlenmiş sıcak hava balonu, gökte süs balonları ve Ağrı Dağı
+      araba.grup.visible = false;
+      const bx = BALON_ALANI.x + 280, bz = BALON_ALANI.z - 220;
+      const by = zemin.y(bx, bz) + 125;
+      const b0 = balonOlustur({ paletIdx: 0, sade: false, olcek: 1 });
+      b0.grup.position.set(bx, by, bz);
+      b0.alevGuncelle(1.0, 0.05);
+      const kar = karakterOlustur(42);
+      kar.grup.position.set(bx, by + 0.14, bz);
+      kar.grup.rotation.y = 0.7;
+      sahne.add(b0.grup, kar.grup);
+      // Gökte süzülen sabah süs balonları (Ağrı Dağı yönünde)
+      for (const [dx, dy, dz, p] of [[140, 28, -160, 1], [-110, 42, -230, 2], [290, 58, -320, 3], [55, 78, -420, 4]]) {
+        const sb = balonOlustur({ paletIdx: p, sade: true, olcek: 0.95 });
+        sb.grup.position.set(bx + dx, by + dy, bz + dz);
+        sb.alevGuncelle(p % 2 ? 0.9 : 0, 0.05);
+        sahne.add(sb.grup);
+      }
+      // Kamera balonun GB yanından doğu-kuzeydoğuya (Ağrı Dağı'na) bakar
+      const zrv = DAG_NOKTALAR.zirve;
+      const vx = zrv.x - bx, vz = zrv.z - bz, L = Math.hypot(vx, vz) || 1;
+      const ux = vx / L, uz = vz / L;
+      const rx = -uz, rz = ux;
+      kamera.fov = 58;
+      kamera.position.set(bx - ux * 34 + rx * 14, by + 13, bz - uz * 34 + rz * 14);
+      kamera.lookAt(bx + ux * 18, by + 15, bz + uz * 18);
+      golgeMerkez = new THREE.Vector3(bx, by, bz);
     } else if (GORUS === 'dag') { // Ağrı Dağı 1. Kamp'tan (~3.200 m) zirveye bakış (çadırlar, rüzgârlık, at/eşek, kayalar)
       araba.grup.visible = false;
       if (d.gruplar.araziDag) d.gruplar.araziDag.visible = true;
@@ -310,11 +339,13 @@ async function basla() {
   const yayaKip = yayaKipiKur(ctx);
   const binekKip = binekKipiKur(ctx);
   const kayakKip = kayakKipiKur(ctx);
+  const balonKip = balonKipiKur(ctx);
   ctx.yaya = yayaKip;
   ctx.kip.kaydet('arac', aracKipiKur());
   ctx.kip.kaydet('yaya', yayaKip);
   ctx.kip.kaydet('binek', binekKip);
   ctx.kip.kaydet('kayak', kayakKip);
+  ctx.kip.kaydet('balon', balonKip);
   ctx.kip.gec('arac');
 
   // Dağ ayrıntı görünürlüğü: yalnız oyuncu dağ bölgesindeyken çizilsin (performans)
@@ -390,11 +421,6 @@ async function basla() {
   addEventListener('resize', () => {
     renderer.setSize(innerWidth, innerHeight);
     kamera.aspect = innerWidth / innerHeight;
-    // Uzaktayken ayrıntılı dağ ağını gizle (uzak arazi zaten var)
-    if (GORUS !== 'dag' && GORUS !== 'kayak') {
-      if (d.gruplar.araziDag) d.gruplar.araziDag.visible = false;
-      if (d.gruplar.dag) d.gruplar.dag.visible = false;
-    }
     kamera.updateProjectionMatrix();
     o.boyut?.(innerWidth, innerHeight);
   });
@@ -463,10 +489,13 @@ async function basla() {
       harita.kapat();
     }
 
-    if (!harita.acikMi()) ctx.kip.guncelle(dt);
+    if (!harita.acikMi()) {
+      ctx.kip.guncelle(dt);
+      balonKip.susGuncelle(dt);
+    }
     const k = ctx.kip.konum();
     dagGorunurluk(k.x, k.z);
-    ses.ruzgarGuncelle(k.y);
+    if (ctx.kip.aktifAd !== 'balon') ses.ruzgarGuncelle(k.y);
 
     // Nefes / dayanıklılık çubuğu (yaya kipinde tırmanışta veya nefes azalınca)
     if (ctx.kip.aktifAd === 'yaya' && k.nefes !== undefined && (k.nefes < 99 || k.y > 2300)) {
