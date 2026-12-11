@@ -19,7 +19,7 @@ export class KaziAlani {
       const icerik = Math.min(i, j, this.nx - 1 - i, this.nz - 1 - j) * adim; // kenardan uzaklık
       const y = zeminY(x, z) + (kenar ? 0 : gurultu(x, z) * 0.18 * Math.min(1, icerik / 12));
       this.h[k] = this.taban[k] = y; this.sabit[k] = kenar ? 1 : 0;
-      this.islak[k] = Math.max(0, gurultu(z * 0.7, x * 0.7)) * 0.6 * Math.min(1, icerik / 20); // çamurlu lekeler
+      this.islak[k] = Math.min(1, Math.max(0, gurultu(z * 0.7, x * 0.7) + 0.45) * 0.85) * Math.min(1, icerik / 15); // geniş çamurlu lekeler
     }
     // ağ
     const P = new Float32Array(N * 3), C = new Float32Array(N * 3), I = new Uint32Array((this.nx - 1) * (this.nz - 1) * 6);
@@ -32,7 +32,10 @@ export class KaziAlani {
     g.setAttribute('position', new THREE.BufferAttribute(P, 3));
     g.setAttribute('color', new THREE.BufferAttribute(C, 3));
     g.setIndex(new THREE.BufferAttribute(I, 1));
-    this.mesh = new THREE.Mesh(g, malzeme ?? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
+    // ıslak çamur: arazi malzemesinin daha parlak (düşük pürüzlü) kopyası
+    const m = malzeme ? malzeme.clone() : new THREE.MeshStandardMaterial({ vertexColors: true });
+    if ('roughness' in m) m.roughness = 0.55;
+    this.mesh = new THREE.Mesh(g, m);
     Object.assign(this.mesh, { receiveShadow: true, castShadow: false, name: 'kazi_alani' });
     this._yaz(0, 0, this.nx - 1, this.nz - 1);
     this.kirli = false;
@@ -130,6 +133,7 @@ export class KaziAlani {
       c.copy(KURU).lerp(ISLAK, Math.min(1, this.islak[k] + Math.max(0, -fark) * 0.25));
       if (fark > 0.3) c.lerp(YIGIN, Math.min(1, fark / 2));
       if (fark < -1.2 && this.islak[k] > 0.6) c.lerp(SU, 0.6); // derin çukurda su birikir
+      else if (this.islak[k] > 0.88) c.lerp(SU, 0.4 * (this.islak[k] - 0.88) / 0.12 + 0.2); // sığ su birikintisi
       const r = 0.94 + 0.12 * ((Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1 + 1) % 1;
       C[k * 3] = c.r * r; C[k * 3 + 1] = c.g * r; C[k * 3 + 2] = c.b * r;
     }
