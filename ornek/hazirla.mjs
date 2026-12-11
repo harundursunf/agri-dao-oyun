@@ -256,6 +256,27 @@ for (const dosya of fs.readdirSync(path.join(ONB, 'ms-binalar'))) {
   console.log(`merkez sıklaştırma: ${yeni.length} bina üretildi (${Date.now() - t0} ms)`);
 }
 
+// --- yerler: tarihî/turistik yerler, ibadethaneler, kafeler, parklar, tepeler (OSM; konum ve varsa taban halkası) ---
+const yerler = [];
+for (const e of osm) {
+  const t = e.tags ?? {};
+  const tur = t.historic ? 'tarihi:' + t.historic : t.tourism ? 'turizm:' + t.tourism : t.amenity && ['cafe', 'restaurant', 'place_of_worship', 'school', 'hospital', 'townhall', 'bus_station', 'fuel', 'parking', 'pharmacy', 'post_office', 'courthouse', 'university'].includes(t.amenity) ? 'hizmet:' + t.amenity
+    : t.leisure ? 'bos:' + t.leisure : t.natural === 'peak' ? 'doga:tepe' : t.shop ? 'dukkan:' + t.shop : null;
+  if (!tur) continue;
+  let lat = e.lat, lon = e.lon;
+  if (e.bounds) { lat = (e.bounds.minlat + e.bounds.maxlat) / 2; lon = (e.bounds.minlon + e.bounds.maxlon) / 2; }
+  if (lat == null) continue;
+  const [x, z] = xz(lat, lon);
+  if (!icinde(x, z, 10)) continue;
+  const y = { id: e.type[0] + e.id, tur, ad: t.name ?? '', x: yuvarla(x), z: yuvarla(z) };
+  if (t.ele) y.yukseklik = Number(t.ele);
+  if (t.wikidata) y.wikidata = t.wikidata;
+  if (e.type === 'way' && e.geometry?.length > 3) y.halka = cizgi(e.geometry).slice(0, -1).flat().map(yuvarla);
+  yerler.push(y);
+}
+fs.writeFileSync(path.join(CIKTI, 'yerler.json'), JSON.stringify(yerler));
+console.log(`yerler: ${yerler.length} (${[...new Set(yerler.map((y) => y.tur.split(':')[0]))].join(', ')})`);
+
 // --- başlangıç ve hedef ---
 const uzaklik = ([x, z]) => Math.hypot(x, z);
 let baslangic = { x: -3000, z: -2000, yon: 2.2 };
