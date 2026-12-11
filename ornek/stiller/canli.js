@@ -69,11 +69,20 @@ export default {
     const r = o.renderer, pr = r.getPixelRatio();
     const comp = new EffectComposer(r, new THREE.WebGLRenderTarget(innerWidth * pr, innerHeight * pr, { type: THREE.HalfFloatType, samples: 4 }));
     comp.addPass(new RenderPass(o.sahne, o.kamera));
-    const ao = new GTAOPass(o.sahne, o.kamera, innerWidth, innerHeight);
+    const ao = new GTAOPass(o.sahne, o.kamera, Math.round(innerWidth / 2), Math.round(innerHeight / 2)); // yarım çözünürlük
     ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 12 });
     comp.addPass(ao);
     comp.addPass(new OutputPass());
-    o.ciz = () => comp.render();
-    o.boyut = (w, h) => comp.setSize(w, h);
+    // uyarlamalı: ortalama kare süresi 30 ms üstündeyse (yaklaşık 33 FPS altı) köşe gölgesi kendiliğinden kapanır
+    let aoAcik = true, sayac = 0, toplam = 0, onceki = performance.now();
+    o.ciz = (s, k) => {
+      const simdi = performance.now(), dt = simdi - onceki; onceki = simdi;
+      if (aoAcik && dt < 200) {
+        toplam += dt;
+        if (++sayac === 90) { if (toplam / sayac > 30) { aoAcik = false; console.info('köşe gölgesi kapatıldı, kare süresi', (toplam / sayac).toFixed(1), 'ms'); } sayac = 0; toplam = 0; }
+      }
+      if (aoAcik) comp.render(); else r.render(s, k);
+    };
+    o.boyut = (w, h) => { comp.setSize(w, h); ao.setSize(Math.round(w / 2), Math.round(h / 2)); };
   },
 };

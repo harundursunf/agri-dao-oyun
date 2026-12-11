@@ -9,9 +9,9 @@ import { Surus } from './surus.js';
 export { arabaOlustur, Surus };
 import { binaYap, binaGeometrisi, varsayilanTanim, Toplayici as BinaToplayici } from './bina.js';
 
-export const PARCA = 512;
+export const PARCA = 256; // m. Yol ve binalar bu boyda parçalara bölünür: görünmeyen parça çizilmez
 export const YOL_UST = 0.45; // m: araç yüksekliği için yol kaplamasının zeminden ortalama payı
-export const BINA_LOD = 450; // m: bina parçası bu uzaklıktan sonra sade çizilir // m. Yol ve binalar bu boyda parçalara bölünür: görünmeyen parça çizilmez.
+export const BINA_LOD = 320; // m: bina parçası bu uzaklıktan sonra sade çizilir
 
 // ---------- yardımcılar ----------
 export function karistir(x, z, tohum = 0) { // konuma bağlı, her açılışta aynı 0..1 sayı
@@ -466,7 +466,7 @@ export function agaclarOlustur(yollar, dereler, zemin, dizin, sinir = 7000, hari
     m.setMatrixAt(i, o.matrix);
     m.setColorAt(i, c.setScalar(0.82 + karistir(z, x, 4) * 0.3));
   });
-  m.castShadow = true; m.receiveShadow = true;
+  m.castShadow = false; m.receiveShadow = true; // kavaklar çoğu şehir dışında: gölge geçişine girmesin (performans)
   m.computeBoundingSphere();
   return m;
 }
