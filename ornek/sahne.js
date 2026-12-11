@@ -105,7 +105,9 @@ export class Izgara {
 export class Zemin {
   constructor(yakin, uzak) { this.yakin = yakin; this.uzak = uzak; this.kopruler = []; }
   y(x, z) { return this.yakin.icinde(x, z) ? this.yakin.yukseklik(x, z) : this.uzak.yukseklik(x, z); }
-  yolY(x, z) { // köprü üstündeyse köprünün yüksekliği
+  yolY(x, z) { const k = this.kopruY(x, z); return k !== null ? k : this.y(x, z) + YOL_UST; }
+  yuzeyY(x, z) { return this.yolY(x, z); } // dunyaKur yol dizinini kurunca yol/arazi ayrımlı olanla değişir
+  kopruY(x, z) { // köprü üstündeyse köprünün yüksekliği, değilse null
     for (const k of this.kopruler) {
       if (x < k.x0 || x > k.x1 || z < k.z0 || z > k.z1) continue;
       for (let i = 0; i < k.n.length - 1; i++) {
@@ -114,7 +116,7 @@ export class Zemin {
         if (Math.hypot(a.x + ex * t - x, a.z + ez * t - z) < k.yg) return a.y + (b.y - a.y) * t;
       }
     }
-    return this.y(x, z) + YOL_UST; // yol kaplaması zeminden biraz yukarıda: araç gömülmesin
+    return null;
   }
 }
 
@@ -262,7 +264,16 @@ export function yolDizini(yollar) {
     }
     return en;
   };
-  return { mesafe, yaya: (x, z) => mesafe(x, z, (s) => s.sinif === 'yaya') < 0 };
+  const uzerinde = (x, z) => {
+    let en = 0, sinif = null;
+    for (const k of kova.get(Math.floor(x / H) + ',' + Math.floor(z / H)) ?? []) {
+      const s = S[k], ex = s.bx - s.ax, ez = s.bz - s.az, L2 = ex * ex + ez * ez || 1, t = Math.min(1, Math.max(0, ((x - s.ax) * ex + (z - s.az) * ez) / L2));
+      const d = Math.hypot(s.ax + ex * t - x, s.az + ez * t - z) - s.g / 2;
+      if (d < en) { en = d; sinif = s.sinif; }
+    }
+    return sinif;
+  };
+  return { mesafe, uzerinde, yaya: (x, z) => mesafe(x, z, (s) => s.sinif === 'yaya') < 0 };
 }
 
 export function binaDizini(binalar) { // "bu nokta bir binanın içinde mi?" sorusu için 32 m'lik kova ızgarası
@@ -428,12 +439,11 @@ export class Surus {
   }
   sifirla() {
     Object.assign(this, { x: this.bas.x, z: this.bas.z, yon: this.bas.yon, hiz: 0, dir: 0, egim: 0, yatis: 0 });
-    this.y = this.zemin.yolY(this.x, this.z);
+    this.y = this.zemin.yuzeyY(this.x, this.z);
   }
   guncelle(dt, g) {
     const MAX = 27, Z = this.zemin, fx = Math.sin(this.yon), fz = Math.cos(this.yon);
-    const hOn = Z.yolY(this.x + fx * 1.4, this.z + fz * 1.4), hArka = Z.yolY(this.x - fx * 1.4, this.z - fz * 1.4);
-    const hSol = Z.yolY(this.x + fz * 0.8, this.z - fx * 0.8), hSag = Z.yolY(this.x - fz * 0.8, this.z + fx * 0.8);
+    const hOn = Z.yuzeyY(this.x + fx * 1.4, this.z + fz * 1.4), hArka = Z.yuzeyY(this.x - fx * 1.4, this.z - fz * 1.4);
     const tan = (hOn - hArka) / 2.8;
     let a = 0;
     if (g.gaz) a += this.hiz < -0.5 ? 14 : 7.5 * Math.max(0, 1 - this.hiz / MAX);
@@ -456,9 +466,13 @@ export class Surus {
     else { this.x = nx; this.z = nz; }
 
     const k = 1 - Math.exp(-dt * 10);
-    this.y += (Z.yolY(this.x, this.z) - this.y) * Math.min(1, k * 2);
-    this.egim += (Math.atan2(hOn - hArka, 2.8) - this.egim) * k;
-    this.yatis += (Math.atan2(hSol - hSag, 1.6) - this.yatis) * k;
+    // dört teker teması (yolda kaplamaya, yoldan çıkınca araziye basar; araba o yana yatar/iner)
+    const gx = Math.sin(this.yon), gz = Math.cos(this.yon), T = (a, b) => Z.yuzeyY(this.x + gx * a + gz * b, this.z + gz * a - gx * b);
+    const sOn = T(1.35, 0.82), sgOn = T(1.35, -0.82), sArka = T(-1.35, 0.82), sgArka = T(-1.35, -0.82);
+    this.tekerY = [sOn, sgOn, sArka, sgArka];
+    this.y += ((sOn + sgOn + sArka + sgArka) / 4 - this.y) * Math.min(1, k * 2);
+    this.egim += (Math.atan2((sOn + sgOn - sArka - sgArka) / 2, 2.7) - this.egim) * k;
+    this.yatis += (Math.atan2((sOn + sArka - sgOn - sgArka) / 2, 1.64) - this.yatis) * k;
   }
 }
 
@@ -472,6 +486,13 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const yollar = yollarOlustur(sehir.yollar, sehir.dereler, zemin); // köprüleri zemine kaydeder: araçtan önce
   const yd = yolDizini(sehir.yollar);
   zemin.yayaMi = yd.yaya;
+  zemin.yolUstunde = yd.uzerinde;
+  zemin.yuzeyY = (x, z) => {
+    const k = zemin.kopruY(x, z);
+    if (k !== null) return k;
+    const s = yd.uzerinde(x, z);
+    return zemin.y(x, z) + (s ? YOL_PAY[s] ?? YOL_UST : 0);
+  };
   const baglam = { PALET, yolMesafe: (x, z) => yd.mesafe(x, z) };
   // bina tanımları: veriden tahmin + kullanıcının düzenlemeleri (veri/duzen/*.json)
   const sil = new Set(duzen?.silinen ?? []), binaTanim = new Map();
