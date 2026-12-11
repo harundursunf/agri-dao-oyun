@@ -6,7 +6,7 @@ export function sesSistemiKur() {
   let ctx = null, ana = null;
   let motorOsc1 = null, motorOsc2 = null, motorFiltre = null, motorKazanc = null;
   let kaymaFiltre = null, kaymaKazanc = null, ruzgarFiltre = null, ruzgarKazanc = null;
-  let brulorFiltre = null, brulorKazanc = null, gurultuBuf = null;
+  let brulorFiltre = null, brulorKazanc = null, ugultuFiltre = null, ugultuKazanc = null, gurultuBuf = null;
   let sessiz = false, hazir = false;
 
   function baslat() {
@@ -109,6 +109,24 @@ export function sesSistemiKur() {
       brulorKazanc.connect(ana);
       brulorSrc.start();
 
+      // 5) Pasaj içi hafif kalabalık uğultusu (sıcak orta-alçak bant)
+      const ugultuSrc = ctx.createBufferSource();
+      ugultuSrc.buffer = gurultuBuf;
+      ugultuSrc.loop = true;
+
+      ugultuFiltre = ctx.createBiquadFilter();
+      ugultuFiltre.type = 'bandpass';
+      ugultuFiltre.frequency.value = 520;
+      ugultuFiltre.Q.value = 1.1;
+
+      ugultuKazanc = ctx.createGain();
+      ugultuKazanc.gain.value = 0.0001;
+
+      ugultuSrc.connect(ugultuFiltre);
+      ugultuFiltre.connect(ugultuKazanc);
+      ugultuKazanc.connect(ana);
+      ugultuSrc.start();
+
       hazir = true;
     } catch {
       hazir = false;
@@ -183,6 +201,14 @@ export function sesSistemiKur() {
     brulorKazanc.gain.setTargetAtTime(s > 0.02 ? s * 0.38 * tit : 0.0001, t, 0.06);
   }
 
+  function ugultuGuncelle(etkin) {
+    if (!hazir || !ctx || !ugultuKazanc) return;
+    const t = ctx.currentTime;
+    const dalga = 0.88 + 0.12 * Math.sin(t * 1.3);
+    ugultuFiltre.frequency.setTargetAtTime(480 + 90 * Math.sin(t * 0.7), t, 0.25);
+    ugultuKazanc.gain.setTargetAtTime(etkin ? 0.075 * dalga : 0.0001, t, 0.2);
+  }
+
   function sessizDegistir() {
     sessiz = !sessiz;
     if (hazir && ana && ctx) ana.gain.setTargetAtTime(sessiz ? 0 : 0.45, ctx.currentTime, 0.04);
@@ -197,6 +223,7 @@ export function sesSistemiKur() {
     adimSesi,
     ruzgarGuncelle,
     brulorGuncelle,
+    ugultuGuncelle,
     sessizDegistir,
     get sessiz() { return sessiz; },
   };

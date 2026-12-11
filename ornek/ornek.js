@@ -14,6 +14,7 @@ import { balonKipiKur } from './kipler/balon.js';
 import { balonOlustur, BALON_ALANI } from './balon.js';
 import { binekOlustur } from './binek.js';
 import { haritaSistemiKur } from './harita.js';
+import { pasajSistemiKur, IC_Y } from './pasaj.js';
 import { DAG_NOKTALAR } from './dag.js';
 
 const P = new URLSearchParams(location.search);
@@ -156,6 +157,17 @@ async function basla() {
       kamera.position.set(a[0], y + 2.4, a[1]);
       kamera.lookAt(b[0], zemin.yuzeyY(b[0], b[1]) + 2.6, b[1]);
       golgeMerkez = new THREE.Vector3(b[0], y, b[1]);
+    } else if (GORUS === 'pasaj') { // Doğubayazıt pasajı iç mekânı: karo zemin, vitrinler, tabelalar, 2. kat galerisi ve dükkân sahipleri
+      for (const ch of sahne.children) ch.visible = false;
+      sahne.fog = null;
+      const tmpCtx = { sahne, zemin, etkilesim: { ekle() {} }, d };
+      const pasaj = pasajSistemiKur(tmpCtx, { maxAniso: renderer.capabilities.getMaxAnisotropy() });
+      pasaj.disGrup.visible = false;
+      pasaj.icGrup.visible = true;
+      kamera.fov = 62;
+      kamera.position.set(0.3, IC_Y + 2.35, 13.8);
+      kamera.lookAt(0, IC_Y + 2.45, -8.5);
+      golgeMerkez = new THREE.Vector3(0, IC_Y, 0);
     } else if (GORUS === 'balon') { // Balon turu: ateşlenmiş sıcak hava balonu, gökte süs balonları ve Ağrı Dağı
       araba.grup.visible = false;
       const bx = BALON_ALANI.x + 280, bz = BALON_ALANI.z - 220;
@@ -334,13 +346,15 @@ async function basla() {
   };
   const etkilesim = etkilesimSistemiKur();
 
-  const ctx = { THREE, renderer, sahne, kamera, d, zemin, girdi, hud, ses, etkilesim, o, kip: null, yaya: null };
+  const ctx = { THREE, renderer, sahne, kamera, d, zemin, girdi, hud, ses, etkilesim, o, kip: null, yaya: null, pasaj: null };
   ctx.kip = kipYoneticisiKur(ctx);
   const yayaKip = yayaKipiKur(ctx);
   const binekKip = binekKipiKur(ctx);
   const kayakKip = kayakKipiKur(ctx);
   const balonKip = balonKipiKur(ctx);
+  const pasaj = pasajSistemiKur(ctx, { maxAniso: renderer.capabilities.getMaxAnisotropy() });
   ctx.yaya = yayaKip;
+  ctx.pasaj = pasaj;
   ctx.kip.kaydet('arac', aracKipiKur());
   ctx.kip.kaydet('yaya', yayaKip);
   ctx.kip.kaydet('binek', binekKip);
@@ -350,6 +364,7 @@ async function basla() {
 
   // Dağ ayrıntı görünürlüğü: yalnız oyuncu dağ bölgesindeyken çizilsin (performans)
   const dagGorunurluk = (px, pz) => {
+    if (pasaj.icerde) return;
     const dagda = px > 3500 || pz < -6000;
     if (d.gruplar.araziDag) d.gruplar.araziDag.visible = dagda;
     if (d.gruplar.dag) d.gruplar.dag.visible = dagda;
@@ -360,6 +375,7 @@ async function basla() {
   // ---- Hızlı yolculuk haritası (H tuşu) ----
   const harita = haritaSistemiKur(ctx, {
     isinlan(durak, hedefKip) {
+      if (pasaj.icerde) pasaj.cik();
       dagGorunurluk(durak.x, durak.z);
       if (hedefKip === 'arac' && durak.arac) {
         surus.x = durak.x;
@@ -491,11 +507,12 @@ async function basla() {
 
     if (!harita.acikMi()) {
       ctx.kip.guncelle(dt);
-      balonKip.susGuncelle(dt);
+      if (!pasaj.icerde) balonKip.susGuncelle(dt);
+      pasaj.guncelle(dt);
     }
     const k = ctx.kip.konum();
     dagGorunurluk(k.x, k.z);
-    if (ctx.kip.aktifAd !== 'balon') ses.ruzgarGuncelle(k.y);
+    if (ctx.kip.aktifAd !== 'balon') ses.ruzgarGuncelle(pasaj.icerde ? 1600 : k.y);
 
     // Nefes / dayanıklılık çubuğu (yaya kipinde tırmanışta veya nefes azalınca)
     if (ctx.kip.aktifAd === 'yaya' && k.nefes !== undefined && (k.nefes < 99 || k.y > 2300)) {

@@ -32,7 +32,10 @@ export function yayaKipiKur(ctx) {
     },
   });
 
-  const yuzey = (c, px, pz) => (c.zemin.yuzeyY ? c.zemin.yuzeyY(px, pz) : c.zemin.y(px, pz));
+  const yuzey = (c, px, pz, mevcutY = y) => {
+    if (c.pasaj?.icerde) return c.pasaj.yuzeyY(px, pz, mevcutY);
+    return c.zemin.yuzeyY ? c.zemin.yuzeyY(px, pz) : c.zemin.y(px, pz);
+  };
 
   return {
     ad: 'yaya',
@@ -43,7 +46,7 @@ export function yayaKipiKur(ctx) {
       x = veri?.x ?? s.x;
       z = veri?.z ?? s.z;
       yon = veri?.yon ?? s.yon;
-      y = yuzey(c, x, z);
+      y = veri?.y ?? yuzey(c, x, z, veri?.y ?? 0);
       vy = 0; havada = false; hiz = 0; nefes = 100;
       kamYon = yon;
       kamEgim = 0.22;
@@ -125,27 +128,33 @@ export function yayaKipiKur(ctx) {
         nefes = Math.min(100, nefes + (24 / Math.max(1, irtifaCarpan * 0.6)) * dt);
       }
 
-      // Yatay hareket + bina duvarı çarpışma / duvar boyunca kayma (yaya çarşısı + Ağrı Dağı serbest!)
+      // Yatay hareket + pasaj içi veya dış bina duvarı çarpışma / kayma
       if (hiz > 0.01) {
         const mx = dx * hiz * dt, mz = dz * hiz * dt;
         const nx = x + mx, nz = z + mz;
-        const YARICAP = 0.42;
-        const binaMi = (px, pz) =>
-          c.d.dizin.icinde(px, pz) ||
-          c.d.dizin.icinde(px + YARICAP, pz) || c.d.dizin.icinde(px - YARICAP, pz) ||
-          c.d.dizin.icinde(px, pz + YARICAP) || c.d.dizin.icinde(px, pz - YARICAP);
-        const haritada = (px, pz) => (c.zemin.icinde ? c.zemin.icinde(px, pz, 55) : c.zemin.yakin.icinde(px, pz, 55));
+        if (c.pasaj?.icerde) {
+          if (!c.pasaj.carpti(nx, nz, y)) { x = nx; z = nz; }
+          else if (!c.pasaj.carpti(nx, z, y)) x = nx;
+          else if (!c.pasaj.carpti(x, nz, y)) z = nz;
+        } else {
+          const YARICAP = 0.42;
+          const binaMi = (px, pz) =>
+            c.d.dizin.icinde(px, pz) ||
+            c.d.dizin.icinde(px + YARICAP, pz) || c.d.dizin.icinde(px - YARICAP, pz) ||
+            c.d.dizin.icinde(px, pz + YARICAP) || c.d.dizin.icinde(px, pz - YARICAP);
+          const haritada = (px, pz) => (c.zemin.icinde ? c.zemin.icinde(px, pz, 55) : c.zemin.yakin.icinde(px, pz, 55));
 
-        if (haritada(nx, nz)) {
-          if (!binaMi(nx, nz)) {
-            x = nx; z = nz;
-          } else {
-            const kenar = c.d.dizin.enYakinKenar?.(nx, nz, 4);
-            if (kenar) {
-              const vn = mx * kenar.nx + mz * kenar.nz;
-              const sx = x + (mx - Math.min(0, vn) * kenar.nx) + kenar.nx * 0.04;
-              const sz = z + (mz - Math.min(0, vn) * kenar.nz) + kenar.nz * 0.04;
-              if (!binaMi(sx, sz) && haritada(sx, sz)) { x = sx; z = sz; }
+          if (haritada(nx, nz)) {
+            if (!binaMi(nx, nz)) {
+              x = nx; z = nz;
+            } else {
+              const kenar = c.d.dizin.enYakinKenar?.(nx, nz, 4);
+              if (kenar) {
+                const vn = mx * kenar.nx + mz * kenar.nz;
+                const sx = x + (mx - Math.min(0, vn) * kenar.nx) + kenar.nx * 0.04;
+                const sz = z + (mz - Math.min(0, vn) * kenar.nz) + kenar.nz * 0.04;
+                if (!binaMi(sx, sz) && haritada(sx, sz)) { x = sx; z = sz; }
+              }
             }
           }
         }
@@ -186,12 +195,18 @@ export function yayaKipiKur(ctx) {
       let hz = z - Math.cos(kamYon) * yatay;
       let hy = y + K.bakYuk + Math.sin(kamEgim) * K.geri + (K.yuk - K.bakYuk) * 0.4;
 
-      // Bina içine girmeme
-      const tKes = d.dizin.kesisim?.(x, z, hx, hz);
-      if (tKes !== null && tKes !== undefined) {
-        const oran = Math.max(0.25, tKes * 0.84);
-        hx = x + (hx - x) * oran;
-        hz = z + (hz - z) * oran;
+      // Bina içine girmeme (pasaj içindeyken dar galeriye sığsın)
+      if (c.pasaj?.icerde) {
+        hx = Math.max(-6.4, Math.min(6.4, hx));
+        hz = Math.max(-16.2, Math.min(16.2, hz));
+        hy = Math.min(hy, y + 3.4);
+      } else {
+        const tKes = d.dizin.kesisim?.(x, z, hx, hz);
+        if (tKes !== null && tKes !== undefined) {
+          const oran = Math.max(0.25, tKes * 0.84);
+          hx = x + (hx - x) * oran;
+          hz = z + (hz - z) * oran;
+        }
       }
       hy = Math.max(hy, yuzey(c, hx, hz) + 0.65);
 

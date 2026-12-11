@@ -1,0 +1,519 @@
+// Doğubayazıt pasajları (kodla): çarşıda 3 pasaj girişi ("Çarşı Pasajı", "Yeni Pasaj", "Merkez Pasajı")
+// + y = -2000'de ayrı iki katlı iç mekân (desenli karo zemin, iki yanda 6 vitrinli dükkân,
+// raflar/mallar, tabela.js tabelaları, ortada merdivenli 2. kat galerisi, tavan lambaları,
+// el sallayan dükkân sahipleri ve pasaj uğultusu).
+import * as THREE from './lib/three.module.js';
+import { tabelaMesh } from './tabela.js';
+import { karakterOlustur } from './karakter.js';
+
+export const IC_Y = -2000;
+
+// Çarşıda (yaya caddesi ve ana cadde kenarı) gerçek bina cephelerine oturan 3 genel pasaj girişi
+export const PASAJ_GIRISLERI = [
+  { id: 'carsi-pasaji',  ad: 'Çarşı Pasajı',  renk: '#7c2220', yaziRenk: '#f7e4b2', x: -3963.6, z: -2864.8, nx: -0.517, nz: 0.856 },
+  { id: 'yeni-pasaj',    ad: 'Yeni Pasaj',    renk: '#1f4163', yaziRenk: '#f4efe2', x: -3886.3, z: -2790.4, nx: 0.571,  nz: -0.821 },
+  { id: 'merkez-pasaji', ad: 'Merkez Pasajı', renk: '#22523a', yaziRenk: '#f5e6b8', x: -4086.0, z: -2943.7, nx: 0.608,  nz: -0.794 },
+];
+
+function karoDokusu(maxAniso = 4) {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#ece3d0';
+  x.fillRect(0, 0, 256, 256);
+  // Karo baklava ve kenar deseni
+  x.fillStyle = '#d8c7a7';
+  x.fillRect(0, 0, 128, 128);
+  x.fillRect(128, 128, 128, 128);
+  x.fillStyle = '#a8845a';
+  x.beginPath();
+  x.moveTo(128, 92); x.lineTo(164, 128); x.lineTo(128, 164); x.lineTo(92, 128);
+  x.closePath(); x.fill();
+  x.strokeStyle = 'rgba(70, 56, 42, 0.22)';
+  x.lineWidth = 3;
+  x.strokeRect(1.5, 1.5, 125, 125);
+  x.strokeRect(129.5, 1.5, 125, 125);
+  x.strokeRect(1.5, 129.5, 125, 125);
+  x.strokeRect(129.5, 129.5, 125, 125);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(9, 20);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+// Dış cepheye pasaj kapısı ve "PASAJ" tabelası
+function disGirisKur(g, zemin, maxAniso) {
+  const grup = new THREE.Group();
+  grup.name = `giris_${g.id}`;
+  const y = zemin.y(g.x + g.nx * 1.4, g.z + g.nz * 1.4);
+  const yon = Math.atan2(g.nx, g.nz);
+  grup.position.set(g.x + g.nx * 0.18, y, g.z + g.nz * 0.18);
+  grup.rotation.y = yon;
+
+  const cerceveM = new THREE.MeshLambertMaterial({ color: '#32363d' });
+  const camM = new THREE.MeshBasicMaterial({ color: '#ffe6b8' }); // içeriden sıcak pasaj ışığı
+  const tenteM = new THREE.MeshLambertMaterial({ color: g.renk });
+
+  // Kapı sövesi + çift camlı giriş + üst tente
+  const sol = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.0, 0.36), cerceveM);
+  sol.position.set(-1.55, 1.5, 0);
+  const sag = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.0, 0.36), cerceveM);
+  sag.position.set(1.55, 1.5, 0);
+  const ust = new THREE.Mesh(new THREE.BoxGeometry(3.34, 0.28, 0.42), cerceveM);
+  ust.position.set(0, 3.05, 0.04);
+  const cam = new THREE.Mesh(new THREE.PlaneGeometry(2.88, 2.86), camM);
+  cam.position.set(0, 1.45, 0.08);
+  const orta = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.86, 0.14), cerceveM);
+  orta.position.set(0, 1.45, 0.10);
+  const tente = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.14, 0.95), tenteM);
+  tente.position.set(0, 3.25, 0.42);
+  tente.rotation.x = 0.15;
+  grup.add(sol, sag, ust, cam, orta, tente);
+
+  // Pasaj tabelası (tabela.js)
+  if (typeof document !== 'undefined') {
+    const tab = tabelaMesh({
+      x: 0, y: 3.68, z: 0.24, nx: 0, nz: 1,
+      en: 3.6, boy: 0.72,
+      yazi: g.ad.toUpperCase('tr-TR'),
+      renk: g.renk, yaziRenk: g.yaziRenk,
+    }, maxAniso);
+    if (tab) grup.add(tab);
+  }
+  return grup;
+}
+
+// Tek dükkân vitrini + raflar + türe özgü kodla mallar + tabela
+function dukkanKur(icGrup, { x, y, z, yan, tur, ad, renk, yaziRenk }, maxAniso) {
+  // yan: -1 sol sıra (+X'e bakar), +1 sağ sıra (-X'e bakar)
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.rotation.y = yan < 0 ? Math.PI / 2 : -Math.PI / 2;
+
+  const duvarM = new THREE.MeshLambertMaterial({ color: '#efe8da' });
+  const ahsapM = new THREE.MeshLambertMaterial({ color: '#7a5233' });
+  const koyuM = new THREE.MeshLambertMaterial({ color: '#2b2f36' });
+  const camM = new THREE.MeshLambertMaterial({ color: '#b7d4e6', transparent: true, opacity: 0.28 });
+
+  const W = 4.6, H = 3.55, D = 3.1;
+  const ekle = (geo, m, px, py, pz, rx = 0, ry = 0, rz = 0) => {
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(px, py, pz);
+    mesh.rotation.set(rx, ry, rz);
+    g.add(mesh);
+    return mesh;
+  };
+
+  // Arka ve yan duvarlar
+  ekle(new THREE.BoxGeometry(W, H, 0.14), duvarM, 0, H / 2, -D / 2);
+  ekle(new THREE.BoxGeometry(0.14, H, D), duvarM, -W / 2, H / 2, 0);
+  ekle(new THREE.BoxGeometry(0.14, H, D), duvarM, W / 2, H / 2, 0);
+
+  // Ön cam vitrin (sağda 1,2 m giriş kapısı açık)
+  ekle(new THREE.BoxGeometry(W, 0.22, 0.24), koyuM, 0, H - 0.11, D / 2);
+  ekle(new THREE.BoxGeometry(3.0, 0.55, 0.16), koyuM, -0.75, 0.275, D / 2);
+  ekle(new THREE.BoxGeometry(3.0, 2.35, 0.05), camM, -0.75, 1.72, D / 2);
+  ekle(new THREE.BoxGeometry(0.10, H, 0.16), koyuM, 0.78, H / 2, D / 2);
+  ekle(new THREE.BoxGeometry(0.10, H, 0.16), koyuM, -2.25, H / 2, D / 2);
+
+  // Arka duvar rafları (3 kat)
+  for (const ry of [0.95, 1.65, 2.35]) {
+    ekle(new THREE.BoxGeometry(3.9, 0.07, 0.45), ahsapM, 0, ry, -D / 2 + 0.32);
+  }
+
+  // Dükkân türüne göre kodla mallar ve vitrin
+  if (tur === 'kuyumcu') {
+    const kadifeM = new THREE.MeshLambertMaterial({ color: '#1b2642' });
+    const altinM = new THREE.MeshLambertMaterial({ color: '#f2c138', emissive: '#4d3605' });
+    ekle(new THREE.BoxGeometry(2.6, 0.95, 0.68), kadifeM, -0.75, 0.48, D / 2 - 0.55);
+    for (let i = -2; i <= 2; i++) {
+      ekle(new THREE.TorusGeometry(0.11, 0.025, 6, 12), altinM, -0.75 + i * 0.44, 1.02, D / 2 - 0.55, Math.PI / 2);
+      ekle(new THREE.BoxGeometry(0.14, 0.05, 0.09), altinM, -0.75 + i * 0.44, 1.01, D / 2 - 0.35);
+    }
+    for (const ry of [1.05, 1.75]) for (let i = -3; i <= 3; i++) {
+      ekle(new THREE.CylinderGeometry(0.08, 0.08, 0.04, 8), altinM, i * 0.48, ry, -D / 2 + 0.32);
+    }
+  } else if (tur === 'ayakkabi') {
+    const renkler = ['#b83227', '#262930', '#966134', '#ece8df', '#2d577c'];
+    let idx = 0;
+    for (const ry of [1.06, 1.76, 2.46]) {
+      for (let i = -4; i <= 4; i++) {
+        const m = new THREE.MeshLambertMaterial({ color: renkler[idx++ % renkler.length] });
+        ekle(new THREE.BoxGeometry(0.12, 0.10, 0.28), m, i * 0.40 - 0.07, ry, -D / 2 + 0.32);
+        ekle(new THREE.BoxGeometry(0.12, 0.10, 0.28), m, i * 0.40 + 0.08, ry, -D / 2 + 0.32);
+      }
+    }
+    // Vitrin podyumu
+    ekle(new THREE.BoxGeometry(2.4, 0.35, 0.65), ahsapM, -0.75, 0.72, D / 2 - 0.48);
+    for (let i = -2; i <= 2; i++) {
+      const m = new THREE.MeshLambertMaterial({ color: renkler[(i + 5) % renkler.length] });
+      ekle(new THREE.BoxGeometry(0.13, 0.11, 0.28), m, -0.75 + i * 0.45, 0.96, D / 2 - 0.48, 0, 0.3);
+    }
+  } else if (tur === 'giyim') {
+    const kRenk = ['#c93b2b', '#2b597a', '#d9a441', '#45704a', '#7c3c63', '#e8e2d5'];
+    // Orta askılık borusu ve renkli giysiler
+    ekle(new THREE.CylinderGeometry(0.025, 0.025, 2.5, 6).rotateZ(Math.PI / 2), koyuM, -0.75, 1.85, D / 2 - 0.55);
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.MeshLambertMaterial({ color: kRenk[i] });
+      ekle(new THREE.BoxGeometry(0.14, 0.85, 0.46), m, -1.8 + i * 0.42, 1.38, D / 2 - 0.55);
+    }
+    // Raflarda katlı kazak yığınları
+    for (const ry of [1.12, 1.82]) for (let i = -3; i <= 3; i++) {
+      const m = new THREE.MeshLambertMaterial({ color: kRenk[(i + 6) % kRenk.length] });
+      ekle(new THREE.BoxGeometry(0.38, 0.22, 0.34), m, i * 0.52, ry, -D / 2 + 0.32);
+    }
+  } else if (tur === 'telefon') {
+    const camTez = new THREE.MeshLambertMaterial({ color: '#d8e6f0' });
+    const ekranM = new THREE.MeshBasicMaterial({ color: '#58b4eb' });
+    ekle(new THREE.BoxGeometry(2.6, 0.95, 0.65), camTez, -0.75, 0.48, D / 2 - 0.55);
+    for (let i = -3; i <= 3; i++) {
+      ekle(new THREE.BoxGeometry(0.11, 0.02, 0.20), koyuM, -0.75 + i * 0.32, 0.98, D / 2 - 0.55);
+      ekle(new THREE.BoxGeometry(0.09, 0.022, 0.16), ekranM, -0.75 + i * 0.32, 0.985, D / 2 - 0.55);
+    }
+    const kilif = ['#d94032', '#2669b2', '#e8b931', '#2c8c64', '#85469e'];
+    for (let i = -4; i <= 4; i++) for (const ry of [1.18, 1.88]) {
+      ekle(new THREE.BoxGeometry(0.12, 0.22, 0.04), new THREE.MeshLambertMaterial({ color: kilif[(i + 9) % kilif.length] }), i * 0.38, ry, -D / 2 + 0.22);
+    }
+  } else if (tur === 'hediyelik') {
+    const bakirM = new THREE.MeshLambertMaterial({ color: '#b86832' });
+    const kilimM = new THREE.MeshLambertMaterial({ color: '#9c2c24' });
+    const kilim2M = new THREE.MeshLambertMaterial({ color: '#d6a33a' });
+    // Duvarda asılı kilim motifi
+    ekle(new THREE.BoxGeometry(1.1, 1.5, 0.05), kilimM, -1.1, 1.8, -D / 2 + 0.12);
+    ekle(new THREE.BoxGeometry(0.6, 0.9, 0.06), kilim2M, -1.1, 1.8, -D / 2 + 0.13);
+    ekle(new THREE.BoxGeometry(1.1, 1.5, 0.05), kilim2M, 1.1, 1.8, -D / 2 + 0.12);
+    ekle(new THREE.BoxGeometry(0.6, 0.9, 0.06), kilimM, 1.1, 1.8, -D / 2 + 0.13);
+    // Raflarda bakır ibrikler / vazolar
+    for (const ry of [1.15, 1.85]) for (let i = -2; i <= 2; i++) {
+      ekle(new THREE.CylinderGeometry(0.07, 0.13, 0.34, 8), bakirM, i * 0.65, ry, -D / 2 + 0.34);
+    }
+  } else if (tur === 'cay') {
+    const bakirM = new THREE.MeshLambertMaterial({ color: '#c47738' });
+    const cayM = new THREE.MeshBasicMaterial({ color: '#9e2618' });
+    const tezgahM = new THREE.MeshLambertMaterial({ color: '#8f5d38' });
+    // Tezgah ve büyük bakır çay kazanı / semaver
+    ekle(new THREE.BoxGeometry(2.7, 0.96, 0.72), tezgahM, -0.75, 0.48, D / 2 - 0.55);
+    ekle(new THREE.CylinderGeometry(0.28, 0.30, 0.78, 10), bakirM, -1.45, 1.35, D / 2 - 0.55);
+    ekle(new THREE.CylinderGeometry(0.08, 0.10, 0.36, 8), bakirM, -1.45, 1.90, D / 2 - 0.55);
+    // Tepside ince belli çay bardakları
+    for (let i = 0; i < 4; i++) {
+      ekle(new THREE.CylinderGeometry(0.035, 0.028, 0.11, 6), cayM, -0.5 + i * 0.16, 1.02, D / 2 - 0.52);
+    }
+  }
+
+  // Dükkân tabelası (tabela.js)
+  if (typeof document !== 'undefined') {
+    const tab = tabelaMesh({
+      x: 0, y: H - 0.16, z: D / 2 + 0.14, nx: 0, nz: 1,
+      en: 3.4, boy: 0.58,
+      yazi: ad, renk, yaziRenk,
+    }, maxAniso);
+    if (tab) g.add(tab);
+  }
+
+  icGrup.add(g);
+}
+
+// İki katlı pasaj iç mekânı (y = IC_Y)
+function icMekanKur(maxAniso) {
+  const grup = new THREE.Group();
+  grup.name = 'pasaj_ic_mekan';
+  grup.position.set(0, IC_Y, 0);
+  grup.visible = false;
+
+  const duvarM = new THREE.MeshLambertMaterial({ color: '#e8decb' });
+  const sutunM = new THREE.MeshLambertMaterial({ color: '#d4c6ac' });
+  const tavanM = new THREE.MeshLambertMaterial({ color: '#f2ece0' });
+  const mermerM = new THREE.MeshLambertMaterial({ color: '#dfd6c5' });
+  const demirM = new THREE.MeshLambertMaterial({ color: '#343840' });
+  const pirincM = new THREE.MeshLambertMaterial({ color: '#d4a644' });
+  const lambaM = new THREE.MeshBasicMaterial({ color: '#fff6de' });
+  const camKorkulukM = new THREE.MeshLambertMaterial({ color: '#b9d6e8', transparent: true, opacity: 0.34 });
+
+  const karo = karoDokusu(maxAniso);
+  const zeminM = karo
+    ? new THREE.MeshLambertMaterial({ map: karo })
+    : new THREE.MeshLambertMaterial({ color: '#dfd4be' });
+
+  const ekle = (geo, m, px, py, pz, rx = 0, ry = 0, rz = 0) => {
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(px, py, pz);
+    mesh.rotation.set(rx, ry, rz);
+    mesh.receiveShadow = true;
+    grup.add(mesh);
+    return mesh;
+  };
+
+  // 1) Zemin, dış duvarlar ve 8.4 m tavan (14 m × 34 m)
+  ekle(new THREE.PlaneGeometry(14.4, 34.4), zeminM, 0, 0, 0, -Math.PI / 2);
+  ekle(new THREE.PlaneGeometry(14.4, 34.4), tavanM, 0, 8.4, 0, Math.PI / 2);
+  ekle(new THREE.BoxGeometry(0.4, 8.5, 34.6), duvarM, -7.2, 4.25, 0);
+  ekle(new THREE.BoxGeometry(0.4, 8.5, 34.6), duvarM, 7.2, 4.25, 0);
+  ekle(new THREE.BoxGeometry(14.6, 8.5, 0.4), duvarM, 0, 4.25, -17.2);
+  // Ön duvar (+Z = +17) + cam çıkış kapısı
+  ekle(new THREE.BoxGeometry(5.2, 8.5, 0.4), duvarM, -4.6, 4.25, 17.2);
+  ekle(new THREE.BoxGeometry(5.2, 8.5, 0.4), duvarM, 4.6, 4.25, 17.2);
+  ekle(new THREE.BoxGeometry(4.2, 5.2, 0.4), duvarM, 0, 5.9, 17.2);
+  ekle(new THREE.BoxGeometry(3.8, 3.2, 0.08), camKorkulukM, 0, 1.6, 17.0);
+  if (typeof document !== 'undefined') {
+    const cikTab = tabelaMesh({ x: 0, y: 3.55, z: 16.95, nx: 0, nz: -1, en: 2.2, boy: 0.48, yazi: 'ÇIKIŞ · F', renk: '#24663c', yaziRenk: '#ffffff' }, maxAniso);
+    if (cikTab) grup.add(cikTab);
+  }
+
+  // 2) İkinci kat açık galeri döşemesi (Y = 4.0) + galeri korkulukları + sütunlar
+  ekle(new THREE.BoxGeometry(3.9, 0.24, 34.2), mermerM, -5.15, 3.92, 0);
+  ekle(new THREE.BoxGeometry(3.9, 0.24, 34.2), mermerM, 5.15, 3.92, 0);
+  ekle(new THREE.BoxGeometry(6.6, 0.24, 6.4), mermerM, 0, 3.92, -13.9); // arka köprü
+  ekle(new THREE.BoxGeometry(6.6, 0.24, 5.4), mermerM, 0, 3.92, 14.3);  // ön köprü
+
+  // Galeri cam + pirinç korkulukları
+  ekle(new THREE.BoxGeometry(0.06, 1.0, 22.4), camKorkulukM, -3.22, 4.54, 0.4);
+  ekle(new THREE.BoxGeometry(0.06, 1.0, 22.4), camKorkulukM, 3.22, 4.54, 0.4);
+  ekle(new THREE.BoxGeometry(0.10, 0.07, 22.6), pirincM, -3.22, 5.05, 0.4);
+  ekle(new THREE.BoxGeometry(0.10, 0.07, 22.6), pirincM, 3.22, 5.05, 0.4);
+  // Ön köprü korkuluğu + arka köprü korkuluğu (merdiven açıklığı hariç)
+  ekle(new THREE.BoxGeometry(6.5, 1.0, 0.06), camKorkulukM, 0, 4.54, 11.62);
+  ekle(new THREE.BoxGeometry(6.5, 0.07, 0.10), pirincM, 0, 5.05, 11.62);
+  for (const sx of [-2.25, 2.25]) {
+    ekle(new THREE.BoxGeometry(1.9, 1.0, 0.06), camKorkulukM, sx, 4.54, -10.72);
+    ekle(new THREE.BoxGeometry(1.9, 0.07, 0.10), pirincM, sx, 5.05, -10.72);
+  }
+  // Taşıyıcı pasaj sütunları
+  for (const sz of [-10.7, -3.2, 4.2, 11.6]) for (const sx of [-3.35, 3.35]) {
+    ekle(new THREE.BoxGeometry(0.36, 8.4, 0.36), sutunM, sx, 4.2, sz);
+  }
+
+  // 3) Ortada 2. kata çıkan mermer merdiven (Z = -4.5 → -10.7, Y = 0 → 4.0)
+  const basamakSay = 16;
+  const mZ0 = -4.5, mZ1 = -10.7, mGen = 2.6;
+  for (let i = 0; i < basamakSay; i++) {
+    const t = (i + 1) / basamakSay;
+    const bz = mZ0 + ((mZ1 - mZ0) * (i + 0.5)) / basamakSay;
+    const by = 4.0 * t;
+    ekle(new THREE.BoxGeometry(mGen, by, (Math.abs(mZ1 - mZ0) / basamakSay) + 0.06), mermerM, 0, by / 2, bz);
+  }
+  // Merdiven yan korkulukları
+  const mUzun = Math.hypot(mZ1 - mZ0, 4.0);
+  const mAci = Math.atan2(4.0, Math.abs(mZ1 - mZ0));
+  for (const sx of [-mGen / 2 - 0.05, mGen / 2 + 0.05]) {
+    ekle(new THREE.BoxGeometry(0.08, 0.08, mUzun), pirincM, sx, 2.95, (mZ0 + mZ1) / 2, mAci);
+    ekle(new THREE.BoxGeometry(0.08, 0.85, mUzun), camKorkulukM, sx, 2.52, (mZ0 + mZ1) / 2, mAci);
+  }
+
+  // 4) Zemin kat 6 dükkân (sol 3 + sağ 3) + 2. kat 4 galeri dükkânı
+  const altDukkanlar = [
+    { x: -5.45, y: 0, z: 8.4,  yan: -1, tur: 'kuyumcu',   ad: 'KUYUMCU',   renk: '#1c2b4a', yaziRenk: '#f2c957' },
+    { x: -5.45, y: 0, z: 1.6,  yan: -1, tur: 'ayakkabi',  ad: 'AYAKKABI',  renk: '#6b3e26', yaziRenk: '#f5ead6' },
+    { x: -5.45, y: 0, z: -5.2, yan: -1, tur: 'giyim',     ad: 'GİYİM',     renk: '#245863', yaziRenk: '#ffffff' },
+    { x: 5.45,  y: 0, z: 8.4,  yan: 1,  tur: 'telefon',   ad: 'TELEFON',   renk: '#1e5288', yaziRenk: '#ffffff' },
+    { x: 5.45,  y: 0, z: 1.6,  yan: 1,  tur: 'hediyelik', ad: 'HEDİYELİK', renk: '#8f2520', yaziRenk: '#f5dc93' },
+    { x: 5.45,  y: 0, z: -5.2, yan: 1,  tur: 'cay',       ad: 'ÇAY OCAĞI', renk: '#9c4b28', yaziRenk: '#fff2d4' },
+  ];
+  const ustDukkanlar = [
+    { x: -5.45, y: 4.04, z: 6.0,  yan: -1, tur: 'giyim',     ad: 'TERZİ & GİYİM', renk: '#344c63', yaziRenk: '#f5efe2' },
+    { x: -5.45, y: 4.04, z: -2.0, yan: -1, tur: 'hediyelik', ad: 'HALI & KİLİM',  renk: '#7d2824', yaziRenk: '#f5df9c' },
+    { x: 5.45,  y: 4.04, z: 6.0,  yan: 1,  tur: 'kuyumcu',   ad: 'SAAT & TAKI',   renk: '#2a3642', yaziRenk: '#e8c464' },
+    { x: 5.45,  y: 4.04, z: -2.0, yan: 1,  tur: 'ayakkabi',  ad: 'ÇANTA & DERİ',  renk: '#5c3c24', yaziRenk: '#f5ebd8' },
+  ];
+  for (const dk of [...altDukkanlar, ...ustDukkanlar]) dukkanKur(grup, dk, maxAniso);
+
+  // Çay ocağı önünde 2 küçük alçak çay masası + tabure
+  const ahsapM = new THREE.MeshLambertMaterial({ color: '#7a5233' });
+  for (const tz of [-3.4, -6.6]) {
+    ekle(new THREE.BoxGeometry(0.75, 0.06, 0.75), ahsapM, 2.75, 0.52, tz);
+    ekle(new THREE.BoxGeometry(0.12, 0.52, 0.12), demirM, 2.75, 0.26, tz);
+    ekle(new THREE.BoxGeometry(0.32, 0.36, 0.32), ahsapM, 2.15, 0.18, tz);
+  }
+
+  // 5) Tavan lambaları + sıcak iç mekân ışıkları (yalnız içerideyken görünür!)
+  for (const lz of [-12, -5, 2, 9, 14]) {
+    ekle(new THREE.BoxGeometry(2.8, 0.10, 0.55), lambaM, 0, 8.28, lz);
+    ekle(new THREE.BoxGeometry(0.6, 0.08, 1.4), lambaM, -4.6, 3.74, lz);
+    ekle(new THREE.BoxGeometry(0.6, 0.08, 1.4), lambaM, 4.6, 3.74, lz);
+  }
+
+  const icHemi = new THREE.HemisphereLight('#fff6e5', '#bfa888', 1.45);
+  grup.add(icHemi);
+  for (const lz of [-9, 1, 11]) {
+    const pt = new THREE.PointLight('#ffe8c4', 42, 24, 1.35);
+    pt.position.set(0, 7.2, lz);
+    grup.add(pt);
+  }
+
+  // 6) Dükkân sahipleri (karakter.js, farklı tohumlar; durur ve ara sıra el sallar!)
+  const sahipler = [
+    { tohum: 101, x: -3.25, y: 0,    z: 9.2,  yon: Math.PI / 2,  faz: 0.4 },
+    { tohum: 204, x: 3.25,  y: 0,    z: 2.4,  yon: -Math.PI / 2, faz: 2.1 },
+    { tohum: 309, x: 3.10,  y: 0,    z: -4.2, yon: -Math.PI / 2, faz: 3.8 },
+    { tohum: 415, x: -3.25, y: 0,    z: -4.5, yon: Math.PI / 2,  faz: 5.0 },
+    { tohum: 522, x: -3.65, y: 4.04, z: 5.5,  yon: Math.PI / 2,  faz: 1.3 },
+  ].map((s) => {
+    const kar = karakterOlustur(s.tohum);
+    kar.grup.position.set(s.x, s.y, s.z);
+    kar.grup.rotation.y = s.yon;
+    grup.add(kar.grup);
+    return { ...s, kar };
+  });
+
+  return { grup, sahipler };
+}
+
+export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
+  const { sahne, zemin, etkilesim, d } = ctx;
+
+  // 1) Dış mekân pasaj girişleri (çarşıda 3 bina cephesinde)
+  const disGrup = new THREE.Group();
+  disGrup.name = 'pasaj_girisleri';
+  for (const g of PASAJ_GIRISLERI) {
+    disGrup.add(disGirisKur(g, zemin, maxAniso));
+  }
+  sahne.add(disGrup);
+
+  // 2) İç mekân grubu (y = -2000)
+  const { grup: icGrup, sahipler } = icMekanKur(maxAniso);
+  sahne.add(icGrup);
+
+  let icerde = false;
+  let aktifPasaj = null;
+  let oncekiSis = null;
+  let gizlenenler = [];
+  let zaman = 0;
+
+  // İç mekân zemin / merdiven / 2. kat yüksekliği (yaya kipi dünya koordinatında yürür)
+  function yuzeyY(wx, wz, mevcutY) {
+    const ly = mevcutY - IC_Y;
+    // Ortadaki merdiven (X: -1.35..+1.35, Z: -4.5 → -10.7)
+    if (Math.abs(wx) <= 1.35 && wz <= -4.3 && wz >= -10.9) {
+      const t = Math.max(0, Math.min(1, (-4.5 - wz) / 6.2));
+      return IC_Y + t * 4.04;
+    }
+    // İkinci kat galeri döşemesi (üst kattaysa)
+    if (ly > 2.3) {
+      const galeriMi = Math.abs(wx) >= 3.05 || wz <= -10.5 || wz >= 11.4;
+      if (galeriMi) return IC_Y + 4.04;
+    }
+    return IC_Y;
+  }
+
+  // İç mekân basit kutu çarpışması (koridor, dükkân önleri, galeri korkuluğu)
+  function carpti(wx, wz, mevcutY) {
+    const ly = mevcutY - IC_Y;
+    // Dış sınırlar
+    if (wz > 16.4 || wz < -16.4) return true;
+    // İkinci katta: galeri koridoru X: -3.9..-3.35 veya +3.35..+3.9 veya ön/arka köprü + merdiven
+    if (ly > 2.3) {
+      if (Math.abs(wx) > 3.95) return true;
+      // Ortadaki açık galeri boşluğuna düşmeyi engelle (korkuluk)
+      const kopru = wz <= -10.6 || wz >= 11.5;
+      const merdiven = Math.abs(wx) <= 1.25 && wz <= -4.3 && wz >= -10.9;
+      const yanKoridor = Math.abs(wx) >= 3.25;
+      if (!kopru && !merdiven && !yanKoridor) return true;
+      return false;
+    }
+    // Zemin katta: vitrin camlarına ve dükkân içlerine girme (koridor X: -3.6..+3.6)
+    if (Math.abs(wx) > 3.55) return true;
+    // Merdiven yan duvarlarına yandan çarpma
+    if (wz < -5.2 && wz > -10.9 && Math.abs(wx) > 1.25 && Math.abs(wx) < 1.65) return true;
+    return false;
+  }
+
+  function gir(pasaj) {
+    if (icerde) return;
+    icerde = true;
+    aktifPasaj = pasaj;
+
+    // Dış dünyayı gizle, yalnız iç mekân ve yaya karakteri görünsün
+    gizlenenler = [];
+    for (const ch of sahne.children) {
+      if (ch === icGrup || ch === ctx.yaya?.karakter?.grup) continue;
+      if (ch.visible) {
+        ch.visible = false;
+        gizlenenler.push(ch);
+      }
+    }
+    icGrup.visible = true;
+    oncekiSis = sahne.fog;
+    sahne.fog = null;
+
+    // Oyuncuyu pasaj kapısının hemen önüne yerleştir (içeriye -Z yönüne bakar)
+    ctx.kip.gec('yaya', { x: 0, z: 14.8, yon: Math.PI, y: IC_Y });
+    ctx.hud.ipucuAyarla(
+      `<b>${pasaj.ad}</b> · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> gez · <kbd>Shift</kbd> koş · <kbd>Fare</kbd> kamera<br>` +
+      '<kbd>F</kbd> kapıdan sokağa çık · <kbd>M</kbd> ses',
+    );
+  }
+
+  function cik() {
+    if (!icerde) return;
+    icerde = false;
+    icGrup.visible = false;
+    for (const ch of gizlenenler) ch.visible = true;
+    gizlenenler = [];
+    if (oncekiSis !== null) sahne.fog = oncekiSis;
+    ctx.ses.ugultuGuncelle(false);
+
+    const g = aktifPasaj ?? PASAJ_GIRISLERI[0];
+    aktifPasaj = null;
+    const sx = g.x + g.nx * 2.6;
+    const sz = g.z + g.nz * 2.6;
+    ctx.kip.gec('yaya', { x: sx, z: sz, yon: Math.atan2(g.nx, g.nz) });
+  }
+
+  // Etkileşimler: 3 dış giriş + 1 iç çıkış kapısı
+  for (const g of PASAJ_GIRISLERI) {
+    etkilesim.ekle({
+      id: `pasaj-gir-${g.id}`,
+      x: g.x + g.nx * 1.6,
+      z: g.z + g.nz * 1.6,
+      r: 4.5,
+      yazi: `F · Pasaja gir (${g.ad})`,
+      kosul: (c) => !icerde && c.kip.aktifAd === 'yaya',
+      eylem: () => gir(g),
+    });
+  }
+  etkilesim.ekle({
+    id: 'pasaj-cik',
+    x: 0,
+    z: 16.0,
+    r: 3.5,
+    yazi: 'F · Çık',
+    kosul: () => icerde,
+    eylem: () => cik(),
+  });
+
+  function guncelle(dt) {
+    ctx.ses.ugultuGuncelle(icerde);
+    if (!icerde) return;
+    zaman += dt;
+    for (const s of sahipler) {
+      s.kar.animasyon(dt, { hiz: 0 });
+      // Periyodik selam / el sallama (sağ kol)
+      const dalga = Math.sin(zaman * 0.9 + s.faz);
+      const sagKol = s.kar.grup.children[0]?.children?.find((c) => c.position.x < -0.15 && c.position.y > 1.0);
+      if (sagKol) {
+        if (dalga > 0.45) {
+          sagKol.rotation.x = -2.1;
+          sagKol.rotation.z = -0.35 + Math.sin(zaman * 7 + s.faz) * 0.25;
+        } else {
+          sagKol.rotation.x *= 0.85;
+          sagKol.rotation.z *= 0.85;
+        }
+      }
+    }
+  }
+
+  return {
+    get icerde() { return icerde; },
+    icGrup,
+    disGrup,
+    yuzeyY,
+    carpti,
+    gir,
+    cik,
+    guncelle,
+  };
+}
