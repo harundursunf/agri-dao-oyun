@@ -25,7 +25,15 @@
     user-select: none;
   }
   canvas { display: block; width: 100%; height: 100%; }
-  body.cizim canvas { cursor: crosshair; }
+  body.cizim canvas, body.alansec canvas { cursor: crosshair; }
+  body.kenar-ustu canvas { cursor: pointer; }
+
+  #secimKutu {
+    position: fixed; display: none; pointer-events: none; z-index: 12;
+    border: 1.5px solid var(--accent);
+    background: rgba(229, 179, 68, 0.16);
+    border-radius: 2px;
+  }
 
   /* Üst araç çubuğu */
   #arac {
@@ -100,6 +108,12 @@
   .alan.gizli { display: none; }
   .alan label { font-size: 12.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .alan.karma label::after { content: ' •'; color: var(--accent); }
+  .alan.karma input[type="color"] { opacity: 0.45; }
+  .onYuzKutu { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+  .onYuzDurum { font-size: 12px; color: var(--muted); }
+  .onYuzDurum.elle { color: #5ce8a5; font-weight: 600; }
+  .kucukBtn { padding: 3px 7px; font-size: 11.5px; }
+  .alanNot { font-size: 11.5px; color: var(--muted); margin: -2px 0 6px; }
   .alanGirdi { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .alanGirdi input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); cursor: pointer; }
   .alanGirdi input[type="number"],
@@ -138,10 +152,11 @@
     border-radius: 6px; padding: 5px 10px; font-size: 12px; color: var(--muted);
     pointer-events: auto;
   }
-  #cizimIpucu {
+  #cizimIpucu, #alanIpucu {
     display: none; color: var(--accent); border-color: var(--accent); font-weight: 600;
   }
   body.cizim #cizimIpucu { display: block; }
+  body.alansec #alanIpucu { display: block; }
   kbd {
     background: #2f2a24; color: var(--text); border: 1px solid #4a433a;
     border-radius: 3px; padding: 0 4px; font: 600 11px system-ui, sans-serif;
@@ -164,6 +179,7 @@
   <select id="bolgeSec" title="Bölge seç"></select>
   <span class="ayir"></span>
   <button id="btnYeni" title="Zemine tıklayarak yeni bina çiz">Yeni bina</button>
+  <button id="btnAlanSec" title="Dikdörtgen sürükleyerek toplu seç (Alt+sürükle)">Alan seç</button>
   <button id="btnSil" class="tehlike" disabled title="Seçili binaları sil (Del)">Sil</button>
   <span class="ayir"></span>
   <button id="btnKopyala" disabled title="Seçili binanın ayarlarını kopyala">Kopyala</button>
@@ -187,9 +203,12 @@
   </div>
 </aside>
 
+<div id="secimKutu"></div>
+
 <div id="alt">
   <div class="ipucu" id="cizimIpucu">Yeni bina çizimi: zemine tıklayarak köşe koy · Çift tık veya <kbd>Enter</kbd> bitir · <kbd>Esc</kbd> iptal</div>
-  <div class="ipucu" id="kisayol">Sol sürükle: döndür · Sağ sürükle: kaydır · Tekerlek: yakınlaş · Tıkla: seç · <kbd>Shift</kbd>+tık: çoklu seçim</div>
+  <div class="ipucu" id="alanIpucu">Alan seçimi: dikdörtgen sürükle (<kbd>Shift</kbd> mevcut seçime ekler) · <kbd>Esc</kbd> iptal</div>
+  <div class="ipucu" id="kisayol">Sol sürükle: döndür · Sağ sürükle: kaydır · <kbd>Alt</kbd>+sürükle: toplu seç · <kbd>Shift</kbd>+tık: çoklu seçim</div>
   <div class="ipucu" id="sayac">–</div>
 </div>
 

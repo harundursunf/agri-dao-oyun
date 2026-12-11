@@ -2,6 +2,7 @@
 import * as THREE from './lib/three.module.js';
 import { dunyaKur, gokOlustur, yenidenOrnekle } from './sahne.js';
 import { STILLER } from './stiller/index.js';
+import { tabelaGrupKur } from './tabela.js';
 
 const P = new URLSearchParams(location.search);
 const FOTO = P.has('foto'), GORUS = P.get('gorus') ?? 'yol';
@@ -19,10 +20,31 @@ const getir = async (yol, json) => {
   if (!r.ok) throw new Error(`${yol} yüklenemedi (${r.status})`);
   return json ? r.json() : r.arrayBuffer();
 };
-const getirIstegeBagli = async (yol) => {
-  const r = await fetch(yol);
-  return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+const getirIstegeBagli = async (yol, json = false) => {
+  try {
+    const r = await fetch(yol);
+    if (!r.ok) return null;
+    return json ? r.json() : new Uint8Array(await r.arrayBuffer());
+  } catch {
+    return null;
+  }
 };
+
+async function duzenYukle() {
+  const bolgeler = await getirIstegeBagli('veri/bolgeler.json', true);
+  if (!bolgeler || typeof bolgeler !== 'object') return null;
+  const kodlar = Object.keys(bolgeler).filter((k) => /^[a-z0-9-]+$/.test(k));
+  if (!kodlar.length) return null;
+  const dosyalar = await Promise.all(kodlar.map((k) => getirIstegeBagli(`veri/duzen/${k}.json`, true)));
+  const binalar = {}, silinen = new Set();
+  for (const d of dosyalar) {
+    if (!d || typeof d !== 'object') continue;
+    if (d.binalar && typeof d.binalar === 'object') Object.assign(binalar, d.binalar);
+    if (Array.isArray(d.silinen)) for (const id of d.silinen) silinen.add(id);
+  }
+  if (!Object.keys(binalar).length && !silinen.size) return null;
+  return { binalar, silinen: [...silinen] };
+}
 
 function pencereDokusuYap(renderer) { // bir pencere aralığı × bir kat; beyaz yerler bina rengini alır
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -70,13 +92,14 @@ async function basla() {
   gunes.shadow.normalBias = 0.6;
   sahne.add(gunes, gunes.target);
 
-  const [meta, yakinB, uzakB, sehir, yakinOrtu, uzakOrtu] = await Promise.all([
+  const [meta, yakinB, uzakB, sehir, yakinOrtu, uzakOrtu, duzen] = await Promise.all([
     getir('veri/meta.json', true), getir('veri/yakin.bin'), getir('veri/uzak.bin'), getir('veri/sehir.json', true),
-    getirIstegeBagli('veri/yakin-ortu.bin'), getirIstegeBagli('veri/uzak-ortu.bin'),
+    getirIstegeBagli('veri/yakin-ortu.bin'), getirIstegeBagli('veri/uzak-ortu.bin'), duzenYukle(),
   ]);
   const ortu = yakinOrtu || uzakOrtu ? { yakin: yakinOrtu, uzak: uzakOrtu } : null;
-  const d = dunyaKur(meta, new Float32Array(yakinB), new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil, ortu });
+  const d = dunyaKur(meta, new Float32Array(yakinB), new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil, ortu, duzen });
   for (const n of d.nesneler) sahne.add(n);
+  if (d.tabelalar?.length) sahne.add(tabelaGrupKur(d.tabelalar, renderer.capabilities.getMaxAnisotropy()));
   const { surus, araba, zemin, hedef } = d;
 
   // üslubun ortamı: ışık, sis, gök, ton eşleme, son işlem (stiller/README.md)
