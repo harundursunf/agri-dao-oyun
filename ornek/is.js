@@ -1,6 +1,7 @@
 // Kurye işleri: gerçek binalardan (dükkânlardan) alıp gerçek konutlara teslim. Saf mantık; arayüz ayrı.
 // Ücret: taban + yol mesafesi; süre: mesafe / ortalama şehir hızı + pay; puan: zamanında ve hasarsız → 3 yıldız.
 import { YolAgi } from './yolbul.js';
+import { LEVHALAR } from './bina.js';
 
 const KATEGORI = ['Fırın', 'Manav', 'Kasap', 'Eczane', 'Kırtasiye', 'Lokanta', 'Pastane', 'Tuhafiye', 'Züccaciye', 'Kuruyemiş', 'Terzi', 'Çay Ocağı'];
 const YUK = [
@@ -11,7 +12,7 @@ const YUK = [
 ];
 // dükkân adına göre yük türü (kullanıcının yazdığı tabelada da anahtar sözcük aranır)
 const YUK_BUL = [[/lokanta|pide|kebap|döner|yemek|fırın|pastane|simit|çay/i, 1], [/züccaciye|cam|porselen|hediyelik|kuyumcu/i, 2], [/kırtasiye|noter|banka|evrak|matbaa/i, 3]];
-const yukSec = (ad, r) => { for (const [re, i] of YUK_BUL) if (re.test(ad)) return YUK[i]; return r() < 0.75 ? YUK[0] : YUK[2]; };
+const yukSec = (ad, r) => { const k = String(ad).toLocaleLowerCase('tr-TR'); for (const [re, i] of YUK_BUL) if (re.test(k)) return YUK[i]; return r() < 0.75 ? YUK[0] : YUK[2]; };
 const rastgele = (t) => () => { t = (t + 0x6d2b79f5) | 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
 
 // Binanın kapı noktası: yola en yakın kenarın ortası, 1,5 m dışarıda
@@ -40,7 +41,7 @@ export class IsYoneticisi {
       const k = kapi(T, ym);
       if (!k || k.d > 6) continue; // yola uzak binalar iş noktası olmaz
       const yer = { id: T.id, x: k.x, z: k.z, ad: T.ad || '' };
-      if (T.dukkan) { yer.ad = T.tabela || T.ad || KATEGORI[Math.floor(this.r() * KATEGORI.length)]; this.dukkanlar.push(yer); }
+      if (T.dukkan) { yer.ad = T.tabela || T.ad || (T.levha != null ? LEVHALAR[T.levha] : KATEGORI[Math.floor(this.r() * KATEGORI.length)]); this.dukkanlar.push(yer); }
       else if (T.tur === 'apartman' || T.tur === 'mustakil') this.konutlar.push(yer);
     }
     this.etkin = null; this.gecmis = []; this.para = 0;

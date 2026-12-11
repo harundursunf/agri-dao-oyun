@@ -6,6 +6,7 @@ import { sokakKur } from './sokak.js';
 import { yolAyrintiKur } from './yolayrinti.js';
 import { KaziAlani } from './kazi.js';
 import { elektrikKur } from './elektrik.js';
+import { levhaAtlasi } from './levha.js';
 import { yerlerKur } from './yerler.js';
 import { dagKur } from './dag.js';
 import { arabaOlustur } from './araba.js';
@@ -625,7 +626,8 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
     ...sarayDuvarlar,
     ...ozelDuvarlar,
   ]);
-  const binaM = malzeme('bina', { vertexColors: true });
+  // bina malzemesinin dokusu: dükkân levha atlası (tarayıcıda); binaların geri kalanı atlasın beyaz şeridinden örnekler
+  const binaM = malzeme('bina', { vertexColors: true, map: levhaAtlasi() });
   const B = binalarOlustur(binaTanim, zemin, binaM, baglam, ayri);
   _sure('binalar(tanım+sade)');
   const binalar = [...B.meshler, ...B.tek.values()];

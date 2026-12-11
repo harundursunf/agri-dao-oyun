@@ -6,6 +6,15 @@ import * as THREE from './lib/three.module.js';
 
 // ---------- şema ----------
 const kosulDukkan = (t) => !!t.dukkan, kosulBalkon = (t) => !!t.balkon, kosulCami = (t) => t.tur === 'cami';
+// Dükkân levhaları: genel esnaf adları (gerçek işletme adı değil). Atlas düzeni levha.js ile ortak.
+export const LEVHALAR = ['BAKKAL', 'KASAP', 'FIRIN', 'BERBER', 'KUAFÖR', 'ECZANE', 'KUYUMCU', 'TERZİ', 'KIRTASİYE', 'LOKANTA', 'ÇAY EVİ', 'MANAV', 'ZÜCCACİYE', 'TUHAFİYE', 'NALBUR', 'EMLAK', 'OPTİK', 'PASTANE'];
+export const LEVHA_DUZEN = [['#b3261e', '#ffffff'], ['#f2efe8', '#1f3f78']]; // [zemin, yazı]
+export const LEVHA_ATLAS = { boyut: 1024, serit: 64, hucreG: 448, hucreY: 56, sutunX: [72, 560] };
+export function levhaUV(kategori, duzen) {
+  const { boyut, hucreG, hucreY, sutunX } = LEVHA_ATLAS, k = kategori * LEVHA_DUZEN.length + duzen, px = sutunX[k % 2], py = Math.floor(k / 2) * hucreY;
+  return [(px + 2) / boyut, 1 - (py + hucreY - 2) / boyut, (px + hucreG - 2) / boyut, 1 - (py + 2) / boyut]; // u0, v0, u1, v1 (flipY)
+}
+
 export const SEMA = [
   { grup: 'Genel', alan: 'ad', ad: 'Ad / not', tip: 'yazi' },
   { grup: 'Genel', alan: 'tur', ad: 'Tür', tip: 'secim', secenek: [['apartman', 'Apartman'], ['mustakil', 'Müstakil ev'], ['cami', 'Cami'], ['resmi', 'Resmî bina / okul'], ['depo', 'Depo / ahır'], ['tarihi', 'Taş yapı']] },
@@ -165,6 +174,7 @@ export function varsayilanTanim(b, { PALET } = {}) {
   if (tur !== 'cami' && tur !== 'depo') t.kat = kat;
   if (tur === 'tarihi' && !b.kat) t.kat = A > 250 ? 2 : 1;
   if (b.dukkan) { t.dukkan = true; t.tente = karistir(cx, cz, 7) < 0.35; } // merkez sıklaştırmadan gelen ticari cepheler
+  if (t.dukkan || b.dukkan) { t.levha = Math.floor(karistir(cx, cz, 33) * LEVHALAR.length); t.levhaDuzen = karistir(cz, cx, 34) < 0.6 ? 0 : 1; }
   // balkon korkuluğu: çoğu cephe renginde beton, bir kısmı koyu demir; tabela ve vitrin renkleri çeşitli
   const r8 = karistir(cx, cz, 8), r9 = karistir(cz, cx, 9);
   t.korkuluk = r8 < 0.7 ? hex(cephe.clone().multiplyScalar(0.93)) : ['#3d3f42', '#5b4a3a', '#e9e6df'][Math.floor(r9 * 3)];
@@ -273,6 +283,12 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
       for (let i = 0; i < parca; i++) yuz(t, e, 0.3 + i * w + 0.15, 0.3 + (i + 1) * w - 0.15, kot + 0.15, kot + zYuk - 0.95, 0.05, rk(T.vitrin, '#3a4a55'));
       kutu(t, e, 0.3, e.L - 0.3, 0, 0.12, kot + zYuk - 0.95, kot + zYuk - 0.75, rk(T.kepenk, '#9aa3a8'));
       kutu(t, e, 0.4, e.L - 0.4, 0, 0.16, kot + zYuk - 0.72, kot + zYuk - 0.12, rk(T.tabelaRenk, '#9b2d20'));
+      if (!T.tabela && T.levha != null && T.levha >= 0) { // yazılı levha yüzü (atlas hücresi), en çok 4,6 m
+        const [u0, v0, u1, v1] = levhaUV(T.levha % LEVHALAR.length, T.levhaDuzen ?? 0), gen = Math.min(e.L - 1.0, 4.6), s0 = (e.L - gen) / 2, B = rk('#ffffff');
+        const P = (q, y, u, v) => t.nokta(e.ax + e.ex * q + e.nx * 0.165, y, e.az + e.ez * q + e.nz * 0.165, B, u, v);
+        const a = P(s0, kot + zYuk - 0.69, u0, v0), b = P(s0 + gen, kot + zYuk - 0.69, u1, v0), c = P(s0 + gen, kot + zYuk - 0.15, u1, v1), d = P(s0, kot + zYuk - 0.15, u0, v1);
+        t.ucgen(a, b, c); t.ucgen(a, c, d);
+      }
       if (T.tabela) {
         const s = e.L / 2;
         tabelalar.push({ x: e.ax + e.ex * s + e.nx * 0.17, y: kot + zYuk - 0.42, z: e.az + e.ez * s + e.nz * 0.17, nx: e.nx, nz: e.nz, en: e.L - 1.0, boy: 0.5, yazi: T.tabela, renk: T.tabelaRenk, yaziRenk: T.yaziRenk });
