@@ -15,6 +15,7 @@ import { santiyeKipiKur } from './kipler/santiye.js';
 import { balonOlustur, BALON_ALANI } from './balon.js';
 import { KaziAlani } from './kazi.js';
 import { kepceOlustur, dozerOlustur, kamyonOlustur, santiyeDonatiKur, SANTIYE_MERKEZ } from './santiye.js';
+import { dogalYerlerKur, DOGAL_NOKTALAR } from './dogal.js';
 import { binekOlustur } from './binek.js';
 import { haritaSistemiKur } from './harita.js';
 import { pasajSistemiKur, IC_Y } from './pasaj.js';
@@ -173,6 +174,28 @@ async function basla() {
       kamera.position.set(a[0], y + 2.4, a[1]);
       kamera.lookAt(b[0], zemin.yuzeyY(b[0], b[1]) + 2.6, b[1]);
       golgeMerkez = new THREE.Vector3(b[0], y, b[1]);
+    } else if (GORUS === 'meteor') { // Meteor Çukuru: dairesel çöküntü, korkuluk, seyir iskelesi ve tabela
+      araba.grup.visible = false;
+      const dog = dogalYerlerKur(zemin, renderer.capabilities.getMaxAnisotropy());
+      dog.meteor.visible = true; dog.nuh.visible = false;
+      sahne.add(dog.grup);
+      const { x: mx, z: mz } = DOGAL_NOKTALAR.meteor;
+      const cx = mx - 42, cz = mz + 24, cy = zemin.y(cx, cz) + 22;
+      kamera.fov = 56;
+      kamera.position.set(cx, cy, cz);
+      kamera.lookAt(mx + 2, zemin.y(mx, mz) - 1, mz);
+      golgeMerkez = new THREE.Vector3(mx, zemin.y(mx, mz), mz);
+    } else if (GORUS === 'nuh') { // Durupınar / Nuh'un Gemisi izi + ziyaretçi merkezi
+      araba.grup.visible = false;
+      const dog = dogalYerlerKur(zemin, renderer.capabilities.getMaxAnisotropy());
+      dog.nuh.visible = true; dog.meteor.visible = false;
+      sahne.add(dog.grup);
+      const { x: nx, z: nz } = DOGAL_NOKTALAR.nuh;
+      const cx = nx + 98, cz = nz - 62, cy = zemin.y(cx, cz) + 46;
+      kamera.fov = 56;
+      kamera.position.set(cx, cy, cz);
+      kamera.lookAt(nx, zemin.y(nx, nz), nz);
+      golgeMerkez = new THREE.Vector3(nx, zemin.y(nx, nz), nz);
     } else if (GORUS === 'santiye') { // Ağrı Dağı eteği şantiye: kepçe, dozer, damperli kamyon, kazı çukuru, işçiler ve ofis
       araba.grup.visible = false;
       if (d.gruplar.araziDag) d.gruplar.araziDag.visible = true;
@@ -479,6 +502,8 @@ async function basla() {
     bildir: oyunUi.bildir,
   });
   ctx.kip.kaydet('santiye', santiyeKip);
+  const dogalYerler = dogalYerlerKur(zemin, renderer.capabilities.getMaxAnisotropy());
+  sahne.add(dogalYerler.grup);
 
   // ---- Tarihi yer bilgi kartları (yaya kipinde F · Bilgi) ----
   const bilgiKart = $('bilgiKart');
@@ -519,6 +544,17 @@ async function basla() {
           eylem: () => bilgiAc(id, b),
         });
       }
+    }
+    // Meteor Çukuru ve Durupınar bilgi kartları
+    for (const [id, p, r] of [['meteor', DOGAL_NOKTALAR.meteor, 42], ['nuh', DOGAL_NOKTALAR.nuh, 105]]) {
+      const b = bilgiler[id];
+      if (!b) continue;
+      etkilesim.ekle({
+        id: `bilgi-${id}`, x: p.x, z: p.z, r,
+        yazi: `F · Bilgi: ${b.baslik}`,
+        kosul: (c) => c.kip.aktifAd === 'yaya',
+        eylem: () => bilgiAc(id, b),
+      });
     }
   }
 
@@ -641,7 +677,10 @@ async function basla() {
       trafik.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
     }
     oyunUi.guncelle(dt, k);
-    if (!pasaj.icerde) santiyeKip.guncelleArkaPlan(dt, k.x, k.z);
+    if (!pasaj.icerde) {
+      santiyeKip.guncelleArkaPlan(dt, k.x, k.z);
+      dogalYerler.guncelle(k.x, k.z);
+    }
     dagGorunurluk(k.x, k.z);
     if (ctx.kip.aktifAd !== 'balon') ses.ruzgarGuncelle(pasaj.icerde ? 1600 : k.y);
 

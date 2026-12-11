@@ -3,8 +3,9 @@
 import { DAG_NOKTALAR } from './dag.js';
 import { BALON_ALANI } from './balon.js';
 import { SANTIYE_MERKEZ } from './santiye.js';
+import { DOGAL_NOKTALAR } from './dogal.js';
 
-const HARITA_SINIR = { x0: -5800, x1: 28200, z0: -25200, z1: 2200 };
+const HARITA_SINIR = { x0: -5800, x1: 28200, z0: -25200, z1: 13200 };
 
 export const HIZLI_DURAKLAR = [
   { id: 'carsi',         ad: 'Doğubayazıt Çarşısı',          x: -3950, z: -2880, yon: 0.9,  arac: true,  not: 'İlçe merkezi (~1.600 m)' },
@@ -16,6 +17,8 @@ export const HIZLI_DURAKLAR = [
   { id: 'kamp2',         ad: DAG_NOKTALAR.kamp2.ad,          x: DAG_NOKTALAR.kamp2.x,         z: DAG_NOKTALAR.kamp2.z,         yon: -0.38, arac: false, not: DAG_NOKTALAR.kamp2.aciklama },
   { id: 'zirveYakin',    ad: DAG_NOKTALAR.zirveYakin.ad,     x: DAG_NOKTALAR.zirveYakin.x,    z: DAG_NOKTALAR.zirveYakin.z,    yon: 2.75,  arac: false, not: DAG_NOKTALAR.zirveYakin.aciklama },
   { id: 'kucukAgriEtek', ad: DAG_NOKTALAR.kucukAgriEtek.ad,  x: DAG_NOKTALAR.kucukAgriEtek.x, z: DAG_NOKTALAR.kucukAgriEtek.z, yon: 0.65,  arac: true,  not: DAG_NOKTALAR.kucukAgriEtek.aciklama },
+  { id: 'nuh',           ad: "Durupınar (Nuh'un Gemisi)",    x: DOGAL_NOKTALAR.nuh.x + 68,     z: DOGAL_NOKTALAR.nuh.z - 22,     yon: -1.3,  arac: true,  not: 'Telçeker yakını gemi izi (~1.960 m)' },
+  { id: 'meteor',        ad: 'Meteor Çukuru',                x: DOGAL_NOKTALAR.meteor.x - 32,  z: DOGAL_NOKTALAR.meteor.z + 6,   yon: 1.5,   arac: true,  not: 'Sarıçavuş / Gürbulak yakını (~1.670 m)' },
 ];
 
 // Yükseltiye ve eğime göre kabartma gölgelemeli harita resmi üret (bir kez, ~20 ms)

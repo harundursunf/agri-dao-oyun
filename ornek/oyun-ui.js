@@ -12,6 +12,8 @@ export const DAMGA_YERLERI = [
   { id: 'n1502162942',  ad: 'Doğubayazıt Kalesi', x: 323.8,  z: -103.5, r: 48 },
   { id: 'n12862758801', ad: 'Urartu Kaya Mezarı', x: 313.7,  z: -126.1, r: 28 },
   { id: 'w95822701',    ad: 'Eski Doğubayazıt',   x: -287.9, z: 77.8,   r: 65 },
+  { id: 'meteor',       ad: 'Meteor Çukuru',      x: 23473,  z: 11066,  r: 55 },
+  { id: 'nuh',          ad: 'Durupınar (Nuh)',    x: 9057,   z: 8858,   r: 120 },
 ];
 
 export const BASARIMLAR = [
@@ -22,7 +24,7 @@ export const BASARIMLAR = [
   { id: 'balon',        ad: 'Gökyüzü Yolcusu',    aciklama: 'Sıcak hava balonuyla havalan.' },
   { id: 'kayak',        ad: 'Ağrı Kayakçısı',     aciklama: '3.900 m üstünde kayak yap.' },
   { id: 'zirve',        ad: '5.137 m Zirve',      aciklama: 'Büyük Ağrı zirvesine ulaş.' },
-  { id: 'meteor-nuh',   ad: 'Meteor & Durupınar', aciklama: 'Yakında: Meteor Çukuru ve Nuh\'un Gemisi izi.' },
+  { id: 'meteor-nuh',   ad: 'Meteor & Durupınar', aciklama: 'Meteor Çukuru veya Durupınar\'ı ziyaret et.' },
 ];
 
 export function kayitOku() {
@@ -524,6 +526,7 @@ export function oyunUiKur(ctx, {
           damgaAc(d.id, d.ad);
           if (d.id === 'r1382693') basarimAc('saray');
           if (d.id === 'n1502162942') basarimAc('kale');
+          if (d.id === 'meteor' || d.id === 'nuh') basarimAc('meteor-nuh');
         }
       }
       if (!basarimSet.has('zirve') && (k.y >= 5060 || Math.hypot(k.x - DAG_NOKTALAR.zirve.x, k.z - DAG_NOKTALAR.zirve.z) < 95)) {
