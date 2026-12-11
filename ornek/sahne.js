@@ -581,6 +581,29 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
     const ek = duzen?.binalar?.[id], v = varsayilanTanim({ ...b, id }, baglam);
     binaTanim.set(id, ek ? { ...v, ...ek, id } : v);
   });
+  // OSM'deki camiler ve kamu yapıları: noktayı içeren bina o türe döner (kullanıcı düzenlemesi her zaman önce gelir).
+  // Bina yoksa ve çevre boşsa yerine kodla bir cami kurulur; böylece kasabanın siluetinde minareler gerçek yerlerinde olur.
+  if (yerler?.length) {
+    const icindeki = (x, z) => { for (const T of binaTanim.values()) { const p = T.taban; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); } if (x < x0 || x > x1 || z < z0 || z > z1) continue; let ic = false; for (let i = 0, j = p.length / 2 - 1; i < p.length / 2; j = i++) { const xi = p[i * 2], zi = p[i * 2 + 1], xj = p[j * 2], zj = p[j * 2 + 1]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) ic = !ic; } if (ic) return T; } return null; };
+    const RESMI = new Set(['hizmet:school', 'hizmet:townhall', 'hizmet:courthouse', 'hizmet:university', 'hizmet:hospital', 'hizmet:post_office']);
+    let camiSayisi = 0;
+    for (const y of yerler) {
+      if (Math.hypot(y.x, y.z) < 700) continue; // saray çevresi yerler.js'te ayrıca kuruluyor
+      const cami = y.tur === 'hizmet:place_of_worship', resmi = RESMI.has(y.tur);
+      if (!cami && !resmi) continue;
+      const T = icindeki(y.x, y.z);
+      if (T && duzen?.binalar?.[T.id]) continue;
+      if (T) {
+        if (cami) Object.assign(T, { tur: 'cami', kat: 1, katYuk: 7, kubbe: Math.min(16, Math.max(6, Math.sqrt(Math.abs(alan(T.taban))) * 0.55)), minare: Math.abs(alan(T.taban)) > 500 ? 2 : 1, minareYuk: 24, cati: 'duz', pencere: true, pEn: 1.1, pBoy: 2.4, pAlt: 1.3, pAralik: 3.2, dukkan: false, balkon: false, ad: y.ad || T.ad });
+        else Object.assign(T, { tur: 'resmi', cati: 'kirma', catiRenk: '#a4493a', silme: true, dukkan: false, balkon: false, kat: Math.max(2, Math.min(4, T.kat)), ad: y.ad || T.ad });
+        camiSayisi += cami;
+      } else if (cami && yd.mesafe(y.x, y.z) > 6) {
+        const r = 7, id = 'c' + y.id;
+        binaTanim.set(id, { ...varsayilanTanim({ id, p: [y.x - r, y.z - r, y.x + r, y.z - r, y.x + r, y.z + r, y.x - r, y.z + r] }, baglam), tur: 'cami', kat: 1, katYuk: 7, kubbe: 9, minare: 1, minareYuk: 22, cati: 'duz', pencere: true, pEn: 1.1, pBoy: 2.4, pAlt: 1.3, pAralik: 3.2, ad: y.ad });
+        camiSayisi++;
+      }
+    }
+  }
   for (const [id, ek] of Object.entries(duzen?.binalar ?? {}))
     if (!binaTanim.has(id) && !sil.has(id) && ek?.taban?.length >= 6) binaTanim.set(id, { ...varsayilanTanim({ id, p: ek.taban, kat: ek.kat }, baglam), ...ek, id });
   const sarayDuvarlar = saray?.userData?.duvarlar?.length

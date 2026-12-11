@@ -12,7 +12,8 @@ const ortu = { yakin: okuIstegeBagli('yakin-ortu.bin'), uzak: okuIstegeBagli('uz
 
 let t = performance.now();
 const ekler = Object.fromEntries(Object.entries(meta.ekler ?? {}).map(([k, b]) => [k, f32(oku(b.dosya))]));
-const d = dunyaKur(meta, f32(oku('yakin.bin')), f32(oku('uzak.bin')), sehir, { ortu, ekler });
+const yerler = JSON.parse(oku('yerler.json'));
+const d = dunyaKur(meta, f32(oku('yakin.bin')), f32(oku('uzak.bin')), sehir, { ortu, ekler, yerler });
 const kurulum = performance.now() - t;
 // tembel bina ayrıntılarını da üret (sınama için; oyunda yaklaşınca üretilir)
 t = performance.now();
@@ -74,3 +75,4 @@ if (d.kazi) {
   console.log(`şantiye ${k.nx}×${k.nz} · kazı ${alinan.toFixed(2)} m³, zemin ${y0.toFixed(2)} → ${y1.toFixed(2)} m · döküm yığını +${y2.toFixed(2)} m · kenar dikişi farkı ${kenarFark.toFixed(3)} m`);
   if (!(y1 < y0) || !(y2 > 0) || kenarFark > 0.05) { console.error('HATA: kazı alanı'); process.exit(1); }
 }
+console.log(`cami ${[...d.binaTanim.values()].filter((T) => T.tur === "cami").length} · resmî ${[...d.binaTanim.values()].filter((T) => T.tur === "resmi").length}`);
