@@ -9,7 +9,7 @@ import { STILLER } from '../ornek/stiller/index.js';
 const KOK = path.join(import.meta.dirname, '..'), CIKTI = path.join(KOK, 'ciktilar', 'stiller'), PORT = 8090;
 const stiller = (process.env.STILLER ?? STILLER.map((s) => s.kod).join(',')).split(',');
 const goruslar = (process.env.GORUSLER ?? 'saray,yol,sokak').split(',');
-const W = Number(process.env.GENISLIK ?? 1600), H = Number(process.env.YUKSEKLIK ?? 900);
+const W = Number(process.env.GENISLIK ?? 1280), H = Number(process.env.YUKSEKLIK ?? 720);
 fs.mkdirSync(CIKTI, { recursive: true });
 
 const sunucu = spawn(process.execPath, [path.join(KOK, 'ornek', 'sunucu.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'inherit' });

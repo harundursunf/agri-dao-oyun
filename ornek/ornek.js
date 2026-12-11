@@ -150,7 +150,7 @@ async function basla() {
     let kare = 0;
     renderer.setAnimationLoop(() => {
       o.ciz(sahne, kamera);
-      if (++kare === 6) {
+      if (++kare === 2) {
         const i = renderer.info.render;
         window.__bilgi = { stil: STIL.kod, gorus: GORUS, cizim: i.calls, ucgen: i.triangles };
         document.documentElement.dataset.hazir = '1';
