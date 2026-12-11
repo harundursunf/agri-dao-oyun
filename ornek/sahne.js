@@ -3,6 +3,7 @@
 import * as THREE from './lib/three.module.js';
 import { sarayKur } from './saray.js';
 import { sokakKur } from './sokak.js';
+import { yerlerKur } from './yerler.js';
 import { arabaOlustur } from './araba.js';
 import { Surus } from './surus.js';
 export { arabaOlustur, Surus };
@@ -486,7 +487,7 @@ export function gokOlustur(ufuk) {
 }
 
 // ---------- hepsini kur ----------
-export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = null, ortu = null, duzen = null, ayri = null, bolgeler = null, ekler = null } = {}) {
+export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = null, ortu = null, duzen = null, ayri = null, bolgeler = null, ekler = null, yerler = null } = {}) {
   stiliUygula(stil);
   const yakin = new Izgara(meta.yakin, yakinH, ortu?.yakin ?? null), uzak = new Izgara(meta.uzak, uzakH, ortu?.uzak ?? null);
   // ek ayrıntılı araziler (meta.ekler; ör. dag: Ağrı Dağı 45 m). ekler = { dag: Float32Array } verilmezse atlanır
@@ -498,9 +499,12 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const ekArazi = ekIzgaralar.map((e) => Object.assign(new THREE.Mesh(araziOlustur(e), araziM), { receiveShadow: true, name: 'arazi_' + e.ad }));
   const yollar = yollarOlustur(sehir.yollar, sehir.dereler, zemin); // köprüleri zemine kaydeder: araçtan önce
   const yd = yolDizini(sehir.yollar);
+  const saray = sarayOlustur(sehir.saray, zemin);
   zemin.yayaMi = yd.yaya;
   zemin.yolUstunde = yd.uzerinde;
   zemin.yuzeyY = (x, z) => {
+    const sy = saray?.userData?.yuzeyY?.(x, z);
+    if (sy !== null && sy !== undefined) return sy;
     const k = zemin.kopruY(x, z);
     if (k !== null) return k;
     const s = yd.uzerinde(x, z);
@@ -508,23 +512,32 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   };
   const baglam = { PALET, yolMesafe: (x, z) => yd.mesafe(x, z) };
   // bina tanımları: veriden tahmin + kullanıcının düzenlemeleri (veri/duzen/*.json)
+  // yerler.js özel tarihi yapıları çiziyorsa (Eski Bayezıd Camii, Ahmed-i Hani Türbesi) kaba kutu çakışmasın
+  const ozelTarihi = yerler?.length ? new Set(['o304043708', 'o361317175']) : null;
   const sil = new Set(duzen?.silinen ?? []), binaTanim = new Map();
   sehir.binalar.forEach((b, i) => {
     const id = b.id ?? 'i' + i;
-    if (sil.has(id) || b.p.length < 6 || Math.abs(alan(b.p)) < 12) return;
+    if (sil.has(id) || ozelTarihi?.has(id) || b.p.length < 6 || Math.abs(alan(b.p)) < 12) return;
     const ek = duzen?.binalar?.[id], v = varsayilanTanim({ ...b, id }, baglam);
     binaTanim.set(id, ek ? { ...v, ...ek, id } : v);
   });
   for (const [id, ek] of Object.entries(duzen?.binalar ?? {}))
     if (!binaTanim.has(id) && !sil.has(id) && ek?.taban?.length >= 6) binaTanim.set(id, { ...varsayilanTanim({ id, p: ek.taban, kat: ek.kat }, baglam), ...ek, id });
+  const sarayDuvarlar = saray?.userData?.duvarlar?.length
+    ? saray.userData.duvarlar
+    : (sehir.saray?.dis?.length ? [{ p: sehir.saray.dis[0] }] : []);
+  const ozelDuvarlar = yerler?.length
+    ? yerler.filter((y) => (y.id === 'w304043708' || y.id === 'w361317175') && y.halka?.length).map((y) => ({ p: y.halka }))
+    : [];
   const dizin = binaDizini([
     ...[...binaTanim.values()].map((T) => ({ p: T.taban })),
-    ...(sehir.saray?.dis?.length ? [{ p: sehir.saray.dis[0] }] : []),
+    ...sarayDuvarlar,
+    ...ozelDuvarlar,
   ]);
   const binaM = malzeme('bina', { vertexColors: true });
   const B = binalarOlustur(binaTanim, zemin, binaM, baglam, ayri);
   const binalar = [...B.meshler, ...B.tek.values()];
-  const saray = sarayOlustur(sehir.saray, zemin, binaM);
+  const yerlerGrup = yerlerKur(yerler, zemin, malzeme, PALET, { dizin, yd, saray });
   const sokak = sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin, binaTanim, yd);
   const carsiHaric = bolgeler?.carsi?.kutu ? [bolgeler.carsi.kutu[0] - 300, bolgeler.carsi.kutu[1] - 300, bolgeler.carsi.kutu[2] + 300, bolgeler.carsi.kutu[3] + 300] : null;
   const agaclar = agaclarOlustur(sehir.yollar, sehir.dereler, zemin, dizin, 7000, carsiHaric);
@@ -533,8 +546,8 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   isik.position.set(hedef.x, hedef.y + 130, hedef.z);
   const araba = arabaOlustur();
   const surus = new Surus(zemin, dizin, meta.baslangic);
-  const nesneler = [yakinArazi, uzakArazi, ...ekArazi, ...yollar, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(sokak?.children.length ? [sokak] : [])];
-  const gruplar = { arazi: [yakinArazi, uzakArazi, ...ekArazi], yol: yollar, bina: binalar, saray, sokak, agac: agaclar, araba: araba.grup, isik };
+  const nesneler = [yakinArazi, uzakArazi, ...ekArazi, ...yollar, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(yerlerGrup?.children.length ? [yerlerGrup] : []), ...(sokak?.children.length ? [sokak] : [])];
+  const gruplar = { arazi: [yakinArazi, uzakArazi, ...ekArazi], yol: yollar, bina: binalar, saray, yerler: yerlerGrup, sokak, agac: agaclar, araba: araba.grup, isik };
   return {
     nesneler, gruplar, zemin, dizin, araba, surus, hedef,
     binaTanim, binaTek: B.tek, tabelalar: B.tabelalar,

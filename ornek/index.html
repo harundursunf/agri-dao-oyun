@@ -20,6 +20,12 @@
   #olcum { right: 14px; bottom: 26px; font-size: 12px; font-variant-numeric: tabular-nums; }
   #etiket { position: fixed; transform: translate(-50%, -100%); background: #9b2d20; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 13px; white-space: nowrap; pointer-events: none; display: none; }
   #varis { top: 38%; left: 50%; transform: translate(-50%, -50%); font-size: 19px; text-align: center; display: none; padding: 14px 20px; }
+  #bilgiKart { top: 50%; left: 50%; transform: translate(-50%, -50%); max-width: 440px; width: calc(100vw - 48px); display: none; padding: 18px 20px; border: 1.5px solid #e2b74a; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42); z-index: 8; }
+  #bilgiKart h2 { margin: 0 0 8px; font-size: 19px; color: #e2b74a; }
+  #bilgiKart p { margin: 0 0 12px; font-size: 14.5px; line-height: 1.55; color: #f6efe0; }
+  #bilgiKart .kaynak { font-size: 12px; opacity: .82; border-top: 1px solid rgba(243, 234, 215, 0.2); padding-top: 9px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  #bilgiKart a { color: #e2b74a; text-decoration: underline; }
+  #bilgiKart .kapat { margin-top: 10px; font-size: 12px; opacity: .78; text-align: right; }
   #durum { position: fixed; inset: 0; display: grid; place-items: center; font-size: 18px; background: #e3dfd2; padding: 20px; text-align: center; z-index: 9; }
   #atif { position: fixed; bottom: 3px; left: 50%; transform: translateX(-50%); width: 92vw; text-align: center; font-size: 10px; opacity: .75; }
   kbd { background: #f3ead7; color: #2b211a; border-radius: 3px; padding: 0 5px; margin-right: 2px; font: 600 11.5px system-ui, sans-serif; }
@@ -37,6 +43,12 @@
 <div class="panel" id="tuslar"></div>
 <div class="panel" id="olcum">–</div>
 <div class="panel" id="varis"></div>
+<div class="panel" id="bilgiKart">
+  <h2 id="bilgiBaslik"></h2>
+  <p id="bilgiMetin"></p>
+  <div class="kaynak"><span id="bilgiKaynak"></span><a id="bilgiAdres" target="_blank" rel="noopener">Kaynak</a></div>
+  <div class="kapat"><kbd>F</kbd> veya <kbd>Esc</kbd> kapat</div>
+</div>
 <div id="etiket">İshak Paşa Sarayı</div>
 <div id="atif"></div>
 <script type="module" src="ornek.js"></script>

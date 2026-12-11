@@ -97,9 +97,10 @@ async function basla() {
   gunes.shadow.normalBias = 0.6;
   sahne.add(gunes, gunes.target);
 
-  const [meta, yakinB, uzakB, sehir, yakinOrtu, uzakOrtu, { bolgeler, duzen }] = await Promise.all([
+  const [meta, yakinB, uzakB, sehir, yakinOrtu, uzakOrtu, { bolgeler, duzen }, yerler, bilgiler] = await Promise.all([
     getir('veri/meta.json', true), getir('veri/yakin.bin'), getir('veri/uzak.bin'), getir('veri/sehir.json', true),
     getirIstegeBagli('veri/yakin-ortu.bin'), getirIstegeBagli('veri/uzak-ortu.bin'), bolgeVeDuzenYukle(),
+    getirIstegeBagli('veri/yerler.json', true), getirIstegeBagli('veri/bilgiler.json', true),
   ]);
   const ekler = Object.fromEntries((await Promise.all(
     Object.entries(meta.ekler ?? {}).map(async ([k, b]) => {
@@ -108,7 +109,7 @@ async function basla() {
     }),
   )).filter(Boolean));
   const ortu = yakinOrtu || uzakOrtu ? { yakin: yakinOrtu, uzak: uzakOrtu } : null;
-  const d = dunyaKur(meta, new Float32Array(yakinB), new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil, ortu, duzen, bolgeler, ekler });
+  const d = dunyaKur(meta, new Float32Array(yakinB), new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil, ortu, duzen, bolgeler, ekler, yerler });
   for (const n of d.nesneler) sahne.add(n);
   if (d.tabelalar?.length) sahne.add(tabelaGrupKur(d.tabelalar, renderer.capabilities.getMaxAnisotropy()));
   const { surus, araba, zemin, hedef } = d;
@@ -148,6 +149,13 @@ async function basla() {
       kamera.position.set(a[0], y + 2.4, a[1]);
       kamera.lookAt(b[0], zemin.yuzeyY(b[0], b[1]) + 2.6, b[1]);
       golgeMerkez = new THREE.Vector3(b[0], y, b[1]);
+    } else if (GORUS === 'kale') { // Doğubayazıt Kalesi, Urartu kaya mezarı ve Eski Bayezıd Camii
+      araba.grup.visible = false;
+      const cx = 212, cz = -42, y = zemin.y(cx, cz) + 46;
+      kamera.fov = 56;
+      kamera.position.set(cx, y, cz);
+      kamera.lookAt(306, zemin.y(306, -104) + 7, -104);
+      golgeMerkez = new THREE.Vector3(295, zemin.y(295, -102), -102);
     } else if (GORUS === 'saray') {
       araba.grup.visible = false;
       const cx = 40, cz = 230, sarayY = zemin.y(0, 0), y = Math.max(zemin.y(cx, cz) + 25, sarayY + 75);
@@ -240,6 +248,48 @@ async function basla() {
   ctx.kip.kaydet('yaya', yayaKipiKur(ctx));
   ctx.kip.gec('arac');
 
+  // ---- Tarihi yer bilgi kartları (yaya kipinde F · Bilgi) ----
+  const bilgiKart = $('bilgiKart');
+  let acikBilgiId = null;
+  const bilgiKapat = () => { acikBilgiId = null; bilgiKart.style.display = 'none'; };
+  const bilgiAc = (id, b) => {
+    if (acikBilgiId === id) { bilgiKapat(); return; }
+    acikBilgiId = id;
+    $('bilgiBaslik').textContent = b.baslik;
+    $('bilgiMetin').textContent = b.metin;
+    $('bilgiKaynak').textContent = b.kaynak ?? '';
+    const link = $('bilgiAdres');
+    if (b.adres) { link.href = b.adres; link.style.display = 'inline'; }
+    else { link.style.display = 'none'; }
+    bilgiKart.style.display = 'block';
+  };
+  if (bilgiler && Array.isArray(yerler)) {
+    const yerHarita = new Map(yerler.map((y) => [y.id, y]));
+    const yaricaplar = { r1382693: 24, w304043708: 24, w361317175: 26, n1502162942: 38, n12862758801: 20, w95822701: 48 };
+    for (const [id, b] of Object.entries(bilgiler)) {
+      const y = yerHarita.get(id);
+      if (!y) continue;
+      if (id === 'r1382693') {
+        // Saray için hem doğu giriş / bilgi tabelası yanında hem avlularda tetiklensin
+        for (const [idx, [px, pz, r]] of [[1, [56, 42, 18]], [2, [4, 20, 26]]]) {
+          etkilesim.ekle({
+            id: `bilgi-${id}-${idx}`, x: px, z: pz, r,
+            yazi: `F · Bilgi: ${b.baslik}`,
+            kosul: (c) => c.kip.aktifAd === 'yaya',
+            eylem: () => bilgiAc(id, b),
+          });
+        }
+      } else {
+        etkilesim.ekle({
+          id: `bilgi-${id}`, x: y.x, z: y.z, r: yaricaplar[id] ?? 20,
+          yazi: `F · Bilgi: ${b.baslik}`,
+          kosul: (c) => c.kip.aktifAd === 'yaya',
+          eylem: () => bilgiAc(id, b),
+        });
+      }
+    }
+  }
+
   addEventListener('resize', () => {
     renderer.setSize(innerWidth, innerHeight);
     kamera.aspect = innerWidth / innerHeight;
@@ -308,14 +358,21 @@ async function basla() {
     ctx.kip.guncelle(dt);
     const k = ctx.kip.konum();
 
-    // Etkileşim ipucu ve F tuşu
-    const yakinEtk = etkilesim.enYakin(ctx, k.x, k.z);
-    if (yakinEtk) {
-      etkilesimEl.textContent = yakinEtk.yazi;
-      etkilesimEl.style.display = 'block';
-      if (girdi.tusuAldi('KeyF')) yakinEtk.eylem(ctx);
-    } else {
+    // Açık bilgi kartını Esc veya F ile kapat; yaya kipinden çıkılırsa otomatik kapat
+    if (acikBilgiId && ctx.kip.aktifAd !== 'yaya') bilgiKapat();
+    if (acikBilgiId && (girdi.tusuAldi('Escape') || girdi.tusuAldi('KeyF'))) {
+      bilgiKapat();
       etkilesimEl.style.display = 'none';
+    } else {
+      // Etkileşim ipucu ve F tuşu
+      const yakinEtk = etkilesim.enYakin(ctx, k.x, k.z);
+      if (yakinEtk) {
+        etkilesimEl.textContent = yakinEtk.yazi;
+        etkilesimEl.style.display = 'block';
+        if (girdi.tusuAldi('KeyF')) yakinEtk.eylem(ctx);
+      } else {
+        etkilesimEl.style.display = 'none';
+      }
     }
 
     gok.position.copy(kamera.position);
