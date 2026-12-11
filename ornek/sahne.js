@@ -7,6 +7,7 @@ import { yolAyrintiKur } from './yolayrinti.js';
 import { KaziAlani } from './kazi.js';
 import { elektrikKur } from './elektrik.js';
 import { levhaAtlasi } from './levha.js';
+import { kayalikKur } from './kayalik.js';
 import { yerlerKur } from './yerler.js';
 import { dagKur } from './dag.js';
 import { arabaOlustur } from './araba.js';
@@ -636,6 +637,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const dagDonati = dagKur(zemin, malzeme, PALET);
   _sure('dag');
   const elektrik = elektrikKur(sehir.yollar, zemin, malzeme, { dizin, yd });
+  const kayalik = kayalikKur(yakin, zemin, malzeme, { dizin, yd });
   const sokak = sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin, binaTanim, yd);
   _sure('sokak');
   const carsiHaric = bolgeler?.carsi?.kutu ? [bolgeler.carsi.kutu[0] - 300, bolgeler.carsi.kutu[1] - 300, bolgeler.carsi.kutu[2] + 300, bolgeler.carsi.kutu[3] + 300] : null;
@@ -647,7 +649,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const araba = arabaOlustur();
   const surus = new Surus(zemin, dizin, meta.baslangic);
   const araziDag = ekArazi.find((m) => m.name === 'arazi_dag') ?? null;
-  const nesneler = [yakinArazi, uzakArazi, ...ekArazi, ...yollar, ...yolAyrinti.meshler, elektrik, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(yerlerGrup?.children.length ? [yerlerGrup] : []), ...(dagDonati?.children.length ? [dagDonati] : []), ...(sokak?.children.length ? [sokak] : [])];
+  const nesneler = [yakinArazi, uzakArazi, ...ekArazi, ...yollar, ...yolAyrinti.meshler, elektrik, kayalik, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(yerlerGrup?.children.length ? [yerlerGrup] : []), ...(dagDonati?.children.length ? [dagDonati] : []), ...(sokak?.children.length ? [sokak] : [])];
   const gruplar = { arazi: [yakinArazi, uzakArazi, ...ekArazi], araziDag, yol: yollar, bina: binalar, saray, yerler: yerlerGrup, dag: dagDonati, sokak, agac: agaclar, araba: araba.grup, isik };
   _sure('son');
   if (typeof console !== 'undefined') console.info('dünya kurulum süreleri (ms)', JSON.stringify(_sureler));
