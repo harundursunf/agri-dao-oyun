@@ -1,0 +1,199 @@
+// Yaya kipi: rastgele kodla üretilen yürüyen karakter, WASD kameraya göre hareket,
+// Shift koş, Space zıpla, fareyle kamera, yuzeyY teması, dik yamaçta yavaşlama,
+// bina içi koruma (duvar kayması), yaya çarşısında serbest yürüme ve F ile arabaya binme.
+import { karakterOlustur } from '../karakter.js';
+
+const KAMERALAR = [
+  { geri: 4.6, yuk: 2.05, bakYuk: 1.48 },
+  { geri: 8.5, yuk: 3.6, bakYuk: 1.55 },
+];
+
+export function yayaKipiKur(ctx) {
+  const tohum = Math.floor(Math.random() * 1e9);
+  const karakter = karakterOlustur(tohum);
+  karakter.grup.visible = false;
+  ctx.sahne.add(karakter.grup);
+
+  let x = 0, y = 0, z = 0, yon = 0, vy = 0, havada = false, hiz = 0;
+  let kamYon = 0, kamEgim = 0.22, kameraKipi = 0, ilkKare = true;
+  let kamPos = null;
+
+  // Arabaya geri binme etkileşimi (araba bırakıldığı yerde durur)
+  ctx.etkilesim.ekle({
+    id: 'arabaya-bin',
+    x: (c) => c.d.surus.x,
+    z: (c) => c.d.surus.z,
+    r: 4.8,
+    yazi: 'F · Arabaya bin',
+    kosul: (c) => c.kip.aktifAd === 'yaya',
+    eylem: (c) => {
+      c.ses.kapiSesi(false);
+      c.kip.gec('arac');
+    },
+  });
+
+  const yuzey = (c, px, pz) => (c.zemin.yuzeyY ? c.zemin.yuzeyY(px, pz) : c.zemin.y(px, pz));
+
+  return {
+    ad: 'yaya',
+    karakter,
+
+    gir(c, veri) {
+      const s = c.d.surus;
+      x = veri?.x ?? s.x;
+      z = veri?.z ?? s.z;
+      yon = veri?.yon ?? s.yon;
+      y = yuzey(c, x, z);
+      vy = 0; havada = false; hiz = 0;
+      kamYon = yon;
+      kamEgim = 0.22;
+      ilkKare = true;
+
+      karakter.grup.position.set(x, y, z);
+      karakter.grup.rotation.set(0, yon, 0);
+      karakter.grup.visible = true;
+
+      c.hud.ipucuAyarla(
+        '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yürü · <kbd>Shift</kbd> koş · <kbd>Boşluk</kbd> zıpla<br>' +
+        '<kbd>Fare</kbd> kamera · <kbd>C</kbd> açı · <kbd>F</kbd> etkileşim · <kbd>M</kbd> ses',
+      );
+    },
+
+    cik() {
+      karakter.grup.visible = false;
+    },
+
+    guncelle(c, dt) {
+      const g = c.girdi;
+      if (g.tusuAldi('KeyC')) kameraKipi = (kameraKipi + 1) % KAMERALAR.length;
+      if (g.tusuAldi('KeyR')) {
+        const s = c.d.surus;
+        x = s.x + Math.cos(s.yon) * 2.2;
+        z = s.z - Math.sin(s.yon) * 2.2;
+        y = yuzey(c, x, z);
+        vy = 0; havada = false;
+      }
+
+      // Fare sürüklemesi ile kamera döndürme
+      if (g.fare.surukle) {
+        kamYon -= g.fare.dx * 0.006;
+        kamEgim = Math.max(-0.25, Math.min(1.05, kamEgim + g.fare.dy * 0.005));
+      }
+
+      // WASD kameraya göre hareket yönü
+      const ileri = (g.basili.gaz ? 1 : 0) - (g.basili.fren ? 1 : 0);
+      const yan = (g.basili.sol ? 1 : 0) - (g.basili.sag ? 1 : 0);
+      const kosuyor = !!g.basili.kos && (ileri !== 0 || yan !== 0);
+
+      let dx = 0, dz = 0;
+      if (ileri !== 0 || yan !== 0) {
+        const fx = Math.sin(kamYon), fz = Math.cos(kamYon);
+        const lx = fz, lz = -fx;
+        dx = fx * ileri + lx * yan;
+        dz = fz * ileri + lz * yan;
+        const L = Math.hypot(dx, dz) || 1;
+        dx /= L; dz /= L;
+
+        // Dik yamaçta yavaşlama (yokuş yukarı eğime göre)
+        const y0 = yuzey(c, x, z), y1 = yuzey(c, x + dx * 0.75, z + dz * 0.75);
+        const egim = (y1 - y0) / 0.75;
+        let tabanHiz = kosuyor ? 5.6 : 2.7;
+        if (egim > 1.25) tabanHiz = 0; // tırmanılamaz uçurum
+        else if (egim > 0.30) tabanHiz *= Math.max(0.28, 1 - (egim - 0.30) * 0.75);
+
+        const hedefHiz = tabanHiz;
+        hiz += (hedefHiz - hiz) * Math.min(1, dt * 12);
+
+        // Karakteri hareket yönüne yumuşakça çevir
+        const hedefYon = Math.atan2(dx, dz);
+        let fark = hedefYon - yon;
+        fark = Math.atan2(Math.sin(fark), Math.cos(fark));
+        yon += fark * Math.min(1, dt * 11);
+      } else {
+        hiz *= Math.exp(-14 * dt);
+        if (hiz < 0.04) hiz = 0;
+      }
+
+      // Yatay hareket + bina duvarı çarpışma / duvar boyunca kayma (yaya çarşısı serbest!)
+      if (hiz > 0.01) {
+        const mx = dx * hiz * dt, mz = dz * hiz * dt;
+        const nx = x + mx, nz = z + mz;
+        const YARICAP = 0.42;
+        const binaMi = (px, pz) =>
+          c.d.dizin.icinde(px, pz) ||
+          c.d.dizin.icinde(px + YARICAP, pz) || c.d.dizin.icinde(px - YARICAP, pz) ||
+          c.d.dizin.icinde(px, pz + YARICAP) || c.d.dizin.icinde(px, pz - YARICAP);
+
+        if (c.zemin.yakin.icinde(nx, nz, 55)) {
+          if (!binaMi(nx, nz)) {
+            x = nx; z = nz;
+          } else {
+            const kenar = c.d.dizin.enYakinKenar?.(nx, nz, 4);
+            if (kenar) {
+              const vn = mx * kenar.nx + mz * kenar.nz;
+              const sx = x + (mx - Math.min(0, vn) * kenar.nx) + kenar.nx * 0.04;
+              const sz = z + (mz - Math.min(0, vn) * kenar.nz) + kenar.nz * 0.04;
+              if (!binaMi(sx, sz) && c.zemin.yakin.icinde(sx, sz, 55)) { x = sx; z = sz; }
+            }
+          }
+        }
+      }
+
+      // Zıplama (Space) ve zemin teması (yuzeyY)
+      const zeminY = yuzey(c, x, z);
+      if (!havada && g.tusuAldi('Space')) {
+        vy = 5.4;
+        havada = true;
+      }
+      if (havada) {
+        vy -= 15.5 * dt;
+        y += vy * dt;
+        if (y <= zeminY) { y = zeminY; vy = 0; havada = false; }
+      } else {
+        y += (zeminY - y) * Math.min(1, dt * 18);
+      }
+
+      karakter.grup.position.set(x, y, z);
+      karakter.grup.rotation.set(0, yon, 0);
+      karakter.animasyon(dt, { hiz, kosuyor, havada, adimCb: (k) => c.ses.adimSesi(k) });
+    },
+
+    kamera(c, dt) {
+      const { THREE, kamera, d } = c;
+      const K = KAMERALAR[kameraKipi];
+
+      // Yaya FOV: sakin 60° (koşarken 63°)
+      const hedefFov = hiz > 4.2 ? 63 : 60;
+      if (Math.abs(kamera.fov - hedefFov) > 0.05) {
+        kamera.fov += (hedefFov - kamera.fov) * Math.min(1, dt * 6);
+        kamera.updateProjectionMatrix();
+      }
+
+      const yatay = Math.cos(kamEgim) * K.geri;
+      let hx = x - Math.sin(kamYon) * yatay;
+      let hz = z - Math.cos(kamYon) * yatay;
+      let hy = y + K.bakYuk + Math.sin(kamEgim) * K.geri + (K.yuk - K.bakYuk) * 0.4;
+
+      // Bina içine girmeme
+      const tKes = d.dizin.kesisim?.(x, z, hx, hz);
+      if (tKes !== null && tKes !== undefined) {
+        const oran = Math.max(0.25, tKes * 0.84);
+        hx = x + (hx - x) * oran;
+        hz = z + (hz - z) * oran;
+      }
+      hy = Math.max(hy, yuzey(c, hx, hz) + 0.65);
+
+      if (!kamPos) kamPos = new THREE.Vector3(hx, hy, hz);
+      if (ilkKare) { kamPos.set(hx, hy, hz); ilkKare = false; }
+      else kamPos.lerp(new THREE.Vector3(hx, hy, hz), 1 - Math.exp(-dt * 10));
+      kamPos.y = Math.max(kamPos.y, yuzey(c, kamPos.x, kamPos.z) + 0.55);
+
+      kamera.position.copy(kamPos);
+      kamera.lookAt(x, y + K.bakYuk, z);
+    },
+
+    konum() {
+      return { x, y, z, yon, hiz, vites: 'Yaya', rpm: 0 };
+    },
+  };
+}

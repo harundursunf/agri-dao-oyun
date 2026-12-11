@@ -73,6 +73,7 @@ export function gokKur(o, a) {
   sahne.environmentIntensity = a.ortamGucu ?? 1;
   pmrem.dispose();
   sahne.add(gok);
+  o.gokMesh = gok;
 
   gunes.intensity = a.gunesGucu ?? 3;
   if (a.gunesRengi) gunes.color.set(a.gunesRengi);

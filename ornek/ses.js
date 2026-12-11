@@ -1,0 +1,146 @@
+// Kodla üretilen WebAudio ses sistemi (hazır ses dosyası yok).
+// Motor (devire bağlı frekans + gaza bağlı hacim/filtre), kayma/lastik sesi, kapı sesi (in/bin), hafif adım sesi.
+// Tarayıcı kuralı gereği ilk kullanıcı tuşu/tıklamasından sonra başlar. M ile sessiz aç/kapa.
+
+export function sesSistemiKur() {
+  let ctx = null, ana = null;
+  let motorOsc1 = null, motorOsc2 = null, motorFiltre = null, motorKazanc = null;
+  let kaymaFiltre = null, kaymaKazanc = null, gurultuBuf = null;
+  let sessiz = false, hazir = false;
+
+  function baslat() {
+    if (hazir) {
+      if (ctx?.state === 'suspended') ctx.resume().catch(() => {});
+      return;
+    }
+    const AC = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+    if (!AC) return;
+    try {
+      ctx = new AC();
+      ana = ctx.createGain();
+      ana.gain.value = sessiz ? 0 : 0.45;
+      ana.connect(ctx.destination);
+
+      // 1) Motor sentezi: iki hafif detune osilatör (testere + üçgen) → dinamik alçak geçiren filtre
+      motorFiltre = ctx.createBiquadFilter();
+      motorFiltre.type = 'lowpass';
+      motorFiltre.frequency.value = 180;
+      motorFiltre.Q.value = 2.4;
+
+      motorKazanc = ctx.createGain();
+      motorKazanc.gain.value = 0.0001;
+
+      motorOsc1 = ctx.createOscillator();
+      motorOsc1.type = 'sawtooth';
+      motorOsc1.frequency.value = 46;
+
+      motorOsc2 = ctx.createOscillator();
+      motorOsc2.type = 'triangle';
+      motorOsc2.frequency.value = 23.2;
+
+      const subGain = ctx.createGain();
+      subGain.gain.value = 0.7;
+
+      motorOsc1.connect(motorFiltre);
+      motorOsc2.connect(subGain);
+      subGain.connect(motorFiltre);
+      motorFiltre.connect(motorKazanc);
+      motorKazanc.connect(ana);
+      motorOsc1.start();
+      motorOsc2.start();
+
+      // 2) Beyaz gürültü tamponu (lastik kayması ve adım sesi için)
+      const len = ctx.sampleRate * 2;
+      gurultuBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = gurultuBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+      const kaymaSrc = ctx.createBufferSource();
+      kaymaSrc.buffer = gurultuBuf;
+      kaymaSrc.loop = true;
+
+      kaymaFiltre = ctx.createBiquadFilter();
+      kaymaFiltre.type = 'bandpass';
+      kaymaFiltre.frequency.value = 1320;
+      kaymaFiltre.Q.value = 5.2;
+
+      kaymaKazanc = ctx.createGain();
+      kaymaKazanc.gain.value = 0.0001;
+
+      kaymaSrc.connect(kaymaFiltre);
+      kaymaFiltre.connect(kaymaKazanc);
+      kaymaKazanc.connect(ana);
+      kaymaSrc.start();
+
+      hazir = true;
+    } catch {
+      hazir = false;
+    }
+  }
+
+  function motorGuncelle(rpm, gazOrani, etkin) {
+    if (!hazir || !ctx) return;
+    const t = ctx.currentTime;
+    const temel = 28 + (Math.max(700, rpm) / 60) * 1.12;
+    motorOsc1.frequency.setTargetAtTime(temel, t, 0.05);
+    motorOsc2.frequency.setTargetAtTime(temel * 0.503, t, 0.05);
+    const kesim = 150 + (rpm / 6800) * 620 + gazOrani * 280;
+    motorFiltre.frequency.setTargetAtTime(kesim, t, 0.06);
+    const seviye = etkin ? 0.09 + gazOrani * 0.13 + (rpm / 6800) * 0.07 : 0.0001;
+    motorKazanc.gain.setTargetAtTime(seviye, t, 0.08);
+  }
+
+  function kaymaGuncelle(siddet) {
+    if (!hazir || !ctx) return;
+    const t = ctx.currentTime;
+    const s = Math.max(0, Math.min(1, siddet));
+    kaymaFiltre.frequency.setTargetAtTime(1150 + s * 420, t, 0.05);
+    kaymaKazanc.gain.setTargetAtTime(s > 0.03 ? s * 0.22 : 0.0001, t, 0.05);
+  }
+
+  function kapiSesi(inis = false) {
+    if (!hazir || !ctx || sessiz) return;
+    const t = ctx.currentTime;
+    // Mekanik tokmak + alçak tok kapanış
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(inis ? 145 : 115, t);
+    osc.frequency.exponentialRampToValueAtTime(42, t + 0.13);
+    g.gain.setValueAtTime(0.32, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    osc.connect(g); g.connect(ana);
+    osc.start(t); osc.stop(t + 0.16);
+  }
+
+  function adimSesi(kosuyor = false) {
+    if (!hazir || !ctx || sessiz || !gurultuBuf) return;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = gurultuBuf;
+    const flt = ctx.createBiquadFilter();
+    flt.type = 'lowpass';
+    flt.frequency.value = kosuyor ? 520 : 380;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(kosuyor ? 0.08 : 0.045, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+    src.connect(flt); flt.connect(g); g.connect(ana);
+    src.start(t, Math.random() * 1.5, 0.07);
+  }
+
+  function sessizDegistir() {
+    sessiz = !sessiz;
+    if (hazir && ana && ctx) ana.gain.setTargetAtTime(sessiz ? 0 : 0.45, ctx.currentTime, 0.04);
+    return sessiz;
+  }
+
+  return {
+    baslat,
+    motorGuncelle,
+    kaymaGuncelle,
+    kapiSesi,
+    adimSesi,
+    sessizDegistir,
+    get sessiz() { return sessiz; },
+  };
+}

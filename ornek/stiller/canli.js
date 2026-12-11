@@ -36,6 +36,9 @@ export default {
   async ortam(o) {
     gokKur(o, { yukseklik: 38, azimut: 228, bulaniklik: 2.4, rayleigh: 1.3, mie: 0.004, ton: 'notr', pozlama: 1.0, gunesGucu: 3.4, gunesRengi: '#fff0d8', ortamGucu: 0.1, sis: '#cdd8e0', sisYogunluk: 1.2e-5 });
     o.gunes.shadow.radius = 2.5;
+    // ?saat=HH(.5) : sabit gün saati (akan zaman oyun döngüsünden; bkz. zaman.js)
+    const saat = new URLSearchParams(location.search).get('saat');
+    if (saat !== null) { const { zamanKur } = await import('../zaman.js'); o.zaman = zamanKur(o, { saat: +saat, hiz: 0 }); }
 
     // kaldırım: 40×20 cm kilit taşı; yaya çarşısı: 60×60 cm taş plak
     const s = o.dunya.gruplar.sokak, kaldirim = s?.getObjectByName('kaldirim') ?? s?.getObjectByName('kaldirim_yaya'), doseme = s?.getObjectByName('yaya_doseme');
