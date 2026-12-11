@@ -18,6 +18,8 @@ export const SEMA = [
   { grup: 'Cephe', alan: 'zemin', ad: 'Zemin kat rengi', tip: 'renk' },
   { grup: 'Cephe', alan: 'silme', ad: 'Kat silmesi', tip: 'evet' },
   { grup: 'Cephe', alan: 'silmeRenk', ad: 'Silme rengi', tip: 'renk', kosul: (t) => !!t.silme },
+  { grup: 'Cephe', alan: 'yarim', ad: 'Son kat yarım (sıvasız briket)', tip: 'evet', kosul: (t) => t.kat >= 2 && t.tur !== 'cami' },
+  { grup: 'Çatı', alan: 'filiz', ad: 'Damda filiz demiri', tip: 'evet', kosul: (t) => t.cati === 'duz' },
   { grup: 'Pencere', alan: 'pencere', ad: 'Pencereler', tip: 'evet' },
   { grup: 'Pencere', alan: 'pAralik', ad: 'Pencere aralığı (m)', tip: 'sayi', min: 1.2, max: 10, adim: 0.1, kosul: (t) => !!t.pencere },
   { grup: 'Pencere', alan: 'pEn', ad: 'Pencere eni (m)', tip: 'sayi', min: 0.4, max: 5, adim: 0.05, kosul: (t) => !!t.pencere },
@@ -150,6 +152,10 @@ export function varsayilanTanim(b, { PALET } = {}) {
     t.catiRenk = karistir(cx, cz, 28) < 0.6 ? '#7b7f84' : '#8c5444'; // çinko saç ya da paslı saç
     t.cerceve = '#cfcac0';
   }
+  if (tur === 'apartman' || tur === 'mustakil') {
+    t.yarim = kat >= 2 && karistir(cx, cz, 31) < 0.18;
+    t.filiz = karistir(cz, cx, 32) < 0.65;
+  }
   if (tur === 'apartman') {
     t.balkon = kat >= 3 && r2 > 0.3; t.cati = r2 < 0.55 ? 'kirma' : 'duz';
     t.silme = kat >= 2 && karistir(cx, cz, 5) > 0.4; // kat bandı: koyu ton ya da vurgu rengi
@@ -256,7 +262,9 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
   for (const e of E) {
     const onYuz = on.has(e.k);
     yuz(t, e, 0, e.L, taban, kot + zYuk, 0, onYuz || !dukkan ? zRenk : cephe);
-    yuz(t, e, 0, e.L, kot + zYuk, ust, 0, cephe);
+    const yarimKat = T.yarim && kat >= 2 && !cami && !tarihi, yarimY = govde - T.katYuk;
+    if (yarimKat) { yuz(t, e, 0, e.L, kot + zYuk, yarimY, 0, cephe); yuz(t, e, 0, e.L, yarimY, ust, 0, rk('#9b968e')); }
+    else yuz(t, e, 0, e.L, kot + zYuk, ust, 0, cephe);
     if (T.silme && !sade) for (let f = 1; f < kat; f++) { const y = kot + zYuk + (f - 1) * T.katYuk; yuz(t, e, 0, e.L, y - 0.12, y + 0.08, 0.06, rk(T.silmeRenk, '#bbb')); }
 
     // dükkân cephesi: vitrin camları (aradaki boşluk duvar = paye), kepenk kutusu, tabela, tente
@@ -296,7 +304,7 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
           if (!T.pencere) continue;
           const balkon = T.balkon && f >= 1 && onYuz && i % T.bAralik === 0 && !cami;
           const y0 = balkon ? yT + 0.05 : yT + T.pAlt, y1 = Math.min(yT + T.pAlt + T.pBoy, yT + fH - 0.2);
-          pencereEkle(t, e, s, y0, y1, T);
+          pencereEkle(t, e, s, y0, y1, yarimKat && f === kat - 1 ? { ...T, cerceve: '#8f8a83', cam: '#141414' } : T);
           if (balkon) {
             const s0 = Math.max(0.1, s - T.pAralik * 0.45), s1 = Math.min(e.L - 0.1, s + T.pAralik * 0.45), d = T.bDer, kc = rk(T.korkuluk, '#4a4a4a');
             kutu(t, e, s0, s1, 0, d, yT - 0.15, yT + 0.02, cephe, true);       // döşeme
@@ -357,6 +365,15 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
       geometriEkle(t, new THREE.CylinderGeometry(1.55, 1.3, 0.45, 12), x, y0 + govdeY * 0.8, z, cephe);   // şerefe
       geometriEkle(t, new THREE.ConeGeometry(1.05, 5, 10), x, y0 + govdeY + 2.5, z, kRenk);                // külah
     }
+  }
+  if (!sade && T.filiz && duz && !cami && !tarihi) {
+    const PAS = rk('#6e4a33'), cubuk = (x, z) => {
+      for (const [ax, az] of [[0.03, 0], [0, 0.03]]) {
+        const a = t.nokta(x - ax, govde, z - az, PAS), b = t.nokta(x + ax, govde, z + az, PAS), c = t.nokta(x + ax, govde + 0.9, z + az, PAS), d = t.nokta(x - ax, govde + 0.9, z - az, PAS);
+        t.ucgen(a, b, c); t.ucgen(a, c, d); t.ucgen(a, c, b); t.ucgen(a, d, c); // iki yüzlü
+      }
+    };
+    for (const e of E) { const n = Math.max(1, Math.round(e.L / 4)); for (let i = 0; i < n; i++) cubuk(e.ax + e.ex * (e.L * i / n) - e.nx * 0.2, e.az + e.ez * (e.L * i / n) - e.nz * 0.2); }
   }
   if (!sade && !cami && !tarihi && T.tur !== 'depo') aksesuar(t, T, p, E, on, duz ? govde : ust, kot, zYuk, kat, cephe);
   return { tabelalar, onYuz: [...on].map(cevir).sort((a, b) => a - b) };
