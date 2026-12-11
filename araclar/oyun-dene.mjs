@@ -20,7 +20,7 @@ try {
     try { await f(); } catch (h) { hatalar.push(`${ad}: ${h.message.split('\n')[0]}`); }
     await bekle(sure);
     const fps = await s.evaluate(() => document.getElementById('olcum')?.textContent ?? '').catch(() => '');
-    const hiz = await s.evaluate(() => document.querySelector('#hiz, [data-hiz]')?.textContent ?? '?').catch(() => '?');
+    const hiz = await s.evaluate(() => (window.__oyun ? Math.round(window.__oyun.hiz) : document.querySelector('#hiz, [data-hiz]')?.textContent ?? '?')).catch(() => '?');
     console.log(`${hatalar.length > once ? 'HATA ' : 'tamam'} ${ad.padEnd(28)} hız ${String(hiz).padStart(3)} · ${fps}`);
     for (const h of hatalar.slice(once)) console.log('   ', h);
   };
@@ -32,7 +32,7 @@ try {
     const b = s.locator('button', { hasText: /Başla|Oyna|Devam/ }).first();
     if (await b.count()) await b.click({ timeout: 8000, force: true }).catch(() => s.keyboard.press('Enter')); else await s.keyboard.press('Enter');
     await bekle(800);
-    const acik = await s.evaluate(() => { const m = document.querySelector('#acilisMenu'); return !!m && getComputedStyle(m).display !== 'none' && !m.hidden && !m.classList.contains('gizli'); });
+    const acik = await s.evaluate(() => (window.__oyun ? window.__oyun.menu === 'acik' : [...document.querySelectorAll('button')].some((b) => /^Başla$/.test(b.textContent.trim()) && b.offsetParent !== null)));
     if (acik) throw new Error('menü kapanmadı');
   });
   await adim('sür (W 3 sn)', async () => { await s.keyboard.down('KeyW'); await bekle(3000); await s.keyboard.up('KeyW'); });
