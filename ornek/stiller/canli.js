@@ -16,6 +16,7 @@ const palet = {
 
 // Kış (?mevsim=kis): karlı arazi ve damlar, karlı ağaçlar, ıslak asfalt, kapalı gök, kar yağışı
 const KIS = typeof location !== 'undefined' && new URLSearchParams(location.search).get('mevsim') === 'kis';
+const YAGMUR = !KIS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('hava') === 'yagmur';
 const kisPalet = {
   ...palet,
   arazi: { yesil: '#e8edf2', bozkir: '#f1f4f7', kahve: '#d4d8dd', kaya: '#6d6661', gri: '#8d8b88', kar: '#f7f9fb' },
@@ -37,7 +38,7 @@ export default {
   malzeme(tur, oz) {
     const std = (ek) => new THREE.MeshStandardMaterial({ ...oz, metalness: 0, ...ek });
     if (tur === 'arazi') return dokuEkle(std({ flatShading: false, roughness: 0.96 }), [[2.5, 0.08], [20, 0.1], [150, 0.07]], { sari: 0.4, sariOlcek: 220 });
-    if (tur === 'yol') return dokuEkle(std({ roughness: 0.88 }), [[0.8, 0.07], [12, 0.05]]);
+    if (tur === 'yol') return dokuEkle(std({ roughness: YAGMUR ? 0.28 : 0.88, ...(YAGMUR ? { metalness: 0.05 } : {}) }), [[0.8, 0.07], [12, 0.05]]); // yağmurda ıslak, parlak asfalt
     if (tur === 'bina') return dokuEkle(std({ roughness: 0.85 }), [[1.6, 0.035]]);
     if (tur === 'agac') return std({ roughness: 0.9 });
     if (tur === 'araba') return std({ roughness: 0.35, metalness: 0.25 });
@@ -49,6 +50,11 @@ export default {
       const { karYagdir } = await import('../kar.js');
       karYagdir(o.sahne, o.kamera, { adet: 16000 });
       o.gokMesh.visible = false; o.sahne.background = new THREE.Color('#c3cad3'); // kapalı, gri gök
+    } else if (YAGMUR) {
+      gokKur(o, { yukseklik: 30, azimut: 220, bulaniklik: 8, rayleigh: 2.5, mie: 0.01, mieG: 0.7, ton: 'notr', pozlama: 0.66, gunesGucu: 0.55, gunesRengi: '#dfe5ee', ortamGucu: 0.32, sis: '#8c959f', sisYogunluk: 7e-5 });
+      o.gokMesh.visible = false; o.sahne.background = new THREE.Color('#8f98a3');
+      const { yagmurYagdir } = await import('../yagmur.js');
+      yagmurYagdir(o.sahne, o.kamera);
     } else gokKur(o, { yukseklik: 38, azimut: 228, bulaniklik: 2.4, rayleigh: 1.3, mie: 0.004, ton: 'notr', pozlama: 1.0, gunesGucu: 3.4, gunesRengi: '#fff0d8', ortamGucu: 0.1, sis: '#cdd8e0', sisYogunluk: 1.2e-5 });
     o.gunes.shadow.radius = 2.5;
     // ?saat=HH(.5) : sabit gün saati (akan zaman oyun döngüsünden; bkz. zaman.js)
