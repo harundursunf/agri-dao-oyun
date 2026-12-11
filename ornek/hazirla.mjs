@@ -24,7 +24,7 @@ const xz = (lat, lon) => [(lon - LON0) * MLON, -(lat - LAT0) * MLAT];
 const latlon = (x, z) => [LAT0 - z / MLAT, LON0 + x / MLON];
 
 // --- alanlar ---
-const YAKIN = { x0: -5500, x1: 2600, z0: -3900, z1: 2200, adim: 16 };
+const YAKIN = { x0: -6300, x1: 2600, z0: -3900, z1: 2200, adim: 16 }; // batı: OSM önbelleğinin sınırına (44,053 D) kadar kasaba
 const UZAK = { x0: -40000, x1: 45000, z0: -38000, z1: 25000, adim: 200 };
 
 // --- yükseklik ---
