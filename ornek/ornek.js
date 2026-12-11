@@ -8,6 +8,11 @@ import { sesSistemiKur } from './ses.js';
 import { etkilesimSistemiKur, girdiKur, kipYoneticisiKur } from './kip.js';
 import { aracKipiKur } from './kipler/arac.js';
 import { yayaKipiKur } from './kipler/yaya.js';
+import { binekKipiKur } from './kipler/binek.js';
+import { kayakKipiKur, kayakTakimiOlustur, karTozuOlustur } from './kipler/kayak.js';
+import { binekOlustur } from './binek.js';
+import { haritaSistemiKur } from './harita.js';
+import { DAG_NOKTALAR } from './dag.js';
 
 const P = new URLSearchParams(location.search);
 const FOTO = P.has('foto'), GORUS = P.get('gorus') ?? 'yol';
@@ -149,6 +154,59 @@ async function basla() {
       kamera.position.set(a[0], y + 2.4, a[1]);
       kamera.lookAt(b[0], zemin.yuzeyY(b[0], b[1]) + 2.6, b[1]);
       golgeMerkez = new THREE.Vector3(b[0], y, b[1]);
+    } else if (GORUS === 'dag') { // Ağrı Dağı 1. Kamp'tan (~3.200 m) zirveye bakış (çadırlar, rüzgârlık, at/eşek, kayalar)
+      araba.grup.visible = false;
+      if (d.gruplar.araziDag) d.gruplar.araziDag.visible = true;
+      if (d.gruplar.dag) d.gruplar.dag.visible = true;
+      const k1 = DAG_NOKTALAR.kamp1, zrv = DAG_NOKTALAR.zirve;
+      // Kampta duran at, katır ve eşek
+      const at = binekOlustur('at', '#6b3820');
+      at.grup.position.set(k1.x + 6, zemin.y(k1.x + 6, k1.z - 1.5), k1.z - 1.5);
+      at.grup.rotation.y = -0.6;
+      const katir = binekOlustur('katir', '#5c4130');
+      katir.grup.position.set(k1.x + 8.8, zemin.y(k1.x + 8.8, k1.z - 3), k1.z - 3);
+      katir.grup.rotation.y = -0.4;
+      const esek = binekOlustur('esek', '#7e7a74');
+      esek.grup.position.set(k1.x + 11.4, zemin.y(k1.x + 11.4, k1.z - 4.5), k1.z - 4.5);
+      esek.grup.rotation.y = -0.2;
+      sahne.add(at.grup, katir.grup, esek.grup);
+      const cx = k1.x - 10, cz = k1.z + 26, y = zemin.y(cx, cz) + 8.5;
+      kamera.fov = 58;
+      kamera.position.set(cx, y, cz);
+      kamera.lookAt(k1.x + (zrv.x - k1.x) * 0.25, zemin.y(k1.x, k1.z) + 185, k1.z + (zrv.z - k1.z) * 0.25);
+      golgeMerkez = new THREE.Vector3(k1.x, zemin.y(k1.x, k1.z), k1.z);
+    } else if (GORUS === 'kayak') { // 4.450 m karlı yamaçtan aşağıya (ova ve ufka doğru) kayakçı aksiyon karesi
+      araba.grup.visible = false;
+      if (d.gruplar.araziDag) d.gruplar.araziDag.visible = true;
+      if (d.gruplar.dag) d.gruplar.dag.visible = true;
+      const p = DAG_NOKTALAR.kayak;
+      const y = zemin.y(p.x, p.z);
+      const gx = (zemin.y(p.x + 4, p.z) - zemin.y(p.x - 4, p.z)) / 8;
+      const gz = (zemin.y(p.x, p.z + 4) - zemin.y(p.x, p.z - 4)) / 8;
+      const yon = Math.atan2(-gx, -gz) + 0.18; // yokuş aşağı hafif dönüş
+      const fx = Math.sin(yon), fz = Math.cos(yon), rx = fz, rz = -fx;
+      const ileriEgim = Math.atan2(zemin.y(p.x + fx * 1.2, p.z + fz * 1.2) - zemin.y(p.x - fx * 1.2, p.z - fz * 1.2), 2.4);
+      const kar = karakterOlustur(77);
+      kar.grup.position.set(p.x, y + 0.04, p.z);
+      kar.grup.rotation.set(0.15 - ileriEgim * 0.5, yon, -0.22);
+      const takim = kayakTakimiOlustur();
+      takim.grup.position.set(p.x, y, p.z);
+      takim.grup.rotation.set(-ileriEgim, yon, -0.18);
+      const toz = karTozuOlustur(120);
+      for (let i = 0; i < 32; i++) {
+        const s = i * 0.11;
+        toz.yay(p.x - fx * (0.5 + s * 1.5) - rx * (s * 0.45), y + 0.25 + s * 0.55, p.z - fz * (0.5 + s * 1.5) - rz * (s * 0.45), 0, 0.35, 0, 3);
+      }
+      toz.guncelle(0.06);
+      sahne.add(kar.grup, takim.grup, toz.points);
+      // Kamera kayakçının hafif arka-yan yukarısından yokuş aşağı vadiye ve ufka bakar
+      const kx = p.x - fx * 4.4 - rx * 2.6;
+      const kz = p.z - fz * 4.4 - rz * 2.6;
+      const ky = Math.max(zemin.y(kx, kz) + 1.4, y + 3.1);
+      kamera.fov = 58;
+      kamera.position.set(kx, ky, kz);
+      kamera.lookAt(p.x + fx * 6.0, y - 0.6, p.z + fz * 6.0);
+      golgeMerkez = new THREE.Vector3(p.x, y, p.z);
     } else if (GORUS === 'kale') { // Doğubayazıt Kalesi, Urartu kaya mezarı ve Eski Bayezıd Camii
       araba.grup.visible = false;
       const cx = 212, cz = -42, y = zemin.y(cx, cz) + 46;
@@ -203,6 +261,11 @@ async function basla() {
         kamera.lookAt(surus.x + fx() * 6, surus.y + 1.3, surus.z + fz() * 6);
       }
     }
+    // Uzaktayken ayrıntılı dağ ağını gizle (uzak arazi zaten var)
+    if (GORUS !== 'dag' && GORUS !== 'kayak') {
+      if (d.gruplar.araziDag) d.gruplar.araziDag.visible = false;
+      if (d.gruplar.dag) d.gruplar.dag.visible = false;
+    }
     kamera.updateProjectionMatrix();
     gok.position.copy(kamera.position);
     const t = golgeMerkez ?? (araba.grup.visible ? araba.grup.position : new THREE.Vector3(0, zemin.y(0, 0), 0));
@@ -242,11 +305,45 @@ async function basla() {
   };
   const etkilesim = etkilesimSistemiKur();
 
-  const ctx = { THREE, renderer, sahne, kamera, d, zemin, girdi, hud, ses, etkilesim, o, kip: null };
+  const ctx = { THREE, renderer, sahne, kamera, d, zemin, girdi, hud, ses, etkilesim, o, kip: null, yaya: null };
   ctx.kip = kipYoneticisiKur(ctx);
+  const yayaKip = yayaKipiKur(ctx);
+  const binekKip = binekKipiKur(ctx);
+  const kayakKip = kayakKipiKur(ctx);
+  ctx.yaya = yayaKip;
   ctx.kip.kaydet('arac', aracKipiKur());
-  ctx.kip.kaydet('yaya', yayaKipiKur(ctx));
+  ctx.kip.kaydet('yaya', yayaKip);
+  ctx.kip.kaydet('binek', binekKip);
+  ctx.kip.kaydet('kayak', kayakKip);
   ctx.kip.gec('arac');
+
+  // Dağ ayrıntı görünürlüğü: yalnız oyuncu dağ bölgesindeyken çizilsin (performans)
+  const dagGorunurluk = (px, pz) => {
+    const dagda = px > 3500 || pz < -6000;
+    if (d.gruplar.araziDag) d.gruplar.araziDag.visible = dagda;
+    if (d.gruplar.dag) d.gruplar.dag.visible = dagda;
+    binekKip.grup.visible = dagda;
+  };
+  dagGorunurluk(surus.x, surus.z);
+
+  // ---- Hızlı yolculuk haritası (H tuşu) ----
+  const harita = haritaSistemiKur(ctx, {
+    isinlan(durak, hedefKip) {
+      dagGorunurluk(durak.x, durak.z);
+      if (hedefKip === 'arac' && durak.arac) {
+        surus.x = durak.x;
+        surus.z = durak.z;
+        surus.yon = durak.yon ?? 0;
+        surus.hiz = 0; surus.yanalHiz = 0; surus.dir = 0;
+        surus.y = zemin.yuzeyY(surus.x, surus.z);
+        araba.grup.position.set(surus.x, surus.y, surus.z);
+        araba.grup.rotation.set(0, surus.yon, 0);
+        ctx.kip.gec('arac');
+      } else {
+        ctx.kip.gec('yaya', { x: durak.x, z: durak.z, yon: durak.yon ?? 0 });
+      }
+    },
+  });
 
   // ---- Tarihi yer bilgi kartları (yaya kipinde F · Bilgi) ----
   const bilgiKart = $('bilgiKart');
@@ -293,6 +390,11 @@ async function basla() {
   addEventListener('resize', () => {
     renderer.setSize(innerWidth, innerHeight);
     kamera.aspect = innerWidth / innerHeight;
+    // Uzaktayken ayrıntılı dağ ağını gizle (uzak arazi zaten var)
+    if (GORUS !== 'dag' && GORUS !== 'kayak') {
+      if (d.gruplar.araziDag) d.gruplar.araziDag.visible = false;
+      if (d.gruplar.dag) d.gruplar.dag.visible = false;
+    }
     kamera.updateProjectionMatrix();
     o.boyut?.(innerWidth, innerHeight);
   });
@@ -343,7 +445,7 @@ async function basla() {
 
   // ---- ana döngü ----
   const saat = new THREE.Clock(), v = new THREE.Vector3();
-  const etiket = $('etiket'), etkilesimEl = $('etkilesim');
+  const etiket = $('etiket'), etkilesimEl = $('etkilesim'), nefesKutu = $('nefesKutu'), nefesDolgu = $('nefesDolgu');
   let kareSay = 0, olcumZamani = 0, haritaZamani = 0;
   durum.style.display = 'none';
 
@@ -354,9 +456,26 @@ async function basla() {
       const kapali = ses.sessizDegistir();
       $('sesDurum').textContent = kapali ? 'Sessiz' : 'Ses açık';
     }
+    if (girdi.tusuAldi('KeyH')) {
+      if (acikBilgiId) bilgiKapat();
+      harita.acKapa();
+    } else if (harita.acikMi() && girdi.tusuAldi('Escape')) {
+      harita.kapat();
+    }
 
-    ctx.kip.guncelle(dt);
+    if (!harita.acikMi()) ctx.kip.guncelle(dt);
     const k = ctx.kip.konum();
+    dagGorunurluk(k.x, k.z);
+    ses.ruzgarGuncelle(k.y);
+
+    // Nefes / dayanıklılık çubuğu (yaya kipinde tırmanışta veya nefes azalınca)
+    if (ctx.kip.aktifAd === 'yaya' && k.nefes !== undefined && (k.nefes < 99 || k.y > 2300)) {
+      nefesKutu.style.display = 'flex';
+      nefesDolgu.style.width = `${Math.round(k.nefes)}%`;
+      nefesDolgu.style.background = k.nefes < 25 ? '#e05a3f' : k.nefes < 55 ? '#e2b74a' : '#6cc97a';
+    } else {
+      nefesKutu.style.display = 'none';
+    }
 
     // Açık bilgi kartını Esc veya F ile kapat; yaya kipinden çıkılırsa otomatik kapat
     if (acikBilgiId && ctx.kip.aktifAd !== 'yaya') bilgiKapat();

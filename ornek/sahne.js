@@ -4,6 +4,7 @@ import * as THREE from './lib/three.module.js';
 import { sarayKur } from './saray.js';
 import { sokakKur } from './sokak.js';
 import { yerlerKur } from './yerler.js';
+import { dagKur } from './dag.js';
 import { arabaOlustur } from './araba.js';
 import { Surus } from './surus.js';
 export { arabaOlustur, Surus };
@@ -108,6 +109,7 @@ export class Zemin {
   constructor(yakin, uzak, ekler = []) { this.yakin = yakin; this.uzak = uzak; this.ekler = ekler; this.kopruler = []; }
   // önce kasaba, sonra ek bölgeler (Ağrı Dağı...), en son uzak arazi
   izgara(x, z) { if (this.yakin.icinde(x, z)) return this.yakin; for (const e of this.ekler) if (e.icinde(x, z)) return e; return this.uzak; }
+  icinde(x, z, pay = 0) { return this.yakin.icinde(x, z, pay) || this.ekler.some((e) => e.icinde(x, z, pay)); }
   y(x, z) { return this.izgara(x, z).yukseklik(x, z); }
   yolY(x, z) { const k = this.kopruY(x, z); return k !== null ? k : this.y(x, z) + YOL_UST; }
   yuzeyY(x, z) { return this.yolY(x, z); } // dunyaKur yol dizinini kurunca yol/arazi ayrımlı olanla değişir
@@ -133,7 +135,7 @@ function araziRengi(h, tan, r, c, sinif = 0) {
     c.lerp(A.kahve, yumusak(0.22, 0.45, tan));
     c.lerp(A.kaya, yumusak(0.55, 0.95, tan));
     c.lerp(A.gri, yumusak(2700, 3300, h) * 0.8);
-    c.lerp(A.kar, yumusak(3850, 4250, h) * (1 - 0.5 * yumusak(1.0, 1.8, tan)));
+    c.lerp(A.kar, yumusak(3800, 4280, h + (r - 0.5) * 220) * (1 - 0.45 * yumusak(1.0, 1.8, tan)));
     return c.multiplyScalar(0.93 + 0.14 * r);
   }
   if (sinif === 80) return c.copy(PALET.su).multiplyScalar(0.96 + 0.08 * r);
@@ -538,6 +540,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const B = binalarOlustur(binaTanim, zemin, binaM, baglam, ayri);
   const binalar = [...B.meshler, ...B.tek.values()];
   const yerlerGrup = yerlerKur(yerler, zemin, malzeme, PALET, { dizin, yd, saray });
+  const dagDonati = dagKur(zemin, malzeme, PALET);
   const sokak = sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin, binaTanim, yd);
   const carsiHaric = bolgeler?.carsi?.kutu ? [bolgeler.carsi.kutu[0] - 300, bolgeler.carsi.kutu[1] - 300, bolgeler.carsi.kutu[2] + 300, bolgeler.carsi.kutu[3] + 300] : null;
   const agaclar = agaclarOlustur(sehir.yollar, sehir.dereler, zemin, dizin, 7000, carsiHaric);
@@ -546,8 +549,9 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   isik.position.set(hedef.x, hedef.y + 130, hedef.z);
   const araba = arabaOlustur();
   const surus = new Surus(zemin, dizin, meta.baslangic);
-  const nesneler = [yakinArazi, uzakArazi, ...ekArazi, ...yollar, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(yerlerGrup?.children.length ? [yerlerGrup] : []), ...(sokak?.children.length ? [sokak] : [])];
-  const gruplar = { arazi: [yakinArazi, uzakArazi, ...ekArazi], yol: yollar, bina: binalar, saray, yerler: yerlerGrup, sokak, agac: agaclar, araba: araba.grup, isik };
+  const araziDag = ekArazi.find((m) => m.name === 'arazi_dag') ?? null;
+  const nesneler = [yakinArazi, uzakArazi, ...ekArazi, ...yollar, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(yerlerGrup?.children.length ? [yerlerGrup] : []), ...(dagDonati?.children.length ? [dagDonati] : []), ...(sokak?.children.length ? [sokak] : [])];
+  const gruplar = { arazi: [yakinArazi, uzakArazi, ...ekArazi], araziDag, yol: yollar, bina: binalar, saray, yerler: yerlerGrup, dag: dagDonati, sokak, agac: agaclar, araba: araba.grup, isik };
   return {
     nesneler, gruplar, zemin, dizin, araba, surus, hedef,
     binaTanim, binaTek: B.tek, tabelalar: B.tabelalar,

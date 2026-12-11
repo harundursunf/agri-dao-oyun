@@ -137,7 +137,7 @@ export class Surus {
     const solOnX = burunX + rx2 * 0.78, solOnZ = burunZ + rz2 * 0.78;
     const sagOnX = burunX - rx2 * 0.78, sagOnZ = burunZ - rz2 * 0.78;
 
-    const haritaDisi = !Z.yakin.icinde(nx, nz, 60);
+    const haritaDisi = !(Z.icinde ? Z.icinde(nx, nz, 60) : Z.yakin.icinde(nx, nz, 60));
     const yayaEngel = Z.yayaMi?.(burunX, burunZ);
     const binaCarpti = this.dizin.icinde(burunX, burunZ) || this.dizin.icinde(solOnX, solOnZ) || this.dizin.icinde(sagOnX, sagOnZ);
 
@@ -159,7 +159,7 @@ export class Surus {
         const kx = this.x + vx * dt + wnx * 0.12;
         const kz = this.z + vz * dt + wnz * 0.12;
         const kBurunX = kx + fx2 * 2.1 * yonIs, kBurunZ = kz + fz2 * 2.1 * yonIs;
-        if (Z.yakin.icinde(kx, kz, 60) && !this.dizin.icinde(kBurunX, kBurunZ) && !Z.yayaMi?.(kBurunX, kBurunZ)) {
+        if ((Z.icinde ? Z.icinde(kx, kz, 60) : Z.yakin.icinde(kx, kz, 60)) && !this.dizin.icinde(kBurunX, kBurunZ) && !Z.yayaMi?.(kBurunX, kBurunZ)) {
           this.x = kx;
           this.z = kz;
           this.hiz = vx * fx2 + vz * fz2;

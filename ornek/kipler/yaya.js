@@ -14,7 +14,7 @@ export function yayaKipiKur(ctx) {
   karakter.grup.visible = false;
   ctx.sahne.add(karakter.grup);
 
-  let x = 0, y = 0, z = 0, yon = 0, vy = 0, havada = false, hiz = 0;
+  let x = 0, y = 0, z = 0, yon = 0, vy = 0, havada = false, hiz = 0, nefes = 100;
   let kamYon = 0, kamEgim = 0.22, kameraKipi = 0, ilkKare = true;
   let kamPos = null;
 
@@ -44,7 +44,7 @@ export function yayaKipiKur(ctx) {
       z = veri?.z ?? s.z;
       yon = veri?.yon ?? s.yon;
       y = yuzey(c, x, z);
-      vy = 0; havada = false; hiz = 0;
+      vy = 0; havada = false; hiz = 0; nefes = 100;
       kamYon = yon;
       kamEgim = 0.22;
       ilkKare = true;
@@ -55,7 +55,7 @@ export function yayaKipiKur(ctx) {
 
       c.hud.ipucuAyarla(
         '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yürü · <kbd>Shift</kbd> koş · <kbd>Boşluk</kbd> zıpla<br>' +
-        '<kbd>Fare</kbd> kamera · <kbd>C</kbd> açı · <kbd>F</kbd> etkileşim · <kbd>M</kbd> ses',
+        '<kbd>Fare</kbd> kamera · <kbd>C</kbd> açı · <kbd>F</kbd> etkileşim · <kbd>H</kbd> harita · <kbd>M</kbd> ses',
       );
     },
 
@@ -83,7 +83,10 @@ export function yayaKipiKur(ctx) {
       // WASD kameraya göre hareket yönü
       const ileri = (g.basili.gaz ? 1 : 0) - (g.basili.fren ? 1 : 0);
       const yan = (g.basili.sol ? 1 : 0) - (g.basili.sag ? 1 : 0);
-      const kosuyor = !!g.basili.kos && (ileri !== 0 || yan !== 0);
+      const kosuyor = !!g.basili.kos && nefes > 8 && (ileri !== 0 || yan !== 0);
+
+      // İrtifaya bağlı nefes/dayanıklılık (yükseklik arttıkça daha hızlı tükenir, durunca dolar)
+      const irtifaCarpan = 1 + Math.max(0, (y - 2300) / 1300);
 
       let dx = 0, dz = 0;
       if (ileri !== 0 || yan !== 0) {
@@ -99,7 +102,13 @@ export function yayaKipiKur(ctx) {
         const egim = (y1 - y0) / 0.75;
         let tabanHiz = kosuyor ? 5.6 : 2.7;
         if (egim > 1.25) tabanHiz = 0; // tırmanılamaz uçurum
-        else if (egim > 0.30) tabanHiz *= Math.max(0.28, 1 - (egim - 0.30) * 0.75);
+        else if (egim > 0.26) tabanHiz *= Math.max(0.24, 1 - (egim - 0.26) * 0.80);
+        if (nefes < 10) tabanHiz *= 0.55; // nefes nefese: yavaşla
+
+        // Nefes tüketimi (yokuş yukarı veya koşarken; yüksek irtifada hızlanır)
+        const yuk = (kosuyor ? 12 : 0) + (egim > 0.10 ? egim * 18 : 0) + (y > 3500 ? 2.5 : 0);
+        if (yuk > 0.1) nefes = Math.max(0, nefes - yuk * irtifaCarpan * dt);
+        else nefes = Math.min(100, nefes + (8 / Math.max(1, irtifaCarpan * 0.55)) * dt);
 
         const hedefHiz = tabanHiz;
         hiz += (hedefHiz - hiz) * Math.min(1, dt * 12);
@@ -112,9 +121,11 @@ export function yayaKipiKur(ctx) {
       } else {
         hiz *= Math.exp(-14 * dt);
         if (hiz < 0.04) hiz = 0;
+        // Durunca nefes hızla dolar (yüksek irtifada biraz daha ağır)
+        nefes = Math.min(100, nefes + (24 / Math.max(1, irtifaCarpan * 0.6)) * dt);
       }
 
-      // Yatay hareket + bina duvarı çarpışma / duvar boyunca kayma (yaya çarşısı serbest!)
+      // Yatay hareket + bina duvarı çarpışma / duvar boyunca kayma (yaya çarşısı + Ağrı Dağı serbest!)
       if (hiz > 0.01) {
         const mx = dx * hiz * dt, mz = dz * hiz * dt;
         const nx = x + mx, nz = z + mz;
@@ -123,8 +134,9 @@ export function yayaKipiKur(ctx) {
           c.d.dizin.icinde(px, pz) ||
           c.d.dizin.icinde(px + YARICAP, pz) || c.d.dizin.icinde(px - YARICAP, pz) ||
           c.d.dizin.icinde(px, pz + YARICAP) || c.d.dizin.icinde(px, pz - YARICAP);
+        const haritada = (px, pz) => (c.zemin.icinde ? c.zemin.icinde(px, pz, 55) : c.zemin.yakin.icinde(px, pz, 55));
 
-        if (c.zemin.yakin.icinde(nx, nz, 55)) {
+        if (haritada(nx, nz)) {
           if (!binaMi(nx, nz)) {
             x = nx; z = nz;
           } else {
@@ -133,7 +145,7 @@ export function yayaKipiKur(ctx) {
               const vn = mx * kenar.nx + mz * kenar.nz;
               const sx = x + (mx - Math.min(0, vn) * kenar.nx) + kenar.nx * 0.04;
               const sz = z + (mz - Math.min(0, vn) * kenar.nz) + kenar.nz * 0.04;
-              if (!binaMi(sx, sz) && c.zemin.yakin.icinde(sx, sz, 55)) { x = sx; z = sz; }
+              if (!binaMi(sx, sz) && haritada(sx, sz)) { x = sx; z = sz; }
             }
           }
         }
@@ -193,7 +205,7 @@ export function yayaKipiKur(ctx) {
     },
 
     konum() {
-      return { x, y, z, yon, hiz, vites: 'Yaya', rpm: 0 };
+      return { x, y, z, yon, hiz, vites: 'Yaya', rpm: 0, nefes };
     },
   };
 }

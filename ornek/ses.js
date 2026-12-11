@@ -5,7 +5,7 @@
 export function sesSistemiKur() {
   let ctx = null, ana = null;
   let motorOsc1 = null, motorOsc2 = null, motorFiltre = null, motorKazanc = null;
-  let kaymaFiltre = null, kaymaKazanc = null, gurultuBuf = null;
+  let kaymaFiltre = null, kaymaKazanc = null, ruzgarFiltre = null, ruzgarKazanc = null, gurultuBuf = null;
   let sessiz = false, hazir = false;
 
   function baslat() {
@@ -72,6 +72,24 @@ export function sesSistemiKur() {
       kaymaKazanc.connect(ana);
       kaymaSrc.start();
 
+      // 3) Yüksek irtifa / zirve rüzgâr uğultusu (yumuşak bant geçiren gürültü)
+      const ruzgarSrc = ctx.createBufferSource();
+      ruzgarSrc.buffer = gurultuBuf;
+      ruzgarSrc.loop = true;
+
+      ruzgarFiltre = ctx.createBiquadFilter();
+      ruzgarFiltre.type = 'bandpass';
+      ruzgarFiltre.frequency.value = 420;
+      ruzgarFiltre.Q.value = 1.6;
+
+      ruzgarKazanc = ctx.createGain();
+      ruzgarKazanc.gain.value = 0.0001;
+
+      ruzgarSrc.connect(ruzgarFiltre);
+      ruzgarFiltre.connect(ruzgarKazanc);
+      ruzgarKazanc.connect(ana);
+      ruzgarSrc.start();
+
       hazir = true;
     } catch {
       hazir = false;
@@ -128,6 +146,15 @@ export function sesSistemiKur() {
     src.start(t, Math.random() * 1.5, 0.07);
   }
 
+  function ruzgarGuncelle(rakim) {
+    if (!hazir || !ctx || !ruzgarKazanc) return;
+    const t = ctx.currentTime;
+    const oran = Math.max(0, Math.min(1, (rakim - 2900) / 2100));
+    const dalga = 0.85 + 0.15 * Math.sin(t * 0.9);
+    ruzgarFiltre.frequency.setTargetAtTime(280 + oran * 390 * dalga, t, 0.25);
+    ruzgarKazanc.gain.setTargetAtTime(oran > 0.02 ? oran * oran * 0.26 * dalga : 0.0001, t, 0.25);
+  }
+
   function sessizDegistir() {
     sessiz = !sessiz;
     if (hazir && ana && ctx) ana.gain.setTargetAtTime(sessiz ? 0 : 0.45, ctx.currentTime, 0.04);
@@ -140,6 +167,7 @@ export function sesSistemiKur() {
     kaymaGuncelle,
     kapiSesi,
     adimSesi,
+    ruzgarGuncelle,
     sessizDegistir,
     get sessiz() { return sessiz; },
   };

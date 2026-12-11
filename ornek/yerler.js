@@ -351,12 +351,15 @@ function eskiCamiiKur(ag, yer, zemin, R) {
   const yTaban = yMax + 0.35;
   const hDuvar = 8.4;
 
-  // Teraslı taş kaide (dik yamaçta batı taraf havada kalmasın; istinat payandaları ve subasman silmesi)
-  ag.cokgenPrizma(halka, yMin - 4.5, yTaban, R.kaide, R.cati);
-  for (const dz of [-6.0, 0.0, 6.0]) {
-    ag.kutuYonlu(269.75, yMin - 4.5, cz + dz, 1.2, yTaban - (yMin - 4.5) - 0.25, 1.65, 0, R.kaleKoyu, R.silme);
+  // Altı dolu taş teras kaidesi (dik yamaçta sağlam oturur, ayak gibi durmaz)
+  const genisHalka = [];
+  for (let i = 0; i < halka.length; i += 2) {
+    const dx = halka[i] - cx, dz = halka[i + 1] - cz;
+    const L = Math.hypot(dx, dz) || 1;
+    genisHalka.push(halka[i] + (dx / L) * 0.55, halka[i + 1] + (dz / L) * 0.55);
   }
-  ag.kutuYonlu(270.15, yTaban - 0.35, cz, 0.55, 0.38, 18.6, 0, R.silme, R.silme);
+  ag.cokgenPrizma(genisHalka, yMin - 5.0, yTaban - 0.35, R.kaide, R.silme);
+  ag.cokgenPrizma(genisHalka, yTaban - 0.35, yTaban, R.silme, R.cati);
   // Kesme taş gövde + hafif yatay bant vurgusu + saçak silmesi
   ag.cokgenPrizma(halka, yTaban, yTaban + hDuvar, R.tas, R.cati, R.tasBant, 1.4);
   ag.cokgenPrizma(halka, yTaban + hDuvar, yTaban + hDuvar + 0.35, R.silme, R.cati);

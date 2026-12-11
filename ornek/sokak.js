@@ -120,8 +120,12 @@ function direkGeometrisi() {
     [new THREE.CylinderGeometry(0.055, 0.095, 5.7, 4, 1, true).translate(0, 3.5, 0), '#3f444a'],
     [new THREE.BoxGeometry(0.08, 0.08, 1.35).translate(0, 6.28, 0.62), '#3f444a'],
     [new THREE.BoxGeometry(0.28, 0.11, 0.52).translate(0, 6.24, 1.24), '#2c3035'],
-    [new THREE.BoxGeometry(0.22, 0.04, 0.44).translate(0, 6.17, 1.24), '#fff1c4'],
   ]);
+}
+
+// Lamba başı ayrı InstancedMesh ("lamba_basi"): zaman.js gece yalnız bunu yakar
+function lambaBasiGeometrisi() {
+  return new THREE.BoxGeometry(0.24, 0.06, 0.46).translate(0, 6.16, 1.24);
 }
 
 function bankGeometrisi() {
@@ -165,11 +169,12 @@ function konteynerGeometrisi() {
   return parcalariBirlestir(parcalar);
 }
 
-// Yuvarlak taçlı kaldırım ağacı: gövde + 2 iç içe ikosahedron, canlı yeşil (48 üçgen)
+// Yuvarlak taçlı kaldırım ağacı: gövde + 2 iç içe ikosahedron; taç PALET.kavakTac'tan türer (kış uyumlu)
 function yuvarlakAgacGeometrisi(PALET) {
   const govde = PALET?.kavakGovde ? PALET.kavakGovde.clone() : new THREE.Color('#6b5240');
-  const yesil1 = new THREE.Color('#4b8f38');
-  const yesil2 = new THREE.Color('#5ca543');
+  const baz = PALET?.kavakTac ? PALET.kavakTac.clone() : new THREE.Color('#6f8a3c');
+  const yesil1 = baz.clone().multiplyScalar(0.92);
+  const yesil2 = baz.clone().lerp(new THREE.Color('#ffffff'), 0.14);
   return parcalariBirlestir([
     [new THREE.CylinderGeometry(0.11, 0.17, 2.3, 4, 1, true).translate(0, 1.15, 0), govde],
     [new THREE.IcosahedronGeometry(1.48, 0).scale(1.06, 0.94, 1.06).translate(0, 3.35, 0), yesil1],
@@ -525,6 +530,8 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   const yolM = malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   const donatiM = malzeme('bina', { vertexColors: true });
   donatiM.userData.outlineParameters = { visible: false };
+  const lambaM = malzeme('bina', { color: '#fff1c4' });
+  lambaM.userData.outlineParameters = { visible: false };
   const duvarM = malzeme('bina', { vertexColors: true });
   const parkGovdeM = malzeme('araba', { color: '#ffffff' });
   parkGovdeM.userData.outlineParameters = { visible: false };
@@ -556,6 +563,7 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
 
   for (const m of [
     instancedKur(direkGeometrisi(), donatiM, direkYer, 'direkler'),
+    instancedKur(lambaBasiGeometrisi(), lambaM, direkYer, 'lamba_basi'),
     instancedKur(bankGeometrisi(), donatiM, bankYer, 'banklar'),
     instancedKur(saksiGeometrisi(PALET), donatiM, saksiYer, 'saksilar'),
     instancedKur(babaGeometrisi(), donatiM, babaYer, 'babalar'),
