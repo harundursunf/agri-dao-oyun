@@ -12,6 +12,7 @@ try {
   const sayfa = await tarayici.newPage({ viewport: { width: 1280, height: 720 } });
   const hatalar = [];
   sayfa.on('pageerror', (e) => hatalar.push(e.message));
+  sayfa.on('console', (m) => { if (/süre|kapatıldı/.test(m.text())) console.log('[sayfa]', m.text()); });
   const t0 = Date.now();
   await sayfa.goto(`http://localhost:${PORT}/?${EK}`);
   await sayfa.waitForFunction(() => /FPS/.test(document.getElementById('olcum')?.textContent ?? ''), null, { timeout: 120000 });
