@@ -29,6 +29,34 @@
    "nz": 371,
    "dosya": "dag.bin",
    "ad": "Ağrı Dağı"
+  },
+  "meteor": {
+   "x0": 22473,
+   "z0": 10066,
+   "dx": 15.037593984962406,
+   "dz": 15.037593984962406,
+   "nx": 134,
+   "nz": 134,
+   "dosya": "meteor.bin",
+   "ad": "Meteor Çukuru",
+   "merkez": [
+    23473,
+    11066
+   ]
+  },
+  "nuh": {
+   "x0": 7557,
+   "z0": 7358,
+   "dx": 20,
+   "dz": 20,
+   "nx": 151,
+   "nz": 151,
+   "dosya": "nuh.bin",
+   "ad": "Durupınar (Nuh'un Gemisi)",
+   "merkez": [
+    9057,
+    8858
+   ]
   }
  },
  "baslangic": {

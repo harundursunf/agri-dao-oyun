@@ -72,6 +72,11 @@ const yakin = izgara(YAKIN), uzak = izgara(UZAK);
 // Ağrı Dağı bölgesi (Büyük Ağrı zirvesi ~39,702 K 44,298 D; Küçük Ağrı ~39,650 K 44,406 D): tırmanış ve kayak için 45 m ızgara
 const DAG = { x0: 6100, x1: 28460, z0: -25490, z1: -8840, adim: 45 };
 const dag = izgara(DAG);
+// Meteor Çukuru (OSM, 39,4207 K 44,4020 D) ve Durupınar / Nuh'un Gemisi alanı (~39,4406 K 44,2344 D): gezilecek ek bölgeler
+const [mX, mZ] = xz(39.420705, 44.402006), [nX, nZ] = xz(39.4406, 44.2344);
+const METEOR = { x0: Math.round(mX - 1000), x1: Math.round(mX + 1000), z0: Math.round(mZ - 1000), z1: Math.round(mZ + 1000), adim: 15 };
+const NUH = { x0: Math.round(nX - 1500), x1: Math.round(nX + 1500), z0: Math.round(nZ - 1500), z1: Math.round(nZ + 1500), adim: 20 };
+const meteor = izgara(METEOR), nuh = izgara(NUH);
 
 // --- arazi örtüsü (ESA WorldCover 10 m) ---
 const ORTU_AD = { 10: 'ağaç', 20: 'çalı', 30: 'çayır', 40: 'tarla', 50: 'yerleşim', 60: 'çıplak', 70: 'kar-buz', 80: 'su', 90: 'sulak', 100: 'yosun' };
@@ -296,10 +301,16 @@ fs.mkdirSync(CIKTI, { recursive: true });
 fs.writeFileSync(path.join(CIKTI, 'yakin.bin'), Buffer.from(yakin.h.buffer));
 fs.writeFileSync(path.join(CIKTI, 'uzak.bin'), Buffer.from(uzak.h.buffer));
 fs.writeFileSync(path.join(CIKTI, 'dag.bin'), Buffer.from(dag.h.buffer));
+fs.writeFileSync(path.join(CIKTI, 'meteor.bin'), Buffer.from(meteor.h.buffer));
+fs.writeFileSync(path.join(CIKTI, 'nuh.bin'), Buffer.from(nuh.h.buffer));
 fs.writeFileSync(path.join(CIKTI, 'yakin-ortu.bin'), Buffer.from(yakinOrtu.buffer));
 fs.writeFileSync(path.join(CIKTI, 'uzak-ortu.bin'), Buffer.from(uzakOrtu.buffer));
 fs.writeFileSync(path.join(CIKTI, 'meta.json'), JSON.stringify({
-  lat0: LAT0, lon0: LON0, mlat: MLAT, mlon: MLON, yakin: yakin.bilgi, uzak: uzak.bilgi, ekler: { dag: { ...dag.bilgi, dosya: 'dag.bin', ad: 'Ağrı Dağı' } }, baslangic, hedef,
+  lat0: LAT0, lon0: LON0, mlat: MLAT, mlon: MLON, yakin: yakin.bilgi, uzak: uzak.bilgi, ekler: {
+    dag: { ...dag.bilgi, dosya: 'dag.bin', ad: 'Ağrı Dağı' },
+    meteor: { ...meteor.bilgi, dosya: 'meteor.bin', ad: 'Meteor Çukuru', merkez: [Math.round(mX), Math.round(mZ)] },
+    nuh: { ...nuh.bilgi, dosya: 'nuh.bin', ad: "Durupınar (Nuh'un Gemisi)", merkez: [Math.round(nX), Math.round(nZ)] },
+  }, baslangic, hedef,
   atif: 'Harita © OpenStreetMap katkıda bulunanları (ODbL) · Bina tabanları: Microsoft (ODbL) · Yükselti: Copernicus GLO-30 © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, AB ve ESA tarafından Copernicus kapsamında sağlanmıştır · Arazi örtüsü: ESA WorldCover 2021 (CC BY 4.0)',
 }, null, 1));
 fs.writeFileSync(path.join(CIKTI, 'sehir.json'), JSON.stringify({ yollar, dereler, binalar, saray }));
