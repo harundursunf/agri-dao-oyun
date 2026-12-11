@@ -14,6 +14,16 @@ const palet = {
   araba: { govde: '#d9842b', cam: '#1d2a33', krom: '#dcd8cf' },
 };
 
+// Kış (?mevsim=kis): karlı arazi ve damlar, karlı ağaçlar, ıslak asfalt, kapalı gök, kar yağışı
+const KIS = typeof location !== 'undefined' && new URLSearchParams(location.search).get('mevsim') === 'kis';
+const kisPalet = {
+  ...palet,
+  arazi: { yesil: '#e8edf2', bozkir: '#f1f4f7', kahve: '#d4d8dd', kaya: '#6d6661', gri: '#8d8b88', kar: '#f7f9fb' },
+  yol: { ana: '#3a3e45', ara: '#3f434a', sokak: '#5d6168', servis: '#7a7e84', toprak: '#cfd3d8', tas: '#9a948c', yaya: '#d9dbde' },
+  cati: ['#eef1f4', '#e6eaee', '#dfe4e9', '#f3f5f7', '#d9dde2'],
+  kavakTac: '#c9d6cf',
+};
+
 // mevcut malzemenin köşe rengi ve derinlik kaydırma ayarlarını koruyarak yeni (desenli) malzeme
 const desenli = (eski, ek, katman, secenek) => dokuEkle(new THREE.MeshStandardMaterial({
   vertexColors: eski?.vertexColors ?? true, polygonOffset: eski?.polygonOffset ?? false,
@@ -21,8 +31,8 @@ const desenli = (eski, ek, katman, secenek) => dokuEkle(new THREE.MeshStandardMa
 }), katman, secenek);
 
 export default {
-  ad: 'Canlı gerçekçi',
-  palet,
+  ad: KIS ? 'Canlı gerçekçi · kış' : 'Canlı gerçekçi',
+  palet: KIS ? kisPalet : palet,
   araziRengi: gercekAraziRengi,
   malzeme(tur, oz) {
     const std = (ek) => new THREE.MeshStandardMaterial({ ...oz, metalness: 0, ...ek });
@@ -34,7 +44,12 @@ export default {
     return null;
   },
   async ortam(o) {
-    gokKur(o, { yukseklik: 38, azimut: 228, bulaniklik: 2.4, rayleigh: 1.3, mie: 0.004, ton: 'notr', pozlama: 1.0, gunesGucu: 3.4, gunesRengi: '#fff0d8', ortamGucu: 0.1, sis: '#cdd8e0', sisYogunluk: 1.2e-5 });
+    if (KIS) {
+      gokKur(o, { yukseklik: 24, azimut: 210, bulaniklik: 9, rayleigh: 3.0, mie: 0.012, mieG: 0.7, ton: 'notr', pozlama: 0.78, gunesGucu: 1.2, gunesRengi: '#e6ecf5', ortamGucu: 0.5, sis: '#c3cad3', sisYogunluk: 5.5e-5 });
+      const { karYagdir } = await import('../kar.js');
+      karYagdir(o.sahne, o.kamera, { adet: 16000 });
+      o.gokMesh.visible = false; o.sahne.background = new THREE.Color('#c3cad3'); // kapalı, gri gök
+    } else gokKur(o, { yukseklik: 38, azimut: 228, bulaniklik: 2.4, rayleigh: 1.3, mie: 0.004, ton: 'notr', pozlama: 1.0, gunesGucu: 3.4, gunesRengi: '#fff0d8', ortamGucu: 0.1, sis: '#cdd8e0', sisYogunluk: 1.2e-5 });
     o.gunes.shadow.radius = 2.5;
     // ?saat=HH(.5) : sabit gün saati (akan zaman oyun döngüsünden; bkz. zaman.js)
     const saat = new URLSearchParams(location.search).get('saat');
