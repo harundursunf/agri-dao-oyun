@@ -110,11 +110,21 @@ async function basla() {
   if (FOTO) {
     if (d.gruplar.isik) d.gruplar.isik.visible = false; // hedef huzmesi görüntüde olmasın
     const fx = () => Math.sin(surus.yon), fz = () => Math.cos(surus.yon);
-    if (GORUS === 'saray') { // sarayın güneyinden kuzeye: önde saray, solda kasaba, sağda Ağrı Dağı
+    let golgeMerkez = null;
+    if (GORUS === 'carsi') { // yaya çarşısının içinden, göz hizasından biraz yukarıda, cadde boyunca
+      araba.grup.visible = false;
+      const r = sehir.yollar.find((y) => y.s === 'yaya');
+      const n = r ? yenidenOrnekle(r.p, 3) : [[surus.x, surus.z, 0], [surus.x + 1, surus.z, 1]];
+      const i = Math.floor(n.length * 0.2), a = n[i], b = n[Math.min(n.length - 1, i + 8)], y = zemin.y(a[0], a[1]);
+      kamera.fov = 62;
+      kamera.position.set(a[0], y + 2.4, a[1]);
+      kamera.lookAt(b[0], zemin.y(b[0], b[1]) + 2.6, b[1]);
+      golgeMerkez = new THREE.Vector3(b[0], y, b[1]);
+    } else if (GORUS === 'saray') { // sarayın güneyinden kuzeye: önde saray, solda kasaba, sağda Ağrı Dağı
       araba.grup.visible = false;
       const cx = 40, cz = 230, sarayY = zemin.y(0, 0), y = Math.max(zemin.y(cx, cz) + 25, sarayY + 75);
-      kamera.fov = 55;
-      const b = THREE.MathUtils.degToRad(-4), aP = Math.atan2(sarayY + 10 - y, Math.hypot(cx, cz)), aA = Math.atan2(5100 - y, 25000), e = (aP + aA) / 2;
+      kamera.fov = 65;
+      const b = THREE.MathUtils.degToRad(5), aP = Math.atan2(sarayY + 10 - y, Math.hypot(cx, cz)), aA = Math.atan2(5100 - y, 25000), e = (aP + aA) / 2;
       kamera.position.set(cx, y, cz);
       kamera.lookAt(cx + Math.sin(b) * Math.cos(e) * 1000, y + Math.sin(e) * 1000, cz - Math.cos(b) * Math.cos(e) * 1000);
     } else {
@@ -144,7 +154,7 @@ async function basla() {
     }
     kamera.updateProjectionMatrix();
     gok.position.copy(kamera.position);
-    const t = araba.grup.visible ? araba.grup.position : new THREE.Vector3(0, zemin.y(0, 0), 0);
+    const t = golgeMerkez ?? (araba.grup.visible ? araba.grup.position : new THREE.Vector3(0, zemin.y(0, 0), 0));
     gunes.position.set(t.x + GUNES.x * 500, t.y + GUNES.y * 500, t.z + GUNES.z * 500);
     gunes.target.position.copy(t);
     durum.style.display = 'none';

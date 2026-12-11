@@ -145,6 +145,7 @@ export function varsayilanTanim(b, { PALET } = {}) {
   };
   if (tur === 'apartman') { t.balkon = kat >= 3 && r2 > 0.3; t.cati = r2 < 0.55 ? 'kirma' : 'duz'; }
   if (tur !== 'cami' && tur !== 'depo') t.kat = kat;
+  if (tur === 'tarihi' && !b.kat) t.kat = A > 250 ? 2 : 1; // taş yapılar alçak (kat bilgisi yoksa)
   return t;
 }
 

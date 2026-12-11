@@ -41,7 +41,7 @@ export default {
   araziRengi: gercekAraziRengi,
   malzeme: gercekMalzeme,
   ortam(o) {
-    gokKur(o, { yukseklik: 50, azimut: 235, bulaniklik: 2.6, rayleigh: 1.1, mie: 0.004, pozlama: 0.6, gunesGucu: 3.0, ortamGucu: 1.0, sis: '#c2ccd4', sisYogunluk: 2.0e-5 });
+    gokKur(o, { yukseklik: 50, azimut: 235, bulaniklik: 2.6, rayleigh: 1.1, mie: 0.004, pozlama: 0.55, gunesGucu: 1.7, ortamGucu: 0.5, sis: '#c2ccd4', sisYogunluk: 2.0e-5 });
     o.gunes.shadow.radius = 2;
   },
 };
