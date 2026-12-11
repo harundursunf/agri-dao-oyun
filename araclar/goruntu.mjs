@@ -26,26 +26,32 @@ const tarayici = await chromium.launch(YEREL
   : { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const rapor = [];
 let hataVar = false;
-for (const s of stiller) for (const g of goruslar) {
-  const sayfa = await tarayici.newPage({ viewport: { width: W, height: H } });
-  const gunluk = [];
-  sayfa.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') gunluk.push(`${m.type()}: ${m.text()}`); });
-  sayfa.on('pageerror', (e) => gunluk.push(`pageerror: ${e.message}`));
-  const t0 = Date.now();
-  await sayfa.goto(`http://localhost:${PORT}/?foto&stil=${s}&gorus=${g}`);
-  let tamam = true;
-  try { await sayfa.waitForSelector('html[data-hazir]', { timeout: 300000 }); } catch { tamam = false; gunluk.push('zaman aşımı: sahne hazır olmadı'); }
-  const dosya = `${s}-${g}.png`;
-  await sayfa.screenshot({ path: path.join(CIKTI, dosya) });
-  const bilgi = await sayfa.evaluate(() => window.__bilgi ?? null);
-  const sure = ((Date.now() - t0) / 1000).toFixed(1);
-  if (!tamam || gunluk.some((x) => x.startsWith('pageerror') || x.startsWith('error'))) hataVar = true;
-  rapor.push({ stil: s, gorus: g, dosya, sure, bilgi, gunluk });
-  console.log(`${tamam ? 'tamam' : 'HATA '} ${dosya} ${sure} sn ${bilgi ? `${bilgi.cizim} çizim, ${(bilgi.ucgen / 1e6).toFixed(2)} M üçgen` : ''}${gunluk.length ? '\n   ' + gunluk.slice(0, 8).join('\n   ') : ''}`);
-  await sayfa.close();
+// Sunucu süreci ne olursa olsun kapanır (yoksa açık kalan çocuk süreç işi saatlerce asılı tutar)
+const bitir = () => { try { sunucu.kill(); } catch {} };
+process.on('exit', bitir);
+try {
+  for (const s of stiller) for (const g of goruslar) {
+    const dosya = `${s}-${g}.png`, gunluk = [], t0 = Date.now();
+    let tamam = true, bilgi = null, sayfa = null;
+    try {
+      sayfa = await tarayici.newPage({ viewport: { width: W, height: H } });
+      sayfa.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') gunluk.push(`${m.type()}: ${m.text()}`); });
+      sayfa.on('pageerror', (e) => gunluk.push(`pageerror: ${e.message}`));
+      await sayfa.goto(`http://localhost:${PORT}/?foto&stil=${s}&gorus=${g}`, { timeout: 60000 });
+      try { await sayfa.waitForSelector('html[data-hazir]', { timeout: 300000 }); } catch { tamam = false; gunluk.push('zaman aşımı: sahne hazır olmadı'); }
+      await sayfa.screenshot({ path: path.join(CIKTI, dosya), timeout: 180000 });
+      bilgi = await sayfa.evaluate(() => window.__bilgi ?? null);
+    } catch (h) { tamam = false; gunluk.push(`hata: ${h.message.split('\n')[0]}`); }
+    const sure = ((Date.now() - t0) / 1000).toFixed(1);
+    if (!tamam || gunluk.some((x) => x.startsWith('pageerror') || x.startsWith('error'))) hataVar = true;
+    rapor.push({ stil: s, gorus: g, dosya, sure, bilgi, gunluk });
+    console.log(`${tamam ? 'tamam' : 'HATA '} ${dosya} ${sure} sn ${bilgi ? `${bilgi.cizim} çizim, ${(bilgi.ucgen / 1e6).toFixed(2)} M üçgen` : ''}${gunluk.length ? '\n   ' + gunluk.slice(0, 8).join('\n   ') : ''}`);
+    await sayfa?.close().catch(() => {});
+  }
+} finally {
+  await tarayici.close().catch(() => {});
+  bitir();
 }
-await tarayici.close();
-sunucu.kill();
 
 fs.writeFileSync(path.join(CIKTI, 'rapor.json'), JSON.stringify(rapor, null, 1));
 const GAD = { saray: 'Saray manzarası', yol: 'Saray yolu', sokak: 'Kasaba sokağı' };

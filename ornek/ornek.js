@@ -154,6 +154,7 @@ async function basla() {
         const i = renderer.info.render;
         window.__bilgi = { stil: STIL.kod, gorus: GORUS, cizim: i.calls, ucgen: i.triangles };
         document.documentElement.dataset.hazir = '1';
+        renderer.setAnimationLoop(null); // kare sabit kalsın; ekran görüntüsü yeni kare beklemesin
       }
     });
     return;
