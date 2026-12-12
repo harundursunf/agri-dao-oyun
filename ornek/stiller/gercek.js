@@ -17,7 +17,8 @@ export const gercekPalet = {
 };
 
 const YERLESIM = new THREE.Color('#a39a8b');
-export function gercekAraziRengi(h, tan, r, c, sinif = 0) {
+const BAZALT = new THREE.Color('#4b4542'), LAV = new THREE.Color('#6b4535'), BUZUL = new THREE.Color('#e4eef6');
+export function gercekAraziRengi(h, tan, r, c, sinif = 0, ek = null) {
   const A = PALET.arazi;
   if (sinif === 80) return c.copy(PALET.su);
   c.copy(A.yesil).lerp(A.bozkir, Math.min(1, Math.max(0, yumusak(1590, 1720, h) * 0.85 + (r - 0.5) * 0.35)));
@@ -28,7 +29,15 @@ export function gercekAraziRengi(h, tan, r, c, sinif = 0) {
   c.lerp(A.kahve, yumusak(0.18, 0.4, tan));
   c.lerp(A.kaya, yumusak(0.5, 0.9, tan));
   c.lerp(A.gri, yumusak(2600, 3200, h) * 0.7);
-  c.lerp(A.kar, yumusak(3900, 4300, h) * (1 - 0.6 * yumusak(0.9, 1.6, tan)));
+  if (h > 2500) { // volkanik dağ: koyu bazalt, yer yer kızıl lav akıntıları
+    c.lerp(BAZALT, yumusak(2500, 3400, h) * 0.7);
+    if (r > 0.6) c.lerp(LAV, yumusak(2700, 3900, h) * 0.45);
+  }
+  // kar sınırı ~4.150 m; kuzey yamaçta ~300 m, vadi/oluklarda ~800 m daha aşağı iner (ışınsal kar dilleri); dik kayada tutmaz
+  const sinir = 4150 - 300 * (ek?.kuzey ?? 0) - 800 * (ek?.cukur ?? 0) + (r - 0.5) * 160;
+  const kar = yumusak(sinir - 110, sinir + 110, h) * (1 - 0.75 * yumusak(1.0, 1.8, tan));
+  c.lerp(A.kar, kar);
+  if (h > 4650) c.lerp(BUZUL, 0.5 * (1 - yumusak(1.2, 2, tan))); // zirve buzulu
   return c.multiplyScalar(0.92 + 0.16 * r);
 }
 

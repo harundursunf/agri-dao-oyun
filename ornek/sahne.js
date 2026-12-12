@@ -163,13 +163,19 @@ function araziRengi(h, tan, r, c, sinif = 0) {
   return c.multiplyScalar(0.93 + 0.14 * r);
 }
 // delik: [x0, z0, x1, z1] → bu kutunun içinde kalan hücreler çizilmez (yerine kazılabilir alan gelir)
+const _ek = { kuzey: 0, cukur: 0 };
 export function araziOlustur(iz, { alcalt = null, etek = false, delik = null } = {}) {
   const { nx, nz, dx, dz, x0, z0, h, ortu } = iz, P = new Float32Array(nx * nz * 3), C = new Float32Array(nx * nz * 3), c = new THREE.Color();
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, x = x0 + i * dx, z = z0 + j * dz;
     const gx = (h[j * nx + Math.min(i + 1, nx - 1)] - h[j * nx + Math.max(i - 1, 0)]) / (2 * dx);
     const gz = (h[Math.min(j + 1, nz - 1) * nx + i] - h[Math.max(j - 1, 0) * nx + i]) / (2 * dz);
-    (AYAR.araziRengi ?? araziRengi)(h[k], Math.hypot(gx, gz), karistir(x, z, 3), c, ortu ? ortu[k] : 0);
+    // bakı: gz > 0 → yamaç kuzeye bakar (aşağı yön -z = kuzey); oluk: komşulardan alçaksa (vadi, dere yatağı) pozitif
+    const tanv = Math.hypot(gx, gz), hC = h[k];
+    const lap = h[j * nx + Math.min(i + 1, nx - 1)] + h[j * nx + Math.max(i - 1, 0)] + h[Math.min(j + 1, nz - 1) * nx + i] + h[Math.max(j - 1, 0) * nx + i] - 4 * hC;
+    _ek.kuzey = tanv > 0.03 ? Math.max(-1, Math.min(1, gz / tanv)) * Math.min(1, tanv * 3) : 0;
+    _ek.cukur = Math.max(0, Math.min(1, lap / (Math.max(dx, dz) * 0.5)));
+    (AYAR.araziRengi ?? araziRengi)(hC, tanv, karistir(x, z, 3), c, ortu ? ortu[k] : 0, _ek);
     let y = h[k];
     if (alcalt && (Array.isArray(alcalt) ? alcalt : [alcalt]).some((a) => a.icinde(x, z, dx))) y -= 30; // ayrıntılı arazilerin altında kalsın
     if (etek && (i === 0 || j === 0 || i === nx - 1 || j === nz - 1)) y -= 1500; // ufukta kenar görünmesin
@@ -553,6 +559,14 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const ekArazi = ekIzgaralar.map((e) => Object.assign(new THREE.Mesh(araziOlustur(e, e === dagI && kazi ? { delik: [kazi.x0, kazi.z0, kazi.x1, kazi.z1] } : {}), araziM), { receiveShadow: true, name: 'arazi_' + e.ad }));
   _sure('arazi_ek_uzak_kazi');
   if (kazi) ekArazi.push(kazi.mesh);
+  let dagUzak = null;
+  if (dagI) {
+    const nx2 = Math.ceil(dagI.nx / 2), nz2 = Math.ceil(dagI.nz / 2), h2 = new Float32Array(nx2 * nz2);
+    for (let j = 0; j < nz2; j++) for (let i = 0; i < nx2; i++) h2[j * nx2 + i] = dagI.h[Math.min(dagI.nz - 1, j * 2) * dagI.nx + Math.min(dagI.nx - 1, i * 2)];
+    const iz2 = { x0: dagI.x0, z0: dagI.z0, dx: dagI.dx * 2, dz: dagI.dz * 2, nx: nx2, nz: nz2, h: h2 };
+    dagUzak = Object.assign(new THREE.Mesh(araziOlustur(iz2, kazi ? { delik: [kazi.x0 - 90, kazi.z0 - 90, kazi.x1 + 90, kazi.z1 + 90] } : {}), araziM), { name: 'arazi_dag_uzak', visible: false });
+    ekArazi.push(dagUzak);
+  }
   const yollar = yollarOlustur(sehir.yollar, sehir.dereler, zemin); // köprüleri zemine kaydeder: araçtan önce
   _sure('yollar');
   // çukur, yama, rögar, kasis, toprak yol izi (araç hisseder: yolAyrinti.duzensizlik)
@@ -649,6 +663,10 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const araba = arabaOlustur();
   const surus = new Surus(zemin, dizin, meta.baslangic);
   const araziDag = ekArazi.find((m) => m.name === 'arazi_dag') ?? null;
+  if (araziDag && dagUzak) { // biri görünürken öteki gizli (oyun araziDag.visible'ı değiştirir)
+    let gorunur = true;
+    Object.defineProperty(araziDag, 'visible', { get: () => gorunur, set: (v) => { gorunur = v; dagUzak.visible = !v; }, configurable: true });
+  }
   const nesneler = [yakinArazi, uzakArazi, ...ekArazi, ...yollar, ...yolAyrinti.meshler, elektrik, kayalik, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(yerlerGrup?.children.length ? [yerlerGrup] : []), ...(dagDonati?.children.length ? [dagDonati] : []), ...(sokak?.children.length ? [sokak] : [])];
   const gruplar = { arazi: [yakinArazi, uzakArazi, ...ekArazi], araziDag, yol: yollar, bina: binalar, saray, yerler: yerlerGrup, dag: dagDonati, sokak, agac: agaclar, araba: araba.grup, isik };
   _sure('son');
