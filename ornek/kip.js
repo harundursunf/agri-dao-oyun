@@ -46,7 +46,8 @@ export function girdiKur(canvas, { stilSec, sesBaslat } = {}) {
     if (ESLE[e.code]) { basili[ESLE[e.code]] = true; e.preventDefault(); }
     basili[e.code] = true;
     if (e.repeat) return;
-    if (/^Digit[1-9]$/.test(e.code) && stilSec) {
+    if (e.altKey && /^Digit[1-9]$/.test(e.code) && stilSec) { // üslup: Alt+1…9 (yalın rakamlar oyunda: yükleyici kova konumları)
+      e.preventDefault();
       if (stilSec(+e.code.slice(5) - 1)) return;
     }
     basildi.add(e.code);

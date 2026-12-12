@@ -304,6 +304,15 @@ async function basla() {
       kamera.position.set(bx - ux * 34 + rx * 14, by + 13, bz - uz * 34 + rz * 14);
       kamera.lookAt(bx + ux * 18, by + 15, bz + uz * 18);
       golgeMerkez = new THREE.Vector3(bx, by, bz);
+    } else if (GORUS === 'uzakdag') { // Doğubayazıt ovasından kuzeydoğuya: Büyük Ağrı ve sağında Küçük Ağrı (uzak görünüş denetimi)
+      araba.grup.visible = false;
+      const zrv = DAG_NOKTALAR.zirve, ka = DAG_NOKTALAR.kucukAgriZirve;
+      const kp = (P.get('kam') ?? '-3950,-2860,80').split(',').map(Number), cx = kp[0], cz = kp[1], y = zemin.y(cx, cz) + kp[2];
+      const hx = (zrv.x + ka.x) / 2, hz = (zrv.z + ka.z) / 2;
+      kamera.fov = 50; kamera.far = Math.max(kamera.far, 90000); kamera.updateProjectionMatrix();
+      kamera.position.set(cx, y, cz);
+      kamera.lookAt(hx, 3300, hz);
+      golgeMerkez = new THREE.Vector3(cx, y - 60, cz);
     } else if (GORUS === 'dag') { // Ağrı Dağı 1. Kamp'tan (~3.200 m) zirveye bakış (çadırlar, rüzgârlık, at/eşek, kayalar)
       araba.grup.visible = false;
       if (d.gruplar.araziDag) d.gruplar.araziDag.visible = true;
@@ -423,11 +432,22 @@ async function basla() {
     gunes.target.position.copy(t);
     durum.style.display = 'none';
     let kare = 0;
+    window.__fotoKam = (x, y, z, bx, by, bz, fov = 46) => {
+      kamera.fov = fov;
+      kamera.updateProjectionMatrix();
+      kamera.position.set(x, y, z);
+      kamera.lookAt(bx, by, bz);
+      gok.position.copy(kamera.position);
+      gunes.position.set(bx + GUNES.x * 500, by + GUNES.y * 500, bz + GUNES.z * 500);
+      gunes.target.position.set(bx, by, bz);
+      o.ciz(sahne, kamera);
+      o.ciz(sahne, kamera);
+    };
     renderer.setAnimationLoop(() => {
       o.ciz(sahne, kamera);
       if (++kare === 2) {
         const i = renderer.info.render;
-        window.__bilgi = { stil: STIL.kod, gorus: GORUS, cizim: i.calls, ucgen: i.triangles };
+        window.__bilgi = { stil: STIL.kod, gorus: GORUS, cizim: i.calls, ucgen: i.triangles, merkez: { x: t.x, y: t.y, z: t.z } };
         document.documentElement.dataset.hazir = '1';
         renderer.setAnimationLoop(null);
       }
@@ -492,6 +512,7 @@ async function basla() {
         bildir: oyunUi.bildir,
       });
       ctx.kip.kaydet('santiye', santiyeKip);
+      ctx.santiye = santiyeKip;
     }
     if (!dogalYerler && (Math.hypot(px - DOGAL_NOKTALAR.meteor.x, pz - DOGAL_NOKTALAR.meteor.z) < 3200 || Math.hypot(px - DOGAL_NOKTALAR.nuh.x, pz - DOGAL_NOKTALAR.nuh.z) < 3200)) {
       dogalYerler = dogalYerlerKur(zemin, maxAniso);
@@ -1013,6 +1034,8 @@ async function basla() {
       gorev: gorevler.aktif ? { id: gorevler.aktif.id, asama: gorevler.aktif.asama, idx: gorevler.aktif.idx ?? 0, dokuldu: !!gorevler.aktif.dokuldu, bilgi: gorevler.bilgi(), hedef: gorevler.hedef() } : null,
       santiye: santiyeKip ? {
         kovaYuk: Math.round(santiyeKip.makineler.kepce.kovaYuk * 100) / 100,
+        yukleyiciYuk: Math.round((santiyeKip.makineler.yukleyici?.kovaYuk ?? 0) * 100) / 100,
+        yukleyiciKol: Math.round((santiyeKip.makineler.yukleyici?.model.acilar.kol ?? 0) * 100) / 100,
         kamyonYuk: Math.round(santiyeKip.makineler.kamyon.yuk * 100) / 100,
         damper: Math.round(santiyeKip.makineler.kamyon.model.damperAci * 100) / 100,
         bicakYuk: Math.round(santiyeKip.makineler.dozer.model.bicakYuk * 100) / 100,

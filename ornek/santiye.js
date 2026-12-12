@@ -125,6 +125,7 @@ function paletTakimiKur(ust, sx, { uzunluk = 4.3, yukseklik = 0.78, en = 0.64, k
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.48, r * 0.48, en * 0.92, 10).rotateZ(Math.PI / 2), koyu);
   hub.position.set(0, yMerkez, -yarim);
   g.add(onAvara, arkaDisli, hub);
+  const donenler = [[onAvara, r * 0.92], [arkaDisli, r * 0.98], [hub, r * 0.98]];
 
   // 6 alt yürüyüş makarası + 2 üst taşıyıcı makara
   const altMakGeo = new THREE.CylinderGeometry(0.11, 0.11, en * 0.80, 8).rotateZ(Math.PI / 2);
@@ -132,41 +133,45 @@ function paletTakimiKur(ust, sx, { uzunluk = 4.3, yukseklik = 0.78, en = 0.64, k
     const z = -yarim * 0.78 + (i / 5) * yarim * 1.56;
     const m = new THREE.Mesh(altMakGeo, celik);
     m.position.set(0, 0.16, z);
-    g.add(m);
+    g.add(m); donenler.push([m, 0.11]);
   }
   const ustMakGeo = new THREE.CylinderGeometry(0.085, 0.085, en * 0.74, 8).rotateZ(Math.PI / 2);
   for (const uz of [-yarim * 0.42, yarim * 0.42]) {
     const m = new THREE.Mesh(ustMakGeo, celik);
     m.position.set(0, yMerkez + r * 0.68, uz);
-    g.add(m);
+    g.add(m); donenler.push([m, 0.085]);
   }
 
-  // Palet zinciri pabuçları (grouser pads): üst, alt ve iki yuvarlak uç
+  // Palet zinciri pabuçları (grouser pads): üst düz → ön yay → alt düz → arka yay döngüsünde hareketli (ilerlet(d))
   const pabucGeo = new THREE.BoxGeometry(en, 0.065, 0.19);
   const disGeo = new THREE.BoxGeometry(en * 0.98, 0.035, 0.05);
-  const eklePabuc = (y, z, rx = 0) => {
+  const R = r + 0.03, duz = yarim * 2, yay = Math.PI * R, CEVRE = 2 * duz + 2 * yay;
+  const adet = Math.round(CEVRE / 0.215), pabuclar = [];
+  for (let i = 0; i < adet; i++) {
     const p = new THREE.Mesh(pabucGeo, koyu);
-    p.position.set(0, y, z);
-    p.rotation.x = rx;
     const d = new THREE.Mesh(disGeo, celik);
     d.position.set(0, 0.04, 0);
-    p.add(d);
-    g.add(p);
+    p.add(d); g.add(p);
+    pabuclar.push({ p, u: (i / adet) * CEVRE });
+  }
+  const yerlestir = (q) => {
+    let u = ((q.u % CEVRE) + CEVRE) % CEVRE;
+    const p = q.p;
+    if (u < duz) { p.position.set(0, yMerkez + R, -yarim + u); p.rotation.x = 0; return; }
+    u -= duz;
+    if (u < yay) { const a = u / R; p.position.set(0, yMerkez + Math.cos(a) * R, yarim + Math.sin(a) * R); p.rotation.x = a; return; }
+    u -= yay;
+    if (u < duz) { p.position.set(0, yMerkez - R, yarim - u); p.rotation.x = Math.PI; return; }
+    u -= duz;
+    const a = u / R; p.position.set(0, yMerkez - Math.cos(a) * R, -yarim - Math.sin(a) * R); p.rotation.x = Math.PI + a;
   };
-  const adet = Math.round(uzunluk / 0.25);
-  for (let i = 0; i < adet; i++) {
-    const z = -yarim + (i / Math.max(1, adet - 1)) * (yarim * 2);
-    eklePabuc(yMerkez + r + 0.03, z, 0);
-    eklePabuc(0.04, z, Math.PI);
-  }
-  for (const uc of [-1, 1]) {
-    for (let k = 1; k <= 4; k++) {
-      const a = (k / 5) * Math.PI;
-      const z = uc * (yarim + Math.sin(a) * (r + 0.03));
-      const y = yMerkez + Math.cos(a) * (r + 0.03);
-      eklePabuc(y, z, uc > 0 ? a : -a);
-    }
-  }
+  pabuclar.forEach(yerlestir);
+  // d: paletin makineye göre ilerlemesi (m; ileri sürüşte üst kol öne, alt kol geriye akar)
+  g.userData.ilerlet = (d) => {
+    if (!d) return;
+    for (const q of pabuclar) { q.u += d; yerlestir(q); }
+    for (const [m, rr] of donenler) m.rotation.x += d / rr;
+  };
   return g;
 }
 
@@ -189,8 +194,7 @@ export function kepceOlustur() {
   grup.rotation.order = 'YXZ';
 
   // Alt yürüyüş takımı (pabuçlu çift palet + H-şasi + döner dişli halkası)
-  paletTakimiKur(grup, -1.28, { uzunluk: 4.45, yukseklik: 0.80, en: 0.64, koyu, celik, sari });
-  paletTakimiKur(grup, 1.28, { uzunluk: 4.45, yukseklik: 0.80, en: 0.64, koyu, celik, sari });
+  const paletler = [-1.28, 1.28].map((sx) => paletTakimiKur(grup, sx, { uzunluk: 4.45, yukseklik: 0.80, en: 0.64, koyu, celik, sari }));
   ekleKutu(grup, 2.05, 0.34, 2.55, koyu, 0, 0.56, 0);
   ekleKutu(grup, 2.35, 0.22, 0.75, antrasit, 0, 0.54, 0.95);
   ekleKutu(grup, 2.35, 0.22, 0.75, antrasit, 0, 0.54, -0.95);
@@ -352,6 +356,7 @@ export function kepceOlustur() {
 
   return {
     grup,
+    paletler,
     kabinGrup,
     acilar,
     eklemleriUygula,
@@ -383,8 +388,7 @@ export function dozerOlustur() {
   grup.rotation.order = 'YXZ';
 
   // Pabuçlu ağır paletler
-  paletTakimiKur(grup, -1.28, { uzunluk: 4.05, yukseklik: 0.88, en: 0.66, koyu, celik, sari });
-  paletTakimiKur(grup, 1.28, { uzunluk: 4.05, yukseklik: 0.88, en: 0.66, koyu, celik, sari });
+  const paletler = [-1.28, 1.28].map((sx) => paletTakimiKur(grup, sx, { uzunluk: 4.05, yukseklik: 0.88, en: 0.66, koyu, celik, sari }));
 
   // Eğimli ağır motor kaputu + ön radyatör ızgarası + egzoz + tutamaklar
   ekleKutu(grup, 1.72, 1.25, 2.85, sari, 0, 1.30, 0.38);
@@ -471,6 +475,7 @@ export function dozerOlustur() {
 
   return {
     grup,
+    paletler,
     get bicakYuk() { return bicakYuk; },
     bicakAyarla,
     toprakYiginOran(oran) {
@@ -597,14 +602,29 @@ export function kamyonOlustur() {
   const damperSil = hidrolikSilindirKur(grup, dSilTaban, dSilUc, { cap: 0.11, govdeOran: 0.42, govdeM: koyu, kromM: krom });
 
   // Kasa içi çok kümeli toprak yığını (hacme göre büyür)
+  // Kasadaki yük: alttan üste dolan toprak topları yığını (kova ile aynı görünüm; doluluk kadarı görünür)
   const kasaToprak = new THREE.Group();
-  const y1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.12, 1), toprakM);
-  y1.scale.set(1.04, 0.78, 1.85);
-  y1.position.set(0, 0.56, 2.25);
-  const y2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.82, 1), toprakM);
-  y2.scale.set(1.0, 0.72, 1.2);
-  y2.position.set(0, 0.72, 2.85);
-  kasaToprak.add(y1, y2);
+  const KTN = 720;
+  const kasaToplar = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true }), KTN);
+  kasaToplar.castShadow = true; kasaToplar.receiveShadow = true; kasaToplar.frustumCulled = false;
+  {
+    const o = new THREE.Object3D(), c = new THREE.Color(), dizi = [];
+    let t = 11;
+    const rnd = () => { t = (Math.imul(t, 1664525) + 1013904223) >>> 0; return t / 4294967296; };
+    for (let i = 0; i < KTN; i++) {
+      const x = (rnd() - 0.5) * 2.0, z = 0.45 + rnd() * 3.6;
+      const tepe = 1.3 * Math.pow(Math.max(0, 1 - (x / 1.12) ** 2), 0.7) * Math.pow(Math.max(0, 1 - ((z - 2.25) / 2.05) ** 2), 0.5);
+      dizi.push({ x, z, y: 0.2 + rnd() * Math.max(0.15, tepe), r: 0.09 + rnd() * 0.1 });
+    }
+    dizi.sort((a, b) => a.y - b.y);
+    dizi.forEach((q, i) => {
+      o.position.set(q.x, q.y, q.z); o.rotation.set(rnd() * 6, rnd() * 6, 0); o.scale.set(q.r, q.r * 0.8, q.r); o.updateMatrix();
+      kasaToplar.setMatrixAt(i, o.matrix);
+      kasaToplar.setColorAt(i, c.set('#7a5a3c').multiplyScalar(0.75 + rnd() * 0.5));
+    });
+  }
+  kasaToplar.count = 0;
+  kasaToprak.add(kasaToplar);
   kasaToprak.visible = false;
   damper.add(kasaToprak);
 
@@ -637,11 +657,8 @@ export function kamyonOlustur() {
     damperAyarla,
     yukOran(oran) {
       const o = Math.max(0, Math.min(1, oran));
-      kasaToprak.visible = o > 0.03;
-      if (kasaToprak.visible) {
-        kasaToprak.scale.set(0.88 + o * 0.20, 0.28 + o * 0.82, 0.85 + o * 0.22);
-        kasaToprak.position.y = 0.14 + o * 0.34;
-      }
+      kasaToprak.visible = o > 0.01;
+      kasaToplar.count = Math.round(o * KTN);
     },
     kasaDunyaKonum(v = new THREE.Vector3()) { grup.updateMatrixWorld(true); return kasaMerkez.getWorldPosition(v); },
     arkaDokumKonum(v = new THREE.Vector3()) { grup.updateMatrixWorld(true); return arkaUcu.getWorldPosition(v); },

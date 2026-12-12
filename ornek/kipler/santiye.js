@@ -4,11 +4,15 @@
 // - KaziAlani ile yönlü palet/lastik izi (kazi.iz(..., fx, fz, 'palet'|'lastik')), kazma/itme/dökme, çamur & toz parçacıkları
 import { KaziAlani } from '../kazi.js';
 import { kepceOlustur, dozerOlustur, kamyonOlustur, santiyeDonatiKur, camurTozuOlustur, SANTIYE_MERKEZ } from '../santiye.js';
+import { yukleyiciOlustur } from '../yukleyici.js';
 
 const KAMERALAR = [
   { geri: 11.5, yuk: 5.0, bakYuk: 2.0 },
   { geri: 18.0, yuk: 8.5, bakYuk: 2.2 },
+  { kabin: true }, // yalnız kabin gözü olan makinede (yükleyici)
 ];
+// Yükleyici kova hazır konumları (1–4): [kol yükselişi, kova eğimi]
+const KOVA_HAZIR = { Digit1: [-0.47, 0.0], Digit2: [-0.18, 0.48], Digit3: [0.82, 0.5], Digit4: [null, -0.92] };
 
 // Yönlendirilmiş kutu (2B OBB - SAT) çarpışma çözücüsü:
 // a ve b: { x, z, yon, hx, hz } (hx yarı en, hz yarı boy; +Z ileri yön)
@@ -46,6 +50,7 @@ const OBB_OLCU = {
   dozer:  { hx: 1.95, hz: 2.75 },
   kamyon: { hx: 1.42, hz: 3.60 },
   araba:  { hx: 0.96, hz: 2.18 },
+  yukleyici: { hx: 1.45, hz: 2.3 }, // arka şasi kutusu (ön dingil kutusu ayrı: kutular())
 };
 const MAX_TIRMANIS_EGIM = Math.tan((30 * Math.PI) / 180); // ~0.577 (30°)
 
@@ -93,7 +98,17 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     kepce:  { id: 'kepce',  ad: 'Paletli Kepçe',   model: kepceM,  x: merkez.x - 6,   z: merkez.z - 4,   yon: 0.7,  hiz: 0, dir: 0, egim: 0, yatis: 0, kovaYuk: 0, maxYuk: 3.5 },
     dozer:  { id: 'dozer',  ad: 'Dozer',           model: dozerM,  x: merkez.x + 12,  z: merkez.z - 8,   yon: 1.4,  hiz: 0, dir: 0, egim: 0, yatis: 0, bicakToprak: 0 },
     kamyon: { id: 'kamyon', ad: 'Damperli Kamyon', model: kamyonM, x: merkez.x - 0.8, z: merkez.z - 1.2, yon: 1.1,  hiz: 0, dir: 0, egim: 0, yatis: 0, yuk: 0, maxYuk: 14, damperAcik: false, dokulenAlan: 0 },
+    yukleyici: { id: 'yukleyici', ad: 'Lastikli Yükleyici', model: yukleyiciOlustur(), x: merkez.x + 2, z: merkez.z + 12, yon: -1.1, hiz: 0, dir: 0, egim: 0, yatis: 0, kovaYuk: 0, maxYuk: 3.0, hazir: null },
   };
+  // Çarpışma kutuları: yükleyici iki parça (arka şasi + ön dingil; kova serbest, kamyon kasasının üstüne uzanabilir)
+  function kutular(m) {
+    if (m.id !== 'yukleyici') return [{ x: m.x, z: m.z, yon: m.yon, ...OBB_OLCU[m.id] }];
+    const fx = Math.sin(m.yon), fz = Math.cos(m.yon), oy = m.yon + m.model.acilar.kirma;
+    return [
+      { x: m.x - fx * 2.0, z: m.z - fz * 2.0, yon: m.yon, hx: 1.45, hz: 2.25 },
+      { x: m.x + Math.sin(oy) * 1.5, z: m.z + Math.cos(oy) * 1.5, yon: oy, hx: 1.45, hz: 0.95 },
+    ];
+  }
   // Şantiye içi sabit yapı kutuları (ofis, yakıt tankı, jeneratör, ek konteynerler, duvar/iskele/betoniyer)
   const sabitEngeller = [
     { x: merkez.x - 26, z: merkez.z - 24, yon: 0.2, hx: 3.4, hz: 1.6 },
@@ -104,6 +119,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
 
   // 6 noktalı palet/tekerlek zemin teması (gövde tepeye oturur, toprağın içine gömülmez!)
   function zemineOturt(m, dt = 0.05, anlik = false) {
+    if (m.id === 'yukleyici') return yukleyiciOturt(m, dt, anlik);
     const o = OBB_OLCU[m.id];
     const hX = o.hx * 0.78, hZ = o.hz * 0.76;
     const fx = Math.sin(m.yon), fz = Math.cos(m.yon);
@@ -125,6 +141,24 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     m.yatis = anlik ? hedefYatis : m.yatis + (hedefYatis - m.yatis) * k;
     m.model.grup.position.set(m.x, m.y, m.z);
     m.model.grup.rotation.set(-m.egim, m.yon, m.yatis);
+  }
+
+  // Yükleyici: dört teker temas noktası (arka dingil arka şasiye, ön dingil kırılan ön şasiye bağlı)
+  function yukleyiciOturt(m, dt, anlik) {
+    const fx = Math.sin(m.yon), fz = Math.cos(m.yon), rx = fz, rz = -fx, oy = m.yon + m.model.acilar.kirma, ofx = Math.sin(oy), ofz = Math.cos(oy);
+    const IZ = 1.06, L = 1.65;
+    const ral = zeminY(m.x - fx * L + rx * IZ, m.z - fz * L + rz * IZ), rar = zeminY(m.x - fx * L - rx * IZ, m.z - fz * L - rz * IZ);
+    const ofl = zeminY(m.x + ofx * L + ofz * IZ, m.z + ofz * L - ofx * IZ), ofr = zeminY(m.x + ofx * L - ofz * IZ, m.z + ofz * L + ofx * IZ);
+    const yOn = (ofl + ofr) / 2, yAr = (ral + rar) / 2;
+    const hedefY = (yOn + yAr) / 2;
+    const hedefEgim = Math.max(-0.6, Math.min(0.6, Math.atan2(yOn - yAr, L * 2)));
+    const hedefYatis = Math.max(-0.45, Math.min(0.45, Math.atan2((ral + ofl) / 2 - (rar + ofr) / 2, IZ * 2) * 0.7)); // salınımlı ön dingil yatışın bir kısmını yutar
+    const k = anlik ? 1 : Math.min(1, dt * 10);
+    m.y = anlik ? hedefY : m.y + (hedefY - m.y) * k;
+    m.egim += (hedefEgim - m.egim) * k; m.yatis += (hedefYatis - m.yatis) * k;
+    m.model.grup.position.set(m.x, m.y, m.z);
+    m.model.grup.rotation.set(-m.egim, m.yon, m.yatis);
+    m.model.grup.updateMatrixWorld(true);
   }
 
   for (const m of Object.values(makineler)) {
@@ -160,18 +194,24 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
   let izSayac = 0, hudSayac = 0;
   let toplamTasinan = 0, toplamKazanc = 0;
   let kasaUstunde = false;
-  const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
+  const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpV3 = new THREE.Vector3(), tmpK = new THREE.Vector3();
+  let kabinKam = false, eskiNear = null;
 
   const hudEl = typeof document !== 'undefined' ? document.getElementById('santiyeHud') : null;
   function hudGuncelle() {
     if (!hudEl) return;
     if (!aktif) { hudEl.style.display = 'none'; return; }
     hudEl.style.display = 'flex';
-    const kp = makineler.kepce, km = makineler.kamyon;
+    const kp = aktif.id === 'yukleyici' ? makineler.yukleyici : makineler.kepce, km = makineler.kamyon;
     const kovaYuzde = Math.round((kp.kovaYuk / kp.maxYuk) * 100);
     const kasaYuzde = Math.round((km.yuk / km.maxYuk) * 100);
     let yardim = '';
-    if (aktif.id === 'kepce') {
+    if (aktif.id === 'yukleyici') {
+      if (km.yuk >= km.maxYuk - 0.15) yardim = 'Kamyon doldu! F ile in → kamyona bin → döküm alanına götür';
+      else if (kasaUstunde) yardim = 'Kova kamyon kasasının üstünde · 4 ya da X ile boşalt';
+      else if (kp.kovaYuk < 0.3) yardim = '1 ile kovayı yere indir, toprağa ya da yığına doğru sür → kova dolar';
+      else yardim = '3 ile kaldır, kamyonun yanına yanaş, 4 ile boşalt (yere de dökebilirsin)';
+    } else if (aktif.id === 'kepce') {
       if (km.yuk >= km.maxYuk - 0.15) yardim = 'Kamyon doldu! F ile in → Kamyona bin → Döküm alanına götür';
       else if (kp.kovaYuk < 0.25) yardim = 'Kovayı yere indir (I/K veya sağ tık ↓) → otomatik kazar';
       else if (kasaUstunde) yardim = 'Kamyon kasası üstündesin! M veya fare tekerleğiyle dök';
@@ -201,7 +241,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     let carpti = false;
     const arabaBox = { x: surus.x, z: surus.z, yon: surus.yon, ...OBB_OLCU.araba };
     const tumEngeller = [
-      ...Object.values(makineler).map((m) => ({ x: m.x, z: m.z, yon: m.yon, ...OBB_OLCU[m.id] })),
+      ...Object.values(makineler).flatMap(kutular),
       ...sabitEngeller,
     ];
     for (const mBox of tumEngeller) {
@@ -227,6 +267,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     for (const sEng of sabitEngeller) {
       if (obbCoz(yBox, sEng)) return true;
     }
+    for (const m of Object.values(makineler)) if (m !== aktif && kutular(m).some((b) => obbCoz(yBox, b))) return true;
     return false;
   }
 
@@ -263,7 +304,12 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       kamEgim = 0.28;
       ilkKare = true;
       hudGuncelle();
-      if (aktif.id === 'kepce') {
+      if (aktif.id === 'yukleyici') {
+        c.hud.ipucuAyarla(
+          '<b>Yükleyici</b> · <kbd>W</kbd><kbd>S</kbd> sür · <kbd>A</kbd><kbd>D</kbd> kırma direksiyon · <kbd>1</kbd> kazı <kbd>2</kbd> taşı <kbd>3</kbd> kaldır <kbd>4</kbd> boşalt<br>' +
+          '<kbd>E</kbd><kbd>Q</kbd> kol · <kbd>Z</kbd><kbd>X</kbd> kova · <kbd>Tekerlek</kbd> kol · <kbd>C</kbd> kamera / kabin · <kbd>F</kbd> in',
+        );
+      } else if (aktif.id === 'kepce') {
         c.hud.ipucuAyarla(
           '<b>Kepçe</b> · <kbd>Sağ tık</kbd> kabin/bom · <kbd>Shift+Sağ</kbd> arm · <kbd>Tekerlek</kbd> kova · <kbd>J</kbd><kbd>L</kbd><kbd>I</kbd><kbd>K</kbd><kbd>U</kbd><kbd>O</kbd><kbd>N</kbd><kbd>M</kbd><br>' +
           '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> palet · <kbd>Sol tık</kbd> kamera · <kbd>C</kbd> açı · <kbd>F</kbd> in',
@@ -282,6 +328,9 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     },
 
     cik(c) {
+      if (aktif?.model.operator) aktif.model.operator.visible = true;
+      if (eskiNear !== null) { c.kamera.near = eskiNear; c.kamera.updateProjectionMatrix(); eskiNear = null; }
+      kabinKam = false;
       aktif = null;
       kamyonM.hedefHalka.visible = false;
       hudGuncelle();
@@ -304,12 +353,27 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       let hidroEtkin = false;
 
       // ---- 1) Hareket fiziği ----
-      if (aktif.id === 'kepce' || aktif.id === 'dozer') {
-        const maxHiz = aktif.id === 'dozer' ? 5.2 : 3.2;
+      let ilerlemeYon = aktif.yon;
+      if (aktif.id === 'yukleyici') {
+        const A = aktif.model.acilar;
+        const maxHiz = 8.5 * (1 - islak * 0.25);
+        const hedef = ileri > 0 ? maxHiz : ileri < 0 ? -4.2 : 0;
+        aktif.hiz += (hedef - aktif.hiz) * Math.min(1, dt * (ileri !== 0 ? 1.4 : 2.6));
+        if (g.basili.elFreni) aktif.hiz *= Math.max(0, 1 - dt * 6);
+        A.kirma += (don * 0.68 - A.kirma) * Math.min(1, dt * 2.0);   // kırma şasi direksiyonu (±39°)
+        aktif.yon += (aktif.hiz * Math.sin(A.kirma) / (1.65 * (1 + Math.cos(A.kirma)))) * dt;
+        ilerlemeYon = aktif.yon + A.kirma * 0.5;
+        const dTeker = (aktif.hiz * dt) / 0.82;
+        aktif.model.tekerDondur(dTeker, dTeker);
+      } else if (aktif.id === 'kepce' || aktif.id === 'dozer') {
+        const maxHiz = aktif.id === 'dozer' ? 3.0 : 2.2; // dozer ~11 km/sa, paletli kepçe ~8 km/sa
         const camurFren = 1 - islak * 0.24;
         const hedef = ileri * maxHiz * camurFren;
         aktif.hiz += (hedef - aktif.hiz) * Math.min(1, dt * 4.5);
-        aktif.yon += don * (aktif.id === 'dozer' ? 1.15 : 0.85) * dt;
+        const omega = don * (aktif.id === 'dozer' ? 1.15 : 0.85);
+        aktif.yon += omega * dt;
+        // paletler: iki yan ayrı hızda akar (dönerken iç palet yavaş/geri, dış palet hızlı); dişli ve makaralar döner
+        aktif.model.paletler?.forEach((pl) => pl.userData.ilerlet?.((aktif.hiz - omega * pl.position.x) * dt));
       } else {
         const maxHiz = 15.5 * (1 - islak * 0.28);
         const hedef = ileri > 0 ? maxHiz : ileri < 0 ? -5.0 : 0;
@@ -322,8 +386,8 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       const fx = Math.sin(aktif.yon), fz = Math.cos(aktif.yon);
       const oAkt = OBB_OLCU[aktif.id];
       const yonIs = Math.sign(aktif.hiz) || 1;
-      let nx = aktif.x + fx * aktif.hiz * dt;
-      let nz = aktif.z + fz * aktif.hiz * dt;
+      let nx = aktif.x + Math.sin(ilerlemeYon) * aktif.hiz * dt;
+      let nz = aktif.z + Math.cos(ilerlemeYon) * aktif.hiz * dt;
 
       // 1a) Dik toprak yığını tırmanma sınırı (~30°; bıçağı inik dozer 42°'ye kadar sıyırarak ilerleyebilir)
       const sinirEgim = aktif.id === 'dozer' && aktif.model.bicakYuk < 0.16 ? 0.90 : MAX_TIRMANIS_EGIM;
@@ -349,21 +413,22 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       // 1b) Yönlendirilmiş kutu (OBB) araç–araç ve sabit yapı çarpışması (hareketsiz araç asla itilmez!)
       const digerKutular = [];
       for (const m of Object.values(makineler)) {
-        if (m !== aktif) digerKutular.push({ x: m.x, z: m.z, yon: m.yon, ...OBB_OLCU[m.id] });
+        if (m !== aktif) digerKutular.push(...kutular(m));
       }
       if (c.d?.surus) {
         digerKutular.push({ x: c.d.surus.x, z: c.d.surus.z, yon: c.d.surus.yon, ...OBB_OLCU.araba });
       }
       for (const sEng of sabitEngeller) digerKutular.push(sEng);
-      const aktBox = { x: aktif.x, z: aktif.z, yon: aktif.yon, ...oAkt };
-      for (const dig of digerKutular) {
-        const carp = obbCoz(aktBox, dig);
-        if (carp) {
-          aktif.x += carp.nx * (carp.derinlik + 0.025);
-          aktif.z += carp.nz * (carp.derinlik + 0.025);
-          aktBox.x = aktif.x; aktBox.z = aktif.z;
-          const vn = (fx * aktif.hiz) * carp.nx + (fz * aktif.hiz) * carp.nz;
-          if (vn < 0) aktif.hiz *= 0.15;
+      for (let tur = 0; tur < 2; tur++) for (const aktBox of kutular(aktif)) {
+        for (const dig of digerKutular) {
+          const carp = obbCoz(aktBox, dig);
+          if (carp) {
+            aktif.x += carp.nx * (carp.derinlik + 0.025);
+            aktif.z += carp.nz * (carp.derinlik + 0.025);
+            aktBox.x += carp.nx * (carp.derinlik + 0.025); aktBox.z += carp.nz * (carp.derinlik + 0.025);
+            const vn = (fx * aktif.hiz) * carp.nx + (fz * aktif.hiz) * carp.nz;
+            if (vn < 0) aktif.hiz *= 0.15;
+          }
         }
       }
 
@@ -375,8 +440,8 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       if (izSayac > 0.45 && kazi.icinde(aktif.x, aktif.z, 2)) {
         izSayac = 0;
         const rx = fz, rz = -fx;
-        const tur = aktif.id === 'kamyon' ? 'lastik' : 'palet';
-        const izEn = aktif.id === 'kamyon' ? 0.48 : 0.62;
+        const tur = aktif.id === 'kamyon' || aktif.id === 'yukleyici' ? 'lastik' : 'palet';
+        const izEn = aktif.id === 'kamyon' ? 0.48 : aktif.id === 'yukleyici' ? 0.6 : 0.62;
         kazi.iz(aktif.x + rx * 1.20, aktif.z + rz * 1.20, izEn, fx, fz, tur);
         kazi.iz(aktif.x - rx * 1.20, aktif.z - rz * 1.20, izEn, fx, fz, tur);
         if (islak > 0.16 && Math.abs(aktif.hiz) > 1.0) {
@@ -387,7 +452,61 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
 
       // ---- 2) Makineye özgü kontroller ----
       kasaUstunde = false;
-      if (aktif.id === 'kepce') {
+      if (aktif.id === 'yukleyici') {
+        const Y = aktif.model, A = Y.acilar;
+        for (const [tus, [kh, ke]] of Object.entries(KOVA_HAZIR)) if (g.tusuAldi(tus)) aktif.hazir = { kol: kh ?? A.kol, kova: ke };
+        const qe = (g.basili.KeyE ? 1 : 0) - (g.basili.KeyQ ? 1 : 0), zx = (g.basili.KeyZ ? 1 : 0) - (g.basili.KeyX ? 1 : 0);
+        let kolHiz = qe * 0.55, kovaHiz = zx * 0.95;
+        if (qe || zx) aktif.hazir = null;
+        if (g.fare.tekerlek) { A.kol -= g.fare.tekerlek * 0.05; aktif.hazir = null; hidroEtkin = true; }
+        if (g.fare.sagSurukle && g.fare.sagDy) { A.kova -= g.fare.sagDy * 0.006; aktif.hazir = null; hidroEtkin = true; }
+        if (aktif.hazir) { // hazır konuma hidrolik hızıyla git
+          const dk = aktif.hazir.kol - A.kol, dv = aktif.hazir.kova - A.kova;
+          kolHiz = Math.sign(dk) * Math.min(0.55, Math.abs(dk) / dt);
+          kovaHiz = Math.sign(dv) * Math.min(0.95, Math.abs(dv) / dt);
+          if (Math.abs(dk) < 0.004 && Math.abs(dv) < 0.004) aktif.hazir = null;
+        }
+        if (kolHiz || kovaHiz) hidroEtkin = true;
+        A.kol = Math.max(-0.5, Math.min(0.85, A.kol + kolHiz * dt));
+        A.kova = Math.max(-0.95, Math.min(0.62, A.kova + kovaHiz * dt));
+        Y.uygula(); Y.grup.updateMatrixWorld(true);
+        const agiz = Y.kovaAgizDunya(tmpV), oy = Y.onYon(tmpV2), gY = zeminY(agiz.x, agiz.z), batma = gY - agiz.y;
+        // KAZMA: kova ağzı toprağa değerken ileri sürünce önündeki toprak kovaya dolar (yığına dalınca daha çok, makine yavaşlar)
+        if (aktif.hiz > 0.12 && A.kova > -0.2 && aktif.kovaYuk < aktif.maxYuk && kazi.icinde(agiz.x, agiz.z, 2)) {
+          const onY = zeminY(agiz.x + oy.x * 0.8, agiz.z + oy.z * 0.8), ust = Math.max(0, onY - agiz.y), derin = Math.max(0, batma + 0.06);
+          if (derin > 0 || ust > 0.05) {
+            const iste = Math.min(aktif.maxYuk - aktif.kovaYuk, aktif.hiz * dt * 2.7 * Math.min(1.1, derin + ust * 0.7));
+            const alinan = kazi.kaz(agiz.x + oy.x * 0.45, agiz.z + oy.z * 0.45, 1.45, iste);
+            if (alinan > 0) {
+              aktif.kovaYuk = Math.min(aktif.maxYuk, aktif.kovaYuk + alinan);
+              Y.toprakOran(aktif.kovaYuk / aktif.maxYuk);
+              aktif.hiz *= Math.max(0.2, 1 - dt * (1.5 + 3 * Math.min(1, derin + ust)));
+              if (Math.random() < 0.7) kazi.kazSacilma?.(agiz.x + oy.x * 0.3, Math.max(gY, agiz.y) + 0.15, agiz.z + oy.z * 0.3, 8);
+              hidroEtkin = true;
+            }
+          }
+        }
+        if (batma > 0.42 && aktif.hiz > 0) aktif.hiz = Math.min(aktif.hiz, 0.25); // çok derine dalmaz
+        // BOŞALTMA: kova öne eğilince toprak akar; kamyon kasasının üstündeyse kasaya, değilse yere top top dökülür
+        const km = makineler.kamyon, kp = km.model.kasaDunyaKonum(tmpV3), kfx = Math.sin(km.yon), kfz = Math.cos(km.yon);
+        const kdx = agiz.x - kp.x, kdz = agiz.z - kp.z, kBoy = kdx * kfx + kdz * kfz, kEn = kdx * kfz - kdz * kfx;
+        kasaUstunde = Math.abs(kBoy) < 2.8 && Math.abs(kEn) < 1.5 && agiz.y > kp.y + 0.2;
+        if (aktif.kovaYuk > 0.02 && A.kova < -0.22) {
+          const akis = Math.min(aktif.kovaYuk, (0.6 + 3.4 * Math.min(1, (-A.kova - 0.22) / 0.5)) * dt);
+          aktif.kovaYuk -= akis;
+          Y.toprakOran(aktif.kovaYuk / aktif.maxYuk);
+          if (kasaUstunde && km.yuk < km.maxYuk) {
+            km.yuk = Math.min(km.maxYuk, km.yuk + akis);
+            km.model.yukOran(km.yuk / km.maxYuk);
+            camur.yay(agiz.x, agiz.y - 0.2, agiz.z, 0, -1.2, 0, 3);
+            if (km.yuk >= km.maxYuk - 0.05) bildir?.('Kamyon kasası doldu! Kamyona binip döküm alanına götür.');
+          } else if (kazi.icinde(agiz.x, agiz.z, 2)) {
+            kazi.dokAkis(agiz.x, agiz.y, agiz.z, akis, { vx: oy.x * 0.5, vy: -0.6, vz: oy.z * 0.5, yayilma: 2.4 });
+          }
+          hidroEtkin = true;
+        }
+        Y.tepeLamba.rotation.y += dt * 6;
+      } else if (aktif.id === 'kepce') {
         const A = aktif.model.acilar;
         const j = g.basili.KeyJ ? 1 : 0, l = g.basili.KeyL ? 1 : 0;
         const ik = (g.basili.KeyI ? -1 : 0) + (g.basili.KeyK ? 1 : 0);
@@ -507,7 +626,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       c.ses.dizelGuncelle(Math.min(1, Math.abs(aktif.hiz) / 10 + (hidroEtkin ? 0.45 : 0)), true);
       c.ses.hidrolikGuncelle(hidroEtkin);
 
-      if (!g.fare.surukle && aktif.id === 'kamyon') {
+      if (!g.fare.surukle && (aktif.id === 'kamyon' || aktif.id === 'yukleyici') && (Math.abs(aktif.hiz) > 0.6 || kabinKam)) { // dururken kamera serbest (etrafından bakılır)
         let fark = aktif.yon - kamYon;
         fark = Math.atan2(Math.sin(fark), Math.cos(fark));
         kamYon += fark * Math.min(1, dt * 3.0);
@@ -517,7 +636,23 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     kamera(c, dt) {
       if (!aktif) return;
       const { THREE: T, kamera } = c;
-      const K = KAMERALAR[kamKipi];
+      let K = KAMERALAR[kamKipi];
+      if (K.kabin && !aktif.model.kabinGoz) { kamKipi = 0; K = KAMERALAR[0]; }
+      const kabin = !!K.kabin;
+      if (kabin !== kabinKam) { // kabin içinden: operatör gizli, yakın kesme düzlemi küçük
+        kabinKam = kabin;
+        if (aktif.model.operator) aktif.model.operator.visible = !kabin;
+        if (kabin) { eskiNear = kamera.near; kamera.near = 0.2; } else if (eskiNear !== null) { kamera.near = eskiNear; eskiNear = null; }
+        kamera.updateProjectionMatrix();
+      }
+      if (kabin) {
+        const goz = aktif.model.kabinGoz(tmpK), yaw = kamYon, pitch = -0.1 - (kamEgim - 0.28) * 0.9;
+        if (Math.abs(kamera.fov - 72) > 0.05) { kamera.fov = 72; kamera.updateProjectionMatrix(); }
+        kamera.position.copy(goz);
+        kamera.lookAt(goz.x + Math.sin(yaw) * Math.cos(pitch) * 10, goz.y + Math.sin(pitch) * 10, goz.z + Math.cos(yaw) * Math.cos(pitch) * 10);
+        kamPos = null;
+        return;
+      }
       if (Math.abs(kamera.fov - 60) > 0.05) {
         kamera.fov += (60 - kamera.fov) * Math.min(1, dt * 6);
         kamera.updateProjectionMatrix();
@@ -527,7 +662,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       const hz = aktif.z - Math.cos(kamYon) * yatay;
       let hy = aktif.y + K.bakYuk + Math.sin(kamEgim) * K.geri + (K.yuk - K.bakYuk) * 0.35;
       hy = Math.max(hy, zeminY(hx, hz) + 1.2);
-      if (!kamPos) kamPos = new T.Vector3(hx, hy, hz);
+      if (!kamPos) { kamPos = new T.Vector3(hx, hy, hz); ilkKare = true; }
       if (ilkKare) { kamPos.set(hx, hy, hz); ilkKare = false; }
       else kamPos.lerp(new T.Vector3(hx, hy, hz), 1 - Math.exp(-dt * 8));
       kamPos.y = Math.max(kamPos.y, zeminY(kamPos.x, kamPos.z) + 1.0);
@@ -537,7 +672,9 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
 
     konum() {
       if (!aktif) return { x: merkez.x, y: zeminY(merkez.x, merkez.z), z: merkez.z, yon: 0, hiz: 0, vites: 'Şantiye', rpm: 0 };
-      const ek = aktif.id === 'kepce'
+      const ek = aktif.id === 'yukleyici'
+        ? `Yükleyici · ${aktif.kovaYuk.toFixed(1)} m³`
+        : aktif.id === 'kepce'
         ? `Kepçe · ${aktif.kovaYuk.toFixed(1)} m³`
         : aktif.id === 'kamyon'
           ? `Kamyon · %${Math.round((aktif.yuk / aktif.maxYuk) * 100)}`

@@ -163,7 +163,8 @@ export function yayaKipiKur(ctx) {
           const binaMi = (px, pz) =>
             c.d.dizin.icinde(px, pz) ||
             c.d.dizin.icinde(px + YARICAP, pz) || c.d.dizin.icinde(px - YARICAP, pz) ||
-            c.d.dizin.icinde(px, pz + YARICAP) || c.d.dizin.icinde(px, pz - YARICAP);
+            c.d.dizin.icinde(px, pz + YARICAP) || c.d.dizin.icinde(px, pz - YARICAP) ||
+            !!c.santiye?.yayaEngelMi?.(px, pz, YARICAP);
           const haritada = (px, pz) => (c.zemin.icinde ? c.zemin.icinde(px, pz, 55) : c.zemin.yakin.icinde(px, pz, 55));
 
           if (haritada(nx, nz)) {
