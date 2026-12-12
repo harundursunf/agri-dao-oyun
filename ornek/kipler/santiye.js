@@ -7,6 +7,7 @@ import { kepceOlustur, dozerOlustur, kamyonOlustur, santiyeDonatiKur, camurTozuO
 import { yukleyiciOlustur } from '../yukleyici.js';
 import { PROFIL } from '../stiller/ortak.js';
 import { birlestirStatik } from '../birlestir.js';
+import { eskit } from '../eskitme.js';
 
 const KAMERALAR = [
   { geri: 11.5, yuk: 5.0, bakYuk: 2.0 },
@@ -206,6 +207,9 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     m.model.grup.updateMatrixWorld(true);
   }
 
+  // makine boyaları eskimiş: çizik, pas lekesi, alttan çamur
+  for (const m of Object.values(makineler)) m.model.grup.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) for (const mt of [].concat(o.material)) if (mt?.isMeshStandardMaterial) eskit(mt); });
+
   for (const m of Object.values(makineler)) {
     zemineOturt(m, 0.05, true);
     santiyeGrup.add(m.model.grup);
@@ -336,6 +340,8 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     for (const m of Object.values(makineler)) {
       if (m !== aktif) zemineOturt(m, dt);
     }
+    // küre zemine makine gölgesi (yumuşak leke)
+    kazi.golgeAyarla?.(Object.values(makineler).map((m) => [m.x, m.z, m.id === 'kamyon' ? 4.2 : m.id === 'yukleyici' ? 4.6 : 3.6, 0.5]));
     // Kamyon yükleme hedef halkası yalnızca kepçe doluyken parlar
     kamyonM.hedefHalka.visible = aktif?.id === 'kepce' && makineler.kepce.kovaYuk > 0.25 && makineler.kamyon.yuk < makineler.kamyon.maxYuk - 0.1;
   }

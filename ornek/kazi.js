@@ -73,7 +73,9 @@ export class KaziAlani {
     this.tAktif = new Uint8Array(TE); this.tSira = 0; this.tSayi = 0;
     this.mesh.add(this.taneler);
     this._cakilKur();
+    this._kumKur();
     this._yaz(0, 0, this.nx - 1, this.nz - 1);
+    this._kumYaz(0, this.nz - 1); this._kumSatir = null;
     this._normalYaz(0, 0, this.nx - 1, this.nz - 1);
     g.computeBoundingSphere(); g.boundingSphere.radius += 12; // kazı/yığın ±7 m: küre bir kez, payla (her güncellemede yeniden hesaplanmaz)
     this.kirli = false; this.izKirli = false; this._kirliK = null;
@@ -199,7 +201,7 @@ export class KaziAlani {
   // 3B topaklar: kameranın 28 m çevresinde gevşek toprağın (kazılmış, dökülmüş, çiğnenmiş) üstünde minik toplar.
   // Dünya ızgarasına bağlı (yerinde kalır); kamera 3 m kayınca ya da toprak değişince (en sık 0,3 sn) yeniden dizilir.
   _cakilKur() {
-    const YAR = this.mobil ? 10 : 18, ADIM = this.mobil ? 0.22 : 0.155, n = Math.ceil((YAR * 2) / ADIM), EN = this.mobil ? 7000 : 50000;
+    const YAR = this.mobil ? 8 : 12, ADIM = this.mobil ? 0.26 : 0.17, n = Math.ceil((YAR * 2) / ADIM), EN = this.mobil ? 4000 : 22000;
     const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, this.mobil ? 0 : 1), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true }), EN);
     Object.assign(m, { castShadow: false, receiveShadow: true, name: 'kazi_cakil', frustumCulled: false });
     const c = new THREE.Color(), o = new THREE.Object3D();
@@ -266,6 +268,87 @@ export class KaziAlani {
       const a = (Math.random() - 0.5) * en, h = 0.6 + Math.random() * 1.6;
       this._tane(x - yz * a + yx * Math.random() * 0.4, y + Math.random() * 0.35, z + yx * a + yz * Math.random() * 0.4, yx * h + (Math.random() - 0.5) * 0.6, 0.4 + Math.random() * 1.2, yz * h + (Math.random() - 0.5) * 0.6, 0);
     }
+  }
+  // Küre zemin: kazı alanının yüzeyi birbirine değen küçük kürelerden (ekran kartında küre görüntüsü olarak çizilen noktalar).
+  // Her hücrede bilgisayarda 2×2, telefonda 1 küre; konum zemine bağlı (kazı/döküm/itmede yalnız değişen satırlar güncellenir),
+  // renk o hücrenin toprak renginden (çim, yığın, derin katman) × kürenin kendi tonu. Makinelerin altına yumuşak gölge (golgeAyarla).
+  _kumKur() {
+    const B = this.mobil ? 1 : 2, n = this.nx, m = this.nz, N = n * m * B * B;
+    const P = new Float32Array(N * 3), C = new Float32Array(N * 3), S = new Float32Array(N), O = new Float32Array(N * 3);
+    let q = 0, t = 97;
+    const rnd = () => { t = (Math.imul(t, 1664525) + 1013904223) >>> 0; return t / 4294967296; };
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) for (let b = 0; b < B; b++) for (let a = 0; a < B; a++) {
+      O[q * 3] = (i + (a + 0.15 + rnd() * 0.7) / B - 0.5) * this.adim; O[q * 3 + 1] = 0.9 + rnd() * 0.5; O[q * 3 + 2] = (j + (b + 0.15 + rnd() * 0.7) / B - 0.5) * this.adim; // hücre içi yer, ton
+      S[q] = (this.mobil ? 0.42 : 0.24) * (0.7 + rnd() * 0.6);
+      q++;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('boy', new THREE.BufferAttribute(S, 1));
+    this._kumO = O; this._kumB = B;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uOlcek: { value: 600 }, uIsik: { value: new THREE.Vector3(0.4, 0.8, 0.3) }, uGolge: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uEnBuyuk: { value: this.mobil ? 36 : 64 } }]),
+      fog: true, vertexColors: true,
+      vertexShader: `attribute float boy; uniform float uOlcek; uniform float uEnBuyuk; uniform vec4 uGolge[6]; varying vec3 vRenk; varying float vGol;
+        #include <fog_pars_vertex>
+        void main() {
+          vec4 dunya = modelMatrix * vec4(position, 1.0);
+          float gol = 1.0;
+          for (int i = 0; i < 6; i++) { vec4 u = uGolge[i]; if (u.z > 0.0) gol *= 1.0 - u.w * (1.0 - smoothstep(u.z * 0.55, u.z, length(dunya.xz - u.xy))); }
+          vGol = gol; vRenk = color;
+          vec4 mvPosition = viewMatrix * dunya;
+          gl_PointSize = min(uEnBuyuk, boy * uOlcek / max(0.1, -mvPosition.z));
+          gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
+        }`,
+      fragmentShader: `uniform vec3 uIsik; varying vec3 vRenk; varying float vGol;
+        #include <fog_pars_fragment>
+        void main() {
+          vec2 p = gl_PointCoord * 2.0 - 1.0; float r2 = dot(p, p);
+          if (r2 > 1.0) discard;
+          vec3 nn = normalize(vec3(p.x, -p.y, sqrt(1.0 - r2)));
+          float isik = 0.55 + 0.6 * max(dot(nn, normalize(uIsik)), 0.0);
+          float kenar = 0.72 + 0.28 * sqrt(1.0 - r2); // küre kenarı koyu (aralar dolu görünsün)
+          gl_FragColor = vec4(vRenk * isik * kenar * vGol, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          #include <fog_fragment>
+        }`,
+    });
+    this.kum = new THREE.Points(g, mat);
+    Object.assign(this.kum, { name: 'kazi_kum', frustumCulled: false });
+    const kv = new THREE.Vector3(), boyut = new THREE.Vector2();
+    let gunesBul;
+    this.kum.onBeforeRender = (r, sc, kam) => {
+      r.getDrawingBufferSize(boyut);
+      mat.uniforms.uOlcek.value = boyut.y / (2 * Math.tan((kam.fov * Math.PI) / 360));
+      const gunes = (gunesBul ??= sc.getObjectByProperty?.('isDirectionalLight', true) ?? null);
+      if (gunes) { kv.copy(gunes.position).sub(gunes.target.position).normalize().transformDirection(kam.matrixWorldInverse); mat.uniforms.uIsik.value.copy(kv); }
+    };
+    this.mesh.add(this.kum); // renk ve konum: toprak ağı yazıldıktan sonra (kurucuda _kumYaz)
+  }
+  _kumYaz(j0, j1) {
+    if (!this.kum) return;
+    j0 = Math.max(0, j0); j1 = Math.min(this.nz - 1, j1);
+    const n = this.nx, B = this._kumB, BB = B * B, O = this._kumO, G = this.kum.geometry.attributes, P = G.position.array, C = G.color.array, MC = this.mesh.geometry.attributes.color.array;
+    for (let j = j0; j <= j1; j++) for (let i = 0; i < n; i++) {
+      const k = j * n + i;
+      for (let e = 0; e < BB; e++) {
+        const q = k * BB + e, x = this.x0 + O[q * 3], z = this.z0 + O[q * 3 + 2], ton = O[q * 3 + 1];
+        P[q * 3] = x; P[q * 3 + 1] = this.y(x, z) + G.boy.array[q] * 0.18; P[q * 3 + 2] = z;
+        C[q * 3] = MC[k * 3] * ton; C[q * 3 + 1] = MC[k * 3 + 1] * ton; C[q * 3 + 2] = MC[k * 3 + 2] * ton;
+      }
+    }
+    const bas = j0 * n * BB * 3, say = (j1 - j0 + 1) * n * BB * 3;
+    G.position.addUpdateRange(bas, say); G.position.needsUpdate = true;
+    G.color.addUpdateRange(bas, say); G.color.needsUpdate = true;
+  }
+  // makinelerin altına yumuşak gölge: [[x, z, yarıçap, güç], ...] (en çok 6)
+  golgeAyarla(liste) {
+    if (!this.kum) return;
+    const u = this.kum.material.uniforms.uGolge.value;
+    for (let i = 0; i < 6; i++) { const g = liste[i]; if (g) u[i].set(g[0], g[1], g[2], g[3]); else u[i].set(0, 0, 0, 0); }
   }
   cimAt(x, z) { // en yakın hücrenin çim örtüsü (alan dışında -1)
     if (!this.icinde(x, z)) return -1;
@@ -391,6 +474,7 @@ export class KaziAlani {
       W[k] = Math.min(1, this.islak[k] + (derin > 1.2 && this.islak[k] > 0.5 ? 0.35 : 0));
       GV[k] = Math.min(1, Math.abs(derin) / 0.12 + this.yigin[k] / 0.15) * (1 - this.cim[k]) * 0.75 + 0.25 * (1 - this.cim[k]);
     }
+    if (this._kumSatir) { this._kumSatir[0] = Math.min(this._kumSatir[0], j0); this._kumSatir[1] = Math.max(this._kumSatir[1], j1); } else this._kumSatir = [j0, j1];
     const bas = j0 * this.nx, say = (j1 - j0 + 1) * this.nx; // değişen satırlar bitişik: yalnız o aralık ekran kartına gider
     for (const [a, b] of [[G.position, 3], [G.color, 3], [G.islak, 1], [G.gevsek, 1]]) { a.addUpdateRange(bas * b, say * b); a.needsUpdate = true; }
     const K = this._kirliK;
@@ -459,5 +543,6 @@ export class KaziAlani {
     if (this.taneler.count) this._taneAdim(dt);
     if (this.kirli && simdi - (this._son ?? 0) >= (this.mobil ? 100 : 66)) { const K = this._kirliK; this._kirliK = null; if (K) this._normalYaz(K[0] - 1, K[1] - 1, K[2] + 1, K[3] + 1); this.kirli = false; this._son = simdi; }
     if (this.izKirli && simdi - (this._sonIz ?? 0) >= 200) { this.izDoku.needsUpdate = true; this.izKirli = false; this._sonIz = simdi; }
+    if (this._kumSatir && this.kum && simdi - (this._sonKum ?? 0) >= (this.mobil ? 120 : 66)) { const [a, b] = this._kumSatir; this._kumSatir = null; this._kumYaz(a - 1, b + 1); this._sonKum = simdi; }
   }
 }
