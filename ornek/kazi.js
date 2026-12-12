@@ -10,7 +10,7 @@ const YIGIN = new THREE.Color('#9b7650'), KURU = new THREE.Color('#7d6047');
 const gurultu = (x, z) => Math.sin(x * 0.37 + z * 0.11) * 0.5 + Math.sin(x * 0.13 - z * 0.29) * 0.5 + Math.sin(x * 1.7 + z * 1.3) * 0.15;
 const hash = (i, j) => { const s = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return s - Math.floor(s); };
 const IZ_PX = 0.15; // iz dokusu çözünürlüğü (m/piksel)
-const TOPAK_EN = 2500;
+const TOPAK_EN = 6000, TANE_EN = 4000; // yüzeyde kalan minik topaklar / havada-kayan taneler
 
 export class KaziAlani {
   // kutu: [x0, z0, x1, z1] (dağ ızgarası hücre çizgilerine hizalı), adim: hücre boyu (dağ hücresini tam bölmeli)
@@ -47,10 +47,18 @@ export class KaziAlani {
     this.mesh = new THREE.Mesh(g, this._malzeme(malzeme));
     Object.assign(this.mesh, { receiveShadow: true, castShadow: false, name: 'kazi_alani' });
     // dökümde topaklar (halka arabellek)
-    this.topaklar = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.22, 0), new THREE.MeshStandardMaterial({ color: '#8a6644', roughness: 0.95, flatShading: true }), TOPAK_EN);
+    const taneM = new THREE.MeshStandardMaterial({ color: '#8a6644', roughness: 0.95, flatShading: true });
+    this.topaklar = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.07, 0), taneM, TOPAK_EN);
     this.topaklar.count = 0; this.topakSira = 0; this.topakYer = new Float32Array(TOPAK_EN * 2);
     Object.assign(this.topaklar, { castShadow: true, receiveShadow: true, name: 'kazi_topak', frustumCulled: false });
     this.mesh.add(this.topaklar);
+    // taneli toprak: düşen, seken, yamaçta kayan minik taneler; durunca hacmini yığına bırakır ve topak olarak kalır
+    this.taneler = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.065, 0), taneM, TANE_EN);
+    Object.assign(this.taneler, { castShadow: false, receiveShadow: true, name: 'kazi_tane', frustumCulled: false });
+    this.taneler.count = 0; this.taneler.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.tP = new Float32Array(TANE_EN * 3); this.tV = new Float32Array(TANE_EN * 3); this.tPay = new Float32Array(TANE_EN); this.tDur = new Float32Array(TANE_EN);
+    this.tAktif = new Uint8Array(TANE_EN); this.tSira = 0; this.tSayi = 0;
+    this.mesh.add(this.taneler);
     this._yaz(0, 0, this.nx - 1, this.nz - 1);
     this.kirli = false; this.izKirli = false;
   }
@@ -129,7 +137,7 @@ export class KaziAlani {
     const R = r + 6;
     for (let t = 0; t < 8; t++) this._yay(...this._hucre(x, z, R));
     this._yaz(...this._hucre(x, z, R + 2));
-    const adet = Math.min(40, Math.round(hacim * 6));
+    const adet = Math.min(140, Math.round(hacim * 45));
     for (let n = 0; n < adet; n++) { const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * (r + 1); this._topak(x + Math.cos(a) * d, z + Math.sin(a) * d); }
     return hacim;
   }
@@ -172,8 +180,8 @@ export class KaziAlani {
     this.izKirli = true;
   }
   _topak(x, z) {
-    const s = this.topakSira, o = new THREE.Object3D(), b = 0.6 + Math.random() * 1.4;
-    o.position.set(x, this.y(x, z) + 0.06 * b, z); o.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); o.scale.setScalar(b);
+    const s = this.topakSira, o = new THREE.Object3D(), b = 0.6 + Math.random() * 0.9;
+    o.position.set(x, this.y(x, z) + 0.05 * b, z); o.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); o.scale.setScalar(b);
     o.updateMatrix(); this.topaklar.setMatrixAt(s, o.matrix); this.topakYer[s * 2] = x; this.topakYer[s * 2 + 1] = z;
     this.topakSira = (s + 1) % TOPAK_EN; this.topaklar.count = Math.max(this.topaklar.count, s + 1);
     this.topaklar.instanceMatrix.needsUpdate = true;
@@ -211,9 +219,66 @@ export class KaziAlani {
     G.position.needsUpdate = true; G.color.needsUpdate = true; G.islak.needsUpdate = true;
     this.kirli = true;
   }
+  // taneli döküm: (x,y,z) ağzından `hacim` m³ toprak minik taneler hâlinde düşer, yamaçta kayar, durunca yığına katılır
+  dokAkis(x, y, z, hacim, { vx = 0, vy = 0, vz = 0, yayilma = 0.35, adet = null } = {}) {
+    const n = Math.max(1, Math.min(900, adet ?? Math.round(hacim * 260))), pay = hacim / n;
+    for (let k = 0; k < n; k++) this._tane(x + (Math.random() - 0.5) * yayilma, y + Math.random() * 0.3, z + (Math.random() - 0.5) * yayilma,
+      vx + (Math.random() - 0.5) * 1.2, vy - Math.random() * 0.8, vz + (Math.random() - 0.5) * 1.2, pay);
+  }
+  // kazarken kovadan dökülen birkaç tane (yalnız görsel, hacim taşımaz)
+  kazSacilma(x, y, z, adet = 60) {
+    for (let k = 0; k < adet; k++) this._tane(x + (Math.random() - 0.5) * 0.8, y, z + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 2, Math.random() * 1.5, (Math.random() - 0.5) * 2, 0);
+  }
+  _tane(x, y, z, vx, vy, vz, pay) {
+    const i = this.tSira; this.tSira = (i + 1) % TANE_EN;
+    if (this.tAktif[i] && this.tPay[i] > 0) this._birak(i); // halka dolduysa en eski taneyi hemen yığına bırak
+    this.tP.set([x, y, z], i * 3); this.tV.set([vx, vy, vz], i * 3); this.tPay[i] = pay; this.tDur[i] = 0; this.tAktif[i] = 1;
+    this.taneler.count = Math.max(this.taneler.count, i + 1);
+  }
+  _birak(i) { // tanenin hacmini en yakın hücreye ekle, yerinde minik topak bırak
+    const x = this.tP[i * 3], z = this.tP[i * 3 + 2];
+    if (this.icinde(x, z, this.adim) && this.tPay[i] > 0) {
+      const ci = Math.round((x - this.x0) / this.adim), cj = Math.round((z - this.z0) / this.adim), k = cj * this.nx + ci;
+      if (!this.sabit[k]) { const dz = this.tPay[i] / (this.adim * this.adim); this.h[k] += dz; this.yigin[k] += dz; this._birikim = this._birikim ? [Math.min(this._birikim[0], ci), Math.min(this._birikim[1], cj), Math.max(this._birikim[2], ci), Math.max(this._birikim[3], cj)] : [ci, cj, ci, cj]; }
+      if (Math.random() < 0.35) this._topak(x, z);
+    }
+    this.tAktif[i] = 0;
+  }
+  _taneAdim(dt) {
+    const P = this.tP, V = this.tV, e = this.adim, o = this._o ??= new THREE.Object3D(), gizli = this._gizli ??= new THREE.Matrix4().makeScale(0, 0, 0);
+    let aktif = 0;
+    for (let i = 0; i < this.taneler.count; i++) {
+      if (!this.tAktif[i]) { this.taneler.setMatrixAt(i, gizli); continue; }
+      aktif++;
+      let x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+      V[i * 3 + 1] -= 9.81 * dt;
+      x += V[i * 3] * dt; y += V[i * 3 + 1] * dt; z += V[i * 3 + 2] * dt;
+      if (!this.icinde(x, z, 0.5)) { this.tAktif[i] = 0; continue; }
+      const zy = this.y(x, z);
+      if (y <= zy + 0.05) { // zeminde: seğir, eğimde kay, yavaşlayınca dur
+        y = zy + 0.05;
+        const gx = (this.y(x + e, z) - this.y(x - e, z)) / (2 * e), gz = (this.y(x, z + e) - this.y(x, z - e)) / (2 * e), egim = Math.hypot(gx, gz);
+        if (V[i * 3 + 1] < -2) V[i * 3 + 1] *= -0.25; else V[i * 3 + 1] = 0;
+        if (egim > 0.7) { V[i * 3] -= gx * 7 * dt; V[i * 3 + 2] -= gz * 7 * dt; } // yığılma açısını aşan yamaçta aşağı kayar
+        V[i * 3] *= 0.9; V[i * 3 + 2] *= 0.9;
+        if (Math.hypot(V[i * 3], V[i * 3 + 2]) < 0.12 && egim < 0.75) { this.tDur[i] += dt; if (this.tDur[i] > 0.5) { this._birak(i); continue; } }
+      }
+      P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z;
+      o.position.set(x, y, z); o.rotation.set(x * 7, z * 5, y * 3); o.scale.setScalar(0.7 + (i % 5) * 0.12); o.updateMatrix();
+      this.taneler.setMatrixAt(i, o.matrix);
+    }
+    if (aktif === 0 && this.taneler.count > 0 && !this.tAktif.some(Boolean)) this.taneler.count = 0;
+    this.taneler.instanceMatrix.needsUpdate = true;
+    if (this._birikim && (!this._sonYay || performance.now() - this._sonYay > 150)) { // biriken taneleri yığılma açısına göre yay
+      const [a, b, c, d] = this._birikim; this._birikim = null; this._sonYay = performance.now();
+      this._yay(a - 2, b - 2, c + 2, d + 2); this._yaz(a - 3, b - 3, c + 3, d + 3);
+    }
+  }
   // her karede çağır: değişiklik olduysa normalleri (en çok 15/sn) ve iz dokusunu (en çok 5/sn) yenile
   guncelle() {
     const simdi = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const dt = Math.min(0.05, ((simdi - (this._sonKare ?? simdi)) || 16) / 1000); this._sonKare = simdi;
+    if (this.taneler.count) this._taneAdim(dt);
     if (this.kirli && simdi - (this._son ?? 0) >= 66) { this.mesh.geometry.computeVertexNormals(); this.mesh.geometry.computeBoundingSphere(); this.kirli = false; this._son = simdi; }
     if (this.izKirli && simdi - (this._sonIz ?? 0) >= 200) { this.izDoku.needsUpdate = true; this.izKirli = false; this._sonIz = simdi; }
   }
