@@ -648,6 +648,21 @@ export function kamyonOlustur() {
   };
 }
 
+// Yuvarlak nokta dokusu (kare piksel yerine): yumuşak = toz bulutu / duman, sert = toprak kırıntısı
+const _noktaDoku = {};
+export function noktaDokusu(yumusak) {
+  if (typeof document === 'undefined') return null;
+  const ad = yumusak ? 'y' : 's';
+  if (_noktaDoku[ad]) return _noktaDoku[ad];
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 31);
+  if (yumusak) { gr.addColorStop(0, 'rgba(255,255,255,0.85)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); }
+  else { gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.7, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); }
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return (_noktaDoku[ad] = t);
+}
+
 // Çift katmanlı çamur / toprak parçacıkları + kuru toz bulutu (Points)
 export function camurTozuOlustur(adet = 160) {
   const g = new THREE.Group();
@@ -655,7 +670,8 @@ export function camurTozuOlustur(adet = 160) {
     const pos = new Float32Array(say * 3), vel = new Float32Array(say * 3), omur = new Float32Array(say);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const m = new THREE.PointsMaterial({ color: renk, size: boyut, transparent: true, opacity: renk === '#bfa47e' ? 0.52 : 0.92, depthWrite: false });
+    const tozMu = renk === '#bfa47e';
+    const m = new THREE.PointsMaterial({ color: renk, size: boyut, map: noktaDokusu(tozMu), alphaTest: tozMu ? 0 : 0.5, transparent: true, opacity: tozMu ? 0.42 : 0.95, depthWrite: false });
     const pts = new THREE.Points(geo, m);
     pts.frustumCulled = false;
     pts.visible = false;
@@ -691,8 +707,8 @@ export function camurTozuOlustur(adet = 160) {
       },
     };
   };
-  const toprak = katman(adet, '#563a20', 0.44, 9.6);
-  const toz = katman(Math.round(adet * 0.65), '#bfa47e', 1.05, 0.35);
+  const toprak = katman(adet, '#563a20', 0.13, 9.6); // minik kırıntılar (asıl toprak akışı kazi.js tanelerinde)
+  const toz = katman(Math.round(adet * 0.65), '#bfa47e', 1.6, 0.35);
   return {
     points: g,
     yay(x, y, z, vx, vy, vz, say = 3) {
@@ -834,7 +850,9 @@ export function santiyeDonatiKur(merkez, zemin, maxAniso = 4) {
   for (const y of yuruyenIsciler) grup.add(y.k.grup);
 
   // 6) Hazır toprak yığınları
-  for (const [tx2, tz2, r, h] of [[cx - 12, cz + 22, 6.2, 3.2], [cx + 22, cz - 26, 7.5, 3.8]]) {
+  // Kazı alanı varsa gerçek toprak tepesi (kazi.yiginKur: kazılır, itilir, üstüne çıkılır, göçer); yoksa basit koni
+  for (const [tx2, tz2, r, h, tohum] of [[cx - 12, cz + 22, 6.2, 3.2, 3], [cx + 22, cz - 26, 7.5, 3.8, 7], [cx - 40, cz + 4, 4.5, 2.2, 11]]) {
+    if (zemin.yiginKur) { zemin.yiginKur(tx2, tz2, r, h, tohum); continue; }
     const ty2 = zemin.y(tx2, tz2);
     const yigin = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), toprakM);
     yigin.position.set(tx2, ty2 + h * 0.42, tz2);
