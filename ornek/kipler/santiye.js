@@ -170,6 +170,24 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     m.model.grup.rotation.set(-m.egim, m.yon, m.yatis);
   }
 
+  // Gövde toprağa gömülür mü: taban alanı altındaki zemin, tekerlerin/paletlerin bastığı köşelerden geçen düzlemin
+  // 0,45 m'den fazla üstüne çıkıyorsa (tümsek) ya da yan eğim ~29°, boyuna eğim ~32° üstündeyse gömülme payı (>0) döner.
+  function gomulme(m, x, z) {
+    let enKotu = 0;
+    for (const k of kutular({ ...m, x, z })) {
+      const fx = Math.sin(k.yon), fz = Math.cos(k.yon), rx = fz, rz = -fx, U = k.hz * 0.9, W = k.hx * 0.85;
+      const p = (u, w) => zeminY(k.x + fx * u + rx * w, k.z + fz * u + rz * w);
+      const c00 = p(-U, -W), c01 = p(-U, W), c10 = p(U, -W), c11 = p(U, W);
+      for (const [a, b] of [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0], [0.5, 0], [-0.5, 0]]) {
+        const tu = (a + 1) / 2, tw = (b + 1) / 2;
+        const duz = (c00 * (1 - tu) + c10 * tu) * (1 - tw) + (c01 * (1 - tu) + c11 * tu) * tw;
+        enKotu = Math.max(enKotu, p(a * U, b * W) - duz - 0.45);
+      }
+      enKotu = Math.max(enKotu, Math.abs(c01 + c11 - c00 - c10) / (4 * W) - 0.55, Math.abs(c10 + c11 - c00 - c01) / (4 * U) - 0.62);
+    }
+    return enKotu;
+  }
+
   // Yükleyici: dört teker temas noktası (arka dingil arka şasiye, ön dingil kırılan ön şasiye bağlı)
   function yukleyiciOturt(m, dt, anlik) {
     const fx = Math.sin(m.yon), fz = Math.cos(m.yon), rx = fz, rz = -fx, oy = m.yon + m.model.acilar.kirma, ofx = Math.sin(oy), ofz = Math.cos(oy);
@@ -438,6 +456,11 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
         aktif.hiz *= -0.12;
       }
 
+      // tepenin içine (yandan, çaprazlama, sırtına) girmesin; daha kötüye gitmeyen harekete izin (sıkışıp kalmasın)
+      if (!(aktif.id === 'dozer' && aktif.model.bicakYuk < 0.16) && kazi.icinde(nx, nz, 4)) {
+        const yeni = gomulme(aktif, nx, nz);
+        if (yeni > 0 && yeni > gomulme(aktif, aktif.x, aktif.z) - 0.01) { nx = aktif.x; nz = aktif.z; aktif.hiz *= -0.15; }
+      }
       if (c.zemin.icinde ? c.zemin.icinde(nx, nz, 55) : true) {
         aktif.x = nx;
         aktif.z = nz;
