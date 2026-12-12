@@ -14,6 +14,27 @@ export function yayaKipiKur(ctx) {
   karakter.grup.visible = false;
   ctx.sahne.add(karakter.grup);
 
+  // Çay ocağı servisi için elde taşınan bakır çay tepsisi + 2 ince belli bardak
+  const T = ctx.THREE;
+  const tepsiGrup = new T.Group();
+  const bakirM = new T.MeshLambertMaterial({ color: '#c47a3b' });
+  const cayM = new T.MeshLambertMaterial({ color: '#8f2214' });
+  const camM = new T.MeshLambertMaterial({ color: '#e6f0f5', transparent: true, opacity: 0.65 });
+  const taban = new T.Mesh(new T.CylinderGeometry(0.24, 0.21, 0.025, 12), bakirM);
+  const sap = new T.Mesh(new T.TorusGeometry(0.18, 0.014, 5, 12, Math.PI), bakirM);
+  sap.position.y = 0.02;
+  tepsiGrup.add(taban, sap);
+  for (const bx of [-0.08, 0.08]) {
+    const ic = new T.Mesh(new T.CylinderGeometry(0.026, 0.022, 0.068, 8), cayM);
+    ic.position.set(bx, 0.048, 0);
+    const bardak = new T.Mesh(new T.CylinderGeometry(0.032, 0.025, 0.09, 8), camM);
+    bardak.position.set(bx, 0.058, 0);
+    tepsiGrup.add(ic, bardak);
+  }
+  tepsiGrup.position.set(0.24, 1.02, 0.36);
+  tepsiGrup.visible = false;
+  karakter.grup.add(tepsiGrup);
+
   let x = 0, y = 0, z = 0, yon = 0, vy = 0, havada = false, hiz = 0, nefes = 100;
   let kamYon = 0, kamEgim = 0.22, kameraKipi = 0, ilkKare = true;
   let kamPos = null;
@@ -40,6 +61,7 @@ export function yayaKipiKur(ctx) {
   return {
     ad: 'yaya',
     karakter,
+    tepsiGoster(acik) { tepsiGrup.visible = !!acik; },
 
     gir(c, veri) {
       const s = c.d.surus;

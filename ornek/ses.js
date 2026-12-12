@@ -250,6 +250,80 @@ export function sesSistemiKur() {
     hidroKazanc.gain.setTargetAtTime(etkin ? 0.055 : 0.0001, t, 0.06);
   }
 
+  // 7) Kodla ortam sesleri: gündüz kuş cıvıltısı, çarşı uğultusu + uzak korna, gece cırcır böceği
+  let kusBekle = 2.5, kornaBekle = 9.0, circirBekle = 1.6;
+  function kusCivilti() {
+    if (!hazir || !ctx || sessiz) return;
+    const t = ctx.currentTime, baz = 2300 + Math.random() * 1100;
+    for (let i = 0; i < 2; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      const ts = t + i * 0.14;
+      o.frequency.setValueAtTime(baz, ts);
+      o.frequency.exponentialRampToValueAtTime(baz * 1.42, ts + 0.055);
+      o.frequency.exponentialRampToValueAtTime(baz * 0.92, ts + 0.11);
+      g.gain.setValueAtTime(0.0001, ts);
+      g.gain.linearRampToValueAtTime(0.022, ts + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ts + 0.12);
+      o.connect(g); g.connect(ana);
+      o.start(ts); o.stop(ts + 0.13);
+    }
+  }
+  function uzakKorna() {
+    if (!hazir || !ctx || sessiz) return;
+    const t = ctx.currentTime;
+    const flt = ctx.createBiquadFilter();
+    flt.type = 'bandpass'; flt.frequency.value = 620; flt.Q.value = 2.0;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.024, t + 0.03);
+    g.gain.setValueAtTime(0.024, t + 0.24);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+    flt.connect(g); g.connect(ana);
+    for (const f of [415, 520]) {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth'; o.frequency.value = f;
+      o.connect(flt); o.start(t); o.stop(t + 0.36);
+    }
+  }
+  function circirSesi() {
+    if (!hazir || !ctx || sessiz) return;
+    const t = ctx.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const ts = t + i * 0.075;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = 4250 + Math.random() * 180;
+      g.gain.setValueAtTime(0.0001, ts);
+      g.gain.linearRampToValueAtTime(0.012, ts + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, ts + 0.05);
+      o.connect(g); g.connect(ana);
+      o.start(ts); o.stop(ts + 0.055);
+    }
+  }
+  function ortamGuncelle(dt, { saat = 15, carsida = false, pasajda = false, rakim = 1600 } = {}) {
+    if (!hazir || !ctx || sessiz) return;
+    if (!pasajda && ugultuKazanc) {
+      const t = ctx.currentTime;
+      const gunduz = saat >= 7 && saat <= 21;
+      ugultuKazanc.gain.setTargetAtTime(carsida && gunduz ? 0.032 : 0.0001, t, 0.35);
+    }
+    if (pasajda) return;
+    const gunduz = saat >= 6 && saat <= 19.2;
+    const gece = saat < 5.5 || saat >= 20.0;
+    if (gunduz && rakim < 3200) {
+      kusBekle -= dt;
+      if (kusBekle <= 0) { kusCivilti(); kusBekle = 3.5 + Math.random() * 5.5; }
+    }
+    if (carsida && gunduz) {
+      kornaBekle -= dt;
+      if (kornaBekle <= 0) { uzakKorna(); kornaBekle = 14 + Math.random() * 18; }
+    }
+    if (gece && rakim < 2600) {
+      circirBekle -= dt;
+      if (circirBekle <= 0) { circirSesi(); circirBekle = 1.4 + Math.random() * 2.2; }
+    }
+  }
+
   function sessizDegistir() {
     sessiz = !sessiz;
     if (hazir && ana && ctx) ana.gain.setTargetAtTime(sessiz ? 0 : 0.45, ctx.currentTime, 0.04);
@@ -267,6 +341,7 @@ export function sesSistemiKur() {
     ugultuGuncelle,
     dizelGuncelle,
     hidrolikGuncelle,
+    ortamGuncelle,
     sessizDegistir,
     get sessiz() { return sessiz; },
   };

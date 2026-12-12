@@ -41,6 +41,7 @@ export function girdiKur(canvas, { stilSec, sesBaslat } = {}) {
   };
 
   addEventListener('keydown', (e) => {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
     sesBaslat?.();
     if (ESLE[e.code]) { basili[ESLE[e.code]] = true; e.preventDefault(); }
     basili[e.code] = true;

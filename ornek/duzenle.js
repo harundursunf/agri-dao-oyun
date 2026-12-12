@@ -353,6 +353,70 @@ async function basla() {
   }
 
   // Bölge sınır çizgisi
+  // ---- Sokak / yol adı düzenleme (veri/duzen/yollar.json) ----
+  const yolAnahtar = (r) => r.id ?? `${Math.round(r.p[0])}_${Math.round(r.p[1])}_${Math.round(r.p[r.p.length - 2])}_${Math.round(r.p[r.p.length - 1])}`;
+  const yolAdlari = (await getirIstegeBagli('veri/duzen/yollar.json', true))?.adlar ?? {};
+  for (const r of sehir.yollar ?? []) {
+    const k = yolAnahtar(r);
+    if (yolAdlari[k]) r.ad = yolAdlari[k];
+  }
+  let yolAdModu = false, seciliYol = null, yolVurgu = null;
+  function yolVurguTemizle() {
+    if (yolVurgu) { sahne.remove(yolVurgu); yolVurgu.geometry.dispose(); yolVurgu.material.dispose(); yolVurgu = null; }
+  }
+  function yolSecVeGoster(r) {
+    seciliYol = r;
+    yolVurguTemizle();
+    if (!r) return;
+    const pts = [];
+    for (let i = 0; i < r.p.length; i += 2) pts.push(new THREE.Vector3(r.p[i], zemin.yolY(r.p[i], r.p[i + 1]) + 0.7, r.p[i + 1]));
+    yolVurgu = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#f5c542' }));
+    sahne.add(yolVurgu);
+    const k = yolAnahtar(r);
+    $('secimBaslik').textContent = 'Sokak / Cadde Adı';
+    $('secimAlt').textContent = r.s ?? 'yol';
+    $('panelIcerik').innerHTML =
+      `<div class="grup"><div class="grupBaslik">Yol bilgisi</div>` +
+      `<div class="alan"><label>Yol türü</label><span style="color:var(--muted)">${r.s ?? 'sokak'} · en ${r.g ?? 6} m</span></div>` +
+      `<div class="alan"><label>Yol adı</label><div class="alanGirdi"><input id="yolAdGirdi" type="text" value="${(r.ad ?? '').replace(/"/g, '&quot;')}" placeholder="Örn: Ağrı Caddesi"></div></div>` +
+      `<button id="yolAdKaydet" type="button" class="kaydet" style="width:100%;margin-top:6px">Yol adını kaydet (yollar.json)</button></div>`;
+    $('yolAdKaydet')?.addEventListener('click', async () => {
+      const yeniAd = ($('yolAdGirdi')?.value ?? '').trim();
+      if (yeniAd) { yolAdlari[k] = yeniAd; r.ad = yeniAd; }
+      else { delete yolAdlari[k]; r.ad = ''; }
+      try {
+        const res = await fetch('/api/duzen/yollar', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ adlar: yolAdlari }),
+        });
+        if (!res.ok) throw new Error(res.status);
+        bildirim(`Yol adı kaydedildi: ${yeniAd || '(silindi)'}`, 'ok');
+      } catch (err) {
+        bildirim(`Yol adı kayıt hatası: ${err.message}`, 'hata');
+      }
+    });
+  }
+  function enYakinYol(x, z) {
+    let en = null, enD = 16;
+    for (const r of sehir.yollar ?? []) {
+      const p = r.p;
+      if (!p || p.length < 4) continue;
+      for (let i = 0; i < p.length - 2; i += 2) {
+        const ax = p[i], az = p[i + 1], bx = p[i + 2], bz = p[i + 3];
+        const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
+        const dist = Math.hypot(x - (ax + dx * t), z - (az + dz * t));
+        if (dist < enD) { enD = dist; en = r; }
+      }
+    }
+    return en;
+  }
+  function yolAdModuAyarla(acik) {
+    yolAdModu = acik;
+    $('btnYolAd')?.classList.toggle('etkin', acik);
+    if (!acik) { seciliYol = null; yolVurguTemizle(); panelKur(); }
+    else bildirim('Ad vermek istediğin yola tıkla (Esc ile çık)');
+  }
   {
     const noktalar = [];
     const kenar = (ax, az, bx, bz, adim = 20) => {
@@ -1171,6 +1235,15 @@ async function basla() {
       return;
     }
 
+    if (yolAdModu) {
+      const v = raycaster.intersectObjects(zeminHedefleri, false)[0];
+      if (!v) return;
+      const r = enYakinYol(v.point.x, v.point.z);
+      if (r) yolSecVeGoster(r);
+      else bildirim('Bu noktada yol bulunamadı (16 m içinde)');
+      return;
+    }
+
     // 1) Seçili binanın ön yüz kenarına tıklandıysa aç/kapa
     if (kenarTikHedefler.length) {
       const kv = raycaster.intersectObjects(kenarTikHedefler, false)[0];
@@ -1229,6 +1302,7 @@ async function basla() {
   // ---------- Araç çubuğu & klavye ----------
   $('btnYeni').addEventListener('click', () => cizimModuAyarla(!cizimModu));
   $('btnAlanSec').addEventListener('click', () => alanSecModuAyarla(!alanSecModu));
+  $('btnYolAd')?.addEventListener('click', () => yolAdModuAyarla(!yolAdModu));
   $('btnSil').addEventListener('click', secilileriSil);
   $('btnKopyala').addEventListener('click', ayarlariKopyala);
   $('btnYapistir').addEventListener('click', ayarlariYapistir);
@@ -1248,6 +1322,7 @@ async function basla() {
       if (girisIcinde) document.activeElement.blur();
       if (cizimModu) { cizimModuAyarla(false); bildirim('Çizim iptal edildi'); return; }
       if (alanSecModu) { alanSecModuAyarla(false); bildirim('Alan seçimi iptal edildi'); return; }
+      if (yolAdModu) { yolAdModuAyarla(false); bildirim('Yol adı modu kapatıldı'); return; }
       if (secili.size) { secili.clear(); tumVurgulariYenile(); panelKur(); sayacGuncelle(); }
       return;
     }

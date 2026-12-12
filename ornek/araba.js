@@ -415,5 +415,18 @@ export function arabaOlustur(sec = {}) {
     if (z > 0) onlar.push(mil);
   }
 
-  return { grup, tekerler, onlar };
+  return {
+    grup,
+    tekerler,
+    onlar,
+    renkAyarla(hex) {
+      if (hex) govdeM.color.set(hex);
+    },
+    plakaAyarla(yazi) {
+      const temiz = String(yazi ?? '04 AGR 04').toUpperCase().trim().slice(0, 12) || '04 AGR 04';
+      const yeniM = plakaMalzemesi(temiz, ozelMalzeme);
+      onPlaka.material = yeniM;
+      arkaPlaka.material = yeniM;
+    },
+  };
 }

@@ -71,8 +71,8 @@
   #telUst { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(12, 10, 8, 0.9); border-bottom: 1px solid var(--bd); font-size: 12px; }
   #telUst b { color: var(--alt); }
   #telKapat { background: transparent; border: 0; color: var(--mut); font-size: 14px; cursor: pointer; padding: 0 2px; }
-  #telSekmeler { display: grid; grid-template-columns: repeat(4, 1fr); background: rgba(16, 13, 11, 0.9); border-bottom: 1px solid var(--bd); }
-  #telSekmeler button { background: transparent; border: 0; color: var(--mut); padding: 6px 2px; font: 600 11.5px system-ui, sans-serif; cursor: pointer; border-bottom: 2px solid transparent; }
+  #telSekmeler { display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(16, 13, 11, 0.9); border-bottom: 1px solid var(--bd); }
+  #telSekmeler button { background: transparent; border: 0; color: var(--mut); padding: 6px 2px; font: 600 11px system-ui, sans-serif; cursor: pointer; border-bottom: 2px solid transparent; }
   #telSekmeler button.etkin { color: var(--alt); border-bottom-color: var(--alt); }
   #telIcerik { padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
   .telKart { background: rgba(255,255,255,0.05); border: 1px solid var(--bd); border-radius: 5px; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px; }
@@ -98,6 +98,28 @@
   .saatPreset { display: flex; gap: 3px; }
   .saatPreset button { flex: 1; background: rgba(255,255,255,0.1); color: var(--fg); border: 0; border-radius: 3px; padding: 3px 0; font-size: 10.5px; cursor: pointer; }
   .telBos { text-align: center; color: var(--mut); padding: 10px 4px; }
+  .garajRenkler { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 4px 0 6px; }
+  .garajRenk { height: 22px; border-radius: 4px; border: 2px solid transparent; cursor: pointer; padding: 0; }
+  .garajRenk.etkin { border-color: #fff; box-shadow: 0 0 0 1px var(--alt); }
+  .garajPlaka { display: flex; gap: 4px; }
+  .garajPlaka input { flex: 1; background: #1c1815; color: var(--fg); border: 1px solid var(--bd); border-radius: 4px; padding: 4px 6px; font: 700 12px ui-monospace, monospace; text-transform: uppercase; }
+
+  /* Fotoğraf modu (P) */
+  #fotoBar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: none; align-items: center; gap: 10px; background: var(--bg2); border: 1px solid var(--alt); border-radius: 8px; padding: 7px 14px; z-index: 10; font-size: 12px; }
+  #fotoBar button { background: var(--alt); color: #1a1511; border: 0; border-radius: 4px; padding: 5px 10px; font: 700 12px system-ui, sans-serif; cursor: pointer; }
+  #fotoBar .cikBtn { background: rgba(255,255,255,0.12); color: var(--fg); }
+  html.foto-mod .panel, html.foto-mod #harita, html.foto-mod #sagDugmeler, html.foto-mod #etiket, html.foto-mod #telefon, html.foto-mod #olcum, html.foto-mod #dokunmatik { display: none !important; }
+  html.foto-mod #fotoBar { display: flex; }
+
+  /* Dokunmatik kontroller (mobil / APK) */
+  #dokunmatik { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 7; }
+  #dokJoy { position: fixed; left: 22px; bottom: 26px; width: 118px; height: 118px; border-radius: 50%; background: rgba(24,20,17,0.45); border: 2px solid rgba(226,183,74,0.55); pointer-events: auto; touch-action: none; }
+  #dokTop { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(226,183,74,0.82); }
+  #dokSag { position: fixed; right: 18px; bottom: 26px; display: grid; grid-template-columns: 62px 62px; gap: 8px; pointer-events: auto; touch-action: none; }
+  #dokSag button { height: 54px; border-radius: 10px; background: rgba(24,20,17,0.68); color: var(--fg); border: 1.5px solid rgba(226,183,74,0.6); font: 700 13px system-ui, sans-serif; }
+  #dokSag button.etkin { background: rgba(226,183,74,0.35); color: #fff; }
+  html.dok-acik #tuslar { display: none !important; }
+  html.dok-acik #gosterge { bottom: 154px; }
 
   /* Hızlı yolculuk haritası (H) */
   #haritaModal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(12, 10, 8, 0.76); z-index: 10; padding: 16px; }
@@ -162,6 +184,7 @@
   <div id="telUst"><span id="telSaat">16:00</span><b id="telBakiye">0 ₺</b><button id="telKapat" type="button">✕</button></div>
   <div id="telSekmeler">
     <button type="button" data-sekme="isler" class="etkin">İşler</button>
+    <button type="button" data-sekme="gorev">Görev</button>
     <button type="button" data-sekme="cuzdan">Cüzdan</button>
     <button type="button" data-sekme="damga">Damga</button>
     <button type="button" data-sekme="ayarlar">Ayar</button>
@@ -211,6 +234,21 @@
 </div>
 
 <div id="etiket">İshak Paşa Sarayı</div>
+<div id="fotoBar">
+  <span><b>Fotoğraf Modu</b> · WASD / Q·E uç · Fare bak</span>
+  <label style="display:flex;align-items:center;gap:5px">Saat <input id="fotoSaat" type="range" min="0" max="23.9" step="0.25" value="16" style="width:92px"></label>
+  <button id="fotoKaydet" type="button">Kaydet (PNG)</button>
+  <button id="fotoCik" type="button" class="cikBtn">Çık (P)</button>
+</div>
+<div id="dokunmatik">
+  <div id="dokJoy"><div id="dokTop"></div></div>
+  <div id="dokSag">
+    <button type="button" data-dok="fren">FREN</button>
+    <button type="button" data-dok="gaz">GAZ</button>
+    <button type="button" data-dok-tik="KeyF">F</button>
+    <button type="button" data-dok-tik="KeyC">Kamera</button>
+  </div>
+</div>
 <div id="atif"></div>
 <script type="module" src="ornek.js"></script>
 </body>
