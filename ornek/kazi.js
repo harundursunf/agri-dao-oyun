@@ -5,8 +5,8 @@
 // dağ ağıyla dikişsiz birleşir (dağ ağında bu kutu delik bırakılır).
 import * as THREE from './lib/three.module.js';
 
-const HUMUS = new THREE.Color('#4f3b2a'), ALT = new THREE.Color('#93673f'), KIZIL = new THREE.Color('#a4693f'), KAYA = new THREE.Color('#7a7166');
-const YIGIN = new THREE.Color('#9b7650'), KURU = new THREE.Color('#7d6047');
+const HUMUS = new THREE.Color('#5a3c29'), ALT = new THREE.Color('#a2663c'), KIZIL = new THREE.Color('#b0673b'), KAYA = new THREE.Color('#7a7166');
+const YIGIN = new THREE.Color('#a8714a'), KURU = new THREE.Color('#8a5e40'); // sıcak, kızıla çalan volkanik toprak
 const CIM_KURU = new THREE.Color('#8a7c45'), CIM_YESIL = new THREE.Color('#556a2a'); // çim örtüsü: kuru bozkır otu ↔ kısa yeşil çim
 const gurultu = (x, z) => Math.sin(x * 0.37 + z * 0.11) * 0.5 + Math.sin(x * 0.13 - z * 0.29) * 0.5 + Math.sin(x * 1.7 + z * 1.3) * 0.15;
 const hash = (i, j) => { const s = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return s - Math.floor(s); };

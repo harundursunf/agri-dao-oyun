@@ -505,6 +505,11 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
           }
           hidroEtkin = true;
         }
+        // dolu kovadan kaldırırken ya da hızlı giderken ağızdan arada birkaç top dökülür
+        if (aktif.kovaYuk > aktif.maxYuk * 0.75 && (kolHiz > 0 || Math.abs(aktif.hiz) > 2.5) && Math.random() < dt * 6) {
+          const ic = Y.kovaIcDunya(tmpK);
+          kazi.kazSacilma?.(agiz.x + (Math.random() - 0.5) * 2.2 * oy.z, Math.max(agiz.y, ic.y), agiz.z - (Math.random() - 0.5) * 2.2 * oy.x, 2);
+        }
         Y.tepeLamba.rotation.y += dt * 6;
       } else if (aktif.id === 'kepce') {
         const A = aktif.model.acilar;

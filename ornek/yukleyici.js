@@ -171,7 +171,6 @@ export function yukleyiciOlustur() {
   // ---------- Ön şasi: dingil, kule, kaldırma kolları, kova ----------
   ekle(on, yKutu(1.0, 0.72, 2.4, 0.08), mats.sari, 0, 1.0, 1.3);
   ekle(on, yKutu(0.7, 1.15, 0.45, 0.1), mats.sari, 0, 1.6, 0.5);                               // kol kulesi (kabinden görüşü kapatmasın)
-  ekle(on, new THREE.CylinderGeometry(0.09, 0.09, 1.3, 12).rotateZ(Math.PI / 2), mats.celik, 0, 2.2, 0.6); // kol pim mili
   ekle(on, new THREE.CylinderGeometry(0.16, 0.16, IZ * 2 - 0.4, 12).rotateZ(Math.PI / 2), mats.koyu, 0, R, 1.65);
   for (const s of [-1, 1]) {
     ekle(on, new THREE.CylinderGeometry(R + 0.1, R + 0.1, 0.72, 20, 1, true, -0.55, Math.PI * 0.75).rotateZ(Math.PI / 2), mats.sariKirli, s * IZ, R, 1.65);
