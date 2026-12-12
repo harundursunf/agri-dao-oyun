@@ -5,8 +5,8 @@
 // dağ ağıyla dikişsiz birleşir (dağ ağında bu kutu delik bırakılır).
 import * as THREE from './lib/three.module.js';
 
-const HUMUS = new THREE.Color('#5a3c29'), ALT = new THREE.Color('#a2663c'), KIZIL = new THREE.Color('#b0673b'), KAYA = new THREE.Color('#7a7166');
-const YIGIN = new THREE.Color('#a8714a'), KURU = new THREE.Color('#8a5e40'); // sıcak, kızıla çalan volkanik toprak
+const HUMUS = new THREE.Color('#8f7351'), ALT = new THREE.Color('#c29f71'), KIZIL = new THREE.Color('#bd9363'), KAYA = new THREE.Color('#8c8478');
+const YIGIN = new THREE.Color('#d3b78d'), KURU = new THREE.Color('#b59872'); // açık bej kum toprak (dış araziyle uyumlu; videodaki kum)
 const CIM_KURU = new THREE.Color('#8a7c45'), CIM_YESIL = new THREE.Color('#556a2a'); // çim örtüsü: kuru bozkır otu ↔ kısa yeşil çim
 const gurultu = (x, z) => Math.sin(x * 0.37 + z * 0.11) * 0.5 + Math.sin(x * 0.13 - z * 0.29) * 0.5 + Math.sin(x * 1.7 + z * 1.3) * 0.15;
 const hash = (i, j) => { const s = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return s - Math.floor(s); };
@@ -58,7 +58,7 @@ export class KaziAlani {
     this.mesh = new THREE.Mesh(g, this._malzeme(malzeme));
     Object.assign(this.mesh, { receiveShadow: true, castShadow: false, name: 'kazi_alani' });
     // dökümde topaklar (halka arabellek)
-    const taneM = new THREE.MeshStandardMaterial({ color: '#8a6644', roughness: 0.95, flatShading: true });
+    const taneM = new THREE.MeshStandardMaterial({ color: '#b0916a', roughness: 0.95, flatShading: true });
     this.topakEn = this.mobil ? 3000 : 12000; this.taneEn = this.mobil ? 1500 : TANE_EN; // telefonda bellek ve işlemci için az
     this.topaklar = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.07, 0), taneM, this.topakEn);
     this.topaklar.count = 0; this.topakSira = 0; this.topakYer = new Float32Array(this.topakEn * 2);
@@ -279,7 +279,7 @@ export class KaziAlani {
     const rnd = () => { t = (Math.imul(t, 1664525) + 1013904223) >>> 0; return t / 4294967296; };
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) for (let b = 0; b < B; b++) for (let a = 0; a < B; a++) {
       O[q * 3] = (i + (a + 0.15 + rnd() * 0.7) / B - 0.5) * this.adim; O[q * 3 + 1] = 0.9 + rnd() * 0.5; O[q * 3 + 2] = (j + (b + 0.15 + rnd() * 0.7) / B - 0.5) * this.adim; // hücre içi yer, ton
-      S[q] = (this.mobil ? 0.42 : 0.24) * (0.7 + rnd() * 0.6);
+      S[q] = (this.mobil ? 0.34 : 0.24) * (0.7 + rnd() * 0.6);
       q++;
     }
     const g = new THREE.BufferGeometry();

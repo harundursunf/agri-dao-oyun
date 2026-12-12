@@ -618,7 +618,7 @@ export function kamyonOlustur() {
     dizi.forEach((q, i) => {
       o.position.set(q.x, q.y, q.z); o.rotation.set(rnd() * 6, rnd() * 6, 0); o.scale.set(q.r, q.r * 0.8, q.r); o.updateMatrix();
       kasaToplar.setMatrixAt(i, o.matrix);
-      kasaToplar.setColorAt(i, c.set('#7a5a3c').multiplyScalar(0.75 + rnd() * 0.5));
+      kasaToplar.setColorAt(i, c.set('#ad8e66').multiplyScalar(0.75 + rnd() * 0.5));
     });
   }
   kasaToplar.count = 0;

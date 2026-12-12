@@ -229,7 +229,7 @@ export function yukleyiciOlustur() {
     dizi.forEach((t, i) => {
       o.position.set(t.x, t.y, t.z); o.rotation.set(rnd() * 6, rnd() * 6, 0); o.scale.set(t.r, t.r * 0.8, t.r); o.updateMatrix();
       toplar.setMatrixAt(i, o.matrix);
-      toplar.setColorAt(i, c.set('#7a5a3c').multiplyScalar(0.75 + rnd() * 0.5));
+      toplar.setColorAt(i, c.set('#ad8e66').multiplyScalar(0.75 + rnd() * 0.5));
     });
   }
   toplar.count = 0;

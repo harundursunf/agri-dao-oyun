@@ -8,6 +8,8 @@ import { yukleyiciOlustur } from '../yukleyici.js';
 import { PROFIL } from '../stiller/ortak.js';
 import { birlestirStatik } from '../birlestir.js';
 import { eskit } from '../eskitme.js';
+import { terasKur, kayaKumeleriKur } from '../santiye-ocak.js';
+import { santiyeCevreKur } from '../santiye-cevre.js';
 
 const KAMERALAR = [
   { geri: 11.5, yuk: 5.0, bakYuk: 2.0 },
@@ -89,6 +91,10 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
 
   const donati = santiyeDonatiKur(merkez, { y: zeminY, yiginKur: (x, z, r, h, t) => kazi.yiginKur(x, z, r, h, t) }, maxAniso); // tepeler gerçek kazılabilir toprak
   santiyeGrup.add(donati.grup);
+  // ocak (Claude-2): şantiyeyi çevreleyen kazılabilir teraslı tepeler, duvarlara gömülü sökülebilir küre kayalar; çevrede ağaç, bağ, bulut
+  terasKur(kazi);
+  const ocakK = kayaKumeleriKur(kazi, THREE); santiyeGrup.add(ocakK.grup);
+  const cevre = santiyeCevreKur(zeminY, merkez, THREE, { kazi }); santiyeGrup.add(cevre.grup);
   birlestirStatik(donati.grup); // ofis, çit, konileri, kuleleri tek tek değil malzeme başına bir çizimde
   if (PROFIL.mobil) donati.isciler?.slice(2).forEach((k) => { if (k?.grup) k.grup.visible = false; }); // telefonda iki işçi yeter (her biri onlarca parça)
 
@@ -334,6 +340,8 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     if (yerelKazi) kazi.mesh.visible = yakin;
     if (!yakin) return;
     kazi.guncelle();
+    ocakK.guncelle(dt, Object.values(makineler).map((m) => ({ x: m.x, z: m.z, r: 2.2 }))); // gevşek kayaları makineler iter
+    cevre.guncelle(dt);
     camur.guncelle(dt);
     donati.guncelle(dt, px, pz);
     // Duran makinelerin altındaki toprak kazılır/yığılırsa gövdeler zemine uyum sağlasın
@@ -538,6 +546,10 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
         // KAZMA: kova ağzı toprağa değerken ileri sürünce önündeki toprak kovaya dolar (yığına dalınca daha çok, makine yavaşlar)
         if (aktif.hiz > 0.12 && A.kova > -0.2 && aktif.kovaYuk < aktif.maxYuk && kazi.icinde(agiz.x, agiz.z, 2)) {
           const onY = zeminY(agiz.x + oy.x * 0.8, agiz.z + oy.z * 0.8), ust = Math.max(0, onY - agiz.y), derin = Math.max(0, batma + 0.06);
+          if (ocakK.enYakin(agiz.x, agiz.y, agiz.z) < 0.5) { // kova kayaya değdi: kayadan küre sökülür
+            const v = ocakK.kaz(agiz.x, agiz.y, agiz.z, 0.7, aktif.maxYuk - aktif.kovaYuk);
+            if (v > 0) { aktif.kovaYuk = Math.min(aktif.maxYuk, aktif.kovaYuk + v); Y.toprakOran(aktif.kovaYuk / aktif.maxYuk); aktif.hiz *= 0.6; hidroEtkin = true; }
+          }
           if (derin > 0 || ust > 0.05) {
             const iste = Math.min(aktif.maxYuk - aktif.kovaYuk, aktif.hiz * dt * 2.7 * Math.min(1.1, derin + ust * 0.7));
             const alinan = kazi.kaz(agiz.x + oy.x * 0.45, agiz.z + oy.z * 0.45, 1.45, iste);
@@ -610,6 +622,10 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
         const kasaMes = Math.hypot(kovaP.x - kasaP.x, kovaP.z - kasaP.z);
         kasaUstunde = kasaMes < 5.4;
 
+        if (aktif.kovaYuk < aktif.maxYuk && ocakK.enYakin(kovaP.x, kovaP.y, kovaP.z) < 0.5) { // kova kayaya değdi: kayadan küre sökülür
+          const v = ocakK.kaz(kovaP.x, kovaP.y, kovaP.z, 0.7, aktif.maxYuk - aktif.kovaYuk);
+          if (v > 0) { aktif.kovaYuk = Math.min(aktif.maxYuk, aktif.kovaYuk + v); aktif.model.toprakOran(aktif.kovaYuk / aktif.maxYuk); hidroEtkin = true; }
+        }
         // Kova yere değince kazar + taneli toprak saçılması (kazSacilma)
         if (kovaP.y <= kZemin + 0.60 && aktif.kovaYuk < aktif.maxYuk && kazi.icinde(kovaP.x, kovaP.z, 2)) {
           const alinan = kazi.kaz(kovaP.x, kovaP.z, 2.2, 2.8 * dt);
