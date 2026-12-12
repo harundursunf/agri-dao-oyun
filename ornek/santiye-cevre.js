@@ -77,6 +77,7 @@ export function santiyeCevreKur(zeminY, merkez, THREE = THREE_, { kazi = null } 
     const cali = new THREE.InstancedMesh(caliG, topcukMalzeme(THREE, '#ffffff', { frek: 9, mobil }), yerler.length);
     const govdeG = new THREE.CylinderGeometry(0.045, 0.07, 1, 5); govdeG.translate(0, 0.5, 0);
     const govde = new THREE.InstancedMesh(govdeG, new THREE.MeshStandardMaterial({ color: '#4a3524', roughness: 0.95 }), yerler.length);
+    if (mobil) govde.count = 0; // telefonda asma gövdeleri çizilmez (uzaktan görünmez, ~5 bin üçgen)
     yerler.forEach(([x, z], i) => {
       const y = yer(x, z), boy = 0.55 + rnd() * 0.12;
       govde.setMatrixAt(i, _m.compose(_p.set(x, y - 0.05, z), _q.identity(), _s.set(1, boy, 1)));
@@ -151,7 +152,7 @@ export function santiyeCevreKur(zeminY, merkez, THREE = THREE_, { kazi = null } 
   const bulutGrup = new THREE.Group();
   bulutGrup.name = 'santiye_bulut';
   const bulutM = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#c9d4e4', emissiveIntensity: 0.45, roughness: 1, flatShading: true, fog: false });
-  for (let b = 0; b < (mobil ? 4 : 8); b++) {
+  for (let b = 0; b < (mobil ? 3 : 8); b++) {
     const parca = [], R = 15 + rnd() * 10, n = 5 + Math.floor(rnd() * 4);
     for (let k = 0; k < n; k++) {
       const g = new THREE.IcosahedronGeometry(R * (0.55 + rnd() * 0.5), 1);
@@ -162,7 +163,7 @@ export function santiyeCevreKur(zeminY, merkez, THREE = THREE_, { kazi = null } 
     for (let i = 0; i < p.count; i++) if (p.getY(i) < alt) p.setY(i, alt); // düz taban
     g.computeVertexNormals();
     const bulut = new THREE.Mesh(g, bulutM);
-    const a = (b / (mobil ? 4 : 8)) * Math.PI * 2 + rnd() * 0.5, r = 190 + rnd() * 230; // her yönde biri
+    const a = (b / (mobil ? 3 : 8)) * Math.PI * 2 + rnd() * 0.5, r = 190 + rnd() * 230; // her yönde biri
     bulut.position.set(Math.cos(a) * r, 85 + rnd() * 50, Math.sin(a) * r);
     bulut.rotation.y = rnd() * Math.PI;
     bulut.scale.set(1, 0.8 + rnd() * 0.3, 1);

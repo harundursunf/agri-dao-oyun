@@ -157,7 +157,7 @@ export function silindirOlustur() {
 
   // durağan parçaları malzemeye göre birleştir; hareketli/başvurulan parçalar korunur
   const korunan = new Set([tepeLamba, direksiyon]);
-  for (const ust of [arka, kab, on]) {
+  for (const ust of [arka, kab, on, tambur, lastikSol, lastikSag]) { // tambur ve lastikler kendi içinde (dönen gruplar)
     const gruplar = new Map();
     for (const c of [...ust.children]) if (c.isMesh && !korunan.has(c)) { if (!gruplar.has(c.material)) gruplar.set(c.material, []); gruplar.get(c.material).push(c); }
     for (const [mat, liste] of gruplar) {

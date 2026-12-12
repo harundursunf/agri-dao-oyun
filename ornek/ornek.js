@@ -510,10 +510,33 @@ async function basla() {
   // Uzaklık sınırı: dağ donatısı ve binekler (yüzlerce küçük parça) uzaktayken çizilmez; saniyede iki kez denetlenir.
   // Durağan parçalarda sınır küresi bir kez hesaplanır; hareketlilerde (binekler) anlık konum kullanılır.
   const UZAK_MENZIL = MOBIL ? 700 : 1500, _uzKure = new WeakMap(), _uzKutu = new THREE.Box3(), _uzS = new THREE.Sphere(), _uzV = new THREE.Vector3();
-  const BINA_UZAK = MOBIL ? 4000 : 9000; // bina parçaları (LOD) bu uzaklıktan sonra çizilmez (ekranda nokta kadar, her biri bir çizim)
+  const BINA_UZAK = MOBIL ? 4000 : 9000;
+  const KOK_UZAK = MOBIL ? 3500 : 9000;
+  const KASABA_GRUP = new Set(['sokak', 'yerler', 'pasaj_girisleri', 'balon_alani', 'elektrik', 'gundelik_hayat', 'saray']); // kökteki durağan ağlar bu uzaklıktan (küre yüzeyinden) sonra çizilmez // bina parçaları (LOD) bu uzaklıktan sonra çizilmez (ekranda nokta kadar, her biri bir çizim)
   const uzakGizleGuncelle = () => {
     const kx = kamera.position.x, kz = kamera.position.z;
     for (const c of sahne.children) if (c.isLOD) c.visible = Math.hypot(c.position.x - kx, c.position.z - kz) < BINA_UZAK;
+    // kökteki durağan ağlar (yol, ağaç, direk, kaya, kasaba parçaları): sınır küresi menzilin dışındaysa çizilmez
+    // (arazi gibi büyük parçalar kalır; kamerayı izleyen ya da hareketli nesneler: frustumCulled=false / Group, dokunulmaz)
+    for (const c of sahne.children) {
+      if (c.isLOD || !(c.isMesh || c.isPoints || c.isLine) || c.frustumCulled === false) continue;
+      let k = _uzKure.get(c);
+      if (!k) {
+        const g = c.geometry; if (!g) continue;
+        if (c.isInstancedMesh) { if (!c.boundingSphere) c.computeBoundingSphere(); _uzS.copy(c.boundingSphere); } else { if (!g.boundingSphere) g.computeBoundingSphere(); _uzS.copy(g.boundingSphere); }
+        c.updateMatrixWorld(); _uzS.applyMatrix4(c.matrixWorld);
+        k = { x: _uzS.center.x, z: _uzS.center.z, r: Number.isFinite(_uzS.radius) ? _uzS.radius : 1e9 };
+        _uzKure.set(c, k);
+      }
+      c.visible = Math.hypot(k.x - kx, k.z - kz) - k.r < KOK_UZAK;
+    }
+    // kasabanın durağan grupları (adla): sınır küresi bir kez hesaplanır; binilen balon gibi hareketliler listede yok
+    for (const c of sahne.children) {
+      if (!c.isGroup || !KASABA_GRUP.has(c.name)) continue;
+      let k = _uzKure.get(c);
+      if (!k) { _uzKutu.setFromObject(c); _uzKutu.getBoundingSphere(_uzS); k = { x: _uzS.center.x, z: _uzS.center.z, r: Number.isFinite(_uzS.radius) ? _uzS.radius : 1e9 }; _uzKure.set(c, k); }
+      c.visible = Math.hypot(k.x - kx, k.z - kz) - k.r < KOK_UZAK;
+    }
     for (const [grup, hareketli] of [[d.gruplar.dag, false], [binekKip?.grup, true]]) {
       if (!grup || !grup.visible) continue;
       for (const c of grup.children) {
