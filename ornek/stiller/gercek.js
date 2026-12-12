@@ -43,7 +43,7 @@ export function gercekAraziRengi(h, tan, r, c, sinif = 0, ek = null) {
 
 export function gercekMalzeme(tur, oz, THREE) {
   const std = (ek) => new THREE.MeshStandardMaterial({ ...oz, metalness: 0, ...ek });
-  if (tur === 'arazi') return dokuEkle(std({ flatShading: false, roughness: 0.97 }), [[3, 0.1], [22, 0.12], [160, 0.08]], { sari: 0.5, sariOlcek: 240 });
+  if (tur === 'arazi') return dokuEkle(std({ flatShading: false, roughness: 0.97 }), [[3, 0.1], [22, 0.12], [160, 0.08]], { sari: 0.5, sariOlcek: 240, kaya: true });
   if (tur === 'yol') return dokuEkle(std({ roughness: 0.9 }), [[1.2, 0.08], [18, 0.06]]);
   if (tur === 'bina') return dokuEkle(std({ roughness: 0.88 }), [[2.5, 0.05]]);
   if (tur === 'agac') return std({ roughness: 0.95 });

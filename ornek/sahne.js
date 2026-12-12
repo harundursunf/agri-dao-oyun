@@ -7,10 +7,10 @@ import { yolAyrintiKur } from './yolayrinti.js';
 import { KaziAlani } from './kazi.js';
 import { elektrikKur } from './elektrik.js';
 import { levhaAtlasi } from './levha.js';
-import { kayalikKur } from './kayalik.js';
+import { kayalikKur, dagKayaAlaniKur } from './kayalik.js';
 import { bitkiKur } from './bitki.js';
 import { yerlerKur } from './yerler.js';
-import { dagKur } from './dag.js';
+import { dagKur, DAG_NOKTALAR } from './dag.js';
 import { arabaOlustur } from './araba.js';
 import { Surus } from './surus.js';
 export { arabaOlustur, Surus };
@@ -669,6 +669,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   _sure('dag');
   const elektrik = elektrikKur(sehir.yollar, zemin, malzeme, { dizin, yd });
   const kayalik = kayalikKur(yakin, zemin, malzeme, { dizin, yd });
+  const N = DAG_NOKTALAR, dagKaya = dagI ? dagKayaAlaniKur(zemin, malzeme, { kutu: [dagI.x0, dagI.z0, dagI.x0 + (dagI.nx - 1) * dagI.dx, dagI.z0 + (dagI.nz - 1) * dagI.dz], noktalar: Object.values(N), rota: [N.eli, N.kamp1, N.kamp2, N.kayak, N.zirveYakin, N.zirve] }) : null; // Ağrı Dağı bazalt blokları
   const bitki = bitkiKur(yakin, zemin, malzeme, { dizin, yd, kazi }); // şantiyede bitki kazi.cim'e göre (kazınca kalkar)
   const sokak = sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin, binaTanim, yd);
   _sure('sokak');
@@ -685,7 +686,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
     let gorunur = true;
     Object.defineProperty(araziDag, 'visible', { get: () => gorunur, set: (v) => { gorunur = v; dagUzak.visible = !v; }, configurable: true });
   }
-  const nesneler = [yakinArazi, uzakArazi, ...ekArazi, ...yollar, ...yolAyrinti.meshler, elektrik, kayalik, bitki, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(yerlerGrup?.children.length ? [yerlerGrup] : []), ...(dagDonati?.children.length ? [dagDonati] : []), ...(sokak?.children.length ? [sokak] : [])];
+  const nesneler = [yakinArazi, uzakArazi, ...ekArazi, ...yollar, ...yolAyrinti.meshler, elektrik, kayalik, ...(dagKaya ? [dagKaya] : []), bitki, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(yerlerGrup?.children.length ? [yerlerGrup] : []), ...(dagDonati?.children.length ? [dagDonati] : []), ...(sokak?.children.length ? [sokak] : [])];
   const gruplar = { arazi: [yakinArazi, uzakArazi, ...ekArazi], araziDag, yol: yollar, bina: binalar, saray, yerler: yerlerGrup, dag: dagDonati, sokak, agac: agaclar, araba: araba.grup, isik };
   _sure('son');
   if (typeof console !== 'undefined') console.info('dünya kurulum süreleri (ms)', JSON.stringify(_sureler));

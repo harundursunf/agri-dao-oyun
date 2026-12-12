@@ -7,12 +7,15 @@ import { Sky } from 'three/addons/objects/Sky.js';
 // sari: büyük ölçekte (tarla lekeleri gibi) sarıya kayma gücü; sariOlcek: o lekelerin boyu (m)
 // parke: { en, boy, harc (m), koyu (harç koyuluğu 0..1), oyna (taş başına ton oynaması) } → kilit taşı / plak döşeme;
 // taş ekranda küçüldükçe desen söner (uzakta titreşmesin)
-export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null } = {}) {
+// kaya: true → arazide eğime bağlı kaya çıkıntıları, yamaç boyunca sel yarıntıları ve güneşte görünen kaba yüzey (normal bozma).
+//   DEM 30 m olduğu için tepeler pürüzsüz "kum tepesi" gibi durmasın diye; kar örtüsünde yalnız çok dik sırtlar kayalaşır.
+export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null, kaya = false } = {}) {
   const f = (v) => v.toFixed(4);
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vDk;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vDk;' + (kaya ? '\nvarying vec3 vDkN;' : ''))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        ${kaya ? 'vDkN = normalize(mat3(modelMatrix) * objectNormal);' : ''}
         vec4 dk0 = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
           dk0 = instanceMatrix * dk0;
@@ -24,7 +27,13 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         float dkH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float dkN(vec2 p) { vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
           return mix(mix(dkH(i), dkH(i + vec2(1.0, 0.0)), u.x), mix(dkH(i + vec2(0.0, 1.0)), dkH(i + vec2(1.0, 1.0)), u.x), u.y); }
-        float dkF(vec2 p) { float t = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { t += a * dkN(p); p = p * 2.03 + 7.1; a *= 0.5; } return t; }`)
+        float dkF(vec2 p) { float t = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { t += a * dkN(p); p = p * 2.03 + 7.1; a *= 0.5; } return t; }
+        ${kaya ? `varying vec3 vDkN;
+        vec3 dkTumsek(vec3 p, vec3 n, float h, float k) { // yükseklik alanından normal bozma (türev tabanlı tümsek)
+          vec3 dpx = dFdx(p), dpy = dFdy(p); float dhx = dFdx(h), dhy = dFdy(h);
+          vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);
+          return normalize(abs(det) * n - k * sign(det) * (dhx * r1 + dhy * r2));
+        }` : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float dkT = 1.0;
         ${katmanlar.map(([o, g], i) => `dkT += ${f(g)} * (dkF(vDk.xz / ${f(o)} + ${f(i * 13.7)}) - 0.47) * 2.0;`).join('\n        ')}
@@ -40,9 +49,42 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           float ton = 1.0 + ${f(parke.oyna ?? 0.1)} * (dkH(floor(pk) + 3.7) - 0.5) * 2.0;
           diffuseColor.rgb *= mix(mix(1.0 - ${f(parke.koyu ?? 0.4)}, ton, ic), 1.0 - ${f((parke.koyu ?? 0.4) * 0.3)}, uzak);
         }` : ''}
+        float dkYuk = 0.0, dkTumsekK = 0.0;
+        ${kaya ? `{
+          float egim = 1.0 - clamp(vDkN.y, 0.0, 1.0); // 0 düz · 0,1 ≈ 26° · 0,29 ≈ 45°
+          float px = length(fwidth(vDk.xz)); // piksel başına metre: ince ayrıntı uzakta söner (titreşmesin)
+          float yakinI = 1.0 - smoothstep(0.25, 0.9, px), yakinO = 1.0 - smoothstep(1.5, 6.0, px);
+          vec2 cz = vDk.xz + (vec2(dkN(vDk.xz / 23.0), dkN(vDk.xz / 23.0 + 4.1)) - 0.5) * 16.0; // bükülmüş alan: düzgün desen olmasın
+          float kN = dkF(cz / 11.0 + 5.3);
+          float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)), kar = smoothstep(0.42, 0.7, lum);
+          float yamac = smoothstep(0.04, 0.14, egim);
+          float volkan = smoothstep(2350.0, 3000.0, vDk.y) * (1.0 - kar); // Ağrı Dağı: bazalt bloklu, lav akıntılı volkanik yamaç
+          // kaya: dik yerde keskin sınırlı çıkıntılar + orta eğimde yer yer kaya adaları
+          float kayaM = smoothstep(0.155, 0.185, egim + (kN - 0.5) * 0.36 + volkan * 0.07); // dik yamaçta lekeli kaya, arada toprak
+          float adaN = dkF(cz / 34.0 + 1.7), adaE = 0.72 - volkan * 0.12, adaG = max(smoothstep(0.05, 0.1, egim), volkan * 0.6) * 0.8;
+          float kayaY = max(smoothstep(0.11, 0.23, egim + (kN - 0.5) * 0.36 + volkan * 0.07), smoothstep(adaE - 0.06, adaE + 0.08, adaN) * adaG); // tümsek için yumuşak maske
+          kayaM = max(kayaM, smoothstep(adaE, adaE + 0.025, adaN) * adaG);
+          kayaM *= mix(1.0, smoothstep(0.3, 0.36, egim + (kN - 0.5) * 0.1), kar); // karda yalnız dik sırtlar
+          float ince = mix(0.5, dkN(cz / 1.9 + 9.1), yakinI);
+          float catlak = smoothstep(0.9, 0.97, 1.0 - abs(dkN(cz / 3.2 + 1.3) * 2.0 - 1.0)) * yakinI; // kaya çatlakları
+          vec3 kayaR = mix(diffuseColor.rgb * vec3(0.62, 0.58, 0.55), vec3(0.15, 0.13, 0.115), 0.42) * (0.78 + 0.45 * ince) * (0.8 + 0.4 * kN) * (1.0 - 0.28 * catlak);
+          kayaR = mix(kayaR, vec3(0.055, 0.05, 0.047) * (0.8 + 0.5 * ince) * (0.85 + 0.35 * kN), volkan * 0.65); // koyu bazalt
+          diffuseColor.rgb *= 1.0 - 0.12 * yamac * (1.0 - kar) * smoothstep(0.55, 0.25, kN); // yamaçta hafif ton farkı
+          diffuseColor.rgb = mix(diffuseColor.rgb, kayaR, kayaM);
+          dkYuk = kayaY * (kN * 1.3 + ince * 0.3 - catlak * 0.2) + dkN(cz / 6.0) * 0.2 * yakinO;
+          dkTumsekK = 0.9 * (1.0 - smoothstep(0.3, 1.1, px));
+        }` : ''}
         ${sari ? `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.10, 1.03, 0.80), ${f(sari)} * smoothstep(0.35, 0.65, dkF(vDk.xz / ${f(sariOlcek)} + 3.3)));` : ''}`);
   };
-  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke);
+  if (kaya) {
+    const eski = m.onBeforeCompile;
+    m.onBeforeCompile = (s, r) => {
+      eski(s, r);
+      s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (dkTumsekK > 0.001) normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
+    };
+  }
+  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k6' : '');
   return m;
 }
 

@@ -21,7 +21,7 @@ export function kesmeTasDokusu() {
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
-  g.fillStyle = '#ddd6ca';
+  g.fillStyle = '#e6d8c2'; // sıcak bal/aşı rengi kesme taş (gölgede de sıcak kalsın)
   g.fillRect(0, 0, W, H);
   const satir = 8, sutun = 4, sH = H / satir, sW = W / sutun;
   let tohum = 1337;
@@ -30,10 +30,17 @@ export function kesmeTasDokusu() {
     const kay = (r % 2) * (sW * 0.5);
     for (let c = -1; c <= sutun; c++) {
       const bx = c * sW + kay, by = r * sH;
-      const ton = Math.round(218 + (rnd() - 0.5) * 34);
-      const sic = Math.round((rnd() - 0.5) * 10);
-      g.fillStyle = `rgb(${Math.min(255, ton + sic)},${ton},${Math.max(0, ton - 6 - sic)})`;
+      const ton = Math.round(220 + (rnd() - 0.5) * 30);
+      const sic = Math.round((rnd() - 0.5) * 12), tur = rnd();
+      let rr = ton + 10 + sic, gg = ton - 2, bb = ton - 20 - sic;            // bal rengi
+      if (tur < 0.09) { rr += 10; gg -= 10; bb -= 8; }                      // pembemsi taş
+      else if (tur > 0.93) { rr -= 22; gg -= 22; bb -= 18; }                // yıpranmış koyu taş
+      g.fillStyle = `rgb(${Math.min(255, rr)},${Math.min(255, gg)},${Math.max(0, bb)})`;
       g.fillRect(bx + 1.5, by + 1.5, sW - 3, sH - 3);
+      for (let t = 0; t < 26; t++) { // taş tanesi benekleri
+        g.fillStyle = rnd() < 0.5 ? 'rgba(90,70,50,0.10)' : 'rgba(255,248,235,0.10)';
+        g.fillRect(bx + 2 + rnd() * (sW - 5), by + 2 + rnd() * (sH - 5), 1 + rnd() * 2, 1 + rnd() * 1.5);
+      }
       // Hafif üst ışık ve alt gölge kenarı (kabartma hissi)
       g.fillStyle = 'rgba(255,252,244,0.22)';
       g.fillRect(bx + 2, by + 2, sW - 4, 2);

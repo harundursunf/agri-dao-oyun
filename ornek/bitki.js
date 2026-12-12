@@ -52,7 +52,7 @@ function cicekObegi() { // kır çiçeği: yeşil saplar + beyaz taç (örnek re
   return geometri(P, C);
 }
 function gevenYastigi() { // geven (Astragalus): alçak, dikenli, gri-yeşil yarım küre yastık
-  const g = new THREE.IcosahedronGeometry(0.42, 1).toNonIndexed(), p = g.attributes.position, r = rastgele(51), P = [], C = [], N = [];
+  const g = new THREE.IcosahedronGeometry(0.42, 1), p = g.attributes.position, r = rastgele(51), P = [], C = [], N = [];
   const alt = new THREE.Color('#4a4f2c'), ust = new THREE.Color('#9aa070'), c = new THREE.Color(), v = new THREE.Vector3(), n = new THREE.Vector3();
   const boz = new Map();
   for (let i = 0; i < p.count; i++) {
