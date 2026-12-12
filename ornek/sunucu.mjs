@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const KOK = import.meta.dirname, PORT = Number(process.env.PORT ?? 8080);
+// HOST=0.0.0.0 verilirse ev ağından (telefon) da açılır; varsayılan yalnız bu bilgisayar
+const HOST = process.env.HOST ?? '127.0.0.1';
+const yerelMi = (istek) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(istek.socket.remoteAddress);
 const DUZEN = path.join(KOK, 'veri', 'duzen');
 const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.bin': 'application/octet-stream', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 const MAX_GOVDE = 16 * 1024 * 1024;
@@ -36,6 +39,7 @@ http.createServer((istek, yanit) => {
     }
 
     if (istek.method === 'POST') {
+      if (!yerelMi(istek)) { jsonYanit(yanit, 403, { hata: 'Düzen yalnız bu bilgisayardan kaydedilir' }); return; }
       const parcalar = [];
       let boyut = 0, asildi = false;
       istek.on('data', (parca) => {
@@ -80,4 +84,10 @@ http.createServer((istek, yanit) => {
     yanit.writeHead(200, { 'content-type': TUR[path.extname(dosya)] ?? 'application/octet-stream', 'cache-control': 'no-cache' });
     yanit.end(istek.method === 'HEAD' ? undefined : veri);
   });
-}).listen(PORT, '127.0.0.1', () => console.log(`Örnek hazır: http://localhost:${PORT}/`));
+}).listen(PORT, HOST, async () => {
+  console.log(`Örnek hazır: http://localhost:${PORT}/`);
+  if (HOST !== '127.0.0.1') {
+    const os = await import('node:os');
+    for (const arayuz of Object.values(os.networkInterfaces()).flat()) if (arayuz?.family === 'IPv4' && !arayuz.internal) console.log(`Ev ağından (telefon): http://${arayuz.address}:${PORT}/`);
+  }
+});
