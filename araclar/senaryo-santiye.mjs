@@ -101,4 +101,34 @@ await senaryoCalistir('santiye', { port: 8096 }, async ({ sayfa, ac, adim, tusBa
     if (s.bicakYuk > 0.16) throw new Error(`dozer bıçağı inmedi (${s.bicakYuk})`);
     return `bicakYuk=${s.bicakYuk} · bicakToprak=${s.bicakToprak}`;
   });
+
+  await adim('OBB çarpışma: kamyon → kepçe (içinden geçmez/itmez)', async () => {
+    await sayfa.keyboard.press('KeyF'); // dozerden in
+    await bekle(200);
+    // Kamyona binip kepçeye doğru yönelt ve W ile tam gaz sür
+    const kepOnce = await sayfa.evaluate(() => {
+      const kp = window.__oyun.santiye.makineler.kepce;
+      const km = window.__oyun.santiye.makineler.kamyon;
+      const yon = Math.atan2(kp.x - (kp.x + 8), kp.z - kp.z); // -X kepçeye dönük
+      window.__oyun.santiye.kamyonYaklastir(kp.x + 8, kp.z, yon);
+      window.__oyun.testGit(kp.x + 8, kp.z + 2, 'yaya');
+      return { x: kp.x, z: kp.z };
+    });
+    await bekle(200);
+    await sayfa.keyboard.press('KeyF');
+    await bekle(200);
+    await tusBas('KeyW', 1800);
+    const son = await sayfa.evaluate(() => ({
+      kp: window.__oyun.santiye.makineler.kepce,
+      km: window.__oyun.santiye.makineler.kamyon,
+      y: window.__oyun.y,
+      zy: window.__oyun.zeminY,
+    }));
+    const kpKayma = Math.hypot(son.kp.x - kepOnce.x, son.kp.z - kepOnce.z);
+    const araMes = Math.hypot(son.km.x - son.kp.x, son.km.z - son.kp.z);
+    if (kpKayma > 0.05) throw new Error(`hareketsiz kepçe itildi (${kpKayma.toFixed(2)} m)`);
+    if (araMes < 4.5) throw new Error(`kamyon kepçenin içine girdi (mesafe=${araMes.toFixed(2)} m)`);
+    if (son.y < son.zy - 0.15) throw new Error(`gövde toprağa gömüldü (y=${son.y} zy=${son.zy})`);
+    return `mesafe=${araMes.toFixed(2)} m · kepçeKayma=${kpKayma.toFixed(2)} m · Δy=${(son.y - son.zy).toFixed(2)} m`;
+  });
 });

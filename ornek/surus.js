@@ -145,9 +145,11 @@ export class Surus {
     const haritaDisi = !(Z.icinde ? Z.icinde(nx, nz, 60) : Z.yakin.icinde(nx, nz, 60));
     const yayaEngel = Z.yayaMi?.(burunX, burunZ);
     const binaCarpti = this.dizin.icinde(burunX, burunZ) || this.dizin.icinde(solOnX, solOnZ) || this.dizin.icinde(sagOnX, sagOnZ);
+    // Şantiye yığınlarında >30° dik tepeye gömülmesin: durup hafif geri kaysın
+    const dikYigin = Math.abs(this.hiz) > 0.1 && (yuzey(burunX, burunZ) - yuzey(this.x, this.z)) / 2.15 > 0.58;
 
-    if (haritaDisi || yayaEngel) {
-      this.hiz *= -0.22;
+    if (haritaDisi || yayaEngel || dikYigin) {
+      this.hiz *= dikYigin ? -0.15 : -0.22;
       this.yanalHiz *= 0.3;
     } else if (binaCarpti) {
       if (Math.abs(this.hiz) > 4.8) this.sonDarbe = Math.min(3, Math.abs(this.hiz) / 5.5);
@@ -208,7 +210,8 @@ export class Surus {
     const T = (u, w) => yuzey(this.x + gx * u + gz * w, this.z + gz * u - gx * w);
     const sOn = T(1.30, 0.80), sgOn = T(1.30, -0.80), sArka = T(-1.28, 0.80), sgArka = T(-1.28, -0.80);
     this.tekerY = [sOn, sgOn, sArka, sgArka];
-    this.y += ((sOn + sgOn + sArka + sgArka) / 4 - this.y) * Math.min(1, k * 2);
+    const hedefY = Math.max((sOn + sgOn + sArka + sgArka) / 4, yuzey(this.x, this.z));
+    this.y += (hedefY - this.y) * Math.min(1, k * 2);
 
     this.zeminEgim += (Math.atan2((sOn + sgOn - sArka - sgArka) / 2, 2.58) - this.zeminEgim) * k;
     this.zeminYatis += (Math.atan2((sOn + sArka - sgOn - sgArka) / 2, 1.60) - this.zeminYatis) * k;

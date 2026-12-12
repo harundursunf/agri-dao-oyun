@@ -884,6 +884,7 @@ async function basla() {
       trafik?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
       hayat?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
       santiyeKip?.guncelleArkaPlan(dt, k.x, k.z);
+      if (ctx.kip.aktifAd === 'arac') santiyeKip?.arabaCarpismaCoz?.(surus);
       dogalYerler?.guncelle(k.x, k.z);
       if (d.gruplar.dag?.visible) d.gruplar.dag.userData.guncelle?.(dt);
     }
