@@ -1,0 +1,103 @@
+// Dokunmatik kontroller (telefon/tablet): kipe göre değişen düzen.
+//   araç ve iş makinesi: solda direksiyon simidi (çevirdikçe ara değerli döner, bırakınca ortalar), sağda gaz/fren pedalı, el freni
+//   yürüyüş: solda joystick; koş (aç/kapa), zıpla
+//   diğer (at, kayak, balon): solda joystick
+//   her kipte: bağlama göre yazısı değişen eylem düğmesi (F: Bin / İn / Kullan…), kamera; yükleyicide kova paneli
+// Ayrıca: dikey tutulunca "yan çevir" uyarısı, tarayıcıda ilk dokunuşta tam ekran + yatay kilit, kısa titreşim geri bildirimi.
+const yakala = (el, id) => { try { el.setPointerCapture(id); } catch {} }; // bazı tarayıcılar/yapay dokunuşlar reddeder: düğme yine çalışsın
+
+export function dokunmatikKur({ girdi, ctx, ses, $ }) {
+  const kok = document.documentElement, b = girdi.basili;
+  kok.classList.add('dok-acik');
+  $('dokunmatik').style.display = 'block';
+  const titret = () => { try { navigator.vibrate?.(8); } catch {} };
+  const uygulamaMi = !!window.Capacitor?.isNativePlatform?.();
+
+  // tarayıcıda ilk dokunuşta tam ekran ve yatay kilit (iPhone Safari desteklemez; uygulamada yerel tam ekran var)
+  const tamEkran = () => {
+    if (uygulamaMi || document.fullscreenElement || !kok.requestFullscreen) return;
+    kok.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+  };
+  addEventListener('pointerdown', tamEkran, { capture: true });
+
+  // ---- joystick ----
+  const joy = $('dokJoy'), top = $('dokTop');
+  let joyId = null, jx0 = 0, jy0 = 0;
+  const joySifirla = () => { joyId = null; top.style.transform = 'translate(0, 0)'; b.sol = b.sag = b.gaz = b.fren = false; };
+  joy.addEventListener('pointerdown', (e) => {
+    ses.baslat(); joyId = e.pointerId; yakala(joy, e.pointerId);
+    const r = joy.getBoundingClientRect(); jx0 = r.left + r.width / 2; jy0 = r.top + r.height / 2;
+  });
+  joy.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== joyId) return;
+    const R = joy.clientWidth * 0.36, dx = Math.max(-R, Math.min(R, e.clientX - jx0)), dy = Math.max(-R, Math.min(R, e.clientY - jy0));
+    top.style.transform = `translate(${dx}px, ${dy}px)`;
+    const e2 = R * 0.28;
+    b.sol = dx < -e2; b.sag = dx > e2; b.gaz = dy < -e2; b.fren = dy > e2;
+  });
+  joy.addEventListener('pointerup', joySifirla); joy.addEventListener('pointercancel', joySifirla);
+
+  // ---- direksiyon simidi ----
+  const dir = $('dokDireksiyon'), simit = dir.querySelector('svg');
+  const MAKS = 2.3; // ±132°
+  let dirId = null, aci = 0, sonAci = 0, donus = null;
+  const dirUygula = () => {
+    simit.style.transform = `rotate(${aci}rad)`;
+    const v = -aci / MAKS; // + sola
+    b.direksiyon = Math.abs(v) < 0.03 ? 0 : v;
+    b.sol = v > 0.14; b.sag = v < -0.14;
+  };
+  const merkez = () => { const r = dir.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  dir.addEventListener('pointerdown', (e) => {
+    ses.baslat(); titret(); e.preventDefault();
+    dirId = e.pointerId; yakala(dir, e.pointerId); cancelAnimationFrame(donus);
+    const [cx, cy] = merkez(); sonAci = Math.atan2(e.clientY - cy, e.clientX - cx);
+  });
+  dir.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== dirId) return;
+    const [cx, cy] = merkez(), a = Math.atan2(e.clientY - cy, e.clientX - cx);
+    let d = a - sonAci; d = Math.atan2(Math.sin(d), Math.cos(d)); sonAci = a;
+    aci = Math.max(-MAKS, Math.min(MAKS, aci + d)); dirUygula();
+  });
+  const dirBirak = () => { // bırakınca yay gibi ortaya döner
+    dirId = null;
+    const adim = () => { aci *= 0.72; if (Math.abs(aci) < 0.01) aci = 0; dirUygula(); if (aci) donus = requestAnimationFrame(adim); };
+    donus = requestAnimationFrame(adim);
+  };
+  dir.addEventListener('pointerup', dirBirak); dir.addEventListener('pointercancel', dirBirak);
+
+  // ---- basılı tutulan (pedal, el freni), aç/kapa (koş) ve tek vuruş (F, kamera, zıpla, kova) düğmeleri ----
+  for (const btn of document.querySelectorAll('#dokunmatik [data-dok]')) {
+    const ad = btn.dataset.dok, kalici = btn.hasAttribute('data-kalici');
+    btn.addEventListener('pointerdown', (e) => {
+      ses.baslat(); titret(); e.preventDefault(); yakala(btn, e.pointerId);
+      if (kalici) { b[ad] = !b[ad]; btn.classList.toggle('etkin', b[ad]); return; }
+      b[ad] = true; btn.classList.add('etkin');
+    });
+    if (!kalici) {
+      const birak = () => { b[ad] = false; btn.classList.remove('etkin'); };
+      btn.addEventListener('pointerup', birak); btn.addEventListener('pointercancel', birak);
+    }
+  }
+  for (const btn of document.querySelectorAll('#dokunmatik [data-dok-tik]')) {
+    btn.addEventListener('pointerdown', (e) => { ses.baslat(); titret(); e.preventDefault(); girdi.basildi.add(btn.dataset.dokTik); btn.classList.add('etkin'); setTimeout(() => btn.classList.remove('etkin'), 140); });
+  }
+
+  // ---- kipe göre düzen, eylem düğmesi yazısı, yan çevir uyarısı (4 kez/sn) ----
+  const eylem = $('dokEylem'), etk = $('etkilesim'), yatay = $('dokYatay');
+  let sonDuzen = '';
+  setInterval(() => {
+    const kip = ctx.kip.aktifAd;
+    const duzen = kip === 'arac' || kip === 'santiye' ? 'dok-arac' : kip === 'yaya' ? 'dok-yaya' : 'dok-diger';
+    if (duzen !== sonDuzen) {
+      kok.classList.remove('dok-arac', 'dok-yaya', 'dok-diger'); kok.classList.add(duzen);
+      b.sol = b.sag = b.gaz = b.fren = b.elFreni = false; b.direksiyon = 0; aci = 0; dirUygula(); joySifirla();
+      if (duzen !== 'dok-yaya') { b.kos = false; $('dokKos')?.classList.remove('etkin'); }
+      sonDuzen = duzen;
+    }
+    const metin = etk && etk.style.display !== 'none' ? etk.textContent.replace(/^F\s*·\s*/, '').trim() : '';
+    eylem.textContent = metin ? (metin.length > 18 ? metin.slice(0, 17) + '…' : metin) : 'Etkileşim';
+    eylem.classList.toggle('hazir', !!metin);
+    if (yatay) yatay.style.display = innerHeight > innerWidth * 1.05 ? 'flex' : 'none';
+  }, 250);
+}

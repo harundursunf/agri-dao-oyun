@@ -102,7 +102,8 @@ export class Surus {
     this.hiz = Math.min(MAX, Math.max(-MAX_GERI, this.hiz));
 
     // 2) Hıza göre direksiyon ve kendiliğinden toplanma
-    const direksiyonGirdi = (g.sol ? 1 : 0) - (g.sag ? 1 : 0);
+    // dokunmatik direksiyon simidi ara değer verir (−1…1, + sola); yoksa klavye tam sağ/sol
+    const direksiyonGirdi = g.direksiyon ? Math.max(-1, Math.min(1, g.direksiyon)) : (g.sol ? 1 : 0) - (g.sag ? 1 : 0);
     const maxAci = 0.56 / (1 + Math.abs(this.hiz) / 13.5);
     const hedefDir = direksiyonGirdi * maxAci;
     const toplamaHizi = direksiyonGirdi === 0 ? 3.2 + Math.abs(this.hiz) * 0.22 : 2.9;

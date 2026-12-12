@@ -3,6 +3,7 @@ import * as THREE from './lib/three.module.js';
 import { dunyaKur, gokOlustur, yenidenOrnekle, AYAR } from './sahne.js';
 import { PROFIL } from './stiller/ortak.js';
 import { gunlukBaslat } from './gunluk.js';
+import { dokunmatikKur } from './dokunmatik.js';
 import { STILLER, TUM_STILLER } from './stiller/index.js';
 import { tabelaGrupKur } from './tabela.js';
 import { karakterOlustur } from './karakter.js';
@@ -832,40 +833,7 @@ async function basla() {
 
   // ---- Dokunmatik Kontroller (mobil / APK algılanınca veya ?dokunmatik) ----
   const dokunmatikMi = ('ontouchstart' in window && navigator.maxTouchPoints > 0) || P.has('dokunmatik');
-  if (dokunmatikMi && $('dokunmatik')) {
-    document.documentElement.classList.add('dok-acik');
-    $('dokunmatik').style.display = 'block';
-    const joy = $('dokJoy'), top = $('dokTop');
-    let joyId = null, jx0 = 0, jy0 = 0;
-    const joySifirla = () => {
-      joyId = null;
-      top.style.transform = 'translate(0, 0)';
-      girdi.basili.sol = girdi.basili.sag = false;
-      if (ctx.kip.aktifAd !== 'arac') girdi.basili.gaz = girdi.basili.fren = false;
-    };
-    joy?.addEventListener('pointerdown', (e) => {
-      ses.baslat(); joyId = e.pointerId; joy.setPointerCapture(e.pointerId);
-      const r = joy.getBoundingClientRect(); jx0 = r.left + r.width / 2; jy0 = r.top + r.height / 2;
-    });
-    joy?.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== joyId) return;
-      const dx = Math.max(-42, Math.min(42, e.clientX - jx0)), dy = Math.max(-42, Math.min(42, e.clientY - jy0));
-      top.style.transform = `translate(${dx}px, ${dy}px)`;
-      girdi.basili.sol = dx < -12; girdi.basili.sag = dx > 12;
-      if (ctx.kip.aktifAd !== 'arac') { girdi.basili.gaz = dy < -12; girdi.basili.fren = dy > 12; }
-    });
-    joy?.addEventListener('pointerup', joySifirla);
-    joy?.addEventListener('pointercancel', joySifirla);
-    for (const btn of document.querySelectorAll('[data-dok]')) {
-      const kAd = btn.dataset.dok;
-      btn.addEventListener('pointerdown', (e) => { ses.baslat(); e.preventDefault(); girdi.basili[kAd] = true; btn.classList.add('etkin'); });
-      const birak = () => { girdi.basili[kAd] = false; btn.classList.remove('etkin'); };
-      btn.addEventListener('pointerup', birak); btn.addEventListener('pointercancel', birak);
-    }
-    for (const btn of document.querySelectorAll('[data-dok-tik]')) {
-      btn.addEventListener('pointerdown', (e) => { ses.baslat(); e.preventDefault(); girdi.basildi.add(btn.dataset.dokTik); });
-    }
-  }
+  if (dokunmatikMi && $('dokunmatik')) dokunmatikKur({ girdi, ctx, ses, $ }); // direksiyon, pedallar, joystick, eylem düğmeleri (dokunmatik.js)
 
   // ---- ana döngü ----
   const saat = new THREE.Clock(), v = new THREE.Vector3();

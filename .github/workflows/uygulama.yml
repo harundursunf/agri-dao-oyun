@@ -42,6 +42,43 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i '0,/<application/s//<application android:usesCleartextTraffic="true"/' $M
           sed -i '0,/<activity/s//<activity android:screenOrientation="sensorLandscape"/' $M
+          # tam ekran: durum ve gezinme çubukları gizli (kenardan kaydırınca kısa görünür), çentiğe kadar çizim
+          PAKET=$(node -p "require('./capacitor.config.json').appId")
+          F=android/app/src/main/java/$(echo $PAKET | tr . /)/MainActivity.java
+          cat > "$F" <<'JAVA'
+          package PAKET_ADI;
+
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.WindowManager;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  if (Build.VERSION.SDK_INT >= 28) getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                  tamEkran();
+              }
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) tamEkran();
+              }
+              private void tamEkran() {
+                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+                  WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                  c.hide(WindowInsetsCompat.Type.systemBars());
+                  c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+              }
+          }
+          JAVA
+          sed -i "s/PAKET_ADI/$PAKET/" "$F"
+          head -3 "$F"
           npx cap sync android
           grep -n "usesCleartextTraffic\|screenOrientation" $M
       - name: APK (hata ayıklama imzalı)
@@ -81,6 +118,7 @@ jobs:
           $PB -c "Add :NSLocalNetworkUsageDescription string Oyunu bilgisayardaki geliştirme sunucusundan anlık güncellemeyle yüklemek için" $P || true
           $PB -c "Add :UIRequiresFullScreen bool true" $P || true
           $PB -c "Add :UIStatusBarHidden bool true" $P || true
+          $PB -c "Add :UIViewControllerBasedStatusBarAppearance bool false" $P || $PB -c "Set :UIViewControllerBasedStatusBarAppearance false" $P
           $PB -c "Delete :UISupportedInterfaceOrientations" $P || true
           $PB -c "Add :UISupportedInterfaceOrientations array" $P
           $PB -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationLandscapeLeft" $P
