@@ -2,6 +2,8 @@
 // Küçük Ağrı eteği, taş rüzgârlıklı kamp çadırları, bayraklar, taş işaretli patika,
 // "Ağrı Dağı 5137 m" zirve levhası (HGM / TDF resmî yüksekliği) ve volkanik kaya serpintisi.
 import * as THREE from './lib/three.module.js';
+import { karakterOlustur } from './karakter.js';
+import { binekOlustur } from './binek.js';
 
 // Güney tırmanış rotası üzerindeki yaklaşık konumlar (Copernicus GLO-30 dag.bin üzerinden)
 export const DAG_NOKTALAR = {
@@ -82,6 +84,28 @@ class YapiAgi {
     }
     // Giriş körüğü
     this.kutuYonlu(cx + s * (r * 0.85), y0 - 0.15, cz + c * (r * 0.85), 0.72, h * 0.62, 0.55, yon, koyu, col);
+    // 4 köşe gergi ipi ve zemin kazığı
+    for (let i = 0; i < 4; i++) {
+      const a = yon + (Math.PI / 2) * i + Math.PI / 4;
+      const sx = Math.sin(a), sz = Math.cos(a);
+      const ax = cx + sx * r * 0.88, ay = y0 + h * 0.55, az = cz + sz * r * 0.88;
+      const bx = cx + sx * (r + 1.05), by = y0 - 0.12, bz = cz + sz * (r + 1.05);
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      const boy = Math.hypot(bx - ax, bz - az);
+      this.kutuYonlu(bx, by - 0.12, bz, 0.06, 0.28, 0.06, a, koyu, koyu);
+      // Gergi ipi şeridi (eğimli ince çubuk)
+      const q0 = [ax - sz * 0.02, ay, az + sx * 0.02], q1 = [ax + sz * 0.02, ay, az - sx * 0.02];
+      const q2 = [bx + sz * 0.02, by + 0.08, bz - sx * 0.02], q3 = [bx - sz * 0.02, by + 0.08, bz + sx * 0.02];
+      this.dortgen(q0, q1, q2, q3, koyu);
+      this.dortgen(q1, q0, q3, q2, koyu);
+    }
+  }
+  // Kamp yemek masası + banklar
+  yemekMasasi(cx, y0, cz, yon, ahsap) {
+    this.kutuYonlu(cx, y0 + 0.72, cz, 2.2, 0.09, 0.92, yon, ahsap, ahsap);
+    const s = Math.sin(yon), c = Math.cos(yon);
+    for (const lx of [-0.85, 0.85]) this.kutuYonlu(cx + lx * c, y0 - 0.15, cz - lx * s, 0.12, 0.88, 0.78, yon, ahsap, ahsap);
+    for (const dz of [-0.78, 0.78]) this.kutuYonlu(cx + dz * s, y0 + 0.42, cz + dz * c, 2.1, 0.07, 0.32, yon, ahsap, ahsap);
   }
   // Taş duvar rüzgârlık (hilal yay şeklinde)
   ruzgarlik(cx, cz, r, aciBas, aciBit, yuk, zemin, col, ust) {
@@ -247,6 +271,10 @@ export function dagKur(zemin, malzeme, PALET) {
     // Kamp bayrakları (uzaktan seçilir)
     ag.bayrak(x + 1, zemin.y(x + 1, z - 2), z - 2, 5.8, 0.7, R.direk, R.kirmizi);
     ag.bayrak(x - 8, zemin.y(x - 8, z + 5), z + 5, 4.6, 0.85, R.direk, R.sari);
+    // Kamp 1 yemek çadırı (büyük yeşil/sarı kubbe) + ahşap yemek masası + banklar
+    const ymx = x - 1.5, ymz = z + 2.2, ymy = zemin.y(ymx, ymz);
+    ag.dagCadiri(ymx - 4.2, zemin.y(ymx - 4.2, ymz + 3.5), ymz + 3.5, 3.1, 2.35, 0.25, R.sari, R.koyu);
+    ag.yemekMasasi(ymx, ymy, ymz, 0.25, R.ahsap);
     // Taş ateş çemberi ve sandıklar
     const cy = zemin.y(x, z);
     ag.kutuYonlu(x + 2.5, cy - 0.2, z + 3.2, 1.1, 0.75, 0.7, 0.3, R.ahsap, R.ahsap);
@@ -287,7 +315,7 @@ export function dagKur(zemin, malzeme, PALET) {
   for (let s = 0; s < rota.length - 1; s++) {
     const a = rota[s], b = rota[s + 1];
     const L = Math.hypot(b.x - a.x, b.z - a.z);
-    const adet = Math.max(4, Math.floor(L / 110));
+    const adet = Math.max(6, Math.floor(L / 82));
     for (let k = 1; k < adet; k++) {
       const t = k / adet;
       // Doğal kıvrımlı patika hattı
@@ -364,6 +392,149 @@ export function dagKur(zemin, malzeme, PALET) {
     inst.computeBoundingSphere();
     grup.add(inst);
   }
+
+  // 8) Kamp ateşleri (taş ocak, odun kütükleri, titreyen alev, yükselen duman kümesi)
+  const atesler = [];
+  const odunM = malzeme('bina', { color: '#473020' });
+  const alevDisM = new THREE.MeshBasicMaterial({ color: '#ff6d18' });
+  const alevIcM = new THREE.MeshBasicMaterial({ color: '#ffe66e' });
+  const dumanM = new THREE.MeshBasicMaterial({ color: '#c8cfd6', transparent: true, opacity: 0.42, depthWrite: false });
+  for (const [fx, fz] of [[DAG_NOKTALAR.kamp1.x + 0.5, DAG_NOKTALAR.kamp1.z + 1.2], [DAG_NOKTALAR.eli.x - 1.2, DAG_NOKTALAR.eli.z - 2.5]]) {
+    const fy = zemin.y(fx, fz);
+    const fg = new THREE.Group();
+    fg.position.set(fx, fy, fz);
+    // Taş çember + çapraz odunlar
+    const tasGeo = new THREE.DodecahedronGeometry(0.18, 0);
+    const tasM = malzeme('arazi', { color: '#524b45' });
+    for (let i = 0; i < 9; i++) {
+      const a = (Math.PI * 2 * i) / 9;
+      const t = new THREE.Mesh(tasGeo, tasM);
+      t.position.set(Math.sin(a) * 0.72, 0.08, Math.cos(a) * 0.72);
+      fg.add(t);
+    }
+    for (let i = 0; i < 4; i++) {
+      const k = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.85, 6), odunM);
+      k.position.set(0, 0.14, 0);
+      k.rotation.set(0.9, (i * Math.PI) / 4, 0.4);
+      fg.add(k);
+    }
+    const aDis = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.95, 7), alevDisM);
+    aDis.position.y = 0.50;
+    const aIc = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.62, 6), alevIcM);
+    aIc.position.y = 0.36;
+    fg.add(aDis, aIc);
+    const dumanlar = [];
+    for (let i = 0; i < 6; i++) {
+      const dm = new THREE.Mesh(new THREE.SphereGeometry(0.24 + i * 0.08, 7, 5), dumanM);
+      dm.position.set(i * 0.22 + Math.sin(i * 1.7) * 0.18, 1.0 + i * 0.68, Math.cos(i * 1.3) * 0.16);
+      fg.add(dm);
+      dumanlar.push({ mesh: dm, faz: i / 6 });
+    }
+    grup.add(fg);
+    atesler.push({ aDis, aIc, dumanlar });
+  }
+
+  // 9) Dağcılar, rehberler (sırt çantalı & batonlu karakter.js) ve yüklü ikmal katırları
+  const dagcilar = [];
+  const cantaRenk = ['#c93b24', '#2663a8', '#d98a1c', '#2e7d52'];
+  const batonM = malzeme('bina', { color: '#cfd4da' });
+  const dagciNoktalar = [
+    // 1. Kamp dağcıları ve rehber
+    { x: DAG_NOKTALAR.kamp1.x - 2.2, z: DAG_NOKTALAR.kamp1.z + 0.6, yon: 0.9,  tohum: 6101, yuru: false },
+    { x: DAG_NOKTALAR.kamp1.x + 1.8, z: DAG_NOKTALAR.kamp1.z + 2.4, yon: -1.1, tohum: 6102, yuru: false },
+    { x: DAG_NOKTALAR.kamp1.x - 5.5, z: DAG_NOKTALAR.kamp1.z - 2.0, yon: 0.4,  tohum: 6103, yuru: true  },
+    // Eli kamp rehberi
+    { x: DAG_NOKTALAR.eli.x - 2.5,   z: DAG_NOKTALAR.eli.z - 1.5,   yon: 0.6,  tohum: 6104, yuru: false },
+    // 2. Kamp yüksek irtifa dağcıları
+    { x: DAG_NOKTALAR.kamp2.x - 1.5, z: DAG_NOKTALAR.kamp2.z + 1.2, yon: 0.3,  tohum: 6105, yuru: false },
+    { x: DAG_NOKTALAR.kamp2.x + 2.4, z: DAG_NOKTALAR.kamp2.z - 1.8, yon: -0.9, tohum: 6106, yuru: true  },
+    // Kamp 1 → Kamp 2 patikasında tırmanan dağcı ekibi
+    { x: (DAG_NOKTALAR.kamp1.x + DAG_NOKTALAR.kamp2.x) * 0.5, z: (DAG_NOKTALAR.kamp1.z + DAG_NOKTALAR.kamp2.z) * 0.5, yon: -0.38, tohum: 6107, yuru: true },
+    { x: (DAG_NOKTALAR.kamp1.x + DAG_NOKTALAR.kamp2.x) * 0.5 + 3, z: (DAG_NOKTALAR.kamp1.z + DAG_NOKTALAR.kamp2.z) * 0.5 + 5, yon: -0.38, tohum: 6108, yuru: true },
+  ];
+  dagciNoktalar.forEach((dn, idx) => {
+    const k = karakterOlustur(dn.tohum);
+    const canta = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.54, 0.24), malzeme('bina', { color: cantaRenk[idx % cantaRenk.length] }));
+    canta.position.set(0, 1.24, -0.22);
+    const baton = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.012, 1.25, 5), batonM);
+    baton.position.set(0.32, 0.65, 0.22);
+    baton.rotation.x = 0.14;
+    k.grup.add(canta, baton);
+    k.grup.position.set(dn.x, zemin.y(dn.x, dn.z), dn.z);
+    k.grup.rotation.y = dn.yon;
+    grup.add(k.grup);
+    dagcilar.push({ k, ...dn, faz: idx * 1.1 });
+  });
+
+  // Yüklü dağ ikmal katırları (Eli ve Kamp 1'de)
+  for (const [mx, mz, myon, renk] of [
+    [DAG_NOKTALAR.kamp1.x + 5.2, DAG_NOKTALAR.kamp1.z - 4.2, -0.8, '#5a3f2d'],
+    [DAG_NOKTALAR.eli.x + 2.4,   DAG_NOKTALAR.eli.z + 2.2,   0.5,  '#634734'],
+  ]) {
+    const km = binekOlustur('katir', renk, { yuklu: true });
+    km.grup.position.set(mx, zemin.y(mx, mz), mz);
+    km.grup.rotation.y = myon;
+    grup.add(km.grup);
+  }
+
+  // 10) Buzul yarıkları (4.300–4.850 m kar/buzul yamacında mavi-lacivert derin yarıklar)
+  const yarikDisM = new THREE.MeshLambertMaterial({ color: '#4c88b0', side: THREE.DoubleSide });
+  const yarikIcM = new THREE.MeshLambertMaterial({ color: '#142c44', side: THREE.DoubleSide });
+  for (const [ux, uz, boy, yon] of [
+    [14140, -19020, 26, 1.15],
+    [14285, -19340, 34, 0.95],
+    [14370, -19560, 28, 1.32],
+    [14490, -19840, 30, 0.85],
+    [14190, -19140, 20, 1.40],
+  ]) {
+    const seg = 10, s = Math.sin(yon), c = Math.cos(yon);
+    const kurSerit = (en, yPay, m) => {
+      const p = [], id = [];
+      for (let i = 0; i <= seg; i++) {
+        const t = i / seg - 0.5;
+        const w = en * Math.sin((i / seg) * Math.PI);
+        const cx2 = ux + s * t * boy, cz2 = uz + c * t * boy;
+        const lx = c * w, lz = -s * w;
+        p.push(cx2 - lx, zemin.y(cx2 - lx, cz2 - lz) + yPay, cz2 - lz, cx2 + lx, zemin.y(cx2 + lx, cz2 + lz) + yPay, cz2 + lz);
+        if (i < seg) { const b = i * 2; id.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setIndex(id);
+      g.computeVertexNormals();
+      return new THREE.Mesh(g, m);
+    };
+    grup.add(kurSerit(1.9, 0.12, yarikDisM), kurSerit(0.75, 0.16, yarikIcM));
+  }
+
+  // Canlı animasyon kancası (ateş titremesi, yükselen duman, yürüyen dağcılar)
+  let tAnim = 0;
+  grup.userData.guncelle = (dt) => {
+    tAnim += dt;
+    for (const a of atesler) {
+      const tit = 0.86 + Math.sin(tAnim * 18) * 0.12 + Math.cos(tAnim * 27) * 0.08;
+      a.aDis.scale.set(1, tit, 1);
+      a.aIc.scale.set(1, 0.9 + Math.cos(tAnim * 22) * 0.15, 1);
+      for (const d of a.dumanlar) {
+        d.faz = (d.faz + dt * 0.22) % 1;
+        d.mesh.position.set(Math.sin(tAnim * 1.2 + d.faz * 5) * 0.35 * d.faz, 0.9 + d.faz * 4.2, Math.cos(tAnim * 0.9 + d.faz * 4) * 0.25 * d.faz);
+        const s = 0.7 + d.faz * 1.4;
+        d.mesh.scale.setScalar(s);
+      }
+    }
+    for (const d of dagcilar) {
+      if (d.yuru) {
+        const kay = Math.sin(tAnim * 0.24 + d.faz) * 5.0;
+        const nx = d.x + Math.sin(d.yon) * kay, nz = d.z + Math.cos(d.yon) * kay;
+        const ileri = Math.cos(tAnim * 0.24 + d.faz) >= 0;
+        d.k.grup.position.set(nx, zemin.y(nx, nz), nz);
+        d.k.grup.rotation.y = ileri ? d.yon : d.yon + Math.PI;
+        d.k.animasyon(dt, { hiz: 1.25 });
+      } else {
+        d.k.animasyon(dt, { hiz: 0 });
+      }
+    }
+  };
 
   return grup;
 }

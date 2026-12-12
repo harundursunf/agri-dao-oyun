@@ -170,11 +170,12 @@ export function binekKipiKur(ctx) {
       m.grup.rotation.set(-aktif.egim * 0.75, aktif.yon, 0);
       m.animasyon(dt, { hiz, adimCb: (k) => c.ses.adimSesi(k) });
 
-      // Binici karakterini eyerin üstünde tut
+      // Binici karakterini eyerin üstünde tut (bacaklar üzengide, eller dizginde!)
       const kar = c.yaya?.karakter;
       if (kar) {
-        kar.grup.position.set(aktif.x, aktif.y + m.biniciY - 0.52, aktif.z);
-        kar.grup.rotation.set(0, aktif.yon, 0);
+        kar.grup.position.set(aktif.x, aktif.y + m.biniciY - 0.74, aktif.z);
+        kar.grup.rotation.set(-aktif.egim * 0.5, aktif.yon, 0);
+        kar.animasyon(dt, { hiz, kosuyor: Math.abs(hiz) > 6.5, binici: true });
       }
     },
 

@@ -321,13 +321,32 @@ function icMekanKur(maxAniso) {
   ];
   for (const dk of [...altDukkanlar, ...ustDukkanlar]) dukkanKur(grup, dk, maxAniso);
 
-  // Çay ocağı önünde 2 küçük alçak çay masası + tabure
+  // Çay ocağı önünde alçak çay masaları + bakır semaver + koridor vitrin stantları (rulo halılar, giyim askısı, takı vitrini)
   const ahsapM = new THREE.MeshLambertMaterial({ color: '#7a5233' });
+  const bakirM = new THREE.MeshLambertMaterial({ color: '#c47938' });
   for (const tz of [-3.4, -6.6]) {
     ekle(new THREE.BoxGeometry(0.75, 0.06, 0.75), ahsapM, 2.75, 0.52, tz);
     ekle(new THREE.BoxGeometry(0.12, 0.52, 0.12), demirM, 2.75, 0.26, tz);
     ekle(new THREE.BoxGeometry(0.32, 0.36, 0.32), ahsapM, 2.15, 0.18, tz);
   }
+  ekle(new THREE.CylinderGeometry(0.18, 0.20, 0.56, 10), bakirM, 2.75, 0.84, -3.4); // parlak semaver
+  // Hediyelik & Halı önünde renkli rulo halı/kilim sepeti
+  const haliRenk = ['#9e2420', '#1f4e7a', '#c98e26', '#2c6b48', '#7d2a4d'];
+  haliRenk.forEach((hr, i) => {
+    const rm = new THREE.MeshLambertMaterial({ color: hr });
+    ekle(new THREE.CylinderGeometry(0.11, 0.11, 1.32, 8), rm, 2.95 + (i % 2) * 0.22, 0.66, 0.6 + i * 0.24, 0.12, 0, -0.08);
+  });
+  // Giyim önünde askılık (renkli ceketler/kazaklar)
+  ekle(new THREE.BoxGeometry(0.06, 1.55, 0.06), demirM, -3.10, 0.78, -6.2);
+  ekle(new THREE.BoxGeometry(0.06, 1.55, 0.06), demirM, -3.10, 0.78, -4.4);
+  ekle(new THREE.BoxGeometry(0.05, 0.05, 1.85), pirincM, -3.10, 1.50, -5.3);
+  ['#2e5478', '#8f2c24', '#385e46', '#c29838', '#42384c'].forEach((gr, i) => {
+    ekle(new THREE.BoxGeometry(0.28, 0.72, 0.22), new THREE.MeshLambertMaterial({ color: gr }), -3.10, 1.12, -5.95 + i * 0.32);
+  });
+  // Orta koridorda cam kuyumcu/hediyelik ada vitrini
+  ekle(new THREE.BoxGeometry(1.4, 0.85, 2.2), ahsapM, 0, 0.42, 6.2);
+  ekle(new THREE.BoxGeometry(1.36, 0.65, 2.12), camKorkulukM, 0, 1.16, 6.2);
+  for (let i = 0; i < 4; i++) ekle(new THREE.CylinderGeometry(0.09, 0.12, 0.24, 8), pirincM, (i % 2 ? 0.32 : -0.32), 0.98, 5.6 + Math.floor(i / 2) * 1.1);
 
   // 5) Tavan lambaları + sıcak iç mekân ışıkları (yalnız içerideyken görünür!)
   for (const lz of [-12, -5, 2, 9, 14]) {
@@ -359,7 +378,22 @@ function icMekanKur(maxAniso) {
     return { ...s, kar };
   });
 
-  return { grup, sahipler };
+  // 7) Pasaj içinde gezen ve vitrinlere bakan 6 müşteri (zemin + 2. kat galerisi)
+  const musteriler = [
+    { tohum: 611, x: -1.8, y: 0,    z0: 12.0, z1: -3.0, hiz: 1.15, faz: 0.2 },
+    { tohum: 622, x: 1.7,  y: 0,    z0: -2.5, z1: 11.5, hiz: 1.05, faz: 1.8 },
+    { tohum: 633, x: -2.1, y: 0,    z0: 3.0,  z1: 10.5, hiz: 0.95, faz: 3.1 },
+    { tohum: 644, x: 1.9,  y: 0,    z0: 9.5,  z1: -1.5, hiz: 1.22, faz: 4.5 },
+    { tohum: 655, x: -3.55, y: 4.04, z0: 9.5, z1: -7.0, hiz: 0.92, faz: 0.9 },
+    { tohum: 666, x: 3.55,  y: 4.04, z0: -6.5, z1: 9.0, hiz: 0.98, faz: 2.7 },
+  ].map((m) => {
+    const kar = karakterOlustur(m.tohum);
+    kar.grup.position.set(m.x, m.y, m.z0);
+    grup.add(kar.grup);
+    return { ...m, kar };
+  });
+
+  return { grup, sahipler, musteriler };
 }
 
 export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
@@ -376,11 +410,13 @@ export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
   // 2) İç mekân grubu (y = -2000) — TEMBEL kurulum: ilk pasaja girişte kurulur (açılış hızlı!)
   let icGrup = null;
   let sahipler = [];
+  let musteriler = [];
   function icHazirla() {
     if (icGrup) return icGrup;
     const kurulan = icMekanKur(maxAniso);
     icGrup = kurulan.grup;
     sahipler = kurulan.sahipler;
+    musteriler = kurulan.musteriler;
     sahne.add(icGrup);
     return icGrup;
   }
@@ -499,19 +535,15 @@ export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
     if (!icerde) return;
     zaman += dt;
     for (const s of sahipler) {
-      s.kar.animasyon(dt, { hiz: 0 });
-      // Periyodik selam / el sallama (sağ kol)
-      const dalga = Math.sin(zaman * 0.9 + s.faz);
-      const sagKol = s.kar.grup.children[0]?.children?.find((c) => c.position.x < -0.15 && c.position.y > 1.0);
-      if (sagKol) {
-        if (dalga > 0.45) {
-          sagKol.rotation.x = -2.1;
-          sagKol.rotation.z = -0.35 + Math.sin(zaman * 7 + s.faz) * 0.25;
-        } else {
-          sagKol.rotation.x *= 0.85;
-          sagKol.rotation.z *= 0.85;
-        }
-      }
+      s.kar.animasyon(dt, { hiz: 0, elSalla: Math.sin(zaman * 0.9 + s.faz) > 0.45 });
+    }
+    for (const m of musteriler) {
+      const s = 0.5 + 0.5 * Math.sin(zaman * 0.24 * m.hiz + m.faz);
+      const ileri = Math.cos(zaman * 0.24 * m.hiz + m.faz) >= 0;
+      const mz = m.z0 + (m.z1 - m.z0) * s;
+      m.kar.grup.position.set(m.x, m.y, mz);
+      m.kar.grup.rotation.y = ileri ? (m.z1 >= m.z0 ? 0 : Math.PI) : (m.z1 >= m.z0 ? Math.PI : 0);
+      m.kar.animasyon(dt, { hiz: m.hiz });
     }
   }
 

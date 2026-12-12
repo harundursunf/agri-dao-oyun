@@ -190,9 +190,40 @@ export function karakterOlustur(tohum = Math.floor(Math.random() * 1e9)) {
   // Animasyon durumu
   let faz = 0, nefesFaz = r() * 6.28, adimIsaret = 1;
 
-  function animasyon(dt, { hiz = 0, kosuyor = false, havada = false, adimCb = null } = {}) {
+  function animasyon(dt, { hiz = 0, kosuyor = false, havada = false, binici = false, elSalla = false, adimCb = null } = {}) {
     nefesFaz += dt * 2.1;
     const hareket = Math.min(1, hiz / (kosuyor ? 5.2 : 2.5));
+
+    // Binici pozu: bacaklar eyeri kavrar, ayaklar üzengide, eller dizginde!
+    if (binici) {
+      const yay = Math.sin(nefesFaz * (kosuyor ? 5.5 : 2.8)) * (kosuyor ? 0.035 : 0.015);
+      kalca.position.y = 0.86 + yay;
+      govde.rotation.x = kosuyor ? 0.28 : 0.10;
+      solBacak.ust.rotation.set(-0.56, 0, 0.36);
+      sagBacak.ust.rotation.set(-0.56, 0, -0.36);
+      solBacak.diz.rotation.x = 0.76;
+      sagBacak.diz.rotation.x = 0.76;
+      solKol.omuz.rotation.set(-0.62, 0, 0.12);
+      sagKol.omuz.rotation.set(-0.62, 0, -0.12);
+      solKol.dirsek.rotation.x = -0.58;
+      sagKol.dirsek.rotation.x = -0.58;
+      return;
+    }
+
+    // Yürürken/dururken bacakların Z açısını sıfırla
+    solBacak.ust.rotation.z = 0;
+    sagBacak.ust.rotation.z = 0;
+
+    if (elSalla && hareket <= 0.06) {
+      kalca.position.y = 0.90;
+      govde.rotation.x = 0;
+      solBacak.ust.rotation.x = sagBacak.ust.rotation.x = 0;
+      solBacak.diz.rotation.x = sagBacak.diz.rotation.x = 0;
+      solKol.omuz.rotation.set(0, 0, 0.06); solKol.dirsek.rotation.x = -0.1;
+      sagKol.omuz.rotation.set(-2.35, 0, -0.32 + Math.sin(nefesFaz * 3.2) * 0.28);
+      sagKol.dirsek.rotation.x = -0.55;
+      return;
+    }
 
     if (havada) {
       // Zıplarken hafif bükülü bacak ve dengede kollar

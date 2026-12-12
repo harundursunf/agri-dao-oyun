@@ -12,6 +12,55 @@ const UZUN = 115, KISA = 50;
 const Z0 = -UZUN / 2, Z1 = UZUN / 2, X0 = -KISA / 2, X1 = KISA / 2;
 const KARO = 3.0; // kesme taş UV ölçeği (m)
 
+// Kodla kesme taş duvar dokusu (saray ve kale/cami duvarları için; Node'da null)
+let _kesmeTasTex = null;
+export function kesmeTasDokusu() {
+  if (typeof document === 'undefined') return null;
+  if (_kesmeTasTex) return _kesmeTasTex;
+  const W = 256, H = 256;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#ddd6ca';
+  g.fillRect(0, 0, W, H);
+  const satir = 8, sutun = 4, sH = H / satir, sW = W / sutun;
+  let tohum = 1337;
+  const rnd = () => { tohum = (Math.imul(tohum, 1664525) + 1013904223) >>> 0; return tohum / 4294967296; };
+  for (let r = 0; r < satir; r++) {
+    const kay = (r % 2) * (sW * 0.5);
+    for (let c = -1; c <= sutun; c++) {
+      const bx = c * sW + kay, by = r * sH;
+      const ton = Math.round(218 + (rnd() - 0.5) * 34);
+      const sic = Math.round((rnd() - 0.5) * 10);
+      g.fillStyle = `rgb(${Math.min(255, ton + sic)},${ton},${Math.max(0, ton - 6 - sic)})`;
+      g.fillRect(bx + 1.5, by + 1.5, sW - 3, sH - 3);
+      // Hafif üst ışık ve alt gölge kenarı (kabartma hissi)
+      g.fillStyle = 'rgba(255,252,244,0.22)';
+      g.fillRect(bx + 2, by + 2, sW - 4, 2);
+      g.fillStyle = 'rgba(70,56,42,0.18)';
+      g.fillRect(bx + 2, by + sH - 4, sW - 4, 2);
+    }
+  }
+  // Harç derz çizgileri
+  g.strokeStyle = 'rgba(82,68,54,0.34)';
+  g.lineWidth = 2;
+  for (let r = 0; r <= satir; r++) {
+    g.beginPath(); g.moveTo(0, r * sH); g.lineTo(W, r * sH); g.stroke();
+  }
+  for (let r = 0; r < satir; r++) {
+    const kay = (r % 2) * (sW * 0.5);
+    for (let c = 0; c <= sutun; c++) {
+      const x = (c * sW + kay) % W;
+      g.beginPath(); g.moveTo(x, r * sH); g.lineTo(x, (r + 1) * sH); g.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _kesmeTasTex = tex;
+  return tex;
+}
+
 // Yerel eksenler: +Z doğu (giriş cephesi), +X kuzey (girişe bakınca sol), +Y yukarı; y = 0 avlu döşemesi.
 class YapiAgi {
   constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.i = []; this.k = 0; }
@@ -438,7 +487,8 @@ export function sarayKur(saray, zemin, malzeme, PALET) {
     mazgalDiz(ag, a0, a1, b0, b1, h + 0.08, kenar, silmeR);
   }
 
-  const mesh = new THREE.Mesh(ag.geometri(), malzeme('bina', { vertexColors: true }));
+  const tasTex = kesmeTasDokusu();
+  const mesh = new THREE.Mesh(ag.geometri(), malzeme('bina', tasTex ? { vertexColors: true, map: tasTex } : { vertexColors: true }));
   mesh.name = 'ishak_pasa_sarayi';
   mesh.castShadow = true;
   mesh.receiveShadow = true;

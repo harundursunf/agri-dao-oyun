@@ -2,6 +2,7 @@
 // Ahmed-i Hani Türbesi, kalıntılar, kafeler, piknik/kamp/seyir/otopark/gişe/tabela) ve kayalık taşlar.
 // DOM yok, harici model/resim yok — her şey kodla üretilir, tüm 7 üslupla uyumlu (malzeme + PALET).
 import * as THREE from './lib/three.module.js';
+import { kesmeTasDokusu } from './saray.js';
 import { arabaSadeGeometri } from './araba.js';
 
 const SARAY_YARICAP = 1250; // m: saray çevresindeki yerler
@@ -41,7 +42,7 @@ function icindePoli(x, z, p) {
 
 // Köşe renkli düz-yüzeyli yapı toplayıcısı (tek çizim çağrısı)
 class YapiAgi {
-  constructor() { this.p = []; this.n = []; this.c = []; this.i = []; this.k = 0; }
+  constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.i = []; this.k = 0; }
   _nor(a, b, c) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
@@ -50,9 +51,12 @@ class YapiAgi {
     return [nx / L, ny / L, nz / L];
   }
   _ekle(q, n, col) {
+    const ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]);
+    const uv = ay >= ax && ay >= az ? [q[0] / 3, q[2] / 3] : (ax >= az ? [q[2] / 3, q[1] / 3] : [q[0] / 3, q[1] / 3]);
     this.p.push(q[0], q[1], q[2]);
     this.n.push(n[0], n[1], n[2]);
     this.c.push(col.r, col.g, col.b);
+    this.u.push(uv[0], uv[1]);
     return this.k++;
   }
   ucgen(a, b, c, col) {
@@ -188,6 +192,7 @@ class YapiAgi {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
     g.setIndex(this.k > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
     g.computeBoundingSphere();
     return g;
@@ -776,9 +781,10 @@ export function yerlerKur(yerler, zemin, malzeme, PALET, d = null) {
     }
   }
 
-  // 1) Ana tarihi yapılar + tesisler tek mesh
+  // 1) Ana tarihi yapılar + tesisler tek mesh (kesme taş dokusu ile!)
   if (ag.k > 0) {
-    const m = new THREE.Mesh(ag.geometri(), malzeme('bina', { vertexColors: true }));
+    const tasTex = kesmeTasDokusu();
+    const m = new THREE.Mesh(ag.geometri(), malzeme('bina', tasTex ? { vertexColors: true, map: tasTex } : { vertexColors: true }));
     m.name = 'yerler_yapilar';
     m.castShadow = true;
     m.receiveShadow = true;

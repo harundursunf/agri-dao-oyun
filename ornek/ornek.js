@@ -667,7 +667,7 @@ async function basla() {
     });
   }, 180);
   setTimeout(() => {
-    yayalar = yayaNpcKur(sahne, sehir, zemin, bolgeler, KALITE === 'dusuk' ? 28 : 44);
+    yayalar = yayaNpcKur(sahne, sehir, zemin, bolgeler, KALITE === 'dusuk' ? 32 : 64);
     if (kalabalikOran < 1) yayalar.sinirla(kalabalikOran);
   }, 420);
   setTimeout(() => {
@@ -884,6 +884,7 @@ async function basla() {
       hayat?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
       santiyeKip?.guncelleArkaPlan(dt, k.x, k.z);
       dogalYerler?.guncelle(k.x, k.z);
+      if (d.gruplar.dag?.visible) d.gruplar.dag.userData.guncelle?.(dt);
     }
     oyunUi.guncelle(dt, k);
     gorevler.guncelle(dt, k);

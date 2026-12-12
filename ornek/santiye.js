@@ -16,8 +16,8 @@ import { tabelaMesh } from './tabela.js';
 export const SANTIYE_MERKEZ = { x: 7900, z: -13000 };
 
 function mat(tur, renk, ek = {}) {
-  const oz = { color: renk, ...ek };
-  return AYAR.malzeme?.(tur, oz, THREE) ?? new THREE.MeshLambertMaterial(oz);
+  if (AYAR.malzeme) return AYAR.malzeme(tur, { color: renk, ...ek }, THREE);
+  return new THREE.MeshLambertMaterial({ color: renk });
 }
 
 const ekleKutu = (ust, w, h, d, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {

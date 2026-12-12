@@ -63,7 +63,18 @@ export function karTozuOlustur(adet = 140) {
   const omur = new Float32Array(adet);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const m = new THREE.PointsMaterial({ color: '#d8e9f7', size: 0.46, transparent: true, opacity: 0.85, depthWrite: false });
+  let tozTex = null;
+  if (typeof document !== 'undefined') {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const cx = cv.getContext('2d');
+    const gr = cx.createRadialGradient(32, 32, 3, 32, 32, 30);
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)');
+    gr.addColorStop(0.55, 'rgba(225,238,250,0.55)');
+    gr.addColorStop(1, 'rgba(225,238,250,0)');
+    cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+    tozTex = new THREE.CanvasTexture(cv);
+  }
+  const m = new THREE.PointsMaterial({ color: '#e6f2fc', map: tozTex, size: 0.72, transparent: true, opacity: 0.82, depthWrite: false });
   const points = new THREE.Points(geo, m);
   points.frustumCulled = false;
   points.visible = false;
