@@ -199,7 +199,8 @@ function meteorCukuru(iz, [x0, z0, x1, z1], { x: cx, z: cz }, zemin, IC, malz) {
   return Object.assign(new THREE.Mesh(g, malz), { receiveShadow: true, castShadow: true, name: 'meteor_cukur_agi' });
 }
 
-export function araziOlustur(iz, { alcalt = null, etek = false, delik = null } = {}) {
+// duvar: ayrıntılı ızgaranın dış kenarına bu kadar metre aşağı inen dikey etek (altındaki 30 m alçak kaba araziyle arada açıklık/gök görünmesin)
+export function araziOlustur(iz, { alcalt = null, etek = false, delik = null, duvar = 0 } = {}) {
   const { nx, nz, dx, dz, x0, z0, h, ortu } = iz, P = new Float32Array(nx * nz * 3), C = new Float32Array(nx * nz * 3), c = new THREE.Color();
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, x = x0 + i * dx, z = z0 + j * dz;
@@ -230,6 +231,33 @@ export function araziOlustur(iz, { alcalt = null, etek = false, delik = null } =
   g.setAttribute('color', new THREE.BufferAttribute(C, 3));
   g.setIndex(new THREE.BufferAttribute(q === I.length ? I : I.slice(0, q), 1));
   g.computeVertexNormals();
+  if (duvar > 0) { // kenar eteği: her kenar köşesinin altına bir köşe, aralarına iki yüzlü dikey şerit (normaller üstteki köşeden)
+    const kenar = [];
+    for (let i = 0; i < nx; i++) kenar.push(i);
+    for (let j = 1; j < nz; j++) kenar.push(j * nx + nx - 1);
+    for (let i = nx - 2; i >= 0; i--) kenar.push((nz - 1) * nx + i);
+    for (let j = nz - 2; j >= 0; j--) kenar.push(j * nx);
+    const N0 = nx * nz, L = kenar.length, N = g.attributes.normal.array;
+    const P2 = new Float32Array((N0 + L) * 3), C2 = new Float32Array((N0 + L) * 3), N2 = new Float32Array((N0 + L) * 3);
+    P2.set(P); C2.set(C); N2.set(N);
+    kenar.forEach((k, t) => {
+      const u = N0 + t;
+      P2[u * 3] = P[k * 3]; P2[u * 3 + 1] = P[k * 3 + 1] - duvar; P2[u * 3 + 2] = P[k * 3 + 2];
+      for (let e = 0; e < 3; e++) { C2[u * 3 + e] = C[k * 3 + e] * 0.8; N2[u * 3 + e] = N[k * 3 + e]; }
+    });
+    const eskiI = g.index.array, I2 = new Uint32Array(eskiI.length + L * 12);
+    I2.set(eskiI);
+    let w = eskiI.length;
+    for (let t = 0; t < L; t++) {
+      const a = kenar[t], b = kenar[(t + 1) % L], a2 = N0 + t, b2 = N0 + ((t + 1) % L);
+      I2[w++] = a; I2[w++] = a2; I2[w++] = b; I2[w++] = b; I2[w++] = a2; I2[w++] = b2;   // bir yüz
+      I2[w++] = a; I2[w++] = b; I2[w++] = a2; I2[w++] = b; I2[w++] = b2; I2[w++] = a2;   // öbür yüz
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(P2, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(C2, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(N2, 3));
+    g.setIndex(new THREE.BufferAttribute(I2, 1));
+  }
   g.computeBoundingSphere();
   return g;
 }
@@ -576,9 +604,24 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const yakin = new Izgara(meta.yakin, yakinH, ortu?.yakin ?? null), uzak = new Izgara(meta.uzak, uzakH, ortu?.uzak ?? null);
   // ek ayrıntılı araziler (meta.ekler; ör. dag: Ağrı Dağı 45 m). ekler = { dag: Float32Array } verilmezse atlanır
   const ekIzgaralar = Object.entries(meta.ekler ?? {}).filter(([k]) => ekler?.[k]).map(([k, b]) => Object.assign(new Izgara(b, ekler[k]), { ad: k }));
+  // Sınır kuşağı: ayrıntılı ızgaraların kenardaki 400 m'sinde yükseklik kaba arazinin (200 m) yüzeyine yumuşakça birleşir ve hep
+  // biraz üstünde kalır. Kaba arazi ayrıntılının 200 m içinden itibaren 30 m alçaltıldığı için kuşakta iki yüzey çakışıyordu:
+  // kaba arazi aradan fışkırıyor (sırt altında gök deliği, vadide yabancı renkli tümsek). Veri değiştiği için fizik de aynı yüzeyde.
+  {
+    const KUSAK = 2 * uzak.dx;
+    for (const iz of [yakin, ...ekIzgaralar]) {
+      const { nx, nz, dx, dz, x0, z0, h } = iz;
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        const d = Math.min(i * dx, j * dz, (nx - 1 - i) * dx, (nz - 1 - j) * dz);
+        if (d >= KUSAK) continue;
+        const k = j * nx + i, kaba = uzak.yukseklik(x0 + i * dx, z0 + j * dz) + 0.3, t = d / KUSAK, y = t * t * (3 - 2 * t);
+        h[k] = kaba + y * (Math.max(h[k], kaba) - kaba);
+      }
+    }
+  }
   const zemin = new Zemin(yakin, uzak, ekIzgaralar);
   const araziM = malzeme('arazi', { vertexColors: true, flatShading: true });
-  const yakinArazi = Object.assign(new THREE.Mesh(araziOlustur(yakin), araziM), { receiveShadow: true });
+  const yakinArazi = Object.assign(new THREE.Mesh(araziOlustur(yakin, { duvar: 40 }), araziM), { receiveShadow: true });
   _sure('arazi_yakin');
   const uzakArazi = new THREE.Mesh(araziOlustur(uzak, { alcalt: [yakin, ...ekIzgaralar], etek: true }), araziM);
   // Ağrı Dağı eteğinde şantiye: kazılabilir zemin (kazi.js). Kutu dağ ızgarasının hücre çizgilerine hizalı (4×4 hücre)
@@ -603,7 +646,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const metI = ekIzgaralar.find((e) => e.ad === 'meteor'), MT = DOGAL_NOKTALAR.meteor;
   const metDelik = metI ? [metI.x0 + Math.floor((MT.x - 29 - metI.x0) / metI.dx) * metI.dx, metI.z0 + Math.floor((MT.z - 29 - metI.z0) / metI.dz) * metI.dz,
     metI.x0 + Math.ceil((MT.x + 29 - metI.x0) / metI.dx) * metI.dx, metI.z0 + Math.ceil((MT.z + 29 - metI.z0) / metI.dz) * metI.dz] : null;
-  const ekArazi = ekIzgaralar.map((e) => Object.assign(new THREE.Mesh(araziOlustur(e, e === dagI && kazi ? { delik: [kazi.x0, kazi.z0, kazi.x1, kazi.z1] } : e === metI ? { delik: metDelik } : {}), araziM), { receiveShadow: true, name: 'arazi_' + e.ad }));
+  const ekArazi = ekIzgaralar.map((e) => Object.assign(new THREE.Mesh(araziOlustur(e, { duvar: 40, ...(e === dagI && kazi ? { delik: [kazi.x0, kazi.z0, kazi.x1, kazi.z1] } : e === metI ? { delik: metDelik } : {}) }), araziM), { receiveShadow: true, name: 'arazi_' + e.ad }));
   if (metI) zemin.meteorCukurVar = true;
   if (metI) ekArazi.push(meteorCukuru(metI, metDelik, MT, zemin, ekArazi[ekIzgaralar.indexOf(metI)].geometry.attributes.color.array, araziM));
   if (kazi) { // şantiye kenarı dağ arazisinin köşe renklerine karışsın (dikiş görünmesin)
@@ -621,7 +664,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
     const nx2 = Math.ceil(dagI.nx / 2), nz2 = Math.ceil(dagI.nz / 2), h2 = new Float32Array(nx2 * nz2);
     for (let j = 0; j < nz2; j++) for (let i = 0; i < nx2; i++) h2[j * nx2 + i] = dagI.h[Math.min(dagI.nz - 1, j * 2) * dagI.nx + Math.min(dagI.nx - 1, i * 2)];
     const iz2 = { x0: dagI.x0, z0: dagI.z0, dx: dagI.dx * 2, dz: dagI.dz * 2, nx: nx2, nz: nz2, h: h2 };
-    dagUzak = Object.assign(new THREE.Mesh(araziOlustur(iz2, kazi ? { delik: [kazi.x0 - 90, kazi.z0 - 90, kazi.x1 + 90, kazi.z1 + 90] } : {}), araziM), { name: 'arazi_dag_uzak', visible: false });
+    dagUzak = Object.assign(new THREE.Mesh(araziOlustur(iz2, { duvar: 40, ...(kazi ? { delik: [kazi.x0 - 90, kazi.z0 - 90, kazi.x1 + 90, kazi.z1 + 90] } : {}) }), araziM), { name: 'arazi_dag_uzak', visible: false });
     ekArazi.push(dagUzak);
   }
   const yollar = yollarOlustur(sehir.yollar, sehir.dereler, zemin); // köprüleri zemine kaydeder: araçtan önce
