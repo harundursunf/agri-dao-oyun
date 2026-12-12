@@ -2,6 +2,7 @@
 import * as THREE from './lib/three.module.js';
 import { dunyaKur, gokOlustur, yenidenOrnekle, AYAR } from './sahne.js';
 import { PROFIL } from './stiller/ortak.js';
+import { gunlukBaslat } from './gunluk.js';
 import { STILLER, TUM_STILLER } from './stiller/index.js';
 import { tabelaGrupKur } from './tabela.js';
 import { karakterOlustur } from './karakter.js';
@@ -485,6 +486,8 @@ async function basla() {
 
   const ctx = { THREE, renderer, sahne, kamera, d, zemin, girdi, hud, ses, etkilesim, o, kip: null, yaya: null, pasaj: null };
   ctx.kip = kipYoneticisiKur(ctx);
+  // telefon günlüğü (bilgisayardaki sunucuya ölçüm/donma/hata) ve ?canli ile kod değişince kendiliğinden yenileme
+  if (!FOTO) gunlukBaslat({ renderer, etkin: MOBIL || P.has('gunluk'), canli: P.has('canli') });
   const yayaKip = yayaKipiKur(ctx);
   const kayakKip = kayakKipiKur(ctx);
   const pasaj = pasajSistemiKur(ctx, { maxAniso }); // iç mekân ilk girişte tembel kurulur

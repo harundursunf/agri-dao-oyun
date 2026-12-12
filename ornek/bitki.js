@@ -152,7 +152,7 @@ export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez =
   turler[0].m.onBeforeRender = (r, s, kamera) => {
     const kx = kamera.position.x, kz = kamera.position.z;
     if (Math.hypot(kx - sonX, kz - sonZ) >= 15) { sonX = kx; sonZ = kz; bekleyen.length = 0; bekleyen.push(...turler); }
-    else if (kazi && kazi.cimSurum !== sonSurum && !bekleyen.length && performance.now() - sonKaziDiz > 350
+    else if (kazi && kazi.cimSurum !== sonSurum && !bekleyen.length && performance.now() - sonKaziDiz > (kazi.mobil ? 1200 : 350)
       && kx > kazi.x0 - 100 && kx < kazi.x1 + 100 && kz > kazi.z0 - 100 && kz < kazi.z1 + 100) {
       sonSurum = kazi.cimSurum; sonKaziDiz = performance.now(); bekleyen.push(...turler);
     }

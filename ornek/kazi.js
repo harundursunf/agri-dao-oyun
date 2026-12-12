@@ -45,10 +45,12 @@ export class KaziAlani {
     g.setAttribute('position', new THREE.BufferAttribute(P, 3));
     g.setAttribute('color', new THREE.BufferAttribute(C, 3));
     g.setAttribute('islak', new THREE.BufferAttribute(W, 1));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
     g.setAttribute('gevsek', new THREE.BufferAttribute(new Float32Array(N), 1)); // gevşek toprak 0..1: iri topaklar (kazılmış, dökülmüş, çiğnenmiş)
     g.setIndex(new THREE.BufferAttribute(I, 1));
     // iz dokusu: her piksel 0..255 iz derinliği (palet nervürü / lastik tırtılı)
-    this.izW = Math.round((x1 - x0) / IZ_PX); this.izH = Math.round((z1 - z0) / IZ_PX);
+    this.izPx = this.mobil ? IZ_PX * 2 : IZ_PX; // telefonda iz dokusu 600×600 (yüklemesi 4 kat hafif)
+    this.izW = Math.round((x1 - x0) / this.izPx); this.izH = Math.round((z1 - z0) / this.izPx);
     this.izVeri = new Uint8Array(this.izW * this.izH);
     this.izDoku = new THREE.DataTexture(this.izVeri, this.izW, this.izH, THREE.RedFormat, THREE.UnsignedByteType);
     this.izDoku.magFilter = THREE.LinearFilter; this.izDoku.minFilter = THREE.LinearFilter; this.izDoku.needsUpdate = true;
@@ -69,7 +71,9 @@ export class KaziAlani {
     this.mesh.add(this.taneler);
     this._cakilKur();
     this._yaz(0, 0, this.nx - 1, this.nz - 1);
-    this.kirli = false; this.izKirli = false;
+    this._normalYaz(0, 0, this.nx - 1, this.nz - 1);
+    g.computeBoundingSphere(); g.boundingSphere.radius += 12; // kazı/yığın ±7 m: küre bir kez, payla (her güncellemede yeniden hesaplanmaz)
+    this.kirli = false; this.izKirli = false; this._kirliK = null;
     this.kayma = true; // bundan sonra yığılma açısını aşan yamaçta toprak tane tane yuvarlanır
   }
   _malzeme(kaynak) {
@@ -227,7 +231,7 @@ export class KaziAlani {
     m.onBeforeRender = (r, sc, kamera) => {
       const kx = kamera.position.x, kz = kamera.position.z, simdi = performance.now();
       if (kx < this.x0 - 60 || kx > this.x1 + 60 || kz < this.z0 - 60 || kz > this.z1 + 60) { if (m.count) m.count = 0; sonX = Infinity; return; }
-      const kaydi = Math.hypot(kx - sonX, kz - sonZ) > 3, degisti = this.cimSurum + this._topSurum !== sonSurum && simdi - sonZaman > 300;
+      const kaydi = Math.hypot(kx - sonX, kz - sonZ) > 3, degisti = this.cimSurum + this._topSurum !== sonSurum && simdi - sonZaman > (this.mobil ? 900 : 300);
       if (!kaydi && !degisti) return;
       sonX = kx; sonZ = kz; sonSurum = this.cimSurum + this._topSurum; sonZaman = simdi;
       diz(kx, kz);
@@ -235,6 +239,20 @@ export class KaziAlani {
     this._topSurum = 0;
     this.cakil = m;
     this.mesh.add(m);
+  }
+  // yükseklik farklarından köşe normalleri (yalnız verilen dikdörtgen; tüm ağı yeniden hesaplamaz) + o satırları gönder
+  _normalYaz(i0, j0, i1, j1) {
+    i0 = Math.max(0, i0); j0 = Math.max(0, j0); i1 = Math.min(this.nx - 1, i1); j1 = Math.min(this.nz - 1, j1);
+    const NA = this.mesh?.geometry.attributes.normal ?? null, NN = NA ? NA.array : null;
+    if (!NN) return;
+    const h = this.h, n = this.nx, a = this.adim;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = j * n + i, il = i > 0 ? k - 1 : k, ir = i < n - 1 ? k + 1 : k, jd = j > 0 ? k - n : k, ju = j < this.nz - 1 ? k + n : k;
+      const gx = (h[il] - h[ir]) / (a * (ir - il)), gz = (h[jd] - h[ju]) / (a * ((ju - jd) / n));
+      const L = Math.hypot(gx, 1, gz);
+      NN[k * 3] = gx / L; NN[k * 3 + 1] = 1 / L; NN[k * 3 + 2] = gz / L;
+    }
+    NA.addUpdateRange(j0 * n * 3, (j1 - j0 + 1) * n * 3); NA.needsUpdate = true;
   }
   cimAt(x, z) { // en yakın hücrenin çim örtüsü (alan dışında -1)
     if (!this.icinde(x, z)) return -1;
@@ -288,10 +306,10 @@ export class KaziAlani {
     if (this._cimIz > 40) { this._cimIz = 0; this.cimSurum++; }
     this._yaz(i0 - 1, j0 - 1, i1 + 1, j1 + 1);
     const L = Math.hypot(yonX, yonZ) || 1, dx = yonX / L, dz = yonZ / L, uz = 0.9;
-    const pr = Math.ceil((Math.max(en, uz) + 0.2) / IZ_PX), cx = (x - this.x0) / IZ_PX, cz = (z - this.z0) / IZ_PX;
+    const IP = this.izPx, pr = Math.ceil((Math.max(en, uz) + 0.2) / IP), cx = (x - this.x0) / IP, cz = (z - this.z0) / IP;
     for (let py = Math.max(0, Math.floor(cz - pr)); py <= Math.min(this.izH - 1, Math.ceil(cz + pr)); py++)
       for (let px = Math.max(0, Math.floor(cx - pr)); px <= Math.min(this.izW - 1, Math.ceil(cx + pr)); px++) {
-        const wx = (px - cx) * IZ_PX, wz = (py - cz) * IZ_PX, boy = wx * dx + wz * dz, yan = -wx * dz + wz * dx;
+        const wx = (px - cx) * IP, wz = (py - cz) * IP, boy = wx * dx + wz * dz, yan = -wx * dz + wz * dx;
         if (Math.abs(boy) > uz / 2 || Math.abs(yan) > en / 2) continue;
         const ub = x * dx + z * dz + boy; // dünyada sabit desen (araç ilerledikçe kaymaz)
         const desen = tur === 'palet' ? ((((ub / 0.28) % 1) + 1) % 1 < 0.5 ? 1 : 0.55) : (((((ub + Math.abs(yan) * 0.9) / 0.24) % 1) + 1) % 1 < 0.45 ? 1 : 0.6);
@@ -352,7 +370,10 @@ export class KaziAlani {
       W[k] = Math.min(1, this.islak[k] + (derin > 1.2 && this.islak[k] > 0.5 ? 0.35 : 0));
       GV[k] = Math.min(1, Math.abs(derin) / 0.12 + this.yigin[k] / 0.15) * (1 - this.cim[k]) * 0.75 + 0.25 * (1 - this.cim[k]);
     }
-    G.position.needsUpdate = true; G.color.needsUpdate = true; G.islak.needsUpdate = true; G.gevsek.needsUpdate = true;
+    const bas = j0 * this.nx, say = (j1 - j0 + 1) * this.nx; // değişen satırlar bitişik: yalnız o aralık ekran kartına gider
+    for (const [a, b] of [[G.position, 3], [G.color, 3], [G.islak, 1], [G.gevsek, 1]]) { a.addUpdateRange(bas * b, say * b); a.needsUpdate = true; }
+    const K = this._kirliK;
+    this._kirliK = K ? [Math.min(K[0], i0), Math.min(K[1], j0), Math.max(K[2], i1), Math.max(K[3], j1)] : [i0, j0, i1, j1];
     this.kirli = true;
   }
   // taneli döküm: (x,y,z) ağzından `hacim` m³ toprak minik taneler hâlinde düşer, yamaçta kayar, durunca yığına katılır
@@ -415,7 +436,7 @@ export class KaziAlani {
     const simdi = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const dt = Math.min(0.05, ((simdi - (this._sonKare ?? simdi)) || 16) / 1000); this._sonKare = simdi;
     if (this.taneler.count) this._taneAdim(dt);
-    if (this.kirli && simdi - (this._son ?? 0) >= 66) { this.mesh.geometry.computeVertexNormals(); this.mesh.geometry.computeBoundingSphere(); this.kirli = false; this._son = simdi; }
+    if (this.kirli && simdi - (this._son ?? 0) >= (this.mobil ? 100 : 66)) { const K = this._kirliK; this._kirliK = null; if (K) this._normalYaz(K[0] - 1, K[1] - 1, K[2] + 1, K[3] + 1); this.kirli = false; this._son = simdi; }
     if (this.izKirli && simdi - (this._sonIz ?? 0) >= 200) { this.izDoku.needsUpdate = true; this.izKirli = false; this._sonIz = simdi; }
   }
 }

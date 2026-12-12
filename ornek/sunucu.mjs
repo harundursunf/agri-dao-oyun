@@ -11,6 +11,18 @@ const DUZEN = path.join(KOK, 'veri', 'duzen');
 const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.bin': 'application/octet-stream', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 const MAX_GOVDE = 16 * 1024 * 1024;
 const DUZEN_YOL = /^\/api\/duzen\/([a-z0-9-]+)$/;
+// telefon günlüğü: oyunun gönderdiği ölçüm/hata satırları (yalnız sona ekleme, satır ≤ 64 KB, dosya ≤ 5 MB)
+const GUNLUK = path.join(KOK, '..', 'ciktilar', 'telefon', 'gunluk.jsonl');
+// canlı yenileme: ornek/ altında dosya değişince bağlı sayfalara 'yenile' (yalnız ?canli ile açılan sayfalar dinler)
+const canliIstemciler = new Set();
+let canliZaman = null;
+try {
+  fs.watch(KOK, { recursive: true }, (olay, ad) => {
+    if (!ad || /veri[\\/]duzen|\.tmp$/.test(ad)) return;
+    clearTimeout(canliZaman);
+    canliZaman = setTimeout(() => { for (const y of canliIstemciler) y.write(`data: yenile ${ad}\n\n`); }, 500);
+  });
+} catch {}
 
 const jsonYanit = (yanit, kod, nesne) => {
   yanit.writeHead(kod, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-cache' });
@@ -20,6 +32,29 @@ const jsonYanit = (yanit, kod, nesne) => {
 http.createServer((istek, yanit) => {
   let yol;
   try { yol = decodeURIComponent(istek.url.split('?')[0]); } catch { yanit.writeHead(400).end(); return; }
+
+  if (yol === '/api/canli') {
+    yanit.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
+    yanit.write('retry: 2000\n\n');
+    canliIstemciler.add(yanit);
+    istek.on('close', () => canliIstemciler.delete(yanit));
+    return;
+  }
+  if (yol === '/api/gunluk' && istek.method === 'POST') {
+    const parcalar = []; let boyut = 0;
+    istek.on('data', (p) => { boyut += p.length; if (boyut <= 65536) parcalar.push(p); });
+    istek.on('end', () => {
+      if (boyut > 65536) { jsonYanit(yanit, 413, { hata: 'çok büyük' }); return; }
+      try {
+        const veri = JSON.parse(Buffer.concat(parcalar).toString('utf8'));
+        fs.mkdirSync(path.dirname(GUNLUK), { recursive: true });
+        try { if (fs.statSync(GUNLUK).size > 5 * 1024 * 1024) fs.renameSync(GUNLUK, GUNLUK + '.eski'); } catch {}
+        fs.appendFileSync(GUNLUK, JSON.stringify({ zaman: new Date().toISOString(), ip: istek.socket.remoteAddress, ...veri }) + '\n');
+        jsonYanit(yanit, 200, { ok: true });
+      } catch { jsonYanit(yanit, 400, { hata: 'Geçersiz JSON' }); }
+    });
+    return;
+  }
 
   // Düzenleme kayıt/okuma ucu: yalnız ornek/veri/duzen/<bolge>.json ([a-z0-9-]+)
   if (yol.startsWith('/api/duzen/')) {
