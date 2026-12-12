@@ -29,7 +29,7 @@ export function etkilesimSistemiKur() {
 export function girdiKur(canvas, { stilSec, sesBaslat } = {}) {
   const basili = {};
   const basildi = new Set();
-  const fare = { dx: 0, dy: 0, surukle: false };
+  const fare = { dx: 0, dy: 0, surukle: false, sagDx: 0, sagDy: 0, sagSurukle: false, tekerlek: 0 };
 
   const ESLE = {
     KeyW: 'gaz', ArrowUp: 'gaz',
@@ -60,25 +60,43 @@ export function girdiKur(canvas, { stilSec, sesBaslat } = {}) {
     for (const k in basili) basili[k] = false;
     basildi.clear();
     fare.surukle = false;
+    fare.sagSurukle = false;
   });
 
-  let sonX = 0, sonY = 0;
+  let sonX = 0, sonY = 0, sagSonX = 0, sagSonY = 0;
   canvas.addEventListener('pointerdown', (e) => {
     sesBaslat?.();
-    if (e.button === 0 || e.button === 2) {
+    if (e.button === 0) {
       fare.surukle = true;
       sonX = e.clientX;
       sonY = e.clientY;
+    } else if (e.button === 2) {
+      fare.sagSurukle = true;
+      sagSonX = e.clientX;
+      sagSonY = e.clientY;
     }
   });
   addEventListener('pointermove', (e) => {
-    if (!fare.surukle) return;
-    fare.dx += e.clientX - sonX;
-    fare.dy += e.clientY - sonY;
-    sonX = e.clientX;
-    sonY = e.clientY;
+    if (fare.surukle) {
+      fare.dx += e.clientX - sonX;
+      fare.dy += e.clientY - sonY;
+      sonX = e.clientX;
+      sonY = e.clientY;
+    }
+    if (fare.sagSurukle) {
+      fare.sagDx += e.clientX - sagSonX;
+      fare.sagDy += e.clientY - sagSonY;
+      sagSonX = e.clientX;
+      sagSonY = e.clientY;
+    }
   });
-  addEventListener('pointerup', () => { fare.surukle = false; });
+  addEventListener('pointerup', (e) => {
+    if (e.button === 0) fare.surukle = false;
+    if (e.button === 2) fare.sagSurukle = false;
+  });
+  canvas.addEventListener('wheel', (e) => {
+    fare.tekerlek += Math.sign(e.deltaY);
+  }, { passive: true });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   return {
@@ -86,7 +104,7 @@ export function girdiKur(canvas, { stilSec, sesBaslat } = {}) {
     basildi,
     fare,
     tusuAldi(kod) { return basildi.has(kod); },
-    kareSonu() { basildi.clear(); fare.dx = 0; fare.dy = 0; },
+    kareSonu() { basildi.clear(); fare.dx = 0; fare.dy = 0; fare.sagDx = 0; fare.sagDy = 0; fare.tekerlek = 0; },
   };
 }
 

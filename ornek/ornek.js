@@ -225,28 +225,36 @@ async function basla() {
         return k;
       })();
       const mx = (kazi.x0 + kazi.x1) / 2, mz = (kazi.z0 + kazi.z1) / 2;
-      // Fotoğrafta gerçek kazılmış çukur ve yığın görünsün
-      kazi.kaz(mx - 2, mz - 2, 4.5, 22);
-      kazi.dok(mx + 6, mz - 6, 4.0, 14);
+      // Fotoğrafta gerçek kazılmış çukur, yığın ve palet/lastik izleri görünsün
+      kazi.kaz(mx - 2, mz - 2, 4.5, 24);
+      kazi.dok(mx + 6, mz - 6, 4.0, 16);
+      for (let t = -8; t <= 4; t += 0.8) {
+        kazi.iz(mx - 6 + t * 0.6, mz - 4 + t * 0.7, 0.62, 0.65, 0.76, 'palet');
+        kazi.iz(mx + 1 + t * 0.8, mz + 5 + t * 0.5, 0.48, 0.85, 0.52, 'lastik');
+      }
       kazi.guncelle();
       const zy = (x, z) => (kazi.icinde(x, z) ? kazi.y(x, z) : zemin.y(x, z));
       const don = santiyeDonatiKur({ x: mx, z: mz }, { y: zy }, renderer.capabilities.getMaxAnisotropy());
       const kep = kepceOlustur();
       kep.grup.position.set(mx - 6, zy(mx - 6, mz - 4), mz - 4);
       kep.grup.rotation.y = 0.7;
-      kep.toprakOran(0.85);
+      kep.acilar.kabin = 0.35; kep.acilar.bom = 0.12; kep.acilar.arm = -0.42; kep.acilar.kova = 0.45;
+      kep.eklemleriUygula();
+      kep.toprakOran(0.9);
       const doz = dozerOlustur();
       doz.grup.position.set(mx + 11, zy(mx + 11, mz - 7), mz - 7);
       doz.grup.rotation.y = -0.6;
+      doz.bicakAyarla(0.06);
+      doz.toprakYiginOran(0.85);
       const kam = kamyonOlustur();
       kam.grup.position.set(mx + 1, zy(mx + 1, mz + 5), mz + 5);
       kam.grup.rotation.y = 0.9;
-      kam.yukOran(0.75);
+      kam.yukOran(0.82);
       sahne.add(don.grup, kep.grup, doz.grup, kam.grup);
-      const cx = mx - 18, cz = mz + 24, cy = zy(cx, cz) + 9.5;
-      kamera.fov = 56;
+      const cx = mx - 14.5, cz = mz + 16.5, cy = zy(cx, cz) + 7.2;
+      kamera.fov = 54;
       kamera.position.set(cx, cy, cz);
-      kamera.lookAt(mx + 4, zy(mx, mz) + 2.5, mz - 6);
+      kamera.lookAt(mx + 1.5, zy(mx, mz) + 2.2, mz - 3.5);
       golgeMerkez = new THREE.Vector3(mx, zy(mx, mz), mz);
     } else if (GORUS === 'pasaj') { // Doğubayazıt pasajı iç mekânı: karo zemin, vitrinler, tabelalar, 2. kat galerisi ve dükkân sahipleri
       for (const ch of sahne.children) ch.visible = false;
