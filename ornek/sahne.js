@@ -11,6 +11,7 @@ import { kayalikKur, dagKayaAlaniKur } from './kayalik.js';
 import { bitkiKur } from './bitki.js';
 import { yerlerKur } from './yerler.js';
 import { dagKur, DAG_NOKTALAR } from './dag.js';
+import { DOGAL_NOKTALAR } from './dogal.js';
 import { arabaOlustur } from './araba.js';
 import { Surus } from './surus.js';
 export { arabaOlustur, Surus };
@@ -165,6 +166,39 @@ function araziRengi(h, tan, r, c, sinif = 0) {
 }
 // delik: [x0, z0, x1, z1] → bu kutunun içinde kalan hücreler çizilmez (yerine kazılabilir alan gelir)
 const _ek = { kuzey: 0, cukur: 0 };
+// Meteor Çukuru ağı: deliği (kutu) 1 m'lik ızgarayla doldurur. Kenar köşeleri zemin.y ile aynı (dikiş yok), renkleri ızgaranın
+// köşe renklerinden; içeride 35 m çaplı ağız (yaygın kaynaklardaki çap), hafif yükselmiş kenar, dik kaya duvar ve dip.
+// Görsel derinlik ~20 m (alttaki kaba arazi 30 m aşağıda olduğu için daha derini çizilmez; gerçek derinlik gösterilmez).
+function meteorCukuru(iz, [x0, z0, x1, z1], { x: cx, z: cz }, zemin, IC, malz) {
+  const n = Math.round((x1 - x0) / 1), m = Math.round((z1 - z0) / 1), dx = (x1 - x0) / n, dz = (z1 - z0) / m;
+  const P = new Float32Array((n + 1) * (m + 1) * 3), C = new Float32Array((n + 1) * (m + 1) * 3), I = [];
+  const smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const DUVAR = new THREE.Color('#5d5146'), DIP = new THREE.Color('#463d35'), KENAR = new THREE.Color('#8a7a62'), c = new THREE.Color(), d = new THREE.Color();
+  const izRenk = (x, z, hedef) => {
+    const fx = Math.min(Math.max((x - iz.x0) / iz.dx, 0), iz.nx - 1.001), fz = Math.min(Math.max((z - iz.z0) / iz.dz, 0), iz.nz - 1.001), i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j;
+    const k00 = (j * iz.nx + i) * 3, k10 = k00 + 3, k01 = k00 + iz.nx * 3, k11 = k01 + 3;
+    return hedef.setRGB(...[0, 1, 2].map((q) => (IC[k00 + q] * (1 - tx) + IC[k10 + q] * tx) * (1 - tz) + (IC[k01 + q] * (1 - tx) + IC[k11 + q] * tx) * tz));
+  };
+  for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
+    const k = j * (n + 1) + i, x = x0 + i * dx, z = z0 + j * dz, kenarda = i === 0 || j === 0 || i === n || j === m;
+    const a = Math.atan2(z - cz, x - cx), r = Math.hypot(x - cx, z - cz) / (1 + 0.05 * Math.sin(a * 5 + 0.7) + 0.03 * Math.cos(a * 9)); // hafif düzensiz ağız
+    let dy = 0;
+    if (!kenarda) {
+      dy += 1.1 * smo(26, 20, r) * smo(15.5, 19.5, r);                        // yükselmiş kenar (atılmış toprak)
+      dy -= 20 * smo(17.5, 13.5, r) * (0.75 + 0.25 * smo(13.5, 5, r));         // dik duvar, sonra çanak dip
+      dy += (Math.sin(x * 1.3) * Math.cos(z * 1.1)) * 0.35 * smo(19, 14, r);  // duvar pürüzü
+    }
+    P[k * 3] = x; P[k * 3 + 1] = zemin.y(x, z) + dy; P[k * 3 + 2] = z;
+    izRenk(x, z, c);
+    if (!kenarda) { d.copy(KENAR).lerp(DUVAR, smo(19, 15, r)).lerp(DIP, smo(12, 6, r)); c.lerp(d, smo(26, 19, r)); }
+    C[k * 3] = c.r; C[k * 3 + 1] = c.g; C[k * 3 + 2] = c.b;
+  }
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c2 = a + n + 1, d2 = c2 + 1; I.push(a, c2, b, b, c2, d2); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+  return Object.assign(new THREE.Mesh(g, malz), { receiveShadow: true, castShadow: true, name: 'meteor_cukur_agi' });
+}
+
 export function araziOlustur(iz, { alcalt = null, etek = false, delik = null } = {}) {
   const { nx, nz, dx, dz, x0, z0, h, ortu } = iz, P = new Float32Array(nx * nz * 3), C = new Float32Array(nx * nz * 3), c = new THREE.Color();
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -565,7 +599,13 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
     const eskiY = zemin.y.bind(zemin);
     zemin.y = (x, z) => (kazi.icinde(x, z) ? kazi.y(x, z) : eskiY(x, z));
   }
-  const ekArazi = ekIzgaralar.map((e) => Object.assign(new THREE.Mesh(araziOlustur(e, e === dagI && kazi ? { delik: [kazi.x0, kazi.z0, kazi.x1, kazi.z1] } : {}), araziM), { receiveShadow: true, name: 'arazi_' + e.ad }));
+  // Meteor Çukuru: meteor ızgarasında çukurun üstü delik (hücre çizgilerine hizalı), yerine kenarı araziye oturan çukur ağı
+  const metI = ekIzgaralar.find((e) => e.ad === 'meteor'), MT = DOGAL_NOKTALAR.meteor;
+  const metDelik = metI ? [metI.x0 + Math.floor((MT.x - 29 - metI.x0) / metI.dx) * metI.dx, metI.z0 + Math.floor((MT.z - 29 - metI.z0) / metI.dz) * metI.dz,
+    metI.x0 + Math.ceil((MT.x + 29 - metI.x0) / metI.dx) * metI.dx, metI.z0 + Math.ceil((MT.z + 29 - metI.z0) / metI.dz) * metI.dz] : null;
+  const ekArazi = ekIzgaralar.map((e) => Object.assign(new THREE.Mesh(araziOlustur(e, e === dagI && kazi ? { delik: [kazi.x0, kazi.z0, kazi.x1, kazi.z1] } : e === metI ? { delik: metDelik } : {}), araziM), { receiveShadow: true, name: 'arazi_' + e.ad }));
+  if (metI) zemin.meteorCukurVar = true;
+  if (metI) ekArazi.push(meteorCukuru(metI, metDelik, MT, zemin, ekArazi[ekIzgaralar.indexOf(metI)].geometry.attributes.color.array, araziM));
   if (kazi) { // şantiye kenarı dağ arazisinin köşe renklerine karışsın (dikiş görünmesin)
     const C = ekArazi[ekIzgaralar.indexOf(dagI)].geometry.attributes.color.array, { nx, nz, dx, dz, x0, z0 } = dagI;
     kazi.kenarRengi((x, z, c) => {
@@ -670,7 +710,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const elektrik = elektrikKur(sehir.yollar, zemin, malzeme, { dizin, yd });
   const kayalik = kayalikKur(yakin, zemin, malzeme, { dizin, yd });
   const N = DAG_NOKTALAR, dagKaya = dagI ? dagKayaAlaniKur(zemin, malzeme, { kutu: [dagI.x0, dagI.z0, dagI.x0 + (dagI.nx - 1) * dagI.dx, dagI.z0 + (dagI.nz - 1) * dagI.dz], noktalar: Object.values(N), rota: [N.eli, N.kamp1, N.kamp2, N.kayak, N.zirveYakin, N.zirve] }) : null; // Ağrı Dağı bazalt blokları
-  const bitki = bitkiKur(yakin, zemin, malzeme, { dizin, yd, kazi }); // şantiyede bitki kazi.cim'e göre (kazınca kalkar)
+  const bitki = bitkiKur(yakin, zemin, malzeme, { dizin, yd, kazi, bos: [[DOGAL_NOKTALAR.meteor.x, DOGAL_NOKTALAR.meteor.z, 24]] }); // şantiyede bitki kazi.cim'e göre (kazınca kalkar)
   const sokak = sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin, binaTanim, yd);
   _sure('sokak');
   const carsiHaric = bolgeler?.carsi?.kutu ? [bolgeler.carsi.kutu[0] - 300, bolgeler.carsi.kutu[1] - 300, bolgeler.carsi.kutu[2] + 300, bolgeler.carsi.kutu[3] + 300] : null;

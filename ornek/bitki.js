@@ -68,7 +68,8 @@ function gevenYastigi() { // geven (Astragalus): alçak, dikenli, gri-yeşil yar
   return geometri(P, C, N);
 }
 
-export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez = [-3950, -2860], kazi = null } = {}) {
+export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez = [-3950, -2860], kazi = null, bos = [] } = {}) {
+  // bos: [[x, z, r], ...] bitki konmayan daireler (ör. Meteor Çukuru: zemin.y çukuru bilmez, ot havada kalmasın)
   const grup = new THREE.Group();
   grup.name = 'bitki';
   // tür: geometri, ızgara adımı (m), yarıçap (m), yerleşim olasılığı ve boyu (null → yok)
@@ -85,6 +86,7 @@ export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez =
     if (iz.icinde(x, z)) { const i = Math.round((x - iz.x0) / iz.dx), j = Math.round((z - iz.z0) / iz.dz); sinif = iz.ortu ? iz.ortu[j * iz.nx + i] : 30; }
     else if (zemin.y(x, z) > 3000) return null; // dağda yüksekte bitki yok
     if (dizin?.icinde(x, z) || (yd && yd.mesafe(x, z) < 2.2)) return null;
+    for (const [bx, bz, br] of bos) if (Math.hypot(x - bx, z - bz) < br) return null;
     const cim = kazi ? kazi.cimAt(x, z) : -1; // şantiye içinde örtü (0..1), dışında -1
     const kasaba = Math.hypot(x - merkez[0], z - merkez[1]) < 1500;
     return { sinif, cim, kasaba, yesil: cim >= 0 ? cim * smo(-0.1, 0.4, yesilLeke(x * 0.9 + 40, z * 0.9)) : smo(0.25, 0.55, yesilLeke(x, z)) * (sinif === 30 || sinif === 40 || sinif === 90 ? 1 : sinif === 20 ? 0.5 : 0) };

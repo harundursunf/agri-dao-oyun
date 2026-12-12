@@ -70,7 +70,8 @@ function meteorKur(zemin, maxAniso) {
   const kraterMesh = new THREE.Mesh(geo, mat('arazi', '#ffffff', { vertexColors: true, flatShading: true }));
   kraterMesh.receiveShadow = true;
   kraterMesh.castShadow = true;
-  g.add(kraterMesh);
+  // Gerçek çukur artık arazinin parçası (sahne.js meteorCukuru: ızgarada delik + çukur ağı); bu düz disk yalnız ağ yoksa kullanılır
+  if (!zemin.meteorCukurVar) g.add(kraterMesh);
 
   // Çukur çevresi güvenlik korkuluğu
   const demirM = mat('bina', '#363a42');
