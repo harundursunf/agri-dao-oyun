@@ -1,0 +1,102 @@
+# Ağrı oyununun telefon uygulamaları (Capacitor 7): Android APK (Linux sunucu) ve iOS IPA (Mac sunucu), ücretsiz.
+#   canli: oyunu bilgisayardaki geliştirme sunucusundan yükler (uygulama/gelistirme.json), kod değişince kendiliğinden yenilenir
+#   paket: oyun uygulamanın içinde, bilgisayarsız/internetsiz çalışır
+# APK: hata ayıklama imzalı, doğrudan kurulur. IPA: imzasız; Windows'ta Sideloadly + ücretsiz Apple kimliğiyle imzalanıp kurulur (7 gün).
+# İndirmek için: node araclar/uygulama.mjs  (bekler, ekleri ciktilar/uygulama/ ve ornek/indir/ altına koyar)
+name: uygulama
+run-name: "uygulama ${{ github.sha }}"
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['uygulama/**', '.github/workflows/uygulama.yml'] # oyun değişikliği canlı sürüme kendiliğinden gelir; paketi yenilemek için elle başlat
+
+concurrency:
+  group: uygulama
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        surum: [canli, paket]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Capacitor ve web dosyaları
+        working-directory: uygulama
+        run: |
+          npm install --no-audit --no-fund
+          node hazirla.mjs ${{ matrix.surum }}
+          npx cap add android
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' $M
+          sed -i 's/<activity /<activity android:screenOrientation="sensorLandscape" /' $M
+          npx cap sync android
+          grep -n "usesCleartextTraffic\|screenOrientation" $M
+      - name: APK (hata ayıklama imzalı)
+        working-directory: uygulama/android
+        run: ./gradlew assembleDebug --no-daemon -q
+      - name: Dosya adı
+        run: mv uygulama/android/app/build/outputs/apk/debug/app-debug.apk agri-${{ matrix.surum }}.apk && ls -la agri-*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ matrix.surum }}
+          path: agri-${{ matrix.surum }}.apk
+          retention-days: 7
+
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        surum: [canli, paket]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Capacitor ve web dosyaları
+        working-directory: uygulama
+        run: |
+          npm install --no-audit --no-fund
+          node hazirla.mjs ${{ matrix.surum }}
+          npx cap add ios --packagemanager SPM
+          P=ios/App/App/Info.plist
+          PB=/usr/libexec/PlistBuddy
+          $PB -c "Add :NSAppTransportSecurity dict" $P || true
+          $PB -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" $P || true
+          $PB -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" $P || true
+          $PB -c "Add :NSLocalNetworkUsageDescription string Oyunu bilgisayardaki geliştirme sunucusundan anlık güncellemeyle yüklemek için" $P || true
+          $PB -c "Add :UIRequiresFullScreen bool true" $P || true
+          $PB -c "Add :UIStatusBarHidden bool true" $P || true
+          $PB -c "Delete :UISupportedInterfaceOrientations" $P || true
+          $PB -c "Add :UISupportedInterfaceOrientations array" $P
+          $PB -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationLandscapeLeft" $P
+          $PB -c "Add :UISupportedInterfaceOrientations:1 string UIInterfaceOrientationLandscapeRight" $P
+          npx cap sync ios
+      - name: IPA (imzasız)
+        working-directory: uygulama/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -40
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry "$GITHUB_WORKSPACE/agri-${{ matrix.surum }}.ipa" Payload
+          ls -la "$GITHUB_WORKSPACE"/agri-*.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-${{ matrix.surum }}
+          path: agri-${{ matrix.surum }}.ipa
+          retention-days: 7

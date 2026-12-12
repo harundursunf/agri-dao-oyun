@@ -1,0 +1,13 @@
+{
+  "name": "agri-uygulama",
+  "private": true,
+  "type": "module",
+  "description": "Ağrı oyununun Android (APK) ve iOS (IPA) sarmalayıcısı (Capacitor). Derleme GitHub Actions'ta: .github/workflows/uygulama.yml",
+  "scripts": { "hazirla:canli": "node hazirla.mjs canli", "hazirla:paket": "node hazirla.mjs paket" },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  }
+}

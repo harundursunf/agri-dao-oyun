@@ -7,3 +7,10 @@ ornek/galeri/
 ornek/galeri6/
 ornek/galeri7/
 ornek/sabah/
+uygulama/node_modules/
+uygulama/www/
+uygulama/android/
+uygulama/ios/
+uygulama/package-lock.json
+uygulama/capacitor.config.json
+ornek/indir/

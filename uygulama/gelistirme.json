@@ -1,0 +1,4 @@
+{
+  "adres": "http://192.168.1.103:8080",
+  "aciklama": "Canlı sürüm oyunu bu adresteki geliştirme sunucusundan yükler (HOST=0.0.0.0 node ornek/sunucu.mjs). Bilgisayarın ev ağı adresi değişirse burayı güncelle."
+}
