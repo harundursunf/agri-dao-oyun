@@ -30,11 +30,11 @@ export function kesmeTasDokusu() {
     const kay = (r % 2) * (sW * 0.5);
     for (let c = -1; c <= sutun; c++) {
       const bx = c * sW + kay, by = r * sH;
-      const ton = Math.round(220 + (rnd() - 0.5) * 30);
+      const ton = Math.round(222 + (rnd() - 0.5) * 22);
       const sic = Math.round((rnd() - 0.5) * 12), tur = rnd();
       let rr = ton + 10 + sic, gg = ton - 2, bb = ton - 20 - sic;            // bal rengi
-      if (tur < 0.09) { rr += 10; gg -= 10; bb -= 8; }                      // pembemsi taş
-      else if (tur > 0.93) { rr -= 22; gg -= 22; bb -= 18; }                // yıpranmış koyu taş
+      if (tur < 0.05) { rr += 4; gg -= 5; bb -= 4; }                        // hafif pembemsi taş (seyrek)
+      else if (tur > 0.95) { rr -= 14; gg -= 14; bb -= 12; }                // yıpranmış koyu taş (seyrek)
       g.fillStyle = `rgb(${Math.min(255, rr)},${Math.min(255, gg)},${Math.max(0, bb)})`;
       g.fillRect(bx + 1.5, by + 1.5, sW - 3, sH - 3);
       for (let t = 0; t < 26; t++) { // taş tanesi benekleri
