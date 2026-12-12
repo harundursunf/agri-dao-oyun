@@ -100,7 +100,7 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
   // ---- kipe göre düzen, eylem düğmesi yazısı, yan çevir uyarısı (4 kez/sn) ----
   const eylem = $('dokEylem'), etk = $('etkilesim'), yatay = $('dokYatay'), vites = $('vites');
   const gruplar = [...document.querySelectorAll('#dokMakine .dokGrup')];
-  const MAKINE = [['Yükleyici', 'yukleyici'], ['Kepçe', 'kepce'], ['Dozer', 'dozer'], ['Kamyon', 'kamyon']];
+  const MAKINE = [['Yükleyici', 'yukleyici'], ['Kepçe', 'kepce'], ['Dozer', 'dozer'], ['Kamyon', 'kamyon'], ['Silindir', 'silindir']];
   let sonDuzen = '', sonMakine = '';
   setInterval(() => {
     const kip = ctx.kip.aktifAd;

@@ -10,6 +10,7 @@ import { birlestirStatik } from '../birlestir.js';
 import { eskit } from '../eskitme.js';
 import { terasKur, kayaKumeleriKur } from '../santiye-ocak.js';
 import { santiyeCevreKur } from '../santiye-cevre.js';
+import { silindirOlustur, silindirSikistir } from '../makine-silindir.js';
 
 const KAMERALAR = [
   { geri: 11.5, yuk: 5.0, bakYuk: 2.0 },
@@ -56,6 +57,7 @@ const OBB_OLCU = {
   kamyon: { hx: 1.42, hz: 3.60 },
   araba:  { hx: 0.96, hz: 2.18 },
   yukleyici: { hx: 1.45, hz: 2.3 }, // arka şasi kutusu (ön dingil kutusu ayrı: kutular())
+  silindir: { hx: 1.4, hz: 2.3 },   // keçi ayaklı silindir (çarpışmada iki kutu: kutular())
 };
 const MAX_TIRMANIS_EGIM = Math.tan((30 * Math.PI) / 180); // ~0.577 (30°)
 
@@ -133,9 +135,17 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     dozer:  { id: 'dozer',  ad: 'Dozer',           model: dozerM,  x: merkez.x + 12,  z: merkez.z - 8,   yon: 1.4,  hiz: 0, dir: 0, egim: 0, yatis: 0, bicakToprak: 0 },
     kamyon: { id: 'kamyon', ad: 'Damperli Kamyon', model: kamyonM, x: merkez.x - 0.8, z: merkez.z - 1.2, yon: 1.1,  hiz: 0, dir: 0, egim: 0, yatis: 0, yuk: 0, maxYuk: 14, damperAcik: false, dokulenAlan: 0 },
     yukleyici: { id: 'yukleyici', ad: 'Lastikli Yükleyici', model: yukleyiciOlustur(), x: merkez.x + 2, z: merkez.z + 12, yon: -1.1, hiz: 0, dir: 0, egim: 0, yatis: 0, kovaYuk: 0, maxYuk: 3.0, hazir: null },
+    silindir: { id: 'silindir', ad: 'Keçi Ayaklı Silindir', model: silindirOlustur(), x: merkez.x + 14, z: merkez.z + 4, yon: 0, hiz: 0, dir: 0, egim: 0, yatis: 0, titresim: false, alan: 0, odenen: 0 }, // Claude-2: makine-silindir.js
   };
   // Çarpışma kutuları: yükleyici iki parça (arka şasi + ön dingil; kova serbest, kamyon kasasının üstüne uzanabilir)
   function kutular(m) {
+    if (m.id === 'silindir') {
+      const fx = Math.sin(m.yon), fz = Math.cos(m.yon), oy = m.yon + m.model.acilar.kirma;
+      return [
+        { x: m.x + Math.sin(oy) * 1.75, z: m.z + Math.cos(oy) * 1.75, yon: oy, hx: 1.4, hz: 1.25 },
+        { x: m.x - fx * 2.4, z: m.z - fz * 2.4, yon: m.yon, hx: 1.25, hz: 1.9 },
+      ];
+    }
     if (m.id !== 'yukleyici') return [{ x: m.x, z: m.z, yon: m.yon, ...OBB_OLCU[m.id] }];
     const fx = Math.sin(m.yon), fz = Math.cos(m.yon), oy = m.yon + m.model.acilar.kirma;
     return [
@@ -154,6 +164,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
   // 6 noktalı palet/tekerlek zemin teması (gövde tepeye oturur, toprağın içine gömülmez!)
   function zemineOturt(m, dt = 0.05, anlik = false) {
     if (m.id === 'yukleyici') return yukleyiciOturt(m, dt, anlik);
+    if (m.id === 'silindir') return yukleyiciOturt(m, dt, anlik, { on: 1.75, arka: 2.55, izOn: 0.9, izArka: 0.96 });
     const o = OBB_OLCU[m.id];
     const hX = o.hx * 0.78, hZ = o.hz * 0.76;
     const fx = Math.sin(m.yon), fz = Math.cos(m.yon);
@@ -196,11 +207,11 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
   }
 
   // Yükleyici: dört teker temas noktası (arka dingil arka şasiye, ön dingil kırılan ön şasiye bağlı)
-  function yukleyiciOturt(m, dt, anlik) {
+  function yukleyiciOturt(m, dt, anlik, { on = 1.65, arka = 1.65, izOn = 1.06, izArka = 1.06 } = {}) { // kırma şasi: ön dingil (ön şasiye bağlı) ve arka dingil temas noktaları
     const fx = Math.sin(m.yon), fz = Math.cos(m.yon), rx = fz, rz = -fx, oy = m.yon + m.model.acilar.kirma, ofx = Math.sin(oy), ofz = Math.cos(oy);
-    const IZ = 1.06, L = 1.65;
-    const ral = zeminY(m.x - fx * L + rx * IZ, m.z - fz * L + rz * IZ), rar = zeminY(m.x - fx * L - rx * IZ, m.z - fz * L - rz * IZ);
-    const ofl = zeminY(m.x + ofx * L + ofz * IZ, m.z + ofz * L - ofx * IZ), ofr = zeminY(m.x + ofx * L - ofz * IZ, m.z + ofz * L + ofx * IZ);
+    const IZ = izArka, L = (on + arka) / 2;
+    const ral = zeminY(m.x - fx * arka + rx * izArka, m.z - fz * arka + rz * izArka), rar = zeminY(m.x - fx * arka - rx * izArka, m.z - fz * arka - rz * izArka);
+    const ofl = zeminY(m.x + ofx * on + ofz * izOn, m.z + ofz * on - ofx * izOn), ofr = zeminY(m.x + ofx * on - ofz * izOn, m.z + ofz * on + ofx * izOn);
     const yOn = (ofl + ofr) / 2, yAr = (ral + rar) / 2;
     const hedefY = (yOn + yAr) / 2;
     const hedefEgim = Math.max(-0.6, Math.min(0.6, Math.atan2(yOn - yAr, L * 2)));
@@ -261,7 +272,9 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     const kovaYuzde = Math.round((kp.kovaYuk / kp.maxYuk) * 100);
     const kasaYuzde = Math.round((km.yuk / km.maxYuk) * 100);
     let yardim = '';
-    if (aktif.id === 'yukleyici') {
+    if (aktif.id === 'silindir') {
+      yardim = `Sıkıştırılan <b>${Math.round(aktif.alan)} m²</b> · ${aktif.titresim ? 'titreşim açık' : 'V ile titreşimi aç'} · dökülen gevşek toprağın üstünden geç`;
+    } else if (aktif.id === 'yukleyici') {
       if (km.yuk >= km.maxYuk - 0.15) yardim = 'Kamyon doldu! F ile in → kamyona bin → döküm alanına götür';
       else if (kasaUstunde) yardim = 'Kova kamyon kasasının üstünde · 4 ya da X ile boşalt';
       else if (kp.kovaYuk < 0.3) yardim = '1 ile kovayı yere indir, toprağa ya da yığına doğru sür → kova dolar';
@@ -375,7 +388,12 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       kamEgim = 0.28;
       ilkKare = true;
       hudGuncelle();
-      if (aktif.id === 'yukleyici') {
+      if (aktif.id === 'silindir') {
+        c.hud.ipucuAyarla(
+          '<b>Keçi Ayaklı Silindir</b> · <kbd>W</kbd><kbd>S</kbd> sür · <kbd>A</kbd><kbd>D</kbd> kırma direksiyon · <kbd>V</kbd> titreşim aç/kapa<br>' +
+          'Gevşek toprağın üstünden geç → sıkıştırır ve düzler (₺) · <kbd>C</kbd> kamera / kabin · <kbd>F</kbd> in',
+        );
+      } else if (aktif.id === 'yukleyici') {
         c.hud.ipucuAyarla(
           '<b>Yükleyici</b> · <kbd>W</kbd><kbd>S</kbd> sür · <kbd>A</kbd><kbd>D</kbd> kırma direksiyon · <kbd>1</kbd> kazı <kbd>2</kbd> taşı <kbd>3</kbd> kaldır <kbd>4</kbd> boşalt<br>' +
           '<kbd>E</kbd><kbd>Q</kbd> kol · <kbd>Z</kbd><kbd>X</kbd> kova · <kbd>Tekerlek</kbd> kol · <kbd>C</kbd> kamera / kabin · <kbd>F</kbd> in',
@@ -425,7 +443,16 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
 
       // ---- 1) Hareket fiziği ----
       let ilerlemeYon = aktif.yon;
-      if (aktif.id === 'yukleyici') {
+      if (aktif.id === 'silindir') { // keçi ayaklı silindir: kırma şasi, yavaş (~11 km/sa)
+        const A = aktif.model.acilar;
+        const hedef = ileri > 0 ? 3.0 : ileri < 0 ? -2.2 : 0;
+        aktif.hiz += (hedef - aktif.hiz) * Math.min(1, dt * (ileri !== 0 ? 1.2 : 2.4));
+        if (g.basili.elFreni) aktif.hiz *= Math.max(0, 1 - dt * 6);
+        A.kirma += (don * 0.62 - A.kirma) * Math.min(1, dt * 1.8);
+        aktif.yon += (aktif.hiz * Math.sin(A.kirma) / (1.75 * Math.cos(A.kirma) + 2.55)) * dt;
+        ilerlemeYon = aktif.yon + A.kirma * 0.4;
+        aktif.model.tekerDondur((aktif.hiz * dt) / 0.87, (aktif.hiz * dt) / 0.78);
+      } else if (aktif.id === 'yukleyici') {
         const A = aktif.model.acilar;
         const maxHiz = 8.5 * (1 - islak * 0.25);
         const hedef = ileri > 0 ? maxHiz : ileri < 0 ? -4.2 : 0;
@@ -522,7 +549,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       if (izSayac > 0.45 && kazi.icinde(aktif.x, aktif.z, 2)) {
         izSayac = 0;
         const rx = fz, rz = -fx;
-        const tur = aktif.id === 'kamyon' || aktif.id === 'yukleyici' ? 'lastik' : 'palet';
+        const tur = aktif.id === 'kamyon' || aktif.id === 'yukleyici' || aktif.id === 'silindir' ? 'lastik' : 'palet';
         const izEn = aktif.id === 'kamyon' ? 0.48 : aktif.id === 'yukleyici' ? 0.6 : 0.62;
         kazi.iz(aktif.x + rx * 1.20, aktif.z + rz * 1.20, izEn, fx, fz, tur);
         kazi.iz(aktif.x - rx * 1.20, aktif.z - rz * 1.20, izEn, fx, fz, tur);
@@ -534,7 +561,20 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
 
       // ---- 2) Makineye özgü kontroller ----
       kasaUstunde = false;
-      if (aktif.id === 'yukleyici') {
+      if (aktif.id === 'silindir') {
+        const Y = aktif.model;
+        if (g.tusuAldi('KeyV')) { aktif.titresim = !aktif.titresim; bildir?.(aktif.titresim ? 'Titreşim açık · daha çabuk sıkıştırır' : 'Titreşim kapalı'); }
+        Y.uygula(); Y.grup.updateMatrixWorld(true);
+        if (Math.abs(aktif.hiz) > 0.1) {
+          const tv = Y.tamburDunya(tmpV), ty = Y.onYon(tmpV2), yon = Math.sign(aktif.hiz);
+          if (kazi.icinde(tv.x, tv.z, 2)) aktif.alan += silindirSikistir(kazi, tv.x, tv.z, ty.x * yon, ty.z * yon, 2.13, dt * (aktif.titresim ? 1.6 : 1));
+        }
+        Y.titresim(aktif.titresim, dt);
+        if (aktif.titresim) hidroEtkin = true;
+        // sıkıştırma ödemesi: her 40 m² için 60 ₺
+        while (aktif.alan - aktif.odenen >= 40) { aktif.odenen += 40; toplamKazanc += 60; paraEkle?.(60); bildir?.(`Zemin sıkıştırıldı (${Math.round(aktif.alan)} m²) · +60 ₺`); }
+        Y.tepeLamba && (Y.tepeLamba.rotation.y += dt * 6);
+      } else if (aktif.id === 'yukleyici') {
         const Y = aktif.model, A = Y.acilar;
         for (const [tus, [kh, ke]] of Object.entries(KOVA_HAZIR)) if (g.tusuAldi(tus)) aktif.hazir = { kol: kh ?? A.kol, kova: ke };
         const qe = (g.basili.KeyE ? 1 : 0) - (g.basili.KeyQ ? 1 : 0), zx = (g.basili.KeyZ ? 1 : 0) - (g.basili.KeyX ? 1 : 0);
@@ -737,7 +777,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       c.ses.dizelGuncelle(Math.min(1, Math.abs(aktif.hiz) / 10 + (hidroEtkin ? 0.45 : 0)), true);
       c.ses.hidrolikGuncelle(hidroEtkin);
 
-      if (!g.fare.surukle && (aktif.id === 'kamyon' || aktif.id === 'yukleyici') && (Math.abs(aktif.hiz) > 0.6 || kabinKam)) { // dururken kamera serbest (etrafından bakılır)
+      if (!g.fare.surukle && (aktif.id === 'kamyon' || aktif.id === 'yukleyici' || aktif.id === 'silindir') && (Math.abs(aktif.hiz) > 0.6 || kabinKam)) { // dururken kamera serbest (etrafından bakılır)
         let fark = aktif.yon - kamYon;
         fark = Math.atan2(Math.sin(fark), Math.cos(fark));
         kamYon += fark * Math.min(1, dt * 3.0);
@@ -783,7 +823,9 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
 
     konum() {
       if (!aktif) return { x: merkez.x, y: zeminY(merkez.x, merkez.z), z: merkez.z, yon: 0, hiz: 0, vites: 'Şantiye', rpm: 0 };
-      const ek = aktif.id === 'yukleyici'
+      const ek = aktif.id === 'silindir'
+        ? `Silindir · ${Math.round(aktif.alan)} m²`
+        : aktif.id === 'yukleyici'
         ? `Yükleyici · ${aktif.kovaYuk.toFixed(1)} m³`
         : aktif.id === 'kepce'
         ? `Kepçe · ${aktif.kovaYuk.toFixed(1)} m³`
