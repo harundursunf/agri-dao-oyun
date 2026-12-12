@@ -546,7 +546,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   if (dagI) {
     const hx = (v) => dagI.x0 + Math.round((v - dagI.x0) / dagI.dx) * dagI.dx, hz = (v) => dagI.z0 + Math.round((v - dagI.z0) / dagI.dz) * dagI.dz;
     const kutu = [hx(7900 - 90), hz(-13000 - 90), hx(7900 + 90), hz(-13000 + 90)];
-    kazi = new KaziAlani((x, z) => zemin.y(x, z), kutu, { adim: (kutu[2] - kutu[0]) / 120, malzeme: araziM, ad: 'Şantiye' });
+    kazi = new KaziAlani((x, z) => zemin.y(x, z), kutu, { adim: (kutu[2] - kutu[0]) / 240, malzeme: araziM, ad: 'Şantiye' }); // 0,75 m
     const eskiY = zemin.y.bind(zemin);
     zemin.y = (x, z) => (kazi.icinde(x, z) ? kazi.y(x, z) : eskiY(x, z));
   }
