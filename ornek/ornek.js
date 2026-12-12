@@ -808,10 +808,11 @@ async function basla() {
   // ---- ana döngü ----
   const saat = new THREE.Clock(), v = new THREE.Vector3();
   const etiket = $('etiket'), etkilesimEl = $('etkilesim'), nefesKutu = $('nefesKutu'), nefesDolgu = $('nefesDolgu');
-  let kareSay = 0, olcumZamani = performance.now(), haritaZamani = 0, sonFps = 0, ilkKare = true;
+  let kareSay = 0, olcumZamani = performance.now(), haritaZamani = 0, sonFps = 0, ilkKare = true, uzunKareSay = 0;
   yukle(96, 'İlk kare hazırlanıyor…');
 
   renderer.setAnimationLoop(() => {
+    const kareBas = performance.now();
     const dt = Math.min(saat.getDelta(), 0.05);
 
     if (girdi.tusuAldi('KeyM')) {
@@ -993,13 +994,46 @@ async function basla() {
       $('vites').textContent = k.vites ?? '';
       $('hiz').textContent = Math.round(k.hiz * 3.6);
     }
+    const kareMs = Math.round(performance.now() - kareBas);
+    if (!ilkKare && kareMs > 200) uzunKareSay++;
     window.__oyun = {
       menu: oyunUi.menuAcik ? 'acik' : 'kapali',
       kip: ctx.kip.aktifAd,
       hiz: Math.abs(k.hiz * 3.6),
       x: Math.round(k.x * 10) / 10,
+      y: Math.round(k.y * 100) / 100,
       z: Math.round(k.z * 10) / 10,
+      zeminY: Math.round((pasaj.icerde ? pasaj.yuzeyY(k.x, k.z, k.y) : (zemin.yuzeyY ? zemin.yuzeyY(k.x, k.z) : zemin.y(k.x, k.z))) * 100) / 100,
       fps: sonFps,
+      para: isler.para,
+      pasaj: pasaj.icerde,
+      etkilesim: etkilesimEl.style.display !== 'none' ? etkilesimEl.textContent : '',
+      gorev: gorevler.aktif ? { id: gorevler.aktif.id, asama: gorevler.aktif.asama, idx: gorevler.aktif.idx ?? 0, dokuldu: !!gorevler.aktif.dokuldu, bilgi: gorevler.bilgi(), hedef: gorevler.hedef() } : null,
+      santiye: santiyeKip ? {
+        kovaYuk: Math.round(santiyeKip.makineler.kepce.kovaYuk * 100) / 100,
+        kamyonYuk: Math.round(santiyeKip.makineler.kamyon.yuk * 100) / 100,
+        damper: Math.round(santiyeKip.makineler.kamyon.model.damperAci * 100) / 100,
+        bicakYuk: Math.round(santiyeKip.makineler.dozer.model.bicakYuk * 100) / 100,
+        bicakToprak: Math.round(santiyeKip.makineler.dozer.bicakToprak * 100) / 100,
+        makineler: Object.fromEntries(Object.entries(santiyeKip.makineler).map(([id, m]) => [id, { x: m.x, z: m.z, yon: m.yon }])),
+        dokum: santiyeKip.dokumAlani,
+        kamyonYaklastir(x, z, yon) {
+          const km = santiyeKip.makineler.kamyon;
+          km.x = x; km.z = z; km.yon = yon; km.hiz = 0;
+        },
+      } : null,
+      kareMs,
+      uzunKare: uzunKareSay,
+      testGit(x, z, kip = 'yaya', yon = 0) {
+        if (pasaj.icerde) pasaj.cik();
+        bolgeHazirla(x, z);
+        if (kip === 'arac') {
+          surus.x = x; surus.z = z; surus.yon = yon; surus.hiz = 0; surus.y = zemin.yuzeyY(x, z);
+          araba.grup.position.set(surus.x, surus.y, surus.z);
+          araba.grup.rotation.set(0, surus.yon, 0);
+          ctx.kip.gec('arac');
+        } else ctx.kip.gec('yaya', { x, z, yon });
+      },
     };
   });
 }

@@ -162,22 +162,19 @@ export function balonOlustur({ paletIdx = 0, sade = false, olcek = 1 } = {}) {
     grup.add(halat);
   }
 
-  // 4) Parlayan ve titreyen brülör alevi (dış turuncu + iç sarı-beyaz koni + sıcak ışık)
+  // 4) Parlayan ve titreyen brülör alevi (dış turuncu + iç sarı-beyaz koni + sıcak hare; PointLight yok → 0 gölgelendirici donması!)
   const alevGrup = new THREE.Group();
   alevGrup.position.set(0, bY + 0.34 * olcek, 0);
   const disAlevM = new THREE.MeshBasicMaterial({ color: '#ff7a1a', transparent: true, opacity: 0.92 });
   const icAlevM = new THREE.MeshBasicMaterial({ color: '#fff3a8' });
+  const hareM = new THREE.MeshBasicMaterial({ color: '#ff9d3b', transparent: true, opacity: 0.30, depthWrite: false });
   const disAlev = new THREE.Mesh(new THREE.ConeGeometry(0.36 * olcek, 1.85 * olcek, 8), disAlevM);
   disAlev.position.y = 0.92 * olcek;
   const icAlev = new THREE.Mesh(new THREE.ConeGeometry(0.18 * olcek, 1.25 * olcek, 7), icAlevM);
   icAlev.position.y = 0.62 * olcek;
-  alevGrup.add(disAlev, icAlev);
-  let alevIsik = null;
-  if (!sade) {
-    alevIsik = new THREE.PointLight('#ff9b3d', 0, 22, 1.5);
-    alevIsik.position.set(0, 1.4 * olcek, 0);
-    alevGrup.add(alevIsik);
-  }
+  const hare = new THREE.Mesh(new THREE.SphereGeometry(1.15 * olcek, 10, 8), hareM);
+  hare.position.y = 1.25 * olcek;
+  alevGrup.add(disAlev, icAlev, hare);
   alevGrup.visible = false;
   grup.add(alevGrup);
 
@@ -187,13 +184,12 @@ export function balonOlustur({ paletIdx = 0, sade = false, olcek = 1 } = {}) {
     const guc = Math.max(0, Math.min(1, yanma));
     if (guc < 0.02) {
       alevGrup.visible = false;
-      if (alevIsik) alevIsik.intensity = 0;
       return;
     }
     alevGrup.visible = true;
     const t = 0.85 + Math.sin(titresim) * 0.14 + Math.cos(titresim * 1.7) * 0.08;
     alevGrup.scale.set(0.75 + guc * 0.35, (0.55 + guc * 0.85) * t, 0.75 + guc * 0.35);
-    if (alevIsik) alevIsik.intensity = guc * 14 * t;
+    hareM.opacity = 0.24 * guc * t;
   }
 
   return { grup, alevGuncelle };

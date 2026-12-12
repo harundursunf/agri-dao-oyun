@@ -51,9 +51,9 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
   const kamyonM = kamyonOlustur();
 
   const makineler = {
-    kepce:  { id: 'kepce',  ad: 'Paletli Kepçe',   model: kepceM,  x: merkez.x - 6,  z: merkez.z - 4,  yon: 0.7,  hiz: 0, dir: 0, kovaYuk: 0, maxYuk: 3.5 },
-    dozer:  { id: 'dozer',  ad: 'Dozer',           model: dozerM,  x: merkez.x + 12, z: merkez.z - 8,  yon: 1.4,  hiz: 0, dir: 0, bicakToprak: 0 },
-    kamyon: { id: 'kamyon', ad: 'Damperli Kamyon', model: kamyonM, x: merkez.x - 1,  z: merkez.z + 5,  yon: 1.1,  hiz: 0, dir: 0, yuk: 0, maxYuk: 14, damperAcik: false, dokulenAlan: 0 },
+    kepce:  { id: 'kepce',  ad: 'Paletli Kepçe',   model: kepceM,  x: merkez.x - 6,   z: merkez.z - 4,   yon: 0.7,  hiz: 0, dir: 0, kovaYuk: 0, maxYuk: 3.5 },
+    dozer:  { id: 'dozer',  ad: 'Dozer',           model: dozerM,  x: merkez.x + 12,  z: merkez.z - 8,   yon: 1.4,  hiz: 0, dir: 0, bicakToprak: 0 },
+    kamyon: { id: 'kamyon', ad: 'Damperli Kamyon', model: kamyonM, x: merkez.x - 0.8, z: merkez.z - 1.2, yon: 1.1,  hiz: 0, dir: 0, yuk: 0, maxYuk: 14, damperAcik: false, dokulenAlan: 0 },
   };
 
   for (const m of Object.values(makineler)) {
@@ -271,7 +271,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
         const kZemin = zeminY(kovaP.x, kovaP.z);
         const kasaP = makineler.kamyon.model.kasaDunyaKonum(tmpV2);
         const kasaMes = Math.hypot(kovaP.x - kasaP.x, kovaP.z - kasaP.z);
-        kasaUstunde = kasaMes < 4.4;
+        kasaUstunde = kasaMes < 5.4;
 
         // Kova yere değince kazar
         if (kovaP.y <= kZemin + 0.60 && aktif.kovaYuk < aktif.maxYuk && kazi.icinde(kovaP.x, kovaP.z, 2)) {

@@ -514,7 +514,7 @@ export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
       id: `pasaj-gir-${g.id}`,
       x: g.x + g.nx * 1.6,
       z: g.z + g.nz * 1.6,
-      r: 4.5,
+      r: 5.5,
       yazi: `F · Pasaja gir (${g.ad})`,
       kosul: (c) => !icerde && c.kip.aktifAd === 'yaya',
       eylem: () => gir(g),

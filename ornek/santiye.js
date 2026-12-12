@@ -861,8 +861,8 @@ export function santiyeDonatiKur(merkez, zemin, maxAniso = 4) {
     return new THREE.Mesh(g, hm);
   };
 
-  // 7) Kamyon yükleme yanaşma cebi (kepçenin yanında araziye oturan yeşil halka)
-  const yuklemeAlani = { x: cx - 1, z: cz + 5, r: 5.5 };
+  // 7) Kamyon yükleme yanaşma cebi (kepçenin 5,8 m kol menzili içinde!)
+  const yuklemeAlani = { x: cx - 0.8, z: cz - 1.2, r: 5.5 };
   grup.add(zeminHalka(yuklemeAlani.x, yuklemeAlani.z, 3.2, 3.65, '#42d474', 0.62));
 
   // 8) Döküm alanı (kamyonun toprağı döküp para kazandığı işaretli bölge)

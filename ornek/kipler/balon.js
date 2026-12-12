@@ -33,7 +33,7 @@ export function balonKipiKur(ctx) {
   let x = BALON_ALANI.x, z = BALON_ALANI.z;
   let y = zemin.y(x, z);
   let vx = 0, vy = 0, vz = 0;
-  let isi = 34; // zarf içi sıcaklık fazlası (0..100; ~48 denge noktası)
+  let isi = 44; // ön ısıtmalı zarf (Space'e basınca gecikmeden yükselir; ~48 denge noktası)
   let yon = 0.65;
   let sarsinti = 0, kamKipi = 0, kamYon = 0.65, kamEgim = 0.16, ilkKare = true, kamPos = null;
   let yanma = 0;
@@ -147,16 +147,16 @@ export function balonKipiKur(ctx) {
       const irtifaSoguma = 5.2 + Math.max(0, (y - 2000) / 1500) * 1.6;
       if (brulor) isi = Math.min(100, isi + 27 * dt);
       else isi = Math.max(0, isi - irtifaSoguma * dt);
-      if (bosalt) isi = Math.max(0, isi - 25 * dt);
+      if (bosalt) isi = Math.max(0, isi - 46 * dt);
 
       yanma += ((brulor ? 1 : 0) - yanma) * Math.min(1, dt * 12);
       balon.alevGuncelle(yanma, dt);
       c.ses.brulorGuncelle(yanma);
 
-      // Kaldırma kuvveti (isi ≈ 48 denge; üstünde yükselir, altında alçalır)
+      // Kaldırma kuvveti (isi ≈ 48 denge; üstünde yükselir, altında alçalır; S valfi anında tırmanışı keser)
       const tavanFaktor = y > 5600 ? Math.max(0, 1 - (y - 5600) / 300) : 1;
       const dengeIsi = 48 + Math.max(0, (y - 1600) / 260); // yüksek irtifada hava incelir
-      const kaldirma = (isi - dengeIsi) * 0.145 * tavanFaktor;
+      const kaldirma = (isi - dengeIsi) * 0.145 * tavanFaktor - (bosalt ? 2.4 : 0);
       vy += kaldirma * dt;
       vy *= Math.exp(-0.85 * dt);
       vy = Math.max(-6.5, Math.min(6.2, vy));
