@@ -118,6 +118,9 @@
   #dokSag { position: fixed; right: 18px; bottom: 26px; display: grid; grid-template-columns: 62px 62px; gap: 8px; pointer-events: auto; touch-action: none; }
   #dokSag button { height: 54px; border-radius: 10px; background: rgba(24,20,17,0.68); color: var(--fg); border: 1.5px solid rgba(226,183,74,0.6); font: 700 13px system-ui, sans-serif; }
   #dokSag button.etkin { background: rgba(226,183,74,0.35); color: #fff; }
+  #dokKova { position: fixed; right: 18px; bottom: 212px; display: none; grid-template-columns: repeat(4, 64px); gap: 6px; pointer-events: auto; touch-action: none; }
+  #dokKova button { height: 46px; border-radius: 10px; background: rgba(24,20,17,0.68); color: var(--fg); border: 1.5px solid rgba(226,183,74,0.6); font: 700 12px system-ui, sans-serif; }
+  #dokKova button.etkin { background: rgba(226,183,74,0.35); color: #fff; }
   html.dok-acik #tuslar { display: none !important; }
   html.dok-acik #gosterge { bottom: 154px; }
 
@@ -247,6 +250,16 @@
     <button type="button" data-dok="gaz">GAZ</button>
     <button type="button" data-dok-tik="KeyF">F</button>
     <button type="button" data-dok-tik="KeyC">Kamera</button>
+  </div>
+  <div id="dokKova">
+    <button type="button" data-dok-tik="Digit1">1 Kazı</button>
+    <button type="button" data-dok-tik="Digit2">2 Taşı</button>
+    <button type="button" data-dok-tik="Digit3">3 Kaldır</button>
+    <button type="button" data-dok-tik="Digit4">4 Boşalt</button>
+    <button type="button" data-dok="KeyE">Kol ▲</button>
+    <button type="button" data-dok="KeyQ">Kol ▼</button>
+    <button type="button" data-dok="KeyZ">Kova ⤴</button>
+    <button type="button" data-dok="KeyX">Kova ⤵</button>
   </div>
 </div>
 <div id="atif"></div>

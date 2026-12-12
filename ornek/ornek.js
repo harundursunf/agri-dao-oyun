@@ -1008,6 +1008,8 @@ async function basla() {
       if (zaman && $('saatGosterge')) {
         $('saatGosterge').textContent = `${String(Math.floor(zaman.saat)).padStart(2, '0')}:${String(Math.floor((zaman.saat % 1) * 60)).padStart(2, '0')}`;
       }
+      const dokKova = $('dokKova'); // dokunmatik yükleyici kova düğmeleri yalnız yükleyicideyken (2 kez/sn denetim)
+      if (dokKova) { const goster = dokunmatikMi && ctx.kip.aktifAd === 'santiye' && String(k.vites ?? '').startsWith('Yükleyici'); dokKova.style.display = goster ? 'grid' : 'none'; }
       $('mesafe').textContent = mesafe > 1000 ? (mesafe / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(mesafe) + ' m';
       const pr = renderer.getPixelRatio();
       const prYazi = pr < 0.99 ? ` · PR ${pr.toFixed(1)}` : '';
