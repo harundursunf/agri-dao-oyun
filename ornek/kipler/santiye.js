@@ -284,7 +284,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     hudEl.innerHTML =
       `<div class="shSatir"><span>Kova <b>${kp.kovaYuk.toFixed(1)}/${kp.maxYuk} m³</b></span>` +
       `<div class="shBar"><i style="width:${kovaYuzde}%"></i></div>` +
-      `<span>Kasa <b>%${kasaYuzde}</b> (${km.yuk.toFixed(1)} m³)</span>` +
+      `<span>Kasa <b>%${kasaYuzde}</b> (${km.yuk.toFixed(1)} m³${(ocakK.kasaHacim?.(km.model) ?? 0) > 0.05 ? ` + kaya ${ocakK.kasaHacim(km.model).toFixed(1)} m³` : ''})</span>` +
       `<div class="shBar"><i style="width:${kasaYuzde}%;background:#5cd47d"></i></div>` +
       `<span>Taşınan <b>${toplamTasinan.toFixed(1)} m³</b> · <b>${toplamKazanc} ₺</b></span></div>` +
       `<div class="shYardim">${yardim}</div>`;
@@ -340,7 +340,11 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     if (yerelKazi) kazi.mesh.visible = yakin;
     if (!yakin) return;
     kazi.guncelle();
-    ocakK.guncelle(dt, Object.values(makineler).map((m) => ({ x: m.x, z: m.z, r: 2.2 }))); // gevşek kayaları makineler iter
+    const ocakSonuc = ocakK.guncelle(dt, Object.values(makineler).map((m) => ({ x: m.x, z: m.z, r: 2.2 }))); // gevşek kayaları makineler iter
+    if (ocakSonuc?.dokulen > 0 && Math.hypot(ocakSonuc.x - donati.dokumAlani.x, ocakSonuc.z - donati.dokumAlani.z) < donati.dokumAlani.r + 3) {
+      const tl = Math.round(ocakSonuc.dokulen * 80); toplamKazanc += tl; toplamTasinan += ocakSonuc.dokulen;
+      paraEkle?.(tl); bildir?.(`Kaya döküm alanına döküldü! +${tl} ₺`);
+    }
     cevre.guncelle(dt);
     camur.guncelle(dt);
     donati.guncelle(dt, px, pz);
@@ -475,6 +479,12 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
         const yeni = gomulme(aktif, nx, nz);
         if (yeni > 0 && yeni > gomulme(aktif, aktif.x, aktif.z) - 0.01) { nx = aktif.x; nz = aktif.z; aktif.hiz *= -0.15; }
       }
+      // büyük kayaya çarpınca durur (Claude-2: ocakK.engelMi); daha kötüye gitmeyen harekete izin
+      {
+        const kayaD = (x, z) => { let d = 0; for (const sc of [-0.7, 0, 0.7]) { const e = ocakK.engelMi(x + fx * oAkt.hz * sc, z + fz * oAkt.hz * sc, oAkt.hx); if (e) d = Math.max(d, e.derinlik); } return d; };
+        const dk = kayaD(nx, nz);
+        if (dk > 0 && dk >= kayaD(aktif.x, aktif.z) - 0.001) { nx = aktif.x; nz = aktif.z; aktif.hiz *= -0.15; }
+      }
       if (c.zemin.icinde ? c.zemin.icinde(nx, nz, 55) : true) {
         aktif.x = nx;
         aktif.z = nz;
@@ -543,8 +553,11 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
         A.kova = Math.max(-0.95, Math.min(0.62, A.kova + kovaHiz * dt));
         Y.uygula(); Y.grup.updateMatrixWorld(true);
         const agiz = Y.kovaAgizDunya(tmpV), oy = Y.onYon(tmpV2), gY = zeminY(agiz.x, agiz.z), batma = gY - agiz.y;
+        // TEK PARÇA KAYA: kova boş ve toplanmışken (2 Taşı) kayaya değince kavrar; düz kovayla (1 Kazı) dalınca küre küre söker
+        if (aktif.tasinan == null && aktif.kovaYuk < 0.3 && A.kova > 0.3 && ocakK.enYakin(agiz.x, agiz.y, agiz.z) < 0.6) { const id = ocakK.kavra(agiz.x, agiz.y, agiz.z, 0.7); if (id >= 0) { aktif.tasinan = id; bildir?.('Kaya kovada · kamyonun üstüne getirip 4 ile bırak'); } }
+        if (aktif.tasinan != null) { const ic = Y.kovaIcDunya(tmpK); ocakK.tasi(aktif.tasinan, ic.x, ic.y + ocakK.yaricap(aktif.tasinan) * 0.5, ic.z); }
         // KAZMA: kova ağzı toprağa değerken ileri sürünce önündeki toprak kovaya dolar (yığına dalınca daha çok, makine yavaşlar)
-        if (aktif.hiz > 0.12 && A.kova > -0.2 && aktif.kovaYuk < aktif.maxYuk && kazi.icinde(agiz.x, agiz.z, 2)) {
+        if (aktif.tasinan == null && aktif.hiz > 0.12 && A.kova > -0.2 && aktif.kovaYuk < aktif.maxYuk && kazi.icinde(agiz.x, agiz.z, 2)) {
           const onY = zeminY(agiz.x + oy.x * 0.8, agiz.z + oy.z * 0.8), ust = Math.max(0, onY - agiz.y), derin = Math.max(0, batma + 0.06);
           if (ocakK.enYakin(agiz.x, agiz.y, agiz.z) < 0.5) { // kova kayaya değdi: kayadan küre sökülür
             const v = ocakK.kaz(agiz.x, agiz.y, agiz.z, 0.7, aktif.maxYuk - aktif.kovaYuk);
@@ -573,6 +586,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
         const km = makineler.kamyon, kp = km.model.kasaDunyaKonum(tmpV3), kfx = Math.sin(km.yon), kfz = Math.cos(km.yon);
         const kdx = agiz.x - kp.x, kdz = agiz.z - kp.z, kBoy = kdx * kfx + kdz * kfz, kEn = kdx * kfz - kdz * kfx;
         kasaUstunde = Math.abs(kBoy) < 2.8 && Math.abs(kEn) < 1.5 && agiz.y > kp.y + 0.2;
+        if (aktif.tasinan != null && A.kova < -0.22) { ocakK.birak(aktif.tasinan, kasaUstunde ? km.model : null); aktif.tasinan = null; }
         if (aktif.kovaYuk > 0.02 && A.kova < -0.22) {
           const akis = Math.min(aktif.kovaYuk, (0.6 + 3.4 * Math.min(1, (-A.kova - 0.22) / 0.5)) * dt);
           aktif.kovaYuk -= akis;
@@ -622,12 +636,18 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
         const kasaMes = Math.hypot(kovaP.x - kasaP.x, kovaP.z - kasaP.z);
         kasaUstunde = kasaMes < 5.4;
 
-        if (aktif.kovaYuk < aktif.maxYuk && ocakK.enYakin(kovaP.x, kovaP.y, kovaP.z) < 0.5) { // kova kayaya değdi: kayadan küre sökülür
+        // TEK PARÇA KAYA: kova boş ve kapalıyken kayaya değince kavrar; M ya da kovayı açınca bırakır (kamyon kasasının üstündeyse kasaya)
+        if (aktif.tasinan == null && aktif.kovaYuk < 0.3 && A.kova > 0.55) { const id = ocakK.kavra(kovaP.x, kovaP.y, kovaP.z, 0.6); if (id >= 0) { aktif.tasinan = id; bildir?.('Kaya kovada · kamyon kasasının üstüne getirip M ile bırak'); } }
+        if (aktif.tasinan != null) {
+          ocakK.tasi(aktif.tasinan, kovaP.x, kovaP.y + ocakK.yaricap(aktif.tasinan) * 0.75, kovaP.z);
+          if (g.basili.KeyM || A.kova < -0.3) { ocakK.birak(aktif.tasinan, kasaUstunde ? makineler.kamyon.model : null); aktif.tasinan = null; }
+        }
+        if (aktif.tasinan == null && aktif.kovaYuk < aktif.maxYuk && ocakK.enYakin(kovaP.x, kovaP.y, kovaP.z) < 0.5) { // kova kayaya değdi: kayadan küre sökülür
           const v = ocakK.kaz(kovaP.x, kovaP.y, kovaP.z, 0.7, aktif.maxYuk - aktif.kovaYuk);
           if (v > 0) { aktif.kovaYuk = Math.min(aktif.maxYuk, aktif.kovaYuk + v); aktif.model.toprakOran(aktif.kovaYuk / aktif.maxYuk); hidroEtkin = true; }
         }
         // Kova yere değince kazar + taneli toprak saçılması (kazSacilma)
-        if (kovaP.y <= kZemin + 0.60 && aktif.kovaYuk < aktif.maxYuk && kazi.icinde(kovaP.x, kovaP.z, 2)) {
+        if (aktif.tasinan == null && kovaP.y <= kZemin + 0.60 && aktif.kovaYuk < aktif.maxYuk && kazi.icinde(kovaP.x, kovaP.z, 2)) {
           const alinan = kazi.kaz(kovaP.x, kovaP.z, 2.2, 2.8 * dt);
           if (alinan > 0) {
             aktif.kovaYuk = Math.min(aktif.maxYuk, aktif.kovaYuk + alinan);

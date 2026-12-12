@@ -5,7 +5,7 @@
 //   guncelle: bulutlar yavaşça süzülür; teras tepesindeki ağacın altı kazılırsa ağaç yeni zemine iner.
 import * as THREE_ from './lib/three.module.js';
 import { PROFIL } from './stiller/ortak.js';
-import { ocakNoktasi } from './santiye-ocak.js';
+import { ocakNoktasi, rampaUzak } from './santiye-ocak.js';
 
 // yaprak/bağ malzemesi: yüzey küçük toplardan oluşmuş gibi (gölgelendiricide hücre deseni + kabartma; doku dosyası yok)
 function topcukMalzeme(THREE, renk, { frek = 7, mobil = false } = {}) {
@@ -109,7 +109,7 @@ export function santiyeCevreKur(zeminY, merkez, THREE = THREE_, { kazi = null } 
     for (let d = 0, n = 0; n < (mobil ? 3 : 6) && d < 200; d++) {
       const nk = ocakNoktasi(T.cx, T.cz, rnd() * Math.PI * 2, T.SIRT_BAS + 1.4);
       const dx = nk.x - mx, dz = nk.z - mz;
-      if (nk.maske < 0.97 || agacYer.some((t) => Math.hypot(t.x - dx, t.z - dz) < 14)) continue;
+      if (nk.maske < 0.97 || rampaUzak(T, nk.x, nk.z) < 6 || agacYer.some((t) => Math.hypot(t.x - dx, t.z - dz) < 14)) continue;
       agacYer.push({ x: dx, z: dz, b: 1.05 + rnd() * 0.35, teras: true }); n++;
     }
   }
