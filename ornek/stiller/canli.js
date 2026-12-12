@@ -2,7 +2,7 @@
 // (asfalt, sıva, kilit taşı kaldırım, çarşıda taş plak) ve ortam gölgesi (GTAO). Resim dosyası yok.
 import * as THREE from 'three';
 import { gercekAraziRengi } from './gercek.js';
-import { dokuEkle, gokKur } from './ortak.js';
+import { dokuEkle, gokKur, PROFIL } from './ortak.js';
 
 const palet = {
   arazi: { yesil: '#8f9a4c', bozkir: '#bea676', kahve: '#977c5c', kaya: '#6f5b4a', gri: '#7c766e', kar: '#f6f8fa' }, // bozkır: soluk bej-kahve (turuncu değil)
@@ -77,6 +77,21 @@ export default {
     try { const t0 = performance.now(); await o.renderer.compileAsync(o.sahne, o.kamera); console.info('gölgelendirici ön derleme süre', Math.round(performance.now() - t0), 'ms'); } catch (h) { console.warn('ön derleme atlandı', h); }
 
     // ortam gölgesi (köşelerde, duvar diplerinde koyulaşma); ?ao=0 kapatır (zayıf ekran kartı için)
+    // telefon: işlem geçişi (köşe gölgesi) yok; uyarlamalı çözünürlük 0,5–1,0 (45 karelik ortalama 36 ms üstü → iner, 24 ms altı → çıkar)
+    if (PROFIL.mobil) {
+      const r = o.renderer;
+      let olcek = r.getPixelRatio(), say = 0, top = 0, onceki = performance.now();
+      o.ciz = (s, k) => {
+        const t = performance.now(); top += Math.min(200, t - onceki); onceki = t;
+        if (++say >= 45) {
+          const ort = top / say; say = 0; top = 0;
+          if (ort > 36 && olcek > 0.5) { olcek = Math.max(0.5, olcek - 0.1); r.setPixelRatio(olcek); }
+          else if (ort < 24 && olcek < 1.0) { olcek = Math.min(1.0, olcek + 0.05); r.setPixelRatio(olcek); }
+        }
+        r.render(s, k);
+      };
+      return;
+    }
     if (new URLSearchParams(location.search).get('ao') === '0') return;
     const [{ EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }] = await Promise.all([
       import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'),

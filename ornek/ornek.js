@@ -1,6 +1,7 @@
 // Tarayıcı tarafı: çizici, kipler (arac/yaya), ses, gösterge ve mini harita. Dünyanın kendisi sahne.js'te.
 import * as THREE from './lib/three.module.js';
-import { dunyaKur, gokOlustur, yenidenOrnekle } from './sahne.js';
+import { dunyaKur, gokOlustur, yenidenOrnekle, AYAR } from './sahne.js';
+import { PROFIL } from './stiller/ortak.js';
 import { STILLER, TUM_STILLER } from './stiller/index.js';
 import { tabelaGrupKur } from './tabela.js';
 import { karakterOlustur } from './karakter.js';
@@ -32,7 +33,10 @@ const P = new URLSearchParams(location.search);
 const FOTO = P.has('foto'), GORUS = P.get('gorus') ?? 'yol';
 const MEVSIM = P.get('mevsim') ?? 'yaz';
 const HAVA = P.get('hava') === 'yagmur' ? 'yagmur' : (MEVSIM === 'kis' ? 'kar' : 'acik');
+// Telefon/tablet: dokunmatik iOS/Android (iPadOS masaüstü kimliğiyle de) → mobil profil; ?mobil zorlar, ?masaustu kapatır
+const MOBIL = P.has('mobil') || (!P.has('masaustu') && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)));
 const KALITE = P.get('kalite') ?? 'oto';
+if (MOBIL) { PROFIL.mobil = true; Object.assign(AYAR, { mobil: true, binaLod: 150, binaYakin: 90 }); } // dünya kurulmadan önce
 const STIL = TUM_STILLER.find((x) => x.kod === P.get('stil')) ?? STILLER.find((x) => x.kod === 'canli') ?? STILLER[0];
 if (FOTO) document.documentElement.classList.add('foto');
 
@@ -99,12 +103,12 @@ async function basla() {
   yukle(12, 'Üslup ve harita verileri indiriliyor…');
   const stil = (await STIL.yukle()).default ?? {};
   $('stil').textContent = `${STILLER.indexOf(STIL) + 1}. ${STIL.ad}`;
-  let mevcutPR = KALITE === 'dusuk' ? 0.85 : Math.min(devicePixelRatio, 1.5);
+  let mevcutPR = MOBIL ? Math.min(devicePixelRatio, 1.0) : KALITE === 'dusuk' ? 0.85 : Math.min(devicePixelRatio, 1.5);
   let maxPR = KALITE === 'dusuk' ? 1.0 : Math.min(devicePixelRatio, 1.5);
-  const renderer = new THREE.WebGLRenderer({ antialias: KALITE !== 'dusuk', powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: KALITE !== 'dusuk' && !MOBIL, powerPreference: 'high-performance' });
   renderer.setPixelRatio(mevcutPR);
   renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !MOBIL; // telefonda gölge geçişi yok (çizim çağrısı yarıya iner)
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
   document.body.prepend(renderer.domElement);
@@ -494,6 +498,39 @@ async function basla() {
   // Tembel (lazy) alt sistemler: açılış süresini <7 sn tutmak için bölgeye yaklaşınca / ilk kareden sonra kurulur
   let binekKip = null, balonKip = null, santiyeKip = null, dogalYerler = null;
   let yayalar = null, trafik = null, hayat = null;
+  // Uzaklık sınırı: dağ donatısı ve binekler (yüzlerce küçük parça) uzaktayken çizilmez; saniyede iki kez denetlenir.
+  // Durağan parçalarda sınır küresi bir kez hesaplanır; hareketlilerde (binekler) anlık konum kullanılır.
+  const UZAK_MENZIL = MOBIL ? 700 : 1500, _uzKure = new WeakMap(), _uzKutu = new THREE.Box3(), _uzS = new THREE.Sphere(), _uzV = new THREE.Vector3();
+  const BINA_UZAK = MOBIL ? 4000 : 9000; // bina parçaları (LOD) bu uzaklıktan sonra çizilmez (ekranda nokta kadar, her biri bir çizim)
+  const uzakGizleGuncelle = () => {
+    const kx = kamera.position.x, kz = kamera.position.z;
+    for (const c of sahne.children) if (c.isLOD) c.visible = Math.hypot(c.position.x - kx, c.position.z - kz) < BINA_UZAK;
+    for (const [grup, hareketli] of [[d.gruplar.dag, false], [binekKip?.grup, true]]) {
+      if (!grup || !grup.visible) continue;
+      for (const c of grup.children) {
+        let x, z, r;
+        if (hareketli) { c.getWorldPosition(_uzV); x = _uzV.x; z = _uzV.z; r = 6; }
+        else {
+          let k = _uzKure.get(c);
+          if (!k) { _uzKutu.setFromObject(c); _uzKutu.getBoundingSphere(_uzS); k = { x: _uzS.center.x, z: _uzS.center.z, r: Number.isFinite(_uzS.radius) ? _uzS.radius : 0 }; _uzKure.set(c, k); }
+          ({ x, z, r } = k);
+        }
+        c.visible = Math.hypot(x - kx, z - kz) - r < UZAK_MENZIL;
+      }
+    }
+  };
+
+  // hata ayıklama: görünen çizilebilir nesneleri sahnenin üst gruplarına göre say (performans incelemesi)
+  window.__cizimRaporu = () => {
+    const r = {};
+    for (const ust of sahne.children) {
+      if (!ust.visible) continue;
+      let n = 0, t = 0;
+      ust.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isLine) && !(o.isInstancedMesh && o.count === 0)) { n++; const g = o.geometry; t += ((g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3) * (o.isInstancedMesh ? o.count : 1); } });
+      if (n) { const ad = ust.name || ust.type; r[ad] = r[ad] ? { n: r[ad].n + n, t: r[ad].t + t } : { n, t }; }
+    }
+    return Object.entries(r).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => `${k}:${v.n}/${Math.round(v.t / 1000)}k`).join(' · ');
+  };
 
   const bolgeHazirla = (px, pz) => {
     if (pasaj.icerde) return;
@@ -679,7 +716,7 @@ async function basla() {
     if (d.tabelalar?.length) sahne.add(tabelaGrupKur(d.tabelalar, maxAniso));
   }, 60);
   setTimeout(() => {
-    trafik = trafikKur(sahne, isler.ag, zemin, { adet: KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => isler.darbe(s) });
+    trafik = trafikKur(sahne, isler.ag, zemin, { adet: MOBIL ? 8 : KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => isler.darbe(s) });
     if (kalabalikOran < 1) trafik.sinirla(kalabalikOran);
     hayat = hayatKur(ctx, {
       sehir, maxAniso,
@@ -688,7 +725,7 @@ async function basla() {
     });
   }, 180);
   setTimeout(() => {
-    yayalar = yayaNpcKur(sahne, sehir, zemin, bolgeler, KALITE === 'dusuk' ? 32 : 64);
+    yayalar = yayaNpcKur(sahne, sehir, zemin, bolgeler, MOBIL ? 16 : KALITE === 'dusuk' ? 32 : 64);
     if (kalabalikOran < 1) yayalar.sinirla(kalabalikOran);
   }, 420);
   setTimeout(() => {
@@ -742,7 +779,7 @@ async function basla() {
   // ---- Düşük donanım koruması: 3 sn otomatik kalite önayarı + FPS'e göre yaya/trafik azaltma ----
   // (Dinamik çözünürlük ve uyarlamalı köşe gölgesi stiller/canli.js içindedir; burada çakıştırılmaz.)
   let otoOlcumSure = 0, otoOlcumKare = 0, otoOlcumBitti = KALITE !== 'oto';
-  let kalabalikOran = KALITE === 'dusuk' ? 0.65 : 1.0, kalabalikSure = 0, kalabalikKare = 0;
+  let kalabalikOran = MOBIL ? 0.5 : KALITE === 'dusuk' ? 0.65 : 1.0, kalabalikSure = 0, kalabalikKare = 0;
   const kalabalikUygula = (oran) => {
     kalabalikOran = Math.max(0.25, Math.min(1.0, +oran.toFixed(2)));
     yayalar?.sinirla?.(kalabalikOran);
@@ -1008,6 +1045,7 @@ async function basla() {
       if (zaman && $('saatGosterge')) {
         $('saatGosterge').textContent = `${String(Math.floor(zaman.saat)).padStart(2, '0')}:${String(Math.floor((zaman.saat % 1) * 60)).padStart(2, '0')}`;
       }
+      uzakGizleGuncelle();
       const dokKova = $('dokKova'); // dokunmatik yükleyici kova düğmeleri yalnız yükleyicideyken (2 kez/sn denetim)
       if (dokKova) { const goster = dokunmatikMi && ctx.kip.aktifAd === 'santiye' && String(k.vites ?? '').startsWith('Yükleyici'); dokKova.style.display = goster ? 'grid' : 'none'; }
       $('mesafe').textContent = mesafe > 1000 ? (mesafe / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(mesafe) + ' m';

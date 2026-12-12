@@ -146,30 +146,28 @@ function paletTakimiKur(ust, sx, { uzunluk = 4.3, yukseklik = 0.78, en = 0.64, k
   const pabucGeo = new THREE.BoxGeometry(en, 0.065, 0.19);
   const disGeo = new THREE.BoxGeometry(en * 0.98, 0.035, 0.05);
   const R = r + 0.03, duz = yarim * 2, yay = Math.PI * R, CEVRE = 2 * duz + 2 * yay;
+  // pabuç + tırnak tek örneklenmiş ağ (palet başına 2 çizim çağrısı)
   const adet = Math.round(CEVRE / 0.215), pabuclar = [];
-  for (let i = 0; i < adet; i++) {
-    const p = new THREE.Mesh(pabucGeo, koyu);
-    const d = new THREE.Mesh(disGeo, celik);
-    d.position.set(0, 0.04, 0);
-    p.add(d); g.add(p);
-    pabuclar.push({ p, u: (i / adet) * CEVRE });
-  }
+  const pabucIM = new THREE.InstancedMesh(pabucGeo, koyu, adet), disIM = new THREE.InstancedMesh(disGeo, celik, adet);
+  for (const im of [pabucIM, disIM]) { im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(im); }
+  for (let i = 0; i < adet; i++) pabuclar.push({ i, u: (i / adet) * CEVRE });
+  const o3 = new THREE.Object3D(), disOfs = new THREE.Matrix4().makeTranslation(0, 0.04, 0), m4 = new THREE.Matrix4();
   const yerlestir = (q) => {
     let u = ((q.u % CEVRE) + CEVRE) % CEVRE;
-    const p = q.p;
-    if (u < duz) { p.position.set(0, yMerkez + R, -yarim + u); p.rotation.x = 0; return; }
-    u -= duz;
-    if (u < yay) { const a = u / R; p.position.set(0, yMerkez + Math.cos(a) * R, yarim + Math.sin(a) * R); p.rotation.x = a; return; }
-    u -= yay;
-    if (u < duz) { p.position.set(0, yMerkez - R, yarim - u); p.rotation.x = Math.PI; return; }
-    u -= duz;
-    const a = u / R; p.position.set(0, yMerkez - Math.cos(a) * R, -yarim - Math.sin(a) * R); p.rotation.x = Math.PI + a;
+    if (u < duz) { o3.position.set(0, yMerkez + R, -yarim + u); o3.rotation.x = 0; }
+    else if ((u -= duz) < yay) { const a = u / R; o3.position.set(0, yMerkez + Math.cos(a) * R, yarim + Math.sin(a) * R); o3.rotation.x = a; }
+    else if ((u -= yay) < duz) { o3.position.set(0, yMerkez - R, yarim - u); o3.rotation.x = Math.PI; }
+    else { u -= duz; const a = u / R; o3.position.set(0, yMerkez - Math.cos(a) * R, -yarim - Math.sin(a) * R); o3.rotation.x = Math.PI + a; }
+    o3.updateMatrix();
+    pabucIM.setMatrixAt(q.i, o3.matrix);
+    disIM.setMatrixAt(q.i, m4.multiplyMatrices(o3.matrix, disOfs));
   };
   pabuclar.forEach(yerlestir);
   // d: paletin makineye göre ilerlemesi (m; ileri sürüşte üst kol öne, alt kol geriye akar)
   g.userData.ilerlet = (d) => {
     if (!d) return;
     for (const q of pabuclar) { q.u += d; yerlestir(q); }
+    pabucIM.instanceMatrix.needsUpdate = true; disIM.instanceMatrix.needsUpdate = true;
     for (const [m, rr] of donenler) m.rotation.x += d / rr;
   };
   return g;

@@ -9,7 +9,11 @@ import { Sky } from 'three/addons/objects/Sky.js';
 // taş ekranda küçüldükçe desen söner (uzakta titreşmesin)
 // kaya: true → arazide eğime bağlı kaya çıkıntıları, yamaç boyunca sel yarıntıları ve güneşte görünen kaba yüzey (normal bozma).
 //   DEM 30 m olduğu için tepeler pürüzsüz "kum tepesi" gibi durmasın diye; kar örtüsünde yalnız çok dik sırtlar kayalaşır.
+// Cihaz profili: ornek.js açılışta doldurur (telefon/tablet → mobil: hafif gölgelendiriciler, az nesne, gölgesiz)
+export const PROFIL = { mobil: false };
+
 export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null, kaya = false } = {}) {
+  if (PROFIL.mobil) kaya = false; // telefonda piksel başına gürültü hesabı pahalı
   const f = (v) => v.toFixed(4);
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader

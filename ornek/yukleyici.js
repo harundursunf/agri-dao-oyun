@@ -242,6 +242,20 @@ export function yukleyiciOlustur() {
   const DEVIRME_A = new THREE.Vector3(0, 1.95, 0.85), DEVIRME_B = new THREE.Vector3(0, 0.32, -0.18);
   const tv = new THREE.Vector3(), tv2 = new THREE.Vector3();
 
+  // hareketsiz parçaları malzemeye göre birleştir (çizim çağrısı ~126 → ~40); hareketli/başvurulan parçalar korunur
+  const korunan = new Set([tepeLamba, direksiyon, toplar]);
+  for (const ust of [arka, kab, on, kol, kova]) {
+    const gruplar = new Map();
+    for (const c of [...ust.children]) if (c.isMesh && !c.isInstancedMesh && !korunan.has(c)) { if (!gruplar.has(c.material)) gruplar.set(c.material, []); gruplar.get(c.material).push(c); }
+    for (const [mat, liste] of gruplar) {
+      if (liste.length < 2) continue;
+      const geo = birlestir(liste.map((c) => { c.updateMatrix(); return { geo: c.geometry, m4: c.matrix.clone() }; }));
+      liste.forEach((c) => ust.remove(c));
+      const golge = liste.some((c) => c.castShadow);
+      ekle(ust, geo, mat, 0, 0, 0, 0, 0, 0, golge);
+    }
+  }
+
   const acilar = { kirma: 0, kol: -0.42, kova: 0 }; // kol: yükseliş (rad), kova: dünyaya göre taban eğimi (+ topla, − boşalt)
   let tekerAciOn = 0, tekerAciArka = 0;
   function uygula() {

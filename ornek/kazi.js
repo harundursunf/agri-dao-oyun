@@ -17,7 +17,8 @@ const TOPAK_EN = 6000, TANE_EN = 4000; // yüzeyde kalan minik topaklar / havada
 
 export class KaziAlani {
   // kutu: [x0, z0, x1, z1] (dağ ızgarası hücre çizgilerine hizalı), adim: hücre boyu (dağ hücresini tam bölmeli)
-  constructor(zeminY, kutu, { adim = 0.75, malzeme = null, ad = 'Şantiye', cim = null } = {}) {
+  constructor(zeminY, kutu, { adim = 0.75, malzeme = null, ad = 'Şantiye', cim = null, mobil = false } = {}) {
+    this.mobil = mobil; // telefon: 3B topak alanı küçük, gölgelendiricide tek topak katmanı
     // cim(x, z) → 0..1: başlangıçta toprağı örten ot/çim (kazınca, dökünce, palet geçince kalkar; bitki.js buna göre çizer)
     const [x0, z0, x1, z1] = kutu;
     Object.assign(this, { x0, z0, x1, z1, adim, ad });
@@ -103,7 +104,7 @@ export class KaziAlani {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.11, 0.11), kzSu * 0.85); // bulanık koyu su
         // küçük toplar: gevşek toprakta iri (11 cm), sıkı zeminde ufak (5 cm) topaklar; aralar koyu, tepeler açık, her topak kendi tonunda
         float kzPx = length(fwidth(vKz.xz)), kzYakin = 1.0 - smoothstep(0.012, 0.05, kzPx);
-        vec4 kzT1 = kzTopak(vKz.xz / 0.11 + 7.3), kzT2 = kzTopak(vKz.xz / 0.05 + 1.9);
+        vec4 kzT1 = kzTopak(vKz.xz / 0.11 + 7.3), kzT2 = ${this.mobil ? 'kzT1' : 'kzTopak(vKz.xz / 0.05 + 1.9)'};
         float kzG = smoothstep(0.2, 0.8, vGevsek) * (1.0 - kzSu);
         float kzYuk = mix(kzT2.x, max(kzT1.x, kzT2.x * 0.55), kzG);
         float kzAo = mix(1.0, 0.5 + 0.5 * kzYuk, kzYakin * mix(0.55, 1.0, kzG));
@@ -116,7 +117,7 @@ export class KaziAlani {
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 kzN = normalize(vKzN + vec3(kzEgim.x, 0.0, kzEgim.y) * 0.9); normal = normalize(mat3(viewMatrix) * kzN); }`);
     };
-    m.customProgramCacheKey = () => 'kazi-v5';
+    m.customProgramCacheKey = () => 'kazi-v5' + (this.mobil ? 'm' : '');
     return m;
   }
   icinde(x, z, pay = 0) { return x >= this.x0 + pay && x <= this.x1 - pay && z >= this.z0 + pay && z <= this.z1 - pay; }
@@ -191,8 +192,8 @@ export class KaziAlani {
   // 3B topaklar: kameranın 28 m çevresinde gevşek toprağın (kazılmış, dökülmüş, çiğnenmiş) üstünde minik toplar.
   // Dünya ızgarasına bağlı (yerinde kalır); kamera 3 m kayınca ya da toprak değişince (en sık 0,3 sn) yeniden dizilir.
   _cakilKur() {
-    const YAR = 28, ADIM = 0.3, n = Math.ceil((YAR * 2) / ADIM), EN = 14000;
-    const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true }), EN);
+    const YAR = this.mobil ? 13 : 28, ADIM = this.mobil ? 0.38 : 0.3, n = Math.ceil((YAR * 2) / ADIM), EN = this.mobil ? 3500 : 14000;
+    const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, this.mobil ? 0 : 1), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true }), EN);
     Object.assign(m, { castShadow: false, receiveShadow: true, name: 'kazi_cakil', frustumCulled: false });
     const c = new THREE.Color(), o = new THREE.Object3D();
     for (let k = 0; k < EN; k++) m.setColorAt(k, c.setRGB(1, 1, 1));

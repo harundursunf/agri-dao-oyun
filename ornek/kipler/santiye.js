@@ -5,6 +5,8 @@
 import { KaziAlani } from '../kazi.js';
 import { kepceOlustur, dozerOlustur, kamyonOlustur, santiyeDonatiKur, camurTozuOlustur, SANTIYE_MERKEZ } from '../santiye.js';
 import { yukleyiciOlustur } from '../yukleyici.js';
+import { PROFIL } from '../stiller/ortak.js';
+import { birlestirStatik } from '../birlestir.js';
 
 const KAMERALAR = [
   { geri: 11.5, yuk: 5.0, bakYuk: 2.0 },
@@ -86,6 +88,8 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
 
   const donati = santiyeDonatiKur(merkez, { y: zeminY, yiginKur: (x, z, r, h, t) => kazi.yiginKur(x, z, r, h, t) }, maxAniso); // tepeler gerçek kazılabilir toprak
   santiyeGrup.add(donati.grup);
+  birlestirStatik(donati.grup); // ofis, çit, konileri, kuleleri tek tek değil malzeme başına bir çizimde
+  if (PROFIL.mobil) donati.isciler?.slice(2).forEach((k) => { if (k?.grup) k.grup.visible = false; }); // telefonda iki işçi yeter (her biri onlarca parça)
 
   const camur = camurTozuOlustur(160);
   santiyeGrup.add(camur.points);
@@ -93,6 +97,29 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
   const kepceM = kepceOlustur();
   const dozerM = dozerOlustur();
   const kamyonM = kamyonOlustur();
+  // Makinelerin durağan parçalarını birleştir: model farklı açılara oynatılır, konumu/görünürlüğü değişen parçalar korunur
+  // (silindirler, damper, bıçak, tekerler...), geri kalanı grup grup malzeme başına tek çizime toplanır.
+  function makineBirlestir(model, oynat, sifirla) {
+    const tum = [];
+    model.grup.traverse((o) => { if (o.isMesh) tum.push(o); });
+    const once = new Map(tum.map((o) => [o, [o.position.clone(), o.quaternion.clone(), o.scale.clone(), o.visible]]));
+    const korunan = new Set(model.tekerler ?? []);
+    for (const v of Object.values(model)) if (v?.isObject3D && v !== model.grup) v.traverse((o) => korunan.add(o));
+    try { oynat(); } catch {}
+    for (const o of tum) { const [p, q, sc, vis] = once.get(o); if (!o.position.equals(p) || !o.quaternion.equals(q) || !o.scale.equals(sc) || o.visible !== vis) korunan.add(o); }
+    try { sifirla(); } catch {}
+    const gruplar = [];
+    model.grup.traverse((o) => { if (o.children.length) gruplar.push(o); });
+    for (const g of gruplar) birlestirStatik(g, korunan);
+  }
+  {
+    const A = { ...kepceM.acilar };
+    makineBirlestir(kepceM, () => { Object.assign(kepceM.acilar, { kabin: 0.7, bom: 0.5, arm: -0.8, kova: 0.9 }); kepceM.eklemleriUygula(); kepceM.toprakOran(0.8); },
+      () => { Object.assign(kepceM.acilar, A); kepceM.eklemleriUygula(); kepceM.toprakOran(0); });
+    const b0 = dozerM.bicakYuk;
+    makineBirlestir(dozerM, () => { dozerM.bicakAyarla(b0 + 0.4); dozerM.toprakYiginOran?.(0.8); }, () => { dozerM.bicakAyarla(b0); dozerM.toprakYiginOran?.(0); });
+    makineBirlestir(kamyonM, () => { kamyonM.damperAyarla(0.7); kamyonM.yukOran(0.6); }, () => { kamyonM.damperAyarla(0); kamyonM.yukOran(0); });
+  }
 
   const makineler = {
     kepce:  { id: 'kepce',  ad: 'Paletli Kepçe',   model: kepceM,  x: merkez.x - 6,   z: merkez.z - 4,   yon: 0.7,  hiz: 0, dir: 0, egim: 0, yatis: 0, kovaYuk: 0, maxYuk: 3.5 },
@@ -261,6 +288,14 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
   }
 
   // Yaya kipindeki karakterin konteynerler, duvar, iskele ve şantiye makinelerinin içinden geçmesini önler
+  // şantiye gölgelendiricilerini arka planda derle (paralel derleme varsa ana iş parçacığı donmaz); bitince görünür olur
+  let derlendi = !ctx.renderer?.compileAsync;
+  if (!derlendi) {
+    santiyeGrup.visible = true;
+    ctx.renderer.compileAsync(santiyeGrup, ctx.kamera, sahne).catch(() => {}).finally(() => { derlendi = true; });
+    santiyeGrup.visible = false;
+  }
+
   function yayaEngelMi(px, pz, r = 0.42) {
     if (Math.hypot(px - merkez.x, pz - merkez.z) > 120) return false;
     const yBox = { x: px, z: pz, yon: 0, hx: r, hz: r };
@@ -273,7 +308,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
 
   function guncelleArkaPlan(dt, px, pz) {
     const yakin = Math.hypot(px - merkez.x, pz - merkez.z) < 1600;
-    santiyeGrup.visible = yakin;
+    santiyeGrup.visible = yakin && derlendi; // gölgelendiriciler arka planda derlenene kadar gizli (girişte takılma olmasın)
     if (yerelKazi) kazi.mesh.visible = yakin;
     if (!yakin) return;
     kazi.guncelle();

@@ -49,7 +49,7 @@ const VARSAYILAN_PALET = {
   araba: { govde: '#b8452f', cam: '#28323a', krom: '#d9d4c8', far: '#fff3c4', farIsik: '#6b6450', stop: '#c4261d', stopIsik: '#3a0a08', lastik: '#1f1d1c', jant: '#bdb8ae' },
 };
 export const PALET = {};
-export const AYAR = { araziRengi: null, malzeme: null };
+export const AYAR = { araziRengi: null, malzeme: null, mobil: false, binaLod: 320, binaYakin: 160 }; // mobil: ornek.js açılışta ayarlar
 const renklestir = (v) => (typeof v === 'string' ? renk(v) : Array.isArray(v) ? v.map(renklestir) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, renklestir(x)])));
 export function stiliUygula(stil = null) {
   const p = { ...VARSAYILAN_PALET };
@@ -473,14 +473,15 @@ class BinaParcasi extends THREE.LOD {
     const ayar = { castShadow: true, receiveShadow: true };
     this.ayrinti = Object.assign(new THREE.Mesh(new THREE.BufferGeometry(), malzeme), ayar);
     this.addLevel(this.ayrinti, 0);
-    this.addLevel(Object.assign(new THREE.Mesh(sade, malzeme), ayar), BINA_LOD);
+    this.addLevel(Object.assign(new THREE.Mesh(sade, malzeme), ayar), AYAR.binaLod ?? BINA_LOD);
     this.hazir = false;
   }
   update(kamera) {
     if (!this.hazir) {
       const d = kamera.getWorldPosition(_kv).distanceTo(this.getWorldPosition(_lv));
       // çok yakınsa hemen; değilse karede en çok bir parça (takılma olmasın)
-      if (d < 160 || (d < BINA_LOD + 200 && performance.now() - _sonUretim > 30)) { this.ayrintiUret(); _sonUretim = performance.now(); }
+      const lod = AYAR.binaLod ?? BINA_LOD;
+      if (d < (AYAR.binaYakin ?? 160) || (d < lod + 200 && performance.now() - _sonUretim > (AYAR.mobil ? 80 : 30))) { this.ayrintiUret(); _sonUretim = performance.now(); }
     }
     super.update(kamera);
   }
@@ -638,7 +639,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
       const leke = Math.sin(x * 0.061 + z * 0.023) * 0.5 + Math.sin(x * 0.019 - z * 0.057) * 0.5 + Math.sin(x * 0.21 + z * 0.17) * 0.25;
       return smo(0, 22, Math.min(d1, d2)) * smo(-0.35, 0.35, leke + 0.15);
     };
-    kazi = new KaziAlani((x, z) => zemin.y(x, z), kutu, { adim: (kutu[2] - kutu[0]) / 240, malzeme: araziM, ad: 'Şantiye', cim: cimF }); // 0,75 m
+    kazi = new KaziAlani((x, z) => zemin.y(x, z), kutu, { adim: (kutu[2] - kutu[0]) / 240, malzeme: araziM, ad: 'Şantiye', cim: cimF, mobil: AYAR.mobil }); // 0,75 m
     const eskiY = zemin.y.bind(zemin);
     zemin.y = (x, z) => (kazi.icinde(x, z) ? kazi.y(x, z) : eskiY(x, z));
   }
@@ -751,13 +752,14 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const dagDonati = dagKur(zemin, malzeme, PALET);
   _sure('dag');
   const elektrik = elektrikKur(sehir.yollar, zemin, malzeme, { dizin, yd });
-  const kayalik = kayalikKur(yakin, zemin, malzeme, { dizin, yd });
-  const N = DAG_NOKTALAR, dagKaya = dagI ? dagKayaAlaniKur(zemin, malzeme, { kutu: [dagI.x0, dagI.z0, dagI.x0 + (dagI.nx - 1) * dagI.dx, dagI.z0 + (dagI.nz - 1) * dagI.dz], noktalar: Object.values(N), rota: [N.eli, N.kamp1, N.kamp2, N.kayak, N.zirveYakin, N.zirve] }) : null; // Ağrı Dağı bazalt blokları
+  const kayalik = kayalikKur(yakin, zemin, malzeme, { dizin, yd, sinir: AYAR.mobil ? 1000 : 2800 });
+  const N = DAG_NOKTALAR, dagKaya = dagI ? dagKayaAlaniKur(zemin, malzeme, { kutu: [dagI.x0, dagI.z0, dagI.x0 + (dagI.nx - 1) * dagI.dx, dagI.z0 + (dagI.nz - 1) * dagI.dz], noktalar: Object.values(N), rota: [N.eli, N.kamp1, N.kamp2, N.kayak, N.zirveYakin, N.zirve], yaricap: AYAR.mobil ? 90 : 200 }) : null; // Ağrı Dağı bazalt blokları
   const bitki = bitkiKur(yakin, zemin, malzeme, { dizin, yd, kazi, bos: [[DOGAL_NOKTALAR.meteor.x, DOGAL_NOKTALAR.meteor.z, 24]] }); // şantiyede bitki kazi.cim'e göre (kazınca kalkar)
+  if (AYAR.mobil) bitki.oran(0.4); // telefonda bitki alanı küçük
   const sokak = sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin, binaTanim, yd);
   _sure('sokak');
   const carsiHaric = bolgeler?.carsi?.kutu ? [bolgeler.carsi.kutu[0] - 300, bolgeler.carsi.kutu[1] - 300, bolgeler.carsi.kutu[2] + 300, bolgeler.carsi.kutu[3] + 300] : null;
-  const agaclar = agaclarOlustur(sehir.yollar, sehir.dereler, zemin, dizin, 7000, carsiHaric);
+  const agaclar = agaclarOlustur(sehir.yollar, sehir.dereler, zemin, dizin, AYAR.mobil ? 2500 : 7000, carsiHaric);
   _sure('agaclar');
   const hedef = { ...meta.hedef, y: zemin.y(meta.hedef.x, meta.hedef.z) };
   const isik = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 260, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#f2c14e', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
