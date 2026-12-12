@@ -540,11 +540,17 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
               Y.toprakOran(aktif.kovaYuk / aktif.maxYuk);
               aktif.hiz *= Math.max(0.2, 1 - dt * (1.5 + 3 * Math.min(1, derin + ust)));
               if (Math.random() < 0.7) kazi.kazSacilma?.(agiz.x + oy.x * 0.3, Math.max(gY, agiz.y) + 0.15, agiz.z + oy.z * 0.3, 8);
+              kazi.itTane?.(agiz.x + oy.x * 0.7, Math.max(gY, agiz.y) + 0.1, agiz.z + oy.z * 0.7, oy.x, oy.z, 2.6, kazi.mobil ? 1 : 4); // önündeki toplar yuvarlanır
               hidroEtkin = true;
             }
           }
         }
         if (batma > 0.42 && aktif.hiz > 0) aktif.hiz = Math.min(aktif.hiz, 0.25); // çok derine dalmaz
+        // dolu kova yerde ileri sürülünce bıçak gibi toprağı önüne iter (set birikir), önünde toplar yuvarlanır
+        if (aktif.kovaYuk >= aktif.maxYuk - 0.05 && aktif.hiz > 0.3 && batma > -0.1 && A.kova > -0.2 && kazi.icinde(agiz.x, agiz.z, 3)) {
+          const itilen = kazi.it(agiz.x, agiz.z, oy.x, oy.z, 2.7, 0.1 * dt * 6);
+          if (itilen > 0.005) { aktif.hiz *= Math.max(0.35, 1 - dt * 1.2); hidroEtkin = true; }
+        }
         // BOŞALTMA: kova öne eğilince toprak akar; kamyon kasasının üstündeyse kasaya, değilse yere top top dökülür
         const km = makineler.kamyon, kp = km.model.kasaDunyaKonum(tmpV3), kfx = Math.sin(km.yon), kfz = Math.cos(km.yon);
         const kdx = agiz.x - kp.x, kdz = agiz.z - kp.z, kBoy = kdx * kfx + kdz * kfz, kEn = kdx * kfz - kdz * kfx;

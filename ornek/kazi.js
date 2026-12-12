@@ -11,7 +11,7 @@ const CIM_KURU = new THREE.Color('#8a7c45'), CIM_YESIL = new THREE.Color('#556a2
 const gurultu = (x, z) => Math.sin(x * 0.37 + z * 0.11) * 0.5 + Math.sin(x * 0.13 - z * 0.29) * 0.5 + Math.sin(x * 1.7 + z * 1.3) * 0.15;
 const hash = (i, j) => { const s = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return s - Math.floor(s); };
 const NEMLI = 0.5; // kazı ve iz bir hücreyi en çok bu ıslaklığa çıkarır (su eşiği 0,9)
-const _cr = new THREE.Color();
+const _cr = new THREE.Color(), TAS_GRI = new THREE.Color('#9a948b'), TAS_BEJ = new THREE.Color('#c8ac86');
 const IZ_PX = 0.15; // iz dokusu çözünürlüğü (m/piksel)
 const TOPAK_EN = 6000, TANE_EN = 4000; // yüzeyde kalan minik topaklar / havada-kayan taneler
 
@@ -26,6 +26,7 @@ export class KaziAlani {
     const N = this.nx * this.nz;
     this.h = new Float32Array(N); this.taban = new Float32Array(N); this.islak = new Float32Array(N); this.yigin = new Float32Array(N); this.sabit = new Uint8Array(N);
     this.cim = new Float32Array(N); this.cimSurum = 0; this.kayma = false;
+    this.ezik = new Float32Array(N); // 0..1: tekerlek/palet/bıçağın sıkıştırdığı yer (top halısı seyrekleşir); taze dökülen toprakta sıfırlanır
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
       const k = j * this.nx + i, x = x0 + i * adim, z = z0 + j * adim, kenar = i === 0 || j === 0 || i === this.nx - 1 || j === this.nz - 1;
       const icerik = Math.min(i, j, this.nx - 1 - i, this.nz - 1 - j) * adim;
@@ -58,7 +59,7 @@ export class KaziAlani {
     Object.assign(this.mesh, { receiveShadow: true, castShadow: false, name: 'kazi_alani' });
     // dökümde topaklar (halka arabellek)
     const taneM = new THREE.MeshStandardMaterial({ color: '#8a6644', roughness: 0.95, flatShading: true });
-    this.topakEn = this.mobil ? 2500 : TOPAK_EN; this.taneEn = this.mobil ? 1500 : TANE_EN; // telefonda bellek ve işlemci için az
+    this.topakEn = this.mobil ? 3000 : 12000; this.taneEn = this.mobil ? 1500 : TANE_EN; // telefonda bellek ve işlemci için az
     this.topaklar = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.07, 0), taneM, this.topakEn);
     this.topaklar.count = 0; this.topakSira = 0; this.topakYer = new Float32Array(this.topakEn * 2);
     Object.assign(this.topaklar, { castShadow: true, receiveShadow: true, name: 'kazi_topak', frustumCulled: false });
@@ -113,17 +114,17 @@ export class KaziAlani {
         vec4 kzT1 = kzTopak(vKz.xz / 0.11 + 7.3), kzT2 = ${this.mobil ? 'kzT1' : 'kzTopak(vKz.xz / 0.05 + 1.9)'};
         float kzG = smoothstep(0.2, 0.8, vGevsek) * (1.0 - kzSu);
         float kzYuk = mix(kzT2.x, max(kzT1.x, kzT2.x * 0.55), kzG);
-        float kzAo = mix(1.0, 0.5 + 0.5 * kzYuk, kzYakin * mix(0.55, 1.0, kzG));
+        float kzAo = mix(1.0, 0.45 + 0.55 * kzYuk, kzYakin * mix(0.8, 1.0, kzG));
         float kzTon = mix(1.0, 0.86 + 0.28 * mix(kzT2.w, kzT1.w, kzG), kzYakin);
         diffuseColor.rgb *= kzAo * kzTon;
-        vec2 kzEgim = mix(kzT2.yz * kzT2.x, kzT1.yz * kzT1.x, kzG) * kzYakin * mix(0.45, 1.0, kzG);`)
+        vec2 kzEgim = mix(kzT2.yz * kzT2.x, kzT1.yz * kzT1.x, kzG) * kzYakin * mix(0.8, 1.0, kzG);`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, 0.62, smoothstep(0.6, 0.92, vIslak + kzIz * 0.15)); // nemli toprak mat kalır, yalnız çamur/su parlar
         roughnessFactor = mix(roughnessFactor, 0.12, kzSu);`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 kzN = normalize(vKzN + vec3(kzEgim.x, 0.0, kzEgim.y) * 0.9); normal = normalize(mat3(viewMatrix) * kzN); }`);
     };
-    m.customProgramCacheKey = () => 'kazi-v5' + (this.mobil ? 'm' : '');
+    m.customProgramCacheKey = () => 'kazi-v6' + (this.mobil ? 'm' : '');
     return m;
   }
   icinde(x, z, pay = 0) { return x >= this.x0 + pay && x <= this.x1 - pay && z >= this.z0 + pay && z <= this.z1 - pay; }
@@ -198,7 +199,7 @@ export class KaziAlani {
   // 3B topaklar: kameranın 28 m çevresinde gevşek toprağın (kazılmış, dökülmüş, çiğnenmiş) üstünde minik toplar.
   // Dünya ızgarasına bağlı (yerinde kalır); kamera 3 m kayınca ya da toprak değişince (en sık 0,3 sn) yeniden dizilir.
   _cakilKur() {
-    const YAR = this.mobil ? 13 : 28, ADIM = this.mobil ? 0.38 : 0.3, n = Math.ceil((YAR * 2) / ADIM), EN = this.mobil ? 3500 : 14000;
+    const YAR = this.mobil ? 10 : 18, ADIM = this.mobil ? 0.22 : 0.155, n = Math.ceil((YAR * 2) / ADIM), EN = this.mobil ? 7000 : 50000;
     const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, this.mobil ? 0 : 1), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true }), EN);
     Object.assign(m, { castShadow: false, receiveShadow: true, name: 'kazi_cakil', frustumCulled: false });
     const c = new THREE.Color(), o = new THREE.Object3D();
@@ -215,9 +216,10 @@ export class KaziAlani {
         if (uz > YAR || !this.icinde(x, z, 0.5)) continue;
         const k = Math.round((z - this.z0) / this.adim) * this.nx + Math.round((x - this.x0) / this.adim);
         const gev = Math.min(1, Math.abs(this.h[k] - this.taban[k]) / 0.12 + this.yigin[k] / 0.15) * (1 - this.cim[k]);
-        const p = 0.04 * (1 - this.cim[k]) + 0.85 * gev;
+        // bütün toprak top top: çıplak zeminde de yoğun, gevşek/dökülmüş toprakta daha da yoğun; ezilen yerde seyrek, çimde az
+        const p = ((0.58 + 0.4 * gev) * (1 - 0.7 * this.ezik[k])) * (1 - 0.85 * this.cim[k]);
         if (H(gx * 3, gz * 3, 3) > p) continue;
-        const r = H(gx, gz, 4), s = (0.035 + r * r * 0.09 * (0.5 + gev)) * Math.min(1, (YAR - uz) / 6);
+        const r = H(gx, gz, 4), s = (0.03 + r * r * 0.085 * (0.6 + gev)) * Math.min(1, (YAR - uz) / 5) * (1 - 0.35 * this.ezik[k]);
         if (s < 0.015) continue;
         o.position.set(x, this.y(x, z) + s * 0.25, z);
         o.rotation.set(H(gx, gz, 5) * 6.28, H(gz, gx, 6) * 6.28, 0);
@@ -225,6 +227,7 @@ export class KaziAlani {
         o.updateMatrix(); m.setMatrixAt(say, o.matrix);
         const yigin = Math.min(1, this.yigin[k] / 0.3), t = H(gx, gz, 9);
         c.copy(KURU).lerp(YIGIN, yigin * 0.8).lerp(ALT, Math.min(1, Math.max(0, this.taban[k] - this.h[k] - 0.35)) * 0.7).multiplyScalar(0.72 + t * 0.5);
+        const tas = H(gz, gx, 10); if (tas > 0.86) c.lerp(tas > 0.95 ? TAS_GRI : TAS_BEJ, 0.75); // arada açık bej ve gri taşlar
         m.setColorAt(say, c);
         say++;
       }
@@ -256,6 +259,14 @@ export class KaziAlani {
     }
     NA.addUpdateRange(j0 * n * 3, (j1 - j0 + 1) * n * 3); NA.needsUpdate = true;
   }
+  // bıçağın/kovanın önünde toplar: ileri itilip yuvarlanır (yalnız görsel); en: bıçak eni
+  itTane(x, y, z, yx, yz, en, adet) {
+    const L = Math.hypot(yx, yz) || 1; yx /= L; yz /= L;
+    for (let q = 0; q < adet; q++) {
+      const a = (Math.random() - 0.5) * en, h = 0.6 + Math.random() * 1.6;
+      this._tane(x - yz * a + yx * Math.random() * 0.4, y + Math.random() * 0.35, z + yx * a + yz * Math.random() * 0.4, yx * h + (Math.random() - 0.5) * 0.6, 0.4 + Math.random() * 1.2, yz * h + (Math.random() - 0.5) * 0.6, 0);
+    }
+  }
   cimAt(x, z) { // en yakın hücrenin çim örtüsü (alan dışında -1)
     if (!this.icinde(x, z)) return -1;
     return this.cim[Math.round((z - this.z0) / this.adim) * this.nx + Math.round((x - this.x0) / this.adim)];
@@ -271,7 +282,7 @@ export class KaziAlani {
     }
     for (const [k, w] of liste) {
       const dz = Math.min((hacim / A) * (w / toplamW), this.taban[k] + 6 - this.h[k]);
-      if (dz > 0) { this.h[k] += dz; this.yigin[k] += dz; this.islak[k] *= 0.4; if (dz > 0.03) this.cim[k] = 0; }
+      if (dz > 0) { this.h[k] += dz; this.yigin[k] += dz; this.islak[k] *= 0.4; if (dz > 0.03) { this.cim[k] = 0; this.ezik[k] = 0; } }
     }
     const R = r + 6; this.cimSurum++; this._topSurum++;
     for (let t = 0; t < 8; t++) this._yay(...this._hucre(x, z, R));
@@ -290,9 +301,10 @@ export class KaziAlani {
       const k = j * this.nx + i, px = this.x0 + i * this.adim - x, pz = this.z0 + j * this.adim - z, ileri = px * yx + pz * yz, yan = Math.abs(px * sx + pz * sz);
       if (yan > en / 2 || ileri < -0.8 || ileri > 0.2) continue;
       const dz = Math.max(0, Math.min(derinlik, this.h[k] - (this.taban[k] - 5)));
-      this.h[k] -= dz; tasinan += dz * A;
+      this.h[k] -= dz; tasinan += dz * A; this.ezik[k] = Math.max(this.ezik[k], 0.6);
     }
     if (tasinan > 0) this.dok(x + yx * 1.8, z + yz * 1.8, en / 2 + 0.5, tasinan);
+    this.itTane(x + yx * 0.5, this.y(x, z) + 0.1, z + yz * 0.5, yx, yz, en, this.mobil ? 3 : 9);
     return tasinan;
   }
   // iz: hafif çöküntü + ıslaklık + iz dokusuna desen. Yön verilirse palet nervürü (enine çizgiler) ya da lastik tırtılı (V)
@@ -304,6 +316,13 @@ export class KaziAlani {
       if (this.h[k] > this.taban[k] - 0.22) this.h[k] -= 0.006;
       this.islak[k] = Math.max(this.islak[k], Math.min(NEMLI, this.islak[k] + 0.02)); // çiğnenen toprak koyulaşır; su yalnız doğal birikintide
       if (this.cim[k] > 0) { this.cim[k] = this.cim[k] < 0.08 ? 0 : this.cim[k] * 0.82; this._cimIz = (this._cimIz || 0) + 1; } // palet/lastik geçtikçe çim ezilir, yol açılır
+      if (this.ezik[k] < 1) { this.ezik[k] = Math.min(1, this.ezik[k] + 0.3); this._cimIz = (this._cimIz || 0) + 1; }
+    }
+    // tekerlek/palet arkaya küçük toplar fırlatır (yalnız görsel; hacim taşımaz)
+    const LL = Math.hypot(yonX, yonZ) || 1;
+    for (let q = 0, n = this.mobil ? 1 : 3; q < n; q++) {
+      const a = (Math.random() - 0.5) * en * 1.6;
+      this._tane(x - (yonZ / LL) * a, this.y(x, z) + 0.06, z + (yonX / LL) * a, -yonX / LL * (0.6 + Math.random() * 1.4) + (Math.random() - 0.5), 0.8 + Math.random() * 1.6, -yonZ / LL * (0.6 + Math.random() * 1.4) + (Math.random() - 0.5), 0);
     }
     if (this._cimIz > 40) { this._cimIz = 0; this.cimSurum++; }
     this._yaz(i0 - 1, j0 - 1, i1 + 1, j1 + 1);
@@ -321,7 +340,7 @@ export class KaziAlani {
     this.izKirli = true;
   }
   _topak(x, z) {
-    const s = this.topakSira, o = new THREE.Object3D(), b = 0.6 + Math.random() * 0.9;
+    const s = this.topakSira, o = (this._to ??= new THREE.Object3D()), b = 0.6 + Math.random() * 0.9;
     o.position.set(x, this.y(x, z) + 0.05 * b, z); o.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); o.scale.setScalar(b);
     o.updateMatrix(); this.topaklar.setMatrixAt(s, o.matrix); this.topakYer[s * 2] = x; this.topakYer[s * 2 + 1] = z;
     this.topakSira = (s + 1) % this.topakEn; this.topaklar.count = Math.max(this.topaklar.count, s + 1);
@@ -398,9 +417,9 @@ export class KaziAlani {
     const x = this.tP[i * 3], z = this.tP[i * 3 + 2];
     if (this.icinde(x, z, this.adim) && this.tPay[i] > 0) {
       const ci = Math.round((x - this.x0) / this.adim), cj = Math.round((z - this.z0) / this.adim), k = cj * this.nx + ci;
-      if (!this.sabit[k]) { const dz = this.tPay[i] / (this.adim * this.adim); this.h[k] += dz; this.yigin[k] += dz; if (this.cim[k] > 0) { this.cim[k] = 0; this._cimIz = (this._cimIz || 0) + 8; } this._birikim = this._birikim ? [Math.min(this._birikim[0], ci), Math.min(this._birikim[1], cj), Math.max(this._birikim[2], ci), Math.max(this._birikim[3], cj)] : [ci, cj, ci, cj]; }
+      if (!this.sabit[k]) { const dz = this.tPay[i] / (this.adim * this.adim); this.h[k] += dz; this.yigin[k] += dz; this.ezik[k] = 0; if (this.cim[k] > 0) { this.cim[k] = 0; this._cimIz = (this._cimIz || 0) + 8; } this._birikim = this._birikim ? [Math.min(this._birikim[0], ci), Math.min(this._birikim[1], cj), Math.max(this._birikim[2], ci), Math.max(this._birikim[3], cj)] : [ci, cj, ci, cj]; }
       if (Math.random() < 0.35) this._topak(x, z);
-    }
+    } else if (this.icinde(x, z, this.adim) && Math.random() < 0.55) this._topak(x, z); // itilen/fırlatılan top düştüğü yerde kalır
     this.tAktif[i] = 0;
   }
   _taneAdim(dt) {
