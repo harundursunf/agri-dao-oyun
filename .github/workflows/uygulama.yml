@@ -40,8 +40,8 @@ jobs:
           node hazirla.mjs ${{ matrix.surum }}
           npx cap add android
           M=android/app/src/main/AndroidManifest.xml
-          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' $M
-          sed -i 's/<activity /<activity android:screenOrientation="sensorLandscape" /' $M
+          sed -i '0,/<application/s//<application android:usesCleartextTraffic="true"/' $M
+          sed -i '0,/<activity/s//<activity android:screenOrientation="sensorLandscape"/' $M
           npx cap sync android
           grep -n "usesCleartextTraffic\|screenOrientation" $M
       - name: APK (hata ayıklama imzalı)
@@ -72,7 +72,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           node hazirla.mjs ${{ matrix.surum }}
-          npx cap add ios --packagemanager SPM
+          npx cap add ios
           P=ios/App/App/Info.plist
           PB=/usr/libexec/PlistBuddy
           $PB -c "Add :NSAppTransportSecurity dict" $P || true
@@ -90,7 +90,7 @@ jobs:
         working-directory: uygulama/ios/App
         run: |
           set -o pipefail
-          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -40
           mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/App.app Payload/
           zip -qry "$GITHUB_WORKSPACE/agri-${{ matrix.surum }}.ipa" Payload
