@@ -10,10 +10,10 @@ import { Sky } from 'three/addons/objects/Sky.js';
 // kaya: true → arazide eğime bağlı kaya çıkıntıları, yamaç boyunca sel yarıntıları ve güneşte görünen kaba yüzey (normal bozma).
 //   DEM 30 m olduğu için tepeler pürüzsüz "kum tepesi" gibi durmasın diye; kar örtüsünde yalnız çok dik sırtlar kayalaşır.
 // Cihaz profili: ornek.js açılışta doldurur (telefon/tablet → mobil: hafif gölgelendiriciler, az nesne, gölgesiz)
-export const PROFIL = { mobil: false };
+export const PROFIL = { mobil: false, kalite: 'orta' }; // kalite (telefonda): dusuk | orta | yuksek
 
 export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null, kaya = false } = {}) {
-  if (PROFIL.mobil) kaya = false; // telefonda piksel başına gürültü hesabı pahalı
+  if (PROFIL.mobil && PROFIL.kalite === 'dusuk') kaya = false; // düşük kalitede piksel başına gürültü hesabı yok
   const f = (v) => v.toFixed(4);
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader

@@ -49,7 +49,7 @@ const VARSAYILAN_PALET = {
   araba: { govde: '#b8452f', cam: '#28323a', krom: '#d9d4c8', far: '#fff3c4', farIsik: '#6b6450', stop: '#c4261d', stopIsik: '#3a0a08', lastik: '#1f1d1c', jant: '#bdb8ae' },
 };
 export const PALET = {};
-export const AYAR = { araziRengi: null, malzeme: null, mobil: false, binaLod: 320, binaYakin: 160 }; // mobil: ornek.js açılışta ayarlar
+export const AYAR = { araziRengi: null, malzeme: null, mobil: false, binaLod: 320, binaYakin: 160, bitkiOran: 1 }; // mobil: ornek.js açılışta ayarlar
 const renklestir = (v) => (typeof v === 'string' ? renk(v) : Array.isArray(v) ? v.map(renklestir) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, renklestir(x)])));
 export function stiliUygula(stil = null) {
   const p = { ...VARSAYILAN_PALET };
@@ -755,7 +755,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const kayalik = kayalikKur(yakin, zemin, malzeme, { dizin, yd, sinir: AYAR.mobil ? 1000 : 2800 });
   const N = DAG_NOKTALAR, dagKaya = dagI ? dagKayaAlaniKur(zemin, malzeme, { kutu: [dagI.x0, dagI.z0, dagI.x0 + (dagI.nx - 1) * dagI.dx, dagI.z0 + (dagI.nz - 1) * dagI.dz], noktalar: Object.values(N), rota: [N.eli, N.kamp1, N.kamp2, N.kayak, N.zirveYakin, N.zirve], yaricap: AYAR.mobil ? 90 : 200 }) : null; // Ağrı Dağı bazalt blokları
   const bitki = bitkiKur(yakin, zemin, malzeme, { dizin, yd, kazi, bos: [[DOGAL_NOKTALAR.meteor.x, DOGAL_NOKTALAR.meteor.z, 24]] }); // şantiyede bitki kazi.cim'e göre (kazınca kalkar)
-  if (AYAR.mobil) bitki.oran(0.4); // telefonda bitki alanı küçük
+  if (AYAR.bitkiOran < 1) bitki.oran(AYAR.bitkiOran); // telefonda bitki alanı küçük (kaliteye göre)
   const sokak = sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin, binaTanim, yd);
   _sure('sokak');
   const carsiHaric = bolgeler?.carsi?.kutu ? [bolgeler.carsi.kutu[0] - 300, bolgeler.carsi.kutu[1] - 300, bolgeler.carsi.kutu[2] + 300, bolgeler.carsi.kutu[3] + 300] : null;

@@ -38,7 +38,12 @@ const HAVA = P.get('hava') === 'yagmur' ? 'yagmur' : (MEVSIM === 'kis' ? 'kar' :
 // Telefon/tablet: dokunmatik iOS/Android (iPadOS masaüstü kimliğiyle de) → mobil profil; ?mobil zorlar, ?masaustu kapatır
 const MOBIL = P.has('mobil') || (!P.has('masaustu') && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)));
 const KALITE = P.get('kalite') ?? 'oto';
-if (MOBIL) { PROFIL.mobil = true; Object.assign(AYAR, { mobil: true, binaLod: 150, binaYakin: 90 }); } // dünya kurulmadan önce
+// telefonda grafik kalitesi: düşük / orta (varsayılan) / yüksek; üstteki "Grafik" düğmesiyle seçilir, telefonda saklanır
+const MOBIL_KALITE = MOBIL ? (['dusuk', 'orta', 'yuksek'].find((k) => k === (P.get('mkalite') ?? (() => { try { return localStorage.getItem('agri_mkalite'); } catch { return null; } })())) ?? 'orta') : null;
+if (MOBIL) {
+  PROFIL.mobil = true; PROFIL.kalite = MOBIL_KALITE;
+  Object.assign(AYAR, { mobil: true, binaLod: MOBIL_KALITE === 'yuksek' ? 220 : 150, binaYakin: 90, bitkiOran: { dusuk: 0.4, orta: 0.55, yuksek: 0.75 }[MOBIL_KALITE] });
+} // dünya kurulmadan önce
 const STIL = TUM_STILLER.find((x) => x.kod === P.get('stil')) ?? STILLER.find((x) => x.kod === 'canli') ?? STILLER[0];
 if (FOTO) document.documentElement.classList.add('foto');
 
@@ -105,12 +110,12 @@ async function basla() {
   yukle(12, 'Üslup ve harita verileri indiriliyor…');
   const stil = (await STIL.yukle()).default ?? {};
   $('stil').textContent = `${STILLER.indexOf(STIL) + 1}. ${STIL.ad}`;
-  let mevcutPR = MOBIL ? Math.min(devicePixelRatio, 1.0) : KALITE === 'dusuk' ? 0.85 : Math.min(devicePixelRatio, 1.5);
+  let mevcutPR = MOBIL ? Math.min(devicePixelRatio, { dusuk: 1.0, orta: 1.3, yuksek: 1.6 }[MOBIL_KALITE]) : KALITE === 'dusuk' ? 0.85 : Math.min(devicePixelRatio, 1.5);
   let maxPR = KALITE === 'dusuk' ? 1.0 : Math.min(devicePixelRatio, 1.5);
   const renderer = new THREE.WebGLRenderer({ antialias: KALITE !== 'dusuk' && !MOBIL, powerPreference: 'high-performance' });
   renderer.setPixelRatio(mevcutPR);
   renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = !MOBIL; // telefonda gölge geçişi yok (çizim çağrısı yarıya iner)
+  renderer.shadowMap.enabled = !MOBIL || MOBIL_KALITE === 'yuksek'; // telefonda yalnız yüksek kalitede gölge
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
   document.body.prepend(renderer.domElement);
@@ -127,8 +132,8 @@ async function basla() {
   const gunes = new THREE.DirectionalLight('#fff1dc', 2.8);
   const GUNES = new THREE.Vector3(-0.45, 0.75, 0.5).normalize();
   gunes.castShadow = true;
-  const golgeBoy = KALITE === 'dusuk' ? 1024 : 2048;
-  const golgeYay = KALITE === 'dusuk' ? 75 : 140;
+  const golgeBoy = KALITE === 'dusuk' || MOBIL ? 1024 : 2048;
+  const golgeYay = MOBIL ? 55 : KALITE === 'dusuk' ? 75 : 140;
   gunes.shadow.mapSize.set(golgeBoy, golgeBoy);
   Object.assign(gunes.shadow.camera, { left: -golgeYay, right: golgeYay, top: golgeYay, bottom: -golgeYay, near: 1, far: 1500 });
   gunes.shadow.camera.updateProjectionMatrix();
@@ -565,6 +570,12 @@ async function basla() {
   // ---- Hızlı yolculuk haritası (H tuşu ve köşe düğmesi) ----
   const harita = haritaSistemiKur(ctx, {
     isinlan(durak, hedefKip) {
+      // ağır kurulum (bölge, kip) öncesi "yükleniyor" ekranı bir kez çizilsin: donmuş gibi görünmesin
+      durum.style.display = 'flex'; yukle(100, `${durak.ad ?? 'Hedef'} yükleniyor…`);
+      requestAnimationFrame(() => setTimeout(() => { try { isinlanHemen(durak, hedefKip); } finally { durum.style.display = 'none'; } }, 0));
+    },
+  });
+  function isinlanHemen(durak, hedefKip) {
       if (pasaj.icerde) pasaj.cik();
       if (durak.id === 'balon' && !balonKip) {
         balonKip = balonKipiKur(ctx);
@@ -583,8 +594,7 @@ async function basla() {
       } else {
         ctx.kip.gec('yaya', { x: durak.x, z: durak.z, yon: durak.yon ?? 0 });
       }
-    },
-  });
+  }
   $('haritaBtn')?.addEventListener('click', () => {
     if (acikBilgiId) bilgiKapat();
     if (oyunUi.telAcik) oyunUi.telefonKapat();
@@ -1017,8 +1027,6 @@ async function basla() {
         $('saatGosterge').textContent = `${String(Math.floor(zaman.saat)).padStart(2, '0')}:${String(Math.floor((zaman.saat % 1) * 60)).padStart(2, '0')}`;
       }
       uzakGizleGuncelle();
-      const dokKova = $('dokKova'); // dokunmatik yükleyici kova düğmeleri yalnız yükleyicideyken (2 kez/sn denetim)
-      if (dokKova) { const goster = dokunmatikMi && ctx.kip.aktifAd === 'santiye' && String(k.vites ?? '').startsWith('Yükleyici'); dokKova.style.display = goster ? 'grid' : 'none'; }
       $('mesafe').textContent = mesafe > 1000 ? (mesafe / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(mesafe) + ' m';
       const pr = renderer.getPixelRatio();
       const prYazi = pr < 0.99 ? ` · PR ${pr.toFixed(1)}` : '';

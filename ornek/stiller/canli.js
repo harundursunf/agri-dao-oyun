@@ -80,13 +80,14 @@ export default {
     // telefon: işlem geçişi (köşe gölgesi) yok; uyarlamalı çözünürlük 0,5–1,0 (45 karelik ortalama 36 ms üstü → iner, 24 ms altı → çıkar)
     if (PROFIL.mobil) {
       const r = o.renderer;
-      let olcek = r.getPixelRatio(), say = 0, top = 0, onceki = performance.now();
+      const enAz = { dusuk: 0.5, orta: 0.7, yuksek: 0.8 }[PROFIL.kalite] ?? 0.6, enCok = r.getPixelRatio();
+      let olcek = enCok, say = 0, top = 0, onceki = performance.now();
       o.ciz = (s, k) => {
         const t = performance.now(); top += Math.min(200, t - onceki); onceki = t;
         if (++say >= 45) {
           const ort = top / say; say = 0; top = 0;
-          if (ort > 36 && olcek > 0.5) { olcek = Math.max(0.5, olcek - 0.1); r.setPixelRatio(olcek); }
-          else if (ort < 24 && olcek < 1.0) { olcek = Math.min(1.0, olcek + 0.05); r.setPixelRatio(olcek); }
+          if (ort > 36 && olcek > enAz) { olcek = Math.max(enAz, olcek - 0.1); r.setPixelRatio(olcek); }
+          else if (ort < 24 && olcek < enCok) { olcek = Math.min(enCok, olcek + 0.05); r.setPixelRatio(olcek); }
         }
         r.render(s, k);
       };

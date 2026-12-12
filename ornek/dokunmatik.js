@@ -20,6 +20,20 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
   };
   addEventListener('pointerdown', tamEkran, { capture: true });
 
+  // ---- grafik kalitesi düğmesi (Düşük → Orta → Yüksek; seçim telefonda saklanır, oyun yeniden açılır) ----
+  const KAD = { dusuk: 'Düşük', orta: 'Orta', yuksek: 'Yüksek' }, SIRA = ['dusuk', 'orta', 'yuksek'];
+  const simdiki = (() => { try { return localStorage.getItem('agri_mkalite') || 'orta'; } catch { return 'orta'; } })();
+  const sag = $('sagDugmeler');
+  if (sag && !$('kaliteBtn')) {
+    const kb = document.createElement('button'); kb.type = 'button'; kb.id = 'kaliteBtn'; kb.textContent = `Grafik: ${KAD[simdiki] ?? 'Orta'}`;
+    kb.addEventListener('click', () => {
+      const yeni = SIRA[(SIRA.indexOf(simdiki) + 1) % SIRA.length];
+      try { localStorage.setItem('agri_mkalite', yeni); } catch {}
+      kb.textContent = `Grafik: ${KAD[yeni]} …`; setTimeout(() => location.reload(), 150);
+    });
+    sag.appendChild(kb);
+  }
+
   // ---- joystick ----
   const joy = $('dokJoy'), top = $('dokTop');
   let joyId = null, jx0 = 0, jy0 = 0;
@@ -84,8 +98,10 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
   }
 
   // ---- kipe göre düzen, eylem düğmesi yazısı, yan çevir uyarısı (4 kez/sn) ----
-  const eylem = $('dokEylem'), etk = $('etkilesim'), yatay = $('dokYatay');
-  let sonDuzen = '';
+  const eylem = $('dokEylem'), etk = $('etkilesim'), yatay = $('dokYatay'), vites = $('vites');
+  const gruplar = [...document.querySelectorAll('#dokMakine .dokGrup')];
+  const MAKINE = [['Yükleyici', 'yukleyici'], ['Kepçe', 'kepce'], ['Dozer', 'dozer'], ['Kamyon', 'kamyon']];
+  let sonDuzen = '', sonMakine = '';
   setInterval(() => {
     const kip = ctx.kip.aktifAd;
     const duzen = kip === 'arac' || kip === 'santiye' ? 'dok-arac' : kip === 'yaya' ? 'dok-yaya' : 'dok-diger';
@@ -98,6 +114,9 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
     const metin = etk && etk.style.display !== 'none' ? etk.textContent.replace(/^F\s*·\s*/, '').trim() : '';
     eylem.textContent = metin ? (metin.length > 18 ? metin.slice(0, 17) + '…' : metin) : 'Etkileşim';
     eylem.classList.toggle('hazir', !!metin);
+    // bindiğin iş makinesine özel düğmeler (kepçe: kabin/bom/kol/kova, dozer: bıçak, kamyon: damper, yükleyici: kova)
+    const yazi = String(vites?.textContent ?? ''), makine = kip === 'santiye' ? (MAKINE.find(([on]) => yazi.startsWith(on))?.[1] ?? '') : '';
+    if (makine !== sonMakine) { for (const g of gruplar) g.style.display = g.dataset.makine === makine ? 'grid' : 'none'; sonMakine = makine; }
     if (yatay) yatay.style.display = innerHeight > innerWidth * 1.05 ? 'flex' : 'none';
   }, 250);
 }

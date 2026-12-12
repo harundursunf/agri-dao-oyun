@@ -13,16 +13,9 @@ const MAX_GOVDE = 16 * 1024 * 1024;
 const DUZEN_YOL = /^\/api\/duzen\/([a-z0-9-]+)$/;
 // telefon günlüğü: oyunun gönderdiği ölçüm/hata satırları (yalnız sona ekleme, satır ≤ 64 KB, dosya ≤ 5 MB)
 const GUNLUK = path.join(KOK, '..', 'ciktilar', 'telefon', 'gunluk.jsonl');
-// canlı yenileme: ornek/ altında dosya değişince bağlı sayfalara 'yenile' (yalnız ?canli ile açılan sayfalar dinler)
+// canlı yenileme: yalnız bilerek verilen sinyalle (bu bilgisayardan POST /api/yenile: node araclar/yenile.mjs).
+// Her dosya kaydında yenilemek, yarım yazılmış dosyalarla telefondaki oyunu bozuyor ve sürekli baştan açıyordu.
 const canliIstemciler = new Set();
-let canliZaman = null;
-try {
-  fs.watch(KOK, { recursive: true }, (olay, ad) => {
-    if (!ad || /veri[\\/]duzen|\.tmp$/.test(ad)) return;
-    clearTimeout(canliZaman);
-    canliZaman = setTimeout(() => { for (const y of canliIstemciler) y.write(`data: yenile ${ad}\n\n`); }, 500);
-  });
-} catch {}
 
 const jsonYanit = (yanit, kod, nesne) => {
   yanit.writeHead(kod, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-cache' });
@@ -38,6 +31,12 @@ http.createServer((istek, yanit) => {
     yanit.write('retry: 2000\n\n');
     canliIstemciler.add(yanit);
     istek.on('close', () => canliIstemciler.delete(yanit));
+    return;
+  }
+  if (yol === '/api/yenile' && istek.method === 'POST') {
+    if (!yerelMi(istek)) { jsonYanit(yanit, 403, { hata: 'yalnız bu bilgisayardan' }); return; }
+    for (const y of canliIstemciler) y.write('data: yenile\n\n');
+    jsonYanit(yanit, 200, { ok: true, istemci: canliIstemciler.size });
     return;
   }
   if (yol === '/api/gunluk' && istek.method === 'POST') {

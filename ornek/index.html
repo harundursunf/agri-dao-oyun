@@ -124,30 +124,33 @@
   #dokDireksiyon { position: fixed; left: calc(14px + var(--gl)); bottom: calc(10px + var(--gb)); width: min(46vh, 196px); height: min(46vh, 196px); pointer-events: auto; touch-action: none; display: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); }
   #dokDireksiyon svg { width: 100%; height: 100%; will-change: transform; }
   #dokPedal { position: fixed; right: calc(14px + var(--gr)); bottom: calc(12px + var(--gb)); display: none; align-items: flex-end; gap: 10px; pointer-events: auto; }
-  .pedal { border-radius: 14px; border: 2px solid rgba(240,178,26,0.6); color: #f2ead9; font: 800 12px system-ui, sans-serif; letter-spacing: 0.06em; background: repeating-linear-gradient(0deg, #2a2623 0 7px, #3b3632 7px 10px); box-shadow: 0 5px 12px rgba(0,0,0,0.45); transition: transform 0.06s; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 9px; }
-  #dokFren { width: 80px; height: min(30vh, 110px); }
-  #dokGaz { width: 66px; height: min(44vh, 158px); }
+  .pedal { border-radius: 12px; border: 2px solid rgba(240,178,26,0.6); color: #f2ead9; font: 800 12px system-ui, sans-serif; letter-spacing: 0.06em; background: repeating-linear-gradient(0deg, #2a2623 0 7px, #3b3632 7px 10px); box-shadow: 0 5px 12px rgba(0,0,0,0.45); transition: transform 0.06s; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 9px; }
+  #dokFren { width: 64px; height: min(24vh, 88px); }
+  #dokGaz { width: 54px; height: min(34vh, 122px); }
   .pedal.etkin { transform: translateY(4px) scaleY(0.95); border-color: #f0b21a; background: repeating-linear-gradient(0deg, #4a3d22 0 7px, #5d4c27 7px 10px); }
-  #dokSag { position: fixed; right: calc(184px + var(--gr)); bottom: calc(12px + var(--gb)); display: grid; grid-template-columns: 96px; gap: 8px; pointer-events: auto; }
-  #dokSag button { height: 46px; border-radius: 12px; background: rgba(24,20,17,0.74); color: var(--fg); border: 1.5px solid rgba(240,178,26,0.55); font: 700 12.5px system-ui, sans-serif; padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #dokSag { position: fixed; right: calc(146px + var(--gr)); bottom: calc(12px + var(--gb)); display: grid; grid-template-columns: 86px; gap: 6px; pointer-events: auto; }
+  #dokSag button { height: 40px; border-radius: 11px; background: rgba(24,20,17,0.74); color: var(--fg); border: 1.5px solid rgba(240,178,26,0.55); font: 700 12.5px system-ui, sans-serif; padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #dokSag button.etkin { background: rgba(240,178,26,0.4); color: #fff; }
   #dokEylem.hazir { background: rgba(240,178,26,0.92); color: #1b1612; border-color: #ffd463; animation: dokNabiz 1.2s ease-in-out infinite; }
   @keyframes dokNabiz { 50% { box-shadow: 0 0 0 5px rgba(240,178,26,0.25); } }
-  #dokKova { position: fixed; right: calc(14px + var(--gr)); bottom: calc(min(44vh, 158px) + 26px + var(--gb)); display: none; grid-template-columns: repeat(4, 62px); gap: 6px; pointer-events: auto; touch-action: none; }
-  #dokKova button { height: 42px; border-radius: 10px; background: rgba(24,20,17,0.74); color: var(--fg); border: 1.5px solid rgba(240,178,26,0.6); font: 700 11.5px system-ui, sans-serif; }
-  #dokKova button.etkin { background: rgba(240,178,26,0.35); color: #fff; }
+  #dokMakine { position: fixed; right: calc(12px + var(--gr)); bottom: calc(min(34vh, 122px) + 20px + var(--gb)); pointer-events: auto; touch-action: none; }
+  .dokGrup { display: none; grid-template-columns: repeat(4, 58px); gap: 5px; }
+  .dokGrup button { height: 38px; border-radius: 9px; background: rgba(24,20,17,0.76); color: var(--fg); border: 1.5px solid rgba(240,178,26,0.6); font: 700 11px system-ui, sans-serif; padding: 0 3px; }
+  .dokGrup button.etkin { background: rgba(240,178,26,0.4); color: #fff; }
   #dokYatay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; background: rgba(12,10,8,0.94); color: var(--fg); font: 700 20px system-ui, sans-serif; z-index: 30; pointer-events: auto; }
   html.dok-arac #dokDireksiyon, html.dok-arac #dokPedal { display: flex; }
   html.dok-arac #dokJoy, html.dok-arac #dokKos, html.dok-arac #dokZipla { display: none; }
   html.dok-yaya #dokElFreni, html.dok-diger #dokElFreni, html.dok-diger #dokKos, html.dok-diger #dokZipla { display: none; }
-  html.dok-yaya #dokSag, html.dok-diger #dokSag { right: calc(14px + var(--gr)); grid-template-columns: 96px 96px; }
+  html.dok-yaya #dokSag, html.dok-diger #dokSag { right: calc(12px + var(--gr)); grid-template-columns: 86px 86px; }
   /* telefonda gösterge: klavye ipuçları yok, paneller küçük ve kenar boşluklu */
   html.dok-acik, html.dok-acik body { overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   html.dok-acik #tuslar, html.dok-acik #olcum, html.dok-acik #atif, html.dok-acik kbd { display: none !important; }
   html.dok-acik #ust { top: calc(6px + env(safe-area-inset-top, 0px)); left: calc(8px + env(safe-area-inset-left, 0px)); font-size: 11px; padding: 3px 8px; }
   html.dok-acik #harita { width: 104px; height: 104px; top: calc(6px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); }
   html.dok-acik #sagDugmeler { top: calc(116px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); width: 104px; }
-  html.dok-acik #sagDugmeler button { font-size: 11px; padding: 5px 2px; }
+  html.dok-acik #sagDugmeler { flex-wrap: wrap; }
+  html.dok-acik #sagDugmeler button { font-size: 11px; padding: 5px 2px; flex: 1 1 45%; }
+  html.dok-acik #kaliteBtn { flex-basis: 100%; }
   html.dok-acik #gosterge { top: calc(6px + env(safe-area-inset-top, 0px)); bottom: auto; right: calc(120px + env(safe-area-inset-right, 0px)); padding: 3px 9px; gap: 8px; }
   html.dok-acik #hiz { font-size: 21px; }
   html.dok-acik #etkilesim { visibility: hidden; } /* telefonda eylem düğmesi aynı yazıyı gösteriyor */
@@ -201,6 +204,7 @@
   html.menu-acik #ust, html.menu-acik #harita, html.menu-acik #sagDugmeler, html.menu-acik #gosterge, html.menu-acik #nefesKutu, html.menu-acik #tuslar, html.menu-acik #etkilesim, html.menu-acik #etiket, html.menu-acik #rotaBilgi, html.menu-acik #santiyeHud { display: none !important; }
   html.foto .panel, html.foto #harita, html.foto #sagDugmeler, html.foto #etiket, html.foto #atif, html.foto #durum, html.foto #haritaModal, html.foto #telefon, html.foto #acilisMenu, html.foto #bildirim, html.foto #fisPanel, html.foto #olcum { display: none !important; }
 </style>
+<link rel="stylesheet" href="mobil.css"><!-- telefon menü/panel düzeni (Gemini) -->
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/jsm/" } }</script>
 </head>
 <body>
@@ -298,15 +302,25 @@
     <button type="button" id="dokKos" data-dok="kos" data-kalici>Koş</button>
     <button type="button" id="dokZipla" data-dok-tik="Space">Zıpla</button>
   </div>
-  <div id="dokKova">
-    <button type="button" data-dok-tik="Digit1">1 Kazı</button>
-    <button type="button" data-dok-tik="Digit2">2 Taşı</button>
-    <button type="button" data-dok-tik="Digit3">3 Kaldır</button>
-    <button type="button" data-dok-tik="Digit4">4 Boşalt</button>
-    <button type="button" data-dok="KeyE">Kol ▲</button>
-    <button type="button" data-dok="KeyQ">Kol ▼</button>
-    <button type="button" data-dok="KeyZ">Kova ⤴</button>
-    <button type="button" data-dok="KeyX">Kova ⤵</button>
+  <div id="dokMakine">
+    <div class="dokGrup" data-makine="yukleyici">
+      <button type="button" data-dok-tik="Digit1">1 Kazı</button><button type="button" data-dok-tik="Digit2">2 Taşı</button>
+      <button type="button" data-dok-tik="Digit3">3 Kaldır</button><button type="button" data-dok-tik="Digit4">4 Boşalt</button>
+      <button type="button" data-dok="KeyE">Kol ▲</button><button type="button" data-dok="KeyQ">Kol ▼</button>
+      <button type="button" data-dok="KeyZ">Kova ⤴</button><button type="button" data-dok="KeyX">Kova ⤵</button>
+    </div>
+    <div class="dokGrup" data-makine="kepce">
+      <button type="button" data-dok="KeyJ">Kabin ◀</button><button type="button" data-dok="KeyL">Kabin ▶</button>
+      <button type="button" data-dok="KeyI">Bom ▲</button><button type="button" data-dok="KeyK">Bom ▼</button>
+      <button type="button" data-dok="KeyU">Kol aç</button><button type="button" data-dok="KeyO">Kol kapa</button>
+      <button type="button" data-dok="KeyN">Kürekle</button><button type="button" data-dok="KeyM">Boşalt</button>
+    </div>
+    <div class="dokGrup" data-makine="dozer">
+      <button type="button" data-dok="KeyR">Bıçak ▲</button><button type="button" data-dok="KeyG">Bıçak ▼</button>
+    </div>
+    <div class="dokGrup" data-makine="kamyon">
+      <button type="button" data-dok-tik="KeyB">Damper</button>
+    </div>
   </div>
   <div id="dokYatay"><div style="font-size:42px">⟲</div>Telefonu yan çevir</div>
 </div>

@@ -58,16 +58,18 @@ export class KaziAlani {
     Object.assign(this.mesh, { receiveShadow: true, castShadow: false, name: 'kazi_alani' });
     // dökümde topaklar (halka arabellek)
     const taneM = new THREE.MeshStandardMaterial({ color: '#8a6644', roughness: 0.95, flatShading: true });
-    this.topaklar = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.07, 0), taneM, TOPAK_EN);
-    this.topaklar.count = 0; this.topakSira = 0; this.topakYer = new Float32Array(TOPAK_EN * 2);
+    this.topakEn = this.mobil ? 2500 : TOPAK_EN; this.taneEn = this.mobil ? 1500 : TANE_EN; // telefonda bellek ve işlemci için az
+    this.topaklar = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.07, 0), taneM, this.topakEn);
+    this.topaklar.count = 0; this.topakSira = 0; this.topakYer = new Float32Array(this.topakEn * 2);
     Object.assign(this.topaklar, { castShadow: true, receiveShadow: true, name: 'kazi_topak', frustumCulled: false });
     this.mesh.add(this.topaklar);
     // taneli toprak: düşen, seken, yamaçta kayan minik taneler; durunca hacmini yığına bırakır ve topak olarak kalır
-    this.taneler = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.065, 0), taneM, TANE_EN);
+    this.taneler = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.065, 0), taneM, this.taneEn);
     Object.assign(this.taneler, { castShadow: false, receiveShadow: true, name: 'kazi_tane', frustumCulled: false });
     this.taneler.count = 0; this.taneler.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.tP = new Float32Array(TANE_EN * 3); this.tV = new Float32Array(TANE_EN * 3); this.tPay = new Float32Array(TANE_EN); this.tDur = new Float32Array(TANE_EN);
-    this.tAktif = new Uint8Array(TANE_EN); this.tSira = 0; this.tSayi = 0;
+    const TE = this.taneEn;
+    this.tP = new Float32Array(TE * 3); this.tV = new Float32Array(TE * 3); this.tPay = new Float32Array(TE); this.tDur = new Float32Array(TE);
+    this.tAktif = new Uint8Array(TE); this.tSira = 0; this.tSayi = 0;
     this.mesh.add(this.taneler);
     this._cakilKur();
     this._yaz(0, 0, this.nx - 1, this.nz - 1);
@@ -322,7 +324,7 @@ export class KaziAlani {
     const s = this.topakSira, o = new THREE.Object3D(), b = 0.6 + Math.random() * 0.9;
     o.position.set(x, this.y(x, z) + 0.05 * b, z); o.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); o.scale.setScalar(b);
     o.updateMatrix(); this.topaklar.setMatrixAt(s, o.matrix); this.topakYer[s * 2] = x; this.topakYer[s * 2 + 1] = z;
-    this.topakSira = (s + 1) % TOPAK_EN; this.topaklar.count = Math.max(this.topaklar.count, s + 1);
+    this.topakSira = (s + 1) % this.topakEn; this.topaklar.count = Math.max(this.topaklar.count, s + 1);
     this.topaklar.instanceMatrix.needsUpdate = true;
   }
   _topakSil(x, z, r) {
@@ -387,7 +389,7 @@ export class KaziAlani {
     for (let k = 0; k < adet; k++) this._tane(x + (Math.random() - 0.5) * 0.8, y, z + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 2, Math.random() * 1.5, (Math.random() - 0.5) * 2, 0);
   }
   _tane(x, y, z, vx, vy, vz, pay) {
-    const i = this.tSira; this.tSira = (i + 1) % TANE_EN;
+    const i = this.tSira; this.tSira = (i + 1) % this.taneEn;
     if (this.tAktif[i] && this.tPay[i] > 0) this._birak(i); // halka dolduysa en eski taneyi hemen yığına bırak
     this.tP.set([x, y, z], i * 3); this.tV.set([vx, vy, vz], i * 3); this.tPay[i] = pay; this.tDur[i] = 0; this.tAktif[i] = 1;
     this.taneler.count = Math.max(this.taneler.count, i + 1);
