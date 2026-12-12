@@ -244,7 +244,7 @@ async function basla() {
       }
       kazi.guncelle();
       const zy = (x, z) => (kazi.icinde(x, z) ? kazi.y(x, z) : zemin.y(x, z));
-      const don = santiyeDonatiKur({ x: mx, z: mz }, { y: zy }, renderer.capabilities.getMaxAnisotropy());
+      const don = santiyeDonatiKur({ x: mx, z: mz }, { y: zy, yiginKur: (x, z, r, h, t) => kazi.yiginKur(x, z, r, h, t) }, renderer.capabilities.getMaxAnisotropy());
       const kep = kepceOlustur();
       kep.grup.position.set(mx - 6, zy(mx - 6, mz - 4), mz - 4);
       kep.grup.rotation.y = 0.7;
@@ -736,6 +736,7 @@ async function basla() {
       gunes.castShadow = false;
     }
     kalabalikUygula(cokYavas ? 0.35 : 0.6);
+    sahne.getObjectByName('bitki')?.oran?.(cokYavas ? 0.45 : 0.7); // bitki alanı küçülür
     console.info(`otomatik kalite: ${cokYavas ? 'çok düşük' : 'düşük'} · kalabalık %${Math.round(kalabalikOran * 100)}`);
   };
 

@@ -553,11 +553,27 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   if (dagI) {
     const hx = (v) => dagI.x0 + Math.round((v - dagI.x0) / dagI.dx) * dagI.dx, hz = (v) => dagI.z0 + Math.round((v - dagI.z0) / dagI.dz) * dagI.dz;
     const kutu = [hx(7900 - 90), hz(-13000 - 90), hx(7900 + 90), hz(-13000 + 90)];
-    kazi = new KaziAlani((x, z) => zemin.y(x, z), kutu, { adim: (kutu[2] - kutu[0]) / 240, malzeme: araziM, ad: 'Şantiye' }); // 0,75 m
+    // çim örtüsü: çalışma alanı (makineler, ofis, döküm yeri) çıplak; dışa doğru lekeler hâlinde kuru ot ve kısa yeşil çim
+    const kmx = (kutu[0] + kutu[2]) / 2, kmz = (kutu[1] + kutu[3]) / 2;
+    const smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const cimF = (x, z) => {
+      const d1 = Math.hypot(x - kmx, z - kmz) - 45, d2 = Math.hypot(x - kmx - 44, z - kmz - 18) - 22; // santiye.js: merkez ve döküm alanı
+      const leke = Math.sin(x * 0.061 + z * 0.023) * 0.5 + Math.sin(x * 0.019 - z * 0.057) * 0.5 + Math.sin(x * 0.21 + z * 0.17) * 0.25;
+      return smo(0, 22, Math.min(d1, d2)) * smo(-0.35, 0.35, leke + 0.15);
+    };
+    kazi = new KaziAlani((x, z) => zemin.y(x, z), kutu, { adim: (kutu[2] - kutu[0]) / 240, malzeme: araziM, ad: 'Şantiye', cim: cimF }); // 0,75 m
     const eskiY = zemin.y.bind(zemin);
     zemin.y = (x, z) => (kazi.icinde(x, z) ? kazi.y(x, z) : eskiY(x, z));
   }
   const ekArazi = ekIzgaralar.map((e) => Object.assign(new THREE.Mesh(araziOlustur(e, e === dagI && kazi ? { delik: [kazi.x0, kazi.z0, kazi.x1, kazi.z1] } : {}), araziM), { receiveShadow: true, name: 'arazi_' + e.ad }));
+  if (kazi) { // şantiye kenarı dağ arazisinin köşe renklerine karışsın (dikiş görünmesin)
+    const C = ekArazi[ekIzgaralar.indexOf(dagI)].geometry.attributes.color.array, { nx, nz, dx, dz, x0, z0 } = dagI;
+    kazi.kenarRengi((x, z, c) => {
+      const fx = Math.min(Math.max((x - x0) / dx, 0), nx - 1.001), fz = Math.min(Math.max((z - z0) / dz, 0), nz - 1.001), i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j;
+      const k00 = (j * nx + i) * 3, k10 = k00 + 3, k01 = k00 + nx * 3, k11 = k01 + 3;
+      c.setRGB(...[0, 1, 2].map((q) => (C[k00 + q] * (1 - tx) + C[k10 + q] * tx) * (1 - tz) + (C[k01 + q] * (1 - tx) + C[k11 + q] * tx) * tz));
+    });
+  }
   _sure('arazi_ek_uzak_kazi');
   if (kazi) ekArazi.push(kazi.mesh);
   let dagUzak = null;
@@ -653,7 +669,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   _sure('dag');
   const elektrik = elektrikKur(sehir.yollar, zemin, malzeme, { dizin, yd });
   const kayalik = kayalikKur(yakin, zemin, malzeme, { dizin, yd });
-  const bitki = bitkiKur(yakin, zemin, malzeme, { dizin, yd });
+  const bitki = bitkiKur(yakin, zemin, malzeme, { dizin, yd, kazi }); // şantiyede bitki kazi.cim'e göre (kazınca kalkar)
   const sokak = sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin, binaTanim, yd);
   _sure('sokak');
   const carsiHaric = bolgeler?.carsi?.kutu ? [bolgeler.carsi.kutu[0] - 300, bolgeler.carsi.kutu[1] - 300, bolgeler.carsi.kutu[2] + 300, bolgeler.carsi.kutu[3] + 300] : null;

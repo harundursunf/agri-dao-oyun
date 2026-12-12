@@ -79,7 +79,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     return kazi.islak[j * kazi.nx + i] ?? 0;
   };
 
-  const donati = santiyeDonatiKur(merkez, { y: zeminY }, maxAniso);
+  const donati = santiyeDonatiKur(merkez, { y: zeminY, yiginKur: (x, z, r, h, t) => kazi.yiginKur(x, z, r, h, t) }, maxAniso); // tepeler gerçek kazılabilir toprak
   santiyeGrup.add(donati.grup);
 
   const camur = camurTozuOlustur(160);
@@ -94,11 +94,12 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     dozer:  { id: 'dozer',  ad: 'Dozer',           model: dozerM,  x: merkez.x + 12,  z: merkez.z - 8,   yon: 1.4,  hiz: 0, dir: 0, egim: 0, yatis: 0, bicakToprak: 0 },
     kamyon: { id: 'kamyon', ad: 'Damperli Kamyon', model: kamyonM, x: merkez.x - 0.8, z: merkez.z - 1.2, yon: 1.1,  hiz: 0, dir: 0, egim: 0, yatis: 0, yuk: 0, maxYuk: 14, damperAcik: false, dokulenAlan: 0 },
   };
-  // Şantiye içi sabit yapı kutuları (ofis, yakıt tankı, jeneratör) — makineler içinden geçmesin
+  // Şantiye içi sabit yapı kutuları (ofis, yakıt tankı, jeneratör, ek konteynerler, duvar/iskele/betoniyer)
   const sabitEngeller = [
     { x: merkez.x - 26, z: merkez.z - 24, yon: 0.2, hx: 3.4, hz: 1.6 },
     { x: merkez.x - 33.5, z: merkez.z - 22.8, yon: 0, hx: 2.0, hz: 1.3 },
     { x: merkez.x - 18.8, z: merkez.z - 25.5, yon: 0, hx: 1.6, hz: 1.0 },
+    ...(donati.engeller ?? []),
   ];
 
   // 6 noktalı palet/tekerlek zemin teması (gövde tepeye oturur, toprağın içine gömülmez!)
@@ -194,13 +195,16 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       `<div class="shYardim">${yardim}</div>`;
   }
 
-  // Oyuncu arabasının şantiye iş makinelerinin içinden geçmesini önleyen OBB çarpışma çözücü
+  // Oyuncu arabasının şantiye iş makinelerinin ve sabit yapıların içinden geçmesini önleyen OBB çarpışma çözücü
   function arabaCarpismaCoz(surus) {
     if (!surus || Math.hypot(surus.x - merkez.x, surus.z - merkez.z) > 150) return false;
     let carpti = false;
     const arabaBox = { x: surus.x, z: surus.z, yon: surus.yon, ...OBB_OLCU.araba };
-    for (const m of Object.values(makineler)) {
-      const mBox = { x: m.x, z: m.z, yon: m.yon, ...OBB_OLCU[m.id] };
+    const tumEngeller = [
+      ...Object.values(makineler).map((m) => ({ x: m.x, z: m.z, yon: m.yon, ...OBB_OLCU[m.id] })),
+      ...sabitEngeller,
+    ];
+    for (const mBox of tumEngeller) {
       const c = obbCoz(arabaBox, mBox);
       if (c) {
         surus.x += c.nx * (c.derinlik + 0.03);
@@ -216,6 +220,16 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     return carpti;
   }
 
+  // Yaya kipindeki karakterin konteynerler, duvar, iskele ve şantiye makinelerinin içinden geçmesini önler
+  function yayaEngelMi(px, pz, r = 0.42) {
+    if (Math.hypot(px - merkez.x, pz - merkez.z) > 120) return false;
+    const yBox = { x: px, z: pz, yon: 0, hx: r, hz: r };
+    for (const sEng of sabitEngeller) {
+      if (obbCoz(yBox, sEng)) return true;
+    }
+    return false;
+  }
+
   function guncelleArkaPlan(dt, px, pz) {
     const yakin = Math.hypot(px - merkez.x, pz - merkez.z) < 1600;
     santiyeGrup.visible = yakin;
@@ -223,7 +237,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     if (!yakin) return;
     kazi.guncelle();
     camur.guncelle(dt);
-    donati.guncelle(dt);
+    donati.guncelle(dt, px, pz);
     // Duran makinelerin altındaki toprak kazılır/yığılırsa gövdeler zemine uyum sağlasın
     for (const m of Object.values(makineler)) {
       if (m !== aktif) zemineOturt(m, dt);
@@ -240,6 +254,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     santiyeGrup,
     dokumAlani: donati.dokumAlani,
     arabaCarpismaCoz,
+    yayaEngelMi,
     guncelleArkaPlan,
 
     gir(c, veri) {

@@ -1,64 +1,164 @@
-// Bozkır bitki örtüsü: kameranın çevresinde ~180 m'lik alanda sık ot ve kuru çalı öbekleri. Kamera 20 m kayınca alan
-// yeniden dizilir; öbekler dünya ızgarasına bağlı (konuma bağlı sayı) olduğu için yerinde kalır, kaymaz.
+// Bozkır bitki örtüsü: kameranın çevresinde dört tür: kuru ot öbeği, kısa sık yeşil çim yaması, kır çiçeği, geven yastığı.
+// Kamera ~15 m kayınca türler sırayla (karede bir tür) yeniden dizilir; öbekler dünya ızgarasına bağlı (konuma bağlı sayı)
+// olduğu için yerinde kalır; alan kenarında küçülerek kaybolur (sınır görünmez).
 // Uydu örtüsüne göre (ESA WorldCover): çalılıkta sık, çayırda orta, kasaba içinde ve çıplakta seyrek; yol ve binaya girmez.
-// Tek InstancedMesh, gölgesiz.
+// Şantiyede (kazi.js) toprağın çim örtüsüne bakar: kazılan, dökülen, palet geçen yerde bitki kalkar.
+// Yaprak normalleri yukarı bakar (arazi gibi aydınlanır, arka yüz kararmaz). Gölgesiz.
 import * as THREE from './lib/three.module.js';
 
 const H = (x, z, t) => { let h = Math.imul((Math.floor(x * 1.31) | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((Math.floor(z * 1.77) | 0) + t * 613, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+const smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+// yeşil çim lekeleri (şantiye dışı): düşük frekanslı dalgalar, alanın ~%25'i
+const yesilLeke = (x, z) => Math.sin(x * 0.043 + z * 0.017) * 0.5 + Math.sin(x * 0.013 - z * 0.051) * 0.5 + Math.sin(x * 0.17 + z * 0.13) * 0.22;
 
-function obekGeometrisi() { // 5 çapraz, hafif eğik yaprak düzlemi; dipte koyu, uçta açık
-  const P = [], C = [], alt = new THREE.Color('#545126'), ust = new THREE.Color('#b9a862');
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI, ca = Math.cos(a) * 0.45, sa = Math.sin(a) * 0.45, egik = k % 2 ? 0.14 : -0.14;
-    const v = [[-ca, 0, -sa], [ca, 0, sa], [ca + egik, 0.75, sa], [-ca + egik, 0.75, -sa]];
-    for (const [i, j, l] of [[0, 1, 2], [0, 2, 3]]) for (const q of [v[i], v[j], v[l]]) { P.push(...q); const c = q[1] > 0.1 ? ust : alt; C.push(c.r, c.g, c.b); }
-  }
+function rastgele(tohum) { let s = tohum >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+function geometri(P, C, N = null) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  g.computeVertexNormals();
+  if (N) g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  else g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(P.length).fill(0).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   return g;
 }
+// eğik, sivri yaprak: dipte iki köşe, ortada kırılma, uçta sivri (3 üçgen)
+function yaprak(P, C, r, x, z, boy, en, egim, yon, alt, orta, ust) {
+  const ca = Math.cos(yon), sa = Math.sin(yon), px = -sa * en / 2, pz = ca * en / 2;
+  const mx = x + ca * egim * 0.45, mz = z + sa * egim * 0.45, ux = x + ca * egim, uz = z + sa * egim, hb = boy * (0.55 + r() * 0.1);
+  const v = [[x - px, 0, z - pz], [x + px, 0, z + pz], [mx + px * 0.6, hb, mz + pz * 0.6], [mx - px * 0.6, hb, mz - pz * 0.6], [ux, boy, uz]];
+  const c = [alt, alt, orta, orta, ust];
+  for (const [a, b, d] of [[0, 1, 2], [0, 2, 3], [3, 2, 4]]) for (const i of [a, b, d]) { P.push(...v[i]); C.push(c[i].r, c[i].g, c[i].b); }
+}
+function otObegi() { // kuru bozkır otu: 14 ince, dışa eğik yaprak
+  const P = [], C = [], r = rastgele(11), alt = new THREE.Color('#4d4a22'), orta = new THREE.Color('#8f8448'), ust = new THREE.Color('#c9b979');
+  for (let k = 0; k < 14; k++) { const a = r() * 6.283, d = r() * 0.12; yaprak(P, C, r, Math.cos(a) * d, Math.sin(a) * d, 0.35 + r() * 0.4, 0.035 + r() * 0.025, 0.12 + r() * 0.22, a + (r() - 0.5) * 0.6, alt, orta, ust); }
+  return geometri(P, C);
+}
+function cimYamasi() { // kısa sık çim: 0,9 m'lik yamada 34 kısa yaprak
+  const P = [], C = [], r = rastgele(23), alt = new THREE.Color('#2f3f16'), orta = new THREE.Color('#5d7a2c'), ust = new THREE.Color('#93a957');
+  for (let k = 0; k < 34; k++) { const x = (r() - 0.5) * 0.9, z = (r() - 0.5) * 0.9; yaprak(P, C, r, x, z, 0.09 + r() * 0.13, 0.03 + r() * 0.02, 0.02 + r() * 0.06, r() * 6.283, alt, orta, ust); }
+  return geometri(P, C);
+}
+function cicekObegi() { // kır çiçeği: yeşil saplar + beyaz taç (örnek rengiyle sarı / mor / beyaz olur)
+  const P = [], C = [], r = rastgele(37), sap = new THREE.Color('#3f5a1f'), sapU = new THREE.Color('#6f8b3a'), tac = new THREE.Color('#ffffff');
+  for (let k = 0; k < 5; k++) {
+    const x = (r() - 0.5) * 0.35, z = (r() - 0.5) * 0.35, boy = 0.16 + r() * 0.14, a = r() * 6.283;
+    yaprak(P, C, r, x, z, boy, 0.018, 0.02, a, sap, sapU, sapU);
+    for (let t = 0; t < 4; t++) { // 4 taç yaprağı, yatay
+      const b = a + t * 1.571, cx = x + Math.cos(b) * 0.028, cz = z + Math.sin(b) * 0.028, ex = -Math.sin(b) * 0.02, ez = Math.cos(b) * 0.02;
+      for (const q of [[x, boy, z], [cx + ex, boy + 0.006, cz + ez], [cx - ex, boy + 0.006, cz - ez]]) { P.push(...q); C.push(tac.r, tac.g, tac.b); }
+    }
+  }
+  return geometri(P, C);
+}
+function gevenYastigi() { // geven (Astragalus): alçak, dikenli, gri-yeşil yarım küre yastık
+  const g = new THREE.IcosahedronGeometry(0.42, 1).toNonIndexed(), p = g.attributes.position, r = rastgele(51), P = [], C = [], N = [];
+  const alt = new THREE.Color('#4a4f2c'), ust = new THREE.Color('#9aa070'), c = new THREE.Color(), v = new THREE.Vector3(), n = new THREE.Vector3();
+  const boz = new Map();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const anahtar = `${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`; // aynı köşe aynı bozulmayı alsın (çatlak olmasın)
+    if (!boz.has(anahtar)) boz.set(anahtar, 0.82 + r() * 0.36);
+    v.multiplyScalar(boz.get(anahtar)); v.y = Math.max(-0.05, v.y) * 0.55;
+    n.copy(v).normalize(); n.y += 1.2; n.normalize();
+    const t = Math.min(1, Math.max(0, v.y / 0.24));
+    c.copy(alt).lerp(ust, t);
+    P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); C.push(c.r, c.g, c.b);
+  }
+  return geometri(P, C, N);
+}
 
-export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez = [-3950, -2860], yaricap = 90, adim = 2.4 } = {}) {
-  const n = Math.ceil((yaricap * 2) / adim), EN = n * n;
-  const m = new THREE.InstancedMesh(obekGeometrisi(), malzeme('agac', { vertexColors: true, side: THREE.DoubleSide }), EN); // üslubun malzemesi (gökten ortam ışığı alır)
-  Object.assign(m, { castShadow: false, receiveShadow: true, name: 'bitki', frustumCulled: false });
-  m.material.userData.outlineParameters = { visible: false };
+export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez = [-3950, -2860], kazi = null } = {}) {
+  const grup = new THREE.Group();
+  grup.name = 'bitki';
+  // tür: geometri, ızgara adımı (m), yarıçap (m), yerleşim olasılığı ve boyu (null → yok)
+  const turler = [
+    { ad: 'ot', geo: otObegi(), adim: 2.3, yaricap: 90, yerlesim: otYerlesim },
+    { ad: 'cim', geo: cimYamasi(), adim: 0.85, yaricap: 55, yerlesim: cimYerlesim },
+    { ad: 'cicek', geo: cicekObegi(), adim: 2.6, yaricap: 45, yerlesim: cicekYerlesim },
+    { ad: 'geven', geo: gevenYastigi(), adim: 3.4, yaricap: 80, yerlesim: gevenYerlesim },
+  ];
+  const CICEK = ['#f2d43c', '#f5f1e4', '#a77bd1', '#e9e36a', '#d9d4f2'].map((h) => new THREE.Color(h));
+  // yerin özellikleri (bir kez hesaplanır, türler paylaşır)
+  function yer(x, z) {
+    let sinif = 30;
+    if (iz.icinde(x, z)) { const i = Math.round((x - iz.x0) / iz.dx), j = Math.round((z - iz.z0) / iz.dz); sinif = iz.ortu ? iz.ortu[j * iz.nx + i] : 30; }
+    else if (zemin.y(x, z) > 3000) return null; // dağda yüksekte bitki yok
+    if (dizin?.icinde(x, z) || (yd && yd.mesafe(x, z) < 2.2)) return null;
+    const cim = kazi ? kazi.cimAt(x, z) : -1; // şantiye içinde örtü (0..1), dışında -1
+    const kasaba = Math.hypot(x - merkez[0], z - merkez[1]) < 1500;
+    return { sinif, cim, kasaba, yesil: cim >= 0 ? cim * smo(-0.1, 0.4, yesilLeke(x * 0.9 + 40, z * 0.9)) : smo(0.25, 0.55, yesilLeke(x, z)) * (sinif === 30 || sinif === 40 || sinif === 90 ? 1 : sinif === 20 ? 0.5 : 0) };
+  }
+  function otYerlesim(x, z, y) {
+    if (y.cim >= 0) return y.cim > 0.12 ? { p: 0.45 * y.cim * (1 - y.yesil), s: 0.9 } : null;
+    const p = y.sinif === 20 ? 0.8 : y.sinif === 30 ? (y.kasaba ? 0.18 : 0.6) : y.sinif === 40 ? 0.35 : y.sinif === 60 ? 0.12 : 0;
+    return { p: p * (1 - y.yesil * 0.8), s: y.sinif === 20 ? 1.25 : 0.9 };
+  }
+  function cimYerlesim(x, z, y) { return y.yesil > 0.05 ? { p: Math.min(1, y.yesil * 1.6) * (y.kasaba && y.cim < 0 ? 0.4 : 1), s: 1 } : null; }
+  function cicekYerlesim(x, z, y) { return y.yesil > 0.3 ? { p: 0.22 * y.yesil, s: 1 } : null; }
+  function gevenYerlesim(x, z, y) {
+    if (y.cim >= 0) return y.cim > 0.15 ? { p: 0.25 * y.cim * (1 - y.yesil), s: 1 } : null;
+    const p = y.kasaba ? 0.04 : y.sinif === 20 ? 0.35 : y.sinif === 30 ? 0.22 : y.sinif === 60 ? 0.18 : 0;
+    return { p: p * (1 - y.yesil), s: 1 };
+  }
+
   const o = new THREE.Object3D(), c = new THREE.Color();
-  // örnek rengi tamponu baştan: gölgelendirici ilk derlemede örnek rengiyle derlensin
-  for (let k = 0; k < EN; k++) m.setColorAt(k, c.setRGB(1, 1, 1));
-  m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  m.count = 0;
-  let sonX = Infinity, sonZ = Infinity;
-  const diz = (kx, kz) => {
+  for (const T of turler) {
+    const n = Math.ceil((T.yaricap * 2) / T.adim), EN = n * n;
+    const m = new THREE.InstancedMesh(T.geo, malzeme('agac', { vertexColors: true, side: THREE.DoubleSide }), EN); // üslubun malzemesi (gökten ortam ışığı alır)
+    Object.assign(m, { castShadow: false, receiveShadow: true, name: 'bitki_' + T.ad, frustumCulled: false });
+    m.material.userData.outlineParameters = { visible: false };
+    for (let k = 0; k < EN; k++) m.setColorAt(k, c.setRGB(1, 1, 1)); // örnek rengi tamponu baştan: ilk derleme örnek rengiyle olsun
+    m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.count = 0;
+    Object.assign(T, { n, m });
+    grup.add(m);
+  }
+  function diz(T, kx, kz) {
+    const { n, m, adim, yaricap } = T, ti = turler.indexOf(T);
     let say = 0;
     const gx0 = Math.floor((kx - yaricap) / adim), gz0 = Math.floor((kz - yaricap) / adim);
     for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
-      const gx = gx0 + a, gz = gz0 + b, x = (gx + H(gx, gz, 1)) * adim, z = (gz + H(gz, gx, 2)) * adim;
-      if (Math.hypot(x - kx, z - kz) > yaricap) continue;
-      let sinif = 30;
-      if (iz.icinde(x, z)) { const i = Math.round((x - iz.x0) / iz.dx), j = Math.round((z - iz.z0) / iz.dz); sinif = iz.ortu ? iz.ortu[j * iz.nx + i] : 30; }
-      else if (zemin.y(x, z) > 3000) continue; // dağda yüksekte ot yok
-      const olasilik = sinif === 20 ? 0.8 : sinif === 30 ? (Math.hypot(x - merkez[0], z - merkez[1]) < 1500 ? 0.18 : 0.6) : sinif === 40 ? 0.35 : sinif === 60 ? 0.12 : 0;
-      if (H(x, z, 3) > olasilik) continue;
-      if (dizin?.icinde(x, z) || (yd && yd.mesafe(x, z) < 2.2)) continue;
-      const s = (sinif === 20 ? 1.3 : 0.75) * (0.55 + H(x, z, 4) * 0.9);
-      o.position.set(x, zemin.y(x, z) - 0.04, z); o.rotation.set(0, H(z, x, 5) * 6.28, 0); o.scale.set(s, s * (0.7 + H(x, z, 6) * 0.6), s);
+      const gx = gx0 + a, gz = gz0 + b, x = (gx + H(gx, gz, 1 + ti * 10)) * adim, z = (gz + H(gz, gx, 2 + ti * 10)) * adim;
+      const uz = Math.hypot(x - kx, z - kz);
+      if (uz > yaricap) continue;
+      const y = yer(x, z);
+      if (!y) continue;
+      const yr = T.yerlesim(x, z, y);
+      if (!yr || H(x, z, 3 + ti * 10) > yr.p) continue;
+      const kenar = smo(yaricap, yaricap * 0.72, uz); // kenarda küçülerek kaybolur
+      const s = yr.s * (0.6 + H(x, z, 4 + ti * 10) * 0.8) * kenar;
+      if (s < 0.05) continue;
+      o.position.set(x, zemin.y(x, z) - 0.03, z); o.rotation.set(0, H(z, x, 5 + ti * 10) * 6.28, 0);
+      o.scale.set(s, s * (0.75 + H(x, z, 6 + ti * 10) * 0.5), s);
       o.updateMatrix(); m.setMatrixAt(say, o.matrix);
-      m.setColorAt(say, c.setHSL(0.12 + H(x, z, 7) * 0.07, 0.38, 0.48 + H(z, x, 8) * 0.25)); // kuru sarıdan zeytine
+      const v = H(z, x, 8 + ti * 10);
+      if (T.ad === 'cicek') c.copy(CICEK[Math.floor(H(x, z, 9) * CICEK.length)]);
+      else if (T.ad === 'ot') c.setHSL(0.12 + H(x, z, 7) * 0.05, 0.25, 0.8 + v * 0.35); // kuru sarıdan zeytine
+      else if (T.ad === 'cim') c.setRGB(0.88 + v * 0.22, 0.92 + v * 0.18, 0.85 + v * 0.15);
+      else c.setRGB(0.9 + v * 0.2, 0.92 + v * 0.16, 0.9 + v * 0.14);
+      m.setColorAt(say, c);
       say++;
     }
     m.count = say;
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
-  };
-  // kamera 20 m kayınca alanı yeniden diz (birkaç ms)
-  m.onBeforeRender = (r, s, kamera) => {
+  }
+  // kamera 15 m kayınca ya da şantiyede örtü değişince türler karede bir sırayla yeniden dizilir
+  let sonX = Infinity, sonZ = Infinity, sonSurum = -1, sonKaziDiz = 0;
+  const bekleyen = [];
+  turler[0].m.onBeforeRender = (r, s, kamera) => {
     const kx = kamera.position.x, kz = kamera.position.z;
-    if (Math.hypot(kx - sonX, kz - sonZ) < 20) return;
-    sonX = kx; sonZ = kz; diz(kx, kz);
+    if (Math.hypot(kx - sonX, kz - sonZ) >= 15) { sonX = kx; sonZ = kz; bekleyen.length = 0; bekleyen.push(...turler); }
+    else if (kazi && kazi.cimSurum !== sonSurum && !bekleyen.length && performance.now() - sonKaziDiz > 350
+      && kx > kazi.x0 - 100 && kx < kazi.x1 + 100 && kz > kazi.z0 - 100 && kz < kazi.z1 + 100) {
+      sonSurum = kazi.cimSurum; sonKaziDiz = performance.now(); bekleyen.push(...turler);
+    }
+    const T = bekleyen.shift();
+    if (T) diz(T, sonX, sonZ);
   };
-  m.diz = diz;
-  return m;
+  grup.diz = (kx, kz) => { sonX = kx; sonZ = kz; for (const T of turler) diz(T, kx, kz); };
+  // düşük donanım: bitki alanını küçült (0..1); yoğunluk aynı kalır, uzak kenar daha yakında söner
+  grup.oran = (o) => { for (const T of turler) { T.yaricap0 ??= T.yaricap; T.yaricap = T.yaricap0 * Math.max(0.3, Math.min(1, o)); } sonX = Infinity; };
+  return grup;
 }
