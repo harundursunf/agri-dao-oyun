@@ -28,6 +28,7 @@ export function evDuzenleKur(ctx, { bildir = () => {} } = {}) {
 #evDuzenPanel .sec button.on{background:rgba(226,183,74,0.28);border-color:#e2b74a;color:#fff}
 #evDuzenPanel .renk{width:30px;height:30px;padding:0!important;border-radius:50%!important}#evDuzenPanel .renk.on{outline:3px solid #e2b74a;outline-offset:1px}
 #evDuzenPanel .alt-dugmeler{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}#evDuzenPanel .alt-dugmeler button{flex:1;min-height:36px;border-radius:5px;border:1px solid rgba(226,183,74,0.55);background:#2c2620;color:#ffe7a8;font:700 12.5px system-ui;cursor:pointer}
+html.foto-mod #evDuzenIpucu,html.foto-mod #evDuzenPanel{display:none!important}
 #evDuzenPanel label{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12px;color:#d8ccb4}`;
   document.head.appendChild(stil);
 

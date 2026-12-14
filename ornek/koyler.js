@@ -674,7 +674,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
       cesme: koyCesmeleri(k), mezarlik: k.mezarlik ?? [], duvar: k.duvar ?? [], saha: k.saha ?? [],
     };
     let yapi = null;
-    if (yapiKur) { try { yapi = yapiKur(girdi, zemin, THREE, { mobil }); } catch (h) { console.warn('koy-yapilari.js hata verdi, sade evler kullanılıyor', h); yapi = null; } }
+    if (yapiKur) { try { yapi = yapiKur(girdi, zemin, THREE, { mobil, yolMu: (x, z) => !!yolBul(x, z, 0.8), binaMi: (x, z) => k.dizin.icinde(x, z) }); } catch (h) { console.warn('koy-yapilari.js hata verdi, sade evler kullanılıyor', h); yapi = null; } }
     yapi ??= sadeKoyYapilari(girdi, zemin, { mobil, malzeme: binaM, yolMu: (x, z) => !!yolBul(x, z, 0.8), binaMi: (x, z) => k.dizin.icinde(x, z) });
     g.add(yapi.grup);
     const agac = koyAgaclari(k); if (agac) g.add(agac);
@@ -835,6 +835,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   return {
     grup, liste, koyler, guncelle, yolBul, camur, kaynak: veri.kaynak, miniHaritaCiz,
     hazirla(x, z) { guncelle(x, z, true); guncelle(x, z, true); },
+    kare(dt, kamera) { for (const k of koyler) if (k.nesne) k.nesne.yapi.guncelle?.(dt, kamera); }, // her kare: bayrak dalgası, çeşme suyu
     durak: (id) => { const k = koyler.find((q) => q.id === id); return k ? koyDuragi(k) : null; },
     // en yakın köy evi (yüklü köylerde): taban çokgenine uzaklık r'den azsa { id, koy, ad, sira, taban, uzaklik }
     binaBul(x, z, r = 6) {

@@ -982,6 +982,7 @@ async function basla() {
     oyunUi.guncelle(dt, k);
     gorevler.guncelle(dt, k);
     evDuzen.guncelle(dt);
+    koyDunya?.kare(dt, kamera);
     bolgeHazirla(k.x, k.z);
     if (ctx.kip.aktifAd !== 'balon') ses.ruzgarGuncelle(pasaj.icerde ? 1600 : k.y);
     ses.ortamGuncelle(dt, {
