@@ -21,60 +21,7 @@ const KAMERALAR = [
 const TL = (v) => `${Math.round(v).toLocaleString('tr-TR')} ₺`;
 const KM = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(m)} m`);
 
-// ---------------- yol ağı (kasaba + ilçe yolları) ve A* ----------------
-class YolAgi {
-  constructor() { this.x = []; this.z = []; this.k = []; this.anah = new Map(); this.kova = new Map(); }
-  dugum(x, z) {
-    const a = Math.round(x * 2) + ',' + Math.round(z * 2);
-    let i = this.anah.get(a);
-    if (i === undefined) { i = this.x.push(x) - 1; this.z.push(z); this.k.push([]); this.anah.set(a, i); }
-    return i;
-  }
-  kenar(a, b, carpan = 1) { if (a === b) return; const L = Math.hypot(this.x[b] - this.x[a], this.z[b] - this.z[a]) * carpan; this.k[a].push(b, L); this.k[b].push(a, L); }
-  hat(noktalar, carpan) { let o = this.dugum(noktalar[0][0], noktalar[0][1]); for (let i = 1; i < noktalar.length; i++) { const s = this.dugum(noktalar[i][0], noktalar[i][1]); this.kenar(o, s, carpan); o = s; } }
-  bitir() {
-    const H = 60, K = (a, c) => a * 100003 + c;
-    for (let i = 0; i < this.x.length; i++) { if (!this.k[i].length) continue; const a = K(Math.floor(this.x[i] / H), Math.floor(this.z[i] / H)); let L = this.kova.get(a); if (!L) this.kova.set(a, (L = [])); L.push(i); }
-    this.H = H; this.K = K;
-    // çıkmaz uçları (ilçe yolu kasaba sınırında kesik) 30 m içindeki başka bir düğüme bağla
-    for (let i = 0; i < this.x.length; i++) {
-      if (this.k[i].length !== 2) continue;
-      const j = this.enYakin(this.x[i], this.z[i], 30, (q) => q !== i && q !== this.k[i][0]);
-      if (j >= 0) this.kenar(i, j, 1.3);
-    }
-  }
-  enYakin(x, z, sinir = 600, filtre = null) {
-    let en = -1, d = sinir;
-    const r = Math.ceil(sinir / this.H), a0 = Math.floor(x / this.H), c0 = Math.floor(z / this.H);
-    for (let a = a0 - r; a <= a0 + r; a++) for (let c = c0 - r; c <= c0 + r; c++) for (const i of this.kova.get(this.K(a, c)) ?? []) {
-      if (filtre && !filtre(i)) continue;
-      const e = Math.hypot(this.x[i] - x, this.z[i] - z); if (e < d) { d = e; en = i; }
-    }
-    return en;
-  }
-  bul(ax, az, bx, bz) {
-    const s = this.enYakin(ax, az), h = this.enYakin(bx, bz);
-    if (s < 0 || h < 0) return null;
-    const hx = this.x[h], hz = this.z[h], g = new Map([[s, 0]]), once = new Map(), yigin = [[Math.hypot(this.x[s] - hx, this.z[s] - hz), s]];
-    const it = (e) => { yigin.push(e); let i = yigin.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (yigin[p][0] <= yigin[i][0]) break; [yigin[p], yigin[i]] = [yigin[i], yigin[p]]; i = p; } };
-    const al = () => { const ust = yigin[0], son = yigin.pop(); if (yigin.length) { yigin[0] = son; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < yigin.length && yigin[l][0] < yigin[m][0]) m = l; if (r < yigin.length && yigin[r][0] < yigin[m][0]) m = r; if (m === i) break; [yigin[m], yigin[i]] = [yigin[i], yigin[m]]; i = m; } } return ust; };
-    const kapali = new Set();
-    while (yigin.length) {
-      const [, u] = al();
-      if (u === h) break;
-      if (kapali.has(u)) continue; kapali.add(u);
-      const K = this.k[u], gu = g.get(u);
-      for (let q = 0; q < K.length; q += 2) {
-        const v = K[q], yeni = gu + K[q + 1];
-        if (yeni < (g.get(v) ?? Infinity)) { g.set(v, yeni); once.set(v, u); it([yeni + Math.hypot(this.x[v] - hx, this.z[v] - hz), v]); }
-      }
-    }
-    if (!g.has(h)) return null;
-    const nokta = []; for (let v = h; v !== undefined; v = once.get(v)) nokta.push([this.x[v], this.z[v]]);
-    nokta.reverse(); nokta.push([bx, bz]); nokta.unshift([ax, az]);
-    return { nokta, uzunluk: g.get(h) + Math.hypot(this.x[s] - ax, this.z[s] - az) + Math.hypot(hx - bx, hz - bz) };
-  }
-}
+// yol ağı ve A*: ortak modül (yol-agi.js, ctx.yolAgi)
 
 // ---------------- durak tabelası ----------------
 function durakTabelasi() {
@@ -218,12 +165,9 @@ export function soforKur(ctx, { sehir, yerler = [], bildir = () => {}, paraEkle 
 
   // --- yol ağı: ilk seferde kurulur (ilçe yolları koyler.json'dan; tarayıcı önbelleğinde) ---
   let ag = null, agYukleniyor = null;
-  const agKur = () => (agYukleniyor ??= fetch(new URL('./veri/koyler.json', import.meta.url)).then((r) => r.json()).then((j) => {
-    const a = new YolAgi();
-    for (const y of kasabaYollari) { const n = []; for (let i = 0; i < y.p.length; i += 2) n.push([y.p[i], y.p[i + 1]]); a.hat(n, y.s === 'ana' ? 0.9 : y.s === 'toprak' ? 1.25 : 1); }
-    for (const y of j.yollar ?? []) if (y.n?.length > 1) a.hat(y.n, y.yuzey === 'asfalt' ? (y.tur === 'ana' ? 0.85 : 1) : y.yuzey === 'stabilize' ? 1.1 : 1.3);
-    a.bitir(); ag = a; return a;
-  }).catch((h) => { console.warn('şoförlük: yol ağı kurulamadı', h); agYukleniyor = null; return null; }));
+  // ortak yol ağı (yol-agi.js): kasaba + ilçe yolları; ilçe yolları ilk seferde eklenir
+  const agKur = () => (agYukleniyor ??= (ctx.yolAgi ? ctx.yolAgi.ilceYukle().then(() => { ag = ctx.yolAgi; return ag; }) : Promise.resolve(null))
+    .catch((h) => { console.warn('şoförlük: yol ağı kurulamadı', h); agYukleniyor = null; return null; }));
 
   // --- yolcular (karakterler): az sayıda, yalnız yakında çizilir ---
   const yolcuGrup = new THREE.Group(); yolcuGrup.name = 'sofor_yolcular'; sahne.add(yolcuGrup);

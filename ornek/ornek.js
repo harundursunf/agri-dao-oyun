@@ -35,6 +35,7 @@ import { oyunUiKur, kayitOku } from './oyun-ui.js';
 import { gorevYoneticisiKur } from './gorevler.js';
 import { zamanKur } from './zaman.js';
 import { koylerKur } from './koyler.js';
+import { yolAgiKur } from './yol-agi.js';
 import { soforKur } from './sofor.js';
 import { evDuzenleKur } from './ev-duzenle.js';
 import { garajKur, garajKayitOku } from './garaj.js';
@@ -502,6 +503,8 @@ async function basla() {
 
   const ctx = { THREE, renderer, sahne, kamera, d, zemin, girdi, hud, ses, etkilesim, o, kip: null, yaya: null, pasaj: null };
   ctx.kip = kipYoneticisiKur(ctx);
+  ctx.yolAgi = yolAgiKur(ctx, { sehir }); // ortak yol ağı + A* (yol tarifi, harita, şoförlük, taksi)
+  window.__yolAgi = ctx.yolAgi; // deneme
   // telefon günlüğü (bilgisayardaki sunucuya ölçüm/donma/hata) ve ?canli ile kod değişince kendiliğinden yenileme
   if (!FOTO) gunlukBaslat({ renderer, etkin: MOBIL || P.has('gunluk'), canli: P.has('canli') });
   const yayaKip = yayaKipiKur(ctx);
