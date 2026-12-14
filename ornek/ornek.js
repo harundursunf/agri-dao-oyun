@@ -725,7 +725,7 @@ async function basla() {
       return true;
     };
     const kayitli = garajKayitOku();
-    if (localStorage.getItem('agrida_garaj_v2') && kayitli?.tur) aracUygula(kayitli.tur, kayitli.renk, kayitli.plaka);
+    aracUygula(kayitli?.tur ?? 'sedan', kayitli?.renk, kayitli?.plaka); // garajda seçim yoksa varsayılan: iç mekânlı sedan (garajKayitOku)
     garaj = garajKur(ctx, {
       sec: (tur, renk, plaka, ek) => { if (aracUygula(tur, renk, plaka, ek)) oyunUi.bildir(`Garaj: ${aracBilgiAl(tur)?.ad ?? tur} seçildi`); },
       onKapat: () => {},

@@ -205,7 +205,7 @@ function kadranCiz(icAg, lamAg, { cx, cy, z, r, cizgiSay = 9, kirmiziSon = 0, eg
 // Yerel eksen: +Z sürücüye doğru (direksiyon kolonu ekseni), +Y yukarı (12 yönü), -X sol (9 yönü), +X sağ (3 yönü).
 // direksiyon.rotation.z = +açı → sürücü bakışından sola dönüş!
 function direksiyonVeEllerKur({ R, mobil, icM, koltukRenk = '#3b4a5e', tenRenk = '#d2a17e' }) {
-  const ag = new Ag();
+  const ag = new Ag(), elAg = new Ag(), bilekler = [];
   const SIMID = '#1b1d22', DIKIS = '#2d3139', GOBEK = '#23262d', KROM = '#8d939d';
   const TEN = tenRenk, TEN2 = '#be8d6c', KOL = koltukRenk, MANS = '#26303d';
   const seg = mobil ? 18 : 26;
@@ -219,32 +219,33 @@ function direksiyonVeEllerKur({ R, mobil, icM, koltukRenk = '#3b4a5e', tenRenk =
   ag.kutu(R * 0.24, R - 0.02, -0.016, 0.012, -0.016, 0.006, DIKIS);
   ag.kutu(-0.020, 0.020, -R + 0.02, -R * 0.22, -0.016, 0.006, DIKIS);
 
-  // 2) Saat 9 (-X, sol el) ve saat 3 (+X, sağ el) elleri + kavrayan parmaklar + simetrik doğal önkollar
+  // 2) Saat 9 (-X, sol el) ve saat 3 (+X, sağ el) elleri + kavrayan parmaklar + bilek ve manşet (ayrı ağ: eller direksiyonla
+  //    en çok ~35° döner, sonra simit ellerin altında kayar). Ön kol her karede manşetten dirseğe uzatılır (aracIciKur).
   for (const s of [-1, 1]) {
     const hx = s * R;
     // Avuç içi (simidin dış yanına sarılı, yuvarlatılmış bileşenler)
-    ag.kutu(hx + (s > 0 ? -0.016 : -0.026), hx + (s > 0 ? 0.026 : 0.016), -0.042, 0.038, -0.012, 0.042, TEN);
+    elAg.kutu(hx + (s > 0 ? -0.016 : -0.026), hx + (s > 0 ? 0.026 : 0.016), -0.042, 0.038, -0.012, 0.042, TEN);
     // Simidin arkasını saran 3 parmak boğumu
     for (let f = -1; f <= 1; f++) {
-      ag.boru(
+      elAg.boru(
         [hx + s * 0.012, f * 0.024, -0.004],
         [hx - s * 0.016, f * 0.024, -0.028],
         0.011, TEN2, 5, 0.009,
       );
     }
     // Başparmak (simidin üst/iç yanına doğal yaslı)
-    ag.boru([hx - s * 0.008, 0.016, 0.022], [hx - s * 0.020, 0.052, 0.012], 0.012, TEN, 6, 0.0095);
-    // Bilek + manşet + doğal omuz genişliğine (x ≈ ±0.25, y ≈ -0.24, z ≈ 0.44) inen simetrik önkol
-    ag.boru([hx + s * 0.006, -0.022, 0.040], [hx + s * 0.018, -0.062, 0.115], 0.025, TEN2, 6, 0.028);
-    ag.boru([hx + s * 0.016, -0.058, 0.105], [hx + s * 0.026, -0.086, 0.160], 0.035, MANS, 7, 0.037);
-    ag.boru([hx + s * 0.024, -0.082, 0.152], [s * (R + 0.07), -0.24, 0.44], 0.038, KOL, 7, 0.046);
+    elAg.boru([hx - s * 0.008, 0.016, 0.022], [hx - s * 0.020, 0.052, 0.012], 0.012, TEN, 6, 0.0095);
+    // Bilek + manşet (ön kol buradan dirseğe uzanır)
+    elAg.boru([hx + s * 0.006, -0.022, 0.040], [hx + s * 0.018, -0.062, 0.115], 0.025, TEN2, 6, 0.028);
+    elAg.boru([hx + s * 0.016, -0.058, 0.105], [hx + s * 0.026, -0.086, 0.160], 0.035, MANS, 7, 0.037);
+    bilekler.push([hx + s * 0.024, -0.082, 0.152]);
   }
 
-  const mesh = new THREE.Mesh(ag.geometri(true, false), icM);
-  mesh.castShadow = false;
-  mesh.receiveShadow = true;
-  mesh.name = 'direksiyon';
-  return mesh;
+  const simit = new THREE.Mesh(ag.geometri(true, false), icM);
+  simit.castShadow = false; simit.receiveShadow = true; simit.name = 'direksiyon';
+  const eller = new THREE.Mesh(elAg.geometri(true, false), icM);
+  eller.castShadow = false; eller.receiveShadow = true; eller.name = 'surucu_eller';
+  return { simit, eller, bilekler, kolRenk: KOL };
 }
 
 // Oturan sürücü: gövde + omuzlar + bacaklar (icAg içine birleşir) ve gizlenebilir kafa (ayrı Mesh)
@@ -538,6 +539,7 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
 
   const ibreler = {
     hiz(kmh) {
+      kollariGuncelle?.(); // kabin.js her karede direksiyonu çevirip ibreleri yazar: eller ve ön kollar da burada izler
       const oran = Math.max(0, Math.min(1, (Number(kmh) || 0) / maxKmh));
       ibreYerlestir(0, xHiz, gy, gz, rAna / 0.064, -2.1 + oran * 4.2);
     },
@@ -551,9 +553,29 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
   const dirKok = new THREE.Group();
   dirKok.position.set(sx, sy, sz);
   dirKok.rotation.set(-kolonEgim, Math.PI, 0, 'YXZ');
-  const direksiyon = direksiyonVeEllerKur({ R, mobil, icM, koltukRenk: cfg.ceketRenk ?? '#324256' });
+  const { simit: direksiyon, eller, bilekler, kolRenk } = direksiyonVeEllerKur({ R, mobil, icM, koltukRenk: cfg.ceketRenk ?? '#324256' });
   dirKok.add(direksiyon);
   grup.add(dirKok);
+  // eller: direksiyonla en çok ±0,6 rad (~35°) döner; fazlasında simit ellerin altında kayar (el değiştirme gibi)
+  const elKok = new THREE.Group();
+  elKok.add(eller); dirKok.add(elKok);
+  // ön kollar: dirsekten (sürücünün üst kolunun ucu) manşete; her karede uzunluk ve yön yeniden (kopma ya da dönme olmaz)
+  const kolAg = new Ag(); kolAg.boru([0, 0, 0], [0, 1, 0], 0.033, kolRenk, 7, 0.041);
+  const kolGeo = kolAg.geometri(true, false);
+  const kollar = [0, 1].map(() => { const m = new THREE.Mesh(kolGeo, icM); m.castShadow = false; m.receiveShadow = true; m.name = 'surucu_onkol'; grup.add(m); korunan.add(m); return m; }); // korunan: birleştirmeye girmez (her karede hareket eder)
+  const dirsekler = [-1, 1].map((s) => new THREE.Vector3(ex + s * 0.24, ey - 0.38, ez + 0.11)); // surucuEkle: omuzdan inen üst kolun ucu
+  const _bv = new THREE.Vector3(), _yv = new THREE.Vector3(0, 1, 0), _dv = new THREE.Vector3();
+  const kollariGuncelle = () => {
+    elKok.rotation.z = Math.max(-0.6, Math.min(0.6, direksiyon.rotation.z)); // eller en çok ~35°: kol görüşü kapatmaz
+    dirKok.updateMatrix(); elKok.updateMatrix();
+    for (let i = 0; i < 2; i++) {
+      _bv.set(...bilekler[i]).applyMatrix4(elKok.matrix).applyMatrix4(dirKok.matrix); // manşet ucu, araç yerel
+      const e = Math.abs(dirsekler[0].x - _bv.x) < Math.abs(dirsekler[1].x - _bv.x) ? dirsekler[0] : dirsekler[1];
+      _dv.subVectors(_bv, e); const L = _dv.length() || 0.01;
+      kollar[i].position.copy(e); kollar[i].quaternion.setFromUnitVectors(_yv, _dv.multiplyScalar(1 / L)); kollar[i].scale.set(1, L, 1);
+    }
+  };
+  kollariGuncelle();
 
   // ---- 6) OTURAN SÜRÜCÜ + GİZLENEBİLİR KAFA ----
   const kafa = surucuEkle(icAg, { ex, ey, ez, yTaban, icM, koltukRenk: cfg.ceketRenk ?? '#324256', mobil });
@@ -563,6 +585,7 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
   return {
     direksiyon,
     ibreler,
+    kollariGuncelle,
     kabinGoz(v) {
       return v.set(ex, ey, ez).applyMatrix4(grup.matrixWorld);
     },
