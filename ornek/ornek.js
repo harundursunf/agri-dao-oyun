@@ -564,6 +564,7 @@ async function basla() {
   };
 
   // hata ayıklama: görünen çizilebilir nesneleri sahnenin üst gruplarına göre say (performans incelemesi)
+  window.__sahne = sahne; window.__zemin = zemin; // deneme betikleri (sahne ve zemin sorgusu)
   window.__cizimRaporu = () => {
     const r = {};
     for (const ust of sahne.children) {
@@ -732,6 +733,7 @@ async function basla() {
     }
     ctx.garaj = garaj;
     window.__garaj = { garaj, aracUygula }; // deneme
+    window.__surus = surus; window.__araba = araba; // deneme (araclar/surus-dene.mjs)
   }
   // ---- Köy şoförlüğü (sofor.js): kasabadaki minibüs durağından köylere yolcu; kip 'minibus'. Rota mini haritada (etkinRota) ----
   {

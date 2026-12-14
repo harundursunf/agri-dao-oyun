@@ -255,6 +255,9 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   const bx0 = kutu[0] - CEVRE, bz0 = kutu[1] - CEVRE, bx1 = kutu[2] + CEVRE, bz1 = kutu[3] + CEVRE;
   const icindeKutu = (x, z) => x >= bx0 && x <= bx1 && z >= bz0 && z <= bz1;
   const binaIcinde = (x, z) => !!dizin?.icinde?.(x, z);
+  // bir yolun kaplamasına pay metreden yakın mı (kavşakta kaldırım, direk, ağaç, konteyner karşı yola taşmasın). Kendi yolundan
+  // uzaklıklar: kaldırım iç örneği 0,2 · direk 0,52 · konteyner 1,05 · ağaç 1,35 m; paylar bunların altında
+  const yolUstu = (x, z, pay = 0.1) => (yolDiziniObj ? yolDiziniObj.mesafe(x, z) < pay : false);
 
   const kaldirimUst = new THREE.Color('#c6c0b4');
   const bordurRenk = new THREE.Color('#dedad0');
@@ -345,7 +348,7 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
     }
 
     // ---- Araç yolları: kaldırım + bordür, direk, park araçları, konteyner, yuvarlak taçlı ağaç ----
-    const pts = yenidenOrnekle(y.p, 8.0);
+    const pts = yenidenOrnekle(y.p, 4.0); // 4 m'lik parça: kavşakta karşı yola taşan kaldırım parçası kısa kesilir
     const n = pts.length;
     const K = pts.map(([x, z, s], k) => {
       const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)];
@@ -369,6 +372,9 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
         const ortX = (aIx + aDx + bIx + bDx) / 4, ortZ = (aIz + aDz + bIz + bDz) / 4;
         const disOrtX = (aDx + bDx) / 2, disOrtZ = (aDz + bDz) / 2;
         if (binaIcinde(ortX, ortZ) || binaIcinde(disOrtX, disOrtZ)) continue;
+        // parçanın köşeleri ve ortası başka yolun üstündeyse çizilmez (iç kenar kendi yolunun kenarında: biraz dışarıdan bakılır)
+        const ic = (P, d) => [P.x + P.nx * d * yan, P.z + P.nz * d * yan];
+        if ([ic(A, dIc + 0.2), ic(B, dIc + 0.2), ic(A, dDis - 0.05), ic(B, dDis - 0.05), [ortX, ortZ]].some(([x, z]) => yolUstu(x, z))) continue;
 
         const yAI = zemin.y(aIx, aIz) + pay, yAD = zemin.y(aDx, aDz) + pay;
         const yBI = zemin.y(bIx, bIz) + pay, yBD = zemin.y(bDx, bDz) + pay;
@@ -395,7 +401,7 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
       if (!P || !icindeKutu(P.x, P.z)) continue;
       const yan = dSira % 2 === 0 ? 1 : -1;
       const px = P.x + P.nx * dDirek * yan, pz = P.z + P.nz * dDirek * yan;
-      if (binaIcinde(px, pz) || direkKova.yakinMi(px, pz, 24)) continue;
+      if (binaIcinde(px, pz) || yolUstu(px, pz, 0.35) || direkKova.yakinMi(px, pz, 24)) continue;
       direkKova.ekle(px, pz);
       direkYer.push([px, zemin.y(px, pz) + pay + yuk, pz, Math.atan2(-P.nx * yan, -P.nz * yan)]);
     }
@@ -408,7 +414,7 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
       if (!P || !icindeKutu(P.x, P.z)) continue;
       const yan = kSira % 2 === 0 ? -1 : 1;
       const px = P.x + P.nx * dKont * yan, pz = P.z + P.nz * dKont * yan;
-      if (binaIcinde(px, pz) || kavsakKova.yakinMi(px, pz, 12) || konteynerKova.yakinMi(px, pz, 52) || direkKova.yakinMi(px, pz, 2.5)) continue;
+      if (binaIcinde(px, pz) || yolUstu(px, pz, 0.75) || kavsakKova.yakinMi(px, pz, 12) || konteynerKova.yakinMi(px, pz, 52) || direkKova.yakinMi(px, pz, 2.5)) continue;
       konteynerKova.ekle(px, pz);
       konteynerYer.push([px, zemin.y(px, pz) + pay + yuk, pz, Math.atan2(P.tx, P.tz)]);
     }
@@ -422,7 +428,7 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
         if (!P || !icindeKutu(P.x, P.z)) continue;
         const yan = aSira % 2 === 0 ? 1 : -1;
         const px = P.x + P.nx * dAgac * yan, pz = P.z + P.nz * dAgac * yan;
-        if (binaIcinde(px, pz) || kavsakKova.yakinMi(px, pz, 9) || agacKova.yakinMi(px, pz, 16) || direkKova.yakinMi(px, pz, 3.2)) continue;
+        if (binaIcinde(px, pz) || yolUstu(px, pz, 0.95) || kavsakKova.yakinMi(px, pz, 9) || agacKova.yakinMi(px, pz, 16) || direkKova.yakinMi(px, pz, 3.2)) continue;
         agacKova.ekle(px, pz);
         const r = karistir(px, pz, 19);
         const s = 0.78 + r * 0.44;
