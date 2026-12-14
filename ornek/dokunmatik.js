@@ -104,7 +104,7 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
   let sonDuzen = '', sonMakine = '';
   setInterval(() => {
     const kip = ctx.kip.aktifAd;
-    const duzen = kip === 'arac' || kip === 'santiye' || kip === 'arazi' ? 'dok-arac' : kip === 'yaya' ? 'dok-yaya' : 'dok-diger';
+    const duzen = kip === 'arac' || kip === 'santiye' || kip === 'arazi' || kip === 'minibus' ? 'dok-arac' : kip === 'yaya' ? 'dok-yaya' : 'dok-diger';
     if (duzen !== sonDuzen) {
       kok.classList.remove('dok-arac', 'dok-yaya', 'dok-diger'); kok.classList.add(duzen);
       b.sol = b.sag = b.gaz = b.fren = b.elFreni = false; b.direksiyon = 0; aci = 0; dirUygula(); joySifirla();

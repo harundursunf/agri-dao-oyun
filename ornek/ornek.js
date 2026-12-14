@@ -32,6 +32,7 @@ import { oyunUiKur, kayitOku } from './oyun-ui.js';
 import { gorevYoneticisiKur } from './gorevler.js';
 import { zamanKur } from './zaman.js';
 import { koylerKur } from './koyler.js';
+import { soforKur } from './sofor.js';
 import { evDuzenleKur } from './ev-duzenle.js';
 
 const P = new URLSearchParams(location.search);
@@ -691,6 +692,18 @@ async function basla() {
     window.__arazi = araziKip; // deneme betikleri (araclar/arazi-dene.mjs)
     const kipGuncelle = ctx.kip.guncelle.bind(ctx.kip);
     ctx.kip.guncelle = (dt) => { kipGuncelle(dt); if (ctx.kip.aktifAd === 'arac' || ctx.kip.aktifAd === 'arazi') araziKip.engelCoz(surus); };
+  }
+  // ---- Köy şoförlüğü (sofor.js): kasabadaki minibüs durağından köylere yolcu; kip 'minibus'. Rota mini haritada (etkinRota) ----
+  {
+    const sofor = soforKur(ctx, { sehir, yerler, bildir: oyunUi.bildir, paraEkle: (tl) => { isler.para += tl; } });
+    if (sofor) {
+      ctx.sofor = sofor;
+      window.__sofor = sofor; // deneme betikleri (araclar/sofor-dene.mjs)
+      const eskiRota = oyunUi.etkinRota;
+      oyunUi.etkinRota = () => sofor.rota() ?? eskiRota();
+      const kipGuncelleS = ctx.kip.guncelle.bind(ctx.kip);
+      ctx.kip.guncelle = (dt) => { kipGuncelleS(dt); sofor.guncelle(dt); };
+    }
   }
   console.timeEnd('arayuz');
 
