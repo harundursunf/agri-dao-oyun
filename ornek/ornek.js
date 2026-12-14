@@ -38,6 +38,7 @@ import { koylerKur } from './koyler.js';
 import { soforKur } from './sofor.js';
 import { evDuzenleKur } from './ev-duzenle.js';
 import { garajKur, garajKayitOku } from './garaj.js';
+import { ekonomiKur } from './ekonomi.js';
 import { aracModeliOlustur, aracBilgiAl } from './araclar-modeller.js';
 
 const P = new URLSearchParams(location.search);
@@ -705,6 +706,8 @@ async function basla() {
   // ---- Garaj (Gemini: garaj.js, araclar-modeller.js): araç seçimi (K ya da sağ üstteki düğme). Seçilen aracın modeli kasaba
   //      arabasının yerine geçer (aynı araba nesnesi: farlar, kipler, çarpışma bozulmaz); sürüş ayarları surus.oz'a işlenir.
   let garaj = null;
+  // ---- Ekonomi (ekonomi.js): para (isler.para), araç sahipliği ve fiyatlar; garaj, taksi ve taşıma kullanır ----
+  ctx.ekonomi = ekonomiKur({ isler, kaydet: () => oyunUi.kaydet(), bildir: (y) => oyunUi.bildir(y), mevcutTur: garajKayitOku()?.tur });
   {
     const farHedef = new Set(farIsiklari.map((f) => f.target));
     const aracUygula = (tur, renk, plaka, ek = {}) => {
@@ -725,9 +728,14 @@ async function basla() {
       return true;
     };
     const kayitli = garajKayitOku();
-    aracUygula(kayitli?.tur ?? 'sedan', kayitli?.renk, kayitli?.plaka); // garajda seçim yoksa varsayılan: iç mekânlı sedan (garajKayitOku)
+    const ilkTur = ctx.ekonomi.sahipMi(kayitli?.tur) ? kayitli.tur : 'sedan'; // sahip olunmayan araçla açılmaz
+    aracUygula(ilkTur ?? 'sedan', kayitli?.renk, kayitli?.plaka); // garajda seçim yoksa varsayılan: iç mekânlı sedan (garajKayitOku)
     garaj = garajKur(ctx, {
-      sec: (tur, renk, plaka, ek) => { if (aracUygula(tur, renk, plaka, ek)) oyunUi.bildir(`Garaj: ${aracBilgiAl(tur)?.ad ?? tur} seçildi`); },
+      // sahip olunmayan araç: seçilince satın alınır (bakiye yetmezse seçilmez; garajın kendi "Satın al" düğmesi de ctx.ekonomi'yi kullanır)
+      sec: (tur, renk, plaka, ek) => {
+        if (!ctx.ekonomi.sahipMi(tur) && !ctx.ekonomi.satinAl(tur)) return;
+        if (aracUygula(tur, renk, plaka, ek)) oyunUi.bildir(`Garaj: ${aracBilgiAl(tur)?.ad ?? tur} seçildi`);
+      },
       onKapat: () => {},
     });
     const dugmeler = $('sagDugmeler');
