@@ -642,7 +642,8 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   // --- köyler, tabelalar, yapılar ---
   const tabelaM = { panel: new THREE.PlaneGeometry(2.4, 0.82), kutu: new THREE.BoxGeometry(1, 1, 1), direk: new THREE.CylinderGeometry(0.045, 0.045, 2.7, 6), gri: new THREE.MeshStandardMaterial({ color: '#9aa0a4', roughness: 0.5, metalness: 0.3 }) };
   const binaM = d.gruplar.bina?.[0]?.material ?? new THREE.MeshLambertMaterial({ vertexColors: true });
-  let yapiKur = null, yapiMod = null;
+  let yapiKur = null, yapiMod = null, hayatMod = null;
+  if (!new URLSearchParams(location.search).has('hayatsiz')) try { hayatMod = await import('./koy-hayati.js'); } catch (h) { console.warn('köy hayatı yüklenemedi', h); hayatMod = null; } // Gemini: koyunlar, çoban, köpek, inek, tavuk, eşek, köylüler
   try { const r = await fetch(new URL('./koy-yapilari.js', import.meta.url), { method: 'HEAD' }); if (r.ok) { const mod = await import('./koy-yapilari.js'); yapiMod = mod; yapiKur = mod.koyYapilariKur ?? null; try { await mod.koyYapilariIsit?.(renderer, sahne, kamera); } catch (h) { console.warn('köy yapıları ısıtılamadı', h); } } } catch { yapiKur = null; }
   const koyler = veri.koyler.map((k) => ({ ...k, nesne: null }));
   const tabelaKoy = new Map(); for (const t of veri.tabelalar) { if (ozelde(t.x, t.z)) continue; if (!tabelaKoy.has(t.koy)) tabelaKoy.set(t.koy, []); tabelaKoy.get(t.koy).push(t); }
@@ -679,9 +680,11 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     g.add(yapi.grup);
     const agac = koyAgaclari(k); if (agac) g.add(agac);
     const elk = koyElektrigi(k, Rk); if (elk) g.add(elk);
+    let hayat = null;
+    if (hayatMod?.koyHayatiKur) { try { hayat = hayatMod.koyHayatiKur(girdi, zemin, THREE, { mobil, yolMu: (x, z) => !!yolBul(x, z, 0.8), binaMi: (x, z) => k.dizin.icinde(x, z) }); if (hayat?.grup) g.add(hayat.grup); } catch (h) { console.warn('köy hayatı kurulamadı', k.ad, h); hayat = null; } }
     for (const t of tabelaKoy.get(k.id) ?? []) g.add(tabelaKur(t, zemin, tabelaM));
     grup.add(g);
-    k.nesne = { grup: g, yapi };
+    k.nesne = { grup: g, yapi, hayat };
   }
   // kavaklar: köy çevresinde uydu örtüsünün ağaçlık (10) dediği 20 m hücrelere 2-4 kavak (yol, bina ve çamura girmez)
   const agacKaynak = d.gruplar.agac;
@@ -766,7 +769,8 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     aktifDizin.delete(k.dizin); k.dizin = null;
     grup.remove(k.nesne.grup);
     try { k.nesne.yapi.dispose?.(); } catch {}
-    for (const c of k.nesne.grup.children) if (c !== k.nesne.yapi.grup) c.traverse((o) => {
+    try { k.nesne.hayat?.dispose?.(); } catch {}
+    for (const c of k.nesne.grup.children) if (c !== k.nesne.yapi.grup && c !== k.nesne.hayat?.grup) c.traverse((o) => { // hayat: kendi dispose'u (ortak malzeme silinmez)
       if (o.isInstancedMesh && o.userData.paylasimli) { o.dispose(); return; }
       if (o.name === 'koy_elektrik' || o.name === 'tel') { o.geometry.dispose(); return; }
       if (o.isMesh && o.material !== tabelaM.gri) o.material.dispose();
@@ -843,8 +847,8 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     grup, liste, koyler, guncelle, yolBul, camur, kaynak: veri.kaynak, miniHaritaCiz,
     hazirla(x, z) { guncelle(x, z, true); guncelle(x, z, true); },
     kare(dt, kamera, gece = 0) { // her kare: bayrak dalgası, çeşme suyu; gece: pencere ışıkları, teller karanlıkta koyulaşır
-      for (const k of koyler) if (k.nesne) k.nesne.yapi.guncelle?.(dt, kamera);
-      if (Math.abs(gece - sonGece) > 0.01) { sonGece = gece; yapiMod?.koyGeceAyarla?.(gece); _telM?.color.set('#3d3b38').lerp(_telGece, gece); }
+      for (const k of koyler) if (k.nesne) { k.nesne.yapi.guncelle?.(dt, kamera); k.nesne.hayat?.guncelle?.(dt, kamera, gece); }
+      if (Math.abs(gece - sonGece) > 0.01) { sonGece = gece; yapiMod?.koyGeceAyarla?.(gece); hayatMod?.koyHayatiGeceAyarla?.(gece); _telM?.color.set('#3d3b38').lerp(_telGece, gece); }
     },
     durak: (id) => { const k = koyler.find((q) => q.id === id); return k ? koyDuragi(k) : null; },
     // en yakın köy evi (yüklü köylerde): taban çokgenine uzaklık r'den azsa { id, koy, ad, sira, taban, uzaklik }
