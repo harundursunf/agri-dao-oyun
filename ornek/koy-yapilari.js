@@ -30,7 +30,7 @@ const K2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2
 // desen numaraları (gölgelendirici)
 const D_DUZ = 0, D_TAS = 1, D_BRIKET = 2, D_SIVA = 3, D_TEZEK = 4, D_SAC = 5, D_OT = 6, D_TOPRAK = 7;
 
-const D_TUGLA = 8;
+const D_TUGLA = 8, D_CAM = 9; // D_CAM: pencere camı (gece evin pencereleri yanar)
 // renkler (Dostali fotoğraflarından)
 const C = {
   kerpic: R('#a38b6c'), tuglaR: R('#a35a43'),
@@ -127,6 +127,7 @@ let _malz = null, _bayrakM = null;
 function malzeme() {
   if (_malz) return _malz;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0 });
+  m.userData.gece = { value: 0 };
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float desen;\nvarying float vDesen;\nvarying vec3 vDP;\nvarying vec3 vDN;\nvarying float vUz;')
@@ -142,9 +143,10 @@ function malzeme() {
         float kdH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float kdG(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(kdH(i), kdH(i + vec2(1.0, 0.0)), f.x), mix(kdH(i + vec2(0.0, 1.0)), kdH(i + vec2(1.0, 1.0)), f.x), f.y); }
+        uniform float uGece;
         float koyDesen() {
           float d = floor(vDesen + 0.5);
-          if (d < 0.5) return 1.0;
+          if (d < 0.5 || d > 8.5) return 1.0;
           float sol = smoothstep(110.0, 35.0, vUz);
           vec3 n = normalize(vDN);
           bool yatay = abs(n.y) > 0.72;
@@ -191,9 +193,17 @@ function malzeme() {
           }
           return mix(1.0, k, sol);
         }`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= koyDesen();');
+      .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= koyDesen();')
+      // gece: evlerin bir kısmının pencereleri sıcak sarı yanar (ev ve kat başına: 7 m'lik hücre, 2,8 m'lik kat)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (uGece > 0.01 && floor(vDesen + 0.5) > 8.5) {
+          vec3 hc = floor(vDP / vec3(7.0, 2.8, 7.0));
+          float yanik = step(kdH(hc.xz + hc.y * 7.31), 0.58);
+          totalEmissiveRadiance += vec3(1.0, 0.72, 0.4) * uGece * yanik * (1.2 + 0.4 * kdH(hc.zx));
+        }`);
+    sh.uniforms.uGece = m.userData.gece;
   };
-  m.customProgramCacheKey = () => 'koy-yapilari-3';
+  m.customProgramCacheKey = () => 'koy-yapilari-4';
   _malz = m;
   return m;
 }
@@ -350,7 +360,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
   };
   const pencereKur = (ax, az, tx, tz, s, y0, w, h, cer, kepenk, denizlik = true) => {
     if (!mobil) duvarUstu(ax, az, tx, tz, s - w / 2 - 0.07, s + w / 2 + 0.07, y0 - 0.07, y0 + h + 0.07, 0.025, cer);
-    duvarUstu(ax, az, tx, tz, s - w / 2, s + w / 2, y0, y0 + h, 0.04, C.cam);
+    duvarUstu(ax, az, tx, tz, s - w / 2, s + w / 2, y0, y0 + h, 0.04, C.cam, D_CAM);
     if (!mobil) {
       // denizlik
       const nx = -tz, nz = tx, P = (ss, y, o) => [ax + tx * ss + nx * o, y, az + tz * ss + nz * o];
@@ -461,7 +471,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
             continue;
           }
           if (!mobil) B.yuz([P(s - w - 0.08, y0 - 0.08, 0.025), P(s + w + 0.08, y0 - 0.08, 0.025), P(s + w + 0.08, y0 + h, 0.025), P(s, y0 + h + w + 0.25, 0.025), P(s - w - 0.08, y0 + h, 0.025)], C.cerBeyaz, D_DUZ);
-          B.yuz([P(s - w, y0, 0.04), P(s + w, y0, 0.04), P(s + w, y0 + h, 0.04), P(s, y0 + h + w * 0.85, 0.04), P(s - w, y0 + h, 0.04)], C.cam, D_DUZ);
+          B.yuz([P(s - w, y0, 0.04), P(s + w, y0, 0.04), P(s + w, y0 + h, 0.04), P(s, y0 + h + w * 0.85, 0.04), P(s - w, y0 + h, 0.04)], C.cam, D_CAM);
         }
       }
       // minare: kare kaide, sekizgen gövde, şerefe, üst gövde, kurşun külah, alem
@@ -811,6 +821,9 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
 }
 
 // malzemeleri önceden derle: ilk köy görünürken gölgelendirici derlemesi takılma yapmasın
+// gece 0..1 (zaman.gece): pencere ışıkları (bütün köyler tek malzemeyi paylaşır)
+export function koyGeceAyarla(gece) { const m = malzeme(); m.userData.gece.value = Math.max(0, Math.min(1, gece || 0)); }
+
 export async function koyYapilariIsit(renderer, sahne, kamera) {
   const g = new THREE.Group();
   const B = new Kurucu(64);

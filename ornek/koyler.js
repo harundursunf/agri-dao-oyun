@@ -262,7 +262,7 @@ function telKur(dizi, a, b, tur, yuk, ya = null, yb = null) { // a→b arası sa
     for (let i = 1; i <= 8; i++) { const t = i / 8, x = a[0] + (b[0] - a[0]) * t + nx * o, z = a[1] + (b[1] - a[1]) * t + nz * o, y = y0 + (y1 - y0) * t + h - sark * 4 * t * (1 - t); dizi.push(px, py, pz, x, y, z); px = x; py = y; pz = z; }
   }
 }
-let _telM = null;
+let _telM = null, sonGece = -1; const _telGece = new THREE.Color('#0c0c0e');
 function telCizgi(dizi) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(dizi, 3)); g.computeBoundingSphere();
   const m = new THREE.LineSegments(g, (_telM ??= new THREE.LineBasicMaterial({ color: '#3d3b38', transparent: true, opacity: 0.55, depthWrite: false }))); m.name = 'tel'; return m;
@@ -642,8 +642,8 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   // --- köyler, tabelalar, yapılar ---
   const tabelaM = { panel: new THREE.PlaneGeometry(2.4, 0.82), kutu: new THREE.BoxGeometry(1, 1, 1), direk: new THREE.CylinderGeometry(0.045, 0.045, 2.7, 6), gri: new THREE.MeshStandardMaterial({ color: '#9aa0a4', roughness: 0.5, metalness: 0.3 }) };
   const binaM = d.gruplar.bina?.[0]?.material ?? new THREE.MeshLambertMaterial({ vertexColors: true });
-  let yapiKur = null;
-  try { const r = await fetch(new URL('./koy-yapilari.js', import.meta.url), { method: 'HEAD' }); if (r.ok) { const mod = await import('./koy-yapilari.js'); yapiKur = mod.koyYapilariKur ?? null; try { await mod.koyYapilariIsit?.(renderer, sahne, kamera); } catch (h) { console.warn('köy yapıları ısıtılamadı', h); } } } catch { yapiKur = null; }
+  let yapiKur = null, yapiMod = null;
+  try { const r = await fetch(new URL('./koy-yapilari.js', import.meta.url), { method: 'HEAD' }); if (r.ok) { const mod = await import('./koy-yapilari.js'); yapiMod = mod; yapiKur = mod.koyYapilariKur ?? null; try { await mod.koyYapilariIsit?.(renderer, sahne, kamera); } catch (h) { console.warn('köy yapıları ısıtılamadı', h); } } } catch { yapiKur = null; }
   const koyler = veri.koyler.map((k) => ({ ...k, nesne: null }));
   const tabelaKoy = new Map(); for (const t of veri.tabelalar) { if (ozelde(t.x, t.z)) continue; if (!tabelaKoy.has(t.koy)) tabelaKoy.set(t.koy, []); tabelaKoy.get(t.koy).push(t); }
   // yüklü köylerin bina dizinleri: araç ve yaya çarpışması, kamera duvar denetimi ve bitki (kasabanın dizinine eklenir)
@@ -842,7 +842,10 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   return {
     grup, liste, koyler, guncelle, yolBul, camur, kaynak: veri.kaynak, miniHaritaCiz,
     hazirla(x, z) { guncelle(x, z, true); guncelle(x, z, true); },
-    kare(dt, kamera) { for (const k of koyler) if (k.nesne) k.nesne.yapi.guncelle?.(dt, kamera); }, // her kare: bayrak dalgası, çeşme suyu
+    kare(dt, kamera, gece = 0) { // her kare: bayrak dalgası, çeşme suyu; gece: pencere ışıkları, teller karanlıkta koyulaşır
+      for (const k of koyler) if (k.nesne) k.nesne.yapi.guncelle?.(dt, kamera);
+      if (Math.abs(gece - sonGece) > 0.01) { sonGece = gece; yapiMod?.koyGeceAyarla?.(gece); _telM?.color.set('#3d3b38').lerp(_telGece, gece); }
+    },
     durak: (id) => { const k = koyler.find((q) => q.id === id); return k ? koyDuragi(k) : null; },
     // en yakın köy evi (yüklü köylerde): taban çokgenine uzaklık r'den azsa { id, koy, ad, sira, taban, uzaklik }
     binaBul(x, z, r = 6) {
