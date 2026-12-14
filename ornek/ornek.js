@@ -46,6 +46,7 @@ import { tasimaKur } from './tasima.js';
 import { aracModeliOlustur, aracBilgiAl } from './araclar-modeller.js';
 import { galeriKur } from './galeri.js';
 import { tarlaKur } from './tarla.js';
+import { kirTrafikKur } from './kir-trafik.js';
 
 const P = new URLSearchParams(location.search);
 const FOTO = P.has('foto'), GORUS = P.get('gorus') ?? 'yol';
@@ -886,6 +887,8 @@ async function basla() {
   }, 60);
   setTimeout(() => {
     trafik = trafikKur(sahne, isler.ag, zemin, { adet: MOBIL ? 8 : KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => isler.darbe(s), geceAl: () => zaman?.gece ?? 0 });
+    // kasaba dışı trafik (Gemini: kir-trafik.js): Gürbulak yolunda tırlar ve otobüsler, köy yollarında traktör, kamyonet, minibüs
+    try { ctx.kirTrafik = kirTrafikKur(ctx, { mobil: MOBIL, sahne, zemin, darbeCb: (s) => isler.darbe(s), geceAl: () => zaman?.gece ?? 0 }); window.__kirTrafik = ctx.kirTrafik; } catch (h) { console.warn('kır trafiği kurulamadı', h); }
     if (kalabalikOran < 1) trafik.sinirla(kalabalikOran);
     hayat = hayatKur(ctx, {
       sehir, maxAniso,
@@ -1094,6 +1097,7 @@ async function basla() {
     if (!pasaj.icerde) {
       yayalar?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
       trafik?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
+      ctx.kirTrafik?.guncelle(dt, kamera);
       hayat?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
       santiyeKip?.guncelleArkaPlan(dt, k.x, k.z);
       if (ctx.kip.aktifAd === 'arac') santiyeKip?.arabaCarpismaCoz?.(surus);

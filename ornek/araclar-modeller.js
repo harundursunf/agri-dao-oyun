@@ -28,6 +28,21 @@ export function rastgelePlaka(onEk = '') {
   return `04 ${h()} ${n(1000, 9999)}`;
 }
 
+// D100 Gürbulak sınır yolu tırları için Türk (TR) veya İran (IR) plaka biçimi (firma adı yok)
+const TR_TIR_IL = ['04', '34', '06', '65', '25', '33', '27', '16', '35'];
+const IR_HARF = 'ABCDEFGHKLMNPRST';
+export function rastgeleTirPlaka(ulke = 'TR') {
+  const n = (min, max) => Math.floor(min + Math.random() * (max - min + 1));
+  if (ulke === 'IR') {
+    const lh = IR_HARF[Math.floor(Math.random() * IR_HARF.length)];
+    return `IR ${n(11, 88)} ${n(100, 999)} ${lh}${n(11, 99)}`;
+  }
+  const il = TR_TIR_IL[Math.floor(Math.random() * TR_TIR_IL.length)];
+  const h1 = HARFLER[Math.floor(Math.random() * HARFLER.length)];
+  const h2 = HARFLER[Math.floor(Math.random() * HARFLER.length)];
+  return `${il} ${h1}${h2} ${n(100, 999)}`;
+}
+
 export const GARAJ_RENKLERI = [
   { ad: 'Kiremit', hex: '#c44d2d' },
   { ad: 'Beyaz', hex: '#f0eee6' },
@@ -204,9 +219,9 @@ function plakaLambasiEkle(ayr, lam, x, y, z) {
   lam.kutu(x - 0.06, x + 0.06, y - 0.005, y + 0.010, z - 0.026, z - 0.004, '#ffe9b8', LAMBA.PLAKA);
 }
 
-// Kurgusal "04 ..." Ağrı plakası
+// Kurgusal "04 ..." Türk veya "IR ..." İran geçiş plakası
 function plakaMalzemesi(metin) {
-  const temiz = String(metin || '04 AGR 04').toUpperCase().trim().slice(0, 12) || '04 AGR 04';
+  const temiz = String(metin || '04 AGR 04').toUpperCase().trim().slice(0, 15) || '04 AGR 04';
   if (typeof document === 'undefined') {
     const m = new THREE.MeshBasicMaterial({ color: '#f0eee6' });
     m.userData.outlineParameters = { visible: false };
@@ -214,17 +229,24 @@ function plakaMalzemesi(metin) {
   }
   let tex = PLAKA_ONBELLEK.get(temiz);
   if (!tex) {
+    const iranMi = temiz.startsWith('IR ');
+    const goster = iranMi ? temiz.slice(3).trim() : temiz;
     const c = document.createElement('canvas');
     c.width = 256; c.height = 64;
     const x = c.getContext('2d');
     x.fillStyle = '#f5f4ee'; x.fillRect(0, 0, 256, 64);
-    x.fillStyle = '#1b479e'; x.fillRect(0, 0, 32, 64);
-    x.fillStyle = '#ffffff'; x.font = '700 17px system-ui, Arial, sans-serif';
+    x.fillStyle = iranMi ? '#1e5099' : '#1b479e'; x.fillRect(0, 0, 32, 64);
+    if (iranMi) {
+      x.fillStyle = '#2e8a48'; x.fillRect(4, 6, 24, 6);
+      x.fillStyle = '#ffffff'; x.fillRect(4, 12, 24, 6);
+      x.fillStyle = '#c83428'; x.fillRect(4, 18, 24, 6);
+    }
+    x.fillStyle = '#ffffff'; x.font = '700 16px system-ui, Arial, sans-serif';
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText('TR', 16, 44);
+    x.fillText(iranMi ? 'IR' : 'TR', 16, 46);
     x.strokeStyle = '#181818'; x.lineWidth = 4; x.strokeRect(2, 2, 252, 60);
-    x.fillStyle = '#141414'; x.font = '700 33px system-ui, Arial, sans-serif';
-    x.fillText(temiz, 144, 34);
+    x.fillStyle = '#141414'; x.font = `700 ${goster.length > 10 ? 27 : 33}px system-ui, Arial, sans-serif`;
+    x.fillText(goster, 144, 34);
     tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
@@ -1332,7 +1354,7 @@ function traktorKur(turBilgi, sec = {}) {
   lam.ekle(new THREE.CylinderGeometry(0.055, 0.06, 0.11, 8).translate(0, 2.49, -1.24), '#ff9c18', null, LAMBA.PLAKA);
 
   let romMesh = null;
-  if (!sade) {
+  if (!sade || romorkBas) {
     const romAg = new Ag();
     const BALYA = '#d5b254', BALYA2 = '#c4a046';
     romAg.boru([0, 0.58, -1.80], [0, 0.62, -2.50], 0.042, DOKUM, 6);
@@ -1357,10 +1379,19 @@ function traktorKur(turBilgi, sec = {}) {
       romAg.N.push(rtAg.N[i], rtAg.N[i + 1], rtAg.N[i + 2]);
       romAg.C.push(rtAg.C[i], rtAg.C[i + 1], rtAg.C[i + 2]);
     }
-    romMesh = new THREE.Mesh(romAg.geometri(true), disM);
-    romMesh.castShadow = true; romMesh.receiveShadow = true;
-    romMesh.visible = romorkBas;
-    korunan.add(romMesh);
+    if (sade) {
+      for (let i = 0; i < romAg.P.length; i += 3) {
+        ayr.P.push(romAg.P[i], romAg.P[i + 1], romAg.P[i + 2]);
+        ayr.N.push(romAg.N[i], romAg.N[i + 1], romAg.N[i + 2]);
+        ayr.C.push(romAg.C[i], romAg.C[i + 1], romAg.C[i + 2]);
+        ayr.U.push(0, 0);
+      }
+    } else {
+      romMesh = new THREE.Mesh(romAg.geometri(true), disM);
+      romMesh.castShadow = true; romMesh.receiveShadow = true;
+      romMesh.visible = romorkBas;
+      korunan.add(romMesh);
+    }
   }
 
   const plakaMesh = plakaEkle(grup, ayr, [{ x: 0, y: 1.50, z: -1.30, w: 0.44, h: 0.10, arka: true }], plaka, sade);
@@ -1766,8 +1797,304 @@ function bicerdoverKur(turBilgi, sec = {}) {
 }
 
 // =====================================================================
+// 9. TIR (çekici + 3 dingilli dorse: tenteli veya konteyner yük, TR/IR plaka, markasız)
+// =====================================================================
+function tirKur(turBilgi, sec = {}) {
+  const mobil = !!sec.mobil;
+  const yukTipi = sec.yukTipi === 'konteyner' ? 'konteyner' : 'tente';
+  const dorseRenk = sec.dorseRenk ?? (yukTipi === 'konteyner' ? '#2c5b7c' : '#d6d4cc');
+  const plakaSec = sec.plaka ?? rastgeleTirPlaka(sec.ulke === 'IR' ? 'IR' : 'TR');
+  const { grup, disM, icM, camM, lamba, renk, plaka, ozelM, sade } = aracTabaniKur(turBilgi, { ...sec, plaka: plakaSec }, {
+    kir: 0.38,
+    camSaydam: 0.30,
+  });
+  const korunan = new Set();
+  const boyaSayac = { n: 0 };
+
+  const gov = new Ag(), ayr = new Ag(), icAg = new Ag(), cam = new Ag(), lam = new Ag();
+  const KOYU = '#202328', SASI = '#2b2f36', GRI = '#8f959e', ALUM = '#c4c8cf', KIRMIZI = '#c8261e', SARI = '#f0a61c';
+
+  // Çekici kabini (COE yüksek tavanlı uzun yol çekicisi: z = +2.55..+5.45, x = ±1.22, y = 0.78..3.46)
+  gov.kutu(-1.22, 1.22, 0.78, 2.02, 2.65, 5.45, renk);
+  gov.kutu(-1.20, 1.20, 2.02, 3.32, 2.65, 4.18, renk); // yataklı arka kabin
+  gov.kutu(-1.20, 1.20, 3.06, 3.38, 4.16, 5.38, renk); // üst alınlık
+  gov.kutu(-1.12, 1.12, 3.36, 3.74, 2.66, 3.92, renk); // rüzgâr deflektörü
+  for (const s of [-1, 1]) {
+    gov.dikme([s * 1.16, 2.02, 5.40], [s * 1.16, 3.12, 5.30], 0.09, 0.09, renk);
+    gov.dikme([s * 1.16, 2.02, 4.18], [s * 1.16, 3.12, 4.18], 0.09, 0.09, renk);
+  }
+  boyaMeshEkle(grup, gov.geometri(true), disM, boyaSayac);
+
+  // Tek katlı çekici camları
+  cam.dortgen([-1.12, 2.05, 5.41], [1.12, 2.05, 5.41], [1.12, 3.06, 5.31], [-1.12, 3.06, 5.31], '#1a2c38', false);
+  cam.dortgen([1.19, 2.05, 5.34], [1.19, 2.05, 4.20], [1.19, 3.04, 4.20], [1.19, 3.04, 5.26], '#182a35', false);
+  cam.dortgen([-1.19, 2.05, 4.20], [-1.19, 2.05, 5.34], [-1.19, 3.04, 5.26], [-1.19, 3.04, 4.20], '#182a35', false);
+
+  const icSon = aracIciKur(grup, korunan, icAg, lam, icM, lamba.mat, {
+    tur: turBilgi.tur,
+    goz: [0.64, 2.64, 4.66],
+    en: 2.24,
+    yTaban: 1.48,
+    yCamAlt: 2.04,
+    yTavan: 3.12,
+    zOnCamAlt: 5.38,
+    zOnCamUst: 5.28,
+    zTavanArka: 2.75,
+    zArka: 2.75,
+    direksiyonIleri: 0.48,
+    direksiyonAsagi: 0.32,
+    kadranAsagi: 0.24,
+    direksiyonR: 0.23,
+    kolonEgim: 0.40,
+    maxKmh: 120,
+    maxRpm: 3000,
+    ceketRenk: '#2e3c4c',
+  }, sec);
+
+  // Çekici tampon, panjur, yakıt tankları, 5. teker şasisi, dik aynalar
+  ayr.kutu(-1.24, 1.24, 0.44, 0.86, 5.34, 5.58, KOYU);
+  ayr.kutu(-0.92, 0.92, 0.92, 1.88, 5.44, 5.51, KOYU); // ön panjur
+  for (let i = 0; i < 5; i++) ayr.kutu(-0.86, 0.86, 1.00 + i * 0.17, 1.05 + i * 0.17, 5.50, 5.53, GRI);
+  ayr.kutu(-0.62, 0.62, 0.72, 1.06, 0.40, 4.90, SASI); // çekici şasisi
+  ayr.kutu(-1.14, -0.66, 0.56, 1.06, 1.75, 2.95, ALUM); // sağ mazot deposu
+  ayr.kutu(0.66, 1.14, 0.56, 1.06, 1.75, 2.95, ALUM);  // sol mazot deposu
+  for (const s of [-1, 1]) {
+    disAynaEkle(ayr, {
+      s, xKapi: 1.22, y: 2.52, z: 5.22, en: 0.13, yuk: 0.40, kalin: 0.03, kolUzun: 0.22, ticari: true,
+      ustBag: [s * 1.18, 2.72, 5.20], altBag: [s * 1.18, 2.34, 5.26], kapakRenk: KOYU,
+    });
+  }
+
+  // Dorse şasisi + yan koruma demirleri + arka tampon (z = -7.15..+2.10)
+  ayr.kutu(-1.18, 1.18, 1.06, 1.26, -7.12, 2.08, SASI);
+  for (const s of [-1, 1]) {
+    ayr.kutu(s * 1.22 - 0.03, s * 1.22 + 0.03, 0.52, 0.60, -2.55, 0.45, ALUM);
+    ayr.kutu(s * 1.22 - 0.03, s * 1.22 + 0.03, 0.72, 0.80, -2.55, 0.45, ALUM);
+  }
+  ayr.kutu(-1.22, 1.22, 0.46, 0.62, -7.18, -7.02, ALUM); // arka tampon
+  // ECE arka reflektif uyarı levhaları
+  for (const s of [-1, 1]) {
+    ayr.kutu(s * 0.85 - 0.22, s * 0.85 + 0.22, 1.06, 1.22, -7.16, -7.12, SARI);
+    ayr.kutu(s * 0.85 - 0.14, s * 0.85 + 0.14, 1.09, 1.19, -7.17, -7.14, KIRMIZI);
+  }
+
+  // Dorse yük gövdesi: tenteli (tente) veya oluklu 40ft konteyner (konteyner) — firma yazısı yok!
+  if (yukTipi === 'konteyner') {
+    ayr.kutu(-1.24, 1.24, 1.26, 3.74, -7.10, 2.05, dorseRenk);
+    // Konteyner dikey oluk kaburgaları ve köşe kilit blokları
+    const olukAdet = mobil ? 6 : 11;
+    for (let i = 0; i < olukAdet; i++) {
+      const z = -6.75 + (i / (olukAdet - 1)) * 8.40;
+      ayr.kutu(-1.265, 1.265, 1.38, 3.62, z - 0.07, z + 0.07, dorseRenk);
+    }
+    for (const sx of [-1.24, 1.24]) for (const sz of [-7.08, 2.03]) {
+      ayr.kutu(sx - 0.06, sx + 0.06, 1.24, 1.40, sz - 0.08, sz + 0.08, KOYU);
+      ayr.kutu(sx - 0.06, sx + 0.06, 3.60, 3.76, sz - 0.08, sz + 0.08, KOYU);
+    }
+  } else {
+    // Tenteli dorse (branda + yan gergi kayışları + alüminyum yan kapak + arka kapı kilit çubukları)
+    ayr.kutu(-1.25, 1.25, 1.26, 1.82, -7.10, 2.06, ALUM);
+    ayr.kutu(-1.24, 1.24, 1.82, 3.82, -7.10, 2.06, dorseRenk);
+    ayr.kutu(-1.25, 1.25, 3.74, 3.86, -7.12, 2.08, '#eceae2'); // tavan çıtası
+    const kayisAdet = mobil ? 5 : 9;
+    for (let i = 0; i < kayisAdet; i++) {
+      const z = -6.5 + (i / (kayisAdet - 1)) * 8.0;
+      ayr.kutu(-1.26, 1.26, 1.82, 3.74, z - 0.025, z + 0.025, '#8a8d94');
+    }
+  }
+  // Dorse arka çift kapı dikey kilit çubukları
+  ayr.kutu(-0.015, 0.015, 1.30, 3.72, -7.13, -7.09, KOYU);
+  for (const sx of [-0.32, 0.32]) ayr.kutu(sx - 0.02, sx + 0.02, 1.38, 3.65, -7.14, -7.10, GRI);
+
+  // Farlar, tavan gabari ışıkları, yan sarı işaretler ve arka stoplar
+  for (const s of [-1, 1]) {
+    const sinK = s > 0 ? LAMBA.SOL_SINYAL : LAMBA.SAG_SINYAL;
+    lam.kutu(s > 0 ? 0.72 : -1.10, s > 0 ? 1.10 : -0.72, 0.56, 0.76, 5.54, 5.60, '#fff4cf', LAMBA.FAR);
+    lam.kutu(s > 0 ? 1.10 : -1.22, s > 0 ? 1.22 : -1.10, 0.56, 0.76, 5.50, 5.58, SARI, sinK);
+    lam.kutu(s > 0 ? 0.88 : -1.04, s > 0 ? 1.04 : -0.88, 3.24, 3.34, 5.34, 5.40, '#ffae24', LAMBA.FAR); // tavan gabari
+    lam.kutu(s > 0 ? 0.78 : -1.14, s > 0 ? 1.14 : -0.78, 0.72, 0.92, -7.18, -7.12, '#cc0808', LAMBA.STOP);
+    lam.kutu(s > 0 ? 1.14 : -1.22, s > 0 ? 1.22 : -1.14, 0.72, 0.92, -7.18, -7.12, SARI, sinK);
+    lam.kutu(s > 0 ? 0.58 : -0.76, s > 0 ? 0.76 : -0.58, 0.72, 0.86, -7.18, -7.12, '#f2f0e6', LAMBA.GERI);
+    lam.kutu(s > 0 ? 1.06 : -1.20, s > 0 ? 1.20 : -1.06, 3.66, 3.76, -7.15, -7.10, '#d81e18', LAMBA.STOP); // üst arka gabari
+  }
+  plakaLambasiEkle(ayr, lam, 0, 0.96, -7.14);
+
+  // Dorse arka 3 dingil tekerleri (durağan teker olarak ayr içine eklenir → sade kipte toplam çizim ≤ 3!)
+  for (const dz of [-5.75, -4.45, -3.15]) {
+    const tAg = new Ag();
+    tekerGeometrisiEkle(tAg, { cx: 1.08, r: 0.52, en: 0.34, jantR: 0.28, kol: 5, disli: false, sol: true, mobil: true, jantRenk: '#bfc4cc' });
+    tekerGeometrisiEkle(tAg, { cx: -1.08, r: 0.52, en: 0.34, jantR: 0.28, kol: 5, disli: false, sol: false, mobil: true, jantRenk: '#bfc4cc' });
+    for (let i = 0; i < tAg.P.length; i += 3) {
+      ayr.P.push(tAg.P[i], tAg.P[i + 1] + 0.52, tAg.P[i + 2] + dz);
+      ayr.N.push(tAg.N[i], tAg.N[i + 1], tAg.N[i + 2]);
+      ayr.C.push(tAg.C[i], tAg.C[i + 1], tAg.C[i + 2]);
+      ayr.U.push(0, 0);
+    }
+  }
+
+  const plakaMesh = plakaEkle(grup, ayr, [
+    { x: 0, y: 0.62, z: 5.60, w: 0.54, h: 0.12, arka: false },
+    { x: 0, y: 0.86, z: -7.16, w: 0.54, h: 0.12, arka: true },
+  ], plaka, sade);
+
+  const aMesh = new THREE.Mesh(ayr.geometri(true), disM);
+  aMesh.castShadow = !mobil || !sade; aMesh.receiveShadow = true;
+  const iMesh = new THREE.Mesh(icAg.geometri(true), icM);
+  iMesh.receiveShadow = true;
+  const cMesh = new THREE.Mesh(cam.geometri(sade), camM);
+  const lMesh = new THREE.Mesh(lam.geometri(true, true), lamba.mat);
+  grup.add(aMesh, iMesh, cMesh, lMesh);
+
+  // Çekici ön + arka tahrik dingili
+  const { tekerler, onlar } = tekerTakimiKur(grup, korunan, {
+    izOn: 1.08, zOn: 4.35, rOn: 0.52, enOn: 0.30, jantROn: 0.28,
+    izArka: 1.06, zArka: 1.35, rArka: 0.52, enArka: 0.38, jantRArka: 0.28,
+    kolOn: 5, kolArka: 5, disli: true, mobil: true, sade, jantRenk: '#c8cdd4', aksCubugu: true, malzemeFn: ozelM,
+  });
+
+  return aracBitir({
+    grup, disM, lamba, plakaMesh, tekerler, onlar, korunan, turBilgi, boyaSayac, icSon,
+    farNoktalari: [{ x: 0.90, y: 0.66, z: 5.62 }, { x: -0.90, y: 0.66, z: 5.62 }],
+    stopNoktalari: [{ x: 0.96, y: 0.82, z: -7.20 }, { x: -0.96, y: 0.82, z: -7.20 }],
+    ek: { yukTipi, yariBoy: 6.4, yariEn: 1.32 },
+  });
+}
+
+// =====================================================================
+// 10. ŞEHİRLERARASI OTOBÜS (yüksek tabanlı tur/yolcu otobüsü, markasız)
+// =====================================================================
+function otobusKur(turBilgi, sec = {}) {
+  const mobil = !!sec.mobil;
+  const seritRenk = sec.seritRenk ?? '#1e4b82';
+  const { grup, disM, icM, camM, lamba, renk, plaka, ozelM, sade } = aracTabaniKur(turBilgi, sec, {
+    kir: 0.22,
+    camSaydam: 0.30,
+  });
+  const korunan = new Set();
+  const boyaSayac = { n: 0 };
+
+  const gov = new Ag(), ayr = new Ag(), icAg = new Ag(), cam = new Ag(), lam = new Ag();
+  const KOYU = '#1d2128', GRI = '#626770', SARI = '#f49a1e';
+
+  // Modern yüksek tabanlı otobüs gövdesi (z = -5.75..+5.75, x = ±1.26, y = 0.46..3.52)
+  const govProfil = [
+    [-5.72, 0.54], [5.58, 0.48], [5.76, 0.96], [5.68, 1.88], [5.38, 3.34],
+    [5.06, 3.52], [-5.48, 3.52], [-5.74, 3.30], [-5.78, 0.82],
+  ];
+  boyaMeshEkle(grup, profilGeo(govProfil, 2.50, 0.04, 1, renk), disM, boyaSayac);
+
+  // Panoramik koyu yan cam kuşağı + ön geniş cam + arka üst cam (tek katlı)
+  cam.dortgen([-1.14, 1.56, 5.71], [1.14, 1.56, 5.71], [1.12, 3.24, 5.40], [-1.12, 3.24, 5.40], '#162734', false);
+  cam.dortgen([1.255, 1.86, 5.10], [1.255, 1.86, -5.25], [1.255, 3.16, -5.25], [1.255, 3.16, 5.10], '#14232e', false);
+  cam.dortgen([-1.255, 1.86, -5.25], [-1.255, 1.86, 5.10], [-1.255, 3.16, 5.10], [-1.255, 3.16, -5.25], '#14232e', false);
+  cam.dortgen([1.06, 2.22, -5.74], [-1.06, 2.22, -5.74], [-1.06, 3.12, -5.74], [1.06, 3.12, -5.74], '#14232e', false);
+
+  const icSon = aracIciKur(grup, korunan, icAg, lam, icM, lamba.mat, {
+    tur: turBilgi.tur,
+    goz: [0.68, 2.58, 4.72],
+    en: 2.34,
+    yTaban: 1.44,
+    yCamAlt: 1.86,
+    yTavan: 3.34,
+    zOnCamAlt: 5.66,
+    zOnCamUst: 5.38,
+    zTavanArka: -5.40,
+    zArka: -5.40,
+    direksiyonIleri: 0.56,
+    direksiyonAsagi: 0.34,
+    kadranAsagi: 0.24,
+    direksiyonR: 0.23,
+    kolonEgim: 0.42,
+    maxKmh: 130,
+    maxRpm: 3500,
+    ceketRenk: '#253244',
+  }, sec);
+
+  // Tavan klima ünitesi, yan tasarım şeridi (yazısız), bagaj kapak çizgileri, ön/arka tampon, otobüs aynaları
+  ayr.kutu(-0.92, 0.92, 3.52, 3.76, -1.75, 1.85, '#e8e6de');
+  ayr.kutu(-0.84, 0.84, 3.60, 3.72, -1.65, 1.75, '#c4c7ce');
+  ayr.kutu(-1.26, 1.26, 0.42, 0.72, 5.56, 5.82, KOYU);
+  ayr.kutu(-1.26, 1.26, 0.46, 0.76, -5.84, -5.66, KOYU);
+  ayr.kutu(-0.78, 0.78, 0.78, 1.28, 5.68, 5.75, KOYU); // ön ızgara
+  for (const s of [-1, 1]) {
+    ayr.kutu(s * 1.26 - 0.01, s * 1.26 + 0.01, 1.56, 1.82, -5.45, 5.20, seritRenk);
+    // Cam direkleri + bagaj kapağı bölme çizgileri
+    for (const z of [3.5, 1.6, -0.3, -2.2, -4.1]) {
+      ayr.kutu(s * 1.26 - 0.008, s * 1.26 + 0.008, 1.86, 3.16, z - 0.05, z + 0.05, KOYU);
+      ayr.kutu(s * 1.26 - 0.008, s * 1.26 + 0.008, 0.62, 1.52, z - 0.015, z + 0.015, GRI);
+    }
+    disAynaEkle(ayr, {
+      s, xKapi: 1.24, y: 2.34, z: 5.76, en: 0.14, yuk: 0.36, kalin: 0.03, kolUzun: 0.24, ticari: true,
+      ustBag: [s * 1.22, 2.52, 5.44], altBag: [s * 1.22, 2.26, 5.52], kapakRenk: KOYU,
+    });
+  }
+  // Sağ yolcu giriş kapıları (ön ve orta)
+  for (const kz of [4.45, -0.85]) ayr.kutu(-1.27, -1.24, 0.56, 2.75, kz - 0.48, kz + 0.48, '#232830');
+
+  // Farlar, sinyaller, arka dikey stoplar, üst gabari ışıkları
+  for (const s of [-1, 1]) {
+    const sinK = s > 0 ? LAMBA.SOL_SINYAL : LAMBA.SAG_SINYAL;
+    lam.kutu(s > 0 ? 0.72 : -1.16, s > 0 ? 1.16 : -0.72, 0.84, 1.04, 5.72, 5.78, '#fff4cf', LAMBA.FAR);
+    lam.kutu(s > 0 ? 1.16 : -1.24, s > 0 ? 1.24 : -1.16, 0.84, 1.04, 5.66, 5.76, SARI, sinK);
+    lam.kutu(s > 0 ? 0.86 : -1.04, s > 0 ? 1.04 : -0.86, 3.34, 3.44, 5.26, 5.34, '#fff2c8', LAMBA.FAR);
+    lam.kutu(s > 0 ? 0.90 : -1.18, s > 0 ? 1.18 : -0.90, 0.98, 1.66, -5.80, -5.74, '#cc0808', LAMBA.STOP);
+    lam.kutu(s > 0 ? 0.90 : -1.18, s > 0 ? 1.18 : -0.90, 0.84, 0.98, -5.80, -5.74, SARI, sinK);
+    lam.kutu(s > 0 ? 0.90 : -1.18, s > 0 ? 1.18 : -0.90, 0.72, 0.84, -5.80, -5.74, '#f2f0e6', LAMBA.GERI);
+    lam.kutu(s > 0 ? 0.96 : -1.12, s > 0 ? 1.12 : -0.96, 3.34, 3.44, -5.76, -5.70, '#d81e18', LAMBA.STOP);
+  }
+  plakaLambasiEkle(ayr, lam, 0, 1.08, -5.78);
+
+  const plakaMesh = plakaEkle(grup, ayr, [
+    { x: 0, y: 0.58, z: 5.83, w: 0.54, h: 0.12, arka: false },
+    { x: 0, y: 0.98, z: -5.80, w: 0.54, h: 0.12, arka: true },
+  ], plaka, sade);
+
+  const aMesh = new THREE.Mesh(ayr.geometri(true), disM);
+  aMesh.castShadow = !mobil || !sade; aMesh.receiveShadow = true;
+  const iMesh = new THREE.Mesh(icAg.geometri(true), icM);
+  iMesh.receiveShadow = true;
+  const cMesh = new THREE.Mesh(cam.geometri(sade), camM);
+  const lMesh = new THREE.Mesh(lam.geometri(true, true), lamba.mat);
+  grup.add(aMesh, iMesh, cMesh, lMesh);
+
+  const { tekerler, onlar } = tekerTakimiKur(grup, korunan, {
+    izOn: 1.08, zOn: 3.45, rOn: 0.50, enOn: 0.30, jantROn: 0.28,
+    izArka: 1.06, zArka: -2.85, rArka: 0.50, enArka: 0.38, jantRArka: 0.28,
+    kolOn: 6, kolArka: 6, disli: true, mobil: true, sade, jantRenk: '#cfd4dc', aksCubugu: true, malzemeFn: ozelM,
+  });
+
+  return aracBitir({
+    grup, disM, lamba, plakaMesh, tekerler, onlar, korunan, turBilgi, boyaSayac, icSon,
+    farNoktalari: [{ x: 0.94, y: 0.94, z: 5.79 }, { x: -0.94, y: 0.94, z: 5.79 }],
+    stopNoktalari: [{ x: 1.04, y: 1.32, z: -5.82 }, { x: -1.04, y: 1.32, z: -5.82 }],
+    ek: { yariBoy: 5.8, yariEn: 1.30 },
+  });
+}
+
+// =====================================================================
 // ANA FABRİKA
 // =====================================================================
+const EK_ARAC_BILGI = {
+  tir: {
+    tur: 'tir',
+    ad: 'Uzun Yol Tırı',
+    etiket: 'Ağır Yük',
+    aciklama: 'Yüksek kabinli çekici ve 3 dingilli tenteli/konteyner dorse. D100 Gürbulak hattı ağır taşımacılığı.',
+    varsayilanRenk: '#e8e6de',
+    varsayilanPlaka: '04 TR 404',
+    surusAyar: { maxHiz: 22.5, ivme: 3.8, fren: 10.2, donus: 0.65, agirlik: 18500, yerdenYukseklik: 0.38, tekerYaricap: 0.52, aks: 3.80 },
+  },
+  otobus: {
+    tur: 'otobus',
+    ad: 'Şehirlerarası Otobüs',
+    etiket: 'Yolcu · 45',
+    aciklama: 'Yüksek tabanlı şehirlerarası yolcu otobüsü. Geniş panoramik camlar ve uzun yol konforu.',
+    varsayilanRenk: '#f2f0e8',
+    varsayilanPlaka: '04 AB 404',
+    surusAyar: { maxHiz: 26.5, ivme: 4.8, fren: 12.0, donus: 0.72, agirlik: 14200, yerdenYukseklik: 0.34, tekerYaricap: 0.50, aks: 6.30 },
+  },
+};
+
 const KURUCULAR = {
   sedan: (b, s) => sedanKur(b, s, false),
   hatchback: (b, s) => hatchbackKur(b, s),
@@ -1777,10 +2104,12 @@ const KURUCULAR = {
   panelvan: (b, s) => panelvanKur(b, s),
   taksi: (b, s) => sedanKur(b, s, true),
   bicerdover: (b, s) => bicerdoverKur(b, s),
+  tir: (b, s) => tirKur(b, s),
+  otobus: (b, s) => otobusKur(b, s),
 };
 
 export function aracBilgiAl(tur) {
-  return ARAC_TURLERI.find((a) => a.tur === tur) ?? ARAC_TURLERI[0];
+  return ARAC_TURLERI.find((a) => a.tur === tur) ?? EK_ARAC_BILGI[tur] ?? ARAC_TURLERI[0];
 }
 
 export function aracModeliOlustur(tur = 'sedan', sec = {}) {
