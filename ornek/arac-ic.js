@@ -441,10 +441,13 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
     const yTav = cfg.yTavan ?? (ey + 0.24);
     const zTavOn = cfg.zOnCamUst ?? (sz + 0.10);
     const zTavArka = cfg.zTavanArka ?? (zSirt - 0.50);
-    icAg.dortgen([-hw + 0.10, yTav, zTavOn], [hw - 0.10, yTav, zTavOn], [hw - 0.10, yTav, zTavArka], [-hw + 0.10, yTav, zTavArka], TAVAN, true);
-    // Tavan iç aydınlatma lambası (durum.ic ile sıcak yanar!)
-    icAg.kutu(-0.075, 0.075, yTav - 0.022, yTav, ez + 0.10, ez + 0.24, '#363a42');
-    lamAg.kutu(-0.055, 0.055, yTav - 0.026, yTav - 0.016, ez + 0.12, ez + 0.22, '#ffe4a8', LAMBA.IC);
+    // cfg.tavansiz (üstü açık roadster): döşeme ve tavan lambası yok; ayna ve güneşlikler ön cam üst çıtasında kalır
+    if (!cfg.tavansiz) {
+      icAg.dortgen([-hw + 0.10, yTav, zTavOn], [hw - 0.10, yTav, zTavOn], [hw - 0.10, yTav, zTavArka], [-hw + 0.10, yTav, zTavArka], TAVAN, true);
+      // Tavan iç aydınlatma lambası (durum.ic ile sıcak yanar!)
+      icAg.kutu(-0.075, 0.075, yTav - 0.022, yTav, ez + 0.10, ez + 0.24, '#363a42');
+      lamAg.kutu(-0.055, 0.055, yTav - 0.026, yTav - 0.016, ez + 0.12, ez + 0.22, '#ffe4a8', LAMBA.IC);
+    }
 
     // İç dikiz aynası (ön cam üst ortasında saplı ayna)
     const zAyna = zTavOn - 0.04;

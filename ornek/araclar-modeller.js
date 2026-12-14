@@ -14,6 +14,7 @@ import * as THREE from './lib/three.module.js';
 import { birlestirStatik } from './birlestir.js';
 import { eskit } from './eskitme.js';
 import { Ag, C, LAMBA, lambaMalzemesiKur, aracIciKur } from './arac-ic.js';
+import { sporArabaOlustur, SPOR_SURUS } from './arac-gercekci.js';
 
 const PLAKA_ONBELLEK = new Map();
 const HARFLER = 'ABCDEFGHKLMNPRSTUVYZ';
@@ -128,6 +129,15 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#2d7a36',
     varsayilanPlaka: '04 B 204',
     surusAyar: { maxHiz: 5.0, ivme: 3.4, fren: 10.5, donus: 0.78, agirlik: 8400, yerdenYukseklik: 0.44, tekerYaricap: 0.78, aks: 2.90 },
+  },
+  {
+    tur: 'spor',
+    ad: 'Spor Roadster',
+    etiket: 'Spor',
+    aciklama: 'Üstü açık, iki kişilik, alçak spor araba. Pürüzsüz gövde, vernikli boya ve ortam yansıması; 250 km/sa. Toprak yol için değil.',
+    varsayilanRenk: '#b3141b',
+    varsayilanPlaka: '04 SPR 04',
+    surusAyar: { ...SPOR_SURUS },
   },
 ];
 
@@ -2106,6 +2116,7 @@ const KURUCULAR = {
   bicerdover: (b, s) => bicerdoverKur(b, s),
   tir: (b, s) => tirKur(b, s),
   otobus: (b, s) => otobusKur(b, s),
+  spor: (b, s) => sporArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
 };
 
 export function aracBilgiAl(tur) {
