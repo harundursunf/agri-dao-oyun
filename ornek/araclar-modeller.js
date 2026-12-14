@@ -1546,3 +1546,177 @@ export function aracModeliOlustur(tur = 'sedan', sec = {}) {
 
 export const modelOlustur = aracModeliOlustur;
 export const ARAC_KATALOG = ARAC_TURLERI;
+
+// =====================================================================
+// KAMYONET YÜK MODELLERİ (patates çuvalı, buğday çuvalı, süt güğümü, saman balyası, sebze kasası)
+// Kasa içi ölçüsüne göre dizilebilen tek Mesh veya InstancedMesh (1 çizim!)
+// =====================================================================
+export const KAMYONET_KASA = { x0: -0.82, x1: 0.82, yTaban: 0.88, z0: -2.30, z1: 0.04 };
+
+const YUK_BILGI = {
+  patates: { ad: 'Patates Çuvalı', boyut: { x: 0.58, y: 0.32, z: 0.42 }, malz: 'mat' },
+  bugday:  { ad: 'Buğday Çuvalı',  boyut: { x: 0.62, y: 0.30, z: 0.44 }, malz: 'mat' },
+  sut:     { ad: 'Süt Güğümü',     boyut: { x: 0.32, y: 0.56, z: 0.32 }, malz: 'metal' },
+  saman:   { ad: 'Saman Balyası',  boyut: { x: 0.76, y: 0.38, z: 0.46 }, malz: 'mat' },
+  sebze:   { ad: 'Sebze Kasası',   boyut: { x: 0.54, y: 0.30, z: 0.38 }, malz: 'mat' },
+};
+export const YUK_TURLERI = Object.keys(YUK_BILGI);
+
+function yukTuruNorm(tur) {
+  const s = String(tur ?? 'patates').toLowerCase()
+    .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ç/g, 'c');
+  if (s.includes('bugday') || s.includes('un')) return 'bugday';
+  if (s.includes('sut') || s.includes('gugum')) return 'sut';
+  if (s.includes('saman') || s.includes('balya') || s.includes('ot')) return 'saman';
+  if (s.includes('sebze') || s.includes('kasa') || s.includes('meyve')) return 'sebze';
+  return 'patates';
+}
+
+const _yukGeoOnbellek = new Map();
+let _yukMat = null, _yukMetalMat = null;
+
+function yukGeometriAl(anahtar) {
+  let g = _yukGeoOnbellek.get(anahtar);
+  if (g) return g;
+  const ag = new Ag();
+
+  if (anahtar === 'patates') {
+    // Dolgun çuval bezi (jüt) patates çuvalı + büzülmüş ağız + ip bağı
+    ag.ekle(new THREE.IcosahedronGeometry(0.28, 1).scale(1.06, 0.62, 0.78).translate(0, 0.165, 0), '#b49266');
+    ag.ekle(new THREE.IcosahedronGeometry(0.24, 1).scale(1.02, 0.44, 0.74).translate(-0.02, 0.11, 0), '#a8875d');
+    ag.ekle(new THREE.CylinderGeometry(0.055, 0.105, 0.08, 7).rotateZ(Math.PI / 2).translate(0.27, 0.165, 0), '#bfa074'); // bağlı uç
+    ag.ekle(new THREE.CylinderGeometry(0.065, 0.065, 0.025, 7).rotateZ(Math.PI / 2).translate(0.24, 0.165, 0), '#4a3826'); // ip bağı
+    // Hafif patates kabarıklıkları
+    ag.ekle(new THREE.IcosahedronGeometry(0.08, 0).scale(1.2, 0.7, 1.0).translate(-0.14, 0.25, 0.06), '#be9c70');
+    ag.ekle(new THREE.IcosahedronGeometry(0.075, 0).scale(1.1, 0.7, 1.0).translate(0.06, 0.26, -0.05), '#aa895e');
+  } else if (anahtar === 'bugday') {
+    // Krem kanvas buğday çuvalı + kırmızı/lacivert dokuma şerit + yumuşak köşe dikişleri
+    ag.ekle(new THREE.BoxGeometry(0.56, 0.23, 0.38).translate(0, 0.125, 0), '#e2d8be');
+    ag.ekle(new THREE.IcosahedronGeometry(0.28, 1).scale(1.08, 0.50, 0.76).translate(0, 0.15, 0), '#dcd1b4');
+    ag.kutu(-0.08, 0.08, 0.025, 0.275, -0.205, 0.205, '#a8342a'); // kırmızı orta şerit
+    ag.kutu(-0.13, -0.09, 0.035, 0.270, -0.202, 0.202, '#2d4c70'); // lacivert ince şerit
+    ag.kutu(0.09, 0.13, 0.035, 0.270, -0.202, 0.202, '#2d4c70');
+    for (const sx of [-0.28, 0.28]) for (const sz of [-0.16, 0.16]) {
+      ag.ekle(new THREE.IcosahedronGeometry(0.042, 0).scale(1.15, 0.75, 0.9).translate(sx, 0.14, sz), '#d5c9aa');
+    }
+  } else if (anahtar === 'sut') {
+    // Klasik alüminyum Anadolu süt güğümü (silindir gövde + daralan boyun + kapak + çift kulp)
+    ag.ekle(new THREE.CylinderGeometry(0.145, 0.150, 0.36, 12).translate(0, 0.18, 0), '#cdd4dc');
+    ag.ekle(new THREE.CylinderGeometry(0.095, 0.145, 0.10, 12).translate(0, 0.41, 0), '#dce2e8'); // omuz daralması
+    ag.ekle(new THREE.CylinderGeometry(0.092, 0.095, 0.06, 12).translate(0, 0.48, 0), '#c4ccd4'); // boyun
+    ag.ekle(new THREE.CylinderGeometry(0.105, 0.108, 0.04, 12).translate(0, 0.53, 0), '#aeb7c2'); // kapak
+    ag.kutu(-0.045, 0.045, 0.55, 0.568, -0.012, 0.012, '#8b939e'); // kapak tutamağı
+    ag.ekle(new THREE.TorusGeometry(0.148, 0.009, 5, 14).rotateX(Math.PI / 2).translate(0, 0.025, 0), '#9aa3ae'); // alt takviye halkası
+    for (const s of [-1, 1]) {
+      ag.boru([s * 0.13, 0.36, 0], [s * 0.175, 0.42, 0], 0.011, '#8c95a0', 5);
+      ag.boru([s * 0.175, 0.42, 0], [s * 0.11, 0.46, 0], 0.011, '#8c95a0', 5);
+    }
+  } else if (anahtar === 'saman') {
+    // Altın sarısı dikdörtgen saman balyası + çift siyah balya ipi
+    ag.kutu(-0.37, 0.37, 0.0, 0.36, -0.22, 0.22, '#d5b254');
+    ag.kutu(-0.38, 0.38, 0.03, 0.33, -0.21, 0.21, '#c7a246');
+    ag.kutu(-0.36, 0.36, 0.34, 0.38, -0.20, 0.20, '#dfbe64'); // üst saman dokusu
+    for (const bx of [-0.18, 0.18]) {
+      ag.kutu(bx - 0.014, bx + 0.014, -0.002, 0.384, -0.228, 0.228, '#3a3022'); // bağlama ipi
+    }
+  } else {
+    // Çıtalı ahşap sebze kasası + taze domates, biber ve patlıcanlar
+    const AH = '#9c7142', AH2 = '#825c34';
+    ag.kutu(-0.26, 0.26, 0.0, 0.025, -0.18, 0.18, AH2); // taban
+    for (const sx of [-0.25, 0.25]) for (const sz of [-0.17, 0.17]) ag.kutu(sx - 0.018, sx + 0.018, 0.0, 0.25, sz - 0.018, sz + 0.018, AH2);
+    for (const y of [0.055, 0.135, 0.215]) {
+      ag.kutu(-0.265, 0.265, y - 0.022, y + 0.022, 0.168, 0.186, AH);
+      ag.kutu(-0.265, 0.265, y - 0.022, y + 0.022, -0.186, -0.168, AH);
+      ag.kutu(0.248, 0.266, y - 0.022, y + 0.022, -0.18, 0.18, AH);
+      ag.kutu(-0.266, -0.248, y - 0.022, y + 0.022, -0.18, 0.18, AH);
+    }
+    // Kasa içi sebzeler (domates, yeşil biber, patlıcan)
+    for (let ix = -2; ix <= 2; ix++) for (let iz = -1; iz <= 1; iz++) {
+      const x = ix * 0.095, z = iz * 0.095, k = Math.abs(ix * 3 + iz) % 3;
+      if (k === 0) ag.ekle(new THREE.IcosahedronGeometry(0.052, 0).scale(1.0, 0.85, 1.0).translate(x, 0.24, z), '#c93326');
+      else if (k === 1) ag.ekle(new THREE.IcosahedronGeometry(0.048, 0).scale(1.3, 0.75, 0.8).translate(x, 0.24, z), '#3d7d38');
+      else ag.ekle(new THREE.IcosahedronGeometry(0.052, 0).scale(1.25, 0.8, 0.85).translate(x, 0.24, z), '#4c2856');
+    }
+  }
+
+  g = ag.geometri(true, false);
+  _yukGeoOnbellek.set(anahtar, g);
+  return g;
+}
+
+export function yukModeliOlustur(tur = 'patates', sec = {}) {
+  const anahtar = yukTuruNorm(tur);
+  const bilgi = YUK_BILGI[anahtar];
+  const geo = yukGeometriAl(anahtar);
+  if (!_yukMat) _yukMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.04 });
+  if (!_yukMetalMat) _yukMetalMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.62 });
+  const mat = bilgi.malz === 'metal' ? _yukMetalMat : _yukMat;
+
+  const kasa = sec.kasa ?? KAMYONET_KASA;
+  const kasaDuzen = sec.duzen === 'kasa' || (Number(sec.adet) || 1) > 1;
+  const grup = new THREE.Group();
+  grup.name = 'yuk_' + anahtar;
+
+  if (!kasaDuzen) {
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = !sec.mobil;
+    mesh.receiveShadow = true;
+    grup.add(mesh);
+    return {
+      mesh, grup, tur: anahtar, ad: bilgi.ad, boyut: { ...bilgi.boyut },
+      adetAyarla(n) { mesh.visible = (Number(n) || 0) > 0; },
+      dispose() { if (grup.parent) grup.parent.remove(grup); },
+    };
+  }
+
+  // Kasa içine kat kat otomatik dizilim (InstancedMesh = 1 çizim!)
+  const en = kasa.x1 - kasa.x0, boy = kasa.z1 - kasa.z0;
+  const bx = bilgi.boyut.x + 0.03, by = bilgi.boyut.y * 0.94, bz = bilgi.boyut.z + 0.03;
+  const nx = Math.max(1, Math.floor(en / bx));
+  const nz = Math.max(1, Math.floor(boy / bz));
+  const hedef = Math.max(1, Math.floor(Number(sec.adet) || (nx * nz)));
+  const kapasite = Math.max(hedef, Math.min(48, nx * nz * 3));
+
+  const im = new THREE.InstancedMesh(geo, mat, kapasite);
+  im.name = 'yuk_im_' + anahtar;
+  im.castShadow = !sec.mobil;
+  im.receiveShadow = true;
+  const o = new THREE.Object3D();
+  const dx = en / nx, dz = boy / nz;
+  for (let i = 0; i < kapasite; i++) {
+    const kat = Math.floor(i / (nx * nz));
+    const rem = i % (nx * nz);
+    const ix = rem % nx;
+    const iz = Math.floor(rem / nx);
+    // Üst katlarda hafif şaşırtmalı ve doğal açılı istif
+    const sapX = (((i * 37) % 11) / 11 - 0.5) * 0.035;
+    const sapZ = (((i * 53) % 11) / 11 - 0.5) * 0.035;
+    const aciY = (((i * 19) % 9) / 9 - 0.5) * (anahtar === 'sut' ? 0.6 : 0.14);
+    o.position.set(
+      kasa.x0 + (ix + 0.5) * dx + sapX,
+      kasa.yTaban + kat * by,
+      kasa.z0 + (iz + 0.5) * dz + sapZ,
+    );
+    o.rotation.set(0, aciY, 0);
+    o.scale.setScalar(1);
+    o.updateMatrix();
+    im.setMatrixAt(i, o.matrix);
+  }
+  im.instanceMatrix.needsUpdate = true;
+  im.count = Math.min(hedef, kapasite);
+  im.computeBoundingSphere();
+  grup.add(im);
+
+  return {
+    mesh: im, grup, tur: anahtar, ad: bilgi.ad, boyut: { ...bilgi.boyut }, kapasite,
+    adetAyarla(n) {
+      const c = Math.max(0, Math.min(kapasite, Math.floor(Number(n) || 0)));
+      im.count = c;
+      im.visible = c > 0;
+    },
+    dispose() {
+      if (grup.parent) grup.parent.remove(grup);
+      im.dispose();
+    },
+  };
+}

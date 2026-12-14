@@ -72,18 +72,24 @@ const STIL_CSS = `
 .ag-g-ek-btn.aktif{background:#e49b2e;color:#14161b;border-color:#f6c76b}
 
 .ag-g-panel{width:348px;flex:0 0 348px;height:100%;background:rgba(15,18,24,.94);border-left:1px solid rgba(255,255,255,.11);display:flex;flex-direction:column;overflow:hidden}
-.ag-g-p-ust{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.09);flex:0 0 auto}
-.ag-g-p-ust h2{margin:0;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:#f0b24a}
+.ag-g-p-ust{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.09);flex:0 0 auto}
+.ag-g-p-ust h2{margin:0;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:#f0b24a;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag-g-cuzdan{display:none;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:rgba(240,178,74,.16);border:1px solid rgba(240,178,74,.45);color:#ffd982;font-size:13px;font-weight:800;white-space:nowrap}
+.ag-g-cuzdan.gorunur{display:inline-flex}
 .ag-g-kapat{min-width:44px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#f2efe8;font-size:18px;font-weight:700;cursor:pointer;display:grid;place-items:center}
 .ag-g-kapat:hover{background:rgba(255,255,255,.14)}
 
 .ag-g-liste{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px;display:flex;flex-direction:column;gap:7px;touch-action:pan-y}
-.ag-g-kart{min-height:52px;width:100%;text-align:left;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);color:#eef1f6;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:background .14s,border-color .14s}
+.ag-g-kart{min-height:52px;width:100%;text-align:left;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);color:#eef1f6;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:background .14s,border-color .14s,opacity .14s}
 .ag-g-kart:hover{background:rgba(255,255,255,.09)}
-.ag-g-kart.secili{background:linear-gradient(135deg,rgba(232,155,44,.22),rgba(232,155,44,.08));border-color:#f0b24a;box-shadow:inset 0 0 0 1px rgba(240,178,74,.35)}
-.ag-g-k-ad{font-size:14px;font-weight:700;color:#fff}
+.ag-g-kart.kilitli{opacity:.74;background:rgba(255,255,255,.025)}
+.ag-g-kart.kilitli:hover{opacity:.92}
+.ag-g-kart.secili{opacity:1;background:linear-gradient(135deg,rgba(232,155,44,.22),rgba(232,155,44,.08));border-color:#f0b24a;box-shadow:inset 0 0 0 1px rgba(240,178,74,.35)}
+.ag-g-k-ad{font-size:14px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px}
 .ag-g-k-alt{font-size:11.5px;color:#aeb5c2;margin-top:2px}
 .ag-g-k-hiz{font-size:12px;font-weight:700;color:#f3c46c;white-space:nowrap;background:rgba(240,178,74,.12);padding:4px 8px;border-radius:7px}
+.ag-g-kart.kilitli .ag-g-k-hiz{color:#e6eef8;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14)}
+.ag-g-kart.sahip .ag-g-k-hiz{color:#8ff0b6;background:rgba(46,184,106,.16)}
 
 .ag-g-ayar{flex:0 0 auto;border-top:1px solid rgba(255,255,255,.09);padding:11px 12px 12px;display:flex;flex-direction:column;gap:10px;background:rgba(10,12,17,.6)}
 .ag-g-bolum-ad{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a5adbc;margin-bottom:5px}
@@ -101,8 +107,15 @@ const STIL_CSS = `
 .ag-g-zar:hover{background:rgba(255,255,255,.16)}
 
 .ag-g-sec{min-height:48px;width:100%;border:0;border-radius:10px;background:linear-gradient(135deg,#e79c2d,#f4c24d);color:#14161b;font-size:15px;font-weight:800;letter-spacing:.02em;cursor:pointer;box-shadow:0 6px 18px rgba(231,156,45,.28);transition:filter .14s,transform .1s}
-.ag-g-sec:hover{filter:brightness(1.06)}
-.ag-g-sec:active{transform:scale(.98)}
+.ag-g-sec:hover:not(:disabled){filter:brightness(1.06)}
+.ag-g-sec:active:not(:disabled){transform:scale(.98)}
+.ag-g-sec.satin-al{background:linear-gradient(135deg,#2da866,#4ad88a);color:#0d1a12;box-shadow:0 6px 18px rgba(45,168,102,.32)}
+.ag-g-sec:disabled,.ag-g-sec.yetersiz{background:rgba(255,255,255,.10);color:#9aa3b2;box-shadow:none;cursor:not-allowed}
+.ag-g-kutlama{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:20}
+.ag-g-parca{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;opacity:.95;animation:agKonfeti 1.45s cubic-bezier(.16,.7,.35,1) forwards}
+@keyframes agKonfeti{0%{transform:translate3d(0,0,0) rotate(0deg);opacity:1}80%{opacity:1}100%{transform:translate3d(var(--dx),78vh,0) rotate(520deg);opacity:0}}
+.ag-g-mesaj{position:absolute;top:122px;left:50%;transform:translateX(-50%) scale(.92);padding:9px 18px;border-radius:999px;background:rgba(25,135,84,.94);color:#fff;font-size:14px;font-weight:800;box-shadow:0 8px 26px rgba(0,0,0,.38);pointer-events:none;opacity:0;transition:opacity .2s,transform .2s;z-index:25;white-space:nowrap}
+.ag-g-mesaj.acik{opacity:1;transform:translateX(-50%) scale(1)}
 
 /* Yatay telefon ekranı (360–460 px yükseklik) ve dokunmatik cihazlar */
 @media (max-height:500px), (max-width:920px){
@@ -126,6 +139,7 @@ const STIL_CSS = `
   .ag-g-plaka-in{font-size:13px;padding:4px 6px}
   .ag-g-zar{min-height:38px;font-size:12px;padding:0 8px}
   .ag-g-sec{min-height:44px;font-size:14px}
+  .ag-g-mesaj{top:54px;font-size:12.5px;padding:7px 14px}
 }
 
 /* Dikey telefon ekranı */
@@ -180,19 +194,36 @@ export function garajKur(ctx = {}, secenek = {}) {
   }
 
   let acik = false;
+  let aktifKip = 'garaj'; // 'garaj' | 'galeri'
   let aktifTur = kayit.tur;
   let aktifRenk = kayit.renk;
   let aktifPlaka = kayit.plaka;
   let romorkAcik = false;
   let kapiAcik = false;
   let kapiAnim = 0;
+  let kutlamaSure = 0;
+  let mesajZaman = 0;
+
+  const tlBicim = (n) => `${Math.max(0, Math.round(Number(n) || 0)).toLocaleString('tr-TR')} ₺`;
+  const ekoAl = () => secenek?.ekonomi ?? ctx?.ekonomi ?? null;
+  const sahipMi = (tur) => {
+    const e = ekoAl();
+    if (!e || typeof e.sahipMi !== 'function') return true;
+    return !!e.sahipMi(tur);
+  };
+  const fiyatAl = (tur) => {
+    const e = ekoAl();
+    if (!e || typeof e.fiyat !== 'function') return 0;
+    return Math.max(0, Number(e.fiyat(tur)) || 0);
+  };
 
   // DOM ve 3B sahne durumları (ilk ac() çağrısında tembel kurulur)
   let kok = null;
   let sahneKutu = null;
   let adEl = null, acikEl = null, etiketEl = null, ozellikEl = null, ekBtnEl = null;
+  let baslikH2El = null, cuzdanEl = null, secBtnEl = null, kutlamaEl = null, mesajEl = null;
   let listeEl = null, renklerEl = null, ozelRenkIn = null, plakaIn = null;
-  let renderer = null, scene = null, camera = null, platformGrup = null, aracKoku = null;
+  let renderer = null, scene = null, camera = null, platformGrup = null, aracKoku = null, pHalkaMat = null, anaIsik = null;
   let aktifModel = null;
   let rafId = 0, sonT = 0;
   let yaw = 0.62, pitch = 0.24, mesafe = 6.2, hedefMesafe = 6.2;
@@ -221,6 +252,7 @@ export function garajKur(ctx = {}, secenek = {}) {
     scene.add(hemi);
 
     const ana = new THREE.DirectionalLight('#fff2da', 2.05);
+    anaIsik = ana;
     ana.position.set(6.5, 9.5, 7.5);
     if (!mobil) {
       ana.castShadow = true;
@@ -256,9 +288,10 @@ export function garajKur(ctx = {}, secenek = {}) {
     pDisk.receiveShadow = true;
     platformGrup.add(pDisk);
 
+    pHalkaMat = new THREE.MeshBasicMaterial({ color: '#f0b24a' });
     const pHalka = new THREE.Mesh(
       new THREE.RingGeometry(4.32, 4.44, 64).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: '#f0b24a' }),
+      pHalkaMat,
     );
     pHalka.position.y = 0.003;
     platformGrup.add(pHalka);
@@ -325,16 +358,87 @@ export function garajKur(ctx = {}, secenek = {}) {
     arayuzGuncelle(bilgi);
   }
 
+  function kutlamaYap(aracAdi) {
+    kutlamaSure = 1.6;
+    otoDurakla = 0;
+    if (kutlamaEl) {
+      kutlamaEl.innerHTML = '';
+      const renkler = ['#f4c24d', '#4ad88a', '#f26b4e', '#6cb6ff', '#ffffff', '#ffd966'];
+      for (let i = 0; i < 28; i++) {
+        const p = document.createElement('span');
+        p.className = 'ag-g-parca';
+        p.style.left = `${14 + Math.random() * 72}%`;
+        p.style.background = renkler[i % renkler.length];
+        p.style.setProperty('--dx', `${Math.round((Math.random() - 0.5) * 220)}px`);
+        p.style.animationDelay = `${(Math.random() * 0.28).toFixed(2)}s`;
+        kutlamaEl.appendChild(p);
+      }
+    }
+    if (mesajEl) {
+      mesajEl.textContent = `Hayırlı olsun! ${aracAdi} artık senin.`;
+      mesajEl.classList.add('acik');
+      clearTimeout(mesajZaman);
+      mesajZaman = setTimeout(() => mesajEl?.classList.remove('acik'), 2400);
+    }
+  }
+
   function arayuzGuncelle(bilgi) {
     if (!kok) return;
-    etiketEl.textContent = `GARAJ · ${bilgi.etiket ?? 'ARAÇ'}`;
+    const eko = ekoAl();
+    const sahip = sahipMi(bilgi.tur);
+    const fiyat = fiyatAl(bilgi.tur);
+    const para = eko && typeof eko.para === 'function' ? Number(eko.para()) || 0 : 0;
+
+    if (baslikH2El) baslikH2El.textContent = aktifKip === 'galeri' ? 'Oto Galeri' : 'Garaj · Doğubayazıt';
+    if (cuzdanEl) {
+      if (eko && typeof eko.para === 'function') {
+        cuzdanEl.textContent = tlBicim(para);
+        cuzdanEl.classList.add('gorunur');
+      } else {
+        cuzdanEl.classList.remove('gorunur');
+      }
+    }
+
+    etiketEl.textContent = `${aktifKip === 'galeri' ? 'OTO GALERİ' : 'GARAJ'} · ${bilgi.etiket ?? 'ARAÇ'}`;
     adEl.textContent = bilgi.ad;
     acikEl.textContent = bilgi.aciklama ?? '';
 
-    // Kart vurgusu
+    // Kart vurgusu, kilit ve fiyat rozetleri
     for (const el of listeEl.querySelectorAll('.ag-g-kart')) {
-      el.classList.toggle('secili', el.dataset.tur === bilgi.tur);
+      const t = el.dataset.tur;
+      const a = liste.find((q) => q.tur === t) ?? bilgi;
+      const aSahip = sahipMi(t);
+      const aFiyat = fiyatAl(t);
+      el.classList.toggle('secili', t === bilgi.tur);
+      el.classList.toggle('kilitli', !!eko && !aSahip);
+      el.classList.toggle('sahip', !!eko && aSahip);
+      const adSpan = el.querySelector('.ag-g-k-ad');
+      const rozet = el.querySelector('.ag-g-k-hiz');
+      if (adSpan) adSpan.textContent = (!aSahip && eko) ? `🔒 ${a.ad}` : a.ad;
+      if (rozet) {
+        if (eko && !aSahip) rozet.textContent = tlBicim(aFiyat);
+        else if (eko && aSahip) rozet.textContent = 'Sahip';
+        else rozet.textContent = `${Math.round(a.surusAyar.maxHiz * 3.6)} km/sa`;
+      }
     }
+
+    // Ana işlem düğmesi (Satın al / Eksik TL / Aracı seç)
+    if (secBtnEl) {
+      secBtnEl.classList.remove('satin-al', 'yetersiz');
+      if (!eko || sahip) {
+        secBtnEl.disabled = false;
+        secBtnEl.textContent = eko ? 'Aracı Seç' : 'Aracı Seç ve Çık';
+      } else if (para >= fiyat) {
+        secBtnEl.disabled = false;
+        secBtnEl.classList.add('satin-al');
+        secBtnEl.textContent = `Satın al · ${tlBicim(fiyat)}`;
+      } else {
+        secBtnEl.disabled = true;
+        secBtnEl.classList.add('yetersiz');
+        secBtnEl.textContent = `Eksik ${tlBicim(fiyat - para)}`;
+      }
+    }
+
     // Renk vurgusu
     for (const el of renklerEl.querySelectorAll('.ag-g-renk')) {
       el.classList.toggle('secili', el.dataset.hex.toLowerCase() === aktifRenk.toLowerCase());
@@ -394,10 +498,13 @@ export function garajKur(ctx = {}, secenek = {}) {
           <div class="ag-g-ozellik"></div>
           <button type="button" class="ag-g-ek-btn" style="display:none"></button>
         </div>
+        <div class="ag-g-kutlama"></div>
+        <div class="ag-g-mesaj"></div>
       </div>
       <aside class="ag-g-panel">
         <div class="ag-g-p-ust">
           <h2>Garaj · Doğubayazıt</h2>
+          <span class="ag-g-cuzdan" aria-label="Cüzdan">0 ₺</span>
           <button type="button" class="ag-g-kapat" aria-label="Garajı kapat">✕</button>
         </div>
         <div class="ag-g-liste"></div>
@@ -427,6 +534,11 @@ export function garajKur(ctx = {}, secenek = {}) {
     acikEl = kok.querySelector('.ag-g-acik');
     ozellikEl = kok.querySelector('.ag-g-ozellik');
     ekBtnEl = kok.querySelector('.ag-g-ek-btn');
+    baslikH2El = kok.querySelector('.ag-g-p-ust h2');
+    cuzdanEl = kok.querySelector('.ag-g-cuzdan');
+    secBtnEl = kok.querySelector('.ag-g-sec');
+    kutlamaEl = kok.querySelector('.ag-g-kutlama');
+    mesajEl = kok.querySelector('.ag-g-mesaj');
     listeEl = kok.querySelector('.ag-g-liste');
     renklerEl = kok.querySelector('.ag-g-renkler');
     plakaIn = kok.querySelector('.ag-g-plaka-in');
@@ -510,10 +622,21 @@ export function garajKur(ctx = {}, secenek = {}) {
       }
     });
 
-    // Kapat ve Seç düğmeleri
+    // Kapat ve Satın al / Seç düğmeleri
     kok.querySelector('.ag-g-kapat').addEventListener('click', () => kapat());
-    kok.querySelector('.ag-g-sec').addEventListener('click', () => {
-      aktifPlaka = plakaBicimle(plakaIn.value, aracBilgiAl(aktifTur).varsayilanPlaka);
+    secBtnEl.addEventListener('click', () => {
+      const eko = ekoAl();
+      const bilgi = aracBilgiAl(aktifTur);
+      if (eko && !sahipMi(aktifTur)) {
+        if (typeof eko.satinAl === 'function' && eko.satinAl(aktifTur)) {
+          kutlamaYap(bilgi.ad);
+          arayuzGuncelle(bilgi);
+        } else {
+          arayuzGuncelle(bilgi);
+        }
+        return;
+      }
+      aktifPlaka = plakaBicimle(plakaIn.value, bilgi.varsayilanPlaka);
       const secim = { tur: aktifTur, renk: aktifRenk, plaka: aktifPlaka };
       garajKayitYaz(secim);
       kayit = secim;
@@ -575,7 +698,17 @@ export function garajKur(ctx = {}, secenek = {}) {
     const dt = sonT ? Math.min(0.05, (t - sonT) / 1000) : 0.016;
     sonT = t;
 
-    if (otoDurakla > 0) otoDurakla = Math.max(0, otoDurakla - dt);
+    if (kutlamaSure > 0) {
+      kutlamaSure = Math.max(0, kutlamaSure - dt);
+      const nabiz = Math.sin(kutlamaSure * 14) * 0.5 + 0.5;
+      yaw += dt * 1.45;
+      if (pHalkaMat) pHalkaMat.color.set(nabiz > 0.5 ? '#5af09d' : '#ffe37a');
+      if (anaIsik) anaIsik.intensity = 2.05 + nabiz * 0.9;
+      if (kutlamaSure === 0) {
+        if (pHalkaMat) pHalkaMat.color.set('#f0b24a');
+        if (anaIsik) anaIsik.intensity = 2.05;
+      }
+    } else if (otoDurakla > 0) otoDurakla = Math.max(0, otoDurakla - dt);
     else yaw += dt * 0.34;
 
     mesafe += (hedefMesafe - mesafe) * Math.min(1, dt * 6);
@@ -604,9 +737,18 @@ export function garajKur(ctx = {}, secenek = {}) {
     domKur();
     sahneKur();
     kayit = garajKayitOku();
-    aktifTur = baslangic?.tur ?? kayit.tur;
-    aktifRenk = baslangic?.renk ?? kayit.renk;
-    aktifPlaka = plakaBicimle(baslangic?.plaka ?? kayit.plaka, aracBilgiAl(aktifTur).varsayilanPlaka);
+    aktifKip = baslangic?.kip === 'galeri' ? 'galeri' : 'garaj';
+    if (baslangic?.tur) {
+      aktifTur = baslangic.tur;
+    } else if (aktifKip === 'galeri' && ekoAl()) {
+      const kilitliIlk = liste.find((a) => !sahipMi(a.tur));
+      aktifTur = kilitliIlk?.tur ?? kayit.tur;
+    } else {
+      aktifTur = kayit.tur;
+    }
+    const bilgi = aracBilgiAl(aktifTur);
+    aktifRenk = baslangic?.renk ?? (aktifTur === kayit.tur ? kayit.renk : bilgi.varsayilanRenk);
+    aktifPlaka = plakaBicimle(baslangic?.plaka ?? (aktifTur === kayit.tur ? kayit.plaka : bilgi.varsayilanPlaka), bilgi.varsayilanPlaka);
 
     acik = true;
     kok.classList.add('acik');
