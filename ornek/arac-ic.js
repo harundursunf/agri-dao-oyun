@@ -162,7 +162,7 @@ export function lambaMalzemesiKur() {
     a[LAMBA.GERI] = geri ? 2.6 : 0.0;
     a[LAMBA.SOL_SINYAL] = (sinyal === 1 || sinyal === 2) && yanik ? 3.2 : 0.0;
     a[LAMBA.SAG_SINYAL] = (sinyal === -1 || sinyal === 2) && yanik ? 3.2 : 0.0;
-    a[LAMBA.PLAKA] = far > 0 ? 1.85 : 0.0;
+    a[LAMBA.PLAKA] = far > 0 || durum.taksi ? 1.85 : 0.0; // taksi: serbestken tepe lambası (taksi.js)
     a[LAMBA.IC] = ic ? 1.45 : 0.16;
   }
 

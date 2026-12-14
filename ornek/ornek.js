@@ -40,6 +40,8 @@ import { soforKur } from './sofor.js';
 import { evDuzenleKur } from './ev-duzenle.js';
 import { garajKur, garajKayitOku } from './garaj.js';
 import { ekonomiKur } from './ekonomi.js';
+import { taksiKur } from './taksi.js';
+import { tasimaKur } from './tasima.js';
 import { aracModeliOlustur, aracBilgiAl } from './araclar-modeller.js';
 
 const P = new URLSearchParams(location.search);
@@ -764,6 +766,17 @@ async function basla() {
       const kipGuncelleS = ctx.kip.guncelle.bind(ctx.kip);
       ctx.kip.guncelle = (dt) => { kipGuncelleS(dt); sofor.guncelle(dt); };
     }
+  }
+  // ---- Meslekler: taksicilik (taksi.js; garajdaki taksiyle) ve ürün taşıma (tasima.js; kamyonet/panelvan); rota mini haritada ----
+  {
+    const taksi = taksiKur(ctx, { sehir, yerler, bildir: (y) => oyunUi.bildir(y) });
+    const tasima = tasimaKur(ctx, { yerler, bildir: (y) => oyunUi.bildir(y) });
+    ctx.taksi = taksi; ctx.tasima = tasima;
+    window.__meslek = { ekonomi: ctx.ekonomi, taksi, tasima }; // deneme (araclar/meslek-dene.mjs)
+    const eskiRotaM = oyunUi.etkinRota;
+    oyunUi.etkinRota = () => taksi.rota() ?? tasima.rota() ?? eskiRotaM();
+    const kipGuncelleM = ctx.kip.guncelle.bind(ctx.kip);
+    ctx.kip.guncelle = (dt) => { kipGuncelleM(dt); taksi.guncelle(dt); tasima.guncelle(dt); };
   }
   console.timeEnd('arayuz');
 
