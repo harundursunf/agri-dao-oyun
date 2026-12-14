@@ -14,77 +14,102 @@ function mat(renk) {
   return AYAR.malzeme?.('araba', { color: renk }, THREE) ?? new THREE.MeshLambertMaterial({ color: renk });
 }
 
-// Kayak takımı + batonlar (karakterin ayak/ellerine takılan grup)
+// Kayak takımı + batonlar (hafif köşe renkli MeshLambertMaterial + birleştirilmiş parçalar → mobilde 0 gölgelendirici takılması!)
 export function kayakTakimiOlustur() {
   const grup = new THREE.Group();
   grup.name = 'kayak_takimi';
 
-  const kayakM = mat('#c83226');
-  const tabanM = mat('#1d2025');
-  const batonM = mat('#d6dbe0');
+  const M = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const birlestir = (parcalar) => {
+    const P = [], N = [], C = [];
+    for (const [geo, hex, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0] of parcalar) {
+      const g = geo.index ? geo.toNonIndexed() : geo;
+      g.applyMatrix4(new THREE.Matrix4().compose(
+        new THREE.Vector3(x, y, z),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
+        new THREE.Vector3(1, 1, 1),
+      ));
+      if (!g.attributes.normal) g.computeVertexNormals();
+      const pos = g.attributes.position, nor = g.attributes.normal, col = new THREE.Color(hex);
+      for (let i = 0; i < pos.count; i++) {
+        P.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+        N.push(nor.getX(i), nor.getY(i), nor.getZ(i));
+        C.push(col.r, col.g, col.b);
+      }
+      if (g !== geo) g.dispose();
+      geo.dispose();
+    }
+    const bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    bg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    bg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    bg.computeBoundingSphere();
+    return bg;
+  };
 
   const kayaklar = [];
   for (const x of [-0.16, 0.16]) {
-    const k = new THREE.Group();
+    const k = new THREE.Mesh(birlestir([
+      [new THREE.BoxGeometry(0.11, 0.03, 1.72), '#c83226', 0, 0, 0],
+      [new THREE.BoxGeometry(0.105, 0.028, 0.26), '#c83226', 0, 0.05, 0.94, -0.45],
+      [new THREE.BoxGeometry(0.11, 0.06, 0.28), '#1d2025', 0, 0.04, -0.02],
+    ]), M);
     k.position.set(x, 0.03, 0);
-    const govde = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 1.72), kayakM);
-    govde.castShadow = true;
-    const burun = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.028, 0.26), kayakM);
-    burun.position.set(0, 0.05, 0.94);
-    burun.rotation.x = -0.45;
-    const bag = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.06, 0.28), tabanM);
-    bag.position.set(0, 0.04, -0.02);
-    k.add(govde, burun, bag);
+    k.castShadow = true;
     grup.add(k);
     kayaklar.push(k);
   }
 
-  // İki kayak batonu (ellerin yanında kavranmış, arkaya açılı + ucunda kar halkası)
-  const halkaM = mat('#2a2e35');
+  // İki kayak batonu tek Mesh'te
+  const batonParca = [];
   for (const x of [-0.32, 0.32]) {
-    const bGrup = new THREE.Group();
-    bGrup.position.set(x, 0.90, 0.06);
-    bGrup.rotation.set(0.58, 0, x > 0 ? -0.10 : 0.10);
-    const cubuk = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.011, 1.22, 5), batonM);
-    cubuk.position.y = -0.45;
-    const halka = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.015, 7), halkaM);
-    halka.position.y = -0.96;
-    bGrup.add(cubuk, halka);
-    grup.add(bGrup);
+    const rz = x > 0 ? -0.10 : 0.10;
+    batonParca.push(
+      [new THREE.CylinderGeometry(0.013, 0.011, 1.22, 5), '#d6dbe0', x, 0.54, -0.19, 0.58, 0, rz],
+      [new THREE.CylinderGeometry(0.055, 0.055, 0.015, 7), '#2a2e35', x + (x > 0 ? 0.06 : -0.06), 0.12, -0.46, 0.58, 0, rz],
+    );
   }
+  grup.add(new THREE.Mesh(birlestir(batonParca), M));
 
   return { grup, kayaklar };
 }
 
-// Arkadan savrulan kar tozu parçacıkları (Points, hafif sabit havuz)
-export function karTozuOlustur(adet = 140) {
+// Arkadan savrulan kar tozu parçacıkları (Points, hafif sabit havuz; başlangıçta ön-ısınmalı → ilk kayakta 2 sn donma olmaz!)
+export function karTozuOlustur(adet = 110) {
   const pos = new Float32Array(adet * 3);
   const vel = new Float32Array(adet * 3);
   const omur = new Float32Array(adet);
+  for (let i = 0; i < adet; i++) pos[i * 3 + 1] = -9999;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   let tozTex = null;
   if (typeof document !== 'undefined') {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 32;
     const cx = cv.getContext('2d');
-    const gr = cx.createRadialGradient(32, 32, 3, 32, 32, 30);
+    const gr = cx.createRadialGradient(16, 16, 2, 16, 16, 15);
     gr.addColorStop(0, 'rgba(255,255,255,0.95)');
     gr.addColorStop(0.55, 'rgba(225,238,250,0.55)');
     gr.addColorStop(1, 'rgba(225,238,250,0)');
-    cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+    cx.fillStyle = gr; cx.fillRect(0, 0, 32, 32);
     tozTex = new THREE.CanvasTexture(cv);
   }
   const m = new THREE.PointsMaterial({ color: '#e6f2fc', map: tozTex, size: 0.72, transparent: true, opacity: 0.82, depthWrite: false });
   const points = new THREE.Points(geo, m);
   points.frustumCulled = false;
-  points.visible = false;
+  points.visible = true; // ilk compileAsync / sahne karesinde gölgelendirici önceden derlensin (noktalar -9999'da görünmez)
   let sira = 0;
+  let aktifMi = false;
 
   return {
     points,
-    sifirla() { omur.fill(0); pos.fill(0); geo.attributes.position.needsUpdate = true; points.visible = false; },
+    sifirla() {
+      omur.fill(0);
+      for (let i = 0; i < adet; i++) pos[i * 3 + 1] = -9999;
+      geo.attributes.position.needsUpdate = true;
+      aktifMi = false;
+    },
     yay(x, y, z, vx, vy, vz, say = 3) {
-      points.visible = true;
+      aktifMi = true;
       for (let k = 0; k < say; k++) {
         const i = sira;
         sira = (sira + 1) % adet;
@@ -98,6 +123,7 @@ export function karTozuOlustur(adet = 140) {
       }
     },
     guncelle(dt) {
+      if (!aktifMi) return;
       let canli = 0;
       for (let i = 0; i < adet; i++) {
         if (omur[i] <= 0) { pos[i * 3 + 1] = -9999; continue; }
@@ -109,7 +135,7 @@ export function karTozuOlustur(adet = 140) {
         canli++;
       }
       geo.attributes.position.needsUpdate = true;
-      if (canli === 0) points.visible = false;
+      if (canli === 0) aktifMi = false;
     },
   };
 }

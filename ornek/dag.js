@@ -4,6 +4,17 @@
 import * as THREE from './lib/three.module.js';
 import { karakterOlustur } from './karakter.js';
 import { binekOlustur } from './binek.js';
+import { birlestirStatik } from './birlestir.js';
+
+// Eli At Çiftliği ve 1. Kamp at alanı sabit etkileşim noktaları
+export const AT_YERI = {
+  eliYemlik:   { x: 11183 + 12.2, z: -11810 + 1.2 },
+  eliSuluk:    { x: 11183 + 14.5, z: -11810 + 6.5 },
+  eliSeyis:    { x: 11183 + 2.5,  z: -11810 + 2.2 },
+  eliFoto:     { x: 11183 - 11.0, z: -11810 - 15.5 },
+  kamp1Yemlik: { x: 13083 + 12.0, z: -16435 + 4.0 },
+  kamp1Suluk:  { x: 13083 + 15.0, z: -16435 + 3.2 },
+};
 
 // Güney tırmanış rotası üzerindeki yaklaşık konumlar (Copernicus GLO-30 dag.bin üzerinden)
 export const DAG_NOKTALAR = {
@@ -239,18 +250,117 @@ export function dagKur(zemin, malzeme, PALET) {
   const ag = new YapiAgi();
   const cadirRenk = [R.turuncu, R.sari, R.mavi, R.kirmizi];
 
-  // 1) Eli Köyü yakını (çıkış noktası, ~2.200 m): taş barınak + ağıl duvarı + at bağlama direği
+  // 1) Eli Köyü At Çiftliği ve Çıkış (~2.200 m): taş barınak + ahşap ahır sundurması + çit ağılı + yemlik/suluk + saman balyaları + çiçekli çayır + at yolu + fotoğraf noktası
   {
     const { x, z } = DAG_NOKTALAR.eli;
     const y = zemin.y(x, z);
-    ag.kutuYonlu(x - 10, y - 1.5, z - 8, 6.2, 4.4, 4.6, 0.35, R.tas, R.tasAcik);
-    ag.kutuYonlu(x - 10, y + 0.1, z - 5.6, 1.3, 2.0, 0.25, 0.35, R.koyu, R.koyu);
+    const R_SU = new THREE.Color('#3b7fa8');
+    const R_SAMAN = new THREE.Color('#d8b552');
+    const R_SAMAN2 = new THREE.Color('#c29f42');
+    const R_AHSAP2 = new THREE.Color('#5c3e26');
+    const R_CATI = new THREE.Color('#6f3a29');
+    const R_PATIKA = new THREE.Color('#9c8462');
+    const R_CICEK = [new THREE.Color('#d93b2b'), new THREE.Color('#f0c432'), new THREE.Color('#8a5cc2'), new THREE.Color('#f4efe4')];
+    const R_YAPRAK = new THREE.Color('#4f7e32');
+
+    // Taş barınak ve rüzgârlık
+    { // barınak kendi yerinin en alçak köşesine oturur (yamaçta havada kalmasın; eskiden çıkış noktasının yüksekliğini alıyordu)
+      const by = Math.min(zemin.y(x - 13, z - 10), zemin.y(x - 7, z - 10), zemin.y(x - 13, z - 6), zemin.y(x - 7, z - 6), zemin.y(x - 10, z - 8));
+      ag.kutuYonlu(x - 10, by - 1.5, z - 8, 6.2, 4.4 + Math.max(0, zemin.y(x - 10, z - 8) - by), 4.6, 0.35, R.tas, R.tasAcik);
+      ag.kutuYonlu(x - 10, zemin.y(x - 10, z - 5.6) + 0.1, z - 5.6, 1.3, 2.0, 0.25, 0.35, R.koyu, R.koyu);
+    }
     ag.ruzgarlik(x + 8, z - 6, 7.5, -1.2, 1.8, 1.15, zemin, R.tas, R.tasAcik);
-    // At / eşek bağlama barı
-    const by = zemin.y(x + 5, z + 4);
-    ag.kutuYonlu(x + 3.5, by - 0.3, z + 4, 0.14, 1.4, 0.14, 0, R.ahsap, R.ahsap);
-    ag.kutuYonlu(x + 6.5, by - 0.3, z + 4, 0.14, 1.4, 0.14, 0, R.ahsap, R.ahsap);
-    ag.kutuYonlu(x + 5.0, by + 0.95, z + 4, 3.3, 0.12, 0.12, 0, R.ahsap, R.ahsap);
+
+    // Ahşap Ahır Sundurması (atların gölgeliği, 3 direk sırası + eğimli çatı + arka duvar)
+    const ax = x + 15.5, az = z - 3.5, ay = zemin.y(ax, az);
+    ag.kutuYonlu(ax, ay - 0.8, az - 2.2, 7.6, 3.6, 0.24, 0, R.ahsap, R.ahsap); // arka tahta duvar
+    for (const dx of [-3.6, -1.2, 1.2, 3.6]) {
+      ag.kutuYonlu(ax + dx, ay - 0.6, az + 2.0, 0.18, 3.3, 0.18, 0, R_AHSAP2, R_AHSAP2);
+      ag.kutuYonlu(ax + dx, ay - 0.6, az - 2.1, 0.18, 3.6, 0.18, 0, R_AHSAP2, R_AHSAP2);
+    }
+    ag.kutuYonlu(ax, ay + 2.75, az, 8.2, 0.18, 5.0, 0, R_CATI, R_CATI); // çatı örtüsü
+
+    // Çit Ağılı (atların durduğu geniş ahşap ağıl; giriş kapısı açık)
+    const citCiz = (x0, z0, x1, z1) => {
+      const L = Math.hypot(x1 - x0, z1 - z0);
+      const n = Math.max(2, Math.round(L / 2.6));
+      const yon = Math.atan2(x1 - x0, z1 - z0);
+      for (let i = 0; i <= n; i++) {
+        const px = x0 + ((x1 - x0) * i) / n, pz = z0 + ((z1 - z0) * i) / n;
+        ag.kutuYonlu(px, zemin.y(px, pz) - 0.3, pz, 0.14, 1.48, 0.14, yon, R_AHSAP2, R_AHSAP2);
+      }
+      for (let i = 0; i < n; i++) {
+        const mx = x0 + ((x1 - x0) * (i + 0.5)) / n, mz = z0 + ((z1 - z0) * (i + 0.5)) / n;
+        const my = zemin.y(mx, mz);
+        const segL = L / n + 0.08;
+        ag.kutuYonlu(mx, my + 0.52, mz, 0.07, 0.11, segL, yon, R.ahsap, R.ahsap);
+        ag.kutuYonlu(mx, my + 0.98, mz, 0.07, 0.11, segL, yon, R.ahsap, R.ahsap);
+      }
+    };
+    citCiz(x + 2, z + 11.5, x + 19, z + 11.5);   // güney çit
+    citCiz(x + 19, z + 11.5, x + 19, z - 5.5);   // doğu çit
+    citCiz(x + 19, z - 5.5, x + 10.5, z - 5.5);  // kuzey çit
+    citCiz(x + 2, z + 11.5, x + 2, z + 5.8);     // batı alt çit (giriş aralığı açık!)
+
+    // Bağlama direkleri (2 adet)
+    for (const [bx, bz, byon] of [[x + 4.8, z + 4.0, 0], [x + 11.2, z + 9.2, 0.25]]) {
+      const by = zemin.y(bx, bz);
+      const c = Math.cos(byon), s = Math.sin(byon);
+      ag.kutuYonlu(bx - 1.5 * c, by - 0.3, bz + 1.5 * s, 0.14, 1.4, 0.14, byon, R_AHSAP2, R_AHSAP2);
+      ag.kutuYonlu(bx + 1.5 * c, by - 0.3, bz - 1.5 * s, 0.14, 1.4, 0.14, byon, R_AHSAP2, R_AHSAP2);
+      ag.kutuYonlu(bx, by + 0.96, bz, 3.3, 0.12, 0.12, byon, R.ahsap, R.ahsap);
+    }
+
+    // Yemlik (saman dolu ahşap yemlik) ve Suluk (mavi sulu taş/ahşap yalak)
+    {
+      const ym = AT_YERI.eliYemlik, ymy = zemin.y(ym.x, ym.z);
+      ag.kutuYonlu(ym.x, ymy - 0.2, ym.z, 2.4, 0.78, 0.86, 0.2, R_AHSAP2, R.ahsap);
+      ag.kutuYonlu(ym.x, ymy + 0.54, ym.z, 2.1, 0.32, 0.68, 0.2, R_SAMAN, R_SAMAN);
+
+      const sl = AT_YERI.eliSuluk, sly = zemin.y(sl.x, sl.z);
+      ag.kutuYonlu(sl.x, sly - 0.2, sl.z, 2.2, 0.74, 0.92, -0.15, R.tas, R.tasAcik);
+      ag.kutuYonlu(sl.x, sly + 0.48, sl.z, 1.9, 0.12, 0.66, -0.15, R_SU, R_SU);
+    }
+
+    // Saman balyaları yığını (ahır ve yemlik yanında)
+    for (const [hx, hz, hyEk, yon, col] of [
+      [x + 13.8, z - 1.0, 0, 0.1, R_SAMAN], [x + 15.1, z - 1.1, 0, -0.15, R_SAMAN2],
+      [x + 16.4, z - 0.9, 0, 0.2, R_SAMAN], [x + 14.4, z - 1.0, 0.54, 0.05, R_SAMAN2],
+      [x + 15.7, z - 1.0, 0.54, -0.1, R_SAMAN], [x + 15.0, z - 1.0, 1.08, 0.12, R_SAMAN],
+      [x + 11.0, z + 0.6, 0, 0.4, R_SAMAN], [x + 10.1, z + 1.2, 0, -0.2, R_SAMAN2],
+    ]) {
+      ag.kutuYonlu(hx, zemin.y(hx, hz) + hyEk - 0.08, hz, 1.15, 0.56, 0.72, yon, col, col);
+    }
+
+    // At yolu / patika şeridi (ağıldan çayır ve dağ rotasına uzanan toprak iz)
+    for (let i = 0; i < 18; i++) {
+      const t = i / 17;
+      const px = x + 3 + Math.sin(t * 1.9) * 14 + t * 22;
+      const pz = z + 9 + Math.cos(t * 2.1) * 12 - t * 26;
+      const py = zemin.y(px, pz);
+      ag.kutuYonlu(px, py - 0.16, pz, 2.4, 0.20, 2.6, t * 0.8, R_PATIKA, R_PATIKA);
+    }
+
+    // Ağılın yanında çiçekli dağ çayırı (kırmızı gelincik, sarı düğünçiçeği, mor yonca)
+    for (let i = 0; i < 72; i++) {
+      const a = hash(i, 7, 3) * Math.PI * 2;
+      const rr = 4 + hash(i, 13, 5) * 18;
+      const fx = x + 16 + Math.cos(a) * rr, fz = z + 15 + Math.sin(a) * rr;
+      const fy = zemin.y(fx, fz);
+      const fc = R_CICEK[i % R_CICEK.length];
+      ag.kutuYonlu(fx, fy - 0.05, fz, 0.22, 0.22, 0.22, a, R_YAPRAK, R_YAPRAK);
+      ag.kutuYonlu(fx, fy + 0.14, fz, 0.18, 0.14, 0.18, a, fc, fc);
+    }
+
+    // Ağrı Dağı Fotoğraf Noktası (seyir korkuluğu + tabela)
+    {
+      const fp = AT_YERI.eliFoto, fpy = zemin.y(fp.x, fp.z);
+      ag.kutuYonlu(fp.x - 1.4, fpy - 0.2, fp.z, 0.12, 1.2, 0.12, 0.4, R_AHSAP2, R_AHSAP2);
+      ag.kutuYonlu(fp.x + 1.4, fpy - 0.2, fp.z, 0.12, 1.2, 0.12, 0.4, R_AHSAP2, R_AHSAP2);
+      ag.kutuYonlu(fp.x, fpy + 0.85, fp.z, 3.0, 0.10, 0.10, 0.4, R.ahsap, R.ahsap);
+      ag.kutuYonlu(fp.x, fpy + 1.05, fp.z - 0.2, 0.9, 0.55, 0.08, 0.4, R.mavi, R.sari);
+    }
+
     ag.bayrak(x - 4, zemin.y(x - 4, z - 12), z - 12, 5.2, 0.9, R.direk, R.kirmizi);
   }
 
@@ -275,10 +385,20 @@ export function dagKur(zemin, malzeme, PALET) {
     const ymx = x - 1.5, ymz = z + 2.2, ymy = zemin.y(ymx, ymz);
     ag.dagCadiri(ymx - 4.2, zemin.y(ymx - 4.2, ymz + 3.5), ymz + 3.5, 3.1, 2.35, 0.25, R.sari, R.koyu);
     ag.yemekMasasi(ymx, ymy, ymz, 0.25, R.ahsap);
-    // Taş ateş çemberi ve sandıklar
+    // Taş ateş çemberi, sandıklar ve 1. Kamp at bağlama/yemlik/suluk alanı
     const cy = zemin.y(x, z);
     ag.kutuYonlu(x + 2.5, cy - 0.2, z + 3.2, 1.1, 0.75, 0.7, 0.3, R.ahsap, R.ahsap);
     ag.kutuYonlu(x + 3.8, cy - 0.2, z + 2.8, 0.8, 0.65, 0.65, -0.4, R.mavi, R.mavi);
+    const k1y = AT_YERI.kamp1Yemlik, k1s = AT_YERI.kamp1Suluk;
+    ag.kutuYonlu(k1y.x, zemin.y(k1y.x, k1y.z) - 0.2, k1y.z, 2.0, 0.72, 0.76, -0.2, R.ahsap, R.ahsap);
+    ag.kutuYonlu(k1y.x, zemin.y(k1y.x, k1y.z) + 0.48, k1y.z, 1.7, 0.26, 0.60, -0.2, new THREE.Color('#d8b552'), new THREE.Color('#d8b552'));
+    ag.kutuYonlu(k1s.x, zemin.y(k1s.x, k1s.z) - 0.2, k1s.z, 1.9, 0.68, 0.82, 0.1, R.tas, R.tasAcik);
+    ag.kutuYonlu(k1s.x, zemin.y(k1s.x, k1s.z) + 0.44, k1s.z, 1.6, 0.10, 0.58, 0.1, new THREE.Color('#3b7fa8'), new THREE.Color('#3b7fa8'));
+    // Bağlama barı
+    const b1y = zemin.y(x + 13, z + 1);
+    ag.kutuYonlu(x + 11.5, b1y - 0.3, z + 1, 0.13, 1.35, 0.13, 0, R.ahsap, R.ahsap);
+    ag.kutuYonlu(x + 14.5, b1y - 0.3, z + 1, 0.13, 1.35, 0.13, 0, R.ahsap, R.ahsap);
+    ag.kutuYonlu(x + 13.0, b1y + 0.92, z + 1, 3.2, 0.11, 0.11, 0, R.ahsap, R.ahsap);
   }
 
   // 3) Kamp 2 (~4.200 m Yüksek Kamp): 4 çadır + taş rüzgârlık + bayrak
@@ -325,6 +445,19 @@ export function dagKur(zemin, malzeme, PALET) {
       const pz = a.z + (b.z - a.z) * t + dx * kivrim;
       ag.tasBaba(px, zemin.y(px, pz), pz, R.tas, R.boya);
     }
+  }
+
+  // 8) Kamp ateşleri: taş ocak + odun kütükleri tek durağan YapiAgi'ye eklendi; yalnız titreyen alev + duman hareketli (çizim tasarrufu!)
+  const atesNoktalari = [[DAG_NOKTALAR.kamp1.x + 0.5, DAG_NOKTALAR.kamp1.z + 1.2], [DAG_NOKTALAR.eli.x - 1.2, DAG_NOKTALAR.eli.z - 2.5]];
+  const R_ODUN = new THREE.Color('#473020');
+  for (const [fx, fz] of atesNoktalari) {
+    const fy = zemin.y(fx, fz);
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI * 2 * i) / 8;
+      ag.kutuYonlu(fx + Math.sin(a) * 0.72, fy - 0.08, fz + Math.cos(a) * 0.72, 0.30, 0.24, 0.28, a, R.tas, R.tasAcik);
+    }
+    ag.kutuYonlu(fx, fy - 0.02, fz, 0.75, 0.18, 0.16, 0.3, R_ODUN, R_ODUN);
+    ag.kutuYonlu(fx, fy + 0.02, fz, 0.75, 0.18, 0.16, 1.4, R_ODUN, R_ODUN);
   }
 
   if (ag.k > 0) {
@@ -393,136 +526,122 @@ export function dagKur(zemin, malzeme, PALET) {
     grup.add(inst);
   }
 
-  // 8) Kamp ateşleri (taş ocak, odun kütükleri, titreyen alev, yükselen duman kümesi)
+  // Kamp ateşi alev + dumanı (hareketli, az parça; 85 m dışında canlandırma durur)
   const atesler = [];
-  const odunM = malzeme('bina', { color: '#473020' });
   const alevDisM = new THREE.MeshBasicMaterial({ color: '#ff6d18' });
   const alevIcM = new THREE.MeshBasicMaterial({ color: '#ffe66e' });
   const dumanM = new THREE.MeshBasicMaterial({ color: '#c8cfd6', transparent: true, opacity: 0.42, depthWrite: false });
-  for (const [fx, fz] of [[DAG_NOKTALAR.kamp1.x + 0.5, DAG_NOKTALAR.kamp1.z + 1.2], [DAG_NOKTALAR.eli.x - 1.2, DAG_NOKTALAR.eli.z - 2.5]]) {
+  const alevDisG = new THREE.ConeGeometry(0.32, 0.95, 6);
+  const alevIcG = new THREE.ConeGeometry(0.16, 0.62, 5);
+  const dumanG = new THREE.SphereGeometry(0.28, 6, 5);
+  for (const [fx, fz] of atesNoktalari) {
     const fy = zemin.y(fx, fz);
     const fg = new THREE.Group();
     fg.position.set(fx, fy, fz);
-    // Taş çember + çapraz odunlar
-    const tasGeo = new THREE.DodecahedronGeometry(0.18, 0);
-    const tasM = malzeme('arazi', { color: '#524b45' });
-    for (let i = 0; i < 9; i++) {
-      const a = (Math.PI * 2 * i) / 9;
-      const t = new THREE.Mesh(tasGeo, tasM);
-      t.position.set(Math.sin(a) * 0.72, 0.08, Math.cos(a) * 0.72);
-      fg.add(t);
-    }
-    for (let i = 0; i < 4; i++) {
-      const k = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.85, 6), odunM);
-      k.position.set(0, 0.14, 0);
-      k.rotation.set(0.9, (i * Math.PI) / 4, 0.4);
-      fg.add(k);
-    }
-    const aDis = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.95, 7), alevDisM);
+    const aDis = new THREE.Mesh(alevDisG, alevDisM);
     aDis.position.y = 0.50;
-    const aIc = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.62, 6), alevIcM);
+    const aIc = new THREE.Mesh(alevIcG, alevIcM);
     aIc.position.y = 0.36;
     fg.add(aDis, aIc);
     const dumanlar = [];
-    for (let i = 0; i < 6; i++) {
-      const dm = new THREE.Mesh(new THREE.SphereGeometry(0.24 + i * 0.08, 7, 5), dumanM);
-      dm.position.set(i * 0.22 + Math.sin(i * 1.7) * 0.18, 1.0 + i * 0.68, Math.cos(i * 1.3) * 0.16);
+    for (let i = 0; i < 4; i++) {
+      const dm = new THREE.Mesh(dumanG, dumanM);
+      dm.position.set(i * 0.22, 1.0 + i * 0.85, 0);
       fg.add(dm);
-      dumanlar.push({ mesh: dm, faz: i / 6 });
+      dumanlar.push({ mesh: dm, faz: i / 4 });
     }
     grup.add(fg);
-    atesler.push({ aDis, aIc, dumanlar });
+    atesler.push({ fx, fz, aDis, aIc, dumanlar });
   }
 
-  // 9) Dağcılar, rehberler (sırt çantalı & batonlu karakter.js) ve yüklü ikmal katırları
+  // 9) Seyis (Eli at çiftliği), dağcılar/rehberler ve yüklü ikmal katırları (durağan parçalar birleştirildi, 80 m dışında durur!)
   const dagcilar = [];
   const cantaRenk = ['#c93b24', '#2663a8', '#d98a1c', '#2e7d52'];
   const batonM = malzeme('bina', { color: '#cfd4da' });
   const dagciNoktalar = [
+    // Eli at çiftliği seyisi (hayvanlara bakan görevli)
+    { x: AT_YERI.eliSeyis.x, z: AT_YERI.eliSeyis.z, yon: 0.9, tohum: 6104, yuru: false, seyis: true },
     // 1. Kamp dağcıları ve rehber
     { x: DAG_NOKTALAR.kamp1.x - 2.2, z: DAG_NOKTALAR.kamp1.z + 0.6, yon: 0.9,  tohum: 6101, yuru: false },
-    { x: DAG_NOKTALAR.kamp1.x + 1.8, z: DAG_NOKTALAR.kamp1.z + 2.4, yon: -1.1, tohum: 6102, yuru: false },
     { x: DAG_NOKTALAR.kamp1.x - 5.5, z: DAG_NOKTALAR.kamp1.z - 2.0, yon: 0.4,  tohum: 6103, yuru: true  },
-    // Eli kamp rehberi
-    { x: DAG_NOKTALAR.eli.x - 2.5,   z: DAG_NOKTALAR.eli.z - 1.5,   yon: 0.6,  tohum: 6104, yuru: false },
-    // 2. Kamp yüksek irtifa dağcıları
+    // 2. Kamp yüksek irtifa dağcısı
     { x: DAG_NOKTALAR.kamp2.x - 1.5, z: DAG_NOKTALAR.kamp2.z + 1.2, yon: 0.3,  tohum: 6105, yuru: false },
-    { x: DAG_NOKTALAR.kamp2.x + 2.4, z: DAG_NOKTALAR.kamp2.z - 1.8, yon: -0.9, tohum: 6106, yuru: true  },
-    // Kamp 1 → Kamp 2 patikasında tırmanan dağcı ekibi
+    // Kamp 1 → Kamp 2 patikasında tırmanan dağcı
     { x: (DAG_NOKTALAR.kamp1.x + DAG_NOKTALAR.kamp2.x) * 0.5, z: (DAG_NOKTALAR.kamp1.z + DAG_NOKTALAR.kamp2.z) * 0.5, yon: -0.38, tohum: 6107, yuru: true },
-    { x: (DAG_NOKTALAR.kamp1.x + DAG_NOKTALAR.kamp2.x) * 0.5 + 3, z: (DAG_NOKTALAR.kamp1.z + DAG_NOKTALAR.kamp2.z) * 0.5 + 5, yon: -0.38, tohum: 6108, yuru: true },
   ];
   dagciNoktalar.forEach((dn, idx) => {
     const k = karakterOlustur(dn.tohum);
-    const canta = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.54, 0.24), malzeme('bina', { color: cantaRenk[idx % cantaRenk.length] }));
-    canta.position.set(0, 1.24, -0.22);
-    const baton = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.012, 1.25, 5), batonM);
-    baton.position.set(0.32, 0.65, 0.22);
-    baton.rotation.x = 0.14;
-    k.grup.add(canta, baton);
+    if (!dn.seyis) {
+      const canta = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.54, 0.24), malzeme('bina', { color: cantaRenk[idx % cantaRenk.length] }));
+      canta.position.set(0, 1.24, -0.22);
+      const baton = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.012, 1.25, 5), batonM);
+      baton.position.set(0.32, 0.65, 0.22);
+      baton.rotation.x = 0.14;
+      k.grup.add(canta, baton);
+    }
+    birlestirStatik(k.grup);
     k.grup.position.set(dn.x, zemin.y(dn.x, dn.z), dn.z);
     k.grup.rotation.y = dn.yon;
     grup.add(k.grup);
     dagcilar.push({ k, ...dn, faz: idx * 1.1 });
   });
 
-  // Yüklü dağ ikmal katırları (Eli ve Kamp 1'de)
-  for (const [mx, mz, myon, renk] of [
-    [DAG_NOKTALAR.kamp1.x + 5.2, DAG_NOKTALAR.kamp1.z - 4.2, -0.8, '#5a3f2d'],
-    [DAG_NOKTALAR.eli.x + 2.4,   DAG_NOKTALAR.eli.z + 2.2,   0.5,  '#634734'],
-  ]) {
-    const km = binekOlustur('katir', renk, { yuklu: true });
-    km.grup.position.set(mx, zemin.y(mx, mz), mz);
-    km.grup.rotation.y = myon;
-    grup.add(km.grup);
-  }
+  // Yüklü dağ ikmal katırı (1. Kamp'ta; sade düşük çizimli)
+  const km = binekOlustur('katir', '#5a3f2d', { yuklu: true, sade: true });
+  km.grup.position.set(DAG_NOKTALAR.kamp1.x + 5.2, zemin.y(DAG_NOKTALAR.kamp1.x + 5.2, DAG_NOKTALAR.kamp1.z - 4.2), DAG_NOKTALAR.kamp1.z - 4.2);
+  km.grup.rotation.y = -0.8;
+  grup.add(km.grup);
 
-  // 10) Buzul yarıkları (4.300–4.850 m kar/buzul yamacında mavi-lacivert derin yarıklar)
+  // 10) Buzul yarıkları: tüm 5 yarık yalnız 2 birleşik Mesh'te (10 yerine 2 çizim!)
   const yarikDisM = new THREE.MeshLambertMaterial({ color: '#4c88b0', side: THREE.DoubleSide });
   const yarikIcM = new THREE.MeshLambertMaterial({ color: '#142c44', side: THREE.DoubleSide });
-  for (const [ux, uz, boy, yon] of [
-    [14140, -19020, 26, 1.15],
-    [14285, -19340, 34, 0.95],
-    [14370, -19560, 28, 1.32],
-    [14490, -19840, 30, 0.85],
-    [14190, -19140, 20, 1.40],
-  ]) {
+  const yDisP = [], yDisI = [], yIcP = [], yIcI = [];
+  const yarikEkle = (ux, uz, boy, yon, en, yPay, P, I) => {
     const seg = 10, s = Math.sin(yon), c = Math.cos(yon);
-    const kurSerit = (en, yPay, m) => {
-      const p = [], id = [];
-      for (let i = 0; i <= seg; i++) {
-        const t = i / seg - 0.5;
-        const w = en * Math.sin((i / seg) * Math.PI);
-        const cx2 = ux + s * t * boy, cz2 = uz + c * t * boy;
-        const lx = c * w, lz = -s * w;
-        p.push(cx2 - lx, zemin.y(cx2 - lx, cz2 - lz) + yPay, cz2 - lz, cx2 + lx, zemin.y(cx2 + lx, cz2 + lz) + yPay, cz2 + lz);
-        if (i < seg) { const b = i * 2; id.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-      g.setIndex(id);
-      g.computeVertexNormals();
-      return new THREE.Mesh(g, m);
-    };
-    grup.add(kurSerit(1.9, 0.12, yarikDisM), kurSerit(0.75, 0.16, yarikIcM));
+    const baz = P.length / 3;
+    for (let i = 0; i <= seg; i++) {
+      const t = i / seg - 0.5;
+      const w = en * Math.sin((i / seg) * Math.PI);
+      const cx2 = ux + s * t * boy, cz2 = uz + c * t * boy;
+      const lx = c * w, lz = -s * w;
+      P.push(cx2 - lx, zemin.y(cx2 - lx, cz2 - lz) + yPay, cz2 - lz, cx2 + lx, zemin.y(cx2 + lx, cz2 + lz) + yPay, cz2 + lz);
+      if (i < seg) { const b = baz + i * 2; I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+    }
+  };
+  for (const [ux, uz, boy, yon] of [
+    [14140, -19020, 26, 1.15], [14285, -19340, 34, 0.95], [14370, -19560, 28, 1.32], [14490, -19840, 30, 0.85], [14190, -19140, 20, 1.40],
+  ]) {
+    yarikEkle(ux, uz, boy, yon, 1.9, 0.12, yDisP, yDisI);
+    yarikEkle(ux, uz, boy, yon, 0.75, 0.16, yIcP, yIcI);
+  }
+  for (const [P, I, m] of [[yDisP, yDisI, yarikDisM], [yIcP, yIcI, yarikIcM]]) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setIndex(I);
+    g.computeVertexNormals();
+    grup.add(new THREE.Mesh(g, m));
   }
 
-  // Canlı animasyon kancası (ateş titremesi, yükselen duman, yürüyen dağcılar)
+  // Canlı animasyon kancası (85 m mesafe sınırı ile: uzakta sıfır işlem yükü!)
   let tAnim = 0;
-  grup.userData.guncelle = (dt) => {
+  grup.userData.guncelle = (dt, kamera = null) => {
     tAnim += dt;
+    const kx = kamera?.position?.x, kz = kamera?.position?.z;
+    const yakinMi = (px, pz, lim = 85) => kx === undefined || Math.hypot(px - kx, pz - kz) < lim;
+
     for (const a of atesler) {
+      if (!yakinMi(a.fx, a.fz, 95)) continue;
       const tit = 0.86 + Math.sin(tAnim * 18) * 0.12 + Math.cos(tAnim * 27) * 0.08;
       a.aDis.scale.set(1, tit, 1);
       a.aIc.scale.set(1, 0.9 + Math.cos(tAnim * 22) * 0.15, 1);
       for (const d of a.dumanlar) {
         d.faz = (d.faz + dt * 0.22) % 1;
         d.mesh.position.set(Math.sin(tAnim * 1.2 + d.faz * 5) * 0.35 * d.faz, 0.9 + d.faz * 4.2, Math.cos(tAnim * 0.9 + d.faz * 4) * 0.25 * d.faz);
-        const s = 0.7 + d.faz * 1.4;
-        d.mesh.scale.setScalar(s);
+        d.mesh.scale.setScalar(0.7 + d.faz * 1.4);
       }
     }
     for (const d of dagcilar) {
+      if (!yakinMi(d.x, d.z, 85)) continue;
       if (d.yuru) {
         const kay = Math.sin(tAnim * 0.24 + d.faz) * 5.0;
         const nx = d.x + Math.sin(d.yon) * kay, nz = d.z + Math.cos(d.yon) * kay;
