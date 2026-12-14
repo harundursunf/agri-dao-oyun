@@ -49,7 +49,7 @@ const VARSAYILAN_PALET = {
   araba: { govde: '#b8452f', cam: '#28323a', krom: '#d9d4c8', far: '#fff3c4', farIsik: '#6b6450', stop: '#c4261d', stopIsik: '#3a0a08', lastik: '#1f1d1c', jant: '#bdb8ae' },
 };
 export const PALET = {};
-export const AYAR = { araziRengi: null, malzeme: null, mobil: false, binaLod: 320, binaYakin: 160, bitkiOran: 1 }; // mobil: ornek.js açılışta ayarlar
+export const AYAR = { araziRengi: null, malzeme: null, mobil: false, binaLod: 320, binaYakin: 160, bitkiOran: 1, binaErtele: 0 }; // mobil: ornek.js açılışta ayarlar
 const renklestir = (v) => (typeof v === 'string' ? renk(v) : Array.isArray(v) ? v.map(renklestir) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, renklestir(x)])));
 export function stiliUygula(stil = null) {
   const p = { ...VARSAYILAN_PALET };
@@ -499,8 +499,10 @@ const _kv = new THREE.Vector3(), _lv = new THREE.Vector3();
 let _sonUretim = 0;
 
 // tanimlar: Map<id, tanım> (bina.js). ayri(tanım) true ise bina birleşik parçaya girmez, tek mesh olur (düzenleyici).
-export function binalarOlustur(tanimlar, zemin, malzeme, baglam, ayri = null) {
-  const par = new Map(), tek = new Map(), tabelalar = [];
+// ertele: { x, z, r } verilirse merkezi bu noktaya r'den uzak parçaların (256 m) sade geometrisi açılışta kurulmaz;
+// sonrakiParca(x, z) ilk kareden sonra en yakın bekleyen parçayı kurar (açılış kısalır, uzak binalar birkaç saniyede gelir).
+export function binalarOlustur(tanimlar, zemin, malzeme, baglam, ayri = null, ertele = null) {
+  const par = new Map(), tek = new Map(), tabelalar = [], bekleyen = new Map();
   const ayar = { castShadow: true, receiveShadow: true };
   for (const T of tanimlar.values()) {
     if (ayri?.(T)) {
@@ -514,7 +516,12 @@ export function binalarOlustur(tanimlar, zemin, malzeme, baglam, ayri = null) {
     const p = T.taban;
     let cx = 0, cz = 0;
     for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; }
-    const k = Math.floor(cx / (p.length / 2) / PARCA) + ',' + Math.floor(cz / (p.length / 2) / PARCA);
+    const kx = Math.floor(cx / (p.length / 2) / PARCA), kz = Math.floor(cz / (p.length / 2) / PARCA), k = kx + ',' + kz;
+    if (ertele && Math.hypot((kx + 0.5) * PARCA - ertele.x, (kz + 0.5) * PARCA - ertele.z) > ertele.r) {
+      let b = bekleyen.get(k); if (!b) bekleyen.set(k, (b = { x: (kx + 0.5) * PARCA, z: (kz + 0.5) * PARCA, liste: [] })); b.liste.push(T);
+      if (T.dukkan && T.tabela) for (const x of binaYap(T, zemin, new BinaToplayici(), baglam).tabelalar) tabelalar.push({ ...x, id: T.id });
+      continue;
+    }
     let t = par.get(k);
     if (!t) par.set(k, (t = { s: new BinaToplayici(), liste: [] }));
     t.liste.push(T);
@@ -522,12 +529,22 @@ export function binalarOlustur(tanimlar, zemin, malzeme, baglam, ayri = null) {
     // tabelası yazılı dükkânların tabela bilgisi açılışta gerekir (yalnız onlar için ayrıntılı üretim, atılır)
     if (T.dukkan && T.tabela) for (const x of binaYap(T, zemin, new BinaToplayici(), baglam).tabelalar) tabelalar.push({ ...x, id: T.id });
   }
-  const meshler = [...par.values()].filter((t) => t.s.n).map((t) => {
+  const parcaKur = (t) => {
     const gs = t.s.geometri(), m = gs.boundingSphere.center.clone();
     gs.translate(-m.x, -m.y, -m.z);
     return new BinaParcasi(t.liste, zemin, malzeme, baglam, gs, m);
-  });
-  return { meshler, tek, tabelalar };
+  };
+  const meshler = [...par.values()].filter((t) => t.s.n).map(parcaKur);
+  const sonrakiParca = (x = ertele?.x ?? 0, z = ertele?.z ?? 0) => { // (x, z)'ye en yakın bekleyen parçayı kur
+    let enK = null, enD = Infinity;
+    for (const [k, b] of bekleyen) { const d = Math.hypot(b.x - x, b.z - z); if (d < enD) { enD = d; enK = k; } }
+    if (enK === null) return null;
+    const b = bekleyen.get(enK); bekleyen.delete(enK);
+    const t = { s: new BinaToplayici(), liste: b.liste };
+    for (const T of b.liste) binaYap(T, zemin, t.s, baglam, { sade: true });
+    return t.s.n ? parcaKur(t) : sonrakiParca(x, z);
+  };
+  return { meshler, tek, tabelalar, sonrakiParca, kalan: () => bekleyen.size };
 }
 
 export function sarayOlustur(saray, zemin) {
@@ -625,6 +642,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const yakinArazi = Object.assign(new THREE.Mesh(araziOlustur(yakin, { duvar: 40 }), araziM), { receiveShadow: true });
   _sure('arazi_yakin');
   const uzakArazi = new THREE.Mesh(araziOlustur(uzak, { alcalt: [yakin, ...ekIzgaralar], etek: true }), araziM);
+  _sure('arazi_uzak');
   // Ağrı Dağı eteğinde şantiye: kazılabilir zemin (kazi.js). Kutu dağ ızgarasının hücre çizgilerine hizalı (4×4 hücre)
   const dagI = ekIzgaralar.find((e) => e.ad === 'dag');
   let kazi = null;
@@ -643,11 +661,13 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
     const eskiY = zemin.y.bind(zemin);
     zemin.y = (x, z) => (kazi.icinde(x, z) ? kazi.y(x, z) : eskiY(x, z));
   }
+  _sure('kazi');
   // Meteor Çukuru: meteor ızgarasında çukurun üstü delik (hücre çizgilerine hizalı), yerine kenarı araziye oturan çukur ağı
   const metI = ekIzgaralar.find((e) => e.ad === 'meteor'), MT = DOGAL_NOKTALAR.meteor;
   const metDelik = metI ? [metI.x0 + Math.floor((MT.x - 29 - metI.x0) / metI.dx) * metI.dx, metI.z0 + Math.floor((MT.z - 29 - metI.z0) / metI.dz) * metI.dz,
     metI.x0 + Math.ceil((MT.x + 29 - metI.x0) / metI.dx) * metI.dx, metI.z0 + Math.ceil((MT.z + 29 - metI.z0) / metI.dz) * metI.dz] : null;
   const ekArazi = ekIzgaralar.map((e) => Object.assign(new THREE.Mesh(araziOlustur(e, { duvar: 40, ...(e === dagI && kazi ? { delik: [kazi.x0, kazi.z0, kazi.x1, kazi.z1] } : e === metI ? { delik: metDelik } : {}) }), araziM), { receiveShadow: true, name: 'arazi_' + e.ad }));
+  _sure('arazi_ek');
   if (metI) zemin.meteorCukurVar = true;
   if (metI) ekArazi.push(meteorCukuru(metI, metDelik, MT, zemin, ekArazi[ekIzgaralar.indexOf(metI)].geometry.attributes.color.array, araziM));
   if (kazi) { // şantiye kenarı dağ arazisinin köşe renklerine karışsın (dikiş görünmesin)
@@ -744,7 +764,8 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   ]);
   // bina malzemesinin dokusu: dükkân levha atlası (tarayıcıda); binaların geri kalanı atlasın beyaz şeridinden örnekler
   const binaM = malzeme('bina', { vertexColors: true, map: levhaAtlasi() });
-  const B = binalarOlustur(binaTanim, zemin, binaM, baglam, ayri);
+  // açılışta yalnız başlangıcın çevresindeki binalar (AYAR.binaErtele: oyun; fotoğraf ve düzenleyicide hepsi birden)
+  const B = binalarOlustur(binaTanim, zemin, binaM, baglam, ayri, AYAR.binaErtele && meta.baslangic ? { x: meta.baslangic.x, z: meta.baslangic.z, r: AYAR.binaErtele } : null);
   _sure('binalar(tanım+sade)');
   const binalar = [...B.meshler, ...B.tek.values()];
   const yerlerGrup = yerlerKur(yerler, zemin, malzeme, PALET, { dizin, yd, saray });
@@ -776,7 +797,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   _sure('son');
   if (typeof console !== 'undefined') console.info('dünya kurulum süreleri (ms)', JSON.stringify(_sureler));
   return {
-    nesneler, gruplar, zemin, dizin, araba, surus, hedef,
+    nesneler, gruplar, zemin, dizin, araba, surus, hedef, binaSonraki: B.sonrakiParca, binaKalan: B.kalan,
     binaTanim, binaTek: B.tek, tabelalar: B.tabelalar, kazi,
     bina: { geometri: (T) => binaGeometrisi(T, zemin, baglam), malzeme: binaM, baglam },
     sayi: { yol: yollar.length, binaParca: B.meshler.length, binaTek: B.tek.size, bina: binaTanim.size, agac: agaclar.count },
