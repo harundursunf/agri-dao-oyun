@@ -1,8 +1,10 @@
-// Sürüş v3: devir (RPM) benzetimi, hızlanma eğrisi, motor freni, fren→geri geçiş beklemesi,
-// hıza göre direksiyon ve kendiliğinden toplanma, el freniyle/yüksek hızda kayma (drift),
-// görsel süspansiyon (gaz/frende öne-arkaya, virajda yana yatma) ve duvar boyunca kayma. DOM yok.
-// v3: zemin türü (zemin.zeminTuru / zemin.camur): tutunma, yuvarlanma direnci, çekiş sınırı ve patinaj (tekerler boşa döner).
-//     Kasaba arabası çamurda neredeyse saplanır; AraziSurus (4x4) dört teker ayrı yaylı süspansiyon, 4H/4L ve çamur batması.
+// Sürüş v4: güç sınırlı motor (düşük hızda tork, yüksek hızda güç; hava ve yuvarlanma direnci tepe hızda dengelenir),
+// vites kutusu (araç tepe hızına göre ölçekli eşikler; vites geçişinde kısa çekiş boşluğu ve devir düşüşü, olay sesi),
+// ABS'li fren (tutunma sınırında hafif titreşimli), tutunma sınırlı viraj (fazla direksiyonda önden kayma ve hız kaybı),
+// ağırlık aktarımı (frende ön tutunma artar, gazda azalır; görsel süspansiyon), dönme eylemsizliği (ağır araç geç döner),
+// el freniyle kontrollü arka kayma, hıza göre direksiyon. Zemin türü (zemin.zeminTuru / zemin.camur): tutunma, direnç,
+// çekiş sınırı ve patinaj. AraziSurus (4x4): dört teker ayrı yaylı süspansiyon, 4H/4L, çamur batması. DOM yok.
+// Lambalar ve ses için durum: stop (fren yapılıyor), geriVites, abs, vitesOlay (+1 büyüt, −1 küçült; okuyan sıfırlar), onKayma.
 
 const VITES_ESIK = [0, 7.5, 13.5, 19.5, 25.0, 32.0]; // m/s (1..5. vitesler)
 
@@ -16,16 +18,43 @@ export const ZEMIN = {
   camur:     { mu: 0.62, direnc: 0.45, puruz: 0.07 }, // taban; çamurun kendisi ayrıca (yoğunluk 0..1, oz.camurMu / camurDirenc)
 };
 
-// Kasaba arabası: önden çekişli, ince lastik (asfaltta v2 ile birebir aynı davranış)
+// Kasaba arabası: önden çekişli eski tip sedan (~1.080 kg, ~55 kW): 0-50 ~4,5 sn, 0-80 ~10 sn, tepe ~106 km/sa
 const ARABA = {
-  max: 29.5, maxGeri: 8.0, torkTaban: 5.4, torkEk: 4.0,
+  max: 29.5, maxGeri: 8.0,
+  guc: 56,           // W/kg: yüksek hızda ivme = güç / hız
+  ilkIvme: 4.3,      // m/s²: düşük hızda (1. vites) en çok ivme
+  yuvarlanma: 0.13,  // m/s²: lastik yuvarlanma direnci
   cekis: 10.0,       // çekiş sınırı (m/s², kuru asfaltta): motor bunu aşarsa teker patinaj yapar
-  fren: 16.5,
+  fren: 10.6,        // m/s²: kuru asfaltta ABS'li en çok yavaşlama (~1,08 g)
+  tutunmaG: 0.9,     // yanal tutunma (g, kuru asfalt): viraj sınırı
+  agirlik: 1080,     // kg: dönme eylemsizliği, direksiyon ve yay hızı
+  vitesGecis: 0.22,  // sn: vites büyütürken çekiş boşluğu
+  yatisKat: 1, egimKat: 1, // görsel süspansiyon yatış / eğim çarpanı (yüksek gövde daha çok yatar)
+  donus: 1,          // direksiyon açısı çarpanı
   camurMu: 0.17,     // tam çamurda tutunma
   camurDirenc: 1.0,  // çamur direnci çarpanı (ince lastik batar)
   kazmaCeza: 0.5,    // patinajda çamuru kazıyıp tutunmayı kaybetme
   burun: 2.15, yariEn: 0.78, aks: 2.6, dikEsik: 0.58,
 };
+
+// Garajdaki aracın sürüş ayarından (araclar-modeller.js surusAyar) Surus.oz alanları: güç, ilk ivme, fren, tutunma, ağırlık…
+export function surusAyarindan(a = {}, tur = '') {
+  const agirlik = a.agirlik ?? 1080, ivme = a.ivme ?? 8.6, aks = a.aks ?? 2.6;
+  const agir = agirlik > 1600, traktor = tur === 'traktor';
+  return {
+    max: a.maxHiz ?? 29.5,
+    guc: Math.max(18, 56 * (ivme / 8.6) * (agir ? 0.82 : 1)),
+    ilkIvme: Math.max(1.8, ivme * 0.5 * (traktor ? 1.05 : 1)),
+    fren: Math.max(6.5, (a.fren ?? 16.5) * 0.64),
+    tutunmaG: traktor ? 0.55 : tur === 'minibus' || tur === 'panelvan' ? 0.74 : tur === 'kamyonet' ? 0.8 : 0.9 * (a.donus ? 0.92 + 0.08 * a.donus : 1),
+    agirlik, aks, burun: aks / 2 + 0.85,
+    yariEn: tur === 'minibus' || tur === 'panelvan' ? 0.98 : traktor ? 0.95 : tur === 'kamyonet' ? 0.88 : 0.8,
+    vitesGecis: traktor ? 0.45 : agir ? 0.34 : 0.22,
+    yatisKat: tur === 'minibus' || tur === 'panelvan' ? 1.55 : tur === 'kamyonet' ? 1.25 : traktor ? 0.7 : 1,
+    egimKat: agir ? 1.2 : 1,
+    donus: a.donus ?? 1,
+  };
+}
 
 // basit değer gürültüsü (pürüz/tümsek): 0..1
 const _h = (i, j) => { let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(j + 0x165667b1, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
@@ -79,6 +108,10 @@ export class Surus {
       camurYog: 0,
       mu: 1,
       temas: 1,        // yere değen teker oranı (havadayken çekiş yok)
+      yawHiz: 0,       // dönme hızı (rad/s; eylemsizlikli)
+      gecis: 0,        // vites geçişi süresi (sn; çekiş boşluğu)
+      vitesNo: 1, vitesOlay: 0,
+      stop: false, geriVites: false, abs: false, onKayma: 0, ivmeSon: 0,
     });
     const y0 = this.zemin.yuzeyY ? this.zemin.yuzeyY(this.x, this.z) : this.zemin.yolY(this.x, this.z);
     this.y = y0;
@@ -99,11 +132,12 @@ export class Surus {
     return T;
   }
 
-  // vites ve en yüksek hız (4x4 düşük viteste kısa oranlar)
+  // vites ve en yüksek hız (4x4 düşük viteste kısa oranlar); vites eşikleri aracın tepe hızına göre ölçekli
   _oranlar() {
     const o = this.oz;
     if (this.l4 && o.l4Max) return { MAX: o.l4Max, tork: o.l4Tork ?? 2.3, esik: VITES_ESIK.map((v) => (v * o.l4Max) / 32) };
-    return { MAX: o.max, tork: 1, esik: VITES_ESIK };
+    const k = o.max / 29.5;
+    return { MAX: o.max, tork: 1, esik: k === 1 ? VITES_ESIK : VITES_ESIK.map((v) => v * k) };
   }
 
   guncelle(dt, g = {}) {
@@ -133,18 +167,26 @@ export class Surus {
     // çekiş sınırı: tutunma × lastik; patinajda çamuru kazıyan teker daha da tutunamaz (4L kontrollü döner: ceza az)
     const kazma = o.kazmaCeza * (this.l4 ? 0.25 : 1) * this.patinaj * camur;
     const cekisSiniri = o.cekis * mu * (this.l4 ? (o.l4Tutunma ?? 1) : 1) * (1 - kazma) * temas;
-    const frenSiniri = Math.min(o.fren, 17 * mu * temas + 0.4);
+    // fren: tutunma sınırı (ABS); istenen fren sınırı aşınca ABS devrede: yavaşlama hafif titreşir, direksiyon tutar
+    const frenTutunma = 10.9 * mu * temas + 0.3, frenSiniri0 = Math.min(o.fren, frenTutunma);
+    this.abs = !!g.fren && this.hiz > 2 && o.fren > frenTutunma - 0.2;
+    this._absFaz = (this._absFaz ?? 0) + dt * 14;
+    const frenSiniri = frenSiniri0 * (this.abs ? 0.93 + 0.07 * Math.sin(this._absFaz * Math.PI * 2) : 1);
 
-    // 1) Hızlanma eğrisi, motor freni ve fren→geri geçişte kısa bekleme
+    // 1) Motor (güç sınırlı), vites geçişinde çekiş boşluğu, motor freni ve fren→geri geçişte kısa bekleme
     let a = 0, patHedef = 0;
+    this.gecis = Math.max(0, this.gecis - dt);
     if (gaz) {
       this.geriBekleme = 0;
       if (this.hiz < -0.4) {
         a += frenSiniri; // geri giderken ileri gaz: güçlü frenleme
       } else {
-        // Alt-orta hızlarda tok çekiş, son hızda yumuşayan tork eğrisi
-        const oran = Math.max(0, 1 - this.hiz / MAX);
-        let aMotor = (o.torkTaban + o.torkEk * Math.pow(oran, 0.72)) * oran * torkCarpan;
+        // düşük hızda vites torku (ilkIvme), yüksek hızda güç sınırı (güç / hız); tepe hızda devir sınırlayıcı
+        const v = Math.max(0, this.hiz), guc = o.guc ?? 56, ilk = o.ilkIvme ?? 4.3;
+        let aMotor = Math.min(ilk * torkCarpan, (guc * (this.l4 ? 1.15 : 1)) / Math.max(v, 2.5));
+        aMotor *= Math.max(0, Math.min(1, (MAX - v) / (MAX * 0.06)));
+        if (this.gecis > 0) aMotor *= 0.12;
+        aMotor *= 0.35 + 0.65 * this.gazOrani; // pedal yumuşak basılır (ani sarsıntı yok)
         if (aMotor > cekisSiniri) {
           patHedef = Math.min(1, ((aMotor - cekisSiniri) / Math.max(0.6, cekisSiniri)) * 1.6) * (this.l4 ? 0.45 : 1); // 4L: kısa oran, teker yavaş ve kontrollü döner
           aMotor = cekisSiniri;
@@ -173,32 +215,55 @@ export class Surus {
     if (!(bos && Math.abs(this.hiz) < 0.8) || camur > 0.55) a -= 9.81 * tan * 0.85 * (bos && Math.abs(this.hiz) < 0.8 ? 0.35 * camur : 1);
     this.hiz += a * dt;
 
-    // Motor freni + yuvarlanma/hava direnci + el freni + zemin direnci (toprak, çayır) + çamur (hızla artan)
-    const motorFreni = bos ? (Math.abs(this.hiz) < 0.9 ? 6.5 : 1.15 * (this.l4 ? 2.6 : 1)) : 0.25;
-    const zeminDirenc = T.direnc * (1 - camur) + o.camurDirenc * camur * (1.25 + 0.9 * Math.abs(this.hiz));
-    const surt = motorFreni + 0.0042 * this.hiz * this.hiz + (elFreni ? Math.min(8.5, 9 * mu + 0.5) : 0) + zeminDirenc;
+    // Motor freni + yuvarlanma/hava direnci + el freni (yalnız arka tekerler) + zemin direnci (toprak, çayır) + çamur (hızla artan)
+    // hava direnci katsayısı tepe hızda güçle dengelenecek biçimde (araç değişince kendiliğinden)
+    const hava = Math.max(0.0006, (((o.guc ?? 56) / Math.max(5, o.max)) * 0.98 - (o.yuvarlanma ?? 0.13)) / (o.max * o.max));
+    const vA = Math.abs(this.hiz);
+    const motorFreni = bos ? (vA < 0.9 ? 6.5 : (0.55 + 0.018 * vA) * (this.l4 ? 2.6 : 1) * (this.vitesNo <= 2 ? 1.5 : 1)) : 0.12;
+    const zeminDirenc = T.direnc * (1 - camur) + o.camurDirenc * camur * (1.25 + 0.9 * vA);
+    const surt = motorFreni + (o.yuvarlanma ?? 0.13) + hava * this.hiz * this.hiz + (elFreni ? Math.min(5.2, 4.8 * mu + 0.4) : 0) + zeminDirenc;
     this.hiz = Math.sign(this.hiz) * Math.max(0, Math.abs(this.hiz) - surt * dt);
     this.hiz = Math.min(MAX, Math.max(-MAX_GERI, this.hiz));
 
     // 2) Hıza göre direksiyon ve kendiliğinden toplanma
     // dokunmatik direksiyon simidi ara değer verir (−1…1, + sola); yoksa klavye tam sağ/sol
     const direksiyonGirdi = g.direksiyon ? Math.max(-1, Math.min(1, g.direksiyon)) : (g.sol ? 1 : 0) - (g.sag ? 1 : 0);
-    const maxAci = 0.56 / (1 + Math.abs(this.hiz) / 13.5);
+    // en büyük teker açısı hızla daralır; ağır araçta direksiyon daha yavaş döner, bırakınca hızla toplanır
+    const agirlikOran = Math.max(0.55, Math.min(1.15, 1250 / (o.agirlik ?? 1080)));
+    // hızlandıkça açı, tutunmanın taşıyabildiği dönüşün biraz üstüyle sınırlanır (tam basışta hafif önden kayma hissi);
+    // el freninde tam açı (arka kaydırarak dönüş)
+    const v2 = Math.max(1, this.hiz * this.hiz), gripAci = Math.atan((9.81 * (o.tutunmaG ?? 0.9) * Math.min(1.05, this.mu) * o.aks) / v2) * 1.2;
+    const geoAci = (0.56 * (o.donus ?? 1)) / (1 + Math.abs(this.hiz) / 12.5);
+    const maxAci = g.elFreni ? geoAci : Math.min(geoAci, Math.max(0.045, gripAci));
     const hedefDir = direksiyonGirdi * maxAci;
-    const toplamaHizi = direksiyonGirdi === 0 ? 3.2 + Math.abs(this.hiz) * 0.22 : 2.9;
+    const donmeHizi = (g.direksiyon ? 4.2 : 2.6 - Math.min(1.1, Math.abs(this.hiz) * 0.045)) * agirlikOran;
+    const toplamaHizi = direksiyonGirdi === 0 ? (3.0 + Math.abs(this.hiz) * 0.2) * agirlikOran : donmeHizi;
     this.dir += Math.max(-toplamaHizi * dt, Math.min(toplamaHizi * dt, hedefDir - this.dir));
 
     // 3) Dönüş, yüksek hızda hafif savrulma ve el freniyle kayma (yanal hız + sönüm)
     //    Kaygan zeminde (çamur, çayır) ön tekerler tam kavramaz (az döner) ve gövde yana kayar.
     const vAbs = Math.abs(this.hiz);
-    const temelDonus = (this.hiz * Math.tan(this.dir)) / o.aks;
-    const driftKatsayi = elFreni && vAbs > 3.5 ? 1.55 : vAbs > 16 ? 1.0 + ((vAbs - 16) / 18) * 0.28 : 1.0;
-    const donusTutunma = (0.35 + 0.65 * Math.min(1, mu)) * (0.25 + 0.75 * temas);
-    const yawHizi = temelDonus * driftKatsayi * donusTutunma;
+    const temelDonus = (this.hiz * Math.tan(this.dir)) / o.aks; // tekerlerin gösterdiği dönüş (kinematik)
+    // tutunma sınırı: yanal ivme ≤ tutunma·g; frende ön tekerlere yük biner (daha iyi döner), gazda kalkar
+    const aktarim = Math.max(-0.14, Math.min(0.16, -this.ivmeSon * 0.022));
+    const yanalSinir = 9.81 * (o.tutunmaG ?? 0.9) * Math.min(1.05, mu) * (0.25 + 0.75 * temas) * (1 + aktarim);
+    const yawSinir = yanalSinir / Math.max(vAbs, 1.2);
+    const elFrenKay = elFreni && vAbs > 3.5;
+    let hedefYaw;
+    if (elFrenKay) hedefYaw = Math.max(-yawSinir * 2.3, Math.min(yawSinir * 2.3, temelDonus * 1.6)); // arka kayar: araç döner
+    else hedefYaw = Math.max(-yawSinir, Math.min(yawSinir, temelDonus));
+    const asim = Math.max(0, Math.abs(temelDonus) - yawSinir); // fazla direksiyon: önden kayma
+    this.onKayma += ((elFrenKay ? 0 : Math.min(1, (asim * vAbs) / 6)) - this.onKayma) * Math.min(1, dt * 8);
+    // dönme eylemsizliği: ağır araç dönüşe geç girer, geç çıkar
+    const yawTepki = (elFrenKay ? 5.5 : 9) * agirlikOran * (0.4 + 0.6 * Math.min(1, mu));
+    this.yawHiz += (hedefYaw - this.yawHiz) * Math.min(1, dt * yawTepki);
+    const yawHizi = this.yawHiz;
     this.yon += yawHizi * dt;
+    // önden kaymada lastik sürtünmesi hızı yer
+    if (this.onKayma > 0.02) this.hiz -= Math.sign(this.hiz) * Math.min(vAbs, this.onKayma * 2.6 * dt);
 
     // Yanal savrulma kuvveti ve lastik tutunma sönümü
-    const merkezKac = this.hiz * yawHizi * (elFreni ? 0.55 : vAbs > 15 ? 0.28 : 0.14) * (1 + (1 - Math.min(1, mu)) * 1.4);
+    const merkezKac = this.hiz * yawHizi * (elFreni ? 0.55 : vAbs > 15 ? 0.2 : 0.1) * (1 + (1 - Math.min(1, mu)) * 1.4);
     this.yanalHiz -= merkezKac * dt;
     // çamurda yan eğimde gövde yavaşça aşağı kayar
     if (camur > 0.05 && mu < 0.9) {
@@ -214,7 +279,7 @@ export class Surus {
     const sertZemin = mu > 0.75 ? 1 : 0;
     const hedefKayma = Math.min(
       1,
-      Math.max(0, (Math.abs(this.yanalHiz) - 1.2) / 5.0) + (elFreni && vAbs > 4.5 ? 0.45 : 0),
+      Math.max(0, (Math.abs(this.yanalHiz) - 1.2) / 5.0) + (elFreni && vAbs > 4.5 ? 0.45 : 0) + this.onKayma * 0.55 + (this.abs ? 0.12 : 0),
     ) * sertZemin;
     this.kayma += (hedefKayma - this.kayma) * Math.min(1, dt * 10);
 
@@ -288,18 +353,30 @@ export class Surus {
       this.vites = 'N';
       this.rpm += (850 - this.rpm) * Math.min(1, dt * 6);
     } else {
+      // vites seçimi (geri kalma payı: küçültme eşiğin 1,2 m/s altında, gaz yoksa erken büyütme)
       let v = 1;
       for (let i = 1; i <= 5; i++) if (vSon >= ESIK[i - 1]) v = i;
-      this.vites = v;
+      const once = typeof this.vites === 'number' ? this.vites : v;
+      if (v < once && vSon > ESIK[once - 1] - 1.2) v = once;
+      if (v !== once && typeof this.vites === 'number') {
+        this.vitesOlay = v > once ? 1 : -1;
+        if (v > once && gaz) this.gecis = o.vitesGecis ?? 0.22; // büyütme: kısa çekiş boşluğu
+      }
+      this.vites = v; this.vitesNo = v;
       const alt = ESIK[v - 1], ust = ESIK[v];
       const oran = Math.min(1, Math.max(0, (vSon - alt) / Math.max(this.l4 ? 0.4 : 1, ust - alt)));
-      const hedefRpm = 1400 + oran * 4600 + (gaz ? 450 : 0) + this.kayma * 600 + this.patinaj * 2600;
-      this.rpm += (hedefRpm - this.rpm) * Math.min(1, dt * 9);
+      let hedefRpm = 1250 + oran * 4700 + (gaz ? 380 : 0) + this.kayma * 600 + this.patinaj * 2600;
+      if (this.gecis > 0) hedefRpm -= 900 * (this.gecis / (o.vitesGecis ?? 0.22)); // geçişte devir düşer, sonra yeni vitese oturur
+      this.rpm += (hedefRpm - this.rpm) * Math.min(1, dt * (this.gecis > 0 ? 14 : 9));
     }
     this.rpm = Math.min(7200, this.rpm);
+    // lambalar: fren yapılıyorsa stop, geri gidiyorsa geri vites lambası
+    this.geriVites = this.vites === 'R' || (fren && this.hiz < -0.05);
+    this.stop = (fren && !this.geriVites) || (gaz && this.hiz < -0.4);
 
     // 6) Teker teması ve süspansiyon (kasaba arabası: dört nokta + görsel yay; 4x4 kendi yaylarını kurar)
     const ivme = dt > 1e-4 ? (this.hiz - oncekiHiz) / dt : 0;
+    this.ivmeSon += (Math.max(-15, Math.min(10, ivme)) - this.ivmeSon) * Math.min(1, dt * 10);
     const yanalIvme = this.hiz * yawHizi + this.yanalHiz * 0.8;
     this._suspansiyon(dt, ivme, yanalIvme, yuzey);
   }
@@ -319,11 +396,12 @@ export class Surus {
     this.zeminYatis += (Math.atan2((sOn + sArka - sgOn - sgArka) / 2, 1.60) - this.zeminYatis) * k;
 
     // Yaylı süspansiyon: hızlanmada burun hafif kalkar (+egim), frende öne çöker (-egim); virajda dışa yatar
-    const hedefSuspEgim = Math.max(-0.055, Math.min(0.045, ivme * 0.0038));
-    const hedefSuspYatis = Math.max(-0.075, Math.min(0.075, -yanalIvme * 0.0085));
+    const o = this.oz, ek = o.egimKat ?? 1, yk = o.yatisKat ?? 1;
+    const hedefSuspEgim = Math.max(-0.06 * ek, Math.min(0.05 * ek, ivme * 0.0042 * ek));
+    const hedefSuspYatis = Math.max(-0.085 * yk, Math.min(0.085 * yk, -yanalIvme * 0.0088 * yk));
 
-    // Sönümlü yay integrasyonu
-    const yay = 42, sonum = 9.5;
+    // Sönümlü yay integrasyonu (ağır araç daha yumuşak ve yavaş salınır)
+    const yay = 42 * Math.sqrt(Math.max(0.4, Math.min(1.3, 1250 / (o.agirlik ?? 1080)))), sonum = 9.5 * Math.sqrt(yay / 42);
     this.suspEgimHiz += ((hedefSuspEgim - this.suspEgim) * yay - this.suspEgimHiz * sonum) * dt;
     this.suspEgim += this.suspEgimHiz * dt;
     this.suspYatisHiz += ((hedefSuspYatis - this.suspYatis) * yay - this.suspYatisHiz * sonum) * dt;
@@ -340,7 +418,8 @@ export class Surus {
 // virajda dışa yatar, çukurda teker sarkar, tepede havalanır. Çamurda tekerler batar; toprakta pürüz tümsekleri hissedilir.
 export const ARAZI = {
   max: 33.0, maxGeri: 7.0, torkTaban: 4.3, torkEk: 2.7,
-  cekis: 11.0, fren: 15.0,
+  guc: 62, ilkIvme: 4.0, agirlik: 2100, tutunmaG: 0.82, vitesGecis: 0.3, yatisKat: 1.2,
+  cekis: 11.0, fren: 9.8,
   camurMu: 0.33, camurDirenc: 0.78, kazmaCeza: 0.55,
   l4Max: 9.7, l4Tork: 2.4, l4Tutunma: 1.1,
   burun: 2.72, yariEn: 0.96, aks: 3.1, dikEsik: 0.78,

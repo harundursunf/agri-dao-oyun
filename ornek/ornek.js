@@ -1,6 +1,7 @@
 // Tarayıcı tarafı: çizici, kipler (arac/yaya), ses, gösterge ve mini harita. Dünyanın kendisi sahne.js'te.
 import * as THREE from './lib/three.module.js';
 import { dunyaKur, gokOlustur, yenidenOrnekle, AYAR } from './sahne.js';
+import { surusAyarindan } from './surus.js';
 import { PROFIL } from './stiller/ortak.js';
 import { gunlukBaslat } from './gunluk.js';
 import { dokunmatikKur } from './dokunmatik.js';
@@ -713,7 +714,8 @@ async function basla() {
       if (plaka) araba.plakaAyarla(plaka);
       const a = m.surusAyar ?? {}, aks = a.aks ?? 2.6, olcek = (a.ivme ?? 8.6) / 8.6;
       araba.tekerYaricap = a.tekerYaricap ?? 0.34; araba.tur = tur;
-      Object.assign(surus.oz, { max: a.maxHiz ?? 29.5, torkTaban: 5.4 * olcek, torkEk: 4.0 * olcek, fren: a.fren ?? 16.5, aks, burun: aks / 2 + 0.85, yariEn: tur === 'minibus' || tur === 'panelvan' ? 0.98 : tur === 'traktor' ? 0.95 : tur === 'kamyonet' ? 0.88 : 0.8 });
+      Object.assign(surus.oz, { torkTaban: 5.4 * olcek, torkEk: 4.0 * olcek }, surusAyarindan(a, tur)); // güç, ilk ivme, fren, tutunma, ağırlık (surus.js)
+      araba.model = m; // kabin kamerası, direksiyon, ibreler, lambalar (araclar-modeller.js arayüzü)
       for (const f of farIsiklari) { f.position.z = aks / 2 + 0.85; f.position.y = 0.55 + (a.yerdenYukseklik ?? 0.2) * 1.2; }
       return true;
     };
