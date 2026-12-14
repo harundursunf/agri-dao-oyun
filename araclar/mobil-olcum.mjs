@@ -49,6 +49,17 @@ try {
     if (await gaz.count()) { await gaz.dispatchEvent('pointerdown'); await bekle(5000); await gaz.dispatchEvent('pointerup'); } else { await sayfa.keyboard.down('KeyW'); await bekle(5000); await sayfa.keyboard.up('KeyW'); }
   });
   await sayfa.screenshot({ path: path.join(CIK, `surus${EK ? '-' + EK : ''}.png`) });
+  // 4x4 ile köye (Karabulak) ve köy yolunda gaz (dokunmatik pedal)
+  if (await sayfa.evaluate(() => window.__oyun.koyYukle?.() ?? false)) {
+    await sayfa.evaluate(() => window.__oyun.koyGit('Karabulak', 'arazi'));
+    await aralik('4x4 köyde', 3000);
+    await aralik('4x4 sürüş', 0, async () => {
+      const gaz = sayfa.locator('[data-dok="gaz"]');
+      await gaz.dispatchEvent('pointerdown'); await bekle(5000); await gaz.dispatchEvent('pointerup');
+    });
+    console.log('çizim raporu:', await sayfa.evaluate(() => window.__cizimRaporu?.() ?? ''));
+    await sayfa.screenshot({ path: path.join(CIK, `arazi${EK ? '-' + EK : ''}.png`) });
+  }
   await sayfa.evaluate(() => { const s = window.__oyun; s.testGit(7884, -12988, 'yaya'); });
   await aralik('şantiye', 5000);
   console.log('çizim raporu:', await sayfa.evaluate(() => window.__cizimRaporu?.() ?? ''));

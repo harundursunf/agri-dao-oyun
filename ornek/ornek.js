@@ -15,6 +15,7 @@ import { binekKipiKur } from './kipler/binek.js';
 import { kayakKipiKur, kayakTakimiOlustur, karTozuOlustur } from './kipler/kayak.js';
 import { balonKipiKur } from './kipler/balon.js';
 import { santiyeKipiKur } from './kipler/santiye.js';
+import { araziKipiKur } from './kipler/arazi.js';
 import { balonOlustur, BALON_ALANI } from './balon.js';
 import { KaziAlani } from './kazi.js';
 import { kepceOlustur, dozerOlustur, kamyonOlustur, santiyeDonatiKur, SANTIYE_MERKEZ } from './santiye.js';
@@ -30,6 +31,7 @@ import { trafikKur } from './trafik.js';
 import { oyunUiKur, kayitOku } from './oyun-ui.js';
 import { gorevYoneticisiKur } from './gorevler.js';
 import { zamanKur } from './zaman.js';
+import { koylerKur } from './koyler.js';
 
 const P = new URLSearchParams(location.search);
 const FOTO = P.has('foto'), GORUS = P.get('gorus') ?? 'yol';
@@ -507,6 +509,11 @@ async function basla() {
   // Tembel (lazy) alt sistemler: açılış süresini <7 sn tutmak için bölgeye yaklaşınca / ilk kareden sonra kurulur
   let binekKip = null, balonKip = null, santiyeKip = null, dogalYerler = null;
   let yayalar = null, trafik = null, hayat = null;
+  // Köyler (koyler.js): açılıştan sonra arka planda yüklenir; ızgara, yol, çamur, tabela ve yapılar kameraya göre gelir/gider
+  let koyDunya = null, koyZaman = 0, koyYukleniyor = null;
+  const koyleriYukle = () => (koyYukleniyor ??= koylerKur({ d, sahne, renderer, kamera, mobil: MOBIL })
+    .then((k) => { koyDunya = k; ctx.koyler = k; k.guncelle(kamera.position.x, kamera.position.z); return k; })
+    .catch((h) => { console.error('köyler yüklenemedi', h); koyYukleniyor = null; return null; }));
   // Uzaklık sınırı: dağ donatısı ve binekler (yüzlerce küçük parça) uzaktayken çizilmez; saniyede iki kez denetlenir.
   // Durağan parçalarda sınır küresi bir kez hesaplanır; hareketlilerde (binekler) anlık konum kullanılır.
   const UZAK_MENZIL = MOBIL ? 700 : 1500, _uzKure = new WeakMap(), _uzKutu = new THREE.Box3(), _uzS = new THREE.Sphere(), _uzV = new THREE.Vector3();
@@ -587,6 +594,8 @@ async function basla() {
       dogalYerler = dogalYerlerKur(zemin, maxAniso);
       sahne.add(dogalYerler.grup);
     }
+    const kt = performance.now();
+    if (koyDunya && kt - koyZaman > 250) { koyZaman = kt; koyDunya.guncelle(px, pz); }
   };
   bolgeHazirla(surus.x, surus.z);
 
@@ -605,7 +614,11 @@ async function basla() {
         ctx.kip.kaydet('balon', balonKip);
       }
       bolgeHazirla(durak.x, durak.z);
-      if (hedefKip === 'arac' && durak.arac) {
+      koyDunya?.hazirla(durak.x, durak.z); // köy arazisi, yolları ve yapıları hemen (yükleniyor ekranı açıkken)
+      if (hedefKip === 'arazi' && ctx.arazi && durak.arac) { // köylere 4x4 ile
+        ctx.arazi.konumla(durak.x, durak.z, durak.yon ?? 0);
+        ctx.kip.gec('arazi');
+      } else if (hedefKip === 'arac' && durak.arac) {
         surus.x = durak.x;
         surus.z = durak.z;
         surus.yon = durak.yon ?? 0;
@@ -666,6 +679,17 @@ async function basla() {
     },
   });
   oyunUi.baglaGorevler(gorevler);
+  // ---- 4x4 arazi aracı (kipler/arazi.js): başlangıç arabasının arkasında park, F ile bin; gece farları 4x4'e taşınır;
+  //      kasaba arabasıyla çarpışma (iki araç birbirinin içinden geçmez). Işınlanma: ctx.arazi.konumla(x, z, yon) + kip.gec('arazi')
+  {
+    const araziKip = araziKipiKur(ctx, { bildir: oyunUi.bildir });
+    araziKip.farlariAl(farIsiklari);
+    ctx.kip.kaydet('arazi', araziKip);
+    ctx.arazi = araziKip;
+    window.__arazi = araziKip; // deneme betikleri (araclar/arazi-dene.mjs)
+    const kipGuncelle = ctx.kip.guncelle.bind(ctx.kip);
+    ctx.kip.guncelle = (dt) => { kipGuncelle(dt); if (ctx.kip.aktifAd === 'arac' || ctx.kip.aktifAd === 'arazi') araziKip.engelCoz(surus); };
+  }
   console.timeEnd('arayuz');
 
   // ---- Tarihi yer bilgi kartları (yaya kipinde F · Bilgi) ----
@@ -765,6 +789,7 @@ async function basla() {
     yayalar = yayaNpcKur(sahne, sehir, zemin, bolgeler, MOBIL ? 16 : KALITE === 'dusuk' ? 32 : 64);
     if (kalabalikOran < 1) yayalar.sinirla(kalabalikOran);
   }, 420);
+  setTimeout(() => { if (!FOTO) koyleriYukle(); }, 1500);
   setTimeout(() => {
     if (!balonKip) {
       balonKip = balonKipiKur(ctx);
@@ -781,6 +806,7 @@ async function basla() {
     m.translate(R, R); m.rotate(k.yon - Math.PI); m.scale(ZOOM, ZOOM);
     m.translate(-(k.x - Y.x0) * S, -(k.z - Y.z0) * S);
     m.drawImage(hc, 0, 0);
+    if (koyDunya && !zemin.yakin.icinde(k.x, k.z, 320)) koyDunya.miniHaritaCiz(m, Y, S, k.x, k.z, ZOOM);
     // Etkin kurye işinin rotası mini haritada altın çizgi olarak çizilir
     const rotaN = oyunUi.etkinRota();
     if (rotaN && rotaN.length > 1) {
@@ -1064,6 +1090,10 @@ async function basla() {
     window.__oyun = {
       menu: oyunUi.menuAcik ? 'acik' : 'kapali',
       kip: ctx.kip.aktifAd,
+      koyYukle: () => koyleriYukle().then((q) => !!q),
+      koySayac: () => koyDunya?.sayac() ?? null,
+      koyGit: (ad, kip = 'arazi') => { const q = koyDunya?.liste.find((v) => v.ad === ad); if (!q) return false; const p = q.durak(); isinlanHemen({ id: 'koy:' + q.id, ad: q.ad, arac: true, ...p }, kip); return p; },
+      zeminTuru: (x, z) => zemin.zeminTuru?.(x, z) ?? null,
       hiz: Math.abs(k.hiz * 3.6),
       x: Math.round(k.x * 10) / 10,
       y: Math.round(k.y * 100) / 100,
@@ -1094,6 +1124,7 @@ async function basla() {
       testGit(x, z, kip = 'yaya', yon = 0) {
         if (pasaj.icerde) pasaj.cik();
         bolgeHazirla(x, z);
+        koyDunya?.hazirla(x, z);
         if (kip === 'arac') {
           surus.x = x; surus.z = z; surus.yon = yon; surus.hiz = 0; surus.y = zemin.yuzeyY(x, z);
           araba.grup.position.set(surus.x, surus.y, surus.z);

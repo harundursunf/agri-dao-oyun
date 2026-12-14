@@ -1,5 +1,5 @@
 // Dokunmatik kontroller (telefon/tablet): kipe göre değişen düzen.
-//   araç ve iş makinesi: solda direksiyon simidi (çevirdikçe ara değerli döner, bırakınca ortalar), sağda gaz/fren pedalı, el freni
+//   araç, 4x4 ve iş makinesi: solda direksiyon simidi (çevirdikçe ara değerli döner, bırakınca ortalar), sağda gaz/fren pedalı, el freni
 //   yürüyüş: solda joystick; koş (aç/kapa), zıpla
 //   diğer (at, kayak, balon): solda joystick
 //   her kipte: bağlama göre yazısı değişen eylem düğmesi (F: Bin / İn / Kullan…), kamera; yükleyicide kova paneli
@@ -104,7 +104,7 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
   let sonDuzen = '', sonMakine = '';
   setInterval(() => {
     const kip = ctx.kip.aktifAd;
-    const duzen = kip === 'arac' || kip === 'santiye' ? 'dok-arac' : kip === 'yaya' ? 'dok-yaya' : 'dok-diger';
+    const duzen = kip === 'arac' || kip === 'santiye' || kip === 'arazi' ? 'dok-arac' : kip === 'yaya' ? 'dok-yaya' : 'dok-diger';
     if (duzen !== sonDuzen) {
       kok.classList.remove('dok-arac', 'dok-yaya', 'dok-diger'); kok.classList.add(duzen);
       b.sol = b.sag = b.gaz = b.fren = b.elFreni = false; b.direksiyon = 0; aci = 0; dirUygula(); joySifirla();
@@ -115,7 +115,7 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
     eylem.textContent = metin ? (metin.length > 18 ? metin.slice(0, 17) + '…' : metin) : 'Etkileşim';
     eylem.classList.toggle('hazir', !!metin);
     // bindiğin iş makinesine özel düğmeler (kepçe: kabin/bom/kol/kova, dozer: bıçak, kamyon: damper, yükleyici: kova)
-    const yazi = String(vites?.textContent ?? ''), makine = kip === 'santiye' ? (MAKINE.find(([on]) => yazi.startsWith(on))?.[1] ?? '') : '';
+    const yazi = String(vites?.textContent ?? ''), makine = kip === 'santiye' ? (MAKINE.find(([on]) => yazi.startsWith(on))?.[1] ?? '') : /^4[HL]/.test(yazi) ? 'arazi' : '';
     if (makine !== sonMakine) { for (const g of gruplar) g.style.display = g.dataset.makine === makine ? 'grid' : 'none'; sonMakine = makine; }
     if (yatay) yatay.style.display = innerHeight > innerWidth * 1.05 ? 'flex' : 'none';
   }, 250);

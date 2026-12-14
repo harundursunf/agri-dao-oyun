@@ -324,6 +324,69 @@ export function sesSistemiKur() {
     }
   }
 
+  // 8) 4x4 arazi aracı: kalın dizel gürlemesi (ateşleme frekansında kare dalga), çakıl/toprak hışırtısı,
+  //    çamur vıcıklaması (alçak gürültü + rastgele "vıcık" patlamaları) ve çamurda boşa dönen tekerin fışırtısı
+  let az = null, vicikBekle = 0;
+  function araziHazirla() {
+    const gurultuZinciri = (tip, f, q) => {
+      const src = ctx.createBufferSource(); src.buffer = gurultuBuf; src.loop = true;
+      const flt = ctx.createBiquadFilter(); flt.type = tip; flt.frequency.value = f; flt.Q.value = q;
+      const g = ctx.createGain(); g.gain.value = 0.0001;
+      src.connect(flt); flt.connect(g); g.connect(ana); src.start(0, Math.random() * 1.5);
+      return { flt, g };
+    };
+    const osc = ctx.createOscillator(); osc.type = 'square'; osc.frequency.value = 28;
+    const oFlt = ctx.createBiquadFilter(); oFlt.type = 'lowpass'; oFlt.frequency.value = 110; oFlt.Q.value = 3.2;
+    const oG = ctx.createGain(); oG.gain.value = 0.0001;
+    osc.connect(oFlt); oFlt.connect(oG); oG.connect(ana); osc.start();
+    az = { osc, oFlt, oG, cakil: gurultuZinciri('bandpass', 2100, 0.7), camur: gurultuZinciri('lowpass', 360, 1.2), fis: gurultuZinciri('bandpass', 820, 1.4) };
+  }
+  function vicik(siddet) {
+    if (!hazir || !ctx || sessiz) return;
+    const t = ctx.currentTime, f0 = 120 + Math.random() * 110;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 0.35, t + 0.09);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.11 * siddet, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+    o.connect(g); g.connect(ana); o.start(t); o.stop(t + 0.12);
+    const src = ctx.createBufferSource(); src.buffer = gurultuBuf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 700 + Math.random() * 500;
+    const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.07 * siddet, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    src.connect(flt); flt.connect(g2); g2.connect(ana); src.start(t, Math.random() * 1.5, 0.08);
+  }
+  function araziGuncelle(dt, { rpm = 850, gaz = 0, etkin = false, camur = 0, patinaj = 0, hiz = 0, toprak = 0 } = {}) {
+    if (!hazir || !ctx || !gurultuBuf) return;
+    if (!az) { if (!etkin) return; araziHazirla(); }
+    const t = ctx.currentTime, v = Math.abs(hiz);
+    az.osc.frequency.setTargetAtTime(Math.max(14, (rpm / 60) * 2 * 0.5), t, 0.05); // 4 silindir: ateşleme = devir/30 (yarısı: kalın)
+    az.oFlt.frequency.setTargetAtTime(85 + gaz * 170 + (rpm / 7000) * 120, t, 0.06);
+    az.oG.gain.setTargetAtTime(etkin ? 0.05 + gaz * 0.075 : 0.0001, t, 0.08);
+    const cakil = etkin ? toprak * Math.min(1, v / 10) * (1 - camur) : 0;
+    az.cakil.flt.frequency.setTargetAtTime(1600 + v * 45, t, 0.1);
+    az.cakil.g.gain.setTargetAtTime(cakil > 0.02 ? cakil * 0.06 : 0.0001, t, 0.1);
+    const cam = etkin ? camur * Math.min(1, (v + patinaj * 5) / 6) : 0;
+    az.camur.g.gain.setTargetAtTime(cam > 0.02 ? cam * (0.11 + 0.05 * Math.sin(t * 9)) : 0.0001, t, 0.06);
+    const fis = etkin ? patinaj * (0.35 + camur * 0.65) : 0;
+    az.fis.flt.frequency.setTargetAtTime(650 + patinaj * 500, t, 0.08);
+    az.fis.g.gain.setTargetAtTime(fis > 0.03 ? fis * 0.11 : 0.0001, t, 0.06);
+    if (cam > 0.05) {
+      vicikBekle -= dt * (0.6 + cam * (v * 0.5 + patinaj * 6));
+      if (vicikBekle <= 0) { vicik(0.5 + Math.random() * 0.5 * cam); vicikBekle = 0.35 + Math.random() * 0.8; }
+    }
+  }
+  // süspansiyon tampona vurunca: tok gümleme + kısa metal tıkırtısı
+  function suspansiyonDarbe(siddet) {
+    if (!hazir || !ctx || sessiz || !gurultuBuf) return;
+    const t = ctx.currentTime, s = Math.max(0.1, Math.min(1, siddet));
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(78, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.18);
+    g.gain.setValueAtTime(0.32 * s, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    o.connect(g); g.connect(ana); o.start(t); o.stop(t + 0.21);
+    const src = ctx.createBufferSource(); src.buffer = gurultuBuf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 1500; flt.Q.value = 3;
+    const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.08 * s, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    src.connect(flt); flt.connect(g2); g2.connect(ana); src.start(t, Math.random(), 0.07);
+  }
+
   function sessizDegistir() {
     sessiz = !sessiz;
     if (hazir && ana && ctx) ana.gain.setTargetAtTime(sessiz ? 0 : 0.45, ctx.currentTime, 0.04);
@@ -342,6 +405,8 @@ export function sesSistemiKur() {
     dizelGuncelle,
     hidrolikGuncelle,
     ortamGuncelle,
+    araziGuncelle,
+    suspansiyonDarbe,
     sessizDegistir,
     get sessiz() { return sessiz; },
   };
