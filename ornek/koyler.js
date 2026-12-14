@@ -878,6 +878,19 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
       return en;
     },
     duzenAl,
+    // tarlalar: (x,z)'nin r metre çevresinde uydu örtüsünün (ESA WorldCover) "ekili alan" (40) dediği 20 m'lik hücrelerin merkezleri
+    tarlaHucreleri(x, z, r = 1500) {
+      const sonuc = [];
+      for (let ti = Math.floor((x - r - K.x0) / KB); ti <= Math.floor((x + r - K.x0) / KB); ti++) for (let tj = Math.floor((z - r - K.z0) / KB); tj <= Math.floor((z + r - K.z0) / KB); tj++) {
+        const t = karolar.get(ANAH(ti, tj)); if (!t?.ortu) continue;
+        for (let j = 0; j < KN - 1; j++) for (let i = 0; i < KN - 1; i++) {
+          if (t.ortu[j * KN + i] !== 40) continue;
+          const cx = t.x0 + i * KA, cz = t.z0 + j * KA;
+          if (Math.hypot(cx - x, cz - z) <= r && !yolBul(cx, cz, 2) && !zemin.dizin?.icinde?.(cx, cz)) sonuc.push([cx, cz]);
+        }
+      }
+      return sonuc;
+    },
     // deneme: (x,z)'ye en yakın engel çokgeni (avlu duvarı, tezek, direk...) — düz [x,z,...]
     engelBul(x, z, r = 120) { let en = null, enD = r; for (const k of koyler) for (const p of k.engeller ?? []) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < enD && p.length === 8 && Math.hypot(p[0] - p[4], p[1] - p[5]) > 4) { enD = d; en = p; } } return en; },
     // ayar null ise bu cihazdaki düzen silinir (ortak düzen ya da kendi seçimi geçerli olur); ortak: oyun dosyasına da yaz (yalnız bu bilgisayarda)
