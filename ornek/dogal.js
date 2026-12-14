@@ -132,45 +132,52 @@ function nuhKur(zemin, maxAniso) {
   const s = Math.sin(yon), c = Math.cos(yon);
   const pt = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c];
 
-  // Sürekli organik gemi gövdesi ızgarası: 40 boyuna × 13 enine düğüm
-  const NV = 40, NU = 13;
-  // Enine kesit: [uOran, yükseklik katkısı m, renk] — dış etek → yüksek kaya sırtı → iç çanak → orta kabartı
+  // Sürekli organik gemi gövdesi ızgarası: 44 boyuna × 13 enine düğüm
+  const NV = 44, NU = 13;
+  // Enine kesit: [uOran, yükseklik katkısı m, renk] — dış etek → yumuşak toprak sırtı → iç çanak → orta kabartı
   const enKesit = [
-    [-1.28, -0.55, '#b89f6b'],
-    [-1.08,  0.95, '#9d835b'],
-    [-0.94,  3.55, '#786047'],
-    [-0.82,  2.85, '#8c7252'],
-    [-0.62,  1.15, '#a8906a'],
-    [-0.30,  0.85, '#b39c76'],
-    [ 0.00,  1.35, '#a68d68'],
-    [ 0.30,  0.85, '#b39c76'],
-    [ 0.62,  1.15, '#a8906a'],
-    [ 0.82,  2.85, '#8c7252'],
-    [ 0.94,  3.55, '#786047'],
-    [ 1.08,  0.95, '#9d835b'],
-    [ 1.28, -0.55, '#b89f6b'],
+    [-1.36, -0.45, '#b89f6b'],
+    [-1.14,  0.65, '#a88e63'],
+    [-0.94,  2.85, '#967c58'],
+    [-0.80,  2.35, '#a08660'],
+    [-0.60,  1.05, '#ad956e'],
+    [-0.30,  0.80, '#b59e77'],
+    [ 0.00,  1.25, '#aa916b'],
+    [ 0.30,  0.80, '#b59e77'],
+    [ 0.60,  1.05, '#ad956e'],
+    [ 0.80,  2.35, '#a08660'],
+    [ 0.94,  2.85, '#967c58'],
+    [ 1.14,  0.65, '#a88e63'],
+    [ 1.36, -0.45, '#b89f6b'],
   ];
 
   const P = [], C = [], I = [];
   const col = new THREE.Color();
+  const disToprak = new THREE.Color('#b89f6b');
   const kesitRenk = enKesit.map((e) => new THREE.Color(e[2]));
 
   for (let j = 0; j < NV; j++) {
     const v = (j / (NV - 1)) * 2 - 1; // -1 (kıç) .. +1 (sivri baş)
-    // Gemi gövdesi genişlik zarfı: uçlarda 0'a sivrilir, ortada ~24 m yarı genişlik (~160 m boy)
-    const zarf = Math.pow(Math.max(0, 1 - v * v), 0.62);
+    // Gemi gövdesi genişlik zarfı: uçlarda 0'a yumuşakça sivrilir, ortada ~24 m yarı genişlik (~160 m boy)
+    const temel = Math.max(0, 1 - v * v);
+    const zarf = Math.pow(temel, 0.62);
     const yariEn = 24 * zarf;
     const lz = v * 80;
-    const ucYumusak = Math.min(1, zarf * 2.2);
+    // Uçlarda kabartı ve renk sıfıra yumuşakça sönerek toprağa karışır (dik duvar / kara zikzak oluşmaz!)
+    const ucYumusak = Math.pow(temel, 0.85);
+    const renkKarisim = Math.min(1, ucYumusak * 2.4);
 
     for (let i = 0; i < NU; i++) {
       const [uOran, dyBaz] = enKesit[i];
-      const lx = uOran * (yariEn + 1.6);
+      const lx = uOran * (yariEn + 3.0);
       const [wx, wz] = pt(lx, lz);
-      const n = gur(wx * 0.4, wz * 0.4) * 0.55 * ucYumusak;
-      const dy = dyBaz * (0.28 + 0.72 * ucYumusak) + n;
+      const n = gur(wx * 0.35, wz * 0.35) * 0.42 * ucYumusak;
+      const dy = dyBaz < 0
+        ? dyBaz * (0.22 + 0.78 * ucYumusak)
+        : dyBaz * ucYumusak + n;
       P.push(wx, zemin.y(wx, wz) + dy, wz);
-      col.copy(kesitRenk[i]).multiplyScalar(0.92 + 0.14 * (0.5 + 0.5 * gur(wx * 0.8, wz * 0.8)));
+      col.copy(disToprak).lerp(kesitRenk[i], renkKarisim)
+        .multiplyScalar(0.95 + 0.10 * (0.5 + 0.5 * gur(wx * 0.6, wz * 0.6)));
       C.push(col.r, col.g, col.b);
     }
   }
@@ -185,9 +192,9 @@ function nuhKur(zemin, maxAniso) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   geo.setIndex(I);
   geo.computeVertexNormals();
-  const olusumMesh = new THREE.Mesh(geo, mat('arazi', '#ffffff', { vertexColors: true, flatShading: true }));
+  const olusumMesh = new THREE.Mesh(geo, mat('arazi', '#ffffff', { vertexColors: true, flatShading: false }));
   olusumMesh.receiveShadow = true;
-  olusumMesh.castShadow = true;
+  olusumMesh.castShadow = false;
   g.add(olusumMesh);
 
   // Ziyaretçi merkezi ve seyir terası (yamaca tam oturan derin kaide)
