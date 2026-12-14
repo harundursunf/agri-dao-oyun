@@ -4,7 +4,8 @@
 // köylüleri al → durağa dön → sefer özeti. Hedef evler köy verisindeki gerçek bina tabanları (OSM / Microsoft); "ev 3" gibi adlanır.
 // Minibüs kipi ('minibus'): Surus (ağır araç ayarı), minibus.js modeli, dört kamera (Yakın, Geniş, Yüksek, Kabin).
 import * as THREE from './lib/three.module.js';
-import { Surus } from './surus.js';
+import { Surus, surusAyarindan } from './surus.js';
+import { surusKamerasiKur } from './kabin.js';
 import { AYAR } from './sahne.js';
 import { minibusOlustur } from './minibus.js';
 import { aracModeliOlustur } from './araclar-modeller.js';
@@ -90,15 +91,16 @@ function durakTabelasi() {
 // ---------------- minibüs kipi ----------------
 function minibusKipiKur(ctx, { bildir, park }) {
   const { sahne, zemin, d } = ctx, mobil = !!AYAR.mobil;
-  const s = new Surus(zemin, d.dizin, park, OZ);
   // Gemini'nin köy minibüsü (araclar-modeller.js); kurulamazsa yedek sade minibüs (minibus.js). Arayüz aynı: kapi, kapiAc, yolcuAyarla, kabinGoz, R
   let model;
   try { model = aracModeliOlustur('minibus', { mobil }); if (!model?.kapi || !model.kapiAc || !model.yolcuAyarla || !model.kabinGoz) throw new Error('eksik arayüz'); }
   catch (h) { console.warn('Gemini minibüsü kurulamadı, sade minibüs', h); model = minibusOlustur({ mobil }); }
   sahne.add(model.grup);
+  // ağır araç: güç, fren, tutunma, ağırlık ve yatış garajdaki minibüs ayarından (surus.js: surusAyarindan)
+  const s = new Surus(zemin, d.dizin, park, { ...OZ, ...surusAyarindan(model.surusAyar ?? { maxHiz: 24, ivme: 6.2, fren: 13, donus: 0.82, agirlik: 2850, aks: 3.4 }, 'minibus'), burun: 3.1, yariEn: 1.0 });
   const yuzey = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
-  let kameraKipi = 0, ilkKare = true, fareAci = 0, fareEgim = 0, fareBekleme = 0, simdiFov = 60, eskiNear = null, yatisEk = 0;
-  const _k = new THREE.Vector3(), _v = new THREE.Vector3();
+  let kameraKipi = 0, yatisEk = 0;
+  const kam = surusKamerasiKur();
   function modelGuncelle(dt) {
     model.grup.position.set(s.x, s.y, s.z);
     yatisEk += ((s.yatis - s.zeminYatis) * 0.6 - yatisEk) * Math.min(1, dt * 6); // yüksek gövde virajda biraz daha yatar
@@ -107,7 +109,7 @@ function minibusKipiKur(ctx, { bildir, park }) {
     else { for (const t of model.tekerler) t.rotation.x += (s.tekerHizi * dt) / 0.36; for (const o of model.onlar) o.rotation.y = s.dir; }
     model.grup.updateMatrixWorld();
   }
-  function konumla(x, z, yon = 0) { s.bas = { x, z, yon }; s.sifirla(); modelGuncelle(0); ilkKare = true; }
+  function konumla(x, z, yon = 0) { s.bas = { x, z, yon }; s.sifirla(); modelGuncelle(0); kam.sifirla(); }
   konumla(park.x, park.z, park.yon);
 
   ctx.etkilesim.ekle({
@@ -130,51 +132,35 @@ function minibusKipiKur(ctx, { bildir, park }) {
     ad: 'minibus', surus: s, model, konumla,
     gir(c, veri) {
       if (veri && Number.isFinite(veri.x)) konumla(veri.x, veri.z, veri.yon ?? 0);
-      ilkKare = true; fareAci = 0; fareEgim = 0;
-      c.hud.ipucuAyarla('<kbd>W</kbd><kbd>S</kbd> gaz/fren · <kbd>A</kbd><kbd>D</kbd> yön · <kbd>Boşluk</kbd> el freni · <kbd>C</kbd> kamera<br>' +
+      kam.sifirla();
+      c.hud.ipucuAyarla('<kbd>W</kbd><kbd>S</kbd> gaz/fren · <kbd>A</kbd><kbd>D</kbd> yön · <kbd>Boşluk</kbd> el freni · <kbd>C</kbd> kamera (kabin) · <kbd>J</kbd> far · <kbd>Q</kbd><kbd>E</kbd> sinyal<br>' +
         'Durakta dur: <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> sefer seç · <kbd>X</kbd> seferi bırak · <kbd>F</kbd> in');
     },
     cik(c) {
-      c.ses.motorGuncelle(850, 0, false); c.ses.kaymaGuncelle(0); model.icGorunum?.(false); c.kamera.up.set(0, 1, 0);
-      if (eskiNear !== null) { c.kamera.near = eskiNear; c.kamera.updateProjectionMatrix(); eskiNear = null; }
+      c.ses.motorGuncelle(850, 0, false); c.ses.kaymaGuncelle(0); c.ses.yolGuncelle?.(0, 'asfalt', false);
+      kam.birak(c, model);
+      c.isiklar?.birak?.(model);
     },
     guncelle(c, dt) {
       const g = c.girdi;
       if (g.tusuAldi('KeyC')) kameraKipi = (kameraKipi + 1) % KAMERALAR.length;
       s.guncelle(dt, g.basili);
+      if (s.sonDarbe > 0) kam.darbe(s.sonDarbe);
       modelGuncelle(dt);
-      model.farlar?.((c.o?.zaman?.gece ?? 0) > 0.2);
+      kam.icGuncelle(model, s);
       c.ses.motorGuncelle(s.rpm * 0.72, s.gazOrani, true);
       c.ses.kaymaGuncelle(s.kayma);
+      c.ses.yolGuncelle?.(Math.abs(s.hiz), s.zeminTur, true);
+      if (s.vitesOlay) { c.ses.vitesSesi?.(s.vitesOlay, s.oz.agirlik ?? 2850); s.vitesOlay = 0; }
+      c.ses.elFreniGuncelle?.(!!g.basili.elFreni && Math.abs(s.hiz) < 40);
+      if (c.isiklar) c.isiklar.surus(dt, { s, model, grup: model.grup, tur: 'minibus' });
+      else model.farlar?.((c.o?.zaman?.gece ?? 0) > 0.2);
     },
     kamera(c, dt) {
-      const { kamera, girdi } = c, K = KAMERALAR[kameraKipi];
-      if (girdi.fare.surukle) { fareAci -= girdi.fare.dx * 0.006; fareEgim = Math.max(-0.3, Math.min(0.65, fareEgim + girdi.fare.dy * 0.0045 * (K.kabin ? -1 : 1))); fareBekleme = 1.4; }
-      else if (fareBekleme > 0) fareBekleme = Math.max(0, fareBekleme - dt);
-      else { const k = Math.abs(s.hiz) > 1.5 ? 3.5 : 1.4; fareAci *= Math.exp(-k * dt); fareEgim *= Math.exp(-k * dt); }
-      const hizOran = Math.min(1, Math.abs(s.hiz) / 24), hedefFov = K.kabin ? 72 : 60 + 10 * hizOran;
-      simdiFov += (hedefFov - simdiFov) * Math.min(1, dt * 5);
-      if (Math.abs(kamera.fov - simdiFov) > 0.02) { kamera.fov = simdiFov; kamera.updateProjectionMatrix(); }
-      model.icGorunum?.(!!K.kabin);
-      if (K.kabin) {
-        if (eskiNear === null) { eskiNear = kamera.near; kamera.near = 0.12; kamera.updateProjectionMatrix(); }
-        model.kabinGoz(_k); kamera.position.copy(_k);
-        const yon = s.yon + fareAci; kamera.up.set(0, 1, 0).applyQuaternion(model.grup.quaternion); kamera.lookAt(_k.x + Math.sin(yon) * 10, _k.y - 1.0 + fareEgim * 6 + Math.sin(s.egim) * 10, _k.z + Math.cos(yon) * 10); // gövdeyle birlikte yatar
-        ilkKare = true; return;
-      }
-      if (eskiNear !== null) { kamera.near = eskiNear; kamera.updateProjectionMatrix(); eskiNear = null; }
-      kamera.up.set(0, 1, 0);
-      const yon = s.yon + fareAci, fx = Math.sin(yon), fz = Math.cos(yon), geri = K.geri * (1 + hizOran * 0.08), yuk = K.yuk + fareEgim * geri * 0.65;
-      let hx = s.x - fx * geri, hz = s.z - fz * geri, hy = s.y + yuk;
-      if (kameraKipi < 2) {
-        const tKes = d.dizin.kesisim?.(s.x, s.z, hx, hz);
-        if (tKes !== null && tKes !== undefined) { const o = Math.max(0.3, tKes * 0.86); hx = s.x + (hx - s.x) * o; hz = s.z + (hz - s.z) * o; hy = s.y + Math.max(2.6, yuk * (0.65 + 0.35 * o)); }
-      }
-      hy = Math.max(hy, yuzey(hx, hz) + 1.6);
-      if (ilkKare) { _k.set(hx, hy, hz); ilkKare = false; } else _k.lerp(_v.set(hx, hy, hz), 1 - Math.exp(-dt * (girdi.fare.surukle ? 14 : 5.6)));
-      _k.y = Math.max(_k.y, yuzey(_k.x, _k.z) + 1.5);
-      const ax = Math.sin(s.yon), az = Math.cos(s.yon), vb = s.dir * Math.min(1, Math.abs(s.hiz) / 10) * 3.0;
-      kamera.position.copy(_k); kamera.lookAt(s.x + ax * K.bakIleri + az * vb, s.y + K.bakYuk, s.z + az * K.bakIleri - ax * vb);
+      const K = KAMERALAR[kameraKipi];
+      if (K.kabin) { kam.kabin(c, dt, { s, model, grup: model.grup, tur: 'minibus' }); return; }
+      if (kam.kabinde) kam.birak(c, model);
+      kam.takip(c, dt, { s, K, dizin: d.dizin, yuzey });
     },
     konum() { return { x: s.x, y: s.y, z: s.z, yon: s.yon, hiz: Math.abs(s.hiz), vites: s.vites, rpm: s.rpm }; },
   };

@@ -7,6 +7,7 @@ import * as THREE from '../lib/three.module.js';
 import { AraziSurus } from '../surus.js';
 import { AYAR } from '../sahne.js';
 import { araziAraciOlustur } from '../arazi-araci.js';
+import { surusKamerasiKur } from '../kabin.js';
 
 const KAMERALAR = [
   { ad: 'Yakın', geri: 9.4, yuk: 3.5, bakIleri: 4.5, bakYuk: 1.6 },
@@ -100,7 +101,8 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
   parcaciklar.add(camurP.pts, tozP.pts);
   sahne.add(parcaciklar);
 
-  let kameraKipi = 0, ilkKare = true, fareAci = 0, fareEgim = 0, fareBekleme = 0, simdiFov = 60, eskiNear = null;
+  let kameraKipi = 0;
+  const kam = surusKamerasiKur(); // ortak sürüş kamerası (kabin.js): yaylı takip, sarsıntı, kabin baş hareketleri
   let kir = 0, toz = 0, darbeBekle = 0, kurtarBekle = 0, guvenliSure = 0;
   const guvenli = []; // çamurda değilken her saniye kaydedilen konumlar (R ile kurtarma)
   const yuzey = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
@@ -121,7 +123,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
     s.sifirla();
     guvenli.length = 0;
     modelGuncelle(0);
-    ilkKare = true;
+    kam.sifirla();
   }
   konumla(bas.x, bas.z, bas.yon);
 
@@ -230,9 +232,9 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
 
     gir(c, veri) {
       if (veri && Number.isFinite(veri.x)) konumla(veri.x, veri.z, veri.yon ?? 0);
-      ilkKare = true; fareAci = 0; fareEgim = 0; fareBekleme = 0;
+      kam.sifirla();
       c.hud.ipucuAyarla(
-        '<kbd>W</kbd><kbd>S</kbd> gaz/fren · <kbd>A</kbd><kbd>D</kbd> yön · <kbd>Boşluk</kbd> el freni · <kbd>L</kbd> 4L / 4H<br>' +
+        '<kbd>W</kbd><kbd>S</kbd> gaz/fren · <kbd>A</kbd><kbd>D</kbd> yön · <kbd>Boşluk</kbd> el freni · <kbd>L</kbd> 4L / 4H · <kbd>J</kbd> far · <kbd>Q</kbd><kbd>E</kbd> sinyal<br>' +
         '<kbd>F</kbd> in · <kbd>C</kbd> kamera (kabin) · <kbd>R</kbd> çamurdan kurtar · <kbd>M</kbd> ses',
       );
       farlariTasi(true);
@@ -242,9 +244,8 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
       c.ses.motorGuncelle(850, 0, false);
       c.ses.kaymaGuncelle(0);
       c.ses.araziGuncelle?.(0, { etkin: false });
-      if (eskiNear !== null) { c.kamera.near = eskiNear; c.kamera.updateProjectionMatrix(); eskiNear = null; }
-      c.kamera.up.set(0, 1, 0);
-      model.icGorunum(false);
+      kam.birak(c, model);
+      c.isiklar?.birak?.(model);
       farlariTasi(false);
     },
 
@@ -264,6 +265,8 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
       }
 
       s.guncelle(dt, g.basili);
+      if (s.sonDarbe > 0) kam.darbe(s.sonDarbe);
+      if (s.darbe > 0.3) kam.darbe(s.darbe * 0.8);
       // çamura saplanmadan önceki sağlam konumlar
       guvenliSure += dt;
       if (guvenliSure > 1 && s.camurYog < 0.08 && s.temas > 0.7 && Math.abs(s.yatis) < 0.4) {
@@ -275,7 +278,10 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
       parcacikGuncelle(dt);
       kirGuncelle(dt);
       const gece = c.o?.zaman?.gece ?? 0;
-      model.farlar(gece > 0.2, gece);
+      if (c.isiklar) c.isiklar.surus(dt, { s, model, grup: model.grup, tur: 'arazi', farNoktalari: [[0.72, 0.99, 2.7], [-0.72, 0.99, 2.7]] });
+      else model.farlar(gece > 0.2, gece);
+      if (s.vitesOlay) { c.ses.vitesSesi?.(s.vitesOlay, s.oz.agirlik ?? 2100); s.vitesOlay = 0; }
+      c.ses.elFreniGuncelle?.(!!g.basili.elFreni && Math.abs(s.hiz) < 40);
 
       // ses: kalın motor + 4x4 katmanı (çakıl, çamur, patinaj), tampon gümlemesi
       c.ses.motorGuncelle(s.rpm * 0.8, s.gazOrani, true);
@@ -288,51 +294,11 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
     },
 
     kamera(c, dt) {
-      const { kamera, girdi } = c;
       const K = KAMERALAR[kameraKipi];
-      if (girdi.fare.surukle) {
-        fareAci -= girdi.fare.dx * 0.006;
-        fareEgim = Math.max(-0.35, Math.min(0.65, fareEgim + girdi.fare.dy * 0.0045 * (K.kabin ? -1 : 1)));
-        fareBekleme = 1.4;
-      } else if (fareBekleme > 0) fareBekleme = Math.max(0, fareBekleme - dt);
-      else { const donus = Math.abs(s.hiz) > 1.5 ? 3.5 : 1.4; fareAci *= Math.exp(-donus * dt); fareEgim *= Math.exp(-donus * dt); }
-
-      const hizOran = Math.min(1, Math.abs(s.hiz) / 28);
-      const hedefFov = K.kabin ? 70 : 60 + 12 * hizOran;
-      simdiFov += (hedefFov - simdiFov) * Math.min(1, dt * 5);
-      if (Math.abs(kamera.fov - simdiFov) > 0.02) { kamera.fov = simdiFov; kamera.updateProjectionMatrix(); }
-
-      if (K.kabin) { // sürücü gözünden: gövdeyle birlikte sallanır (süspansiyon hissi)
-        if (eskiNear === null) { eskiNear = kamera.near; kamera.near = 0.12; kamera.updateProjectionMatrix(); }
-        model.icGorunum(true);
-        model.kabinGoz(_kam);
-        kamera.position.copy(_kam);
-        kamera.up.set(0, 1, 0).applyQuaternion(model.grup.quaternion); // gövdeyle birlikte yatar
-        kamera.lookAt(model.kabinBak(_v2, fareAci, fareEgim * 0.6 - 0.02));
-        ilkKare = true;
-        return;
-      }
-      if (eskiNear !== null) { kamera.near = eskiNear; kamera.updateProjectionMatrix(); eskiNear = null; }
+      if (K.kabin) { kam.kabin(c, dt, { s, model, grup: model.grup, tur: 'arazi' }); return; } // sürücü gözünden: gövdeyle sallanır
+      if (kam.kabinde) kam.birak(c, model);
       model.icGorunum(false);
-      kamera.up.set(0, 1, 0);
-
-      const yon = s.yon + fareAci, fx = Math.sin(yon), fz = Math.cos(yon);
-      const geri = K.geri * (1 + hizOran * 0.08), yuk = K.yuk + fareEgim * geri * 0.65;
-      let hx = s.x - fx * geri, hz = s.z - fz * geri, hy = s.y + yuk;
-      if (kameraKipi < 2) {
-        const tKes = d.dizin.kesisim?.(s.x, s.z, hx, hz);
-        if (tKes !== null && tKes !== undefined) {
-          const oran = Math.max(0.28, tKes * 0.86);
-          hx = s.x + (hx - s.x) * oran; hz = s.z + (hz - s.z) * oran; hy = s.y + Math.max(2.0, yuk * (0.65 + 0.35 * oran));
-        }
-      }
-      hy = Math.max(hy, yuzey(hx, hz) + 1.5);
-      if (ilkKare) { _kam.set(hx, hy, hz); ilkKare = false; }
-      else _kam.lerp(_v.set(hx, hy, hz), 1 - Math.exp(-dt * (girdi.fare.surukle ? 14 : 6.2)));
-      _kam.y = Math.max(_kam.y, yuzey(_kam.x, _kam.z) + 1.4);
-      const ax = Math.sin(s.yon), az = Math.cos(s.yon), virajBak = s.dir * Math.min(1, Math.abs(s.hiz) / 10) * 3.0;
-      kamera.position.copy(_kam);
-      kamera.lookAt(s.x + ax * K.bakIleri + az * virajBak, s.y + K.bakYuk, s.z + az * K.bakIleri - ax * virajBak);
+      kam.takip(c, dt, { s, K, dizin: d.dizin, yuzey });
     },
 
     konum() {

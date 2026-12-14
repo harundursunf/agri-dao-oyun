@@ -8,6 +8,7 @@ export function sesSistemiKur() {
   let kaymaFiltre = null, kaymaKazanc = null, ruzgarFiltre = null, ruzgarKazanc = null;
   let brulorFiltre = null, brulorKazanc = null, ugultuFiltre = null, ugultuKazanc = null, gurultuBuf = null;
   let dizelOsc = null, dizelFiltre = null, dizelKazanc = null, hidroOsc = null, hidroKazanc = null;
+  let yolFiltre = null, yolKazanc = null, yolFiltre2 = null, elFreniOnce = false, sinyalSon = 0;
   let sessiz = false, hazir = false;
 
   function baslat() {
@@ -151,6 +152,15 @@ export function sesSistemiKur() {
       hidroOsc.connect(hidroKazanc);
       hidroKazanc.connect(ana);
       hidroOsc.start();
+
+      // 7) Yol ve lastik uğultusu (sürüş): asfaltta alçak uğultu, toprak ve stabilizede kumlu hışırtı (iki bant)
+      const yolSrc = ctx.createBufferSource();
+      yolSrc.buffer = gurultuBuf; yolSrc.loop = true; yolSrc.playbackRate.value = 0.83;
+      yolFiltre = ctx.createBiquadFilter(); yolFiltre.type = 'lowpass'; yolFiltre.frequency.value = 220; yolFiltre.Q.value = 0.7;
+      yolFiltre2 = ctx.createBiquadFilter(); yolFiltre2.type = 'peaking'; yolFiltre2.frequency.value = 900; yolFiltre2.gain.value = 0; yolFiltre2.Q.value = 0.8;
+      yolKazanc = ctx.createGain(); yolKazanc.gain.value = 0.0001;
+      yolSrc.connect(yolFiltre); yolFiltre.connect(yolFiltre2); yolFiltre2.connect(yolKazanc); yolKazanc.connect(ana);
+      yolSrc.start();
 
       hazir = true;
     } catch {
@@ -387,6 +397,69 @@ export function sesSistemiKur() {
     src.connect(flt); flt.connect(g2); g2.connect(ana); src.start(t, Math.random(), 0.07);
   }
 
+  // Sürüş: yol/lastik uğultusu (hız m/s, zemin türü)
+  function yolGuncelle(hiz, tur = 'asfalt', etkin = true) {
+    if (!hazir || !ctx || !yolKazanc) return;
+    const t = ctx.currentTime, v = Math.max(0, hiz), kaba = tur !== 'asfalt';
+    const seviye = etkin && v > 0.5 ? Math.min(0.16, 0.012 + v * (kaba ? 0.0058 : 0.0034)) : 0.0001;
+    yolKazanc.gain.setTargetAtTime(seviye, t, 0.12);
+    yolFiltre.frequency.setTargetAtTime(kaba ? 1400 + v * 30 : 160 + v * 14, t, 0.15);
+    yolFiltre2.gain.setTargetAtTime(kaba ? 7 : 0, t, 0.2);
+  }
+  // vites geçişi: büyütmede debriyaj ve kol "tık"ı + kısa emme sesi, küçültmede ara gaz (devir sıçraması)
+  function vitesSesi(yon = 1, agirlik = 1100) {
+    if (!hazir || !ctx || sessiz) return;
+    const t = ctx.currentTime, agir = agirlik > 1600;
+    const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    o.type = 'square'; f.type = 'bandpass'; f.frequency.value = agir ? 420 : 650; f.Q.value = 6;
+    o.frequency.setValueAtTime(agir ? 70 : 95, t); o.frequency.exponentialRampToValueAtTime(agir ? 40 : 55, t + 0.06);
+    g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.08);
+    o.connect(f); f.connect(g); g.connect(ana); o.start(t); o.stop(t + 0.09);
+    if (gurultuBuf) { // hava/emme: kısa gürültü (büyütmede düşen, küçültmede yükselen)
+      const n = ctx.createBufferSource(), nf = ctx.createBiquadFilter(), ng = ctx.createGain();
+      n.buffer = gurultuBuf; nf.type = 'bandpass'; nf.Q.value = 1.2;
+      nf.frequency.setValueAtTime(yon > 0 ? 900 : 380, t); nf.frequency.exponentialRampToValueAtTime(yon > 0 ? 300 : 900, t + 0.22);
+      ng.gain.setValueAtTime(0.0001, t); ng.gain.linearRampToValueAtTime(yon > 0 ? 0.05 : 0.035, t + 0.04); ng.gain.exponentialRampToValueAtTime(0.0006, t + 0.26);
+      n.connect(nf); nf.connect(ng); ng.connect(ana); n.start(t, Math.random(), 0.3);
+    }
+  }
+  // el freni kolu: çekilince cırcır, bırakınca tık
+  function elFreniGuncelle(cekili) {
+    if (!hazir || !ctx || sessiz || cekili === elFreniOnce) { elFreniOnce = cekili; return; }
+    elFreniOnce = cekili;
+    const t = ctx.currentTime, adet = cekili ? 5 : 1;
+    for (let i = 0; i < adet; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), at = t + i * 0.035;
+      o.type = 'square'; o.frequency.setValueAtTime(cekili ? 1900 - i * 120 : 900, at);
+      g.gain.setValueAtTime(0.025, at); g.gain.exponentialRampToValueAtTime(0.0005, at + 0.018);
+      o.connect(g); g.connect(ana); o.start(at); o.stop(at + 0.02);
+    }
+  }
+  // sinyal: röle tık-tak (yanınca tık, sönünce tak)
+  function sinyalTik(yanik) {
+    if (!hazir || !ctx || sessiz) return;
+    const t = ctx.currentTime;
+    if (t - sinyalSon < 0.05) return; sinyalSon = t;
+    const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    o.type = 'square'; o.frequency.setValueAtTime(yanik ? 2300 : 1700, t);
+    f.type = 'highpass'; f.frequency.value = 900;
+    g.gain.setValueAtTime(0.03, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.025);
+    o.connect(f); f.connect(g); g.connect(ana); o.start(t); o.stop(t + 0.03);
+  }
+  // korna (B)
+  function korna(basili) {
+    if (!hazir || !ctx) return;
+    if (basili && !korna.o) {
+      const t = ctx.currentTime, g = ctx.createGain(), f = ctx.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = 2200; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(sessiz ? 0.0001 : 0.08, t + 0.03);
+      const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(); o1.type = o2.type = 'sawtooth'; o1.frequency.value = 415; o2.frequency.value = 523;
+      o1.connect(f); o2.connect(f); f.connect(g); g.connect(ana); o1.start(); o2.start();
+      korna.o = { o1, o2, g };
+    } else if (!basili && korna.o) {
+      const { o1, o2, g } = korna.o, t = ctx.currentTime; g.gain.setTargetAtTime(0.0001, t, 0.02); o1.stop(t + 0.1); o2.stop(t + 0.1); korna.o = null;
+    }
+  }
+
   function sessizDegistir() {
     sessiz = !sessiz;
     if (hazir && ana && ctx) ana.gain.setTargetAtTime(sessiz ? 0 : 0.45, ctx.currentTime, 0.04);
@@ -407,6 +480,11 @@ export function sesSistemiKur() {
     ortamGuncelle,
     araziGuncelle,
     suspansiyonDarbe,
+    yolGuncelle,
+    vitesSesi,
+    elFreniGuncelle,
+    sinyalTik,
+    korna,
     sessizDegistir,
     get sessiz() { return sessiz; },
   };
