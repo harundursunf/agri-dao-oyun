@@ -44,6 +44,8 @@ import { ekonomiKur } from './ekonomi.js';
 import { taksiKur } from './taksi.js';
 import { tasimaKur } from './tasima.js';
 import { aracModeliOlustur, aracBilgiAl } from './araclar-modeller.js';
+import { galeriKur } from './galeri.js';
+import { tarlaKur } from './tarla.js';
 
 const P = new URLSearchParams(location.search);
 const FOTO = P.has('foto'), GORUS = P.get('gorus') ?? 'yol';
@@ -58,6 +60,7 @@ if (MOBIL) {
   PROFIL.mobil = true; PROFIL.kalite = MOBIL_KALITE;
   Object.assign(AYAR, { mobil: true, binaLod: MOBIL_KALITE === 'yuksek' ? 220 : 150, binaYakin: 90, bitkiOran: { dusuk: 0.4, orta: 0.55, yuksek: 0.75 }[MOBIL_KALITE] });
 } // dünya kurulmadan önce
+if (!FOTO && !P.has('ertelesiz')) AYAR.binaErtele = 1000; // açılışta yalnız başlangıcın 1 km çevresindeki binalar; kalanı ilk kareden sonra (sahne.js binalarOlustur)
 const STIL = TUM_STILLER.find((x) => x.kod === P.get('stil')) ?? STILLER.find((x) => x.kod === 'canli') ?? STILLER[0];
 if (FOTO) document.documentElement.classList.add('foto');
 
@@ -756,6 +759,10 @@ async function basla() {
       dugmeler.appendChild(b);
     }
     ctx.garaj = garaj;
+    // oto galeri ve taksi durağı (Gemini: galeri.js): F · Galeriye gir → garaj satın alma kipinde; 600 m dışında gizli
+    try { ctx.galeri = galeriKur(ctx, { sahne, zemin, dizin: d.dizin, mobil: MOBIL, garaj }); } catch (h) { console.warn('galeri kurulamadı', h); }
+    // köyde traktörle tarla (Gemini: tarla.js, tarim-aletleri.js): uydu örtüsünün ekili alanlarından parseller; F alet tak, V indir/kaldır
+    try { ctx.tarla = tarlaKur(ctx, { mobil: MOBIL, sahne, bildir: (y) => oyunUi.bildir(y), paraEkle: (tl) => { isler.para += tl; } }); window.__tarla = ctx.tarla; } catch (h) { console.warn('tarla kurulamadı', h); }
     window.__garaj = { garaj, aracUygula }; // deneme
     window.__surus = surus; window.__araba = araba; // deneme (araclar/surus-dene.mjs)
   }
@@ -863,6 +870,15 @@ async function basla() {
     if (sehir.saray) { h.fillStyle = '#9b2d20'; yolCiz(sehir.saray.dis[0]); h.closePath(); h.fill(); }
   };
 
+  // ertelenen uzak bina parçaları: ilk kareden sonra her adımda birkaç ms (kameraya en yakından), kare hızını bozmadan
+  const binaDevam = () => {
+    if (!d.binaSonraki) return;
+    const t0 = performance.now(); let m;
+    while (performance.now() - t0 < (MOBIL ? 10 : 14) && (m = d.binaSonraki(kamera.position.x, kamera.position.z))) { sahne.add(m); d.gruplar.bina?.push(m); }
+    if (d.binaKalan() > 0) setTimeout(binaDevam, MOBIL ? 60 : 30);
+    else console.info('ertelenen binalar tamam');
+  };
+  setTimeout(binaDevam, 2000); // ilk saniyeler akıcı kalsın
   // İlk kareden sonra kademeli olarak mini haritayı, tabelaları ve şehir canlılığını kur (açılış donmaz)
   setTimeout(() => {
     miniHaritaHazirla();
@@ -1089,6 +1105,8 @@ async function basla() {
     evDuzen.guncelle(dt);
     ctx.nav.guncelle(dt);
     koyDunya?.kare(dt, kamera, zaman?.gece ?? 0);
+    ctx.galeri?.guncelle?.(dt, kamera);
+    ctx.tarla?.guncelle?.(dt, kamera);
     bolgeHazirla(k.x, k.z);
     if (ctx.kip.aktifAd !== 'balon') ses.ruzgarGuncelle(pasaj.icerde ? 1600 : k.y);
     ses.ortamGuncelle(dt, {
