@@ -7,6 +7,7 @@ import * as THREE from './lib/three.module.js';
 import { Surus } from './surus.js';
 import { AYAR } from './sahne.js';
 import { minibusOlustur } from './minibus.js';
+import { aracModeliOlustur } from './araclar-modeller.js';
 import { karakterOlustur } from './karakter.js';
 
 const OZ = { max: 24, maxGeri: 6, torkTaban: 3.5, torkEk: 2.3, cekis: 8.8, fren: 12.5, camurMu: 0.2, camurDirenc: 1.0, kazmaCeza: 0.5, burun: 3.1, yariEn: 1.0, aks: 3.4, dikEsik: 0.5 };
@@ -90,7 +91,10 @@ function durakTabelasi() {
 function minibusKipiKur(ctx, { bildir, park }) {
   const { sahne, zemin, d } = ctx, mobil = !!AYAR.mobil;
   const s = new Surus(zemin, d.dizin, park, OZ);
-  const model = minibusOlustur({ mobil });
+  // Gemini'nin köy minibüsü (araclar-modeller.js); kurulamazsa yedek sade minibüs (minibus.js). Arayüz aynı: kapi, kapiAc, yolcuAyarla, kabinGoz, R
+  let model;
+  try { model = aracModeliOlustur('minibus', { mobil }); if (!model?.kapi || !model.kapiAc || !model.yolcuAyarla || !model.kabinGoz) throw new Error('eksik arayüz'); }
+  catch (h) { console.warn('Gemini minibüsü kurulamadı, sade minibüs', h); model = minibusOlustur({ mobil }); }
   sahne.add(model.grup);
   const yuzey = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
   let kameraKipi = 0, ilkKare = true, fareAci = 0, fareEgim = 0, fareBekleme = 0, simdiFov = 60, eskiNear = null, yatisEk = 0;
