@@ -421,17 +421,19 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
     icAg.boru([-0.03, yTunel + 0.01, zElFren - 0.06], [-0.03, yTunel + 0.09, zElFren + 0.14], 0.016, '#1a1c21', 6);
     icAg.ekle(new THREE.CylinderGeometry(0.008, 0.008, 0.018, 6).rotateX(Math.PI / 2).translate(-0.03, yTunel + 0.095, zElFren + 0.15), METAL);
 
-    // Kapı içi döşemeleri, kolçaklar, kapı kolları ve cam açma kolu
+    // Kapı içi döşemeleri, kolçaklar, kapı kolları ve cam açma kolu (üst kenar pencere alt çizgisini ASLA geçmez!)
     if (!mobil) {
+      const yKapiUst = Math.min(gy + 0.01, (cfg.yCamAlt ?? (gy + 0.01)) - 0.005);
       for (const s of [-1, 1]) {
         const dx = s * (hw - 0.025);
-        icAg.kutu(dx - 0.02, dx + 0.02, yTaban + 0.06, gy + 0.02, zSirt - 0.08, zTorpArka + 0.14, KAPI_IC);
+        icAg.kutu(dx - 0.02, dx + 0.02, yTaban + 0.06, yKapiUst, zSirt - 0.08, zTorpArka + 0.08, KAPI_IC);
         // Kolçak çıkıntısı
-        icAg.kutu(dx - s * 0.055, dx, yTaban + 0.34, yTaban + 0.40, zSirt + 0.04, zSirt + 0.44, '#22252c');
+        const yKolcak = Math.min(yTaban + 0.36, yKapiUst - 0.14);
+        icAg.kutu(dx - s * 0.052, dx, yKolcak - 0.025, yKolcak + 0.025, zSirt + 0.04, zSirt + 0.44, '#22252c');
         // İç kapı açma kolu (krom)
-        icAg.kutu(dx - s * 0.036, dx - s * 0.010, gy - 0.10, gy - 0.06, zSirt + 0.34, zSirt + 0.44, METAL);
+        icAg.kutu(dx - s * 0.034, dx - s * 0.010, yKapiUst - 0.12, yKapiUst - 0.085, zSirt + 0.34, zSirt + 0.44, METAL);
         // Cam açma kolu / anahtar
-        icAg.kutu(dx - s * 0.032, dx - s * 0.010, yTaban + 0.40, yTaban + 0.44, zSirt + 0.42, zSirt + 0.50, '#181a1f');
+        icAg.kutu(dx - s * 0.030, dx - s * 0.010, yKolcak + 0.02, yKolcak + 0.055, zSirt + 0.42, zSirt + 0.50, '#181a1f');
       }
     }
 

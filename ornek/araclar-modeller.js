@@ -145,6 +145,41 @@ function kemerNoktalari(zc, yc, r, yAlt, adim = 8) {
   return pts;
 }
 
+// İnce, inandırıcı dış dikiz aynası (kabin gözünden kaba kutu değil: ince 2,4–2,8 cm kapak, sürücüye hafif dönük ayna camı, kapı/A direğine tam oturan sap)
+function disAynaEkle(ayr, {
+  s, xKapi, y, z, yTaban = y - 0.06, en = 0.135, yuk = 0.088, kalin = 0.025, kolUzun = 0.09,
+  ticari = false, sapsiz = false, ustBag = null, altBag = null, kapakRenk = '#24272c',
+}) {
+  const KOYU = '#1b1d22', CAM = '#9bb2c4';
+  const xIc = s * (xKapi + kolUzun);
+  const xDis = s * (xKapi + kolUzun + en);
+  const cx = (xIc + xDis) * 0.5;
+  const aciY = -s * 0.16; // sürücüye hafif dönük doğal ayna açısı
+  const m = new THREE.Matrix4().makeTranslation(cx, y, z).multiply(new THREE.Matrix4().makeRotationY(aciY));
+
+  if (!sapsiz) {
+    if (ticari) {
+      const ub = ustBag ?? [s * (xKapi - 0.04), y + yuk * 0.36, z + 0.01];
+      const ab = altBag ?? [s * (xKapi - 0.04), y - yuk * 0.36, z + 0.01];
+      ayr.boru(ub, [cx, y + yuk * 0.34, z], 0.011, KOYU, 5);
+      ayr.boru(ab, [cx, y - yuk * 0.34, z], 0.011, KOYU, 5);
+    } else {
+      // Binek araç: doğrudan kapı sacına oturan taban + yukarı-dışarı eğik ince ayna sapı (havada durmaz!)
+      ayr.kutu(s > 0 ? xKapi - 0.02 : -(xKapi + 0.02), s > 0 ? xKapi + 0.02 : -(xKapi - 0.02), yTaban - 0.035, yTaban + 0.008, z - 0.025, z + 0.045, KOYU);
+      ayr.boru([s * (xKapi - 0.005), yTaban - 0.006, z + 0.012], [s * (xKapi + kolUzun + 0.025), y - 0.004, z + 0.004], 0.013, KOYU, 6, 0.010);
+    }
+  }
+
+  // İnce dış ayna kabuğu (öne doğru hafif yuvarlatılmış, yalnızca 2,4–2,8 cm kalınlık!)
+  ayr.ekle(new THREE.BoxGeometry(en, yuk, kalin), kapakRenk, m);
+  // Arka kapak üst/ön hafif ince pahı (aerodinamik profil)
+  const mArka = m.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, kalin * 0.42));
+  ayr.ekle(new THREE.BoxGeometry(en * 0.88, yuk * 0.84, kalin * 0.55), kapakRenk, mArka);
+  // Sürücüye bakan (-Z) ince ayna çerçevesi ve parlak ayna camı
+  const mCam = m.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, -kalin * 0.52));
+  ayr.ekle(new THREE.BoxGeometry(en - 0.014, yuk - 0.014, 0.004), CAM, mCam);
+}
+
 // Ön cam silecek çifti (dış ayrıntı)
 function silecekEkle(ayr, { xSol, xSag, yAlt, zAlt, boy = 0.44, egimY = 0.08, egimZ = -0.07 }) {
   const S = '#17191d';
@@ -389,9 +424,10 @@ function aracTabaniKur(turBilgi, sec, { kir = 0.24, camSaydam = 0.44, icDisOrtak
   const camM = sade ? disM : new THREE.MeshStandardMaterial({
     color: '#1b2b36',
     roughness: 0.08,
-    metalness: 0.30,
+    metalness: 0.28,
     transparent: true,
-    opacity: camSaydam,
+    opacity: Math.min(camSaydam, 0.34),
+    depthWrite: false,
     side: THREE.DoubleSide,
   });
   camM.userData.outlineParameters = { visible: false };
@@ -532,10 +568,20 @@ function sedanKur(turBilgi, sec = {}, taksi = false) {
   }
   boyaMeshEkle(grup, gov.geometri(true), disM, boyaSayac);
 
-  cam.panel(FR0, FL0, FL1, FR1, 0.06, 0.94, 0.06, 0.94, 0.008, '#1e303c', true);
-  cam.panel(RL0, RR0, RR1, RL1, 0.08, 0.92, 0.08, 0.92, 0.008, '#1b2b36', true);
-  for (const [bl, br, tr, tl] of [[FL0, RL0, RL1, FL1], [RR0, FR0, FR1, RR1]]) {
-    cam.panel(bl, br, tr, tl, 0.08, 0.90, 0.06, 0.92, 0.006, '#1c2d38', true);
+  // Tek katlı camlar (ciftYon = false; camM zaten DoubleSide): direklerin (A, B, C) ve kapı/tavan çerçevesinin tam içinde oturur!
+  cam.dortgen([-0.74, y0 + 0.005, zF0 - 0.04], [0.74, y0 + 0.005, zF0 - 0.04], [0.59, y1 - 0.035, zF1 - 0.03], [-0.59, y1 - 0.035, zF1 - 0.03], '#1e303c', false);
+  cam.dortgen([0.74, y0 + 0.015, zR0 + 0.08], [-0.74, y0 + 0.015, zR0 + 0.08], [-0.59, y1 - 0.035, zR1 + 0.06], [0.59, y1 - 0.035, zR1 + 0.06], '#1b2b36', false);
+  for (const s of [1, -1]) {
+    const xb = s * (x0 - 0.04), xt = s * (x1 - 0.03);
+    const yb = y0 + 0.005, yt = y1 - 0.035;
+    // Ön kapı yan camı (A sütunu arkası → B sütunu önü) ve arka kapı yan camı (B → C sütunu)
+    if (s > 0) {
+      cam.dortgen([xb, yb, zF0 - 0.07], [xb, yb, -0.15], [xt, yt, -0.15], [xt, yt, zF1 - 0.06], '#1c2d38', false);
+      cam.dortgen([xb, yb, -0.21], [xb, yb, zR0 + 0.14], [xt, yt, zR1 + 0.11], [xt, yt, -0.21], '#1c2d38', false);
+    } else {
+      cam.dortgen([xb, yb, -0.15], [xb, yb, zF0 - 0.07], [xt, yt, zF1 - 0.06], [xt, yt, -0.15], '#1c2d38', false);
+      cam.dortgen([xb, yb, zR0 + 0.14], [xb, yb, -0.21], [xt, yt, -0.21], [xt, yt, zR1 + 0.11], '#1c2d38', false);
+    }
   }
 
   // Ergonomik araç içi + sürücü + 9/3 eller + kadran & ibreler
@@ -544,6 +590,7 @@ function sedanKur(turBilgi, sec = {}, taksi = false) {
     goz: [0.36, 1.15, -0.02],
     en: 1.44,
     yTaban: 0.38,
+    yCamAlt: y0,
     yTavan: 1.38,
     zOnCamAlt: 0.92,
     zOnCamUst: 0.38,
@@ -601,9 +648,7 @@ function sedanKur(turBilgi, sec = {}, taksi = false) {
     ayr.kutu(xY - 0.018, xY + 0.018, 0.77, 0.81, -0.78, -0.62, KOYU);
     lam.kutu(xY - 0.016, xY + 0.016, 0.70, 0.74, 0.74, 0.82, '#f49a1e', sinKanal); // yan çamurluk sinyali
     for (const zc of [0.56, -0.18, -0.84]) ayr.kutu(xY - 0.008, xY + 0.008, 0.34, 0.85, zc - 0.01, zc + 0.01, KOYU);
-    ayr.kutu(s > 0 ? 0.79 : -0.96, s > 0 ? 0.96 : -0.79, 0.91, 0.95, 0.52, 0.57, KOYU);
-    ayr.kutu(s > 0 ? 0.90 : -1.03, s > 0 ? 1.03 : -0.90, 0.90, 1.01, 0.49, 0.58, TAMPON);
-    ayr.kutu(s > 0 ? 0.91 : -1.02, s > 0 ? 1.02 : -0.91, 0.91, 1.00, 0.485, 0.495, '#8fa2b2'); // dış ayna camı
+    disAynaEkle(ayr, { s, xKapi: 0.81, y: 0.935, yTaban: y0, z: 0.68, en: 0.13, yuk: 0.082, kalin: 0.024, kolUzun: 0.065, kapakRenk: TAMPON });
     if (taksi) {
       for (let i = 0; i < 12; i++) {
         const z0 = -0.82 + i * 0.135;
@@ -688,10 +733,19 @@ function hatchbackKur(turBilgi, sec = {}) {
   }
   boyaMeshEkle(grup, gov.geometri(true), disM, boyaSayac);
 
-  cam.panel(FR0, FL0, FL1, FR1, 0.06, 0.94, 0.06, 0.94, 0.008, '#1e303c', true);
-  cam.panel(RL0, RR0, RR1, RL1, 0.10, 0.90, 0.08, 0.90, 0.008, '#1b2b36', true);
-  for (const [bl, br, tr, tl] of [[FL0, RL0, RL1, FL1], [RR0, FR0, FR1, RR1]]) {
-    cam.panel(bl, br, tr, tl, 0.07, 0.90, 0.06, 0.92, 0.006, '#1c2d38', true);
+  // Tek katlı camlar: A, B, C direklerinin tam içinde (direk önüne taşmaz, üst üste binmez)
+  cam.dortgen([-0.75, y0 + 0.005, zF0 - 0.04], [0.75, y0 + 0.005, zF0 - 0.04], [0.61, y1 - 0.035, zF1 - 0.03], [-0.61, y1 - 0.035, zF1 - 0.03], '#1e303c', false);
+  cam.dortgen([0.74, y0 + 0.015, zR0 + 0.08], [-0.74, y0 + 0.015, zR0 + 0.08], [-0.60, y1 - 0.035, zR1 + 0.05], [0.60, y1 - 0.035, zR1 + 0.05], '#1b2b36', false);
+  for (const s of [1, -1]) {
+    const xb = s * (x0 - 0.04), xt = s * (x1 - 0.03);
+    const yb = y0 + 0.005, yt = y1 - 0.035;
+    if (s > 0) {
+      cam.dortgen([xb, yb, zF0 - 0.07], [xb, yb, -0.23], [xt, yt, -0.25], [xt, yt, zF1 - 0.06], '#1c2d38', false);
+      cam.dortgen([xb, yb, -0.29], [xb, yb, zR0 + 0.14], [xt, yt, zR1 + 0.10], [xt, yt, -0.31], '#1c2d38', false);
+    } else {
+      cam.dortgen([xb, yb, -0.23], [xb, yb, zF0 - 0.07], [xt, yt, zF1 - 0.06], [xt, yt, -0.25], '#1c2d38', false);
+      cam.dortgen([xb, yb, zR0 + 0.14], [xb, yb, -0.29], [xt, yt, -0.31], [xt, yt, zR1 + 0.10], '#1c2d38', false);
+    }
   }
 
   const icSon = aracIciKur(grup, korunan, icAg, lam, icM, lamba.mat, {
@@ -699,6 +753,7 @@ function hatchbackKur(turBilgi, sec = {}) {
     goz: [0.36, 1.18, -0.04],
     en: 1.46,
     yTaban: 0.38,
+    yCamAlt: y0,
     yTavan: 1.42,
     zOnCamAlt: 0.90,
     zOnCamUst: 0.34,
@@ -742,9 +797,7 @@ function hatchbackKur(turBilgi, sec = {}) {
     ayr.kutu(xY - 0.016, xY + 0.016, 0.78, 0.82, -0.22, -0.08, KOYU);
     ayr.kutu(xY - 0.016, xY + 0.016, 0.78, 0.82, -0.96, -0.82, KOYU);
     lam.kutu(xY - 0.016, xY + 0.016, 0.72, 0.76, 0.70, 0.78, '#f49a1e', sinKanal);
-    ayr.kutu(s > 0 ? 0.79 : -0.96, s > 0 ? 0.96 : -0.79, 0.94, 0.98, 0.48, 0.53, KOYU);
-    ayr.kutu(s > 0 ? 0.90 : -1.03, s > 0 ? 1.03 : -0.90, 0.93, 1.03, 0.45, 0.54, TAMPON);
-    ayr.kutu(s > 0 ? 0.91 : -1.02, s > 0 ? 1.02 : -0.91, 0.94, 1.02, 0.445, 0.455, '#8fa2b2');
+    disAynaEkle(ayr, { s, xKapi: 0.82, y: 0.975, yTaban: y0, z: 0.66, en: 0.13, yuk: 0.082, kalin: 0.024, kolUzun: 0.065, kapakRenk: TAMPON });
   }
 
   const plakaMesh = plakaEkle(grup, ayr, [
@@ -817,10 +870,14 @@ function kamyonetKur(turBilgi, sec = {}) {
   gov.kutu(-kasaX, kasaX, kasaY0, kasaY1, kasaZ1 - 0.07, kasaZ1, renk);
   boyaMeshEkle(grup, gov.geometri(true), disM, boyaSayac);
 
-  cam.panel(FR0, FL0, FL1, FR1, 0.06, 0.94, 0.06, 0.94, 0.008, '#1e303c', true);
-  cam.panel(RL0, RR0, RR1, RL1, 0.14, 0.86, 0.22, 0.86, 0.008, '#1b2b36', true);
-  for (const [bl, br, tr, tl] of [[FL0, RL0, RL1, FL1], [RR0, FR0, FR1, RR1]]) {
-    cam.panel(bl, br, tr, tl, 0.08, 0.88, 0.06, 0.92, 0.006, '#1c2d38', true);
+  // Tek katlı camlar: kamyonet A ve B direklerinin tam içinde
+  cam.dortgen([-0.83, y0 + 0.005, 1.42], [0.83, y0 + 0.005, 1.42], [0.73, y1 - 0.04, 1.12], [-0.73, y1 - 0.04, 1.12], '#1e303c', false);
+  cam.dortgen([0.78, y0 + 0.14, 0.33], [-0.78, y0 + 0.14, 0.33], [-0.70, y1 - 0.05, 0.33], [0.70, y1 - 0.05, 0.33], '#1b2b36', false);
+  for (const s of [1, -1]) {
+    const xb = s * (x0 - 0.04), xt = s * (x1 - 0.04);
+    const yb = y0 + 0.005, yt = y1 - 0.04;
+    if (s > 0) cam.dortgen([xb, yb, 1.38], [xb, yb, 0.38], [xt, yt, 0.38], [xt, yt, 1.09], '#1c2d38', false);
+    else cam.dortgen([xb, yb, 0.38], [xb, yb, 1.38], [xt, yt, 1.09], [xt, yt, 0.38], '#1c2d38', false);
   }
 
   const icSon = aracIciKur(grup, korunan, icAg, lam, icM, lamba.mat, {
@@ -828,6 +885,7 @@ function kamyonetKur(turBilgi, sec = {}) {
     goz: [0.42, 1.54, 0.54],
     en: 1.62,
     yTaban: 0.58,
+    yCamAlt: y0,
     yTavan: 1.78,
     zOnCamAlt: 1.44,
     zOnCamUst: 1.14,
@@ -884,10 +942,10 @@ function kamyonetKur(turBilgi, sec = {}) {
     lam.kutu(s > 0 ? 0.68 : -0.82, s > 0 ? 0.82 : -0.68, 0.62, 0.76, -2.495, -2.46, '#cc0808', LAMBA.STOP);
     lam.kutu(s > 0 ? 0.82 : -0.91, s > 0 ? 0.91 : -0.82, 0.62, 0.76, -2.495, -2.46, '#f49a1e', sinKanal);
     lam.kutu(s > 0 ? 0.59 : -0.67, s > 0 ? 0.67 : -0.59, 0.62, 0.74, -2.495, -2.46, '#f2f0e8', LAMBA.GERI);
-    ayr.boru([s * 0.87, 1.56, 1.18], [s * 1.10, 1.56, 1.24], 0.016, SASI, 5);
-    ayr.boru([s * 0.87, 1.24, 1.18], [s * 1.10, 1.28, 1.24], 0.016, SASI, 5);
-    ayr.kutu(s > 0 ? 1.06 : -1.16, s > 0 ? 1.16 : -1.06, 1.28, 1.58, 1.20, 1.28, SASI);
-    ayr.kutu(s > 0 ? 1.07 : -1.15, s > 0 ? 1.15 : -1.07, 1.30, 1.56, 1.19, 1.205, '#8fa2b2');
+    disAynaEkle(ayr, {
+      s, xKapi: 0.88, y: 1.43, z: 1.24, en: 0.115, yuk: 0.24, kalin: 0.028, kolUzun: 0.14, ticari: true,
+      ustBag: [s * 0.79, 1.52, 1.26], altBag: [s * 0.82, 1.34, 1.34], kapakRenk: SASI,
+    });
     ayr.kutu(s > 0 ? 0.84 : -0.98, s > 0 ? 0.98 : -0.84, 0.42, 0.48, 0.42, 1.00, DEMIR);
   }
 
@@ -979,11 +1037,15 @@ function minibusKur(turBilgi, sec = {}) {
   }
   boyaMeshEkle(grup, gov.geometri(true), disM, boyaSayac);
 
-  cam.dortgen([-0.92, 1.35, 2.42], [0.92, 1.35, 2.42], [0.89, 2.24, 1.90], [-0.89, 2.24, 1.90], '#20323e', true);
-  cam.dortgen([0.86, 1.36, -2.95], [-0.86, 1.36, -2.95], [-0.86, 2.12, -2.95], [0.86, 2.12, -2.95], '#1b2b36', true);
-  cam.dortgen([X - 0.02, 1.36, 2.32], [X - 0.02, 1.36, -2.84], [X - 0.02, 2.12, -2.84], [X - 0.02, 2.12, 1.90], '#1d2f3b', true);
-  cam.dortgen([-(X - 0.02), 1.36, 1.76], [-(X - 0.02), 1.36, 2.32], [-(X - 0.02), 2.12, 1.90], [-(X - 0.02), 2.12, 1.76], '#1d2f3b', true);
-  cam.dortgen([-(X - 0.02), 1.36, -2.84], [-(X - 0.02), 1.36, 0.48], [-(X - 0.02), 2.12, 0.48], [-(X - 0.02), 2.12, -2.84], '#1d2f3b', true);
+  // Tek katlı camlar: minibüs A direği eğimini izler, dış/iç yüzeyin arasında temiz oturur
+  cam.dortgen([-0.93, 1.34, 2.42], [0.93, 1.34, 2.42], [0.90, 2.24, 1.89], [-0.90, 2.24, 1.89], '#20323e', false);
+  cam.dortgen([0.88, 1.35, -2.91], [-0.88, 1.35, -2.91], [-0.88, 2.15, -2.91], [0.88, 2.15, -2.91], '#1b2b36', false);
+  // Sol ön (A→B direği eğimli) ve sol arka yan cam
+  cam.dortgen([X - 0.05, 1.34, 2.38], [X - 0.05, 1.34, 1.70], [X - 0.05, 2.15, 1.70], [X - 0.08, 2.15, 1.90], '#1d2f3b', false);
+  cam.dortgen([X - 0.05, 1.34, 1.66], [X - 0.05, 1.34, -2.86], [X - 0.05, 2.15, -2.86], [X - 0.05, 2.15, 1.66], '#1d2f3b', false);
+  // Sağ ön (A→kapı direği eğimli) ve sağ arka yan cam
+  cam.dortgen([-(X - 0.05), 1.34, 1.74], [-(X - 0.05), 1.34, 2.38], [-(X - 0.08), 2.15, 1.90], [-(X - 0.05), 2.15, 1.74], '#1d2f3b', false);
+  cam.dortgen([-(X - 0.05), 1.34, -2.86], [-(X - 0.05), 1.34, 0.50], [-(X - 0.05), 2.15, 0.50], [-(X - 0.05), 2.15, -2.86], '#1d2f3b', false);
 
   // Ergonomik minibüs kokpiti: göz (0.52, 1.88, 1.52), Ø 0.45 m direksiyon 0.62 m önde ve 0.33 m aşağıda + tavan tutamakları!
   const icSon = aracIciKur(grup, korunan, ayr, lam, icM, lamba.mat, {
@@ -991,6 +1053,7 @@ function minibusKur(turBilgi, sec = {}) {
     goz: [0.52, 1.88, 1.52],
     en: 1.78,
     yTaban: 0.64,
+    yCamAlt: 1.34,
     yTavan: 2.22,
     zOnCamAlt: 2.40,
     zOnCamUst: 1.92,
@@ -1050,9 +1113,10 @@ function minibusKur(turBilgi, sec = {}) {
       ayr.kutu(sx - 0.016, sx + 0.004, 1.26, 1.31, -0.95, 0.54, KOYU);
     }
     lam.kutu(sx - 0.014, sx + 0.014, 0.90, 0.95, 2.30, 2.40, '#f49a1e', sinKanal);
-    ayr.boru([s * X, 1.66, 2.28], [s * (X + 0.22), 1.66, 2.34], 0.016, KOYU, 5);
-    ayr.kutu(s > 0 ? X + 0.18 : -(X + 0.28), s > 0 ? X + 0.28 : -(X + 0.18), 1.50, 1.84, 2.28, 2.38, KOYU);
-    ayr.kutu(s > 0 ? X + 0.19 : -(X + 0.27), s > 0 ? X + 0.27 : -(X + 0.19), 1.52, 1.82, 2.27, 2.285, '#8fa2b2');
+    disAynaEkle(ayr, {
+      s, xKapi: X, y: 1.66, z: 2.24, en: 0.115, yuk: 0.28, kalin: 0.028, kolUzun: 0.14, ticari: true,
+      ustBag: [s * 0.93, 1.76, 2.17], altBag: [s * 0.94, 1.56, 2.28], kapakRenk: KOYU,
+    });
   }
   silecekEkle(ayr, { xSol: 0.66, xSag: 0.04, yAlt: 1.39, zAlt: 2.41, boy: 0.56 });
   plakaLambasiEkle(ayr, lam, 0, 0.80, -2.97);
@@ -1230,10 +1294,9 @@ function traktorKur(turBilgi, sec = {}) {
     ayr.boru([s * 0.54, 1.02, -1.24], [s * 0.54, 2.30, -1.24], 0.04, ROPS, 6);
     ayr.boru([s * 0.54, 2.30, -1.24], [s * 0.54, 2.30, -0.52], 0.032, ROPS, 6);
     ayr.boru([s * 0.54, 1.54, -1.24], [s * 0.54, 2.26, -0.60], 0.024, ROPS, 5);
-    // Dış traktör aynaları
-    ayr.boru([s * 0.56, 1.90, -0.56], [s * 0.78, 1.90, -0.22], 0.014, KOYU, 5);
-    ayr.kutu(s > 0 ? 0.75 : -0.84, s > 0 ? 0.84 : -0.75, 1.80, 2.02, -0.24, -0.18, KOYU);
-    ayr.kutu(s > 0 ? 0.76 : -0.83, s > 0 ? 0.83 : -0.76, 1.82, 2.00, -0.25, -0.235, '#8fa2b2');
+    // Dış traktör aynaları (ROPS direğinden uzanan ince boru kol + ince 2,4 cm ayna kabuğu)
+    ayr.boru([s * 0.54, 1.90, -0.66], [s * 0.77, 1.90, -0.24], 0.012, KOYU, 5);
+    disAynaEkle(ayr, { s, xKapi: 0.72, y: 1.90, z: -0.24, en: 0.10, yuk: 0.20, kalin: 0.024, kolUzun: 0, sapsiz: true, kapakRenk: KOYU });
   }
   ayr.boru([-0.54, 2.30, -1.24], [0.54, 2.30, -1.24], 0.04, ROPS, 6);
   for (const s of [-1, 1]) {
@@ -1355,11 +1418,12 @@ function panelvanKur(turBilgi, sec = {}) {
   }
   boyaMeshEkle(grup, gov.geometri(true), disM, boyaSayac);
 
-  cam.dortgen([-0.86, 1.31, 1.88], [0.86, 1.31, 1.88], [0.82, 2.14, 1.44], [-0.82, 2.14, 1.44], '#1f323e', true);
+  // Tek katlı camlar: panelvan A direği eğimini izler, kapı ve tavan çerçevesi içinde oturur
+  cam.dortgen([-0.89, 1.30, 1.88], [0.89, 1.30, 1.88], [0.85, 2.14, 1.43], [-0.85, 2.14, 1.43], '#1f323e', false);
   for (const s of [1, -1]) {
-    const sx = s * (X - 0.03);
-    if (s > 0) cam.dortgen([sx, 1.32, 1.82], [sx, 1.32, 0.86], [sx, 2.10, 0.86], [sx, 2.10, 1.44], '#1c2e39', true);
-    else cam.dortgen([sx, 1.32, 0.86], [sx, 1.32, 1.82], [sx, 2.10, 1.44], [sx, 2.10, 0.86], '#1c2e39', true);
+    const xb = s * (X - 0.06), xtF = s * (X - 0.10), xtR = s * (X - 0.06);
+    if (s > 0) cam.dortgen([xb, 1.30, 1.84], [xb, 1.30, 0.84], [xtR, 2.13, 0.84], [xtF, 2.13, 1.44], '#1c2e39', false);
+    else cam.dortgen([xb, 1.30, 0.84], [xb, 1.30, 1.84], [xtF, 2.13, 1.44], [xtR, 2.13, 0.84], '#1c2e39', false);
   }
 
   const icSon = aracIciKur(grup, korunan, icAg, lam, icM, lamba.mat, {
@@ -1367,6 +1431,7 @@ function panelvanKur(turBilgi, sec = {}) {
     goz: [0.44, 1.76, 1.00],
     en: 1.72,
     yTaban: 0.58,
+    yCamAlt: 1.30,
     yTavan: 2.12,
     zOnCamAlt: 1.86,
     zOnCamUst: 1.44,
@@ -1404,10 +1469,10 @@ function panelvanKur(turBilgi, sec = {}) {
       ayr.kutu(sx - 0.012, sx + 0.012, 0.48, 2.06, 0.78, 0.81, KOYU);
       ayr.kutu(sx - 0.026, sx + 0.01, 1.16, 1.22, 0.56, 0.72, KOYU);
     }
-    ayr.boru([s * X, 1.62, 1.68], [s * (X + 0.22), 1.62, 1.72], 0.016, KOYU, 5);
-    ayr.boru([s * X, 1.36, 1.68], [s * (X + 0.22), 1.38, 1.72], 0.016, KOYU, 5);
-    ayr.kutu(s > 0 ? X + 0.18 : -(X + 0.28), s > 0 ? X + 0.28 : -(X + 0.18), 1.34, 1.68, 1.68, 1.78, KOYU);
-    ayr.kutu(s > 0 ? X + 0.19 : -(X + 0.27), s > 0 ? X + 0.27 : -(X + 0.19), 1.36, 1.66, 1.67, 1.685, '#8fa2b2');
+    disAynaEkle(ayr, {
+      s, xKapi: X, y: 1.52, z: 1.72, en: 0.115, yuk: 0.28, kalin: 0.028, kolUzun: 0.14, ticari: true,
+      ustBag: [s * 0.885, 1.62, 1.71], altBag: [s * 0.895, 1.42, 1.81], kapakRenk: KOYU,
+    });
   }
 
   ayr.kutu(-0.014, 0.014, 0.62, 2.16, -2.575, -2.53, KOYU);
