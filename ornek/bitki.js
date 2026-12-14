@@ -84,8 +84,12 @@ export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez =
   function yer(x, z) {
     let sinif = 30;
     if (iz.icinde(x, z)) { const i = Math.round((x - iz.x0) / iz.dx), j = Math.round((z - iz.z0) / iz.dz); sinif = iz.ortu ? iz.ortu[j * iz.nx + i] : 30; }
-    else if (zemin.y(x, z) > 3000) return null; // dağda yüksekte bitki yok
-    if (dizin?.icinde(x, z) || (yd && yd.mesafe(x, z) < 2.2)) return null;
+    else {
+      if (zemin.y(x, z) > 3000) return null; // dağda yüksekte bitki yok
+      const g = zemin.izgara?.(x, z); // köy karosu ya da kaba arazi: kendi örtü sınıfı
+      if (g?.ortu) { const i = Math.min(g.nx - 1, Math.max(0, Math.round((x - g.x0) / g.dx))), j = Math.min(g.nz - 1, Math.max(0, Math.round((z - g.z0) / g.dz))); sinif = g.ortu[j * g.nx + i] || 30; }
+    }
+    if (dizin?.icinde(x, z) || (yd && yd.mesafe(x, z) < 2.2) || zemin.bitkiYok?.(x, z)) return null; // bitkiYok: köy yolları, evleri, çamur (koyler.js)
     for (const [bx, bz, br] of bos) if (Math.hypot(x - bx, z - bz) < br) return null;
     const cim = kazi ? kazi.cimAt(x, z) : -1; // şantiye içinde örtü (0..1), dışında -1
     const kasaba = Math.hypot(x - merkez[0], z - merkez[1]) < 1500;
