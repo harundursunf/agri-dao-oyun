@@ -1,29 +1,37 @@
-// Şehir içi trafik (kodla): oyuncunun 600 m çevresinde 24 araç (arabaOlustur sade + renk),
+// Şehir içi trafik (kodla): oyuncunun 600 m çevresinde araçlar (araclar-modeller.js sade trafik sürümü, ≤ 3 çizim/araç),
 // YolAgi üzerinde sağ şeritte 30–40 km/sa gider, kavşakta rastgele döner, önde araç/oyuncu varsa durur.
 // Çarpışmada oyuncu aracı sekmez, durur.
 import * as THREE from './lib/three.module.js';
-import { arabaOlustur } from './araba.js';
+import { aracModeliOlustur } from './araclar-modeller.js';
+import { AYAR } from './sahne.js';
 
 const RENKLER = [
   '#f0eee8', '#e5e2da', '#c6c9ce', '#6c737d', '#3e444d',
   '#b5382a', '#26496e', '#2f5e48', '#d4b87c', '#7a4d35',
 ];
+const TRAFIK_TURLER = [
+  'sedan', 'hatchback', 'taksi', 'sedan', 'kamyonet', 'panelvan', 'hatchback', 'sedan',
+  'minibus', 'kamyonet', 'taksi', 'hatchback', 'panelvan', 'sedan', 'traktor',
+  'sedan', 'hatchback', 'kamyonet', 'panelvan', 'taksi', 'sedan', 'minibus',
+];
+const TRAFIK_RENK = {
+  taksi: ['#f2be1a'],
+  minibus: ['#f2f0e8', '#eceae0'],
+  traktor: ['#b82924', '#1f5599'],
+  kamyonet: ['#efede6', '#d8d2c2', '#4b664f', '#b6bcc4'],
+  panelvan: ['#efede6', '#d9dce0', '#c6c9ce'],
+};
 
-export function trafikKur(sahne, yolAgi, zemin, { adet = 24, darbeCb = null, geceAl = null } = {}) {
+export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, geceAl = null, mobil = null } = {}) {
   const grup = new THREE.Group();
   grup.name = 'trafik_araclari';
   sahne.add(grup);
 
-  if (!yolAgi?.dugum?.length) return { grup, araclar: [], guncelle() {} };
+  if (!yolAgi?.dugum?.length) return { grup, araclar: [], guncelle() {}, sinirla() {} };
 
+  const isMobil = mobil ?? (adet <= 8 || !!AYAR.mobil);
+  const sinirAdet = Math.min(adet, isMobil ? 8 : 22);
   const araclar = [];
-  // gece lambaları: ön farlar (sıcak beyaz) ve arka stoplar (kırmızı; frende parlak); ışıksız, parlayan camlar (2 çizim)
-  const lambaG = new THREE.BoxGeometry(0.36, 0.14, 0.03);
-  const onLamba = new THREE.InstancedMesh(lambaG, new THREE.MeshBasicMaterial({ color: '#fff3d2' }), adet * 2);
-  const arkaLamba = new THREE.InstancedMesh(lambaG, new THREE.MeshBasicMaterial({ color: '#ffffff' }), adet * 2);
-  for (const m of [onLamba, arkaLamba]) { m.count = 0; m.frustumCulled = false; m.visible = false; grup.add(m); }
-  const LAMBA_ON = [[0.56, 0.68, 2.13], [-0.56, 0.68, 2.13]], LAMBA_ARKA = [[0.55, 0.72, -2.13], [-0.55, 0.72, -2.13]];
-  const _m = new THREE.Matrix4(), _o = new THREE.Matrix4(), _r = new THREE.Color(), STOP = new THREE.Color('#ff2a14'), ARKA = new THREE.Color('#8a120a');
 
   function yerlestir(a, ox, oz, minR = 140, maxR = 540) {
     // Oyuncu çevresindeki kovalardan rastgele uygun bir yol kenarı seç
@@ -58,18 +66,27 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 24, darbeCb = null, gec
     return true;
   }
 
-  for (let i = 0; i < adet; i++) {
-    const { grup: arabaGrup } = arabaOlustur({ sade: true, renk: RENKLER[i % RENKLER.length] });
+  for (let i = 0; i < sinirAdet; i++) {
+    const tur = TRAFIK_TURLER[i % TRAFIK_TURLER.length];
+    const pal = TRAFIK_RENK[tur] ?? RENKLER;
+    const renk = pal[i % pal.length];
+    const model = aracModeliOlustur(tur, { mobil: isMobil, ic: false, renk });
+    const arabaGrup = model.grup;
     arabaGrup.visible = false;
     grup.add(arabaGrup);
+    const bazHiz = tur === 'traktor' ? 5.2 : tur === 'minibus' ? 7.6 : 8.4 + (i % 6) * 0.5;
     araclar.push({
       grup: arabaGrup,
+      model,
+      tur,
       u: 0, v: 0, t: 0,
       x: 0, y: 0, z: 0, yon: 0,
       hiz: 0,
-      hedefHiz: 8.4 + (i % 6) * 0.5, // ~30–40 km/sa
+      hedefHiz: bazHiz,
       aktif: false,
       darbeBekle: 0,
+      _sonFar: null,
+      _sonFren: null,
     });
   }
 
@@ -189,24 +206,18 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 24, darbeCb = null, gec
       }
       a.fren = onEngel && a.hiz > 0.3;
     }
-    // gece: etkin araçların far ve stop camları
+    // gece ve fren: her aracın kendi far ve stop lambaları (lambalar() ile)
     const gece = geceAl?.() ?? 0, acik = gece > 0.2;
-    onLamba.visible = arkaLamba.visible = acik;
-    if (acik) {
-      let n = 0;
-      for (let i = 0; i < aktifAdet; i++) {
-        const a = araclar[i]; if (!a.grup.visible) continue;
-        a.grup.updateMatrix();
-        for (let k = 0; k < 2; k++) {
-          onLamba.setMatrixAt(n + k, _m.multiplyMatrices(a.grup.matrix, _o.makeTranslation(...LAMBA_ON[k])));
-          arkaLamba.setMatrixAt(n + k, _m.multiplyMatrices(a.grup.matrix, _o.makeTranslation(...LAMBA_ARKA[k])));
-          arkaLamba.setColorAt(n + k, a.fren ? STOP : ARKA);
-        }
-        n += 2;
+    for (let i = 0; i < aktifAdet; i++) {
+      const a = araclar[i];
+      if (!a.grup.visible) continue;
+      const far = acik ? 1 : 0;
+      const stop = !!a.fren;
+      if (a._sonFar !== far || a._sonFren !== stop) {
+        a._sonFar = far;
+        a._sonFren = stop;
+        a.model.lambalar({ far, stop, geri: false, sinyal: 0, sinyalYanik: false, ic: false });
       }
-      onLamba.count = arkaLamba.count = n;
-      onLamba.instanceMatrix.needsUpdate = arkaLamba.instanceMatrix.needsUpdate = true;
-      if (arkaLamba.instanceColor) arkaLamba.instanceColor.needsUpdate = true;
     }
   }
 

@@ -298,12 +298,39 @@ function tekerTakimiKur(grup, korunan, {
   izArka = izOn, zArka, rArka = rOn, enArka = enOn,
   jantROn = rOn * 0.60, jantRArka = rArka * 0.60,
   kolOn = 5, kolArka = kolOn,
-  disli = false, traktor = false, mobil = false,
+  disli = false, traktor = false, mobil = false, sade = false,
   jantRenk = '#bfc3c8', aksCubugu = false, malzemeFn = null,
 }) {
-  const tekerM = malzemeFn
-    ? malzemeFn('araba', { vertexColors: true, roughness: 0.78, metalness: 0.12 })
-    : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.12 });
+  const tekerM = sade && mobil
+    ? new THREE.MeshLambertMaterial({ vertexColors: true })
+    : malzemeFn
+      ? malzemeFn('araba', { vertexColors: true, roughness: 0.78, metalness: 0.12 })
+      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.12 });
+
+  // Sade trafik sürümü (ic: false): 4 teker tek Mesh (1 çizim) — mobil/masaüstü trafikte araç başına ≤ 3 çizim!
+  if (sade) {
+    const tekAg = new Ag();
+    const sadeTeker = (cx, y, z, r, en, jantR, sol, kol) => {
+      const a2 = new Ag();
+      tekerGeometrisiEkle(a2, { cx: 0, r, en, jantR, kol, disli: false, traktor: false, sol, mobil: true, jantRenk });
+      for (let i = 0; i < a2.P.length; i += 3) {
+        tekAg.P.push(a2.P[i] + cx, a2.P[i + 1] + y, a2.P[i + 2] + z);
+        tekAg.N.push(a2.N[i], a2.N[i + 1], a2.N[i + 2]);
+        tekAg.C.push(a2.C[i], a2.C[i + 1], a2.C[i + 2]);
+      }
+    };
+    sadeTeker(izOn, rOn, zOn, rOn, enOn, jantROn, true, kolOn);
+    sadeTeker(-izOn, rOn, zOn, rOn, enOn, jantROn, false, kolOn);
+    sadeTeker(izArka, rArka, zArka, rArka, enArka, jantRArka, true, kolArka);
+    sadeTeker(-izArka, rArka, zArka, rArka, enArka, jantRArka, false, kolArka);
+    const mesh = new THREE.Mesh(tekAg.geometri(true), tekerM);
+    mesh.castShadow = !mobil;
+    mesh.receiveShadow = true;
+    mesh.userData.yaricap = rOn;
+    grup.add(mesh);
+    korunan.add(mesh);
+    return { tekerler: [mesh], onlar: [], tekerM };
+  }
 
   const tekerler = [], onlar = [];
   for (const sol of [true, false]) {
@@ -345,17 +372,21 @@ function tekerTakimiKur(grup, korunan, {
 // - lamba: 7 bağımsız emissive kanal (far, stop, geri, sol/sağ sinyal, plaka, iç aydınlatma — 1 çizim!)
 function aracTabaniKur(turBilgi, sec, { kir = 0.24, camSaydam = 0.44, icDisOrtak = false } = {}) {
   const { renk = turBilgi.varsayilanRenk, plaka = turBilgi.varsayilanPlaka, malzeme: ozelM = null } = sec ?? {};
+  const sade = sec?.ic === false;
+  const mobil = !!sec?.mobil;
   const grup = new THREE.Group();
   grup.rotation.order = 'YXZ';
   grup.name = turBilgi.tur;
 
   const std = (oz) => (ozelM ? ozelM('araba', oz) : new THREE.MeshStandardMaterial(oz));
-  const disM = std({ vertexColors: true, roughness: 0.42, metalness: 0.16 });
-  eskit(disM, { kir });
+  const disM = sade
+    ? (mobil ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.46, metalness: 0.14 }))
+    : std({ vertexColors: true, roughness: 0.42, metalness: 0.16 });
+  if (!sade) eskit(disM, { kir });
 
-  const icM = icDisOrtak ? disM : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.04 });
+  const icM = (sade || icDisOrtak) ? disM : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.04 });
 
-  const camM = new THREE.MeshStandardMaterial({
+  const camM = sade ? disM : new THREE.MeshStandardMaterial({
     color: '#1b2b36',
     roughness: 0.08,
     metalness: 0.30,
@@ -366,7 +397,21 @@ function aracTabaniKur(turBilgi, sec, { kir = 0.24, camSaydam = 0.44, icDisOrtak
   camM.userData.outlineParameters = { visible: false };
 
   const lamba = lambaMalzemesiKur();
-  return { grup, disM, icM, camM, lamba, renk, plaka, ozelM };
+  return { grup, disM, icM, camM, lamba, renk, plaka, ozelM, sade };
+}
+
+// Sade trafik modunda (sec.ic === false) plaka bloğunu dış ağa (disM) ekleyip 0 ek çizim harca; normal modda CanvasTexture plaka kur
+function plakaEkle(grup, ayr, yerler, plaka, sade) {
+  if (sade) {
+    for (const { x = 0, y, z, w = 0.50, h = 0.11, arka = false } of yerler) {
+      const dz = arka ? -0.008 : 0.008;
+      ayr.kutu(x - w * 0.5, x + w * 0.5, y - h * 0.5, y + h * 0.5, Math.min(z, z + dz), Math.max(z, z + dz), '#eeece4');
+    }
+    return null;
+  }
+  const mesh = plakaMeshKur(yerler, plaka);
+  grup.add(mesh);
+  return mesh;
 }
 
 // Boyanan dış parçaları disM ile İLK sırada ekle → birlestirStatik sonrası ilk `boyaKose` köşe boya rengi olur!
@@ -451,7 +496,7 @@ function kabinliAltGovdeEkle(grup, disM, boyaSayac, { onProfil, arkaProfil = nul
 // =====================================================================
 function sedanKur(turBilgi, sec = {}, taksi = false) {
   const mobil = !!sec.mobil;
-  const { grup, disM, icM, camM, lamba, renk, plaka, ozelM } = aracTabaniKur(turBilgi, sec, {
+  const { grup, disM, icM, camM, lamba, renk, plaka, ozelM, sade } = aracTabaniKur(turBilgi, sec, {
     kir: taksi ? 0.18 : 0.22,
     camSaydam: 0.42,
   });
@@ -575,24 +620,23 @@ function sedanKur(turBilgi, sec = {}, taksi = false) {
     ayr.kutu(-0.27, 0.27, y1 + 0.185, y1 + 0.215, -0.245, 0.005, '#1d1f23');
   }
 
-  const aMesh = new THREE.Mesh(ayr.geometri(true), disM);
-  aMesh.castShadow = true; aMesh.receiveShadow = true;
-  const iMesh = new THREE.Mesh(icAg.geometri(true), icM);
-  iMesh.receiveShadow = true;
-  const cMesh = new THREE.Mesh(cam.geometri(false), camM);
-  const lMesh = new THREE.Mesh(lam.geometri(true, true), lamba.mat);
-  grup.add(aMesh, iMesh, cMesh, lMesh);
-
-  const plakaMesh = plakaMeshKur([
+  const plakaMesh = plakaEkle(grup, ayr, [
     { x: 0, y: 0.46, z: 2.248, w: 0.48, h: 0.105, arka: false },
     { x: 0, y: 0.73, z: -2.132, w: 0.50, h: 0.11, arka: true },
-  ], plaka);
-  grup.add(plakaMesh);
+  ], plaka, sade);
+
+  const aMesh = new THREE.Mesh(ayr.geometri(true), disM);
+  aMesh.castShadow = !mobil || !sade; aMesh.receiveShadow = true;
+  const iMesh = new THREE.Mesh(icAg.geometri(true), icM);
+  iMesh.receiveShadow = true;
+  const cMesh = new THREE.Mesh(cam.geometri(sade), camM);
+  const lMesh = new THREE.Mesh(lam.geometri(true, true), lamba.mat);
+  grup.add(aMesh, iMesh, cMesh, lMesh);
 
   const { tekerler, onlar } = tekerTakimiKur(grup, korunan, {
     izOn: 0.79, zOn: 1.30, rOn: 0.34, enOn: 0.22,
     izArka: 0.79, zArka: -1.28, rArka: 0.34, enArka: 0.22,
-    kolOn: 5, mobil, jantRenk: taksi ? '#d2d5da' : '#c0c4ca', malzemeFn: ozelM,
+    kolOn: 5, mobil, sade, jantRenk: taksi ? '#d2d5da' : '#c0c4ca', malzemeFn: ozelM,
   });
 
   return aracBitir({
@@ -607,7 +651,7 @@ function sedanKur(turBilgi, sec = {}, taksi = false) {
 // =====================================================================
 function hatchbackKur(turBilgi, sec = {}) {
   const mobil = !!sec.mobil;
-  const { grup, disM, icM, camM, lamba, renk, plaka, ozelM } = aracTabaniKur(turBilgi, sec, {
+  const { grup, disM, icM, camM, lamba, renk, plaka, ozelM, sade } = aracTabaniKur(turBilgi, sec, {
     kir: 0.18,
     camSaydam: 0.42,
   });
@@ -703,24 +747,23 @@ function hatchbackKur(turBilgi, sec = {}) {
     ayr.kutu(s > 0 ? 0.91 : -1.02, s > 0 ? 1.02 : -0.91, 0.94, 1.02, 0.445, 0.455, '#8fa2b2');
   }
 
-  const aMesh = new THREE.Mesh(ayr.geometri(true), disM);
-  aMesh.castShadow = true; aMesh.receiveShadow = true;
-  const iMesh = new THREE.Mesh(icAg.geometri(true), icM);
-  iMesh.receiveShadow = true;
-  const cMesh = new THREE.Mesh(cam.geometri(false), camM);
-  const lMesh = new THREE.Mesh(lam.geometri(true, true), lamba.mat);
-  grup.add(aMesh, iMesh, cMesh, lMesh);
-
-  const plakaMesh = plakaMeshKur([
+  const plakaMesh = plakaEkle(grup, ayr, [
     { x: 0, y: 0.40, z: 1.995, w: 0.46, h: 0.10, arka: false },
     { x: 0, y: 0.58, z: -1.905, w: 0.48, h: 0.105, arka: true },
-  ], plaka);
-  grup.add(plakaMesh);
+  ], plaka, sade);
+
+  const aMesh = new THREE.Mesh(ayr.geometri(true), disM);
+  aMesh.castShadow = !mobil || !sade; aMesh.receiveShadow = true;
+  const iMesh = new THREE.Mesh(icAg.geometri(true), icM);
+  iMesh.receiveShadow = true;
+  const cMesh = new THREE.Mesh(cam.geometri(sade), camM);
+  const lMesh = new THREE.Mesh(lam.geometri(true, true), lamba.mat);
+  grup.add(aMesh, iMesh, cMesh, lMesh);
 
   const { tekerler, onlar } = tekerTakimiKur(grup, korunan, {
     izOn: 0.79, zOn: 1.22, rOn: 0.32, enOn: 0.21,
     izArka: 0.79, zArka: -1.20, rArka: 0.32, enArka: 0.21,
-    kolOn: 6, mobil, jantRenk: '#d0d5dd', malzemeFn: ozelM,
+    kolOn: 6, mobil, sade, jantRenk: '#d0d5dd', malzemeFn: ozelM,
   });
 
   return aracBitir({
@@ -735,7 +778,7 @@ function hatchbackKur(turBilgi, sec = {}) {
 // =====================================================================
 function kamyonetKur(turBilgi, sec = {}) {
   const mobil = !!sec.mobil;
-  const { grup, disM, icM, camM, lamba, renk, plaka, ozelM } = aracTabaniKur(turBilgi, sec, {
+  const { grup, disM, icM, camM, lamba, renk, plaka, ozelM, sade } = aracTabaniKur(turBilgi, sec, {
     kir: 0.40,
     camSaydam: 0.40,
   });
@@ -848,24 +891,23 @@ function kamyonetKur(turBilgi, sec = {}) {
     ayr.kutu(s > 0 ? 0.84 : -0.98, s > 0 ? 0.98 : -0.84, 0.42, 0.48, 0.42, 1.00, DEMIR);
   }
 
-  const aMesh = new THREE.Mesh(ayr.geometri(true), disM);
-  aMesh.castShadow = true; aMesh.receiveShadow = true;
-  const iMesh = new THREE.Mesh(icAg.geometri(true), icM);
-  iMesh.receiveShadow = true;
-  const cMesh = new THREE.Mesh(cam.geometri(false), camM);
-  const lMesh = new THREE.Mesh(lam.geometri(true, true), lamba.mat);
-  grup.add(aMesh, iMesh, cMesh, lMesh);
-
-  const plakaMesh = plakaMeshKur([
+  const plakaMesh = plakaEkle(grup, ayr, [
     { x: 0, y: 0.52, z: 2.55, w: 0.50, h: 0.11, arka: false },
     { x: 0, y: 0.68, z: -2.47, w: 0.50, h: 0.11, arka: true },
-  ], plaka);
-  grup.add(plakaMesh);
+  ], plaka, sade);
+
+  const aMesh = new THREE.Mesh(ayr.geometri(true), disM);
+  aMesh.castShadow = !mobil || !sade; aMesh.receiveShadow = true;
+  const iMesh = new THREE.Mesh(icAg.geometri(true), icM);
+  iMesh.receiveShadow = true;
+  const cMesh = new THREE.Mesh(cam.geometri(sade), camM);
+  const lMesh = new THREE.Mesh(lam.geometri(true, true), lamba.mat);
+  grup.add(aMesh, iMesh, cMesh, lMesh);
 
   const { tekerler, onlar } = tekerTakimiKur(grup, korunan, {
     izOn: 0.86, zOn: 1.54, rOn: 0.39, enOn: 0.25,
     izArka: 0.86, zArka: -1.46, rArka: 0.39, enArka: 0.26,
-    kolOn: 5, disli: true, mobil, jantRenk: '#aeb3ba', aksCubugu: true, malzemeFn: ozelM,
+    kolOn: 5, disli: true, mobil, sade, jantRenk: '#aeb3ba', aksCubugu: true, malzemeFn: ozelM,
   });
 
   return aracBitir({
@@ -881,7 +923,7 @@ function kamyonetKur(turBilgi, sec = {}) {
 function minibusKur(turBilgi, sec = {}) {
   const mobil = !!sec.mobil;
   // icDisOrtak: true + hafif kir: 0.20 → dis+ic tek Mesh → sürgülü kapıyla birlikte hem dışta hem kabinde TAM 10 çizim!
-  const { grup, disM, icM, camM, lamba, renk, plaka, ozelM } = aracTabaniKur(turBilgi, sec, {
+  const { grup, disM, icM, camM, lamba, renk, plaka, ozelM, sade } = aracTabaniKur(turBilgi, sec, {
     kir: 0.20,
     camSaydam: 0.34,
     icDisOrtak: true,
@@ -1048,35 +1090,37 @@ function minibusKur(turBilgi, sec = {}) {
   kapiAg.kutu(kx - 0.04, kx + 0.01, 1.35, 2.12, 1.62, 1.72, kapiGovdeC);
   kapiAg.kutu(kx - 0.055, kx - 0.035, 1.20, 1.26, 1.50, 1.66, KOYU);
   const kapiMesh = new THREE.Mesh(kapiAg.geometri(true), disM);
-  kapiMesh.castShadow = true; kapiMesh.receiveShadow = true;
-  korunan.add(kapiMesh);
+  kapiMesh.castShadow = !mobil || !sade; kapiMesh.receiveShadow = true;
+  if (!sade) korunan.add(kapiMesh);
+
+  const plakaMesh = plakaEkle(grup, ayr, [
+    { x: 0, y: 0.48, z: 3.095, w: 0.52, h: 0.11, arka: false },
+    { x: 0, y: 0.72, z: -3.01, w: 0.52, h: 0.11, arka: true },
+  ], plaka, sade);
 
   const aMesh = new THREE.Mesh(ayr.geometri(true), disM);
-  aMesh.castShadow = true; aMesh.receiveShadow = true;
-  const cMesh = new THREE.Mesh(cam.geometri(false), camM);
+  aMesh.castShadow = !mobil || !sade; aMesh.receiveShadow = true;
+  const cMesh = new THREE.Mesh(cam.geometri(sade), camM);
   const lMesh = new THREE.Mesh(lam.geometri(true, true), lamba.mat);
   grup.add(aMesh, cMesh, lMesh, kapiMesh);
 
-  const plakaMesh = plakaMeshKur([
-    { x: 0, y: 0.48, z: 3.095, w: 0.52, h: 0.11, arka: false },
-    { x: 0, y: 0.72, z: -3.01, w: 0.52, h: 0.11, arka: true },
-  ], plaka);
-  grup.add(plakaMesh);
-
   // Opsiyonel oturan yolcular (0 yolcuda visible = false → 0 çizim!)
-  const yAg = new Ag();
-  yAg.kutu(-0.18, 0.18, 0.02, 0.54, -0.14, 0.08, '#46546a');
-  yAg.ekle(new THREE.IcosahedronGeometry(0.11, 1).translate(0, 0.68, -0.02), '#c99a7a');
-  const yolcuIM = new THREE.InstancedMesh(yAg.geometri(true), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), koltuklar.length);
-  const _o = new THREE.Object3D();
-  koltuklar.forEach((k, i) => { _o.position.set(k.x, k.y, k.z); _o.updateMatrix(); yolcuIM.setMatrixAt(i, _o.matrix); });
-  yolcuIM.count = 0; yolcuIM.visible = false; yolcuIM.frustumCulled = false;
-  grup.add(yolcuIM);
+  let yolcuIM = null;
+  if (!sade) {
+    const yAg = new Ag();
+    yAg.kutu(-0.18, 0.18, 0.02, 0.54, -0.14, 0.08, '#46546a');
+    yAg.ekle(new THREE.IcosahedronGeometry(0.11, 1).translate(0, 0.68, -0.02), '#c99a7a');
+    yolcuIM = new THREE.InstancedMesh(yAg.geometri(true), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), koltuklar.length);
+    const _o = new THREE.Object3D();
+    koltuklar.forEach((k, i) => { _o.position.set(k.x, k.y, k.z); _o.updateMatrix(); yolcuIM.setMatrixAt(i, _o.matrix); });
+    yolcuIM.count = 0; yolcuIM.visible = false; yolcuIM.frustumCulled = false;
+    grup.add(yolcuIM);
+  }
 
   const { tekerler, onlar } = tekerTakimiKur(grup, korunan, {
     izOn: 0.89, zOn: 1.95, rOn: 0.36, enOn: 0.24,
     izArka: 0.89, zArka: -1.45, rArka: 0.36, enArka: 0.25,
-    kolOn: 5, disli: true, mobil, jantRenk: '#c2c5ca', malzemeFn: ozelM,
+    kolOn: 5, disli: true, mobil, sade, jantRenk: '#c2c5ca', malzemeFn: ozelM,
   });
 
   const kapOnce = kapiGovdeC.clone();
@@ -1085,6 +1129,7 @@ function minibusKur(turBilgi, sec = {}) {
     farNoktalari: [{ x: 0.75, y: 0.92, z: 3.03 }, { x: -0.75, y: 0.92, z: 3.03 }],
     stopNoktalari: [{ x: 0.85, y: 1.07, z: -3.00 }, { x: -0.85, y: 1.07, z: -3.00 }],
     ekRenk(yeni) {
+      if (sade || !kapiMesh.parent) return;
       const colAttr = kapiMesh.geometry.attributes.color, arr = colAttr.array;
       for (let i = 0; i < arr.length; i += 3) {
         if (Math.abs(arr[i] - kapOnce.r) + Math.abs(arr[i + 1] - kapOnce.g) + Math.abs(arr[i + 2] - kapOnce.b) < 0.02) {
@@ -1099,10 +1144,12 @@ function minibusKur(turBilgi, sec = {}) {
       kapi: { x: -1.55, z: 1.12 },
       R: 0.36,
       kapiAc(t) {
+        if (sade) return;
         const u = Math.max(0, Math.min(1, t));
         kapiMesh.position.set(-0.08 * Math.min(1, u * 4), 0, -1.18 * u);
       },
       yolcuAyarla(n) {
+        if (!yolcuIM) return;
         const c = Math.max(0, Math.min(koltuklar.length, Math.floor(n || 0)));
         yolcuIM.count = c;
         yolcuIM.visible = c > 0;
@@ -1117,7 +1164,7 @@ function minibusKur(turBilgi, sec = {}) {
 function traktorKur(turBilgi, sec = {}) {
   const mobil = !!sec.mobil;
   const romorkBas = !!sec.romork;
-  const { grup, disM, icM, lamba, renk, plaka, ozelM } = aracTabaniKur(turBilgi, sec, {
+  const { grup, disM, icM, lamba, renk, plaka, ozelM, sade } = aracTabaniKur(turBilgi, sec, {
     kir: 0.54,
   });
   const korunan = new Set();
@@ -1212,50 +1259,52 @@ function traktorKur(turBilgi, sec = {}) {
   ayr.ekle(new THREE.CylinderGeometry(0.05, 0.055, 0.06, 8).translate(0, 2.41, -1.24), KOYU);
   lam.ekle(new THREE.CylinderGeometry(0.055, 0.06, 0.11, 8).translate(0, 2.49, -1.24), '#ff9c18', null, LAMBA.PLAKA);
 
-  // İsteğe bağlı çiftlik römorku (1 korunan Mesh)
-  const romAg = new Ag();
-  const BALYA = '#d5b254', BALYA2 = '#c4a046';
-  romAg.boru([0, 0.58, -1.80], [0, 0.62, -2.50], 0.042, DOKUM, 6);
-  romAg.boru([0, 0.62, -2.35], [0.68, 0.72, -2.65], 0.034, DOKUM, 5);
-  romAg.boru([0, 0.62, -2.35], [-0.68, 0.72, -2.65], 0.034, DOKUM, 5);
-  romAg.kutu(-0.88, 0.88, 0.70, 0.82, -4.92, -2.48, '#383c42');
-  romAg.kutu(-0.92, -0.85, 0.82, 1.46, -4.94, -2.46, '#7a5a38');
-  romAg.kutu(0.85, 0.92, 0.82, 1.46, -4.94, -2.46, '#7a5a38');
-  romAg.kutu(-0.92, 0.92, 0.82, 1.46, -2.53, -2.46, '#7a5a38');
-  romAg.kutu(-0.92, 0.92, 0.82, 1.46, -4.94, -4.87, '#7a5a38');
-  romAg.kutu(-0.78, -0.04, 0.84, 1.38, -3.55, -2.60, BALYA);
-  romAg.kutu(0.04, 0.78, 0.84, 1.38, -3.55, -2.60, BALYA2);
-  romAg.kutu(-0.78, -0.04, 0.84, 1.38, -4.75, -3.68, BALYA2);
-  romAg.kutu(0.04, 0.78, 0.84, 1.38, -4.75, -3.68, BALYA);
-  romAg.kutu(-0.56, 0.56, 1.38, 1.84, -4.35, -3.00, '#dec064');
-  for (const s of [-1, 1]) romAg.kutu(s * 0.70 - 0.10, s * 0.70 + 0.10, 0.86, 1.02, -4.96, -4.92, '#d8241a');
-  const rtAg = new Ag();
-  tekerGeometrisiEkle(rtAg, { cx: 0.88, r: 0.38, en: 0.24, jantR: 0.22, kol: 5, disli: true, sol: true, mobil, jantRenk: '#c8c4b6' });
-  tekerGeometrisiEkle(rtAg, { cx: -0.88, r: 0.38, en: 0.24, jantR: 0.22, kol: 5, disli: true, sol: false, mobil, jantRenk: '#c8c4b6' });
-  for (let i = 0; i < rtAg.P.length; i += 3) {
-    romAg.P.push(rtAg.P[i], rtAg.P[i + 1] + 0.38, rtAg.P[i + 2] - 3.72);
-    romAg.N.push(rtAg.N[i], rtAg.N[i + 1], rtAg.N[i + 2]);
-    romAg.C.push(rtAg.C[i], rtAg.C[i + 1], rtAg.C[i + 2]);
+  let romMesh = null;
+  if (!sade) {
+    const romAg = new Ag();
+    const BALYA = '#d5b254', BALYA2 = '#c4a046';
+    romAg.boru([0, 0.58, -1.80], [0, 0.62, -2.50], 0.042, DOKUM, 6);
+    romAg.boru([0, 0.62, -2.35], [0.68, 0.72, -2.65], 0.034, DOKUM, 5);
+    romAg.boru([0, 0.62, -2.35], [-0.68, 0.72, -2.65], 0.034, DOKUM, 5);
+    romAg.kutu(-0.88, 0.88, 0.70, 0.82, -4.92, -2.48, '#383c42');
+    romAg.kutu(-0.92, -0.85, 0.82, 1.46, -4.94, -2.46, '#7a5a38');
+    romAg.kutu(0.85, 0.92, 0.82, 1.46, -4.94, -2.46, '#7a5a38');
+    romAg.kutu(-0.92, 0.92, 0.82, 1.46, -2.53, -2.46, '#7a5a38');
+    romAg.kutu(-0.92, 0.92, 0.82, 1.46, -4.94, -4.87, '#7a5a38');
+    romAg.kutu(-0.78, -0.04, 0.84, 1.38, -3.55, -2.60, BALYA);
+    romAg.kutu(0.04, 0.78, 0.84, 1.38, -3.55, -2.60, BALYA2);
+    romAg.kutu(-0.78, -0.04, 0.84, 1.38, -4.75, -3.68, BALYA2);
+    romAg.kutu(0.04, 0.78, 0.84, 1.38, -4.75, -3.68, BALYA);
+    romAg.kutu(-0.56, 0.56, 1.38, 1.84, -4.35, -3.00, '#dec064');
+    for (const s of [-1, 1]) romAg.kutu(s * 0.70 - 0.10, s * 0.70 + 0.10, 0.86, 1.02, -4.96, -4.92, '#d8241a');
+    const rtAg = new Ag();
+    tekerGeometrisiEkle(rtAg, { cx: 0.88, r: 0.38, en: 0.24, jantR: 0.22, kol: 5, disli: true, sol: true, mobil, jantRenk: '#c8c4b6' });
+    tekerGeometrisiEkle(rtAg, { cx: -0.88, r: 0.38, en: 0.24, jantR: 0.22, kol: 5, disli: true, sol: false, mobil, jantRenk: '#c8c4b6' });
+    for (let i = 0; i < rtAg.P.length; i += 3) {
+      romAg.P.push(rtAg.P[i], rtAg.P[i + 1] + 0.38, rtAg.P[i + 2] - 3.72);
+      romAg.N.push(rtAg.N[i], rtAg.N[i + 1], rtAg.N[i + 2]);
+      romAg.C.push(rtAg.C[i], rtAg.C[i + 1], rtAg.C[i + 2]);
+    }
+    romMesh = new THREE.Mesh(romAg.geometri(true), disM);
+    romMesh.castShadow = true; romMesh.receiveShadow = true;
+    romMesh.visible = romorkBas;
+    korunan.add(romMesh);
   }
-  const romMesh = new THREE.Mesh(romAg.geometri(true), disM);
-  romMesh.castShadow = true; romMesh.receiveShadow = true;
-  romMesh.visible = romorkBas;
-  korunan.add(romMesh);
+
+  const plakaMesh = plakaEkle(grup, ayr, [{ x: 0, y: 1.50, z: -1.30, w: 0.44, h: 0.10, arka: true }], plaka, sade);
 
   const aMesh = new THREE.Mesh(ayr.geometri(true), disM);
-  aMesh.castShadow = true; aMesh.receiveShadow = true;
+  aMesh.castShadow = !mobil || !sade; aMesh.receiveShadow = true;
   const iMesh = new THREE.Mesh(icAg.geometri(true), icM);
   iMesh.receiveShadow = true;
   const lMesh = new THREE.Mesh(lam.geometri(true, true), lamba.mat);
-  grup.add(aMesh, iMesh, lMesh, romMesh);
-
-  const plakaMesh = plakaMeshKur([{ x: 0, y: 1.50, z: -1.30, w: 0.44, h: 0.10, arka: true }], plaka);
-  grup.add(plakaMesh);
+  grup.add(aMesh, iMesh, lMesh);
+  if (romMesh) grup.add(romMesh);
 
   const { tekerler, onlar } = tekerTakimiKur(grup, korunan, {
     izOn: 0.74, zOn: 1.20, rOn: 0.38, enOn: 0.21, jantROn: 0.22,
     izArka: 0.79, zArka: -0.95, rArka: 0.74, enArka: 0.42, jantRArka: 0.42,
-    kolOn: 5, kolArka: 6, disli: true, traktor: true, mobil, jantRenk: '#dcd6c4', aksCubugu: true, malzemeFn: ozelM,
+    kolOn: 5, kolArka: 6, disli: true, traktor: true, mobil, sade, jantRenk: '#dcd6c4', aksCubugu: true, malzemeFn: ozelM,
   });
 
   return aracBitir({
@@ -1263,8 +1312,8 @@ function traktorKur(turBilgi, sec = {}) {
     farNoktalari: [{ x: 0.58, y: 1.22, z: 1.66 }, { x: -0.58, y: 1.22, z: 1.66 }],
     stopNoktalari: [{ x: 0.80, y: 1.52, z: -1.62 }, { x: -0.80, y: 1.52, z: -1.62 }],
     ek: {
-      romorkAyarla(acik) { romMesh.visible = !!acik; },
-      romorkAcikMi() { return romMesh.visible; },
+      romorkAyarla(acik) { if (romMesh) romMesh.visible = !!acik; },
+      romorkAcikMi() { return !!romMesh?.visible; },
     },
   });
 }
@@ -1274,7 +1323,7 @@ function traktorKur(turBilgi, sec = {}) {
 // =====================================================================
 function panelvanKur(turBilgi, sec = {}) {
   const mobil = !!sec.mobil;
-  const { grup, disM, icM, camM, lamba, renk, plaka, ozelM } = aracTabaniKur(turBilgi, sec, {
+  const { grup, disM, icM, camM, lamba, renk, plaka, ozelM, sade } = aracTabaniKur(turBilgi, sec, {
     kir: 0.26,
     camSaydam: 0.40,
   });
@@ -1381,24 +1430,23 @@ function panelvanKur(turBilgi, sec = {}) {
   }
   lam.kutu(-0.18, 0.18, 2.20, 2.26, -2.565, -2.52, '#e2261c', LAMBA.STOP);
 
-  const aMesh = new THREE.Mesh(ayr.geometri(true), disM);
-  aMesh.castShadow = true; aMesh.receiveShadow = true;
-  const iMesh = new THREE.Mesh(icAg.geometri(true), icM);
-  iMesh.receiveShadow = true;
-  const cMesh = new THREE.Mesh(cam.geometri(false), camM);
-  const lMesh = new THREE.Mesh(lam.geometri(true, true), lamba.mat);
-  grup.add(aMesh, iMesh, cMesh, lMesh);
-
-  const plakaMesh = plakaMeshKur([
+  const plakaMesh = plakaEkle(grup, ayr, [
     { x: 0, y: 0.49, z: 2.63, w: 0.50, h: 0.11, arka: false },
     { x: -0.36, y: 0.96, z: -2.585, w: 0.48, h: 0.105, arka: true },
-  ], plaka);
-  grup.add(plakaMesh);
+  ], plaka, sade);
+
+  const aMesh = new THREE.Mesh(ayr.geometri(true), disM);
+  aMesh.castShadow = !mobil || !sade; aMesh.receiveShadow = true;
+  const iMesh = new THREE.Mesh(icAg.geometri(true), icM);
+  iMesh.receiveShadow = true;
+  const cMesh = new THREE.Mesh(cam.geometri(sade), camM);
+  const lMesh = new THREE.Mesh(lam.geometri(true, true), lamba.mat);
+  grup.add(aMesh, iMesh, cMesh, lMesh);
 
   const { tekerler, onlar } = tekerTakimiKur(grup, korunan, {
     izOn: 0.87, zOn: 1.77, rOn: 0.35, enOn: 0.23,
     izArka: 0.87, zArka: -1.38, rArka: 0.35, enArka: 0.23,
-    kolOn: 5, disli: true, mobil, jantRenk: '#bdc2c8', malzemeFn: ozelM,
+    kolOn: 5, disli: true, mobil, sade, jantRenk: '#bdc2c8', malzemeFn: ozelM,
   });
 
   return aracBitir({
