@@ -128,7 +128,14 @@ export class Surus {
     camur = Math.max(0, Math.min(1, camur || 0));
     this.zeminTur = tur;
     this.camurYog = camur;
+    // hava (hava.js → zemin.hava): ıslak zeminde tutunma biraz, karda çok düşer; yağmurda toprak ve çayır çamurlaşır
+    const H = Z.hava;
+    if (H && (H.islaklik > 0.02 || H.kar > 0.02)) {
+      if (tur !== 'asfalt' && tur !== 'stabilize' && tur !== 'camur') camur = Math.max(camur, H.islaklik * (tur === 'toprak' ? 0.55 : 0.35));
+      this.camurYog = camur;
+    }
     this.mu = T.mu + (this.oz.camurMu - T.mu) * camur;
+    if (H) this.mu *= (1 - 0.18 * (H.islaklik || 0)) * (1 - 0.45 * (H.kar || 0));
     return T;
   }
 

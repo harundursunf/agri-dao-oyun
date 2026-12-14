@@ -47,6 +47,7 @@ import { aracModeliOlustur, aracBilgiAl } from './araclar-modeller.js';
 import { galeriKur } from './galeri.js';
 import { tarlaKur } from './tarla.js';
 import { kirTrafikKur } from './kir-trafik.js';
+import { havaKur } from './hava.js';
 
 const P = new URLSearchParams(location.search);
 const FOTO = P.has('foto'), GORUS = P.get('gorus') ?? 'yol';
@@ -670,6 +671,13 @@ async function basla() {
     o.zaman = zaman;
   }
 
+  // ---- Hava ve mevsim (Gemini: hava.js): açık, bulutlu, yağmur, kar, sis; yumuşak geçiş; mevsim gerçek tarihten.
+  //      Fizik: zemin.hava = { islaklik, kar } → surus.js tutunma ve çamur. Sağ üstte "Hava" düğmesi: Oto → Açık → … → Sis
+  try {
+    ctx.hava = havaKur(ctx, { mobil: MOBIL });
+    zemin.hava = { islaklik: 0, kar: 0 };
+    window.__hava = ctx.hava;
+  } catch (h) { console.warn('hava kurulamadı', h); }
   // ---- Gece oyuncu aracı farları (iki SpotLight; gündüz gizli ki compileAsync gölgelendiricileri bozulmasın) ----
   const farIsiklari = [];
   for (const fx of [-0.56, 0.56]) {
@@ -758,6 +766,24 @@ async function basla() {
       dugmeler.style.flexWrap = 'wrap';
       b.addEventListener('click', () => { if (harita.acikMi()) harita.kapat(); garaj.acikMi() ? garaj.kapat() : garaj.ac(); });
       dugmeler.appendChild(b);
+      // hava düğmesi: Oto (mevsime göre kendiliğinden) → Açık → Bulutlu → Yağmur → Kar → Sis
+      const HAVA_SIRA = [['oto', 'Oto'], ['acik', 'Açık'], ['bulutlu', 'Bulutlu'], ['yagmur', 'Yağmur'], ['kar', 'Kar'], ['sis', 'Sis']];
+      let havaI = 0;
+      const hb = document.createElement('button'); hb.type = 'button'; hb.id = 'havaBtn'; hb.style.flexBasis = '100%'; hb.textContent = 'Hava: Oto';
+      const havaUygula = (bildirsin) => {
+        if (!ctx.hava) return;
+        const [tur, ad] = HAVA_SIRA[havaI];
+        if (tur === 'oto') ctx.hava.otomatikAyarla(true); else ctx.hava.ayarla(tur, { otomatik: false, aninda: true }); // düğmeyle seçilen hava hemen gelir (kendiliğinden geçişler yumuşak)
+        hb.textContent = 'Hava: ' + ad; if (bildirsin) oyunUi.bildir(`Hava: ${ad}${tur === 'oto' ? ' (mevsime göre)' : ''}`);
+        try { localStorage.setItem('agrida_hava_v1', tur); } catch {}
+      };
+      hb.addEventListener('click', () => { havaI = (havaI + 1) % HAVA_SIRA.length; havaUygula(true); });
+      { // kayıtlı seçim (yoksa Oto: mevsim gerçek tarihten); adres satırında ?hava= / ?mevsim= varsa o geçer
+        let k = null; try { k = localStorage.getItem('agrida_hava_v1'); } catch {}
+        const i = HAVA_SIRA.findIndex(([t]) => t === k);
+        if (i > 0 && !P.has('hava') && !P.has('mevsim')) { havaI = i; havaUygula(false); }
+      }
+      dugmeler.appendChild(hb);
     }
     ctx.garaj = garaj;
     // oto galeri ve taksi durağı (Gemini: galeri.js): F · Galeriye gir → garaj satın alma kipinde; 600 m dışında gizli
@@ -1111,6 +1137,7 @@ async function basla() {
     koyDunya?.kare(dt, kamera, zaman?.gece ?? 0);
     ctx.galeri?.guncelle?.(dt, kamera);
     ctx.tarla?.guncelle?.(dt, kamera);
+    if (ctx.hava) { ctx.hava.guncelle(dt, kamera); const hd = ctx.hava.durum(); zemin.hava.islaklik = hd.islaklik ?? 0; zemin.hava.kar = hd.karKalinlik ?? 0; }
     bolgeHazirla(k.x, k.z);
     if (ctx.kip.aktifAd !== 'balon') ses.ruzgarGuncelle(pasaj.icerde ? 1600 : k.y);
     ses.ortamGuncelle(dt, {

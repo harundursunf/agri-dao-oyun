@@ -2,7 +2,7 @@
 // (asfalt, sıva, kilit taşı kaldırım, çarşıda taş plak) ve ortam gölgesi (GTAO). Resim dosyası yok.
 import * as THREE from 'three';
 import { gercekAraziRengi } from './gercek.js';
-import { dokuEkle, gokKur, PROFIL } from './ortak.js';
+import { dokuEkle, gokKur, HAVA_U, PROFIL } from './ortak.js';
 
 const palet = {
   arazi: { yesil: '#8f9a4c', bozkir: '#bea676', kahve: '#977c5c', kaya: '#6f5b4a', gri: '#7c766e', kar: '#f6f8fa' }, // bozkır: soluk bej-kahve (turuncu değil)
@@ -37,24 +37,26 @@ export default {
   araziRengi: gercekAraziRengi,
   malzeme(tur, oz) {
     const std = (ek) => new THREE.MeshStandardMaterial({ ...oz, metalness: 0, ...ek });
-    if (tur === 'arazi') return dokuEkle(std({ flatShading: false, roughness: 0.96 }), [[2.5, 0.08], [20, 0.1], [150, 0.07]], { sari: 0.3, sariOlcek: 220, kaya: true });
-    if (tur === 'yol') return dokuEkle(std({ roughness: YAGMUR ? 0.28 : 0.88, ...(YAGMUR ? { metalness: 0.05 } : {}) }), [[0.8, 0.07], [12, 0.05]]); // yağmurda ıslak, parlak asfalt
-    if (tur === 'bina') return dokuEkle(std({ roughness: 0.85 }), [[1.6, 0.035]]);
+    if (tur === 'arazi') return dokuEkle(std({ flatShading: false, roughness: 0.96 }), [[2.5, 0.08], [20, 0.1], [150, 0.07]], { sari: 0.3, sariOlcek: 220, kaya: true, havaTur: 'arazi' });
+    if (tur === 'yol') return dokuEkle(std({ roughness: YAGMUR ? 0.28 : 0.88, ...(YAGMUR ? { metalness: 0.05 } : {}) }), [[0.8, 0.07], [12, 0.05]], { havaTur: 'yol' }); // yağmurda ıslak, parlak asfalt + birikinti
+    if (tur === 'bina') return dokuEkle(std({ roughness: 0.85 }), [[1.6, 0.035]], { havaTur: 'bina' });
     if (tur === 'agac') return std({ roughness: 0.9 });
     if (tur === 'araba') return std({ roughness: 0.35, metalness: 0.25 });
     return null;
   },
   async ortam(o) {
     if (KIS) {
+      HAVA_U.kar.value = 1;
       gokKur(o, { yukseklik: 24, azimut: 210, bulaniklik: 9, rayleigh: 3.0, mie: 0.012, mieG: 0.7, ton: 'notr', pozlama: 0.78, gunesGucu: 1.2, gunesRengi: '#e6ecf5', ortamGucu: 0.5, sis: '#c3cad3', sisYogunluk: 5.5e-5 });
       const { karYagdir } = await import('../kar.js');
-      karYagdir(o.sahne, o.kamera, { adet: 16000 });
+      karYagdir(o.sahne, o.kamera, { adet: PROFIL.mobil ? 2600 : 16000 });
       o.gokMesh.visible = false; o.sahne.background = new THREE.Color('#c3cad3'); // kapalı, gri gök
     } else if (YAGMUR) {
+      HAVA_U.islaklik.value = 1;
       gokKur(o, { yukseklik: 30, azimut: 220, bulaniklik: 8, rayleigh: 2.5, mie: 0.01, mieG: 0.7, ton: 'notr', pozlama: 0.66, gunesGucu: 0.55, gunesRengi: '#dfe5ee', ortamGucu: 0.32, sis: '#8c959f', sisYogunluk: 7e-5 });
       o.gokMesh.visible = false; o.sahne.background = new THREE.Color('#8f98a3');
       const { yagmurYagdir } = await import('../yagmur.js');
-      yagmurYagdir(o.sahne, o.kamera);
+      yagmurYagdir(o.sahne, o.kamera, { adet: PROFIL.mobil ? 1600 : 7000 });
     } else gokKur(o, { yukseklik: 38, azimut: 228, bulaniklik: 2.4, rayleigh: 1.3, mie: 0.004, ton: 'notr', pozlama: 1.0, gunesGucu: 3.4, gunesRengi: '#fff0d8', ortamGucu: 0.1, sis: '#c6d3de', sisYogunluk: 2.6e-5 }); // hava perspektifi: 25 km'de ~%34 pus (uzak dağlar mavimsi), 5 km'de ~%2
     o.gunes.shadow.radius = 2.5;
     // ?saat=HH(.5) : sabit gün saati (akan zaman oyun döngüsünden; bkz. zaman.js)

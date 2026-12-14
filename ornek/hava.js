@@ -1,0 +1,355 @@
+// Doğubayazıt (~1.600 m yüksek ova) dinamik hava ve mevsim sistemi.
+// Sözleşme:
+//   export function havaKur(ctx, { mobil } = {}) →
+//     { guncelle(dt, kamera), durum() → { tur, yogunluk, islaklik, karKalinlik, ruzgar, ... },
+//       ayarla(tur, sec?), mevsimAyarla(mevsim), otomatikAyarla(acik), dispose() }
+// Türler: 'acik' | 'bulutlu' | 'yagmur' | 'kar' | 'sis'
+// Mevsimler: 'ilkbahar' | 'yaz' | 'sonbahar' | 'kis' (varsayılan: gerçek takvim ayı veya ?mevsim=...)
+// Performans: gölgelendirici yeniden derlenmez (tüm kar/ıslaklık/yağış uniform ile); telefonda düşük parçacık sayısı.
+import * as THREE from './lib/three.module.js';
+import { yagmurYagdir } from './yagmur.js';
+import { karYagdir } from './kar.js';
+import { koyIslaklikAyarla, koyKarAyarla } from './koy-yapilari.js';
+
+export const HAVA_TURLERI = ['acik', 'bulutlu', 'yagmur', 'kar', 'sis'];
+export const MEVSIMLER = ['ilkbahar', 'yaz', 'sonbahar', 'kis'];
+
+// stiller/ortak.js ile paylaşılan tekil uniform nesnesi (gölgelendiriciler açılışta bir kez derlenir)
+const HAVA_U = (globalThis.__agridaHavaU ??= {
+  islaklik: { value: 0 },
+  kar: { value: 0 },
+  zaman: { value: 0 },
+});
+
+// Gerçek takvim ayından varsayılan mevsim (Aralık–Şubat: kış, Mart–Mayıs: ilkbahar, Haziran–Ağustos: yaz, Eylül–Kasım: sonbahar)
+export function varsayilanMevsim(tarih = new Date()) {
+  const ay = tarih.getMonth(); // 0..11
+  if (ay === 11 || ay <= 1) return 'kis';
+  if (ay <= 4) return 'ilkbahar';
+  if (ay <= 7) return 'yaz';
+  return 'sonbahar';
+}
+
+// Doğubayazıt yüksek ovası genel mevsim eğilimleri (kışlar karlı/soğuk, yazlar kurak/açık, bahar değişken, sabah sisli)
+const MEVSIM_AGIRLIK = {
+  kis:      { acik: 0.18, bulutlu: 0.24, yagmur: 0.04, kar: 0.42, sis: 0.12 },
+  ilkbahar: { acik: 0.36, bulutlu: 0.26, yagmur: 0.24, kar: 0.02, sis: 0.12 },
+  yaz:      { acik: 0.68, bulutlu: 0.18, yagmur: 0.10, kar: 0.00, sis: 0.04 },
+  sonbahar: { acik: 0.34, bulutlu: 0.28, yagmur: 0.22, kar: 0.04, sis: 0.12 },
+};
+
+// Her hava türünün hedef atmosfer parametreleri
+const HAVA_HEDEF = {
+  acik:    { bulut: 0.00, yagmur: 0.00, kar: 0.00, sis: 0.00, ruzgar: 0.22, gunesCarp: 1.00, ortamCarp: 1.00, pozCarp: 1.00, sisYogun: 2.6e-5, gokRenk: '#b8cde0', sisRenk: '#c6d3de' },
+  bulutlu: { bulut: 0.72, yagmur: 0.00, kar: 0.00, sis: 0.15, ruzgar: 0.46, gunesCarp: 0.48, ortamCarp: 0.85, pozCarp: 0.88, sisYogun: 4.8e-5, gokRenk: '#9ba5b0', sisRenk: '#9fa9b4' },
+  yagmur:  { bulut: 0.96, yagmur: 1.00, kar: 0.00, sis: 0.35, ruzgar: 0.88, gunesCarp: 0.26, ortamCarp: 0.72, pozCarp: 0.76, sisYogun: 9.5e-5, gokRenk: '#6f7b88', sisRenk: '#7c8692' },
+  kar:     { bulut: 0.78, yagmur: 0.00, kar: 1.00, sis: 0.28, ruzgar: 0.72, gunesCarp: 0.68, ortamCarp: 1.25, pozCarp: 0.96, sisYogun: 1.4e-4, gokRenk: '#cfd7e0', sisRenk: '#d4dce4' },
+  sis:     { bulut: 0.65, yagmur: 0.00, kar: 0.00, sis: 1.00, ruzgar: 0.14, gunesCarp: 0.52, ortamCarp: 0.92, pozCarp: 0.92, sisYogun: 1.15e-2, gokRenk: '#d3dbe2', sisRenk: '#d5dde4' },
+};
+
+const _cA = new THREE.Color();
+const _cB = new THREE.Color();
+const _cGok = new THREE.Color();
+const _cGece = new THREE.Color('#131b2b');
+
+function urlOku(ad) {
+  if (typeof location === 'undefined') return null;
+  try { return new URLSearchParams(location.search).get(ad); } catch { return null; }
+}
+
+function mevsimdenHavaSec(mevsim, saat = 12, suAn = 'acik') {
+  const ag = { ...(MEVSIM_AGIRLIK[mevsim] ?? MEVSIM_AGIRLIK.yaz) };
+  // Sabah erken (05:30–09:00) sis olasılığı belirginleşir
+  if (saat >= 5.5 && saat <= 9.0) ag.sis = (ag.sis ?? 0.05) + 0.22;
+  // Aynı hava art arda gelmesin diye mevcut türün ağırlığını hafif azalt
+  if (ag[suAn] !== undefined) ag[suAn] *= 0.55;
+  let top = 0;
+  for (const k of HAVA_TURLERI) top += ag[k] ?? 0;
+  let r = Math.random() * (top || 1);
+  for (const k of HAVA_TURLERI) {
+    r -= ag[k] ?? 0;
+    if (r <= 0) return k;
+  }
+  return 'acik';
+}
+
+export function havaKur(ctx = {}, sec = {}) {
+  const o = sec.o ?? ctx?.o ?? {};
+  const sahne = sec.sahne ?? ctx?.sahne ?? o?.sahne ?? null;
+  const kamera = sec.kamera ?? ctx?.kamera ?? o?.kamera ?? null;
+  const renderer = sec.renderer ?? o?.renderer ?? null;
+  const gunes = sec.gunes ?? o?.gunes ?? null;
+  const mobil = !!(sec.mobil ?? ctx?.mobil);
+  const gecisSn = Math.max(5, Number(sec.gecisSn) || 120); // varsayılan ~2 dk yumuşak geçiş
+
+  // Başlangıç mevsimi ve havası (?mevsim= / ?hava= varsa ona uyar, yoksa gerçek ay)
+  const urlMevsim = urlOku('mevsim');
+  const urlHava = urlOku('hava');
+  let mevsim = MEVSIMLER.includes(sec.mevsim)
+    ? sec.mevsim
+    : (MEVSIMLER.includes(urlMevsim) ? urlMevsim : varsayilanMevsim());
+
+  let hedefTur = HAVA_TURLERI.includes(sec.tur)
+    ? sec.tur
+    : (HAVA_TURLERI.includes(urlHava) ? urlHava : (mevsim === 'kis' ? 'kar' : 'acik'));
+  let aktifTur = hedefTur;
+  let otomatik = sec.otomatik !== false && !urlHava && !urlMevsim;
+  let sonrakiDegisim = 210 + Math.random() * 150; // ~3,5–6 dk sonra doğal değişim
+
+  // Sürekli durum değişkenleri (0..1)
+  const bas = HAVA_HEDEF[hedefTur] ?? HAVA_HEDEF.acik;
+  let bulut = bas.bulut;
+  let yagmurY = bas.yagmur;
+  let karY = bas.kar;
+  let sisY = bas.sis;
+  let yogunluk = hedefTur === 'acik' ? 0 : 1;
+  let islaklik = hedefTur === 'yagmur' ? 1 : 0;
+  let karKalinlik = (hedefTur === 'kar' || mevsim === 'kis') ? (hedefTur === 'kar' ? 1 : 0.75) : 0;
+  let ruzgar = bas.ruzgar;
+  let sisYogunluk = bas.sisYogun;
+  let simsek = 0;
+  let simsekBekle = 14 + Math.random() * 18;
+  let sonKamera = kamera;
+
+  // İlk referans atmosfer değerleri (zaman.js güncellemezken taban olarak kullanılır)
+  const bazGunes = gunes?.intensity || 3.2;
+  const bazOrtam = sahne?.environmentIntensity ?? 0.4;
+  const bazPoz = renderer?.toneMappingExposure ?? 1.0;
+
+  // Yağış ağları (tek çizim/tür; yoğunluk 0 iken visible=false → 0 çizim maliyeti; telefonda az parçacık!)
+  // Eğer canli.js ?hava=yagmur / ?mevsim=kis ile zaten eklediyse aynısını kullan, çiftleme!
+  const mevcutYagmur = sahne?.getObjectByName?.('hava_yagmur') ?? null;
+  const mevcutKar = sahne?.getObjectByName?.('hava_kar') ?? null;
+  const yagmurMesh = mevcutYagmur ?? yagmurYagdir(sahne, kamera, {
+    adet: mobil ? 1400 : 5800,
+    kutu: mobil ? 48 : 62,
+    yogunluk: yagmurY,
+    ruzgar,
+  });
+  const karMesh = mevcutKar ?? karYagdir(sahne, kamera, {
+    adet: mobil ? 2200 : 8500,
+    kutu: mobil ? 56 : 70,
+    yogunluk: karY,
+    ruzgar,
+  });
+
+  function uniformlariYaz(dt) {
+    HAVA_U.islaklik.value = islaklik;
+    HAVA_U.kar.value = karKalinlik;
+    HAVA_U.zaman.value += dt;
+    koyKarAyarla(karKalinlik);
+    koyIslaklikAyarla(islaklik);
+    yagmurMesh?.userData?.ayarla?.(yagmurY, ruzgar);
+    karMesh?.userData?.ayarla?.(karY, ruzgar);
+  }
+
+  function atmosferUygula() {
+    if (!sahne) return;
+    const gece = Math.max(0, Math.min(1, o?.zaman?.gece ?? 0));
+    const kapali = Math.max(bulut, sisY * 0.85, yagmurY, karY);
+
+    // Hedef sis yoğunluğu ve rengi (açık → bulutlu → yağmur/kar → yoğun sabah sisi ~110 m görüş)
+    let hedefSis = 2.6e-5;
+    hedefSis += bulut * 2.4e-5;
+    hedefSis += yagmurY * 6.5e-4;
+    hedefSis += karY * 8.5e-4;
+    hedefSis += sisY * sisY * 1.15e-2; // yoğun sabah sisi (görüş ~85–140 m!)
+    sisYogunluk = hedefSis;
+
+    _cA.set('#c6d3de');
+    if (bulut > 0.01) _cA.lerp(_cB.set('#9ba5b0'), bulut * 0.75);
+    if (yagmurY > 0.01) _cA.lerp(_cB.set('#7a8592'), yagmurY * 0.85);
+    if (karY > 0.01) _cA.lerp(_cB.set('#d2dae2'), karY * 0.90);
+    if (sisY > 0.01) _cA.lerp(_cB.set('#d5dde4'), sisY * 0.94);
+    if (gece > 0.01) _cA.lerp(_cGece, gece * 0.88);
+
+    if (sahne.fog) {
+      sahne.fog.color.copy(_cA);
+      if ('density' in sahne.fog) sahne.fog.density = sisYogunluk;
+    }
+
+    // Gök: açıkta fiziksel Sky görünür, kapalı/yağmur/kar/siste yumuşak kapalı gök + şimşek parıltısı
+    _cGok.copy(_cA);
+    if (simsek > 0.01) _cGok.lerp(_cB.set('#eef4ff'), simsek * 0.72);
+    if (o?.gokMesh) {
+      const gokAcik = kapali < 0.55;
+      o.gokMesh.visible = gokAcik;
+      if (gokAcik && o.gokMesh.material?.uniforms?.turbidity) {
+        o.gokMesh.material.uniforms.turbidity.value = 2.4 + kapali * 8.0;
+      }
+      if (!gokAcik) {
+        if (!sahne.background || !sahne.background.isColor) sahne.background = _cGok.clone();
+        else sahne.background.copy(_cGok);
+      } else if (sahne.background?.isColor) {
+        sahne.background.copy(_cGok);
+      }
+    } else if (sahne.background?.isColor) {
+      sahne.background.copy(_cGok);
+    }
+
+    // Güneş, ortam ışığı ve pozlama (karda aydınlık beyaz kış ışığı, yağmurda kapalı dramatik gök)
+    const gunesCarp = Math.max(0.32, 1.0 - bulut * 0.32 - yagmurY * 0.36 - sisY * 0.24 + karY * 0.16);
+    if (gunes) {
+      const taban = o?.zaman?.hiz !== undefined && gece > 0.02
+        ? bazGunes * (0.12 + 0.88 * (1 - gece))
+        : bazGunes;
+      gunes.intensity = Math.min(bazGunes * 1.4, taban * gunesCarp + simsek * 2.8);
+    }
+    if (renderer) {
+      const pozCarp = 1.0 - yagmurY * 0.16 - bulut * 0.05 - sisY * 0.06 + karY * 0.08 + simsek * 0.22;
+      renderer.toneMappingExposure = bazPoz * pozCarp * (0.78 + 0.22 * (1 - gece));
+    }
+    sahne.environmentIntensity = bazOrtam * (1.0 - yagmurY * 0.20 + karY * 0.35);
+  }
+
+  function ayarla(tur, secenek = {}) {
+    if (!HAVA_TURLERI.includes(tur)) return durum();
+    if (secenek.mevsim && MEVSIMLER.includes(secenek.mevsim)) mevsim = secenek.mevsim;
+    hedefTur = tur;
+    if (secenek.otomatik !== undefined) otomatik = !!secenek.otomatik;
+    if (secenek.aninda) {
+      const h = HAVA_HEDEF[tur];
+      aktifTur = tur;
+      bulut = h.bulut;
+      yagmurY = h.yagmur;
+      karY = h.kar;
+      sisY = h.sis;
+      yogunluk = tur === 'acik' ? 0 : 1;
+      islaklik = tur === 'yagmur' ? 1 : (tur === 'sis' ? 0.18 : 0);
+      karKalinlik = tur === 'kar' ? 1 : (mevsim === 'kis' && tur !== 'yagmur' ? 0.82 : 0);
+      ruzgar = h.ruzgar;
+      simsek = 0;
+      uniformlariYaz(0);
+      atmosferUygula();
+    }
+    return durum();
+  }
+
+  function mevsimAyarla(yeniMevsim, secenek = {}) {
+    if (!MEVSIMLER.includes(yeniMevsim)) return mevsim;
+    mevsim = yeniMevsim;
+    if (secenek.aninda) {
+      if (mevsim === 'kis' && karKalinlik < 0.7) {
+        ayarla('kar', { aninda: true });
+      } else if (mevsim === 'yaz' && hedefTur === 'kar') {
+        ayarla('acik', { aninda: true });
+      }
+    }
+    return mevsim;
+  }
+
+  function otomatikAyarla(acik) {
+    otomatik = !!acik;
+  }
+
+  function guncelle(dt, kam) {
+    const dtC = Math.min(Math.max(dt || 0.016, 0), 0.5);
+    if (kam && kam !== sonKamera) {
+      sonKamera = kam;
+      yagmurMesh?.userData?.kameraAyarla?.(kam);
+      karMesh?.userData?.kameraAyarla?.(kam);
+    }
+
+    // Doğal hava döngüsü (isteğe bağlı, birkaç dakikada bir mevsim eğilimine göre yumuşak geçiş)
+    if (otomatik) {
+      sonrakiDegisim -= dtC;
+      if (sonrakiDegisim <= 0) {
+        const saat = o?.zaman?.saat ?? 12;
+        hedefTur = mevsimdenHavaSec(mevsim, saat, hedefTur);
+        sonrakiDegisim = 210 + Math.random() * 180;
+      }
+    }
+
+    const h = HAVA_HEDEF[hedefTur] ?? HAVA_HEDEF.acik;
+    const hiz = Math.min(1, dtC / (gecisSn * 0.25)); // üstel yumuşak geçiş (~2 dk içinde tam oturur)
+    bulut += (h.bulut - bulut) * hiz;
+    yagmurY += (h.yagmur - yagmurY) * hiz;
+    karY += (h.kar - karY) * hiz;
+    sisY += (h.sis - sisY) * hiz;
+    ruzgar += (h.ruzgar - ruzgar) * hiz;
+
+    // Islaklık: yağmurda hızla ıslanır (~30 sn), kurak havada yavaşça kurur (~90 sn)
+    const hedefIslak = yagmurY > 0.1 ? Math.min(1, yagmurY * 1.15) : (sisY * 0.2);
+    const islakHiz = hedefIslak > islaklik ? dtC / 28 : dtC / 85;
+    islaklik += (hedefIslak - islaklik) * Math.min(1, islakHiz);
+    if (Math.abs(hedefIslak - islaklik) < 0.002) islaklik = hedefIslak;
+
+    // Kar birikimi: karda birikir (~45 sn), yağmurda veya sıcak mevsimde yavaşça erir
+    const hedefKar = karY > 0.1 ? 1.0 : (mevsim === 'kis' && yagmurY < 0.2 ? Math.max(0.7, karKalinlik) : 0.0);
+    const karHiz = hedefKar > karKalinlik ? dtC / 45 : (yagmurY > 0.2 ? dtC / 35 : dtC / 110);
+    karKalinlik += (hedefKar - karKalinlik) * Math.min(1, karHiz);
+    if (Math.abs(hedefKar - karKalinlik) < 0.002) karKalinlik = hedefKar;
+
+    // Baskın tür ve genel yoğunluk (0..1)
+    yogunluk = Math.max(yagmurY, karY, sisY, bulut * 0.65);
+    if (yagmurY > 0.35) aktifTur = 'yagmur';
+    else if (karY > 0.35) aktifTur = 'kar';
+    else if (sisY > 0.35) aktifTur = 'sis';
+    else if (bulut > 0.35) aktifTur = 'bulutlu';
+    else aktifTur = 'acik';
+
+    // İsteğe bağlı şimşek (yalnız şiddetli yağmurda arada bir kısa parıltı)
+    if (simsek > 0) simsek = Math.max(0, simsek - dtC * 4.5);
+    if (yagmurY > 0.72) {
+      simsekBekle -= dtC;
+      if (simsekBekle <= 0) {
+        simsek = 0.85;
+        simsekBekle = 16 + Math.random() * 24;
+      }
+    }
+
+    // Rüzgâr sesi uyumu (ses.js varsa)
+    if (ctx?.ses?.ruzgarGuncelle && sonKamera?.position) {
+      const ekRuzgar = Math.max(0, (ruzgar - 0.3) * 0.65);
+      if (ekRuzgar > 0.05) ctx.ses.ruzgarGuncelle(sonKamera.position.y, ekRuzgar);
+    }
+
+    uniformlariYaz(dtC);
+    atmosferUygula();
+  }
+
+  function durum() {
+    return {
+      tur: aktifTur,
+      hedefTur,
+      mevsim,
+      yogunluk: Math.round(yogunluk * 1000) / 1000,
+      islaklik: Math.round(islaklik * 1000) / 1000,
+      karKalinlik: Math.round(karKalinlik * 1000) / 1000,
+      ruzgar: Math.round(ruzgar * 1000) / 1000,
+      bulutluluk: Math.round(bulut * 1000) / 1000,
+      sisYogunluk,
+      simsek: Math.round(simsek * 100) / 100,
+    };
+  }
+
+  function dispose() {
+    if (yagmurMesh && yagmurMesh !== mevcutYagmur) {
+      sahne?.remove?.(yagmurMesh);
+      yagmurMesh.geometry?.dispose();
+      yagmurMesh.material?.dispose();
+    }
+    if (karMesh && karMesh !== mevcutKar) {
+      sahne?.remove?.(karMesh);
+      karMesh.geometry?.dispose();
+      karMesh.material?.dispose();
+    }
+    HAVA_U.islaklik.value = 0;
+    HAVA_U.kar.value = 0;
+    koyKarAyarla(0);
+    koyIslaklikAyarla(0);
+  }
+
+  // Başlangıç uniform durumunu uygula
+  uniformlariYaz(0);
+  atmosferUygula();
+
+  return {
+    guncelle,
+    durum,
+    ayarla,
+    mevsimAyarla,
+    otomatikAyarla,
+    dispose,
+  };
+}

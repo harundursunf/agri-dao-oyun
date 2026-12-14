@@ -12,14 +12,26 @@ import { Sky } from 'three/addons/objects/Sky.js';
 // Cihaz profili: ornek.js açılışta doldurur (telefon/tablet → mobil: hafif gölgelendiriciler, az nesne, gölgesiz)
 export const PROFIL = { mobil: false, kalite: 'orta' }; // kalite (telefonda): dusuk | orta | yuksek
 
-export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null, kaya = false } = {}) {
+// Oyun içi dinamik hava ortak uniform'ları (tek derleme, çalışma zamanında gölgelendirici yeniden derlenmez!)
+export const HAVA_U = (globalThis.__agridaHavaU ??= {
+  islaklik: { value: 0 }, // 0..1: yağmurda ıslak, parlak asfalt + su birikintileri
+  kar: { value: 0 },      // 0..1: karda arazi, damlar ve yolda yüzey normaline göre biriken beyaz örtü
+  zaman: { value: 0 },    // sn: birikintide hafif damla titreşimi
+});
+
+export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null, kaya = false, havaTur = 'genel' } = {}) {
   if (PROFIL.mobil && PROFIL.kalite === 'dusuk') kaya = false; // düşük kalitede piksel başına gürültü hesabı yok
   const f = (v) => v.toFixed(4);
+  const yolMu = havaTur === 'yol';
+  const binaMu = havaTur === 'bina';
   m.onBeforeCompile = (s) => {
+    s.uniforms.uHavaIslak = HAVA_U.islaklik;
+    s.uniforms.uHavaKar = HAVA_U.kar;
+    s.uniforms.uHavaZaman = HAVA_U.zaman;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vDk;' + (kaya ? '\nvarying vec3 vDkN;' : ''))
+      .replace('#include <common>', '#include <common>\nvarying vec3 vDk;\nvarying vec3 vDkN;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        ${kaya ? 'vDkN = normalize(mat3(modelMatrix) * objectNormal);' : ''}
+        vDkN = normalize(mat3(modelMatrix) * objectNormal);
         vec4 dk0 = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
           dk0 = instanceMatrix * dk0;
@@ -28,11 +40,15 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vDk;
+        varying vec3 vDkN;
+        uniform float uHavaIslak;
+        uniform float uHavaKar;
+        uniform float uHavaZaman;
         float dkH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float dkN(vec2 p) { vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
           return mix(mix(dkH(i), dkH(i + vec2(1.0, 0.0)), u.x), mix(dkH(i + vec2(0.0, 1.0)), dkH(i + vec2(1.0, 1.0)), u.x), u.y); }
         float dkF(vec2 p) { float t = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { t += a * dkN(p); p = p * 2.03 + 7.1; a *= 0.5; } return t; }
-        ${kaya ? `varying vec3 vDkN;
+        ${kaya ? `
         vec3 dkTumsek(vec3 p, vec3 n, float h, float k) { // yükseklik alanından normal bozma (türev tabanlı tümsek)
           vec3 dpx = dFdx(p), dpy = dFdy(p); float dhx = dFdx(h), dhy = dFdy(h);
           vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);
@@ -79,7 +95,37 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           dkYuk = kayaY * (kN * 1.3 + ince * 0.3 - catlak * 0.2) + dkN(cz / 6.0) * 0.2 * yakinO;
           dkTumsekK = 0.9 * (1.0 - smoothstep(0.3, 1.1, px)) * (1.0 - dikey);
         }` : ''}
-        ${sari ? `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.10, 1.03, 0.80), ${f(sari)} * smoothstep(0.35, 0.65, dkF(vDk.xz / ${f(sariOlcek)} + 3.3)));` : ''}`);
+        ${sari ? `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.10, 1.03, 0.80), ${f(sari)} * smoothstep(0.35, 0.65, dkF(vDk.xz / ${f(sariOlcek)} + 3.3)));` : ''}
+        // Dinamik hava: ıslaklık (koyulaşma + yolda parlayan su birikintileri) ve yüzey normaline göre beyaz kar örtüsü
+        float dkKarM = 0.0;
+        float dkBirik = 0.0;
+        if (uHavaKar > 0.005) {
+          float kN2 = dkN(vDk.xz * 0.065 + 4.1);
+          float yukari = smoothstep(${binaMu ? '0.52' : '0.42'}, ${binaMu ? '0.80' : '0.76'}, vDkN.y + (kN2 - 0.5) * 0.22);
+          float ortu = smoothstep(0.08, 0.88, uHavaKar + (kN2 - 0.5) * 0.32);
+          dkKarM = yukari * ortu * ${yolMu ? '0.72' : '0.96'};
+          vec3 karRenk = vec3(0.95, 0.97, 1.00) * (0.94 + 0.06 * kN2);
+          diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);
+        }
+        if (uHavaIslak > 0.005) {
+          float isM = uHavaIslak * (1.0 - dkKarM);
+          ${yolMu ? `
+          float bN = dkF(vDk.xz * 0.11 + 2.3);
+          dkBirik = smoothstep(0.50, 0.68, bN) * isM * smoothstep(0.75, 0.96, vDkN.y);
+          float halka = sin(length(fract(vDk.xz * 0.55) - 0.5) * 28.0 - uHavaZaman * 7.5) * 0.5 + 0.5;
+          diffuseColor.rgb *= mix(1.0, 0.76, isM);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.37, 0.44) + vec3(0.06) * halka, dkBirik * 0.62);` : `
+          diffuseColor.rgb *= mix(1.0, ${binaMu ? '0.88' : '0.78'}, isM * (0.35 + 0.65 * clamp(vDkN.y, 0.0, 1.0)));`}
+        }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        if (uHavaIslak > 0.005) {
+          float isR = uHavaIslak * (1.0 - dkKarM);
+          roughnessFactor = mix(roughnessFactor, ${yolMu ? '0.22' : (binaMu ? '0.62' : '0.52')}, isR);
+          ${yolMu ? 'roughnessFactor = mix(roughnessFactor, 0.05, dkBirik);' : ''}
+        }
+        if (dkKarM > 0.01) roughnessFactor = mix(roughnessFactor, 0.90, dkKarM);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (dkKarM > 0.01) totalEmissiveRadiance += vec3(0.14, 0.16, 0.19) * dkKarM;`);
   };
   if (kaya) {
     const eski = m.onBeforeCompile;
@@ -89,7 +135,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         if (dkTumsekK > 0.001) normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
     };
   }
-  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '');
+  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '') + havaTur + 'hv1';
   return m;
 }
 
