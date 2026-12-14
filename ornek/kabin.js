@@ -63,7 +63,7 @@ export function surusKamerasiKur() {
       // yön gecikmesi: kamera aracın yönünü yavaşça izler (virajda aracın dışına doğru görünür), geri giderken dönmez
       if (d.ilk) d.kamYon = s.yon;
       let fark = s.yon - d.kamYon; fark = Math.atan2(Math.sin(fark), Math.cos(fark));
-      d.kamYon += fark * Math.min(1, dt * (2.2 + v * 0.12));
+      d.kamYon += fark * Math.min(1, dt * (1.0 + v * 0.03)); // yavaş izler: virajda önce araç döner, kamera arkadan yetişir
       const yon = d.kamYon + d.fareAci, fx = Math.sin(yon), fz = Math.cos(yon);
       const geri = K.geri * (1 + hizOran * 0.1), yuk = K.yuk + d.fareEgim * geri * 0.65;
       let hx = s.x - fx * geri, hz = s.z - fz * geri, hy = s.y + yuk;
@@ -86,10 +86,8 @@ export function surusKamerasiKur() {
       const titresim = smo(20, 31, v) * 0.012 + (s.zeminTur && s.zeminTur !== 'asfalt' ? Math.min(0.03, v * 0.0015) : 0);
       const a = d.sarsinti * 0.22 + titresim;
       kamera.position.set(d.pos.x + (Math.sin(d.t * 31) + Math.sin(d.t * 17.3)) * a * 0.5, d.pos.y + Math.sin(d.t * 27.1) * a, d.pos.z + Math.cos(d.t * 23.7) * a * 0.5);
-      // viraja önden bakış: dönme hızı yönünde
-      const ax = Math.sin(s.yon), az = Math.cos(s.yon), solX = az, solZ = -ax;
-      const virajBak = ((s.yawHiz ?? 0) * 3.2 + (s.dir ?? 0) * 1.2) * Math.min(1, v / 10) * 2.2;
-      kamera.lookAt(s.x + ax * K.bakIleri + solX * virajBak, s.y + K.bakYuk, s.z + az * K.bakIleri + solZ * virajBak);
+      // bakış: kameranın kendi yönünde (aracın burnu değil; direksiyon kırınca görüntü araçla birlikte dönmez, yalnız araç döner)
+      kamera.lookAt(s.x + fx * K.bakIleri, s.y + K.bakYuk, s.z + fz * K.bakIleri);
     },
 
     // kabin kamerası: model (kabinGoz, icGorunum, grup), tur (varsayılan göz için), s (sürüş durumu)

@@ -76,7 +76,7 @@ export function aracKipiKur() {
       araba.grup.position.set(surus.x, surus.y, surus.z);
       araba.grup.rotation.set(-surus.egim, surus.yon, surus.yatis);
       for (const t of araba.tekerler) t.rotation.x += ((surus.tekerHizi ?? surus.hiz) * dt) / (araba.tekerYaricap ?? 0.34);
-      for (const o of araba.onlar) o.rotation.y = surus.dir;
+      for (const o of araba.onlar) o.rotation.y = Math.max(-0.62, Math.min(0.62, surus.dir * 1.5)); // görünen teker açısı (en çok ~35°)
       kam.icGuncelle(araba.model, surus);
 
       // Ses: motor (RPM + gaz), kayma, vites geçişi, yol/lastik, el freni; lambalar

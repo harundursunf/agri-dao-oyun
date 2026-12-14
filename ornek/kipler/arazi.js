@@ -114,7 +114,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
     model.grup.position.set(s.x, s.y, s.z);
     model.grup.rotation.set(-s.egim, s.yon, s.yatis);
     for (let i = 0; i < 4; i++) { ytler[i] = s.tk[i].yt; aci[i] = (s.tekerHizi * dt) / model.R; }
-    model.tekerlerAyarla(ytler, aci, s.dir, -s.dir * 8.5);
+    model.tekerlerAyarla(ytler, aci, Math.max(-0.62, Math.min(0.62, s.dir * 1.5)), -s.dir * 8.5);
     model.grup.updateMatrixWorld();
   }
 

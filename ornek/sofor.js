@@ -106,7 +106,7 @@ function minibusKipiKur(ctx, { bildir, park }) {
     yatisEk += ((s.yatis - s.zeminYatis) * 0.6 - yatisEk) * Math.min(1, dt * 6); // yüksek gövde virajda biraz daha yatar
     model.grup.rotation.set(-s.egim, s.yon, s.yatis + yatisEk);
     if (model.tekerGuncelle) model.tekerGuncelle((s.tekerHizi * dt) / (model.R ?? 0.36), s.dir);
-    else { for (const t of model.tekerler) t.rotation.x += (s.tekerHizi * dt) / 0.36; for (const o of model.onlar) o.rotation.y = s.dir; }
+    else { for (const t of model.tekerler) t.rotation.x += (s.tekerHizi * dt) / 0.36; for (const o of model.onlar) o.rotation.y = Math.max(-0.62, Math.min(0.62, s.dir * 1.5)); }
     model.grup.updateMatrixWorld();
   }
   function konumla(x, z, yon = 0) { s.bas = { x, z, yon }; s.sifirla(); modelGuncelle(0); kam.sifirla(); }
