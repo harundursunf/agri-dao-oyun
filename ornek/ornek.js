@@ -789,7 +789,7 @@ async function basla() {
     yayalar = yayaNpcKur(sahne, sehir, zemin, bolgeler, MOBIL ? 16 : KALITE === 'dusuk' ? 32 : 64);
     if (kalabalikOran < 1) yayalar.sinirla(kalabalikOran);
   }, 420);
-  setTimeout(() => { if (!FOTO) koyleriYukle(); }, 1500);
+  setTimeout(() => { if (!FOTO && !P.has('koysuz')) koyleriYukle(); }, 1500); // ?koysuz: köyler yüklenmez (ölçüm için)
   setTimeout(() => {
     if (!balonKip) {
       balonKip = balonKipiKur(ctx);
