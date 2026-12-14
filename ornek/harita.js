@@ -1,19 +1,22 @@
-// Hızlı yolculuk haritası (H tuşu): gölgelemeli yükselti haritası (kodla) + duraklar + ışınlanma.
-// Duraklar: Çarşı, İshak Paşa Sarayı, Eli Köyü (çıkış), Ağrı Dağı 1. Kamp, 2. Kamp, Zirve Yakını, Küçük Ağrı Eteği.
-// Köyler (koyler.js yüklenince): haritada nokta ve ad, tıklayınca seçilir ("Git" ya da ikinci tıklama), listede aranabilir.
-import { DAG_NOKTALAR } from './dag.js';
+// Harita (H): yakınlaştırılıp kaydırılabilen ilçe haritası. Yükselti gölgelemesi (kodla, yakınlaşınca görünen alan için yeniden ve
+// keskin), vektör yollar (kasaba + ilçe; asfalt / stabilize / toprak), yakında binalar ve köy evleri, köyler, duraklar, benzinlik ve
+// adlı yerler (OSM), araçlar ve oyuncu, yol tarifi rotası. Fare tekerleği / + − düğmeleri / sürükleme; telefonda iki parmak.
+// Bir yere ya da listedeki öğeye tıklayınca kart: "Yol tarifi" (navigasyon.js) ve uygun yerlerde "Işınlan". Tek arama kutusu
+// (köy, durak, adlı yer). Katman menüsü (kayıtlı). Ölçek çubuğu ve pusula. Adlar veriden; uydurma ad yok.
+import { DAG_NOKTALAR, AT_YERI } from './dag.js';
 import { BALON_ALANI } from './balon.js';
 import { SANTIYE_MERKEZ } from './santiye.js';
 import { DOGAL_NOKTALAR } from './dogal.js';
+import { GALERI, TAKSI_DURAGI } from './galeri.js';
 
-const HARITA_SINIR = { x0: -39500, x1: 27000, z0: -30000, z1: 15500 }; // bütün ilçe (köyler dahil); tuval oranı 66,5 × 45,5 km
+const HARITA_SINIR = { x0: -39500, x1: 27000, z0: -30000, z1: 15500 }; // bütün ilçe (köyler dahil)
 
 export const HIZLI_DURAKLAR = [
   { id: 'carsi',         ad: 'Doğubayazıt Çarşısı',          x: -3950, z: -2880, yon: 0.9,  arac: true,  not: 'İlçe merkezi (~1.600 m)' },
   { id: 'balon',         ad: 'Balon Alanı',                  x: BALON_ALANI.x - 10, z: BALON_ALANI.z + 10, yon: 0.7, arac: true, not: 'Sıcak hava balonu kalkışı (~1.620 m)' },
   { id: 'saray',         ad: 'İshak Paşa Sarayı',            x: 56,    z: 58,    yon: -2.0, arac: true,  not: 'Doğu girişi önü (~1.935 m)' },
   { id: 'santiye',       ad: 'Şantiye (Kepçe / Dozer)',      x: SANTIYE_MERKEZ.x - 16, z: SANTIYE_MERKEZ.z + 12, yon: 0.7, arac: true, not: 'Ağrı Dağı eteği kazı alanı (~1.955 m)' },
-  { id: 'eli',           ad: DAG_NOKTALAR.eli.ad,            x: DAG_NOKTALAR.eli.x,           z: DAG_NOKTALAR.eli.z,           yon: -0.38, arac: true,  not: DAG_NOKTALAR.eli.aciklama },
+  { id: 'eli',           ad: DAG_NOKTALAR.eli.ad,            x: DAG_NOKTALAR.eli.x,           z: DAG_NOKTALAR.eli.z,           yon: -0.38, arac: true,  not: DAG_NOKTALAR.eli.aciklama + ' · at çiftliği' },
   { id: 'kamp1',         ad: DAG_NOKTALAR.kamp1.ad,          x: DAG_NOKTALAR.kamp1.x,         z: DAG_NOKTALAR.kamp1.z,         yon: -0.38, arac: false, not: DAG_NOKTALAR.kamp1.aciklama },
   { id: 'kamp2',         ad: DAG_NOKTALAR.kamp2.ad,          x: DAG_NOKTALAR.kamp2.x,         z: DAG_NOKTALAR.kamp2.z,         yon: -0.38, arac: false, not: DAG_NOKTALAR.kamp2.aciklama },
   { id: 'zirveYakin',    ad: DAG_NOKTALAR.zirveYakin.ad,     x: DAG_NOKTALAR.zirveYakin.x,    z: DAG_NOKTALAR.zirveYakin.z,    yon: 2.75,  arac: false, not: DAG_NOKTALAR.zirveYakin.aciklama },
@@ -22,268 +25,468 @@ export const HIZLI_DURAKLAR = [
   { id: 'meteor',        ad: 'Meteor Çukuru',                x: DOGAL_NOKTALAR.meteor.x - 32,  z: DOGAL_NOKTALAR.meteor.z + 6,   yon: 1.5,   arac: true,  not: 'Sarıçavuş / Gürbulak yakını (~1.670 m)' },
 ];
 
-// Yükseltiye ve eğime göre kabartma gölgelemeli harita resmi üret (bir kez, ~20 ms)
-function kabartmaHaritaCiz(canvas, zemin) {
-  const W = canvas.width, H = canvas.height;
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(W, H);
-  const D = img.data;
-  const { x0, x1, z0, z1 } = HARITA_SINIR;
-  const dx = (x1 - x0) / W, dz = (z1 - z0) / H;
+// OSM yer türleri → harita simgesi, kategori (katman) ve Türkçe tür adı
+const YER_TUR = {
+  'hizmet:fuel': ['⛽', 'benzin', 'Benzinlik'], 'hizmet:pharmacy': ['✚', 'yer', 'Eczane'], 'turizm:hotel': ['🛏', 'yer', 'Otel'], 'turizm:hostel': ['🛏', 'yer', 'Pansiyon'],
+  'hizmet:place_of_worship': ['☪', 'yer', 'Cami'], 'hizmet:school': ['✎', 'yer', 'Okul'], 'hizmet:university': ['✎', 'yer', 'Yüksekokul'], 'hizmet:restaurant': ['🍴', 'yer', 'Lokanta'],
+  'hizmet:cafe': ['☕', 'yer', 'Kafe'], 'hizmet:bus_station': ['🚌', 'yer', 'Otobüs / minibüs durağı'], 'hizmet:post_office': ['✉', 'yer', 'PTT'], 'hizmet:townhall': ['🏛', 'yer', 'Belediye'],
+  'hizmet:courthouse': ['⚖', 'yer', 'Adliye'], 'hizmet:parking': ['P', 'yer', 'Otopark'], 'turizm:camp_site': ['⛺', 'yer', 'Kamp yeri'], 'turizm:caravan_site': ['⛺', 'yer', 'Karavan yeri'],
+  'turizm:viewpoint': ['👁', 'yer', 'Seyir noktası'], 'turizm:attraction': ['★', 'yer', 'Gezi yeri'], 'tarihi:castle': ['♜', 'yer', 'Kale'], 'tarihi:tomb': ['◆', 'yer', 'Türbe'], 'tarihi:ruins': ['◆', 'yer', 'Kalıntı'],
+};
+const yerTur = (t) => YER_TUR[t] ?? (t?.startsWith('dukkan:') ? ['🛒', 'yer', 'Dükkân'] : t?.startsWith('bos:') ? ['🌳', 'yer', 'Park / alan'] : t?.startsWith('turizm:') ? ['★', 'yer', 'Gezi'] : t?.startsWith('hizmet:') ? ['•', 'yer', 'Hizmet'] : null);
+const KATMAN_VARSAYILAN = { yollar: true, binalar: true, koyler: true, duraklar: true, tarla: true, yerler: true, benzin: true, araclar: true };
+const KATMAN_AD = { yollar: 'Yollar', binalar: 'Binalar', koyler: 'Köyler', duraklar: 'Duraklar', tarla: 'Tarla işleri', yerler: 'Dükkân, hizmet, gezi', benzin: 'Benzinlik', araclar: 'Araçlar' };
+const TL = (v) => `${Math.round(v || 0).toLocaleString('tr-TR')} ₺`;
+const MESAFE = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(m)} m`);
+const kucuk = (s) => String(s ?? '').toLocaleLowerCase('tr-TR');
 
-  const yukRenk = (h) => {
-    if (h < 1650) return [156, 174, 114];      // ova yeşili
-    if (h < 2100) return [194, 174, 124];      // bozkır sarısı
-    if (h < 2800) return [166, 138, 102];      // yamaç kahvesi
-    if (h < 3500) return [134, 122, 114];      // volkanik gri-kahve
-    if (h < 3950) return [152, 149, 148];      // yüksek kaya
-    return [240, 244, 248];                    // kalıcı kar / buzul
+const yukRenk = (h) => (h < 1650 ? [156, 174, 114] : h < 2100 ? [194, 174, 124] : h < 2800 ? [166, 138, 102] : h < 3500 ? [134, 122, 114] : h < 3950 ? [152, 149, 148] : [240, 244, 248]);
+// kabartma gölgeli yükselti resmi: (x0, z0) sol üst, mpp metre/piksel, W×H piksel. satirCb ile parça parça (zaman dilimi) işlenebilir
+function kabartmaIs(zemin, x0, z0, mpp, W, H) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), img = g.createImageData(W, H), D = img.data;
+  const adim = mpp > 40 ? 250 : mpp > 12 ? 100 : mpp > 4 ? 50 : 20; // eşyükselti aralığı
+  const ust = new Float32Array(W + 2), orta = new Float32Array(W + 2), alt = new Float32Array(W + 2);
+  const satirOku = (dz, hedef) => { const z = z0 + dz * mpp; for (let i = -1; i <= W; i++) hedef[i + 1] = zemin.y(x0 + i * mpp, z); };
+  satirOku(-1, ust); satirOku(0, orta);
+  let j = 0;
+  return {
+    c, bitti: false,
+    calis(butce) { // butce ms
+      const t0 = performance.now();
+      while (j < H && performance.now() - t0 < butce) {
+        satirOku(j + 1, alt);
+        for (let i = 0; i < W; i++) {
+          const h = orta[i + 1], hx = (orta[i + 2] - orta[i]) / (2 * mpp), hz = (alt[i + 1] - ust[i + 1]) / (2 * mpp);
+          const nL = Math.hypot(hx, 1, hz) || 1, isik = Math.max(0.45, Math.min(1.22, 0.55 + ((0.55 * hx + 0.72 + 0.42 * hz) / nL) * 0.72));
+          const [r, gg, b] = yukRenk(h), iz = Math.abs((h % adim) / adim - 0.5) > 0.47 ? 0.91 : 1.0, k = (j * W + i) * 4;
+          D[k] = Math.min(255, r * isik * iz); D[k + 1] = Math.min(255, gg * isik * iz); D[k + 2] = Math.min(255, b * isik * iz); D[k + 3] = 255;
+        }
+        ust.set(orta); orta.set(alt); j++;
+      }
+      if (j >= H) { g.putImageData(img, 0, 0); this.bitti = true; }
+      return this.bitti;
+    },
   };
-
-  for (let py = 0; py < H; py++) {
-    const z = z0 + py * dz;
-    for (let px = 0; px < W; px++) {
-      const x = x0 + px * dx;
-      const h = zemin.y(x, z);
-      const hx = (zemin.y(x + dx, z) - zemin.y(x - dx, z)) / (2 * dx);
-      const hz = (zemin.y(x, z + dz) - zemin.y(x, z - dz)) / (2 * dz);
-      // Kuzeybatı güneşinden kabartma gölgeleme
-      const nx = -hx, ny = 1, nz = -hz;
-      const nL = Math.hypot(nx, ny, nz) || 1;
-      const isik = Math.max(0.45, Math.min(1.22, 0.55 + ((-0.55 * nx + 0.72 * ny - 0.42 * nz) / nL) * 0.72));
-      const [r, g, b] = yukRenk(h);
-      // 250 m eşyükselti izi
-      const iz = Math.abs((h % 250) / 250 - 0.5) > 0.47 ? 0.91 : 1.0;
-      const k = (py * W + px) * 4;
-      D[k]     = Math.min(255, Math.round(r * isik * iz));
-      D[k + 1] = Math.min(255, Math.round(g * isik * iz));
-      D[k + 2] = Math.min(255, Math.round(b * isik * iz));
-      D[k + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-
-  // Güney tırmanış rota çizgisi (kesikli turuncu)
-  const cevir = (wx, wz) => [((wx - x0) / (x1 - x0)) * W, ((wz - z0) / (z1 - z0)) * H];
-  const rota = [DAG_NOKTALAR.eli, DAG_NOKTALAR.kamp1, DAG_NOKTALAR.kamp2, DAG_NOKTALAR.zirve];
-  ctx.save();
-  ctx.strokeStyle = 'rgba(224, 92, 34, 0.85)';
-  ctx.lineWidth = 2.2;
-  ctx.setLineDash([5, 4]);
-  ctx.beginPath();
-  rota.forEach((p, idx) => {
-    const [cx, cy] = cevir(p.x, p.z);
-    if (idx === 0) ctx.moveTo(cx, cy);
-    else ctx.lineTo(cx, cy);
-  });
-  ctx.stroke();
-  ctx.restore();
-
-  // Zirve üçgen işaretleri
-  for (const [etiket, n] of [['Büyük Ağrı (5.137 m)', DAG_NOKTALAR.zirve], ['Küçük Ağrı', DAG_NOKTALAR.kucukAgriZirve]]) {
-    const [cx, cy] = cevir(n.x, n.z);
-    ctx.fillStyle = '#2b211a';
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - 6); ctx.lineTo(cx + 5, cy + 4); ctx.lineTo(cx - 5, cy + 4);
-    ctx.closePath(); ctx.fill();
-    ctx.font = '600 11px system-ui, sans-serif';
-    ctx.fillStyle = '#2b211a';
-    ctx.fillText(etiket, cx + 8, cy + 4);
-  }
 }
 
-export function haritaSistemiKur(ctx, { isinlan }) {
-  const kok = document.getElementById('haritaModal');
-  if (!kok) return { acikMi: () => false, acKapa: () => {}, kapat: () => {} };
+const MOB = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || new URLSearchParams(location.search).has('mobil');
 
+export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {}) {
+  const kok = document.getElementById('haritaModal');
+  if (!kok) return { acikMi: () => false, acKapa: () => {}, kapat: () => {}, ac: () => {} };
   const cv = document.getElementById('buyukHarita');
-  cv.width = 640; cv.height = Math.round((640 * (HARITA_SINIR.z1 - HARITA_SINIR.z0)) / (HARITA_SINIR.x1 - HARITA_SINIR.x0));
   const listeEl = document.getElementById('haritaListe');
   const kipSecEl = document.getElementById('haritaKip');
   const kapatBtn = document.getElementById('haritaKapat');
+  const sagEl = document.getElementById('haritaSag');
 
-  let acik = false;
-  let tabanHazir = false;
-  let tabanCv = null;
-  let seciliYontem = 'otomatik'; // 'otomatik' | 'yaya' | 'arac'
+  // ---- düzen: harita kutusu büyük, tuval kendi kutusunu doldurur; üstünde düğmeler ----
+  const stil = document.createElement('style');
+  stil.textContent = `
+  #haritaKutu{max-width:min(1240px,97vw);width:100%;height:min(880px,92vh);display:flex;flex-direction:column}
+  #haritaGovde{flex:1 1 auto;min-height:0;align-items:stretch}
+  #haritaCerceve{position:relative;flex:1 1 auto;min-width:0;min-height:0;border-radius:6px;overflow:hidden;border:1px solid var(--bd)}
+  #buyukHarita{display:block;width:100%!important;height:100%!important;max-width:none!important;border:0!important;border-radius:0!important;cursor:grab;touch-action:none;flex:none!important}
+  #buyukHarita.surukle{cursor:grabbing}
+  #haritaSag{flex:0 0 290px;display:flex;flex-direction:column;min-height:0;gap:6px}
+  #haritaListe{flex:1 1 auto;max-height:none!important;min-height:0}
+  #haritaAra{background:#2c2620;color:var(--fg);border:1px solid var(--bd);border-radius:5px;padding:7px 9px;font:13px system-ui,sans-serif;width:100%;box-sizing:border-box}
+  .hrDugmeler{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+  .hrDugmeler button,.hrKatmanBtn{width:36px;height:36px;border-radius:7px;border:1px solid rgba(0,0,0,0.35);background:rgba(255,252,244,0.94);color:#2b211a;font:700 18px system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.25);padding:0}
+  .hrKatman{position:absolute;right:54px;top:10px;background:rgba(255,252,244,0.97);color:#2b211a;border-radius:8px;padding:8px 10px;font:600 12.5px system-ui,sans-serif;display:none;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,0.3)}
+  .hrKatman label{display:flex;gap:7px;align-items:center;padding:4px 0;cursor:pointer;white-space:nowrap}
+  #haritaSecim{display:none;flex-direction:column;gap:6px;padding:8px 10px;background:rgba(255,255,255,0.07);border:1px solid rgba(226,183,74,0.55);border-radius:6px;font:12.5px system-ui,sans-serif}
+  #haritaSecim b{color:#ffe7a8;font-size:14px} #haritaSecim small{color:var(--mut)}
+  #haritaSecim .hrEylem{display:flex;gap:6px;flex-wrap:wrap}
+  #haritaSecim .hrEylem button{flex:1;min-height:34px;border-radius:5px;border:1px solid rgba(226,183,74,0.6);background:#2c2620;color:#ffe7a8;font:700 12.5px system-ui;cursor:pointer}
+  #haritaSecim .hrEylem button.ana{background:#1f4f6b;border-color:#32c5ff;color:#eaf8ff}
+  #haritaNav{display:none;align-items:center;gap:8px;padding:6px 9px;background:rgba(31,79,107,0.55);border:1px solid #32c5ff;border-radius:6px;font:600 12px system-ui,sans-serif;color:#eaf8ff}
+  #haritaNav button{margin-left:auto;background:transparent;color:#9fe3ff;border:1px solid rgba(159,227,255,0.6);border-radius:5px;padding:3px 9px;cursor:pointer;font:600 12px system-ui}
+  .hrBaslik{margin:6px 0 2px;font:700 12px system-ui,sans-serif;color:#ffe7a8}
+  html.dok-acik #haritaKutu{max-width:none;height:100%}
+  html.dok-acik #haritaSag{flex:0 0 min(250px,40vw)}
+  html.dok-acik .hrDugmeler button,html.dok-acik .hrKatmanBtn{width:44px;height:44px;font-size:21px}
+  html.dok-acik #haritaSecim .hrEylem button{min-height:44px}
+  html.dok-acik #haritaAra{min-height:40px}`;
+  document.head.appendChild(stil);
+  const cerceve = document.createElement('div'); cerceve.id = 'haritaCerceve';
+  cv.parentElement.insertBefore(cerceve, cv); cerceve.appendChild(cv);
+  const dugmeler = document.createElement('div'); dugmeler.className = 'hrDugmeler';
+  dugmeler.innerHTML = '<button type="button" data-h="arti" title="Yakınlaştır">+</button><button type="button" data-h="eksi" title="Uzaklaştır">−</button><button type="button" data-h="ben" title="Konumuma git">⌖</button><button type="button" data-h="hepsi" title="Bütün ilçe">⤢</button><button type="button" data-h="katman" title="Katmanlar">≡</button>';
+  cerceve.appendChild(dugmeler);
+  const katmanEl = document.createElement('div'); katmanEl.className = 'hrKatman'; cerceve.appendChild(katmanEl);
+  let katman = { ...KATMAN_VARSAYILAN };
+  try { Object.assign(katman, JSON.parse(localStorage.getItem('agrida_harita_katman') ?? '{}')); } catch {}
+  katmanEl.innerHTML = Object.keys(KATMAN_VARSAYILAN).map((k) => `<label><input type="checkbox" data-k="${k}" ${katman[k] ? 'checked' : ''}> ${KATMAN_AD[k]}</label>`).join('');
+  katmanEl.addEventListener('change', (e) => { const k = e.target.dataset.k; if (!k) return; katman[k] = e.target.checked; try { localStorage.setItem('agrida_harita_katman', JSON.stringify(katman)); } catch {} ciz(); });
 
-  const cevir = (wx, wz) => [
-    ((wx - HARITA_SINIR.x0) / (HARITA_SINIR.x1 - HARITA_SINIR.x0)) * cv.width,
-    ((wz - HARITA_SINIR.z0) / (HARITA_SINIR.z1 - HARITA_SINIR.z0)) * cv.height,
-  ];
+  // sağ sütun: arama, yol tarifi durumu, seçim kartı, liste
+  const ara = document.createElement('input'); ara.id = 'haritaAra'; ara.type = 'search'; ara.placeholder = 'Ara: köy, durak, tarla, benzinlik, eczane, otel…';
+  ara.addEventListener('keydown', (e) => e.stopPropagation());
+  const navEl = document.createElement('div'); navEl.id = 'haritaNav';
+  const secimEl = document.createElement('div'); secimEl.id = 'haritaSecim';
+  sagEl.insertBefore(ara, listeEl); sagEl.insertBefore(navEl, listeEl); sagEl.insertBefore(secimEl, listeEl);
 
-  function git(durak) {
-    if (durak.sofor && ctx.sofor) { ctx.sofor.minibuseBin(); kapat(); return; } // köy şoförlüğü: duraktaki minibüsün içine
-    let kip;
-    if (!durak.arac || seciliYontem === 'yaya') kip = 'yaya';
-    else if (seciliYontem === 'arazi') kip = ctx.arazi ? 'arazi' : 'arac';
-    else if (seciliYontem === 'arac') kip = 'arac';
-    else if (durak.koy) kip = ctx.arazi ? 'arazi' : 'arac'; // köylere varsayılan: 4x4
-    else kip = ctx.kip.aktifAd === 'arac' || ctx.kip.aktifAd === 'arazi' ? (ctx.kip.aktifAd === 'arazi' && ctx.arazi ? 'arazi' : 'arac') : 'yaya';
-    isinlan(durak, kip);
-    kapat();
-  }
-
-  // ---- köyler ----
-  let koyListeHazir = false, secili = null;
-  const koyDuragi = (k) => ({ id: 'koy:' + k.id, ad: k.ad, koy: true, arac: true, ...k.durak() });
-  const bilgiEl = document.createElement('div');
-  bilgiEl.id = 'haritaKoyBilgi';
-  Object.assign(bilgiEl.style, { display: 'none', alignItems: 'center', gap: '8px', padding: '6px 8px', marginTop: '6px', background: 'rgba(255,255,255,0.06)', border: '1px solid var(--bd)', borderRadius: '4px', font: '600 12px system-ui, sans-serif' });
-  listeEl.parentElement.insertBefore(bilgiEl, listeEl); // sağ sütunun başında
-  function koySec(k) {
-    secili = k;
-    bilgiEl.style.display = k ? 'flex' : 'none';
-    if (k) {
-      bilgiEl.innerHTML = `<span style="flex:1"><b style="color:#ffe7a8">${k.ad}</b> <small style="color:var(--mut)">${k.tur === 'village' ? 'Köy' : 'Mezra'} · ${k.bina} yapı</small></span>`;
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'durakBtn'; b.style.padding = '4px 12px';
-      b.innerHTML = `<b>Git${ctx.arazi ? ' (4x4)' : ''}</b>`; b.addEventListener('click', () => git(koyDuragi(k)));
-      bilgiEl.appendChild(b);
-    }
-    if (acik) ciz();
-  }
-  function koyListesiKur() {
-    const K = ctx.koyler; if (!K || koyListeHazir) return;
-    koyListeHazir = true;
-    if (kipSecEl && ctx.arazi && ![...kipSecEl.options].some((o) => o.value === 'arazi')) kipSecEl.add(new Option('4x4 ile git', 'arazi'));
-    const baslik = document.createElement('div');
-    baslik.style.cssText = 'margin:8px 0 2px; font:700 12px system-ui,sans-serif; color:#ffe7a8; display:flex; gap:6px; align-items:center';
-    baslik.innerHTML = `<span>Köyler (${K.liste.length})</span>`;
-    const ara = document.createElement('input');
-    Object.assign(ara, { type: 'search', placeholder: 'Köy ara…' });
-    ara.style.cssText = 'flex:1; min-width:0; background:#2c2620; color:var(--fg); border:1px solid var(--bd); border-radius:4px; padding:3px 6px; font:12px system-ui,sans-serif';
-    ara.addEventListener('keydown', (e) => e.stopPropagation()); // oyun tuşlarına gitmesin
-    baslik.appendChild(ara);
-    listeEl.appendChild(baslik);
-    const dugmeler = K.liste.map((k) => {
-      const btn = document.createElement('button');
-      btn.className = 'durakBtn'; btn.type = 'button';
-      btn.innerHTML = `<b>${k.ad}</b><small>${k.tur === 'village' ? 'Köy' : 'Mezra'} · ${k.bina} yapı · ${ctx.arazi ? '4x4 / Yaya' : 'Araç / Yaya'}</small>`;
-      btn.addEventListener('click', () => git(koyDuragi(k)));
-      btn.addEventListener('mouseenter', () => koySec(k));
-      listeEl.appendChild(btn);
-      return [k, btn];
-    });
-    ara.addEventListener('input', () => { const q = ara.value.trim().toLocaleLowerCase('tr-TR'); for (const [k, b] of dugmeler) b.style.display = !q || k.ad.toLocaleLowerCase('tr-TR').includes(q) ? '' : 'none'; });
-  }
-
-  // Durak düğmelerini oluştur (köy şoförlüğü durağı varsa en başta)
-  const soforDuragi = () => { const p = ctx.sofor?.durak?.(); return p ? { id: 'sofor', ad: 'Köy minibüs durağı', not: 'Köy şoförlüğü: minibüse bin, durakta dur, sefer seç (1/2/3)', arac: true, sofor: true, ...p } : null; };
-  const duraklar = () => { const sd = soforDuragi(); return sd ? [sd, ...HIZLI_DURAKLAR] : HIZLI_DURAKLAR; };
-  listeEl.innerHTML = '';
-  let soforDugmesi = null;
-  const soforDugmesiKur = () => { // sofor.js haritadan sonra kurulur: düğme harita ilk açılınca eklenir
-    const sd = soforDuragi(); if (!sd || soforDugmesi) return;
-    soforDugmesi = document.createElement('button');
-    soforDugmesi.className = 'durakBtn'; soforDugmesi.type = 'button'; soforDugmesi.style.borderColor = '#e2b74a';
-    soforDugmesi.innerHTML = `<b>🚐 ${sd.ad}</b><small>${sd.not}</small>`;
-    soforDugmesi.addEventListener('click', () => git(soforDuragi()));
-    listeEl.prepend(soforDugmesi);
-  };
-  for (const d of HIZLI_DURAKLAR) {
-    const btn = document.createElement('button');
-    btn.className = 'durakBtn';
-    btn.type = 'button';
-    btn.innerHTML = `<b>${d.ad}</b><small>${d.not} · ${d.arac ? 'Araç / Yaya' : 'Yaya'}</small>`;
-    btn.addEventListener('click', () => git(d));
-    listeEl.appendChild(btn);
-  }
-
+  let acik = false, seciliYontem = 'otomatik', secili = null;
   kipSecEl?.addEventListener('change', () => { seciliYontem = kipSecEl.value; });
   kapatBtn?.addEventListener('click', kapat);
   kok.addEventListener('click', (e) => { if (e.target === kok) kapat(); });
 
-  cv.addEventListener('click', (e) => {
+  // ---- görünüm: merkez (cx, cz), metre/piksel (CSS pikseli) ----
+  let Wc = 640, Hc = 440, dpr = 1, cx = (HARITA_SINIR.x0 + HARITA_SINIR.x1) / 2, cz = (HARITA_SINIR.z0 + HARITA_SINIR.z1) / 2, mpp = 100;
+  const mppTum = () => Math.max((HARITA_SINIR.x1 - HARITA_SINIR.x0) / Wc, (HARITA_SINIR.z1 - HARITA_SINIR.z0) / Hc);
+  const MPP_EN_AZ = 0.35;
+  const cevir = (x, z) => [(x - cx) / mpp + Wc / 2, (z - cz) / mpp + Hc / 2];
+  const geri = (px, py) => [cx + (px - Wc / 2) * mpp, cz + (py - Hc / 2) * mpp];
+  const sinirla = () => { mpp = Math.max(MPP_EN_AZ, Math.min(mppTum() * 1.15, mpp)); cx = Math.max(HARITA_SINIR.x0, Math.min(HARITA_SINIR.x1, cx)); cz = Math.max(HARITA_SINIR.z0, Math.min(HARITA_SINIR.z1, cz)); };
+  const yakinlas = (oran, px = Wc / 2, py = Hc / 2) => { const [wx, wz] = geri(px, py); mpp /= oran; sinirla(); const [nx, nz] = cevir(wx, wz); cx += (nx - px) * mpp; cz += (nz - py) * mpp; sinirla(); ciz(); ayrintiIste(); };
+  let boyutGecerli = false; // pencere boyutu değişmedikçe yeniden ölçülmez; tuval boyutu değişmedikçe atanmaz (atama belleği sıfırlar, telefonda pahalı)
+  function boyutla() {
+    if (boyutGecerli) return;
     const r = cv.getBoundingClientRect();
-    const mx = ((e.clientX - r.left) / r.width) * cv.width;
-    const my = ((e.clientY - r.top) / r.height) * cv.height;
-    let en = null, enD = 14, enKoy = null;
-    for (const d of duraklar()) {
-      const [px, py] = cevir(d.x, d.z);
-      const mes = Math.hypot(px - mx, py - my);
-      if (mes < enD) { enD = mes; en = d; }
-    }
-    for (const k of ctx.koyler?.liste ?? []) {
-      const [px, py] = cevir(k.x, k.z), mes = Math.hypot(px - mx, py - my);
-      if (mes < enD) { enD = mes; en = null; enKoy = k; }
-    }
-    if (en) git(en);
-    else if (enKoy) { if (secili === enKoy) git(koyDuragi(enKoy)); else koySec(enKoy); } // ilk tıklama seçer, ikincisi götürür
-    else koySec(null);
-  });
-  cv.addEventListener('dblclick', () => { if (secili) git(koyDuragi(secili)); });
-
-  function ciz() {
-    if (!tabanHazir) {
-      tabanCv = document.createElement('canvas');
-      tabanCv.width = cv.width; tabanCv.height = cv.height;
-      kabartmaHaritaCiz(tabanCv, ctx.zemin);
-      tabanHazir = true;
-    }
-    const g = cv.getContext('2d');
-    g.drawImage(tabanCv, 0, 0);
-
-    // Köyler: nokta; büyükten küçüğe, çakışmayan adlar; seçili köy halkalı
-    const K = ctx.koyler;
-    if (K) {
-      const kutular = HIZLI_DURAKLAR.map((d) => { const [px, py] = cevir(d.x, d.z); return [px - 8, py - 10, px + 120, py + 8]; });
-      for (const k of K.liste) {
-        const [px, py] = cevir(k.x, k.z);
-        g.fillStyle = k.tur === 'village' ? '#fff9ec' : '#d9cdb6'; g.strokeStyle = '#2b211a'; g.lineWidth = 1.2;
-        g.beginPath(); g.arc(px, py, k.tur === 'village' ? 3.2 : 2.4, 0, Math.PI * 2); g.fill(); g.stroke();
-      }
-      g.font = '600 9.5px system-ui, sans-serif';
-      for (const k of [...K.liste].sort((a, b) => b.bina - a.bina)) {
-        const [px, py] = cevir(k.x, k.z), w = g.measureText(k.ad).width, kt = [px + 5, py - 9, px + 6 + w, py + 3];
-        if (k !== secili && kutular.some((b) => !(kt[2] < b[0] || kt[0] > b[2] || kt[3] < b[1] || kt[1] > b[3]))) continue;
-        kutular.push(kt);
-        g.strokeStyle = 'rgba(30, 22, 16, 0.8)'; g.lineWidth = 2.6; g.strokeText(k.ad, px + 5, py + 2);
-        g.fillStyle = '#f3ead8'; g.fillText(k.ad, px + 5, py + 2);
-      }
-      if (secili) {
-        const [px, py] = cevir(secili.x, secili.z);
-        g.strokeStyle = '#e2b74a'; g.lineWidth = 2.5; g.beginPath(); g.arc(px, py, 8, 0, Math.PI * 2); g.stroke();
-        g.font = '700 12px system-ui, sans-serif'; g.strokeStyle = 'rgba(30,22,16,0.9)'; g.lineWidth = 3.5; g.strokeText(secili.ad, px + 11, py + 4); g.fillStyle = '#ffe7a8'; g.fillText(secili.ad, px + 11, py + 4);
-      }
-    }
-
-    // Durak iğneleri
-    for (const d of duraklar()) {
-      const [px, py] = cevir(d.x, d.z);
-      g.fillStyle = d.arac ? '#e2b74a' : '#e05c22';
-      g.strokeStyle = '#2b211a';
-      g.lineWidth = 2;
-      g.beginPath(); g.arc(px, py, 6, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.font = '600 11px system-ui, sans-serif';
-      g.fillStyle = '#fff9ec';
-      g.strokeStyle = 'rgba(30, 22, 16, 0.85)';
-      g.lineWidth = 3;
-      const etiket = d.ad.replace('Ağrı Dağı ', '');
-      g.strokeText(etiket, px + 9, py + 4);
-      g.fillText(etiket, px + 9, py + 4);
-    }
-
-    // Oyuncu anlık konumu (mavi/beyaz çember)
-    const k = ctx.kip.konum();
-    const [ox, oy] = cevir(k.x, k.z);
-    g.fillStyle = '#2575fc';
-    g.strokeStyle = '#ffffff';
-    g.lineWidth = 2.5;
-    g.beginPath(); g.arc(ox, oy, 6.5, 0, Math.PI * 2); g.fill(); g.stroke();
+    dpr = Math.min(window.devicePixelRatio || 1, MOB ? 1.5 : 2);
+    Wc = Math.max(200, r.width); Hc = Math.max(160, r.height);
+    const w = Math.round(Wc * dpr), h = Math.round(Hc * dpr);
+    if (cv.width !== w) cv.width = w;
+    if (cv.height !== h) cv.height = h;
+    boyutGecerli = true;
   }
 
-  function ac() {
-    soforDugmesiKur();
-    koyListesiKur();
-    acik = true;
-    kok.style.display = 'flex';
+  // ---- yükselti zemini: bütün ilçe bir kez; yakınlaşınca görünen alan için keskin parça (zaman dilimli) ----
+  let taban = null, tabanIs = null, ayrinti = null, ayrintiIs = null, ayrintiZaman = 0, isRaf = 0;
+  // bütün ilçe resmi: parça parça (oyun açıldıktan ~8 sn sonra boşta arka planda; harita daha önce açılırsa açıkken sürer)
+  function tabanIlerle(butce) {
+    if (taban) return true;
+    if (!tabanIs) { const W = MOB ? 640 : 1000, H = Math.round((W * (HARITA_SINIR.z1 - HARITA_SINIR.z0)) / (HARITA_SINIR.x1 - HARITA_SINIR.x0)), m = (HARITA_SINIR.x1 - HARITA_SINIR.x0) / W; tabanIs = Object.assign(kabartmaIs(ctx.zemin, HARITA_SINIR.x0, HARITA_SINIR.z0, m, W, H), { mpp: m }); }
+    if (tabanIs.calis(butce)) { taban = { c: tabanIs.c, x0: HARITA_SINIR.x0, z0: HARITA_SINIR.z0, mpp: tabanIs.mpp }; tabanIs = null; if (acik) ciz(); return true; }
+    return false;
+  }
+  const bosta = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 500 }) : setTimeout(() => f({ timeRemaining: () => 6 }), 60));
+  let isindi = false;
+  const isin = () => { // ilk açılışta pahalı olanlar: yol kutuları ve simge yazı tipi (emoji ilk çizimi yavaş)
+    if (isindi || acik) return; isindi = true;
+    yollariHazirla();
+    const g = document.createElement('canvas').getContext('2d'); g.font = '13px system-ui, "Segoe UI Emoji", sans-serif';
+    for (const t of ['⛽', '✚', '🛏', '☪', '✎', '🍴', '☕', '🚌', '✉', '🏛', '⚖', '⛺', '👁', '★', '♜', '◆', '🛒', '🌳', '🚐', '🚗', '🚕', '🚙', '🐎', 'K']) g.fillText(t, 4, 14);
+    g.font = '600 11px system-ui, sans-serif'; g.fillText('Doğubayazıt', 4, 14); g.font = '700 13px system-ui, sans-serif'; g.fillText('Ağrı', 4, 14);
+  };
+  const arkaplan = (d) => { if (taban || acik) { if (taban) bosta(isin); return; } tabanIlerle(Math.min(MOB ? 5 : 8, Math.max(2, d?.timeRemaining?.() ?? 5))); bosta(taban ? isin : arkaplan); };
+  setTimeout(() => bosta(arkaplan), 8000);
+  function ayrintiIste() { ayrintiZaman = performance.now() + 220; if (!isRaf) isRaf = requestAnimationFrame(isDongu); }
+  function isDongu() {
+    isRaf = 0; if (!acik) return;
+    if (!taban) { tabanIlerle(MOB ? 12 : 16); if (!taban) { ciz(); isRaf = requestAnimationFrame(isDongu); return; } }
+    const t = performance.now();
+    if (t < ayrintiZaman) { isRaf = requestAnimationFrame(isDongu); return; }
+    if (!ayrintiIs) {
+      if (mpp > taban.mpp * 0.7) { ayrinti = null; return; } // uzakta: bütün ilçe resmi yeter
+      const olcek = MOB ? 1 : Math.min(1.5, dpr), W = Math.ceil(Wc * olcek), H = Math.ceil(Hc * olcek), m = mpp / olcek, [x0, z0] = geri(0, 0);
+      ayrintiIs = Object.assign(kabartmaIs(ctx.zemin, x0, z0, m, W, H), { x0, z0, mpp: m });
+    }
+    if (ayrintiIs.calis(MOB ? 10 : 14)) { ayrinti = { c: ayrintiIs.c, x0: ayrintiIs.x0, z0: ayrintiIs.z0, mpp: ayrintiIs.mpp }; ayrintiIs = null; ciz(); return; }
+    isRaf = requestAnimationFrame(isDongu);
+  }
+
+  // ---- vektör veriler: yollar (yol ağından), binalar (kasaba + köy) için kaba ızgara dizini ----
+  let yolSurum = -1, yolKutular = [];
+  const yollariHazirla = () => {
+    const A = ctx.yolAgi; if (!A || A.surum === yolSurum) return;
+    yolSurum = A.surum;
+    yolKutular = A.yollar.map((y) => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of y.n) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { y, x0, z0, x1, z1, onem: y.kasaba ? (y.tur === 'ana' ? 3 : y.tur === 'ara' ? 2 : 1) : y.tur === 'ana' ? 4 : y.tur === 'ara' ? 3 : y.yuzey === 'asfalt' ? 2 : 1 }; });
+    yolKutular.sort((a, b) => a.onem - b.onem);
+  };
+  const BH = 400; let binaDizin = null, binaKoySay = -1;
+  const binalariHazirla = () => {
+    const koyN = ctx.koyler?.koyler?.length ?? 0; if (binaDizin && binaKoySay === koyN) return;
+    binaKoySay = koyN; binaDizin = new Map();
+    const ekle = (p) => { const [x, z] = p[0]; const k = Math.floor(x / BH) + ',' + Math.floor(z / BH); let L = binaDizin.get(k); if (!L) binaDizin.set(k, (L = [])); L.push(p); };
+    for (const b of sehir?.binalar ?? []) { const p = []; for (let i = 0; i < b.p.length; i += 2) p.push([b.p[i], b.p[i + 1]]); if (p.length > 2) ekle(p); }
+    for (const k of ctx.koyler?.koyler ?? []) for (const b of k.binalar) ekle(b.p);
+  };
+  const adliYerler = yerler.filter((y) => y.ad && yerTur(y.tur)).map((y) => ({ ...y, s: yerTur(y.tur) }));
+  const benzinlikler = yerler.filter((y) => y.tur === 'hizmet:fuel').map((y) => ({ ...y, ad: y.ad || 'Benzinlik', s: YER_TUR['hizmet:fuel'] }));
+
+  // ---- öğeler: duraklar, köyler, yerler ----
+  const soforDuragi = () => { const p = ctx.sofor?.durak?.(); return p ? { id: 'sofor', ad: 'Köy minibüs durağı', not: 'Köy şoförlüğü: minibüse bin, durakta dur, sefer seç (1/2/3)', arac: true, sofor: true, ...p } : null; };
+  // oto galeri ve taksi durağı (galeri.js): ışınlanma ve yol tarifi tesisin önündeki en yakın yol noktasına
+  let tesisler = null;
+  const tesisDuraklari = () => tesisler ??= [['galeri', 'Oto Galeri', GALERI, 'Araç satın alma · kasaba'], ['taksi', 'Taksi Durağı', TAKSI_DURAGI, 'Çarşı yakını · taksicilik']].map(([id, ad, P, not]) => {
+    const yol = ctx.yolAgi?.enYakinYol(P.x, P.z, 80);
+    return { id, ad, not, arac: true, tesis: true, x: yol ? yol.x : P.x + Math.sin(P.yon) * 12, z: yol ? yol.z : P.z + Math.cos(P.yon) * 12, yon: P.yon + Math.PI / 2 };
+  });
+  const tumDuraklar = () => [...tesisDuraklari(), ...HIZLI_DURAKLAR];
+  const duraklar = () => { const sd = soforDuragi(); return sd ? [sd, ...tumDuraklar()] : tumDuraklar(); };
+  const koyDuragi = (k) => ({ id: 'koy:' + k.id, ad: k.ad, koy: true, arac: true, ...k.durak() });
+
+  function git(durak) { // ışınlanma (şimdiki gibi): köy, durak, minibüs durağı
+    if (durak.sofor && ctx.sofor) { ctx.sofor.minibuseBin(); kapat(); return; }
+    let kip;
+    if (!durak.arac || seciliYontem === 'yaya') kip = 'yaya';
+    else if (seciliYontem === 'arazi') kip = ctx.arazi ? 'arazi' : 'arac';
+    else if (seciliYontem === 'arac') kip = 'arac';
+    else if (durak.koy) kip = ctx.arazi ? 'arazi' : 'arac';
+    else kip = ctx.kip.aktifAd === 'arac' || ctx.kip.aktifAd === 'arazi' ? (ctx.kip.aktifAd === 'arazi' && ctx.arazi ? 'arazi' : 'arac') : 'yaya';
+    isinlan(durak, kip);
+    kapat();
+  }
+  // seçim: { tur: 'durak'|'koy'|'yer'|'nokta', ad, alt, x, z, isinla?: () => void, hedef: {x,z} }
+  function sec(s, merkezle = false) {
+    secili = s;
+    if (!s) { secimEl.style.display = 'none'; ciz(); return; }
+    const k = ctx.kip.konum(), kus = Math.hypot(s.x - k.x, s.z - k.z);
+    secimEl.innerHTML = `<b>${s.ad}</b><small>${s.alt ?? ''}${s.alt ? ' · ' : ''}kuş uçuşu ${MESAFE(kus)}</small><div class="hrEylem"></div>`;
+    const e = secimEl.querySelector('.hrEylem');
+    const btn = (yazi, f, ana = false) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = yazi; if (ana) b.className = 'ana'; b.addEventListener('click', f); e.appendChild(b); };
+    btn('Yol tarifi', () => yolTarifi(s), true);
+    if (s.isinla) btn('Işınlan', s.isinla);
+    btn('✕', () => sec(null));
+    secimEl.style.display = 'flex';
+    if (merkezle) { cx = s.x; cz = s.z; if (mpp > (s.tur === 'tarla' ? 4 : 40)) mpp = s.tur === 'koy' ? 6 : s.tur === 'yer' ? 2.5 : s.tur === 'tarla' ? 2.2 : 12; sinirla(); ayrintiIste(); }
     ciz();
   }
-  function kapat() {
-    acik = false;
-    kok.style.display = 'none';
+  function yolTarifi(s) {
+    if (!ctx.nav) return;
+    const h = s.hedef ?? { x: s.x, z: s.z };
+    ctx.nav.hedefAyarla({ x: h.x, z: h.z, ad: s.ad });
+    kapat();
   }
-  function acKapa() { if (acik) kapat(); else ac(); }
+  const durakSecim = (d) => ({ tur: 'durak', ad: d.ad, alt: d.not, x: d.x, z: d.z, isinla: () => git(d) });
+  const koySecim = (k) => { const dur = k.durak(); return { tur: 'koy', ad: k.ad, alt: `${k.tur === 'village' ? 'Köy' : 'Mezra'} · ${k.bina} yapı`, x: k.x, z: k.z, hedef: { x: dur.x, z: dur.z }, isinla: () => git(koyDuragi(k)) }; };
+  const yerSecim = (y) => ({ tur: 'yer', ad: y.ad, alt: y.s[2], x: y.x, z: y.z });
+  // tarla işleri (Gemini'nin tarla modülü: ctx.tarla.isler() → yüklü köylerdeki işler)
+  const tarlaIsleri = () => { try { return ctx.tarla?.isler?.() ?? []; } catch { return []; } };
+  const TARLA_DURUM = { aniz: 'anız (sürülecek)', surulmus: 'sürülmüş (ekilecek)', ekili: 'ekili', olgun: 'olgun (hasat)', bos: '' };
+  const tarlaAlt = (t) => `${t.koyAd ?? ''}${t.koyAd ? ' · ' : ''}${t.donum ?? '?'} dönüm · ödül ${TL(t.odul)}${t.aktif ? ' · şu an yapılıyor' : t.durum && TARLA_DURUM[t.durum] !== '' ? ' · ' + (TARLA_DURUM[t.durum] ?? t.durum) : ''}`;
+  const tarlaSecim = (t) => ({ tur: 'tarla', ad: `🌾 ${t.ad ?? 'Tarla'}`, alt: tarlaAlt(t), x: t.x, z: t.z });
 
+  // ---- liste: arama sonuçları ya da varsayılan (duraklar + köyler). Tek seferde HTML, tek tıklama dinleyicisi; değişmediyse kurulmaz ----
+  let listeAnahtar = '', listeEylem = [];
+  const kac = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function listeKur() {
+    const q = kucuk(ara.value.trim()), K = ctx.koyler, sd = soforDuragi();
+    const tl = tarlaIsleri(), anahtar = q + '|' + (K?.liste.length ?? 0) + '|' + (sd ? 1 : 0) + '|' + tl.map((t) => t.id + (t.aktif ? '*' : '') + (t.durum ?? '')).join(',');
+    if (anahtar === listeAnahtar) return;
+    listeAnahtar = anahtar; listeEylem = [];
+    const h = [];
+    const ekle = (baslik, alt, f, vurgu = false) => { h.push(`<button type="button" class="durakBtn" data-i="${listeEylem.length}"${vurgu ? ' style="border-color:#e2b74a"' : ''}><b>${kac(baslik)}</b><small>${kac(alt)}</small></button>`); listeEylem.push(f); };
+    const bas = (y) => h.push(`<div class="hrBaslik">${kac(y)}</div>`);
+    const uy = (ad) => !q || kucuk(ad).includes(q);
+    if (sd && uy(sd.ad)) ekle(`🚐 ${sd.ad}`, sd.not, () => sec(durakSecim(sd), true), true);
+    const dl = tumDuraklar().filter((d) => uy(d.ad) || uy(d.not));
+    if (dl.length) { bas('Duraklar'); for (const d of dl) ekle(d.ad, `${d.not} · ${d.arac ? 'Araç / Yaya' : 'Yaya'}`, () => sec(durakSecim(d), true)); }
+    const tq = tl.filter((t) => !q || uy(t.ad) || uy(t.koyAd) || uy('tarla'));
+    if (tq.length) { bas(`Tarla işleri (${tq.length})`); for (const t of tq.slice(0, 40)) ekle(`🌾 ${t.ad ?? 'Tarla'}`, tarlaAlt(t), () => sec(tarlaSecim(t), true)); }
+    if (K) { const kl = K.liste.filter((k) => uy(k.ad)); if (kl.length) { bas(`Köyler (${kl.length})`); for (const k of kl.slice(0, q ? 60 : 200)) ekle(k.ad, `${k.tur === 'village' ? 'Köy' : 'Mezra'} · ${k.bina} yapı`, () => sec(koySecim(k), true)); } }
+    if (q) {
+      const yl = [...benzinlikler.filter((y) => uy(y.ad) || uy('benzinlik') || uy('akaryakıt')), ...adliYerler.filter((y) => uy(y.ad) || uy(y.s[2]))];
+      const gor = new Set(); const tek = yl.filter((y) => !gor.has(y.id) && gor.add(y.id));
+      if (tek.length) { bas(`Yerler (${tek.length})`); for (const y of tek.slice(0, 60)) ekle(`${y.s[0]} ${y.ad}`, y.s[2], () => sec(yerSecim(y), true)); }
+      if (!listeEylem.length) bas('Sonuç yok');
+    }
+    listeEl.innerHTML = h.join('');
+  }
+  listeEl.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) listeEylem[+b.dataset.i]?.(); });
+  ara.addEventListener('input', listeKur);
+
+  // ---- çizim ----
+  function ciz() {
+    if (!acik) return;
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#d6c9a8'; g.fillRect(0, 0, Wc, Hc);
+    g.imageSmoothingEnabled = true;
+    // yükselti: bütün ilçe + varsa keskin görünen alan
+    for (const r of [taban, ayrinti]) {
+      if (!r) continue;
+      const [px, py] = cevir(r.x0, r.z0), s = r.mpp / mpp;
+      g.drawImage(r.c, px, py, r.c.width * s, r.c.height * s);
+    }
+    const [vx0, vz0] = geri(0, 0), [vx1, vz1] = geri(Wc, Hc), pay = 50 * mpp;
+    const gorunur = (x0, z0, x1, z1) => !(x1 < vx0 - pay || x0 > vx1 + pay || z1 < vz0 - pay || z0 > vz1 + pay);
+    // binalar (yakında)
+    if (katman.binalar && mpp < 5.5) {
+      binalariHazirla();
+      g.fillStyle = 'rgba(150,132,104,0.9)'; g.strokeStyle = 'rgba(90,76,58,0.6)'; g.lineWidth = 0.6;
+      for (let a = Math.floor(vx0 / BH) - 1; a <= Math.floor(vx1 / BH) + 1; a++) for (let c = Math.floor(vz0 / BH) - 1; c <= Math.floor(vz1 / BH) + 1; c++) for (const p of binaDizin.get(a + ',' + c) ?? []) {
+        g.beginPath(); for (let i = 0; i < p.length; i++) { const [px, py] = cevir(p[i][0], p[i][1]); if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath(); g.fill(); if (mpp < 1.2) g.stroke();
+      }
+    }
+    // yollar
+    if (katman.yollar) {
+      yollariHazirla();
+      const enAzOnem = mpp > 60 ? 3 : mpp > 25 ? 2 : 1;
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      for (const gecis of [0, 1]) for (const r of yolKutular) {
+        if (r.onem < enAzOnem || !gorunur(r.x0, r.z0, r.x1, r.z1)) continue;
+        const y = r.y, gen = y.g ?? (y.tur === 'ana' ? 9 : y.tur === 'ara' ? 6.6 : y.yuzey === 'toprak' ? 3.6 : 5);
+        const w = Math.max(r.onem >= 3 ? 1.8 : r.onem === 2 ? 1.3 : 0.9, gen / mpp);
+        const renk = y.yuzey === 'toprak' ? '#e2cfa6' : y.yuzey === 'stabilize' ? '#efe4c8' : y.tur === 'ana' ? '#f6d27a' : '#fbf7ee';
+        if (gecis === 0) { if (w < 1.6) continue; g.strokeStyle = 'rgba(70,56,40,0.55)'; g.lineWidth = w + 1.6; } else { g.strokeStyle = renk; g.lineWidth = w; }
+        g.setLineDash(gecis === 1 && y.yuzey === 'toprak' && mpp < 6 ? [6, 4] : []);
+        g.beginPath(); for (let i = 0; i < y.n.length; i++) { const [px, py] = cevir(y.n[i][0], y.n[i][1]); if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke();
+      }
+      g.setLineDash([]);
+    }
+    // dağ rotası ve zirveler
+    {
+      g.save(); g.strokeStyle = 'rgba(224, 92, 34, 0.85)'; g.lineWidth = 2.2; g.setLineDash([5, 4]); g.beginPath();
+      [DAG_NOKTALAR.eli, DAG_NOKTALAR.kamp1, DAG_NOKTALAR.kamp2, DAG_NOKTALAR.zirve].forEach((p, i) => { const [px, py] = cevir(p.x, p.z); if (i) g.lineTo(px, py); else g.moveTo(px, py); });
+      g.stroke(); g.restore();
+      for (const [etiket, n] of [['Büyük Ağrı (5.137 m)', DAG_NOKTALAR.zirve], ['Küçük Ağrı', DAG_NOKTALAR.kucukAgriZirve]]) {
+        const [px, py] = cevir(n.x, n.z); g.fillStyle = '#2b211a'; g.beginPath(); g.moveTo(px, py - 6); g.lineTo(px + 5, py + 4); g.lineTo(px - 5, py + 4); g.closePath(); g.fill();
+        g.font = '600 11px system-ui, sans-serif'; g.fillText(etiket, px + 8, py + 4);
+      }
+    }
+    // yol tarifi rotası
+    ctx.nav?.haritaCiz(g, cevir);
+    const kutular = [];
+    if (secili) { const [px, py] = cevir(secili.x, secili.z); g.font = '700 13px system-ui, sans-serif'; kutular.push([px - 12, py - 13, px + 16 + g.measureText(secili.ad).width, py + 12]); } // seçilinin yazısına yer ayır
+    const yaziKoy = (ad, px, py, font, renk, zorla = false) => {
+      g.font = font; const w = g.measureText(ad).width, kt = [px, py - 10, px + w, py + 3];
+      if (!zorla && kutular.some((b) => !(kt[2] < b[0] || kt[0] > b[2] || kt[3] < b[1] || kt[1] > b[3]))) return;
+      kutular.push(kt); g.strokeStyle = 'rgba(30, 22, 16, 0.85)'; g.lineWidth = 3; g.strokeText(ad, px, py); g.fillStyle = renk; g.fillText(ad, px, py);
+    };
+    // duraklar
+    if (katman.duraklar) for (const d of duraklar()) {
+      const [px, py] = cevir(d.x, d.z); if (px < -20 || py < -20 || px > Wc + 20 || py > Hc + 20) continue;
+      g.fillStyle = d.sofor ? '#2f8fd6' : d.tesis ? '#7ec850' : d.arac ? '#e2b74a' : '#e05c22'; g.strokeStyle = '#2b211a'; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 6, 0, Math.PI * 2); g.fill(); g.stroke();
+      yaziKoy((d.sofor ? '🚐 ' : d.id === 'galeri' ? '🚗 ' : d.id === 'taksi' ? '🚕 ' : '') + d.ad.replace('Ağrı Dağı ', ''), px + 9, py + 4, '600 11px system-ui, sans-serif', '#fff9ec', !!d.sofor); // çakışan durak adı gizlenir (nokta kalır)
+    }
+    // at yeri (Eli at çiftliği) simgesi
+    if (katman.duraklar) { const [px, py] = cevir(AT_YERI.eliYemlik.x, AT_YERI.eliYemlik.z); if (mpp < 30) yaziKoy('🐎 At çiftliği', px + 8, py + 18, '600 11px system-ui, sans-serif', '#fff9ec'); }
+    // köyler
+    const K = ctx.koyler;
+    if (katman.koyler && K) {
+      for (const k of K.liste) { const [px, py] = cevir(k.x, k.z); if (px < -10 || py < -10 || px > Wc + 10 || py > Hc + 10) continue; g.fillStyle = k.tur === 'village' ? '#fff9ec' : '#d9cdb6'; g.strokeStyle = '#2b211a'; g.lineWidth = 1.2; g.beginPath(); g.arc(px, py, k.tur === 'village' ? 3.4 : 2.6, 0, Math.PI * 2); g.fill(); g.stroke(); }
+      const font = mpp < 8 ? '700 13px system-ui, sans-serif' : '600 10px system-ui, sans-serif';
+      for (const k of [...K.liste].sort((a, b) => b.bina - a.bina)) { const [px, py] = cevir(k.x, k.z); if (px < -60 || py < -20 || px > Wc + 10 || py > Hc + 20) continue; yaziKoy(k.ad, px + 5, py + 2, font, '#f3ead8'); }
+    }
+    // tarla işleri
+    if (katman.tarla && mpp < 80) for (const t of tarlaIsleri()) {
+      const [px, py] = cevir(t.x, t.z); if (px < -20 || py < -20 || px > Wc + 20 || py > Hc + 20) continue;
+      g.fillStyle = t.aktif ? '#ffd34d' : 'rgba(255,252,244,0.92)'; g.strokeStyle = '#6b8e23'; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 10, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.font = '13px system-ui, "Segoe UI Emoji", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#2b211a'; g.fillText('🌾', px, py + 4.5); g.textAlign = 'left';
+      if (mpp < 14) yaziKoy(`${t.ad ?? 'Tarla'} · ${t.donum ?? '?'} dönüm · ${TL(t.odul)}`, px + 12, py + 4, '600 11px system-ui, sans-serif', '#eaffc8');
+    }
+    // benzinlik ve adlı yerler (yakında)
+    const yerCiz = (y, ad) => { const [px, py] = cevir(y.x, y.z); if (px < -20 || py < -20 || px > Wc + 20 || py > Hc + 20) return; g.font = '13px system-ui, "Segoe UI Emoji", sans-serif'; g.fillStyle = 'rgba(255,252,244,0.92)'; g.beginPath(); g.arc(px, py, 9, 0, Math.PI * 2); g.fill(); g.fillStyle = '#2b211a'; g.textAlign = 'center'; g.fillText(y.s[0], px, py + 4.5); g.textAlign = 'left'; if (ad) yaziKoy(y.ad, px + 11, py + 4, '600 11px system-ui, sans-serif', '#fff9ec'); };
+    if (katman.benzin && mpp < 45) for (const y of benzinlikler) yerCiz(y, mpp < 8);
+    if (katman.yerler && mpp < 7) for (const y of adliYerler) if (y.tur !== 'hizmet:fuel') yerCiz(y, mpp < 3);
+    // araçlar ve oyuncu
+    const k = ctx.kip.konum();
+    if (katman.araclar) {
+      const arac = (x, z, simge, ad) => { const [px, py] = cevir(x, z); g.font = '15px system-ui, "Segoe UI Emoji", sans-serif'; g.textAlign = 'center'; g.fillText(simge, px, py + 5); g.textAlign = 'left'; if (mpp < 6) yaziKoy(ad, px + 10, py + 4, '600 10px system-ui, sans-serif', '#d8ecff'); };
+      if (ctx.kip.aktifAd !== 'arac' && ctx.d?.surus) arac(ctx.d.surus.x, ctx.d.surus.z, '🚗', 'Araban');
+      if (ctx.kip.aktifAd !== 'arazi' && ctx.arazi?.surus) arac(ctx.arazi.surus.x, ctx.arazi.surus.z, '🚙', '4x4');
+    }
+    { // oyuncu: yön oku
+      const [px, py] = cevir(k.x, k.z), a = Math.PI - (k.yon ?? 0);
+      g.save(); g.translate(px, py); g.rotate(a);
+      g.fillStyle = '#2575fc'; g.strokeStyle = '#fff'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(0, -11); g.lineTo(7.5, 8); g.lineTo(0, 4); g.lineTo(-7.5, 8); g.closePath(); g.fill(); g.stroke();
+      g.restore();
+    }
+    // seçili
+    if (secili) { const [px, py] = cevir(secili.x, secili.z); g.strokeStyle = '#e2b74a'; g.lineWidth = 3; g.beginPath(); g.arc(px, py, 11, 0, Math.PI * 2); g.stroke(); yaziKoy(secili.ad, px + 14, py + 4, '700 13px system-ui, sans-serif', '#ffe7a8', true); }
+    // ölçek çubuğu ve pusula
+    {
+      const hedefPx = 110, m = hedefPx * mpp, us = Math.pow(10, Math.floor(Math.log10(m))), adim = [1, 2, 5, 10].map((v) => v * us).filter((v) => v <= m).pop() ?? us, L = adim / mpp;
+      const x0 = 12, y0 = Hc - 16;
+      g.fillStyle = 'rgba(255,252,244,0.85)'; g.fillRect(x0 - 6, y0 - 18, L + 12 + 40, 28);
+      g.strokeStyle = '#2b211a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0 - 5); g.lineTo(x0, y0); g.lineTo(x0 + L, y0); g.lineTo(x0 + L, y0 - 5); g.stroke();
+      g.fillStyle = '#2b211a'; g.font = '600 11px system-ui, sans-serif'; g.fillText(MESAFE(adim), x0 + L + 6, y0 + 1);
+      const px = 26, py = 30; g.fillStyle = 'rgba(255,252,244,0.9)'; g.beginPath(); g.arc(px, py, 16, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#c0392b'; g.beginPath(); g.moveTo(px, py - 13); g.lineTo(px + 5, py); g.lineTo(px - 5, py); g.closePath(); g.fill();
+      g.fillStyle = '#2b211a'; g.beginPath(); g.moveTo(px, py + 13); g.lineTo(px + 5, py); g.lineTo(px - 5, py); g.closePath(); g.fill();
+      g.font = '700 10px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('K', px, py - 2); g.textAlign = 'left';
+    }
+  }
+
+  // ---- seçim (tıklama): durak > köy > yer > boş nokta ----
+  function tikla(mx, my) {
+    let en = null, enD = 16;
+    const dene = (x, z, s, r = 16) => { const [px, py] = cevir(x, z), d = Math.hypot(px - mx, py - my); if (d < Math.min(enD, r)) { enD = d; en = s; } };
+    if (katman.duraklar) for (const d of duraklar()) dene(d.x, d.z, () => durakSecim(d));
+    if (katman.koyler) for (const k of ctx.koyler?.liste ?? []) dene(k.x, k.z, () => koySecim(k), 12);
+    if (katman.tarla && mpp < 80) for (const t of tarlaIsleri()) dene(t.x, t.z, () => tarlaSecim(t), 13);
+    if (katman.benzin && mpp < 45) for (const y of benzinlikler) dene(y.x, y.z, () => yerSecim(y), 12);
+    if (katman.yerler && mpp < 7) for (const y of adliYerler) dene(y.x, y.z, () => yerSecim(y), 11);
+    if (en) { sec(en()); return; }
+    const [x, z] = geri(mx, my), h = Math.round(ctx.zemin.y(x, z));
+    sec({ tur: 'nokta', ad: 'İşaretli nokta', alt: `rakım ${h.toLocaleString('tr-TR')} m`, x, z });
+  }
+  // ---- fare, dokunma: sürükle, tekerlek, iki parmak ----
+  const imlecler = new Map(); let surukle = null, iki = null, hareket = 0;
+  const yerel = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('pointerdown', (e) => {
+    try { cv.setPointerCapture(e.pointerId); } catch {}
+    imlecler.set(e.pointerId, yerel(e)); hareket = 0;
+    if (imlecler.size === 1) surukle = { p: yerel(e), cx, cz };
+    if (imlecler.size === 2) { const [a, b] = [...imlecler.values()]; iki = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mpp, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], cx, cz }; surukle = null; }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!imlecler.has(e.pointerId)) return;
+    imlecler.set(e.pointerId, yerel(e));
+    if (iki && imlecler.size >= 2) {
+      const [a, b] = [...imlecler.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      cx = iki.cx; cz = iki.cz; mpp = iki.mpp; const [wx, wz] = geri(iki.m[0], iki.m[1]);
+      mpp = iki.mpp * (iki.d / Math.max(10, d)); sinirla();
+      cx = wx - (m[0] - Wc / 2) * mpp; cz = wz - (m[1] - Hc / 2) * mpp; sinirla(); hareket = 99; ciz(); ayrintiIste(); return;
+    }
+    if (surukle) {
+      const p = yerel(e), dx = p[0] - surukle.p[0], dy = p[1] - surukle.p[1]; hareket = Math.max(hareket, Math.hypot(dx, dy));
+      if (hareket > 4) { cv.classList.add('surukle'); cx = surukle.cx - dx * mpp; cz = surukle.cz - dy * mpp; sinirla(); ciz(); ayrintiIste(); }
+    }
+  });
+  const birak = (e) => {
+    const p = imlecler.get(e.pointerId); imlecler.delete(e.pointerId); cv.classList.remove('surukle');
+    if (imlecler.size < 2) iki = null;
+    if (imlecler.size === 0) { if (surukle && hareket <= 4 && p && e.type === 'pointerup') tikla(p[0], p[1]); surukle = null; }
+    else if (imlecler.size === 1) { const [q] = [...imlecler.values()]; surukle = { p: q, cx, cz }; }
+  };
+  cv.addEventListener('pointerup', birak); cv.addEventListener('pointercancel', birak);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); const [px, py] = yerel(e); yakinlas(Math.pow(1.0018, -e.deltaY), px, py); }, { passive: false });
+  cv.addEventListener('dblclick', (e) => { const [px, py] = yerel(e); yakinlas(2, px, py); });
+  dugmeler.addEventListener('click', (e) => {
+    const h = e.target.closest('button')?.dataset.h; if (!h) return;
+    if (h === 'arti') yakinlas(1.8); else if (h === 'eksi') yakinlas(1 / 1.8);
+    else if (h === 'ben') { const k = ctx.kip.konum(); cx = k.x; cz = k.z; if (mpp > 20) mpp = 8; sinirla(); ciz(); ayrintiIste(); }
+    else if (h === 'hepsi') { cx = (HARITA_SINIR.x0 + HARITA_SINIR.x1) / 2; cz = (HARITA_SINIR.z0 + HARITA_SINIR.z1) / 2; mpp = mppTum(); ayrinti = null; ciz(); }
+    else if (h === 'katman') katmanEl.style.display = katmanEl.style.display === 'block' ? 'none' : 'block';
+  });
+  const tusDinle = (e) => { if (!acik || document.activeElement === ara) return; if (e.key === '+' || e.key === '=') yakinlas(1.5); else if (e.key === '-') yakinlas(1 / 1.5); };
+  addEventListener('keydown', tusDinle);
+
+  function navDurum() {
+    const d = ctx.nav?.durum?.();
+    if (!d) { navEl.style.display = 'none'; return; }
+    navEl.innerHTML = `<span>Yol tarifi: <b>${d.hedef.ad}</b>${d.kalan != null ? ' · ' + MESAFE(d.kalan) : ''}</span><button type="button">Bitir</button>`;
+    navEl.querySelector('button').addEventListener('click', () => { ctx.nav.iptal(true); navDurum(); ciz(); });
+    navEl.style.display = 'flex';
+  }
+  let ilkAcilis = true;
+  function ac() {
+    if (kipSecEl && ctx.arazi && ![...kipSecEl.options].some((o) => o.value === 'arazi')) kipSecEl.add(new Option('4x4 ile git', 'arazi'));
+    const _t0 = performance.now();
+    acik = true; kok.style.display = 'flex';
+    boyutla(); tabanIlerle(MOB ? 20 : 40);
+    if (ilkAcilis) { ilkAcilis = false; const k = ctx.kip.konum(); cx = k.x; cz = k.z; mpp = Math.min(mppTum(), 40); sinirla(); }
+    else sinirla();
+    listeKur(); navDurum(); ciz(); ayrintiIste();
+    window.__haritaSure = Math.round(performance.now() - _t0); // deneme: açılış süresi (ms)
+  }
+  function kapat() { acik = false; kok.style.display = 'none'; katmanEl.style.display = 'none'; }
+  function acKapa() { if (acik) kapat(); else ac(); }
+  addEventListener('resize', () => { boyutGecerli = false; if (acik) { boyutla(); ciz(); ayrintiIste(); } });
+
+  // deneme kancası
+  window.__harita = {
+    gorunum: () => ({ cx, cz, mpp, Wc, Hc }),
+    yakinlas: (o, px, py) => yakinlas(o, px, py),
+    kaydir: (dx, dy) => { cx += dx * mpp; cz += dy * mpp; sinirla(); ciz(); ayrintiIste(); },
+    tikla: (x, z) => { const [px, py] = cevir(x, z); tikla(px, py); return secili; },
+    ara: (q) => { ara.value = q; listeKur(); return [...listeEl.querySelectorAll('.durakBtn b')].map((b) => b.textContent); },
+    ayrintiHazir: () => !!ayrinti && !ayrintiIs,
+  };
   return { acikMi: () => acik, ac, kapat, acKapa };
 }
