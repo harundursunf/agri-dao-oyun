@@ -304,6 +304,11 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     fetch(url('koyler-ortu.bin')).then((r) => r.arrayBuffer()),
   ]);
   const zemin = d.zemin, Y = zemin.yakin, U = zemin.uzak, EK = zemin.ekler;
+  // ev düzenleri ("kendi evini tanı"): oyun dosyasındaki ortak düzen + bu cihazda yapılanlar (cihazdaki önce gelir)
+  const YEREL_DUZEN = 'agrida_koy_duzen_v1';
+  const ortakDuzen = await fetch(url('duzen/koyler.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  let yerelDuzen = {}; try { yerelDuzen = JSON.parse(localStorage.getItem(YEREL_DUZEN) ?? '{}') ?? {}; } catch { yerelDuzen = {}; }
+  const duzenAl = (id) => yerelDuzen[id] ?? ortakDuzen.binalar?.[id] ?? null;
   const K = veri.karo, KB = K.boy, KA = K.adim, KN = K.n, NN = KN * KN;
   const grup = new THREE.Group(); grup.name = 'koyler'; sahne.add(grup);
 
@@ -665,7 +670,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     const uz = k.binalar.map((b) => Math.hypot(b.p[0][0] - k.x, b.p[0][1] - k.z)).sort((a, b) => a - b), Rk = uz.length >= 3 ? Math.max(220, uz[Math.floor(uz.length * 0.9)] + 40) : 220;
     const girdi = {
       ad: k.ad, x: k.x, z: k.z, yollar: yakinYollar, cami: k.cami, okul: k.okul,
-      binalar: k.binalar.map((b) => ({ taban: b.p, tur: b.tur, ...(b.kat ? { kat: b.kat } : {}), ...(b.cati ? { cati: b.cati } : {}), ...(b.catiRenk ? { catiRenk: b.catiRenk } : {}) })),
+      binalar: k.binalar.map((b, i) => ({ id: k.id + ':' + i, taban: b.p, tur: b.tur, ...(b.kat ? { kat: b.kat } : {}), ...(b.cati ? { cati: b.cati } : {}), ...(b.catiRenk ? { catiRenk: b.catiRenk } : {}), ...(duzenAl(k.id + ':' + i) ?? {}) })),
       cesme: koyCesmeleri(k), mezarlik: k.mezarlik ?? [], duvar: k.duvar ?? [], saha: k.saha ?? [],
     };
     let yapi = null;
@@ -831,6 +836,39 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     grup, liste, koyler, guncelle, yolBul, camur, kaynak: veri.kaynak, miniHaritaCiz,
     hazirla(x, z) { guncelle(x, z, true); guncelle(x, z, true); },
     durak: (id) => { const k = koyler.find((q) => q.id === id); return k ? koyDuragi(k) : null; },
+    // en yakın köy evi (yüklü köylerde): taban çokgenine uzaklık r'den azsa { id, koy, ad, sira, taban, uzaklik }
+    binaBul(x, z, r = 6) {
+      let en = null, enD = r;
+      for (const k of koyler) {
+        if (!k.nesne || Math.abs(k.x - x) > 1600 || Math.abs(k.z - z) > 1600) continue;
+        k.binalar.forEach((b, i) => {
+          const p = b.p; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+          for (const [px, pz] of p) { x0 = Math.min(x0, px); x1 = Math.max(x1, px); z0 = Math.min(z0, pz); z1 = Math.max(z1, pz); }
+          if (x < x0 - r || x > x1 + r || z < z0 - r || z > z1 + r) return;
+          let dd = icindeCokgen(x, z, p) ? 0 : Infinity;
+          if (dd) for (let q = 0; q < p.length; q++) { const [ax, az] = p[q], [bx, bz] = p[(q + 1) % p.length], ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1, t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / L2)); dd = Math.min(dd, Math.hypot(ax + ex * t - x, az + ez * t - z)); }
+          if (dd < enD) { enD = dd; en = { id: k.id + ':' + i, koy: k, ad: k.ad ?? 'Mezra', sira: i + 1, tur: b.tur, taban: p, uzaklik: dd }; }
+        });
+      }
+      return en;
+    },
+    duzenAl,
+    // ayar null ise bu cihazdaki düzen silinir (ortak düzen ya da kendi seçimi geçerli olur); ortak: oyun dosyasına da yaz (yalnız bu bilgisayarda)
+    async duzenYaz(id, ayar, { ortak = false } = {}) {
+      if (ayar) yerelDuzen[id] = ayar; else delete yerelDuzen[id];
+      try { localStorage.setItem(YEREL_DUZEN, JSON.stringify(yerelDuzen)); } catch {}
+      let sonuc = null;
+      if (ortak) {
+        const yeni = { ...ortakDuzen, binalar: { ...(ortakDuzen.binalar ?? {}) } };
+        if (ayar) yeni.binalar[id] = ayar; else delete yeni.binalar[id];
+        const r = await fetch('/api/duzen/koyler', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(yeni) }).catch(() => null);
+        sonuc = r ? await r.json().catch(() => null) : null;
+        if (sonuc?.ok) Object.assign(ortakDuzen, yeni);
+      }
+      const k = koyler.find((q) => id.startsWith(q.id + ':'));
+      if (k?.nesne) { koyBirak(k); koyKur(k); }
+      return sonuc;
+    },
     sayac: () => ({ karo: [...karolar.values()].filter((t) => t.ince).length, yol: [...hucreler.values()].filter((h) => h.mesh).length, koy: koyler.filter((k) => k.nesne).length }),
   };
 }

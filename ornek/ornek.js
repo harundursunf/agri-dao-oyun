@@ -32,6 +32,7 @@ import { oyunUiKur, kayitOku } from './oyun-ui.js';
 import { gorevYoneticisiKur } from './gorevler.js';
 import { zamanKur } from './zaman.js';
 import { koylerKur } from './koyler.js';
+import { evDuzenleKur } from './ev-duzenle.js';
 
 const P = new URLSearchParams(location.search);
 const FOTO = P.has('foto'), GORUS = P.get('gorus') ?? 'yol';
@@ -600,6 +601,7 @@ async function basla() {
   bolgeHazirla(surus.x, surus.z);
 
   // ---- Hızlı yolculuk haritası (H tuşu ve köşe düğmesi) ----
+  const evDuzen = evDuzenleKur(ctx, { bildir: (y) => oyunUi.bildir(y) }); // köyde G: evini düzenle (koyler.js)
   const harita = haritaSistemiKur(ctx, {
     isinlan(durak, hedefKip) {
       // ağır kurulum (bölge, kip) öncesi "yükleniyor" ekranı bir kez çizilsin: donmuş gibi görünmesin
@@ -979,6 +981,7 @@ async function basla() {
     }
     oyunUi.guncelle(dt, k);
     gorevler.guncelle(dt, k);
+    evDuzen.guncelle(dt);
     bolgeHazirla(k.x, k.z);
     if (ctx.kip.aktifAd !== 'balon') ses.ruzgarGuncelle(pasaj.icerde ? 1600 : k.y);
     ses.ortamGuncelle(dt, {
