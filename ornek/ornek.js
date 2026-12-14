@@ -34,6 +34,8 @@ import { zamanKur } from './zaman.js';
 import { koylerKur } from './koyler.js';
 import { soforKur } from './sofor.js';
 import { evDuzenleKur } from './ev-duzenle.js';
+import { garajKur, garajKayitOku } from './garaj.js';
+import { aracModeliOlustur, aracBilgiAl } from './araclar-modeller.js';
 
 const P = new URLSearchParams(location.search);
 const FOTO = P.has('foto'), GORUS = P.get('gorus') ?? 'yol';
@@ -693,6 +695,44 @@ async function basla() {
     const kipGuncelle = ctx.kip.guncelle.bind(ctx.kip);
     ctx.kip.guncelle = (dt) => { kipGuncelle(dt); if (ctx.kip.aktifAd === 'arac' || ctx.kip.aktifAd === 'arazi') araziKip.engelCoz(surus); };
   }
+  // ---- Garaj (Gemini: garaj.js, araclar-modeller.js): araç seçimi (K ya da sağ üstteki düğme). Seçilen aracın modeli kasaba
+  //      arabasının yerine geçer (aynı araba nesnesi: farlar, kipler, çarpışma bozulmaz); sürüş ayarları surus.oz'a işlenir.
+  let garaj = null;
+  {
+    const farHedef = new Set(farIsiklari.map((f) => f.target));
+    const aracUygula = (tur, renk, plaka, ek = {}) => {
+      let m;
+      try { m = aracModeliOlustur(tur, { mobil: MOBIL, renk, romork: !!ek.romork }); } catch (h) { console.warn('araç kurulamadı', tur, h); return false; }
+      for (const c of [...araba.grup.children]) if (!c.isLight && !farHedef.has(c)) araba.grup.remove(c); // eski görünüş (farlar kalır)
+      araba.grup.add(m.grup);
+      araba.tekerler.length = 0; araba.tekerler.push(...(m.tekerler ?? []));
+      araba.onlar.length = 0; araba.onlar.push(...(m.onlar ?? []));
+      araba.renkAyarla = m.renkAyarla?.bind(m) ?? (() => {}); araba.plakaAyarla = m.plakaAyarla?.bind(m) ?? (() => {});
+      if (renk) araba.renkAyarla(renk);
+      if (plaka) araba.plakaAyarla(plaka);
+      const a = m.surusAyar ?? {}, aks = a.aks ?? 2.6, olcek = (a.ivme ?? 8.6) / 8.6;
+      araba.tekerYaricap = a.tekerYaricap ?? 0.34; araba.tur = tur;
+      Object.assign(surus.oz, { max: a.maxHiz ?? 29.5, torkTaban: 5.4 * olcek, torkEk: 4.0 * olcek, fren: a.fren ?? 16.5, aks, burun: aks / 2 + 0.85, yariEn: tur === 'minibus' || tur === 'panelvan' ? 0.98 : tur === 'traktor' ? 0.95 : tur === 'kamyonet' ? 0.88 : 0.8 });
+      for (const f of farIsiklari) { f.position.z = aks / 2 + 0.85; f.position.y = 0.55 + (a.yerdenYukseklik ?? 0.2) * 1.2; }
+      return true;
+    };
+    const kayitli = garajKayitOku();
+    if (localStorage.getItem('agrida_garaj_v2') && kayitli?.tur) aracUygula(kayitli.tur, kayitli.renk, kayitli.plaka);
+    garaj = garajKur(ctx, {
+      sec: (tur, renk, plaka, ek) => { if (aracUygula(tur, renk, plaka, ek)) oyunUi.bildir(`Garaj: ${aracBilgiAl(tur)?.ad ?? tur} seçildi`); },
+      onKapat: () => {},
+    });
+    const dugmeler = $('sagDugmeler');
+    if (dugmeler) {
+      const b = document.createElement('button'); b.type = 'button'; b.id = 'garajBtn'; b.innerHTML = 'Garaj <kbd>K</kbd>';
+      b.style.flexBasis = '100%';
+      dugmeler.style.flexWrap = 'wrap';
+      b.addEventListener('click', () => { if (harita.acikMi()) harita.kapat(); garaj.acikMi() ? garaj.kapat() : garaj.ac(); });
+      dugmeler.appendChild(b);
+    }
+    ctx.garaj = garaj;
+    window.__garaj = { garaj, aracUygula }; // deneme
+  }
   // ---- Köy şoförlüğü (sofor.js): kasabadaki minibüs durağından köylere yolcu; kip 'minibus'. Rota mini haritada (etkinRota) ----
   {
     const sofor = soforKur(ctx, { sehir, yerler, bildir: oyunUi.bildir, paraEkle: (tl) => { isler.para += tl; } });
@@ -942,6 +982,10 @@ async function basla() {
           harita.acKapa();
         } else if (harita.acikMi() && girdi.tusuAldi('Escape')) {
           harita.kapat();
+        } else if (girdi.tusuAldi('KeyK') && garaj) { // garaj: araç seçimi
+          if (harita.acikMi()) harita.kapat();
+          if (oyunUi.telAcik) oyunUi.telefonKapat();
+          garaj.acikMi() ? garaj.kapat() : garaj.ac();
         }
       }
     }
@@ -972,7 +1016,7 @@ async function basla() {
       fotoPos.y = Math.max(fotoPos.y, zemin.y(fotoPos.x, fotoPos.z) + 0.8);
       kamera.position.copy(fotoPos);
       kamera.lookAt(fotoPos.x + fx * 10, fotoPos.y + fy * 10, fotoPos.z + fz * 10);
-    } else if (!harita.acikMi() && !oyunUi.menuAcik) {
+    } else if (!harita.acikMi() && !oyunUi.menuAcik && !garaj?.acikMi()) {
       if (!oyunUi.telAcik) ctx.kip.guncelle(dt);
       else ctx.kip.aktif?.kamera?.(ctx, dt);
       if (surus.sonDarbe > 0) isler.darbe(surus.sonDarbe);

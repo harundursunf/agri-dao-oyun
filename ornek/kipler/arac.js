@@ -69,7 +69,7 @@ export function aracKipiKur() {
       // Araba mesh ve tekerlekler
       araba.grup.position.set(surus.x, surus.y, surus.z);
       araba.grup.rotation.set(-surus.egim, surus.yon, surus.yatis);
-      for (const t of araba.tekerler) t.rotation.x += (surus.hiz * dt) / 0.34;
+      for (const t of araba.tekerler) t.rotation.x += (surus.hiz * dt) / (araba.tekerYaricap ?? 0.34);
       for (const o of araba.onlar) o.rotation.y = surus.dir;
 
       // Ses: motor (RPM + gaz) ve kayma
