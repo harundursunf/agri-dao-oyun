@@ -227,7 +227,7 @@ export function soforKur(ctx, { sehir, yerler = [], bildir = () => {}, paraEkle 
 
   // --- yolcular (karakterler): az sayıda, yalnız yakında çizilir ---
   const yolcuGrup = new THREE.Group(); yolcuGrup.name = 'sofor_yolcular'; sahne.add(yolcuGrup);
-  const havuz = [], HAVUZ = mobil ? 5 : 8;
+  const havuz = [], HAVUZ = mobil ? 9 : 10; // karakter tek çizim (karakter.js): telefonda da çok yolcu yürüyebilir
   const karAl = (tohum) => {
     let k = havuz.find((q) => !q.kullanimda);
     if (!k) { if (havuz.length >= HAVUZ) return null; k = { kar: karakterOlustur(7001 + havuz.length * 131 + (tohum % 50)), kullanimda: false }; k.kar.grup.visible = false; yolcuGrup.add(k.kar.grup); havuz.push(k); }
@@ -320,7 +320,7 @@ export function soforKur(ctx, { sehir, yerler = [], bildir = () => {}, paraEkle 
   }
 
   // durakta süs olarak bekleyen üç kişi (sefer kabul edilince ilk binenler bunlar olur)
-  const bekleyenSus = (mobil ? [0, 1] : [0, 1, 2]).map((i) => ({ id: 200 + i, x: anaDurak.bek.x + anaDurak.tx * (i * 1.6 - 1.6) + (i === 1 ? 0.3 : 0), z: anaDurak.bek.z + anaDurak.tz * (i * 1.6 - 1.6), yon: Math.atan2(anaDurak.park.x - anaDurak.bek.x, anaDurak.park.z - anaDurak.bek.z), k: null }));
+  const bekleyenSus = [0, 1, 2].map((i) => ({ id: 200 + i, x: anaDurak.bek.x + anaDurak.tx * (i * 1.6 - 1.6) + (i === 1 ? 0.3 : 0), z: anaDurak.bek.z + anaDurak.tz * (i * 1.6 - 1.6), yon: Math.atan2(anaDurak.park.x - anaDurak.bek.x, anaDurak.park.z - anaDurak.bek.z), k: null }));
 
   // --- sefer ---
   let sefer = null, ozet = null, ozetSure = 0, rota = null, rotaHedef = null, rotaZaman = 0, durBekle = 0, uyariBekle = 0, sonYon = 0, sonHiz = 0, kapiT = 0, kapiHedef = 0;
@@ -357,7 +357,7 @@ export function soforKur(ctx, { sehir, yerler = [], bildir = () => {}, paraEkle 
     const kp = kapiDunya();
     for (const y of liste) {
       if (y.durum !== 'bekliyor') continue;
-      if (yuruyenler.length >= (mobil ? 3 : 5)) break;
+      if (yuruyenler.length >= (mobil ? 6 : 7)) break;
       const k = y.k ?? karAl(y.id * 17 + 3); if (!k) break; y.k = k;
       const bx = y.basX ?? beklemeYeri.x + (Math.random() - 0.5) * 3, bz = y.basZ ?? beklemeYeri.z + (Math.random() - 0.5) * 3;
       y.durum = 'yuruyor';
