@@ -113,6 +113,7 @@ export function haritaSistemiKur(ctx, { isinlan }) {
   ];
 
   function git(durak) {
+    if (durak.sofor && ctx.sofor) { ctx.sofor.minibuseBin(); kapat(); return; } // köy şoförlüğü: duraktaki minibüsün içine
     let kip;
     if (!durak.arac || seciliYontem === 'yaya') kip = 'yaya';
     else if (seciliYontem === 'arazi') kip = ctx.arazi ? 'arazi' : 'arac';
@@ -166,8 +167,19 @@ export function haritaSistemiKur(ctx, { isinlan }) {
     ara.addEventListener('input', () => { const q = ara.value.trim().toLocaleLowerCase('tr-TR'); for (const [k, b] of dugmeler) b.style.display = !q || k.ad.toLocaleLowerCase('tr-TR').includes(q) ? '' : 'none'; });
   }
 
-  // Durak düğmelerini oluştur
+  // Durak düğmelerini oluştur (köy şoförlüğü durağı varsa en başta)
+  const soforDuragi = () => { const p = ctx.sofor?.durak?.(); return p ? { id: 'sofor', ad: 'Köy minibüs durağı', not: 'Köy şoförlüğü: minibüse bin, durakta dur, sefer seç (1/2/3)', arac: true, sofor: true, ...p } : null; };
+  const duraklar = () => { const sd = soforDuragi(); return sd ? [sd, ...HIZLI_DURAKLAR] : HIZLI_DURAKLAR; };
   listeEl.innerHTML = '';
+  let soforDugmesi = null;
+  const soforDugmesiKur = () => { // sofor.js haritadan sonra kurulur: düğme harita ilk açılınca eklenir
+    const sd = soforDuragi(); if (!sd || soforDugmesi) return;
+    soforDugmesi = document.createElement('button');
+    soforDugmesi.className = 'durakBtn'; soforDugmesi.type = 'button'; soforDugmesi.style.borderColor = '#e2b74a';
+    soforDugmesi.innerHTML = `<b>🚐 ${sd.ad}</b><small>${sd.not}</small>`;
+    soforDugmesi.addEventListener('click', () => git(soforDuragi()));
+    listeEl.prepend(soforDugmesi);
+  };
   for (const d of HIZLI_DURAKLAR) {
     const btn = document.createElement('button');
     btn.className = 'durakBtn';
@@ -186,7 +198,7 @@ export function haritaSistemiKur(ctx, { isinlan }) {
     const mx = ((e.clientX - r.left) / r.width) * cv.width;
     const my = ((e.clientY - r.top) / r.height) * cv.height;
     let en = null, enD = 14, enKoy = null;
-    for (const d of HIZLI_DURAKLAR) {
+    for (const d of duraklar()) {
       const [px, py] = cevir(d.x, d.z);
       const mes = Math.hypot(px - mx, py - my);
       if (mes < enD) { enD = mes; en = d; }
@@ -236,7 +248,7 @@ export function haritaSistemiKur(ctx, { isinlan }) {
     }
 
     // Durak iğneleri
-    for (const d of HIZLI_DURAKLAR) {
+    for (const d of duraklar()) {
       const [px, py] = cevir(d.x, d.z);
       g.fillStyle = d.arac ? '#e2b74a' : '#e05c22';
       g.strokeStyle = '#2b211a';
@@ -261,6 +273,7 @@ export function haritaSistemiKur(ctx, { isinlan }) {
   }
 
   function ac() {
+    soforDugmesiKur();
     koyListesiKur();
     acik = true;
     kok.style.display = 'flex';

@@ -558,6 +558,7 @@ export function soforKur(ctx, { sehir, yerler = [], bildir = () => {}, paraEkle 
     rota: () => (sefer && rota ? rota.nokta : null),
     durum: () => ({ asama: sefer?.asama ?? null, aracta: aracta(), yuruyen: yuruyenler.length, yolcu: sefer?.yolcular.length ?? 0, hedef: sefer?.hedefler[0]?.ad ?? null, hedefYer: sefer?.hedefler[0]?.yer ?? null, kalan: sefer?.hedefler.length ?? 0, kazanc: sefer?.kazanc ?? 0, memnuniyet: sefer?.memnuniyet ?? null, teklifler: teklifler?.map((t) => ({ koy: t.koyler.map((k) => k.ad), yolcu: t.yolcular.length, mesafe: Math.round(t.mesafe), toplam: t.toplam })) ?? null, ozet }),
     minibuseBin() { kip.konumla(anaDurak.park.x, anaDurak.park.z, anaDurak.park.yon); ctx.kip.gec('minibus'); },
+    durak: () => ({ x: anaDurak.park.x, z: anaDurak.park.z, yon: anaDurak.park.yon }), // haritada 'Köy minibüs durağı'
     teklifSec: (i) => teklifKabul(i),
     binisAtla() { if (!sefer || sefer.asama !== 'binis') return; for (const y of sefer.yolcular) { karBirak(y.k); y.k = null; y.durum = 'binmis'; } yuruyenler.length = 0; model.yolcuAyarla(aracta()); },
     hedefeIsinla() { // minibüsü sıradaki hedefin 6 m gerisine (yol yönünde) koy
