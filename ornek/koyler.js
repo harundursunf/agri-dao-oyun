@@ -680,6 +680,13 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     g.add(yapi.grup);
     const agac = koyAgaclari(k); if (agac) g.add(agac);
     const elk = koyElektrigi(k, Rk); if (elk) g.add(elk);
+    // çarpışma: avlu duvarları, tezek ve ot yığınları, makineler (koy-yapilari engeller), direkler ve kavaklar (araç ve yaya)
+    const engel = [...(yapi.engeller ?? [])];
+    const kare = (x, z, r) => engel.push([x - r, z - r, x + r, z - r, x + r, z + r, x - r, z + r]);
+    for (const p of elk?.userData.direkler ?? []) kare(p[0], p[1], 0.3);
+    for (const p of agac?.userData.yerler ?? []) kare(p[0], p[1], 0.45);
+    if (engel.length) { k.engelDizin = binaDizini(engel.map((p) => ({ p }))); aktifDizin.add(k.engelDizin); }
+    k.engeller = engel;
     let hayat = null;
     if (hayatMod?.koyHayatiKur) { try { hayat = hayatMod.koyHayatiKur(girdi, zemin, THREE, { mobil, yolMu: (x, z) => !!yolBul(x, z, 0.8), binaMi: (x, z) => k.dizin.icinde(x, z) }); if (hayat?.grup) g.add(hayat.grup); } catch (h) { console.warn('köy hayatı kurulamadı', k.ad, h); hayat = null; } }
     for (const t of tabelaKoy.get(k.id) ?? []) g.add(tabelaKur(t, zemin, tabelaM));
@@ -710,6 +717,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     });
     m.receiveShadow = true; m.castShadow = !mobil; m.name = 'koy_kavak'; m.computeBoundingSphere();
     m.userData.paylasimli = true; // geometri ve malzeme kasabanın kavaklarıyla ortak: bırakırken silinmez
+    m.userData.yerler = yerler; // çarpışma (koyKur)
     return m;
   }
   // köy çeşmesi: OSM'deki çeşme ve pınarlar; köy merkezinin 400 m'sinde yoksa caminin (yoksa merkezin) yakınında yol kenarına bir çeşme
@@ -760,6 +768,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     }
     if (!T.n) return null;
     const m = new THREE.Mesh(T.geometri(true), binaM); m.name = 'koy_elektrik'; m.castShadow = !mobil; m.receiveShadow = true;
+    m.userData.direkler = direkler.map((d) => [d.x, d.z]); // çarpışma (koyKur)
     m.userData.lambalar = lambalar;
     if (tel.length) m.add(telCizgi(tel));
     return m;
@@ -767,6 +776,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   function koyBirak(k) {
     if (!k.nesne) return;
     aktifDizin.delete(k.dizin); k.dizin = null;
+    if (k.engelDizin) { aktifDizin.delete(k.engelDizin); k.engelDizin = null; }
     grup.remove(k.nesne.grup);
     try { k.nesne.yapi.dispose?.(); } catch {}
     try { k.nesne.hayat?.dispose?.(); } catch {}
@@ -868,6 +878,8 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
       return en;
     },
     duzenAl,
+    // deneme: (x,z)'ye en yakın engel çokgeni (avlu duvarı, tezek, direk...) — düz [x,z,...]
+    engelBul(x, z, r = 120) { let en = null, enD = r; for (const k of koyler) for (const p of k.engeller ?? []) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < enD && p.length === 8 && Math.hypot(p[0] - p[4], p[1] - p[5]) > 4) { enD = d; en = p; } } return en; },
     // ayar null ise bu cihazdaki düzen silinir (ortak düzen ya da kendi seçimi geçerli olur); ortak: oyun dosyasına da yaz (yalnız bu bilgisayarda)
     async duzenYaz(id, ayar, { ortak = false } = {}) {
       if (ayar) yerelDuzen[id] = ayar; else delete yerelDuzen[id];

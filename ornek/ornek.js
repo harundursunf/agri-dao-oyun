@@ -523,7 +523,7 @@ async function basla() {
   // Köyler (koyler.js): açılıştan sonra arka planda yüklenir; ızgara, yol, çamur, tabela ve yapılar kameraya göre gelir/gider
   let koyDunya = null, koyZaman = 0, koyYukleniyor = null;
   const koyleriYukle = () => (koyYukleniyor ??= koylerKur({ d, sahne, renderer, kamera, mobil: MOBIL })
-    .then((k) => { koyDunya = k; ctx.koyler = k; k.guncelle(kamera.position.x, kamera.position.z); return k; })
+    .then((k) => { koyDunya = k; ctx.koyler = k; window.__koyEngel = k.engelBul; k.guncelle(kamera.position.x, kamera.position.z); return k; })
     .catch((h) => { console.error('köyler yüklenemedi', h); koyYukleniyor = null; return null; }));
   // Uzaklık sınırı: dağ donatısı ve binekler (yüzlerce küçük parça) uzaktayken çizilmez; saniyede iki kez denetlenir.
   // Durağan parçalarda sınır küresi bir kez hesaplanır; hareketlilerde (binekler) anlık konum kullanılır.

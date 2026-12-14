@@ -255,6 +255,10 @@ const olcekle = (p, cx, cz, s) => p.map(([x, z]) => [cx + (x - cx) * s, cz + (z 
 export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
   const t0 = performance.now();
   const mobil = !!secenek.mobil;
+  // çarpışma engelleri (araç ve yaya için): avlu duvarları, tezek ve ot yığınları, tarım makineleri — düz [x,z,x,z,...] çokgenler
+  const engeller = [];
+  const engelDikdortgen = (cx, cz, ux, uz, a, b) => { const vx = -uz, vz = ux; engeller.push([[-a, -b], [a, -b], [a, b], [-a, b]].flatMap(([u, v]) => [cx + ux * u + vx * v, cz + uz * u + vz * v])); };
+  const engelDaire = (x, z, r) => { const p = []; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; p.push(x + Math.cos(a) * r, z + Math.sin(a) * r); } engeller.push(p); };
   // yol ve bina denetimi: verilmezse girdiden kendi dizinlerimiz (köy yollarının orta çizgisi ± 3,2 m, bina tabanları)
   const kAnah = (a, c) => (a + 32768) * 65536 + (c + 32768);
   let yolMu = secenek.yolMu, binaMi = secenek.binaMi;
@@ -331,6 +335,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
   const kuruDuvar = (ax, az, bx, bz, yuk, kal, c = C.avlu) => {
     const L = Math.hypot(bx - ax, bz - az); if (L < 0.6) return;
     const tx = (bx - ax) / L, tz = (bz - az) / L, nx = -tz * kal / 2, nz = tx * kal / 2, cc = T(c, 0.9 + 0.2 * H(ax, az, 72));
+    engelDikdortgen((ax + bx) / 2, (az + bz) / 2, tx, tz, L / 2, Math.max(0.4, kal / 2)); // çarpışma: hızlı araç içinden geçmesin diye biraz kalın
     const S = [0]; let son = 0, ySon = yer(ax, az);
     for (let s = 1.5; s < L; s += 1.5) { const y = yer(ax + tx * s, az + tz * s); if (s - son >= 7.5 || Math.abs(y - ySon) > 0.4) { S.push(s); son = s; ySon = y; } }
     if (L - son > 0.3) S.push(L); else S[S.length - 1] = L;
@@ -391,10 +396,12 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
     kutu(x + ux * 0.18, z + uz * 0.18, ux, uz, 0.22, 0.06, y + 0.95, y + 1.07, C.siyah, D_DUZ, true);
   };
   const tezekKubbe = (x, z, r, h) => {
+    engelDaire(x, z, r * 0.95);
     const y = yer(x, z) - 0.12, c = T(C.tezek, 0.85 + 0.3 * H(x, z, 81));
     torna(x, y, z, mobil ? [[r, 0], [r * 0.92, h * 0.55], [r * 0.45, h * 0.9], [0, h]] : [[r, 0], [r * 1.02, h * 0.3], [r * 0.86, h * 0.65], [r * 0.45, h * 0.9], [0, h]], 6, c, D_TEZEK, H(z, x, 82) * 6);
   };
   const otYigini = (x, z, r, h, branda) => {
+    engelDaire(x, z, r * 0.95);
     const y = yer(x, z) - 0.15, c = T(K2(C.ot, C.ot2, H(x, z, 91)), 0.9 + 0.2 * H(z, x, 92));
     const bc = branda === 1 ? C.brandaBeyaz : branda === 2 ? C.brandaMavi : null;
     torna(x, y, z, [[r, 0], [r * 0.99, h * 0.3], [r * 0.86, h * 0.55], [r * 0.6, h * 0.78], [r * 0.3, h * 0.93], [0, h]], mobil ? 7 : 10, (j) => (bc && j >= 2 ? bc : c), (j) => (bc && j >= 2 ? D_SIVA : D_OT), H(x, z, 93) * 6);
@@ -647,7 +654,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
       }
       if (!mobil && H(cx, cz, 46) < 0.22) {
         const v = arka * (rc.b + 1.0), u = (H(cx, cz, 47) - 0.5) * rc.a, x = rc.cx + rc.ux * u + vx * v, z = rc.cz + rc.uz * u + vz * v, L = 1.4 + 1.2 * H(x, z, 48);
-        if (!yolMu(x, z) && !binaMi(x, z)) { const y = yer(x, z) - 0.1, c = T(C.tezek, 0.9 + 0.2 * H(z, x, 49)); kutu(x, z, rc.ux, rc.uz, L, 0.45, y, y + 1.4, c, D_TEZEK); const P = (uu, vv, h) => [x + rc.ux * uu + vx * vv, y + h, z + rc.uz * uu + vz * vv]; B.yuz([P(-L, -0.45, 1.4), P(L, -0.45, 1.4), P(L, 0, 1.75), P(-L, 0, 1.75)], c, D_TEZEK, [x, y, z]); B.yuz([P(L, 0.45, 1.4), P(-L, 0.45, 1.4), P(-L, 0, 1.75), P(L, 0, 1.75)], c, D_TEZEK, [x, y, z]); }
+        if (!yolMu(x, z) && !binaMi(x, z)) { engelDikdortgen(x, z, rc.ux, rc.uz, L, 0.5); const y = yer(x, z) - 0.1, c = T(C.tezek, 0.9 + 0.2 * H(z, x, 49)); kutu(x, z, rc.ux, rc.uz, L, 0.45, y, y + 1.4, c, D_TEZEK); const P = (uu, vv, h) => [x + rc.ux * uu + vx * vv, y + h, z + rc.uz * uu + vz * vv]; B.yuz([P(-L, -0.45, 1.4), P(L, -0.45, 1.4), P(L, 0, 1.75), P(-L, 0, 1.75)], c, D_TEZEK, [x, y, z]); B.yuz([P(L, 0.45, 1.4), P(-L, 0.45, 1.4), P(-L, 0, 1.75), P(L, 0, 1.75)], c, D_TEZEK, [x, y, z]); }
       }
     }
   }
@@ -767,6 +774,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
       if (!bos || Math.abs(yer(x + e.rc.ux * 2, z + e.rc.uz * 2) - yer(x - e.rc.ux * 2, z - e.rc.uz * 2)) > 0.9) continue;
       const tur = H(x, z, 104), renk = H(z, x, 105) < 0.65 ? C.makMavi : C.makKirmizi, s = H(x, z, 106) < 0.5 ? 1 : -1;
       const o = { x, z, y: yer(x, z), ux: e.rc.ux * s, uz: e.rc.uz * s };
+      engelDikdortgen(x + o.ux * 0.3, z + o.uz * 0.3, o.ux, o.uz, 2.6, 1.0); // makine (römork, harman, traktör) kaba kutusu
       if (tur < 0.45) { // römork
         yerelKutu(o, -1.7, 1.7, -0.85, 0.85, 0.55, 0.65, T(renk, 0.8));
         for (const [u0, u1, v0, v1] of [[-1.7, 1.7, -0.85, -0.8], [-1.7, 1.7, 0.8, 0.85], [-1.7, -1.65, -0.85, 0.85], [1.65, 1.7, -0.85, 0.85]]) yerelKutu(o, u0, u1, v0, v1, 0.65, 1.15, renk);
@@ -806,6 +814,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
   let zaman = 0;
   return {
     grup,
+    engeller,
     bilgi: grup.userData.bilgi,
     guncelle(dt = 0.016) { // bayrak dalgalanması
       if (mobil || !bayrakAglari.length) return;
