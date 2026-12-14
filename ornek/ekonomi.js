@@ -7,6 +7,7 @@
 import { ARAC_TURLERI } from './araclar-modeller.js';
 
 export const ARAC_KAYIT = 'agrida_araclar_v1';
+const HEPSI_ACIK = typeof location !== 'undefined' && new URLSearchParams(location.search).has('hepsiacik');
 export const ARAC_FIYAT = { sedan: 0, hatchback: 6000, kamyonet: 9000, panelvan: 11000, taksi: 12000, traktor: 15000, minibus: 18000, bicerdover: 25000, spor: 40000 };
 
 function oku() {
@@ -45,7 +46,7 @@ export function ekonomiKur({ isler, kaydet = () => {}, bildir = () => {}, mevcut
       kaydet(); haber();
       return tl;
     },
-    sahipMi: (tur) => kayit.sahip.includes(tur),
+    sahipMi: (tur) => kayit.sahip.includes(tur) || HEPSI_ACIK, // ?hepsiacik: deneme için bütün araçlar açık (kayda yazılmaz)
     fiyat: (tur) => ARAC_FIYAT[tur] ?? 10000,
     satinAl(tur) {
       if (api.sahipMi(tur)) return true;
