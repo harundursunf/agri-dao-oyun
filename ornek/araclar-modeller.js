@@ -105,6 +105,15 @@ export const ARAC_TURLERI = [
     varsayilanPlaka: '04 T 0421',
     surusAyar: { maxHiz: 30.5, ivme: 9.2, fren: 16.8, donus: 1.06, agirlik: 1120, yerdenYukseklik: 0.20, tekerYaricap: 0.34, aks: 2.62 },
   },
+  {
+    tur: 'bicerdover',
+    ad: 'Biçerdöver',
+    etiket: 'Hasat',
+    aciklama: 'Geniş kesim tablalı, döner makaralı ve tahıl tanklı biçerdöver. Olgun buğday ve arpa tarlalarını biçer.',
+    varsayilanRenk: '#2d7a36',
+    varsayilanPlaka: '04 B 204',
+    surusAyar: { maxHiz: 5.0, ivme: 3.4, fren: 10.5, donus: 0.78, agirlik: 8400, yerdenYukseklik: 0.44, tekerYaricap: 0.78, aks: 2.90 },
+  },
 ];
 
 // Yan profil (z, y) → X ekseninde uzatılmış bevel'lı gövde geometrisi (köşe renkli)
@@ -1522,6 +1531,241 @@ function panelvanKur(turBilgi, sec = {}) {
 }
 
 // =====================================================================
+// 8. BİÇERDÖVER (geniş kesim tablası, döner makara, tahıl tankı, açılır boşaltma borusu, panoramik kabin)
+// =====================================================================
+function bicerdoverKur(turBilgi, sec = {}) {
+  const mobil = !!sec.mobil;
+  const { grup, disM, icM, camM, lamba, renk, plaka, ozelM, sade } = aracTabaniKur(turBilgi, sec, {
+    kir: 0.48,
+    camSaydam: 0.32,
+  });
+  const korunan = new Set();
+  const boyaSayac = { n: 0 };
+
+  const gov = new Ag(), ayr = new Ag(), icAg = new Ag(), cam = new Ag(), lam = new Ag();
+  const KOYU = '#23262c', DOKUM = '#2d3138', GRI = '#5c616a', SARI = '#e6b428', KREM = '#ded9c8', KIRMIZI = '#c23426';
+
+  // Ana biçerdöver gövdesi (boyanabilir) + eğimli arka saman kıyıcı + üst tahıl tankı duvarları
+  const govProfil = [
+    [-2.70, 1.15], [-2.52, 0.88], [1.45, 0.88], [1.62, 1.38], [1.62, 2.02],
+    [1.06, 2.02], [1.06, 2.66], [-2.05, 2.66], [-2.68, 2.24],
+  ];
+  boyaMeshEkle(grup, profilGeo(govProfil, 2.36, 0.04, 1, renk), disM, boyaSayac);
+
+  // Üst tahıl tankı (açık hazne duvarları: x = ±1.06, z = -1.55..+0.88, y = 2.66..3.22)
+  gov.kutu(-1.08, 1.08, 2.64, 3.22, 0.82, 0.90, renk);
+  gov.kutu(-1.08, 1.08, 2.64, 3.22, -1.58, -1.50, renk);
+  gov.kutu(-1.08, -1.00, 2.64, 3.22, -1.58, 0.90, renk);
+  gov.kutu(1.00, 1.08, 2.64, 3.22, -1.58, 0.90, renk);
+  // Panoramik yüksek kabin tabanı, tavanı ve direkleri (x = ±0.78, z = 1.04..2.24, y = 1.94..3.38)
+  gov.kutu(-0.80, 0.80, 1.92, 2.38, 1.02, 2.24, renk);
+  gov.kutu(-0.84, 0.84, 3.26, 3.40, 0.96, 2.28, renk);
+  for (const s of [-1, 1]) {
+    gov.dikme([s * 0.74, 2.36, 2.18], [s * 0.74, 3.28, 2.04], 0.075, 0.08, renk); // A sütunu
+    gov.dikme([s * 0.74, 2.36, 1.08], [s * 0.74, 3.28, 1.08], 0.08, 0.08, renk);  // B sütunu
+  }
+  boyaMeshEkle(grup, gov.geometri(true), disM, boyaSayac);
+
+  // Tek katlı kabin camları (direklerin tam içinde)
+  cam.dortgen([-0.71, 2.38, 2.17], [0.71, 2.38, 2.17], [0.71, 3.25, 2.04], [-0.71, 3.25, 2.04], '#1e303c', false);
+  cam.dortgen([0.74, 2.38, 2.14], [0.74, 2.38, 1.11], [0.74, 3.24, 1.11], [0.74, 3.24, 2.04], '#1c2d38', false);
+  cam.dortgen([-0.74, 2.38, 1.11], [-0.74, 2.38, 2.14], [-0.74, 3.24, 2.04], [-0.74, 3.24, 1.11], '#1c2d38', false);
+  cam.dortgen([0.68, 2.46, 1.08], [-0.68, 2.46, 1.08], [-0.68, 3.20, 1.08], [0.68, 3.20, 1.08], '#182832', false);
+
+  // Kabin içi tasarım (yüksek panoramik görüş: göz [0, 2.86, 1.44] tablayı ve döner makarayı görür, torpido kabin içinde!)
+  const icSon = aracIciKur(grup, korunan, icAg, lam, icM, lamba.mat, {
+    tur: turBilgi.tur,
+    goz: [0, 2.86, 1.44],
+    en: 1.42,
+    yTaban: 1.98,
+    yCamAlt: 2.36,
+    yTavan: 3.25,
+    zOnCamAlt: 2.16,
+    zOnCamUst: 2.04,
+    zTavanArka: 1.10,
+    zArka: 1.10,
+    direksiyonIleri: 0.44,
+    direksiyonAsagi: 0.30,
+    kadranAsagi: 0.22,
+    direksiyonR: 0.21,
+    kolonEgim: 0.38,
+    maxKmh: 30,
+    maxRpm: 3000,
+    tekKoltuk: true,
+    ceketRenk: '#3c4e38',
+  }, sec);
+
+  // Alt şasi, motor ızgaraları, egzoz, kabin merdiveni, korkuluk ve tahıl tankı tabanı
+  ayr.kutu(-0.96, 0.96, 0.62, 0.90, -2.35, 1.38, DOKUM);
+  ayr.kutu(-1.00, 1.00, 2.66, 2.74, -1.50, 0.82, '#4a4334'); // tank iç tabanı
+  ayr.kutu(-1.20, 1.20, 1.98, 2.05, 1.06, 2.15, KOYU); // kabin sahanlığı
+  // Yan şerit + arka motor havalandırma ızgaraları
+  for (const s of [-1, 1]) {
+    ayr.kutu(s * 1.185 - 0.01, s * 1.185 + 0.01, 2.10, 2.26, -2.10, 0.96, KREM);
+    for (let i = 0; i < 4; i++) ayr.kutu(s * 1.19 - 0.01, s * 1.19 + 0.01, 1.42 + i * 0.14, 1.47 + i * 0.14, -2.25, -1.35, KOYU);
+    disAynaEkle(ayr, {
+      s, xKapi: 0.78, y: 2.88, z: 2.04, en: 0.12, yuk: 0.28, kalin: 0.028, kolUzun: 0.22, ticari: true,
+      ustBag: [s * 0.75, 3.00, 2.02], altBag: [s * 0.75, 2.76, 2.06], kapakRenk: KOYU,
+    });
+  }
+  // Sol yan çıkış merdiveni + güvenlik korkuluğu
+  ayr.boru([1.22, 0.68, 1.72], [1.22, 2.02, 1.72], 0.022, KOYU, 5);
+  ayr.boru([1.22, 0.68, 1.32], [1.22, 2.02, 1.32], 0.022, KOYU, 5);
+  for (let y = 0.85; y <= 1.85; y += 0.28) ayr.kutu(1.18, 1.26, y, y + 0.03, 1.32, 1.72, GRI);
+  ayr.boru([1.18, 2.02, 2.08], [1.18, 2.86, 2.08], 0.02, SARI, 5);
+  ayr.boru([1.18, 2.86, 2.08], [1.18, 2.86, 1.18], 0.02, SARI, 5);
+  // Egzoz bacası + arka saman dağıtıcı kaputu
+  ayr.boru([-0.92, 2.66, -1.96], [-0.92, 3.55, -1.96], 0.06, KOYU, 6);
+  ayr.boru([-0.92, 3.55, -1.96], [-1.02, 3.68, -2.02], 0.052, KOYU, 5);
+  ayr.kutu(-0.98, 0.98, 0.82, 1.16, -2.84, -2.42, DOKUM);
+  silecekEkle(ayr, { xSol: 0.34, xSag: -0.34, yAlt: 2.40, zAlt: 2.13, boy: 0.56 });
+
+  // Boğaz (feederhouse) + 4,2 m geniş ön kesim tablası (tabla)
+  ayr.kutu(-0.68, 0.68, 0.72, 1.48, 1.42, 2.62, DOKUM); // boğaz kanalı
+  ayr.kutu(-2.12, 2.12, 0.24, 0.36, 2.52, 3.42, DOKUM); // tabla alt sacı
+  ayr.kutu(-2.12, 2.12, 0.36, 1.06, 2.50, 2.64, renk);  // tabla arka duvarı
+  ayr.kutu(-2.14, -2.02, 0.24, 1.08, 2.50, 3.50, SARI); // sol yan duvar
+  ayr.kutu(2.02, 2.14, 0.24, 1.08, 2.50, 3.50, SARI);   // sağ yan duvar
+  for (const s of [-1, 1]) {
+    // Sivri ekin ayırıcı burunlar + makara taşıyıcı kolları
+    ayr.boru([s * 2.08, 0.32, 3.42], [s * 2.10, 0.26, 3.86], 0.042, KIRMIZI, 5, 0.015);
+    ayr.boru([s * 2.06, 0.94, 2.58], [s * 2.06, 1.04, 3.30], 0.036, KOYU, 5);
+  }
+  // Kesici bıçak laması + helezon tambur
+  ayr.kutu(-2.08, 2.08, 0.23, 0.28, 3.40, 3.52, '#b9c0c8');
+  ayr.ekle(new THREE.CylinderGeometry(0.16, 0.16, 4.02, mobil ? 6 : 8).rotateZ(Math.PI / 2).translate(0, 0.54, 2.86), GRI);
+
+  // Farlar, çalışma ışıkları, arka stoplar, sinyaller ve çift sarı tepe ikaz lambası
+  for (const s of [-1, 1]) {
+    const sinKanal = s > 0 ? LAMBA.SOL_SINYAL : LAMBA.SAG_SINYAL;
+    lam.kutu(s > 0 ? 0.42 : -0.70, s > 0 ? 0.70 : -0.42, 3.28, 3.38, 2.24, 2.29, '#fff4cf', LAMBA.FAR); // tavan çalışma farı
+    lam.kutu(s > 0 ? 0.78 : -1.04, s > 0 ? 1.04 : -0.78, 1.48, 1.62, 1.60, 1.66, '#fff4cf', LAMBA.FAR); // yol farı
+    lam.kutu(s > 0 ? 1.04 : -1.16, s > 0 ? 1.16 : -1.04, 1.48, 1.62, 1.58, 1.65, '#f49a1e', sinKanal);
+    lam.kutu(s > 0 ? 0.76 : -1.06, s > 0 ? 1.06 : -0.76, 1.24, 1.44, -2.74, -2.69, '#cc0808', LAMBA.STOP);
+    lam.kutu(s > 0 ? 0.76 : -1.06, s > 0 ? 1.06 : -0.76, 1.12, 1.24, -2.74, -2.69, '#f49a1e', sinKanal);
+    lam.kutu(s > 0 ? 0.42 : -0.62, s > 0 ? 0.62 : -0.42, 1.18, 1.32, -2.74, -2.69, '#f2f0e6', LAMBA.GERI);
+    ayr.ekle(new THREE.CylinderGeometry(0.05, 0.055, 0.06, 6).translate(s * 0.66, 3.43, 1.18), KOYU);
+    lam.ekle(new THREE.CylinderGeometry(0.06, 0.065, 0.12, 6).translate(s * 0.66, 3.51, 1.18), '#ff9c18', null, LAMBA.PLAKA);
+  }
+  plakaLambasiEkle(ayr, lam, 0, 1.58, -2.72);
+
+  // Döner kırma makarası (makara Object3D; hareketli veya sade kipte ayr içine birleşik)
+  const makara = new THREE.Group();
+  makara.name = 'bicerdover_makara';
+  makara.position.set(0, 1.04, 3.30);
+  const makAg = new Ag();
+  makAg.ekle(new THREE.CylinderGeometry(0.048, 0.048, 4.08, 6).rotateZ(Math.PI / 2), KOYU);
+  const yildizX = mobil ? [-1.90, 0, 1.90] : [-1.90, -0.64, 0.64, 1.90];
+  const kolAdet = 6;
+  const makR = 0.42;
+  for (let i = 0; i < kolAdet; i++) {
+    const a = (i / kolAdet) * Math.PI * 2;
+    const cy = Math.sin(a) * makR, cz = Math.cos(a) * makR;
+    makAg.kutu(-1.98, 1.98, cy - 0.022, cy + 0.022, cz - 0.022, cz + 0.022, SARI);
+    for (const sx of yildizX) makAg.boru([sx, 0, 0], [sx, cy, cz], 0.018, SARI, 4);
+  }
+  if (!sade) {
+    const makMesh = new THREE.Mesh(makAg.geometri(true), disM);
+    makMesh.castShadow = !mobil;
+    makara.add(makMesh);
+    grup.add(makara);
+    korunan.add(makara);
+    korunan.add(makMesh);
+  } else {
+    const P = makAg.P, N = makAg.N, Cl = makAg.C;
+    for (let i = 0; i < P.length; i += 3) {
+      ayr.P.push(P[i], P[i + 1] + 1.04, P[i + 2] + 3.30);
+      ayr.N.push(N[i], N[i + 1], N[i + 2]);
+      ayr.C.push(Cl[i], Cl[i + 1], Cl[i + 2]);
+      ayr.U.push(0, 0);
+    }
+  }
+
+  // Açılır-kapanır tahıl boşaltma borusu (boruAc(0..1): 0 = gövde boyunca katlı, 1 = sola dışa açık)
+  const boru = new THREE.Group();
+  boru.name = 'bicerdover_boru';
+  boru.position.set(1.08, 2.86, 0.32);
+  let boruDeger = 0;
+  const boruAg = new Ag();
+  boruAg.ekle(new THREE.CylinderGeometry(0.14, 0.14, 0.24, 8), KOYU);
+  boruAg.boru([0, 0.04, 0], [0, 0.18, -3.30], 0.115, KREM, 8);
+  boruAg.boru([0, 0.18, -3.30], [0, -0.32, -3.42], 0.105, KOYU, 6, 0.085); // boşaltma ağzı
+  if (!sade) {
+    const boruMesh = new THREE.Mesh(boruAg.geometri(true), disM);
+    boruMesh.castShadow = !mobil;
+    boru.add(boruMesh);
+    grup.add(boru);
+    korunan.add(boru);
+    korunan.add(boruMesh);
+  } else {
+    const P = boruAg.P, N = boruAg.N, Cl = boruAg.C;
+    for (let i = 0; i < P.length; i += 3) {
+      ayr.P.push(P[i] + 1.08, P[i + 1] + 2.86, P[i + 2] + 0.32);
+      ayr.N.push(N[i], N[i + 1], N[i + 2]);
+      ayr.C.push(Cl[i], Cl[i + 1], Cl[i + 2]);
+      ayr.U.push(0, 0);
+    }
+  }
+
+  // Tahıl tankı içindeki buğday yığını (tank doldukça yükselir)
+  let tahilMesh = null;
+  if (!sade) {
+    const thAg = new Ag();
+    thAg.kutu(-0.96, 0.96, 0.0, 0.50, -1.46, 0.78, '#dfb444');
+    thAg.kutu(-0.72, 0.72, 0.48, 0.70, -1.18, 0.52, '#ecc858');
+    tahilMesh = new THREE.Mesh(thAg.geometri(true), icM);
+    tahilMesh.name = 'bicerdover_tahil';
+    tahilMesh.position.set(0, 2.74, 0);
+    tahilMesh.scale.set(1, 0.05, 1);
+    tahilMesh.visible = false;
+    grup.add(tahilMesh);
+    korunan.add(tahilMesh);
+  }
+
+  const plakaMesh = plakaEkle(grup, ayr, [
+    { x: 0, y: 1.50, z: -2.735, w: 0.46, h: 0.105, arka: true },
+  ], plaka, sade);
+
+  const aMesh = new THREE.Mesh(ayr.geometri(true), disM);
+  aMesh.castShadow = !mobil || !sade; aMesh.receiveShadow = true;
+  const iMesh = new THREE.Mesh(icAg.geometri(true), icM);
+  iMesh.receiveShadow = true;
+  const cMesh = new THREE.Mesh(cam.geometri(sade), camM);
+  const lMesh = new THREE.Mesh(lam.geometri(true, true), lamba.mat);
+  grup.add(aMesh, iMesh, cMesh, lMesh);
+
+  // Ön büyük dişli tahrik tekerleri (r=0,78) + arka küçük yön tekerleri (r=0,48)
+  const { tekerler, onlar } = tekerTakimiKur(grup, korunan, {
+    izOn: 1.24, zOn: 0.98, rOn: 0.78, enOn: 0.48, jantROn: 0.42,
+    izArka: 1.02, zArka: -1.85, rArka: 0.48, enArka: 0.30, jantRArka: 0.26,
+    kolOn: 6, kolArka: 5, disli: true, traktor: true, mobil, sade, jantRenk: '#e4b832', aksCubugu: true, malzemeFn: ozelM,
+  });
+
+  return aracBitir({
+    grup, disM, lamba, plakaMesh, tekerler, onlar, korunan, turBilgi, boyaSayac, icSon,
+    farNoktalari: [{ x: 0.90, y: 1.55, z: 1.66 }, { x: -0.90, y: 1.55, z: 1.66 }],
+    stopNoktalari: [{ x: 0.92, y: 1.34, z: -2.74 }, { x: -0.92, y: 1.34, z: -2.74 }],
+    ek: {
+      makara,
+      boru,
+      tablaGenislik: 4.2,
+      tablaZ: 3.10,
+      boruAc(t) {
+        boruDeger = Math.max(0, Math.min(1, Number(t) || 0));
+        boru.rotation.y = -boruDeger * 1.48; // 0 = arkaya katlı (-Z), 1 = sola (+X) dışa açık!
+      },
+      boruAcikMi() { return boruDeger; },
+      tankDoluluk(t) {
+        if (!tahilMesh) return;
+        const u = Math.max(0, Math.min(1, Number(t) || 0));
+        tahilMesh.visible = u > 0.02;
+        tahilMesh.scale.y = Math.max(0.05, u);
+      },
+    },
+  });
+}
+
+// =====================================================================
 // ANA FABRİKA
 // =====================================================================
 const KURUCULAR = {
@@ -1532,6 +1776,7 @@ const KURUCULAR = {
   traktor: (b, s) => traktorKur(b, s),
   panelvan: (b, s) => panelvanKur(b, s),
   taksi: (b, s) => sedanKur(b, s, true),
+  bicerdover: (b, s) => bicerdoverKur(b, s),
 };
 
 export function aracBilgiAl(tur) {

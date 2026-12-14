@@ -11,7 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from '../ornek/lib/three.module.js';
 import { ALET_TURLERI, tarimAletiOlustur } from '../ornek/tarim-aletleri.js';
-import { tarlaKur } from '../ornek/tarla.js';
+import { aracModeliOlustur } from '../ornek/araclar-modeller.js';
+import { TARLA_KAYIT_ANAHTAR, tarlaKur } from '../ornek/tarla.js';
 
 const KOK = path.join(import.meta.dirname, '..');
 const CIKTI = path.join(KOK, 'ciktilar', 'tarla');
@@ -107,18 +108,23 @@ const karabulak = veri.koyler.find((k) => k.ad === 'Karabulak');
 kontrol(!!karabulak, 'Karabulak köyü koyler.json içinde bulunamadı');
 
 for (const mobil of [false, true]) {
-  let kazanc = 0;
+  let kazanc = 0, hasatKazanc = 0;
   const bildiriler = [];
   const etk = [];
+  const bicerModel = aracModeliOlustur('bicerdover', { mobil });
+  kontrol(bicerModel.makara?.isObject3D, 'bicerdover: makara Object3D olmalı');
+  kontrol(typeof bicerModel.boruAc === 'function', 'bicerdover: boruAc(t) olmalı');
+  kontrol(bicerModel.surusAyar.maxHiz <= 5.01, `bicerdover: maxHiz ≤ 18 km/sa olmalı (${bicerModel.surusAyar.maxHiz * 3.6})`);
   const arabaGrup = new THREE.Group();
   const surus = { x: karabulak.x, z: karabulak.z, yon: 0, hiz: 4.5 };
+  const araba = { tur: 'traktor', grup: arabaGrup, model: null };
   const sahteCtx = {
     mobil,
     zemin: { y: zeminY },
     koyler: { liste: [karabulak], tarlaHucreleri },
-    d: { araba: { tur: 'traktor', grup: arabaGrup }, surus },
+    d: { araba, surus },
     kip: { aktifAd: 'arac' },
-    ekonomi: { kazan: (tl, neden) => { if (neden === 'tarla') kazanc += tl; } },
+    ekonomi: { kazan: (tl, neden) => { if (neden === 'tarla') kazanc += tl; if (neden === 'hasat') hasatKazanc += tl; } },
     bildir: (y) => bildiriler.push(y),
     etkilesim: {
       ekle: (o) => { etk.push(o); return o.id; },
@@ -139,7 +145,7 @@ for (const mobil of [false, true]) {
   kontrol(sBosta.nan === 0, `tarlaKur (${mobil ? 'mobil' : 'masa'}): NaN bulundu (${sBosta.nan})`);
   if (mobil) kontrol(sBosta.cizim <= 4, `mobil boşta çizim ${sBosta.cizim} > 4`);
 
-  // Pulluğu tak + indir ve 0. parsel üstünde şerit şerit sür
+  // 1) Pulluğu tak + indir ve 0. parsel üstünde şerit şerit sür
   trl.aletTak('pulluk');
   trl.aletIndir(true);
   const sTakili = sayim(trl.grup);
@@ -161,10 +167,10 @@ for (const mobil of [false, true]) {
   }
   const dSur = trl.durum();
   kontrol(dSur.surulmusYuzde >= 80, `${mobil ? 'mobil' : 'masa'}: sürüm %80'e ulaşmalı (%${dSur.surulmusYuzde})`);
-  kontrol(kazanc > 0, `${mobil ? 'mobil' : 'masa'}: sürüm sonrası ctx.ekonomi.kazan çağrılmalı (${kazanc} ₺)`);
+  kontrol(kazanc > 0, `${mobil ? 'mobil' : 'masa'}: sürüm sonrası ctx.ekonomi.kazan('tarla') çağrılmalı (${kazanc} ₺)`);
   if (mobil) kontrol(maksMobilCizim <= 4, `mobil aktif sürümde maks çizim ${maksMobilCizim} > 4`);
 
-  // Mibzerle ekim
+  // 2) Mibzerle ekim
   trl.aletTak('mibzer');
   trl.aletIndir(true);
   for (let x = pk.x0 + 2; x <= pk.x1 - 2; x += 2.6) {
@@ -177,10 +183,42 @@ for (const mobil of [false, true]) {
   const dEk = trl.durum();
   kontrol(dEk.ekiliYuzde >= 80, `${mobil ? 'mobil' : 'masa'}: ekim %80'e ulaşmalı (%${dEk.ekiliYuzde})`);
 
-  // Zaman geçince olgunlaşma (~42 sn benzetimi; guncelle dt'yi 0.1 sn ile sınırlar)
+  // 3) Zaman geçince olgunlaşma (~42 sn benzetimi)
   for (let i = 0; i < 450; i++) trl.guncelle(0.1, new THREE.Vector3(pk.x, zeminY(pk.x, pk.z) + 12, pk.z + 20));
   const dOlg = trl.durum();
   kontrol(dOlg.olgunYuzde >= 75, `${mobil ? 'mobil' : 'masa'}: zamanla olgunlaşma çalışmalı (%${dOlg.olgunYuzde})`);
+  const isOlg = trl.isler()[0];
+  kontrol(isOlg.teklif === 'Hasadı kaldır', `olgun parsel teklifi 'Hasadı kaldır' olmalı (${isOlg.teklif})`);
+
+  // 4) Biçerdövere geç → olgun tarlada hasat + tank dolumu + saman balyaları + borudan boşaltma!
+  araba.tur = 'bicerdover';
+  araba.model = bicerModel;
+  let onceMakara = bicerModel.makara.rotation.x;
+  let bosaltilanSay = 0;
+  for (let x = pk.x0 + 2; x <= pk.x1 - 2; x += 3.6) {
+    for (let z = pk.z0 + 2; z <= pk.z1 - 2; z += 2.4) {
+      surus.x = x; surus.z = z; surus.yon = 0; surus.hiz = 4.2;
+      arabaGrup.position.set(x, zeminY(x, z), z);
+      trl.guncelle(0.06, new THREE.Vector3(x, zeminY(x, z) + 8, z + 15));
+      if (mobil) {
+        const sc = sayim(trl.grup).cizim;
+        if (sc > maksMobilCizim) maksMobilCizim = sc;
+      }
+      if (trl.durum().tank >= 95) {
+        trl.tahilBosalt();
+        bosaltilanSay++;
+      }
+    }
+  }
+  if (trl.durum().tank >= 5) { trl.tahilBosalt(); bosaltilanSay++; }
+  // Boşaltma borusunun açıldığını doğrula
+  trl.guncelle(0.1, new THREE.Vector3(pk.x, zeminY(pk.x, pk.z) + 8, pk.z + 15));
+  const dHas = trl.durum();
+  kontrol(bicerModel.makara.rotation.x > onceMakara, 'bicerdover makara dönmeli');
+  kontrol(dHas.bicilmisYuzde >= 75, `${mobil ? 'mobil' : 'masa'}: hasat %75'e ulaşmalı (%${dHas.bicilmisYuzde})`);
+  kontrol(bosaltilanSay >= 1 && hasatKazanc > 0, `${mobil ? 'mobil' : 'masa'}: hasat kazancı 'hasat' nedeni ile gelmeli (${hasatKazanc} ₺)`);
+  kontrol(dHas.balyaSayisi >= 1, `${mobil ? 'mobil' : 'masa'}: hasat sonrası saman balyası bırakılmalı (${dHas.balyaSayisi})`);
+  if (mobil) kontrol(maksMobilCizim <= 4, `mobil hasatta maks çizim ${maksMobilCizim} > 4`);
 
   const isListe = trl.isler();
   kontrol(isListe.length === d0.parselSayisi && isListe[0].koyAd === 'Karabulak', 'isler() Karabulak parsellerini döndürmeli');
@@ -192,7 +230,7 @@ for (const mobil of [false, true]) {
   trl.dispose();
   kontrol(sahne.children.length === 0 && etk.length === 0, 'dispose() temizlemeli');
 
-  console.log(`  Karabulak (${mobil ? 'mobil' : 'masa '}): kurulum ${kurMs.toFixed(1)} ms | ${d0.parselSayisi} parsel | maks çizim ${mobil ? maksMobilCizim : sTakili.cizim} | sür %${dSur.surulmusYuzde} → ek %${dEk.ekiliYuzde} → olgun %${dOlg.olgunYuzde} | kazanç ${kazanc} ₺`);
+  console.log(`  Karabulak (${mobil ? 'mobil' : 'masa '}): kurulum ${kurMs.toFixed(1)} ms | ${d0.parselSayisi} parsel | maks çizim ${mobil ? maksMobilCizim : sTakili.cizim} | sür %${dSur.surulmusYuzde} → ek %${dEk.ekiliYuzde} → olgun %${dOlg.olgunYuzde} → hasat %${dHas.bicilmisYuzde} | ${dHas.balyaSayisi} balya | kazanç ${kazanc}+${hasatKazanc} ₺`);
 }
 
 // ---------------- 2) EDGE + PLAYWRIGHT CANLI OYUN & GERÇEK KARABULAK GÖRÜNTÜLERİ ----------------
@@ -389,6 +427,57 @@ const TEST_HTML = `<!doctype html>
       return trl.durum();
     };
 
+    window.__hasatCek = () => {
+      // Foto 4: Olgun altın buğdayda Biçerdöver ile hasat + dönen sarı makara + saman balyaları + tank dolumu!
+      localStorage.removeItem('agrida_tarla_v1');
+      sc.remove(tr.grup);
+      trl.aletTak(null);
+      trl.parselOlgunlastir(0);
+      const bc = aracModeliOlustur('bicerdover', { mobil: false });
+      sc.add(bc.grup);
+      ctx.d.araba.tur = 'bicerdover';
+      ctx.d.araba.grup = bc.grup;
+      ctx.d.araba.model = bc;
+      for (let x = pk.x0 + 5; x <= ortaX + 4; x += 3.6) {
+        for (let z = pk.z0 + 4; z <= pk.z1 - 4; z += 2.2) {
+          surus.x = x; surus.z = z; surus.yon = 0; surus.hiz = 4.2;
+          bc.grup.position.set(x, zeminY(x, z), z);
+          bc.grup.rotation.set(0, 0, 0);
+          trl.guncelle(0.06, new THREE.Vector3(x, zeminY(x, z) + 10, z + 18));
+        }
+      }
+      const bx = ortaX + 4, bz = pk.z + 2;
+      surus.x = bx; surus.z = bz; surus.yon = 0; surus.hiz = 4.2;
+      bc.grup.position.set(bx, zeminY(bx, bz), bz);
+      bc.grup.rotation.set(0, 0, 0);
+      for (let k = 0; k < 5; k++) trl.guncelle(0.06, new THREE.Vector3(bx, zeminY(bx, bz) + 10, bz + 18));
+      const cam4 = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 500);
+      cam4.position.set(bx + 9.2, zeminY(bx + 9.2, bz + 10.5) + 4.8, bz + 10.5);
+      cam4.lookAt(bx - 0.8, zeminY(bx, bz) + 1.6, bz + 0.5);
+      r.render(sc, cam4);
+      const hasatDurum = trl.durum();
+
+      window.__bosaltCek = () => {
+        // Foto 5: Biçerdöver tarla kenarındaki park edilmiş römorka borusunu açıp altın tahıl boşaltıyor!
+        const rs = hasatDurum.romorkKonum;
+        const c = Math.cos(rs.yon), s = Math.sin(rs.yon);
+        const rx = rs.x - 2.25 * s, rz = rs.z - 2.25 * c; // römork kasası merkezi
+        // Biçerdöveri römorkun sağına (solundaki açık boru ucu tam kasa üstüne gelsin) park et
+        const bx2 = rx - 4.3 * c, bz2 = rz + 4.3 * s;
+        surus.x = bx2; surus.z = bz2; surus.yon = rs.yon; surus.hiz = 0;
+        bc.grup.position.set(bx2, zeminY(bx2, bz2), bz2);
+        bc.grup.rotation.set(0, rs.yon, 0);
+        const odeme = trl.tahilBosalt();
+        for (let k = 0; k < 14; k++) trl.guncelle(0.06, new THREE.Vector3(rx, zeminY(rx, rz) + 8, rz + 12));
+        const cam5 = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 500);
+        cam5.position.set(rx + 10.5 * s + 3.2 * c, zeminY(rx, rz) + 4.6, rz + 10.5 * c - 3.2 * s);
+        cam5.lookAt((rx + bx2) * 0.5, zeminY(rx, rz) + 1.8, (rz + bz2) * 0.5);
+        r.render(sc, cam5);
+        return { odeme, durum: trl.durum(), kayit: localStorage.getItem('agrida_tarla_v1') };
+      };
+      return hasatDurum;
+    };
+
     return { durumSur, para, parselSayisi: d0.parselSayisi };
   };
 
@@ -490,12 +579,24 @@ try {
   await sayfa.screenshot({ path: path.join(CIKTI, 'traktor-mibzer-ekim.png') });
   console.log(`  traktor-mibzer-ekim.png tamam (ekim %${sonEk.ekiliYuzde})`);
 
+  const sonHas = await sayfa.evaluate(() => window.__hasatCek());
+  kontrol(sonHas.bicilmisYuzde > 25 && sonHas.tank > 15, `tarayıcı hasat/tank ilerlemedi: ${JSON.stringify(sonHas)}`);
+  await bekle(120);
+  await sayfa.screenshot({ path: path.join(CIKTI, 'bicerdover-hasat.png') });
+  console.log(`  bicerdover-hasat.png tamam (hasat %${sonHas.bicilmisYuzde}, tank %${sonHas.tank}, ${sonHas.balyaSayisi} balya)`);
+
+  const sonBos = await sayfa.evaluate(() => window.__bosaltCek());
+  kontrol(sonBos.odeme > 0 && sonBos.durum.boruAcik > 0.7 && !!sonBos.kayit, `boşaltma/kayıt hatalı: ${JSON.stringify(sonBos)}`);
+  await bekle(120);
+  await sayfa.screenshot({ path: path.join(CIKTI, 'bicerdover-bosaltma.png') });
+  console.log(`  bicerdover-bosaltma.png tamam (+${sonBos.odeme} ₺, boru ${sonBos.durum.boruAcik}, localStorage agrida_tarla_v1 yazıldı)`);
+
   await sayfa.evaluate(() => window.__aletlerCek());
   await bekle(120);
   await sayfa.screenshot({ path: path.join(CIKTI, 'tarim-aletleri.png') });
   console.log('  tarim-aletleri.png tamam');
 
-  // 2b) Canlı oyunda Karabulak'a ışınlan + traktöre geç kontrolü
+  // 2b) Canlı oyunda Karabulak'a ışınlan + traktör & biçerdöver geçişi kontrolü
   await sayfa.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded' });
   await sayfa.waitForFunction(() => /FPS/.test(document.getElementById('olcum')?.textContent ?? '') || document.querySelector('#acilisMenu'), null, { timeout: 120000 });
   const baslaBtn = sayfa.locator('button', { hasText: /Başla|Oyna|Devam/ }).first();
@@ -504,11 +605,12 @@ try {
   const canliSon = await sayfa.evaluate(async () => {
     await window.__oyun.koyYukle();
     const p = window.__oyun.koyGit('Karabulak', 'arac');
-    const ok = window.__garaj.aracUygula('traktor');
-    return { p: !!p, ok, tur: window.__araba?.tur, x: window.__oyun.x, z: window.__oyun.z };
+    const okTr = window.__garaj.aracUygula('traktor');
+    const okBc = window.__garaj.aracUygula('bicerdover');
+    return { p: !!p, okTr, okBc, tur: window.__araba?.tur, x: window.__oyun.x, z: window.__oyun.z };
   });
-  kontrol(canliSon.p && canliSon.ok && canliSon.tur === 'traktor', `canlı oyun Karabulak+traktör başarısız: ${JSON.stringify(canliSon)}`);
-  console.log(`  canlı oyun Karabulak + traktör doğrulandı (${canliSon.tur} @ ${canliSon.x}, ${canliSon.z})`);
+  kontrol(canliSon.p && canliSon.okTr && canliSon.okBc && canliSon.tur === 'bicerdover', `canlı oyun Karabulak+biçerdöver başarısız: ${JSON.stringify(canliSon)}`);
+  console.log(`  canlı oyun Karabulak + traktör & biçerdöver doğrulandı (${canliSon.tur} @ ${canliSon.x}, ${canliSon.z})`);
 
   for (const h of sayfaHata) hatalar.push(h);
 } finally {

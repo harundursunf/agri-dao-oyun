@@ -1,13 +1,17 @@
-// Doğubayazıt köylerinde traktörle tarım (ESA WorldCover gerçek ekili alan parselleri + 4 durumlu veri dokusu gölgelendiricisi).
+// Doğubayazıt köylerinde tam tarım döngüsü: traktörle sürüm/ekim + olgunlaşma + biçerdöverle hasat,
+// tahıl tankı, römorka borudan boşaltma, saman balyaları ve localStorage ('agrida_tarla_v1') kalıcılığı.
 // Sözleşme:
 //   export function tarlaKur(ctx, { mobil } = {}) →
-//     { grup, guncelle(dt, kamera), dispose(), isler(), durum(), aletTak(tur), aletIndir(inik?), koyYukle(koy) }
-// Performans: köy başına tek parsel yüzeyi ağı + tek sınır/ekipman ağı; telefonda her durumda ≤ 4 çizim, kurulum ≤ 40 ms.
-// Gerçek tarlalar: yalnız ctx.koyler.tarlaHucreleri(x, z, r) (20 m uydu örtüsü hücreleri) birleştirilerek kurulur.
+//     { grup, guncelle(dt, kamera), dispose(), isler(), durum(), aletTak(tur), aletIndir(inik?),
+//       tahilBosalt(), koyYukle(koy), parselOlgunlastir(idx?) }
+// Performans: köy başına tek parsel yüzeyi ağı + tek sınır/ekipman/balya ağı; telefonda her durumda ≤ 4 çizim, kurulum ≤ 40 ms.
+// Gerçek tarlalar: yalnız ctx.koyler.tarlaHucreleri(x, z, r) (20 m ESA WorldCover hücreleri) birleştirilerek kurulur.
 import * as THREE from './lib/three.module.js';
 import { Ag } from './arac-ic.js';
 import { karakterOlustur } from './karakter.js';
 import { ALET_BILGI, ALET_TURLERI, tarimAletiAgaEkle, tarimAletiOlustur } from './tarim-aletleri.js';
+
+export const TARLA_KAYIT_ANAHTAR = 'agrida_tarla_v1';
 
 const HUCRE = 20;            // ESA WorldCover ızgara adımı (m)
 const DOKU_BOY = 256;        // Köy başına tek veri dokusu (4 kadran × 128×128)
@@ -17,10 +21,26 @@ const KADRAN_IC = KADRAN - KENAR_PAY * 2; // 124 piksel (~1 m/piksel)
 const YUKLE_R = 850;         // Köy tarlası yükleme yarıçapı (m)
 const BIRAK_R = 1120;        // Köy tarlası boşaltma yarıçapı (m)
 
-const DURUM_ANIZ = 0;        // Sürülmemiş (anız / nadas)
+const DURUM_ANIZ = 0;        // Sürülmemiş (anız / nadas / biçilmiş sap)
 const DURUM_SURULMUS = 85;   // Sürülmüş (koyu kahve, pulluk izli)
 const DURUM_EKILI = 170;     // Ekili (ince yeşil filiz sıraları)
 const DURUM_OLGUN = 255;     // Olgun (rüzgârda dalgalanan altın buğday/arpa)
+
+function kayitOku() {
+  try {
+    if (typeof localStorage === 'undefined') return {};
+    const v = JSON.parse(localStorage.getItem(TARLA_KAYIT_ANAHTAR) ?? '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+}
+
+function kayitYaz(tum) {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(TARLA_KAYIT_ANAHTAR, JSON.stringify(tum));
+  } catch {}
+}
 
 const STIL_ID = 'agrida-tarla-hud-stil';
 function hudStilEkle() {
@@ -37,6 +57,7 @@ function hudStilEkle() {
 #tarlaHud .th-bas{color:#f4c554;font-weight:800}
 #tarlaHud .th-cubuk{width:110px;height:7px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
 #tarlaHud .th-dolgu{height:100%;width:0%;background:linear-gradient(90deg,#c97a2b,#5bb848);transition:width .18s}
+#tarlaHud .th-dolgu.hasat{background:linear-gradient(90deg,#d8a228,#f6d658)}
 #tarlaHud .th-tus{padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);font-size:11px;color:#fff}
 #dokTarlaBtn{position:fixed;right:calc(18px + var(--gr,0px));bottom:calc(164px + var(--gb,0px));z-index:1150;
   display:none;min-width:96px;min-height:46px;padding:0 12px;border-radius:12px;
@@ -124,9 +145,11 @@ float n1 = trN(pL * 0.18);
 float n2 = trN(pL * 1.45);
 float n3 = trN(pL * 3.2);
 
-// 0) Sürülmemiş (anız / nadas): kuru sarı-kahve saplar ve seyrek toprak lekeleri
+// 0) Sürülmemiş (anız / nadas / biçilmiş taze sap şeridi: tirmik>0.5 iken taze biçilmiş açık saman anızı)
 float anizIz = sin(pL.x * 1.9 + pL.y * 0.5) * 0.5 + 0.5;
 vec3 cAniz = mix(vec3(0.42, 0.34, 0.21), vec3(0.62, 0.52, 0.31), 0.35 + 0.45 * n1 + 0.20 * n2);
+vec3 cSap = mix(vec3(0.56, 0.45, 0.24), vec3(0.74, 0.62, 0.32), 0.35 + 0.45 * (karik * 0.5 + 0.5) + 0.20 * n3);
+cAniz = mix(cAniz, cSap, smoothstep(0.45, 0.85, tirmik));
 cAniz *= 0.90 + 0.14 * anizIz;
 
 // 1) Sürülmüş: koyu nemli kahve toprak + keskin pulluk karıkları (tırmıkla yumuşar)
@@ -148,22 +171,23 @@ float basak = trN(pL * 4.2 + vec2(ruzDalga * 0.35, 0.0));
 vec3 cOlgun = mix(vec3(0.48, 0.34, 0.10), vec3(0.84, 0.66, 0.22), 0.38 + 0.36 * ruzDalga * uRuzgar + 0.26 * basak);
 cOlgun *= 0.90 + 0.18 * n1;
 
-// 4 durum arası temiz geçiş (0 → 0.333 → 0.667 → 1.0)
+// 4 durum arası temiz geçiş (hasat kesim kenarında taze sap ↔ olgun buğday doğrudan geçer, kahve/yeşil şerit oluşmaz!)
 float w1 = smoothstep(0.10, 0.30, s);
 float w2 = smoothstep(0.45, 0.64, s);
 float w3 = smoothstep(0.74, 0.98, s);
-vec3 col = mix(cAniz, cSurulmus, w1);
-col = mix(col, cEkili, w2);
-col = mix(col, cOlgun, w3);
+vec3 colNormal = mix(mix(mix(cAniz, cSurulmus, w1), cEkili, w2), cOlgun, w3);
+float hasatKenar = smoothstep(0.32, 0.72, tirmik) * (1.0 - smoothstep(0.88, 0.99, s));
+vec3 colHasat = mix(cAniz, cOlgun, smoothstep(0.28, 0.72, s));
+vec3 col = mix(colNormal, colHasat, hasatKenar);
 diffuseColor.rgb = col;
-float trKarikEgim = karikTurev * w1 * (1.0 - w2 * 0.65) * (1.0 - tirmik * 0.5);`)
+float trKarikEgim = karikTurev * w1 * (1.0 - w2 * 0.65) * (1.0 - tirmik * 0.5) * (1.0 - hasatKenar);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {
   vec3 trN = normalize(vTrNorm + vec3(trPerp.x, 0.0, trPerp.y) * trKarikEgim * 0.55);
   normal = normalize(mat3(viewMatrix) * trN);
 }`);
   };
-  mat.customProgramCacheKey = () => 'tarla-v2' + (mobil ? 'm' : '');
+  mat.customProgramCacheKey = () => 'tarla-v3' + (mobil ? 'm' : '');
   return mat;
 }
 
@@ -177,7 +201,6 @@ function parselleriGrupla(hucreler, koyX, koyZ) {
     if (!harita.has(k)) harita.set(k, { gx, gz, cx, cz });
   }
 
-  // 4-komşu bağlantılı bileşenler
   const ziyaret = new Set();
   const parcalar = [];
   for (const [k, bas] of harita) {
@@ -198,7 +221,6 @@ function parselleriGrupla(hucreler, koyX, koyZ) {
     }
     if (bilesen.length < 3) continue;
 
-    // Çok büyük uydu kümesini (ör. 300+ hücre) 20 m kafesi bozmadan ~100×100 m doğal tarla parsellerine böl
     if (bilesen.length <= 28) {
       parcalar.push(bilesen);
     } else {
@@ -215,7 +237,6 @@ function parselleriGrupla(hucreler, koyX, koyZ) {
     }
   }
 
-  // Köye en yakın 4 gerçek parseli seç
   const ozet = parcalar.map((liste) => {
     let sx = 0, sz = 0, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const h of liste) {
@@ -230,7 +251,7 @@ function parselleriGrupla(hucreler, koyX, koyZ) {
       hucreler: liste,
       mx, mz, x0, x1, z0, z1,
       uzaklik: Math.hypot(mx - koyX, mz - koyZ),
-      donum: Math.round(liste.length * 0.4 * 10) / 10, // her 20×20 m = 400 m² = 0,4 dönüm
+      donum: Math.round(liste.length * 0.4 * 10) / 10,
     };
   });
   ozet.sort((a, b) => a.uzaklik - b.uzaklik);
@@ -242,11 +263,12 @@ export function tarlaKur(ctx = {}, sec = {}) {
   const sahne = sec.sahne ?? ctx?.sahne ?? null;
   const mobil = !!(sec.mobil ?? ctx?.mobil);
   const bildir = (y) => (sec.bildir ?? ctx?.bildir ?? ctx?.oyunUi?.bildir)?.(y);
-  const paraVer = (tl) => {
-    if (ctx?.ekonomi?.kazan) ctx.ekonomi.kazan(tl, 'tarla');
-    else if (typeof ctx?.paraEkle === 'function') ctx.paraEkle(tl, 'tarla');
-    else if (typeof sec.paraEkle === 'function') sec.paraEkle(tl, 'tarla');
+  const paraVer = (tl, neden = 'tarla') => {
+    if (ctx?.ekonomi?.kazan) ctx.ekonomi.kazan(tl, neden);
+    else if (typeof ctx?.paraEkle === 'function') ctx.paraEkle(tl, neden);
+    else if (typeof sec.paraEkle === 'function') sec.paraEkle(tl, neden);
     kazanilanToplam += tl;
+    if (neden === 'hasat') hasatKazanc += tl;
   };
 
   const grup = new THREE.Group();
@@ -258,7 +280,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
     ? new THREE.MeshLambertMaterial({ vertexColors: true })
     : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.90, metalness: 0.08 });
 
-  // Toprak / toz parçacıkları (tek Points = 1 çizim; yalnız aktif sürüm/ekimde görünür)
+  // Toprak / saman / tahıl parçacıkları (tek Points = 1 çizim; yalnız aktif çalışmada görünür)
   const TOZ_EN = mobil ? 48 : 96;
   const tozPos = new Float32Array(TOZ_EN * 3);
   const tozVel = new Float32Array(TOZ_EN * 3);
@@ -270,9 +292,9 @@ export function tarlaKur(ctx = {}, sec = {}) {
     const c = document.createElement('canvas'); c.width = c.height = 32;
     const g2 = c.getContext('2d');
     const gr = g2.createRadialGradient(16, 16, 2, 16, 16, 15);
-    gr.addColorStop(0, 'rgba(130,96,62,1)');
-    gr.addColorStop(0.55, 'rgba(110,80,52,0.75)');
-    gr.addColorStop(1, 'rgba(110,80,52,0)');
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.55, 'rgba(255,255,255,0.75)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
     g2.fillStyle = gr; g2.fillRect(0, 0, 32, 32);
     tozMap = new THREE.CanvasTexture(c);
   }
@@ -290,17 +312,17 @@ export function tarlaKur(ctx = {}, sec = {}) {
   tozPoints.visible = false;
   grup.add(tozPoints);
   let tozSira = 0;
-  let tozAktifSay = 0;
 
-  function tozYay(x, y, z, vx, vy, vz, adet = 2) {
+  function tozYay(x, y, z, vx, vy, vz, adet = 2, renkHex = '#9c7852') {
+    tozMat.color.set(renkHex);
     for (let i = 0; i < adet; i++) {
       const k = tozSira++ % TOZ_EN;
-      tozPos[k * 3] = x + (Math.random() - 0.5) * 0.5;
-      tozPos[k * 3 + 1] = y + 0.08 + Math.random() * 0.14;
-      tozPos[k * 3 + 2] = z + (Math.random() - 0.5) * 0.5;
-      tozVel[k * 3] = vx + (Math.random() - 0.5) * 1.2;
-      tozVel[k * 3 + 1] = vy + 0.7 + Math.random() * 1.1;
-      tozVel[k * 3 + 2] = vz + (Math.random() - 0.5) * 1.2;
+      tozPos[k * 3] = x + (Math.random() - 0.5) * 0.55;
+      tozPos[k * 3 + 1] = y + 0.10 + Math.random() * 0.16;
+      tozPos[k * 3 + 2] = z + (Math.random() - 0.5) * 0.55;
+      tozVel[k * 3] = vx + (Math.random() - 0.5) * 1.3;
+      tozVel[k * 3 + 1] = vy + 0.75 + Math.random() * 1.1;
+      tozVel[k * 3 + 2] = vz + (Math.random() - 0.5) * 1.3;
       tozOmur[k] = 0.55 + Math.random() * 0.45;
     }
   }
@@ -319,13 +341,12 @@ export function tarlaKur(ctx = {}, sec = {}) {
       tozVel[k * 3 + 1] -= 3.6 * dt;
       aktif++;
     }
-    tozAktifSay = aktif;
     tozPoints.visible = aktif > 0;
     if (aktif > 0) tozGeo.attributes.position.needsUpdate = true;
   }
 
   // Hafif HUD + mobil alet düğmesi
-  let hudEl = null, hudBasEl = null, hudAletEl = null, hudYuzdeEl = null, hudDolguEl = null, dokBtnEl = null;
+  let hudEl = null, hudBasEl = null, hudAletEl = null, hudYuzdeEl = null, hudDolguEl = null, hudTusEl = null, dokBtnEl = null;
   if (typeof document !== 'undefined') {
     hudStilEkle();
     hudEl = document.createElement('div');
@@ -336,6 +357,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
     hudAletEl = hudEl.querySelector('.th-alet');
     hudDolguEl = hudEl.querySelector('.th-dolgu');
     hudYuzdeEl = hudEl.querySelector('.th-yuzde');
+    hudTusEl = hudEl.querySelector('.th-tus');
 
     dokBtnEl = document.createElement('button');
     dokBtnEl.id = 'dokTarlaBtn';
@@ -343,33 +365,51 @@ export function tarlaKur(ctx = {}, sec = {}) {
     dokBtnEl.textContent = 'Aleti İndir';
     dokBtnEl.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      aletIndir();
+      if (ctx?.d?.araba?.tur === 'bicerdover') tahilBosalt();
+      else aletIndir();
     });
     document.body.appendChild(dokBtnEl);
   }
 
   // Aktif durum
-  let aktifKoy = null; // { koy, koyGrup, parseller, veri, doku, yuzeyMat, yuzeyMesh, sinirMesh, ciftci, ekipmanYer, ekipmanYon, ciftciYer, etkIds }
-  let takiliAlet = null; // tarimAletiOlustur(...)
+  let aktifKoy = null;
+  let takiliAlet = null;
   let hidrolikSure = 0;
   let dizelCalisiyor = false;
   let kazanilanToplam = 0;
-  let aktifIs = null; // { koyId, koyAd, parselIdx, baslik, donum, odul, asama: 'sur'|'ek'|'bitti', sonBasamak: 0, surPrim: false, ekPrim: false }
+  let hasatKazanc = 0;
+  let tank = 0;           // Biçerdöver tahıl tankı (0..100%)
+  let boruAnim = 0;       // Boşaltma borusu açıklığı (0..1)
+  let bosaltmaSure = 0;   // Aktif boşaltma animasyon süresi (sn)
+  let tankDoluUyari = false;
+  let balyaSayac = 0;
+  let aktifIs = null;
   let olgunZaman = 0;
+  let sonOyunSaati = null;
   let kontrolZaman = 0;
   let uyariZaman = 0;
   const _v3 = new THREE.Vector3();
   const _q4 = new THREE.Quaternion();
-  const _ekOfset = new THREE.Vector3(0, 0.58, -1.76); // traktör 3 nokta arka askı pimi
+  const _ekOfset = new THREE.Vector3(0, 0.58, -1.76);
 
-  // Köyün sınır + park edilmiş (takılı olmayan) aletler ağını tek çizimde kur
+  function parselKaydet(p, durumAd) {
+    if (!p) return;
+    const tum = kayitOku();
+    const anah = `${p.koyId}:${p.index}`;
+    tum[anah] = {
+      durum: durumAd,
+      ekimMs: durumAd === 'ekili' ? (tum[anah]?.ekimMs ?? Date.now()) : Date.now(),
+    };
+    kayitYaz(tum);
+  }
+
+  // Sınır + park edilmiş aletler + tarladaki saman balyaları + römorktaki tahıl tek çizimde!
   function sinirVeAletAgiKur(kayit) {
     const zemin = ctx?.zemin ?? ctx?.d?.zemin;
     const zY = (x, z) => (zemin?.y ? zemin.y(x, z) : 0);
     const ag = new Ag();
 
     const TAS = '#8c8578', TAS2 = '#787166', SET = '#8d7554';
-    // Her parselin dış 20 m kenarlarına taş sınır / alçak toprak set (sıfır geçici geometri tahsisi → < 5 ms kurulum!)
     for (const p of kayit.parseller) {
       const setH = new Set(p.hucreler.map((h) => `${h.gx},${h.gz}`));
       const kenarlar = [
@@ -384,13 +424,11 @@ export function tarlaKur(ctx = {}, sec = {}) {
           const x1 = h.cx + ax, z1 = h.cz + az, x2 = h.cx + bx, z2 = h.cz + bz;
           const y1 = zY(x1, z1), y2 = zY(x2, z2);
           const w = 0.26, ht = 0.28;
-          // Düzgün eğimli toprak set (3 yüz: iç yamaç, üst sırt, dış yamaç)
           const p1i = [x1 - nx * w, y1 - 0.04, z1 - nz * w], p2i = [x2 - nx * w, y2 - 0.04, z2 - nz * w];
           const p1t = [x1, y1 + ht, z1], p2t = [x2, y2 + ht, z2];
           const p1o = [x1 + nx * w, y1 - 0.04, z1 + nz * w], p2o = [x2 + nx * w, y2 - 0.04, z2 + nz * w];
           ag.dortgen(p1i, p2i, p2t, p1t, SET, true);
           ag.dortgen(p1t, p2t, p2o, p1o, '#7e684a', true);
-          // Aralıklı sınır taşları (düşük üçgenli kütle)
           const s = Math.abs(h.gx * 13 + h.gz * 7 + dx * 3 + dz) % 3;
           if (!mobil && s === 0) {
             const mx = (x1 + x2) * 0.5, mz = (z1 + z2) * 0.5, ym = (y1 + y2) * 0.5;
@@ -401,18 +439,40 @@ export function tarlaKur(ctx = {}, sec = {}) {
     }
 
     // Tarla başı ahşap işaret direği
-    const cy = zY(kayit.ciftciYer.x, kayit.ciftciYer.z);
     const tx = kayit.ciftciYer.x + 1.15, tz = kayit.ciftciYer.z + 0.5;
     const ty = zY(tx, tz);
     ag.kutu(tx - 0.07, tx + 0.07, ty - 0.1, ty + 2.05, tz - 0.07, tz + 0.07, '#6e4e2e');
     ag.kutu(tx - 0.65, tx + 0.65, ty + 1.55, ty + 2.08, tz - 0.05, tz + 0.05, '#e8be3a');
     ag.kutu(tx - 0.58, tx + 0.58, ty + 1.62, ty + 2.01, tz - 0.06, tz + 0.06, '#263824');
 
-    // Park hâlindeki (şu an traktöre takılı olmayan) tarım aletleri — tek ağda!
+    // Park hâlindeki tarım aletleri + tahıl boşaltılmış römork kasası yığını
     for (const slot of kayit.aletSlotlar) {
       if (takiliAlet?.tur === slot.tur) continue;
       const sy = zY(slot.x, slot.z) + (slot.tur === 'romork' ? 0.58 : 0.62);
       tarimAletiAgaEkle(ag, slot.tur, { x: slot.x, y: sy, z: slot.z, ry: slot.yon, mobil });
+      if (slot.tur === 'romork' && kayit.romorkTahil > 0) {
+        const dol = Math.min(1, kayit.romorkTahil);
+        const yer = new Ag();
+        yer.kutu(-0.84, 0.84, 0.22, 0.34 + dol * 0.62, -3.44, -1.04, '#e2b942');
+        yer.kutu(-0.66, 0.66, 0.34 + dol * 0.60, 0.44 + dol * 0.74, -3.18, -1.30, '#ecc858');
+        const c = Math.cos(slot.yon), s = Math.sin(slot.yon);
+        for (let i = 0; i < yer.P.length; i += 3) {
+          const px = yer.P[i], py = yer.P[i + 1], pz = yer.P[i + 2];
+          const nx = yer.N[i], ny = yer.N[i + 1], nz = yer.N[i + 2];
+          ag.P.push(slot.x + px * c + pz * s, sy + py, slot.z - px * s + pz * c);
+          ag.N.push(nx * c + nz * s, ny, -nx * s + nz * c);
+          ag.C.push(yer.C[i], yer.C[i + 1], yer.C[i + 2]);
+          ag.U.push(0, 0);
+        }
+      }
+    }
+
+    // Hasat sonrası tarlada kalan altın sarısı saman balyaları (ek çizim çağrısı yok!)
+    for (const b of kayit.balyalar) {
+      const by = zY(b.x, b.z);
+      ag.kutu(b.x - 0.42, b.x + 0.42, by + 0.02, by + 0.46, b.z - 0.26, b.z + 0.26, '#d9b552');
+      ag.kutu(b.x - 0.22, b.x - 0.18, by + 0.01, by + 0.47, b.z - 0.27, b.z + 0.27, '#3c3222');
+      ag.kutu(b.x + 0.18, b.x + 0.22, by + 0.01, by + 0.47, b.z - 0.27, b.z + 0.27, '#3c3222');
     }
 
     if (kayit.sinirMesh) {
@@ -427,7 +487,6 @@ export function tarlaKur(ctx = {}, sec = {}) {
     kayit.koyGrup.add(mesh);
   }
 
-  // Köy tarlalarını boşalt
   function koyBosalt() {
     if (!aktifKoy) return;
     if (ctx?.etkilesim?.sil) {
@@ -441,7 +500,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
     aktifKoy = null;
   }
 
-  // Bir köyün gerçek ESA WorldCover tarlalarını kur (hedef ≤ 40 ms!)
+  // Bir köyün gerçek ESA WorldCover tarlalarını kur (≤ 40 ms!)
   function koyYukle(koy) {
     if (!koy) return null;
     if (aktifKoy?.koy?.id === koy.id) return aktifKoy;
@@ -455,8 +514,8 @@ export function tarlaKur(ctx = {}, sec = {}) {
 
     const zemin = ctx?.zemin ?? ctx?.d?.zemin;
     const zY = (x, z) => (zemin?.y ? zemin.y(x, z) : 0);
+    const kayitli = kayitOku();
 
-    // Tek 256×256 RGBA DataTexture (4 kadran × 128×128; her parsel ~1 m çözünürlük)
     const veri = new Uint8Array(DOKU_BOY * DOKU_BOY * 4);
     const doku = new THREE.DataTexture(veri, DOKU_BOY, DOKU_BOY, THREE.RGBAFormat, THREE.UnsignedByteType);
     doku.magFilter = THREE.LinearFilter;
@@ -468,7 +527,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
     const P = [], N = [], UV = [], IND = [];
     let vSay = 0;
     const parseller = [];
-    const altBol = 2; // 20 m hücre başına 10 m alt ızgara (20 m yükselti kafesine tam oturur, < 25 ms kurulum!)
+    const altBol = 2;
 
     parsellerHam.forEach((ph, q) => {
       const qx = (q & 1) * KADRAN;
@@ -482,10 +541,17 @@ export function tarlaKur(ctx = {}, sec = {}) {
       const hucreDurum = new Uint8Array(gw * gh);
       const setH = new Set(ph.hucreler.map((h) => `${h.gx},${h.gz}`));
 
-      // 0. parsel (ana iş): sürülmemiş anız; komşu parseller canlı köy çeşitliliği (ekili / olgun buğday)
-      const basDurum = q === 0 ? DURUM_ANIZ : (q === 1 ? DURUM_EKILI : (q === 2 ? DURUM_OLGUN : DURUM_ANIZ));
-      const basYon = ((q * 57 + 25) % 256);
+      // localStorage'daki durumu geri yükle (ekili bırakıldıysa 35 sn sonra olgunlaşmış olsun!)
+      const kay = kayitli[`${koy.id}:${q}`];
+      let basDurum = q === 0 ? DURUM_ANIZ : (q === 1 ? DURUM_EKILI : (q === 2 ? DURUM_OLGUN : DURUM_ANIZ));
+      if (kay?.durum === 'surulmus') basDurum = DURUM_SURULMUS;
+      else if (kay?.durum === 'olgun') basDurum = DURUM_OLGUN;
+      else if (kay?.durum === 'ekili') {
+        const gecen = Date.now() - (kay.ekimMs ?? 0);
+        basDurum = gecen >= 35000 ? DURUM_OLGUN : DURUM_EKILI;
+      } else if (kay?.durum === 'aniz') basDurum = DURUM_ANIZ;
 
+      const basYon = 0;
       let toplamAktif = 0, surulmusSay = 0, ekiliSay = 0, olgunSay = 0;
       for (let j = 0; j < gh; j++) {
         const wz = ph.z0 + (j + 0.5) * texelM;
@@ -508,7 +574,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
             toplamAktif++;
             if (basDurum >= DURUM_SURULMUS) surulmusSay++;
             if (basDurum >= DURUM_EKILI) ekiliSay++;
-            if (basDurum >= DURUM_OLGUN - 10) olgunSay++;
+            if (basDurum >= DURUM_OLGUN - 15) olgunSay++;
           } else {
             veri[o4] = DURUM_ANIZ;
             veri[o4 + 1] = basYon;
@@ -518,7 +584,6 @@ export function tarlaKur(ctx = {}, sec = {}) {
         }
       }
 
-      // 20 m gerçek hücrelerden araziye oturan üçgen ağı kur
       const adim = HUCRE / altBol;
       const noktaMap = new Map();
       const koseAl = (ix, iz) => {
@@ -527,7 +592,6 @@ export function tarlaKur(ctx = {}, sec = {}) {
         if (id !== undefined) return id;
         const wx = ix * adim, wz = iz * adim;
         const wy = zY(wx, wz) + 0.08;
-        // Normal tahmini (hızlı merkezi fark)
         const hL = zY(wx - 2, wz), hR = zY(wx + 2, wz), hD = zY(wx, wz - 2), hU = zY(wx, wz + 2);
         let nx = hL - hR, ny = 4.0, nz = hD - hU;
         const nl = Math.hypot(nx, ny, nz) || 1;
@@ -555,7 +619,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
         }
       }
 
-      const odul = Math.max(220, Math.min(680, Math.round((ph.donum * 48) / 10) * 10));
+      const odul = Math.max(240, Math.min(720, Math.round((ph.donum * 52) / 10) * 10));
       parseller.push({
         index: q,
         koyId: koy.id,
@@ -570,6 +634,9 @@ export function tarlaKur(ctx = {}, sec = {}) {
         hucreDurum,
         toplamAktif: Math.max(1, toplamAktif),
         surulmusSay, ekiliSay, olgunSay,
+        bicilmisSay: 0,
+        hasatHedef: olgunSay,
+        hasatPrim: false,
         basDurum,
       });
     });
@@ -593,7 +660,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
     koyGrup.name = 'tarla_koy_' + (koy.id ?? '0');
     koyGrup.add(yuzeyMesh);
 
-    // Ana parselin (#0) köye en yakın kenarına çiftçi + 4 park edilmiş tarım aleti diz
+    // Ana parselin (#0) köye en yakın kenarına çiftçi + 4 park edilmiş tarım aleti (römork = tahıl boşaltma noktası)
     const p0 = parseller[0];
     let enYakinH = p0.hucreler[0], enD = Infinity;
     for (const h of p0.hucreler) {
@@ -602,20 +669,19 @@ export function tarlaKur(ctx = {}, sec = {}) {
     }
     const dirX = koy.x - enYakinH.cx, dirZ = koy.z - enYakinH.cz;
     const dl = Math.hypot(dirX, dirZ) || 1;
-    const ux = dirX / dl, uz = dirZ / dl;       // köye bakan dış yön
-    const tx = -uz, tz = ux;                    // kenar boyunca yan yön
+    const ux = dirX / dl, uz = dirZ / dl;
+    const tx = -uz, tz = ux;
     const yon = Math.atan2(ux, uz);
     const ciftciYer = { x: enYakinH.cx + ux * 12.2, z: enYakinH.cz + uz * 12.2 };
 
-    // 4 alet yuvası (çiftçinin hemen yanında yan yana)
     const aletSlotlar = ALET_TURLERI.map((tur, i) => ({
       tur,
-      x: ciftciYer.x + tx * (3.6 + i * 3.2),
-      z: ciftciYer.z + tz * (3.6 + i * 3.2),
-      yon: yon + Math.PI, // askı tarafı dışa/traktöre baksın
+      x: ciftciYer.x + tx * (3.6 + i * 3.4),
+      z: ciftciYer.z + tz * (3.6 + i * 3.4),
+      yon: yon + Math.PI,
     }));
+    const romorkSlot = aletSlotlar.find((s) => s.tur === 'romork') ?? aletSlotlar[aletSlotlar.length - 1];
 
-    // Tarla başı köylüsü ("Tarlamı sürer misin?" — el sallayan 1 çizim karakter)
     const ciftci = karakterOlustur((koy.id?.length ?? 5) * 17 + 3, { mobil });
     ciftci.grup.name = 'tarla_ciftci';
     ciftci.grup.position.set(ciftciYer.x, zY(ciftciYer.x, ciftciYer.z), ciftciYer.z);
@@ -625,13 +691,24 @@ export function tarlaKur(ctx = {}, sec = {}) {
     const etkIds = [];
     const kayit = {
       koy, koyGrup, parseller, veri, doku, yuzeyMat, yuzeyMesh,
-      sinirMesh: null, ciftci, ciftciYer, aletSlotlar, etkIds,
+      sinirMesh: null, ciftci, ciftciYer, aletSlotlar, romorkSlot,
+      balyalar: [], romorkTahil: 0, etkIds,
     };
     sinirVeAletAgiKur(kayit);
     grup.add(koyGrup);
     aktifKoy = kayit;
 
-    // Etkileşimler: çiftçi (tarla işi al) + 4 tarım aleti (tak / bırak)
+    // Aşamaya göre köylü teklif metni: "Tarlamı sür" / "Tohum ek" / "Hasadı kaldır"
+    const asamaMetin = (p) => {
+      const olg = parselYuzde(p, 'olgun');
+      const ek = parselYuzde(p, 'ekili');
+      const sur = parselYuzde(p, 'surulmus');
+      if (olg >= 60) return { kod: 'hasat', yazi: `Hasadı kaldır (${koy.ad} · ${p.donum} dönüm · Biçerdöver)` };
+      if (ek >= 70) return { kod: 'buyuyor', yazi: `Ekin büyüyor (%${Math.round(olg)} olgun)` };
+      if (sur >= 75) return { kod: 'ek', yazi: `Tohum ek (${koy.ad} · ${p.donum} dönüm · Mibzer)` };
+      return { kod: 'sur', yazi: `Tarlamı sür (${koy.ad} · ${p.donum} dönüm · ${p.odul} ₺)` };
+    };
+
     if (ctx?.etkilesim?.ekle) {
       etkIds.push(ctx.etkilesim.ekle({
         id: `tarla-is-${koy.id}`,
@@ -639,21 +716,43 @@ export function tarlaKur(ctx = {}, sec = {}) {
         z: ciftciYer.z,
         r: 9,
         yazi: () => {
-          const isAktif = aktifIs?.koyId === koy.id && aktifIs.asama !== 'bitti';
-          if (isAktif) return `F · Tarla işi sürüyor (%${Math.round(parselYuzde(p0, aktifIs.asama === 'ek' ? 'ekili' : 'surulmus'))})`;
-          return `F · Tarla işi al (${koy.ad} · ${p0.donum} dönüm · ${p0.odul} ₺)`;
+          const p = parseller[aktifIs?.koyId === koy.id ? (aktifIs.parselIdx ?? 0) : 0] ?? p0;
+          return `F · ${asamaMetin(p).yazi}`;
         },
         kosul: (c) => !c?.kip || c.kip.aktifAd === 'yaya' || c.kip.aktifAd === 'arac',
         eylem: (c) => {
-          isiBaslat(kayit, 0);
-          if (c?.d?.araba?.tur !== 'traktor') {
-            bildir(`"${koy.ad} tarlamı sürer misin?" — Garaj'dan (K) Traktör seçip yanındaki pulluğu tak!`);
-          } else if (!takiliAlet) {
-            bildir(`"${koy.ad} tarlamı sürer misin?" — Yandaki Pulluk'a yanaşıp F ile tak, V ile indirip sür!`);
+          const p = parseller[aktifIs?.koyId === koy.id ? (aktifIs.parselIdx ?? 0) : 0] ?? p0;
+          const a = asamaMetin(p);
+          isiBaslat(kayit, p.index);
+          const tur = c?.d?.araba?.tur;
+          if (a.kod === 'hasat') {
+            if (tur !== 'bicerdover') bildir(`"${koy.ad}: Hasadı kaldırır mısın?" — Garaj'dan (K) Biçerdöver seç!`);
+            else bildir(`${koy.ad}: Olgun buğdayı biç, tank dolunca yandaki römorka boşalt!`);
+          } else if (a.kod === 'ek') {
+            if (tur !== 'traktor') bildir(`"${koy.ad}: Toprak hazır, tohum eker misin?" — Traktör + Mibzer seç!`);
+            else bildir(`${koy.ad}: Yandaki Mibzer'i takıp (F) V ile indirerek ek!`);
+          } else if (a.kod === 'buyuyor') {
+            bildir(`${koy.ad}: Filizler büyüyor (%${Math.round(parselYuzde(p, 'olgun'))} olgun). Birazdan biçilebilir!`);
           } else {
-            bildir(`${koy.ad} tarlası (${p0.donum} dönüm): V ile aleti indirip sürmeye başla!`);
+            if (tur !== 'traktor') bildir(`"${koy.ad}: Tarlamı sürer misin?" — Garaj'dan (K) Traktör seçip Pulluk tak!`);
+            else if (!takiliAlet) bildir(`"${koy.ad}: Tarlamı sürer misin?" — Yandaki Pulluk'u F ile tak, V ile indir!`);
+            else bildir(`${koy.ad} tarlası (${p.donum} dönüm): V ile aleti indirip sür!`);
           }
         },
+      }));
+
+      // Park edilmiş römorkta biçerdöver tahıl boşaltma etkileşimi
+      etkIds.push(ctx.etkilesim.ekle({
+        id: `tarla-bosalt-${koy.id}`,
+        x: romorkSlot.x,
+        z: romorkSlot.z,
+        r: 11,
+        yazi: () => {
+          const tl = Math.max(40, Math.round((tank * 2.2) / 5) * 5);
+          return `F · Tahıl boşalt (Tank %${Math.round(tank)} → +${tl} ₺)`;
+        },
+        kosul: (c) => c?.d?.araba?.tur === 'bicerdover' && tank >= 5 && bosaltmaSure <= 0,
+        eylem: () => tahilBosalt(),
       }));
 
       for (const slot of aletSlotlar) {
@@ -668,7 +767,10 @@ export function tarlaKur(ctx = {}, sec = {}) {
             if (c?.d?.araba?.tur !== 'traktor') return `F · ${b.kisa} (Traktör gerekli)`;
             return `F · ${b.kisa} tak`;
           },
-          kosul: (c) => !c?.kip || c.kip.aktifAd === 'yaya' || c.kip.aktifAd === 'arac',
+          kosul: (c) => {
+            if (c?.d?.araba?.tur === 'bicerdover' && slot.tur === 'romork' && tank >= 5) return false;
+            return !c?.kip || c.kip.aktifAd === 'yaya' || c.kip.aktifAd === 'arac';
+          },
           eylem: (c) => {
             if (takiliAlet?.tur === slot.tur) {
               aletTak(null);
@@ -693,16 +795,19 @@ export function tarlaKur(ctx = {}, sec = {}) {
   function isiBaslat(kayit, parselIdx = 0) {
     const p = kayit?.parseller?.[parselIdx];
     if (!p) return;
+    const olg = parselYuzde(p, 'olgun');
+    const ek = parselYuzde(p, 'ekili');
+    const sur = parselYuzde(p, 'surulmus');
     aktifIs = {
       koyId: kayit.koy.id,
       koyAd: kayit.koy.ad,
       parselIdx,
       donum: p.donum,
       odul: p.odul,
-      asama: parselYuzde(p, 'surulmus') >= 80 ? 'ek' : 'sur',
-      sonBasamak: Math.floor(parselYuzde(p, 'surulmus') / 20),
-      surPrim: parselYuzde(p, 'surulmus') >= 80,
-      ekPrim: parselYuzde(p, 'ekili') >= 80,
+      asama: olg >= 60 ? 'hasat' : (ek >= 80 ? 'olgunlasma' : (sur >= 80 ? 'ek' : 'sur')),
+      sonBasamak: Math.floor(sur / 20),
+      surPrim: sur >= 80,
+      ekPrim: ek >= 80,
     };
   }
 
@@ -710,10 +815,41 @@ export function tarlaKur(ctx = {}, sec = {}) {
     if (!p) return 0;
     if (tur === 'ekili') return (p.ekiliSay / p.toplamAktif) * 100;
     if (tur === 'olgun') return (p.olgunSay / p.toplamAktif) * 100;
+    if (tur === 'hasat') {
+      const hedef = Math.max(1, p.hasatHedef || p.toplamAktif);
+      return Math.min(100, (p.bicilmisSay / hedef) * 100);
+    }
     return (p.surulmusSay / p.toplamAktif) * 100;
   }
 
-  // Alet tak / çıkar (null = çıkar)
+  // Test/hızlı geçiş yardımcısı: seçili parseli anında olgun altın buğdaya çevir
+  function parselOlgunlastir(idx = 0) {
+    const p = aktifKoy?.parseller?.[idx];
+    if (!p) return false;
+    p.surulmusSay = p.toplamAktif;
+    p.ekiliSay = p.toplamAktif;
+    p.olgunSay = p.toplamAktif;
+    p.bicilmisSay = 0;
+    p.hasatHedef = p.toplamAktif;
+    p.hasatPrim = false;
+    for (let j = 0; j < p.gh; j++) {
+      for (let i = 0; i < p.gw; i++) {
+        const idxM = j * p.gw + i;
+        if (!p.aktifMaske[idxM]) continue;
+        p.hucreDurum[idxM] = DURUM_OLGUN;
+        const px = p.qx + KENAR_PAY + i, py = p.qy + KENAR_PAY + j;
+        const o4 = (py * DOKU_BOY + px) * 4;
+        aktifKoy.veri[o4] = DURUM_OLGUN;
+        aktifKoy.veri[o4 + 2] = 0;
+      }
+    }
+    aktifKoy.doku.needsUpdate = true;
+    parselKaydet(p, 'olgun');
+    isiBaslat(aktifKoy, idx);
+    hudGuncelle();
+    return true;
+  }
+
   function aletTak(tur) {
     if (takiliAlet) {
       takiliAlet.dispose();
@@ -729,7 +865,6 @@ export function tarlaKur(ctx = {}, sec = {}) {
     return takiliAlet;
   }
 
-  // Aleti indir / kaldır
   function aletIndir(inik) {
     if (!takiliAlet || takiliAlet.tur === 'romork') return false;
     const yeni = inik === undefined ? !takiliAlet.inik : !!inik;
@@ -739,7 +874,96 @@ export function tarlaKur(ctx = {}, sec = {}) {
     return yeni;
   }
 
-  // Belirli dünya koordinatındaki 1 m hücreleri boya (sürme / tırmık / ekim)
+  // Biçerdöver tahıl tankını park edilmiş römorka borudan boşalt → 'hasat' kazancı!
+  function tahilBosalt() {
+    if (tank < 3) return 0;
+    const tl = Math.max(40, Math.round((tank * 2.2) / 5) * 5);
+    const eskiTank = Math.round(tank);
+    tank = 0;
+    tankDoluUyari = false;
+    bosaltmaSure = 2.0;
+    hidrolikSure = 0.35;
+    ctx?.d?.araba?.model?.boruAc?.(1);
+    ctx?.d?.araba?.model?.tankDoluluk?.(0);
+    if (aktifKoy) {
+      aktifKoy.romorkTahil = Math.min(1, aktifKoy.romorkTahil + eskiTank / 100);
+      sinirVeAletAgiKur(aktifKoy);
+    }
+    paraVer(tl, 'hasat');
+    bildir(`Tahıl römorka boşaltıldı (%${eskiTank}) · +${tl} ₺`);
+    hudGuncelle();
+    return tl;
+  }
+
+  // Biçerdöverle olgun (≥225) hücreleri biç: anız/sap bırak, tankı doldur, saman balyası düşür
+  function hasatIsle(wx, wz, yon) {
+    if (!aktifKoy || tank >= 100) return 0;
+    const yonByte = Math.round((((yon % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2) * 255) & 255;
+    let bicilen = 0;
+
+    for (const p of aktifKoy.parseller) {
+      if (wx < p.x0 - 1.5 || wx > p.x1 + 1.5 || wz < p.z0 - 1.5 || wz > p.z1 + 1.5) continue;
+      if (p.olgunSay <= 0) continue;
+      const cx = Math.floor((wx - p.x0) / p.texelM);
+      const cz = Math.floor((wz - p.z0) / p.texelM);
+      const rPix = Math.max(1, Math.round(0.85 / p.texelM));
+
+      for (let dz = -rPix; dz <= rPix; dz++) {
+        const j = cz + dz;
+        if (j < 0 || j >= p.gh) continue;
+        for (let dx = -rPix; dx <= rPix; dx++) {
+          const i = cx + dx;
+          if (i < 0 || i >= p.gw) continue;
+          const idxM = j * p.gw + i;
+          if (!p.aktifMaske[idxM]) continue;
+          if (p.hucreDurum[idxM] < 225) continue;
+
+          if (p.hasatHedef < p.olgunSay) p.hasatHedef = p.olgunSay;
+          p.hucreDurum[idxM] = DURUM_ANIZ;
+          p.olgunSay = Math.max(0, p.olgunSay - 1);
+          p.ekiliSay = Math.max(0, p.ekiliSay - 1);
+          p.surulmusSay = Math.max(0, p.surulmusSay - 1);
+          p.bicilmisSay++;
+
+          const px = p.qx + KENAR_PAY + i, py = p.qy + KENAR_PAY + j;
+          const o4 = (py * DOKU_BOY + px) * 4;
+          aktifKoy.veri[o4] = DURUM_ANIZ;
+          aktifKoy.veri[o4 + 1] = yonByte;
+          aktifKoy.veri[o4 + 2] = 220; // taze biçilmiş sarı sap/anız görünümü
+          bicilen++;
+        }
+      }
+
+      if (bicilen > 0) {
+        aktifKoy.doku.needsUpdate = true;
+        tank = Math.min(100, tank + bicilen * 0.12);
+        balyaSayac += bicilen;
+        if (balyaSayac >= 90 && aktifKoy.balyalar.length < (mobil ? 10 : 18)) {
+          balyaSayac = 0;
+          const fx = Math.sin(yon), fz = Math.cos(yon);
+          aktifKoy.balyalar.push({ x: wx - fx * 4.6, z: wz - fz * 4.6 });
+          sinirVeAletAgiKur(aktifKoy);
+        }
+        if (tank >= 100 && !tankDoluUyari) {
+          tankDoluUyari = true;
+          bildir('Tahıl tankı %100 doldu! Tarla kenarındaki römorka yanaşıp F ile boşalt.');
+        }
+        if (!aktifIs || aktifIs.koyId !== aktifKoy.koy.id || aktifIs.parselIdx !== p.index) {
+          isiBaslat(aktifKoy, p.index);
+        }
+        // %80 hasat tamamlanınca hasat primi öde ve parseli yeni ekim döngüsüne aç
+        if (!p.hasatPrim && parselYuzde(p, 'hasat') >= 80) {
+          p.hasatPrim = true;
+          const prim = Math.max(180, Math.round((p.odul * 0.75) / 10) * 10);
+          paraVer(prim, 'hasat');
+          parselKaydet(p, 'aniz');
+          bildir(`${p.koyAd} hasadı tamamlandı! +${prim} ₺ · Tanktaki tahılı römorka boşaltabilirsin.`);
+        }
+      }
+    }
+    return bicilen;
+  }
+
   function topragiIsle(wx, wz, yon, islev) {
     if (!aktifKoy) return 0;
     const yonByte = Math.round((((yon % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2) * 255) & 255;
@@ -804,7 +1028,6 @@ export function tarlaKur(ctx = {}, sec = {}) {
 
       if (degisen > 0) {
         aktifKoy.doku.needsUpdate = true;
-        // Oyuncu tarlaya direkt girdiyse işi otomatik etkinleştir
         if (!aktifIs || aktifIs.koyId !== aktifKoy.koy.id || aktifIs.parselIdx !== p.index) {
           isiBaslat(aktifKoy, p.index);
         }
@@ -819,51 +1042,63 @@ export function tarlaKur(ctx = {}, sec = {}) {
     const surY = parselYuzde(p, 'surulmus');
     const ekY = parselYuzde(p, 'ekili');
 
-    // Sürme aşaması ara ödemeleri (her %20'de) ve %80 tamamlama primi
     if (!aktifIs.surPrim) {
       const basamak = Math.floor(surY / 20);
       if (basamak > aktifIs.sonBasamak && basamak < 4) {
-        const araTl = Math.max(30, Math.round((p.odul * 0.15) / 5) * 5);
+        const araTl = Math.max(30, Math.round((p.odul * 0.12) / 5) * 5);
         aktifIs.sonBasamak = basamak;
-        paraVer(araTl);
+        paraVer(araTl, 'tarla');
         bildir(`Tarla sürümü %${basamak * 20} · +${araTl} ₺`);
       }
       if (surY >= 80) {
         aktifIs.surPrim = true;
         aktifIs.asama = 'ek';
         aktifIs.sonBasamak = Math.floor(ekY / 20);
-        const prim = Math.max(120, Math.round((p.odul * 0.55) / 10) * 10);
-        paraVer(prim);
-        bildir(`${p.koyAd} tarlası sürüldü! +${prim} ₺ · Şimdi Mibzer ile ekebilirsin.`);
+        const prim = Math.max(110, Math.round((p.odul * 0.48) / 10) * 10);
+        paraVer(prim, 'tarla');
+        parselKaydet(p, 'surulmus');
+        bildir(`${p.koyAd} tarlası sürüldü! +${prim} ₺ · Şimdi Mibzer ile tohum ekebilirsin.`);
       }
     } else if (!aktifIs.ekPrim) {
       const basamak = Math.floor(ekY / 20);
       if (basamak > aktifIs.sonBasamak && basamak < 4) {
-        const araTl = Math.max(30, Math.round((p.odul * 0.15) / 5) * 5);
+        const araTl = Math.max(30, Math.round((p.odul * 0.12) / 5) * 5);
         aktifIs.sonBasamak = basamak;
-        paraVer(araTl);
+        paraVer(araTl, 'tarla');
         bildir(`Ekim ilerlemesi %${basamak * 20} · +${araTl} ₺`);
       }
       if (ekY >= 80) {
         aktifIs.ekPrim = true;
-        aktifIs.asama = 'bitti';
-        const prim = Math.max(150, Math.round((p.odul * 0.65) / 10) * 10);
-        paraVer(prim);
-        bildir(`${p.koyAd} tarlası ekildi! +${prim} ₺ · Filizler zamanla olgunlaşacak.`);
+        aktifIs.asama = 'olgunlasma';
+        const prim = Math.max(130, Math.round((p.odul * 0.52) / 10) * 10);
+        paraVer(prim, 'tarla');
+        parselKaydet(p, 'ekili');
+        bildir(`${p.koyAd} tarlası ekildi! +${prim} ₺ · Ekin olgunlaşınca Biçerdöverle hasat et.`);
       }
     }
   }
 
-  // Ekili filizlerin zamanla altın buğday/arpaya olgunlaşması (170 → 255)
+  // Ekili filizlerin zamanla (gerçek süre ~40 sn + oyun saati ctx.o.zaman) altın buğdaya olgunlaşması
   function olgunlasmaGuncelle(dt) {
     if (!aktifKoy) return;
-    olgunZaman += dt;
+    let ekSure = dt;
+    const saat = ctx?.o?.zaman?.saat;
+    if (Number.isFinite(saat)) {
+      if (sonOyunSaati !== null) {
+        let ds = saat - sonOyunSaati;
+        if (ds < -12) ds += 24;
+        if (ds > 0 && ds < 6) ekSure = Math.max(ekSure, ds * 18);
+      }
+      sonOyunSaati = saat;
+    }
+    olgunZaman += ekSure;
     if (olgunZaman < 0.5) return;
-    const artis = Math.max(1, Math.round(olgunZaman * 2.1)); // ~40 sn'de olgunlaşır
+    const artis = Math.max(1, Math.round(olgunZaman * 2.1));
     olgunZaman = 0;
     let degisti = false;
     for (const p of aktifKoy.parseller) {
       if (p.ekiliSay <= p.olgunSay) continue;
+      const onceYuzde = parselYuzde(p, 'olgun');
       for (let j = 0; j < p.gh; j++) {
         for (let i = 0; i < p.gw; i++) {
           const idxM = j * p.gw + i;
@@ -874,10 +1109,16 @@ export function tarlaKur(ctx = {}, sec = {}) {
             p.hucreDurum[idxM] = nv;
             const px = p.qx + KENAR_PAY + i, py = p.qy + KENAR_PAY + j;
             aktifKoy.veri[(py * DOKU_BOY + px) * 4] = nv;
-            if (v < DURUM_OLGUN - 10 && nv >= DURUM_OLGUN - 10) p.olgunSay++;
+            if (v < DURUM_OLGUN - 15 && nv >= DURUM_OLGUN - 15) p.olgunSay++;
             degisti = true;
           }
         }
+      }
+      if (onceYuzde < 75 && parselYuzde(p, 'olgun') >= 75) {
+        p.hasatHedef = p.olgunSay;
+        p.bicilmisSay = 0;
+        p.hasatPrim = false;
+        parselKaydet(p, 'olgun');
       }
     }
     if (degisti) aktifKoy.doku.needsUpdate = true;
@@ -885,26 +1126,45 @@ export function tarlaKur(ctx = {}, sec = {}) {
 
   function hudGuncelle() {
     if (!hudEl) return;
-    const traktorMu = ctx?.d?.araba?.tur === 'traktor';
-    const goster = !!(aktifKoy && (takiliAlet || (aktifIs && aktifIs.koyId === aktifKoy.koy.id && aktifIs.asama !== 'bitti')));
+    const tur = ctx?.d?.araba?.tur;
+    const traktorMu = tur === 'traktor';
+    const bicerMu = tur === 'bicerdover';
+    const goster = !!(aktifKoy && (bicerMu || takiliAlet || (aktifIs && aktifIs.koyId === aktifKoy.koy.id)));
     hudEl.classList.toggle('acik', goster);
     if (goster && aktifKoy) {
       const p = aktifKoy.parseller[aktifIs?.parselIdx ?? 0] ?? aktifKoy.parseller[0];
-      const sur = Math.round(parselYuzde(p, 'surulmus'));
-      const ek = Math.round(parselYuzde(p, 'ekili'));
-      const modEk = takiliAlet?.tur === 'mibzer' || (aktifIs?.surPrim && !aktifIs?.ekPrim);
-      const yuzde = modEk ? ek : sur;
-      hudBasEl.textContent = `${aktifKoy.koy.ad} · ${p.donum} dönüm`;
-      hudAletEl.textContent = takiliAlet
-        ? `${takiliAlet.bilgi.kisa} (${takiliAlet.inik ? 'İnik' : 'Kalkık'})`
-        : (traktorMu ? 'Alet tak (F)' : 'Traktör seç (K)');
-      hudDolguEl.style.width = `${Math.min(100, yuzde)}%`;
-      hudYuzdeEl.textContent = `${modEk ? 'Ekim' : 'Sürüm'} %${yuzde}`;
+      hudDolguEl.classList.toggle('hasat', bicerMu);
+      if (bicerMu) {
+        const hasY = Math.round(parselYuzde(p, 'hasat'));
+        const tY = Math.round(tank);
+        hudBasEl.textContent = `${aktifKoy.koy.ad} · Hasat`;
+        hudAletEl.textContent = `Tank %${tY}`;
+        hudDolguEl.style.width = `${Math.min(100, tY)}%`;
+        hudYuzdeEl.textContent = `Biçilen %${hasY}`;
+        hudTusEl.textContent = tY >= 95 ? 'Römorka boşalt (F)' : 'Olgun buğdayı biç';
+      } else {
+        const sur = Math.round(parselYuzde(p, 'surulmus'));
+        const ek = Math.round(parselYuzde(p, 'ekili'));
+        const modEk = takiliAlet?.tur === 'mibzer' || (aktifIs?.surPrim && !aktifIs?.ekPrim);
+        const yuzde = modEk ? ek : sur;
+        hudBasEl.textContent = `${aktifKoy.koy.ad} · ${p.donum} dönüm`;
+        hudAletEl.textContent = takiliAlet
+          ? `${takiliAlet.bilgi.kisa} (${takiliAlet.inik ? 'İnik' : 'Kalkık'})`
+          : (traktorMu ? 'Alet tak (F)' : 'Traktör seç (K)');
+        hudDolguEl.style.width = `${Math.min(100, yuzde)}%`;
+        hudYuzdeEl.textContent = `${modEk ? 'Ekim' : 'Sürüm'} %${yuzde}`;
+        hudTusEl.textContent = 'V · İndir/Kaldır';
+      }
     }
     if (dokBtnEl) {
-      const btnAcik = !!(traktorMu && takiliAlet && takiliAlet.tur !== 'romork' && (!ctx?.kip || ctx.kip.aktifAd === 'arac'));
-      dokBtnEl.classList.toggle('gorunur', btnAcik);
-      if (btnAcik) {
+      const aracKipte = !ctx?.kip || ctx.kip.aktifAd === 'arac';
+      const btnTr = !!(traktorMu && takiliAlet && takiliAlet.tur !== 'romork' && aracKipte);
+      const btnBc = !!(bicerMu && tank >= 5 && aracKipte);
+      dokBtnEl.classList.toggle('gorunur', btnTr || btnBc);
+      if (btnBc) {
+        dokBtnEl.classList.toggle('inik', tank >= 95);
+        dokBtnEl.textContent = `Boşalt %${Math.round(tank)}`;
+      } else if (btnTr) {
         dokBtnEl.classList.toggle('inik', takiliAlet.inik);
         dokBtnEl.textContent = takiliAlet.inik ? `${takiliAlet.bilgi.kisa}: İnik` : `${takiliAlet.bilgi.kisa} İndir`;
       }
@@ -938,18 +1198,26 @@ export function tarlaKur(ctx = {}, sec = {}) {
       hudGuncelle();
     }
 
-    // 2) Traktör aracı değiştiyse aleti güvenle çıkar
+    // 2) Araç tipini kontrol et
     const araba = ctx?.d?.araba;
     const surus = ctx?.d?.surus;
     const traktorAktif = araba?.tur === 'traktor';
+    const bicerAktif = araba?.tur === 'bicerdover';
     if (takiliAlet && !traktorAktif) aletTak(null);
 
-    // 3) V tuşu ile aleti indir / kaldır
-    if (takiliAlet && traktorAktif && ctx?.girdi?.tusuAldi?.('KeyV')) {
-      aletIndir();
+    // 3) V tuşu: traktörde alet indir/kaldır; biçerdöverde boru aç/kapa
+    if (ctx?.girdi?.tusuAldi?.('KeyV')) {
+      if (takiliAlet && traktorAktif) aletIndir();
+      else if (bicerAktif) {
+        const hedef = boruAnim > 0.5 ? 0 : 1;
+        bosaltmaSure = hedef > 0.5 ? 0.01 : 0;
+        boruAnim = hedef;
+        araba?.model?.boruAc?.(boruAnim);
+        hidrolikSure = 0.35;
+      }
     }
 
-    // 4) Takılı aleti traktör arka 3 nokta askısına kilitle + aktif toprak işleme
+    // 4) Traktör aleti + toprak işleme
     let toprakCalisiyor = false;
     if (takiliAlet && traktorAktif && araba?.grup) {
       takiliAlet.guncelle(dtC);
@@ -974,27 +1242,72 @@ export function tarlaKur(ctx = {}, sec = {}) {
           const sz = barZ + rz * (s / 2) * yari;
           islenen += topragiIsle(sx, sz, yon, islev);
         }
-        // Tarla sınırının içindeyse toz, hafif çekiş yükü ve dizel motor yük sesi
         const tarlaIcinde = islenen > 0 || aktifKoy.parseller.some((p) => barX >= p.x0 && barX <= p.x1 && barZ >= p.z0 && barZ <= p.z1);
         if (tarlaIcinde) {
           toprakCalisiyor = true;
           const zY = ctx?.zemin?.y ?? ctx?.d?.zemin?.y;
-          const py = zY ? zY(barX, barZ) : (araba.grup.position.y);
-          tozYay(barX, py, barZ, -fx * hiz * 0.35, 0.35, -fz * hiz * 0.35, mobil ? 1 : 2);
-          // Hafif toprak sürüm direnci (gerçekçi traktör çekiş hissi)
+          const py = zY ? zY(barX, barZ) : araba.grup.position.y;
+          tozYay(barX, py, barZ, -fx * hiz * 0.35, 0.35, -fz * hiz * 0.35, mobil ? 1 : 2, '#9c7852');
           if (surus && Math.abs(surus.hiz) > 5.2) surus.hiz *= Math.max(0.88, 1 - dtC * 0.65);
           if (islenen > 0) hudGuncelle();
         }
       }
     }
 
-    // 5) Motor yük, hidrolik, toz ve çiftçi (toz önce güncellenir → telefonda çizim sayısı her karede ≤ 4!)
+    // 5) Biçerdöver: döner makara, olgun buğday hasadı, saman tozu, tahıl boşaltma borusu
+    if (bicerAktif && araba?.grup) {
+      const m = araba.model;
+      const hiz = Math.abs(surus?.hiz ?? 0);
+      if (m?.makara) m.makara.rotation.x += dtC * (hiz > 0.2 ? 4.4 : 1.1);
+      m?.tankDoluluk?.(tank / 100);
+
+      // Boşaltma borusu animasyonu + altın tahıl akışı
+      if (bosaltmaSure > 0) {
+        bosaltmaSure = Math.max(0, bosaltmaSure - dtC);
+        boruAnim = Math.min(1, boruAnim + dtC * 2.8);
+        m?.boruAc?.(boruAnim);
+        // Altın tahıl akışını doğrudan açık boşaltma borusu ucundan römork kasasına dök
+        araba.grup.updateMatrixWorld(true);
+        _v3.set(1.08 + 3.30 * Math.sin(boruAnim * 1.48), 2.58, 0.32 - 3.30 * Math.cos(boruAnim * 1.48)).applyMatrix4(araba.grup.matrixWorld);
+        tozYay(_v3.x, _v3.y, _v3.z, 0, -2.8, 0, mobil ? 1 : 3, '#ecc44a');
+      } else if (boruAnim > 0) {
+        boruAnim = Math.max(0, boruAnim - dtC * 2.0);
+        m?.boruAc?.(boruAnim);
+      }
+
+      if (hiz > 0.25 && aktifKoy && tank < 100) {
+        const yon = surus?.yon ?? araba.grup.rotation.y;
+        const fx = Math.sin(yon), fz = Math.cos(yon);
+        const rx = fz, rz = -fx;
+        const tablaZ = m?.tablaZ ?? 3.10;
+        const yari = (m?.tablaGenislik ?? 4.2) * 0.5;
+        const bx = (surus?.x ?? araba.grup.position.x) + fx * tablaZ;
+        const bz = (surus?.z ?? araba.grup.position.z) + fz * tablaZ;
+        let bicilen = 0;
+        for (let s = -3; s <= 3; s++) {
+          bicilen += hasatIsle(bx + rx * (s / 3) * yari, bz + rz * (s / 3) * yari, yon);
+        }
+        if (bicilen > 0) {
+          toprakCalisiyor = true;
+          const zY = ctx?.zemin?.y ?? ctx?.d?.zemin?.y;
+          const py = zY ? zY(bx, bz) : araba.grup.position.y;
+          // Ön tabladan ve arka saman kıyıcıdan altın saman tozu
+          tozYay(bx, py + 0.55, bz, -fx * 1.4, 0.7, -fz * 1.4, mobil ? 1 : 2, '#dfb958');
+          const ax = (surus?.x ?? araba.grup.position.x) - fx * 2.8;
+          const az = (surus?.z ?? araba.grup.position.z) - fz * 2.8;
+          tozYay(ax, py + 0.95, az, -fx * 2.1, 0.35, -fz * 2.1, 1, '#d6b24e');
+          hudGuncelle();
+        }
+      }
+    }
+
+    // 6) Motor yük, hidrolik, toz ve çiftçi (toz önce güncellenir → telefonda çizim sayısı her karede ≤ 4!)
     if (hidrolikSure > 0) {
       hidrolikSure -= dtC;
       ctx?.ses?.hidrolikGuncelle?.(hidrolikSure > 0);
     }
     if (toprakCalisiyor) {
-      const yuk = Math.min(1, 0.42 + Math.abs(surus?.hiz ?? 0) * 0.08);
+      const yuk = Math.min(1, 0.48 + Math.abs(surus?.hiz ?? 0) * 0.09);
       ctx?.ses?.dizelGuncelle?.(yuk, true);
       dizelCalisiyor = true;
     } else if (dizelCalisiyor) {
@@ -1014,26 +1327,32 @@ export function tarlaKur(ctx = {}, sec = {}) {
     olgunlasmaGuncelle(dtC);
   }
 
-  // Harita ve HUD için tarla işleri listesi
   function isler() {
     if (!aktifKoy) return [];
-    return aktifKoy.parseller.map((p) => ({
-      id: `tarla:${p.koyId}:${p.index}`,
-      koyId: p.koyId,
-      koyAd: p.koyAd,
-      ad: `${p.koyAd} Tarlası ${p.index + 1}`,
-      x: Math.round(p.mx),
-      z: Math.round(p.mz),
-      donum: p.donum,
-      odul: p.odul,
-      durum: parselYuzde(p, 'olgun') >= 75 ? 'olgun'
-        : parselYuzde(p, 'ekili') >= 75 ? 'ekili'
-        : parselYuzde(p, 'surulmus') >= 75 ? 'surulmus' : 'aniz',
-      surulmusYuzde: Math.round(parselYuzde(p, 'surulmus') * 10) / 10,
-      ekiliYuzde: Math.round(parselYuzde(p, 'ekili') * 10) / 10,
-      olgunYuzde: Math.round(parselYuzde(p, 'olgun') * 10) / 10,
-      aktif: !!(aktifIs && aktifIs.koyId === p.koyId && aktifIs.parselIdx === p.index),
-    }));
+    return aktifKoy.parseller.map((p) => {
+      const olg = parselYuzde(p, 'olgun');
+      const ek = parselYuzde(p, 'ekili');
+      const sur = parselYuzde(p, 'surulmus');
+      const durumAd = olg >= 60 ? 'olgun' : (ek >= 70 ? 'ekili' : (sur >= 75 ? 'surulmus' : 'aniz'));
+      const teklif = durumAd === 'olgun' ? 'Hasadı kaldır' : (durumAd === 'ekili' ? 'Ekin büyüyor' : (durumAd === 'surulmus' ? 'Tohum ek' : 'Tarlamı sür'));
+      return {
+        id: `tarla:${p.koyId}:${p.index}`,
+        koyId: p.koyId,
+        koyAd: p.koyAd,
+        ad: `${p.koyAd} Tarlası ${p.index + 1}`,
+        teklif,
+        x: Math.round(p.mx),
+        z: Math.round(p.mz),
+        donum: p.donum,
+        odul: p.odul,
+        durum: durumAd,
+        surulmusYuzde: Math.round(sur * 10) / 10,
+        ekiliYuzde: Math.round(ek * 10) / 10,
+        olgunYuzde: Math.round(olg * 10) / 10,
+        hasatYuzde: Math.round(parselYuzde(p, 'hasat') * 10) / 10,
+        aktif: !!(aktifIs && aktifIs.koyId === p.koyId && aktifIs.parselIdx === p.index),
+      };
+    });
   }
 
   function durum() {
@@ -1049,10 +1368,16 @@ export function tarlaKur(ctx = {}, sec = {}) {
       surulmusYuzde: p ? Math.round(parselYuzde(p, 'surulmus') * 10) / 10 : 0,
       ekiliYuzde: p ? Math.round(parselYuzde(p, 'ekili') * 10) / 10 : 0,
       olgunYuzde: p ? Math.round(parselYuzde(p, 'olgun') * 10) / 10 : 0,
+      bicilmisYuzde: p ? Math.round(parselYuzde(p, 'hasat') * 10) / 10 : 0,
+      tank: Math.round(tank * 10) / 10,
+      boruAcik: Math.round(boruAnim * 100) / 100,
+      balyaSayisi: aktifKoy?.balyalar?.length ?? 0,
       kazanilan: kazanilanToplam,
+      hasatKazanc,
       cizim,
       parselKonum: p ? { x: p.mx, z: p.mz, x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1 } : null,
       ciftciKonum: aktifKoy?.ciftciYer ?? null,
+      romorkKonum: aktifKoy?.romorkSlot ?? null,
     };
   }
 
@@ -1078,6 +1403,8 @@ export function tarlaKur(ctx = {}, sec = {}) {
     durum,
     aletTak,
     aletIndir,
+    tahilBosalt,
+    parselOlgunlastir,
     koyYukle,
   };
 }
