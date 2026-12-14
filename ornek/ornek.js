@@ -1094,6 +1094,7 @@ async function basla() {
       koySayac: () => koyDunya?.sayac() ?? null,
       koyGit: (ad, kip = 'arazi') => { const q = koyDunya?.liste.find((v) => v.ad === ad); if (!q) return false; const p = q.durak(); isinlanHemen({ id: 'koy:' + q.id, ad: q.ad, arac: true, ...p }, kip); return p; },
       zeminTuru: (x, z) => zemin.zeminTuru?.(x, z) ?? null,
+      fotoKamera: (x, y, z, yon, egim) => { fotoModAyarla(true); fotoPos.set(x, y, z); fotoYon = yon; fotoEgim = egim; }, // deneme: serbest kamerayı konumla (fotoğraf modu)
       hiz: Math.abs(k.hiz * 3.6),
       x: Math.round(k.x * 10) / 10,
       y: Math.round(k.y * 100) / 100,

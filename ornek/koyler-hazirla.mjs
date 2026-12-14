@@ -1,7 +1,7 @@
 // Doğubayazıt köyleri için veri hazırlayıcı (bir kez çalışır).
 // Girdi: OSM (Overpass; ciktilar/onbellek/osm/koy-*.json), Microsoft bina tabanları (ciktilar/onbellek/ms-binalar),
 //        Copernicus GLO-30 yükseklik (eski projenin önbelleği, E043/E044).
-// Çıktı: ornek/veri/koyler.json  { karo, koyler, yollar, camurlar, tabelalar }
+// Çıktı: ornek/veri/koyler.json  { karo, koyler, yollar, camurlar, tabelalar, dereler, sular, elektrik }
 //        ornek/veri/koyler.bin   2 km'lik köy karolarının 20 m yükseklik ızgaraları (101×101) (Uint16 desimetre, 1000 m tabanlı, art arda)
 //        ornek/veri/koyler-ortu.bin  aynı ızgaraların ESA WorldCover sınıfları (Uint8)
 // Köy adları OSM'deki 'name' etiketinden; uydurma ad yok. Adsız mezralar listede, adsız gösterilir.
@@ -35,7 +35,7 @@ for (const e of ham) {
   if (lat == null) continue;
   const [x, z] = xz(lat, lon);
   if (!icinde(UZAK, x, z, -500)) continue; // kaba arazinin dışında (çok uzak) köy alınmaz
-  koyler.push({ id: 'k' + e.id, ad: t.name ?? null, adKu: t['name:ku'] ?? null, tur: t.place, x: Math.round(x), z: Math.round(z), wikidata: t.wikidata ?? null, binalar: [], cami: [], okul: [], cesme: [] });
+  koyler.push({ id: 'k' + e.id, ad: t.name ?? null, adKu: t['name:ku'] ?? null, tur: t.place, x: Math.round(x), z: Math.round(z), wikidata: t.wikidata ?? null, binalar: [], cami: [], okul: [], cesme: [], mezarlik: [], duvar: [], saha: [] });
 }
 console.log(`köy ${koyler.filter((k) => k.tur === 'village').length}, mezra ${koyler.filter((k) => k.tur === 'hamlet').length}`);
 
@@ -107,7 +107,11 @@ for (const e of binaOge) {
   const tur = t.amenity === 'place_of_worship' || t.building === 'mosque' ? 'cami' : t.amenity === 'school' || t.building === 'school' ? 'okul' : t.building === 'barn' || t.building === 'farm_auxiliary' || t.building === 'cowshed' || t.building === 'stable' ? 'ahir' : 'ev';
   if (tur === 'cami') k.cami.push([Math.round(cx), Math.round(cz)]);
   if (tur === 'okul') k.okul.push([Math.round(cx), Math.round(cz)]);
-  k.binalar.push({ p, tur, kaynak: 'o' }); osmB++;
+  const ek = {}; // OSM'de varsa kat sayısı ve çatı biçimi/rengi (çok az binada var)
+  if (Number(t['building:levels']) > 0) ek.kat = Math.round(Number(t['building:levels']));
+  if (t['roof:shape']) ek.cati = t['roof:shape'];
+  if (t['roof:colour']) ek.catiRenk = t['roof:colour'];
+  k.binalar.push({ p, tur, kaynak: 'o', ...ek }); osmB++;
 }
 for (const dosya of fs.readdirSync(path.join(ONB, 'ms-binalar'))) {
   const satirlar = zlib.gunzipSync(fs.readFileSync(path.join(ONB, 'ms-binalar', dosya))).toString('utf8').split('\n');
@@ -127,6 +131,43 @@ for (const dosya of fs.readdirSync(path.join(ONB, 'ms-binalar'))) {
   }
 }
 console.log(`köy binası: OSM ${osmB}, Microsoft ${msB}`);
+
+// ---- ek OSM: cami ve okul alanları, çeşme ve pınarlar, mezarlıklar, taş duvarlar, sahalar (köye); dereler, göletler, elektrik hatları (ilçe) ----
+const ekOge = ['koy-ek0.json', 'koy-ek1.json', 'koy-ek2.json', 'koy-ek3.json'].flatMap(osmOku);
+const gorulenEk = new Set(), dereler = [], sular = [], elektrik = [], ekSay = { cami: 0, okul: 0, cesme: 0, mezarlik: 0, duvar: 0, saha: 0 };
+const kasabaDisi = (n) => { const r = []; let q = []; for (const v of n) { if (kasabaIci(v[0], v[1])) { if (q.length > 1) r.push(q); q = []; } else q.push(v); } if (q.length > 1) r.push(q); return r; };
+const alanaAta = (k, p, tur, avluEsik) => { // alanın içindeki en büyük binayı o türe çevir; içinde bina yoksa alanın kendisi bina olur (küçükse)
+  const icteki = k.binalar.filter((b) => { const [x, z] = merkez(b.p); return icindeMi(x, z, p); }).sort((a, b) => alan(b.p) - alan(a.p));
+  if (icteki.length) { icteki[0].tur = tur; return true; }
+  if (alan(p) < avluEsik) { k.binalar.push({ p, tur, kaynak: 'o' }); return true; }
+  return false;
+};
+for (const e of ekOge) {
+  if (gorulenEk.has(e.type + e.id)) continue; gorulenEk.add(e.type + e.id);
+  const t = e.tags ?? {};
+  if (e.type === 'node') {
+    const [x, z] = xz(e.lat, e.lon); if (kasabaIci(x, z)) continue;
+    const yer = [Math.round(x), Math.round(z)];
+    if (/^(drinking_water|fountain|water_point)$/.test(t.amenity ?? '') || t.natural === 'spring') { const k = enYakinKoy(x, z, 1500); if (k) { k.cesme.push(yer); ekSay.cesme++; } }
+    else if (t.amenity === 'place_of_worship') { const k = enYakinKoy(x, z, 1300); if (k && !k.cami.some(([a, b]) => Math.hypot(a - x, b - z) < 30)) k.cami.push(yer); }
+    else if (t.amenity === 'school') { const k = enYakinKoy(x, z, 1300); if (k && !k.okul.some(([a, b]) => Math.hypot(a - x, b - z) < 30)) k.okul.push(yer); }
+    continue;
+  }
+  if (!e.geometry || e.geometry.length < 2) continue;
+  const n = e.geometry.map((g) => xz(g.lat, g.lon).map((v) => Math.round(v * 10) / 10));
+  const kapali = n.length > 3 && n[0][0] === n[n.length - 1][0] && n[0][1] === n[n.length - 1][1], p = kapali ? n.slice(0, -1) : n;
+  if (t.waterway) { for (const q of kasabaDisi(n)) dereler.push({ tur: t.waterway, ad: t.name ?? null, n: q }); continue; }
+  if (t.power) { for (const q of kasabaDisi(n)) elektrik.push({ tur: t.power, n: q }); continue; }
+  const [cx, cz] = merkez(p);
+  if (kasabaIci(cx, cz)) continue;
+  if (kapali && (t.natural === 'water' || t.landuse === 'reservoir' || t.landuse === 'basin')) { if (alan(p) < 4e6) sular.push({ p }); continue; }
+  if (kapali && t.amenity === 'place_of_worship') { const k = enYakinKoy(cx, cz, 1300); if (k && alanaAta(k, p, 'cami', 2500)) { ekSay.cami++; if (!k.cami.some(([a, b]) => Math.hypot(a - cx, b - cz) < 30)) k.cami.push([Math.round(cx), Math.round(cz)]); } continue; }
+  if (kapali && t.amenity === 'school') { const k = enYakinKoy(cx, cz, 1300); if (k && alanaAta(k, p, 'okul', 1500)) { ekSay.okul++; if (!k.okul.some(([a, b]) => Math.hypot(a - cx, b - cz) < 30)) k.okul.push([Math.round(cx), Math.round(cz)]); } continue; }
+  if (kapali && (t.landuse === 'cemetery' || t.amenity === 'grave_yard')) { const k = enYakinKoy(cx, cz, 2000); if (k) { k.mezarlik.push(p); ekSay.mezarlik++; } continue; }
+  if (kapali && t.leisure === 'pitch') { const k = enYakinKoy(cx, cz, 1500); if (k) { k.saha.push(p); ekSay.saha++; } continue; }
+  if (t.barrier === 'wall' || t.barrier === 'retaining_wall') { const k = enYakinKoy(cx, cz, 1300); if (k) { k.duvar.push(n); ekSay.duvar++; } continue; }
+}
+console.log(`ek OSM: köylere ${JSON.stringify(ekSay)}; ilçede dere ${dereler.length}, gölet ${sular.length}, elektrik hattı ${elektrik.length}`);
 
 // ---- 20 m köy karoları: ilçe 1 km'lik kafese bölünür; köyün evlerini (ve merkezin ±500 m'sini) 150 m payla örten karolar ayrıntılı olur ----
 // Komşu karolar ortak kenarlarda aynı örnekleri taşır (dikiş yok). Mevcut ayrıntılı ızgaralara (kasaba, dağ, meteor, Nuh)
@@ -192,7 +233,7 @@ for (const y of yollar) {
       const aralik = k ? 110 : y.yuzey === 'toprak' ? 260 : 600;
       if (iz < aralik) continue;
       iz = 0;
-      if (H(x, z) < (k ? 0.5 : 0.35)) camurlar.push([Math.round(x), Math.round(z), Math.round(5 + H(z, x) * 9)]);
+      if (H(x, z) < (k ? 0.5 : 0.35)) camurlar.push([Math.round(x), Math.round(z), Math.round(k ? 4 + H(z, x) * 5 : 5 + H(z, x) * 7)]);
     }
   }
 }
@@ -223,11 +264,11 @@ console.log(`köy tabelası ${tabelalar.length}`);
 // yükseklik Uint16: h = 1000 + v / 10 (desimetre; köyler 1.500–2.700 m arasında) — dosya yarıya iner
 fs.writeFileSync(path.join(CIKTI, 'koyler.bin'), Buffer.concat(parcalar.map((h) => Buffer.from(Uint16Array.from(h, (v) => Math.max(0, Math.min(65535, Math.round((v - 1000) * 10)))).buffer))));
 fs.writeFileSync(path.join(CIKTI, 'koyler-ortu.bin'), Buffer.concat(ortuParcalar.map((h) => Buffer.from(h.buffer))));
-for (const k of koyler) { if (!k.ad) delete k.ad; if (!k.adKu) delete k.adKu; if (!k.wikidata) delete k.wikidata; for (const b of k.binalar) delete b.kaynak; }
+for (const k of koyler) { if (!k.ad) delete k.ad; if (!k.adKu) delete k.adKu; if (!k.wikidata) delete k.wikidata; for (const b of k.binalar) delete b.kaynak; for (const a of ['mezarlik', 'duvar', 'saha', 'cesme']) if (!k[a].length) delete k[a]; }
 fs.writeFileSync(path.join(CIKTI, 'koyler.json'), JSON.stringify({
   kaynak: 'Köy adları ve konumları, yollar, OSM binaları: © OpenStreetMap katkıda bulunanları (ODbL). Bina tabanları: Microsoft (ODbL). Yükselti: Copernicus GLO-30. Arazi örtüsü: ESA WorldCover 2021 (CC BY 4.0).',
   karo: { x0: KX0, z0: KZ0, boy: KARO, adim: ADIM, n: KN, liste: karolar },
-  koyler, yollar, camurlar, tabelalar,
+  koyler, yollar, camurlar, tabelalar, dereler, sular, elektrik,
 }));
 const mb = (f) => (fs.statSync(path.join(CIKTI, f)).size / 1048576).toFixed(2) + ' MB';
 console.log(`dosyalar: koyler.json ${mb('koyler.json')}, koyler.bin ${mb('koyler.bin')}`);
