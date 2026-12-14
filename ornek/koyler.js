@@ -724,7 +724,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   // köy içi elektrik: köy yollarının bir yanında 38 m'de bir ahşap direk, aralarında iki tel; bazı evlere direkten tel iner
   const _elM = { dir: null };
   function koyElektrigi(k, Rk) {
-    const T = new Topla(), tel = [], direkler = [];
+    const T = new Topla(), tel = [], direkler = [], lambalar = []; // lambalar: üç direkte bir, yola uzanan kolda lamba (isik-havuzu.js gece yakar)
     for (const y of yollar) {
       if (!y.n.some(([x, z]) => Math.hypot(x - k.x, z - k.z) < Rk)) continue;
       const pts = ornekle(y.n, 38); let onceki = null;
@@ -739,6 +739,12 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
         const tepe = [x + tx * egik * 7.8, z + tz * egik * 7.8];
         if (onceki) telKur(tel, onceki.p, tepe, 'ahsap', null, onceki.y, yy);
         onceki = { p: tepe, y: yy }; direkler.push({ x: tepe[0], z: tepe[1], y: yy });
+        if (direkler.length % 3 === 1) { // lamba kolu yola doğru (direk yolun sağ yanında: yol −n yönünde)
+          const lx = tepe[0] + tz * 1.2, lz = tepe[1] - tx * 1.2;
+          yonluKutu(T, (tepe[0] + lx) / 2, yy + 7.05, (tepe[1] + lz) / 2, tz, -tx, 0.62, 0.03, 0.05, R_AHSAP);
+          yonluKutu(T, lx, yy + 6.88, lz, tx, tz, 0.12, 0.22, 0.12, R_IZOL);
+          lambalar.push([lx, yy + 6.86, lz]);
+        }
       }
     }
     // evlere inen teller (direğin 30 m çevresindeki evlerin bir kısmı)
@@ -751,6 +757,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     }
     if (!T.n) return null;
     const m = new THREE.Mesh(T.geometri(true), binaM); m.name = 'koy_elektrik'; m.castShadow = !mobil; m.receiveShadow = true;
+    m.userData.lambalar = lambalar;
     if (tel.length) m.add(telCizgi(tel));
     return m;
   }

@@ -9,7 +9,7 @@ const RENKLER = [
   '#b5382a', '#26496e', '#2f5e48', '#d4b87c', '#7a4d35',
 ];
 
-export function trafikKur(sahne, yolAgi, zemin, { adet = 24, darbeCb = null } = {}) {
+export function trafikKur(sahne, yolAgi, zemin, { adet = 24, darbeCb = null, geceAl = null } = {}) {
   const grup = new THREE.Group();
   grup.name = 'trafik_araclari';
   sahne.add(grup);
@@ -17,6 +17,13 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 24, darbeCb = null } = 
   if (!yolAgi?.dugum?.length) return { grup, araclar: [], guncelle() {} };
 
   const araclar = [];
+  // gece lambaları: ön farlar (sıcak beyaz) ve arka stoplar (kırmızı; frende parlak); ışıksız, parlayan camlar (2 çizim)
+  const lambaG = new THREE.BoxGeometry(0.36, 0.14, 0.03);
+  const onLamba = new THREE.InstancedMesh(lambaG, new THREE.MeshBasicMaterial({ color: '#fff3d2' }), adet * 2);
+  const arkaLamba = new THREE.InstancedMesh(lambaG, new THREE.MeshBasicMaterial({ color: '#ffffff' }), adet * 2);
+  for (const m of [onLamba, arkaLamba]) { m.count = 0; m.frustumCulled = false; m.visible = false; grup.add(m); }
+  const LAMBA_ON = [[0.56, 0.68, 2.13], [-0.56, 0.68, 2.13]], LAMBA_ARKA = [[0.55, 0.72, -2.13], [-0.55, 0.72, -2.13]];
+  const _m = new THREE.Matrix4(), _o = new THREE.Matrix4(), _r = new THREE.Color(), STOP = new THREE.Color('#ff2a14'), ARKA = new THREE.Color('#8a120a');
 
   function yerlestir(a, ox, oz, minR = 140, maxR = 540) {
     // Oyuncu çevresindeki kovalardan rastgele uygun bir yol kenarı seç
@@ -180,6 +187,26 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 24, darbeCb = null } = 
           a.hiz = 0;
         }
       }
+      a.fren = onEngel && a.hiz > 0.3;
+    }
+    // gece: etkin araçların far ve stop camları
+    const gece = geceAl?.() ?? 0, acik = gece > 0.2;
+    onLamba.visible = arkaLamba.visible = acik;
+    if (acik) {
+      let n = 0;
+      for (let i = 0; i < aktifAdet; i++) {
+        const a = araclar[i]; if (!a.grup.visible) continue;
+        a.grup.updateMatrix();
+        for (let k = 0; k < 2; k++) {
+          onLamba.setMatrixAt(n + k, _m.multiplyMatrices(a.grup.matrix, _o.makeTranslation(...LAMBA_ON[k])));
+          arkaLamba.setMatrixAt(n + k, _m.multiplyMatrices(a.grup.matrix, _o.makeTranslation(...LAMBA_ARKA[k])));
+          arkaLamba.setColorAt(n + k, a.fren ? STOP : ARKA);
+        }
+        n += 2;
+      }
+      onLamba.count = arkaLamba.count = n;
+      onLamba.instanceMatrix.needsUpdate = arkaLamba.instanceMatrix.needsUpdate = true;
+      if (arkaLamba.instanceColor) arkaLamba.instanceColor.needsUpdate = true;
     }
   }
 

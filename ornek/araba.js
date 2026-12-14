@@ -422,6 +422,14 @@ export function arabaOlustur(sec = {}) {
     renkAyarla(hex) {
       if (hex) govdeM.color.set(hex);
     },
+    // lambalar (arac-isiklari.js): far 0|1|2, stop, geri, sinyal (iki yan birlikte yanar), gece stop camları hafif parlar
+    lambalar({ far = 0, stop = false, geri = false, sinyal = 0, sinyalYanik = false } = {}) {
+      farM.emissive.set(far ? '#fff0c0' : A.farIsik); farM.emissiveIntensity = far === 2 ? 2.6 : far ? 1.7 : 1;
+      stopM.emissive.set(stop ? '#ff1e0e' : far ? '#8a0c06' : '#6b0d08'); stopM.emissiveIntensity = stop ? 2.4 : far ? 1.4 : 1;
+      geriM.emissive.set(geri ? '#ffffff' : '#000000'); geriM.emissiveIntensity = geri ? 1.5 : 1;
+      const yan = sinyal && sinyalYanik;
+      sinyalM.emissive.set(yan ? '#ffa020' : '#5c3406'); sinyalM.emissiveIntensity = yan ? 2.4 : 1;
+    },
     plakaAyarla(yazi) {
       const temiz = String(yazi ?? '04 AGR 04').toUpperCase().trim().slice(0, 12) || '04 AGR 04';
       const yeniM = plakaMalzemesi(temiz, ozelMalzeme);

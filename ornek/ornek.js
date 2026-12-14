@@ -2,6 +2,8 @@
 import * as THREE from './lib/three.module.js';
 import { dunyaKur, gokOlustur, yenidenOrnekle, AYAR } from './sahne.js';
 import { surusAyarindan } from './surus.js';
+import { aracIsiklariKur } from './arac-isiklari.js';
+import { isikHavuzuKur } from './isik-havuzu.js';
 import { PROFIL } from './stiller/ortak.js';
 import { gunlukBaslat } from './gunluk.js';
 import { dokunmatikKur } from './dokunmatik.js';
@@ -666,6 +668,9 @@ async function basla() {
     spot.target = hedefN;
     farIsiklari.push(spot);
   }
+  // lambalar (arac-isiklari.js): J far kipi, Q/E sinyal, stop, geri, gösterge; iki spot sürülen araca taşınır
+  ctx.isiklar = aracIsiklariKur(ctx, { farlar: farIsiklari, bildir: (y) => oyunUi.bildir(y) });
+  const isikHavuzu = isikHavuzuKur(sahne, zemin, { mobil: MOBIL }); // gece sokak ve köy lambalarının altında ışık havuzu + hale
 
   // ---- Kurye işleri, meslek görevleri ve oyun arayüzü ----
   const isler = new IsYoneticisi(d, { yollar: sehir.yollar });
@@ -716,7 +721,7 @@ async function basla() {
       araba.tekerYaricap = a.tekerYaricap ?? 0.34; araba.tur = tur;
       Object.assign(surus.oz, { torkTaban: 5.4 * olcek, torkEk: 4.0 * olcek }, surusAyarindan(a, tur)); // güç, ilk ivme, fren, tutunma, ağırlık (surus.js)
       araba.model = m; // kabin kamerası, direksiyon, ibreler, lambalar (araclar-modeller.js arayüzü)
-      for (const f of farIsiklari) { f.position.z = aks / 2 + 0.85; f.position.y = 0.55 + (a.yerdenYukseklik ?? 0.2) * 1.2; }
+      ctx.isiklar?.aracDegisti(); // farlar yeni aracın far noktalarına (arac-isiklari.js)
       return true;
     };
     const kayitli = garajKayitOku();
@@ -836,7 +841,7 @@ async function basla() {
     if (d.tabelalar?.length) sahne.add(tabelaGrupKur(d.tabelalar, maxAniso));
   }, 60);
   setTimeout(() => {
-    trafik = trafikKur(sahne, isler.ag, zemin, { adet: MOBIL ? 8 : KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => isler.darbe(s) });
+    trafik = trafikKur(sahne, isler.ag, zemin, { adet: MOBIL ? 8 : KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => isler.darbe(s), geceAl: () => zaman?.gece ?? 0 });
     if (kalabalikOran < 1) trafik.sinirla(kalabalikOran);
     hayat = hayatKur(ctx, {
       sehir, maxAniso,
@@ -997,9 +1002,8 @@ async function basla() {
     // Akan gün saati ve gece araç farları
     if (zaman && !pasaj.icerde) {
       if (!fotoMod) zaman.guncelle(dt);
-      const farAcik = zaman.gece > 0.2;
-      const farGuc = farAcik ? zaman.gece * 65 : 0;
-      for (const fl of farIsiklari) { fl.visible = farAcik; fl.intensity = farGuc; }
+      ctx.isiklar.kare(); // sürülmeyen araçta farlar gece otomatik (arac-isiklari.js)
+      isikHavuzu.guncelle(dt, kamera, zaman.gece);
     }
 
     // Fotoğraf modu: serbest uçan kamera (WASD + Q/E + Shift + fare)

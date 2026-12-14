@@ -88,8 +88,8 @@ async function olcum() {
 async function gece() {
   const { s, hatalar } = await ac('saat=22');
   // kasabada bir cadde (çarşıya yakın ana yol): farlar, sokak lambaları, stop lambası
-  await s.evaluate(() => window.__oyun.testGit(-2600, -1960, 'arac', 2.3));
-  await bekle(1500);
+  // başlangıç noktası çarşıya yakın: sokak lambaları burada
+  await s.keyboard.down('KeyW'); await bekle(2500); await s.keyboard.up('KeyW'); await bekle(1200);
   await s.screenshot({ path: path.join(CIK, 'gece-far.png') });
   await s.keyboard.press('KeyJ'); await bekle(500); // uzun far
   await s.screenshot({ path: path.join(CIK, 'gece-uzunfar.png') });
@@ -101,13 +101,18 @@ async function gece() {
   await s.screenshot({ path: path.join(CIK, 'gece-sinyal.png') });
   await s.keyboard.press('KeyQ');
   // sokak lambaları: yukarıdan
-  await s.evaluate(() => { const o = window.__oyun; window.__oyun.fotoKamera(o.x - 40, o.y + 25, o.z - 40, Math.PI / 4, -0.45); });
+  await s.evaluate(() => { const o = window.__oyun; window.__oyun.fotoKamera(o.x - 30, o.y + 18, o.z - 30, Math.PI / 4, -0.42); });
   await bekle(900);
   await s.screenshot({ path: path.join(CIK, 'gece-sokak.png') });
   await s.keyboard.press('KeyP'); await bekle(300);
   // köyde gece (4x4)
   await s.evaluate(() => window.__oyun.koyGit('Karabulak', 'arazi')); await bekle(2500);
   await s.screenshot({ path: path.join(CIK, 'gece-koy-4x4.png') });
+  await bekle(1500);
+  await s.evaluate(() => { const o = window.__oyun; window.__oyun.fotoKamera(o.x - 25, o.y + 14, o.z - 25, Math.PI / 4, -0.4); });
+  await bekle(1200);
+  await s.screenshot({ path: path.join(CIK, 'gece-koy-lamba.png') });
+  await s.keyboard.press('KeyP'); await bekle(300);
   console.log('gece görüntüleri yazıldı', hatalar.length ? 'HATA ' + hatalar.join(' | ') : '');
   hataSay += hatalar.length;
   await s.close();
