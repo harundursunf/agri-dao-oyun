@@ -15,6 +15,7 @@ import { birlestirStatik } from './birlestir.js';
 import { eskit } from './eskitme.js';
 import { Ag, C, LAMBA, lambaMalzemesiKur, aracIciKur } from './arac-ic.js';
 import { sporArabaOlustur, SPOR_SURUS } from './arac-gercekci.js';
+import { luksArabaOlustur, LUKS_SURUS } from './arac-luks.js';
 
 const PLAKA_ONBELLEK = new Map();
 const HARFLER = 'ABCDEFGHKLMNPRSTUVYZ';
@@ -138,6 +139,15 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#b3141b',
     varsayilanPlaka: '04 SPR 04',
     surusAyar: { ...SPOR_SURUS },
+  },
+  {
+    tur: 'luks',
+    ad: 'Lüks GT',
+    etiket: 'Lüks GT',
+    aciklama: 'Büyük, ağır ve çok güçlü 2+2 gran turizmo. Uzun kaput, akan arka, 21" jantlar; konyak deri, ceviz, geniş dijital ekran. ~300 km/sa, yumuşak süspansiyon. Toprak yol için değil.',
+    varsayilanRenk: '#101a31',
+    varsayilanPlaka: '04 GT 04',
+    surusAyar: { ...LUKS_SURUS },
   },
 ];
 
@@ -2117,6 +2127,7 @@ const KURUCULAR = {
   tir: (b, s) => tirKur(b, s),
   otobus: (b, s) => otobusKur(b, s),
   spor: (b, s) => sporArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  luks: (b, s) => luksArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
 };
 
 export function aracBilgiAl(tur) {
