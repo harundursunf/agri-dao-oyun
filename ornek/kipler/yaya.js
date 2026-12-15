@@ -3,6 +3,7 @@
 // bina içi koruma (duvar kayması), yaya çarşısında serbest yürüme ve F ile arabaya binme.
 import { oyuncuKarakteriOlustur } from '../oyuncu-karakter.js'; // oyuncu: kullanıcının verdiği görüntüdeki karakter
 import { secimliKarakterKur } from '../glb-karakter.js'; // seçilen GLB karakter (MakeHuman), yüklenene kadar çizim
+import { aracEngelCoz } from '../arac-engel.js'; // araçların içinden geçmesin
 
 const KAMERALAR = [
   { geri: 4.6, yuk: 2.05, bakYuk: 1.48 },
@@ -190,6 +191,13 @@ export function yayaKipiKur(ctx) {
             }
           }
         }
+      }
+
+      // Araçlar: yaya içlerinden geçmez (arac-engel.js: trafik, park etmiş oyuncu arabası, galeri...); hareket eden araç iter.
+      // İtilen nokta bina içine düşüyorsa kabul edilmez (yaya duvarla araç arasında kalır).
+      if (!c.pasaj?.icerde) {
+        const it = aracEngelCoz(x, y, z, 0.32, c.d.araba?.grup ?? null);
+        if (it.carpti && !c.d.dizin.icinde(it.x, it.z)) { x = it.x; z = it.z; }
       }
 
       // Zıplama (Space) ve zemin teması (yuzeyY)

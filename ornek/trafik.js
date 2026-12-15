@@ -4,6 +4,7 @@
 import * as THREE from './lib/three.module.js';
 import { aracModeliOlustur } from './araclar-modeller.js';
 import { AYAR } from './sahne.js';
+import { aracKaynagiEkle } from './arac-engel.js'; // yaya araçların içinden geçmesin
 
 const RENKLER = [
   '#f0eee8', '#e5e2da', '#c6c9ce', '#6c737d', '#3e444d',
@@ -92,6 +93,7 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
 
   let ilkYerlesim = false;
   let aktifAdet = araclar.length;
+  aracKaynagiEkle((cb) => { for (let i = 0; i < aktifAdet; i++) if (araclar[i].grup.visible) cb(araclar[i].grup); });
   function sinirla(oran) {
     aktifAdet = Math.max(4, Math.min(araclar.length, Math.round(araclar.length * oran)));
     for (let i = aktifAdet; i < araclar.length; i++) araclar[i].grup.visible = false;

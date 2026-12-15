@@ -8,6 +8,7 @@ import { AraziSurus } from '../surus.js';
 import { AYAR } from '../sahne.js';
 import { araziAraciOlustur } from '../arazi-araci.js';
 import { surusKamerasiKur } from '../kabin.js';
+import { aracKaynagiEkle } from '../arac-engel.js'; // inip yürürken yaya arazi aracının içinden geçmesin
 
 const KAMERALAR = [
   { ad: 'Yakın', geri: 9.4, yuk: 3.5, bakIleri: 4.5, bakYuk: 1.6 },
@@ -95,6 +96,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
   const s = new AraziSurus(zemin, d.dizin, bas);
   const model = araziAraciOlustur({ mobil });
   sahne.add(model.grup);
+  aracKaynagiEkle((cb) => { if (model.grup.visible) cb(model.grup); });
   const camurP = katmanKur(mobil ? 70 : 170, '#3b2a1b', mobil ? 0.15 : 0.12, 9.8, false);
   const tozP = katmanKur(mobil ? 36 : 90, '#b9a585', mobil ? 2.1 : 1.7, -0.25, true);
   const parcaciklar = new THREE.Group(); parcaciklar.name = 'arazi_parcacik';

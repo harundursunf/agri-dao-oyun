@@ -10,15 +10,18 @@ import * as THREE from './lib/three.module.js';
 import { Ag, C } from './arac-ic.js';
 import { aracModeliOlustur } from './araclar-modeller.js';
 import { tabelaMesh } from './tabela.js';
+import { aracKutusuOlc, sabitAracEkle } from './arac-engel.js'; // yaya sergi araçlarının içinden geçmesin
 
 // Doğubayazıt ana caddesi kenarında doğrulanmış boş arsa (bina ve yol dışı; +Z yola bakar)
 export const GALERI = { x: -4013.9, z: -3394.0, yon: -1.611 };
 // Çarşı yakınında kaldırım kenarında doğrulanmış taksi durağı konumu (+Z yola bakar)
 export const TAKSI_DURAGI = { x: -3925.2, z: -2794.2, yon: 0.911 };
 
-// Bir araç modelinin (ic:false) tüm alt ağlarını tek köşe-renkli Ag içine birleştir (tek çizim!)
+// Bir araç modelinin (ic:false) tüm alt ağlarını tek köşe-renkli Ag içine birleştir (tek çizim!).
+// Döner: aracın kendi eksenindeki taban kutusu (arac-engel.js; yaya çarpışması için).
 function araciAgaEkle(hedefAg, tur, { x = 0, y = 0, z = 0, ry = 0, renk = null, mobil = true } = {}) {
   const m = aracModeliOlustur(tur, { ic: false, mobil, ...(renk ? { renk } : {}) });
+  const kutu = aracKutusuOlc(m.grup); // grup henüz kimlik dönüşümünde: yerel kutu
   m.grup.position.set(x, y, z);
   m.grup.rotation.set(0, ry, 0);
   m.grup.updateMatrixWorld(true);
@@ -46,6 +49,7 @@ function araciAgaEkle(hedefAg, tur, { x = 0, y = 0, z = 0, ry = 0, renk = null, 
     if (o.material) matSet.add(o.material);
   });
   for (const mt of matSet) mt.dispose();
+  return kutu;
 }
 
 // Alanın bina veya yol üstünde olup olmadığını doğrula (gerekirse en yakın güvenli noktaya kaydır)
@@ -188,7 +192,8 @@ function otoGaleriKur(konum, zemin, mobil, matYapi, matArac) {
         { tur: 'panelvan',  x:  4.9, z: -2.75, ry: -0.22, renk: '#e9e8e2' },
       ];
   for (const s of sergiler) {
-    araciAgaEkle(sergiAg, s.tur, { x: s.x, y: 0.075, z: s.z, ry: s.ry, renk: s.renk, mobil: true });
+    const kutu = araciAgaEkle(sergiAg, s.tur, { x: s.x, y: 0.075, z: s.z, ry: s.ry, renk: s.renk, mobil: true });
+    sabitAracEkle(g, { x: s.x, z: s.z, yon: s.ry, kutu });
   }
   const aracMesh = new THREE.Mesh(sergiAg.geometri(true, false), matArac);
   aracMesh.name = 'galeri_araclar';
@@ -275,7 +280,8 @@ function taksiDuragiKur(konum, zemin, mobil, matYapi, matArac) {
     { x: 3.75, z: 0.15, ry: -0.05 },
   ];
   for (const p of parklar) {
-    araciAgaEkle(taksiAg, 'taksi', { x: p.x, y: 0.08, z: p.z, ry: p.ry, renk: '#f2be1a', mobil: true });
+    const kutu = araciAgaEkle(taksiAg, 'taksi', { x: p.x, y: 0.08, z: p.z, ry: p.ry, renk: '#f2be1a', mobil: true });
+    sabitAracEkle(g, { x: p.x, z: p.z, yon: p.ry, kutu });
   }
   const aracMesh = new THREE.Mesh(taksiAg.geometri(true, false), matArac);
   aracMesh.name = 'taksi_araclar';

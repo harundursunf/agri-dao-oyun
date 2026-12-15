@@ -6,6 +6,7 @@
 // Performans: masaüstünde ≤ 16, telefonda ≤ 6 araç; araç başına ≤ 3 çizim (ic:false); guncelle ≤ 0,5 ms/kare.
 import * as THREE from './lib/three.module.js';
 import { aracModeliOlustur, rastgeleTirPlaka } from './araclar-modeller.js';
+import { aracKaynagiEkle } from './arac-engel.js'; // yaya araçların içinden geçmesin
 
 const KOVA_BOY = 250;          // Uzamsal yol kovası boyutu (m)
 const DOGUM_MIN = 400;         // Oyuncudan en yakın doğum mesafesi (m)
@@ -175,6 +176,7 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
   // ---------------- 2) Araç havuzu (tür başına yeniden kullanılır; ≤ 3 çizim/araç) ----------------
   const havuz = new Map(); // tur → [aracSlot, ...]
   const aktifler = [];     // şu an yolda olan en çok maksAktif araç
+  const engelSil = aracKaynagiEkle((cb) => { for (const a of aktifler) if (a.grup.visible) cb(a.grup); });
   let slotSayac = 0;
 
   function slotAl(tur) {
@@ -608,6 +610,7 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
   }
 
   function dispose() {
+    engelSil();
     aktifler.length = 0;
     for (const liste of havuz.values()) {
       for (const s of liste) {

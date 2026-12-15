@@ -10,6 +10,7 @@ import { tekerTemasKur } from './teker-temas.js';
 import { AYAR } from './sahne.js';
 import { minibusOlustur } from './minibus.js';
 import { aracModeliOlustur } from './araclar-modeller.js';
+import { aracKaynagiEkle } from './arac-engel.js'; // yaya minibüsün içinden geçmesin
 import { karakterOlustur } from './karakter.js';
 
 const OZ = { max: 24, maxGeri: 6, torkTaban: 3.5, torkEk: 2.3, cekis: 8.8, fren: 12.5, camurMu: 0.2, camurDirenc: 1.0, kazmaCeza: 0.5, burun: 3.1, yariEn: 1.0, aks: 3.4, dikEsik: 0.5 };
@@ -44,6 +45,7 @@ function minibusKipiKur(ctx, { bildir, park }) {
   try { model = aracModeliOlustur('minibus', { mobil }); if (!model?.kapi || !model.kapiAc || !model.yolcuAyarla || !model.kabinGoz) throw new Error('eksik arayüz'); }
   catch (h) { console.warn('Gemini minibüsü kurulamadı, sade minibüs', h); model = minibusOlustur({ mobil }); }
   sahne.add(model.grup);
+  aracKaynagiEkle((cb) => { if (model.grup.visible) cb(model.grup); });
   // ağır araç: güç, fren, tutunma, ağırlık ve yatış garajdaki minibüs ayarından (surus.js: surusAyarindan)
   const s = new Surus(zemin, d.dizin, park, { ...OZ, ...surusAyarindan(model.surusAyar ?? { maxHiz: 24, ivme: 6.2, fren: 13, donus: 0.82, agirlik: 2850, aks: 3.4 }, 'minibus'), burun: 3.1, yariEn: 1.0 });
   const yuzey = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
