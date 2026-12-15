@@ -16,6 +16,7 @@ import { arabaOlustur } from './araba.js';
 import { Surus } from './surus.js';
 export { arabaOlustur, Surus };
 import { binaYap, binaGeometrisi, varsayilanTanim, Toplayici as BinaToplayici } from './bina.js';
+import { cepheMalzemesi, cepheDerinlik } from './bina-cephe.js';
 
 export const PARCA = 256; // m. Yol ve binalar bu boyda parçalara bölünür: görünmeyen parça çizilmez
 export const YOL_UST = 0.45; // m: araç yüksekliği için yol kaplamasının zeminden ortalama payı
@@ -526,7 +527,7 @@ class BinaParcasi extends THREE.LOD {
     this.position.copy(merkez);
     this.tanimlar = tanimlar; this.zemin = zemin; this.baglam = baglam;
     const ayar = { castShadow: true, receiveShadow: true };
-    this.ayrinti = Object.assign(new THREE.Mesh(new THREE.BufferGeometry(), malzeme), ayar);
+    this.ayrinti = Object.assign(new THREE.Mesh(new THREE.BufferGeometry(), malzeme), ayar, { customDepthMaterial: cepheDerinlik() }); // korkuluk çubukları gölgede de
     this.addLevel(this.ayrinti, 0);
     this.addLevel(Object.assign(new THREE.Mesh(sade, malzeme), ayar), AYAR.binaLod ?? BINA_LOD);
     this.hazir = false;
@@ -562,7 +563,7 @@ export function binalarOlustur(tanimlar, zemin, malzeme, baglam, ayri = null, er
   for (const T of tanimlar.values()) {
     if (ayri?.(T)) {
       const { geometri, tabelalar: tb } = binaGeometrisi(T, zemin, baglam);
-      const m = Object.assign(new THREE.Mesh(geometri, malzeme), ayar);
+      const m = Object.assign(new THREE.Mesh(geometri, malzeme), ayar, { customDepthMaterial: cepheDerinlik() });
       m.userData.binaId = T.id;
       tek.set(T.id, m);
       for (const x of tb) tabelalar.push({ ...x, id: T.id });
@@ -820,7 +821,8 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
     ...ozelDuvarlar,
   ]);
   // bina malzemesinin dokusu: dükkân levha atlası (tarayıcıda); binaların geri kalanı atlasın beyaz şeridinden örnekler
-  const binaM = malzeme('bina', { vertexColors: true, map: levhaAtlasi() });
+  // + gerçekçi cephe (bina-cephe.js): sıva, kir, boyalı pencereler (oda içi, perde, gece ışıkları), saç çatı
+  const binaM = cepheMalzemesi(malzeme('bina', { vertexColors: true, map: levhaAtlasi() }), { mobil: AYAR.mobil });
   // açılışta yalnız başlangıcın çevresindeki binalar (AYAR.binaErtele: oyun; fotoğraf ve düzenleyicide hepsi birden)
   const B = binalarOlustur(binaTanim, zemin, binaM, baglam, ayri, AYAR.binaErtele && meta.baslangic ? { x: meta.baslangic.x, z: meta.baslangic.z, r: AYAR.binaErtele } : null);
   _sure('binalar(tanım+sade)');
