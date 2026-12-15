@@ -14,9 +14,9 @@ import { AYAR } from './sahne.js';
 
 // ---------------- renkler (referans görüntüden) ----------------
 const RENK = {
-  ten: '#cd9068', tenKoyu: '#b07450', dudak: '#a65f4e', dudakUst: '#8e5243',
-  sac: '#241b17', sacUc: '#3a2c24', kas: '#1f1713', sakal: '#2e231d',
-  gozAk: '#f2eee8', iris: '#5b3a22', irisKoyu: '#2f1d12', bebek: '#0b0807', parilti: '#ffffff', kirpik: '#1d1511',
+  ten: '#c07f59', tenKoyu: '#a16a47', dudak: '#a65f4e', dudakUst: '#8e5243',
+  sac: '#2a2019', sacUc: '#3a2c24', kas: '#1f1713', sakal: '#2e231d',
+  gozAk: '#eceff2', iris: '#6b4226', irisKoyu: '#2f1d12', bebek: '#0b0807', parilti: '#ffffff', kirpik: '#130d0a',
   deri: '#141416', deriDikis: '#121214', tisort: '#3b3b3e', tisortYaka: '#343437',
   kot: '#26344f', kotAcik: '#4a6086', kotKoyu: '#1b263a', kotDikis: '#5d5340',
   ayakkabi: '#3a3b3f', ayakkabiKoyu: '#2c2d30', taban: '#a3a5a8', tabanKoyu: '#7f8285', bagcik: '#d4d4d2',
@@ -32,6 +32,7 @@ const Y = { kok: 0.985, bel: 1.105, gogus: 1.32, boyun: 1.51, bas: 1.585 }; // b
 const OMUZ_X = 0.178, OMUZ_Y = 1.445, KALCA_X = 0.094, KALCA_Y = 0.92;
 const L_UST_KOL = 0.272, L_ON_KOL = 0.25, L_UYLUK = 0.425, L_BALDIR = 0.415;
 const GOZ = { x: 0.0345, y: 1.673, z: 0.0735, r: 0.0195 };
+const BAS_OLCEK = 1.18, PV = [0, 1.60, 0.012], BAS_KALDIR = 0.012; // yarı stilize iri baş, belirgin boyun
 
 const _c = new THREE.Color();
 const lerpRenk = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
@@ -105,6 +106,7 @@ class Kurucu {
       const k = h.k ?? h.kf?.(h.y) ?? [[B.kok, 1]];
       const row = [];
       const nokta = (a, olcek = 1) => {
+        if (h.rf) olcek *= h.rf(a);
         const ca = Math.cos(a), sa = Math.sin(a);
         let px = ca * h.rx * olcek, pz = sa * h.rz * olcek;
         if (sa > 0 && h.onDuz) pz *= h.onDuz;
@@ -143,6 +145,19 @@ class Kurucu {
       satirlar.push(row);
     }
     this.izgara(satirlar, true);
+  }
+  disk(c, n, r, halka, seg, st, k, kubbe = 0) { // n yönüne bakan yuvarlak disk (hafif kubbe); dp: 0 merkez → 1 kenar
+    const N = new THREE.Vector3(...n).normalize(), U = new THREE.Vector3(0, 1, 0).cross(N).normalize(), V = new THREE.Vector3().crossVectors(N, U);
+    const satirlar = [];
+    for (let j = 0; j <= halka; j++) {
+      const t = j / halka, rr = r * Math.max(0.02, t), dz = kubbe * (1 - t * t), row = [];
+      for (let i = 0; i < seg; i++) {
+        const a = (i / seg) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        row.push({ p: [c[0] + (U.x * ca + V.x * sa) * rr + N.x * dz, c[1] + (U.y * ca + V.y * sa) * rr + N.y * dz, c[2] + (U.z * ca + V.z * sa) * rr + N.z * dz], st: { ...st, dp: t }, k });
+      }
+      satirlar.push(row);
+    }
+    this.izgara(satirlar, true, false);
   }
   kutu(c, s, st, k, rot = null) {
     const m = rot ? new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rot[0], rot[1], rot[2])) : null, v = new THREE.Vector3();
@@ -264,26 +279,28 @@ function malzemeKur(tur, mobil) {
           diffuseColor.rgb *= 0.97 + 0.04 * o;
           float yog = smoothstep(0.08, 0.6, clamp(dP, 0.0, 1.0));
           // tasarım koordinatı (baş 1,12 ölçekli; pivot y 1,60)
-          vec2 q = vec2(vKP.x / 1.12, (vKP.y - 1.60) / 1.12 + 1.60);
+          vec2 q = vec2(vKP.x / ${BAS_OLCEK.toFixed(3)}, (vKP.y - ${BAS_KALDIR.toFixed(3)} - 1.60) / ${BAS_OLCEK.toFixed(3)} + 1.60);
           float onYuz = step(0.06, vKP.z), ax = abs(q.x);
-          float gul = 0.0042 * min(1.0, pow(q.x / 0.025, 2.0));
-          float ustD = clamp(1.0 - abs(q.y - (1.6035 + gul * 0.6)) / 0.0040, 0.0, 1.0) * clamp((0.0255 - ax) / 0.004, 0.0, 1.0);
-          float altD = clamp(1.0 - abs(q.y - 1.5915) / 0.0050, 0.0, 1.0) * clamp((0.0215 - ax) / 0.005, 0.0, 1.0);
-          float cizgi = clamp(1.0 - abs(q.y - (1.5985 + gul)) / 0.0011, 0.0, 1.0) * clamp((0.0262 - ax) / 0.003, 0.0, 1.0);
-          float e = length(vec2(q.x / 0.0268, (q.y - 1.5975) / 0.0098));
-          yog *= mix(1.0, smoothstep(0.94, 1.08, e), onYuz);
-          float biyik = onYuz * smoothstep(0.0375, 0.031, ax) * smoothstep(1.6072, 1.6088, q.y) * smoothstep(1.6195, 1.6170, q.y + ax * ax * 3.0);
-          yog = max(yog, biyik * 0.95);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.60, 0.33, 0.27), smoothstep(0.0, 0.6, max(ustD, altD)) * 0.85 * onYuz);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.26, 0.12, 0.10), smoothstep(0.0, 0.7, cizgi) * onYuz);
-          vec3 sakalR = vec3(0.026, 0.019, 0.016) * (0.75 + 0.5 * kil + 0.3 * kil2);
+          float gul = 0.0056 * min(1.0, pow(q.x / 0.023, 2.0));
+          float ustD = clamp(1.0 - abs(q.y - (1.6030 + gul * 0.6)) / 0.0028, 0.0, 1.0) * clamp((0.0225 - ax) / 0.005, 0.0, 1.0);
+          float altD = clamp(1.0 - abs(q.y - 1.5920) / 0.0038, 0.0, 1.0) * clamp((0.0175 - ax) / 0.006, 0.0, 1.0);
+          float cizgi = clamp(1.0 - abs(q.y - (1.5985 + gul)) / 0.0009, 0.0, 1.0) * clamp((0.0235 - ax) / 0.003, 0.0, 1.0);
+          float e = length(vec2(q.x / 0.0218, (q.y - 1.5978) / 0.0066));
+          yog *= mix(1.0, smoothstep(0.92, 1.12, e), onYuz);
+          float biyik = onYuz * smoothstep(0.0330, 0.0265, ax) * smoothstep(1.6076, 1.6090, q.y) * smoothstep(1.6152, 1.6132, q.y + ax * ax * 2.5);
+          float kose = onYuz * smoothstep(0.0215, 0.0255, ax) * smoothstep(0.0335, 0.0295, ax) * smoothstep(1.5870, 1.5920, q.y) * smoothstep(1.6100, 1.6060, q.y);
+          yog = max(yog, max(biyik * 0.88, kose * 0.6));
+          float dud = smoothstep(0.0, 0.7, max(ustD, altD)) * onYuz;
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.42, 0.20, 0.16), vec3(0.47, 0.24, 0.19), altD), dud * 0.82);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.24, 0.11, 0.09), smoothstep(0.0, 0.75, cizgi) * onYuz);
+          vec3 sakalR = vec3(0.034, 0.025, 0.020) * (0.78 + 0.22 * kil + 0.45 * kil2);
           diffuseColor.rgb = mix(diffuseColor.rgb, sakalR, yog * (0.86 + 0.14 * kil));
           pEk = yog * 0.3 - max(ustD, altD) * 0.15;
         } else if (dId > 9.5 && dId < 10.5) { // iris: koyu dış halka, ışınsal lifler
-          vec2 q = vKP.xy - floor(vKP.xy / 0.07) * 0.07;
-          float rr = length(fract(vKP.xy * 1.0)) ;
-          float lif = oN(vec3(atan(vKP.y - 1.674, vKP.x - sign(vKP.x) * 0.0335) * 9.0, 0.0, 0.0));
-          diffuseColor.rgb *= 0.75 + 0.5 * lif;
+          float lif = oN(vKP * 2600.0);
+          diffuseColor.rgb *= mix(1.18, 0.42, smoothstep(0.68, 1.0, dP));
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.35, 1.2, 0.95), smoothstep(0.62, 0.40, dP));
+          diffuseColor.rgb *= 0.82 + 0.34 * lif;
         } else if (dId > 7.5 && dId < 8.5) { // ten: hafif gözenek ve renk oynaması
           float o = oN(vKP * 1100.0), o2 = oN(vKP * 60.0);
           diffuseColor.rgb *= 0.97 + 0.04 * o;
@@ -302,8 +319,8 @@ const malzemeAl = (tur, mobil) => (_malzeme[tur + mobil] ??= malzemeKur(tur, mob
 // ---------------- baş yüzeyi (yüz, saç, sakal ve kaşlar bu yüzeye oturur) ----------------
 // halka: [y, rx, rz, oz, onDuz]
 const KAFA = [
-  [1.552, 0.020, 0.024, 0.060, 1], [1.560, 0.040, 0.044, 0.050, 1], [1.574, 0.062, 0.066, 0.036, 0.94], [1.592, 0.073, 0.081, 0.022, 0.92],
-  [1.612, 0.076, 0.090, 0.012, 0.91], [1.638, 0.082, 0.097, 0.006, 0.90], [1.664, 0.086, 0.101, 0.002, 0.90], [1.690, 0.088, 0.104, -0.001, 0.91],
+  [1.546, 0.018, 0.022, 0.060, 1], [1.556, 0.036, 0.042, 0.052, 1], [1.572, 0.054, 0.062, 0.038, 0.95], [1.592, 0.070, 0.079, 0.022, 0.92],
+  [1.612, 0.077, 0.089, 0.012, 0.91], [1.638, 0.082, 0.097, 0.006, 0.90], [1.664, 0.086, 0.101, 0.002, 0.90], [1.690, 0.088, 0.104, -0.001, 0.91],
   [1.718, 0.087, 0.104, -0.004, 0.93], [1.744, 0.082, 0.099, -0.007, 0.95], [1.766, 0.072, 0.088, -0.010, 0.97], [1.784, 0.054, 0.068, -0.012, 1],
   [1.796, 0.032, 0.042, -0.013, 1], [1.802, 0.008, 0.012, -0.013, 1],
 ];
@@ -359,27 +376,33 @@ export function oyuncuKarakteriOlustur(secenek = {}) {
     const altD = sat(1 - Math.abs(y - 1.5915) / 0.0052) * sat((0.0215 - ax) / 0.005);
     const dudak = Math.max(ustD, altD) * (on > 0.6 ? 1 : 0);
     // sakal yoğunluğu: favoriden ağız köşesine inen üst sınır, çene, bıyık; dudak ve boyun hariç
-    const yan = Math.abs(Math.cos(a)), arka = on < -0.2;
-    const ustSinir = on < 0.3 ? 1.662 : lerp(1.660, 1.616, sat((on - 0.3) / 0.62));
-    let sk = arka ? 0 : sat((ustSinir - y) / 0.012) * sat((y - (1.556 + (1 - Math.max(0, on)) * 0.012)) / 0.010);
-    sk *= 0.92 - 0.25 * sat((y - 1.64) / 0.02) * yan; // favoride seyrek
-    void dudak; const renk = RENK.ten; // dudak, ağız çizgisi, bıyık ve ağız çevresi gölgelendiricide (pürüzsüz kenar)
-    return { rgb: rgb(renk, 1 - 0.03 * sat((1.6 - y) / 0.04)), d: D_YUZ, dp: Math.max(0, sk), pur: dudak > 0.3 ? 0.42 : 0.6, met: 0 };
+    const arka = on < -0.2;
+    // sakal: favoriden çene hattını izler; yanakta elmacığın altından ince başlar, çene hattında dolgun
+    const ustSinir = on < 0.25 ? 1.652 : lerp(1.648, 1.611, sat((on - 0.25) / 0.6));
+    const ince = sat((ustSinir - y) / 0.016);
+    let sk = arka ? 0 : ince * (0.5 + 0.5 * sat((ustSinir - 0.022 - y) / 0.02)) * sat((y - (1.547 + (1 - Math.max(0, on)) * 0.016)) / 0.009);
+    if (on > 0.75 && y < 1.586) sk = Math.max(sk, 0.92 * sat((y - 1.549) / 0.008)); // çene dolgun
+    void dudak;
+    const gs = (cx, cy, sx, sy) => Math.exp(-(((ax - cx) / sx) ** 2) - (((y - cy) / sy) ** 2));
+    let renk = lerpRenk(RENK.ten, '#c2715a', gs(0.046, 1.636, 0.016, 0.011) * 0.35 * Math.max(0, on)); // yanakta hafif kızarıklık
+    renk = lerpRenk(renk, RENK.tenKoyu, gs(0.034, 1.6605, 0.015, 0.0035) * 0.35 * Math.max(0, on)); // göz altı gölgesi
+    renk = lerpRenk(renk, '#6d3f2e', gs(0.0105, 1.6185, 0.0045, 0.0028) * 0.8 * Math.max(0, on)); // burun delikleri
+    return { rgb: rgb(renk, 1 - 0.03 * sat((1.6 - y) / 0.04)), d: D_YUZ, dp: Math.max(0, sk), pur: 0.6, met: 0 };
   };
   const yuzOfset = (x, y) => {
     const g = (cx, cy, sx, sy, A) => A * Math.exp(-(((x - cx) / sx) ** 2) - (((y - cy) / sy) ** 2));
     let d = 0;
-    d += g(0, 1.660, 0.0075, 0.016, 0.007) + g(0, 1.643, 0.0095, 0.011, 0.014) + g(0, 1.629, 0.0115, 0.0082, 0.019) + g(0, 1.618, 0.010, 0.004, 0.008);
-    d += g(0.0145, 1.6215, 0.0072, 0.0062, 0.009) + g(-0.0145, 1.6215, 0.0072, 0.0062, 0.009); // burun kanatları
+    d += g(0, 1.661, 0.0066, 0.016, 0.009) + g(0, 1.643, 0.0084, 0.011, 0.016) + g(0, 1.629, 0.0106, 0.0080, 0.020) + g(0, 1.6185, 0.0095, 0.0038, 0.008); // burun kemeri, uç
+    d += g(0.0142, 1.6215, 0.0064, 0.0057, 0.0105) + g(-0.0142, 1.6215, 0.0064, 0.0057, 0.0105) - g(0.0195, 1.625, 0.004, 0.008, 0.002) - g(-0.0195, 1.625, 0.004, 0.008, 0.002); // kanatlar ve kıvrımı
     d += g(0.0345, 1.673, 0.019, 0.0115, -0.0105) + g(-0.0345, 1.673, 0.019, 0.0115, -0.0105); // göz çukurları
     d += g(0.034, 1.697, 0.022, 0.0055, 0.004) + g(-0.034, 1.697, 0.022, 0.0055, 0.004) + g(0, 1.689, 0.012, 0.008, 0.003); // kaş kemeri, alın
     d += g(0.051, 1.646, 0.020, 0.014, 0.0055) + g(-0.051, 1.646, 0.020, 0.014, 0.0055); // elmacık
     d += g(0.036, 1.621, 0.013, 0.0095, 0.0035) + g(-0.036, 1.621, 0.013, 0.0095, 0.0035); // gülümseyen yanak
-    const gul = 0.0042 * Math.min(1, (x / 0.025) ** 2);
+    const gul = 0.0056 * Math.min(1, (x / 0.023) ** 2);
     d += g(0, 1.6045, 0.020, 0.0042, 0.0042) + g(0, 1.6075, 0.004, 0.004, 0.0012); // üst dudak, filtrum
-    d -= 0.0038 * Math.exp(-(((y - (1.5985 + gul)) / 0.0016) ** 2)) * sat((0.027 - Math.abs(x)) / 0.004); // ağız çizgisi
+    d -= 0.0036 * Math.exp(-(((y - (1.5985 + gul)) / 0.0015) ** 2)) * sat((0.025 - Math.abs(x)) / 0.004); // ağız çizgisi
     d += g(0, 1.5915, 0.017, 0.0048, 0.0048); // alt dudak
-    d += g(0, 1.5655, 0.021, 0.012, 0.0062) - g(0, 1.581, 0.016, 0.004, 0.0018); // çene, çene çukuru
+    d += g(0, 1.5615, 0.019, 0.012, 0.0066) - g(0, 1.580, 0.016, 0.004, 0.0018); // çene, çene çukuru
     return d;
   };
   const yuzNoktasi = (a, y) => { // şekillendirilmiş yüz yüzeyi
@@ -391,7 +414,7 @@ export function oyuncuKarakteriOlustur(secenek = {}) {
   {
     const NA = mobil ? 24 : 46, NY = mobil ? 18 : 38, satir = [];
     for (let j = 0; j <= NY; j++) {
-      const v = j / NY, y = 1.552 + 0.250 * (v + 0.1 * Math.sin(2 * Math.PI * v)); // yüz bölgesinde sık
+      const v = j / NY, y = 1.546 + 0.256 * (v + 0.1 * Math.sin(2 * Math.PI * v)); // yüz bölgesinde sık
       const row = [];
       for (let i = 0; i < NA; i++) {
         const t = (i / NA) * 2 - 1, a = Math.PI / 2 + Math.PI * (0.55 * t + 0.45 * t * t * t); // önde sık
@@ -401,7 +424,7 @@ export function oyuncuKarakteriOlustur(secenek = {}) {
     }
     const idx = G.izgara(satir, true);
     for (const [j, alt] of [[0, true], [idx.length - 1, false]]) {
-      const R0 = idx[j], y = j ? 1.802 : 1.552, m = G.kose(0, y, kafaHalka(y)[3], { rgb: rgb(RENK.ten), d: D_YUZ, dp: 0, pur: 0.6 }, BAS);
+      const R0 = idx[j], y = j ? 1.802 : 1.546, m = G.kose(0, y, kafaHalka(y)[3], { rgb: rgb(RENK.ten), d: D_YUZ, dp: 0, pur: 0.6 }, BAS);
       for (let i = 0; i < R0.length; i++) { const i1 = (i + 1) % R0.length; if (alt) G.I.push(m, R0[i], R0[i1]); else G.I.push(m, R0[i1], R0[i]); }
     }
   }
@@ -427,8 +450,9 @@ export function oyuncuKarakteriOlustur(secenek = {}) {
     G.elipsoid([gx, GOZ.y, gz], [GOZ.r, GOZ.r, GOZ.r], mobil ? 10 : 22, mobil ? 6 : 12, st(RENK.gozAk, D_DUZ, 0.15), BAS);
     const ic = (d) => [gx + yon.x * d, GOZ.y + yon.y * d, gz + yon.z * d];
     const rot = [-Math.asin(yon.y), Math.atan2(yon.x, yon.z), 0];
-    G.elipsoid(ic(GOZ.r - 0.0016), [0.0102, 0.0102, 0.003], mobil ? 10 : 24, 4, st(RENK.iris, D_IRIS, 0.1), BAS, rot);
-    G.elipsoid(ic(GOZ.r + 0.0009), [0.0048, 0.0048, 0.0014], mobil ? 10 : 18, 3, st(RENK.bebek, D_DUZ, 0.06), BAS, rot);
+    void rot;
+    G.disk(ic(GOZ.r - 0.0010), [yon.x, yon.y, yon.z], 0.0112, mobil ? 2 : 4, mobil ? 12 : 28, st(RENK.iris, D_IRIS, 0.1), BAS, 0.0012);
+    G.disk(ic(GOZ.r + 0.0004), [yon.x, yon.y, yon.z], 0.0050, 1, mobil ? 10 : 20, st(RENK.bebek, D_DUZ, 0.06), BAS, 0.0003);
     G.elipsoid([gx + yon.x * GOZ.r - s * 0.0034, GOZ.y + 0.0043, gz + GOZ.r * 0.985], [0.0017, 0.0017, 0.0009], 5, 3, st(RENK.parilti, D_DUZ, 0.05, 0, { ton: 1.5 }), BAS);
     const kapak = [[B.kapak, 1]], r = GOZ.r + 0.0015;
     G.elipsoid([gx, GOZ.y, gz], [r, r, r], seg.kucuk + 6, 6, st(RENK.ten, D_TEN, 0.55, 0, { ton: 0.97 }), kapak, [0.16, 0, 0], [Math.PI - 1.0, Math.PI]);
@@ -440,58 +464,55 @@ export function oyuncuKarakteriOlustur(secenek = {}) {
       // kapak kenarı: kapak kubbesinin alt çemberi (eğik)
       const cy = Math.cos(1.0) * r, cz0 = Math.sqrt(Math.max(0, r * r - cy * cy - ex * ex));
       const yk = cy * Math.cos(0.16) - cz0 * Math.sin(0.16), zk = cy * Math.sin(0.16) + cz0 * Math.cos(0.16);
-      kirpik.push({ p: [gx + ex, GOZ.y + yk * 0.98 - 0.0004, gz + zk + 0.0006], r: 0.0018 * (0.6 + 0.4 * Math.sin(Math.PI * t)) + (s * u > 0.5 ? 0.0006 : 0), ry: 0.0011 });
+      kirpik.push({ p: [gx + ex, GOZ.y + yk * 0.98 - 0.0004, gz + zk + 0.0007], r: 0.0027 * (0.5 + 0.5 * Math.sin(Math.PI * t)) + (s * u > 0.5 ? 0.0007 : 0), ry: 0.0013 });
     }
     G.tup(kirpik, 4, st(RENK.kirpik, D_DUZ, 0.6), kapak);
     const kas = [];
     for (let i = 0; i <= 8; i++) {
-      const t = i / 8, x = s * lerp(0.011, 0.063, t), y = 1.6965 + Math.sin(Math.min(1, t * 1.2) * Math.PI) * 0.0055 - t * 0.0035 - (t < 0.12 ? 0.0012 : 0);
-      kas.push({ p: yuzNoktasiX(x, y, 0.0022), r: lerp(0.0056, 0.0026, t * t), ry: lerp(0.0030, 0.0018, t) });
+      const t = i / 8, x = s * lerp(0.011, 0.062, t), y = 1.6945 + Math.sin(Math.min(1, t * 1.15) * Math.PI) * 0.0060 - t * 0.0040 - (t < 0.12 ? 0.0010 : 0);
+      kas.push({ p: yuzNoktasiX(x, y, 0.0018), r: lerp(0.0050, 0.0016, Math.pow(t, 1.6)), ry: lerp(0.0024, 0.0012, t) });
     }
-    G.tup(kas, mobil ? 5 : 8, st(RENK.kas, D_SAC, 0.8), BAS, { yukari: [0, 0, 1] });
+    G.tup(kas, mobil ? 5 : 8, st(RENK.kas, D_SAC, 0.95), BAS, { yukari: [0, 0, 1] });
   }
 
-  // ---------------- SAÇ: kısa yanlar, üstte hacimli ve dağınık dikleştirilmiş tutamlar ----------------
+  // ---------------- SAÇ: yanlar kısa ve kafaya yakın; önde yukarı-geriye taranmış, kümeli yuvarlak kütleli perçem (quiff) ----------------
   {
-    const sacSt = (ton) => st(RENK.sac, D_SAC, 0.66, 0, { ton });
-    const NU = mobil ? 20 : 58, NV = mobil ? 6 : 16, satir = [];
+    const sacSt = (ton, pur = 0.58) => st(RENK.sac, D_SAC, pur, 0, { ton });
+    const NU = mobil ? 22 : 64, NV = mobil ? 7 : 18, satir = [];
     for (let j = 0; j <= NV; j++) {
       const row = [];
       for (let i = 0; i < NU; i++) {
         const a = (i / NU) * Math.PI * 2, y0 = sacCizgi(a), v = j / NV;
-        const y = lerp(y0, 1.801, v), ust = yumusak(1.705, 1.785, y), on = 0.5 + 0.5 * Math.max(0, Math.sin(a));
-        const topak = oN2(a * 5.5 + y * 9, y * 38) - 0.5;
-        const diken = Math.pow(Math.max(0, oN2(a * 8.5 + 3.1, y * 70 + 1.7) * 1.3 - 0.3), 2.0); // tepe ve önde sivri kümeler
-        const kalin = 0.0028 + ust * on * 0.034 + ust * topak * 0.008 + ust * (0.4 + 0.6 * on) * diken * 0.024;
-        const kenarYum = Math.min(1, v * 5);
-        const sacK = ust > 0.3 ? [[B.bas, 1 - ust * 0.4], [B.sac, ust * 0.4]] : BAS;
+        const y = lerp(y0, 1.801, v), on = Math.max(0, Math.sin(a));
+        const tepe = yumusak(1.70, 1.78, y);
+        const perc = Math.pow(on, 1.15) * yumusak(0.0, 0.22, v) * (1 - 0.55 * yumusak(0.35, 1.0, v)); // perçem kütlesi: alın üstünde
+        const sirt = 0.5 + 0.5 * Math.cos(a * 21 + 1.8 * oN2(v * 4 + 1.3, a * 3)); // önden arkaya uzanan tutam sırtları
+        const kume = 0.78 + 0.34 * sirt * Math.max(tepe, perc * 1.5);
+        const kalin = (0.0026 + tepe * 0.013 + perc * 0.033) * kume;
+        const kenarYum = Math.min(1, v * 6 + perc * 2);
+        const sacK = tepe > 0.3 || perc > 0.2 ? [[B.bas, 0.6], [B.sac, 0.4]] : BAS;
         const q = kafaNokta(a, Math.min(y, 1.7995), kalin * kenarYum + 0.0012);
-        const sup = ust * diken * 0.014; // dikenler yukarı ve geriye süpürülür
-        row.push({ p: [q[0] + Math.cos(a) * sup * 0.2, q[1] + sup * 0.9, q[2] - sup * 0.55], st: sacSt(0.8 + 0.18 * ust + topak * 0.2 + diken * 0.22), k: sacK });
+        row.push({ p: [q[0], q[1] + perc * 0.015, q[2] + perc * 0.006], st: sacSt(0.78 + 0.18 * tepe + 0.22 * sirt * (tepe + perc)), k: sacK });
       }
       satir.push(row);
     }
     G.izgara(satir, true);
-    // tutamlar: yassı, uçları incelen, geriye ve yukarı kıvrılan; alın üstünde öne kalkan perçem
-    const N = mobil ? 4 : 10;
+    // perçemin ön kenarında yukarı-geriye kalkan yuvarlak kütleli, uçları hafif sivri tutamlar
+    const N = mobil ? 4 : 9;
     for (let i = 0; i < N; i++) {
-      const r1 = hash(i, 3), r2 = hash(i, 7), r3 = hash(i, 11), r4 = hash(i, 19);
-      const onSira = i < N * 0.5;
-      const a = Math.PI / 2 + (r1 - 0.5) * (onSira ? 1.5 : 2.6);
-      const y = onSira ? lerp(1.738, 1.765, r2) : lerp(1.760, 1.795, r2);
-      const kok = kafaNokta(a, Math.min(1.7985, y), 0.004 + (onSira ? 0.010 : 0.016));
-      const yonV = new THREE.Vector3(Math.cos(a) * 0.35 + (r3 - 0.5) * 0.5 + 0.12, 1, onSira ? 0.12 : -0.55 + (r4 - 0.5) * 0.4).normalize();
-      const geri = new THREE.Vector3((r1 - 0.5) * 0.3, -0.15, -1).normalize();
-      const L = (onSira ? lerp(0.026, 0.042, r4) : lerp(0.020, 0.036, r4)), W = lerp(0.009, 0.014, r3);
+      const r3 = hash(i, 11), r4 = hash(i, 19);
+      const a = Math.PI / 2 + ((i + 0.5) / N - 0.5) * 1.25 + (r3 - 0.5) * 0.08;
+      const yk = sacCizgi(a) + 0.018 + r4 * 0.01;
+      const kok = kafaNokta(a, yk, 0.024 * Math.pow(Math.max(0, Math.sin(a)), 1.15) + 0.006);
+      kok[1] += 0.016; kok[2] += 0.004;
+      const yonV = new THREE.Vector3(Math.cos(a) * 0.25 + (r3 - 0.5) * 0.25, 1, -0.30 - r4 * 0.25).normalize();
+      const L = lerp(0.024, 0.036, r4), W = lerp(0.012, 0.017, r3);
       const pts = [], NS = mobil ? 3 : 5;
       for (let k = 0; k <= NS; k++) {
-        const t = k / NS, kv = t * t * L * 0.55;
-        pts.push({
-          p: [kok[0] + yonV.x * L * t + geri.x * kv, kok[1] + yonV.y * L * t + geri.y * kv, kok[2] + yonV.z * L * t + geri.z * kv],
-          r: W * Math.pow(1 - t, 0.7) + 0.0012, ry: W * 0.42 * (1 - t) + 0.001, st: sacSt(0.8 + 0.4 * t), k: [[B.bas, 1 - t * 0.85], [B.sac, t * 0.85]],
-        });
+        const t = k / NS, kv = t * t * L * 0.45;
+        pts.push({ p: [kok[0] + yonV.x * L * t, kok[1] + yonV.y * L * t - kv * 0.2, kok[2] + yonV.z * L * t - kv], r: W * Math.pow(1 - t, 0.55) + 0.0012, ry: W * 0.55 * Math.pow(1 - t, 0.6) + 0.001, st: sacSt(0.86 + 0.3 * t), k: [[B.bas, 0.5 - t * 0.3], [B.sac, 0.5 + t * 0.3]] });
       }
-      G.tup(pts, mobil ? 4 : 6, null, null, { kapakSon: true, yukari: [Math.sin(a), 0, -Math.cos(a)] });
+      G.tup(pts, mobil ? 4 : 7, null, null, { kapakSon: true, yukari: [Math.sin(a), 0, -Math.cos(a)] });
     }
   }
 
@@ -524,8 +545,9 @@ export function oyuncuKarakteriOlustur(secenek = {}) {
       { y: 1.08, rx: 0.156, rz: 0.117, oz: 0.004, bosluk: 0.38 },
       { y: 1.18, rx: 0.166, rz: 0.126, oz: 0.008, bosluk: 0.34 },
       { y: 1.27, rx: 0.178, rz: 0.132, oz: 0.010, bosluk: 0.32 },
-      { y: 1.35, rx: 0.182, rz: 0.128, oz: 0.010, bosluk: 0.32 },
-      { y: 1.415, rx: 0.168, rz: 0.116, oz: 0.008, bosluk: 0.36 },
+      { y: 1.35, rx: 0.186, rz: 0.128, oz: 0.010, bosluk: 0.32 },
+      { y: 1.415, rx: 0.190, rz: 0.116, oz: 0.008, bosluk: 0.36 },
+      { y: 1.445, rx: 0.162, rz: 0.106, oz: 0.008, bosluk: 0.39 },
       { y: 1.455, rx: 0.128, rz: 0.098, oz: 0.008, bosluk: 0.42 },
       { y: 1.478, rx: 0.080, rz: 0.076, oz: 0.006, bosluk: 0.55 },
       // dik yaka
@@ -601,14 +623,22 @@ export function oyuncuKarakteriOlustur(secenek = {}) {
   for (const s of [1, -1]) {
     const cx = s * OMUZ_X, cz = -0.006;
     // omuz kubbesi (deltoid) gövde kabuğuyla birleşir
-    Dr.elipsoid([s * (OMUZ_X - 0.016), 1.408, cz], [0.064, 0.056, 0.068], seg.kol, 6, deriSt(1), [[s > 0 ? B.solOmuz : B.sagOmuz, 0.65], [B.gogus, 0.35]]);
+    Dr.elipsoid([s * (OMUZ_X - 0.006), 1.402, cz], [0.064, 0.050, 0.064], seg.kol, 6, deriSt(1), [[s > 0 ? B.solOmuz : B.sagOmuz, 0.65], [B.gogus, 0.35]]);
     const kol = [
-      [1.430, 0.070], [1.39, 0.068], [1.31, 0.064], [1.24, 0.060], [1.19, 0.056], [1.16, 0.055], [1.10, 0.053], [1.03, 0.050], [0.968, 0.046],
-      [0.952, 0.0485, 0.8], [0.930, 0.0475, 0.8], [0.926, 0.040, 0.8],
+      [1.442, 0.040], [1.428, 0.056], [1.40, 0.060], [1.31, 0.056], [1.24, 0.053], [1.205, 0.051], [1.19, 0.0535, 0.8], [1.175, 0.050], [1.16, 0.053, 0.8], [1.145, 0.049],
+      [1.13, 0.051, 0.85], [1.10, 0.048], [1.03, 0.046], [1.00, 0.0465], [0.985, 0.0445, 0.85], [0.972, 0.0465], [0.962, 0.044],
+      [0.952, 0.0455, 0.8], [0.930, 0.0450, 0.8], [0.926, 0.038, 0.8],
     ];
     Dr.loft(kol.map(([y, r, ton]) => ({
-      y, rx: r, rz: r * 1.02, ox: cx, oz: cz, st: deriSt((ton ?? 1) * (y > 1.13 && y < 1.2 ? 0.82 : 1)), k: kolK(y, s),
+      y, rx: r, rz: r * 1.03, ox: cx, oz: cz, st: deriSt(ton ?? 1), k: kolK(y, s),
+      rf: y > 1.12 && y < 1.21 ? (a) => 1 + 0.035 * Math.sin(a * 3 + y * 90) * Math.max(0, -Math.sin(a)) : null, // dirsek içi kırışık
     })), seg.kol, false, false);
+    // omuz dikişi ve kol arka dikişi
+    if (!mobil) {
+      const om = []; for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI * 2; om.push({ p: [cx + Math.cos(a) * 0.060, 1.425 + Math.sin(a) * 0.006, cz + Math.sin(a) * 0.062], r: 0.0018, ry: 0.0012 }); }
+      Dr.tup(om, 3, deriSt(0.5, 0.55), kolK(1.43, s), { kapakBas: false, kapakSon: false });
+      Dr.tup([1.40, 1.25, 1.10, 0.97].map((y) => ({ p: [cx + s * 0.010, y, cz - (y > 1.2 ? 0.057 : 0.048)], r: 0.0016, ry: 0.0011 })), 3, deriSt(0.55, 0.55), null);
+    }
     // dirsek kırışıkları (koyu ince halkalar)
     if (!mobil) for (const y of [1.12, 1.15, 1.205]) {
       const pts = []; for (let i = 0; i <= 8; i++) { const a = Math.PI * (0.15 + 0.7 * (i / 8)) + Math.PI; pts.push({ p: [cx + Math.cos(a) * 0.0565, y + Math.sin(i * 1.7) * 0.004, cz + Math.sin(a) * 0.0575], r: 0.002, ry: 0.0014 }); }
@@ -655,11 +685,12 @@ export function oyuncuKarakteriOlustur(secenek = {}) {
     for (const s of [1, -1]) {
       const cx = s * KALCA_X;
       const H = [
-        [0.93, 0.084, 0.95], [0.84, 0.083, 1.0], [0.74, 0.078, 1.05], [0.64, 0.069, 1.02], [0.55, 0.061, 1.08], [0.50, 0.058, 1.12], [0.45, 0.058, 1.04],
-        [0.37, 0.058, 0.95], [0.28, 0.054, 0.95], [0.20, 0.052, 0.95], [0.145, 0.055, 0.9], [0.122, 0.060, 0.85], [0.105, 0.059, 0.85], [0.088, 0.055, 0.8],
+        [0.93, 0.082, 0.95], [0.84, 0.079, 1.0], [0.74, 0.073, 1.05], [0.64, 0.064, 1.02], [0.56, 0.057, 1.08], [0.52, 0.0555, 1.12], [0.49, 0.0565, 1.1], [0.46, 0.0545, 1.04],
+        [0.37, 0.0535, 0.95], [0.28, 0.050, 0.95], [0.20, 0.0485, 0.95], [0.165, 0.050, 0.92], [0.145, 0.0535, 0.88], [0.128, 0.0515, 0.85], [0.112, 0.0555, 0.85], [0.096, 0.0545, 0.8],
       ];
       K.loft(H.map(([y, r, ton]) => ({
         y, rx: r, rz: r * 1.04, ox: cx, oz: y < 0.2 ? 0.004 : 0,
+        rf: y < 0.17 ? (a) => 1 + 0.06 * Math.sin(a * 3 + y * 140 + s) : (y > 0.45 && y < 0.53 ? (a) => 1 + 0.03 * Math.sin(a * 4 + y * 200) * Math.max(0, -Math.sin(a)) : null), // paça toplanması, diz arkası kırışığı
         stf: (a) => { // yıkanmış ön yüz (uyluk önü ve diz açık), iç bacak ve arka koyu
           const on = Math.max(0, Math.sin(a)), ic = Math.max(0, -Math.cos(a) * s);
           const acik = (y > 0.55 && y < 0.88 ? on * 0.32 : 0) + (y > 0.44 && y < 0.56 ? on * 0.26 : 0) + (y < 0.2 ? -0.08 : 0);
@@ -677,6 +708,12 @@ export function oyuncuKarakteriOlustur(secenek = {}) {
       }
     }
   }
+  for (const KK of [Dr]) for (let i = 0; i < KK.n; i++) { // deri: kemiksiz kol dikişi
+    if (KK !== G && KK.SW[i * 4] === 0 && KK.SW[i * 4 + 1] === 0) {
+      const x = KK.P[i * 3], y = KK.P[i * 3 + 1], k = Math.abs(x) > 0.12 ? kolK(y, x > 0 ? 1 : -1) : govdeK(y);
+      for (let j = 0; j < 4; j++) { KK.SI[i * 4 + j] = k[j]?.[0] ?? 0; KK.SW[i * 4 + j] = k[j]?.[1] ?? 0; }
+    }
+  }
   for (let i = 0; i < G.n; i++) { // kemiksiz kalan dikişler: bacak ya da gövde
     if (G.SW[i * 4] === 0 && G.SW[i * 4 + 1] === 0) {
       const x = G.P[i * 3], y = G.P[i * 3 + 1], k = y > 0.9 ? govdeK(y) : bacakK(y, x > 0 ? 1 : -1);
@@ -691,9 +728,9 @@ export function oyuncuKarakteriOlustur(secenek = {}) {
     return lerp(0.041, 0.049, yumusak(-0.035, 0.09, z)) - 0.002 * Math.exp(-(((z - 0.03) / 0.03) ** 2));
   };
   const ayakH = (z) => { // üst yüzey yüksekliği
-    if (z < -0.02) return lerp(0.074, 0.070, yumusak(-0.078, -0.02, z));
-    if (z < 0.04) return lerp(0.070, 0.088, yumusak(-0.02, 0.04, z));
-    return lerp(0.088, 0.034, yumusak(0.04, 0.207, z));
+    if (z < -0.02) return lerp(0.078, 0.074, yumusak(-0.078, -0.02, z));
+    if (z < 0.04) return lerp(0.074, 0.091, yumusak(-0.02, 0.04, z));
+    return lerp(0.091, 0.040, yumusak(0.04, 0.207, z));
   };
   for (const s of [1, -1]) {
     const cx = s * KALCA_X, AY = [[s > 0 ? B.solAyak : B.sagAyak, 1]], oz = 0.018;
@@ -705,7 +742,7 @@ export function oyuncuKarakteriOlustur(secenek = {}) {
       for (let i = 0; i < NU; i++) {
         const a = (i / NU) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
         const se = Math.sign(sa) * Math.pow(Math.abs(sa), 0.8), ce = Math.sign(ca) * Math.pow(Math.abs(ca), 0.75);
-        const y = sa > 0 ? 0.019 + se * (h - 0.019) : 0.019 + se * 0.003;
+        const y = sa > 0 ? 0.025 + se * (h - 0.025) : 0.025 + se * 0.003;
         const burun = yumusak(0.13, 0.19, z), ust = sa > 0.6 && z > -0.015 && z < 0.12;
         row.push({ p: [cx + ce * w, y, z + oz], st: st(ust ? RENK.ayakkabiKoyu : RENK.ayakkabi, D_SUET, 0.82, 0, { ton: 1 - 0.06 * burun }), k: AY });
       }
@@ -713,7 +750,7 @@ export function oyuncuKarakteriOlustur(secenek = {}) {
     });
     G.izgara(satir, true, true);
     // taban: yuvarlak kenarlı, ince
-    const taban = [[0.000, -0.001, 0.80], [0.004, 0.0035, 0.92], [0.017, 0.0035, 1.0], [0.0215, 0.0012, 1.0]].map(([hy, ek, ton]) => {
+    const taban = [[0.000, -0.001, 0.80], [0.005, 0.0045, 0.92], [0.0225, 0.0045, 1.0], [0.0275, 0.0015, 1.04]].map(([hy, ek, ton]) => {
       const row = [];
       for (let i = 0; i < NU * 2; i++) {
         const a = (i / (NU * 2)) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
@@ -739,11 +776,11 @@ export function oyuncuKarakteriOlustur(secenek = {}) {
   }
 
   // ---------------- BAŞ ÖLÇEĞİ (yarı stilize: baş biraz iri) ----------------
-  const BAS_OLCEK = 1.12, PV = [0, 1.60, 0.012];
   for (let i = 0; i < G.n; i++) {
     const b0 = G.SI[i * 4], w0 = G.SW[i * 4];
     if ((b0 === B.bas || b0 === B.kapak || b0 === B.sac) && w0 >= 0.5) {
       for (let j = 0; j < 3; j++) G.P[i * 3 + j] = PV[j] + (G.P[i * 3 + j] - PV[j]) * BAS_OLCEK;
+      G.P[i * 3 + 1] += BAS_KALDIR;
     }
   }
   const olc = (y, z) => [PV[1] + (y - PV[1]) * BAS_OLCEK, PV[2] + (z - PV[2]) * BAS_OLCEK];
@@ -754,7 +791,7 @@ export function oyuncuKarakteriOlustur(secenek = {}) {
   const bBel = kk('bel', 0, Y.bel - Y.kok, 0, bKok);
   const bGogus = kk('gogus', 0, Y.gogus - Y.bel, 0, bBel);
   const bBoyun = kk('boyun', 0, Y.boyun - Y.gogus, 0.004, bGogus);
-  const bBas = kk('bas', 0, Y.bas - Y.boyun, 0.004, bBoyun);
+  const bBas = kk('bas', 0, Y.bas - Y.boyun + BAS_KALDIR, 0.004, bBoyun);
   const bSolOmuz = kk('solOmuz', OMUZ_X, OMUZ_Y - Y.gogus, -0.006, bGogus);
   const bSolDirsek = kk('solDirsek', 0, -L_UST_KOL, 0, bSolOmuz);
   const bSolEl = kk('solEl', 0, -L_ON_KOL, 0, bSolDirsek);
