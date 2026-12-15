@@ -81,8 +81,10 @@ export default {
     if (kaldirim) kaldirim.material = desenli(kaldirim.material, { roughness: 0.9 }, [[3, 0.04]], { parke: { en: 0.4, boy: 0.2, harc: 0.012, koyu: 0.35 } });
     if (doseme) doseme.material = desenli(doseme.material, { roughness: 0.85 }, [[4, 0.03]], { parke: { en: 0.6, boy: 0.6, harc: 0.01, koyu: 0.25, oyna: 0.06 } });
 
-    // gölgelendiricileri ilk kareden önce paralel derle (ilk saniyelerdeki takılmayı azaltır)
-    try { const t0 = performance.now(); await o.renderer.compileAsync(o.sahne, o.kamera); console.info('gölgelendirici ön derleme süre', Math.round(performance.now() - t0), 'ms'); } catch (h) { console.warn('ön derleme atlandı', h); }
+    // gölgelendiricileri ilk kareden önce paralel derle (ilk saniyelerdeki takılmayı azaltır). Beklenmez: derleme ekran kartı
+    // sürücüsünde sürerken ornek.js araçları ve arayüzü kurar (açılış bu kadar kısalır); ilk kare bitmiş programları kullanır,
+    // bitmemiş olanı orada bekler. o.onDerleme: söz (ölçüm için), o.onDerlemeMs: süre.
+    { const t0 = performance.now(); o.onDerleme = o.renderer.compileAsync(o.sahne, o.kamera).then(() => { o.onDerlemeMs = Math.round(performance.now() - t0); console.info('gölgelendirici ön derleme süre', o.onDerlemeMs, 'ms'); }, (h) => console.warn('ön derleme atlandı', h)); }
 
     // ortam gölgesi (köşelerde, duvar diplerinde koyulaşma); ?ao=0 kapatır (zayıf ekran kartı için)
     // telefon: işlem geçişi (köşe gölgesi) yok; uyarlamalı çözünürlük. Keskin başlar (ornek.js: orta 1,75 / yüksek 2,0).

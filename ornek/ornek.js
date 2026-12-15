@@ -52,6 +52,8 @@ import { kirTrafikKur } from './kir-trafik.js';
 import { havaKur } from './hava.js';
 
 const P = new URLSearchParams(location.search);
+// açılış süreleri (ms, sayfanın açılışından): telefon günlüğüne 'yukleme' olayı olarak gider
+const ACILIS = {}, acilisIsaret = (ad) => { ACILIS[ad] = Math.round(performance.now()); };
 const FOTO = P.has('foto'), GORUS = P.get('gorus') ?? 'yol';
 const MEVSIM = P.get('mevsim') ?? 'yaz';
 const HAVA = P.get('hava') === 'yagmur' ? 'yagmur' : (MEVSIM === 'kis' ? 'kar' : 'acik');
@@ -133,6 +135,7 @@ function pencereDokusuYap(renderer) {
 }
 
 async function basla() {
+  acilisIsaret('betik');
   console.time('veriler');
   yukle(12, 'Üslup ve harita verileri indiriliyor…');
   const stil = (await STIL.yukle()).default ?? {};
@@ -189,6 +192,7 @@ async function basla() {
     }),
   )).filter(Boolean));
   console.timeEnd('veriler');
+  acilisIsaret('veriler');
 
   console.time('dunyaKur');
   yukle(45, 'Doğubayazıt arazisi ve yapılar kuruluyor…');
@@ -207,6 +211,7 @@ async function basla() {
   if (FOTO && d.tabelalar?.length) sahne.add(dondur(tabelaGrupKur(d.tabelalar, renderer.capabilities.getMaxAnisotropy())));
   const { surus, araba, zemin, hedef } = d;
   console.timeEnd('dunyaKur');
+  acilisIsaret('dunya');
 
   console.time('ortam');
   yukle(76, 'Işıklar ve gölgelendiriciler hazırlanıyor…');
@@ -217,6 +222,7 @@ async function basla() {
     o.boyut = null;
   }
   console.timeEnd('ortam');
+  acilisIsaret('ortam');
 
   // ---- görüntü kipi (?foto&gorus=saray|yol|sokak|araba|carsi|mahalle|karakter): arayüzsüz, sabit kamera ----
   if (FOTO) {
@@ -885,6 +891,7 @@ async function basla() {
     ctx.kip.guncelle = (dt) => { kipGuncelleM(dt); taksi.guncelle(dt); tasima.guncelle(dt); };
   }
   console.timeEnd('arayuz');
+  acilisIsaret('arayuz');
 
   // ---- Tarihi yer bilgi kartları (yaya kipinde F · Bilgi) ----
   const bilgiKart = $('bilgiKart');
@@ -1191,6 +1198,10 @@ async function basla() {
   // 4 ms pay titreşimi yutar). Atlanan anlarda hiçbir iş yapılmaz; girdi ve süre (dt) sonraki işlenen karede toplanır.
   const KARE_ARALIK = KARE_SINIR > 0 ? 1000 / KARE_SINIR : 0;
   let sonIslenen = -1e9;
+  // Ön derlemeden (stiller/canli.js) sonra eklenen gölgelendiriciler (araçlar, karakter, galeri…) ilk karede tek tek, sırayla
+  // derlenip bekleniyordu. Burada hepsinin derlemesi birlikte başlatılır (beklenmez): sürücü paralel derler, ilk kare kısalır.
+  renderer.compileAsync?.(sahne, kamera).catch(() => {});
+  acilisIsaret('dongu');
   renderer.setAnimationLoop((zamanDamgasi) => {
     if (KARE_ARALIK) {
       if (zamanDamgasi - sonIslenen < KARE_ARALIK - 4) return;
@@ -1345,9 +1356,16 @@ async function basla() {
     it = isOlc('ciz', it); // çizime hazırlık ve gönderim (işlemci tarafı; içinde bina ayrıntısı üretimi, bitki/kaya dizme)
     if (ilkKare) {
       ilkKare = false;
+      acilisIsaret('ilkKare');
       yukle(100, 'Hazır');
       durum.style.display = 'none';
       oyunUi.menuGoster();
+      requestAnimationFrame(() => { // menü ekrana geldi: açılış süreleri günlüğe (telefon) ve konsola
+        acilisIsaret('menu');
+        const v = { ...ACILIS, programlar: renderer.info.programs?.length ?? 0, onDerleme: o.onDerlemeMs ?? null, kurulum: d.kurulumSureleri };
+        console.info('açılış süreleri (ms)', JSON.stringify(v));
+        gunlukKare?.olay?.('yukleme', v);
+      });
     }
     girdi.kareSonu();
 

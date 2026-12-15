@@ -49,5 +49,7 @@ export function gunlukBaslat({ renderer, etkin = true, canli = false, ekBilgi = 
   const dongu = (t) => { if (dis) return; isle(t); requestAnimationFrame(dongu); };
   requestAnimationFrame(dongu);
   if (!disKare) return null;
-  return (t) => { if (!dis) { dis = true; son = t; } isle(t); };
+  const kare = (t) => { if (!dis) { dis = true; son = t; } isle(t); };
+  kare.olay = (tur, veri = {}) => gonder({ tur, ...veri, ...durum() }); // tek seferlik olay (ör. açılış süreleri)
+  return kare;
 }

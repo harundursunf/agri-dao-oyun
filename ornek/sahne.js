@@ -201,9 +201,41 @@ function meteorCukuru(iz, [x0, z0, x1, z1], { x: cx, z: cz }, zemin, IC, malz) {
   return Object.assign(new THREE.Mesh(g, malz), { receiveShadow: true, castShadow: true, name: 'meteor_cukur_agi' });
 }
 
+// three.js computeVertexNormals ve computeBoundingSphere ile aynı hesap: aynı sıra, aynı float32 yuvarlama (sonuç bit bit aynı),
+// ama Vector3 ve özellik erişimcileri olmadan doğrudan dizilerle. Büyük arazi ağlarında açılışı kısaltır (telefonda ~0,5 sn).
+function hizliNormaller(g) {
+  const P = g.attributes.position.array, I = g.index.array, n = new Float32Array(P.length);
+  for (let q = 0, m = g.index.count; q < m; q += 3) {
+    const a = I[q] * 3, b = I[q + 1] * 3, c = I[q + 2] * 3;
+    const cbx = P[c] - P[b], cby = P[c + 1] - P[b + 1], cbz = P[c + 2] - P[b + 2], abx = P[a] - P[b], aby = P[a + 1] - P[b + 1], abz = P[a + 2] - P[b + 2];
+    const x = cby * abz - cbz * aby, y = cbz * abx - cbx * abz, z = cbx * aby - cby * abx;
+    // three gibi: üç köşenin normali önce okunur, sonra yazılır
+    const ax = n[a] + x, ay = n[a + 1] + y, az = n[a + 2] + z, bx = n[b] + x, by = n[b + 1] + y, bz = n[b + 2] + z, cx = n[c] + x, cy = n[c + 1] + y, cz = n[c + 2] + z;
+    n[a] = ax; n[a + 1] = ay; n[a + 2] = az; n[b] = bx; n[b + 1] = by; n[b + 2] = bz; n[c] = cx; n[c + 1] = cy; n[c + 2] = cz;
+  }
+  for (let o = 0; o < n.length; o += 3) {
+    const x = n[o], y = n[o + 1], z = n[o + 2], s = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+    n[o] = x * s; n[o + 1] = y * s; n[o + 2] = z * s;
+  }
+  g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
+}
+function hizliKure(g) {
+  const P = g.attributes.position.array;
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (let o = 0; o < P.length; o += 3) {
+    x0 = Math.min(x0, P[o]); y0 = Math.min(y0, P[o + 1]); z0 = Math.min(z0, P[o + 2]);
+    x1 = Math.max(x1, P[o]); y1 = Math.max(y1, P[o + 1]); z1 = Math.max(z1, P[o + 2]);
+  }
+  const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5, cz = (z0 + z1) * 0.5;
+  let r2 = 0;
+  for (let o = 0; o < P.length; o += 3) { const dx = cx - P[o], dy = cy - P[o + 1], dz = cz - P[o + 2]; r2 = Math.max(r2, dx * dx + dy * dy + dz * dz); }
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), Math.sqrt(r2));
+}
+
 // duvar: ayrıntılı ızgaranın dış kenarına bu kadar metre aşağı inen dikey etek (altındaki 30 m alçak kaba araziyle arada açıklık/gök görünmesin)
 export function araziOlustur(iz, { alcalt = null, etek = false, delik = null, duvar = 0 } = {}) {
   const { nx, nz, dx, dz, x0, z0, h, ortu } = iz, P = new Float32Array(nx * nz * 3), C = new Float32Array(nx * nz * 3), c = new THREE.Color();
+  const alc = alcalt ? (Array.isArray(alcalt) ? alcalt : [alcalt]) : null, renkF = AYAR.araziRengi ?? araziRengi;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, x = x0 + i * dx, z = z0 + j * dz;
     const gx = (h[j * nx + Math.min(i + 1, nx - 1)] - h[j * nx + Math.max(i - 1, 0)]) / (2 * dx);
@@ -213,9 +245,9 @@ export function araziOlustur(iz, { alcalt = null, etek = false, delik = null, du
     const lap = h[j * nx + Math.min(i + 1, nx - 1)] + h[j * nx + Math.max(i - 1, 0)] + h[Math.min(j + 1, nz - 1) * nx + i] + h[Math.max(j - 1, 0) * nx + i] - 4 * hC;
     _ek.kuzey = tanv > 0.03 ? Math.max(-1, Math.min(1, gz / tanv)) * Math.min(1, tanv * 3) : 0;
     _ek.cukur = Math.max(0, Math.min(1, lap / (Math.max(dx, dz) * 0.5)));
-    (AYAR.araziRengi ?? araziRengi)(hC, tanv, karistir(x, z, 3), c, ortu ? ortu[k] : 0, _ek);
+    renkF(hC, tanv, karistir(x, z, 3), c, ortu ? ortu[k] : 0, _ek);
     let y = h[k];
-    if (alcalt && (Array.isArray(alcalt) ? alcalt : [alcalt]).some((a) => a.icinde(x, z, dx))) y -= 30; // ayrıntılı arazilerin altında kalsın
+    if (alc) for (const a of alc) if (a.icinde(x, z, dx)) { y -= 30; break; } // ayrıntılı arazilerin altında kalsın
     if (etek && (i === 0 || j === 0 || i === nx - 1 || j === nz - 1)) y -= 1500; // ufukta kenar görünmesin
     P[k * 3] = x; P[k * 3 + 1] = y; P[k * 3 + 2] = z;
     C[k * 3] = c.r; C[k * 3 + 1] = c.g; C[k * 3 + 2] = c.b;
@@ -232,7 +264,7 @@ export function araziOlustur(iz, { alcalt = null, etek = false, delik = null, du
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   g.setAttribute('color', new THREE.BufferAttribute(C, 3));
   g.setIndex(new THREE.BufferAttribute(q === I.length ? I : I.slice(0, q), 1));
-  g.computeVertexNormals();
+  hizliNormaller(g);
   if (duvar > 0) { // kenar eteği: her kenar köşesinin altına bir köşe, aralarına iki yüzlü dikey şerit (normaller üstteki köşeden)
     const kenar = [];
     for (let i = 0; i < nx; i++) kenar.push(i);
@@ -260,7 +292,7 @@ export function araziOlustur(iz, { alcalt = null, etek = false, delik = null, du
     g.setAttribute('normal', new THREE.BufferAttribute(N2, 3));
     g.setIndex(new THREE.BufferAttribute(I2, 1));
   }
-  g.computeBoundingSphere();
+  hizliKure(g);
   return g;
 }
 
@@ -399,18 +431,20 @@ const KAT = 3.0, BOLME = 3.2; // bir kat 3 m, bir pencere aralığı 3,2 m
 
 // "En yakın yol kenarı ne kadar uzakta?" (m; yol içinde negatif). Dükkân/balkon cephesi ve yaya alanı için.
 export function yolDizini(yollar) {
-  const H = 24, kova = new Map(), S = [];
+  // kova anahtarı sayı (eskiden "a,c" yazısı: her sorguda yazı kurulup karılıyordu; binaların yola bakan cephesi binlerce kez sorar)
+  const H = 24, kova = new Map(), S = [], anah = (a, c) => (a + 32768) * 65536 + (c + 32768), BOS = [];
   for (const y of yollar) for (let i = 2; i < y.p.length; i += 2) {
     const s = { ax: y.p[i - 2], az: y.p[i - 1], bx: y.p[i], bz: y.p[i + 1], g: y.g, sinif: y.s }, pay = y.g / 2 + 8, k = S.push(s) - 1;
     for (let a = Math.floor((Math.min(s.ax, s.bx) - pay) / H); a <= Math.floor((Math.max(s.ax, s.bx) + pay) / H); a++)
       for (let c = Math.floor((Math.min(s.az, s.bz) - pay) / H); c <= Math.floor((Math.max(s.az, s.bz) + pay) / H); c++) {
-        const key = a + ',' + c; if (!kova.has(key)) kova.set(key, []); kova.get(key).push(k);
+        const key = anah(a, c); let l = kova.get(key); if (!l) kova.set(key, (l = [])); l.push(k);
       }
   }
   const mesafe = (x, z, filtre = null) => {
     let en = Infinity;
-    for (const k of kova.get(Math.floor(x / H) + ',' + Math.floor(z / H)) ?? []) {
-      const s = S[k];
+    const l = kova.get(anah(Math.floor(x / H), Math.floor(z / H))) ?? BOS;
+    for (let q = 0; q < l.length; q++) {
+      const s = S[l[q]];
       if (filtre && !filtre(s)) continue;
       const ex = s.bx - s.ax, ez = s.bz - s.az, L2 = ex * ex + ez * ez || 1, t = Math.min(1, Math.max(0, ((x - s.ax) * ex + (z - s.az) * ez) / L2));
       en = Math.min(en, Math.hypot(s.ax + ex * t - x, s.az + ez * t - z) - s.g / 2);
@@ -419,7 +453,7 @@ export function yolDizini(yollar) {
   };
   const uzerinde = (x, z) => {
     let en = 0, sinif = null;
-    for (const k of kova.get(Math.floor(x / H) + ',' + Math.floor(z / H)) ?? []) {
+    for (const k of kova.get(anah(Math.floor(x / H), Math.floor(z / H))) ?? BOS) {
       const s = S[k], ex = s.bx - s.ax, ez = s.bz - s.az, L2 = ex * ex + ez * ez || 1, t = Math.min(1, Math.max(0, ((x - s.ax) * ex + (z - s.az) * ez) / L2));
       const d = Math.hypot(s.ax + ex * t - x, s.az + ez * t - z) - s.g / 2;
       if (d < en) { en = d; sinif = s.sinif; }
@@ -828,7 +862,8 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
     kazi.kenarRengi((x, z, c) => {
       const fx = Math.min(Math.max((x - x0) / dx, 0), nx - 1.001), fz = Math.min(Math.max((z - z0) / dz, 0), nz - 1.001), i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j;
       const k00 = (j * nx + i) * 3, k10 = k00 + 3, k01 = k00 + nx * 3, k11 = k01 + 3;
-      c.setRGB(...[0, 1, 2].map((q) => (C[k00 + q] * (1 - tx) + C[k10 + q] * tx) * (1 - tz) + (C[k01 + q] * (1 - tx) + C[k11 + q] * tx) * tz));
+      const ka = (q) => (C[k00 + q] * (1 - tx) + C[k10 + q] * tx) * (1 - tz) + (C[k01 + q] * (1 - tx) + C[k11 + q] * tx) * tz;
+      c.setRGB(ka(0), ka(1), ka(2));
     });
   }
   _sure('arazi_ek_uzak_kazi');
@@ -884,7 +919,12 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   // OSM'deki camiler ve kamu yapıları: noktayı içeren bina o türe döner (kullanıcı düzenlemesi her zaman önce gelir).
   // Bina yoksa ve çevre boşsa yerine kodla bir cami kurulur; böylece kasabanın siluetinde minareler gerçek yerlerinde olur.
   if (yerler?.length) {
-    const icindeki = (x, z) => { for (const T of binaTanim.values()) { const p = T.taban; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); } if (x < x0 || x > x1 || z < z0 || z > z1) continue; let ic = false; for (let i = 0, j = p.length / 2 - 1; i < p.length / 2; j = i++) { const xi = p[i * 2], zi = p[i * 2 + 1], xj = p[j * 2], zj = p[j * 2 + 1]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) ic = !ic; } if (ic) return T; } return null; };
+    // binaların sınır kutuları bir kez hesaplanır (eskiden her yer için 11 bin binanın hepsi baştan; telefonda ~0,4 sn). Sıra
+    // binaTanim sırası (ilk içeren döner); döngüde yeni cami eklenince kutular yenilenir.
+    let kutular = null;
+    const icindeki = (x, z) => {
+      if (!kutular) { kutular = []; for (const T of binaTanim.values()) { const p = T.taban; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); } kutular.push(T, x0, x1, z0, z1); } }
+      for (let q = 0; q < kutular.length; q += 5) { const T = kutular[q], p = T.taban, x0 = kutular[q + 1], x1 = kutular[q + 2], z0 = kutular[q + 3], z1 = kutular[q + 4]; if (x < x0 || x > x1 || z < z0 || z > z1) continue; let ic = false; for (let i = 0, j = p.length / 2 - 1; i < p.length / 2; j = i++) { const xi = p[i * 2], zi = p[i * 2 + 1], xj = p[j * 2], zj = p[j * 2 + 1]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) ic = !ic; } if (ic) return T; } return null; };
     const RESMI = new Set(['hizmet:school', 'hizmet:townhall', 'hizmet:courthouse', 'hizmet:university', 'hizmet:hospital', 'hizmet:post_office']);
     let camiSayisi = 0;
     for (const y of yerler) {
@@ -899,6 +939,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
         camiSayisi += cami;
       } else if (cami && yd.mesafe(y.x, y.z) > 6) {
         const r = 7, id = 'c' + y.id;
+        kutular = null; // yeni bina: kutular yenilensin
         binaTanim.set(id, { ...varsayilanTanim({ id, p: [y.x - r, y.z - r, y.x + r, y.z - r, y.x + r, y.z + r, y.x - r, y.z + r] }, baglam), tur: 'cami', kat: 1, katYuk: 7, kubbe: 9, minare: 1, minareYuk: 22, cati: 'duz', pencere: true, pEn: 1.1, pBoy: 2.4, pAlt: 1.3, pAralik: 3.2, ad: y.ad });
         camiSayisi++;
       }
@@ -954,7 +995,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   if (typeof console !== 'undefined') console.info('dünya kurulum süreleri (ms)', JSON.stringify(_sureler));
   return {
     nesneler, gruplar, zemin, dizin, araba, surus, hedef, binaSonraki: B.sonrakiParca, binaKalan: B.kalan,
-    binaTanim, binaTek: B.tek, tabelalar: B.tabelalar, kazi,
+    binaTanim, binaTek: B.tek, tabelalar: B.tabelalar, kazi, kurulumSureleri: _sureler,
     bina: { geometri: (T) => binaGeometrisi(T, zemin, baglam), malzeme: binaM, baglam },
     sayi: { yol: yollar.length, binaParca: B.meshler.length, binaTek: B.tek.size, bina: binaTanim.size, agac: agaclar.count },
   };

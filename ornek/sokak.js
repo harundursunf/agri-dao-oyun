@@ -202,20 +202,22 @@ function instancedKur(geometri, malzeme, konumlar, ad, renkler = null) {
 }
 
 // Mekânsal yakınlık kovası (direk, konteyner, park aracı ve kavşak denetimi için)
+// kova anahtarı sayı, noktalar düz dizide (eskiden her sorguda "a,c" yazısı ve [x, z] dizileri: açılışta binlerce sorgu)
 function noktaKova(hucre = 16) {
-  const m = new Map();
+  const m = new Map(), anah = (a, c) => (a + 32768) * 65536 + (c + 32768);
   return {
     ekle(x, z) {
-      const k = `${Math.floor(x / hucre)},${Math.floor(z / hucre)}`;
-      if (!m.has(k)) m.set(k, []);
-      m.get(k).push([x, z]);
+      const k = anah(Math.floor(x / hucre), Math.floor(z / hucre));
+      let l = m.get(k);
+      if (!l) m.set(k, (l = []));
+      l.push(x, z);
     },
     yakinMi(x, z, r) {
       const gx = Math.floor(x / hucre), gz = Math.floor(z / hucre), s = Math.ceil(r / hucre);
       for (let dx = -s; dx <= s; dx++) for (let dz = -s; dz <= s; dz++) {
-        for (const [px, pz] of m.get(`${gx + dx},${gz + dz}`) ?? []) {
-          if (Math.hypot(px - x, pz - z) < r) return true;
-        }
+        const l = m.get(anah(gx + dx, gz + dz));
+        if (!l) continue;
+        for (let q = 0; q < l.length; q += 2) if (Math.hypot(l[q] - x, l[q + 1] - z) < r) return true;
       }
       return false;
     },
