@@ -16,6 +16,11 @@ import { eskit } from './eskitme.js';
 import { Ag, C, LAMBA, lambaMalzemesiKur, aracIciKur } from './arac-ic.js';
 import { sporArabaOlustur, SPOR_SURUS } from './arac-gercekci.js';
 import { luksArabaOlustur, LUKS_SURUS } from './arac-luks.js';
+import { sedanOlustur } from './arac-sedan.js';
+import { hatchbackOlustur } from './arac-hatchback.js';
+import { kamyonetOlustur, panelvanOlustur } from './arac-ticari.js';
+import { koyMinibusuOlustur } from './arac-koy-minibus.js';
+import { traktorOlustur } from './arac-traktor.js';
 
 const PLAKA_ONBELLEK = new Map();
 const HARFLER = 'ABCDEFGHKLMNPRSTUVYZ';
@@ -2115,14 +2120,17 @@ const EK_ARAC_BILGI = {
   },
 };
 
+// Gerçekçi yeniden yapımlar (arac-sedan.js, arac-hatchback.js, arac-ticari.js, arac-koy-minibus.js, arac-traktor.js):
+// yeni kurucu null döndürürse (henüz hazır değil ya da o sürümü, ör. trafik sade sürümü, yok) eski model kurulur.
+const yeniYoksaEski = (yeni, eski) => (b, s) => yeni({ ...(s ?? {}), plakaMalzemesi }, b) ?? eski(b, s);
 const KURUCULAR = {
-  sedan: (b, s) => sedanKur(b, s, false),
-  hatchback: (b, s) => hatchbackKur(b, s),
-  kamyonet: (b, s) => kamyonetKur(b, s),
-  minibus: (b, s) => minibusKur(b, s),
-  traktor: (b, s) => traktorKur(b, s),
-  panelvan: (b, s) => panelvanKur(b, s),
-  taksi: (b, s) => sedanKur(b, s, true),
+  sedan: yeniYoksaEski(sedanOlustur, (b, s) => sedanKur(b, s, false)),
+  hatchback: yeniYoksaEski(hatchbackOlustur, (b, s) => hatchbackKur(b, s)),
+  kamyonet: yeniYoksaEski(kamyonetOlustur, (b, s) => kamyonetKur(b, s)),
+  minibus: yeniYoksaEski(koyMinibusuOlustur, (b, s) => minibusKur(b, s)),
+  traktor: yeniYoksaEski(traktorOlustur, (b, s) => traktorKur(b, s)),
+  panelvan: yeniYoksaEski(panelvanOlustur, (b, s) => panelvanKur(b, s)),
+  taksi: yeniYoksaEski((s, b) => sedanOlustur({ ...s, taksi: true }, b), (b, s) => sedanKur(b, s, true)),
   bicerdover: (b, s) => bicerdoverKur(b, s),
   tir: (b, s) => tirKur(b, s),
   otobus: (b, s) => otobusKur(b, s),
