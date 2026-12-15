@@ -62,6 +62,12 @@ if (MOBIL) {
   PROFIL.mobil = true; PROFIL.kalite = MOBIL_KALITE;
   Object.assign(AYAR, { mobil: true, binaLod: MOBIL_KALITE === 'yuksek' ? 220 : 150, binaYakin: 90, bitkiOran: { dusuk: 0.4, orta: 0.55, yuksek: 0.75 }[MOBIL_KALITE] });
 } // dünya kurulmadan önce
+// Telefonda kare sınırı: varsayılan 30 FPS. Ekran 60/90/120 Hz olsa da telefon gereğinden fazla kare çizip ısınmaz,
+// artan pay keskin görüntüye (yüksek çözünürlük) kalır. ?fps=60 başka sınır, ?fps=0 sınırsız. Bilgisayarda sınır yok.
+const KARE_SINIR = P.has('fps') ? Math.max(0, Number(P.get('fps')) || 0) : MOBIL ? 30 : 0;
+PROFIL.kareSinir = KARE_SINIR;
+// iPhone/iPad (Apple GPU): kenar yumuşatma (MSAA) karo belleğinde neredeyse bedava → telefonda yalnız orada açık
+const IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 if (!FOTO && !P.has('ertelesiz')) AYAR.binaErtele = 1000; // açılışta yalnız başlangıcın 1 km çevresindeki binalar; kalanı ilk kareden sonra (sahne.js binalarOlustur)
 const STIL = TUM_STILLER.find((x) => x.kod === P.get('stil')) ?? STILLER.find((x) => x.kod === 'canli') ?? STILLER[0];
 if (FOTO) document.documentElement.classList.add('foto');
@@ -129,9 +135,10 @@ async function basla() {
   yukle(12, 'Üslup ve harita verileri indiriliyor…');
   const stil = (await STIL.yukle()).default ?? {};
   $('stil').textContent = `${STILLER.indexOf(STIL) + 1}. ${STIL.ad}`;
-  let mevcutPR = MOBIL ? Math.min(devicePixelRatio, { dusuk: 1.0, orta: 1.3, yuksek: 1.6 }[MOBIL_KALITE]) : KALITE === 'dusuk' ? 0.85 : Math.min(devicePixelRatio, 1.5);
+  // telefon: keskin başlar (3× ekranda 1,75 → her çizilen nokta ~1,7 ekran noktası); kare sınırı tutmazsa stiller/canli.js indirir
+  let mevcutPR = MOBIL ? Math.min(devicePixelRatio, { dusuk: 1.25, orta: 1.75, yuksek: 2.0 }[MOBIL_KALITE]) : KALITE === 'dusuk' ? 0.85 : Math.min(devicePixelRatio, 1.5);
   let maxPR = KALITE === 'dusuk' ? 1.0 : Math.min(devicePixelRatio, 1.5);
-  const renderer = new THREE.WebGLRenderer({ antialias: KALITE !== 'dusuk' && !MOBIL, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: MOBIL ? IOS && MOBIL_KALITE !== 'dusuk' : KALITE !== 'dusuk', powerPreference: 'high-performance' });
   renderer.setPixelRatio(mevcutPR);
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = !MOBIL || MOBIL_KALITE === 'yuksek'; // telefonda yalnız yüksek kalitede gölge
@@ -516,7 +523,8 @@ async function basla() {
   ctx.nav = navigasyonKur(ctx, { bildir: (y) => oyunUi.bildir(y) }); // yol tarifi: haritadan hedef, rota, yön kartı, 3B ok şeridi
   window.__nav = ctx.nav;
   // telefon günlüğü (bilgisayardaki sunucuya ölçüm/donma/hata) ve ?canli ile kod değişince kendiliğinden yenileme
-  if (!FOTO) gunlukBaslat({ renderer, etkin: MOBIL || P.has('gunluk'), canli: P.has('canli') });
+  // disKare: günlük kendi kare döngüsünü kurmaz, ana döngü çizilen her karede çağırır (kare sınırında doğru FPS)
+  const gunlukKare = FOTO ? null : gunlukBaslat({ renderer, etkin: MOBIL || P.has('gunluk'), canli: P.has('canli'), disKare: true });
   const yayaKip = yayaKipiKur(ctx);
   const kayakKip = kayakKipiKur(ctx);
   const pasaj = pasajSistemiKur(ctx, { maxAniso }); // iç mekân ilk girişte tembel kurulur
@@ -1016,6 +1024,7 @@ async function basla() {
   // (Dinamik çözünürlük ve uyarlamalı köşe gölgesi stiller/canli.js içindedir; burada çakıştırılmaz.)
   let otoOlcumSure = 0, otoOlcumKare = 0, otoOlcumBitti = KALITE !== 'oto';
   let kalabalikOran = MOBIL ? 0.5 : KALITE === 'dusuk' ? 0.65 : 1.0, kalabalikSure = 0, kalabalikKare = 0;
+  const KALABALIK_BAS = kalabalikOran;
   const kalabalikUygula = (oran) => {
     kalabalikOran = Math.max(0.25, Math.min(1.0, +oran.toFixed(2)));
     yayalar?.sinirla?.(kalabalikOran);
@@ -1073,7 +1082,70 @@ async function basla() {
   let kareSay = 0, olcumZamani = performance.now(), haritaZamani = 0, sonFps = 0, ilkKare = true, uzunKareSay = 0;
   yukle(96, 'İlk kare hazırlanıyor…');
 
-  renderer.setAnimationLoop(() => {
+  // deneme betikleri için oyun durumu (window.__oyun, araclar/*.mjs): bir kez kurulur, değerler okunduğu an hesaplanır
+  // (önceden her karede ~25 işlevli yeni bir nesne kuruluyordu: telefonda çöp toplama takılması)
+  let sonKareMs = 0;
+  const konumu = () => ctx.kip.konum();
+  const oyunDurum = {
+    get menu() { return oyunUi.menuAcik ? 'acik' : 'kapali'; },
+    get kip() { return ctx.kip.aktifAd; },
+    koyYukle: () => koyleriYukle().then((q) => !!q),
+    koySayac: () => koyDunya?.sayac() ?? null,
+    koyGit: (ad, kip = 'arazi') => { const q = koyDunya?.liste.find((v) => v.ad === ad); if (!q) return false; const p = q.durak(); isinlanHemen({ id: 'koy:' + q.id, ad: q.ad, arac: true, ...p }, kip); return p; },
+    zeminTuru: (x, z) => zemin.zeminTuru?.(x, z) ?? null,
+    fotoKamera: (x, y, z, yon, egim) => { fotoModAyarla(true); fotoPos.set(x, y, z); fotoYon = yon; fotoEgim = egim; }, // deneme: serbest kamerayı konumla (fotoğraf modu)
+    get hiz() { return Math.abs(konumu().hiz * 3.6); },
+    get x() { return Math.round(konumu().x * 10) / 10; },
+    get y() { return Math.round(konumu().y * 100) / 100; },
+    get z() { return Math.round(konumu().z * 10) / 10; },
+    get zeminY() { const k = konumu(); return Math.round((pasaj.icerde ? pasaj.yuzeyY(k.x, k.z, k.y) : (zemin.yuzeyY ? zemin.yuzeyY(k.x, k.z) : zemin.y(k.x, k.z))) * 100) / 100; },
+    get fps() { return sonFps; },
+    get para() { return isler.para; },
+    get pasaj() { return pasaj.icerde; },
+    get etkilesim() { return etkilesimEl.style.display !== 'none' ? etkilesimEl.textContent : ''; },
+    get gorev() { return gorevler.aktif ? { id: gorevler.aktif.id, asama: gorevler.aktif.asama, idx: gorevler.aktif.idx ?? 0, dokuldu: !!gorevler.aktif.dokuldu, bilgi: gorevler.bilgi(), hedef: gorevler.hedef() } : null; },
+    get santiye() {
+      return santiyeKip ? {
+        kovaYuk: Math.round(santiyeKip.makineler.kepce.kovaYuk * 100) / 100,
+        yukleyiciYuk: Math.round((santiyeKip.makineler.yukleyici?.kovaYuk ?? 0) * 100) / 100,
+        yukleyiciKol: Math.round((santiyeKip.makineler.yukleyici?.model.acilar.kol ?? 0) * 100) / 100,
+        kamyonYuk: Math.round(santiyeKip.makineler.kamyon.yuk * 100) / 100,
+        damper: Math.round(santiyeKip.makineler.kamyon.model.damperAci * 100) / 100,
+        bicakYuk: Math.round(santiyeKip.makineler.dozer.model.bicakYuk * 100) / 100,
+        bicakToprak: Math.round(santiyeKip.makineler.dozer.bicakToprak * 100) / 100,
+        makineler: Object.fromEntries(Object.entries(santiyeKip.makineler).map(([id, m]) => [id, { x: m.x, z: m.z, yon: m.yon }])),
+        dokum: santiyeKip.dokumAlani,
+        kamyonYaklastir(x, z, yon) {
+          const km = santiyeKip.makineler.kamyon;
+          km.x = x; km.z = z; km.yon = yon; km.hiz = 0;
+        },
+      } : null;
+    },
+    get kareMs() { return sonKareMs; },
+    get uzunKare() { return uzunKareSay; },
+    testGit(x, z, kip = 'yaya', yon = 0) {
+      if (pasaj.icerde) pasaj.cik();
+      bolgeHazirla(x, z);
+      koyDunya?.hazirla(x, z);
+      if (kip === 'arac') {
+        surus.x = x; surus.z = z; surus.yon = yon; surus.hiz = 0; surus.y = zemin.yuzeyY(x, z);
+        araba.grup.position.set(surus.x, surus.y, surus.z);
+        araba.grup.rotation.set(0, surus.yon, 0);
+        ctx.kip.gec('arac');
+      } else ctx.kip.gec('yaya', { x, z, yon });
+    },
+  };
+
+  // kare sınırı: ekranın yenileme anlarından yalnız sınırın gerektirdikleri işlenir (60 Hz'de her ikinci, 120 Hz'de her dördüncü;
+  // 4 ms pay titreşimi yutar). Atlanan anlarda hiçbir iş yapılmaz; girdi ve süre (dt) sonraki işlenen karede toplanır.
+  const KARE_ARALIK = KARE_SINIR > 0 ? 1000 / KARE_SINIR : 0;
+  let sonIslenen = -1e9;
+  renderer.setAnimationLoop((zamanDamgasi) => {
+    if (KARE_ARALIK) {
+      if (zamanDamgasi - sonIslenen < KARE_ARALIK - 4) return;
+      sonIslenen = zamanDamgasi;
+    }
+    gunlukKare?.(zamanDamgasi);
     const kareBas = performance.now();
     const dt = Math.min(saat.getDelta(), 0.05);
 
@@ -1202,7 +1274,8 @@ async function basla() {
     gunes.position.set(k.x + GUNES.x * 500, k.y + GUNES.y * 500, k.z + GUNES.z * 500);
     gunes.target.position.set(k.x, k.y, k.z);
 
-    o.ciz(sahne, kamera);
+    // garaj açıkken (opak, tam ekran, kendi çizicisi var) arkadaki şehir görünmez: çizilmez, telefon iki sahneyi birden çizmez
+    if (ilkKare || !garaj?.acikMi?.()) o.ciz(sahne, kamera);
     if (ilkKare) {
       ilkKare = false;
       yukle(100, 'Hazır');
@@ -1234,13 +1307,18 @@ async function basla() {
       if (otoOlcumSure >= 3.0) {
         const ort = otoOlcumKare / otoOlcumSure;
         otoOlcumBitti = true;
-        if (ort < 28) dusukKaliteUygula(ort < 18);
+        const H = KARE_SINIR || 60; // kare sınırında eşikler sınıra göre (60'ta eskisi gibi 28 / 18)
+        if (ort < H * 0.47) dusukKaliteUygula(ort < H * 0.3);
       }
     } else {
       kalabalikSure += dt; kalabalikKare++;
       if (kalabalikSure >= 2.0) {
         const anlik = kalabalikKare / kalabalikSure;
-        if (anlik < 30 && kalabalikOran > 0.25) kalabalikUygula(kalabalikOran - 0.15);
+        if (KARE_SINIR) {
+          // kare sınırında FPS payı görünmez: sınırı tutamazsa azalır, tutunca en çok başlangıç düzeyine geri çıkar
+          if (anlik < KARE_SINIR * 0.85 && kalabalikOran > 0.25) kalabalikUygula(kalabalikOran - 0.15);
+          else if (anlik > KARE_SINIR * 0.95 && kalabalikOran < KALABALIK_BAS) kalabalikUygula(Math.min(KALABALIK_BAS, kalabalikOran + 0.15));
+        } else if (anlik < 30 && kalabalikOran > 0.25) kalabalikUygula(kalabalikOran - 0.15);
         else if (anlik > 48 && kalabalikOran < 1.0) kalabalikUygula(kalabalikOran + 0.15);
         kalabalikSure = 0; kalabalikKare = 0;
       }
@@ -1262,7 +1340,7 @@ async function basla() {
       uzakGizleGuncelle();
       $('mesafe').textContent = mesafe > 1000 ? (mesafe / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(mesafe) + ' m';
       const pr = renderer.getPixelRatio();
-      const prYazi = pr < 0.99 ? ` · PR ${pr.toFixed(1)}` : '';
+      const prYazi = pr < 0.99 || MOBIL ? ` · PR ${pr.toFixed(2)}` : '';
       $('olcum').textContent = `${fps} FPS · ${i.calls} çizim · ${(i.triangles / 1e6).toFixed(2)} M üçgen${prYazi}`;
       kareSay = 0; olcumZamani = simdi;
     } else if (kareSay % 6 === 0) {
@@ -1271,53 +1349,8 @@ async function basla() {
     }
     const kareMs = Math.round(performance.now() - kareBas);
     if (!ilkKare && kareMs > 200) uzunKareSay++;
-    window.__oyun = {
-      menu: oyunUi.menuAcik ? 'acik' : 'kapali',
-      kip: ctx.kip.aktifAd,
-      koyYukle: () => koyleriYukle().then((q) => !!q),
-      koySayac: () => koyDunya?.sayac() ?? null,
-      koyGit: (ad, kip = 'arazi') => { const q = koyDunya?.liste.find((v) => v.ad === ad); if (!q) return false; const p = q.durak(); isinlanHemen({ id: 'koy:' + q.id, ad: q.ad, arac: true, ...p }, kip); return p; },
-      zeminTuru: (x, z) => zemin.zeminTuru?.(x, z) ?? null,
-      fotoKamera: (x, y, z, yon, egim) => { fotoModAyarla(true); fotoPos.set(x, y, z); fotoYon = yon; fotoEgim = egim; }, // deneme: serbest kamerayı konumla (fotoğraf modu)
-      hiz: Math.abs(k.hiz * 3.6),
-      x: Math.round(k.x * 10) / 10,
-      y: Math.round(k.y * 100) / 100,
-      z: Math.round(k.z * 10) / 10,
-      zeminY: Math.round((pasaj.icerde ? pasaj.yuzeyY(k.x, k.z, k.y) : (zemin.yuzeyY ? zemin.yuzeyY(k.x, k.z) : zemin.y(k.x, k.z))) * 100) / 100,
-      fps: sonFps,
-      para: isler.para,
-      pasaj: pasaj.icerde,
-      etkilesim: etkilesimEl.style.display !== 'none' ? etkilesimEl.textContent : '',
-      gorev: gorevler.aktif ? { id: gorevler.aktif.id, asama: gorevler.aktif.asama, idx: gorevler.aktif.idx ?? 0, dokuldu: !!gorevler.aktif.dokuldu, bilgi: gorevler.bilgi(), hedef: gorevler.hedef() } : null,
-      santiye: santiyeKip ? {
-        kovaYuk: Math.round(santiyeKip.makineler.kepce.kovaYuk * 100) / 100,
-        yukleyiciYuk: Math.round((santiyeKip.makineler.yukleyici?.kovaYuk ?? 0) * 100) / 100,
-        yukleyiciKol: Math.round((santiyeKip.makineler.yukleyici?.model.acilar.kol ?? 0) * 100) / 100,
-        kamyonYuk: Math.round(santiyeKip.makineler.kamyon.yuk * 100) / 100,
-        damper: Math.round(santiyeKip.makineler.kamyon.model.damperAci * 100) / 100,
-        bicakYuk: Math.round(santiyeKip.makineler.dozer.model.bicakYuk * 100) / 100,
-        bicakToprak: Math.round(santiyeKip.makineler.dozer.bicakToprak * 100) / 100,
-        makineler: Object.fromEntries(Object.entries(santiyeKip.makineler).map(([id, m]) => [id, { x: m.x, z: m.z, yon: m.yon }])),
-        dokum: santiyeKip.dokumAlani,
-        kamyonYaklastir(x, z, yon) {
-          const km = santiyeKip.makineler.kamyon;
-          km.x = x; km.z = z; km.yon = yon; km.hiz = 0;
-        },
-      } : null,
-      kareMs,
-      uzunKare: uzunKareSay,
-      testGit(x, z, kip = 'yaya', yon = 0) {
-        if (pasaj.icerde) pasaj.cik();
-        bolgeHazirla(x, z);
-        koyDunya?.hazirla(x, z);
-        if (kip === 'arac') {
-          surus.x = x; surus.z = z; surus.yon = yon; surus.hiz = 0; surus.y = zemin.yuzeyY(x, z);
-          araba.grup.position.set(surus.x, surus.y, surus.z);
-          araba.grup.rotation.set(0, surus.yon, 0);
-          ctx.kip.gec('arac');
-        } else ctx.kip.gec('yaya', { x, z, yon });
-      },
-    };
+    sonKareMs = kareMs;
+    if (window.__oyun !== oyunDurum) window.__oyun = oyunDurum;
   });
 }
 

@@ -1,7 +1,9 @@
 // Telefon günlüğü ve canlı yenileme (geliştirme): oyun bilgisayardaki sunucuya ölçüm ve olay satırları gönderir
 // (ciktilar/telefon/gunluk.jsonl). 5 sn'de bir özet: FPS, en düşük FPS, en uzun kare, uzun kare sayısı, çizim/üçgen, çözünürlük,
 // kip, konum. Anında: donma (700 ms üstü kare), JS hatası, grafik bağlamı kaybı. ?canli ile açılan sayfa kod değişince kendini yeniler.
-export function gunlukBaslat({ renderer, etkin = true, canli = false, ekBilgi = () => ({}) } = {}) {
+// disKare: true ise günlük kendi kare döngüsünü kurmaz; dönen işlevi ana döngü çizdiği her karede (zaman damgasıyla) çağırır.
+// Kare sınırında (telefonda 30 FPS) ekranın yenilenme hızı değil, gerçekten çizilen kare sayılır.
+export function gunlukBaslat({ renderer, etkin = true, canli = false, ekBilgi = () => ({}), disKare = false } = {}) {
   if (canli && typeof EventSource !== 'undefined') {
     const es = new EventSource('/api/canli');
     es.onmessage = (e) => { if (String(e.data).startsWith('yenile')) location.reload(); };
@@ -31,7 +33,7 @@ export function gunlukBaslat({ renderer, etkin = true, canli = false, ekBilgi = 
   let sonFps = 0;
   setInterval(() => { try { localStorage.setItem(KK, JSON.stringify({ temiz: false, an: new Date().toISOString(), fps: sonFps, bellek: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null, ...durum() })); } catch {} }, 1000);
   addEventListener('pagehide', () => { try { const k = JSON.parse(localStorage.getItem(KK) || '{}'); k.temiz = true; localStorage.setItem(KK, JSON.stringify(k)); } catch {} });
-  const dongu = (t) => {
+  const isle = (t) => {
     const dt = t - son; son = t; n++; saniyeN++;
     if (dt > enUzun) enUzun = dt;
     if (dt > 100) uzunSay++;
@@ -41,7 +43,11 @@ export function gunlukBaslat({ renderer, etkin = true, canli = false, ekBilgi = 
       gonder({ tur: 'ozet', fps: +((n * 1000) / (t - pencereBas)).toFixed(1), enDusukFps: Number.isFinite(enDusuk) ? +enDusuk.toFixed(1) : null, enUzunMs: Math.round(enUzun), uzunKare: uzunSay, ...durum() });
       pencereBas = t; n = 0; enUzun = 0; uzunSay = 0; enDusuk = Infinity;
     }
-    requestAnimationFrame(dongu);
   };
+  // yükleme sırasında (ana döngü başlamadan) kendi döngüsü sayar: açılış donmaları yine yazılır; ilk dış karede bırakır
+  let dis = false;
+  const dongu = (t) => { if (dis) return; isle(t); requestAnimationFrame(dongu); };
   requestAnimationFrame(dongu);
+  if (!disKare) return null;
+  return (t) => { if (!dis) { dis = true; son = t; } isle(t); };
 }

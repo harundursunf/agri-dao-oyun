@@ -85,17 +85,34 @@ export default {
     try { const t0 = performance.now(); await o.renderer.compileAsync(o.sahne, o.kamera); console.info('gölgelendirici ön derleme süre', Math.round(performance.now() - t0), 'ms'); } catch (h) { console.warn('ön derleme atlandı', h); }
 
     // ortam gölgesi (köşelerde, duvar diplerinde koyulaşma); ?ao=0 kapatır (zayıf ekran kartı için)
-    // telefon: işlem geçişi (köşe gölgesi) yok; uyarlamalı çözünürlük 0,5–1,0 (45 karelik ortalama 36 ms üstü → iner, 24 ms altı → çıkar)
+    // telefon: işlem geçişi (köşe gölgesi) yok; uyarlamalı çözünürlük. Keskin başlar (ornek.js: orta 1,75 / yüksek 2,0).
+    // 45 karelik ortalama kare sınırını (PROFIL.kareSinir, telefonda 30 FPS) tutmuyorsa bir adım (0,1) iner. İnmek kareyi
+    // en az %5 hızlandırmadıysa (darboğaz piksel değil, üçgen ya da işlemci) geri çıkar ve 90 sn inmez: görüntü boşuna
+    // bulanıklaşmaz. Sınırı rahat tutarsa (3 pencere) bir adım çıkmayı dener; tutamazsa geri iner, 60 sn yeniden denemez.
+    // Açılışın ilk 10 sn'si ve çizimsiz aralar (garaj açıkken, 500 ms üstü) sayılmaz. Kare sınırı yoksa eski eşikler (36 / 24 ms).
     if (PROFIL.mobil) {
       const r = o.renderer;
-      const enAz = { dusuk: 0.5, orta: 0.7, yuksek: 0.8 }[PROFIL.kalite] ?? 0.6, enCok = r.getPixelRatio();
-      let olcek = enCok, say = 0, top = 0, onceki = performance.now();
+      const enAz = { dusuk: 0.85, orta: 1.2, yuksek: 1.4 }[PROFIL.kalite] ?? 1.0, enCok = r.getPixelRatio();
+      const butce = PROFIL.kareSinir ? 1000 / PROFIL.kareSinir : 0;
+      const agirEsik = butce ? butce * 1.12 : 36, hafifEsik = butce ? butce * 1.04 : 24;
+      const olcumBas = performance.now() + 10000;
+      let olcek = enCok, say = 0, top = 0, onceki = 0, rahat = 0, deneme = null, inmeKilit = 0, cikmaKilit = 0;
+      const ayarla = (yeni, neden) => { olcek = Math.round(yeni * 100) / 100; r.setPixelRatio(olcek); console.info('çözünürlük ölçeği', olcek.toFixed(2), neden); };
       o.ciz = (s, k) => {
-        const t = performance.now(); top += Math.min(200, t - onceki); onceki = t;
-        if (++say >= 45) {
+        const t = performance.now(), ara = t - onceki; onceki = t;
+        if (t > olcumBas && ara < 500) { top += ara; say++; }
+        if (say >= 45) {
           const ort = top / say; say = 0; top = 0;
-          if (ort > 36 && olcek > enAz) { olcek = Math.max(enAz, olcek - 0.1); r.setPixelRatio(olcek); }
-          else if (ort < 24 && olcek < enCok) { olcek = Math.min(enCok, olcek + 0.05); r.setPixelRatio(olcek); }
+          const agir = ort > agirEsik, hafif = ort < hafifEsik;
+          if (deneme) { // son adımın sonucu
+            if (deneme.yon < 0 && ort > deneme.ort * 0.95) { ayarla(deneme.olcek, `inmek hızlandırmadı (${deneme.ort.toFixed(1)} → ${ort.toFixed(1)} ms), 90 sn inmez`); inmeKilit = t + 90000; }
+            else if (deneme.yon > 0 && agir) { ayarla(deneme.olcek, `çıkınca tutamadı (${ort.toFixed(1)} ms), 60 sn denemez`); cikmaKilit = t + 60000; }
+            deneme = null; rahat = 0;
+          } else if (agir && olcek > enAz && t > inmeKilit) {
+            deneme = { yon: -1, olcek, ort }; ayarla(Math.max(enAz, olcek - 0.1), `ağır (${ort.toFixed(1)} ms)`); rahat = 0;
+          } else if (hafif && olcek < enCok && t > cikmaKilit) {
+            if (++rahat >= 3) { deneme = { yon: 1, olcek, ort }; ayarla(Math.min(enCok, olcek + 0.1), `rahat (${ort.toFixed(1)} ms), çıkmayı dener`); rahat = 0; }
+          } else rahat = 0;
         }
         r.render(s, k);
       };
