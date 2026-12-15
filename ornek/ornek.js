@@ -1,6 +1,6 @@
 // Tarayıcı tarafı: çizici, kipler (arac/yaya), ses, gösterge ve mini harita. Dünyanın kendisi sahne.js'te.
 import * as THREE from './lib/three.module.js';
-import { dunyaKur, gokOlustur, yenidenOrnekle, AYAR, binaKumeGrupla, binaKumesiOlustur } from './sahne.js';
+import { dunyaKur, dunyaKurIsciyle, araziIsciHazirla, gokOlustur, yenidenOrnekle, AYAR, binaKumeGrupla, binaKumesiOlustur } from './sahne.js';
 import { surusAyarindan } from './surus.js';
 import { aracIsiklariKur } from './arac-isiklari.js';
 import { isikHavuzuKur } from './isik-havuzu.js';
@@ -136,6 +136,7 @@ function pencereDokusuYap(renderer) {
 
 async function basla() {
   acilisIsaret('betik');
+  if (P.get('arazisci') !== '0') araziIsciHazirla(); // arazi işçisi veri inerken başlasın (dunyaKurIsciyle)
   console.time('veriler');
   yukle(12, 'Üslup ve harita verileri indiriliyor…');
   const stil = (await STIL.yukle()).default ?? {};
@@ -197,7 +198,9 @@ async function basla() {
   console.time('dunyaKur');
   yukle(45, 'Doğubayazıt arazisi ve yapılar kuruluyor…');
   const ortu = yakinOrtu || uzakOrtu ? { yakin: yakinOrtu, uzak: uzakOrtu } : null;
-  const d = dunyaKur(meta, new Float32Array(yakinB), new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil, ortu, duzen, bolgeler, ekler, yerler });
+  // arazi ağlarının hesabı Web Worker'da, yollar ve binalar kurulurken (sonuç aynı; ?arazisci=0 eski sıralı kurulum)
+  const dunyaGirdi = [meta, new Float32Array(yakinB), new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil, ortu, duzen, bolgeler, ekler, yerler }];
+  const d = P.get('arazisci') === '0' ? dunyaKur(...dunyaGirdi) : await dunyaKurIsciyle(...dunyaGirdi);
   for (const n of d.nesneler) sahne.add(n);
   // Hiç kıpırdamayan dünya (arazi, yol, bina, ağaç, elektrik, kaya, sokak donatısı, saray, yerler, tabelalar): matrisleri bir kez
   // hesaplanır. three.js her karede sahnedeki ~2.800 nesnenin matrisini baştan kuruyordu (telefonda kare başına birkaç ms).
