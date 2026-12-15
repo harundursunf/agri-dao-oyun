@@ -146,7 +146,7 @@ try {
     const s = await tar.newPage({ viewport: { width: 1280, height: 720 } });
     s.on('pageerror', (e) => { hata++; console.log('pageerror', e.message); });
     s.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) { hata++; console.log('console', m.text().slice(0, 300)); } });
-    await s.goto(`http://localhost:${PORT}/?saat=12&hava=acik&mevsim=yaz`);
+    await s.goto(`http://localhost:${PORT}/?karakter=cizim&saat=12&hava=acik&mevsim=yaz`);
     await s.waitForFunction(() => /FPS/.test(document.getElementById('olcum')?.textContent ?? ''), null, { timeout: 120000 });
     const bt = s.locator('button', { hasText: /Başla|Oyna|Devam/ }).first(); if (await bt.count()) await bt.click({ force: true }).catch(() => {});
     await bekle(1200);
@@ -165,7 +165,7 @@ try {
     await bekle(400); await s.screenshot({ path: dosya('oyun-surucu-dis') });
     // gece
     await s.evaluate(() => window.__oyun.testGit(window.__surus.x + 4, window.__surus.z + 2, 'yaya', 0));
-    await s.goto(`http://localhost:${PORT}/?saat=21.5&hava=acik&mevsim=yaz`).catch(() => {});
+    await s.goto(`http://localhost:${PORT}/?karakter=cizim&saat=21.5&hava=acik&mevsim=yaz`).catch(() => {});
     await s.waitForFunction(() => /FPS/.test(document.getElementById('olcum')?.textContent ?? ''), null, { timeout: 120000 });
     const bt2 = s.locator('button', { hasText: /Başla|Oyna|Devam/ }).first(); if (await bt2.count()) await bt2.click({ force: true }).catch(() => {});
     await bekle(1200);
@@ -182,7 +182,7 @@ try {
       const s = await c.newPage();
       const cdp = await c.newCDPSession(s); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
       if (eski) await s.route(`http://localhost:${PORT}/kipler/yaya.js*`, async (r) => { const g = await (await fetch(`http://localhost:${PORT}/kipler/yaya.js`)).text(); r.fulfill({ status: 200, contentType: 'text/javascript', body: g.replace("import { oyuncuKarakteriOlustur } from '../oyuncu-karakter.js';", "import { karakterOlustur } from '../karakter.js';").replace('oyuncuKarakteriOlustur(); void tohum;', 'karakterOlustur(tohum);') }); });
-      await s.goto(`http://localhost:${PORT}/?mobil&saat=12&hava=acik&mevsim=yaz&fps=0`);
+      await s.goto(`http://localhost:${PORT}/?karakter=cizim&mobil&saat=12&hava=acik&mevsim=yaz&fps=0`);
       await s.waitForFunction(() => /FPS/.test(document.getElementById('olcum')?.textContent ?? ''), null, { timeout: 180000 });
       const bt = s.locator('button', { hasText: /Başla|Oyna|Devam/ }).first(); if (await bt.count()) await bt.click({ force: true }).catch(() => {});
       await bekle(6000);

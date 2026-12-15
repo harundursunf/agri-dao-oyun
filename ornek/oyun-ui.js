@@ -3,6 +3,7 @@
 import * as THREE from './lib/three.module.js';
 import { DAG_NOKTALAR } from './dag.js';
 import { GOREV_LISTE } from './gorevler.js';
+import { KARAKTER_SECENEKLERI, karakterSecimi, karakterSecimiKaydet } from './glb-karakter.js';
 
 const KAYIT_ANAHTAR = 'agrida_kayit_v1';
 
@@ -602,7 +603,8 @@ export function oyunUiKur(ctx, {
         govde =
           `<div class="ayarSatir"><span>Görsel üslup</span><select id="mStil">${stilSec}</select></div>` +
           `<div class="ayarSatir"><span>Kalite</span><select id="mKal"><option value="oto" ${kalite === 'oto' ? 'selected' : ''}>Otomatik (FPS)</option><option value="normal" ${kalite === 'normal' ? 'selected' : ''}>Normal</option><option value="dusuk" ${kalite === 'dusuk' ? 'selected' : ''}>Düşük</option></select></div>` +
-          `<div class="ayarSatir"><span>Hava</span><select id="mHava"><option value="acik" ${hava === 'acik' ? 'selected' : ''}>Açık</option><option value="yagmur" ${hava === 'yagmur' ? 'selected' : ''}>Yağmur</option><option value="kar" ${hava === 'kar' ? 'selected' : ''}>Kar (Kış)</option></select></div>`;
+          `<div class="ayarSatir"><span>Hava</span><select id="mHava"><option value="acik" ${hava === 'acik' ? 'selected' : ''}>Açık</option><option value="yagmur" ${hava === 'yagmur' ? 'selected' : ''}>Yağmur</option><option value="kar" ${hava === 'kar' ? 'selected' : ''}>Kar (Kış)</option></select></div>` +
+          `<div class="ayarSatir"><span>Karakter</span><select id="mKarakter">${KARAKTER_SECENEKLERI.map((k) => `<option value="${k.kod}" ${k.kod === karakterSecimi() ? 'selected' : ''}>${k.ad}</option>`).join('')}</select></div>`;
       } else if (ayarSekme === 'dunya') {
         govde =
           `<div class="ayarSatir"><span>Gün saati</span><div class="saatPreset" style="width:200px"><button type="button" data-ms="7">07</button><button type="button" data-ms="13">13</button><button type="button" data-ms="16">16</button><button type="button" data-ms="19.5">19:30</button><button type="button" data-ms="22">22</button></div></div>` +
@@ -618,6 +620,7 @@ export function oyunUiKur(ctx, {
       for (const b of altEl.querySelectorAll('[data-as]')) b.addEventListener('click', () => { ayarSekme = b.dataset.as; ayarCiz(); });
       $('mStil')?.addEventListener('change', (e) => urlDegistir({ stil: e.target.value }));
       $('mHava')?.addEventListener('change', (e) => havaDegistir(e.target.value));
+      $('mKarakter')?.addEventListener('change', (e) => karakterSecimiKaydet(e.target.value));
       $('mKal')?.addEventListener('change', (e) => urlDegistir({ kalite: e.target.value === 'oto' ? null : e.target.value, ao: e.target.value === 'dusuk' ? '0' : null }));
       for (const b of altEl.querySelectorAll('[data-ms]')) b.addEventListener('click', () => { if (zaman) { zaman.ayarla(Number(b.dataset.ms)); kaydet(); } });
       $('mSes')?.addEventListener('click', () => { const kap = ses.sessizDegistir(); if ($('sesDurum')) $('sesDurum').textContent = kap ? 'Sessiz' : 'Ses'; kaydet(); ayarCiz(); });

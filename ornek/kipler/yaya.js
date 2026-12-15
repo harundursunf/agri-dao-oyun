@@ -2,6 +2,7 @@
 // Shift koş, Space zıpla, fareyle kamera, yuzeyY teması, dik yamaçta yavaşlama,
 // bina içi koruma (duvar kayması), yaya çarşısında serbest yürüme ve F ile arabaya binme.
 import { oyuncuKarakteriOlustur } from '../oyuncu-karakter.js'; // oyuncu: kullanıcının verdiği görüntüdeki karakter
+import { secimliKarakterKur } from '../glb-karakter.js'; // seçilen GLB karakter (MakeHuman), yüklenene kadar çizim
 
 const KAMERALAR = [
   { geri: 4.6, yuk: 2.05, bakYuk: 1.48 },
@@ -10,7 +11,8 @@ const KAMERALAR = [
 
 export function yayaKipiKur(ctx) {
   const tohum = Math.floor(Math.random() * 1e9);
-  const karakter = oyuncuKarakteriOlustur(); void tohum;
+  const cizimKarakter = oyuncuKarakteriOlustur(); void tohum;
+  const karakter = cizimKarakter.grup ? secimliKarakterKur(cizimKarakter) : cizimKarakter;
   karakter.grup.visible = false;
   ctx.sahne.add(karakter.grup);
 
@@ -61,6 +63,7 @@ export function yayaKipiKur(ctx) {
   return {
     ad: 'yaya',
     karakter,
+    karakterSec(kod) { return karakter.sec?.(kod); }, // 'cizim' | 'makehuman'
     tepsiGoster(acik) { tepsiGrup.visible = !!acik; },
 
     gir(c, veri) {
