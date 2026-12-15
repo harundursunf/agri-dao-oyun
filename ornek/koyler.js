@@ -328,6 +328,10 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     karolar.set(ANAH(ti, tj), t);
   });
   const karoAl = (x, z) => karolar.get(ANAH(Math.floor((x - K.x0) / KB), Math.floor((z - K.z0) / KB)));
+  // Kurulum tek seferde telefonda ~1 sn donduruyordu (oyun başlarken): aşama aralarında ve uzun döngülerde kare çizilsin diye
+  // kısa nefes (setTimeout 0). Yarım kurulum görünmez: köy dünyası koyDunya'ya ancak sonda verilir; zemin.izgara hemen tutarlı.
+  const nefes = () => new Promise((r) => setTimeout(r, 0));
+  await nefes();
   // karo bölgesinin dış 200 m'si kaba araziye karışır (komşu karosu olmayan kenar ve köşelerden uzaklık)
   const KUSAK = U.dx; // 200 m: kaba arazinin bir hücresi (köşesinin dört komşu hücresi bölgedeyse alçaltıldığı için yeter)
   for (const t of karolar.values()) {
@@ -348,6 +352,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   zemin.izgara = (x, z) => { if (Y.icinde(x, z)) return Y; for (const e of EK) if (e.icinde(x, z)) return e; return karoAl(x, z) ?? U; };
   zemin.icinde = (x, z, pay = 0) => U.icinde(x, z, pay + 600);
 
+  await nefes();
   // kaba arazi karo bölgesinin içinde 30 m alçalır (köşesinin dört komşu hücresi de bölgedeyse; kenar köşeleri yerinde kalır)
   const uzakM = d.gruplar.arazi[1];
   {
@@ -365,6 +370,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     uzakM.geometry.computeVertexNormals();
   }
 
+  await nefes();
   // köy içi zemin: evlerin sık olduğu yerde çıplak, tozlu gri-bej toprak (Dostali fotoğrafları); bina merkezleri 20 m'lik hücrelerde sayılır
   const TOZ = new Map(), TH = 20, tozAnah = (a, c) => (a + 8192) * 16384 + (c + 8192);
   for (const k of veri.koyler) for (const b of k.binalar) { let x = 0, z = 0; for (const q of b.p) { x += q[0]; z += q[1]; } x /= b.p.length; z /= b.p.length; const a = tozAnah(Math.floor(x / TH), Math.floor(z / TH)); TOZ.set(a, (TOZ.get(a) ?? 0) + 1); }
@@ -384,10 +390,12 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   // Telefonda 200 m (bölge arazisiyle aynı aralık): kasabadan da her karede çizilen ~206 bin üçgen → ~75 bin; yakındaki köy
   // karoları yine ayrıntılı yüklenir.
   const araziM = d.gruplar.arazi[0].material, SADE = mobil && (KN - 1) % 10 === 0 ? 10 : 5, SN = (KN - 1) / SADE + 1;
-  const sadeM = (() => {
+  await nefes();
+  const sadeM = await (async () => {
     const parcalar = [];
-    let nk = 0, ni = 0;
+    let nk = 0, ni = 0, say = 0;
     for (const t of karolar.values()) {
+      if (++say % 40 === 0) await nefes(); // ~700 karo: 40'ta bir kare çizilsin
       const h = new Float32Array(SN * SN), o = new Uint8Array(SN * SN);
       for (let j = 0; j < SN; j++) for (let i = 0; i < SN; i++) { h[j * SN + i] = t.h[j * SADE * KN + i * SADE]; o[j * SN + i] = t.ortu ? t.ortu[j * SADE * KN + i * SADE] : 0; }
       t.sade = new Izgara({ x0: t.x0, z0: t.z0, dx: KA * SADE, dz: KA * SADE, nx: SN, nz: SN }, h, o);
@@ -425,6 +433,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   };
   const gorunenY = (x, z) => { const t = karoAl(x, z); if (t && !(Y.icinde(x, z) || EK.some((e) => e.icinde(x, z)))) return t.ince ? t.yukseklik(x, z) : t.sade.yukseklik(x, z); return zemin.y(x, z); };
 
+  await nefes();
   // --- yollar ---
   const yollar = veri.yollar.map((y) => {
     const gen = y.tur === 'ana' ? 9 : y.tur === 'ara' ? 6.6 : y.tur === 'sokak' ? 5 : y.yuzey === 'stabilize' ? 4.6 : 3.6;
@@ -524,6 +533,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     return Math.hypot(ex, ez) / 3 > 0.6 ? 'kaya' : 'cayir';
   };
 
+  await nefes();
   // yolları 1 km'lik hücrelere böl (karo kafesiyle aynı): hücre, kendi karosunun görünen yüzeyine oturur
   const ornekle = (n, adim) => { const r = [[n[0][0], n[0][1]]]; for (let i = 1; i < n.length; i++) { const [ax, az] = n[i - 1], [bx, bz] = n[i], L = Math.hypot(bx - ax, bz - az), m = Math.max(1, Math.ceil(L / adim)); for (let k = 1; k <= m; k++) r.push([ax + ((bx - ax) * k) / m, az + ((bz - az) * k) / m]); } return r; };
   const hucreler = new Map();
@@ -740,6 +750,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     return mesh;
   }
 
+  await nefes();
   // --- köyler, tabelalar, yapılar ---
   const tabelaM = { panel: new THREE.PlaneGeometry(2.4, 0.82), kutu: new THREE.BoxGeometry(1, 1, 1), direk: new THREE.CylinderGeometry(0.045, 0.045, 2.7, 6), gri: new THREE.MeshStandardMaterial({ color: '#9aa0a4', roughness: 0.5, metalness: 0.3 }) };
   const binaM = d.gruplar.bina?.[0]?.material ?? new THREE.MeshLambertMaterial({ vertexColors: true });
