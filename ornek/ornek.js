@@ -1,6 +1,6 @@
 // Tarayıcı tarafı: çizici, kipler (arac/yaya), ses, gösterge ve mini harita. Dünyanın kendisi sahne.js'te.
 import * as THREE from './lib/three.module.js';
-import { dunyaKur, gokOlustur, yenidenOrnekle, AYAR } from './sahne.js';
+import { dunyaKur, gokOlustur, yenidenOrnekle, AYAR, binaKumeGrupla, binaKumesiOlustur } from './sahne.js';
 import { surusAyarindan } from './surus.js';
 import { aracIsiklariKur } from './arac-isiklari.js';
 import { isikHavuzuKur } from './isik-havuzu.js';
@@ -563,7 +563,7 @@ async function basla() {
   const KASABA_GRUP = new Set(['sokak', 'yerler', 'pasaj_girisleri', 'balon_alani', 'elektrik', 'gundelik_hayat', 'saray']); // kökteki durağan ağlar bu uzaklıktan (küre yüzeyinden) sonra çizilmez // bina parçaları (LOD) bu uzaklıktan sonra çizilmez (ekranda nokta kadar, her biri bir çizim)
   const uzakGizleGuncelle = () => {
     const kx = kamera.position.x, kz = kamera.position.z;
-    for (const c of sahne.children) if (c.isLOD) c.visible = Math.hypot(c.position.x - kx, c.position.z - kz) < BINA_UZAK;
+    for (const c of sahne.children) if (c.isLOD) c.visible = Math.hypot(c.position.x - kx, c.position.z - kz) - (c.userData.yaricap ?? 0) < BINA_UZAK; // yaricap: bina kümesi (sahne.js)
     // kökteki durağan ağlar (yol, ağaç, direk, kaya, kasaba parçaları): sınır küresi menzilin dışındaysa çizilmez
     // (arazi gibi büyük parçalar kalır; kamerayı izleyen ya da hareketli nesneler: frustumCulled=false / Group, dokunulmaz)
     for (const c of sahne.children) {
@@ -940,12 +940,25 @@ async function basla() {
   };
 
   // ertelenen uzak bina parçaları: ilk kareden sonra her adımda birkaç ms (kameraya en yakından), kare hızını bozmadan
+  // Telefonda bütün bina parçaları kurulunca uzak binalar 1 km'lik kümelerde tek çizime toplanır (sahne.js binaKumesiOlustur;
+  // ~100 bina çizimi → ~30). Her adımda en çok ~8 ms, kare hızını bozmadan. ?kume=0 kapatır, ?kume=1 bilgisayarda açar.
+  const KUME = P.has('kume') ? P.get('kume') !== '0' : MOBIL;
+  const binaKumele = () => {
+    if (!KUME) return;
+    const gruplar = binaKumeGrupla(d.gruplar.bina ?? []);
+    const adim = () => {
+      const t0 = performance.now();
+      while (gruplar.length && performance.now() - t0 < 8) { const k = binaKumesiOlustur(gruplar.pop()); sahne.add(k); dondur(k); }
+      if (gruplar.length) setTimeout(adim, 50); else console.info('bina kümeleri tamam');
+    };
+    adim();
+  };
   const binaDevam = () => {
-    if (!d.binaSonraki) return;
+    if (!d.binaSonraki) { binaKumele(); return; }
     const t0 = performance.now(); let m;
     while (performance.now() - t0 < (MOBIL ? 10 : 14) && (m = d.binaSonraki(kamera.position.x, kamera.position.z))) { sahne.add(m); dondur(m); d.gruplar.bina?.push(m); }
     if (d.binaKalan() > 0) setTimeout(binaDevam, MOBIL ? 60 : 30);
-    else console.info('ertelenen binalar tamam');
+    else { console.info('ertelenen binalar tamam'); binaKumele(); }
   };
   setTimeout(binaDevam, 2000); // ilk saniyeler akıcı kalsın
   // İlk kareden sonra kademeli olarak mini haritayı, tabelaları ve şehir canlılığını kur (açılış donmaz)

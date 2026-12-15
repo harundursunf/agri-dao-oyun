@@ -81,9 +81,9 @@ class Toplayici {
   }
 }
 class Parcalar {
-  constructor() { this.m = new Map(); }
+  constructor(P = PARCA) { this.P = P; this.m = new Map(); }
   al(x, z) {
-    const k = Math.floor(x / PARCA) + ',' + Math.floor(z / PARCA);
+    const k = Math.floor(x / this.P) + ',' + Math.floor(z / this.P);
     let t = this.m.get(k);
     if (!t) this.m.set(k, (t = new Toplayici()));
     return t;
@@ -369,13 +369,16 @@ function serit(par, zemin, pts, gen, c, pay, kopru, kesikCizgi, kenarCizgi = fal
 }
 
 export function yollarOlustur(yollar, dereler, zemin) {
-  const par = new Parcalar(), dizin = new YolYuzeyDizini();
+  // telefonda yol parçaları 1 km (bilgisayarda 256 m): kare başına ~110 yol çizimi ~15'e iner. Telefonu yoran üçgen değil
+  // çizim sayısı; büyük parçada görünmeyeni ayıklamak kabalaşır ama yol üçgeni ucuz. Görüntü aynı (aynı geometri, az parça).
+  const YP = AYAR.mobil ? 1024 : PARCA;
+  const par = new Parcalar(YP), dizin = new YolYuzeyDizini();
   // polygonOffset yalnız sabit (units): eğime bağlı (factor) kaydırma alçak açıda yolu tekerin önüne çekip lastiğin altını örtüyordu;
   // yol araziden 0,36–0,5 m yukarıda, kavşaktaki üst üste yollar 4–8 cm ayrık: sabit küçük kaydırma yeter
   const m = malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 });
   // gerçekçi yol gölgelendiricisi varsa (yol-malzeme.js): yol niteliği, çizgiler gölgelendiricide (geometrik çizgi yok)
   // (hepsi aynı biriktiricide: parça başına tek ağ; dere, taş ve yaya yolu tür 0 = eski görünüş)
-  const yeni = !!m.userData?.yolCizgiGolgelendirici, ypar = yeni ? new YolParcalar(PARCA) : par;
+  const yeni = !!m.userData?.yolCizgiGolgelendirici, ypar = yeni ? new YolParcalar(YP) : par;
   for (const d of dereler) serit(ypar, zemin, yenidenOrnekle(d.p, 4), d.g, PALET.su, 0.3, false, false, false, null, yeni ? { tur: 0, s0: 0 } : null);
   for (const y of yollar) {
     const pts = yenidenOrnekle(y.p, 3);
@@ -567,6 +570,62 @@ class BinaParcasi extends THREE.LOD {
 }
 const _kv = new THREE.Vector3(), _lv = new THREE.Vector3();
 let _sonUretim = 0;
+
+// Bina kümeleri (telefon): uzak binalar ~1 km'lik kümelerde tek çizim. Aynı kümeye düşen parçaların sade hâlleri tek ağda
+// birleşir. Küme bir LOD'dur: yakında bugünkü gibi parça parça (her parça kendi LOD'uyla sade/ayrıntı seçer), uzakta birleşik
+// tek ağ. Uzak eşik, kümedeki hiçbir parçanın ayrıntıya geçemeyeceği (ve ayrıntı üretmeyeceği) mesafe: görüntü aynıdır.
+// binaKumeGrupla: parçaları kümelere ayırır (2+ parçalı kümeler); binaKumesiOlustur: bir kümeyi kurar (parçaları içine taşır).
+export function binaKumeGrupla(parcalar, boyut = 1024) {
+  const m = new Map();
+  for (const p of parcalar) {
+    if (!(p instanceof BinaParcasi) || !p.parent) continue;
+    const k = Math.floor(p.position.x / boyut) + ',' + Math.floor(p.position.z / boyut);
+    let L = m.get(k); if (!L) m.set(k, (L = [])); L.push(p);
+  }
+  return [...m.values()].filter((L) => L.length >= 2);
+}
+export function binaKumesiOlustur(liste) {
+  let cx = 0, cy = 0, cz = 0;
+  for (const p of liste) { cx += p.position.x; cy += p.position.y; cz += p.position.z; }
+  cx /= liste.length; cy /= liste.length; cz /= liste.length;
+  // birleşik sade ağ (öznitelikler bina.js Toplayici: position, normal, color, uv, kimi parçada aCep; olmayanda WebGL'in
+  // kapalı öznitelik değeri (0, 0, 0, 1): tek başına çizilen parçayla birebir aynı gölgelendirici sonucu)
+  const sadeler = liste.map((p) => p.levels[p.levels.length - 1].object);
+  let nv = 0, ni = 0, cep = false;
+  for (const s of sadeler) { const g = s.geometry; nv += g.attributes.position.count; ni += g.index.count; if (g.attributes.aCep) cep = true; }
+  const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), U = new Float32Array(nv * 2);
+  const A = cep ? new Float32Array(nv * 4) : null, I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  let v0 = 0, i0 = 0;
+  liste.forEach((p, j) => {
+    const g = sadeler[j].geometry, ga = g.attributes, n = ga.position.count, ox = p.position.x - cx, oy = p.position.y - cy, oz = p.position.z - cz;
+    const pos = ga.position.array;
+    for (let i = 0; i < n; i++) { P[(v0 + i) * 3] = pos[i * 3] + ox; P[(v0 + i) * 3 + 1] = pos[i * 3 + 1] + oy; P[(v0 + i) * 3 + 2] = pos[i * 3 + 2] + oz; }
+    N.set(ga.normal.array, v0 * 3); C.set(ga.color.array, v0 * 3); U.set(ga.uv.array, v0 * 2);
+    if (A && ga.aCep) A.set(ga.aCep.array, v0 * 4);
+    else if (A) for (let i = 0; i < n; i++) A[(v0 + i) * 4 + 3] = 1;
+    const idx = g.index.array;
+    for (let k = 0; k < idx.length; k++) I[i0 + k] = idx[k] + v0;
+    v0 += n; i0 += idx.length;
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+  if (A) g.setAttribute('aCep', new THREE.BufferAttribute(A, 4));
+  g.setIndex(new THREE.BufferAttribute(I, 1));
+  g.computeBoundingSphere();
+  const uzak = Object.assign(new THREE.Mesh(g, sadeler[0].material), { castShadow: true, receiveShadow: true, name: 'bina_kumesi_sade' });
+  const yakin = new THREE.Group();
+  yakin.position.set(-cx, -cy, -cz); // parçalar dünya konumlarıyla kalır
+  let r = 0;
+  for (const p of liste) { r = Math.max(r, Math.hypot(p.position.x - cx, p.position.z - cz)); p.parent?.remove(p); yakin.add(p); }
+  const lod = new THREE.LOD();
+  lod.name = 'bina_kumesi';
+  lod.position.set(cx, cy, cz);
+  lod.addLevel(yakin, 0);
+  lod.addLevel(uzak, r + (AYAR.binaLod ?? BINA_LOD) + 250); // > parça ayrıntı üretim eşiği (binaLod + 200)
+  lod.userData.yaricap = r + PARCA * 0.75; // ornek.js uzak gizleme: kümenin en yakın kenarı
+  return lod;
+}
 
 // tanimlar: Map<id, tanım> (bina.js). ayri(tanım) true ise bina birleşik parçaya girmez, tek mesh olur (düzenleyici).
 // ertele: { x, z, r } verilirse merkezi bu noktaya r'den uzak parçaların (256 m) sade geometrisi açılışta kurulmaz;
