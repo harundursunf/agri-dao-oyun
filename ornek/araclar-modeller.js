@@ -21,6 +21,9 @@ import { hatchbackOlustur } from './arac-hatchback.js';
 import { kamyonetOlustur, panelvanOlustur } from './arac-ticari.js';
 import { koyMinibusuOlustur } from './arac-koy-minibus.js';
 import { traktorOlustur } from './arac-traktor.js';
+import { bicerdoverOlustur } from './arac-bicerdover.js';
+import { tirOlustur } from './arac-tir.js';
+import { otobusOlustur } from './arac-otobus.js';
 
 const PLAKA_ONBELLEK = new Map();
 const HARFLER = 'ABCDEFGHKLMNPRSTUVYZ';
@@ -2131,9 +2134,9 @@ const KURUCULAR = {
   traktor: yeniYoksaEski(traktorOlustur, (b, s) => traktorKur(b, s)),
   panelvan: yeniYoksaEski(panelvanOlustur, (b, s) => panelvanKur(b, s)),
   taksi: yeniYoksaEski((s, b) => sedanOlustur({ ...s, taksi: true }, b), (b, s) => sedanKur(b, s, true)),
-  bicerdover: (b, s) => bicerdoverKur(b, s),
-  tir: (b, s) => tirKur(b, s),
-  otobus: (b, s) => otobusKur(b, s),
+  bicerdover: yeniYoksaEski(bicerdoverOlustur, (b, s) => bicerdoverKur(b, s)),
+  tir: yeniYoksaEski(tirOlustur, (b, s) => tirKur(b, s)),
+  otobus: yeniYoksaEski(otobusOlustur, (b, s) => otobusKur(b, s)),
   spor: (b, s) => sporArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   luks: (b, s) => luksArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
 };
