@@ -71,7 +71,8 @@ try {
   const bindi = await durum();
   kontrol("yayayken 'F · 4x4'e bin' ve bin", /4x4'e bin/.test(once.etk) && bindi.kip === 'arazi', `ipucu "${once.etk}" → kip ${bindi.kip}`);
 
-  // 3) asfalt (gerçek zemin) 4 sn gaz
+  // 3) asfalt (gerçek zemin) 4 sn gaz — önce açılış sonrası takılmalar geçsin (FPS ≥ 25 ya da en çok 12 sn; düşük FPS'te fizik adımı yavaşlar)
+  for (let i = 0; i < 24 && (await s.evaluate(() => window.__oyun?.fps ?? 0)) < 25; i++) await bekle(500);
   await zeminAyarla('asfalt', 0);
   const asf = await sur(['KeyW'], 4000);
   kontrol('asfaltta hızlanır (4H)', asf.enHiz > 35, `en ${asf.enHiz.toFixed(0)} km/sa · ${asf.son.vites} · ${asf.son.rpm.toFixed(0)} dev/dk · teker oynama ${asf.ytAralik.map((v) => (v * 100).toFixed(1)).join('/')} cm`);
