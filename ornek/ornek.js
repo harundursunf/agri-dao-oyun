@@ -193,7 +193,16 @@ async function basla() {
   const ortu = yakinOrtu || uzakOrtu ? { yakin: yakinOrtu, uzak: uzakOrtu } : null;
   const d = dunyaKur(meta, new Float32Array(yakinB), new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil, ortu, duzen, bolgeler, ekler, yerler });
   for (const n of d.nesneler) sahne.add(n);
-  if (FOTO && d.tabelalar?.length) sahne.add(tabelaGrupKur(d.tabelalar, renderer.capabilities.getMaxAnisotropy()));
+  // Hiç kıpırdamayan dünya (arazi, yol, bina, ağaç, elektrik, kaya, sokak donatısı, saray, yerler, tabelalar): matrisleri bir kez
+  // hesaplanır. three.js her karede sahnedeki ~2.800 nesnenin matrisini baştan kuruyordu (telefonda kare başına birkaç ms).
+  // Sahnenin kendisi de hiç taşınmaz: her karede kendi matrisini yenileyip bütün nesnelere dünya matrisi hesabı dayatmasın.
+  // Hareketliler (araç, dağ donatısı: ateş ve duman, bitki örtüsü, hedef ışığı) ve sonradan eklenen her şey eskisi gibi güncellenir.
+  // ?dondurma: kapalı (karşılaştırma için)
+  const dondur = P.has('dondurma') ? (kok) => kok : (kok) => { kok.updateMatrixWorld(true); kok.traverse((o) => { o.matrixAutoUpdate = false; }); return kok; };
+  const HAREKETLI = new Set([d.gruplar.araba, d.gruplar.dag, d.gruplar.isik, d.nesneler.find((n) => n.name === 'bitki')]);
+  for (const n of d.nesneler) if (!HAREKETLI.has(n)) dondur(n);
+  if (!P.has('dondurma')) sahne.matrixAutoUpdate = false;
+  if (FOTO && d.tabelalar?.length) sahne.add(dondur(tabelaGrupKur(d.tabelalar, renderer.capabilities.getMaxAnisotropy())));
   const { surus, araba, zemin, hedef } = d;
   console.timeEnd('dunyaKur');
 
@@ -524,7 +533,10 @@ async function basla() {
   window.__nav = ctx.nav;
   // telefon günlüğü (bilgisayardaki sunucuya ölçüm/donma/hata) ve ?canli ile kod değişince kendiliğinden yenileme
   // disKare: günlük kendi kare döngüsünü kurmaz, ana döngü çizilen her karede çağırır (kare sınırında doğru FPS)
-  const gunlukKare = FOTO ? null : gunlukBaslat({ renderer, etkin: MOBIL || P.has('gunluk'), canli: P.has('canli'), disKare: true });
+  // kare içi iş dağılımı (ms/kare, ~5 sn ortalaması) günlüğün 'is' alanında: gerçek telefonda hangi işin yorduğu görülür
+  const IS = {}, isOrt = {}; let isKare = 0;
+  const isOlc = (ad, t0) => { const t = performance.now(); IS[ad] = (IS[ad] ?? 0) + (t - t0); return t; };
+  const gunlukKare = FOTO ? null : gunlukBaslat({ renderer, etkin: MOBIL || P.has('gunluk'), canli: P.has('canli'), disKare: true, ekBilgi: () => ({ is: isOrt }) });
   const yayaKip = yayaKipiKur(ctx);
   const kayakKip = kayakKipiKur(ctx);
   const pasaj = pasajSistemiKur(ctx, { maxAniso }); // iç mekân ilk girişte tembel kurulur
@@ -931,7 +943,7 @@ async function basla() {
   const binaDevam = () => {
     if (!d.binaSonraki) return;
     const t0 = performance.now(); let m;
-    while (performance.now() - t0 < (MOBIL ? 10 : 14) && (m = d.binaSonraki(kamera.position.x, kamera.position.z))) { sahne.add(m); d.gruplar.bina?.push(m); }
+    while (performance.now() - t0 < (MOBIL ? 10 : 14) && (m = d.binaSonraki(kamera.position.x, kamera.position.z))) { sahne.add(m); dondur(m); d.gruplar.bina?.push(m); }
     if (d.binaKalan() > 0) setTimeout(binaDevam, MOBIL ? 60 : 30);
     else console.info('ertelenen binalar tamam');
   };
@@ -939,7 +951,7 @@ async function basla() {
   // İlk kareden sonra kademeli olarak mini haritayı, tabelaları ve şehir canlılığını kur (açılış donmaz)
   setTimeout(() => {
     miniHaritaHazirla();
-    if (d.tabelalar?.length) sahne.add(tabelaGrupKur(d.tabelalar, maxAniso));
+    if (d.tabelalar?.length) { const tg = tabelaGrupKur(d.tabelalar, maxAniso); sahne.add(tg); dondur(tg); }
   }, 60);
   setTimeout(() => {
     trafik = trafikKur(sahne, isler.ag, zemin, { adet: MOBIL ? 8 : KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => isler.darbe(s), geceAl: () => zaman?.gece ?? 0 });
@@ -1148,6 +1160,7 @@ async function basla() {
     gunlukKare?.(zamanDamgasi);
     const kareBas = performance.now();
     const dt = Math.min(saat.getDelta(), 0.05);
+    let it = kareBas; // kare içi iş ölçümü (isOlc)
 
     if (girdi.tusuAldi('KeyM')) {
       const kapali = ses.sessizDegistir();
@@ -1187,6 +1200,7 @@ async function basla() {
       isikHavuzu.guncelle(dt, kamera, zaman.gece);
     }
 
+    it = isOlc('zaman', it); // girdi, gün saati, araç farları, ışık havuzları
     // Fotoğraf modu: serbest uçan kamera (WASD + Q/E + Shift + fare)
     if (fotoMod) {
       if (girdi.fare.surukle) {
@@ -1215,6 +1229,7 @@ async function basla() {
       ctx.kip.aktif?.kamera?.(ctx, dt);
       balonKip?.susGuncelle(dt, zaman?.saat ?? null);
     }
+    it = isOlc('kip', it); // etkin kip: sürüş fiziği, yürüme, kamera
     const k = ctx.kip.konum();
     if (!pasaj.icerde) {
       yayalar?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
@@ -1226,15 +1241,19 @@ async function basla() {
       dogalYerler?.guncelle(k.x, k.z);
       if (d.gruplar.dag?.visible) d.gruplar.dag.userData.guncelle?.(dt);
     }
+    it = isOlc('kalabalik', it); // yaya, trafik, kır trafiği, gündelik hayat, şantiye arka planı, doğal yerler, dağ
     oyunUi.guncelle(dt, k);
     gorevler.guncelle(dt, k);
     evDuzen.guncelle(dt);
     ctx.nav.guncelle(dt);
+    it = isOlc('ui', it); // arayüz, görevler, ev düzeni, yol tarifi
     koyDunya?.kare(dt, kamera, zaman?.gece ?? 0);
     ctx.galeri?.guncelle?.(dt, kamera);
     ctx.tarla?.guncelle?.(dt, kamera);
     ctx.yolYansima?.guncelle(dt);
+    it = isOlc('koy', it); // köyler, galeri, tarla
     if (ctx.hava) { ctx.hava.guncelle(dt, kamera); const hd = ctx.hava.durum(); zemin.hava.islaklik = hd.islaklik ?? 0; zemin.hava.kar = hd.karKalinlik ?? 0; }
+    it = isOlc('hava', it);
     bolgeHazirla(k.x, k.z);
     if (ctx.kip.aktifAd !== 'balon') ses.ruzgarGuncelle(pasaj.icerde ? 1600 : k.y);
     ses.ortamGuncelle(dt, {
@@ -1244,6 +1263,7 @@ async function basla() {
       rakim: k.y,
     });
 
+    it = isOlc('bolge', it); // bölge hazırlığı ve ortam sesi
     // Nefes / dayanıklılık çubuğu (yaya kipinde tırmanışta veya nefes azalınca)
     if (ctx.kip.aktifAd === 'yaya' && k.nefes !== undefined && (k.nefes < 99 || k.y > 2300)) {
       nefesKutu.style.display = 'flex';
@@ -1274,8 +1294,10 @@ async function basla() {
     gunes.position.set(k.x + GUNES.x * 500, k.y + GUNES.y * 500, k.z + GUNES.z * 500);
     gunes.target.position.set(k.x, k.y, k.z);
 
+    it = isOlc('etkilesim', it);
     // garaj açıkken (opak, tam ekran, kendi çizicisi var) arkadaki şehir görünmez: çizilmez, telefon iki sahneyi birden çizmez
     if (ilkKare || !garaj?.acikMi?.()) o.ciz(sahne, kamera);
+    it = isOlc('ciz', it); // çizime hazırlık ve gönderim (işlemci tarafı; içinde bina ayrıntısı üretimi, bitki/kaya dizme)
     if (ilkKare) {
       ilkKare = false;
       yukle(100, 'Hazır');
@@ -1346,6 +1368,12 @@ async function basla() {
     } else if (kareSay % 6 === 0) {
       $('vites').textContent = k.vites ?? '';
       $('hiz').textContent = Math.round(k.hiz * 3.6);
+    }
+    it = isOlc('hud', it); // gösterge, mini harita, uzak nesne gizleme, otomatik kalite
+    if (++isKare >= 150) { // ~5 sn (30 FPS): kare başına ortalama ms → telefon günlüğü 'is'
+      for (const ad in IS) { isOrt[ad] = +(IS[ad] / isKare).toFixed(2); IS[ad] = 0; }
+      isOrt.binaUret = +((AYAR.uretMs ?? 0) / isKare).toFixed(2); isOrt.binaUretSay = AYAR.uretSay ?? 0; AYAR.uretMs = 0; AYAR.uretSay = 0;
+      isKare = 0;
     }
     const kareMs = Math.round(performance.now() - kareBas);
     if (!ilkKare && kareMs > 200) uzunKareSay++;

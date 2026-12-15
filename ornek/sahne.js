@@ -554,6 +554,7 @@ class BinaParcasi extends THREE.LOD {
     super.update(kamera);
   }
   ayrintiUret() {
+    const t0 = performance.now();
     const t = new BinaToplayici();
     for (const T of this.tanimlar) binaYap(T, this.zemin, t, this.baglam);
     const g = t.geometri(), m = this.position;
@@ -561,6 +562,7 @@ class BinaParcasi extends THREE.LOD {
     this.ayrinti.geometry.dispose();
     this.ayrinti.geometry = g;
     this.hazir = true;
+    AYAR.uretMs = (AYAR.uretMs ?? 0) + performance.now() - t0; AYAR.uretSay = (AYAR.uretSay ?? 0) + 1; // telefon günlüğü (ornek.js 'is')
   }
 }
 const _kv = new THREE.Vector3(), _lv = new THREE.Vector3();
