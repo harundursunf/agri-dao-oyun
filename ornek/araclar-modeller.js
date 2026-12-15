@@ -83,7 +83,7 @@ export const ARAC_TURLERI = [
     aciklama: 'Kompakt, atik ve kıvrak. Çarşının dar sokaklarında rahat dönüş ve güçlü fren.',
     varsayilanRenk: '#2b6396',
     varsayilanPlaka: '04 DB 418',
-    surusAyar: { maxHiz: 31.0, ivme: 9.8, fren: 17.5, donus: 1.14, agirlik: 960, yerdenYukseklik: 0.19, tekerYaricap: 0.32, aks: 2.42 },
+    surusAyar: { maxHiz: 31.0, ivme: 9.8, fren: 17.5, donus: 1.14, agirlik: 960, yerdenYukseklik: 0.19, tekerYaricap: 0.315, aks: 2.48 },
   },
   {
     tur: 'kamyonet',
