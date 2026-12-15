@@ -4,6 +4,7 @@ import { dunyaKur, gokOlustur, yenidenOrnekle, AYAR, binaKumeGrupla, binaKumesiO
 import { surusAyarindan } from './surus.js';
 import { aracIsiklariKur } from './arac-isiklari.js';
 import { isikHavuzuKur } from './isik-havuzu.js';
+import { ornekYakinKur } from './ornek-yakin.js';
 import { PROFIL } from './stiller/ortak.js';
 import { gunlukBaslat } from './gunluk.js';
 import { dokunmatikKur } from './dokunmatik.js';
@@ -713,6 +714,22 @@ async function basla() {
   // lambalar (arac-isiklari.js): J far kipi, Q/E sinyal, stop, geri, gösterge; iki spot sürülen araca taşınır
   ctx.isiklar = aracIsiklariKur(ctx, { farlar: farIsiklari, bildir: (y) => oyunUi.bildir(y) });
   const isikHavuzu = isikHavuzuKur(sahne, zemin, { mobil: MOBIL }); // gece sokak ve köy lambalarının altında ışık havuzu + hale
+  // Telefon: sokak donatısı ve elektrik direkleri yalnız kameranın çevresinde çizilir (ornek-yakin.js; kasabada ~430 bin üçgen →
+  // ~100 bin). Mesafe nesne boyuna göre (yarıçap × 250, 250–1500 m; ağaç ~1 km): kesilen örnek ekranda birkaç noktadan küçük. Lamba başı
+  // direğiyle aynı mesafede (aynı konum listesi). Elektrik direkleri 250 m içinde tam, ötesinde izolatörsüz sade (hiç kaybolmaz).
+  // Işık havuzu lamba konumlarını yukarıda (süzgeçten önce) okudu. ?yakin=0 kapatır, ?yakin=1 bilgisayarda açar.
+  let ornekYakin = null;
+  if (P.has('yakin') ? P.get('yakin') !== '0' : MOBIL) {
+    const imler = [];
+    d.gruplar.sokak?.traverse((o) => { if (o.isInstancedMesh) imler.push(o); });
+    const R = (o) => { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); return Math.min(1500, Math.max(250, o.geometry.boundingSphere.radius * 250)); };
+    const direk = imler.find((o) => o.name === 'direkler');
+    const girdi = imler.map((o) => ({ im: o, R: o.name === 'lamba_basi' && direk ? R(direk) : R(o) }));
+    const ed = sahne.getObjectByName('elektrik_direkleri');
+    if (ed) girdi.push({ im: ed, R: 250, sade: ed.userData.sadeGeo });
+    ornekYakin = ornekYakinKur(girdi);
+    window.__ornekYakin = ornekYakin; // deneme
+  }
 
   // ---- Kurye işleri, meslek görevleri ve oyun arayüzü ----
   const isler = new IsYoneticisi(d, { yollar: sehir.yollar });
@@ -1307,6 +1324,7 @@ async function basla() {
     gunes.position.set(k.x + GUNES.x * 500, k.y + GUNES.y * 500, k.z + GUNES.z * 500);
     gunes.target.position.set(k.x, k.y, k.z);
 
+    ornekYakin?.guncelle(kamera.position.x, kamera.position.z); // telefonda yakındaki sokak donatısı ve direkler (20 m'de bir)
     it = isOlc('etkilesim', it);
     // garaj açıkken (opak, tam ekran, kendi çizicisi var) arkadaki şehir görünmez: çizilmez, telefon iki sahneyi birden çizmez
     if (ilkKare || !garaj?.acikMi?.()) o.ciz(sahne, kamera);

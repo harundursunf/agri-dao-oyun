@@ -45,7 +45,11 @@ export function elektrikKur(yollar, zemin, malzeme, { merkez = [-3950, -2860], y
   }
   const dg = new THREE.BufferGeometry();
   dg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); dg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); dg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  // sade direk (telefonda uzaktakiler, ornek-yakin.js): yalnız gövde + travers (ilk köşeler); izolatörler 50 m'den öte seçilmez
+  const ns = govde.attributes.position.count + travers.attributes.position.count, sg = new THREE.BufferGeometry();
+  for (const ad of ['position', 'normal', 'color']) sg.setAttribute(ad, new THREE.Float32BufferAttribute(dg.attributes[ad].array.slice(0, ns * 3), 3));
   const im = new THREE.InstancedMesh(dg, malzeme('bina', { vertexColors: true }), direkler.length);
+  im.userData.sadeGeo = sg;
   const o = new THREE.Object3D();
   direkler.forEach((d, i) => { o.position.set(d.x, d.y, d.z); o.rotation.set(0, d.yon, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
   Object.assign(im, { castShadow: true, receiveShadow: false, name: 'elektrik_direkleri' });

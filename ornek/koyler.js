@@ -380,8 +380,10 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     return g;
   };
 
-  // sade ağ: bütün karolar 100 m aralıkla tek parça (ayrıntılı karo yüklenince onun köşeleri 60 m aşağı iner)
-  const araziM = d.gruplar.arazi[0].material, SADE = 5, SN = (KN - 1) / SADE + 1;
+  // sade ağ: bütün karolar 100 m aralıkla tek parça (ayrıntılı karo yüklenince onun köşeleri 60 m aşağı iner).
+  // Telefonda 200 m (bölge arazisiyle aynı aralık): kasabadan da her karede çizilen ~206 bin üçgen → ~75 bin; yakındaki köy
+  // karoları yine ayrıntılı yüklenir.
+  const araziM = d.gruplar.arazi[0].material, SADE = mobil && (KN - 1) % 10 === 0 ? 10 : 5, SN = (KN - 1) / SADE + 1;
   const sadeM = (() => {
     const parcalar = [];
     let nk = 0, ni = 0;
