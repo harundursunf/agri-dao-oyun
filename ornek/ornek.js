@@ -5,6 +5,7 @@ import { surusAyarindan } from './surus.js';
 import { aracIsiklariKur } from './arac-isiklari.js';
 import { isikHavuzuKur } from './isik-havuzu.js';
 import { ornekYakinKur } from './ornek-yakin.js';
+import { araziLodKur } from './arazi-lod.js';
 import { PROFIL } from './stiller/ortak.js';
 import { gunlukBaslat } from './gunluk.js';
 import { dokunmatikKur } from './dokunmatik.js';
@@ -730,6 +731,14 @@ async function basla() {
     ornekYakin = ornekYakinKur(girdi);
     window.__ornekYakin = ornekYakin; // deneme
   }
+  // Telefon: kasaba arazisi (16 m, ~431 bin üçgen) ve kaba arazi (200 m, ~268 bin) 256 m / 3,2 km'lik karelere bölünür; her kare
+  // uzaklığına göre seyreltilir, seyreltmenin yarattığı yükseklik farkı ekranda en çok ~1 piksel (arazi-lod.js). Kameranın 300 m
+  // yakını hep tam ayrıntı; tek çizim çağrısı kalır. Kasabada ~700 bin → ~245 bin üçgen. ?arazilod=0 kapatır, =1 bilgisayarda açar.
+  const araziLod = (P.has('arazilod') ? P.get('arazilod') !== '0' : MOBIL) ? [
+    araziLodKur(d.gruplar.arazi[0], { nx: meta.yakin.nx, nz: meta.yakin.nz, kare: 16 }),
+    araziLodKur(d.gruplar.arazi[1], { nx: meta.uzak.nx, nz: meta.uzak.nz, kare: 16, etek: true }),
+  ].filter(Boolean) : [];
+  window.__araziLod = araziLod; // deneme
 
   // ---- Kurye işleri, meslek görevleri ve oyun arayüzü ----
   const isler = new IsYoneticisi(d, { yollar: sehir.yollar });
@@ -1326,6 +1335,11 @@ async function basla() {
 
     ornekYakin?.guncelle(kamera.position.x, kamera.position.z); // telefonda yakındaki sokak donatısı ve direkler (20 m'de bir)
     it = isOlc('etkilesim', it);
+    if (araziLod.length) { // 1 CSS pikseli / odak uzaklığı: ekran döndürülünce (dikey) eşik kendiliğinden incelir
+      const oran = (2 * Math.tan((kamera.fov * Math.PI) / 360)) / Math.max(1, innerHeight);
+      for (const a of araziLod) if (a.guncelle(kamera.position, oran)) break; // biri dizin yazdıysa öteki sonraki karede
+      it = isOlc('arazi', it);
+    }
     // garaj açıkken (opak, tam ekran, kendi çizicisi var) arkadaki şehir görünmez: çizilmez, telefon iki sahneyi birden çizmez
     if (ilkKare || !garaj?.acikMi?.()) o.ciz(sahne, kamera);
     it = isOlc('ciz', it); // çizime hazırlık ve gönderim (işlemci tarafı; içinde bina ayrıntısı üretimi, bitki/kaya dizme)
