@@ -1488,6 +1488,13 @@ export function luksArabaOlustur(sec = {}, bilgi = null) {
     grup,
     tekerler,
     onlar,
+    // teker teması (teker-temas.js): dört teker tek InstancedMesh olduğu için yükseklikleri örnek matrislerinden
+    tekerNoktalari: yerler.map(([x, z]) => [x, z]),
+    tekerYaricap: R_TEKER,
+    tekerOfsetAyarla: (dy) => {
+      yerler.forEach(([x, z], i) => tekerIM.setMatrixAt(i, _m.makeTranslation(x, R_TEKER + (dy[i] || 0), z)));
+      tekerIM.instanceMatrix.needsUpdate = true;
+    },
     direksiyon: icSon.direksiyon,
     ibreler: icSon.ibreler,
     kabinGoz: icSon.kabinGoz,

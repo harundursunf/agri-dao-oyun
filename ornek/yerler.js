@@ -795,7 +795,7 @@ export function yerlerKur(yerler, zemin, malzeme, PALET, d = null) {
   if (cizgiAg.k > 0) {
     const cm = new THREE.Mesh(
       cizgiAg.geometri(),
-      malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }),
+      malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -6 }),
     );
     cm.name = 'yerler_otopark_cizgi';
     cm.receiveShadow = true;

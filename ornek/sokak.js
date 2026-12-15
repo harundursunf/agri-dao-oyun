@@ -533,7 +533,7 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   }
 
   // ---------- Malzemeler (üslup kancasından; InstancedMesh konturu kapalı) ----------
-  const yolM = malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  const yolM = malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }); // sabit kaydırma: teker altını örtmez
   const donatiM = malzeme('bina', { vertexColors: true });
   donatiM.userData.outlineParameters = { visible: false };
   const lambaM = malzeme('bina', { color: '#fff1c4' });

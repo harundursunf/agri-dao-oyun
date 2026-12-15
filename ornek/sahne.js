@@ -277,7 +277,58 @@ export function yenidenOrnekle(p, adim) { // [[x, z, s]]: en çok "adim" metre a
   return r;
 }
 
-function serit(par, zemin, pts, gen, c, pay, kopru, kesikCizgi, kenarCizgi = false) {
+// Yol yüzeyi dizini: çizilen şerit üçgenleri (yol başına 3 m'lik dörtgenler). Bir noktadaki yol yüksekliği, içine düştüğü
+// üçgenlerin en yükseği (kavşakta üstte görünen yol). Araç, teker ve yaya çizilen asfaltın tam üstünde durur; sınıf payıyla
+// (YOL_PAY) yapılan eski kestirim kavşakta ve çukur arazide çizilen yüzeyden 3–10 cm aşağıda kalıyordu.
+class YolYuzeyDizini {
+  constructor(H = 12) { this.H = H; this.U = new Float64Array(9 * 4096); this.n = 0; }
+  ucgen(ax, ay, az, bx, by, bz, cx, cy, cz) {
+    if (Math.abs((bz - cz) * (ax - cx) + (cx - bx) * (az - cz)) < 1e-6) return;
+    if ((this.n + 1) * 9 > this.U.length) { const Y = new Float64Array(this.U.length * 2); Y.set(this.U); this.U = Y; }
+    const o = this.n++ * 9, U = this.U;
+    U[o] = ax; U[o + 1] = ay; U[o + 2] = az; U[o + 3] = bx; U[o + 4] = by; U[o + 5] = bz; U[o + 6] = cx; U[o + 7] = cy; U[o + 8] = cz;
+  }
+  // düz ızgara (CSR): önce hücre başına üçgen sayısı, sonra tek dizide sıralı dizinler
+  bitir() {
+    const { U, n, H } = this; this.U = U.subarray(0, n * 9);
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (let o = 0; o < n * 9; o += 3) { const x = U[o], z = U[o + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    if (!n) { this.nx = this.nz = 0; return this; }
+    const nx = Math.floor((x1 - x0) / H) + 1, nz = Math.floor((z1 - z0) / H) + 1;
+    Object.assign(this, { x0, z0, nx, nz });
+    const bas = new Int32Array(nx * nz + 1);
+    const gez = (o, f) => {
+      const a0 = Math.floor((Math.min(U[o], U[o + 3], U[o + 6]) - x0) / H), a1 = Math.floor((Math.max(U[o], U[o + 3], U[o + 6]) - x0) / H);
+      const c0 = Math.floor((Math.min(U[o + 2], U[o + 5], U[o + 8]) - z0) / H), c1 = Math.floor((Math.max(U[o + 2], U[o + 5], U[o + 8]) - z0) / H);
+      for (let c = c0; c <= c1; c++) for (let a = a0; a <= a1; a++) f(c * nx + a);
+    };
+    for (let i = 0; i < n; i++) gez(i * 9, (h) => bas[h + 1]++);
+    for (let h = 0; h < nx * nz; h++) bas[h + 1] += bas[h];
+    const yaz = bas.slice(0, nx * nz), dz = new Int32Array(bas[nx * nz]);
+    for (let i = 0; i < n; i++) gez(i * 9, (h) => { dz[yaz[h]++] = i; });
+    this.bas = bas; this.dz = dz;
+    return this;
+  }
+  // (x, z) üstündeki en yüksek yol üçgeni yüksekliği; yol yoksa null
+  y(x, z) {
+    const a = Math.floor((x - this.x0) / this.H), c = Math.floor((z - this.z0) / this.H);
+    if (!(a >= 0 && a < this.nx && c >= 0 && c < this.nz)) return null;
+    const h = c * this.nx + a, U = this.U, dz = this.dz; let en = null;
+    for (let q = this.bas[h], son = this.bas[h + 1]; q < son; q++) {
+      const o = dz[q] * 9, ax = U[o], az = U[o + 2], bx = U[o + 3], bz = U[o + 5], cx = U[o + 6], cz = U[o + 8];
+      const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+      const l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d;
+      if (l1 < -1e-4) continue;
+      const l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+      if (l2 < -1e-4 || l1 + l2 > 1 + 1e-4) continue;
+      const y = l1 * U[o + 1] + l2 * U[o + 4] + (1 - l1 - l2) * U[o + 7];
+      if (en === null || y > en) en = y;
+    }
+    return en;
+  }
+}
+
+function serit(par, zemin, pts, gen, c, pay, kopru, kesikCizgi, kenarCizgi = false, dizin = null) {
   const n = pts.length, L = pts[n - 1][2] || 1, yA = zemin.y(pts[0][0], pts[0][1]), yB = zemin.y(pts[n - 1][0], pts[n - 1][1]);
   const K = pts.map(([x, z, s], k) => {
     const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)];
@@ -291,6 +342,7 @@ function serit(par, zemin, pts, gen, c, pay, kopru, kesikCizgi, kenarCizgi = fal
     const A = K[k], B = K[k + 1], t = par.al((A.x + B.x) / 2, (A.z + B.z) / 2);
     const lA = t.nokta(A.lx, A.yl, A.lz, c), rA = t.nokta(A.rx, A.yr, A.rz, c), lB = t.nokta(B.lx, B.yl, B.lz, c), rB = t.nokta(B.rx, B.yr, B.rz, c);
     t.ucgen(lA, lB, rA); t.ucgen(rA, lB, rB);
+    if (dizin) { dizin.ucgen(A.lx, A.yl, A.lz, B.lx, B.yl, B.lz, A.rx, A.yr, A.rz); dizin.ucgen(A.rx, A.yr, A.rz, B.lx, B.yl, B.lz, B.rx, B.yr, B.rz); }
     if (kesikCizgi && k % 3 === 0) { // orta şerit: 3 m çizgi, 6 m boşluk
       const w = 0.09, yAo = (A.yl + A.yr) / 2 + 0.06, yBo = (B.yl + B.yr) / 2 + 0.06;
       const a1 = t.nokta(A.x - A.tz * w, yAo, A.z + A.tx * w, PALET.cizgi), a2 = t.nokta(A.x + A.tz * w, yAo, A.z - A.tx * w, PALET.cizgi);
@@ -309,18 +361,21 @@ function serit(par, zemin, pts, gen, c, pay, kopru, kesikCizgi, kenarCizgi = fal
 }
 
 export function yollarOlustur(yollar, dereler, zemin) {
-  const par = new Parcalar();
+  const par = new Parcalar(), dizin = new YolYuzeyDizini();
   for (const d of dereler) serit(par, zemin, yenidenOrnekle(d.p, 4), d.g, PALET.su, 0.3, false, false);
   for (const y of yollar) {
     const pts = yenidenOrnekle(y.p, 3);
-    const K = serit(par, zemin, pts, y.g, PALET.yol[y.s], YOL_PAY[y.s], !!y.k, y.s === 'ana' || y.s === 'ara', y.s === 'ana' && y.g >= 7);
+    const K = serit(par, zemin, pts, y.g, PALET.yol[y.s], YOL_PAY[y.s], !!y.k, y.s === 'ana' || y.s === 'ara', y.s === 'ana' && y.g >= 7, y.k ? null : dizin);
     if (y.k) {
       const n = K.map((k) => ({ x: k.x, z: k.z, y: (k.yl + k.yr) / 2 }));
       const xs = n.map((v) => v.x), zs = n.map((v) => v.z), m = y.g;
       zemin.kopruler.push({ n, yg: y.g / 2 + 0.8, x0: Math.min(...xs) - m, x1: Math.max(...xs) + m, z0: Math.min(...zs) - m, z1: Math.max(...zs) + m });
     }
   }
-  return par.meshler(malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), { receiveShadow: true });
+  zemin.yolYuzey = dizin.bitir(); // zemin.yuzeyY: çizilen yolun tam yüksekliği (köprüler kopruY ile ayrı)
+  // polygonOffset yalnız sabit (units): eğime bağlı (factor) kaydırma alçak açıda yolu tekerin önüne çekip lastiğin altını örtüyordu;
+  // yol araziden 0,36–0,5 m yukarıda, kavşaktaki üst üste yollar 4–8 cm ayrık: sabit küçük kaydırma yeter
+  return par.meshler(malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }), { receiveShadow: true });
 }
 
 // ---------- binalar ----------
@@ -691,7 +746,7 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
   const yollar = yollarOlustur(sehir.yollar, sehir.dereler, zemin); // köprüleri zemine kaydeder: araçtan önce
   _sure('yollar');
   // çukur, yama, rögar, kasis, toprak yol izi (araç hisseder: yolAyrinti.duzensizlik)
-  const yolAyrinti = yolAyrintiKur(sehir.yollar, zemin, malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), { yolUst: YOL_UST, payi: YOL_PAY });
+  const yolAyrinti = yolAyrintiKur(sehir.yollar, zemin, malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -6 }), { yolUst: YOL_UST, payi: YOL_PAY });
   _sure('yol_ayrinti');
   const yd = yolDizini(sehir.yollar);
   const saray = sarayOlustur(sehir.saray, zemin);
@@ -710,6 +765,8 @@ export function dunyaKur(meta, yakinH, uzakH, sehir, { pencereDokusu = null, sti
     if (sy !== null && sy !== undefined) return sy;
     const k = zemin.kopruY(x, z);
     if (k !== null) return k;
+    const yy = zemin.yolYuzey?.y(x, z); // çizilen yol üçgenleri (kavşakta üstteki yol)
+    if (yy !== null && yy !== undefined) return yy + yolAyrinti.duzensizlik(x, z);
     const s = yd.uzerinde(x, z);
     if (s) return zemin.y(x, z) + (YOL_PAY[s] ?? YOL_UST) + yolAyrinti.duzensizlik(x, z);
     if (kaldirimda(x, z)) return zemin.y(x, z) + YOL_UST + 0.15; // teker bordürü tırmanır, kaldırıma gömülmez

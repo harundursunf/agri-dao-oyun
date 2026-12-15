@@ -77,7 +77,7 @@ function tarlaMalzemesiKur(veriDoku, zamanRef, merkez, mobil) {
     roughness: 0.94,
     metalness: 0.0,
     polygonOffset: true,
-    polygonOffsetFactor: -2,
+    polygonOffsetFactor: 0, // sabit kaydırma (yüzey araziden 8 cm yukarıda): eğime bağlı kaydırma traktör tekerinin altını örtüyordu
     polygonOffsetUnits: -2,
   });
   const U = {
@@ -697,6 +697,16 @@ export function tarlaKur(ctx = {}, sec = {}) {
     sinirVeAletAgiKur(kayit);
     grup.add(koyGrup);
     aktifKoy = kayit;
+    // teker teması (teker-temas.js): tarla yüzeyi araziden 8 cm yukarıda çizilir; tekerler onun üstüne otursun
+    kayit.hucreSet = new Set(parsellerHam.flatMap((ph) => ph.hucreler.map((h) => Math.round(h.cx / HUCRE) * 100000 + Math.round(h.cz / HUCRE))));
+    if (zemin && !zemin._tarlaGorunur) {
+      zemin._tarlaGorunur = true;
+      const eski = zemin.gorunurY ?? ((x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z)));
+      zemin.gorunurY = (x, z) => {
+        const y = eski(x, z), H = aktifKoy?.hucreSet;
+        return H && H.has(Math.round(x / HUCRE) * 100000 + Math.round(z / HUCRE)) ? Math.max(y, zemin.y(x, z) + 0.08) : y;
+      };
+    }
 
     // Aşamaya göre köylü teklif metni: "Tarlamı sür" / "Tohum ek" / "Hasadı kaldır"
     const asamaMetin = (p) => {

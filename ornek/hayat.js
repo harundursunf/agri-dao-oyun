@@ -136,7 +136,7 @@ function esnafKur(zemin, maxAniso) {
 function trafikIsiklariKur(zemin) {
   const g = new THREE.Group();
   const direkM = mat('bina', '#343840');
-  const cizgiM = new THREE.MeshBasicMaterial({ color: '#f3efe6', polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+  const cizgiM = new THREE.MeshBasicMaterial({ color: '#f3efe6', polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -6 });
   cizgiM.userData.outlineParameters = { visible: false };
 
   const kavsaklar = [

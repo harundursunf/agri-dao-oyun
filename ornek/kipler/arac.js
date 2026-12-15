@@ -2,6 +2,7 @@
 // sarsıntısı; kabin kamerası: sürücü gözü, baş hareketleri, fareyle bakış), direksiyon ve ibreler (garaj modelinde varsa),
 // motor/kayma/vites sesleri, lambalar (ctx.isiklar: far, stop, geri, sinyal), F ile inme. C ile kamera.
 import { surusKamerasiKur } from '../kabin.js';
+import { tekerTemasKur } from '../teker-temas.js';
 
 const KAMERALAR = [
   { ad: 'Yakın', geri: 8.6, yuk: 3.1, bakIleri: 4.5, bakYuk: 1.35 },
@@ -11,6 +12,8 @@ const KAMERALAR = [
 ];
 // büyük araçlarda kamera biraz daha geride ve yukarıda
 const OLCEK = { minibus: 1.35, panelvan: 1.25, kamyonet: 1.12, traktor: 1.1 };
+// tekerin oturduğu görünen yüzey (köy yollarında çizilen kesit; yoksa sürüş yüzeyi)
+const gorunur = (z) => (z._gorunurFn ??= (x, w) => (z.gorunurY ? z.gorunurY(x, w) : z.yuzeyY ? z.yuzeyY(x, w) : z.y(x, w))); // köyler sonradan yüklenir: çağrıda bakılır
 
 export function aracKipiKur() {
   let kameraKipi = 0;
@@ -75,6 +78,9 @@ export function aracKipiKur() {
       // Araba mesh, tekerlekler, direksiyon ve ibreler
       araba.grup.position.set(surus.x, surus.y, surus.z);
       araba.grup.rotation.set(-surus.egim, surus.yon, surus.yatis);
+      // her teker kendi altındaki zemine oturur (gövde yaylanıp eğilirken teker gömülmez; teker-temas.js)
+      const m = araba.model;
+      if (m) { m._temas ??= tekerTemasKur(m); m._temas.guncelle(araba.grup, gorunur(ctx.zemin), surus); }
       for (const t of araba.tekerler) t.rotation.x += ((surus.tekerHizi ?? surus.hiz) * dt) / (araba.tekerYaricap ?? 0.34);
       for (const o of araba.onlar) o.rotation.y = Math.max(-0.62, Math.min(0.62, surus.dir * 1.5)); // görünen teker açısı (en çok ~35°)
       kam.icGuncelle(araba.model, surus);

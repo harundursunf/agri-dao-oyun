@@ -485,6 +485,24 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     if (!r) return y;
     return y + (r.d < 0 ? r.yol.pay + puruz(r.yol, x, z) : r.yol.pay * (1 - smo(0, BANKET, r.d)));
   };
+  // görünen yüzey (teker teması: teker-temas.js): yol şeridinin çizildiği kesit birebir (ortada 2 cm tepe, toprak yolda
+  // teker izleri, bankette eğim), çizilen arazi (gorunenY); yalnız sarsıntı için olan pürüz yok (gövde onunla sarsılır)
+  const eskiGorunur = zemin.gorunurY;
+  const kesitDy = (yol, o) => { // o: yol ekseninden uzaklık (m)
+    if (yol.yuzey === 'toprak') {
+      if (o < 0.55) return 0.02 * (1 - o / 0.55);
+      if (o < 0.8) return -0.035 * ((o - 0.55) / 0.25);
+      if (o < 1.05) return -0.035 * (1 - (o - 0.8) / 0.25);
+      return 0;
+    }
+    return 0.02 * Math.max(0, 1 - o / (yol.gen / 2));
+  };
+  zemin.gorunurY = (x, z) => {
+    if (kasabada(x, z)) return eskiGorunur ? eskiGorunur(x, z) : eskiYuzey(x, z);
+    const y = gorunenY(x, z), r = ozelde(x, z) ? null : yolBul(x, z);
+    if (!r) return y;
+    return y + (r.d < 0 ? r.yol.pay + kesitDy(r.yol, r.yol.gen / 2 + r.d) : Math.max(0, r.yol.pay + (-0.06 - r.yol.pay) * Math.min(1, r.d / BANKET))); // bankette şerit araziye iner
+  };
   zemin.camur = (x, z) => { const c = camur(x, z); if (c > 0.9) return c; const r = yolBul(x, z, 0.5); return r && r.d < 0 ? c : Math.max(c, suIslak(x, z)); }; // köprü yok: yol suyun üstünden geçer
   zemin.zeminTuru = (x, z) => {
     if (kasabada(x, z)) { const s = zemin.yolUstunde?.(x, z); return s ? (s === 'toprak' ? 'toprak' : 'asfalt') : 'cayir'; }
@@ -533,7 +551,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
       if (i < n.length - 1) { const [x2, z2] = n[i + 1]; if (!kasabada(x2, z2)) (hucreAl((x + x2) / 2, (z + z2) / 2).tel ??= []).push({ a: [x, z], b: [x2, z2], tur: e.tur }); }
     }
   }
-  const yolM = d.gruplar.yol[0]?.material ?? new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const yolM = d.gruplar.yol[0]?.material ?? new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 });
   const RY = () => ({
     asfalt: { ana: PALET.yol.ana, ara: PALET.yol.ara, sokak: PALET.yol.sokak },
     stabilize: new THREE.Color(PALET.yol.toprak).lerp(PALET.yol.tas, 0.55).multiplyScalar(1.04),

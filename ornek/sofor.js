@@ -6,6 +6,7 @@
 import * as THREE from './lib/three.module.js';
 import { Surus, surusAyarindan } from './surus.js';
 import { surusKamerasiKur } from './kabin.js';
+import { tekerTemasKur } from './teker-temas.js';
 import { AYAR } from './sahne.js';
 import { minibusOlustur } from './minibus.js';
 import { aracModeliOlustur } from './araclar-modeller.js';
@@ -46,12 +47,14 @@ function minibusKipiKur(ctx, { bildir, park }) {
   // ağır araç: güç, fren, tutunma, ağırlık ve yatış garajdaki minibüs ayarından (surus.js: surusAyarindan)
   const s = new Surus(zemin, d.dizin, park, { ...OZ, ...surusAyarindan(model.surusAyar ?? { maxHiz: 24, ivme: 6.2, fren: 13, donus: 0.82, agirlik: 2850, aks: 3.4 }, 'minibus'), burun: 3.1, yariEn: 1.0 });
   const yuzey = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
-  let kameraKipi = 0, yatisEk = 0;
+  const gorunurY = (x, z) => zemin.gorunurY(x, z); // tekerin oturduğu görünen yüzey (koyler.js)
+  let kameraKipi = 0, yatisEk = 0, temas = null;
   const kam = surusKamerasiKur();
   function modelGuncelle(dt) {
     model.grup.position.set(s.x, s.y, s.z);
     yatisEk += ((s.yatis - s.zeminYatis) * 0.6 - yatisEk) * Math.min(1, dt * 6); // yüksek gövde virajda biraz daha yatar
     model.grup.rotation.set(-s.egim, s.yon, s.yatis + yatisEk);
+    temas ??= tekerTemasKur(model); temas.guncelle(model.grup, zemin.gorunurY ? gorunurY : yuzey, s); // her teker kendi altındaki zemine (teker-temas.js)
     if (model.tekerGuncelle) model.tekerGuncelle((s.tekerHizi * dt) / (model.R ?? 0.36), s.dir);
     else { for (const t of model.tekerler) t.rotation.x += (s.tekerHizi * dt) / 0.36; for (const o of model.onlar) o.rotation.y = Math.max(-0.62, Math.min(0.62, s.dir * 1.5)); }
     model.grup.updateMatrixWorld();
