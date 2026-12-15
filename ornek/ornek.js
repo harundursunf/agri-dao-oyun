@@ -748,6 +748,26 @@ async function basla() {
       ctx.isiklar?.aracDegisti(); // farlar yeni aracın far noktalarına (arac-isiklari.js)
       return true;
     };
+    // garajda seçilen araç oyuncunun yanına gelir ve sürülür: köyde 4x4'teyken (4x4 olduğu yerde park kalır) ya da yürürken.
+    // Zaten araçtaysa yerinde değişir; minibüs, at, balon, şantiye gibi işlerde araç kasabadaki yerinde değişir.
+    const aracYanaGetir = () => {
+      const kip = ctx.kip.aktifAd;
+      if (kip !== 'arazi' && kip !== 'yaya') return;
+      const k = ctx.kip.konum(), yon = k.yon ?? 0, fx = Math.sin(yon), fz = Math.cos(yon), sx = -fz, sz = fx; // sağ yön
+      const bos = (x, z) => [[2.3, 1.0], [2.3, -1.0], [-2.3, 1.0], [-2.3, -1.0], [0, 0]].every(([u, w]) => {
+        const px = x + fx * u + sx * w, pz = z + fz * u + sz * w;
+        return !d.dizin.icinde(px, pz) && !zemin.engelMi?.(px, pz);
+      });
+      const adaylar = kip === 'arazi' ? [[0, 3.6], [0, -3.6], [-7, 0], [7, 0], [-7, 3.6]] : [[0, 2.6], [0, -2.6], [3.5, 0], [-4, 0], [0, 4.5]];
+      let yer = null;
+      for (const [u, w] of adaylar) { const x = k.x + fx * u + sx * w, z = k.z + fz * u + sz * w; if (bos(x, z)) { yer = [x, z]; break; } }
+      if (!yer) { const [u, w] = adaylar[0]; yer = [k.x + fx * u + sx * w, k.z + fz * u + sz * w]; }
+      Object.assign(surus, { x: yer[0], z: yer[1], yon, hiz: 0, yanalHiz: 0, dir: 0 });
+      surus.y = zemin.yuzeyY(surus.x, surus.z);
+      araba.grup.position.set(surus.x, surus.y, surus.z);
+      araba.grup.rotation.set(0, surus.yon, 0);
+      ctx.kip.gec('arac');
+    };
     const kayitli = garajKayitOku();
     const ilkTur = ctx.ekonomi.sahipMi(kayitli?.tur) ? kayitli.tur : 'sedan'; // sahip olunmayan araçla açılmaz
     aracUygula(ilkTur ?? 'sedan', kayitli?.renk, kayitli?.plaka); // garajda seçim yoksa varsayılan: iç mekânlı sedan (garajKayitOku)
@@ -755,7 +775,9 @@ async function basla() {
       // sahip olunmayan araç: seçilince satın alınır (bakiye yetmezse seçilmez; garajın kendi "Satın al" düğmesi de ctx.ekonomi'yi kullanır)
       sec: (tur, renk, plaka, ek) => {
         if (!ctx.ekonomi.sahipMi(tur) && !ctx.ekonomi.satinAl(tur)) return;
-        if (aracUygula(tur, renk, plaka, ek)) oyunUi.bildir(`Garaj: ${aracBilgiAl(tur)?.ad ?? tur} seçildi`);
+        if (!aracUygula(tur, renk, plaka, ek)) return;
+        oyunUi.bildir(`Garaj: ${aracBilgiAl(tur)?.ad ?? tur} seçildi`);
+        aracYanaGetir();
       },
       onKapat: () => {},
     });

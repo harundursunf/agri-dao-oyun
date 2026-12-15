@@ -8,6 +8,9 @@ import { ARAC_TURLERI } from './araclar-modeller.js';
 
 export const ARAC_KAYIT = 'agrida_araclar_v1';
 const HEPSI_ACIK = typeof location !== 'undefined' && new URLSearchParams(location.search).has('hepsiacik');
+// GEÇİCİ (2026-12-15, kullanıcı isteği: araçları satın alıp denemek için): sınırsız para. Bakiye 1 milyonun altına inince
+// 10 milyona tamamlanır; satın alma yine bakiyeden düşer (akış denenebilir). Yayından önce kaldırılacak.
+const SINIRSIZ_PARA = typeof location === 'undefined' || !new URLSearchParams(location.search).has('gercekpara'); // ?gercekpara: kapalı (para denemeleri)
 export const ARAC_FIYAT = { sedan: 0, hatchback: 6000, kamyonet: 9000, panelvan: 11000, taksi: 12000, traktor: 15000, minibus: 18000, bicerdover: 25000, spor: 40000, luks: 60000 };
 
 function oku() {
@@ -31,12 +34,15 @@ export function ekonomiKur({ isler, kaydet = () => {}, bildir = () => {}, mevcut
   const haber = () => { for (const f of dinleyiciler) { try { f(api); } catch {} } };
   const TL = (v) => `${Math.round(v).toLocaleString('tr-TR')} ₺`;
 
+  const doldur = () => { if (SINIRSIZ_PARA && (isler.para || 0) < 1e6) { isler.para = 1e7; return true; } return false; };
+  if (doldur()) kaydet();
   const api = {
-    para: () => Math.round(isler.para || 0),
+    para: () => { doldur(); return Math.round(isler.para || 0); },
     harca(tl) {
       tl = Math.max(0, Math.round(tl || 0));
+      doldur();
       if ((isler.para || 0) < tl) return false;
-      isler.para -= tl; kaydet(); haber();
+      isler.para -= tl; doldur(); kaydet(); haber();
       return true;
     },
     kazan(tl, neden = 'diger') {
