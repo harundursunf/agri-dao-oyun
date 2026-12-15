@@ -204,10 +204,13 @@ function kadranCiz(icAg, lamAg, { cx, cy, z, r, cizgiSay = 9, kirmiziSon = 0, eg
 // 3 kollu ergonomik direksiyon + saat 9 ve 3'te kavrayan eller ve simetrik önkollar (direksiyon grubunun çocuğu!)
 // Yerel eksen: +Z sürücüye doğru (direksiyon kolonu ekseni), +Y yukarı (12 yönü), -X sol (9 yönü), +X sağ (3 yönü).
 // direksiyon.rotation.z = +açı → sürücü bakışından sola dönüş!
-function direksiyonVeEllerKur({ R, mobil, icM, koltukRenk = '#3b4a5e', tenRenk = '#d2a17e' }) {
+// Sürücü oyuncu karakteridir (oyuncu-karakter.js): siyah deri ceket, koyu gri tişört, kot, koyu gri spor ayakkabı, sakal
+// (araçların cfg.ceketRenk'i artık kullanılmıyor: kabindeki sürücü her zaman oyuncu)
+const OYUNCU = { ceket: '#17171a', manset: '#101012', ten: '#cd9068', ten2: '#b8805c', tisort: '#3b3b3e', kot: '#26344f', ayakkabi: '#3a3b3f', sac: '#241b17', sakal: '#2a201a' };
+function direksiyonVeEllerKur({ R, mobil, icM, koltukRenk = OYUNCU.ceket, tenRenk = OYUNCU.ten }) {
   const ag = new Ag(), elAg = new Ag(), bilekler = [];
   const SIMID = '#1b1d22', DIKIS = '#2d3139', GOBEK = '#23262d', KROM = '#8d939d';
-  const TEN = tenRenk, TEN2 = '#be8d6c', KOL = koltukRenk, MANS = '#26303d';
+  const TEN = tenRenk, TEN2 = OYUNCU.ten2, KOL = koltukRenk, MANS = OYUNCU.manset;
   const seg = mobil ? 18 : 26;
 
   // 1) Direksiyon simidi + göbek + 3 kol (üst 10–2 aralığı kadranlar için tamamen açık!)
@@ -249,8 +252,8 @@ function direksiyonVeEllerKur({ R, mobil, icM, koltukRenk = '#3b4a5e', tenRenk =
 }
 
 // Oturan sürücü: gövde + omuzlar + bacaklar (icAg içine birleşir) ve gizlenebilir kafa (ayrı Mesh)
-function surucuEkle(icAg, { ex, ey, ez, yTaban, icM, koltukRenk = '#3b4a5e', tenRenk = '#d2a17e', mobil = false }) {
-  const PANT = '#2a303c', AYAK = '#1d1e22', SAC = '#231d19', YAKA = '#d8d4ca';
+function surucuEkle(icAg, { ex, ey, ez, yTaban, icM, koltukRenk = OYUNCU.ceket, tenRenk = OYUNCU.ten, mobil = false }) {
+  const PANT = OYUNCU.kot, AYAK = OYUNCU.ayakkabi, SAC = OYUNCU.sac, YAKA = OYUNCU.tisort;
   const zSirt = ez - 0.11;
   const yOtur = yTaban + 0.24;
   const yOmuz = ey - 0.18;
@@ -258,6 +261,7 @@ function surucuEkle(icAg, { ex, ey, ez, yTaban, icM, koltukRenk = '#3b4a5e', ten
   // Gövde (ceket / gömlek — kabin kamerası (ex, ey, ez) tam üstünde, hiçbir zaman görüşe girmez)
   icAg.kutu(ex - 0.19, ex + 0.19, yOtur, yOmuz, zSirt - 0.06, zSirt + 0.12, koltukRenk);
   icAg.kutu(ex - 0.08, ex + 0.08, yOmuz - 0.05, yOmuz + 0.03, zSirt + 0.02, zSirt + 0.11, YAKA);
+  icAg.kutu(ex - 0.055, ex + 0.055, yOtur + 0.02, yOmuz - 0.04, zSirt + 0.10, zSirt + 0.123, YAKA); // açık ceketin önünde tişört
   // Omuz yuvarlakları (üst kollar omuzdan dirseğe iner)
   for (const s of [-1, 1]) {
     icAg.boru([ex + s * 0.20, yOmuz - 0.03, zSirt + 0.03], [ex + s * 0.24, yOmuz - 0.20, zSirt + 0.22], 0.052, koltukRenk, 6, 0.046);
@@ -274,7 +278,8 @@ function surucuEkle(icAg, { ex, ey, ez, yTaban, icM, koltukRenk = '#3b4a5e', ten
   const kAg = new Ag();
   kAg.boru([ex, yOmuz, zSirt + 0.04], [ex, ey - 0.08, ez - 0.03], 0.048, tenRenk, 7, 0.045);
   kAg.ekle(new THREE.IcosahedronGeometry(0.105, mobil ? 1 : 2).scale(0.92, 1.08, 0.98).translate(ex, ey, ez - 0.03), tenRenk);
-  kAg.ekle(new THREE.IcosahedronGeometry(0.108, mobil ? 1 : 2).scale(0.95, 0.65, 1.02).translate(ex, ey + 0.055, ez - 0.045), SAC);
+  kAg.ekle(new THREE.IcosahedronGeometry(0.112, mobil ? 1 : 2).scale(0.96, 0.74, 1.04).translate(ex, ey + 0.062, ez - 0.048), SAC);
+  kAg.ekle(new THREE.IcosahedronGeometry(0.100, mobil ? 0 : 2).scale(0.95, 0.62, 1.0).translate(ex, ey - 0.052, ez - 0.022), OYUNCU.sakal); // kısa sakal
   const kafa = new THREE.Mesh(kAg.geometri(true, false), icM);
   kafa.castShadow = false;
   kafa.name = 'surucu_kafa';
@@ -558,7 +563,7 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
   const dirKok = new THREE.Group();
   dirKok.position.set(sx, sy, sz);
   dirKok.rotation.set(-kolonEgim, Math.PI, 0, 'YXZ');
-  const { simit: direksiyon, eller, bilekler, kolRenk } = direksiyonVeEllerKur({ R, mobil, icM, koltukRenk: cfg.ceketRenk ?? '#324256' });
+  const { simit: direksiyon, eller, bilekler, kolRenk } = direksiyonVeEllerKur({ R, mobil, icM, koltukRenk: OYUNCU.ceket });
   dirKok.add(direksiyon);
   grup.add(dirKok);
   // eller: direksiyonla en çok ±0,6 rad (~35°) döner; fazlasında simit ellerin altında kayar (el değiştirme gibi)
@@ -583,7 +588,7 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
   kollariGuncelle();
 
   // ---- 6) OTURAN SÜRÜCÜ + GİZLENEBİLİR KAFA ----
-  const kafa = surucuEkle(icAg, { ex, ey, ez, yTaban, icM, koltukRenk: cfg.ceketRenk ?? '#324256', mobil });
+  const kafa = surucuEkle(icAg, { ex, ey, ez, yTaban, icM, koltukRenk: OYUNCU.ceket, mobil });
   grup.add(kafa);
   korunan.add(kafa);
 

@@ -1,7 +1,7 @@
 // Yaya kipi: rastgele kodla üretilen yürüyen karakter, WASD kameraya göre hareket,
 // Shift koş, Space zıpla, fareyle kamera, yuzeyY teması, dik yamaçta yavaşlama,
 // bina içi koruma (duvar kayması), yaya çarşısında serbest yürüme ve F ile arabaya binme.
-import { karakterOlustur } from '../karakter.js';
+import { oyuncuKarakteriOlustur } from '../oyuncu-karakter.js'; // oyuncu: kullanıcının verdiği görüntüdeki karakter
 
 const KAMERALAR = [
   { geri: 4.6, yuk: 2.05, bakYuk: 1.48 },
@@ -10,7 +10,7 @@ const KAMERALAR = [
 
 export function yayaKipiKur(ctx) {
   const tohum = Math.floor(Math.random() * 1e9);
-  const karakter = karakterOlustur(tohum);
+  const karakter = oyuncuKarakteriOlustur(); void tohum;
   karakter.grup.visible = false;
   ctx.sahne.add(karakter.grup);
 
