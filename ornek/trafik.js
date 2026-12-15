@@ -23,12 +23,14 @@ const TRAFIK_RENK = {
   panelvan: ['#efede6', '#d9dce0', '#c6c9ce'],
 };
 
-export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, geceAl = null, mobil = null } = {}) {
+// kademeli (telefon, ornek.js): ilk aracın modeli hemen, kalanlar hazirla() ile birer birer (8 aracın modeli tek seferde iPhone'da
+// ~0,5 sn donduruyordu). Hazır olmayan araç boş bir grup tutar (görünmez) ve güncellemede atlanır; hazır olunca yerleşir.
+export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, geceAl = null, mobil = null, kademeli = false } = {}) {
   const grup = new THREE.Group();
   grup.name = 'trafik_araclari';
   sahne.add(grup);
 
-  if (!yolAgi?.dugum?.length) return { grup, araclar: [], guncelle() {}, sinirla() {} };
+  if (!yolAgi?.dugum?.length) return { grup, araclar: [], guncelle() {}, sinirla() {}, hazirla: () => false };
 
   const isMobil = mobil ?? (adet <= 8 || !!AYAR.mobil);
   const sinirAdet = Math.min(adet, isMobil ? 8 : 22);
@@ -71,8 +73,9 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
     const tur = TRAFIK_TURLER[i % TRAFIK_TURLER.length];
     const pal = TRAFIK_RENK[tur] ?? RENKLER;
     const renk = pal[i % pal.length];
-    const model = aracModeliOlustur(tur, { mobil: isMobil, ic: false, renk });
-    const arabaGrup = model.grup;
+    const hazir = !kademeli || i === 0;
+    const model = hazir ? aracModeliOlustur(tur, { mobil: isMobil, ic: false, renk }) : null;
+    const arabaGrup = model ? model.grup : new THREE.Group();
     arabaGrup.visible = false;
     grup.add(arabaGrup);
     const bazHiz = tur === 'traktor' ? 5.2 : tur === 'minibus' ? 7.6 : 8.4 + (i % 6) * 0.5;
@@ -80,6 +83,8 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
       grup: arabaGrup,
       model,
       tur,
+      hazir,
+      renk,
       u: 0, v: 0, t: 0,
       x: 0, y: 0, z: 0, yon: 0,
       hiz: 0,
@@ -94,6 +99,18 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
   let ilkYerlesim = false;
   let aktifAdet = araclar.length;
   aracKaynagiEkle((cb) => { for (let i = 0; i < aktifAdet; i++) if (araclar[i].grup.visible) cb(araclar[i].grup); });
+  // sıradaki hazır olmayan aracın modelini kurar; daha kalan varsa true
+  function hazirla() {
+    const a = araclar.find((q) => !q.hazir);
+    if (!a) return false;
+    const model = aracModeliOlustur(a.tur, { mobil: isMobil, ic: false, renk: a.renk });
+    model.grup.visible = false;
+    grup.remove(a.grup);
+    grup.add(model.grup);
+    Object.assign(a, { grup: model.grup, model, hazir: true, aktif: false, _sonFar: null, _sonFren: null });
+    return araclar.some((q) => !q.hazir);
+  }
+
   function sinirla(oran) {
     aktifAdet = Math.max(4, Math.min(araclar.length, Math.round(araclar.length * oran)));
     for (let i = aktifAdet; i < araclar.length; i++) araclar[i].grup.visible = false;
@@ -106,12 +123,13 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
     if (!kasabada) return;
 
     if (!ilkYerlesim) {
-      for (const a of araclar) yerlestir(a, oyuncu.x, oyuncu.z, 65, 520);
+      for (const a of araclar) if (a.hazir) yerlestir(a, oyuncu.x, oyuncu.z, 65, 520); // hazır olmayan aktif olmasın (başkasına engel sayılmasın)
       ilkYerlesim = true;
     }
 
     for (let i = 0; i < aktifAdet; i++) {
       const a = araclar[i];
+      if (!a.hazir) continue; // modeli henüz kurulmadı (kademeli)
       if (a.darbeBekle > 0) a.darbeBekle -= dt;
       if (!a.aktif || Math.hypot(a.x - oyuncu.x, a.z - oyuncu.z) > 640) {
         if (!yerlestir(a, oyuncu.x, oyuncu.z, 180, 560)) {
@@ -223,5 +241,5 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
     }
   }
 
-  return { grup, araclar, guncelle, sinirla };
+  return { grup, araclar, guncelle, sinirla, hazirla };
 }

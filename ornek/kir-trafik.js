@@ -179,6 +179,7 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
   const engelSil = aracKaynagiEkle((cb) => { for (const a of aktifler) if (a.grup.visible) cb(a.grup); });
   let slotSayac = 0;
 
+  let yeniModel = false; // son doğumda havuzda yoktu, model kuruldu (telefonda doğum aralığı için)
   function slotAl(tur) {
     let liste = havuz.get(tur);
     if (!liste) { liste = []; havuz.set(tur, liste); }
@@ -209,6 +210,7 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
       opt.renk = BINEK_RENK[idx % BINEK_RENK.length];
     }
     const model = aracModeliOlustur(tur, opt);
+    yeniModel = true;
     model.grup.visible = false;
     grup.add(model.grup);
     const olcu = ARAC_OLCU[tur] ?? ARAC_OLCU.sedan;
@@ -431,7 +433,11 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
     dogumBekle -= dtC;
     if (dogumBekle <= 0 && aktifler.length < maksAktif) {
       dogumBekle = aktifler.length < Math.min(4, maksAktif) ? 0.08 : 0.35;
+      yeniModel = false;
       aracDogur(ox, oz, kamFx, kamFz, zemin, DOGUM_MIN, DOGUM_MAX);
+      // telefon: yeni model kurmak iPhone'da 50–200 ms; açılışta 4 model 0,08 sn arayla üst üste donduruyordu. Doğum 400 m+
+      // uzakta, acele yok: model kurulan doğumdan sonra en az 1 sn (havuzdan gelen araç eskisi gibi hızlı doğar)
+      if (mobil && yeniModel) dogumBekle = Math.max(dogumBekle, 1);
     }
 
     const geceAcik = geceOku() > 0.2;

@@ -330,11 +330,16 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   const karoAl = (x, z) => karolar.get(ANAH(Math.floor((x - K.x0) / KB), Math.floor((z - K.z0) / KB)));
   // Kurulum tek seferde telefonda ~1 sn donduruyordu (oyun başlarken): aşama aralarında ve uzun döngülerde kare çizilsin diye
   // kısa nefes (setTimeout 0). Yarım kurulum görünmez: köy dünyası koyDunya'ya ancak sonda verilir; zemin.izgara hemen tutarlı.
-  const nefes = () => new Promise((r) => setTimeout(r, 0));
+  // nefes: bir kare çizilsin. Uzun döngülerin içinde de ~8 ms'de bir (DOLU()): tek parça döngüler (köy yollarının kova dizini,
+  // karo kenar harmanı, yol hücreleri) telefonda 150–230 ms donduruyordu. Bu yapılar köy kurulumu bitene dek oyuna verilmez.
+  let _nt = performance.now();
+  const nefes = () => new Promise((r) => setTimeout(() => { _nt = performance.now(); r(); }, 0));
+  const DOLU = () => performance.now() - _nt > 8;
   await nefes();
   // karo bölgesinin dış 200 m'si kaba araziye karışır (komşu karosu olmayan kenar ve köşelerden uzaklık)
   const KUSAK = U.dx; // 200 m: kaba arazinin bir hücresi (köşesinin dört komşu hücresi bölgedeyse alçaltıldığı için yeter)
   for (const t of karolar.values()) {
+    if (DOLU()) await nefes();
     const yok = (a, b) => !karolar.has(ANAH(t.ti + a, t.tj + b));
     const W = yok(-1, 0), E = yok(1, 0), N = yok(0, -1), S = yok(0, 1), NW = yok(-1, -1), NE = yok(1, -1), SW = yok(-1, 1), SE = yok(1, 1);
     if (!(W || E || N || S || NW || NE || SW || SE)) continue;
@@ -441,6 +446,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   });
   const SH = 40, segKova = new Map(), kovaAnah = (a, c) => (a + 4096) * 8192 + (c + 4096);
   for (const y of yollar) for (let i = 1; i < y.n.length; i++) {
+    if (DOLU()) await nefes();
     const [ax, az] = y.n[i - 1], [bx, bz] = y.n[i], s = { ax, az, bx, bz, yol: y }, p = y.gen / 2 + BANKET + 1;
     for (let a = Math.floor((Math.min(ax, bx) - p) / SH); a <= Math.floor((Math.max(ax, bx) + p) / SH); a++)
       for (let c = Math.floor((Math.min(az, bz) - p) / SH); c <= Math.floor((Math.max(az, bz) + p) / SH); c++) {
@@ -480,6 +486,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   const sular = (veri.sular ?? []).map((q) => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of q.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p: q.p, x0, z0, x1, z1 }; });
   const dereKova = new Map();
   for (const r of dereler) for (let i = 1; i < r.n.length; i++) {
+    if (DOLU()) await nefes();
     const [ax, az] = r.n[i - 1], [bx, bz] = r.n[i], sg = { ax, az, bx, bz, r }, p = r.gen / 2 + 3;
     for (let a = Math.floor((Math.min(ax, bx) - p) / SH); a <= Math.floor((Math.max(ax, bx) + p) / SH); a++) for (let c = Math.floor((Math.min(az, bz) - p) / SH); c <= Math.floor((Math.max(az, bz) + p) / SH); c++) { const k = kovaAnah(a, c); let L = dereKova.get(k); if (!L) dereKova.set(k, (L = [])); L.push(sg); }
   }
@@ -538,6 +545,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   const ornekle = (n, adim) => { const r = [[n[0][0], n[0][1]]]; for (let i = 1; i < n.length; i++) { const [ax, az] = n[i - 1], [bx, bz] = n[i], L = Math.hypot(bx - ax, bz - az), m = Math.max(1, Math.ceil(L / adim)); for (let k = 1; k <= m; k++) r.push([ax + ((bx - ax) * k) / m, az + ((bz - az) * k) / m]); } return r; };
   const hucreler = new Map();
   for (const y of yollar) {
+    if (DOLU()) await nefes();
     const pts = ornekle(y.n, y.tur === 'ana' || y.tur === 'ara' ? 8 : 6);
     let cur = null, curK = null, sTop = Math.floor(karistir(y.n[0][0], y.n[0][1], 17) * 900); // yol boyu (yol-malzeme.js: çizgi kesikleri, maske)
     for (let i = 0; i < pts.length - 1; i++) {
@@ -552,6 +560,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   for (const m of camurlar) { const k = ANAH(Math.floor((m[0] - K.x0) / KB), Math.floor((m[1] - K.z0) / KB)); hucreler.get(k)?.camur.push(m); }
   const hucreAl = (x, z) => { const ti = Math.floor((x - K.x0) / KB), tj = Math.floor((z - K.z0) / KB), k = ANAH(ti, tj); let h = hucreler.get(k); if (!h) hucreler.set(k, (h = { k, ti, tj, parca: [], camur: [], mesh: null, durum: null })); return h; };
   for (const r of dereler) {
+    if (DOLU()) await nefes();
     const pts = ornekle(r.n, 5); let cur = null, curK = null;
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;

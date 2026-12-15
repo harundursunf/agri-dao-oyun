@@ -645,18 +645,26 @@ class BinaParcasi extends THREE.LOD {
     // ayrıntı hazır değilken yakında da sade hâl görünür (boş ayrıntı seviyesine geçip bina kaybolmasın)
     if (!this.hazir && this.levels[0].object.visible) { this.levels[0].object.visible = false; this.levels[1].object.visible = true; }
   }
-  // Telefon: ayrıntı üretimi karelere bölünür (karede ~4 ms; iPhone'da bir parça tek seferde ~360 ms donduruyordu). Aynı anda
-  // tek parça üretilir; üretimdeki parça 0,5 sn güncellenmezse (görünmez oldu) sıra başkasına geçer, yarım işi kendisinde kalır.
+  // Telefon: ayrıntı üretimi karelere bölünür (iPhone'da bir parça tek seferde ~360 ms donduruyordu). Aynı anda tek parça
+  // üretilir; sıradaki, bir önceki karede adaylar içinde kameraya en yakın olan. Bütçe kare başına toplam ~4 ms (AYAR.kare:
+  // ornek.js her karede artırır): eskiden parça başına 4 ms'ydi, parça bitince aynı karede sıradaki de başlıyordu (iPhone'da
+  // karede ~20 ms). Parçanın birleştirilmesi (geometri) bütçe kalmışsa yapılır, yoksa sonraki karede. Üretimdeki parça 0,5 sn
+  // güncellenmezse (görünmez oldu) sıra başkasına geçer, yarım işi kendisinde kalır.
   dilimliUret(d, lod) {
-    const simdi = performance.now();
+    const simdi = performance.now(), kare = AYAR.kare ?? 0;
+    if (kare !== _uretimKare) { _uretimKare = kare; _uretimHarcanan = 0; _secilen = _aday; _aday = null; _adayD = Infinity; }
     if (!this._u) {
       if (d > lod + 200 || (_uretimde && _uretimde !== this && simdi - _uretimZaman < 500)) return;
+      if (d < _adayD) { _aday = this; _adayD = d; } // bu karenin adayları: en yakını sonraki karede başlar
+      if (_secilen !== this || _uretimHarcanan >= 4) return;
+      _secilen = null;
       this._u = { t: new BinaToplayici(), i: 0 };
     } else if (_uretimde && _uretimde !== this && simdi - _uretimZaman < 500) return;
+    if (_uretimHarcanan >= 4) return;
     _uretimde = this; _uretimZaman = simdi;
     const u = this._u, L = this.tanimlar;
-    while (u.i < L.length) { binaYap(L[u.i++], this.zemin, u.t, this.baglam); if (performance.now() - simdi > 4) break; }
-    if (u.i >= L.length) {
+    while (u.i < L.length) { binaYap(L[u.i++], this.zemin, u.t, this.baglam); if (_uretimHarcanan + performance.now() - simdi > 4) break; }
+    if (u.i >= L.length && _uretimHarcanan + performance.now() - simdi < 4) {
       const g = u.t.geometri(), m = this.position;
       g.translate(-m.x, -m.y, -m.z);
       this.ayrinti.geometry.dispose();
@@ -664,7 +672,9 @@ class BinaParcasi extends THREE.LOD {
       this.hazir = true; this._u = null; _uretimde = null;
       AYAR.uretSay = (AYAR.uretSay ?? 0) + 1;
     }
-    AYAR.uretMs = (AYAR.uretMs ?? 0) + performance.now() - simdi; // telefon günlüğü (ornek.js 'is')
+    const gecen = performance.now() - simdi;
+    _uretimHarcanan += gecen;
+    AYAR.uretMs = (AYAR.uretMs ?? 0) + gecen; // telefon günlüğü (ornek.js 'is')
   }
   ayrintiUret() {
     const t0 = performance.now();
@@ -679,7 +689,7 @@ class BinaParcasi extends THREE.LOD {
   }
 }
 const _kv = new THREE.Vector3(), _lv = new THREE.Vector3();
-let _sonUretim = 0, _uretimde = null, _uretimZaman = 0;
+let _sonUretim = 0, _uretimde = null, _uretimZaman = 0, _uretimKare = -1, _uretimHarcanan = 0, _aday = null, _adayD = Infinity, _secilen = null;
 
 // Bina kümeleri (telefon): uzak binalar ~1 km'lik kümelerde tek çizim. Aynı kümeye düşen parçaların sade hâlleri tek ağda
 // birleşir. Küme bir LOD'dur: yakında bugünkü gibi parça parça (her parça kendi LOD'uyla sade/ayrıntı seçer), uzakta birleşik
