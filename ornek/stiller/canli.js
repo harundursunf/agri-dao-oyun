@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { gercekAraziRengi } from './gercek.js';
 import { dokuEkle, gokKur, HAVA_U, PROFIL } from './ortak.js';
+import { yolGolgelendiriciEkle } from '../yol-malzeme.js';
 
 const palet = {
   arazi: { yesil: '#8f9a4c', bozkir: '#bea676', kahve: '#977c5c', kaya: '#6f5b4a', gri: '#7c766e', kar: '#f6f8fa' }, // bozkır: soluk bej-kahve (turuncu değil)
@@ -38,7 +39,12 @@ export default {
   malzeme(tur, oz) {
     const std = (ek) => new THREE.MeshStandardMaterial({ ...oz, metalness: 0, ...ek });
     if (tur === 'arazi') return dokuEkle(std({ flatShading: false, roughness: 0.96 }), [[2.5, 0.08], [20, 0.1], [150, 0.07]], { sari: 0.3, sariOlcek: 220, kaya: true, havaTur: 'arazi' });
-    if (tur === 'yol') return dokuEkle(std({ roughness: YAGMUR ? 0.28 : 0.88, ...(YAGMUR ? { metalness: 0.05 } : {}) }), [[0.8, 0.07], [12, 0.05]], { havaTur: 'yol' }); // yağmurda ıslak, parlak asfalt + birikinti
+    // yol: kodla üretilen asfalt/çakıl dokusu, yol çizgileri, ıslaklık (yol-malzeme.js). Bilgisayarda su filmi için clearcoat
+    // (pikselde ıslaklığa göre açılır; kuru yolda 0); telefonda Standard (düşük pürüzlülük + Fresnel gök yansıması)
+    if (tur === 'yol') {
+      const m = PROFIL.mobil ? std({ roughness: 0.88 }) : new THREE.MeshPhysicalMaterial({ ...oz, metalness: 0, roughness: 0.88, clearcoat: 1, clearcoatRoughness: 0.1 });
+      return yolGolgelendiriciEkle(dokuEkle(m, [[12, 0.04]], { havaTur: 'yol', yolYeni: true }), { mobil: PROFIL.mobil });
+    }
     if (tur === 'bina') return dokuEkle(std({ roughness: 0.85 }), [[1.6, 0.035]], { havaTur: 'bina' });
     if (tur === 'agac') return std({ roughness: 0.9 });
     if (tur === 'araba') return std({ roughness: 0.35, metalness: 0.25 });

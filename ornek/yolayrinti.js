@@ -20,10 +20,11 @@ export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}
   const top = (x, z) => {
     const k = Math.floor(x / PARCA) + ',' + Math.floor(z / PARCA);
     let t = parcalar.get(k);
-    if (!t) parcalar.set(k, (t = { p: [], c: [], i: [], n: 0 }));
+    if (!t) parcalar.set(k, (t = { p: [], c: [], b: [], i: [], n: 0 }));
     return t;
   };
-  const nokta = (t, x, y, z, c) => { t.p.push(x, y, z); t.c.push(c.r, c.g, c.b); return t.n++; };
+  let yTur = 1; // yol-malzeme.js niteliği (o, s, tur, w=0: yalnız doku ve ıslaklık; çizgi, iz ve büyük maske yok)
+  const nokta = (t, x, y, z, c) => { t.p.push(x, y, z); t.c.push(c.r, c.g, c.b); t.b.push(0, 0, yTur, 0); return t.n++; };
   const kaydet = (x, z, r, f) => { // yükseklik farkı kaydı (kovaya)
     for (let a = Math.floor((x - r) / D); a <= Math.floor((x + r) / D); a++) for (let b = Math.floor((z - r) / D); b <= Math.floor((z + r) / D); b++) {
       const k = a + ',' + b; if (!duzen.has(k)) duzen.set(k, []); duzen.get(k).push(f);
@@ -49,6 +50,7 @@ export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}
   for (const y of yollar) {
     if (y.k || y.s === 'yaya' || y.s === 'tas' || !OLASILIK[y.s]) continue;
     const [pC, pY, pR] = OLASILIK[y.s], yari = y.g / 2;
+    yTur = y.s === 'toprak' ? 5 : 1;
     let s = 0, sonKasis = -200;
     for (let i = 2; i < y.p.length; i += 2) {
       const ax = y.p[i - 2], az = y.p[i - 1], bx = y.p[i], bz = y.p[i + 1], L = Math.hypot(bx - ax, bz - az);
@@ -89,6 +91,7 @@ export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(t.p, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(t.c, 3));
+    if (malzeme.userData?.yolCizgiGolgelendirici) g.setAttribute('yolB', new THREE.Float32BufferAttribute(t.b, 4));
     g.setIndex(t.i); g.computeVertexNormals(); g.computeBoundingSphere();
     return Object.assign(new THREE.Mesh(g, malzeme), { receiveShadow: true, name: 'yol_ayrinti' });
   });

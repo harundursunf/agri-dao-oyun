@@ -19,7 +19,8 @@ export const HAVA_U = (globalThis.__agridaHavaU ??= {
   zaman: { value: 0 },    // sn: birikintide hafif damla titreşimi
 });
 
-export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null, kaya = false, havaTur = 'genel' } = {}) {
+// yolYeni: yol-malzeme.js gölgelendiricisi ekleniyor; yol niteliği taşıyan ağlarda (vYolTur ≥ 1) eski ıslaklık kodu çalışmaz
+export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null, kaya = false, havaTur = 'genel', yolYeni = false } = {}) {
   if (PROFIL.mobil && PROFIL.kalite === 'dusuk') kaya = false; // düşük kalitede piksel başına gürültü hesabı yok
   const f = (v) => v.toFixed(4);
   const yolMu = havaTur === 'yol';
@@ -103,11 +104,11 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           float kN2 = dkN(vDk.xz * 0.065 + 4.1);
           float yukari = smoothstep(${binaMu ? '0.52' : '0.42'}, ${binaMu ? '0.80' : '0.76'}, vDkN.y + (kN2 - 0.5) * 0.22);
           float ortu = smoothstep(0.08, 0.88, uHavaKar + (kN2 - 0.5) * 0.32);
-          dkKarM = yukari * ortu * ${yolMu ? '0.72' : '0.96'};
+          dkKarM = yukari * ortu * ${yolMu ? '0.72 * mix(1.0, 0.12, uHavaIslak)' : '0.96'}; // yolda yağmur karı eritir (tarla ve damlar karlı kalır)
           vec3 karRenk = vec3(0.95, 0.97, 1.00) * (0.94 + 0.06 * kN2);
           diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);
         }
-        if (uHavaIslak > 0.005) {
+        if (uHavaIslak > 0.005${yolYeni ? ' && vYolTur < 0.5' : ''}) {
           float isM = uHavaIslak * (1.0 - dkKarM);
           ${yolMu ? `
           float bN = dkF(vDk.xz * 0.11 + 2.3);
@@ -118,7 +119,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           diffuseColor.rgb *= mix(1.0, ${binaMu ? '0.88' : '0.78'}, isM * (0.35 + 0.65 * clamp(vDkN.y, 0.0, 1.0)));`}
         }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        if (uHavaIslak > 0.005) {
+        if (uHavaIslak > 0.005${yolYeni ? ' && vYolTur < 0.5' : ''}) {
           float isR = uHavaIslak * (1.0 - dkKarM);
           roughnessFactor = mix(roughnessFactor, ${yolMu ? '0.22' : (binaMu ? '0.62' : '0.52')}, isR);
           ${yolMu ? 'roughnessFactor = mix(roughnessFactor, 0.05, dkBirik);' : ''}
@@ -135,7 +136,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         if (dkTumsekK > 0.001) normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
     };
   }
-  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '') + havaTur + 'hv1';
+  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '') + havaTur + 'hv2' + (yolYeni ? 'y' : '');
   return m;
 }
 

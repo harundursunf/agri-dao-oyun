@@ -915,6 +915,8 @@ async function basla() {
     trafik = trafikKur(sahne, isler.ag, zemin, { adet: MOBIL ? 8 : KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => isler.darbe(s), geceAl: () => zaman?.gece ?? 0 });
     // kasaba dışı trafik (Gemini: kir-trafik.js): Gürbulak yolunda tırlar ve otobüsler, köy yollarında traktör, kamyonet, minibüs
     try { ctx.kirTrafik = kirTrafikKur(ctx, { mobil: MOBIL, sahne, zemin, darbeCb: (s) => isler.darbe(s), geceAl: () => zaman?.gece ?? 0 }); window.__kirTrafik = ctx.kirTrafik; } catch (h) { console.warn('kır trafiği kurulamadı', h); }
+    // ıslak yolda far ve stop yansımaları, oyuncu aracında su sisi (yol-yansima.js; kuru havada çizilmez)
+    import('./yol-yansima.js').then(({ yolYansimaKur }) => { ctx.yolYansima = yolYansimaKur(ctx, { mobil: MOBIL, araclar: () => [...(trafik?.araclar ?? []), ...(ctx.kirTrafik?.araclar ?? [])] }); }).catch((h) => console.warn('yol yansıması kurulamadı', h));
     if (kalabalikOran < 1) trafik.sinirla(kalabalikOran);
     hayat = hayatKur(ctx, {
       sehir, maxAniso,
@@ -1137,6 +1139,7 @@ async function basla() {
     koyDunya?.kare(dt, kamera, zaman?.gece ?? 0);
     ctx.galeri?.guncelle?.(dt, kamera);
     ctx.tarla?.guncelle?.(dt, kamera);
+    ctx.yolYansima?.guncelle(dt);
     if (ctx.hava) { ctx.hava.guncelle(dt, kamera); const hd = ctx.hava.durum(); zemin.hava.islaklik = hd.islaklik ?? 0; zemin.hava.kar = hd.karKalinlik ?? 0; }
     bolgeHazirla(k.x, k.z);
     if (ctx.kip.aktifAd !== 'balon') ses.ruzgarGuncelle(pasaj.icerde ? 1600 : k.y);

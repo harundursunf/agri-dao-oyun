@@ -4,6 +4,7 @@ import * as THREE from './lib/three.module.js';
 import { sarayKur } from './saray.js';
 import { sokakKur } from './sokak.js';
 import { yolAyrintiKur } from './yolayrinti.js';
+import { YolParcalar, kasabaYolTur } from './yol-malzeme.js';
 import { KaziAlani } from './kazi.js';
 import { elektrikKur } from './elektrik.js';
 import { levhaAtlasi } from './levha.js';
@@ -329,7 +330,8 @@ class YolYuzeyDizini {
   }
 }
 
-function serit(par, zemin, pts, gen, c, pay, kopru, kesikCizgi, kenarCizgi = false, dizin = null) {
+// yb: { tur, s0 } → yol-malzeme.js niteliği (o, s, tur, yarı genişlik); par o zaman YolParcalar
+function serit(par, zemin, pts, gen, c, pay, kopru, kesikCizgi, kenarCizgi = false, dizin = null, yb = null) {
   const n = pts.length, L = pts[n - 1][2] || 1, yA = zemin.y(pts[0][0], pts[0][1]), yB = zemin.y(pts[n - 1][0], pts[n - 1][1]);
   const K = pts.map(([x, z, s], k) => {
     const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)];
@@ -341,7 +343,12 @@ function serit(par, zemin, pts, gen, c, pay, kopru, kesikCizgi, kenarCizgi = fal
   });
   for (let k = 0; k < n - 1; k++) {
     const A = K[k], B = K[k + 1], t = par.al((A.x + B.x) / 2, (A.z + B.z) / 2);
-    const lA = t.nokta(A.lx, A.yl, A.lz, c), rA = t.nokta(A.rx, A.yr, A.rz, c), lB = t.nokta(B.lx, B.yl, B.lz, c), rB = t.nokta(B.rx, B.yr, B.rz, c);
+    let lA, rA, lB, rB;
+    if (yb) { // sol kenar o = +w, sağ kenar o = −w; s: yol boyu (çizgi kesikleri ve büyük maske için)
+      const w = gen / 2, sA = yb.s0 + pts[k][2], sB = yb.s0 + pts[k + 1][2];
+      lA = t.nokta(A.lx, A.yl, A.lz, c, w, sA, yb.tur, w); rA = t.nokta(A.rx, A.yr, A.rz, c, -w, sA, yb.tur, w);
+      lB = t.nokta(B.lx, B.yl, B.lz, c, w, sB, yb.tur, w); rB = t.nokta(B.rx, B.yr, B.rz, c, -w, sB, yb.tur, w);
+    } else { lA = t.nokta(A.lx, A.yl, A.lz, c); rA = t.nokta(A.rx, A.yr, A.rz, c); lB = t.nokta(B.lx, B.yl, B.lz, c); rB = t.nokta(B.rx, B.yr, B.rz, c); }
     t.ucgen(lA, lB, rA); t.ucgen(rA, lB, rB);
     if (dizin) { dizin.ucgen(A.lx, A.yl, A.lz, B.lx, B.yl, B.lz, A.rx, A.yr, A.rz); dizin.ucgen(A.rx, A.yr, A.rz, B.lx, B.yl, B.lz, B.rx, B.yr, B.rz); }
     if (kesikCizgi && k % 3 === 0) { // orta şerit: 3 m çizgi, 6 m boşluk
@@ -363,10 +370,17 @@ function serit(par, zemin, pts, gen, c, pay, kopru, kesikCizgi, kenarCizgi = fal
 
 export function yollarOlustur(yollar, dereler, zemin) {
   const par = new Parcalar(), dizin = new YolYuzeyDizini();
-  for (const d of dereler) serit(par, zemin, yenidenOrnekle(d.p, 4), d.g, PALET.su, 0.3, false, false);
+  // polygonOffset yalnız sabit (units): eğime bağlı (factor) kaydırma alçak açıda yolu tekerin önüne çekip lastiğin altını örtüyordu;
+  // yol araziden 0,36–0,5 m yukarıda, kavşaktaki üst üste yollar 4–8 cm ayrık: sabit küçük kaydırma yeter
+  const m = malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 });
+  // gerçekçi yol gölgelendiricisi varsa (yol-malzeme.js): yol niteliği, çizgiler gölgelendiricide (geometrik çizgi yok)
+  // (hepsi aynı biriktiricide: parça başına tek ağ; dere, taş ve yaya yolu tür 0 = eski görünüş)
+  const yeni = !!m.userData?.yolCizgiGolgelendirici, ypar = yeni ? new YolParcalar(PARCA) : par;
+  for (const d of dereler) serit(ypar, zemin, yenidenOrnekle(d.p, 4), d.g, PALET.su, 0.3, false, false, false, null, yeni ? { tur: 0, s0: 0 } : null);
   for (const y of yollar) {
     const pts = yenidenOrnekle(y.p, 3);
-    const K = serit(par, zemin, pts, y.g, PALET.yol[y.s], YOL_PAY[y.s], !!y.k, y.s === 'ana' || y.s === 'ara', y.s === 'ana' && y.g >= 7, y.k ? null : dizin);
+    const yb = yeni ? { tur: kasabaYolTur(y.s, y.g), s0: Math.floor(karistir(y.p[0], y.p[1], 17) * 900) } : null;
+    const K = serit(ypar, zemin, pts, y.g, PALET.yol[y.s], YOL_PAY[y.s], !!y.k, !yb && (y.s === 'ana' || y.s === 'ara'), !yb && y.s === 'ana' && y.g >= 7, y.k ? null : dizin, yb);
     if (y.k) {
       const n = K.map((k) => ({ x: k.x, z: k.z, y: (k.yl + k.yr) / 2 }));
       const xs = n.map((v) => v.x), zs = n.map((v) => v.z), m = y.g;
@@ -374,9 +388,7 @@ export function yollarOlustur(yollar, dereler, zemin) {
     }
   }
   zemin.yolYuzey = dizin.bitir(); // zemin.yuzeyY: çizilen yolun tam yüksekliği (köprüler kopruY ile ayrı)
-  // polygonOffset yalnız sabit (units): eğime bağlı (factor) kaydırma alçak açıda yolu tekerin önüne çekip lastiğin altını örtüyordu;
-  // yol araziden 0,36–0,5 m yukarıda, kavşaktaki üst üste yollar 4–8 cm ayrık: sabit küçük kaydırma yeter
-  return par.meshler(malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }), { receiveShadow: true });
+  return ypar.meshler(m, { receiveShadow: true });
 }
 
 // ---------- binalar ----------
