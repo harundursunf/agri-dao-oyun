@@ -17,6 +17,8 @@
 // Taş örgü, briket, sıva, tezek kalıbı, oluklu saç, ot lifi ve toprak dam desenleri gölgelendiricide çizilir (dünya koordinatında;
 // köşe başına desen numarası). Köy başına 1 ana ağ + okul varsa bayrak. Rastgelelik konumdan: her açılışta aynı köy.
 import * as THREE from './lib/three.module.js';
+import { AYAR } from './sahne.js';
+import { D, PEN_CER, PEN_STIL, KAPI_TUR, penOlcuKodu, kapiOlcuKodu, yerelRenk, koyMalzemesiKur } from './koy-cephe.js';
 
 const H = (x, z, s = 0) => { // konuma bağlı 0..1 sayı
   let h = Math.imul((Math.floor(x * 7.31) | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((Math.floor(z * 3.17) | 0) + s * 1013, 0xc2b2ae35);
@@ -27,10 +29,10 @@ const R = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 const T = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 const K2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-// desen numaraları (gölgelendirici)
-const D_DUZ = 0, D_TAS = 1, D_BRIKET = 2, D_SIVA = 3, D_TEZEK = 4, D_SAC = 5, D_OT = 6, D_TOPRAK = 7;
-
-const D_TUGLA = 8, D_CAM = 9; // D_CAM: pencere camı (gece evin pencereleri yanar)
+// desen numaraları (gölgelendirici: koy-cephe.js). Pencere ve kapı dörtgenleri D.PEN / D.KAPI + tür; köşe rengi yerel koordinat
+const D_DUZ = D.DUZ, D_TAS = D.TAS, D_BRIKET = D.BRIKET, D_SIVA = D.SIVA, D_TEZEK = D.TEZEK, D_SAC = D.SAC, D_OT = D.OT, D_TOPRAK = D.TOPRAK;
+const D_TUGLA = D.TUGLA, D_CAM = D.CAM; // D_CAM: cami camı (beşgen)
+const D_KERPIC = D.KERPIC, D_BRANDA = D.BRANDA, D_BETON = D.BETON, D_KEPENK = D.KEPENK;
 // renkler (Dostali fotoğraflarından)
 const C = {
   kerpic: R('#a38b6c'), tuglaR: R('#a35a43'),
@@ -53,7 +55,7 @@ const C = {
 // oyuncunun seçebildiği duvar türleri ("Evini düzenle"): desen + varsayılan renk
 const DUVAR_TUR = {
   tas: { d: D_TAS, c: C.tas }, badana: { d: D_SIVA, c: C.beyaz }, siva: { d: D_SIVA, c: C.griSiva },
-  briket: { d: D_BRIKET, c: C.briket }, kerpic: { d: D_BRIKET, c: C.kerpic }, tugla: { d: D_TUGLA, c: C.tuglaR },
+  briket: { d: D_BRIKET, c: C.briket }, kerpic: { d: D_KERPIC, c: C.kerpic }, tugla: { d: D_TUGLA, c: C.tuglaR },
 };
 
 // ---------------- köşe biriktirici (typed array; yüz başına köşe, yassı normal) ----------------
@@ -122,108 +124,12 @@ class Kurucu {
   }
 }
 
-// ---------------- malzeme: köşe rengi × dünya koordinatlı desen ----------------
+// ---------------- malzeme: köşe rengi × desen (koy-cephe.js: taş, sıva, briket, kerpiç, saç, toprak dam; boyalı pencere ve kapı) ----------------
 let _malz = null, _bayrakM = null;
 function malzeme() {
   if (_malz) return _malz;
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0 });
-  m.userData.gece = { value: 0 };
-  m.userData.kar = { value: 0 };
-  m.userData.islak = { value: 0 };
-  m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float desen;\nvarying float vDesen;\nvarying vec3 vDP;\nvarying vec3 vDN;\nvarying float vUz;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vDesen = desen;
-        vec4 kdW = modelMatrix * vec4(transformed, 1.0);
-        vUz = length(kdW.xyz - cameraPosition);
-        vDP = vec3(mod(kdW.x, 512.0), mod(kdW.y, 512.0), mod(kdW.z, 512.0)); // büyük koordinatta karma sayı bozulmasın
-        vDN = normalize(mat3(modelMatrix) * normal);`);
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>
-        varying float vDesen; varying vec3 vDP; varying vec3 vDN; varying float vUz;
-        float kdH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-        float kdG(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-          return mix(mix(kdH(i), kdH(i + vec2(1.0, 0.0)), f.x), mix(kdH(i + vec2(0.0, 1.0)), kdH(i + vec2(1.0, 1.0)), f.x), f.y); }
-        uniform float uGece;
-        uniform float uKar;
-        uniform float uIslak;
-        float koyDesen() {
-          float d = floor(vDesen + 0.5);
-          if (d < 0.5 || d > 8.5) return 1.0;
-          float sol = smoothstep(110.0, 35.0, vUz);
-          vec3 n = normalize(vDN);
-          bool yatay = abs(n.y) > 0.72;
-          vec2 p;
-          if (yatay) p = vDP.xz; else { vec2 t = normalize(vec2(-n.z, n.x) + 1e-5); p = vec2(dot(vDP.xz, t), vDP.y); }
-          float k = 1.0;
-          // ince desen ekranda pikselden küçülünce söner (titreme / hare olmasın)
-          float aa = clamp(1.0 - max(fwidth(p.x), fwidth(p.y)) * 7.0, 0.0, 1.0);
-          if (d < 1.5) { // kaba taş örgü: sıra yüksekliği ve taş boyu oynar, açık harç, taş taş ton farkı
-            float yb = p.y / 0.26;
-            float sira = floor(yb);
-            float gen = 0.3 + 0.26 * kdH(vec2(sira, 9.1));
-            float xb = p.x / gen + kdH(vec2(sira, 3.7)) * 7.0 + (kdG(vec2(yb * 3.0, sira)) - 0.5) * 0.12;
-            vec2 id = vec2(floor(xb), sira), f = vec2(fract(xb), fract(yb));
-            float kenar = min(min(f.x, 1.0 - f.x) * gen, min(f.y, 1.0 - f.y) * 0.26);
-            float harc = smoothstep(0.004, 0.024, kenar + (kdG(p * 13.0) - 0.5) * 0.018);
-            float tas = (0.84 + 0.3 * kdH(id)) * (0.92 + 0.12 * kdG(p * 6.0 + id));
-            k = mix(mix(1.0, 0.74, aa), 1.0, harc) * mix(1.0, tas, harc * (0.4 + 0.6 * aa));
-          } else if (d < 2.5) { // briket 40 × 20 cm
-            vec2 q = p / vec2(0.4, 0.2); q.x += mod(floor(q.y), 2.0) * 0.5;
-            vec2 f = fract(q), id = floor(q), kn = min(f, 1.0 - f) * vec2(0.4, 0.2);
-            k = mix(mix(1.0, 0.78, aa), 1.0, smoothstep(0.004, 0.013, min(kn.x, kn.y))) * (0.94 + 0.1 * kdH(id)) * (0.95 + 0.08 * kdG(p * 6.0));
-          } else if (d < 3.5) { // sıva / badana: geniş lekeler, ince pürüz, yer yer kirlenme
-            k = 0.91 + 0.09 * kdG(p * 0.8) + 0.05 * kdG(p * 7.0) - 0.05 * kdG(p * 23.0);
-          } else if (d < 4.5) { // tezek kalıpları: sıra sıra yassı yuvarlak kekler
-            vec2 q = p / vec2(0.3, 0.13); float sira = floor(q.y); q.x += mod(sira, 2.0) * 0.5 + kdH(vec2(sira, 1.0)) * 0.3;
-            vec2 f = fract(q) - 0.5, id = floor(q);
-            float e = length(f * vec2(1.0, 1.25));
-            k = mix(mix(0.9, 0.6, aa), 1.1, smoothstep(0.56, 0.34, e)) * (0.8 + 0.32 * kdH(id)) * (0.9 + 0.14 * kdG(p * 11.0));
-          } else if (d < 5.5) { // oluklu saç: oluklar eğim yönünde, 7,6 cm aralık; levha bindirmeleri
-            float s, u;
-            if (yatay) { vec2 eg = n.xz; float L = length(eg); vec2 t = L > 0.02 ? eg / L : vec2(1.0, 0.0); s = dot(vDP.xz, vec2(-t.y, t.x)); u = dot(vDP.xz, t); }
-            else { s = p.x; u = p.y; }
-            float aaS = clamp(1.0 - fwidth(s) / 0.03, 0.0, 1.0);
-            k = 0.9 + 0.13 * sin(s * 6.2832 / 0.076) * aaS + 0.05 * kdG(vec2(s * 0.4, u * 0.4)) - 0.07 * smoothstep(0.96, 1.0, fract(u / 0.9)) * aa;
-          } else if (d < 6.5) { // ot lifleri
-            k = 0.8 + 0.3 * kdG(vec2(p.x * 14.0, p.y * 1.6)) + 0.12 * kdG(p * 40.0) - 0.06;
-          } else if (d < 7.5) { // toprak dam: benekli, sıkıştırılmış toprak
-            k = 0.88 + 0.16 * kdG(p * 0.7) + 0.08 * kdG(p * 5.0) - 0.04 * kdG(p * 19.0);
-          } else { // tuğla 24 × 7,5 cm, açık harç
-            vec2 q = p / vec2(0.24, 0.075); q.x += mod(floor(q.y), 2.0) * 0.5;
-            vec2 f = fract(q), id = floor(q), kn = min(f, 1.0 - f) * vec2(0.24, 0.075);
-            k = mix(mix(1.0, 1.35, aa), 1.0, smoothstep(0.004, 0.011, min(kn.x, kn.y))) * (0.88 + 0.2 * kdH(id));
-          }
-          return mix(1.0, k, sol);
-        }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb *= koyDesen();
-        float kdKarM = 0.0;
-        if (uKar > 0.005 && floor(vDesen + 0.5) < 8.5) {
-          float kN = kdG(vDP.xz * 0.25 + 2.3);
-          float yuk = smoothstep(0.45, 0.78, vDN.y + (kN - 0.5) * 0.2);
-          kdKarM = yuk * smoothstep(0.08, 0.88, uKar + (kN - 0.5) * 0.3) * 0.96;
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.97, 1.00) * (0.94 + 0.06 * kN), kdKarM);
-        }
-        if (uIslak > 0.005 && floor(vDesen + 0.5) < 8.5) {
-          diffuseColor.rgb *= mix(1.0, 0.82, uIslak * (1.0 - uKar * 0.8) * (0.4 + 0.6 * clamp(vDN.y, 0.0, 1.0)));
-        }`)
-      // gece: evlerin bir kısmının pencereleri sıcak sarı yanar (ev ve kat başına: 7 m'lik hücre, 2,8 m'lik kat)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        if (kdKarM > 0.01) totalEmissiveRadiance += vec3(0.14, 0.16, 0.19) * kdKarM;
-        if (uGece > 0.01 && floor(vDesen + 0.5) > 8.5) {
-          vec3 hc = floor(vDP / vec3(7.0, 2.8, 7.0));
-          float yanik = step(kdH(hc.xz + hc.y * 7.31), 0.58);
-          totalEmissiveRadiance += vec3(1.0, 0.72, 0.4) * uGece * yanik * (1.2 + 0.4 * kdH(hc.zx));
-        }`);
-    sh.uniforms.uGece = m.userData.gece;
-    sh.uniforms.uKar = m.userData.kar;
-    sh.uniforms.uIslak = m.userData.islak;
-  };
-  m.customProgramCacheKey = () => 'koy-yapilari-5';
-  _malz = m;
-  return m;
+  _malz = koyMalzemesiKur({ mobil: !!AYAR.mobil });
+  return _malz;
 }
 let _bayrakDoku = null;
 function bayrakMalzeme() {
@@ -381,14 +287,15 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
     }
     return en >= 0 ? en : enIyi >= 0 ? enIyi : 0;
   };
-  const pencereKur = (ax, az, tx, tz, s, y0, w, h, cer, kepenk, denizlik = true) => {
+  const cerKod = (cer) => (cer === C.cerMavi ? PEN_CER.mavi : cer === C.cerAhsap ? PEN_CER.ahsap : cer === C.kepenkYesil ? PEN_CER.yesil : PEN_CER.beyaz);
+  const pencereKur = (ax, az, tx, tz, s, y0, w, h, cer, kepenk, denizlik = true, stil = PEN_STIL.eski) => {
     if (!mobil) duvarUstu(ax, az, tx, tz, s - w / 2 - 0.07, s + w / 2 + 0.07, y0 - 0.07, y0 + h + 0.07, 0.025, cer);
-    duvarUstu(ax, az, tx, tz, s - w / 2, s + w / 2, y0, y0 + h, 0.04, C.cam, D_CAM);
+    duvarUstu(ax, az, tx, tz, s - w / 2, s + w / 2, y0, y0 + h, 0.04, yerelRenk(penOlcuKodu(w, h)), D.PEN + cerKod(cer) + 4 * stil);
     if (!mobil) {
       // denizlik
       const nx = -tz, nz = tx, P = (ss, y, o) => [ax + tx * ss + nx * o, y, az + tz * ss + nz * o];
       if (denizlik) B.yuz([P(s - w / 2 - 0.1, y0 - 0.07, 0.14), P(s + w / 2 + 0.1, y0 - 0.07, 0.14), P(s + w / 2 + 0.1, y0 - 0.07, 0.0), P(s - w / 2 - 0.1, y0 - 0.07, 0.0)], T(cer, 0.92), D_DUZ, [ax + tx * s, y0 - 5, az + tz * s]);
-      if (kepenk) { duvarUstu(ax, az, tx, tz, s - w / 2 - 0.07 - w / 2, s - w / 2 - 0.07, y0, y0 + h, 0.035, kepenk); duvarUstu(ax, az, tx, tz, s + w / 2 + 0.07, s + w / 2 + 0.07 + w / 2, y0, y0 + h, 0.035, kepenk); }
+      if (kepenk) { duvarUstu(ax, az, tx, tz, s - w / 2 - 0.07 - w / 2, s - w / 2 - 0.07, y0, y0 + h, 0.035, kepenk, D_KEPENK); duvarUstu(ax, az, tx, tz, s + w / 2 + 0.07, s + w / 2 + 0.07 + w / 2, y0, y0 + h, 0.035, kepenk, D_KEPENK); }
     }
   };
   const anten = (x, y, z, r, az) => { // çanak anten: direk + güneye ve yukarı bakan çanak (Türksat yönü kabaca güney)
@@ -422,7 +329,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
     engelDaire(x, z, r * 0.95);
     const y = yer(x, z) - 0.15, c = T(K2(C.ot, C.ot2, H(x, z, 91)), 0.9 + 0.2 * H(z, x, 92));
     const bc = branda === 1 ? C.brandaBeyaz : branda === 2 ? C.brandaMavi : null;
-    torna(x, y, z, [[r, 0], [r * 0.99, h * 0.3], [r * 0.86, h * 0.55], [r * 0.6, h * 0.78], [r * 0.3, h * 0.93], [0, h]], mobil ? 7 : 10, (j) => (bc && j >= 2 ? bc : c), (j) => (bc && j >= 2 ? D_SIVA : D_OT), H(x, z, 93) * 6);
+    torna(x, y, z, [[r, 0], [r * 0.99, h * 0.3], [r * 0.86, h * 0.55], [r * 0.6, h * 0.78], [r * 0.3, h * 0.93], [0, h]], mobil ? 7 : 10, (j) => (bc && j >= 2 ? bc : c), (j) => (bc && j >= 2 ? D_BRANDA : D_OT), H(x, z, 93) * 6);
   };
   // beşik çatı (dikdörtgen üzerine, uzun eksen boyunca sırt); alınlıklar duvar renginde
   const besikCati = (rc, y, sirt, c, alinlikC, alinlikD, sacak = 0.35, altYuz = true) => {
@@ -491,7 +398,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
         for (let k = 0; k < n; k++) {
           const s = (L * (k + 0.5)) / n, y0 = temelUst + 1.5, w = 0.5, h = 1.9, P = (ss, y, o) => [ax + tx * ss + nx * o, y, az + tz * ss + nz * o];
           if (i === kapiK && k === Math.floor(n / 2)) { // kapı + saçak
-            duvarUstu(ax, az, tx, tz, s - 0.75, s + 0.75, temelUst, temelUst + 2.5, 0.04, C.kapiAhsap);
+            duvarUstu(ax, az, tx, tz, s - 0.75, s + 0.75, temelUst, temelUst + 2.5, 0.04, yerelRenk(kapiOlcuKodu(1.5, 2.5)), D.KAPI + KAPI_TUR.cami);
             B.yuz([P(s - 1.3, temelUst + 3.0, 0), P(s + 1.3, temelUst + 3.0, 0), P(s + 1.3, temelUst + 2.8, 1.6), P(s - 1.3, temelUst + 2.8, 1.6)], C.galvaniz, D_SAC, [ax + tx * s, temelUst - 50, az + tz * s]);
             continue;
           }
@@ -527,14 +434,14 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
         for (let k = 0; k < n; k++) {
           const s = (L * (k + 0.5)) / n;
           if (i === kapiK && k === Math.floor(n / 2)) {
-            duvarUstu(ax, az, tx, tz, s - 0.7, s + 0.7, temelUst + 0.4, temelUst + 2.6, 0.04, C.kapiMetal);
+            duvarUstu(ax, az, tx, tz, s - 0.7, s + 0.7, temelUst + 0.4, temelUst + 2.6, 0.04, yerelRenk(kapiOlcuKodu(1.4, 2.2)), D.KAPI + KAPI_TUR.okul);
             // beton sahanlık ve basamaklar (081.jpg)
             const nx = -tz, nz = tx, yb = yer(ax + tx * s + nx * 2, az + tz * s + nz * 2), fark = temelUst + 0.4 - yb, adim = Math.max(1, Math.min(8, Math.round(fark / 0.17)));
-            kutu(ax + tx * s + nx * 0.5, az + tz * s + nz * 0.5, tx, tz, 1.4, 0.5, yb - 0.3, temelUst + 0.42, C.beton, D_SIVA);
-            for (let q = 1; q < adim; q++) { const o = 1.0 + 0.3 * (q - 0.5), yy = temelUst + 0.42 - (fark * q) / adim; kutu(ax + tx * s + nx * o, az + tz * s + nz * o, tx, tz, 1.4, 0.15, yb - 0.3, yy, C.beton, D_SIVA); }
+            kutu(ax + tx * s + nx * 0.5, az + tz * s + nz * 0.5, tx, tz, 1.4, 0.5, yb - 0.3, temelUst + 0.42, C.beton, D_BETON);
+            for (let q = 1; q < adim; q++) { const o = 1.0 + 0.3 * (q - 0.5), yy = temelUst + 0.42 - (fark * q) / adim; kutu(ax + tx * s + nx * o, az + tz * s + nz * o, tx, tz, 1.4, 0.15, yb - 0.3, yy, C.beton, D_BETON); }
             continue;
           }
-          for (let kk = 0; kk < kat; kk++) pencereKur(ax, az, tx, tz, s, temelUst + 1.4 + kk * 3.1, 1.15, 1.3, C.cerBeyaz, C.kepenkYesil);
+          for (let kk = 0; kk < kat; kk++) pencereKur(ax, az, tx, tz, s, temelUst + 1.4 + kk * 3.1, 1.15, 1.3, C.cerBeyaz, C.kepenkYesil, true, PEN_STIL.okul);
         }
       }
       if (rc) { // bayrak direği: kapı tarafında, binadan 6 m önde
@@ -563,7 +470,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
     const katY = ahir ? 2.4 : 2.75, ust = temelUst + kat * katY + (kat - 1) * 0.25;
     if (yMax - yMin > 0.3 || duvarD !== D_TAS) { duvarlar(p, alt, temelUst, T(C.temel, 0.92 + 0.15 * r4), D_TAS); duvarlar(p, temelUst, ust, duvarC, duvarD); }
     else duvarlar(p, alt, ust, duvarC, duvarD); // düz yerde taş ev: temel bandı gövdeyle aynı örgü
-    for (let kk = 1; kk < kat; kk++) duvarlar(olcekle(p, cx, cz, 1 + 0.05 / Math.sqrt(alan)), temelUst + kk * (katY + 0.25) - 0.25, temelUst + kk * (katY + 0.25) - 0.03, C.beton, D_SIVA, 1); // kat döşemesi hattı
+    for (let kk = 1; kk < kat; kk++) duvarlar(olcekle(p, cx, cz, 1 + 0.05 / Math.sqrt(alan)), temelUst + kk * (katY + 0.25) - 0.25, temelUst + kk * (katY + 0.25) - 0.03, C.beton, D_BETON, 1); // kat döşemesi hattı
     // çatı: OSM çatı bilgisi varsa o; yoksa çoğu düz toprak dam, yenilerde ve badanalılarda oluklu saç
     say('cati');
     let catiTur = b.cati === 'gabled' ? 'besik' : b.cati === 'hipped' ? 'kirma' : b.cati === 'shed' ? 'tek' : b.cati === 'flat' ? 'dam' : null;
@@ -590,7 +497,8 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
         if (kapida && k === Math.floor(n / 2)) {
           const w = ahir ? 1.1 : 0.5, kc = ahir ? C.kapiAhsap : r4 < 0.5 ? C.kapiAhsap : r4 < 0.8 ? C.kapiMetal : C.kapiMavi;
           if (!mobil) duvarUstu(ax, az, tx, tz, s - w - 0.08, s + w + 0.08, temelUst, temelUst + 2.08, 0.02, T(kc, 0.75));
-          duvarUstu(ax, az, tx, tz, s - w, s + w, temelUst, temelUst + 2.0, 0.035, kc);
+          const kTur = ahir ? KAPI_TUR.ahir : kc === C.kapiAhsap ? KAPI_TUR.ahsap : kc === C.kapiMetal ? KAPI_TUR.metal : KAPI_TUR.mavi;
+          duvarUstu(ax, az, tx, tz, s - w, s + w, temelUst, temelUst + 2.0, 0.035, yerelRenk(kapiOlcuKodu(2 * w, 2.0)), D.KAPI + kTur);
           kapiS = { ax, az, tx, tz, s };
           // taş basamaklar (taban yerden yüksekse)
           const nx = -tz, nz = tx, yk = yer(ax + tx * s + nx * 1.2, az + tz * s + nz * 1.2), fark = temelUst - yk;
@@ -606,8 +514,8 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
           if (!ahir && !mobil && r6 > 0.82) { const P = (ss, y, o) => [ax + tx * ss + nx * o, y, az + tz * ss + nz * o]; B.yuz([P(s - w - 0.5, temelUst + 2.45, 0), P(s + w + 0.5, temelUst + 2.45, 0), P(s + w + 0.5, temelUst + 2.25, 1.1), P(s - w - 0.5, temelUst + 2.25, 1.1)], C.galvaniz, D_SAC, [ax + tx * s, temelUst - 50, az + tz * s]); }
           continue;
         }
-        if (ahir) pencereKur(ax, az, tx, tz, s, temelUst + 1.55, 0.55, 0.38, C.cerAhsap, null);
-        else for (let kk = 0; kk < kat; kk++) pencereKur(ax, az, tx, tz, s, temelUst + 0.95 + kk * (katY + 0.25), ikiKat ? 1.0 : 0.72, ikiKat ? 1.15 : 0.85, cerC, kapida && !ikiKat && H(cx + i, cz, 13) < 0.3 ? (r6 < 0.5 ? C.kepenkYesil : C.kepenkAhsap) : null, kapida && ikiKat);
+        if (ahir) pencereKur(ax, az, tx, tz, s, temelUst + 1.55, 0.55, 0.38, C.cerAhsap, null, true, PEN_STIL.ahir);
+        else for (let kk = 0; kk < kat; kk++) pencereKur(ax, az, tx, tz, s, temelUst + 0.95 + kk * (katY + 0.25), ikiKat ? 1.0 : 0.72, ikiKat ? 1.15 : 0.85, cerC, kapida && !ikiKat && H(cx + i, cz, 13) < 0.3 ? (r6 < 0.5 ? C.kepenkYesil : C.kepenkAhsap) : null, kapida && ikiKat, ikiKat ? PEN_STIL.yeni : PEN_STIL.eski);
       }
     }
 
@@ -630,7 +538,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
         const yy = ust + 0.2, dr = H(cx, cz, 17);
         if (ahir ? dr < 0.6 : dr < 0.16) { const [x, z] = damNokta(0.15, 0.05); torna(x, yy, z, [[Math.min(rc.b * 0.7, 1.9), 0], [Math.min(rc.b * 0.66, 1.8), 0.5], [Math.min(rc.b * 0.45, 1.3), 1.0], [0, 1.35]], mobil ? 6 : 8, T(C.ot, 0.9 + 0.2 * dr), D_OT); }
         else if (!ahir && dr < 0.24) { const [x, z] = damNokta(-0.2, 0.1); kutu(x, z, rc.ux, rc.uz, Math.min(1.6, rc.a * 0.4), Math.min(0.8, rc.b * 0.4), yy, yy + 0.9, C.tezek2, D_TEZEK); }
-        else if (!ahir && dr < 0.32) { const [x, z] = damNokta(0.25, -0.15); kutu(x, z, rc.ux, rc.uz, Math.min(1.1, rc.a * 0.35), Math.min(0.7, rc.b * 0.4), yy, yy + 0.55, dr < 0.28 ? C.brandaMavi : C.brandaTuruncu, D_SIVA); }
+        else if (!ahir && dr < 0.32) { const [x, z] = damNokta(0.25, -0.15); kutu(x, z, rc.ux, rc.uz, Math.min(1.1, rc.a * 0.35), Math.min(0.7, rc.b * 0.4), yy, yy + 0.55, dr < 0.28 ? C.brandaMavi : C.brandaTuruncu, D_BRANDA); }
       }
     }
 
@@ -755,7 +663,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
       const x = rc.cx + rc.ux * u + vx * v + (H(u, v, 61) - 0.5) * 0.3, z = rc.cz + rc.uz * u + vz * v + (H(v, u, 62) - 0.5) * 0.3;
       if (!icindeMi(x, z, q) || H(x, z, 63) > 0.72) continue;
       const y = yer(x, z), h = 0.5 + 0.45 * H(z, x, 64), yan = (H(x, z, 65) - 0.5) * 0.16, ux = rc.ux * Math.cos(yan) - rc.uz * Math.sin(yan), uz2 = rc.uz * Math.cos(yan) + rc.ux * Math.sin(yan);
-      kutu(x, z, ux, uz2, 0.24, 0.06, y - 0.2, y + h, H(x, z, 66) < 0.3 ? C.mezarMermer : T(C.mezarTas, 0.9 + 0.2 * H(z, x, 67)), D_SIVA);
+      kutu(x, z, ux, uz2, 0.24, 0.06, y - 0.2, y + h, H(x, z, 66) < 0.3 ? C.mezarMermer : T(C.mezarTas, 0.9 + 0.2 * H(z, x, 67)), D_BETON);
       if (!mobil && H(x, z, 68) < 0.55) kutu(x - vx * 0.95, z - vz * 0.95, ux, uz2, 0.32, 0.85, y - 0.2, y + 0.16, C.mezarToprak, D_TAS);
       say++;
     }
