@@ -225,7 +225,9 @@ try {
         await bekle(mobil ? 6000 : 2500);
         await s.evaluate(() => { const b = window.__surus.bas, fx = Math.sin(b.yon), fz = Math.cos(b.yon); window.__oyun.testGit(b.x + fz * 6, b.z - fx * 6, 'yaya', b.yon); });
         await s.waitForFunction(() => window.__oyuncuKarakter, null, { timeout: 30000 });
-        const gor = await s.evaluate(async () => { await window.__oyuncuKarakter.hazir.catch(() => null); return window.__oyuncuKarakter.gorunen; });
+        // ışınlanma bölgeyi hazırlarken oyun birkaç saniye donabiliyor; GLB ilk yaya karesinde yüklenmeye başlar: görünmesi beklenir
+        if (ad !== 'cizim') await s.waitForFunction((a) => window.__oyuncuKarakter.gorunen === a, ad, { timeout: 30000 }).catch(() => {});
+        const gor = await s.evaluate(() => window.__oyuncuKarakter.gorunen);
         await bekle(3000);
         const dur = await olcumOku(s);
         if (!mobil) await s.screenshot({ path: dosya(ad, 'oyun-durma') });

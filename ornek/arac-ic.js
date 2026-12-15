@@ -1,6 +1,7 @@
 // Araç içi tasarım (ergonomik torpido, kadran/ibreler, orta konsol, kapı/tavan döşemesi, ayna, güneşlikler),
 // oturan sürücü (9 ve 3 yönünde direksiyonla dönen kollar ve eller) ve 7 kanallı emissive lamba sistemi.
 // Yerel eksenler: +Z ileri, +X sol (sürücü), +Y yukarı.
+import { glbSurucuKur, glbSurucuSecili } from './glb-surucu.js'; // seçilen GLB oyuncu karakteri sürücü olarak
 import * as THREE from './lib/three.module.js';
 
 export const LAMBA = {
@@ -251,12 +252,14 @@ function direksiyonVeEllerKur({ R, mobil, icM, koltukRenk = OYUNCU.ceket, tenRen
   return { simit, eller, bilekler, kolRenk: KOL };
 }
 
-// Oturan sürücü: gövde + omuzlar + bacaklar (icAg içine birleşir) ve gizlenebilir kafa (ayrı Mesh)
-function surucuEkle(icAg, { ex, ey, ez, yTaban, icM, koltukRenk = OYUNCU.ceket, tenRenk = OYUNCU.ten, mobil = false }) {
+// Oturan çizim sürücü: gövde + omuzlar + bacaklar ve gizlenebilir kafa (ayrı Mesh). ayri: gövde ayrı Mesh olur (GLB sürücü
+// yüklenince gizlenir; bir çizim çağrısı); değilse eskisi gibi iç mekân ağına (hedefAg) birleşir, govde null döner.
+function surucuEkle(hedefAg, { ex, ey, ez, yTaban, icM, koltukRenk = OYUNCU.ceket, tenRenk = OYUNCU.ten, mobil = false, ayri = false }) {
   const PANT = OYUNCU.kot, AYAK = OYUNCU.ayakkabi, SAC = OYUNCU.sac, YAKA = OYUNCU.tisort;
   const zSirt = ez - 0.11;
   const yOtur = yTaban + 0.24;
   const yOmuz = ey - 0.18;
+  const icAg = ayri ? new Ag() : hedefAg; // gövde ağı
 
   // Gövde (ceket / gömlek — kabin kamerası (ex, ey, ez) tam üstünde, hiçbir zaman görüşe girmez)
   icAg.kutu(ex - 0.19, ex + 0.19, yOtur, yOmuz, zSirt - 0.06, zSirt + 0.12, koltukRenk);
@@ -283,7 +286,12 @@ function surucuEkle(icAg, { ex, ey, ez, yTaban, icM, koltukRenk = OYUNCU.ceket, 
   const kafa = new THREE.Mesh(kAg.geometri(true, false), icM);
   kafa.castShadow = false;
   kafa.name = 'surucu_kafa';
-  return kafa;
+  let govde = null;
+  if (ayri) {
+    govde = new THREE.Mesh(icAg.geometri(true, false), icM);
+    govde.castShadow = false; govde.receiveShadow = true; govde.name = 'surucu_govde';
+  }
+  return { govde, kafa };
 }
 
 // Ana araç içi kurucu: tüm 7 araç için ergonomik torpido, kadran/ibreler, konsol, kapı/tavan, sürücü ve direksiyon
@@ -575,6 +583,7 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
   const kollar = [0, 1].map(() => { const m = new THREE.Mesh(kolGeo, icM); m.castShadow = false; m.receiveShadow = true; m.name = 'surucu_onkol'; grup.add(m); korunan.add(m); return m; }); // korunan: birleştirmeye girmez (her karede hareket eder)
   const dirsekler = [-1, 1].map((s) => new THREE.Vector3(ex + s * 0.24, ey - 0.38, ez + 0.11)); // surucuEkle: omuzdan inen üst kolun ucu
   const _bv = new THREE.Vector3(), _yv = new THREE.Vector3(0, 1, 0), _dv = new THREE.Vector3();
+  let surucu = null; // GLB sürücü (aşağıda kurulur; kollariGuncelle her karede onu da günceller)
   const kollariGuncelle = () => {
     elKok.rotation.z = Math.max(-0.6, Math.min(0.6, direksiyon.rotation.z)); // eller en çok ~35°: kol görüşü kapatmaz
     dirKok.updateMatrix(); elKok.updateMatrix();
@@ -584,13 +593,21 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
       _dv.subVectors(_bv, e); const L = _dv.length() || 0.01;
       kollar[i].position.copy(e); kollar[i].quaternion.setFromUnitVectors(_yv, _dv.multiplyScalar(1 / L)); kollar[i].scale.set(1, L, 1);
     }
+    surucu?.guncelle();
   };
   kollariGuncelle();
 
   // ---- 6) OTURAN SÜRÜCÜ + GİZLENEBİLİR KAFA ----
-  const kafa = surucuEkle(icAg, { ex, ey, ez, yTaban, icM, koltukRenk: OYUNCU.ceket, mobil });
-  grup.add(kafa);
-  korunan.add(kafa);
+  // GLB karakter seçiliyse sürücü onun kopyası (glb-surucu.js); çizim seçiliyse eskisi gibi (gövde iç mekâna birleşir).
+  // Seçim sonradan çizimden GLB'ye değişirse bu araç yeniden kurulana dek çizim sürücü kalır.
+  const glbVar = glbSurucuSecili();
+  const { govde: surucuGovde, kafa } = surucuEkle(icAg, { ex, ey, ez, yTaban, icM, koltukRenk: OYUNCU.ceket, mobil, ayri: glbVar });
+  grup.add(kafa); korunan.add(kafa);
+  if (surucuGovde) { grup.add(surucuGovde); korunan.add(surucuGovde); }
+  if (glbVar) {
+    surucu = glbSurucuKur({ grup, goz: [ex, ey, ez], yTaban, elKok, R, cizimParcalari: [surucuGovde, eller, ...kollar], cizimKafa: kafa, mobil });
+    surucu.guncelle();
+  }
 
   return {
     direksiyon,
@@ -601,7 +618,7 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
     },
     icGorunum(acik) {
       const a = !!acik;
-      kafa.visible = !a;
+      if (surucu) surucu.icGorunum(a); else kafa.visible = !a;
       ibreIM.visible = a;
     },
   };

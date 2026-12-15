@@ -60,6 +60,12 @@ export function yayaKipiKur(ctx) {
     return c.zemin.yuzeyY ? c.zemin.yuzeyY(px, pz) : c.zemin.y(px, pz);
   };
 
+  // GLB karakteri açılıştan sonra boşta indir ve derle (yaya kipine ilk geçişte donmasın)
+  if (karakter.onYukle) {
+    const bas = () => karakter.onYukle(ctx);
+    setTimeout(() => (typeof requestIdleCallback === 'function' ? requestIdleCallback(bas, { timeout: 4000 }) : bas()), 6000);
+  }
+
   return {
     ad: 'yaya',
     karakter,
@@ -202,7 +208,7 @@ export function yayaKipiKur(ctx) {
 
       karakter.grup.position.set(x, y, z);
       karakter.grup.rotation.set(0, yon, 0);
-      karakter.animasyon(dt, { hiz, kosuyor, havada, adimCb: (k) => c.ses.adimSesi(k) });
+      karakter.animasyon(dt, { hiz, kosuyor, havada, adimCb: (k) => c.ses.adimSesi(k), zeminY: (px, pz) => yuzey(c, px, pz) });
     },
 
     kamera(c, dt) {
