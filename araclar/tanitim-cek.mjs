@@ -89,7 +89,11 @@ try {
   // kamera kancası: __sinemaAyar'a göre her karede kamerayı yerleştirir
   await sayfa.evaluate(() => {
     const ileriSag = (yon) => ({ fx: Math.sin(yon), fz: Math.cos(yon), rx: -Math.cos(yon), rz: Math.sin(yon) });
+    // oyunun rota göstergeleri (yol okları, hedef halkası ve sarı ışık sütunu: oyun-ui.js rotaGrup) çekimde görünmesin
+    let rotaGrup = null;
+    window.__sahne.traverse((o) => { const p = o.geometry?.parameters; if (!rotaGrup && o.isMesh && o.geometry.type === 'CylinderGeometry' && p.height === 28 && p.radiusTop === 1.4) rotaGrup = o.parent?.parent ?? null; });
     window.__sinemaKam = (kam, dt, k) => {
+      if (rotaGrup) rotaGrup.visible = false;
       const a = window.__sinemaAyar; if (!a) return;
       let poz, bak;
       if (a.tip === 'arac') {
