@@ -53,9 +53,29 @@ const yukleyici = () => (yukleyiciP ??= Promise.all([
 }));
 const iskeletAraclari = () => (iskeletP ??= import('./lib/jsm/utils/SkeletonUtils.js'));
 
-// Kabin kamerası için kesme küresi: merkezine uKesme.w'den yakın parçalar çizilmez (sürücünün ensesi, omuzları kameranın
-// önünde kalmasın). Bütün GLB karakter malzemeleri ortak; w = 0 iken etkisiz (yaya ve dışarıdan görünüş).
+// Kabin kamerası için kesme küresi: merkezine (kabin gözü) uKesme.w'den yakın parçalardan yalnız kollar ve eller çizilir
+// (köşe özniteliği kolTut: üst kol, ön kol, el ve parmak kemiklerinin deri ağırlıkları toplamı %90'ı geçince). Böylece
+// sürücünün ensesi, gövdesi ve bacakları (dizler) kameranın önünde görünmez. Kollar da gözün 33 cm yakınında kesilir: kesik
+// omzun dibinde, kameranın hemen altında (görüş alanı dışında) kalır; direksiyon dönüp dirsek kalksa da kol ekranın
+// kenarına kadar kesintisiz görünür. Küre dışındaki karakterler (yayalar) etkilenmez.
+// Bütün GLB karakter malzemeleri ortak; w = 0 iken etkisiz (yaya ve dışarıdan görünüş).
 export const KESME = { value: new THREE.Vector4(0, 0, 0, 0), sahip: null };
+const KOL_TUT = /^(upperarm|lowerarm|hand|(index|middle|ring|pinky|thumb)_0[123])_[lr]$/;
+function kolTutEkle(o) {
+  const g = o.geometry, si = g?.attributes?.skinIndex, sw = g?.attributes?.skinWeight;
+  if (!o.isSkinnedMesh || !si || !sw || g.attributes.kolTut) return;
+  const tut = o.skeleton.bones.map((b) => KOL_TUT.test(b.name));
+  const d = new Float32Array(si.count);
+  for (let i = 0; i < si.count; i++) {
+    let t = 0;
+    if (tut[si.getX(i)]) t += sw.getX(i);
+    if (tut[si.getY(i)]) t += sw.getY(i);
+    if (tut[si.getZ(i)]) t += sw.getZ(i);
+    if (tut[si.getW(i)]) t += sw.getW(i);
+    d[i] = Math.min(1, Math.max(0, (t - 0.94) / 0.06)); // 0,5 ⇔ ağırlığın %97si kolda: koltuk altı ve omuz (tişört gövdesi) kesilir
+  }
+  g.setAttribute('kolTut', new THREE.BufferAttribute(d, 1));
+}
 function kesmeEkle(m) {
   if (m.userData.kesme) return;
   m.userData.kesme = true;
@@ -64,13 +84,13 @@ function kesmeEkle(m) {
     onceki?.call(m, sh, r);
     sh.uniforms.uKesme = KESME;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vKesmeDunya;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvKesmeDunya = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace('#include <common>', '#include <common>\nattribute float kolTut;\nvarying vec3 vKesmeDunya;\nvarying float vKolTut;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvKesmeDunya = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvKolTut = kolTut;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vKesmeDunya;\nuniform vec4 uKesme;')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uKesme.w > 0.0 && distance(vKesmeDunya, uKesme.xyz) < uKesme.w) discard;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKesmeDunya;\nvarying float vKolTut;\nuniform vec4 uKesme;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uKesme.w > 0.0) { float kd = distance(vKesmeDunya, uKesme.xyz); if (kd < uKesme.w && (vKolTut < 0.5 || kd < 0.33)) discard; }');
   };
-  m.customProgramCacheKey = () => 'glb-karakter-kesme';
+  m.customProgramCacheKey = () => 'glb-karakter-kesme-v3';
   m.needsUpdate = true;
 }
 
@@ -86,7 +106,7 @@ export function glbVeri(ad, mobil = AYAR.mobil) {
       if (!yanit.ok) throw new Error(`${tanim.dosya}.json yok (${yanit.status})`);
       const bilgi = await yanit.json();
       const gltf = await (await yukleyici()).loadAsync(`${taban}${mobil && tanim.mobilAyri ? '-mobil' : ''}.glb`);
-      gltf.scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) kesmeEkle(m); });
+      gltf.scene.traverse((o) => { if (o.isMesh) { kolTutEkle(o); for (const m of [].concat(o.material)) kesmeEkle(m); } });
       return { gltf, bilgi };
     })();
     p.catch(() => veriler.delete(anahtar)); // sonra yeniden denenebilsin

@@ -735,6 +735,8 @@ export function kokpitKur({ ic, grup, korunan, mobil = false, az = false, cfg })
       const g = direksiyonYigini(R, mobil ? 1 : 2, tema).geometri();
       simit.geometry.dispose();
       simit.geometry = g;
+      // düz taban: ellerin tuttuğu kenar (glb-surucu.js), simit ekseninde açıya göre yarıçap (direksiyonYigini ile aynı eğri)
+      simit.userData.yaricap = (a) => Math.hypot(R * Math.cos(a), smax(R * Math.sin(a), -R * 0.84, 0.012));
     },
     ekranMesh,
     olcu: { zL, yD, sz, sy },

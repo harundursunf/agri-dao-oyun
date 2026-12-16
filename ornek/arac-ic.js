@@ -615,12 +615,13 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
   // ---- 6) OTURAN SÜRÜCÜ + GİZLENEBİLİR KAFA ----
   // GLB karakter seçiliyse sürücü onun kopyası (glb-surucu.js); çizim seçiliyse eskisi gibi (gövde iç mekâna birleşir).
   // Seçim sonradan çizimden GLB'ye değişirse bu araç yeniden kurulana dek çizim sürücü kalır.
+  // gövde her zaman ayrı ağ: kabin kamerasında gizlenir (dizler ve omuzlar görünmesin; yalnız ön kollar ve eller kalır)
   const glbVar = glbSurucuSecili();
-  const { govde: surucuGovde, kafa } = surucuEkle(icAg, { ex, ey, ez, yTaban, icM, koltukRenk: OYUNCU.ceket, mobil, ayri: glbVar });
+  const { govde: surucuGovde, kafa } = surucuEkle(icAg, { ex, ey, ez, yTaban, icM, koltukRenk: OYUNCU.ceket, mobil, ayri: true });
   grup.add(kafa); korunan.add(kafa);
   if (surucuGovde) { grup.add(surucuGovde); korunan.add(surucuGovde); }
   if (glbVar) {
-    surucu = glbSurucuKur({ grup, goz: [ex, ey, ez], yTaban, elKok, R, cizimParcalari: [surucuGovde, eller, ...kollar], cizimKafa: kafa, mobil });
+    surucu = glbSurucuKur({ grup, goz: [ex, ey, ez], yTaban, elKok, R, simit: direksiyon, cizimParcalari: [eller, ...kollar], cizimKafa: kafa, cizimGovde: surucuGovde, mobil });
     surucu.guncelle();
   }
 
@@ -633,7 +634,7 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
     },
     icGorunum(acik) {
       const a = !!acik;
-      if (surucu) surucu.icGorunum(a); else kafa.visible = !a;
+      if (surucu) surucu.icGorunum(a); else { kafa.visible = !a; if (surucuGovde) surucuGovde.visible = !a; }
       if (ibreIM) ibreIM.visible = a;
       cfg.icGorunum?.(a);
     },
