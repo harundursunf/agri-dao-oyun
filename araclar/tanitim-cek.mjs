@@ -38,10 +38,11 @@ const SAHNELER = [
   { id: 'plaka', ad: 'Açılış: 04 plaka, yakın', saat: 17.8, hava: 'acik', arac: 'luks', git: [...cadde(0.05), CADDE_YON],
     kam: { tip: 'arac', poz: [7.2, 1.0, 2.2], bak: [0.6, 0.85, 0], fov: 40 } },
   { id: 'saray', ad: 'İshak Paşa Sarayı ve Ağrı Dağı, gün doğumu', saat: 7.2, hava: 'acik', arac: 'luks', git: [199, 84, 0],
-    kam: { tip: 'sabit', poz: [SARAY[0] - 0.587 * 230, 55, SARAY[1] + 0.81 * 230], bak: [SARAY[0] + 0.587 * 1500, 250, SARAY[1] - 0.81 * 1500], fov: 55 } },
+    // yüksekten: alçakta sarayın arkasındaki tepe dağı kapatıyor. Bakış 11° aşağı: önde saray, tepelerin üstünde dağ
+    kam: { tip: 'sabit', poz: [SARAY[0] - 0.587 * 350, 200, SARAY[1] + 0.81 * 350], bak: [SARAY[0] + 0.587 * 650, -194, SARAY[1] - 0.81 * 650], bakKam: true, fov: 55 } },
   { id: 'cadde', ad: 'Merkez: lüks araba gaza basıyor', saat: 18.4, hava: 'acik', arac: 'luks', git: [...cadde(0.3), CADDE_YON],
     kam: { tip: 'arac', poz: [-6.5, 1.1, -2.6], bak: [8, 0.8, 0], fov: 50 } },
-  { id: 'sehir', ad: 'Doğubayazıt üstünden, akşam', saat: 19.6, hava: 'acik', arac: 'luks', git: [...cadde(0.5), CADDE_YON],
+  { id: 'sehir', ad: 'Doğubayazıt üstünden, akşam', saat: 19.0, hava: 'acik', arac: 'luks', git: [...cadde(0.5), CADDE_YON],
     kam: { tip: 'sabit', poz: [BELEDIYE[0] - 0.587 * 600, 170, BELEDIYE[1] + 0.81 * 600], bak: [BELEDIYE[0] + 0.587 * 2000, 200, BELEDIYE[1] - 0.81 * 2000], fov: 55 } },
   { id: 'd100', ad: 'Gürbulak yolu (D100), arkada Ağrı Dağı', saat: 17.4, hava: 'acik', arac: 'luks', git: [...d100(0.3), D100_YON], isinma: 300,
     kam: { tip: 'sabit', poz: [d100(0.3)[0] - 0.487 * 28, 2.2, d100(0.3)[1] + 0.873 * 28], bak: [ZIRVE[0], 3800, ZIRVE[1]], bakMutlak: true, fov: 50 } },
@@ -121,7 +122,7 @@ try {
       if (kam.tip === 'sabit') {
         const y = (x, z) => window.__zemin.y(x, z);
         kam.pozM = [kam.poz[0], y(kam.poz[0], kam.poz[2]) + kam.poz[1], kam.poz[2]];
-        kam.bakM = kam.bakMutlak ? kam.bak : [kam.bak[0], y(kam.bak[0], kam.bak[2]) + kam.bak[1], kam.bak[2]];
+        kam.bakM = kam.bakMutlak ? kam.bak : kam.bakKam ? [kam.bak[0], kam.pozM[1] + kam.bak[1], kam.bak[2]] : [kam.bak[0], y(kam.bak[0], kam.bak[2]) + kam.bak[1], kam.bak[2]];
       }
       window.__sinemaAyar = kam;
     }, s);
