@@ -43,7 +43,7 @@ const SAHNELER = [
     kam: { tip: 'arac', poz: [-6.5, 1.1, -2.6], bak: [8, 0.8, 0], fov: 50 } },
   { id: 'sehir', ad: 'Doğubayazıt üstünden, akşam', saat: 19.6, hava: 'acik', arac: 'luks', git: [...cadde(0.5), CADDE_YON],
     kam: { tip: 'sabit', poz: [BELEDIYE[0] - 0.587 * 600, 170, BELEDIYE[1] + 0.81 * 600], bak: [BELEDIYE[0] + 0.587 * 2000, 200, BELEDIYE[1] - 0.81 * 2000], fov: 55 } },
-  { id: 'd100', ad: 'Gürbulak yolu (D100), arkada Ağrı Dağı', saat: 17.4, hava: 'acik', arac: 'luks', git: [...d100(0.3), D100_YON], isinma: 600,
+  { id: 'd100', ad: 'Gürbulak yolu (D100), arkada Ağrı Dağı', saat: 17.4, hava: 'acik', arac: 'luks', git: [...d100(0.3), D100_YON], isinma: 300,
     kam: { tip: 'sabit', poz: [d100(0.3)[0] - 0.487 * 28, 2.2, d100(0.3)[1] + 0.873 * 28], bak: [ZIRVE[0], 3800, ZIRVE[1]], bakMutlak: true, fov: 50 } },
   { id: 'koy', ad: 'Dostali: 4x4 yağmurda köy yolunda', saat: 15.5, hava: 'yagmur', koy: 'Dostali',
     kam: { tip: 'arac', poz: [6, 0.8, 3], bak: [0, 0.8, 0], fov: 45 } },
@@ -62,7 +62,8 @@ let tarayici;
 try {
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await bekle(150); }
   tarayici = await chromium.launch(YEREL ? { channel: 'msedge', args: ['--ignore-gpu-blocklist'] }
-    : { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+    // sunucuda tam Chromium, yeni başsız kip: eski "headless shell" saat durdurulunca yeni kare üretmiyor, ekran görüntüsü takılıyor
+    : { channel: 'chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const sayfa = await tarayici.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   sayfa.on('pageerror', (e) => console.log('  ! pageerror', e.message.slice(0, 200)));
   sayfa.on('console', (m) => { const t = m.text(); if (m.type() === 'error' || /çözünürlük ölçeği/.test(t)) console.log('  ·', t.slice(0, 160)); });
@@ -104,6 +105,7 @@ try {
   // saati durdur: bundan sonra oyun yalnız bizim ilerlettiğimiz kadar ilerler (her adım 1/60 sn)
   await sayfa.clock.pauseAt(new Date((await sayfa.evaluate(() => Date.now())) + 50));
   const ilerle = async (n) => { for (let i = 0; i < n; i++) await sayfa.clock.runFor(1000 / 60); };
+  const ISINMA = Number(arg('--isinma', YEREL ? 240 : 120)); // sahne başına ısınma karesi (yükleme, ayrıntı düzeyi)
 
   const sahneler = SAHNELER.map((s) => ({ renk: RENK, plaka: PLAKA, ...s })).filter((s) => !SECILEN?.length || SECILEN.includes(s.id));
   for (const s of sahneler) {
@@ -123,10 +125,12 @@ try {
       }
       window.__sinemaAyar = kam;
     }, s);
-    await ilerle(s.isinma ?? 240); // yükleme ve ayrıntı düzeyi otursun (4 sn oyun zamanı)
-    if (KARELER) await sayfa.screenshot({ path: path.join(CIK, 'kareler', `${s.id}.png`) });
+    const tk = Date.now(), n = s.isinma ?? ISINMA;
+    await ilerle(n); // yükleme ve ayrıntı düzeyi otursun
+    const kareMs = Math.round((Date.now() - tk) / n);
+    if (KARELER) await sayfa.screenshot({ path: path.join(CIK, 'kareler', `${s.id}.png`), timeout: 180000 });
     const d = await sayfa.evaluate(() => ({ kip: window.__oyun.kip, x: window.__oyun.x, z: window.__oyun.z, fps: window.__oyun.fps }));
-    console.log(`✓ ${s.id.padEnd(7)} ${s.ad} (${sure(t1)}; kip=${d.kip} x=${d.x} z=${d.z})`);
+    console.log(`✓ ${s.id.padEnd(7)} ${s.ad} (${sure(t1)}; kare başına ${kareMs} ms; kip=${d.kip} x=${d.x} z=${d.z})`);
   }
 } finally {
   await tarayici?.close();
