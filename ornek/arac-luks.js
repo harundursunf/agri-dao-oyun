@@ -1415,6 +1415,9 @@ export function luksArabaOlustur(sec = {}, bilgi = null) {
       // bakınca çizilmiyordu, torpido ile kaput arasındaki aralıktan kaputun altı (arka yüzler) ve yol görünüyordu
       ic.ayar('#121212', M.SIYAH);
       ic.dortgen([-0.82, 0.924, 0.36], [-0.82, 0.952, Z_CAM_ON + 0.03], [0.82, 0.952, Z_CAM_ON + 0.03], [0.82, 0.924, 0.36], [0, 0.984, -0.177]);
+      // tavanın arka kenarından aşağı ön duvar (kabine bakar): torpidonun alçak ön kısmının (y 0,85) üstünden ve tavanın
+      // altından geçen bakış (iki yanda, direk diplerine doğru) kaputun altına girmesin
+      ic.dortgen([-0.80, 0.60, 0.36], [-0.80, 0.925, 0.36], [0.80, 0.925, 0.36], [0.80, 0.60, 0.36], [0, 0, -1]);
     }
   } else {
     // sade iç: koyu koltuk blokları + iç duvar
