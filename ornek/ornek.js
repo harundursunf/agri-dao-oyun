@@ -1370,6 +1370,8 @@ async function basla() {
       }
     }
 
+    // tanıtım çekimi (yalnız tanitim dalı, araclar/tanitim-cek.mjs): sürüş sürerken kamerayı betik yönetir
+    if (window.__sinemaKam && !fotoMod) window.__sinemaKam(kamera, dt, k);
     gok.position.copy(kamera.position);
     gunes.position.set(k.x + GUNES.x * 500, k.y + GUNES.y * 500, k.z + GUNES.z * 500);
     gunes.target.position.set(k.x, k.y, k.z);
