@@ -17,6 +17,7 @@ import { Ag, C, LAMBA, lambaMalzemesiKur, aracIciKur } from './arac-ic.js';
 import { sporArabaOlustur, SPOR_SURUS } from './arac-gercekci.js';
 import { luksArabaOlustur, LUKS_SURUS } from './arac-luks.js';
 import { sportifOlustur, SPORTIF_SURUS } from './arac-sportif.js';
+import { motorOlustur, MOTOR_SURUS } from './arac-motor.js';
 import { sedanOlustur } from './arac-sedan.js';
 import { hatchbackOlustur } from './arac-hatchback.js';
 import { kamyonetOlustur, panelvanOlustur } from './arac-ticari.js';
@@ -166,6 +167,15 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#e9ebee',
     varsayilanPlaka: '04 SH 250',
     surusAyar: { ...SPORTIF_SURUS },
+  },
+  {
+    tur: 'motor',
+    ad: 'Süper Sport',
+    etiket: 'Motosiklet',
+    aciklama: 'İki tekerlekli 1000 cc süper sport: sivri burun ve ince LED farlar, ters altın çatal, radyal kaliperli çift disk, alüminyum şasi ve salıncak, kısa egzoz. Virajda yatar, durunca sürücü ayağını yere koyar. 299 km/sa.',
+    varsayilanRenk: '#b5121b',
+    varsayilanPlaka: '04 SS 1000',
+    surusAyar: { ...MOTOR_SURUS },
   },
 ];
 
@@ -2150,6 +2160,7 @@ const KURUCULAR = {
   spor: (b, s) => sporArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   luks: (b, s) => luksArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   sportif: (b, s) => sportifOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  motor: (b, s) => motorOlustur(s ?? {}, b),
 };
 
 export function aracBilgiAl(tur) {

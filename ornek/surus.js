@@ -47,8 +47,8 @@ export function surusAyarindan(a = {}, tur = '') {
     ilkIvme: Math.max(1.8, ivme * 0.5 * (traktor ? 1.05 : 1)),
     fren: Math.max(6.5, (a.fren ?? 16.5) * 0.64),
     tutunmaG: traktor ? 0.55 : tur === 'minibus' || tur === 'panelvan' ? 0.74 : tur === 'kamyonet' ? 0.8 : 0.9 * (a.donus ? 0.92 + 0.08 * a.donus : 1),
-    agirlik, aks, burun: aks / 2 + 0.85,
-    yariEn: tur === 'minibus' || tur === 'panelvan' ? 0.98 : traktor ? 0.95 : tur === 'kamyonet' ? 0.88 : 0.8,
+    agirlik, aks, burun: a.burun ?? aks / 2 + 0.85,
+    yariEn: a.yariEn ?? (tur === 'minibus' || tur === 'panelvan' ? 0.98 : traktor ? 0.95 : tur === 'kamyonet' ? 0.88 : 0.8), // motosiklet: dar
     vitesGecis: traktor ? 0.45 : agir ? 0.34 : 0.22,
     yatisKat: tur === 'minibus' || tur === 'panelvan' ? 1.55 : tur === 'kamyonet' ? 1.25 : traktor ? 0.7 : 1,
     egimKat: agir ? 1.2 : 1,

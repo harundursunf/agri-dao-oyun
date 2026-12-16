@@ -11,7 +11,7 @@ const KAMERALAR = [
   { ad: 'Kabin', kabin: true },
 ];
 // büyük araçlarda kamera biraz daha geride ve yukarıda
-const OLCEK = { minibus: 1.35, panelvan: 1.25, kamyonet: 1.12, traktor: 1.1 };
+const OLCEK = { minibus: 1.35, panelvan: 1.25, kamyonet: 1.12, traktor: 1.1, motor: 0.5 };
 // tekerin oturduğu görünen yüzey (köy yollarında çizilen kesit; yoksa sürüş yüzeyi)
 const gorunur = (z) => (z._gorunurFn ??= (x, w) => (z.gorunurY ? z.gorunurY(x, w) : z.yuzeyY ? z.yuzeyY(x, w) : z.y(x, w))); // köyler sonradan yüklenir: çağrıda bakılır
 
@@ -35,7 +35,7 @@ export function aracKipiKur() {
           x: (c) => c.d.surus.x,
           z: (c) => c.d.surus.z,
           r: 6,
-          yazi: 'F · Arabadan in',
+          yazi: 'F · Araçtan in',
           kosul: (c) => c.kip.aktifAd === 'arac' && Math.abs(c.d.surus.hiz) < 5.5,
           eylem: (c) => {
             const s = c.d.surus;
@@ -83,6 +83,7 @@ export function aracKipiKur() {
       if (m) { m._temas ??= tekerTemasKur(m); m._temas.guncelle(araba.grup, gorunur(ctx.zemin), surus); }
       for (const t of araba.tekerler) t.rotation.x += ((surus.tekerHizi ?? surus.hiz) * dt) / (araba.tekerYaricap ?? 0.34);
       for (const o of araba.onlar) o.rotation.y = Math.max(-0.62, Math.min(0.62, surus.dir * 1.5)); // görünen teker açısı (en çok ~35°)
+      m?.guncelle?.(dt, surus); // modelin kendi hareketi (motosiklet: viraja yatış, ön takım, süspansiyon, sürücü)
       kam.icGuncelle(araba.model, surus);
 
       // Ses: motor (RPM + gaz), kayma, vites geçişi, yol/lastik, el freni; lambalar
