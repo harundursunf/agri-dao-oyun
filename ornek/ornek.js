@@ -753,7 +753,7 @@ async function basla() {
   const isler = new IsYoneticisi(d, { yollar: sehir.yollar });
   const oyunUi = oyunUiKur(ctx, {
     isler, stiller: STILLER, aktifStil: STIL, zaman, mevsim: MEVSIM, hava: HAVA, kalite: KALITE, meta, ses, kayit, yollar: sehir.yollar,
-    onBasla: () => ses.baslat(),
+    onBasla: () => { ses.baslat(); AYAR.arkaBekle = performance.now() + 1500; }, // Başla'dan sonraki 1,5 sn arka plan işleri bekler (geçiş akıcı)
   });
   const gorevler = gorevYoneticisiKur(ctx, {
     isler, zaman,
@@ -990,6 +990,7 @@ async function basla() {
     adim();
   };
   const binaDevam = () => {
+    if (performance.now() < (AYAR.arkaBekle ?? 0)) { setTimeout(binaDevam, 100); return; } // Başla geçişi
     if (!d.binaSonraki) { binaKumele(); return; }
     const t0 = performance.now(); let m;
     while (performance.now() - t0 < (MOBIL ? 10 : 14) && (m = d.binaSonraki(kamera.position.x, kamera.position.z))) { sahne.add(m); dondur(m); d.gruplar.bina?.push(m); }
@@ -1004,15 +1005,26 @@ async function basla() {
   const SONRA = { isler: {}, uzunKare: 0, enUzunMs: 0 }, sonraKuyruk = [];
   let sonraSon = 0, sonraCalisiyor = false;
   const sonra = (ad, fn) => sonraKuyruk.push({ ad, fn });
-  const sonraAdim = () => { // ana döngü her kareden sonra çağırır
-    if (!sonraKuyruk.length || sonraCalisiyor || performance.now() - sonraSon < 150) return;
+  // nesneyi (gerekirse sahneden alıp) arka planda derler, derlenince ekler; derleme 4 sn'de bitmezse yine ekler
+  const derle = (o) => (renderer.compileAsync ? renderer.compileAsync(o, kamera, sahne).catch(() => {}) : Promise.resolve());
+  const sahneyeDerleyerekEkle = (c, sahnedenAl = false) => {
+    if (sahnedenAl) sahne.remove(c);
+    let eklendi = false;
+    const ekle = () => { if (!eklendi && !c.parent) sahne.add(c); eklendi = true; };
+    derle(c).then(ekle); setTimeout(ekle, 4000);
+  };
+  const sonraAdim = () => { // ana döngü her kareden sonra çağırır. Menüdeyken 60 ms arayla (iş menüdeyken bitsin), oyunda 250 ms;
+    // Başla'dan sonraki 1,5 sn hiç (AYAR.arkaBekle: bina ayrıntısı, ertelenen binalar ve köy kurulumu da bekler)
+    const simdi = performance.now();
+    if (!sonraKuyruk.length || sonraCalisiyor || simdi < (AYAR.arkaBekle ?? 0) || simdi - sonraSon < (AYAR.arkaBekle ? 250 : 60)) return; // arkaBekle yoksa henüz menüde
     const is = sonraKuyruk.shift();
     sonraCalisiyor = true;
     setTimeout(() => {
       const once = new Set(sahne.children), t0 = performance.now();
       try { is.fn(); } catch (h) { console.warn('açılış işi', is.ad, h); }
       SONRA.isler[is.ad] = (SONRA.isler[is.ad] ?? 0) + Math.round(performance.now() - t0);
-      for (const c of sahne.children) if (!once.has(c)) renderer.compileAsync?.(c, kamera, sahne).catch(() => {});
+      // yeni nesneler gölgelendiricileri derlenene dek sahneye konmaz (telefon arka planda derler: ilk çizimde derleme beklenmez)
+      for (const c of sahne.children) if (!once.has(c)) sahneyeDerleyerekEkle(c, true);
       sonraSon = performance.now(); sonraCalisiyor = false;
     }, 0);
   };
@@ -1021,8 +1033,11 @@ async function basla() {
     miniHaritaHazirla();
     if (d.tabelalar?.length) { const tg = tabelaGrupKur(d.tabelalar, maxAniso); sahne.add(tg); dondur(tg); }
   });
+  // ses bağlamı menüdeyken kurulur (askıda başlar); Başla dokunuşunda yalnız sürdürülür (iOS'ta dokunuşla açılır). Eskiden
+  // kurulum dokunuşun içindeydi: telefonda Başla'da ~0,15 sn takılma.
+  sonra('ses', () => ses.baslat());
   sonra('trafik', () => {
-    trafik = trafikKur(sahne, isler.ag, zemin, { adet: MOBIL ? 8 : KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => isler.darbe(s), geceAl: () => zaman?.gece ?? 0, kademeli: MOBIL });
+    trafik = trafikKur(sahne, isler.ag, zemin, { adet: MOBIL ? 8 : KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => isler.darbe(s), geceAl: () => zaman?.gece ?? 0, kademeli: MOBIL, derle });
     if (kalabalikOran < 1) trafik.sinirla(kalabalikOran);
     const aracHazirla = () => { if (trafik?.hazirla?.()) sonra('trafikArac', aracHazirla); }; // telefonda kalan araç modelleri birer birer
     if (MOBIL) sonra('trafikArac', aracHazirla);
@@ -1041,8 +1056,10 @@ async function basla() {
     });
   });
   sonra('yayalar', () => {
-    yayalar = yayaNpcKur(sahne, sehir, zemin, bolgeler, MOBIL ? 16 : KALITE === 'dusuk' ? 32 : 64);
+    yayalar = yayaNpcKur(sahne, sehir, zemin, bolgeler, MOBIL ? 16 : KALITE === 'dusuk' ? 32 : 64, { kademeli: MOBIL, derle });
     if (kalabalikOran < 1) yayalar.sinirla(kalabalikOran);
+    const yayaHazirla = () => { if (yayalar?.hazirla?.()) sonra('yayaKarakter', yayaHazirla); }; // telefonda kalan karakterler ikişer
+    if (MOBIL) sonra('yayaKarakter', yayaHazirla);
   });
   sonra('balon', () => {
     if (!balonKip) {

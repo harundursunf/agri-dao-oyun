@@ -18,6 +18,7 @@ import { Surus } from './surus.js';
 export { arabaOlustur, Surus };
 import { binaYap, binaGeometrisi, varsayilanTanim, Toplayici as BinaToplayici } from './bina.js';
 import { cepheMalzemesi, cepheDerinlik } from './bina-cephe.js';
+import { normalHesap, kureHesap } from './hizli-geo.js';
 
 export const PARCA = 256; // m. Yol ve binalar bu boyda parçalara bölünür: görünmeyen parça çizilmez
 export const YOL_UST = 0.45; // m: araç yüksekliği için yol kaplamasının zeminden ortalama payı
@@ -207,35 +208,6 @@ function meteorCukuru(iz, [x0, z0, x1, z1], { x: cx, z: cz }, zemin, IC, malz) {
 // üçünü sırayla çağırır; dunyaKurIsciyle ilkini işçide, yollar ve binalar kurulurken yaptırır. İki yol da aynı işlevleri
 // kullandığı için sonuç bit bit aynıdır.
 
-// three.js computeVertexNormals ile aynı hesap: aynı sıra, aynı float32 yuvarlama (sonuç bit bit aynı), doğrudan dizilerle
-function normalHesap(P, I, m) {
-  const n = new Float32Array(P.length);
-  for (let q = 0; q < m; q += 3) {
-    const a = I[q] * 3, b = I[q + 1] * 3, c = I[q + 2] * 3;
-    const cbx = P[c] - P[b], cby = P[c + 1] - P[b + 1], cbz = P[c + 2] - P[b + 2], abx = P[a] - P[b], aby = P[a + 1] - P[b + 1], abz = P[a + 2] - P[b + 2];
-    const x = cby * abz - cbz * aby, y = cbz * abx - cbx * abz, z = cbx * aby - cby * abx;
-    // three gibi: üç köşenin normali önce okunur, sonra yazılır
-    const ax = n[a] + x, ay = n[a + 1] + y, az = n[a + 2] + z, bx = n[b] + x, by = n[b + 1] + y, bz = n[b + 2] + z, cx = n[c] + x, cy = n[c + 1] + y, cz = n[c + 2] + z;
-    n[a] = ax; n[a + 1] = ay; n[a + 2] = az; n[b] = bx; n[b + 1] = by; n[b + 2] = bz; n[c] = cx; n[c + 1] = cy; n[c + 2] = cz;
-  }
-  for (let o = 0; o < n.length; o += 3) {
-    const x = n[o], y = n[o + 1], z = n[o + 2], s = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
-    n[o] = x * s; n[o + 1] = y * s; n[o + 2] = z * s;
-  }
-  return n;
-}
-// three.js computeBoundingSphere ile aynı: [merkez x, y, z, yarıçap]
-function kureHesap(P) {
-  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
-  for (let o = 0; o < P.length; o += 3) {
-    x0 = Math.min(x0, P[o]); y0 = Math.min(y0, P[o + 1]); z0 = Math.min(z0, P[o + 2]);
-    x1 = Math.max(x1, P[o]); y1 = Math.max(y1, P[o + 1]); z1 = Math.max(z1, P[o + 2]);
-  }
-  const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5, cz = (z0 + z1) * 0.5;
-  let r2 = 0;
-  for (let o = 0; o < P.length; o += 3) { const dx = cx - P[o], dy = cy - P[o + 1], dz = cz - P[o + 2]; r2 = Math.max(r2, dx * dx + dy * dy + dz * dz); }
-  return [cx, cy, cz, Math.sqrt(r2)];
-}
 // p: { nx, nz, dx, dz, x0, z0, h, alcalt: [[x0, x1, z0, z1], …] | null, etek, delik, duvar }. Yalnız karistir, normalHesap,
 // kureHesap'a dayanır (işçiye bunlarla birlikte yazı olarak gider). G: köşe başına renk girdileri (eğim, karışım, kuzey, oluk).
 function araziHesap(p) {
@@ -652,7 +624,10 @@ class BinaParcasi extends THREE.LOD {
   // güncellenmezse (görünmez oldu) sıra başkasına geçer, yarım işi kendisinde kalır.
   dilimliUret(d, lod) {
     const simdi = performance.now(), kare = AYAR.kare ?? 0;
-    if (kare !== _uretimKare) { _uretimKare = kare; _uretimHarcanan = 0; _secilen = _aday; _aday = null; _adayD = Infinity; }
+    if (simdi < (AYAR.arkaBekle ?? 0)) return; // Başla'dan hemen sonra (ornek.js): geçiş akıcı
+    // bütçe borçlu: yeni karede 4 ms düşülür, aşan kısım sonraki karelere kalır (iPhone'da tek bina ya da parçanın birleştirilmesi
+    // tek başına 4 ms'yi çok aşabiliyordu: karede ortalama 20 ms ölçüldü). Ortalama karede ~4 ms'yi geçmez.
+    if (kare !== _uretimKare) { _uretimHarcanan = Math.max(0, _uretimHarcanan - 4 * Math.min(kare - _uretimKare, 30)); _uretimKare = kare; _secilen = _aday; _aday = null; _adayD = Infinity; }
     if (!this._u) {
       if (d > lod + 200 || (_uretimde && _uretimde !== this && simdi - _uretimZaman < 500)) return;
       if (d < _adayD) { _aday = this; _adayD = d; } // bu karenin adayları: en yakını sonraki karede başlar
@@ -665,8 +640,7 @@ class BinaParcasi extends THREE.LOD {
     const u = this._u, L = this.tanimlar;
     while (u.i < L.length) { binaYap(L[u.i++], this.zemin, u.t, this.baglam); if (_uretimHarcanan + performance.now() - simdi > 4) break; }
     if (u.i >= L.length && _uretimHarcanan + performance.now() - simdi < 4) {
-      const g = u.t.geometri(), m = this.position;
-      g.translate(-m.x, -m.y, -m.z);
+      const m = this.position, g = u.t.geometri([-m.x, -m.y, -m.z]); // = geometri() + translate(), bit bit aynı
       this.ayrinti.geometry.dispose();
       this.ayrinti.geometry = g;
       this.hazir = true; this._u = null; _uretimde = null;
@@ -680,8 +654,7 @@ class BinaParcasi extends THREE.LOD {
     const t0 = performance.now();
     const t = new BinaToplayici();
     for (const T of this.tanimlar) binaYap(T, this.zemin, t, this.baglam);
-    const g = t.geometri(), m = this.position;
-    g.translate(-m.x, -m.y, -m.z);
+    const m = this.position, g = t.geometri([-m.x, -m.y, -m.z]); // = geometri() + translate(), bit bit aynı
     this.ayrinti.geometry.dispose();
     this.ayrinti.geometry = g;
     this.hazir = true;

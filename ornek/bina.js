@@ -3,6 +3,7 @@
 // (low-poly, çizgi film, gerçekçi...) aynı bina doğru görünür ve her ölçü canlı değiştirilebilir.
 // Tanımın alanları SEMA'da; düzenleyici paneli SEMA'dan kendiliğinden kurar.
 import * as THREE from './lib/three.module.js';
+import { normalHesap, kureHesap, kaydirHesap } from './hizli-geo.js';
 import { CEPHE, TIP, kodUV, cepheKayit, BRIKET_RENK } from './bina-cephe.js';
 
 // ---------- şema ----------
@@ -86,15 +87,31 @@ const hex = (c) => '#' + c.getHexString();
 // Köşe ve üçgen biriktirici (tek geometri = tek çizim çağrısı)
 // aCep (yerel u, v, en, boy): yalnız ayrıntılı ağda (vitrin, korkuluk, kepenk, tente, is); ilk kullanımda açılır
 export class Toplayici {
-  constructor() { this.p = []; this.c = []; this.u = []; this.i = []; this.n = 0; this.a = null; }
-  nokta(x, y, z, c, u = 0.04, v = 0.5) { this.p.push(x, y, z); this.c.push(c.r, c.g, c.b); this.u.push(u, v); if (this.a) this.a.push(0, 0, 0, 0); return this.n++; }
+  // Köşe ve dizin verisi büyüdükçe iki katına çıkan tamponlarda (eskiden JS dizilerine push: bina ayrıntısı üretiminin ~%15'i).
+  // Konum, renk ve doku koordinatı 64 bit: yonlu() ve sondaki float32 çevirisi eskisiyle aynı sayıları görür.
+  constructor() { this.kap = 2048; this.p = new Float64Array(6144); this.c = new Float64Array(6144); this.u = new Float64Array(4096); this.i = new Uint32Array(6144); this.ni = 0; this.n = 0; this.a = null; }
+  _buyut() {
+    const k = this.kap * 2, b = (eski, adim) => { const y = new eski.constructor(k * adim); y.set(eski); return y; };
+    this.p = b(this.p, 3); this.c = b(this.c, 3); this.u = b(this.u, 2); if (this.a) this.a = b(this.a, 4);
+    this.kap = k;
+  }
+  nokta(x, y, z, c, u = 0.04, v = 0.5) {
+    const n = this.n;
+    if (n >= this.kap) this._buyut();
+    const p = this.p, q = this.c, w = this.u, o = n * 3;
+    p[o] = x; p[o + 1] = y; p[o + 2] = z; q[o] = c.r; q[o + 1] = c.g; q[o + 2] = c.b; w[n * 2] = u; w[n * 2 + 1] = v; // a: yeni yerler zaten 0
+    return this.n++;
+  }
   noktaA(x, y, z, c, u, v, a0, a1, a2, a3) {
-    if (!this.a) this.a = new Array(this.n * 4).fill(0);
+    if (!this.a) this.a = new Float64Array(this.kap * 4);
     const i = this.nokta(x, y, z, c, u, v), k = i * 4;
     this.a[k] = a0; this.a[k + 1] = a1; this.a[k + 2] = a2; this.a[k + 3] = a3;
     return i;
   }
-  ucgen(a, b, c) { this.i.push(a, b, c); }
+  ucgen(a, b, c) {
+    if (this.ni + 3 > this.i.length) { const y = new Uint32Array(this.i.length * 2); y.set(this.i); this.i = y; }
+    const I = this.i, m = this.ni; I[m] = a; I[m + 1] = b; I[m + 2] = c; this.ni = m + 3;
+  }
   // normali (dx,dy,dz) yönüne bakacak biçimde üçgen ekler
   yonlu(a, b, c, dx, dy, dz) {
     const P = this.p, ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2];
@@ -102,15 +119,21 @@ export class Toplayici {
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     if (nx * dx + ny * dy + nz * dz >= 0) this.ucgen(a, b, c); else this.ucgen(a, c, b);
   }
-  geometri() {
+  // ofset [x, y, z] verilirse sonuç geometri().translate(x, y, z) ile bit bit aynı. Normal, kaydırma ve sınır küresi three.js'in
+  // hesaplarının hızlı karşılıklarıyla (hizli-geo.js; aynı sıra ve yuvarlama): bina ayrıntısı üretiminin ~%40'ı buradaydı.
+  geometri(ofset = null) {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
-    if (this.a) g.setAttribute('aCep', new THREE.Float32BufferAttribute(this.a, 4));
-    g.setIndex(this.n > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
-    g.computeVertexNormals();
-    g.computeBoundingSphere();
+    const n = this.n, I = this.i.subarray(0, this.ni);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p.subarray(0, n * 3), 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c.subarray(0, n * 3), 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u.subarray(0, n * 2), 2));
+    if (this.a) g.setAttribute('aCep', new THREE.Float32BufferAttribute(this.a.subarray(0, n * 4), 4));
+    g.setIndex(n > 65535 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1));
+    const P = g.attributes.position.array, N = normalHesap(P, g.index.array, g.index.count);
+    if (ofset) kaydirHesap(P, N, ofset[0], ofset[1], ofset[2]);
+    g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    const k = kureHesap(P);
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(k[0], k[1], k[2]), k[3]);
     return g;
   }
 }
@@ -212,18 +235,23 @@ function yuz(t, E, s0, s1, y0, y1, o, c, tip = 0, kot = 0) {
   t.ucgen(v0, v1, v2); t.ucgen(v0, v2, v3);
 }
 // kenara hizalı kutu: s (kenar boyu), o (dışa), y; tip verilirse cephe kodlu uv
+// (köşe ve yüz başına dizi kurmadan: binalarda en çok çağrılan işlev; hesap sırası ve sonuç eskisiyle aynı)
 function kutu(t, E, s0, s1, o0, o1, y0, y1, c, altYuz = false, tip = 0, kot = 0) {
-  const P = (s, o, y) => [E.ax + E.ex * s + E.nx * o, y, E.az + E.ez * s + E.nz * o, s, y];
-  const m = P((s0 + s1) / 2, (o0 + o1) / 2, (y0 + y1) / 2);
-  const yuzEkle = (A, B, C, D) => {
-    const i = [A, B, C, D].map((q) => { if (!tip) return t.nokta(q[0], q[1], q[2], c); const [u, v] = kodUV(0, q[3], tip, 0, q[4] - kot); return t.nokta(q[0], q[1], q[2], c, u, v); });
-    const fx = (A[0] + C[0]) / 2 - m[0], fy = (A[1] + C[1]) / 2 - m[1], fz = (A[2] + C[2]) / 2 - m[2];
-    t.yonlu(i[0], i[1], i[2], fx, fy, fz); t.yonlu(i[0], i[2], i[3], fx, fy, fz);
+  const X = (s, o) => E.ax + E.ex * s + E.nx * o, Z = (s, o) => E.az + E.ez * s + E.nz * o;
+  const ms = (s0 + s1) / 2, mo = (o0 + o1) / 2, mx = X(ms, mo), my = (y0 + y1) / 2, mz = Z(ms, mo);
+  const kose = (s, o, y) => { const x = X(s, o), z = Z(s, o); if (!tip) return t.nokta(x, y, z, c); const [u, v] = kodUV(0, s, tip, 0, y - kot); return t.nokta(x, y, z, c, u, v); };
+  const yuzEkle = (sA, oA, yA, sB, oB, yB, sC, oC, yC, sD, oD, yD) => {
+    const i0 = kose(sA, oA, yA), i1 = kose(sB, oB, yB), i2 = kose(sC, oC, yC), i3 = kose(sD, oD, yD);
+    const fx = (X(sA, oA) + X(sC, oC)) / 2 - mx, fy = (yA + yC) / 2 - my, fz = (Z(sA, oA) + Z(sC, oC)) / 2 - mz;
+    t.yonlu(i0, i1, i2, fx, fy, fz); t.yonlu(i0, i2, i3, fx, fy, fz);
   };
-  const a = P(s0, o0, y0), b = P(s1, o0, y0), cc = P(s1, o1, y0), d = P(s0, o1, y0);
-  const e = P(s0, o0, y1), f = P(s1, o0, y1), g = P(s1, o1, y1), h = P(s0, o1, y1);
-  yuzEkle(d, cc, g, h); yuzEkle(e, f, g, h); yuzEkle(a, d, h, e); yuzEkle(b, cc, g, f); yuzEkle(a, b, f, e);
-  if (altYuz) yuzEkle(a, b, cc, d);
+  // köşeler: a (s0,o0,y0) b (s1,o0,y0) cc (s1,o1,y0) d (s0,o1,y0) · e (s0,o0,y1) f (s1,o0,y1) g (s1,o1,y1) h (s0,o1,y1)
+  yuzEkle(s0, o1, y0, s1, o1, y0, s1, o1, y1, s0, o1, y1); // d cc g h
+  yuzEkle(s0, o0, y1, s1, o0, y1, s1, o1, y1, s0, o1, y1); // e f g h
+  yuzEkle(s0, o0, y0, s0, o1, y0, s0, o1, y1, s0, o0, y1); // a d h e
+  yuzEkle(s1, o0, y0, s1, o1, y0, s1, o1, y1, s1, o0, y1); // b cc g f
+  yuzEkle(s0, o0, y0, s1, o0, y0, s1, o0, y1, s0, o0, y1); // a b f e
+  if (altYuz) yuzEkle(s0, o0, y0, s1, o0, y0, s1, o1, y0, s0, o1, y0); // a b cc d
 }
 // yerel koordinatlı düzlem (aCep: u, v, en, boy): Q(a, b) → dünya; ciftYuz: arkası da (ayrı köşelerle)
 function yerelYuz(t, Q, a0, a1, b0, b1, c, tip, kot, ciftYuz = false, nx = 0, nz = 0) {
@@ -486,6 +514,19 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
 // Doğu Anadolu kasabalarında çok yaygın: düz damda güneşli su ısıtıcısı (güneye eğik panel + depo), su deposu,
 // cephede çanak anten
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _o = new THREE.Vector3(1, 1, 1);
+// Aksesuar şekilleri (kutu, silindir) ölçüsüne göre bir kez kurulur, her kullanımda kopyası alınır: kopya bayt bayt aynı, sonuç değişmez
+// (eskiden her binada sıfırdan kuruluyordu: bina ayrıntısı üretiminin ~%15'i).
+const _sekiller = new Map();
+function sekil(tur, ...a) {
+  const k = tur + a.join(',');
+  let g = _sekiller.get(k);
+  if (!g) {
+    if (tur === 'kutu') g = new THREE.BoxGeometry(a[0], a[1], a[2]);
+    else { g = new THREE.CylinderGeometry(a[0], a[1], a[2], a[3]); if (tur === 'silindirX') g.rotateX(Math.PI / 2); else if (tur === 'silindirZ') g.rotateZ(Math.PI / 2); }
+    _sekiller.set(k, g);
+  }
+  return g.clone();
+}
 function geometriMatris(t, g, x, y, z, rx, ry, rz, c) {
   g.applyMatrix4(_m.compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), _o));
   geometriEkle(t, g, 0, 0, 0, c);
@@ -495,16 +536,16 @@ function aksesuar(t, T, p, E, on, damY, kot, zYuk, kat, cephe, O, mobil) {
   const r = karistir(cx, cz, 21), r2 = karistir(cz, cx, 22), BEYAZ = rk('#eceae4'), PANEL = rk('#26384a'), METAL = rk('#b9bcbf');
   if (T.cati === 'duz' && r < 0.55) { // güneşli su ısıtıcısı: panel güneye (+z) 40° eğik, arkasında yatay depo
     const y = damY + 0.55;
-    geometriMatris(t, new THREE.BoxGeometry(2.0, 0.06, 1.15), cx, y, cz + 0.2, -0.7, 0, 0, PANEL);
-    geometriMatris(t, new THREE.CylinderGeometry(0.26, 0.26, 2.0, 8).rotateZ(Math.PI / 2), cx, y + 0.55, cz - 0.35, 0, 0, 0, BEYAZ);
-    for (const sx of [-0.85, 0.85]) geometriMatris(t, new THREE.BoxGeometry(0.05, 0.9, 0.05), cx + sx, damY + 0.45, cz - 0.3, 0, 0, 0, METAL);
+    geometriMatris(t, sekil('kutu', 2.0, 0.06, 1.15), cx, y, cz + 0.2, -0.7, 0, 0, PANEL);
+    geometriMatris(t, sekil('silindirZ', 0.26, 0.26, 2.0, 8), cx, y + 0.55, cz - 0.35, 0, 0, 0, BEYAZ);
+    for (const sx of [-0.85, 0.85]) geometriMatris(t, sekil('kutu', 0.05, 0.9, 0.05), cx + sx, damY + 0.45, cz - 0.3, 0, 0, 0, METAL);
   }
   if (T.cati === 'duz' && karistir(cx, cz, 77) < 0.45 && O.boy > 6) { // su deposu (ayaklı plastik tank)
     const r3 = (O.aci * Math.PI) / 180, a = O.boy * 0.28 * (karistir(cz, cx, 78) < 0.5 ? 1 : -1), x = O.cx + Math.cos(r3) * a, z = O.cz + Math.sin(r3) * a;
     const R = rk(DEPO_RENK[Math.floor(karistir(cx, cz, 79) * DEPO_RENK.length)]);
-    geometriMatris(t, new THREE.CylinderGeometry(0.55, 0.55, 1.15, mobil ? 8 : 12), x, damY + 0.5 + 0.58, z, 0, 0, 0, R);
-    geometriMatris(t, new THREE.CylinderGeometry(0.2, 0.2, 0.08, 8), x, damY + 1.69, z, 0, 0, 0, R);
-    if (!mobil) for (const [sx, sz] of [[-0.4, -0.4], [0.4, -0.4], [0.4, 0.4], [-0.4, 0.4]]) geometriMatris(t, new THREE.BoxGeometry(0.05, 0.5, 0.05), x + sx, damY + 0.25, z + sz, 0, 0, 0, METAL);
+    geometriMatris(t, sekil('silindir', 0.55, 0.55, 1.15, mobil ? 8 : 12), x, damY + 0.5 + 0.58, z, 0, 0, 0, R);
+    geometriMatris(t, sekil('silindir', 0.2, 0.2, 0.08, 8), x, damY + 1.69, z, 0, 0, 0, R);
+    if (!mobil) for (const [sx, sz] of [[-0.4, -0.4], [0.4, -0.4], [0.4, 0.4], [-0.4, 0.4]]) geometriMatris(t, sekil('kutu', 0.05, 0.5, 0.05), x + sx, damY + 0.25, z + sz, 0, 0, 0, METAL);
   }
   if (r2 < 0.6 && kat >= 2) { // çanak anten: ön yüzde, bir pencerenin yanında
     const ons = E.filter((e) => on.has(e.k) && e.L > 4);
@@ -512,17 +553,17 @@ function aksesuar(t, T, p, E, on, damY, kot, zYuk, kat, cephe, O, mobil) {
     if (e) {
       const s = e.L * (0.2 + 0.6 * karistir(cz, cx, 24)), f = 1 + Math.floor(karistir(cx, cz, 25) * (kat - 1)), y = kot + zYuk + (f - 1) * T.katYuk + 1.9;
       const x = e.ax + e.ex * s + e.nx * 0.45, z = e.az + e.ez * s + e.nz * 0.45, yon = Math.atan2(e.nx, e.nz);
-      geometriMatris(t, new THREE.CylinderGeometry(0.42, 0.36, 0.06, 12).rotateX(Math.PI / 2), x, y, z, -0.35, yon, 0, BEYAZ);
-      geometriMatris(t, new THREE.BoxGeometry(0.05, 0.05, 0.5), e.ax + e.ex * s + e.nx * 0.2, y - 0.25, e.az + e.ez * s + e.nz * 0.2, 0, yon, 0, METAL);
+      geometriMatris(t, sekil('silindirX', 0.42, 0.36, 0.06, 12), x, y, z, -0.35, yon, 0, BEYAZ);
+      geometriMatris(t, sekil('kutu', 0.05, 0.05, 0.5), e.ax + e.ex * s + e.nx * 0.2, y - 0.25, e.az + e.ez * s + e.nz * 0.2, 0, yon, 0, METAL);
     }
   }
 }
 
 function geometriEkle(t, g, x, y, z, c) {
   g.translate(x, y, z);
-  const P = g.attributes.position, bas = t.n;
-  for (let i = 0; i < P.count; i++) t.nokta(P.getX(i), P.getY(i), P.getZ(i), c);
-  if (g.index) for (let i = 0; i < g.index.count; i += 3) t.ucgen(bas + g.index.getX(i), bas + g.index.getX(i + 1), bas + g.index.getX(i + 2));
+  const P = g.attributes.position, A = P.array, bas = t.n; // erişimci yerine dizi (düz Float32, itemSize 3: getX ile aynı)
+  for (let i = 0; i < P.count; i++) t.nokta(A[i * 3], A[i * 3 + 1], A[i * 3 + 2], c);
+  if (g.index) { const I = g.index.array; for (let i = 0; i < g.index.count; i += 3) t.ucgen(bas + I[i], bas + I[i + 1], bas + I[i + 2]); }
   else for (let i = 0; i < P.count; i += 3) t.ucgen(bas + i, bas + i + 1, bas + i + 2);
   g.dispose();
 }
