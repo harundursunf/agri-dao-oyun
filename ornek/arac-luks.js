@@ -1410,9 +1410,11 @@ export function luksArabaOlustur(sec = {}, bilgi = null) {
           }
         }
       }
-      // ön cam altı kaporta tavası (torpido önü ile cam tabanı arası)
+      // ön cam altı kaporta tavası (torpido önü ile cam tabanı arası): torpidonun ön kenarından (y 0,924) kaputun cam
+      // tabanındaki arka kenarına (y ~0,95) yükselir. Eskiden 0,874'te düz ve yüzü aşağı dönüktü (köşe sırası): gözden
+      // bakınca çizilmiyordu, torpido ile kaput arasındaki aralıktan kaputun altı (arka yüzler) ve yol görünüyordu
       ic.ayar('#121212', M.SIYAH);
-      ic.dortgen([-0.82, 0.874, 0.44], [0.82, 0.874, 0.44], [0.82, 0.874, Z_CAM_ON + 0.03], [-0.82, 0.874, Z_CAM_ON + 0.03], [0, 1, 0]);
+      ic.dortgen([-0.82, 0.924, 0.36], [-0.82, 0.952, Z_CAM_ON + 0.03], [0.82, 0.952, Z_CAM_ON + 0.03], [0.82, 0.924, 0.36], [0, 0.984, -0.177]);
     }
   } else {
     // sade iç: koyu koltuk blokları + iç duvar
