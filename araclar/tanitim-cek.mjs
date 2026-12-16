@@ -19,6 +19,7 @@ const arg = (ad, v) => { const i = process.argv.indexOf(ad); return i < 0 ? v : 
 const VIDEO = process.argv.includes('--video'), KARELER = !VIDEO;
 const [W, H] = arg('--boyut', VIDEO ? '1080x1920' : '540x960').split('x').map(Number);
 const SECILEN = arg('--sahne', '')?.split(',').filter(Boolean);
+const ANLAR = (arg('--anlar', '') ?? '').split(',').filter(Boolean).map(Number); // --kareler ile: sahnenin bu anlarından (0..1) kare
 const CIK = path.join(KOK, 'ciktilar', 'tanitim', VIDEO ? 'video' : 'kareler'); fs.mkdirSync(CIK, { recursive: true });
 const bekle = (ms) => new Promise((c) => setTimeout(c, ms));
 const sure = (t0) => ((Date.now() - t0) / 1000).toFixed(1) + ' sn';
@@ -104,6 +105,34 @@ const SAHNELER = [
     kam: { tip: 'sabit', bakKam: true,
       bas: { poz: [SARAY[0] - DAG_YON[0] * 200, 55, SARAY[1] - DAG_YON[1] * 200], bak: [SARAY[0] + DAG_YON[0] * 650, -80, SARAY[1] + DAG_YON[1] * 650], fov: 50 },
       son: { poz: [SARAY[0] - DAG_YON[0] * 340, 150, SARAY[1] - DAG_YON[1] * 340], bak: [SARAY[0] + DAG_YON[0] * 650, -170, SARAY[1] + DAG_YON[1] * 650], fov: 52 } } },
+
+  // ---- Gece sürüşü (hikâye videosu, ~30 sn, yazısız; müziği kullanıcı ekler): yağmurlu gecede ana cadde, ıslak asfaltta far ve stop yansıması.
+  // Lüks araba iki kişilik; kam.goz: konumlar sürücünün gözüne göre [ileri, yukarı, sağ] (yolcunun gözü [0, 0, 0.74]).
+  // fren: [[u0, u1]…] sahnenin bu kesitlerinde gaz bırakılır, S (fren) basılır: stop lambaları yanar
+  // 1) içeriden: yolcu koltuğundan sürücü, direksiyon ve gösterge; kamera sağ yan camdan çıkıp arabanın arkasına geçer
+  { id: 'hIc', trafikYok: true, sure: 5.0, saat: 21.5, hava: 'yagmur', arac: 'luks', git: [...ara(...CADDE, 0.06), yon(...CADDE)], serit: true, surus: { gaz: true, oncedenKare: 150, hizSinir: 48 },
+    kam: { tip: 'arac', goz: true, bas: { poz: [-0.08, 0.05, 0.85], bak: [0.8, -0.2, -0.35], fov: 78 }, son: { poz: [-6.5, 0.8, 0.4], bak: [6, -0.3, 0.37], fov: 52 },
+      kareler: [{ t: 0, poz: [-0.08, 0.05, 0.85], bak: [0.8, -0.2, -0.35], fov: 78 }, { t: 0.32, poz: [-0.08, 0.05, 0.85], bak: [1.4, -0.22, -0.3], fov: 74 },
+        { t: 0.55, poz: [-0.1, 0.1, 1.7], bak: [2.5, -0.25, 0.1], fov: 62 }, { t: 0.78, poz: [-2.6, 0.4, 2.0], bak: [3, -0.3, 0.3], fov: 56 }, { t: 1, poz: [-6.5, 0.8, 0.4], bak: [6, -0.3, 0.37], fov: 52 }] } },
+  // 2) arkadan alçak takip: hafif fren (stop lambaları ve ıslak yolda kırmızı yansıma), sonra yeniden gaz
+  { id: 'hFren', trafikYok: true, sure: 7.0, saat: 21.5, hava: 'yagmur', arac: 'luks', git: [...ara(...CADDE, 0.24), yon(...CADDE)], serit: true, surus: { gaz: true, oncedenKare: 150, hizSinir: 52, fren: [[0.22, 0.3], [0.62, 0.72]] },
+    kam: { tip: 'arac', bas: { poz: [-5.6, 0.75, 0.7], bak: [4, 0.6, 0], fov: 45 }, son: { poz: [-6.4, 0.9, -0.5], bak: [4, 0.6, 0], fov: 45 } } },
+  // 3) önden: kamera yolda alçakta sabit (arabanın şeridinin 2,6 m solunda, 48 m önde), farları yanan araba karşıdan gelip yanından geçer
+  { id: 'hOn', trafikYok: true, sure: 4.5, saat: 21.5, hava: 'yagmur', arac: 'luks', git: [...ara(...CADDE, 0.4), yon(...CADDE)], serit: true, surus: { gaz: true, oncedenKare: 150, hizSinir: 50 },
+    kam: { tip: 'izle', seritKam: { ileri: 48, sol: 3.2, y: [0.9, 0.85] }, bas: { poz: [0, 0.9, 0], bak: [0, 0.7, 0], fov: 42 }, son: { poz: [0, 0.85, 0], bak: [0, 0.8, 0], fov: 46 } } },
+  // 4) sağ yandan, alçak — gece arabanın yanı kapkara kalıyor; hikâye videosundan çıkarıldı (yine de çekilebilir)
+  // eski not: sağ yandan, alçak (dükkân ışıklarının vurduğu kaldırım tarafı): önden çaprazdan yana kayar, kısa fren (yolda kırmızı yansıma)
+  { id: 'hYan', trafikYok: true, sure: 5.0, saat: 21.5, hava: 'yagmur', arac: 'luks', git: [...ara(...CADDE, 0.5), yon(...CADDE)], serit: true, surus: { gaz: true, oncedenKare: 150, hizSinir: 45, fren: [[0.6, 0.72]] },
+    kam: { tip: 'arac', bas: { poz: [2.4, 0.55, 2.3], bak: [0, 0.55, 0], fov: 44 }, son: { poz: [-1.2, 0.7, 2.5], bak: [0.4, 0.6, 0], fov: 46 } } },
+  // 5) sürücünün gözünden: direksiyon, gösterge, ön camdan ıslak cadde; kamera ön camdan çıkar, kaputun üstünden yükselip arabanın üstüne geçer
+  { id: 'hIc2', trafikYok: true, sure: 4.5, saat: 21.5, hava: 'yagmur', arac: 'luks', git: [...ara(...CADDE, 0.64), yon(...CADDE)], serit: true, surus: { gaz: true, oncedenKare: 150, hizSinir: 45 },
+    kam: { tip: 'arac', goz: true, bas: { poz: [0, 0, 0], bak: [6, -0.35, 0], fov: 70 }, son: { poz: [-3, 5, 0.37], bak: [5, -1, 0.37], fov: 55 },
+      kareler: [{ t: 0, poz: [0, 0, 0], bak: [6, -0.35, 0], fov: 70 }, { t: 0.3, poz: [0.04, 0, 0], bak: [6, -0.35, 0], fov: 70 },
+        { t: 0.6, poz: [1.8, 0.15, 0.37], bak: [6, -0.3, 0.37], fov: 62 }, { t: 1, poz: [-3, 5, 0.37], bak: [5, -1, 0.37], fov: 55 }] } },
+  // 6) yukarıdan: kamera yükselir, ıslak ışıklı cadde; sonda fren (yolda kırmızı yansıma)
+  { id: 'hUst', trafikYok: true, sure: 8.5, saat: 21.5, hava: 'yagmur', arac: 'luks', git: [...ara(...CADDE, 0.16), yon(...CADDE)], serit: true, surus: { gaz: true, oncedenKare: 150, hizSinir: 50, fren: [[0.78, 0.93]] },
+    kam: { tip: 'arac', bas: { poz: [-8, 3.5, 0], bak: [8, 0.5, 0], fov: 50 }, son: { poz: [-24, 34, 0], bak: [22, 0, 0], fov: 52 },
+      kareler: [{ t: 0, poz: [-8, 3.5, 0], bak: [8, 0.5, 0], fov: 50 }, { t: 0.5, poz: [-14, 14, 0], bak: [14, 0, 0], fov: 50 }, { t: 1, poz: [-24, 34, 0], bak: [22, 0, 0], fov: 52 }] } },
 ];
 
 // ---- tarayıcı ve oyun ----
@@ -159,7 +188,7 @@ try {
       if (kipAd === 'arac' || kipAd === 'minibus') {
         const m = kipAd === 'arac' ? window.__araba?.model : window.__sofor?.kip?.model;
         if (m && m !== window.__surucuModel) { window.__surucuModel = m; window.__surucuParca = []; m.grup.traverse((o) => { if (/^surucu_/.test(o.name)) window.__surucuParca.push(o); }); }
-        for (const o of window.__surucuParca ?? []) o.visible = true;
+        for (const o of window.__surucuParca ?? []) o.visible = !(window.__gozYakin && o.name === 'surucu_kafa'); // kendi gözünden bakışta baş gizli
       }
       const a = window.__sinemaAyar; if (!a) return;
       if (window.__yumusakAyar !== a) { window.__yumusakAyar = a; window.__yk = { ...window.__sinemaK }; } // sahne başında sıfırla
@@ -171,10 +200,20 @@ try {
       if (a.kareler) { let i = 0; while (i < a.kareler.length - 2 && u0 > a.kareler[i + 1].t) i++; A = a.kareler[i]; B = a.kareler[i + 1]; uu = Math.min(1, Math.max(0, (u0 - A.t) / (B.t - A.t))); }
       const u = uu * uu * (3 - 2 * uu);
       let poz, bak;
+      let icerde = false, gozYakin = false;
       if (a.tip === 'arac') {
-        const { fx, fz, rx, rz } = ileriSag(k.yon ?? 0);
-        const yer = (o) => [k.x + fx * o[0] + rx * o[2], k.y + o[1], k.z + fz * o[0] + rz * o[2]];
-        poz = yer(karis(A.poz, B.poz, u)); bak = yer(karis(A.bak, B.bak, u));
+        const { fx, fz, rx, rz } = ileriSag(k.yon ?? 0), m = window.__araba?.model;
+        let b = [k.x, k.y, k.z];
+        // goz: konumlar sürücünün gözüne göre (oyunun kabin kamerası noktası; kabin içi çekimler için)
+        if (a.goz && m?.kabinGoz) { const v = kam.position.clone(); m.kabinGoz(v); b = [v.x, v.y, v.z]; }
+        const yer = (o) => [b[0] + fx * o[0] + rx * o[2], b[1] + o[1], b[2] + fz * o[0] + rz * o[2]];
+        const op = karis(A.poz, B.poz, u);
+        poz = yer(op); bak = yer(karis(A.bak, B.bak, u));
+        if (a.goz) { // lüks araba kabini göze göre: ileri −0.45..1.0, sağ −0.46..1.2, tavan +0.24
+          icerde = op[0] > -0.45 && op[0] < 1.0 && op[2] > -0.46 && op[2] < 1.2 && op[1] < 0.24;
+          gozYakin = Math.hypot(op[0], op[1], op[2]) < 0.3;
+          if (m && window.__gozYakin !== gozYakin) m.icGorunum?.(gozYakin); // gösterge ibreleri ve baş (kabin kamerası gibi)
+        }
       } else if (a.tip === 'izle') { // kamera yerde sabit, bakış araca göre (yükselen balonu izler)
         const { fx, fz, rx, rz } = ileriSag(k.yon ?? 0), o = karis(A.bak, B.bak, u);
         poz = karis(A.pozM, B.pozM, u); bak = [k.x + fx * o[0] + rx * o[2], k.y + o[1], k.z + fz * o[0] + rz * o[2]];
@@ -184,6 +223,9 @@ try {
       poz[1] = Math.max(poz[1], window.__zemin.y(poz[0], poz[2]) + 0.5); // yamaçta kamera toprağın altına inmesin
       const fov = A.fov + (B.fov - A.fov) * u;
       if (Math.abs(kam.fov - fov) > 1e-3) { kam.fov = fov; kam.updateProjectionMatrix(); }
+      window.__gozYakin = gozYakin;
+      { const yag = window.__sahne.getObjectByName('hava_yagmur'); // kamera kabindeyken yağmur çizgileri arabanın içine yağmasın
+        if (yag && icerde) { yag.visible = false; window.__yagGizli = true; } else if (yag && window.__yagGizli) { yag.visible = true; window.__yagGizli = false; } }
       kam.position.set(poz[0], poz[1], poz[2]);
       kam.lookAt(bak[0], bak[1], bak[2]);
     };
@@ -221,8 +263,14 @@ try {
     await tus('KeyA', fark > esik); await tus('KeyD', fark < -esik);
   };
   // hız sınırı (km/sa; gaz bırakılır, düşünce yeniden basılır) ve durma noktası ([x, z, yön]: geçilince gaz bırakılır, el freni çekilir)
-  const surusKontrol = async (sr) => {
+  const surusKontrol = async (sr, u) => {
     if (!sr._aktif) return; // yalnız gaza basılması gereken andan sonra (ısınmada araç yerinde bekler)
+    if (sr.fren) { // fren kesiti: gaz bırakılır, S basılı (stop lambaları yanar); kesit bitince gaz yeniden
+      const f = sr.fren.some(([a, b]) => u >= a && u <= b);
+      await tus('KeyS', f);
+      if (f) { await tus('KeyW', false); return; }
+      if (!sr.hizSinir) await tus('KeyW', true);
+    }
     const k = await sayfa.evaluate(() => ({ ...window.__sinemaK, hiz: window.__oyun.hiz }));
     if (!k) return;
     if (sr.dur && !sr._durdu && (k.x - sr.dur[0]) * Math.sin(sr.dur[2]) + (k.z - sr.dur[1]) * Math.cos(sr.dur[2]) > 0) sr._durdu = true;
@@ -230,7 +278,7 @@ try {
     if (sr.hizSinir) await tus('KeyW', k.hiz < sr.hizSinir);
   };
   const adim = async (s, ms) => {
-    if (s.surus?.hizSinir || s.surus?.dur) await surusKontrol(s.surus);
+    if (s.surus?.hizSinir || s.surus?.dur || s.surus?.fren) await surusKontrol(s.surus, s._u ?? 0);
     if (s.surus?.yol) await otopilot(s.surus);
     await sayfa.clock.runFor(ms);
   };
@@ -266,16 +314,29 @@ try {
         const y = s.surus?.yol ?? null, i = s.yer ?? 0;
         if (y) window.__arazi?.konumla(y[i][0], y[i][1], Math.atan2(y[i + 1][0] - y[i][0], y[i + 1][1] - y[i][1]));
       } else { if (s.arac) window.__garaj?.aracUygula(s.arac, s.renk, s.plaka); o.testGit(s.git[0], s.git[1], 'arac', s.git[2]); }
+      if (o.kip === 'arac') window.__araba?.model?.icGorunum?.(false); window.__gozYakin = false; // kabin görünümü kapalı başlar (göze yakın çekimde kanca açar)
       const kam = JSON.parse(JSON.stringify(s.kam));
       if (kam.tip === 'sabit' || kam.tip === 'izle') for (const p of [kam.bas, kam.son]) {
         const y = (x, z) => window.__zemin.y(x, z);
         p.pozM = [p.poz[0], y(p.poz[0], p.poz[2]) + p.poz[1], p.poz[2]];
         if (kam.tip === 'sabit') p.bakM = kam.bakKam ? [p.bak[0], p.pozM[1] + p.bak[1], p.bak[2]] : [p.bak[0], y(p.bak[0], p.bak[2]) + p.bak[1], p.bak[2]];
       }
+      // trafikYok: kasaba trafiği kapalı (araçlar hazır değil sayılır: güncellenmez, çizilmez, çarpışmaz, yansıması olmaz)
+      const tr = window.__trafik?.araclar ?? [];
+      for (const t of tr) {
+        if (s.trafikYok && t.hazir) { t.hazir = false; t._sinemaKapali = true; t.grup.visible = false; }
+        else if (!s.trafikYok && t._sinemaKapali) { t.hazir = true; t._sinemaKapali = false; }
+      }
       window.__sinemaAyar = kam; window.__sinemaU = 0;
     }, { ...s, surus: s.surus ? { ...s.surus, yol: s.surus.yol ?? null } : null });
 
     if (s.serit && s.mod !== 'minibusYol') await seritYerlestir(s);
+    if (s.kam.seritKam) { // izle kamerası şerit rotasına göre: arabanın gideceği çizginin önünde ve solunda (araba yanından geçer)
+      const sk = s.kam.seritKam, yol = s.surus.yol, i = Math.floor(sk.ileri / 20), t = (sk.ileri % 20) / 20, y0 = s.git[2];
+      const p = [yol[i][0] + (yol[i + 1][0] - yol[i][0]) * t, yol[i][1] + (yol[i + 1][1] - yol[i][1]) * t];
+      const c = [p[0] + Math.cos(y0) * sk.sol, p[1] - Math.sin(y0) * sk.sol];
+      await sayfa.evaluate(([c, h]) => { const a = window.__sinemaAyar, y = window.__zemin.y(c[0], c[1]); a.bas.pozM = [c[0], y + h[0], c[1]]; a.son.pozM = [c[0], y + h[1], c[1]]; }, [c, sk.y]);
+    }
     if (s.far) { await sayfa.keyboard.press('KeyJ'); } // farlar (aç/kapa; sonraki köy sahnelerinde açık kalır)
     // tutulan tuş "tekrar" olarak gönderilir: oyunun tek basışlık kısayollarını (K garaj, M ses, G ev) tetiklemez, sürüş girdisi olarak işler
     const tekrar = (kod, ac) => sayfa.evaluate(([kod, ac]) => dispatchEvent(new KeyboardEvent(ac ? 'keydown' : 'keyup', { code: kod, key: kod.replace('Key', '').toLowerCase(), repeat: ac, bubbles: true })), [kod, ac]);
@@ -311,29 +372,32 @@ try {
     }
     const kareMs = Math.round((Date.now() - tk) / n);
 
-    if (KARELER) {
+    if (KARELER && !ANLAR.length) {
       await sayfa.evaluate(() => { window.__sinemaU = 1; });
       await adim(s, 1000 / 60);
       await sayfa.screenshot({ path: path.join(CIK, `${s.id}.png`), timeout: 180000 });
     } else {
-      // video: her kare 1/30 sn; kareler doğrudan ffmpeg'e akar
+      // video: her kare 1/30 sn; kareler doğrudan ffmpeg'e akar. --kareler --anlar: sahne video gibi oynar, yalnız o anlarda kare alınır
       const N = Math.round(s.sure * FPS), mp4 = path.join(CIK, `${s.id}.mp4`);
-      const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
-        '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', mp4], { stdio: ['pipe', 'inherit', 'inherit'] });
-      const bitti = new Promise((c) => ff.on('close', c));
+      const anKare = new Map(ANLAR.map((u, i) => [Math.round(u * (N - 1)), i]));
+      const ff = VIDEO ? spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
+        '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', mp4], { stdio: ['pipe', 'inherit', 'inherit'] }) : null;
+      const bitti = ff ? new Promise((c) => ff.on('close', c)) : Promise.resolve();
       if (s.surus?.gaz) { await tus('KeyW', true); s.surus._aktif = true; }
       if (s.surus?.yak) await tus('Space', true);
       if (s.mod === 'minibus') await sayfa.evaluate(() => window.__sofor?.teklifSec(0)); // kapı açılır, köylüler biner
       let son = null;
       for (let f = 0; f < N; f++) {
         if (f === s.simsekKare) await sayfa.evaluate(() => { const h = window.__hava; let i = 0; while (h.durum().simsek === 0 && i++ < 120) h.guncelle(0.5); });
-        await sayfa.evaluate((u) => { window.__sinemaU = u; }, N > 1 ? f / (N - 1) : 1);
+        s._u = N > 1 ? f / (N - 1) : 1;
+        await sayfa.evaluate((u) => { window.__sinemaU = u; }, s._u);
         await adim(s, 1000 / FPS);
-        son = await sayfa.screenshot({ type: 'jpeg', quality: 93, timeout: 180000 });
-        if (!ff.stdin.write(son)) await new Promise((c) => ff.stdin.once('drain', c));
+        if (ff) {
+          son = await sayfa.screenshot({ type: 'jpeg', quality: 93, timeout: 180000 });
+          if (!ff.stdin.write(son)) await new Promise((c) => ff.stdin.once('drain', c));
+        } else if (anKare.has(f)) await sayfa.screenshot({ path: path.join(CIK, `${s.id}-${anKare.get(f) + 1}.png`), timeout: 180000 });
       }
-      ff.stdin.end(); await bitti;
-      fs.writeFileSync(path.join(CIK, `${s.id}-son.jpg`), son);
+      if (ff) { ff.stdin.end(); await bitti; fs.writeFileSync(path.join(CIK, `${s.id}-son.jpg`), son); }
     }
     const d = await sayfa.evaluate(() => ({ kip: window.__oyun.kip, x: window.__oyun.x, z: window.__oyun.z, hiz: Math.round(window.__oyun.hiz) }));
     console.log(`✓ ${s.id.padEnd(7)} (${sure(t1)}; ısınma karesi ${kareMs} ms; kip=${d.kip} x=${d.x} z=${d.z} hız=${d.hiz} km/sa)`);

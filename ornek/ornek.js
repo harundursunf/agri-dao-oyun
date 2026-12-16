@@ -1024,6 +1024,7 @@ async function basla() {
   sonra('trafik', () => {
     trafik = trafikKur(sahne, isler.ag, zemin, { adet: MOBIL ? 8 : KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => isler.darbe(s), geceAl: () => zaman?.gece ?? 0, kademeli: MOBIL });
     if (kalabalikOran < 1) trafik.sinirla(kalabalikOran);
+    window.__trafik = trafik; // tanıtım çekimi (yalnız tanitim dalı): sahnede kasaba trafiği kapatılabilsin
     const aracHazirla = () => { if (trafik?.hazirla?.()) sonra('trafikArac', aracHazirla); }; // telefonda kalan araç modelleri birer birer
     if (MOBIL) sonra('trafikArac', aracHazirla);
   });
