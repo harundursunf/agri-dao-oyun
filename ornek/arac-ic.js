@@ -307,6 +307,9 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
   const maxKmh = cfg.maxKmh ?? 180;
   const maxRpm = cfg.maxRpm ?? 7000;
   const acikKabin = !!cfg.acikKabin;
+  // cfg.yalnizSurucu: modern kokpit (arac-kokpit.js) torpido, göstergeler, konsol, kapı ve koltukları kendisi çizer; burada
+  // yalnız direksiyon, sürücü ve eller kurulur. Gösterge yazımı cfg.ibreler'e, iç görünüm cfg.icGorunum'a iletilir.
+  const yalniz = !!cfg.yalnizSurucu;
 
   // Ergonomik ölçüler (gözden 0,62 m önde, 0,31 m aşağıda direksiyon; 0,78 m önde kadranlar — arkadaki panelden net önde!)
   const sx = ex;
@@ -345,7 +348,9 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
   }
 
   // ---- 2) AYRINTILI TORPİDO, ORTA KONSOL, KAPI VE TAVAN DÖŞEMESİ ----
-  if (acikKabin) {
+  if (yalniz) {
+    // modern kokpit: torpido, konsol, kapı, tavan ve koltuklar arac-kokpit.js'te
+  } else if (acikKabin) {
     // TRAKTÖR: sağlam metal gösterge konsolu (kadranlar gz'de, metal gövde gz+0.026 arkasında → tüm kadranlar net görünür!)
     icAg.kutu(-0.27, 0.27, sy - 0.22, gy + 0.10, gz + 0.026, gz + 0.26, '#24272d');
     icAg.kutu(-0.29, 0.29, gy + 0.08, gy + 0.13, gz - 0.04, gz + 0.26, '#1a1c20'); // üst siperlik
@@ -507,65 +512,75 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
   }
 
   // ---- 3) KADRANLAR (Hız, Devir, Yakıt, Hararet + Yeşil Sinyal Okları + Uzun Far İkazı) ----
-  const kadranEgim = acikKabin ? 0.20 : 0.12;
-  const rAna = acikKabin ? 0.064 : 0.066;
-  const xHiz = ex + 0.082;
-  const xDev = ex - 0.082;
-  kadranCiz(icAg, lamAg, { cx: xHiz, cy: gy, z: gz, r: rAna, cizgiSay: 9, kirmiziSon: 0, egimX: kadranEgim, renk: '#f4e5c0' });
-  kadranCiz(icAg, lamAg, { cx: xDev, cy: gy, z: gz, r: rAna, cizgiSay: 8, kirmiziSon: 2, egimX: kadranEgim, renk: '#f4e5c0' });
-  // Küçük yakıt (üst-orta) ve sıcaklık (alt-orta) kadranları
-  kadranCiz(icAg, lamAg, { cx: ex, cy: gy + 0.032, z: gz, r: 0.024, cizgiSay: 5, kirmiziSon: 0, egimX: kadranEgim, renk: '#d8e6f4' });
-  kadranCiz(icAg, lamAg, { cx: ex, cy: gy - 0.030, z: gz, r: 0.024, cizgiSay: 5, kirmiziSon: 1, egimX: kadranEgim, renk: '#d8e6f4' });
+  // (yalnizSurucu: dijital gösterge kokpitte; burada kadran ve ibre yok)
+  let ibreIM = null, ibreler;
+  if (yalniz) {
+    ibreler = {
+      hiz(kmh) { kollariGuncelle?.(); cfg.ibreler?.hiz?.(kmh); },
+      devir(rpm) { cfg.ibreler?.devir?.(rpm); },
+      vites(v) { cfg.ibreler?.vites?.(v); },
+    };
+  } else {
+    const kadranEgim = acikKabin ? 0.20 : 0.12;
+    const rAna = acikKabin ? 0.064 : 0.066;
+    const xHiz = ex + 0.082;
+    const xDev = ex - 0.082;
+    kadranCiz(icAg, lamAg, { cx: xHiz, cy: gy, z: gz, r: rAna, cizgiSay: 9, kirmiziSon: 0, egimX: kadranEgim, renk: '#f4e5c0' });
+    kadranCiz(icAg, lamAg, { cx: xDev, cy: gy, z: gz, r: rAna, cizgiSay: 8, kirmiziSon: 2, egimX: kadranEgim, renk: '#f4e5c0' });
+    // Küçük yakıt (üst-orta) ve sıcaklık (alt-orta) kadranları
+    kadranCiz(icAg, lamAg, { cx: ex, cy: gy + 0.032, z: gz, r: 0.024, cizgiSay: 5, kirmiziSon: 0, egimX: kadranEgim, renk: '#d8e6f4' });
+    kadranCiz(icAg, lamAg, { cx: ex, cy: gy - 0.030, z: gz, r: 0.024, cizgiSay: 5, kirmiziSon: 1, egimX: kadranEgim, renk: '#d8e6f4' });
 
-  // Gösterge paneli yeşil sol/sağ sinyal okları + mavi uzun far ikazı (lambalar() ile gerçek zamanlı yanar!)
-  lamAg.kutu(ex + 0.026, ex + 0.050, gy + 0.060, gy + 0.072, gz - 0.015, gz - 0.008, '#2cf052', LAMBA.SOL_SINYAL);
-  lamAg.kutu(ex - 0.050, ex - 0.026, gy + 0.060, gy + 0.072, gz - 0.015, gz - 0.008, '#2cf052', LAMBA.SAG_SINYAL);
-  lamAg.kutu(ex - 0.009, ex + 0.009, gy + 0.060, gy + 0.072, gz - 0.015, gz - 0.008, '#3898ff', LAMBA.FAR);
+    // Gösterge paneli yeşil sol/sağ sinyal okları + mavi uzun far ikazı (lambalar() ile gerçek zamanlı yanar!)
+    lamAg.kutu(ex + 0.026, ex + 0.050, gy + 0.060, gy + 0.072, gz - 0.015, gz - 0.008, '#2cf052', LAMBA.SOL_SINYAL);
+    lamAg.kutu(ex - 0.050, ex - 0.026, gy + 0.060, gy + 0.072, gz - 0.015, gz - 0.008, '#2cf052', LAMBA.SAG_SINYAL);
+    lamAg.kutu(ex - 0.009, ex + 0.009, gy + 0.060, gy + 0.072, gz - 0.015, gz - 0.008, '#3898ff', LAMBA.FAR);
 
-  // ---- 4) CANLI DÖNEN İBRELER (4 ibre tek InstancedMesh = 1 çizim, lambaM paylaşır!) ----
-  const ibreAg = new Ag();
-  // İbre geometrisi: merkez (0,0,0) → +Y ucuna sivrilen parlak turuncu-kırmızı çubuk (gece LAMBA.IC ile parlar!)
-  ibreAg.dortgen([-0.0042, -0.010, 0], [0.0042, -0.010, 0], [0.0014, 0.054, 0], [-0.0014, 0.054, 0], '#ff3d1f', true, LAMBA.IC);
-  const ibreIM = new THREE.InstancedMesh(ibreAg.geometri(true, true), lambaM, 4);
-  ibreIM.frustumCulled = false;
-  ibreIM.castShadow = false;
-  ibreIM.name = 'ibreler';
-  // Dış kamerada gizli (çizim çağrısı tasarrufu), kabin kamerasında (icGorunum(true)) açık!
-  ibreIM.visible = false;
-  grup.add(ibreIM);
-  korunan.add(ibreIM);
+    // ---- 4) CANLI DÖNEN İBRELER (4 ibre tek InstancedMesh = 1 çizim, lambaM paylaşır!) ----
+    const ibreAg = new Ag();
+    // İbre geometrisi: merkez (0,0,0) → +Y ucuna sivrilen parlak turuncu-kırmızı çubuk (gece LAMBA.IC ile parlar!)
+    ibreAg.dortgen([-0.0042, -0.010, 0], [0.0042, -0.010, 0], [0.0014, 0.054, 0], [-0.0014, 0.054, 0], '#ff3d1f', true, LAMBA.IC);
+    ibreIM = new THREE.InstancedMesh(ibreAg.geometri(true, true), lambaM, 4);
+    ibreIM.frustumCulled = false;
+    ibreIM.castShadow = false;
+    ibreIM.name = 'ibreler';
+    // Dış kamerada gizli (çizim çağrısı tasarrufu), kabin kamerasında (icGorunum(true)) açık!
+    ibreIM.visible = false;
+    grup.add(ibreIM);
+    korunan.add(ibreIM);
 
-  const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _t = new THREE.Matrix4(), _sc = new THREE.Matrix4();
-  const ibreYerlestir = (idx, cx, cy, z, olcek, aci) => {
-    _m.makeTranslation(cx, cy, z);
-    _r.makeRotationX(kadranEgim);
-    _m.multiply(_r);
-    _t.makeTranslation(0, 0, -0.012);
-    _m.multiply(_t);
-    _r.makeRotationZ(aci);
-    _m.multiply(_r);
-    _sc.makeScale(olcek, olcek, 1);
-    _m.multiply(_sc);
-    ibreIM.setMatrixAt(idx, _m);
-    ibreIM.instanceMatrix.needsUpdate = true;
-  };
-  // Başlangıç konumları: hız 0, rölanti 850 rpm, yakıt %78, hararet orta
-  ibreYerlestir(0, xHiz, gy, gz, rAna / 0.064, -2.1);
-  ibreYerlestir(1, xDev, gy, gz, rAna / 0.064, -2.1 + (850 / maxRpm) * 4.2);
-  ibreYerlestir(2, ex, gy + 0.032, gz, 0.36, 0.95);
-  ibreYerlestir(3, ex, gy - 0.030, gz, 0.36, -0.15);
+    const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _t = new THREE.Matrix4(), _sc = new THREE.Matrix4();
+    const ibreYerlestir = (idx, cx, cy, z, olcek, aci) => {
+      _m.makeTranslation(cx, cy, z);
+      _r.makeRotationX(kadranEgim);
+      _m.multiply(_r);
+      _t.makeTranslation(0, 0, -0.012);
+      _m.multiply(_t);
+      _r.makeRotationZ(aci);
+      _m.multiply(_r);
+      _sc.makeScale(olcek, olcek, 1);
+      _m.multiply(_sc);
+      ibreIM.setMatrixAt(idx, _m);
+      ibreIM.instanceMatrix.needsUpdate = true;
+    };
+    // Başlangıç konumları: hız 0, rölanti 850 rpm, yakıt %78, hararet orta
+    ibreYerlestir(0, xHiz, gy, gz, rAna / 0.064, -2.1);
+    ibreYerlestir(1, xDev, gy, gz, rAna / 0.064, -2.1 + (850 / maxRpm) * 4.2);
+    ibreYerlestir(2, ex, gy + 0.032, gz, 0.36, 0.95);
+    ibreYerlestir(3, ex, gy - 0.030, gz, 0.36, -0.15);
 
-  const ibreler = {
-    hiz(kmh) {
-      kollariGuncelle?.(); // kabin.js her karede direksiyonu çevirip ibreleri yazar: eller ve ön kollar da burada izler
-      const oran = Math.max(0, Math.min(1, (Number(kmh) || 0) / maxKmh));
-      ibreYerlestir(0, xHiz, gy, gz, rAna / 0.064, -2.1 + oran * 4.2);
-    },
-    devir(rpm) {
-      const oran = Math.max(0, Math.min(1, (Number(rpm) || 0) / maxRpm));
-      ibreYerlestir(1, xDev, gy, gz, rAna / 0.064, -2.1 + oran * 4.2);
-    },
-  };
+    ibreler = {
+      hiz(kmh) {
+        kollariGuncelle?.(); // kabin.js her karede direksiyonu çevirip ibreleri yazar: eller ve ön kollar da burada izler
+        const oran = Math.max(0, Math.min(1, (Number(kmh) || 0) / maxKmh));
+        ibreYerlestir(0, xHiz, gy, gz, rAna / 0.064, -2.1 + oran * 4.2);
+      },
+      devir(rpm) {
+        const oran = Math.max(0, Math.min(1, (Number(rpm) || 0) / maxRpm));
+        ibreYerlestir(1, xDev, gy, gz, rAna / 0.064, -2.1 + oran * 4.2);
+      },
+    };
+  }
 
   // ---- 5) DİREKSİYON + ELLER (yerel Z ekseni kolon ekseni; +rotation.z sola döner!) ----
   const dirKok = new THREE.Group();
@@ -619,7 +634,8 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
     icGorunum(acik) {
       const a = !!acik;
       if (surucu) surucu.icGorunum(a); else kafa.visible = !a;
-      ibreIM.visible = a;
+      if (ibreIM) ibreIM.visible = a;
+      cfg.icGorunum?.(a);
     },
   };
 }

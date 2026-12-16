@@ -16,6 +16,7 @@ import { eskit } from './eskitme.js';
 import { Ag, C, LAMBA, lambaMalzemesiKur, aracIciKur } from './arac-ic.js';
 import { sporArabaOlustur, SPOR_SURUS } from './arac-gercekci.js';
 import { luksArabaOlustur, LUKS_SURUS } from './arac-luks.js';
+import { sportifOlustur, SPORTIF_SURUS } from './arac-sportif.js';
 import { sedanOlustur } from './arac-sedan.js';
 import { hatchbackOlustur } from './arac-hatchback.js';
 import { kamyonetOlustur, panelvanOlustur } from './arac-ticari.js';
@@ -156,6 +157,15 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#101a31',
     varsayilanPlaka: '04 GT 04',
     surusAyar: { ...LUKS_SURUS },
+  },
+  {
+    tur: 'sportif',
+    ad: 'Sportif Hatch',
+    etiket: 'Sportif',
+    aciklama: 'Günümüzün 5 kapılı sıcak hatch\'i: alçak duruş, 18" jantlar, kırmızı kaliperler, ince LED farlar. İçeride dijital gösterge, büyük orta ekran, düz tabanlı spor direksiyon, spor koltuklar. Otomatik vites, 250 km/sa.',
+    varsayilanRenk: '#e9ebee',
+    varsayilanPlaka: '04 SH 250',
+    surusAyar: { ...SPORTIF_SURUS },
   },
 ];
 
@@ -2139,6 +2149,7 @@ const KURUCULAR = {
   otobus: yeniYoksaEski(otobusOlustur, (b, s) => otobusKur(b, s)),
   spor: (b, s) => sporArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   luks: (b, s) => luksArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  sportif: (b, s) => sportifOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
 };
 
 export function aracBilgiAl(tur) {
