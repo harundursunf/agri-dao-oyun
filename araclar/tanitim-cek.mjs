@@ -1,57 +1,66 @@
 // Tanıtım videosu çekimi: oyun sahte saatle kare kare ilerletilir (Playwright clock), sahneler betikle çekilir.
 // Kamera, ornek.js'deki window.__sinemaKam kancasıyla yönetilir (yalnız tanitim dalında); araç sürerken de çalışır.
-// Sahte saat iki işe yarar: (1) sunucuda yavaş yazılım WebGL'de bile her kare sabit 1/60 sn ilerler, video akıcı olur;
-// (2) oyun kendini hızlı sanır, dinamik çözünürlüğü düşürmez. Tarih haziran: hava ve mevsim yaz.
+// Sahte saat: her kare sabit süre ilerler (yavaş makinede de video akıcı), oyun kendini hızlı sanır ve çözünürlüğü düşürmez.
+// Tarih haziran: hava.js mevsimi tarihten alır (aralıkta her yer kar olurdu).
 //
-// Kullanım (sunucuda):  node araclar/uzak.mjs "npm i --no-save playwright@1 && npx playwright install --with-deps chromium && node araclar/tanitim-cek.mjs --kareler" --dal tanitim
 //   --kareler            her sahneden bir kare (senaryo onayı)  → ciktilar/tanitim/kareler/<sahne>.png
+//   --video              sahne videoları (30 kare/sn)           → ciktilar/tanitim/video/<sahne>.mp4 ve <sahne>-son.png
 //   --sahne a,b          yalnız bu sahneler
-//   --boyut 540x960      görüntü boyutu (dikey 9:16)
-// Bu bilgisayarda denemek için: YEREL=1 node araclar/tanitim-cek.mjs --kareler --sahne plaka
+//   --boyut 1080x1920    görüntü boyutu (dikey 9:16; --kareler için varsayılan 540x960)
+// Bu bilgisayarda (Edge, ekran kartı): YEREL=1 node araclar/tanitim-cek.mjs --video
+// Sunucuda (yazılım WebGL, kare başına ~1-3 sn): node araclar/uzak.mjs "npm i --no-save playwright@1 && npx playwright install --with-deps chromium && node araclar/tanitim-cek.mjs --kareler" --dal tanitim
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const KOK = path.join(import.meta.dirname, '..'), PORT = 8097;
+const KOK = path.join(import.meta.dirname, '..'), PORT = 8097, FPS = 30;
 const YEREL = process.env.YEREL === '1';
 const arg = (ad, v) => { const i = process.argv.indexOf(ad); return i < 0 ? v : process.argv[i + 1]; };
-const KARELER = process.argv.includes('--kareler');
-const [W, H] = arg('--boyut', '540x960').split('x').map(Number);
+const VIDEO = process.argv.includes('--video'), KARELER = !VIDEO;
+const [W, H] = arg('--boyut', VIDEO ? '1080x1920' : '540x960').split('x').map(Number);
 const SECILEN = arg('--sahne', '')?.split(',').filter(Boolean);
-const CIK = path.join(KOK, 'ciktilar', 'tanitim'); fs.mkdirSync(path.join(CIK, 'kareler'), { recursive: true });
+const CIK = path.join(KOK, 'ciktilar', 'tanitim', VIDEO ? 'video' : 'kareler'); fs.mkdirSync(CIK, { recursive: true });
 const bekle = (ms) => new Promise((c) => setTimeout(c, ms));
 const sure = (t0) => ((Date.now() - t0) / 1000).toFixed(1) + ' sn';
 
 // ---- Yerler (ornek/veri'den hesaplandı) ----
-const CADDE = { a: [-3139, -2254], b: [-3820, -2751] };            // Belediye önünden geçen 843 m düz ana cadde, iki yanı bina
-const CADDE_YON = Math.atan2(CADDE.b[0] - CADDE.a[0], CADDE.b[1] - CADDE.a[1]);
-const cadde = (t) => [CADDE.a[0] + (CADDE.b[0] - CADDE.a[0]) * t, CADDE.a[1] + (CADDE.b[1] - CADDE.a[1]) * t];
-const D100 = { a: [12144, 6719], b: [20941, 11626] };              // Doğubayazıt–Gürbulak yolu, 10 km düz
-const D100_YON = Math.atan2(D100.b[0] - D100.a[0], D100.b[1] - D100.a[1]);
-const d100 = (t) => [D100.a[0] + (D100.b[0] - D100.a[0]) * t, D100.a[1] + (D100.b[1] - D100.a[1]) * t];
+const yon = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
+const ara = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const CADDE = [[-3139, -2254], [-3820, -2751]];  // Belediye önünden geçen 843 m düz ana cadde, iki yanı bina
+const D100 = [[12144, 6719], [20941, 11626]];     // Doğubayazıt–Gürbulak yolu, 10 km düz
+const SARAY = [0, 0], BELEDIYE = [-3806, -2716], DOSTALI = [6060, 2594], ZIRVE = [14603, -20135];
+const DAG_YON = [0.587, -0.81];                    // saraydan Ağrı Dağı zirvesine birim yön
+// Dostali'ye giden çamurlu toprak yol (koyler.json, 456 m)
+const KOY_YOLU = [[6262, 2208], [6260, 2216], [6263, 2234], [6259, 2251], [6239, 2277], [6229, 2301], [6209, 2326], [6189, 2337], [6167, 2355], [6159, 2364],
+  [6155, 2387], [6144, 2412], [6131, 2427], [6107, 2446], [6076, 2428], [6065, 2433], [6073, 2455], [6067, 2488], [6068, 2540]];
 const RENK = '#a3121a', PLAKA = '04 AGR 04'; // afişteki gibi: koyu kırmızı, 04 AGR 04
-const ZIRVE = [14603, -20135], SARAY = [0, 0], BELEDIYE = [-3806, -2716], DOSTALI = [6060, 2594];
 
 // ---- Sahneler ----
-// kur: hava, saat, araç, ışınlanma. kam: 'arac' (araca göre: [ileri, yukarı, sağ] metre) ya da 'sabit' (dünya; y = zemin + değer).
+// kam.tip 'arac': konumlar araca göre [ileri, yukarı, sağ] metre; 'sabit': dünya [x, zemin + y, z] (bakKam: bakış y'si kameraya göre).
+// bas → son: sahne boyunca kamera akar (yumuşak hızlanıp yavaşlar). surus: gaz (W), oncedenKare (çekimden önce gaza basılan kare), yol (otopilot).
 const SAHNELER = [
-  { id: 'plaka', ad: 'Açılış: 04 plaka, yakın', saat: 17.8, hava: 'acik', arac: 'luks', git: [...cadde(0.05), CADDE_YON],
-    kam: { tip: 'arac', poz: [7.2, 1.0, 2.2], bak: [0.6, 0.85, 0], fov: 40 } },
-  { id: 'saray', ad: 'İshak Paşa Sarayı ve Ağrı Dağı, gün doğumu', saat: 7.2, hava: 'acik', arac: 'luks', git: [199, 84, 0],
-    // yüksekten: alçakta sarayın arkasındaki tepe dağı kapatıyor. Bakış 11° aşağı: önde saray, tepelerin üstünde dağ
-    kam: { tip: 'sabit', poz: [SARAY[0] - 0.587 * 350, 200, SARAY[1] + 0.81 * 350], bak: [SARAY[0] + 0.587 * 650, -194, SARAY[1] - 0.81 * 650], bakKam: true, fov: 55 } },
-  { id: 'cadde', ad: 'Merkez: lüks araba gaza basıyor', saat: 18.4, hava: 'acik', arac: 'luks', git: [...cadde(0.3), CADDE_YON],
-    kam: { tip: 'arac', poz: [-6.5, 1.1, -2.6], bak: [8, 0.8, 0], fov: 50 } },
-  { id: 'sehir', ad: 'Doğubayazıt üstünden, akşam', saat: 19.0, hava: 'acik', arac: 'luks', git: [...cadde(0.5), CADDE_YON],
-    kam: { tip: 'sabit', poz: [BELEDIYE[0] - 0.587 * 600, 170, BELEDIYE[1] + 0.81 * 600], bak: [BELEDIYE[0] + 0.587 * 2000, 200, BELEDIYE[1] - 0.81 * 2000], fov: 55 } },
-  { id: 'd100', ad: 'Gürbulak yolu (D100), arkada Ağrı Dağı', saat: 17.4, hava: 'acik', arac: 'luks', git: [...d100(0.3), D100_YON], isinma: 300,
-    kam: { tip: 'sabit', poz: [d100(0.3)[0] - 0.487 * 28, 2.2, d100(0.3)[1] + 0.873 * 28], bak: [ZIRVE[0], 3800, ZIRVE[1]], bakMutlak: true, fov: 50 } },
-  { id: 'koy', ad: 'Dostali: 4x4 yağmurda köy yolunda', saat: 15.5, hava: 'yagmur', koy: 'Dostali',
-    kam: { tip: 'arac', poz: [6, 0.8, 3], bak: [0, 0.8, 0], fov: 45 } },
-  { id: 'koyUst', ad: 'Dostali yukarıdan, yağmur', saat: 15.5, hava: 'yagmur', koy: 'Dostali',
-    kam: { tip: 'sabit', poz: [DOSTALI[0] - 160, 45, DOSTALI[1] - 240], bak: [DOSTALI[0] + 20, 0, DOSTALI[1] - 30], fov: 55 } },
-  { id: 'gece', ad: 'Merkez, gece farlar', saat: 21.2, hava: 'acik', arac: 'luks', git: [...cadde(0.35), CADDE_YON],
-    kam: { tip: 'arac', poz: [9, 0.9, -1.5], bak: [0, 0.7, 0], fov: 45 } },
+  { id: 'plaka', sure: 1.5, saat: 17.8, hava: 'acik', arac: 'luks', git: [...ara(...CADDE, 0.05), yon(...CADDE)],
+    kam: { tip: 'arac', bas: { poz: [3.9, 0.5, 0.45], bak: [2.2, 0.42, 0], fov: 30 }, son: { poz: [7.2, 1.0, 2.2], bak: [0.6, 0.85, 0], fov: 40 } } },
+  { id: 'saray', sure: 2.1, saat: 7.2, hava: 'acik', arac: 'luks', git: [199, 84, 0], // alçaktan yükselir: tepenin ardından dağ çıkar
+    kam: { tip: 'sabit', bakKam: true,
+      bas: { poz: [SARAY[0] - DAG_YON[0] * 260, 90, SARAY[1] - DAG_YON[1] * 260], bak: [SARAY[0] + DAG_YON[0] * 650, -128, SARAY[1] + DAG_YON[1] * 650], fov: 52 },
+      son: { poz: [SARAY[0] - DAG_YON[0] * 280, 170, SARAY[1] - DAG_YON[1] * 280], bak: [SARAY[0] + DAG_YON[0] * 650, -198, SARAY[1] + DAG_YON[1] * 650], fov: 52 } } },
+  { id: 'sehir', sure: 1.8, saat: 19.0, hava: 'acik', arac: 'luks', git: [...ara(...CADDE, 0.5), yon(...CADDE)], // kasabanın üstünden dağa doğru süzülür
+    kam: { tip: 'sabit', bas: { poz: [BELEDIYE[0] - DAG_YON[0] * 640, 175, BELEDIYE[1] - DAG_YON[1] * 640], bak: [BELEDIYE[0] + DAG_YON[0] * 2000, 200, BELEDIYE[1] + DAG_YON[1] * 2000], fov: 55 },
+      son: { poz: [BELEDIYE[0] - DAG_YON[0] * 500, 165, BELEDIYE[1] - DAG_YON[1] * 500], bak: [BELEDIYE[0] + DAG_YON[0] * 2000, 200, BELEDIYE[1] + DAG_YON[1] * 2000], fov: 55 } } },
+  { id: 'cadde', sure: 3.6, saat: 18.0, hava: 'acik', arac: 'luks', git: [...ara(...CADDE, 0.15), yon(...CADDE)], surus: { gaz: true },
+    kam: { tip: 'arac', bas: { poz: [2.6, 0.45, -2.7], bak: [-1, 0.6, 0], fov: 48 }, son: { poz: [-8, 1.7, -1.4], bak: [10, 0.9, 0], fov: 52 } } },
+  { id: 'd100', sure: 2.4, saat: 17.4, hava: 'acik', arac: 'luks', git: [...ara(...D100, 0.3), yon(...D100)], surus: { gaz: true, oncedenKare: 150 },
+    kam: { tip: 'arac', bas: { poz: [2.0, 1.3, 7.5], bak: [0, 0.9, 0], fov: 50 }, son: { poz: [-2.0, 1.5, 8.0], bak: [0, 0.9, 0], fov: 50 } } },
+  { id: 'koy', sure: 2.2, saat: 12.5, hava: 'yagmur', koy: 'Dostali', yer: 11, far: true, surus: { gaz: true, oncedenKare: 40, yol: KOY_YOLU },
+    kam: { tip: 'arac', bas: { poz: [7.5, 1.9, -3.2], bak: [0, 0.7, 0], fov: 46 }, son: { poz: [5.5, 1.5, -3.8], bak: [0, 0.7, 0], fov: 46 } } },
+  { id: 'koyUst', sure: 2.0, saat: 12.5, hava: 'yagmur', koy: 'Dostali', yer: 12, // alçaktan ve yakından: yağmur sisi köyü yutmasın
+    kam: { tip: 'sabit', bas: { poz: [DOSTALI[0] - 75, 30, DOSTALI[1] - 120], bak: [DOSTALI[0] + 15, 0, DOSTALI[1] - 10], fov: 55 },
+      son: { poz: [DOSTALI[0] - 55, 26, DOSTALI[1] - 95], bak: [DOSTALI[0] + 15, 0, DOSTALI[1] - 10], fov: 55 } } },
+  { id: 'gece', sure: 1.3, saat: 21.2, hava: 'acik', arac: 'luks', git: [...ara(...CADDE, 0.35), yon(...CADDE)], surus: { gaz: true },
+    kam: { tip: 'arac', bas: { poz: [9, 0.9, -1.5], bak: [0, 0.7, 0], fov: 45 }, son: { poz: [7.2, 0.8, -1.1], bak: [0, 0.7, 0], fov: 45 } } },
+  { id: 'koy2', sure: 1.7, saat: 12.5, hava: 'yagmur', koy: 'Dostali', yer: 15, surus: { gaz: true, oncedenKare: 60, yol: KOY_YOLU }, // köye doğru: önde evler
+    kam: { tip: 'arac', bas: { poz: [-9, 2.8, 1.0], bak: [9, 0.6, 0], fov: 50 }, son: { poz: [-7.5, 2.4, 0.6], bak: [9, 0.6, 0], fov: 50 } } },
 ];
 
 // ---- tarayıcı ve oyun ----
@@ -67,9 +76,8 @@ try {
     : { channel: 'chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const sayfa = await tarayici.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   sayfa.on('pageerror', (e) => console.log('  ! pageerror', e.message.slice(0, 200)));
-  sayfa.on('console', (m) => { const t = m.text(); if (m.type() === 'error' || /çözünürlük ölçeği/.test(t)) console.log('  ·', t.slice(0, 160)); });
+  sayfa.on('console', (m) => { const t = m.text(); if ((m.type() === 'error' && !/404/.test(t)) || /çözünürlük ölçeği/.test(t)) console.log('  ·', t.slice(0, 160)); });
 
-  // haziran sabahı: hava.js mevsimi tarihten alır (aralıkta her yer kar olurdu)
   await sayfa.clock.install({ time: new Date('2026-06-20T07:00:00') });
   const t0 = Date.now();
   await sayfa.goto(`http://localhost:${PORT}/?kalite=yuksek&ertelesiz&mevsim=yaz&hava=acik`);
@@ -79,64 +87,119 @@ try {
   await sayfa.evaluate(() => window.__oyun.koyYukle());
   console.log(`oyun açıldı (${sure(t0)})`);
 
-  // arayüzü gizle: yalnız oyun tuvali görünür
+  // arayüzü gizle: yalnız oyun tuvali görünür; mini harita gibi küçük tuvaller de gizlenir
   await sayfa.addStyleTag({ content: 'body *:not(canvas){visibility:hidden!important} canvas{visibility:visible!important} canvas.gizli{visibility:hidden!important}' });
-  await sayfa.evaluate(() => { // en büyük tuval oyunun kendisi; mini harita gibi küçük tuvaller gizlenir
+  await sayfa.evaluate(() => {
     const t = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height);
     for (const c of t.slice(1)) c.classList.add('gizli');
   });
 
-  // kamera kancası: __sinemaAyar'a göre her karede kamerayı yerleştirir
+  // kamera kancası: __sinemaAyar (bas → son) ve __sinemaU (0..1) ile her karede kamerayı yerleştirir
   await sayfa.evaluate(() => {
     const ileriSag = (yon) => ({ fx: Math.sin(yon), fz: Math.cos(yon), rx: -Math.cos(yon), rz: Math.sin(yon) });
+    const karis = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
     // oyunun rota göstergeleri (yol okları, hedef halkası ve sarı ışık sütunu: oyun-ui.js rotaGrup) çekimde görünmesin
-    let rotaGrup = null;
-    window.__sahne.traverse((o) => { const p = o.geometry?.parameters; if (!rotaGrup && o.isMesh && o.geometry.type === 'CylinderGeometry' && p.height === 28 && p.radiusTop === 1.4) rotaGrup = o.parent?.parent ?? null; });
+    // ve iş işaretleri (minibüs durağı, taksi hedefi, kurye rotası: 40 m'lik sarı ışık sütunları)
+    const gizle = [];
+    window.__sahne.traverse((o) => {
+      const p = o.geometry?.parameters;
+      if (o.isMesh && o.geometry.type === 'CylinderGeometry' && p.height === 28 && p.radiusTop === 1.4 && o.parent?.parent) gizle.push(o.parent.parent);
+      if (/^(sofor_isaret|taksi_hedef|kurye_rota_3b)$/.test(o.name)) gizle.push(o);
+    });
     window.__sinemaKam = (kam, dt, k) => {
-      if (rotaGrup) rotaGrup.visible = false;
+      for (const g of gizle) g.visible = false;
+      window.__sinemaK = { x: k.x, y: k.y, z: k.z, yon: k.yon ?? 0 };
       const a = window.__sinemaAyar; if (!a) return;
+      const u0 = window.__sinemaU ?? 1, u = u0 * u0 * (3 - 2 * u0); // yumuşak başla, yumuşak dur
       let poz, bak;
       if (a.tip === 'arac') {
         const { fx, fz, rx, rz } = ileriSag(k.yon ?? 0);
         const yer = (o) => [k.x + fx * o[0] + rx * o[2], k.y + o[1], k.z + fz * o[0] + rz * o[2]];
-        poz = yer(a.poz); bak = yer(a.bak);
-      } else { poz = a.pozM; bak = a.bakM; }
-      if (kam.fov !== a.fov) { kam.fov = a.fov; kam.updateProjectionMatrix(); }
+        poz = yer(karis(a.bas.poz, a.son.poz, u)); bak = yer(karis(a.bas.bak, a.son.bak, u));
+      } else { poz = karis(a.bas.pozM, a.son.pozM, u); bak = karis(a.bas.bakM, a.son.bakM, u); }
+      poz[1] = Math.max(poz[1], window.__zemin.y(poz[0], poz[2]) + 0.5); // yamaçta kamera toprağın altına inmesin
+      const fov = a.bas.fov + (a.son.fov - a.bas.fov) * u;
+      if (Math.abs(kam.fov - fov) > 1e-3) { kam.fov = fov; kam.updateProjectionMatrix(); }
       kam.position.set(poz[0], poz[1], poz[2]);
       kam.lookAt(bak[0], bak[1], bak[2]);
     };
   });
 
-  // saati durdur: bundan sonra oyun yalnız bizim ilerlettiğimiz kadar ilerler (her adım 1/60 sn)
-  await sayfa.clock.pauseAt(new Date((await sayfa.evaluate(() => Date.now())) + 5000)); // yavaş sunucuda istek varana dek saat ilerler: pay bırak
-  const ilerle = async (n) => { for (let i = 0; i < n; i++) await sayfa.clock.runFor(1000 / 60); };
+  // saati durdur: bundan sonra oyun yalnız bizim ilerlettiğimiz kadar ilerler
+  await sayfa.clock.pauseAt(new Date((await sayfa.evaluate(() => Date.now())) + 5000)); // yavaş makinede istek varana dek saat ilerler: pay bırak
   const ISINMA = Number(arg('--isinma', YEREL ? 240 : 120)); // sahne başına ısınma karesi (yükleme, ayrıntı düzeyi)
+
+  // tuşlar ve otopilot: A yönü artırır (sola), D azaltır (sağa); hedef yolda 12 m ilerideki nokta
+  const basili = new Set();
+  const tus = async (kod, ac) => { if (ac && !basili.has(kod)) { await sayfa.keyboard.down(kod); basili.add(kod); } else if (!ac && basili.has(kod)) { await sayfa.keyboard.up(kod); basili.delete(kod); } };
+  const birak = async () => { for (const k of [...basili]) await tus(k, false); };
+  const otopilot = async (yol) => {
+    const k = await sayfa.evaluate(() => window.__sinemaK);
+    if (!k) return;
+    let en = 0; for (let i = 1; i < yol.length; i++) if (Math.hypot(yol[i][0] - k.x, yol[i][1] - k.z) < Math.hypot(yol[en][0] - k.x, yol[en][1] - k.z)) en = i;
+    let j = en, d = 0; while (j < yol.length - 1 && d < 12) { d += Math.hypot(yol[j + 1][0] - yol[j][0], yol[j + 1][1] - yol[j][1]); j++; }
+    const hedef = Math.atan2(yol[j][0] - k.x, yol[j][1] - k.z), fark = Math.atan2(Math.sin(hedef - k.yon), Math.cos(hedef - k.yon));
+    await tus('KeyA', fark > 0.05); await tus('KeyD', fark < -0.05);
+  };
+  const adim = async (s, ms) => { if (s.surus?.yol) await otopilot(s.surus.yol); await sayfa.clock.runFor(ms); };
 
   const sahneler = SAHNELER.map((s) => ({ renk: RENK, plaka: PLAKA, ...s })).filter((s) => !SECILEN?.length || SECILEN.includes(s.id));
   for (const s of sahneler) {
     const t1 = Date.now();
+    await birak();
     await sayfa.evaluate(async (s) => {
       const o = window.__oyun;
       window.__hava?.ayarla?.(s.hava, { aninda: true });
       const el = document.getElementById('fotoSaat');
       if (el) { el.disabled = false; el.value = String(s.saat); el.dispatchEvent(new Event('input')); }
-      if (s.koy) o.koyGit(s.koy, 'arazi');
-      else { if (s.arac) window.__garaj?.aracUygula(s.arac, s.renk, s.plaka); o.testGit(s.git[0], s.git[1], 'arac', s.git[2]); }
-      const kam = { ...s.kam };
-      if (kam.tip === 'sabit') {
+      if (s.koy) {
+        if (o.kip !== 'arazi') o.koyGit(s.koy, 'arazi');
+        const y = s.surus?.yol ?? null, i = s.yer ?? 0;
+        if (y) window.__arazi?.konumla(y[i][0], y[i][1], Math.atan2(y[i + 1][0] - y[i][0], y[i + 1][1] - y[i][1]));
+      } else { if (s.arac) window.__garaj?.aracUygula(s.arac, s.renk, s.plaka); o.testGit(s.git[0], s.git[1], 'arac', s.git[2]); }
+      const kam = JSON.parse(JSON.stringify(s.kam));
+      if (kam.tip === 'sabit') for (const p of [kam.bas, kam.son]) {
         const y = (x, z) => window.__zemin.y(x, z);
-        kam.pozM = [kam.poz[0], y(kam.poz[0], kam.poz[2]) + kam.poz[1], kam.poz[2]];
-        kam.bakM = kam.bakMutlak ? kam.bak : kam.bakKam ? [kam.bak[0], kam.pozM[1] + kam.bak[1], kam.bak[2]] : [kam.bak[0], y(kam.bak[0], kam.bak[2]) + kam.bak[1], kam.bak[2]];
+        p.pozM = [p.poz[0], y(p.poz[0], p.poz[2]) + p.poz[1], p.poz[2]];
+        p.bakM = kam.bakKam ? [p.bak[0], p.pozM[1] + p.bak[1], p.bak[2]] : [p.bak[0], y(p.bak[0], p.bak[2]) + p.bak[1], p.bak[2]];
       }
-      window.__sinemaAyar = kam;
-    }, s);
-    const tk = Date.now(), n = s.isinma ?? ISINMA;
-    await ilerle(n); // yükleme ve ayrıntı düzeyi otursun
+      window.__sinemaAyar = kam; window.__sinemaU = 0;
+    }, { ...s, surus: s.surus ? { ...s.surus, yol: s.surus.yol ?? null } : null });
+
+    if (s.far) { await sayfa.keyboard.press('KeyJ'); } // farlar (aç/kapa; sonraki köy sahnelerinde açık kalır)
+    // ısınma: yükleme ve ayrıntı düzeyi otursun; araç sürülecekse son kareler gaz basılı (çekime hızla girer)
+    const n = s.isinma ?? ISINMA, once = s.surus?.oncedenKare ?? 0, tk = Date.now();
+    for (let i = 0; i < n; i++) {
+      if (i === n - once) await tus('KeyW', true);
+      await adim(s, 1000 / 60);
+    }
     const kareMs = Math.round((Date.now() - tk) / n);
-    if (KARELER) await sayfa.screenshot({ path: path.join(CIK, 'kareler', `${s.id}.png`), timeout: 180000 });
-    const d = await sayfa.evaluate(() => ({ kip: window.__oyun.kip, x: window.__oyun.x, z: window.__oyun.z, fps: window.__oyun.fps }));
-    console.log(`✓ ${s.id.padEnd(7)} ${s.ad} (${sure(t1)}; kare başına ${kareMs} ms; kip=${d.kip} x=${d.x} z=${d.z})`);
+
+    if (KARELER) {
+      await sayfa.evaluate(() => { window.__sinemaU = 1; });
+      await adim(s, 1000 / 60);
+      await sayfa.screenshot({ path: path.join(CIK, `${s.id}.png`), timeout: 180000 });
+    } else {
+      // video: her kare 1/30 sn; kareler doğrudan ffmpeg'e akar
+      const N = Math.round(s.sure * FPS), mp4 = path.join(CIK, `${s.id}.mp4`);
+      const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
+        '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', mp4], { stdio: ['pipe', 'inherit', 'inherit'] });
+      const bitti = new Promise((c) => ff.on('close', c));
+      if (s.surus?.gaz) await tus('KeyW', true);
+      let son = null;
+      for (let f = 0; f < N; f++) {
+        await sayfa.evaluate((u) => { window.__sinemaU = u; }, N > 1 ? f / (N - 1) : 1);
+        await adim(s, 1000 / FPS);
+        son = await sayfa.screenshot({ type: 'jpeg', quality: 93, timeout: 180000 });
+        if (!ff.stdin.write(son)) await new Promise((c) => ff.stdin.once('drain', c));
+      }
+      ff.stdin.end(); await bitti;
+      fs.writeFileSync(path.join(CIK, `${s.id}-son.jpg`), son);
+    }
+    const d = await sayfa.evaluate(() => ({ kip: window.__oyun.kip, x: window.__oyun.x, z: window.__oyun.z, hiz: Math.round(window.__oyun.hiz) }));
+    console.log(`✓ ${s.id.padEnd(7)} (${sure(t1)}; ısınma karesi ${kareMs} ms; kip=${d.kip} x=${d.x} z=${d.z} hız=${d.hiz} km/sa)`);
   }
+  await birak();
 } finally {
   await tarayici?.close();
   sunucu.kill();
