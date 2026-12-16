@@ -73,7 +73,7 @@ try {
   const t0 = Date.now();
   await sayfa.goto(`http://localhost:${PORT}/?kalite=yuksek&ertelesiz&mevsim=yaz&hava=acik`);
   await sayfa.waitForSelector('#menuBasla', { timeout: 600000 });
-  await sayfa.click('#menuBasla');
+  await sayfa.evaluate(() => document.getElementById('menuBasla').click()); // tıklama sonrası gezinme beklenmez (yavaş sunucuda zaman aşımı)
   await sayfa.waitForFunction(() => window.__oyun?.menu === 'kapali', null, { timeout: 120000 });
   await sayfa.evaluate(() => window.__oyun.koyYukle());
   console.log(`oyun açıldı (${sure(t0)})`);
@@ -103,7 +103,7 @@ try {
   });
 
   // saati durdur: bundan sonra oyun yalnız bizim ilerlettiğimiz kadar ilerler (her adım 1/60 sn)
-  await sayfa.clock.pauseAt(new Date((await sayfa.evaluate(() => Date.now())) + 50));
+  await sayfa.clock.pauseAt(new Date((await sayfa.evaluate(() => Date.now())) + 5000)); // yavaş sunucuda istek varana dek saat ilerler: pay bırak
   const ilerle = async (n) => { for (let i = 0; i < n; i++) await sayfa.clock.runFor(1000 / 60); };
   const ISINMA = Number(arg('--isinma', YEREL ? 240 : 120)); // sahne başına ısınma karesi (yükleme, ayrıntı düzeyi)
 
