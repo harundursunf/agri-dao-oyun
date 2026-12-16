@@ -459,6 +459,7 @@ export function hayatKur(ctx, { sehir, maxAniso = 4, paraHarca = null, bildir = 
   const esnaf = esnafKur(zemin, maxAniso);
   const isiklar = trafikIsiklariKur(zemin);
   const dolmus = dolmusSistemiKur(sehir, zemin, maxAniso);
+  if (typeof window !== 'undefined') window.__dolmus = dolmus; // tanıtım çekimi (yalnız tanitim dalı): sahnede dolmuşlar kapatılabilsin
   const hayvanlar = hayvanlarKur(zemin);
   const park = parkCepleriKur(zemin, maxAniso);
 

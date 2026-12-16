@@ -129,6 +129,14 @@ const SAHNELER = [
     kam: { tip: 'arac', goz: true, bas: { poz: [0, 0, 0], bak: [6, -0.35, 0], fov: 70 }, son: { poz: [-3, 5, 0.37], bak: [5, -1, 0.37], fov: 55 },
       kareler: [{ t: 0, poz: [0, 0, 0], bak: [6, -0.35, 0], fov: 70 }, { t: 0.3, poz: [0.04, 0, 0], bak: [6, -0.35, 0], fov: 70 },
         { t: 0.6, poz: [1.8, 0.15, 0.37], bak: [6, -0.3, 0.37], fov: 62 }, { t: 1, poz: [-3, 5, 0.37], bak: [5, -1, 0.37], fov: 55 }] } },
+  // tek çekim (kullanıcı isteği): sürücünün gözünden direksiyon ve yol, sonra ön camdan çıkıp yavaş yavaş yükselerek uzaklaşır
+  { id: 'hTek', trafikYok: true, sure: 28, saat: 21.5, hava: 'yagmur', arac: 'luks', git: [...ara(...CADDE, 0.06), yon(...CADDE)], serit: true,
+    surus: { gaz: true, oncedenKare: 150, hizSinir: 40, fren: [[0.5, 0.52], [0.8, 0.82]] },
+    kam: { tip: 'arac', goz: true, akici: true, bas: { poz: [-0.05, 0.03, 0], bak: [6, -0.4, 0], fov: 70 }, son: { poz: [-28, 38, 0.37], bak: [21, -1, 0.37], fov: 54 },
+      kareler: [{ t: 0, poz: [-0.05, 0.03, 0], bak: [6, -0.4, 0], fov: 70 }, { t: 0.16, poz: [-0.05, 0.03, 0], bak: [6, -0.35, 0.05], fov: 70 },
+        { t: 0.27, poz: [1.7, 0.18, 0.37], bak: [9, -0.5, 0.37], fov: 64 }, { t: 0.42, poz: [-1.5, 3.0, 0.37], bak: [7, -0.8, 0.37], fov: 58 },
+        { t: 0.62, poz: [-8, 10, 0.37], bak: [10, -1, 0.37], fov: 55 }, { t: 0.82, poz: [-17, 22, 0.37], bak: [15, -1, 0.37], fov: 54 },
+        { t: 1, poz: [-28, 38, 0.37], bak: [21, -1, 0.37], fov: 54 }] } },
   // 6) yukarıdan: kamera yükselir, ıslak ışıklı cadde; sonda fren (yolda kırmızı yansıma)
   { id: 'hUst', trafikYok: true, sure: 8.5, saat: 21.5, hava: 'yagmur', arac: 'luks', git: [...ara(...CADDE, 0.16), yon(...CADDE)], serit: true, surus: { gaz: true, oncedenKare: 150, hizSinir: 50, fren: [[0.78, 0.93]] },
     kam: { tip: 'arac', bas: { poz: [-8, 3.5, 0], bak: [8, 0.5, 0], fov: 50 }, son: { poz: [-24, 34, 0], bak: [22, 0, 0], fov: 52 },
@@ -197,7 +205,16 @@ try {
       // kamera akışı: bas → son, ya da ara duraklı (kareler: [{t, poz, bak, fov}…]); her parça yumuşak başlar, yumuşak durur
       const u0 = window.__sinemaU ?? 1;
       let A = a.bas, B = a.son, uu = u0;
-      if (a.kareler) { let i = 0; while (i < a.kareler.length - 2 && u0 > a.kareler[i + 1].t) i++; A = a.kareler[i]; B = a.kareler[i + 1]; uu = Math.min(1, Math.max(0, (u0 - A.t) / (B.t - A.t))); }
+      if (a.kareler) { let i = 0; while (i < a.kareler.length - 2 && u0 > a.kareler[i + 1].t) i++; A = a.kareler[i]; B = a.kareler[i + 1]; uu = Math.min(1, Math.max(0, (u0 - A.t) / (B.t - A.t)));
+        if (a.akici) { // tek akış: ara karelerde durmaz (Catmull-Rom); aynı konumdaki iki kare arası bekleme
+          const K = a.kareler, P = (j) => K[Math.max(0, Math.min(K.length - 1, j))], l = uu;
+          const f = (p0, p1, p2, p3) => 0.5 * (2 * p1 + (-p0 + p2) * l + (2 * p0 - 5 * p1 + 4 * p2 - p3) * l * l + (-p0 + 3 * p1 - 3 * p2 + p3) * l * l * l);
+          const cr = (ad) => { const p0 = P(i - 1)[ad], p1 = P(i)[ad], p2 = P(i + 1)[ad], p3 = P(i + 2)[ad];
+            if (!Array.isArray(p1)) return f(p0, p1, p2, p3);
+            if (ad === 'poz' && p1.every((v, k) => v === p2[k])) return p1; // bekleme
+            return p1.map((_, k) => f(p0[k], p1[k], p2[k], p3[k])); };
+          A = B = { poz: cr('poz'), bak: cr('bak'), fov: cr('fov') };
+        } }
       const u = uu * uu * (3 - 2 * uu);
       let poz, bak;
       let icerde = false, gozYakin = false;
@@ -322,6 +339,9 @@ try {
         if (kam.tip === 'sabit') p.bakM = kam.bakKam ? [p.bak[0], p.pozM[1] + p.bak[1], p.bak[2]] : [p.bak[0], y(p.bak[0], p.bak[2]) + p.bak[1], p.bak[2]];
       }
       // trafikYok: kasaba trafiği kapalı (araçlar hazır değil sayılır: güncellenmez, çizilmez, çarpışmaz, yansıması olmaz)
+      const dl = window.__dolmus; // dolmuşlar da: güncellenmez, çarpışmaz, görünmez
+      if (dl && s.trafikYok) { dl._g ??= dl.guncelle; dl._c ??= dl.carpisma; dl.guncelle = () => {}; dl.carpisma = () => {}; dl.grup.visible = false; }
+      else if (dl?._g) { dl.guncelle = dl._g; dl.carpisma = dl._c; }
       const tr = window.__trafik?.araclar ?? [];
       for (const t of tr) {
         if (s.trafikYok && t.hazir) { t.hazir = false; t._sinemaKapali = true; t.grup.visible = false; }
