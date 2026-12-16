@@ -240,35 +240,86 @@ function dolmusSistemiKur(sehir, zemin, maxAniso) {
     return m;
   };
 
+  // Hat boyunca uzunluk (m): dolmuş zamana göre (dt) bu çizgide ilerler. Eskiden her karede bir nokta (6 m) atlıyordu:
+  // hızı kare hızına bağlıydı (60 kare/sn'de ~1300 km/sa), önündeki oyuncunun içinden geçiyordu.
+  const hatUz = [0];
+  for (let i = 1; i < hatPts.length; i++) hatUz.push(hatUz[i - 1] + Math.hypot(hatPts[i][0] - hatPts[i - 1][0], hatPts[i][1] - hatPts[i - 1][1]));
+  const HAT_L = hatUz[hatUz.length - 1] || 0;
+  // her durağın hat üstündeki yeri (hatta 15 m'den uzak durak sayılmaz)
+  const durakS = [];
+  for (const d of duraklar) {
+    let en = -1, enD = 15;
+    for (let i = 0; i < hatPts.length; i++) { const m = Math.hypot(hatPts[i][0] - d.x, hatPts[i][1] - d.z); if (m < enD) { enD = m; en = i; } }
+    if (en >= 0) durakS.push(hatUz[en]);
+  }
+  const VMAX = 11, IVME = 1.6, FREN = 2.4, SERIT = 1.6; // m/sn (~40 km/sa), m/sn², sağ şerit kaydırması (m)
+
   const dolmuslar = [0.15, 0.55, 0.85].map((oran, idx) => {
     const model = dolmusYap();
     g.add(model);
-    return { model, idx: Math.floor(oran * (hatPts.length - 1)), yonIs: idx % 2 ? -1 : 1, bekle: 0 };
+    return { model, s: oran * HAT_L, yon: idx % 2 ? -1 : 1, v: VMAX * 0.6, bekle: 0, sonDurak: -1, aci: null };
   });
+
+  // hattın s noktasında konum ve gidiş yönü (yon: +1 hattın sonuna doğru, -1 başına doğru)
+  function nokta(s, yon) {
+    let i = 0;
+    while (i < hatUz.length - 2 && hatUz[i + 1] < s) i++;
+    const p0 = hatPts[i], p1 = hatPts[i + 1] ?? p0, L = (hatUz[i + 1] ?? 0) - hatUz[i] || 1, t = Math.min(1, Math.max(0, (s - hatUz[i]) / L));
+    const fx = ((p1[0] - p0[0]) / L) * yon, fz = ((p1[1] - p0[1]) / L) * yon;
+    return { x: p0[0] + (p1[0] - p0[0]) * t, z: p0[1] + (p1[1] - p0[1]) * t, fx, fz };
+  }
+
+  function yerlestir(dm, dt) {
+    const n = nokta(dm.s, dm.yon);
+    const x = n.x - n.fz * SERIT, z = n.z + n.fx * SERIT; // gidiş yönünün sağı
+    const y = zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.yolY(x, z);
+    dm.model.position.set(x, y, z);
+    const hedef = Math.atan2(n.fx, n.fz);
+    if (dm.aci === null) dm.aci = hedef;
+    dm.aci += Math.atan2(Math.sin(hedef - dm.aci), Math.cos(hedef - dm.aci)) * Math.min(1, dt * 5); // köşelerde yumuşak dönüş
+    dm.model.rotation.y = dm.aci;
+    return { x, z, fx: n.fx, fz: n.fz };
+  }
 
   function guncelle(dt, oyuncu) {
     const kasabada = zemin.yakin.icinde(oyuncu.x, oyuncu.z, 100);
     g.visible = kasabada;
-    if (!kasabada || hatPts.length < 2) return;
+    if (!kasabada || hatPts.length < 2 || HAT_L < 10) return;
     for (const dm of dolmuslar) {
-      if (dm.bekle > 0) { dm.bekle -= dt; continue; }
-      const p0 = hatPts[dm.idx];
-      const next = dm.idx + dm.yonIs;
-      if (next < 0 || next >= hatPts.length) { dm.yonIs *= -1; dm.bekle = 2.5; continue; }
-      const p1 = hatPts[next];
-      dm.idx = next;
-      const dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz) || 1;
-      const fx = dx / L, fz = dz / L;
-      const x = p1[0] - fz * 1.6, z = p1[1] + fx * 1.6;
-      const y = zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.yolY(x, z);
-      dm.model.position.set(x, y, z);
-      dm.model.rotation.y = Math.atan2(fx, fz);
-      // Durak önündeyse 2.5 sn yolcu al/indir
-      if (duraklar.some((d) => Math.hypot(d.x - x, d.z - z) < 9)) dm.bekle = 2.5;
+      if (dm.bekle > 0) { dm.bekle -= dt; dm.v = 0; yerlestir(dm, dt); continue; }
+      // öndeki ilk durak (az önce beklenen hariç) ya da hattın sonu: oraya yavaşlayarak yanaşır
+      let dDur = dm.yon > 0 ? HAT_L - dm.s : dm.s, durak = -1;
+      durakS.forEach((ds, i) => { const d = (ds - dm.s) * dm.yon; if (i !== dm.sonDurak && d > -0.5 && d < dDur) { dDur = Math.max(0, d); durak = i; } });
+      let hedefV = Math.min(VMAX, Math.sqrt(2 * FREN * Math.max(0, dDur - 0.5)));
+      // önünde (şeridinde, 30 m içinde) oyuncu ya da oyuncunun arabası varsa yumuşakça yavaşlar, merkezler arası 7 m kala
+      // (araçlar arasında ~2 m) durur: içinden geçmez, çarpıp itmez
+      const n = nokta(dm.s, dm.yon), mx = n.x - n.fz * SERIT, mz = n.z + n.fx * SERIT;
+      const rx = oyuncu.x - mx, rz = oyuncu.z - mz, boy = rx * n.fx + rz * n.fz, yan = Math.abs(rx * n.fz - rz * n.fx);
+      if (boy > 0 && boy < 30 && yan < 2.6) hedefV = Math.min(hedefV, Math.sqrt(2 * FREN * Math.max(0, boy - 7)));
+      dm.v = hedefV > dm.v ? Math.min(hedefV, dm.v + IVME * dt) : Math.max(hedefV, dm.v - FREN * 2 * dt);
+      dm.s = Math.min(HAT_L, Math.max(0, dm.s + dm.v * dm.yon * dt));
+      if ((dm.yon > 0 && dm.s >= HAT_L - 0.01) || (dm.yon < 0 && dm.s <= 0.01)) { dm.yon *= -1; dm.bekle = 2.5; dm.sonDurak = -1; dm.v = 0; } // hat sonu: geri döner
+      else if (durak >= 0 && dDur < 1 && dm.v < 0.6) { dm.bekle = 2.5; dm.sonDurak = durak; } // durakta yolcu al/indir
+      yerlestir(dm, dt);
     }
   }
 
-  return { grup: g, duraklar, guncelle };
+  // oyuncunun arabası dolmuşa çarparsa içinden geçmez: dolmuşun kutusundan (5,2 × 2 m + araç payı) en kısa yoldan dışarı itilir, durur
+  function carpisma(surus) {
+    for (const dm of dolmuslar) {
+      if (dm.aci === null) continue;
+      const p = dm.model.position, fx = Math.sin(dm.aci), fz = Math.cos(dm.aci);
+      const rx = surus.x - p.x, rz = surus.z - p.z, boy = rx * fx + rz * fz, yan = rx * fz - rz * fx;
+      const pb = 4.9 - Math.abs(boy), py = 2.0 - Math.abs(yan); // yarı boy 2,6 + ~2,3; yarı en 1,0 + ~1,0
+      if (pb <= 0 || py <= 0) continue;
+      if (py < pb) { const k = (yan < 0 ? -1 : 1) * py; surus.x += fz * k; surus.z -= fx * k; }
+      else { const k = (boy < 0 ? -1 : 1) * pb; surus.x += fx * k; surus.z += fz * k; }
+      surus.hiz = 0;
+      surus.yanalHiz = 0;
+    }
+  }
+
+  return { grup: g, duraklar, guncelle, carpisma };
 }
 
 // 5) Sokak kedileri, köpekleri ve kasaba kenarında yolu kesen çobanlı koyun sürüsü
@@ -483,6 +534,7 @@ export function hayatKur(ctx, { sehir, maxAniso = 4, paraHarca = null, bildir = 
     sure += dt;
     isiklar.guncelle(sure);
     dolmus.guncelle(dt, oyuncu);
+    if (arabaEtkin && surus) dolmus.carpisma(surus);
     hayvanlar.guncelle(dt, oyuncu, surus, arabaEtkin);
   }
 
