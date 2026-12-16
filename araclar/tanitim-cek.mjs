@@ -72,8 +72,9 @@ const SAHNELER = [
       son: { poz: [DOSTALI[0] - 58, 27, DOSTALI[1] - 98], bak: [DOSTALI[0] + 15, 0, DOSTALI[1] - 10], fov: 55 } } },
   // köy minibüsü: durakta kapı açılır, bekleyen köylüler yürüyüp biner. Kamera kapı (sağ) tarafında, minibüs kadrajın kenarında
   // Bardaklı: köy tabelası önde (güney girişi, Doğubayazıt yolu), kırmızı araba yanımızdan geçip köye girer. Akşamüstü, sıcak ışık
-  { id: 'bardakli', sure: 3.8, saat: 18.6, hava: 'acik', arac: 'luks', git: [-5927.3, -17316.7, 2.471], // kameranın hemen önünden, duran hâlden kalkar
-    surus: { gaz: true, yol: [[-6052, -17161], [-5907, -17344], [-5788, -17523], [-5718, -17636], [-5684, -17707]] },
+  { id: 'bardakli', sure: 3.8, saat: 18.6, hava: 'acik', arac: 'luks', git: [-5923.6, -17321.4, 2.471], // kameranın hemen önünden, duran hâlden kalkar
+    // köy yolunda yavaş (en çok 38 km/sa), tabelayı geçer geçmez durur
+    surus: { gaz: true, hizSinir: 38, dur: [-5912.0, -17337.7, 2.471], yol: [[-6052, -17161], [-5907, -17344], [-5788, -17523], [-5718, -17636], [-5684, -17707]] },
     // kamera yolun sağında (tabela tarafı), arabayı izler: araba tabelanın önünden geçerken ikisi birlikte kadrajda
     kam: { tip: 'izle', bas: { poz: [-5924.1, 1.5, -17316.7], bak: [0, 1.0, 1.0], fov: 50 }, son: { poz: [-5922.0, 1.7, -17319.0], bak: [0, 1.4, 3.6], fov: 52 } } }, // bakış arabanın sağına kayar: tabela da kadrajda
   // köy minibüsü: dolu (yolcular binmiş), Ağrı Dağı'na giden yolda. Kamera yandan (camdan yolcular) başlar, arkaya ve yukarı çıkar: önde dağ
@@ -219,7 +220,20 @@ try {
     const hedef = Math.atan2(yol[j][0] - k.x, yol[j][1] - k.z), fark = Math.atan2(Math.sin(hedef - k.yon), Math.cos(hedef - k.yon));
     await tus('KeyA', fark > esik); await tus('KeyD', fark < -esik);
   };
-  const adim = async (s, ms) => { if (s.surus?.yol) await otopilot(s.surus); await sayfa.clock.runFor(ms); };
+  // hız sınırı (km/sa; gaz bırakılır, düşünce yeniden basılır) ve durma noktası ([x, z, yön]: geçilince gaz bırakılır, el freni çekilir)
+  const surusKontrol = async (sr) => {
+    if (!sr._aktif) return; // yalnız gaza basılması gereken andan sonra (ısınmada araç yerinde bekler)
+    const k = await sayfa.evaluate(() => ({ ...window.__sinemaK, hiz: window.__oyun.hiz }));
+    if (!k) return;
+    if (sr.dur && !sr._durdu && (k.x - sr.dur[0]) * Math.sin(sr.dur[2]) + (k.z - sr.dur[1]) * Math.cos(sr.dur[2]) > 0) sr._durdu = true;
+    if (sr._durdu) { await tus('KeyW', false); await tus('Space', true); return; }
+    if (sr.hizSinir) await tus('KeyW', k.hiz < sr.hizSinir);
+  };
+  const adim = async (s, ms) => {
+    if (s.surus?.hizSinir || s.surus?.dur) await surusKontrol(s.surus);
+    if (s.surus?.yol) await otopilot(s.surus);
+    await sayfa.clock.runFor(ms);
+  };
 
   const seritYerlestir = async (s) => { // araç şeridin ortasına; önündeki 500 m için şerit ortası rotası (otopilot izler)
     for (let i = 0; i < 20; i++) await sayfa.clock.runFor(1000 / 60);
@@ -291,7 +305,7 @@ try {
     // ısınma: yükleme ve ayrıntı düzeyi otursun; araç sürülecekse son kareler gaz basılı (çekime hızla girer)
     const n = s.isinma ?? ISINMA, once = s.surus?.oncedenKare ?? 0, tk = Date.now();
     for (let i = 0; i < n; i++) {
-      if (i === n - once) await tus('KeyW', true);
+      if (i === n - once) { await tus('KeyW', true); if (s.surus) s.surus._aktif = true; }
       if (s.surus?.yakOnce && i === n - s.surus.yakOnce) await tus('Space', true);
       await adim(s, 1000 / 60);
     }
@@ -307,7 +321,7 @@ try {
       const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
         '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', mp4], { stdio: ['pipe', 'inherit', 'inherit'] });
       const bitti = new Promise((c) => ff.on('close', c));
-      if (s.surus?.gaz) await tus('KeyW', true);
+      if (s.surus?.gaz) { await tus('KeyW', true); s.surus._aktif = true; }
       if (s.surus?.yak) await tus('Space', true);
       if (s.mod === 'minibus') await sayfa.evaluate(() => window.__sofor?.teklifSec(0)); // kapı açılır, köylüler biner
       let son = null;
