@@ -8,6 +8,7 @@ import { BALON_ALANI } from './balon.js';
 import { SANTIYE_MERKEZ } from './santiye.js';
 import { DOGAL_NOKTALAR } from './dogal.js';
 import { GALERI, TAKSI_DURAGI } from './galeri.js';
+import { CAY_OCAGI } from './cay-ocagi.js';
 
 const HARITA_SINIR = { x0: -39500, x1: 27000, z0: -30000, z1: 15500 }; // bütün ilçe (köyler dahil)
 
@@ -23,6 +24,7 @@ export const HIZLI_DURAKLAR = [
   { id: 'kucukAgriEtek', ad: DAG_NOKTALAR.kucukAgriEtek.ad,  x: DAG_NOKTALAR.kucukAgriEtek.x, z: DAG_NOKTALAR.kucukAgriEtek.z, yon: 0.65,  arac: true,  not: DAG_NOKTALAR.kucukAgriEtek.aciklama },
   { id: 'nuh',           ad: "Durupınar (Nuh'un Gemisi)",    x: DOGAL_NOKTALAR.nuh.x + 68,     z: DOGAL_NOKTALAR.nuh.z - 22,     yon: -1.3,  arac: true,  not: 'Telçeker yakını gemi izi (~1.960 m)' },
   { id: 'meteor',        ad: 'Meteor Çukuru',                x: DOGAL_NOKTALAR.meteor.x - 32,  z: DOGAL_NOKTALAR.meteor.z + 6,   yon: 1.5,   arac: true,  not: 'Sarıçavuş / Gürbulak yakını (~1.670 m)' },
+  { id: 'cayocagi',      ad: CAY_OCAGI.ad,                   x: CAY_OCAGI.durak.x,            z: CAY_OCAGI.durak.z,            yon: CAY_OCAGI.durak.yon, arac: true, not: 'Iğdır yolu, Ağrı Dağı manzaralı çay ocağı (~1.650 m)' },
 ];
 
 // OSM yer türleri → harita simgesi, kategori (katman) ve Türkçe tür adı

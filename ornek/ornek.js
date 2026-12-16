@@ -37,6 +37,7 @@ import { oyunUiKur, kayitOku } from './oyun-ui.js';
 import { gorevYoneticisiKur } from './gorevler.js';
 import { zamanKur } from './zaman.js';
 import { koylerKur } from './koyler.js';
+import { cayOcagiKur, CAY_OCAGI } from './cay-ocagi.js';
 import { yolAgiKur } from './yol-agi.js';
 import { navigasyonKur } from './navigasyon.js';
 import { soforKur } from './sofor.js';
@@ -559,7 +560,7 @@ async function basla() {
   ctx.kip.gec('arac');
 
   // Tembel (lazy) alt sistemler: açılış süresini <7 sn tutmak için bölgeye yaklaşınca / ilk kareden sonra kurulur
-  let binekKip = null, balonKip = null, santiyeKip = null, dogalYerler = null;
+  let binekKip = null, balonKip = null, santiyeKip = null, dogalYerler = null, cayOcagi = null;
   let yayalar = null, trafik = null, hayat = null;
   // Köyler (koyler.js): açılıştan sonra arka planda yüklenir; ızgara, yol, çamur, tabela ve yapılar kameraya göre gelir/gider
   let koyDunya = null, koyZaman = 0, koyYukleniyor = null;
@@ -647,6 +648,11 @@ async function basla() {
       dogalYerler = dogalYerlerKur(zemin, maxAniso);
       sahne.add(dogalYerler.grup);
     }
+    if (!cayOcagi && Math.hypot(px - CAY_OCAGI.x, pz - CAY_OCAGI.z) < 3000) { // Iğdır yolundaki "Starbucks Doğubayazıt" çay ocağı
+      cayOcagi = cayOcagiKur(zemin, { maxAniso, etkilesim: ctx.etkilesim, bildir: (y) => oyunUi.bildir(y) });
+      sahne.add(cayOcagi.grup);
+    }
+    cayOcagi?.guncelle(px, pz);
     const kt = performance.now();
     if (koyDunya && kt - koyZaman > 250) { koyZaman = kt; koyDunya.guncelle(px, pz); }
   };
