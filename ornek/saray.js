@@ -697,6 +697,35 @@ function anaKapi(T, O, G, p) {
   return { tx0, tx1, gx0, gx1, zB, zOn };
 }
 
+// Serbest kemer dizisi (Z düzleminde, X boyunca x0..x1): n sivri kemer, aralarında sütun, iki yüz + kemer içi,
+// üstte oyma yazıt kuşağı ve silme. Uçlar duvara dayanır. Sütun yerleri (çarpışma için) döner.
+function kemerDizisi(T, O, z, x0, x1, n, y0, ys, yUst, kalin, k, renk) {
+  const w = (x1 - x0) / n, a = w / 2 - 0.32, t = kalin / 2, sutunlar = [];
+  for (let i = 0; i < n; i++) {
+    const xc = x0 + (i + 0.5) * w, P = kemerCizgi(2 * a, ys - y0, true, k, 6).slice(2).map(([u, v]) => [xc + u, y0 + v]);
+    for (let j = 0; j < P.length - 1; j++) {
+      const [ua, va] = P[j], [ub, vb] = P[j + 1];
+      T.dortgenYon([ua, va, z + t], [ub, vb, z + t], [ub, yUst, z + t], [ua, yUst, z + t], renk.duvar, [0, 0, 1]);
+      T.dortgenYon([ua, va, z - t], [ub, vb, z - t], [ub, yUst, z - t], [ua, yUst, z - t], renk.duvar, [0, 0, -1]);
+      T.dortgenYon([ua, va, z + t], [ub, vb, z + t], [ub, vb, z - t], [ua, va, z - t], renk.duvar, [xc - (ua + ub) / 2, ys - (va + vb) / 2, 0]);
+    }
+  }
+  for (let i = 0; i <= n; i++) {
+    const xs = x0 + i * w, uc = i === 0 || i === n;
+    const xa = uc ? (i === 0 ? x0 : x1 - 0.32) : xs - 0.32, xb = uc ? (i === 0 ? x0 + 0.32 : x1) : xs + 0.32;
+    T.kutu([xa, uc ? y0 : ys, z - t], [xb, yUst, z + t], renk.duvar, renk.duvar);
+    if (uc) continue;
+    sutunlar.push(xs);
+    T.kutu([xs - 0.42, y0, z - 0.42], [xs + 0.42, y0 + 0.5, z + 0.42], renk.silme, renk.silme);
+    T.silindir(xs, z, 0.27, 0.25, y0 + 0.5, ys - 0.5, 12, renk.silme);
+    T.silindir(xs, z, 0.25, 0.44, ys - 0.5, ys - 0.05, 8, renk.silme, { ust: true });
+    T.kutu([xs - 0.4, ys - 0.05, z - Math.max(0.4, t)], [xs + 0.4, ys + 0.12, z + Math.max(0.4, t)], renk.silme, renk.silme);
+  }
+  for (const s of [1, -1]) yuzKutu(O, s > 0 ? '+Z' : '-Z', z + s * t, (x0 + x1) / 2, -(x1 - x0) / 2 + 0.3, (x1 - x0) / 2 - 0.3, yUst - 0.95, yUst - 0.3, 0, 0.08, renk.oyma);
+  T.kutu([x0, yUst, z - t - 0.12], [x1, yUst + 0.28, z + t + 0.12], renk.silme, renk.cati);
+  return sutunlar;
+}
+
 // Sekizgen gövde yüzünde sivri kemerli kör niş (eğik yüz)
 function egikNis(T, cx, cz, aci, apo, y0, w, h, col) {
   const n = [Math.sin(aci), 0, Math.cos(aci)], t = [Math.cos(aci), 0, -Math.sin(aci)];
@@ -735,7 +764,7 @@ export function sarayKur(saray, zemin, malzeme, PALET, { mobil = false } = {}) {
   const av1 = [-10.5, 15.5, 26.0, 54.5]; // 1. avlu X, Z
   const av2 = [-3.0, 9.0, -16.0, 14.5];  // 2. avlu
   const cami = [9.0, X1, -16.0, -4.0];   // son cemaat yeri X 9..13, harim X 13..25
-  const hav = [-16, -6, -44, -34];       // harem iç ışık avlusu
+  const hav = [-9, 3, -46, -30];         // haremin ortasındaki üstü açık Tören (muayede) Salonu; uyduda cam çatının boşluğu
   const hz1 = -16, haremKot = 0.8, hHarem = 12.6, hKanat = 10.0, hGuney1 = 7.5, hDis = 7.6, hCami = 11.2, hAra = 12.2;
 
   // 0) Doğu kotu: ana kapı ve 1. avlu meydanla aynı kotta (merdiven yok; arazi verisi sırtı yumuşattığından kapı önü avludan
@@ -770,12 +799,18 @@ export function sarayKur(saray, zemin, malzeme, PALET, { mobil = false } = {}) {
   for (let b = 0; b < 3; b++) Dz.kutu([0.8, 0, hz1 + 1.2 + b * 0.55], [5.2, haremKot * ((3 - b) / 3), hz1 + 1.75 + b * 0.55], BEYAZ);
   Dz.kutu([hav[0], haremKot - 0.4, hav[2]], [hav[1], haremKot, hav[3]], BEYAZ);
 
-  // 3) Harem (+0,8 m kot, iç ışık avlusu), en yüksek batı kütlesi
+  // 3) Harem (+0,8 m kot), en yüksek batı kütlesi. İçi gezilebilir (adım 1): harem kapısı → giriş holü → koridor →
+  //    üstü açık, sütunlu ve kemerli Tören Salonu (kaynaklar: Küre Ansiklopedisi, Archnet: haremin ortasında dikdörtgen,
+  //    üç kemerli bölüm; sarayın en süslü yeri, kemerlerinde yazıtlar). Kalan kütleler şimdilik dolu (odalar sonraki adım).
+  const hol = [0, 6, -24, -17.5], kor = [0, 3, -30, -24]; // giriş holü, koridor (X, Z)
   T.kutu([X0, 0, Z0], [X1, haremKot, hz1], renk.duvar, null);
-  T.kutu([X0, haremKot, Z0], [hav[0], hHarem, hz1], renk.duvar, renk.cati);
-  T.kutu([hav[1], haremKot, Z0], [X1, hHarem, hz1], renk.duvar, renk.cati);
-  T.kutu([hav[0], haremKot, Z0], [hav[1], hHarem, hav[2]], renk.duvar, renk.cati);
-  T.kutu([hav[0], haremKot, hav[3]], [hav[1], hHarem, hz1], renk.duvar, renk.cati);
+  const haremDolu = [ // [x0, x1, z0, z1]: içi dolu kütleler (çarpışma da bunlardan)
+    [6, X1, Z0, hz1], [hav[1], 6, Z0, kor[2] + 6], [X0, hav[0], Z0, hz1], [hav[0], hav[1], Z0, hav[2]],
+    [hav[0], kor[0], hav[3], hz1], [kor[0], 1.75, hol[3], hz1], [4.25, 6, hol[3], hz1],
+  ];
+  for (const [a0, a1, b0, b1] of haremDolu) T.kutu([a0, haremKot, b0], [a1, hHarem, b1], renk.duvar, renk.cati);
+  for (const [a0, a1, b0, b1] of [[hav[0], hav[1], hav[2], hav[3]], [kor[0], kor[1], kor[2], kor[3]], [hol[0], hol[1], hol[2], hol[3]], [1.75, 4.25, hol[3], hz1]])
+    Dz.kutu([a0, haremKot - 0.4, b0], [a1, haremKot, b1], BEYAZ);
   const pAlt = { kemer: false, b: 0.2, d: 0.15, ic: renk.koyu, cer: renk.silme };
   const pUst = { b: 0.24, d: 0.17, ic: renk.koyu, cer: renk.silme };
   for (const [yuz, duz] of [['+X', X1], ['-X', X0]]) {
@@ -784,14 +819,26 @@ export function sarayKur(saray, zemin, malzeme, PALET, { mobil = false } = {}) {
   }
   dizi(T, '-Z', Z0, X0 + 2, X1 - 2, 4.0, haremKot + 2.2, 1.0, 1.5, pAlt);
   dizi(T, '-Z', Z0, X0 + 2, X1 - 2, 4.0, haremKot + 6.2, 1.3, 2.1, pUst);
-  // iç ışık avlusu cepheleri
-  dizi(T, '+X', hav[0], hav[2] + 1, hav[3] - 1, 3.2, haremKot + 1.4, 1.2, 2.2, { b: 0.2, d: 0.14, ic: renk.koyu, cer: renk.silme });
-  dizi(T, '-X', hav[1], hav[2] + 1, hav[3] - 1, 3.2, haremKot + 1.4, 1.2, 2.2, { b: 0.2, d: 0.14, ic: renk.koyu, cer: renk.silme });
-  dizi(T, '+Z', hav[2], hav[0] + 1, hav[1] - 1, 3.2, haremKot + 5.8, 1.1, 1.8, { b: 0.2, d: 0.14, ic: renk.koyu, cer: renk.silme });
-  dizi(T, '-Z', hav[3], hav[0] + 1, hav[1] - 1, 3.2, haremKot + 5.8, 1.1, 1.8, { b: 0.2, d: 0.14, ic: renk.koyu, cer: renk.silme });
-  // 2. avluya bakan harem cephesi: üst pencereler (taçkapının iki yanında)
-  // harem taçkapısı (2. avlunun batısı; kapı koyu)
-  tacKapi(T, O, Dz, { cx: 3.0, zIc: hz1 - 0.5, zOn: hz1 + 1.2, bY: 4.4, nY: 2.3, nDer: 1.15, ys: 6.4, H: hHarem + 1.6, kY: 1.25, kH: haremKot + 4.4, kapiKot: haremKot, gecit: false, satir: 5, renk, y0: haremKot });
+  // Tören Salonu duvarları: altta sütunçeli kör kemerler, ortada oyma yazıt kuşağı, üstte kemerli pencereler, saçak
+  const salonYuz = [['-X', hav[1], hav[2], hav[3]], ['+X', hav[0], hav[2], hav[3]], ['+Z', hav[2], hav[0], hav[1]], ['-Z', hav[3], hav[0], kor[0]]];
+  for (const [yuz, duz, a0, a1] of salonYuz) {
+    dizi(T, yuz, duz, a0 + 0.4, a1 - 0.4, 3.9, haremKot + 0.3, 2.5, 3.0, { b: 0.28, d: 0.26, ic: renk.nis, cer: renk.silme });
+    kusak(O, yuz, duz, a0, a1, haremKot + 5.5, haremKot + 6.2, 0.14, renk.oyma);
+    kusak(T, yuz, duz, a0, a1, haremKot + 6.2, haremKot + 6.45, 0.22, renk.silme);
+    dizi(T, yuz, duz, a0 + 0.4, a1 - 0.4, 3.9, haremKot + 7.0, 1.5, 2.3, { b: 0.24, d: 0.18, ic: renk.koyu, cer: renk.silme });
+    kusak(T, yuz, duz, a0, a1, hHarem - 0.55, hHarem - 0.15, 0.3, renk.silme);
+  }
+  // salonu üç bölmeye ayıran iki enine kemer dizisi ("üç kemerli bölüm"); ortada bir sıra sütun
+  const salonSutun = [];
+  for (const zk of [hav[2] + (hav[3] - hav[2]) / 3, hav[2] + (2 * (hav[3] - hav[2])) / 3])
+    for (const xs of kemerDizisi(T, O, zk, hav[0], hav[1], 3, haremKot, haremKot + 4.6, haremKot + 8.4, 0.7, 1.25, renk)) salonSutun.push([xs, zk]);
+  // giriş holü ve koridor: kör nişler ve kuşak
+  dizi(T, '-X', hol[1], hol[2] + 0.4, hol[3] - 0.4, 2.8, haremKot + 0.3, 1.6, 2.6, { b: 0.22, d: 0.2, ic: renk.nis, cer: renk.silme });
+  dizi(T, '+Z', hol[2], 3.4, hol[1] - 0.2, 2.6, haremKot + 0.3, 1.6, 2.6, { b: 0.22, d: 0.2, ic: renk.nis, cer: renk.silme });
+  for (const [yuz, duz, a0, a1] of [['-X', hol[1], hol[2], hol[3]], ['+X', hol[0], kor[2], hol[3]], ['-X', kor[1], kor[2], kor[3]], ['+Z', hol[2], kor[1], hol[1]], ['-Z', hol[3], hol[0], hol[1]]])
+    kusak(O, yuz, duz, a0, a1, haremKot + 4.4, haremKot + 5.0, 0.1, renk.oyma);
+  // harem taçkapısı (2. avlunun batısı): geçit açık, holün içine iner
+  const hk = tacKapi(T, O, Dz, { cx: 3.0, zIc: hol[3], zOn: hz1 + 1.2, bY: 4.4, nY: 2.3, nDer: 1.15, ys: 6.4, H: hHarem + 1.6, kY: 1.25, kH: haremKot + 4.4, kapiKot: haremKot, gecit: true, satir: 5, renk, y0: haremKot });
 
   // 4) Cami: son cemaat yeri (3 kemer), kare harim, pencereli kasnak, somon renkli taş kubbe
   T.kutu([cami[0], 0, cami[2]], [13, 7.6, cami[3]], renk.duvar, renk.cati);
@@ -1017,7 +1064,7 @@ export function sarayKur(saray, zemin, malzeme, PALET, { mobil = false } = {}) {
   const ozM = D ? { vertexColors: true, map: D.moloz.map, normalMap: D.moloz.normalMap, normalScale: ns(1.1) } : { vertexColors: true };
   const ozO = D ? { vertexColors: true, map: D.oyma.map, normalMap: D.oyma.normalMap, normalScale: ns(1.2) } : { vertexColors: true };
   const ozD = D ? { vertexColors: true, map: D.doseme.map, normalMap: D.doseme.normalMap, normalScale: ns(0.8) } : { vertexColors: true };
-  const camM = new THREE.MeshStandardMaterial({ vertexColors: true, map: D?.cam.map ?? null, color: D ? 0xffffff : 0xa9bccb, metalness: 0.55, roughness: 0.16, envMapIntensity: 1.2 });
+  const camM = new THREE.MeshStandardMaterial({ vertexColors: true, map: D?.cam.map ?? null, color: D ? 0xffffff : 0xa9bccb, metalness: 0.55, roughness: 0.16, envMapIntensity: 1.2, side: THREE.DoubleSide }); // içeriden de görünür
   // Gece projektör ışığı: taş dokusu sıcak ışıkla parlar, dipte güçlü, yukarı doğru azalır (gün boyu 0; gölgelendirici bir kez derlenir)
   // Gündüz dolgu ışığı: gölgedeki taş yerden yansıyan ışıkla sıcak ve aydınlık kalsın (amber taş gölgede çamurlaşmasın)
   const isikU = { value: 0 }, dolguU = { value: 0.22 }, tabanU = { value: yAvlu - 3 };
@@ -1049,7 +1096,7 @@ export function sarayKur(saray, zemin, malzeme, PALET, { mobil = false } = {}) {
     parca(M, MZ.moloz, 'saray_moloz'),
     parca(O, MZ.oyma, 'saray_oyma'),
     parca(Dz, MZ.doseme, 'saray_doseme', false),
-    parca(G, MZ.cam, 'saray_cam'),
+    parca(G, MZ.cam, 'saray_cam', false), // cam çatı gölge atmaz: harem içi ışık alır
     parca(K, MZ.kaya, 'saray_kaya'),
   ].filter(Boolean);
 
@@ -1072,7 +1119,10 @@ export function sarayKur(saray, zemin, malzeme, PALET, { mobil = false } = {}) {
   duvarKutu(X0, av2[2], av2[0], av2[3]);
   duvarKutu(cami[0], av2[2], X1, av2[3]);
   duvarKutu(tbx - tbr - 0.3, tbz - tbr - 0.3, tbx + tbr + 0.3, tbz + tbr + 0.3);
-  duvarKutu(X0, Z0, X1, hz1 + 0.6);
+  for (const [a0, a1, b0, b1] of haremDolu) duvarKutu(a0, b0, a1, b1);
+  duvarKutu(hk.tx0, hol[3], hk.gx0, hz1 + 1.2);
+  duvarKutu(hk.gx1, hol[3], hk.tx1, hz1 + 1.2);
+  for (const [xs, zs] of salonSutun) duvarKutu(xs - 0.45, zs - 0.45, xs + 0.45, zs + 0.45);
   for (const [a, b, c2, d2] of duvarlarSur) duvarKutu(a, b, c2, d2);
 
   // Yaya için avlu döşemesi, harem sekisi, giriş merdiveni ve teras yükseklik sorgusu
