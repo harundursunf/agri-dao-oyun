@@ -9,11 +9,11 @@ const I = ' In Kurmanji the short vowel "i" sounds like Turkish "ı" (a short, c
 
 export const KISILER = {
   apo: {
-    ad: 'APO', renk: '#f0b64a', ses: 'Algenib',
+    ad: 'APO', renk: '#f0b64a', ses: 'Algenib', portre: 'kasketli',
     stil: `A Kurdish man of about 68, a ${K} He runs a tiny roadside tea stall at the foot of Mount Ararat and chats with a young traveller over samovar tea. Warm, hospitable and fatherly, a little gravelly, unhurried natural conversational pace, a smile in his voice. "Ha ha!" is a short, genuine chuckle. He is proud and playful about the Starbucks sign, calm and a little wistful about the mountain. The very first line "Lawo, were çayekê vexwe!" is called out loudly and cheerfully from a distance.${I}`,
   },
   oyuncu: {
-    ad: 'TU', renk: '#7cc8ff', ses: 'Puck',
+    ad: 'TU', renk: '#7cc8ff', ses: 'Puck', portre: 'genc',
     stil: `A friendly young Kurdish man of about 22, a ${K} A traveller who stopped at a roadside tea stall; polite, curious and relaxed, talking respectfully and warmly to an old man he calls "apo". Natural conversational pace, never shouting.${I}`,
   },
 };

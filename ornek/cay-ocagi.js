@@ -499,6 +499,7 @@ export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } =
   const _k = new THREE.Vector3();
   const sahne = {
     cekim,
+    basKonum: (kim, v = new THREE.Vector3()) => (kim === 'apo' ? apoBas(v) : oturan.basKonum(v)), // balon altyazı
     get konum() { const p = s2.getWorldPosition(_k); return { x: p.x, y: p.y, z: p.z, yon: s2.rotation.y + yon }; },
     konusuyor(kim, seviye, dt) {
       sohbet.apo = kim === 'apo' ? seviye : 0; sohbet.oyuncu = kim === 'oyuncu' ? seviye : 0;
