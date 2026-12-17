@@ -29,6 +29,7 @@ import { hayatKur } from './hayat.js';
 import { binekOlustur } from './binek.js';
 import { haritaSistemiKur } from './harita.js';
 import { pasajSistemiKur, IC_Y } from './pasaj.js';
+import { zindanSistemiKur } from './zindan.js';
 import { DAG_NOKTALAR } from './dag.js';
 import { IsYoneticisi } from './is.js';
 import { yayaNpcKur } from './yaya-npc.js';
@@ -548,7 +549,7 @@ async function basla() {
   yukle(92, 'Sahne hazırlanıyor…');
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
-  const ctx = { THREE, renderer, sahne, kamera, d, zemin, girdi, hud, ses, etkilesim, o, kip: null, yaya: null, pasaj: null };
+  const ctx = { THREE, renderer, sahne, kamera, d, zemin, girdi, hud, ses, etkilesim, o, kip: null, yaya: null, pasaj: null, zindan: null };
   ctx.kip = kipYoneticisiKur(ctx);
   ctx.yolAgi = yolAgiKur(ctx, { sehir }); // ortak yol ağı + A* (yol tarifi, harita, şoförlük, taksi)
   window.__yolAgi = ctx.yolAgi; // deneme
@@ -563,6 +564,8 @@ async function basla() {
   const yayaKip = yayaKipiKur(ctx);
   const kayakKip = kayakKipiKur(ctx);
   const pasaj = pasajSistemiKur(ctx, { maxAniso }); // iç mekân ilk girişte tembel kurulur
+  const zindan = zindanSistemiKur(ctx, { saray: d.gruplar.saray, mobil: MOBIL }); // İshak Paşa zindanı (zindan.js; ayrı kat, ilk girişte kurulur)
+  ctx.zindan = zindan;
   ctx.yaya = yayaKip;
   ctx.pasaj = pasaj;
   ctx.kip.kaydet('arac', aracKipiKur());
@@ -638,7 +641,7 @@ async function basla() {
   };
 
   const bolgeHazirla = (px, pz) => {
-    if (pasaj.icerde) return;
+    if (pasaj.icerde || zindan?.icerde) return;
     const dagda = px > 3500 || pz < -6000;
     if (d.gruplar.araziDag) d.gruplar.araziDag.visible = dagda;
     if (d.gruplar.dag) d.gruplar.dag.visible = dagda;
@@ -691,6 +694,7 @@ async function basla() {
   });
   function isinlanHemen(durak, hedefKip) {
       if (pasaj.icerde) pasaj.cik();
+      if (zindan?.icerde) zindan.cik();
       if (durak.id === 'balon' && !balonKip) {
         balonKip = balonKipiKur(ctx);
         ctx.kip.kaydet('balon', balonKip);
@@ -1266,10 +1270,12 @@ async function basla() {
     get x() { return Math.round(konumu().x * 10) / 10; },
     get y() { return Math.round(konumu().y * 100) / 100; },
     get z() { return Math.round(konumu().z * 10) / 10; },
-    get zeminY() { const k = konumu(); return Math.round((pasaj.icerde ? pasaj.yuzeyY(k.x, k.z, k.y) : (zemin.yuzeyY ? zemin.yuzeyY(k.x, k.z) : zemin.y(k.x, k.z))) * 100) / 100; },
+    get zeminY() { const k = konumu(); return Math.round((zindan?.icerde ? zindan.yuzeyY(k.x, k.z) : pasaj.icerde ? pasaj.yuzeyY(k.x, k.z, k.y) : (zemin.yuzeyY ? zemin.yuzeyY(k.x, k.z) : zemin.y(k.x, k.z))) * 100) / 100; },
     get fps() { return sonFps; },
     get para() { return isler.para; },
     get pasaj() { return pasaj.icerde; },
+    get zindan() { return zindan?.icerde ?? false; }, // deneme: zindanda mı
+    zindanGir: () => zindan?.gir(), zindanCik: () => zindan?.cik(),
     get etkilesim() { return etkilesimEl.style.display !== 'none' ? etkilesimEl.textContent : ''; },
     get gorev() { return gorevler.aktif ? { id: gorevler.aktif.id, asama: gorevler.aktif.asama, idx: gorevler.aktif.idx ?? 0, dokuldu: !!gorevler.aktif.dokuldu, bilgi: gorevler.bilgi(), hedef: gorevler.hedef() } : null; },
     get santiye() {
@@ -1293,6 +1299,7 @@ async function basla() {
     get uzunKare() { return uzunKareSay; },
     testGit(x, z, kip = 'yaya', yon = 0) {
       if (pasaj.icerde) pasaj.cik();
+      if (zindan?.icerde) zindan.cik();
       bolgeHazirla(x, z);
       koyDunya?.hazirla(x, z);
       if (kip === 'arac') {
@@ -1383,7 +1390,7 @@ async function basla() {
       fotoPos.x += (fx * il + rx * yn) * hiz;
       fotoPos.y += (fy * il + yk) * hiz;
       fotoPos.z += (fz * il + rz * yn) * hiz;
-      fotoPos.y = Math.max(fotoPos.y, zemin.y(fotoPos.x, fotoPos.z) + 0.8);
+      if (!pasaj.icerde && !zindan?.icerde) fotoPos.y = Math.max(fotoPos.y, zemin.y(fotoPos.x, fotoPos.z) + 0.8); // iç mekânda arazi yok
       kamera.position.copy(fotoPos);
       kamera.lookAt(fotoPos.x + fx * 10, fotoPos.y + fy * 10, fotoPos.z + fz * 10);
     } else if (!harita.acikMi() && !oyunUi.menuAcik && !garaj?.acikMi()) {
@@ -1421,6 +1428,7 @@ async function basla() {
     ctx.yolYansima?.guncelle(dt);
     it = isOlc('koy', it); // köyler, galeri, tarla
     if (ctx.hava) { ctx.hava.guncelle(dt, kamera); const hd = ctx.hava.durum(); zemin.hava.islaklik = hd.islaklik ?? 0; zemin.hava.kar = hd.karKalinlik ?? 0; }
+    zindan?.guncelle(dt); // zindandayken dış ışıkları kısar (hava ve zamandan sonra)
     it = isOlc('hava', it);
     bolgeHazirla(k.x, k.z);
     if (ctx.kip.aktifAd !== 'balon') ses.ruzgarGuncelle(pasaj.icerde ? 1600 : k.y);

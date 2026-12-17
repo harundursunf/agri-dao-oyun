@@ -1449,7 +1449,8 @@ export function sarayKur(saray, zemin, malzeme, PALET, { mobil = false } = {}) {
   grup.userData.malzemeler = MZ; // { tas, moloz, oyma, doseme, cam, kaya }: Ag ölçekleri OLCEK'te
   grup.userData.renk = renk;      // taş tonları (TON uygulanmış): duvar, silme, oyma, cati, koyu, nis, kubbe, kirmizi, kulah
   grup.userData.kot = { dogu: yD, avlu1Bati: yB }; // deneme ve çevre için
-  grup.userData.guncelle = (gece) => { isikU.value = gece * 0.5; dolguU.value = 0.22 * (1 - gece); }; // ornek.js her karede zaman.gece ile
+  grup.userData.zindanGirisi = { lx: av1[1], lz: 38.25, v0: av1Y(38.25) + 0.2, w: 2.6, h: 3.2 }; // 1. avlu kuzey kanadı kör kemeri (zindan.js kapı koyar)
+  grup.userData.guncelle = (gece) => { const k = grup.userData.karanlik; isikU.value = k ? 0 : gece * 0.5; dolguU.value = k ? 0 : 0.22 * (1 - gece); }; // karanlik: zindandayken // ornek.js her karede zaman.gece ile
   for (const m of meshler) grup.add(m);
   return grup;
 }
