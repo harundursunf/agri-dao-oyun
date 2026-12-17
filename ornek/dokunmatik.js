@@ -97,22 +97,22 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
     btn.addEventListener('pointerdown', (e) => { ses.baslat(); titret(); e.preventDefault(); girdi.basildi.add(btn.dataset.dokTik); btn.classList.add('etkin'); setTimeout(() => btn.classList.remove('etkin'), 140); });
   }
 
-  // ---- sürüş düğmeleri (araç, minibüs, 4x4): far (J), sinyal ◀ ▶ (Q / E), korna (B, basılı) — direksiyonun üstünde ----
+  // ---- sürüş düğmeleri (araç, minibüs, 4x4): sinyal ◀ ▶ (Q / E), far (J), korna (B, basılı) — direksiyonun üstünde ----
+  // görünüş ve yer index.html'de (#dokSurus, .dOk sinyal, .dYuv yuvarlak, .dKirmizi korna)
   const surusPanel = document.createElement('div');
   surusPanel.id = 'dokSurus';
-  Object.assign(surusPanel.style, { position: 'fixed', left: 'calc(16px + var(--gl))', bottom: 'calc(min(46vh, 196px) + 18px + var(--gb))', display: 'none', gap: '6px', pointerEvents: 'auto', touchAction: 'none' });
-  const surusDugme = (yazi, kod, basili = false) => {
-    const d2 = document.createElement('button'); d2.type = 'button'; d2.textContent = yazi;
-    Object.assign(d2.style, { minWidth: '46px', height: '38px', borderRadius: '10px', background: 'rgba(24,20,17,0.72)', color: '#f3ead8', border: '1.5px solid rgba(240,178,26,0.55)', font: '700 13px system-ui, sans-serif', padding: '0 8px' });
+  const surusDugme = (yazi, kod, sinif, basili = false) => {
+    const d2 = document.createElement('button'); d2.type = 'button'; d2.textContent = yazi; d2.className = sinif;
     d2.addEventListener('pointerdown', (e) => {
       ses.baslat(); titret(); e.preventDefault(); yakala(d2, e.pointerId);
-      if (basili) { b[kod] = true; d2.style.background = 'rgba(240,178,26,0.45)'; }
-      else { girdi.basildi.add(kod); d2.style.background = 'rgba(240,178,26,0.45)'; setTimeout(() => { d2.style.background = 'rgba(24,20,17,0.72)'; }, 160); }
+      d2.classList.add('etkin');
+      if (basili) b[kod] = true;
+      else { girdi.basildi.add(kod); setTimeout(() => d2.classList.remove('etkin'), 160); }
     });
-    if (basili) { const birak = () => { b[kod] = false; d2.style.background = 'rgba(24,20,17,0.72)'; }; d2.addEventListener('pointerup', birak); d2.addEventListener('pointercancel', birak); }
+    if (basili) { const birak = () => { b[kod] = false; d2.classList.remove('etkin'); }; d2.addEventListener('pointerup', birak); d2.addEventListener('pointercancel', birak); }
     surusPanel.appendChild(d2);
   };
-  surusDugme('◀', 'KeyQ'); surusDugme('Far', 'KeyJ'); surusDugme('▶', 'KeyE'); surusDugme('Korna', 'KeyB', true);
+  surusDugme('◀', 'KeyQ', 'dOk'); surusDugme('▶', 'KeyE', 'dOk'); surusDugme('Far', 'KeyJ', 'dYuv'); surusDugme('Korna', 'KeyB', 'dYuv dKirmizi', true);
   $('dokunmatik').appendChild(surusPanel);
 
   // ---- kipe göre düzen, eylem düğmesi yazısı, yan çevir uyarısı (4 kez/sn) ----

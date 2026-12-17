@@ -237,5 +237,5 @@ html.dok-acik #bildirim {
   z-index: 16;
 }
 html.dok-acik #sagDugmeler button {
-  min-height: 36px;
+  min-height: 32px; /* üç satır gaz pedalının üstünde kalsın (küçük ekranda 360 px) */
 }
