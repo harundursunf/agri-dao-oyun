@@ -139,16 +139,16 @@ const STIL = `
 .kz-balon::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:rgba(255,250,240,.95)}
 `;
 
-// Altyazı temaları (?altyazi=1…6 ya da adı; seçim localStorage 'agri.altyazi'). 'kutu' ilk sürüm.
+// Altyazı temaları (?altyazi=0…6 ya da adı; seçim localStorage 'agri.altyazi'). Varsayılan 1 · sinema (kullanıcı seçti, 2026-12-17); 'kutu' ilk sürüm.
 export const ALTYAZI_TEMALARI = ['kutu', 'sinema', 'badana', 'kilim', 'balon', 'klasik', 'karaoke'];
 function temaOku() {
   try {
     const p = new URLSearchParams(location.search).get('altyazi');
-    if (p) return ALTYAZI_TEMALARI[Number(p)] ?? (ALTYAZI_TEMALARI.includes(p) ? p : 'kutu');
+    if (p) return ALTYAZI_TEMALARI[Number(p)] ?? (ALTYAZI_TEMALARI.includes(p) ? p : 'sinema');
     const k = localStorage.getItem('agri.altyazi');
     if (ALTYAZI_TEMALARI.includes(k)) return k;
   } catch {}
-  return 'kutu';
+  return 'sinema';
 }
 
 // Klasik temanın portreleri (çizim siluet): yaşlı kasketli bıyıklı, genç
