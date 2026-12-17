@@ -16,6 +16,7 @@ export function aracIsiklariKur(ctx, { farlar = [], bildir = () => {} } = {}) {
   hud.innerHTML = '<span data-s="-1">◀</span><span data-f>●</span><span data-s="1">▶</span>';
   document.getElementById('gosterge')?.prepend(hud);
   const [okSol, farIsaret, okSag] = hud.children;
+  let sonHud = 'none', sonSol = '', sonSag = '', sonFarR = '', sonTitle = '';
 
   function farlariTasi(grup, model, tur, noktalar) {
     if (!farlar.length || !grup) return;
@@ -67,16 +68,21 @@ export function aracIsiklariKur(ctx, { farlar = [], bildir = () => {} } = {}) {
       const durum = { far: farAcik ? (uzunEtkin ? 2 : 1) : 0, stop: !!s.stop, geri: !!s.geriVites, sinyal, sinyalYanik, ic: farAcik || gece > 0.25, gece };
       if (model?.lambalar) model.lambalar(durum);
       else model?.farlar?.(farAcik, Math.max(gece, farAcik ? 0.6 : 0));
-      // gösterge
-      hud.style.display = 'inline-flex';
-      okSol.style.color = sinyal === 1 && sinyalYanik ? '#4cd964' : 'rgba(255,255,255,0.18)';
-      okSag.style.color = sinyal === -1 && sinyalYanik ? '#4cd964' : 'rgba(255,255,255,0.18)';
-      farIsaret.style.color = !farAcik ? 'rgba(255,255,255,0.18)' : uzunEtkin ? '#4aa3ff' : '#9be26a';
-      farIsaret.title = FAR_AD[farKip];
+      // gösterge (yalnız değer değişince DOM'a yaz)
+      if (sonHud !== 'inline-flex') { sonHud = 'inline-flex'; hud.style.display = 'inline-flex'; }
+      const cSol = sinyal === 1 && sinyalYanik ? '#4cd964' : 'rgba(255,255,255,0.18)';
+      if (cSol !== sonSol) { sonSol = cSol; okSol.style.color = cSol; }
+      const cSag = sinyal === -1 && sinyalYanik ? '#4cd964' : 'rgba(255,255,255,0.18)';
+      if (cSag !== sonSag) { sonSag = cSag; okSag.style.color = cSag; }
+      const cFar = !farAcik ? 'rgba(255,255,255,0.18)' : uzunEtkin ? '#4aa3ff' : '#9be26a';
+      if (cFar !== sonFarR) { sonFarR = cFar; farIsaret.style.color = cFar; }
+      const baslik = FAR_AD[farKip];
+      if (baslik !== sonTitle) { sonTitle = baslik; farIsaret.title = baslik; }
     },
     // araçtan inince: sinyal söner, gösterge gizlenir (farlar araçta kalır, oto kipte gece yanar)
     birak(model) {
-      sinyal = 0; sinyalYanik = false; hud.style.display = 'none';
+      sinyal = 0; sinyalYanik = false;
+      if (sonHud !== 'none') { sonHud = 'none'; hud.style.display = 'none'; }
       ctx.ses.korna?.(false);
       const gece = ctx.o?.zaman?.gece ?? 0;
       if (model?.lambalar) model.lambalar({ far: 0, stop: false, geri: false, sinyal: 0, sinyalYanik: false, ic: false, gece });

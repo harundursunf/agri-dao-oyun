@@ -551,7 +551,7 @@ export function dagKur(zemin, malzeme, PALET) {
       dumanlar.push({ mesh: dm, faz: i / 4 });
     }
     grup.add(fg);
-    atesler.push({ fx, fz, aDis, aIc, dumanlar });
+    atesler.push({ fg, fx, fz, aDis, aIc, dumanlar });
   }
 
   // 9) Seyis (Eli at çiftliği), dağcılar/rehberler ve yüklü ikmal katırları (durağan parçalar birleştirildi, 80 m dışında durur!)
@@ -633,12 +633,16 @@ export function dagKur(zemin, malzeme, PALET) {
       if (!yakinMi(a.fx, a.fz, 95)) continue;
       const tit = 0.86 + Math.sin(tAnim * 18) * 0.12 + Math.cos(tAnim * 27) * 0.08;
       a.aDis.scale.set(1, tit, 1);
+      a.aDis.updateMatrix();
       a.aIc.scale.set(1, 0.9 + Math.cos(tAnim * 22) * 0.15, 1);
+      a.aIc.updateMatrix();
       for (const d of a.dumanlar) {
         d.faz = (d.faz + dt * 0.22) % 1;
         d.mesh.position.set(Math.sin(tAnim * 1.2 + d.faz * 5) * 0.35 * d.faz, 0.9 + d.faz * 4.2, Math.cos(tAnim * 0.9 + d.faz * 4) * 0.25 * d.faz);
         d.mesh.scale.setScalar(0.7 + d.faz * 1.4);
+        d.mesh.updateMatrix();
       }
+      a.fg.updateMatrixWorld(true);
     }
     for (const d of dagcilar) {
       if (!yakinMi(d.x, d.z, 85)) continue;
@@ -652,8 +656,14 @@ export function dagKur(zemin, malzeme, PALET) {
       } else {
         d.k.animasyon(dt, { hiz: 0 });
       }
+      d.k.grup.traverse((o) => o.updateMatrix());
+      d.k.grup.updateMatrixWorld(true);
     }
   };
+
+  // Durağan dağ donatısı matrislerini dondur (hareketli ateş/dağcılar yalnız <95 m iken yukarıda güncellenir)
+  grup.updateMatrixWorld(true);
+  grup.traverse((o) => { o.matrixAutoUpdate = false; });
 
   return grup;
 }

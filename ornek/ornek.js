@@ -1209,6 +1209,8 @@ async function basla() {
   const saat = new THREE.Clock(), v = new THREE.Vector3();
   const etiket = $('etiket'), etkilesimEl = $('etkilesim'), nefesKutu = $('nefesKutu'), nefesDolgu = $('nefesDolgu');
   let kareSay = 0, olcumZamani = performance.now(), haritaZamani = 0, sonFps = 0, ilkKare = true, uzunKareSay = 0;
+  const _hudSon = Object.create(null);
+  const hudYazi = (id, deger) => { const s = String(deger); if (_hudSon[id] !== s) { _hudSon[id] = s; const el = $(id); if (el) el.textContent = s; } };
   yukle(96, 'İlk kare hazırlanıyor…');
 
   // deneme betikleri için oyun durumu (window.__oyun, araclar/*.mjs): bir kez kurulur, değerler okunduğu an hesaplanır
@@ -1402,15 +1404,16 @@ async function basla() {
     if (acikBilgiId && ctx.kip.aktifAd !== 'yaya') bilgiKapat();
     if (acikBilgiId && (girdi.tusuAldi('Escape') || girdi.tusuAldi('KeyF'))) {
       bilgiKapat();
-      etkilesimEl.style.display = 'none';
+      if (_hudSon.etkDisp !== 'none') { _hudSon.etkDisp = 'none'; etkilesimEl.style.display = 'none'; }
     } else {
       // Etkileşim ipucu ve F tuşu
       const yakinEtk = etkilesim.enYakin(ctx, k.x, k.z);
       if (yakinEtk) {
-        etkilesimEl.textContent = yakinEtk.yazi;
-        etkilesimEl.style.display = 'block';
+        if (_hudSon.etkYazi !== yakinEtk.yazi) { _hudSon.etkYazi = yakinEtk.yazi; etkilesimEl.textContent = yakinEtk.yazi; }
+        if (_hudSon.etkDisp !== 'block') { _hudSon.etkDisp = 'block'; etkilesimEl.style.display = 'block'; }
         if (girdi.tusuAldi('KeyF')) yakinEtk.eylem(ctx);
-      } else {
+      } else if (_hudSon.etkDisp !== 'none') {
+        _hudSon.etkDisp = 'none';
         etkilesimEl.style.display = 'none';
       }
     }
@@ -1462,10 +1465,12 @@ async function basla() {
     const mesafe = Math.hypot(hedef.x - k.x, hedef.z - k.z), simdi = performance.now();
     v.set(hedef.x, hedef.y + 45, hedef.z).project(kamera);
     if (v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1) {
-      etiket.style.display = 'block';
-      etiket.style.left = ((v.x + 1) / 2) * innerWidth + 'px';
-      etiket.style.top = ((1 - v.y) / 2) * innerHeight + 'px';
-    } else etiket.style.display = 'none';
+      if (_hudSon.etDisp !== 'block') { _hudSon.etDisp = 'block'; etiket.style.display = 'block'; }
+      const ex = Math.round(((v.x + 1) / 2) * innerWidth) + 'px';
+      const ey = Math.round(((1 - v.y) / 2) * innerHeight) + 'px';
+      if (_hudSon.etX !== ex) { _hudSon.etX = ex; etiket.style.left = ex; }
+      if (_hudSon.etY !== ey) { _hudSon.etY = ey; etiket.style.top = ey; }
+    } else if (_hudSon.etDisp !== 'none') { _hudSon.etDisp = 'none'; etiket.style.display = 'none'; }
 
     if (!varildi && mesafe < 35) {
       varildi = true;
@@ -1473,7 +1478,7 @@ async function basla() {
       $('varis').innerHTML = `<b>İshak Paşa Sarayı'na ulaştın</b><br>${Math.floor(sn / 60)} dk ${sn % 60} sn · <kbd>R</kbd> baştan`;
       $('varis').style.display = 'block';
     }
-    if (simdi - haritaZamani > 33) { haritaZamani = simdi; haritaCiz(k); }
+    if (simdi - haritaZamani > (MOBIL ? 100 : 33)) { haritaZamani = simdi; haritaCiz(k); }
     kareSay++;
     // 3 sn açılış FPS ölçümü + FPS'e göre yaya/trafik kalabalık ölçeği
     if (!otoOlcumBitti) {
@@ -1501,25 +1506,26 @@ async function basla() {
       const i = renderer.info.render;
       const fps = Math.round((kareSay * 1000) / (simdi - olcumZamani));
       sonFps = fps;
-      $('vites').textContent = k.vites ?? '';
-      $('hiz').textContent = Math.round(k.hiz * 3.6);
-      $('rakim').textContent = Math.round(k.y).toLocaleString('tr-TR');
+      hudYazi('vites', k.vites ?? '');
+      hudYazi('hiz', Math.round(k.hiz * 3.6));
+      hudYazi('rakim', Math.round(k.y).toLocaleString('tr-TR'));
       if ($('yakitSpan')) {
-        $('yakitSpan').style.display = ctx.kip.aktifAd === 'arac' ? 'inline' : 'none';
-        $('yakit').textContent = Math.round(surus.yakit);
+        const yDisp = ctx.kip.aktifAd === 'arac' ? 'inline' : 'none';
+        if (_hudSon.yakitDisp !== yDisp) { _hudSon.yakitDisp = yDisp; $('yakitSpan').style.display = yDisp; }
+        hudYazi('yakit', Math.round(surus.yakit));
       }
       if (zaman && $('saatGosterge')) {
-        $('saatGosterge').textContent = `${String(Math.floor(zaman.saat)).padStart(2, '0')}:${String(Math.floor((zaman.saat % 1) * 60)).padStart(2, '0')}`;
+        hudYazi('saatGosterge', `${String(Math.floor(zaman.saat)).padStart(2, '0')}:${String(Math.floor((zaman.saat % 1) * 60)).padStart(2, '0')}`);
       }
       uzakGizleGuncelle();
-      $('mesafe').textContent = mesafe > 1000 ? (mesafe / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(mesafe) + ' m';
+      hudYazi('mesafe', mesafe > 1000 ? (mesafe / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(mesafe) + ' m');
       const pr = renderer.getPixelRatio();
       const prYazi = pr < 0.99 || MOBIL ? ` · PR ${pr.toFixed(2)}` : '';
-      $('olcum').textContent = `${fps} FPS · ${i.calls} çizim · ${(i.triangles / 1e6).toFixed(2)} M üçgen${prYazi}`;
+      hudYazi('olcum', `${fps} FPS · ${i.calls} çizim · ${(i.triangles / 1e6).toFixed(2)} M üçgen${prYazi}`);
       kareSay = 0; olcumZamani = simdi;
     } else if (kareSay % 6 === 0) {
-      $('vites').textContent = k.vites ?? '';
-      $('hiz').textContent = Math.round(k.hiz * 3.6);
+      hudYazi('vites', k.vites ?? '');
+      hudYazi('hiz', Math.round(k.hiz * 3.6));
     }
     it = isOlc('hud', it); // gösterge, mini harita, uzak nesne gizleme, otomatik kalite
     if (++isKare >= 150) { // ~5 sn (30 FPS): kare başına ortalama ms → telefon günlüğü 'is'

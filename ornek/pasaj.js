@@ -406,6 +406,8 @@ export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
     disGrup.add(disGirisKur(g, zemin, maxAniso));
   }
   sahne.add(disGrup);
+  disGrup.updateMatrixWorld(true);
+  disGrup.traverse((o) => { o.matrixAutoUpdate = false; });
 
   // 2) İç mekân grubu (y = -2000) — TEMBEL kurulum: ilk pasaja girişte kurulur (açılış hızlı!)
   let icGrup = null;

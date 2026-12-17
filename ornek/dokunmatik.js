@@ -119,11 +119,12 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
   const eylem = $('dokEylem'), etk = $('etkilesim'), yatay = $('dokYatay'), vites = $('vites');
   const gruplar = [...document.querySelectorAll('#dokMakine .dokGrup')];
   const MAKINE = [['Yükleyici', 'yukleyici'], ['Kepçe', 'kepce'], ['Dozer', 'dozer'], ['Kamyon', 'kamyon'], ['Silindir', 'silindir']];
-  let sonDuzen = '', sonMakine = '';
+  let sonDuzen = '', sonMakine = '', sonSurusDisp = 'none', sonEylemMetin = null, sonEylemHazir = null, sonYatayDisp = '';
   setInterval(() => {
     const kip = ctx.kip.aktifAd;
     const duzen = kip === 'arac' || kip === 'santiye' || kip === 'arazi' || kip === 'minibus' ? 'dok-arac' : kip === 'yaya' ? 'dok-yaya' : 'dok-diger';
-    surusPanel.style.display = kip === 'arac' || kip === 'arazi' || kip === 'minibus' ? 'flex' : 'none';
+    const surusDisp = kip === 'arac' || kip === 'arazi' || kip === 'minibus' ? 'flex' : 'none';
+    if (surusDisp !== sonSurusDisp) { sonSurusDisp = surusDisp; surusPanel.style.display = surusDisp; }
     if (duzen !== sonDuzen) {
       kok.classList.remove('dok-arac', 'dok-yaya', 'dok-diger'); kok.classList.add(duzen);
       b.sol = b.sag = b.gaz = b.fren = b.elFreni = false; b.direksiyon = 0; aci = 0; dirUygula(); joySifirla();
@@ -131,11 +132,16 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
       sonDuzen = duzen;
     }
     const metin = etk && etk.style.display !== 'none' ? etk.textContent.replace(/^F\s*·\s*/, '').trim() : '';
-    eylem.textContent = metin ? (metin.length > 18 ? metin.slice(0, 17) + '…' : metin) : 'Etkileşim';
-    eylem.classList.toggle('hazir', !!metin);
+    const eylemMetin = metin ? (metin.length > 18 ? metin.slice(0, 17) + '…' : metin) : 'Etkileşim';
+    if (eylemMetin !== sonEylemMetin) { sonEylemMetin = eylemMetin; eylem.textContent = eylemMetin; }
+    const eylemHazir = !!metin;
+    if (eylemHazir !== sonEylemHazir) { sonEylemHazir = eylemHazir; eylem.classList.toggle('hazir', eylemHazir); }
     // bindiğin iş makinesine özel düğmeler (kepçe: kabin/bom/kol/kova, dozer: bıçak, kamyon: damper, yükleyici: kova)
     const yazi = String(vites?.textContent ?? ''), makine = kip === 'santiye' ? (MAKINE.find(([on]) => yazi.startsWith(on))?.[1] ?? '') : /^4[HL]/.test(yazi) ? 'arazi' : '';
     if (makine !== sonMakine) { for (const g of gruplar) g.style.display = g.dataset.makine === makine ? 'grid' : 'none'; sonMakine = makine; }
-    if (yatay) yatay.style.display = innerHeight > innerWidth * 1.05 ? 'flex' : 'none';
+    if (yatay) {
+      const yDisp = innerHeight > innerWidth * 1.05 ? 'flex' : 'none';
+      if (yDisp !== sonYatayDisp) { sonYatayDisp = yDisp; yatay.style.display = yDisp; }
+    }
   }, 250);
 }
