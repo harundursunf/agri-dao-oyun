@@ -770,7 +770,7 @@ export function binalarOlustur(tanimlar, zemin, malzeme, baglam, ayri = null, er
 }
 
 export function sarayOlustur(saray, zemin) {
-  return sarayKur(saray, zemin, malzeme, PALET);
+  return sarayKur(saray, zemin, malzeme, PALET, { mobil: AYAR.mobil });
 }
 
 // ---------- ağaçlar (kavak) ----------

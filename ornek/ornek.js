@@ -39,6 +39,7 @@ import { zamanKur } from './zaman.js';
 import { koylerKur } from './koyler.js';
 import { cayOcagiKur, cayOcagiGorevKur, CAY_OCAGI } from './cay-ocagi.js';
 import { avmVeriHazirla, avmKur, AVM } from './avm.js';
+import { sarayCevreVeriHazirla, sarayCevreKur, SARAY_CEVRE } from './saray-cevre.js';
 import { yolAgiKur } from './yol-agi.js';
 import { navigasyonKur } from './navigasyon.js';
 import { soforKur } from './sofor.js';
@@ -192,6 +193,8 @@ async function basla() {
   }
   // Doğubayazıt AVM (avm.js): yerindeki dolgu binalar silinir, tabanı çarpışma dizinine ve haritaya girer; yapı yaklaşınca kurulur
   if (sehir) avmVeriHazirla(sehir, duzen);
+  // İshak Paşa Sarayı çevresi (saray-cevre.js): kafenin yerindeki dolgu binalar silinir; köşk, büfe ve gişe tabanları dizine girer
+  if (sehir) sarayCevreVeriHazirla(sehir, duzen);
   meta.baslangic = { ...AVM.baslangic }; // oyun AVM'nin önünde başlar (kullanıcı isteği; veri hazırlığının başlangıcı İshak Paşa yolundaydı)
   const ekler = Object.fromEntries((await Promise.all(
     Object.entries(meta.ekler ?? {}).map(async ([k, b]) => {
@@ -568,7 +571,7 @@ async function basla() {
   ctx.kip.gec('arac');
 
   // Tembel (lazy) alt sistemler: açılış süresini <7 sn tutmak için bölgeye yaklaşınca / ilk kareden sonra kurulur
-  let binekKip = null, balonKip = null, santiyeKip = null, dogalYerler = null, cayOcagi = null, cayOcagiGorev = null, avm = null;
+  let binekKip = null, balonKip = null, santiyeKip = null, dogalYerler = null, cayOcagi = null, cayOcagiGorev = null, avm = null, sarayCevre = null;
   const cayUi = { bildir: (y) => oyunUi.bildir(y), basarimAc: (id) => oyunUi.basarimAc(id) }; // oyunUi aşağıda kurulur: yalnız çağrılınca okunur
   let yayalar = null, trafik = null, hayat = null;
   // Köyler (koyler.js): açılıştan sonra arka planda yüklenir; ızgara, yol, çamur, tabela ve yapılar kameraya göre gelir/gider
@@ -581,7 +584,7 @@ async function basla() {
   const UZAK_MENZIL = MOBIL ? 700 : 1500, _uzKure = new WeakMap(), _uzKutu = new THREE.Box3(), _uzS = new THREE.Sphere(), _uzV = new THREE.Vector3();
   const BINA_UZAK = MOBIL ? 4000 : 9000;
   const KOK_UZAK = MOBIL ? 3500 : 9000;
-  const KASABA_GRUP = new Set(['sokak', 'yerler', 'pasaj_girisleri', 'balon_alani', 'elektrik', 'gundelik_hayat', 'saray', 'avm']); // kökteki durağan ağlar bu uzaklıktan (küre yüzeyinden) sonra çizilmez // bina parçaları (LOD) bu uzaklıktan sonra çizilmez (ekranda nokta kadar, her biri bir çizim)
+  const KASABA_GRUP = new Set(['sokak', 'yerler', 'pasaj_girisleri', 'balon_alani', 'elektrik', 'gundelik_hayat', 'saray', 'avm', 'saray_cevre']); // kökteki durağan ağlar bu uzaklıktan (küre yüzeyinden) sonra çizilmez // bina parçaları (LOD) bu uzaklıktan sonra çizilmez (ekranda nokta kadar, her biri bir çizim)
   const uzakGizleGuncelle = () => {
     const kx = kamera.position.x, kz = kamera.position.z;
     for (const c of sahne.children) if (c.isLOD) c.visible = Math.hypot(c.position.x - kx, c.position.z - kz) - (c.userData.yaricap ?? 0) < BINA_UZAK; // yaricap: bina kümesi (sahne.js)
@@ -665,6 +668,10 @@ async function basla() {
     if (!avm && Math.hypot(px - AVM.x, pz - AVM.z) < (MOBIL ? 2000 : 3500)) { // Rıfkı Başkaya Cd.'deki Doğubayazıt AVM
       avm = avmKur(zemin, { maxAniso, mobil: MOBIL }); // gece ışıkları aşağıda, gün saatiyle
       sahne.add(avm.grup);
+    }
+    if (!sarayCevre && Math.hypot(px - SARAY_CEVRE.x, pz - SARAY_CEVRE.z) < (MOBIL ? 1500 : 2500)) { // saray meydanı, yollar, Seyir Teras Kafe
+      sarayCevre = sarayCevreKur(zemin, { maxAniso, mobil: MOBIL, yollar: sehir?.yollar ?? [] });
+      sahne.add(sarayCevre.grup);
     }
     cayOcagiGorev ??= cayOcagiGorevKur(ctx, cayUi); // şeker görevi: çarşıdaki bakkal
     const kt = performance.now();
@@ -1341,6 +1348,8 @@ async function basla() {
       ctx.isiklar.kare(); // sürülmeyen araçta farlar gece otomatik (arac-isiklari.js)
       isikHavuzu.guncelle(dt, kamera, zaman.gece);
       avm?.guncelle(zaman.gece); // tabela, vitrin ve kule pencereleri (yalnız değişince)
+      sarayCevre?.guncelle(zaman.gece); // fenerler ve kafe pencereleri
+      d.gruplar.saray?.userData.guncelle?.(zaman.gece); // saray gece projektörü (saray.js)
     }
 
     it = isOlc('zaman', it); // girdi, gün saati, araç farları, ışık havuzları
