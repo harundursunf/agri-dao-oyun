@@ -36,7 +36,7 @@ window.__ciz = async (ad) => {
   const buf = await off.startRendering();
   const x = buf.getChannelData(0); let tepe = 0, rms = 0; for (const v of x) { tepe = Math.max(tepe, Math.abs(v)); rms += v * v; }
   rms = Math.sqrt(rms / x.length);
-  const k = 0.95 / Math.max(tepe, 1e-6);
+  const k = 1.05; // ortak seviye: motorlar arasındaki güç farkı dosyada da duyulsun
   const n = x.length, b = new ArrayBuffer(44 + n * 2), d = new DataView(b);
   const yaz = (o, s2) => { for (let i = 0; i < s2.length; i++) d.setUint8(o + i, s2.charCodeAt(i)); };
   yaz(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); yaz(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);

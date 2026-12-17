@@ -6,30 +6,36 @@
 // debriyaj, vites geçişinde kısa kesinti, devir kesicide titreme, gaz kesince egzoz patlamaları ve gürlemesi.
 //   motosikletSesiKur(ctx, hedef, profilAdi) → { ad, guncelle(dt, s, t?), dur(), kapat(), rpm, vites }
 //   s: { hiz (m/s), gazOrani (0..1) }; t: zamanlama (çevrimdışı çizimde; yoksa ctx.currentTime)
-//   Profiller: 'sport' (sıralı 4, 14.000 d/d), 'hiper' (V4 düzensiz ateşleme, en güçlü), 'enduro' (tek silindir).
+//   Profiller: 'hiper' (V4 düzensiz ateşleme, en güçlü; temel ses), 'sport' ve 'enduro' (aynı karakterin hafif sürümleri).
 
+// Temel ses: Hiper Sport (düzensiz ateşlemeli V4; kullanıcı en iyi bunu buldu). Diğer motosikletler bu karakterin
+// daha hafif sürümlerini kullanır (güç: sertlik, ses düzeyi, patlama azalır; motor küçüldükçe rezonanslar biraz incelir),
+// kendi devir aralıkları ve vites hızlarıyla.
+const HIPER = {
+  ates: [0, 90, 290, 380], silAmp: [1.06, 0.94, 1.02, 0.98], cevrim: 10,
+  rolanti: 1250, kesici: 14500, kalkis: 6000, vites: [140, 185, 222, 255, 280, 299],
+  katman: [2400, 6200, 11800],
+  rez: [[175, 0.0065, 1.0], [520, 0.003, 0.42], [1250, 0.0015, 0.2]], gurultu: [0.42, 0.0021],
+  govde: 105, sert: 1.6, patlama: 1.0, ses: 1.25, emme: 1.0, parlak: [750, 6800],
+};
+// guc: 1 = Hiper; incelik: rezonans frekans çarpanı (küçük motor → biraz daha ince)
+function hiperTuret(guc, incelik, ek) {
+  return {
+    ...HIPER,
+    rez: HIPER.rez.map(([f, tau, a]) => [f * incelik, tau / Math.sqrt(incelik), a]),
+    gurultu: [HIPER.gurultu[0] * (0.85 + 0.15 * guc), HIPER.gurultu[1]],
+    govde: HIPER.govde * incelik,
+    sert: HIPER.sert * guc, patlama: HIPER.patlama * guc * guc, ses: HIPER.ses * (0.55 + 0.45 * guc),
+    emme: HIPER.emme * (0.7 + 0.3 * guc), parlak: [HIPER.parlak[0] * incelik, HIPER.parlak[1]],
+    ...ek,
+  };
+}
 export const MOTOR_SES = {
-  sport: {
-    ates: [0, 180, 360, 540], silAmp: [1, 0.95, 1.03, 0.98], cevrim: 10,
-    rolanti: 1350, kesici: 14000, kalkis: 6500, vites: [135, 175, 210, 240, 270, 299],
-    katman: [2600, 6600, 11800],
-    rez: [[270, 0.0042, 0.8], [790, 0.0021, 0.38], [1700, 0.0011, 0.16]], gurultu: [0.32, 0.0015],
-    govde: 150, sert: 1.0, patlama: 0.5, ses: 0.95, emme: 0.9, parlak: [900, 7500],
-  },
-  hiper: {
-    ates: [0, 90, 290, 380], silAmp: [1.06, 0.94, 1.02, 0.98], cevrim: 10,
-    rolanti: 1250, kesici: 14500, kalkis: 6000, vites: [140, 185, 222, 255, 280, 299],
-    katman: [2400, 6200, 11800],
-    rez: [[175, 0.0065, 1.0], [520, 0.003, 0.42], [1250, 0.0015, 0.2]], gurultu: [0.42, 0.0021],
-    govde: 105, sert: 1.6, patlama: 1.0, ses: 1.25, emme: 1.0, parlak: [750, 6800],
-  },
-  enduro: {
-    ates: [0], silAmp: [1], cevrim: 8,
-    rolanti: 1650, kesici: 11500, kalkis: 5200, vites: [55, 80, 100, 120, 140, 160],
-    katman: [2200, 5200, 9500],
-    rez: [[112, 0.011, 1.0], [320, 0.005, 0.46], [880, 0.0022, 0.22]], gurultu: [0.55, 0.0032],
-    govde: 85, sert: 1.35, patlama: 0.6, ses: 1.05, emme: 0.7, parlak: [550, 4500],
-  },
+  hiper: HIPER,
+  // Süper Sport: aynı karakter, biraz daha hafif ve ince; 14.000 d/d
+  sport: hiperTuret(0.86, 1.08, { rolanti: 1300, kesici: 14000, kalkis: 6400, vites: [135, 175, 210, 240, 270, 299], katman: [2500, 6400, 11600] }),
+  // Enduro: en hafif sürüm; 11.500 d/d, kısa vitesler
+  enduro: hiperTuret(0.72, 1.16, { rolanti: 1500, kesici: 11500, kalkis: 5200, vites: [55, 80, 100, 120, 140, 160], katman: [2200, 5200, 9800] }),
 };
 
 const ONBELLEK = new WeakMap(); // ctx → { profil → tamponlar }
