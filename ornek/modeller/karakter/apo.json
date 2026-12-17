@@ -1,0 +1,56 @@
+{
+  "ad": "apo",
+  "kaynak": "agri-oyun deposu, dal apo-karakter (72e74c6): karakter 'apo-gundelik' (MakeHuman/MPFB 2.0.18 + Blender 5.2.5, GitHub Actions iş akışı 50141335309). Giysi oyunda siyah kazak ve koyu pantolona boyanır; kasket, bıyık ve kır saç ornek/apo-aksesuar.js",
+  "boy_m": 1.724,
+  "adim_hizi_m_sn": {
+    "yuru": 1.116,
+    "kos": 6.016,
+    "hizli_kos": 9.059
+  },
+  "basan_kare_oran": {
+    "yuru": [
+      0,
+      0.5
+    ],
+    "kos": [
+      0.95,
+      0.475
+    ],
+    "hizli_kos": [
+      0.85,
+      0.4
+    ]
+  },
+  "klipler": [
+    {
+      "ad": "bekle",
+      "kaynak": "Quaternius UAL1 Idle_Loop",
+      "sure_s": 2.5
+    },
+    {
+      "ad": "yuru",
+      "kaynak": "Quaternius UAL1 Walk_Loop",
+      "sure_s": 1.3333
+    },
+    {
+      "ad": "kos",
+      "kaynak": "Quaternius UAL1 Jog_Fwd_Loop",
+      "sure_s": 0.9333
+    },
+    {
+      "ad": "hizli_kos",
+      "kaynak": "Quaternius UAL1 Sprint_Loop",
+      "sure_s": 0.6667
+    }
+  ],
+  "ucgen": {
+    "pc": 13688,
+    "mobil": 13688
+  },
+  "cizim": {
+    "pc": 6,
+    "mobil": 6
+  },
+  "lisans": "MakeHuman sistem varlıkları ve MPFB verisi CC0; animasyonlar Quaternius Universal Animation Library CC0 (LISANSLAR.md)",
+  "not": "Çay ocağındaki Apo: yaşlı erkek (age 0.8, ten old_caucasian_male), oyuncunun seçebileceği karakterlerden değil"
+}

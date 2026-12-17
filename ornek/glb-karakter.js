@@ -23,6 +23,7 @@ export const KARAKTER_SECENEKLERI = [
 ];
 const GLB = {
   makehuman: { dosya: 'makehuman-erkek', mobilAyri: false },
+  apo: { dosya: 'apo', mobilAyri: false }, // çay ocağındaki Apo (oturan-oyuncu.js karakter: 'apo'); oyuncu seçeneği değil
 };
 const ANAHTAR = 'oyuncuKarakter', VARSAYILAN = 'makehuman', OLAY = 'oyuncukarakter';
 const gecerli = (k) => KARAKTER_SECENEKLERI.some((s) => s.kod === k);

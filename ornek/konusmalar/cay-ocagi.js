@@ -74,6 +74,8 @@ export const CUMLELER = {
   a31: { kim: 'apo', grup: 'hikaye', ku: 'Lawo, ev sê şîret ji bo te jî ne. Rêya mezin bernede, ya ku ne karê te be pirs neke, û hêrsa xwe heta sibê bihêle.', tr: 'Oğlum, bu üç öğüt senin için de. Ana yoldan ayrılma, seni ilgilendirmeyeni sorma, öfkeni sabaha bırak.' },
   o14: { kim: 'oyuncu', ku: 'Xwedê ji te razî be, apo. Ez ê ji bîr nekim.', tr: 'Allah senden razı olsun amca. Unutmayacağım.' },
   a32: { kim: 'apo', grup: 'hikaye', ku: 'Û li rê hêdî bajo, lawo!', tr: 'Ve yolda yavaş sür oğlum!' },
+  // Öğüt isteme (tanıtım videosu 2, 2026-12-17): oyuncu öğüt ister, Apo "Baş e, lawo. Guh bide." (a23) deyip üç öğüdü verir
+  o15: { kim: 'oyuncu', ku: 'Apo, şîretekê li min bike.', tr: 'Amca, bana bir öğüt ver.' },
 };
 
 // Akış. Düğüm: { soyle: [id] | (d) => [id], sec: [{ c: id, git, bir }], git: düğüm | (d) => düğüm, eylem: ad, kamera: { id: çekim } }

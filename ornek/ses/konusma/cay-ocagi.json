@@ -317,6 +317,13 @@
    "kim": "apo",
    "kayit": "_tamami-apo-hikaye.wav",
    "bas": 72.56
+  },
+  "o15": {
+   "sure": 2.05,
+   "soz": "Apo, şîretekê lı mın bıke.",
+   "kim": "oyuncu",
+   "kayit": "_tamami-oyuncu-ek.wav",
+   "bas": 0
   }
  },
  "model": "gemini-3.8-flash-tts"

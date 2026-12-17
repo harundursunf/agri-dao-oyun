@@ -17,3 +17,11 @@ Klipler, Quaternius Universal Animation Library (UAL1) kliplerinden MakeHuman is
 (`blender/yeniden-hedef.py`): `bekle` ← Idle_Loop, `yuru` ← Walk_Loop, `kos` ← Jog_Fwd_Loop, `hizli_kos` ← Sprint_Loop.
 
 - Lisans: CC0 1.0. Kaynak: https://quaternius.com/
+
+## Apo (çay ocağı) — MakeHuman / MPFB (CC0)
+
+`apo.glb`: `C:/agrioyun` deposunun `apo-karakter` dalında (`araclar/veri/karakterler.json` → `apo-gundelik`) GitHub Actions'ta
+Blender 5.2.5 ve MPFB 2.0.18 ile üretildi (iş akışı 50141335309); dosya değiştirilmeden kopyalandı. Vekil ağ `male1591`, yaş 0,8
+(≈64), ten `old_caucasian_male`, saç `short04`, giysi `male_casualsuit02` + `shoes02`. Oyunda giysi siyah kazak ve koyu pantolona
+boyanır (göğüsteki MakeHuman logosu ve kol şeritleri görünmez); kasket, kır pala bıyık ve kır saç kodla eklenir (`ornek/apo-aksesuar.js`).
+Lisans: CC0 1.0 (MakeHuman sistem varlıkları ve MPFB verisi); klipler Quaternius UAL1 (CC0).
