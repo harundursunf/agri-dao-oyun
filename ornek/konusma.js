@@ -8,7 +8,7 @@
 //     bitince(durum)                               konuşma bitti ya da geçildi (oyuncuyu kaldır, kipi geri ver)
 //   k.seslen({ ad, veri }, id, { konum: () => Vector3 }) → konuşma dışında tek cümle + baş üstü balon (ör. "Lawo, were…")
 // Ekran: üst/alt sinema şeritleri, altta kutu: konuşanın adı (renkli hap), Kurmancî büyük, Türkçe çevirisi küçük ve italik
-// (C:\KürtçeReels altyazı düzeni). Yazı sesle birlikte akar; dokun / Boşluk / Enter / F: hızlandır, sonra ilerle.
+// (C:\KürtçeReels altyazı düzeni). Satır bir kerede görünür, o an söylenen kelime büyür; dokun / Boşluk / Enter / F: ilerle.
 // Seçenekler 1–3 tuşları ya da dokunarak. Sağ üstte "Geç". Ses: ornek/ses/konusma/<ad>/<id>.mp3 (yoksa yazı süresiyle akar).
 // Oyunun sessiz ayarına (M) uyar. Konuşma sürerken oyun arayüzü gizlenir, kamera kip içindedir (oyuncu yürümez).
 import * as THREE from './lib/three.module.js';
@@ -26,6 +26,9 @@ const STIL = `
 #konusmaKatman .kz-govde{flex:1;min-width:0}
 #konusmaKatman .kz-ad{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.12em;padding:3px 10px;border-radius:999px;color:#1a120a;background:var(--renk);margin-bottom:7px}
 #konusmaKatman .kz-ku{font-size:clamp(17px,2.4vw,24px);line-height:1.35;font-weight:600;min-height:1.35em}
+#konusmaKatman .kz-ku{word-spacing:.32em}
+#konusmaKatman .kz-ku span{display:inline-block;word-spacing:normal;transform-origin:50% 80%;transition:transform .14s ease-out}
+#konusmaKatman .kz-ku span.simdi{transform:scale(1.2)}
 #konusmaKatman .kz-tr{font-size:clamp(13px,1.6vw,16px);line-height:1.35;color:#d9cdbb;font-style:italic;margin-top:5px;min-height:1.3em;opacity:0;transition:opacity .4s}
 #konusmaKatman .kz-tr.gor{opacity:1}
 #konusmaKatman .kz-devam{position:absolute;right:16px;bottom:10px;font-size:15px;color:#f0b64a;opacity:0;animation:kzZip 1s infinite}
@@ -186,18 +189,20 @@ export function konusmaSistemi(ctx) {
     adEl.textContent = kisi.ad ?? kim.toUpperCase();
     portreEl.innerHTML = PORTRE[kisi.portre] ?? PORTRE.genc;
   }
-  // Kurmancî satır: karaokede kelime kelime span, öbürlerinde harf harf akan yazı
+  // Kurmancî satır bir kerede görünür; kelimeler ayrı span: o an söylenen kelime büyür (karaokede sarı).
+  // Zamanlama: harf sayısı + noktalamada duraklama payı, sesin süresine yayılır.
   function satirYazisiKur() {
-    satir.gosterilen = -1; satir.kelimeler = null;
-    if (tema !== 'karaoke') { kuEl.textContent = ''; return; }
-    kuEl.textContent = '';
-    let i = 0; satir.kelimeler = [];
+    satir.simdi = -2; kuEl.textContent = ''; satir.kelimeler = [];
+    let top = 0;
     for (const parca of satir.metin.split(/(\s+)/)) {
-      if (/^\s+$/.test(parca)) { kuEl.append(parca); i += parca.length; continue; }
       if (!parca) continue;
+      if (/^\s+$/.test(parca)) { kuEl.append(parca); continue; }
       const sp = document.createElement('span'); sp.textContent = parca; kuEl.append(sp);
-      satir.kelimeler.push({ sp, bas: i, son: i + Array.from(parca).length }); i += Array.from(parca).length;
+      const harf = Math.max(1, Array.from(parca.replace(/[^\p{L}\p{N}]/gu, '')).length);
+      const durak = /[.!?…:]$/.test(parca) ? 4 : /[,;]$/.test(parca) ? 2.5 : 0;
+      satir.kelimeler.push({ sp, bas: top, son: top + harf }); top += harf + durak;
     }
+    satir.toplam = top;
   }
   const _bv = new THREE.Vector3();
   function balonYerlestir() { // balon teması: konuşanın başının üstüne (görünmüyorsa alta)
@@ -260,7 +265,7 @@ export function konusmaSistemi(ctx) {
 
   // ---- durum ----
   let aktif = null;          // { tanim, durum, iptal, oncekiKip }
-  let satir = null;          // { id, kim, harfler, sure, t, bekle, bitti, cozum, kaynak }
+  let satir = null;          // { id, kim, metin, kelimeler, sure, t, bekle, cozum, kaynak }
   let secim = null;          // { cozum, sayi }
   let siddet = 0;
   temaAyarla(temaOku());
@@ -276,9 +281,8 @@ export function konusmaSistemi(ctx) {
     cekim.fov = c.fov ?? 45; cekim.t = 0; cekim.gecis = gecis;
   }
 
-  function ilerle() {
+  function ilerle() { // dokun / Boşluk: sıradaki satıra geç
     if (secim || !satir) return;
-    if (satir.t < satir.yaziSure) { satir.t = satir.yaziSure; return; } // önce yazıyı tamamla
     satirBitir();
   }
   function satirBitir() {
@@ -296,10 +300,9 @@ export function konusmaSistemi(ctx) {
     kuEl.textContent = ''; trEl.textContent = c.tr; trEl.classList.remove('gor'); devamEl.classList.remove('gor');
     const buf = await tampon(tanim.ad, id);
     if (aktif?.iptal) return;
-    const harfler = Array.from(c.ku);
-    const sure = buf ? buf.duration : Math.max(1.2, harfler.length * 0.065);
+    const sure = buf ? buf.duration : Math.max(1.2, Array.from(c.ku).length * 0.065);
     return new Promise((cozum) => {
-      satir = { id, kim: c.kim, metin: c.ku, harfler, sure, yaziSure: sure * 0.9, t: 0, gosterilen: -1, cozum,
+      satir = { id, kim: c.kim, metin: c.ku, sure, t: 0, cozum,
         bekle: Math.max(0.9, c.tr.length * 0.03), kaynak: null, kelimeler: null };
       satirYazisiKur(); balonYerlestir();
       satir.kaynak = cal(buf); caliyor = satir.kaynak;
@@ -402,14 +405,14 @@ export function konusmaSistemi(ctx) {
       siddet += (sesSiddeti() - siddet) * Math.min(1, dt * 18);
       if (satir) {
         if (!api.dondur) satir.t += dt;
-        const n = Math.min(satir.harfler.length, Math.floor(satir.harfler.length * Math.min(1, satir.t / Math.max(0.25, satir.yaziSure))));
-        if (n !== satir.gosterilen) {
-          satir.gosterilen = n;
-          if (satir.kelimeler) for (const k of satir.kelimeler) { k.sp.classList.toggle('gecti', k.son <= n); k.sp.classList.toggle('simdi', k.bas <= n && n < k.son); }
-          else kuEl.textContent = satir.harfler.slice(0, n).join('');
+        const u = (satir.t / Math.max(0.3, satir.sure * 0.96)) * satir.toplam;
+        const simdi = u >= satir.toplam ? -1 : satir.kelimeler.findIndex((k) => k.bas <= u && u < k.son);
+        if (simdi !== satir.simdi) {
+          satir.simdi = simdi;
+          satir.kelimeler.forEach((k, i) => { k.sp.classList.toggle('simdi', i === simdi); k.sp.classList.toggle('gecti', k.son <= u); });
         }
-        if (satir.t > 0.25) trEl.classList.add('gor');
-        if (n >= satir.harfler.length) devamEl.classList.add('gor');
+        if (satir.t > 0.15) trEl.classList.add('gor');
+        if (satir.t >= satir.sure) devamEl.classList.add('gor');
         balonYerlestir();
         if (!api.dondur && satir.t >= satir.sure + satir.bekle) satirBitir();
       }
@@ -474,7 +477,7 @@ export function konusmaSistemi(ctx) {
     get tema() { return tema; },
     temaAyarla,
     dondur: false, // deneme: satırı ekranda tut
-    satirOrani(r) { if (satir) satir.t = satir.yaziSure * r; }, // deneme: yazının ne kadarı akmış
+    satirOrani(r) { if (satir) satir.t = satir.sure * r; }, // deneme: sesin ne kadarı geçmiş
     // denetim için: ekranda ne var
     get ekran() { return aktif ? { ad: adEl.textContent, ku: kuEl.textContent, tr: trEl.textContent, secenek: [...secEl.querySelectorAll('span')].map((s) => s.textContent), satir: satir?.id ?? null } : null; },
     sec, ilerle,

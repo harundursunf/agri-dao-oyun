@@ -17,7 +17,6 @@ import * as SOHBET from './konusmalar/cay-ocagi.js';
 import { oturanOyuncuKur } from './oturan-oyuncu.js';
 import { DAMGA_YERLERI, BASARIMLAR } from './oyun-ui.js';
 import { DOGAL_NOKTALAR } from './dogal.js';
-import { DAG_NOKTALAR } from './dag.js';
 
 export const YAZI = { baslik: 'STARBUCKS DOğUBAYAZIT', alt: 'ÇAY LOVE YOU', no: '04', bufe: 'BÜFE' };
 
@@ -465,18 +464,17 @@ export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } =
     const poz = dinleyen.clone().addScaledVector(yon, -1.05).addScaledVector(yan, 0.55); poz.y += 0.16;
     return { poz, bak: konusan.clone().add(_b.set(0, -0.06, 0)), fov, kayma: yon.clone().multiplyScalar(0.02) };
   }
-  const zirve = DAG_NOKTALAR.zirve;
   function cekim(ad) {
     const a = apoBas(new THREE.Vector3()), o = oturan.basKonum(new THREE.Vector3());
     if (ad === 'apo') return omuzdan(a, o);
     if (ad === 'oyuncu') return omuzdan(o, a);
     if (ad === 'genis') { const poz = L(2.85, 1.55, 6.4), bak = L(2.8, 0.95, 1.4); return { poz, bak, fov: 42, kayma: bak.clone().sub(poz).normalize().multiplyScalar(0.05) }; }
-    if (ad === 'cephe') { const poz = L(0.3, 1.6, 8.2), bak = L(0.3, 2.05, 0); return { poz, bak, fov: 50, kayma: bak.clone().sub(poz).normalize().multiplyScalar(0.12) }; }
+    // tabela ve dağ çekimlerinde de konuşanlar kadrajda: yol tarafından, cephe yazısı / dağ arkada
+    if (ad === 'cephe') { const poz = L(0.9, 1.55, 7.4), bak = L(1.4, 1.5, 0.6); return { poz, bak, fov: 54, kayma: bak.clone().sub(poz).normalize().multiplyScalar(0.06) }; }
     if (ad === 'masa') return { poz: L(2.75, 1.3, 3.3), bak: L(2.78, 0.82, 1.3), fov: 40, kayma: new THREE.Vector3(0, -0.012, 0) };
-    if (ad === 'dag') { // yapının sağından Ağrı Dağı'na (zirve buradan doğuda, yapının ardında)
-      const poz = L(6.8, 1.5, 3.4), hedef = new THREE.Vector3(zirve.x, 4300, zirve.z);
-      const bak = poz.clone().add(hedef.sub(poz).normalize().multiplyScalar(60));
-      return { poz, bak, fov: 40, kayma: new THREE.Vector3(0, 0.03, 0) };
+    if (ad === 'dag') { // Ağrı Dağı damın üstünde görünsün diye geriden (dam açısı < zirve açısı ~13°), ikisi önde
+      const poz = L(1.7, 1.5, 9.8), bak = L(2.3, 1.8, 0.4);
+      return { poz, bak, fov: 44, kayma: bak.clone().sub(poz).normalize().multiplyScalar(0.05) };
     }
     return omuzdan(a, o);
   }
