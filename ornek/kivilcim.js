@@ -20,7 +20,7 @@ function parilti() {
   return _doku;
 }
 
-export function kivilcimKur({ sahne, zemin, mobil = false, derle = null, aktif = () => null }) {
+export function kivilcimKur({ sahne, zemin, mobil = false, derle = null, aktif = () => null, ses = null }) {
   const N = mobil ? 96 : 220, AZ = mobil ? 0.6 : 1;
   const p = new Float32Array(N * 3), v = new Float32Array(N * 3), om = new Float32Array(N), om0 = new Float32Array(N), zy = new Float32Array(N);
   const IZ = [0, 0.026, 0.058], IZ_PARL = [1, 0.62, 0.3]; // baş + iki iz örneği (s geriye) ve parlaklıkları
@@ -39,7 +39,7 @@ export function kivilcimKur({ sahne, zemin, mobil = false, derle = null, aktif =
   sahne.add(parlama);
   let parlamaOmur = 0;
 
-  let canli = 0, sira = 0, birikim = 0, sonDt = 1 / 60, sonPatlama = -1, saat = 0;
+  let canli = 0, sira = 0, birikim = 0, sonDt = 1 / 60, sonPatlama = -1, saat = 0, surtunme = 0, surtunmeOnce = 0;
   // açılışta bir kez derle (görünürken), sonra boşsa gizle
   grup.visible = true; parlama.visible = true;
   Promise.all([grup, parlama].map((o) => Promise.resolve(derle ? derle(o) : null).catch(() => {}))).finally(() => { if (!canli) grup.visible = false; if (parlamaOmur <= 0) parlama.visible = false; });
@@ -78,7 +78,9 @@ export function kivilcimKur({ sahne, zemin, mobil = false, derle = null, aktif =
       sonPatlama = saat;
       yay(x, y, z, Math.round((18 + 22 * Math.min(1, siddet / 2)) * AZ), 0.8 + 0.3 * Math.min(2, siddet), vx, vz);
       parla(x, y, z, Math.min(1, siddet / 2));
+      ses?.carpmaSesi?.(siddet);
     } else {
+      surtunme = Math.max(surtunme, Math.min(1, (hiz - 2.2) / 9));
       birikim += (hiz - 2.2) * 9 * sonDt * AZ;
       const k = Math.floor(birikim);
       if (k > 0) { birikim -= k; yay(x, y, z, Math.min(k, 6), 0.55, vx, vz); }
@@ -94,10 +96,13 @@ export function kivilcimKur({ sahne, zemin, mobil = false, derle = null, aktif =
     sonPatlama = saat;
     yay(x, y, z, Math.round((16 + 18 * Math.min(1, siddet / 2)) * AZ), 0.75 + 0.25 * Math.min(2, siddet), bx, bz);
     parla(x, y, z, Math.min(1, siddet / 2));
+    ses?.carpmaSesi?.(siddet);
   }
 
   function guncelle(dt) {
     saat += dt; sonDt = Math.min(dt, 0.1);
+    if (surtunme || surtunmeOnce) ses?.surtunmeGuncelle?.(surtunme); // sürtünme sesi: temas bitince bir kez 0
+    surtunmeOnce = surtunme; surtunme = 0;
     if (parlamaOmur > 0) { parlamaOmur -= dt; parlama.material.opacity = Math.max(0, parlamaOmur / 0.13); if (parlamaOmur <= 0) parlama.visible = false; }
     if (!grup.visible) return;
     dt = Math.min(dt, 0.05);

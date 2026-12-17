@@ -1081,7 +1081,7 @@ async function basla() {
   });
   // çarpışma kıvılcımları (kivilcim.js): duvara, engele ya da araca vurunca; duvar boyunca sürtünürken
   let kivilcim = null;
-  sonra('kivilcim', () => { kivilcim = kivilcimKur({ sahne, zemin, mobil: MOBIL, derle, aktif: () => ctx.kip.konum() }); window.__kivilcim = kivilcim; });
+  sonra('kivilcim', () => { kivilcim = kivilcimKur({ sahne, zemin, mobil: MOBIL, derle, aktif: () => ctx.kip.konum(), ses }); window.__kivilcim = kivilcim; });
   sonra('kirTrafik', () => {
     // kasaba dışı trafik (Gemini: kir-trafik.js): Gürbulak yolunda tırlar ve otobüsler, köy yollarında traktör, kamyonet, minibüs
     try { ctx.kirTrafik = kirTrafikKur(ctx, { mobil: MOBIL, sahne, zemin, darbeCb: (s) => { isler.darbe(s); kivilcim?.aracDarbe(s); }, geceAl: () => zaman?.gece ?? 0 }); window.__kirTrafik = ctx.kirTrafik; } catch (h) { console.warn('kır trafiği kurulamadı', h); }
@@ -1453,8 +1453,9 @@ async function basla() {
       ilkKare = false;
       acilisIsaret('ilkKare');
       yukle(100, 'Hazır');
-      durum.style.display = 'none';
-      oyunUi.menuGoster();
+      // açılış introsu bitmeden menüye geçme (index.html; dokununca geçilir). Deneme tarayıcısında intro kapalı: hemen
+      const menuyeGec = () => { durum.style.display = 'none'; oyunUi.menuGoster(); };
+      if (window.__introBitti && !window.__introBittiMi) window.__introBitti.then(menuyeGec); else menuyeGec();
       requestAnimationFrame(() => { // menü ekrana geldi: açılış süreleri günlüğe (telefon) ve konsola
         acilisIsaret('menu');
         const paralel = !!renderer.extensions?.has?.('KHR_parallel_shader_compile');
