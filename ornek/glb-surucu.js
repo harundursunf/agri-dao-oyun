@@ -14,6 +14,8 @@ import { dunyaKonum, dunyadaDondur, yonelt, ikiKemikIK } from './iskelet-ik.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
 const _p = new THREE.Vector3(), _gq = new THREE.Quaternion(), _s = new THREE.Vector3();
+// bilek hedefi simidin saat 9/3 noktasına göre (elKok yerelinde: dışa, yukarı, sürücüye doğru, m)
+const BILEK = [0.075, -0.03, 0.075];
 
 // Araç kurulurken: sürücü GLB karakter mi olacak (çizim seçili değilse)
 export const glbSurucuSecili = () => secimDurumu.kod !== 'cizim';
@@ -59,7 +61,10 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimP
   // bu duruştan yeniden çözülür.
   function kur(k) {
     const B = (a) => kemik[a];
-    grup.updateMatrixWorld(true);
+    // Üst zincirle birlikte taze dünya matrisleri: araç bu karede yer değiştirdiyse (garajdan seçilip oyuncunun yanına
+    // getirildi, ışınlandı) matrixWorld henüz eski konumdadır; dunyaKonum üst zinciri tazeler, bas.localToWorld tazelemez.
+    // Karışınca sürücü aradaki uzaklık kadar (yüzlerce metre) öteye oturuyordu: kabinde kollar ve eller görünmüyordu.
+    grup.updateWorldMatrix(true, true);
     const yerel = (o, v = new THREE.Vector3()) => grup.worldToLocal(dunyaKonum(o, v));
     const dunya = (x, y, z, v = new THREE.Vector3()) => grup.localToWorld(v.set(x, y, z));
     grup.matrixWorld.decompose(_p, _gq, _s);
@@ -95,14 +100,14 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimP
     // direksiyon gözden ~0,6 m ileride (oyunun kabinleri çizim sürücüye göre): kollar yetişsin diye gövde öne alınır
     // (en çok 0,38 m). Kabin kamerasında baş gizli ve kameranın çevresi kesilir (KESME); dışarıdan sürücü biraz önde oturur.
     {
-      elKok.updateMatrixWorld(true);
+      elKok.updateWorldMatrix(true, true);
       let one = 0;
       for (const y of ['l', 'r']) {
         const ust = B(`upperarm_${y}`), alt = B(`lowerarm_${y}`), uc = B(`hand_${y}`);
         if (!ust || !alt || !uc) continue;
         const o = yerel(ust), L = (o.distanceTo(yerel(alt)) + yerel(alt).distanceTo(yerel(uc))) * 0.92;
         const sx = Math.sign(o.x - ex) || 1, sg = sx > 0 ? -1 : 1;
-        const h = grup.worldToLocal(_v.set(sg * R + sg * 0.035, -0.02, 0.055).applyMatrix4(elKok.matrixWorld)); // kollar()'daki bilek hedefi
+        const h = grup.worldToLocal(_v.set(sg * R + sg * BILEK[0], BILEK[1], BILEK[2]).applyMatrix4(elKok.matrixWorld)); // kollar()'daki bilek hedefi
         const yan = (h.x - o.x) ** 2 + (h.y - o.y) ** 2;
         one = Math.max(one, (h.z - o.z) - Math.sqrt(Math.max(0, L * L - yan)));
       }
@@ -141,9 +146,12 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimP
       if (!b) continue;
       const q = oturus.get(b); if (q) b.quaternion.copy(q);
     }
+    // araç bu karede ilerledi ama dünya matrisleri çizimde tazelenir: hedef (direksiyon) ve kemikler aynı karede olsun
+    // (yoksa eller bir karelik yol kadar, 45 km/sa'te ~20 cm, direksiyonun gerisinde kalır)
+    grup.updateWorldMatrix(true, false);
     model.updateMatrixWorld(true);
     grup.matrixWorld.decompose(_p, _gq, _s);
-    elKok.updateMatrixWorld(true);
+    elKok.updateWorldMatrix(true, true);
     for (const z of kolZincir) {
       // tutma noktası: simidin saat 9 (sürücünün solu) ya da 3'ü; elKok yerelinde -X sürücünün solu (arac-ic.js)
       const s = z.sx > 0 ? -1 : 1;
@@ -152,11 +160,12 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimP
       const yf = simit?.userData?.yaricap;
       const hx = s * (yf ? yf((s > 0 ? 0 : Math.PI) + elKok.rotation.z - simit.rotation.z) : R);
       _m.copy(elKok.matrixWorld);
-      // bilek simidin dışında ve sürücü tarafında; el simidin önünden içeri doğru sarar
-      _t.set(hx + s * 0.035, -0.02, 0.055).applyMatrix4(_m);
+      // bilek simidin dışında ve sürücü tarafında; avuç simidin üstünde, parmaklar simidi önden sarar (orta parmak ileri ve
+      // biraz içe bakar). Önceden bilek simide çok yakındı, parmaklar merkeze uzanıyordu: el direksiyonun kollarını tutar gibiydi
+      _t.set(hx + s * BILEK[0], BILEK[1], BILEK[2]).applyMatrix4(_m);
       _k.set(z.sx * 0.9, -1, -0.5).applyQuaternion(_gq); // dirsek aşağı-dışa-geriye
       ikiKemikIK(z.ust, z.alt, z.uc, _t, _k);
-      if (z.orta) yonelt(z.uc, z.orta, _w.set(hx - s * 0.012, 0.02, -0.02).applyMatrix4(_m));
+      if (z.orta) yonelt(z.uc, z.orta, _w.set(hx + s * 0.01, -0.035, -0.11).applyMatrix4(_m));
     }
   }
 
