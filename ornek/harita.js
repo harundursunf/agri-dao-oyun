@@ -25,6 +25,8 @@ export const HIZLI_DURAKLAR = [
   { id: 'nuh',           ad: "Durupınar (Nuh'un Gemisi)",    x: DOGAL_NOKTALAR.nuh.x + 68,     z: DOGAL_NOKTALAR.nuh.z - 22,     yon: -1.3,  arac: true,  not: 'Telçeker yakını gemi izi (~1.960 m)' },
   { id: 'meteor',        ad: 'Meteor Çukuru',                x: DOGAL_NOKTALAR.meteor.x - 32,  z: DOGAL_NOKTALAR.meteor.z + 6,   yon: 1.5,   arac: true,  not: 'Sarıçavuş / Gürbulak yakını (~1.670 m)' },
   { id: 'cayocagi',      ad: CAY_OCAGI.ad,                   x: CAY_OCAGI.durak.x,            z: CAY_OCAGI.durak.z,            yon: CAY_OCAGI.durak.yon, arac: true, not: 'Iğdır yolu, Ağrı Dağı manzaralı çay ocağı (~1.650 m)' },
+  // av sahası (av-saha.js AV_SAHASI: orman yolunun sonundaki açıklık; ışınlanma "Ava çık" ile av kipine)
+  { id: 'av',            ad: 'Av Sahası',                    x: -4480, z: -17790, yon: 0.1, arac: true, av: true, not: 'Bardaklı koruluğu · tavşan, geyik (tüfekle yürüyerek)' },
 ];
 
 // OSM yer türleri → harita simgesi, kategori (katman) ve Türkçe tür adı
@@ -223,6 +225,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
 
   function git(durak) { // ışınlanma (şimdiki gibi): köy, durak, minibüs durağı
     if (durak.sofor && ctx.sofor) { ctx.sofor.minibuseBin(); kapat(); return; }
+    if (durak.av) { kapat(); isinlan(durak, 'av'); return; } // av sahası: tüfekle, yürüyerek
     let kip;
     if (!durak.arac || seciliYontem === 'yaya') kip = 'yaya';
     else if (seciliYontem === 'arazi') kip = ctx.arazi ? 'arazi' : 'arac';
@@ -241,7 +244,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     const e = secimEl.querySelector('.hrEylem');
     const btn = (yazi, f, ana = false) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = yazi; if (ana) b.className = 'ana'; b.addEventListener('click', f); e.appendChild(b); };
     btn('Yol tarifi', () => yolTarifi(s), true);
-    if (s.isinla) btn('Işınlan', s.isinla);
+    if (s.isinla) btn(s.av ? '🎯 Ava çık' : 'Işınlan', s.isinla, !!s.av);
     btn('✕', () => sec(null));
     secimEl.style.display = 'flex';
     if (merkezle) { cx = s.x; cz = s.z; if (mpp > (s.tur === 'tarla' ? 4 : 40)) mpp = s.tur === 'koy' ? 6 : s.tur === 'yer' ? 2.5 : s.tur === 'tarla' ? 2.2 : 12; sinirla(); ayrintiIste(); }
@@ -253,7 +256,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     ctx.nav.hedefAyarla({ x: h.x, z: h.z, ad: s.ad });
     kapat();
   }
-  const durakSecim = (d) => ({ tur: 'durak', ad: d.ad, alt: d.not, x: d.x, z: d.z, isinla: () => git(d) });
+  const durakSecim = (d) => ({ tur: 'durak', ad: d.ad, alt: d.not, x: d.x, z: d.z, av: !!d.av, isinla: () => git(d) });
   const koySecim = (k) => { const dur = k.durak(); return { tur: 'koy', ad: k.ad, alt: `${k.tur === 'village' ? 'Köy' : 'Mezra'} · ${k.bina} yapı`, x: k.x, z: k.z, hedef: { x: dur.x, z: dur.z }, isinla: () => git(koyDuragi(k)) }; };
   const yerSecim = (y) => ({ tur: 'yer', ad: y.ad, alt: y.s[2], x: y.x, z: y.z });
   // tarla işleri (Gemini'nin tarla modülü: ctx.tarla.isler() → yüklü köylerdeki işler)
@@ -276,7 +279,9 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     const uy = (ad) => !q || kucuk(ad).includes(q);
     if (sd && uy(sd.ad)) ekle(`🚐 ${sd.ad}`, sd.not, () => sec(durakSecim(sd), true), true);
     const dl = tumDuraklar().filter((d) => uy(d.ad) || uy(d.not));
-    if (dl.length) { bas('Duraklar'); for (const d of dl) ekle(d.ad, `${d.not} · ${d.arac ? 'Araç / Yaya' : 'Yaya'}`, () => sec(durakSecim(d), true)); }
+    const avD = dl.find((d) => d.av);
+    if (avD) ekle(`🎯 Ava çık · ${avD.ad}`, avD.not, () => sec(durakSecim(avD), true), true);
+    if (dl.length) { bas('Duraklar'); for (const d of dl) if (!d.av) ekle(d.ad, `${d.not} · ${d.arac ? 'Araç / Yaya' : 'Yaya'}`, () => sec(durakSecim(d), true)); }
     const tq = tl.filter((t) => !q || uy(t.ad) || uy(t.koyAd) || uy('tarla'));
     if (tq.length) { bas(`Tarla işleri (${tq.length})`); for (const t of tq.slice(0, 40)) ekle(`🌾 ${t.ad ?? 'Tarla'}`, tarlaAlt(t), () => sec(tarlaSecim(t), true)); }
     if (K) { const kl = K.liste.filter((k) => uy(k.ad)); if (kl.length) { bas(`Köyler (${kl.length})`); for (const k of kl.slice(0, q ? 60 : 200)) ekle(k.ad, `${k.tur === 'village' ? 'Köy' : 'Mezra'} · ${k.bina} yapı`, () => sec(koySecim(k), true)); } }
@@ -352,8 +357,8 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     // duraklar
     if (katman.duraklar) for (const d of duraklar()) {
       const [px, py] = cevir(d.x, d.z); if (px < -20 || py < -20 || px > Wc + 20 || py > Hc + 20) continue;
-      g.fillStyle = d.sofor ? '#2f8fd6' : d.tesis ? '#7ec850' : d.arac ? '#e2b74a' : '#e05c22'; g.strokeStyle = '#2b211a'; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 6, 0, Math.PI * 2); g.fill(); g.stroke();
-      yaziKoy((d.sofor ? '🚐 ' : d.id === 'galeri' ? '🚗 ' : d.id === 'taksi' ? '🚕 ' : '') + d.ad.replace('Ağrı Dağı ', ''), px + 9, py + 4, '600 11px Barlow SC, system-ui, sans-serif', '#fff9ec', !!d.sofor); // çakışan durak adı gizlenir (nokta kalır)
+      g.fillStyle = d.av ? '#3f7a32' : d.sofor ? '#2f8fd6' : d.tesis ? '#7ec850' : d.arac ? '#e2b74a' : '#e05c22'; g.strokeStyle = '#2b211a'; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 6, 0, Math.PI * 2); g.fill(); g.stroke();
+      yaziKoy((d.sofor ? '🚐 ' : d.av ? '🎯 ' : d.id === 'galeri' ? '🚗 ' : d.id === 'taksi' ? '🚕 ' : '') + d.ad.replace('Ağrı Dağı ', ''), px + 9, py + 4, '600 11px Barlow SC, system-ui, sans-serif', '#fff9ec', !!d.sofor); // çakışan durak adı gizlenir (nokta kalır)
     }
     // at yeri (Eli at çiftliği) simgesi
     if (katman.duraklar) { const [px, py] = cevir(AT_YERI.eliYemlik.x, AT_YERI.eliYemlik.z); if (mpp < 30) yaziKoy('🐎 At çiftliği', px + 8, py + 18, '600 11px Barlow SC, system-ui, sans-serif', '#fff9ec'); }

@@ -41,7 +41,9 @@ function oturusOlcu(P, oturakUst, oturakEn, arkaY0, arkaY1) {
   return { ayak, arka, kalca };
 }
 
-export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYAR.mobil } = {}) {
+// karakter: oyuncunun seçimi yerine belli bir GLB (ör. 'apo'); cizimYok: GLB yüklenemezse çizim oyuncuya düşmez (tur null kalır);
+// aksesuar({ THREE, model, bas, mobil }): GLB kopyası dinlenme duruşunda, sandalyeye oturtulmadan önce çağrılır (kasket, bıyık…)
+export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYAR.mobil, karakter = null, cizimYok = false, aksesuar = null } = {}) {
   const grup = new THREE.Group(); grup.name = 'oturan_oyuncu'; grup.visible = false;
   let tur = null, model = null, kemik = null, temel = null, cizim = null, soz = null, t = 0;
   const B = (a) => kemik?.[a];
@@ -49,16 +51,19 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
   async function hazirla() {
     if (soz) return soz;
     soz = (async () => {
-      if (secimDurumu.kod !== 'cizim') {
+      const kod = karakter ?? secimDurumu.kod;
+      if (kod !== 'cizim') {
         try {
-          const k = await glbKopya(secimDurumu.kod, { mobil, golge: !mobil });
+          const k = await glbKopya(kod, { mobil, golge: !mobil });
           model = k.model; kemik = k.kemik;
+          if (aksesuar) { model.updateMatrixWorld(true); aksesuar({ THREE, model, bas: kemik.head, mobil }); }
           grup.add(model);
           oturtGlb(k);
           tur = 'glb';
           return true;
         } catch (e) { console.warn('[oturan oyuncu] GLB yok, çizim kullanılıyor:', e?.message ?? e); model?.removeFromParent(); model = null; kemik = null; }
       }
+      if (cizimYok) return false;
       cizim = oyuncuKarakteriOlustur();
       grup.add(cizim.grup);
       cizim.animasyon(0.016, { oturuyor: true });

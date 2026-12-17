@@ -1,0 +1,353 @@
+// Av kipi: birinci şahıs, tüfekle yürüyerek avlanma (av-saha.js'teki korulukta tavşan ve geyik).
+//  Bilgisayar: tıkla → fare kilitlenir (Esc bırakır) · fare bak · sol tık ateş · sağ tık (basılı) ya da V dürbün · R doldur
+//  · C çömel · Shift koş (dürbündeyken nefes tut) · Boşluk zıpla · F etkileşim (avı al, kuleye çık/in, arabaya bin) · H harita
+//  Dokunmatik: sol yarı yürü, sağ yarı bak; ATEŞ, DÜRBÜN, DOLDUR, ÇÖMEL, KOŞ düğmeleri.
+// Gürültü ve görünüş hayvanların algısına gider (koşmak, çömelmek, kulede durmak, rüzgâr yok sayılır). Atış sesi bütün
+// hayvanları ürkütür. Mermi: ışın (450 m) → hayvan, ağaç gövdesi/kaya, arazi; isabet sesi uzaklıkla gecikir.
+// Kip arayüzü (kip.js): gir/cik/guncelle/kamera/konum. Dünyadan sonra tüfek ayrı katmanda çizilir (ctx.ustCiz).
+import * as THREE from '../lib/three.module.js';
+import { tufekKur } from '../av-tufek.js';
+import { aracEngelCoz } from '../arac-engel.js';
+
+const GOZ = 1.62, GOZ_COMEL = 1.0, FOV = 66, FOV_DURBUN = 12;
+const ODUL = { tavsan: 250, geyik: 900, geyikErkek: 1800 };
+const KAYIT = 'agrida_av_v1';
+const smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const YON_OK = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
+
+function stilEkle() {
+  if (document.getElementById('avStil')) return;
+  const s = document.createElement('style'); s.id = 'avStil';
+  s.textContent = `
+  #avHud{position:fixed;inset:0;pointer-events:none;z-index:4;display:none;font-family:var(--yazi,system-ui,sans-serif)}
+  html.av-kip #avHud{display:block}
+  html.av-kip #gosterge,html.av-kip #nefesKutu,html.av-kip #dokKamera,html.av-kip #etiket{display:none!important}
+  #avNisangah{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);transition:opacity .15s}
+  #avNisangah::before{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 0 2px rgba(0,0,0,.9)}
+  #avNisangah i{position:absolute;background:rgba(255,255,255,.8);box-shadow:0 0 2px rgba(0,0,0,.8)}
+  #avNisangah i:nth-child(1){left:10px;top:0;width:2px;height:6px}#avNisangah i:nth-child(2){left:10px;bottom:0;width:2px;height:6px}
+  #avNisangah i:nth-child(3){top:10px;left:0;width:6px;height:2px}#avNisangah i:nth-child(4){top:10px;right:0;width:6px;height:2px}
+  #avDurbun{position:absolute;inset:0;opacity:0;transition:opacity .08s;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 0,rgba(0,0,0,0) calc(min(44vw,44vh) - 26px),rgba(0,0,0,.55) calc(min(44vw,44vh) - 6px),#000 min(44vw,44vh))}
+  #avDurbun b{position:absolute;left:50%;top:50%;background:#0b0b0b}
+  #avDurbun .y1{width:min(37vw,37vh);height:3px;margin:-1.5px 0 0 calc(-1 * min(44vw,44vh))}#avDurbun .y2{width:min(37vw,37vh);height:3px;margin:-1.5px 0 0 calc(min(44vw,44vh) - min(37vw,37vh))}
+  #avDurbun .d1{height:min(37vw,37vh);width:3px;margin:calc(-1 * min(44vw,44vh)) 0 0 -1.5px}#avDurbun .d2{height:min(37vw,37vh);width:3px;margin:calc(min(44vw,44vh) - min(37vw,37vh)) 0 0 -1.5px}
+  #avDurbun .ix{width:calc(2 * min(7vw,7vh));height:1px;margin:-.5px 0 0 calc(-1 * min(7vw,7vh))}#avDurbun .iy{height:calc(2 * min(7vw,7vh));width:1px;margin:calc(-1 * min(7vw,7vh)) 0 0 -.5px}
+  #avDurbun .no{width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#c4271b}
+  #avIsaret{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:30px;height:30px;opacity:0}
+  #avIsaret::before,#avIsaret::after{content:'';position:absolute;background:#fff;box-shadow:0 0 3px #000}
+  #avIsaret::before{left:14px;top:0;width:2px;height:30px}#avIsaret::after{top:14px;left:0;height:2px;width:30px}
+  #avIsaret.olu::before,#avIsaret.olu::after{background:#ff5a3c}
+  #avPanel{position:absolute;right:18px;bottom:22px;text-align:right;color:#fff;text-shadow:var(--golge,0 1px 3px #000)}
+  #avPanel .fs{font:800 44px/1 var(--yazi,system-ui);letter-spacing:.02em}#avPanel .fs small{font-size:17px;opacity:.75;margin-left:4px}
+  #avPanel .fsAd{font:700 11px var(--yazi,system-ui);letter-spacing:.18em;text-transform:uppercase;opacity:.85}
+  #avPanel .torba{margin-top:6px;font:700 12.5px var(--yazi,system-ui);letter-spacing:.06em}
+  #avPanel .torba span{margin-left:10px}
+  #avIz{position:absolute;left:50%;top:104px;transform:translateX(-50%);color:#fff;font:700 12.5px var(--yazi,system-ui);letter-spacing:.06em;text-shadow:0 1px 3px #000;background:rgba(0,0,0,.38);padding:4px 11px;border-radius:3px;display:none;white-space:nowrap}
+  #avKilit{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);color:#fff;font:700 13px var(--yazi,system-ui);letter-spacing:.08em;text-transform:uppercase;background:rgba(0,0,0,.5);border-bottom:2px solid var(--alt,#e2b74a);padding:7px 14px;border-radius:3px;display:none}
+  #avNefes{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:120px;height:4px;background:rgba(0,0,0,.4);border-radius:2px;display:none}
+  #avNefes i{display:block;height:100%;background:#cfe6f2;border-radius:2px}
+  /* dokunmatik: eylem düğmesinin üstünde tek sıra (sağ üstteki harita/telefon düğmelerine ve sol yarıdaki joysticke değmez) */
+  #avDok{position:absolute;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(60px + env(safe-area-inset-bottom,0px));display:none;pointer-events:auto;width:350px;height:86px}
+  html.dok-acik #avDok{display:block}
+  html.dok-acik #avPanel{bottom:auto;right:auto;text-align:left;top:calc(74px + env(safe-area-inset-top,0px));left:calc(14px + env(safe-area-inset-left,0px))}
+  html.dok-acik #avPanel .fs{font-size:28px} html.dok-acik #avPanel .torba{font-size:11px} html.dok-acik #avKilit{display:none!important}
+  html.dok-acik #avIz{top:calc(56px + env(safe-area-inset-top,0px))}
+  #avDok button{position:absolute;bottom:0;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(10,12,16,.45);color:#fff;font:800 10.5px var(--dYazi,system-ui);letter-spacing:.03em;text-shadow:0 1px 2px #000;touch-action:none;padding:0}
+  #avDok button.etkin{background:rgba(226,183,74,.85);color:#1b160f;text-shadow:none}
+  #avDok .ates{right:0;width:86px;height:86px;background:rgba(170,40,28,.6);font-size:14px}
+  #avDok .nisan{right:96px;width:66px;height:66px;bottom:4px}
+  #avDok .doldur{right:172px;width:54px;height:54px;bottom:8px}
+  #avDok .comel{right:234px;width:54px;height:54px;bottom:8px}
+  #avDok .kos{right:296px;width:54px;height:54px;bottom:8px}`;
+  document.head.appendChild(s);
+}
+
+export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ekonomi = null, mobil = false } = {}) {
+  stilEkle();
+  const T3 = THREE, tufek = tufekKur({ mobil });
+  const hud = document.createElement('div'); hud.id = 'avHud';
+  hud.innerHTML = '<div id="avNisangah"><i></i><i></i><i></i><i></i></div><div id="avDurbun"><b class="y1"></b><b class="y2"></b><b class="d1"></b><b class="d2"></b><b class="ix"></b><b class="iy"></b><b class="no"></b></div>' +
+    '<div id="avIsaret"></div><div id="avIz"></div><div id="avKilit">Tıkla: nişan al</div><div id="avNefes"><i></i></div>' +
+    '<div id="avPanel"><div class="fsAd">Fişek</div><div class="fs"><span id="avSarjor">5</span><small>/ <span id="avYedek">30</span></small></div><div class="torba">Tavşan <b id="avTavsan">0</b><span>Geyik <b id="avGeyik">0</b></span></div></div>' +
+    '<div id="avDok"><button type="button" class="ates" data-av="ates">ATEŞ</button><button type="button" class="nisan" data-av="nisan">DÜRBÜN</button><button type="button" class="doldur" data-av="doldur">DOLDUR</button><button type="button" class="comel" data-av="comel">ÇÖMEL</button><button type="button" class="kos" data-av="kos">KOŞ</button></div>';
+  document.body.appendChild(hud);
+  const $ = (id) => document.getElementById(id);
+  const el = { nisangah: $('avNisangah'), durbun: $('avDurbun'), isaret: $('avIsaret'), iz: $('avIz'), kilit: $('avKilit'), nefes: $('avNefes'), nefesI: $('avNefes').firstChild, sarjor: $('avSarjor'), yedek: $('avYedek'), tavsan: $('avTavsan'), geyik: $('avGeyik'), dok: $('avDok') };
+  const dokunmatik = () => document.documentElement.classList.contains('dok-acik');
+
+  // ---- durum ----
+  let aktif = false, x = 0, y = 0, z = 0, yaw = 0, pitch = 0, vy = 0, havada = false, hiz = 0, comel = 0, comelAcik = false;
+  let adimFaz = 0, adimSay = 0, nefes = 1, nefesTut = 0, yorgunluk = 0, salT = Math.random() * 10, tepmeP = 0, tepmeY = 0;
+  let sarjor = 5, yedek = 30, surguBekle = 0, doldurBitis = 0, kule = null, nisanAcik = false, nisanBasili = false, atesIstek = false;
+  let fareDx = 0, fareDy = 0, kilitli = false, isaretT = 0, sonGuncelle = 0, swayX = 0, swayY = 0, sonAtis = null;
+  const torba = { tavsan: 0, geyik: 0 };
+  let toplam = { tavsan: 0, geyik: 0 }; try { toplam = { ...toplam, ...(JSON.parse(localStorage.getItem(KAYIT) ?? '{}') ?? {}) }; } catch {}
+  const tuval = ctx.renderer.domElement;
+
+  // ---- fare kilidi (bilgisayar) ----
+  document.addEventListener('pointerlockchange', () => { kilitli = document.pointerLockElement === tuval; });
+  document.addEventListener('mousemove', (e) => { if (aktif && kilitli) { fareDx += e.movementX || 0; fareDy += e.movementY || 0; } });
+  tuval.addEventListener('mousedown', (e) => {
+    if (!aktif || dokunmatik()) return;
+    if (e.button === 0) { if (!kilitli) { try { const p = tuval.requestPointerLock?.(); p?.catch?.(() => {}); } catch {} } else atesIstek = true; }
+    else if (e.button === 2) nisanBasili = true;
+  });
+  addEventListener('mouseup', (e) => { if (e.button === 2) nisanBasili = false; });
+  addEventListener('blur', () => { nisanBasili = false; });
+  // harita, menü ya da telefon açılınca (kip güncellenmez) kilit bırakılır
+  setInterval(() => { if (aktif && kilitli && performance.now() - sonGuncelle > 160) document.exitPointerLock?.(); }, 100);
+
+  // ---- dokunmatik düğmeler ----
+  for (const b of el.dok.querySelectorAll('button')) {
+    const ad = b.dataset.av;
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch {} ctx.ses?.baslat?.(); try { navigator.vibrate?.(8); } catch {}
+      if (ad === 'ates') { atesIstek = true; b.classList.add('etkin'); setTimeout(() => b.classList.remove('etkin'), 120); }
+      else if (ad === 'nisan') { nisanAcik = !nisanAcik; b.classList.toggle('etkin', nisanAcik); }
+      else if (ad === 'doldur') doldur();
+      else if (ad === 'comel') { comelAcik = !comelAcik; b.classList.toggle('etkin', comelAcik); }
+      else if (ad === 'kos') { ctx.girdi.basili.kos = !ctx.girdi.basili.kos; b.classList.toggle('etkin', !!ctx.girdi.basili.kos); }
+    });
+  }
+
+  // ---- mermi izi tozu (kar, toprak, kabuk) ----
+  const TOZ_N = 90, tozP = new Float32Array(TOZ_N * 3).fill(-9999), tozC = new Float32Array(TOZ_N * 3), tozV = new Float32Array(TOZ_N * 3), tozO = new Float32Array(TOZ_N);
+  const tozG = new T3.BufferGeometry(); tozG.setAttribute('position', new T3.BufferAttribute(tozP, 3)); tozG.setAttribute('color', new T3.BufferAttribute(tozC, 3));
+  const toz = new T3.Points(tozG, new T3.PointsMaterial({ size: 0.16, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false }));
+  toz.frustumCulled = false; toz.visible = false; ctx.sahne.add(toz);
+  let tozSira = 0, tozVar = false;
+  function tozYay(px, py, pz, renk, n = 14, guc = 2.2) {
+    const c = new T3.Color(renk);
+    for (let k = 0; k < n; k++) {
+      const i = tozSira; tozSira = (tozSira + 1) % TOZ_N;
+      tozP[i * 3] = px; tozP[i * 3 + 1] = py; tozP[i * 3 + 2] = pz;
+      tozV[i * 3] = (Math.random() - 0.5) * guc; tozV[i * 3 + 1] = Math.random() * guc * 1.2; tozV[i * 3 + 2] = (Math.random() - 0.5) * guc;
+      const v = 0.85 + Math.random() * 0.3; tozC[i * 3] = c.r * v; tozC[i * 3 + 1] = c.g * v; tozC[i * 3 + 2] = c.b * v; tozO[i] = 0.5 + Math.random() * 0.5;
+    }
+    tozVar = true; toz.visible = true;
+  }
+  function tozGuncelle(dt) {
+    if (!tozVar) return;
+    let canli = 0;
+    for (let i = 0; i < TOZ_N; i++) {
+      if (tozO[i] <= 0) { tozP[i * 3 + 1] = -9999; continue; }
+      tozO[i] -= dt; tozV[i * 3 + 1] -= 6 * dt; canli++;
+      tozP[i * 3] += tozV[i * 3] * dt; tozP[i * 3 + 1] += tozV[i * 3 + 1] * dt; tozP[i * 3 + 2] += tozV[i * 3 + 2] * dt;
+    }
+    tozG.attributes.position.needsUpdate = true;
+    if (!canli) { tozVar = false; toz.visible = false; }
+  }
+
+  // ---- yardımcılar ----
+  const yuzey = (px, pz) => (ctx.zemin.yuzeyY ? ctx.zemin.yuzeyY(px, pz) : ctx.zemin.y(px, pz));
+  const bakis = (v = new T3.Vector3()) => { const p = pitch + swayY + tepmeP, w = yaw + swayX + tepmeY; return v.set(Math.sin(w) * Math.cos(p), Math.sin(p), Math.cos(w) * Math.cos(p)); };
+  const gozY = () => y + GOZ + (GOZ_COMEL - GOZ) * comel + (kule ? 0 : Math.sin(adimFaz * Math.PI * 2) * 0.03 * Math.min(1, hiz / 3) * (1 - tufek.nisan));
+  function hudYaz() {
+    el.sarjor.textContent = sarjor; el.yedek.textContent = yedek; el.tavsan.textContent = torba.tavsan; el.geyik.textContent = torba.geyik;
+  }
+  function doldur() {
+    if (sarjor >= 5 || yedek <= 0 || tufek.mesgul || surguBekle > 0) { if (yedek <= 0 && sarjor < 5) bildir('Yedek fişek kalmadı · arabadan al'); return; }
+    const n = Math.min(5 - sarjor, yedek), sure = 0.9 + n * 0.32;
+    tufek.doldur(sure); av.ses.surgu(true);
+    for (let k = 0; k < n; k++) setTimeout(() => av.ses.fisek(), (0.45 + k * 0.32) * 1000);
+    setTimeout(() => av.ses.surgu(false), (sure - 0.3) * 1000);
+    doldurBitis = performance.now() + sure * 1000; doldurAdet = n;
+  }
+  let doldurAdet = 0;
+  function isaretGoster(olu) { el.isaret.classList.toggle('olu', !!olu); isaretT = 0.35; }
+  function ates() {
+    if (tufek.mesgul || surguBekle > 0) return;
+    if (sarjor <= 0) { av.ses.bos(); bildir('Şarjör boş · R ile doldur'); return; }
+    sarjor--; hudYaz();
+    tufek.ates(); av.ses.atis();
+    // ışın: göz → bakış (salınım dahil; geri tepme mermi çıktıktan sonra)
+    const o = new T3.Vector3(x, gozY(), z), d = bakis(), MAX = 450;
+    const n = tufek.nisan;
+    tepmeP += 0.045 + (1 - n) * 0.03; tepmeY += (Math.random() - 0.5) * 0.02;
+    surguBekle = 0.32;
+    const tA = av.saha.engelKesisim(o.x, o.y, o.z, d.x, d.y, d.z, MAX), tZ = av.saha.zeminKesisim(o.x, o.y, o.z, d.x, d.y, d.z, MAX);
+    const engel = Math.min(tA, tZ, MAX);
+    const vur = av.hayvanlar.vur(o, d, engel);
+    sonAtis = { agac: Number.isFinite(tA) ? +tA.toFixed(1) : null, zemin: Number.isFinite(tZ) ? +tZ.toFixed(1) : null, hayvan: vur ? `${vur.h.tur} ${vur.bolge} ${vur.t.toFixed(1)}` : null };
+    av.hayvanlar.silahSesi(x, z);
+    if (vur) {
+      const sonuc = av.hayvanlar.isabet(vur, vur.t);
+      av.ses.isabet(vur.t, 'hayvan');
+      isaretGoster(sonuc === 'oldu');
+      const ad = vur.h.T.ad + (vur.h.tur === 'geyik' && vur.h.erkek ? ' (erkek)' : '');
+      bildir(sonuc === 'oldu' ? `İsabet! ${ad} · ${Math.round(vur.t)} m` : `${ad} yaralandı, kaçıyor · izini sür`);
+      const p = o.clone().addScaledVector(d, vur.t); tozYay(p.x, p.y, p.z, '#7a1d14', 6, 1.2);
+    } else if (engel < MAX) {
+      const p = o.clone().addScaledVector(d, engel - 0.05), agac = tA <= tZ;
+      tozYay(p.x, p.y, p.z, agac ? '#6b4e36' : av.kis ? '#f2f5fa' : '#6e5c45', agac ? 10 : 16, agac ? 1.8 : 2.6);
+      av.ses.isabet(engel, agac ? 'agac' : 'zemin');
+    }
+  }
+
+  // ---- etkileşimler (F) ----
+  const E = ctx.etkilesim;
+  E.ekle({ id: 'av-topla', r: 2.6, yazi: 'F · Avı al',
+    x: () => av.hayvanlar.enYakinOlu(x, z, 3)?.x ?? 1e9, z: () => av.hayvanlar.enYakinOlu(x, z, 3)?.z ?? 1e9,
+    kosul: (c) => c.kip.aktifAd === 'av' && !kule && !!av.hayvanlar.enYakinOlu(x, z, 3),
+    eylem: () => {
+      const h = av.hayvanlar.enYakinOlu(x, z, 3); if (!h) return;
+      av.hayvanlar.sil(h);
+      const tur = h.tur, tl = tur === 'tavsan' ? ODUL.tavsan : h.erkek ? ODUL.geyikErkek : ODUL.geyik;
+      torba[tur]++; toplam[tur] = (toplam[tur] ?? 0) + 1; try { localStorage.setItem(KAYIT, JSON.stringify(toplam)); } catch {}
+      ekonomi?.kazan?.(tl, 'av');
+      bildir(`${h.T.ad}${h.erkek ? ' (erkek)' : ''} torbada · +${tl.toLocaleString('tr-TR')} ₺ · bugüne dek ${toplam.tavsan} tavşan, ${toplam.geyik} geyik`);
+      setTimeout(() => basarimAc('avci'), 3200);
+      hudYaz();
+    } });
+  E.ekle({ id: 'av-kule-cik', r: 2.0, yazi: 'F · Kuleye çık',
+    x: () => enYakinKule()?.merdiven.x ?? 1e9, z: () => enYakinKule()?.merdiven.z ?? 1e9,
+    kosul: (c) => c.kip.aktifAd === 'av' && !kule,
+    eylem: () => { const k = enYakinKule(); if (!k) return; kule = k; x = k.x; z = k.z; y = k.y + 3.6; vy = 0; havada = false; yaw = k.yon + Math.PI; pitch = -0.05; bildir('Pusu kulesi · yukarıdan hayvanlar seni zor fark eder'); } });
+  E.ekle({ id: 'av-kule-in', r: 4, yazi: 'F · Kuleden in', x: () => x, z: () => z, kosul: (c) => c.kip.aktifAd === 'av' && !!kule,
+    eylem: () => { const k = kule; kule = null; x = k.merdiven.x; z = k.merdiven.z; y = yuzey(x, z); yaw = k.yon; } });
+  E.ekle({ id: 'av-arabaya-bin', r: 4.6, yazi: 'F · Arabaya bin', x: (c) => c.d.surus.x, z: (c) => c.d.surus.z,
+    kosul: (c) => c.kip.aktifAd === 'av' && !kule,
+    eylem: (c) => { c.ses.kapiSesi?.(false); c.kip.gec('arac'); } });
+  E.ekle({ id: 'av-fisek-al', r: 2.2, yazi: 'F · Arabadan fişek al',
+    x: (c) => c.d.surus.x - Math.sin(c.d.surus.yon) * 2.4, z: (c) => c.d.surus.z - Math.cos(c.d.surus.yon) * 2.4,
+    kosul: (c) => c.kip.aktifAd === 'av' && !kule && yedek < 30,
+    eylem: () => { yedek = 30; hudYaz(); av.ses.fisek(); bildir('Fişeklik doldu · 30 yedek'); } });
+  E.ekle({ id: 'av-tufek-al', r: 2.2, yazi: 'F · Tüfeği al (ava başla)',
+    x: (c) => c.d.surus.x - Math.sin(c.d.surus.yon) * 2.4, z: (c) => c.d.surus.z - Math.cos(c.d.surus.yon) * 2.4,
+    kosul: (c) => c.kip.aktifAd === 'yaya' && av.icerdeMi(c.d.surus.x, c.d.surus.z),
+    eylem: (c) => { const k = c.kip.konum(); c.kip.gec('av', { x: k.x, z: k.z, yon: k.yon }); } });
+  const enYakinKule = () => { let en = null, ed = 3; for (const k of av.kuleler) { const d = Math.hypot(k.merdiven.x - x, k.merdiven.z - z); if (d < ed) { ed = d; en = k; } } return en; };
+  window.__avKip = { // deneme betikleri (araclar/av-dene.mjs)
+    durum: () => ({ x, y, z, yaw, pitch, sarjor, yedek, torba: { ...torba }, nisan: tufek.nisan, kule: !!kule, comel, sonAtis }),
+    konumla(nx, nz, nyaw = yaw, npitch = 0) { x = nx; z = nz; y = yuzey(x, z); yaw = nyaw; pitch = npitch; kule = null; },
+    bak(nyaw, npitch = 0) { yaw = nyaw; pitch = npitch; },
+    ates() { atesIstek = true; },
+    isin: () => { const d = bakis(); return { o: { x, y: gozY(), z }, d: { x: d.x, y: d.y, z: d.z }, swayX, swayY, tepmeP }; },
+    nisan(a) { nisanAcik = !!a; },
+    comel(a) { comelAcik = !!a; },
+    araba: () => ({ x: ctx.d.surus.x, z: ctx.d.surus.z, yon: ctx.d.surus.yon, hiz: ctx.d.surus.hiz }),
+  };
+
+  return {
+    ad: 'av',
+    tufek, torba,
+    gir(c, veri) {
+      aktif = true;
+      x = veri?.x ?? av.baslangic.x; z = veri?.z ?? av.baslangic.z; yaw = veri?.yon ?? av.baslangic.yon; pitch = -0.04;
+      y = yuzey(x, z); vy = 0; havada = false; hiz = 0; comel = 0; comelAcik = false; kule = null; nefes = 1; yorgunluk = 0;
+      tepmeP = tepmeY = 0; nisanAcik = false; nisanBasili = false; atesIstek = false; fareDx = fareDy = 0;
+      if (yedek <= 0 && sarjor <= 0) yedek = 30;
+      document.documentElement.classList.add('av-kip');
+      for (const b of el.dok.querySelectorAll('button')) b.classList.remove('etkin');
+      hudYaz(); av.ses.hazirla(); av.lodYenile();
+      c.ustCiz = () => tufek.ciz(c.renderer, c.kamera, c.o);
+      c.hud.ipucuAyarla(
+        '<kbd>Tık</kbd> nişan/ateş · <kbd>Sağ tık</kbd>/<kbd>V</kbd> dürbün · <kbd>R</kbd> doldur · <kbd>C</kbd> çömel<br>' +
+        '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yürü · <kbd>Shift</kbd> koş (dürbünde nefes tut) · <kbd>F</kbd> etkileşim · <kbd>H</kbd> harita · <kbd>Esc</kbd> fareyi bırak',
+      );
+      if (c.yaya?.karakter?.grup) c.yaya.karakter.grup.visible = false;
+    },
+    cik(c) {
+      aktif = false; kule = null;
+      document.documentElement.classList.remove('av-kip');
+      if (document.pointerLockElement === tuval) document.exitPointerLock?.();
+      c.ustCiz = null; c.girdi.basili.kos = false;
+      if (Math.abs(c.kamera.fov - 60) > 0.01) { c.kamera.fov = 60; c.kamera.updateProjectionMatrix(); }
+      el.iz.style.display = 'none';
+    },
+    guncelle(c, dt) {
+      sonGuncelle = performance.now();
+      const g = c.girdi, dok = dokunmatik();
+      el.kilit.style.display = !dok && !kilitli ? 'block' : 'none';
+      // bakış: fare kilidi ya da sürükleme (dokunmatikte sağ yarı); dürbünde hassasiyet görüş açısıyla azalır
+      const has = (c.kamera.fov / FOV) * (dok ? 0.0052 : 0.0022);
+      let ddx = fareDx, ddy = fareDy; fareDx = fareDy = 0;
+      if (g.fare.surukle && (dok || !kilitli)) { ddx += g.fare.dx * (dok ? 1 : 1.6); ddy += g.fare.dy * (dok ? 1 : 1.6); }
+      yaw -= ddx * has; pitch = Math.max(-1.35, Math.min(1.35, pitch - ddy * has));
+      // tuşlar
+      if (g.tusuAldi('KeyC')) { comelAcik = !comelAcik; el.dok.querySelector('.comel')?.classList.toggle('etkin', comelAcik); }
+      if (g.tusuAldi('KeyV')) nisanAcik = !nisanAcik;
+      if (g.tusuAldi('KeyR')) doldur();
+      if (doldurBitis && performance.now() >= doldurBitis) { doldurBitis = 0; const n = Math.min(doldurAdet, yedek); sarjor += n; yedek -= n; hudYaz(); }
+      const kosuyor = !!g.basili.kos && !comelAcik && !kule && nefes > 0.05 && (g.basili.gaz || g.basili.sol || g.basili.sag || g.basili.fren) && tufek.nisan < 0.3;
+      const nisanHedef = (nisanBasili || nisanAcik) && !kosuyor;
+      comel += ((comelAcik ? 1 : 0) - comel) * Math.min(1, dt * 7);
+      // yürüyüş
+      const ileri = (g.basili.gaz ? 1 : 0) - (g.basili.fren ? 1 : 0), yan = (g.basili.sol ? 1 : 0) - (g.basili.sag ? 1 : 0);
+      let mx = 0, mz = 0;
+      if (!kule && (ileri || yan)) {
+        const fx = Math.sin(yaw), fz = Math.cos(yaw), lx = fz, lz = -fx;
+        mx = fx * ileri + lx * yan; mz = fz * ileri + lz * yan; const L = Math.hypot(mx, mz) || 1; mx /= L; mz /= L;
+        const y0 = yuzey(x, z), y1 = yuzey(x + mx * 0.7, z + mz * 0.7), egim = (y1 - y0) / 0.7;
+        let taban = kosuyor ? 5.4 : comelAcik ? 1.25 : 2.5;
+        if (nisanHedef) taban = Math.min(taban, 1.1);
+        if (av.kis) taban *= 0.88; // karda ağır
+        if (egim > 1.2) taban = 0; else if (egim > 0.25) taban *= Math.max(0.3, 1 - (egim - 0.25) * 0.8);
+        hiz += (taban - hiz) * Math.min(1, dt * 10);
+      } else { hiz *= Math.exp(-12 * dt); if (hiz < 0.03) hiz = 0; }
+      if (hiz > 0.01 && !kule) {
+        const yl = c.d.dizin, nx = x + mx * hiz * dt, nz = z + mz * hiz * dt;
+        const bina = (px, pz) => yl.icinde(px, pz) || yl.icinde(px + 0.35, pz) || yl.icinde(px - 0.35, pz) || yl.icinde(px, pz + 0.35) || yl.icinde(px, pz - 0.35);
+        if (!bina(nx, nz)) { x = nx; z = nz; } else if (!bina(nx, z)) x = nx; else if (!bina(x, nz)) z = nz;
+        [x, z] = av.saha.it(x, z, 0.32);
+        const it = aracEngelCoz(x, y, z, 0.32, c.d.araba?.grup ?? null);
+        if (it.carpti && !c.d.dizin.icinde(it.x, it.z)) { x = it.x; z = it.z; }
+        // adım sesi (karda kıtır kıtır)
+        const once = adimFaz; adimFaz = (adimFaz + dt * hiz / (kosuyor ? 1.9 : 1.45)) % 1;
+        if ((once < 0.5 && adimFaz >= 0.5) || adimFaz < once) { adimSay++; av.ses.adim(av.kis, kosuyor); }
+      }
+      // zıplama ve zemin
+      if (!kule) {
+        const zy = yuzey(x, z);
+        if (!havada && !comelAcik && g.tusuAldi('Space')) { vy = 4.6; havada = true; }
+        if (havada) { vy -= 15 * dt; y += vy * dt; if (y <= zy) { y = zy; vy = 0; havada = false; } }
+        else y += (zy - y) * Math.min(1, dt * 16);
+      }
+      // nefes: koşunca tükenir; dürbünde Shift ile tutulur (salınım durur), tutunca da azalır
+      const tutuyor = nisanHedef && !!g.basili.kos && nefes > 0.02;
+      if (kosuyor) { nefes = Math.max(0, nefes - dt * 0.12); yorgunluk = Math.min(1, yorgunluk + dt * 0.35); }
+      else if (tutuyor) { nefes = Math.max(0, nefes - dt * 0.2); }
+      else { nefes = Math.min(1, nefes + dt * 0.18); yorgunluk = Math.max(0, yorgunluk - dt * 0.12); }
+      nefesTut += ((tutuyor ? 1 : 0) - nefesTut) * Math.min(1, dt * 6);
+      el.nefes.style.display = nefes < 0.98 ? 'block' : 'none'; el.nefesI.style.width = `${Math.round(nefes * 100)}%`;
+      // salınım (dürbünde belirgin; çömelince, kulede ve nefes tutunca azalır; yorgunken artar)
+      salT += dt;
+      const n = tufek.nisan, salGuc = (0.0022 + yorgunluk * 0.006) * (1 - 0.55 * comel) * (kule ? 0.5 : 1) * (1 - 0.85 * nefesTut) * (0.25 + 0.75 * n);
+      swayX = (Math.sin(salT * 0.9) * 0.7 + Math.sin(salT * 2.1 + 1.3) * 0.3) * salGuc;
+      swayY = (Math.sin(salT * 1.3 + 0.4) * 0.6 + Math.sin(salT * 2.9) * 0.25) * salGuc * 0.8 + (hiz > 0.1 && n < 0.5 ? 0 : 0);
+      tepmeP *= Math.exp(-dt * 7); tepmeY *= Math.exp(-dt * 7);
+      // ateş
+      if (surguBekle > 0) { surguBekle -= dt; if (surguBekle <= 0) { tufek.surguCek(); av.ses.surgu(true); setTimeout(() => { av.ses.kovan(); av.ses.surgu(false); }, 380); } }
+      if (atesIstek) { atesIstek = false; ates(); }
+      tufek.guncelle(dt, { nisanHedef, hiz: kule ? 0 : hiz, adimFaz, comel, kosuyor });
+      // görüş açısı ve dürbün katmanı
+      const hedefFov = FOV + (FOV_DURBUN - FOV) * smo(0.6, 0.97, n) + (kosuyor ? 4 : 0);
+      if (Math.abs(c.kamera.fov - hedefFov) > 0.02) { c.kamera.fov += (hedefFov - c.kamera.fov) * Math.min(1, dt * 14); c.kamera.updateProjectionMatrix(); }
+      el.durbun.style.opacity = n > 0.9 ? '1' : '0';
+      el.nisangah.style.opacity = n > 0.15 || kosuyor ? '0' : '1';
+      if (isaretT > 0) { isaretT -= dt; el.isaret.style.opacity = String(Math.max(0, Math.min(1, isaretT / 0.2))); }
+      tozGuncelle(dt);
+      // vurulan av: yön ve uzaklık ipucu (en yakın toplanmamış av, 250 m içinde)
+      let en = null, ed = 250;
+      for (const h of av.hayvanlar.liste) if (h.olu || h.durum === 'yarali') { const d = Math.hypot(h.x - x, h.z - z); if (d < ed) { ed = d; en = h; } }
+      if (en && ed > 3) {
+        const a = Math.atan2(en.x - x, en.z - z) - yaw, i = ((Math.round(-a / (Math.PI / 4)) % 8) + 8) % 8;
+        const yazi = `${en.olu ? 'Vurulan' : 'Yaralı'} ${en.T.ad.toLocaleLowerCase('tr-TR')} · ${Math.round(ed)} m ${YON_OK[i]}`;
+        if (el.iz.textContent !== yazi) el.iz.textContent = yazi; el.iz.style.display = 'block';
+      } else el.iz.style.display = 'none';
+      // hayvanların algısı için oyuncu durumu
+      const hareketli = hiz > 0.25;
+      av.oyuncuYaz({
+        x, z, comel: comel > 0.5,
+        gurultu: kule ? 4 : (kosuyor ? 70 : hareketli ? (comelAcik ? 12 : 28) * (av.kis ? 1.15 : 1) : 5),
+        siluet: kule ? 30 : comel > 0.5 ? 48 : 95, hareketli: hareketli || (tufek.nisan > 0.1 && !kule && comel < 0.5 && Math.random() < 0.02),
+      });
+    },
+    kamera(c) {
+      const k = c.kamera, d = bakis();
+      k.position.set(x, gozY(), z);
+      k.lookAt(x + d.x, k.position.y + d.y, z + d.z);
+    },
+    konum() { return { x, y, z, yon: yaw, hiz, vites: 'Av', rpm: 0 }; },
+  };
+}

@@ -15,6 +15,7 @@ import { sabitAracEkle } from './arac-engel.js';
 import { konusmaSistemi } from './konusma.js';
 import * as SOHBET from './konusmalar/cay-ocagi.js';
 import { oturanOyuncuKur } from './oturan-oyuncu.js';
+import { apoAksesuar } from './apo-aksesuar.js';
 import { DAMGA_YERLERI, BASARIMLAR } from './oyun-ui.js';
 import { DOGAL_NOKTALAR } from './dogal.js';
 
@@ -409,6 +410,13 @@ export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } =
   const arkalikOn = -(SANDALYE.en / 2 - SANDALYE.dikme / 2) + 0.012; // arkalık tahtasının ön yüzü (sandalye yereli)
   amca.grup.position.set(0, -ol.ayakAlt, arkalikOn + 0.01 - ol.arka);
   s1.add(amca.grup);
+  // Apo: gerçekçi GLB (MakeHuman yaşlı erkek; kasket, kır pala bıyık, kır saç, siyah kazak: apo-aksesuar.js) çizim amcanın yerine
+  // aynı sandalyeye oturur (oturan-oyuncu.js); yüklenene dek (ya da yüklenemezse) çizim amca görünür. Başı yaklaşan oyuncuya,
+  // sohbette konuşana döner; konuşurken sallanır (guncelle)
+  const apoGlb = oturanOyuncuKur({ oturakUst, oturakEn: SANDALYE.en, mobil, karakter: 'apo', cizimYok: true, aksesuar: apoAksesuar });
+  s1.add(apoGlb.grup);
+  let apoHazir = false, apoSoz = null;
+  const apoYukle = () => (apoSoz ??= apoGlb.hazirla().then((ok) => { if (ok) { apoHazir = true; apoGlb.goster(true); amca.grup.visible = false; } }).catch(() => {}));
   const el = amca.grup.getObjectByName('sagEl');
   if (el) { const c = cayBardagi(cayM, camM, null); c.position.set(0, -0.07, 0.05); el.add(c); }
   // nefes/baş hareketi yalnız çizildiği karelerde (döngüye ayrıca bağlanmaz)
@@ -456,7 +464,7 @@ export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } =
 
   // kamera çekimleri (dünya): konuşanın omzunun üstünden, geniş, cephe, dağ, masa
   const L = (x, y, z) => grup.localToWorld(new THREE.Vector3(x, y, z));
-  const apoBas = (v = new THREE.Vector3()) => (amcaBas ? amcaBas.getWorldPosition(v).add(_b.set(0, 0.1, 0)) : L(2.0, 1.2, 1.45));
+  const apoBas = (v = new THREE.Vector3()) => (apoHazir ? apoGlb.basKonum(v).add(_b.set(0, 0.03, 0)) : amcaBas ? amcaBas.getWorldPosition(v).add(_b.set(0, 0.1, 0)) : L(2.0, 1.2, 1.45));
   const yolYonu = () => L(0, 0, 1).sub(L(0, 0, 0)).normalize();
   // konuşanın önünden, yol tarafından 3/4 açı (yüz görünür, dinleyen kadraj dışında ya da kenarında)
   function onden(konusan, dinleyen, fov = 38) {
@@ -537,13 +545,23 @@ export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } =
   // ~250 m'de boşta hazırlık: oturan oyuncu (GLB kopya + oturuş ölçümü) ve sesler; sohbet başlarken donmasın
   let seslendi = false, hazirlandi = false;
   const bostaHazirla = () => {
-    const is = () => { oturan.hazirla(); konusmaSistemi(ctx).onYukle({ ad: 'cay-ocagi', veri: SOHBET }); };
+    const is = () => { oturan.hazirla(); apoYukle(); konusmaSistemi(ctx).onYukle({ ad: 'cay-ocagi', veri: SOHBET }); };
     if (typeof requestIdleCallback === 'function') requestIdleCallback(is, { timeout: 3000 }); else setTimeout(is, 400);
   };
+  let apoSon = 0;
+  const _ab = new THREE.Vector3();
   function guncelle(px, pz) {
     const d = Math.hypot(px - X0, pz - Z0);
     grup.visible = d < 2600;
-    amca.grup.visible = ic.visible = masa.visible = d < 420 || sohbet.aktif;
+    const yakin = d < 420 || sohbet.aktif;
+    ic.visible = masa.visible = yakin;
+    amca.grup.visible = yakin && !apoHazir;
+    apoGlb.grup.visible = yakin && apoHazir;
+    if (apoHazir && yakin) { // Apo'nun başı: sohbette konuşana, oyuncu yakındaysa oyuncuya, yoksa yola
+      const t = performance.now(), dt = apoSon > 0 ? Math.min(0.1, (t - apoSon) / 1000) : 0.016; apoSon = t;
+      const bak = sohbet.aktif ? oturan.basKonum(_ab) : d < 30 ? _ab.set(px, zemin.y(px, pz) + 1.6, pz) : L(1.0, 1.3, 9.0);
+      apoGlb.guncelle(dt, bak, sohbet.aktif ? sohbet.apo : 0);
+    }
     if (!ctx) return;
     if (!hazirlandi && d < 250) { hazirlandi = true; bostaHazirla(); }
     if (d > 70) seslendi = false;

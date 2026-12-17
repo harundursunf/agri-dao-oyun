@@ -687,6 +687,7 @@ async function basla() {
   const harita = haritaSistemiKur(ctx, {
     yerler, sehir,
     isinlan(durak, hedefKip) {
+      if (hedefKip === 'av') { avaCik(); return; } // av sahası: ilk seferde kurulur (kendi yükleme ekranı)
       // ağır kurulum (bölge, kip) öncesi "yükleniyor" ekranı bir kez çizilsin: donmuş gibi görünmesin
       durum.style.display = 'flex'; yukle(100, `${durak.ad ?? 'Hedef'} yükleniyor…`);
       requestAnimationFrame(() => setTimeout(() => { try { isinlanHemen(durak, hedefKip); } finally { durum.style.display = 'none'; } }, 0));
@@ -717,6 +718,39 @@ async function basla() {
         ctx.kip.gec('yaya', { x: durak.x, z: durak.z, yon: durak.yon ?? 0 });
       }
   }
+  // ---- Av (av-saha.js, kipler/av.js): haritadan ya da açılış menüsünden "Ava çık". Bardaklı koruluğu ilk seferde kurulur
+  //      (modüller de o zaman yüklenir: açılışa yük yok). Araba açıklığa park edilir; av kipinde F ile binilir.
+  let avKurulum = null;
+  ctx.ustCiz = null; // dünyadan sonra çizilecek katman (av kipinde tüfek)
+  const avHazirla = () => (avKurulum ??= (async () => {
+    const [{ avSahasiKur }, { avKipiKur }] = await Promise.all([import('./av-saha.js'), import('./kipler/av.js')]);
+    await koyleriYukle(); // sahanın 20 m'lik arazisi, köy yolu ve tabelası köy karolarında
+    const s = await avSahasiKur(ctx, { mobil: MOBIL, durumYaz: (m) => yukle(100, m) });
+    ctx.kip.kaydet('av', avKipiKur(ctx, s, { bildir: (y) => oyunUi.bildir(y), basarimAc: (id) => oyunUi.basarimAc(id), ekonomi: ctx.ekonomi, mobil: MOBIL }));
+    ctx.av = s; window.__av = s; // deneme
+    return s;
+  })().catch((h) => { avKurulum = null; throw h; }));
+  async function avaCik() {
+    durum.style.display = 'flex'; yukle(100, 'Av sahasına gidiliyor…');
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+    try {
+      const s = await avHazirla();
+      if (pasaj.icerde) pasaj.cik();
+      if (zindan?.icerde) zindan.cik();
+      bolgeHazirla(s.baslangic.x, s.baslangic.z);
+      koyDunya?.hazirla(s.baslangic.x, s.baslangic.z);
+      Object.assign(surus, { x: s.park.x, z: s.park.z, yon: s.park.yon, hiz: 0, yanalHiz: 0, dir: 0 });
+      surus.y = zemin.yuzeyY(surus.x, surus.z);
+      araba.grup.position.set(surus.x, surus.y, surus.z); araba.grup.rotation.set(0, surus.yon, 0);
+      ctx.kip.gec('av', { x: s.baslangic.x, z: s.baslangic.z, yon: s.baslangic.yon });
+      s.lodYenile();
+      yukle(100, 'Hazırlanıyor…');
+      await Promise.race([renderer.compileAsync?.(sahne, kamera), new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
+      oyunUi.bildir(document.documentElement.classList.contains('dok-acik') ? 'Bardaklı koruluğu · sessiz yürü, ÇÖMEL ile eğil, DÜRBÜN ile nişan al' : 'Bardaklı koruluğu · sessiz yürü, çömel (C), sağ tıkla dürbünden nişan al');
+    } catch (h) { console.error('av sahası kurulamadı', h); oyunUi.bildir('Av sahası yüklenemedi'); }
+    finally { durum.style.display = 'none'; }
+  }
+  window.__avaCik = avaCik; // deneme
   $('haritaBtn')?.addEventListener('click', () => {
     if (acikBilgiId) bilgiKapat();
     if (oyunUi.telAcik) oyunUi.telefonKapat();
@@ -810,7 +844,7 @@ async function basla() {
   const isler = new IsYoneticisi(d, { yollar: sehir.yollar });
   const oyunUi = oyunUiKur(ctx, {
     isler, stiller: STILLER, aktifStil: STIL, zaman, mevsim: MEVSIM, hava: HAVA, kalite: KALITE, meta, ses, kayit, yollar: sehir.yollar,
-    onBasla: (secim) => { baslangicUygula(secim); ses.baslat(); AYAR.arkaBekle = performance.now() + 1500; }, // Başla'dan sonraki 1,5 sn arka plan işleri bekler (geçiş akıcı)
+    onBasla: (secim) => { baslangicUygula(secim); ses.baslat(); AYAR.arkaBekle = performance.now() + 1500; if (secim?.av) avaCik(); }, // Başla'dan sonraki 1,5 sn arka plan işleri bekler (geçiş akıcı); menüde "Ava çık" seçildiyse av sahası
   });
   const gorevler = gorevYoneticisiKur(ctx, {
     isler, zaman,
@@ -1424,6 +1458,7 @@ async function basla() {
     ctx.nav.guncelle(dt);
     it = isOlc('ui', it); // arayüz, görevler, ev düzeni, yol tarifi
     koyDunya?.kare(dt, kamera, zaman?.gece ?? 0);
+    ctx.av?.kare(dt, kamera, k, ctx.kip.aktifAd); // av sahası (kurulduysa): ağaç ayrıntı düzeyi, hayvanlar, ortam sesi
     ctx.galeri?.guncelle?.(dt, kamera);
     ctx.tarla?.guncelle?.(dt, kamera);
     ctx.yolYansima?.guncelle(dt);
@@ -1483,6 +1518,7 @@ async function basla() {
     }
     // garaj açıkken (opak, tam ekran, kendi çizicisi var) arkadaki şehir görünmez: çizilmez, telefon iki sahneyi birden çizmez
     if (ilkKare || !garaj?.acikMi?.()) o.ciz(sahne, kamera);
+    if (ctx.ustCiz && !fotoMod && !garaj?.acikMi?.()) ctx.ustCiz(); // av kipinde tüfek (ayrı derinlik)
     it = isOlc('ciz', it); // çizime hazırlık ve gönderim (işlemci tarafı; içinde bina ayrıntısı üretimi, bitki/kaya dizme)
     if (ilkKare) {
       ilkKare = false;
