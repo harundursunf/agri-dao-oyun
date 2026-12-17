@@ -13,18 +13,32 @@ import { dunyaKonum, dunyadaDondur, ikiKemikIK, yonelt } from './iskelet-ik.js';
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
 const _gq = new THREE.Quaternion();
 
-// Nesnenin bütün ağlarının (iskelet uygulanmış) köşeleri, ust'un yerel uzayında: fn(x, y, z)
-function koseler(nesne, ust, fn) {
+// Nesnenin bütün ağlarının (iskelet uygulanmış) köşeleri, ust'un yerel uzayında, TEK geçişte dizi olarak.
+// İskelet uygulamak telefonda pahalı: büyük ağlarda her 3. köşe yeter (ölçüm cm düzeyinde).
+function koseDizisi(nesne, ust) {
   nesne.updateWorldMatrix(true, true);
-  const ters = new THREE.Matrix4().copy(ust.matrixWorld).invert();
+  const ters = new THREE.Matrix4().copy(ust.matrixWorld).invert(), P = [];
   nesne.traverse((o) => {
     if (!o.isMesh || !o.visible || !o.geometry?.attributes?.position) return;
-    const n = o.geometry.attributes.position.count, adim = n > 2500 ? 2 : 1;
+    const n = o.geometry.attributes.position.count, adim = n > 1500 ? 3 : 1;
     for (let i = 0; i < n; i += adim) {
       o.getVertexPosition(i, _v).applyMatrix4(o.matrixWorld).applyMatrix4(ters);
-      fn(_v.x, _v.y, _v.z);
+      P.push(_v.x, _v.y, _v.z);
     }
   });
+  return P;
+}
+// ayak tabanı, (yükseklik aralığında) en arka nokta, oturak izdüşümünde kalça/uyluk altı
+function oturusOlcu(P, oturakUst, oturakEn, arkaY0, arkaY1) {
+  let ayak = Infinity, arka = Infinity, kalca = Infinity;
+  for (let i = 1; i < P.length; i += 3) if (P[i] < ayak) ayak = P[i];
+  const y0 = arkaY0 ?? ayak + 0.3, y1 = arkaY1 ?? ayak + 1.0;
+  for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i]) < 0.22 && P[i + 1] > y0 && P[i + 1] < y1 && P[i + 2] < arka) arka = P[i + 2];
+  for (let i = 0; i < P.length; i += 3) {
+    const x = P[i], y = P[i + 1], z = P[i + 2];
+    if (Math.abs(x) < oturakEn / 2 && z > arka - 0.01 && z < arka + oturakEn * 0.8 && y > ayak + 0.2 && y < kalca) kalca = y;
+  }
+  return { ayak, arka, kalca };
 }
 
 export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYAR.mobil } = {}) {
@@ -57,9 +71,7 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
 
   // ayak tabanı yerde, kalça/uyluk altı oturakta, gövdenin arkası arkalığın önünde (sandalye yereli)
   function yerlestir(nesne) {
-    let ayak = Infinity; koseler(nesne, grup, (x, y) => { if (y < ayak) ayak = y; });
-    let arka = Infinity; koseler(nesne, grup, (x, y, z) => { if (Math.abs(x) < 0.22 && y > ayak + 0.3 && y < ayak + 1.0 && z < arka) arka = z; });
-    let kalca = Infinity; koseler(nesne, grup, (x, y, z) => { if (Math.abs(x) < oturakEn / 2 && z < arka + oturakEn && y > ayak + 0.2 && y < kalca) kalca = y; });
+    const { arka, kalca } = oturusOlcu(koseDizisi(nesne, grup), oturakUst, oturakEn);
     nesne.position.y += oturakUst + 0.008 - kalca;
     nesne.position.z += -oturakEn / 2 + 0.035 - arka;
     nesne.updateWorldMatrix(true, true);
@@ -111,12 +123,8 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
     temel = new Map(Object.values(kemik).map((b) => [b, b.quaternion.clone()]));
   }
   function yerlestirGovde() {
-    let ayak = Infinity, arka = Infinity, kalca = Infinity;
     // bütün ağlar: MakeHuman'da 'govde' yalnız açıktaki deri (kollar, boyun); kalça ve uyluk 'giysi' ağında
-    const govde = model;
-    koseler(govde, grup, (x, y) => { if (y < ayak) ayak = y; });
-    koseler(govde, grup, (x, y, z) => { if (Math.abs(x) < 0.22 && y > oturakUst + 0.05 && y < oturakUst + 0.6 && z < arka) arka = z; });
-    koseler(govde, grup, (x, y, z) => { if (Math.abs(x) < oturakEn / 2 && z > arka - 0.01 && z < arka + oturakEn * 0.8 && y > 0.2 && y < kalca) kalca = y; });
+    const { arka, kalca } = oturusOlcu(koseDizisi(model, grup), oturakUst, oturakEn, oturakUst + 0.05, oturakUst + 0.6);
     if (Number.isFinite(kalca)) model.position.y += oturakUst + 0.008 - kalca;
     if (Number.isFinite(arka)) model.position.z += -oturakEn / 2 + 0.035 - arka;
     model.updateMatrixWorld(true);

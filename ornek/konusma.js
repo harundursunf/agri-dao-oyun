@@ -26,9 +26,6 @@ const STIL = `
 #konusmaKatman .kz-govde{flex:1;min-width:0}
 #konusmaKatman .kz-ad{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.12em;padding:3px 10px;border-radius:999px;color:#1a120a;background:var(--renk);margin-bottom:7px}
 #konusmaKatman .kz-ku{font-size:clamp(17px,2.4vw,24px);line-height:1.35;font-weight:600;min-height:1.35em}
-#konusmaKatman .kz-ku{word-spacing:.32em}
-#konusmaKatman .kz-ku span{display:inline-block;word-spacing:normal;transform-origin:50% 80%;transition:transform .14s ease-out}
-#konusmaKatman .kz-ku span.simdi{transform:scale(1.2)}
 #konusmaKatman .kz-tr{font-size:clamp(13px,1.6vw,16px);line-height:1.35;color:#d9cdbb;font-style:italic;margin-top:5px;min-height:1.3em;opacity:0;transition:opacity .4s}
 #konusmaKatman .kz-tr.gor{opacity:1}
 #konusmaKatman .kz-devam{position:absolute;right:16px;bottom:10px;font-size:15px;color:#f0b64a;opacity:0;animation:kzZip 1s infinite}
@@ -45,10 +42,10 @@ const STIL = `
 #konusmaKatman.goster .kz-gec{opacity:.85}
 
 /* 1 · Sinema: kutusuz film altyazısı, konturlu beyaz yazı, Türkçesi sarı */
-#konusmaKatman.tema-sinema .kz-kutu{background:none;box-shadow:none;backdrop-filter:none;text-align:center;justify-content:center;padding:0 12px;bottom:calc(7.5vh + 8px);width:min(1040px,calc(100vw - 24px))}
+#konusmaKatman.tema-sinema .kz-kutu{background:none;box-shadow:none;backdrop-filter:none;text-align:center;justify-content:center;padding:0 12px;bottom:calc(7.5vh + 10px);width:min(860px,86vw)}
 #konusmaKatman.tema-sinema .kz-ad{background:none;color:var(--renk);padding:0;margin-bottom:4px;font-size:12px;letter-spacing:.28em;text-shadow:0 0 3px #000,0 1px 3px #000}
-#konusmaKatman.tema-sinema .kz-ku{font-size:clamp(19px,2.7vw,29px);font-weight:700;text-shadow:0 0 2px #000,0 0 3px #000,0 2px 6px rgba(0,0,0,.9)}
-#konusmaKatman.tema-sinema .kz-tr{color:#ffe08a;font-size:clamp(14px,1.8vw,18px);text-shadow:0 0 2px #000,0 1px 4px #000}
+#konusmaKatman.tema-sinema .kz-ku{font-size:clamp(15px,2vw,22px);line-height:1.3;font-weight:700;text-shadow:0 1px 3px #000,0 0 2px #000}
+#konusmaKatman.tema-sinema .kz-tr{color:#ffe08a;font-size:clamp(12px,1.45vw,16px);margin-top:3px;text-shadow:0 1px 3px #000}
 #konusmaKatman.tema-sinema .kz-sec{align-items:center}
 #konusmaKatman.tema-sinema .kz-sec button{background:rgba(0,0,0,.5);border-color:rgba(255,255,255,.2);min-width:min(520px,80vw)}
 #konusmaKatman.tema-sinema .kz-devam{display:none}
@@ -189,10 +186,12 @@ export function konusmaSistemi(ctx) {
     adEl.textContent = kisi.ad ?? kim.toUpperCase();
     portreEl.innerHTML = PORTRE[kisi.portre] ?? PORTRE.genc;
   }
-  // Kurmancî satır bir kerede görünür; kelimeler ayrı span: o an söylenen kelime büyür (karaokede sarı).
-  // Zamanlama: harf sayısı + noktalamada duraklama payı, sesin süresine yayılır.
+  // Kurmancî satır bir kerede, olduğu gibi görünür (kullanıcı: harf harf değil, kelime büyümesi de yok).
+  // Yalnız karaoke temasında kelimeler ayrı span: söylenen kelime sarı (harf sayısı + noktalama duraklaması sese yayılır).
   function satirYazisiKur() {
-    satir.simdi = -2; kuEl.textContent = ''; satir.kelimeler = [];
+    satir.simdi = -2; satir.kelimeler = null;
+    if (tema !== 'karaoke') { kuEl.textContent = satir.metin; return; }
+    kuEl.textContent = ''; satir.kelimeler = [];
     let top = 0;
     for (const parca of satir.metin.split(/(\s+)/)) {
       if (!parca) continue;
@@ -405,9 +404,9 @@ export function konusmaSistemi(ctx) {
       siddet += (sesSiddeti() - siddet) * Math.min(1, dt * 18);
       if (satir) {
         if (!api.dondur) satir.t += dt;
-        const u = (satir.t / Math.max(0.3, satir.sure * 0.96)) * satir.toplam;
-        const simdi = u >= satir.toplam ? -1 : satir.kelimeler.findIndex((k) => k.bas <= u && u < k.son);
-        if (simdi !== satir.simdi) {
+        const u = satir.kelimeler ? (satir.t / Math.max(0.3, satir.sure * 0.96)) * satir.toplam : 0;
+        const simdi = !satir.kelimeler || u >= satir.toplam ? -1 : satir.kelimeler.findIndex((k) => k.bas <= u && u < k.son);
+        if (satir.kelimeler && simdi !== satir.simdi) {
           satir.simdi = simdi;
           satir.kelimeler.forEach((k, i) => { k.sp.classList.toggle('simdi', i === simdi); k.sp.classList.toggle('gecti', k.son <= u); });
         }
@@ -474,6 +473,8 @@ export function konusmaSistemi(ctx) {
     },
     seslen,
     gec,
+    // büfeye yaklaşırken boşta: bütün sesleri indir ve çöz (sohbet başlarken beklemesin)
+    onYukle(tanim) { for (const id of Object.keys(tanim.veri.CUMLELER)) tampon(tanim.ad, id); },
     get tema() { return tema; },
     temaAyarla,
     dondur: false, // deneme: satırı ekranda tut

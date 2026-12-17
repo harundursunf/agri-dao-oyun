@@ -458,16 +458,17 @@ export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } =
   const L = (x, y, z) => grup.localToWorld(new THREE.Vector3(x, y, z));
   const apoBas = (v = new THREE.Vector3()) => (amcaBas ? amcaBas.getWorldPosition(v).add(_b.set(0, 0.1, 0)) : L(2.0, 1.2, 1.45));
   const yolYonu = () => L(0, 0, 1).sub(L(0, 0, 0)).normalize();
-  function omuzdan(konusan, dinleyen, fov = 36) { // dinleyenin arkasından konuşana
-    const yon = konusan.clone().sub(dinleyen); yon.y = 0; yon.normalize();
-    const yan = new THREE.Vector3(-yon.z, 0, yon.x); if (yan.dot(yolYonu()) < 0) yan.negate();
-    const poz = dinleyen.clone().addScaledVector(yon, -1.05).addScaledVector(yan, 0.55); poz.y += 0.16;
-    return { poz, bak: konusan.clone().add(_b.set(0, -0.06, 0)), fov, kayma: yon.clone().multiplyScalar(0.02) };
+  // konuşanın önünden, yol tarafından 3/4 açı (yüz görünür, dinleyen kadraj dışında ya da kenarında)
+  function onden(konusan, dinleyen, fov = 38) {
+    const d = dinleyen.clone().sub(konusan); d.y = 0; d.normalize().multiplyScalar(0.6).add(yolYonu()).normalize();
+    const poz = konusan.clone().addScaledVector(d, 2.1); poz.y = konusan.y + 0.05;
+    const bak = konusan.clone().lerp(dinleyen, 0.18); bak.y = konusan.y - 0.12;
+    return { poz, bak, fov, kayma: d.clone().multiplyScalar(-0.025) };
   }
   function cekim(ad) {
     const a = apoBas(new THREE.Vector3()), o = oturan.basKonum(new THREE.Vector3());
-    if (ad === 'apo') return omuzdan(a, o);
-    if (ad === 'oyuncu') return omuzdan(o, a);
+    if (ad === 'apo') return onden(a, o);
+    if (ad === 'oyuncu') return onden(o, a);
     if (ad === 'genis') { const poz = L(2.85, 1.55, 6.4), bak = L(2.8, 0.95, 1.4); return { poz, bak, fov: 42, kayma: bak.clone().sub(poz).normalize().multiplyScalar(0.05) }; }
     // tabela ve dağ çekimlerinde de konuşanlar kadrajda: yol tarafından, cephe yazısı / dağ arkada
     if (ad === 'cephe') { const poz = L(0.9, 1.55, 7.4), bak = L(1.4, 1.5, 0.6); return { poz, bak, fov: 54, kayma: bak.clone().sub(poz).normalize().multiplyScalar(0.06) }; }
@@ -476,7 +477,7 @@ export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } =
       const poz = L(1.7, 1.5, 9.8), bak = L(2.3, 1.8, 0.4);
       return { poz, bak, fov: 44, kayma: bak.clone().sub(poz).normalize().multiplyScalar(0.05) };
     }
-    return omuzdan(a, o);
+    return onden(a, o);
   }
   const eylemler = {
     cayKoy: () => { oyuncuCayi.visible = true; },
@@ -533,12 +534,18 @@ export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } =
   });
 
   // oyuncu yaya olarak yaklaşınca (araçtan inince) Apo seslenir: "Lawo, were çayekê vexwe!"
-  let seslendi = false;
+  // ~250 m'de boşta hazırlık: oturan oyuncu (GLB kopya + oturuş ölçümü) ve sesler; sohbet başlarken donmasın
+  let seslendi = false, hazirlandi = false;
+  const bostaHazirla = () => {
+    const is = () => { oturan.hazirla(); konusmaSistemi(ctx).onYukle({ ad: 'cay-ocagi', veri: SOHBET }); };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(is, { timeout: 3000 }); else setTimeout(is, 400);
+  };
   function guncelle(px, pz) {
     const d = Math.hypot(px - X0, pz - Z0);
     grup.visible = d < 2600;
     amca.grup.visible = ic.visible = masa.visible = d < 420 || sohbet.aktif;
     if (!ctx) return;
+    if (!hazirlandi && d < 250) { hazirlandi = true; bostaHazirla(); }
     if (d > 70) seslendi = false;
     else if (!seslendi && d < 24 && ctx.kip.aktifAd === 'yaya' && !ctx.konusma?.aktif) {
       seslendi = true;

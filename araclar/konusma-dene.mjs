@@ -34,7 +34,7 @@ try {
   const kayit = () => s.evaluate(() => JSON.parse(localStorage.getItem('agri.cayOcagi') ?? 'null'));
   const C = await s.evaluate(async () => (await import('/cay-ocagi.js')).CAY_OCAGI);
   const yerel = (lx, lz) => [C.x + lx * Math.cos(C.yon) + lz * Math.sin(C.yon), C.z - lx * Math.sin(C.yon) + lz * Math.cos(C.yon)];
-  const ilerle = async () => { if (MOBIL) { await s.touchscreen.tap(422, 120); await bekle(120); await s.touchscreen.tap(422, 120); } else { await s.keyboard.press('Space'); await bekle(120); await s.keyboard.press('Space'); } };
+  const ilerle = async () => { if (MOBIL) await s.touchscreen.tap(422, 120); else await s.keyboard.press('Space'); }; // tek dokunuş: sıradaki satır
   const sec = async (ku) => {
     const e = await ekran(); const i = e?.secenek.findIndex((x) => x.startsWith(ku)) ?? -1;
     if (i < 0) { sorun(`seçenek yok: ${ku} · ekranda: ${JSON.stringify(e?.secenek)}`); return; }
@@ -81,7 +81,7 @@ try {
   if (MOBIL) { const b = s.locator('#etkilesim'); if (await b.count()) await b.tap().catch(() => {}); await s.keyboard.press('KeyF'); } else await s.keyboard.press('KeyF');
   await s.waitForFunction(() => window.__konusma?.aktif, null, { timeout: 15000 });
   console.log('sohbet başladı, kip:', await s.evaluate(() => window.__oyun.kip));
-  const g1 = await yurut(['Ez ji Bazîdê', 'Apo, ev nivîsa', 'Çiyayê Agirî', 'Ez dixwazim', 'Divê ez herim', 'Baş e, apo'], {
+  const g1 = await yurut(['Ez ji Bazîdê', 'Apo, ev nivîsa', 'Grîdax', 'Ez dixwazim', 'Divê ez herim', 'Baş e, apo'], {
     a1: '2-genis', a2: '3-apo', secim: '4-secim', o2: '5-oyuncu', a5: '6-masa', a6: '7-cephe', a8: '8-apo-yazi', a10: '9-dag', a16: '10-rica', a19: '11-veda',
   });
   console.log('1. sohbet satırları:', g1.join(' '));
