@@ -589,6 +589,41 @@ export function kokpitKur({ ic, grup, korunan, mobil = false, az = false, cfg })
     ic.kutu(-hw, hw, yT, yT + 0.012, cfg.zZeminArka ?? (ez - 1.0), zL + 0.34);
   }
 
+  // ayak bölmesi yan duvarları (torpido ile kapı döşemesinin önü arasında) ve ön taban perdesi: torpidonun alt kavisi tabana
+  // inerken yanlarda kapı döşemesinin önüyle arasında üçgen bir açıklık, önde tabanla arasında ~10 cm aralık kalıyordu;
+  // kabin kamerasında oradan yol görünüyordu (kullanıcı: "arabayı sürerken yer gözüküyor"). Parçalar iki yüzlü çizilir.
+  {
+    const altY = (z) => { // torpidonun alt profilinde (orta sütun) z'deki y; dudaktan aşağı inen kısım
+      for (let r = 2 * ns; r < ornek0.length - 1; r++) {
+        const [za, ya] = ornek0[r].p, [zb, yb] = ornek0[r + 1].p;
+        if ((za - z) * (zb - z) <= 0 && za !== zb) return ya + (yb - ya) * (z - za) / (zb - za);
+      }
+      return z > ornek0[ornek0.length - 1].p[0] ? yT + 0.10 : yD - 0.15;
+    };
+    const ikiYuz = (a, b, c, d) => { ic.dortgen(a, b, c, d); ic.dortgen(d, c, b, a); };
+    ic.ayar(SERT, M.DOKULU);
+    const zA = zL + 0.10, zB = zL + 0.345, n = az ? 4 : 10;
+    for (const sg of [1, -1]) for (let i = 0; i < n; i++) {
+      const za = zA + (zB - zA) * i / n, zb = zA + (zB - zA) * (i + 1) / n;
+      const ya = Math.min(yD - 0.12, altY(za) + 0.02), yb = Math.min(yD - 0.12, altY(zb) + 0.02); // üstü torpidonun içinde kalır
+      const xa = sg * (duvar(za, yT + 0.1) - 0.006), xb = sg * (duvar(zb, yT + 0.1) - 0.006);
+      ikiYuz([xa, yT - 0.005, za], [xb, yT - 0.005, zb], [xb, yb, zb], [xa, ya, za]);
+    }
+    const hw = duvar(zB, yT + 0.1) - 0.004;
+    ic.ayar(HALI, M.HALI); // ön taban perdesi (halı tabandan torpidonun alt ucuna kıvrılır)
+    ikiYuz([-hw, yT - 0.005, zB], [hw, yT - 0.005, zB], [hw, yT + 0.14, zB], [-hw, yT + 0.14, zB]);
+    // kapı eşiği: kapı döşemesinin alt kenarı ile taban halısı arasında ince bir şerit açık kalıyordu (halı sabit genişlikte,
+    // gövde duvarı z'ye göre daralıp genişler). Duvar boyunca dikey eşik + duvara kadar halı şeridi
+    const hwHali = duvar(ez, yT + 0.1) - 0.02, z0 = cfg.zZeminArka ?? (ez - 1.0), m = az ? 6 : 16;
+    for (const sg of [1, -1]) for (let i = 0; i < m; i++) {
+      const za = z0 + (zB - z0) * i / m, zb = z0 + (zB - z0) * (i + 1) / m;
+      const wa = duvar(za, yT + 0.05) - 0.005, wb = duvar(zb, yT + 0.05) - 0.005;
+      ic.ayar(SERT, M.DOKULU);
+      ikiYuz([sg * wa, yT - 0.005, za], [sg * wb, yT - 0.005, zb], [sg * wb, yT + 0.075, zb], [sg * wa, yT + 0.075, za]);
+      if (Math.max(wa, wb) > hwHali) { ic.ayar(HALI, M.HALI); ikiYuz([sg * (hwHali - 0.01), yT + 0.011, za], [sg * (hwHali - 0.01), yT + 0.011, zb], [sg * wb, yT + 0.011, zb], [sg * wa, yT + 0.011, za]); }
+    }
+  }
+
   // ============================ ÖN KAPI DÖŞEMELERİ ============================
   {
     const z0 = zL + 0.12, z1 = zKapiArka + 0.01;
