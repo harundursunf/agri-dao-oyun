@@ -10,37 +10,33 @@ html.dok-acik {
 
 /* ---- 1) Ana Menü (#acilisMenu) ---- */
 html.dok-acik #acilisMenu {
-  padding: calc(10px + var(--m-top)) calc(14px + var(--m-sag)) calc(10px + var(--m-bot)) calc(14px + var(--m-sol));
-  gap: 14px;
-  align-items: stretch;
-  justify-content: center;
+  padding: calc(10px + var(--m-top)) calc(14px + var(--m-sag)) calc(10px + var(--m-bot)) calc(22px + var(--m-sol));
+  gap: 22px;
+  align-items: center;
+  justify-content: flex-start;
 }
 html.dok-acik #menuSol {
-  width: min(230px, 38vw);
+  width: min(320px, 40vw);
   flex: 0 0 auto;
   justify-content: center;
-  gap: 5px;
+  max-height: calc(100vh - 44px - var(--m-top) - var(--m-bot));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
 }
-html.dok-acik #menuSol .ustEtiket {
-  font-size: 10px;
-  letter-spacing: 2px;
-}
-html.dok-acik #menuSol h1 {
-  font-size: 21px;
-  margin: 0 0 8px;
-  padding-bottom: 6px;
+html.dok-acik #menuSol .menuLogo {
+  margin-bottom: 12px;
 }
 html.dok-acik #menuDugmeler {
-  gap: 6px;
+  gap: 0;
 }
 html.dok-acik #menuDugmeler button {
-  min-height: 44px;
-  padding: 8px 12px;
-  font-size: 13.5px;
+  min-height: 42px;
+  padding: 2px 0;
+  font-size: 25px;
 }
+html.dok-acik #menuAlt { left: calc(22px + var(--m-sol)); bottom: calc(12px + var(--m-bot)); font-size: 9.5px; }
+html.dok-acik #menuSurum { right: calc(16px + var(--m-sag)); bottom: calc(12px + var(--m-bot)); font-size: 9.5px; }
 html.dok-acik #menuAltPanel {
   flex: 1 1 auto;
   width: auto;
@@ -66,6 +62,12 @@ html.dok-acik .ayarSatir button {
   padding: 6px 10px;
   font-size: 12.5px;
 }
+
+html.dok-acik .basBaslik { margin: 6px 0 4px; }
+html.dok-acik .basSecim { gap: 5px; }
+html.dok-acik .basSecim button { min-height: 38px; min-width: 64px; padding: 4px 8px; font-size: 12px; justify-content: center; }
+html.dok-acik .basNot { margin: 6px 0; font-size: 10.5px; }
+html.dok-acik .basBasla { min-height: 44px; padding: 8px 0; }
 
 /* ---- 2) Hızlı Yolculuk Haritası (#haritaModal) ---- */
 html.dok-acik #haritaModal {
@@ -237,5 +239,5 @@ html.dok-acik #bildirim {
   z-index: 16;
 }
 html.dok-acik #sagDugmeler button {
-  min-height: 36px;
+  min-height: 32px; /* üç satır gaz pedalının üstünde kalsın (küçük ekranda 360 px) */
 }

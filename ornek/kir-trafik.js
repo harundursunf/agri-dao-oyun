@@ -110,7 +110,8 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
   let dugumX = [];
   let dugumZ = [];
   let komsu = [];     // komsu[u] = [{ v, L, fx, fz, sinif, yuzey, serit }]
-  let kenarKova = new Map(); // "gx,gz" → [{ u, v, ax, az, bx, bz, L, fx, fz, sinif, yuzey, serit }]
+  let kenarKova = new Map(); // kovaAnah(gx, gz) → [{ u, v, ax, az, bx, bz, L, fx, fz, sinif, yuzey, serit }]
+  const kovaAnah = (a, c) => (a + 4096) * 8192 + (c + 4096);
   let kenarSayisi = 0;
 
   function agKur() {
@@ -123,7 +124,7 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
     dugumX = []; dugumZ = []; komsu = []; kenarKova = new Map(); kenarSayisi = 0;
     const anah = new Map();
     const dugumAl = (x, z) => {
-      const k = `${Math.round(x * 0.5)},${Math.round(z * 0.5)}`;
+      const k = (Math.round(x * 0.5) + 131072) * 262144 + (Math.round(z * 0.5) + 131072); // sayı anahtar (eskiden yazı: köy yolları eklenince ağ ~0,8 sn kuruluyordu)
       let id = anah.get(k);
       if (id === undefined) {
         id = dugumX.length;
@@ -134,7 +135,7 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
     };
     const kovayaEkle = (kenar) => {
       const mx = (kenar.ax + kenar.bx) * 0.5, mz = (kenar.az + kenar.bz) * 0.5;
-      const k = `${Math.floor(mx / KOVA_BOY)},${Math.floor(mz / KOVA_BOY)}`;
+      const k = kovaAnah(Math.floor(mx / KOVA_BOY), Math.floor(mz / KOVA_BOY));
       let L = kenarKova.get(k);
       if (!L) { L = []; kenarKova.set(k, L); }
       L.push(kenar);
@@ -300,7 +301,7 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
 
     for (let dx = -rK; dx <= rK; dx++) {
       for (let dz = -rK; dz <= rK; dz++) {
-        const list = kenarKova.get(`${gx0 + dx},${gz0 + dz}`);
+        const list = kenarKova.get(kovaAnah(gx0 + dx, gz0 + dz));
         if (!list) continue;
         for (let i = 0; i < list.length; i++) {
           const k = list[i];

@@ -8,7 +8,7 @@ const KOK = import.meta.dirname, PORT = Number(process.env.PORT ?? 8080);
 const HOST = process.env.HOST ?? '127.0.0.1';
 const yerelMi = (istek) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(istek.socket.remoteAddress);
 const DUZEN = path.join(KOK, 'veri', 'duzen');
-const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.bin': 'application/octet-stream', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.bin': 'application/octet-stream', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
 const MAX_GOVDE = 16 * 1024 * 1024;
 const DUZEN_YOL = /^\/api\/duzen\/([a-z0-9-]+)$/;
 // telefon günlüğü: oyunun gönderdiği ölçüm/hata satırları (yalnız sona ekleme, satır ≤ 64 KB, dosya ≤ 5 MB)

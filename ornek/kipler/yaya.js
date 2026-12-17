@@ -56,8 +56,11 @@ export function yayaKipiKur(ctx) {
     },
   });
 
+  // ayrı kattaki iç mekân (pasaj, zindan): kendi zemini ve çarpışması; { yuzeyY, carpti, kameraSinir? }
+  const icMekan = (c) => (c.pasaj?.icerde ? c.pasaj : c.zindan?.icerde ? c.zindan : null);
   const yuzey = (c, px, pz, mevcutY = y) => {
-    if (c.pasaj?.icerde) return c.pasaj.yuzeyY(px, pz, mevcutY);
+    const ic = icMekan(c);
+    if (ic) return ic.yuzeyY(px, pz, mevcutY);
     return c.zemin.yuzeyY ? c.zemin.yuzeyY(px, pz) : c.zemin.y(px, pz);
   };
 
@@ -164,10 +167,11 @@ export function yayaKipiKur(ctx) {
       if (hiz > 0.01) {
         const mx = dx * hiz * dt, mz = dz * hiz * dt;
         const nx = x + mx, nz = z + mz;
-        if (c.pasaj?.icerde) {
-          if (!c.pasaj.carpti(nx, nz, y)) { x = nx; z = nz; }
-          else if (!c.pasaj.carpti(nx, z, y)) x = nx;
-          else if (!c.pasaj.carpti(x, nz, y)) z = nz;
+        const ic = icMekan(c);
+        if (ic) {
+          if (!ic.carpti(nx, nz, y)) { x = nx; z = nz; }
+          else if (!ic.carpti(nx, z, y)) x = nx;
+          else if (!ic.carpti(x, nz, y)) z = nz;
         } else {
           const YARICAP = 0.42;
           const binaMi = (px, pz) =>
@@ -195,7 +199,7 @@ export function yayaKipiKur(ctx) {
 
       // Araçlar: yaya içlerinden geçmez (arac-engel.js: trafik, park etmiş oyuncu arabası, galeri...); hareket eden araç iter.
       // İtilen nokta bina içine düşüyorsa kabul edilmez (yaya duvarla araç arasında kalır).
-      if (!c.pasaj?.icerde) {
+      if (!icMekan(c)) {
         const it = aracEngelCoz(x, y, z, 0.32, c.d.araba?.grup ?? null);
         if (it.carpti && !c.d.dizin.icinde(it.x, it.z)) { x = it.x; z = it.z; }
       }
@@ -236,7 +240,9 @@ export function yayaKipiKur(ctx) {
       let hy = y + K.bakYuk + Math.sin(kamEgim) * K.geri + (K.yuk - K.bakYuk) * 0.4;
 
       // Bina içine girmeme (pasaj içindeyken dar galeriye sığsın)
-      if (c.pasaj?.icerde) {
+      if (c.zindan?.icerde) {
+        [hx, hy, hz] = c.zindan.kameraSinir(x, y, z, hx, hy, hz);
+      } else if (c.pasaj?.icerde) {
         hx = Math.max(-6.4, Math.min(6.4, hx));
         hz = Math.max(-16.2, Math.min(16.2, hz));
         hy = Math.min(hy, y + 3.4);

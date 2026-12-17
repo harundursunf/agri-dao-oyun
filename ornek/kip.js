@@ -63,13 +63,18 @@ export function girdiKur(canvas, { stilSec, sesBaslat } = {}) {
     basildi.clear();
     fare.surukle = false;
     fare.sagSurukle = false;
+    fareId = null;
   });
 
-  let sonX = 0, sonY = 0, sagSonX = 0, sagSonY = 0;
+  // Sürükleme parmağa/işaretçiye bağlı (çok dokunuşta sol parmak joystickteyken sağ parmak kamerayı çevirir, hareketler
+  // karışmaz). Dokunmatikte ekranın sol yarısı yön içindir (joystick/direksiyon, dokunmatik.js): kamera yalnız sağda.
+  let sonX = 0, sonY = 0, sagSonX = 0, sagSonY = 0, fareId = null;
   canvas.addEventListener('pointerdown', (e) => {
     sesBaslat?.();
-    if (e.button === 0) {
+    if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.45) return;
+    if (e.button === 0 && fareId === null) {
       fare.surukle = true;
+      fareId = e.pointerId;
       sonX = e.clientX;
       sonY = e.clientY;
     } else if (e.button === 2) {
@@ -79,7 +84,7 @@ export function girdiKur(canvas, { stilSec, sesBaslat } = {}) {
     }
   });
   addEventListener('pointermove', (e) => {
-    if (fare.surukle) {
+    if (fare.surukle && e.pointerId === fareId) {
       fare.dx += e.clientX - sonX;
       fare.dy += e.clientY - sonY;
       sonX = e.clientX;
@@ -92,10 +97,12 @@ export function girdiKur(canvas, { stilSec, sesBaslat } = {}) {
       sagSonY = e.clientY;
     }
   });
-  addEventListener('pointerup', (e) => {
-    if (e.button === 0) fare.surukle = false;
+  const birak = (e) => {
+    if (e.pointerId === fareId) { fare.surukle = false; fareId = null; }
     if (e.button === 2) fare.sagSurukle = false;
-  });
+  };
+  addEventListener('pointerup', birak);
+  addEventListener('pointercancel', birak);
   canvas.addEventListener('wheel', (e) => {
     fare.tekerlek += Math.sign(e.deltaY);
   }, { passive: true });

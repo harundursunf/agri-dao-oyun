@@ -4,7 +4,8 @@
 //   glbSurucuKur({ grup, goz: [ex, ey, ez], yTaban, elKok, R, cizimParcalari, cizimKafa, mobil }) → { guncelle(), icGorunum(acik) }
 //   guncelle(): arac-ic.js kollariGuncelle her karede çağırır (direksiyon açısı elKok'ta). Ellerin IK'sı burada.
 //   icGorunum(true): kabin kamerası; baş kemik ölçeğiyle, saç/göz/kirpik ağları görünürlükle gizlenir ve kabin gözünün
-//     çevresi (ense, omuzlar) KESME küresiyle çizilmez: sürücü öne alındığı için kamera başın gerisinde kalır.
+//     çevresinde (KESME küresi, 1,2 m) yalnız kollar ve eller çizilir: ense, gövde ve bacaklar (dizler) görünmez; kollar
+//     omzun dibinde, görüş alanı dışında kesilir (glb-karakter.js kolTut).
 //   Araç sürülmüyorsa (guncelle gelmeden 8 kare çizilirse: oyuncu indi, park etmiş araç) sürücü gizlenir, araç boş görünür.
 // Araç yerel ekseni: +Z ileri (sürücünün baktığı yön), +Y yukarı. Model de +Z'ye bakar.
 import * as THREE from './lib/three.module.js';
@@ -17,12 +18,12 @@ const _p = new THREE.Vector3(), _gq = new THREE.Quaternion(), _s = new THREE.Vec
 // Araç kurulurken: sürücü GLB karakter mi olacak (çizim seçili değilse)
 export const glbSurucuSecili = () => secimDurumu.kod !== 'cizim';
 
-export function glbSurucuKur({ grup, goz, yTaban, elKok, R, cizimParcalari = [], cizimKafa = null, mobil = false }) {
+export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimParcalari = [], cizimKafa = null, cizimGovde = null, mobil = false }) {
   const [ex, ey, ez] = goz;
   let durum = 'bos'; // bos | yukleniyor | hazir | hata
   let kod = null, model = null, kemik = null, oturus = null, kolZincir = [], bas = null, icte = false, basAglar = [];
 
-  function cizimGoster(a) { for (const m of cizimParcalari) if (m) m.visible = a; if (cizimKafa) cizimKafa.visible = a && !icte; }
+  function cizimGoster(a) { for (const m of cizimParcalari) if (m) m.visible = a; if (cizimKafa) cizimKafa.visible = a && !icte; if (cizimGovde) cizimGovde.visible = a && !icte; }
 
   async function yukle(ad) {
     durum = 'yukleniyor'; kod = ad;
@@ -146,7 +147,10 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, cizimParcalari = [],
     for (const z of kolZincir) {
       // tutma noktası: simidin saat 9 (sürücünün solu) ya da 3'ü; elKok yerelinde -X sürücünün solu (arac-ic.js)
       const s = z.sx > 0 ? -1 : 1;
-      const hx = s * R;
+      // simit daire değilse (düz tabanlı spor direksiyon: simit.userData.yaricap(açı)), el simidin o açıdaki kenarını tutar;
+      // açı simidin kendi ekseninde: elKok direksiyonu en çok ~35° izler, simit daha çok döner
+      const yf = simit?.userData?.yaricap;
+      const hx = s * (yf ? yf((s > 0 ? 0 : Math.PI) + elKok.rotation.z - simit.rotation.z) : R);
       _m.copy(elKok.matrixWorld);
       // bilek simidin dışında ve sürücü tarafında; el simidin önünden içeri doğru sarar
       _t.set(hx + s * 0.035, -0.02, 0.055).applyMatrix4(_m);
@@ -184,13 +188,15 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, cizimParcalari = [],
     // kabinde kameranın çevresi (ense, omuzlar) çizilmez: kesme küresi kabin gözünde (sahibi bu araç)
     if (icte && model?.visible) {
       const g = grup.localToWorld(_w.set(ex, ey, ez));
-      KESME.value.set(g.x, g.y, g.z, 0.44); KESME.sahip = grup; // tişört kolu da içinde kalsın (kopuk kol ağzı görünmesin)
+      KESME.value.set(g.x, g.y, g.z, 1.2); KESME.sahip = grup; // sürücünün bütün gövdesi içinde kalsın: yalnız kollar ve eller
     } else if (KESME.sahip === grup) { KESME.value.w = 0; KESME.sahip = null; }
   }
 
   function icGorunum(acik) {
     icte = !!acik;
-    if (cizimKafa) cizimKafa.visible = !icte && !(durum === 'hazir' && model?.visible);
+    const cizimde = !(durum === 'hazir' && model?.visible);
+    if (cizimKafa) cizimKafa.visible = !icte && cizimde;
+    if (cizimGovde) cizimGovde.visible = !icte && cizimde;
     basGizle();
     model?.updateMatrixWorld(true);
   }

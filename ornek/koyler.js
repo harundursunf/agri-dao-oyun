@@ -5,7 +5,7 @@
 //  · Köy tabelaları (mavi zemin, beyaz yazı; ad OSM'den) ve köy yapıları (koy-yapilari.js varsa o, yoksa buradaki sade evler).
 //  · zemin.zeminTuru(x, z) ve zemin.camur(x, z): araç tutunması için. Köy durakları haritadan ışınlanma için. Mini harita çizimi.
 import * as THREE from './lib/three.module.js';
-import { Izgara, araziOlustur, binaDizini, PALET, karistir } from './sahne.js';
+import { Izgara, araziOlustur, binaDizini, PALET, karistir, AYAR } from './sahne.js';
 import { SANTIYE_MERKEZ } from './santiye.js';
 import { DOGAL_NOKTALAR } from './dogal.js';
 import { YOL_TUR, koyYolTur } from './yol-malzeme.js';
@@ -333,7 +333,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   // nefes: bir kare çizilsin. Uzun döngülerin içinde de ~8 ms'de bir (DOLU()): tek parça döngüler (köy yollarının kova dizini,
   // karo kenar harmanı, yol hücreleri) telefonda 150–230 ms donduruyordu. Bu yapılar köy kurulumu bitene dek oyuna verilmez.
   let _nt = performance.now();
-  const nefes = () => new Promise((r) => setTimeout(() => { _nt = performance.now(); r(); }, 0));
+  const nefes = () => new Promise((r) => setTimeout(() => { _nt = performance.now(); r(); }, Math.max(0, (AYAR.arkaBekle ?? 0) - performance.now()))); // Başla geçişinde bekler
   const DOLU = () => performance.now() - _nt > 8;
   await nefes();
   // karo bölgesinin dış 200 m'si kaba araziye karışır (komşu karosu olmayan kenar ve köşelerden uzaklık)

@@ -16,6 +16,11 @@ import { eskit } from './eskitme.js';
 import { Ag, C, LAMBA, lambaMalzemesiKur, aracIciKur } from './arac-ic.js';
 import { sporArabaOlustur, SPOR_SURUS } from './arac-gercekci.js';
 import { luksArabaOlustur, LUKS_SURUS } from './arac-luks.js';
+import { sportifOlustur, SPORTIF_SURUS } from './arac-sportif.js';
+import { suvOlustur, SUV_SURUS } from './arac-suv.js';
+import { motorOlustur, MOTOR_SURUS } from './arac-motor.js';
+import { enduroOlustur, ENDURO_SURUS } from './arac-enduro.js';
+import { hiperOlustur, HIPER_SURUS } from './arac-hiper.js';
 import { sedanOlustur } from './arac-sedan.js';
 import { hatchbackOlustur } from './arac-hatchback.js';
 import { kamyonetOlustur, panelvanOlustur } from './arac-ticari.js';
@@ -157,6 +162,51 @@ export const ARAC_TURLERI = [
     varsayilanPlaka: '04 GT 04',
     surusAyar: { ...LUKS_SURUS },
   },
+  {
+    tur: 'sportif',
+    ad: 'Sportif Hatch',
+    etiket: 'Sportif',
+    aciklama: 'Günümüzün 5 kapılı sıcak hatch\'i: alçak duruş, 18" jantlar, kırmızı kaliperler, ince LED farlar. İçeride dijital gösterge, büyük orta ekran, düz tabanlı spor direksiyon, spor koltuklar. Otomatik vites, 250 km/sa.',
+    varsayilanRenk: '#e9ebee',
+    varsayilanPlaka: '04 SH 250',
+    surusAyar: { ...SPORTIF_SURUS },
+  },
+  {
+    tur: 'motor',
+    ad: 'Süper Sport',
+    etiket: 'Motosiklet',
+    aciklama: 'İki tekerlekli 1000 cc süper sport: sivri burun ve ince LED farlar, ters altın çatal, radyal kaliperli çift disk, alüminyum şasi ve salıncak, kısa egzoz. Virajda yatar, durunca sürücü ayağını yere koyar. 299 km/sa.',
+    varsayilanRenk: '#b5121b',
+    varsayilanPlaka: '04 SS 1000',
+    surusAyar: { ...MOTOR_SURUS },
+  },
+  {
+    tur: 'suv',
+    ad: 'Lüks SUV',
+    etiket: 'SUV',
+    aciklama: 'Kupe çizgili lüks kompakt SUV: yüksek oturuş, yüzen siyah tavan, çok ince LED farlar, 20" siyah jantlar. İçeride krem deri, dijital gösterge ve büyük orta ekran. Otomatik, dört çeker, 230 km/sa.',
+    varsayilanRenk: '#a8836c',
+    varsayilanPlaka: '04 LS 404',
+    surusAyar: { ...SUV_SURUS },
+  },
+  {
+    tur: 'enduro',
+    ad: 'Enduro',
+    etiket: 'Arazi motosikleti',
+    aciklama: 'Ağrı\'nın toprak yolları için 450 cc arazi motosikleti: 21" ön, 18" arka telli jantlar ve kabaralı lastikler, uzun yollu çatal, yüksek çamurluk, LED far maskesi, el korumaları, karter koruması. Sürücü dik oturur; virajda yatar. 160 km/sa.',
+    varsayilanRenk: '#e2671b',
+    varsayilanPlaka: '04 EN 450',
+    surusAyar: { ...ENDURO_SURUS },
+  },
+  {
+    tur: 'hiper',
+    ad: 'Hiper Sport',
+    etiket: 'Motosiklet',
+    aciklama: 'V4 motorlu en uç süper sport: keskin kırımlı katmanlı kaporta, burunda büyük hava girişleri ve ince LED farlar, uzun füme ön cam, altın çatal ve 330 mm radyal frenler, tek kollu salıncak, motorun altında büyük egzoz ve iki katlı titanyum uç. 299 km/sa.',
+    varsayilanRenk: '#0b0b0d',
+    varsayilanPlaka: '04 HS 1100',
+    surusAyar: { ...HIPER_SURUS },
+  },
 ];
 
 // Yan profil (z, y) → X ekseninde uzatılmış bevel'lı gövde geometrisi (köşe renkli)
@@ -269,11 +319,11 @@ function plakaMalzemesi(metin) {
       x.fillStyle = '#ffffff'; x.fillRect(4, 12, 24, 6);
       x.fillStyle = '#c83428'; x.fillRect(4, 18, 24, 6);
     }
-    x.fillStyle = '#ffffff'; x.font = '700 16px system-ui, Arial, sans-serif';
+    x.fillStyle = '#ffffff'; x.font = '700 16px Barlow SC, system-ui, Arial, sans-serif';
     x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillText(iranMi ? 'IR' : 'TR', 16, 46);
     x.strokeStyle = '#181818'; x.lineWidth = 4; x.strokeRect(2, 2, 252, 60);
-    x.fillStyle = '#141414'; x.font = `700 ${goster.length > 10 ? 27 : 33}px system-ui, Arial, sans-serif`;
+    x.fillStyle = '#141414'; x.font = `700 ${goster.length > 10 ? 27 : 33}px Barlow C, system-ui, Arial, sans-serif`;
     x.fillText(goster, 144, 34);
     tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -2139,6 +2189,11 @@ const KURUCULAR = {
   otobus: yeniYoksaEski(otobusOlustur, (b, s) => otobusKur(b, s)),
   spor: (b, s) => sporArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   luks: (b, s) => luksArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  sportif: (b, s) => sportifOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  suv: (b, s) => suvOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  motor: (b, s) => motorOlustur(s ?? {}, b),
+  enduro: (b, s) => enduroOlustur(s ?? {}, b),
+  hiper: (b, s) => hiperOlustur(s ?? {}, b),
 };
 
 export function aracBilgiAl(tur) {

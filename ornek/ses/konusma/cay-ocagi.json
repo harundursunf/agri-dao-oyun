@@ -1,0 +1,323 @@
+{
+ "klipler": {
+  "a0": {
+   "sure": 2.06,
+   "soz": "Lawo, were çayekê vexwe!",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 0
+  },
+  "a1": {
+   "sure": 4.02,
+   "soz": "Bı xêr hatî, lawo! Were, rûne. Çayeke germ vexwe.",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 2.41
+  },
+  "a2": {
+   "sure": 3.25,
+   "soz": "Şıkır jı Xwedê re, baş ım. Tu jı ku derê têyî?",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 7.5
+  },
+  "a3": {
+   "sure": 3.11,
+   "soz": "Bazîd xweş e, lê hewaya vır paqıjtır e.",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 11.83
+  },
+  "a4": {
+   "sure": 3.98,
+   "soz": "Rêya Îdırê dırêj e, lê bı vê çayê xweş dıbe.",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 15.98
+  },
+  "a5": {
+   "sure": 3.35,
+   "soz": "Fermo, çaya te. Germ e, hêdî vexwe.",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 20.95
+  },
+  "a6": {
+   "sure": 4.79,
+   "soz": "Ha ha! Salên berê mın bı henekî ev nav lı dîwar nıvîsand.",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 25.34
+  },
+  "a7": {
+   "sure": 7.09,
+   "soz": "Dıgotın lı Amerîkayê qehwexaneyeke mezın bı vî navî heye. Mın jî got: çıma lı Bazîdê tune be?",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 31.05
+  },
+  "a8": {
+   "sure": 6.34,
+   "soz": "Na, lawo! Lı vır tenê çaya semawerê heye. Starbaksê me bı çayê dıxebıte!",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 39.15
+  },
+  "a9": {
+   "sure": 5.11,
+   "soz": "Nıha her kes tê, lı ber dîwar wêne dıkışîne. Tu jî wêneyekî bıkışîne!",
+   "kim": "apo",
+   "kayit": "_tamami-apo-ek.wav",
+   "bas": 0
+  },
+  "a10": {
+   "sure": 7.09,
+   "soz": "Ew Grîdax e. Kalên me dıgotın, carekê agır jê derketıye, loma jê re Agırî jî dıbêjın.",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 53.66
+  },
+  "a11": {
+   "sure": 6.95,
+   "soz": "Û keştıya Nûh pêxember… Hınek dıbêjın lı Cûdî ye, hınek dıbêjın lı vır e, lı nêzîkî Meşarê.",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 61.7
+  },
+  "a12": {
+   "sure": 3.6,
+   "soz": "Rê lı alıyê başûr e. Lı nexşeyê bınêre, lawo.",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 69.63
+  },
+  "a13": {
+   "sure": 2.73,
+   "soz": "Çıya her dem lı vır e, lı benda te ye.",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 74.24
+  },
+  "a14": {
+   "sure": 1.28,
+   "soz": "Tıştekî dın heye, lawo?",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 77.81
+  },
+  "a15": {
+   "sure": 3.41,
+   "soz": "Lawo, berî ku tu bıçî, daxwazeke mın jı te heye.",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 80.04
+  },
+  "a16": {
+   "sure": 7.16,
+   "soz": "Şekerê mın xılas bûye. Heke tu vegerî Bazîdê, jı çarşıyê jı mın ra kîsıkek şekır bîne.",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 84.5
+  },
+  "a17": {
+   "sure": 1.23,
+   "soz": "Xwedê jı te razî be!",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 92.49
+  },
+  "a18": {
+   "sure": 0.98,
+   "soz": "Ne xem e, lawo.",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 94.51
+  },
+  "a19": {
+   "sure": 2.16,
+   "soz": "Rêya te vekırî be! Dîsa were.",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 96.28
+  },
+  "a20": {
+   "sure": 4.41,
+   "soz": "Ha, dîsa tu hatî! Bı xêr hatî. Rûne, çay amade ye.",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 99.1
+  },
+  "a21": {
+   "sure": 3.97,
+   "soz": "Destê te sax be, lawo! Êdî çaya te her dem lı ser mın e.",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 104.43
+  },
+  "a22": {
+   "sure": 3.65,
+   "soz": "Şeker hê nehat? Ne xem e, çay bê şekır jî xweş e!",
+   "kim": "apo",
+   "kayit": "_tamami-apo.wav",
+   "bas": 109.27
+  },
+  "o1": {
+   "sure": 1.9,
+   "soz": "Sax bî, apo. Tu çawa yî?",
+   "kim": "oyuncu",
+   "bas": 0
+  },
+  "o2": {
+   "sure": 1.44,
+   "soz": "Ez jı Bazîdê têm.",
+   "kim": "oyuncu",
+   "bas": 2.17
+  },
+  "o3": {
+   "sure": 1.16,
+   "soz": "Ez dıçım Îdırê.",
+   "kim": "oyuncu",
+   "bas": 4.24
+  },
+  "o4": {
+   "sure": 4.01,
+   "soz": "Apo, ev nıvîsa lı ser dîwêr çı ye? Starbaks?",
+   "kim": "oyuncu",
+   "bas": 6.09
+  },
+  "o5": {
+   "sure": 2.04,
+   "soz": "Grîdax jı vır çıqas xweş xuya dıke!",
+   "kim": "oyuncu",
+   "kayit": "_tamami-oyuncu-ek.wav",
+   "bas": 0
+  },
+  "o6": {
+   "sure": 1.28,
+   "soz": "Dıvê ez herım, apo.",
+   "kim": "oyuncu",
+   "bas": 14.25
+  },
+  "o7": {
+   "sure": 0.84,
+   "soz": "Qehwe jî heye?",
+   "kim": "oyuncu",
+   "bas": 16.29
+  },
+  "o8": {
+   "sure": 1.37,
+   "soz": "Ez dıxwazım bıçım wê derê.",
+   "kim": "oyuncu",
+   "bas": 17.73
+  },
+  "o9": {
+   "sure": 1.1,
+   "soz": "Belkî rojekê.",
+   "kim": "oyuncu",
+   "bas": 19.55
+  },
+  "o10": {
+   "sure": 1.38,
+   "soz": "Baş e, apo, ez ê bînım.",
+   "kim": "oyuncu",
+   "bas": 20.89
+  },
+  "o11": {
+   "sure": 1.22,
+   "soz": "Nıha nıkarım, bıbore.",
+   "kim": "oyuncu",
+   "bas": 22.94
+  },
+  "o12": {
+   "sure": 0.94,
+   "soz": "Apo, mın şekır anî.",
+   "kim": "oyuncu",
+   "bas": 24.97
+  },
+  "o13": {
+   "sure": 2.21,
+   "soz": "Apo, çîrokekê jı mın re bêje.",
+   "kim": "oyuncu",
+   "kayit": "_tamami-oyuncu-ek.wav",
+   "bas": 0
+  },
+  "o14": {
+   "sure": 3.08,
+   "soz": "Xwedê jı te razî be, apo. Ez ê jı bîr nekım.",
+   "kim": "oyuncu",
+   "kayit": "_tamami-oyuncu-ek.wav",
+   "bas": 2.61
+  },
+  "a23": {
+   "sure": 1.77,
+   "soz": "Baş e, lawo. Guh bıde.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye.wav",
+   "bas": 0
+  },
+  "a24": {
+   "sure": 7.2,
+   "soz": "Hebû tune bû, xortekî feqîr hebû. Jı bo kar jı gundê xwe derket, çû welatekî dûr.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye.wav",
+   "bas": 2.27
+  },
+  "a25": {
+   "sure": 8.38,
+   "soz": "Bîst salan lı cem axayekî xebıtî. Dema ku vegerıya, axê jê re got: Tu pereyê xwe dıxwazî, an sê şîretan?",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye.wav",
+   "bas": 10.33
+  },
+  "a26": {
+   "sure": 12.49,
+   "soz": "Xortî got: Ez şîretan dıxwazım. Axê got: Yek, rêya mezın bernede. Du, tıştê ku ne karê te be, pırs neke. Sê, hêrsa xwe heta sıbê bıhêle.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye.wav",
+   "bas": 19.51
+  },
+  "a27": {
+   "sure": 9.01,
+   "soz": "Lı rê hevalan got: Em jı rêya kurt bıçın. Xortî qebûl nekır. Wê şevê, lı rêya kurt, rêbıran lı wan xıstın.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye.wav",
+   "bas": 32.95
+  },
+  "a28": {
+   "sure": 6.47,
+   "soz": "Şev bû, gıhîşt mala xwe. Lı pencerê nıhêrî: jına wî lı cem xortekî cıwan rûnıştıye.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye.wav",
+   "bas": 43.01
+  },
+  "a29": {
+   "sure": 6.51,
+   "soz": "Hêrs bû, destê wî çû ser xencerê. Lê şîreta sêyem hate bîra wî. Heta sıbê sebır kır.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye.wav",
+   "bas": 50.22
+  },
+  "a30": {
+   "sure": 5.51,
+   "soz": "Sıbê jına wî got: Lawo, rabe, bavê te vegerıyaye! Ew xort kurê wî bû.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye.wav",
+   "bas": 57.22
+  },
+  "a31": {
+   "sure": 8.14,
+   "soz": "Lawo, ev sê şîret jı bo te jî ne. Rêya mezın bernede, ya ku ne karê te be pırs neke, û hêrsa xwe heta sıbê bıhêle.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye.wav",
+   "bas": 63.73
+  },
+  "a32": {
+   "sure": 1.97,
+   "soz": "Û lı rê hêdî bajo, lawo!",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye.wav",
+   "bas": 72.56
+  }
+ },
+ "model": "gemini-3.8-flash-tts"
+}

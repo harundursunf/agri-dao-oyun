@@ -47,6 +47,7 @@ export function surusKamerasiKur() {
       if (model.direksiyon) model.direksiyon.rotation.z = Math.max(-7.85, Math.min(7.85, (s.dir ?? 0) * 15));
       model.ibreler?.hiz?.(Math.abs(s.hiz ?? 0) * 3.6);
       model.ibreler?.devir?.(s.rpm ?? 800);
+      model.ibreler?.vites?.(s.vites); // dijital göstergeli araçlar (arac-kokpit.js): R, N ya da vites numarası
     },
 
     // takip kamerası. K: { geri, yuk, bakIleri, bakYuk }, dizin: bina kesişimi (kamera duvar içine girmesin)
@@ -98,7 +99,7 @@ export function surusKamerasiKur() {
       if (!d.kabinde) { d.kabinde = true; d.bas.set(0, 0, 0); d.basHiz.set(0, 0, 0); d.oncekiEgim = s.egim ?? 0; d.oncekiYatis = s.yatis ?? 0; }
       if (d.near === null) { d.near = kamera.near; kamera.near = 0.05; kamera.updateProjectionMatrix(); }
       fareIsle(girdi, dt, s.hiz, true);
-      fovAyarla(kamera, 72 + Math.min(4, Math.abs(s.hiz) * 0.12), dt);
+      fovAyarla(kamera, 74 + Math.min(4, Math.abs(s.hiz) * 0.12), dt); // geniş sürücü görüşü (direksiyon altta, torpido ortada, yol üstte)
       model?.icGorunum?.(true);
       grup.updateMatrixWorld();
       // göz: modelin kabinGoz'ü ya da araca göre varsayılan
@@ -119,7 +120,7 @@ export function surusKamerasiKur() {
       _v.y += Math.sin(d.t * 33) * tit;
       kamera.position.copy(_v);
       // bakış: aracın ilerisi + fare/parmak (yaw ±135°, eğim); gövdeyle birlikte yatar
-      _e.set(0.08 - d.fareEgim * 0.9, d.fareAci, 0, 'YXZ'); // +x: aşağı (gösterge görünsün), y: sola
+      _e.set(0.155 - d.fareEgim * 0.9, d.fareAci, 0, 'YXZ'); // +x: aşağı (~9°: gösterge ve torpido görünsün), y: sola
       _q.multiply(_q2.setFromEuler(_e));
       kamera.quaternion.copy(_q);
       // three.js kamerası -z'ye bakar; aracın ilerisi +z: 180° çevir

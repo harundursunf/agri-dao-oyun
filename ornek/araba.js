@@ -208,11 +208,11 @@ function plakaMalzemesi(metin, ozelMalzeme) {
     const x = c.getContext('2d');
     x.fillStyle = '#f5f4ee'; x.fillRect(0, 0, 256, 64);
     x.fillStyle = '#1f4ea3'; x.fillRect(0, 0, 32, 64);
-    x.fillStyle = '#ffffff'; x.font = '700 18px system-ui, sans-serif';
+    x.fillStyle = '#ffffff'; x.font = '700 18px Barlow SC, system-ui, sans-serif';
     x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillText('TR', 16, 42);
     x.strokeStyle = '#1d1d1d'; x.lineWidth = 4; x.strokeRect(2, 2, 252, 60);
-    x.fillStyle = '#151515'; x.font = '700 34px system-ui, sans-serif';
+    x.fillStyle = '#151515'; x.font = '700 34px Barlow C, system-ui, sans-serif';
     x.fillText(metin, 144, 34);
     tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;

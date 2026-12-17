@@ -111,10 +111,13 @@ export function havaKur(ctx = {}, sec = {}) {
   let simsekBekle = 14 + Math.random() * 18;
   let sonKamera = kamera;
 
-  // İlk referans atmosfer değerleri (zaman.js güncellemezken taban olarak kullanılır)
-  const bazGunes = gunes?.intensity || 3.2;
-  const bazOrtam = sahne?.environmentIntensity ?? 0.4;
-  const bazPoz = renderer?.toneMappingExposure ?? 1.0;
+  // İlk referans atmosfer değerleri: gündüz tabanı zaman.js'in kurulurken sakladığı değerlerden (z.ilk). Eskiden o anki
+  // değerler alınıyordu: oyun gece saatinde açılınca taban gece değerleri oluyor, gece karartması ikinci kez uygulanıyor,
+  // oturum boyunca (gündüz bile) her şey simsiyah/sönük kalıyordu.
+  const ilk = o?.zaman?.ilk;
+  const bazGunes = ilk?.gunes || gunes?.intensity || 3.2;
+  const bazOrtam = ilk?.ortam ?? sahne?.environmentIntensity ?? 0.4;
+  const bazPoz = ilk?.pozlama ?? renderer?.toneMappingExposure ?? 1.0;
 
   // Yağış ağları (tek çizim/tür; yoğunluk 0 iken visible=false → 0 çizim maliyeti; telefonda az parçacık!)
   // Eğer canli.js ?hava=yagmur / ?mevsim=kis ile zaten eklediyse aynısını kullan, çiftleme!
@@ -191,13 +194,13 @@ export function havaKur(ctx = {}, sec = {}) {
     const gunesCarp = Math.max(0.32, 1.0 - bulut * 0.32 - yagmurY * 0.36 - sisY * 0.24 + karY * 0.16);
     if (gunes) {
       const taban = o?.zaman?.hiz !== undefined && gece > 0.02
-        ? bazGunes * (0.12 + 0.88 * (1 - gece))
+        ? bazGunes * (0.2 + 0.8 * (1 - gece)) // gece ay ışığı: kırda yol ve arazi seçilsin (simsiyah olmasın)
         : bazGunes;
       gunes.intensity = Math.min(bazGunes * 1.4, taban * gunesCarp + simsek * 2.8);
     }
     if (renderer) {
       const pozCarp = 1.0 - yagmurY * 0.16 - bulut * 0.05 - sisY * 0.06 + karY * 0.08 + simsek * 0.22;
-      renderer.toneMappingExposure = bazPoz * pozCarp * (0.78 + 0.22 * (1 - gece));
+      renderer.toneMappingExposure = bazPoz * pozCarp * (0.86 + 0.14 * (1 - gece));
     }
     sahne.environmentIntensity = bazOrtam * (1.0 - yagmurY * 0.20 + karY * 0.35);
   }

@@ -4,6 +4,7 @@
 import * as THREE from './lib/three.module.js';
 import { kesmeTasDokusu } from './saray.js';
 import { arabaSadeGeometri } from './araba.js';
+import { YERLER_ATLA, CEVRE_HARIC, PARK_YERLERI, MEYDAN_UST } from './saray-cevre-veri.js'; // saray meydanı ve kafe saray-cevre.js'te
 
 const SARAY_YARICAP = 1250; // m: saray çevresindeki yerler
 const PARK_RENKLER = ['#ece8df', '#c7c3bc', '#4a5562', '#8f3028', '#2f5372', '#4c6652', '#c8a85c', '#5b4c42'];
@@ -753,8 +754,12 @@ export function yerlerKur(yerler, zemin, malzeme, PALET, d = null) {
   const parkArabalar = [];
   const haricPoliler = [];
 
+  // saray çevresi (saray-cevre.js): meydan ve kafe terasına taş saçılmaz; meydanın park yerlerine arabalar (döşeme kotunda)
+  for (const p of CEVRE_HARIC) haricPoliler.push(p.flat());
+  for (const p of PARK_YERLERI) if (hash(p.x, p.z, 55) > 0.22) parkArabalar.push({ x: p.x, z: p.z, yon: p.yon + (hash(p.x, p.z, 56) > 0.6 ? Math.PI : 0), renkIdx: Math.floor(hash(p.x, p.z, 57) * PARK_RENKLER.length), ust: MEYDAN_UST });
   for (const yer of yerler) {
     if (Math.hypot(yer.x, yer.z) > SARAY_YARICAP) continue;
+    if (YERLER_ATLA.has(yer.id)) continue; // seyir noktası, meydan otoparkı, bilet gişesi: saray-cevre.js çizer
     if (yer.id === 'n1502162942') {
       kaleKur(ag, yer, zemin, R);
     } else if (yer.id === 'n12862758801') {
@@ -847,7 +852,7 @@ export function yerlerKur(yerler, zemin, malzeme, PALET, d = null) {
       const yOrt = (yOn + yAr + ySol + ySag) / 4;
       const egim = Math.atan2(yOn - yAr, 2.6);
       const yatis = Math.atan2(ySol - ySag, 1.5);
-      o.position.set(p.x, yOrt + 0.02, p.z);
+      o.position.set(p.x, yOrt + 0.02 + (p.ust ?? 0), p.z);
       o.rotation.set(-egim, p.yon, -yatis);
       o.scale.set(1, 1, 1);
       o.updateMatrix();

@@ -11,7 +11,7 @@
 export class YolAgi {
   constructor() { this.x = []; this.z = []; this.k = []; this.anah = new Map(); this.kova = new Map(); this.H = 60; }
   dugum(x, z) {
-    const a = Math.round(x * 2) + ',' + Math.round(z * 2);
+    const a = (Math.round(x * 2) + 262144) * 524288 + (Math.round(z * 2) + 262144); // sayı anahtar (±65 km; eskiden "x,z" yazısı)
     let i = this.anah.get(a);
     if (i === undefined) { i = this.x.push(x) - 1; this.z.push(z); this.k.push([]); this.anah.set(a, i); }
     return i;

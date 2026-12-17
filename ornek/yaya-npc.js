@@ -27,13 +27,16 @@ function yolParcalariTopla(sehir, bolgeler) {
   return hatlar;
 }
 
-export function yayaNpcKur(sahne, sehir, zemin, bolgeler, adet = 48) {
+// kademeli (telefon, ornek.js): ilk 4 karakter hemen, kalanlar hazirla() ile ikişer (16 karakter tek seferde iPhone'da ~0,1 sn).
+// Hazır olmayan yaya boş bir grup tutar (görünmez) ve güncellemede atlanır.
+// derle (isteğe bağlı): (nesne) → söz; kademeli kurulan karakter derlenince yerine konur
+export function yayaNpcKur(sahne, sehir, zemin, bolgeler, adet = 48, { kademeli = false, derle = null } = {}) {
   const grup = new THREE.Group();
   grup.name = 'yaya_npcler';
   sahne.add(grup);
 
   const hatlar = yolParcalariTopla(sehir, bolgeler);
-  if (!hatlar.length) return { grup, guncelle() {} };
+  if (!hatlar.length) return { grup, guncelle() {}, hazirla: () => false };
 
   const yayaHatlar = hatlar.filter((h) => h.yaya);
   const yayalar = [];
@@ -42,7 +45,9 @@ export function yayaNpcKur(sahne, sehir, zemin, bolgeler, adet = 48) {
     // Yarısı yaya çarşısında yoğunlaşsın, diğer yarısı çevre kaldırımlarda yürüsün
     const havuz = i < Math.floor(adet * 0.45) && yayaHatlar.length ? yayaHatlar : hatlar;
     const hat = havuz[i % havuz.length];
-    const kar = karakterOlustur(1001 + i * 37);
+    const hazir = !kademeli || i < 4;
+    const kar = hazir ? karakterOlustur(1001 + i * 37) : { grup: new THREE.Group(), animasyon() {} };
+    if (!hazir) kar.grup.visible = false;
     grup.add(kar.grup);
 
     const yan = i % 2 === 0 ? 1 : -1;
@@ -50,6 +55,8 @@ export function yayaNpcKur(sahne, sehir, zemin, bolgeler, adet = 48) {
     const parca = Math.floor(((i * 7) % 100) / 100 * (hat.pts.length - 1));
     yayalar.push({
       kar,
+      hazir,
+      tohum: 1001 + i * 37,
       hat,
       parca: Math.min(hat.pts.length - 2, parca),
       t: ((i * 19) % 100) / 100,
@@ -62,6 +69,19 @@ export function yayaNpcKur(sahne, sehir, zemin, bolgeler, adet = 48) {
     });
   }
 
+  // sıradaki iki hazır olmayan yayanın karakterini kurar; daha kalan varsa true
+  function hazirla() {
+    for (let n = 0; n < 2; n++) {
+      const w = yayalar.find((q) => !q.hazir && !q.kuruluyor);
+      if (!w) return false;
+      const kar = karakterOlustur(w.tohum);
+      kar.grup.visible = false; // güncelleme konumlayıp gösterir (sınırlanmışsa gizli kalır)
+      const yerlestir = () => { grup.remove(w.kar.grup); grup.add(kar.grup); w.kar = kar; w.hazir = true; w.kuruluyor = false; };
+      if (derle) { w.kuruluyor = true; derle(kar.grup).then(yerlestir); } else yerlestir();
+    }
+    return yayalar.some((q) => !q.hazir && !q.kuruluyor);
+  }
+
   let aktifAdet = yayalar.length;
   function sinirla(oran) {
     aktifAdet = Math.max(4, Math.min(yayalar.length, Math.round(yayalar.length * oran)));
@@ -71,6 +91,7 @@ export function yayaNpcKur(sahne, sehir, zemin, bolgeler, adet = 48) {
   function guncelle(dt, oyuncu, araba, arabaEtkin) {
     for (let idx = 0; idx < aktifAdet; idx++) {
       const w = yayalar[idx];
+      if (!w.hazir) continue; // karakteri henüz kurulmadı (kademeli)
       const a = w.hat.pts[w.parca];
       const b = w.hat.pts[w.parca + 1];
       const dx = b[0] - a[0], dz = b[1] - a[1];
@@ -124,5 +145,5 @@ export function yayaNpcKur(sahne, sehir, zemin, bolgeler, adet = 48) {
     }
   }
 
-  return { grup, yayalar, guncelle, sinirla };
+  return { grup, yayalar, guncelle, sinirla, hazirla };
 }

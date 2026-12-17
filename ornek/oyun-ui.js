@@ -4,6 +4,7 @@ import * as THREE from './lib/three.module.js';
 import { DAG_NOKTALAR } from './dag.js';
 import { GOREV_LISTE } from './gorevler.js';
 import { KARAKTER_SECENEKLERI, karakterSecimi, karakterSecimiKaydet } from './glb-karakter.js';
+import { varsayilanMevsim } from './hava.js';
 
 const KAYIT_ANAHTAR = 'agrida_kayit_v1';
 
@@ -55,6 +56,19 @@ export function kayitOku() {
     return { para: 0, gecmis: [], damgalar: [], basarimlar: [], gorevler: [], saat: 16, ayarlar: {}, garaj: { renk: '#d9842b', plaka: '04 AGR 04' } };
   }
 }
+
+// ---- Başlangıç seçimi: gün saati, mevsim, zaman akışı (Oyna → seç → Başla; son seçim hatırlanır) ----
+const BASLANGIC_ANAHTAR = 'agrida_baslangic_v1';
+export const SAAT_SECENEK = [['7', 'Sabah', '07:00'], ['13', 'Öğle', '13:00'], ['16', 'İkindi', '16:00'], ['19', 'Gün batımı', '19:00'], ['22', 'Gece', '22:00'], ['simdi', 'Şimdiki saat', ''], ['kayit', 'Kaldığım yer', '']];
+export const MEVSIM_SECENEK = [['takvim', 'Takvime göre'], ['ilkbahar', 'İlkbahar'], ['yaz', 'Yaz'], ['sonbahar', 'Sonbahar'], ['kis', 'Kış']];
+// hız: 1 gerçek saniyede kaç oyun dakikası (zaman.js z.hiz)
+export const HIZ_SECENEK = [['0', 'Durgun', 'Saat akmaz'], ['0.0166667', 'Gerçek', '1 oyun günü = 24 saat'], ['0.2', 'Yavaş', '1 oyun günü = 2 saat'], ['0.5', 'Normal', '1 oyun günü = 48 dakika'], ['1', 'Hızlı', '1 oyun günü = 24 dakika'], ['4', 'Çok hızlı', '1 oyun günü = 6 dakika']];
+export function baslangicOku() {
+  let v = null; try { v = JSON.parse(localStorage.getItem(BASLANGIC_ANAHTAR) ?? 'null'); } catch {}
+  const var_ = (L, k) => L.some((x) => x[0] === k);
+  return { saat: var_(SAAT_SECENEK, v?.saat) ? v.saat : '16', mevsim: var_(MEVSIM_SECENEK, v?.mevsim) ? v.mevsim : 'takvim', hiz: var_(HIZ_SECENEK, v?.hiz) ? v.hiz : '0.5' };
+}
+export function baslangicYaz(sec) { try { localStorage.setItem(BASLANGIC_ANAHTAR, JSON.stringify(sec)); } catch {} }
 
 export function kayitYaz(veri) {
   try {
@@ -505,6 +519,7 @@ export function oyunUiKur(ctx, {
             <button type="button" data-saat="19.5">19:30</button>
             <button type="button" data-saat="22">22:00</button>
           </div>
+          <label>Zaman akışı<select id="ayHiz">${HIZ_SECENEK.map(([k, ad, alt]) => `<option value="${k}" ${zaman && Math.abs(zaman.hiz - Number(k)) < 1e-4 ? 'selected' : ''}>${ad} · ${alt}</option>`).join('')}</select></label>
           <label>Kalite<select id="ayKalite"><option value="oto" ${kalite === 'oto' ? 'selected' : ''}>Otomatik</option><option value="normal" ${kalite === 'normal' ? 'selected' : ''}>Normal</option><option value="dusuk" ${kalite === 'dusuk' ? 'selected' : ''}>Düşük</option></select></label>
           <button type="button" id="aySes" class="telBtnAltin">${ses.sessiz ? 'Sesi Aç (M)' : 'Sesi Kapat (M)'}</button>
         </div>`;
@@ -526,6 +541,7 @@ export function oyunUiKur(ctx, {
         sekmeCiz();
       });
       $('ayHava')?.addEventListener('change', (e) => havaDegistir(e.target.value));
+      $('ayHiz')?.addEventListener('change', (e) => { if (!zaman) return; zaman.hiz = Number(e.target.value); baslangicYaz({ ...baslangicOku(), hiz: e.target.value }); bildir(`Zaman akışı: ${HIZ_SECENEK.find((x) => x[0] === e.target.value)?.[2] ?? ''}`); });
       $('ayStil')?.addEventListener('change', (e) => urlDegistir({ stil: e.target.value }));
       $('ayKalite')?.addEventListener('change', (e) => urlDegistir({ kalite: e.target.value === 'oto' ? null : e.target.value, ao: e.target.value === 'dusuk' ? '0' : null }));
       $('aySaat')?.addEventListener('input', (e) => {
@@ -554,12 +570,12 @@ export function oyunUiKur(ctx, {
   let menuEl = null;
   let menuAcik = !document.documentElement.classList.contains('foto');
   document.documentElement.classList.toggle('menu-acik', menuAcik);
-  const menuKapat = () => {
+  const menuKapat = (secim = null) => {
     if (!menuAcik) return;
     menuAcik = false;
     document.documentElement.classList.remove('menu-acik');
     if (menuEl) menuEl.style.display = 'none';
-    onBasla?.();
+    onBasla?.(secim ?? baslangicOku()); // Enter ya da deneme tarayıcısı: son seçimle
   };
   addEventListener('keydown', (e) => {
     if (menuAcik && menuEl && (e.code === 'Enter' || e.code === 'NumpadEnter')) {
@@ -568,22 +584,24 @@ export function oyunUiKur(ctx, {
     }
   });
 
+  const menuSaat = () => { const s = zaman?.saat ?? 16; return `${String(Math.floor(s)).padStart(2, '0')}:${String(Math.floor((s % 1) * 60)).padStart(2, '0')}`; };
   function menuGoster() {
     if (!menuAcik || menuEl) return;
     menuEl = document.createElement('div');
     menuEl.id = 'acilisMenu';
     menuEl.innerHTML =
       '<div id="menuSol">' +
-        '<span class="ustEtiket">Ağrı</span>' +
-        '<h1>DOĞUBAYAZIT</h1>' +
+        '<img class="menuLogo" src="marka/logo.png" alt="ROTA AĞRI" width="960" height="213" draggable="false">' +
         '<div id="menuDugmeler">' +
-          '<button id="menuBasla" type="button">Başla</button>' +
+          '<button id="menuBasla" type="button">Oyna</button>' +
           '<button id="menuAyarlar" type="button">Ayarlar</button>' +
           '<button id="menuKontroller" type="button">Kontroller</button>' +
           '<button id="menuKunye" type="button">Künye</button>' +
         '</div>' +
       '</div>' +
-      '<div id="menuAltPanel"></div>';
+      '<div id="menuAltPanel"></div>' +
+      `<div id="menuAlt">Doğubayazıt<b>·</b>${menuSaat()}<b>·</b>${(isler.para ?? 0).toLocaleString('tr-TR')} ₺</div>` +
+      '<div id="menuSurum">Erken erişim</div>';
     document.body.appendChild(menuEl);
     menuEl.style.display = 'flex';
     const altEl = $('menuAltPanel');
@@ -592,7 +610,30 @@ export function oyunUiKur(ctx, {
       altEl.style.display = 'block';
     };
 
-    $('menuBasla')?.addEventListener('click', menuKapat);
+    // Oyna → gün saati, mevsim, zaman akışı seçimi → Başla (deneme tarayıcısında doğrudan başlar)
+    const baslaCiz = () => {
+      if (navigator.webdriver) { menuKapat(); return; }
+      secButon('menuBasla');
+      const sec = baslangicOku();
+      const takvimAd = MEVSIM_SECENEK.find((m) => m[0] === varsayilanMevsim())?.[1] ?? '';
+      const dugme = (grup, k, ad, alt) => `<button type="button" data-k="${k}" class="${sec[grup] === k ? 'etkin' : ''}">${ad}${alt ? `<small>${alt}</small>` : ''}</button>`;
+      altEl.innerHTML =
+        '<h3>Oyuna başla</h3>' +
+        `<div class="basBaslik">Gün saati</div><div class="basSecim" data-grup="saat">${SAAT_SECENEK.map(([k, ad, alt]) => dugme('saat', k, ad, k === 'kayit' ? menuSaat() : alt)).join('')}</div>` +
+        `<div class="basBaslik">Mevsim</div><div class="basSecim" data-grup="mevsim">${MEVSIM_SECENEK.map(([k, ad]) => dugme('mevsim', k, ad, k === 'takvim' ? takvimAd : '')).join('')}</div>` +
+        `<div class="basBaslik">Zaman akışı</div><div class="basSecim" data-grup="hiz">${HIZ_SECENEK.map(([k, ad]) => dugme('hiz', k, ad, '')).join('')}</div>` +
+        '<div class="basNot" id="basNot"></div>' +
+        '<button type="button" id="basBasla" class="basBasla">Başla</button>';
+      const notYaz = () => { const h = HIZ_SECENEK.find((x) => x[0] === sec.hiz); $('basNot').textContent = `${h[2]}. Oyunda saati telefon menüsünden (T → Ayarlar) değiştirebilirsin.`; };
+      for (const b of altEl.querySelectorAll('.basSecim button')) b.addEventListener('click', () => {
+        sec[b.parentElement.dataset.grup] = b.dataset.k;
+        for (const x of b.parentElement.children) x.classList.toggle('etkin', x === b);
+        notYaz();
+      });
+      notYaz();
+      $('basBasla')?.addEventListener('click', () => { baslangicYaz(sec); menuKapat(sec); });
+    };
+    $('menuBasla')?.addEventListener('click', baslaCiz);
 
     let ayarSekme = 'goruntu';
     const ayarCiz = () => {

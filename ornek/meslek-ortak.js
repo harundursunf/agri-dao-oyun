@@ -12,7 +12,7 @@ export const yonAdi = (dx, dz) => YONLER[((Math.round(Math.atan2(dx, -dz) / (Mat
 export function kartKur(id, tikla) {
   const kart = document.createElement('div');
   kart.id = id;
-  Object.assign(kart.style, { position: 'fixed', top: 'calc(10px + env(safe-area-inset-top, 0px))', left: '50%', transform: 'translateX(-50%)', zIndex: 6, display: 'none', minWidth: '220px', maxWidth: 'min(480px, 56vw)', background: 'rgba(24, 20, 16, 0.86)', border: '1px solid rgba(226, 183, 74, 0.55)', borderRadius: '6px', padding: '7px 10px', color: '#f3ead8', font: '600 12.5px system-ui, sans-serif', lineHeight: '1.38', pointerEvents: 'auto', textAlign: 'left' });
+  Object.assign(kart.style, { position: 'fixed', top: 'calc(10px + env(safe-area-inset-top, 0px))', left: '50%', transform: 'translateX(-50%)', zIndex: 6, display: 'none', minWidth: '220px', maxWidth: 'min(480px, 56vw)', background: 'rgba(24, 20, 16, 0.86)', border: '1px solid rgba(226, 183, 74, 0.55)', borderRadius: '6px', padding: '7px 10px', color: '#f3ead8', font: '600 12.5px var(--yazi)', lineHeight: '1.38', pointerEvents: 'auto', textAlign: 'left' });
   document.body.appendChild(kart);
   let html = '';
   kart.addEventListener('click', (e) => { const b = e.target.closest('[data-is]'); if (b) tikla?.(b.dataset.is); });
@@ -21,7 +21,7 @@ export function kartKur(id, tikla) {
     gizle() { this.yaz(''); },
   };
 }
-export const dugme = (eylem, yazi) => `<button type="button" data-is="${eylem}" style="margin:4px 4px 0 0;min-height:30px;padding:3px 10px;border-radius:5px;border:1px solid rgba(226,183,74,0.6);background:#2c2620;color:#ffe7a8;font:700 12px system-ui,sans-serif;cursor:pointer">${yazi}</button>`;
+export const dugme = (eylem, yazi) => `<button type="button" data-is="${eylem}" style="margin:4px 4px 0 0;min-height:30px;padding:3px 10px;border-radius:5px;border:1px solid rgba(226,183,74,0.6);background:#2c2620;color:#ffe7a8;font:700 12px var(--yazi);cursor:pointer">${yazi}</button>`;
 
 // yerde parlayan halka + ince ışık sütunu (hedef); renk ve boy ayarlanabilir
 export function isaretKur(sahne, { renk = '#f2c14e', ic = 3.2, dis = 3.9, sutun = true, ad = 'meslek_isaret' } = {}) {

@@ -414,9 +414,9 @@ function plakaYedekMalzeme(metin) {
   const x = c.getContext('2d');
   x.fillStyle = '#f5f4ee'; x.fillRect(0, 0, 256, 64);
   x.fillStyle = '#1b479e'; x.fillRect(0, 0, 32, 64);
-  x.fillStyle = '#fff'; x.font = '700 16px system-ui, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('TR', 16, 46);
+  x.fillStyle = '#fff'; x.font = '700 16px Barlow SC, system-ui, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('TR', 16, 46);
   x.strokeStyle = '#181818'; x.lineWidth = 4; x.strokeRect(2, 2, 252, 60);
-  x.fillStyle = '#141414'; x.font = '700 33px system-ui, Arial'; x.fillText(String(metin).slice(0, 12), 144, 34);
+  x.fillStyle = '#141414'; x.font = '700 33px Barlow C, system-ui, Arial'; x.fillText(String(metin).slice(0, 12), 144, 34);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return new THREE.MeshBasicMaterial({ map: t });
 }

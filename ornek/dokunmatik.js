@@ -35,21 +35,31 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
   }
 
   // ---- joystick ----
+  // Yürürken ve diğer kiplerde ekranın sol yarısında nereye dokunulursa joystick oraya gelir (sağ yarı kamera, kip.js)
   const joy = $('dokJoy'), top = $('dokTop');
   let joyId = null, jx0 = 0, jy0 = 0;
-  const joySifirla = () => { joyId = null; top.style.transform = 'translate(0, 0)'; b.sol = b.sag = b.gaz = b.fren = false; };
+  const joySifirla = (e) => { if (e && e.pointerId !== joyId) return; joyId = null; top.style.transform = 'translate(0, 0)'; joy.style.transform = ''; b.sol = b.sag = b.gaz = b.fren = false; };
   joy.addEventListener('pointerdown', (e) => {
     ses.baslat(); joyId = e.pointerId; yakala(joy, e.pointerId);
     const r = joy.getBoundingClientRect(); jx0 = r.left + r.width / 2; jy0 = r.top + r.height / 2;
   });
-  joy.addEventListener('pointermove', (e) => {
+  const tuval = ctx.renderer?.domElement;
+  tuval?.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' || e.clientX >= innerWidth * 0.45 || joyId !== null) return;
+    if (!kok.classList.contains('dok-yaya') && !kok.classList.contains('dok-diger')) return;
+    ses.baslat(); joyId = e.pointerId;
+    const r = joy.getBoundingClientRect();
+    joy.style.transform = `translate(${e.clientX - (r.left + r.width / 2)}px, ${e.clientY - (r.top + r.height / 2)}px)`;
+    jx0 = e.clientX; jy0 = e.clientY;
+  });
+  addEventListener('pointermove', (e) => {
     if (e.pointerId !== joyId) return;
     const R = joy.clientWidth * 0.36, dx = Math.max(-R, Math.min(R, e.clientX - jx0)), dy = Math.max(-R, Math.min(R, e.clientY - jy0));
     top.style.transform = `translate(${dx}px, ${dy}px)`;
     const e2 = R * 0.28;
     b.sol = dx < -e2; b.sag = dx > e2; b.gaz = dy < -e2; b.fren = dy > e2;
   });
-  joy.addEventListener('pointerup', joySifirla); joy.addEventListener('pointercancel', joySifirla);
+  addEventListener('pointerup', joySifirla); addEventListener('pointercancel', joySifirla);
 
   // ---- direksiyon simidi ----
   const dir = $('dokDireksiyon'), simit = dir.querySelector('svg');
@@ -97,33 +107,34 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
     btn.addEventListener('pointerdown', (e) => { ses.baslat(); titret(); e.preventDefault(); girdi.basildi.add(btn.dataset.dokTik); btn.classList.add('etkin'); setTimeout(() => btn.classList.remove('etkin'), 140); });
   }
 
-  // ---- sürüş düğmeleri (araç, minibüs, 4x4): far (J), sinyal ◀ ▶ (Q / E), korna (B, basılı) — direksiyonun üstünde ----
+  // ---- sürüş düğmeleri (araç, minibüs, 4x4): sinyal ◀ ▶ (Q / E), far (J), korna (B, basılı) — direksiyonun üstünde ----
+  // görünüş ve yer index.html'de (#dokSurus, .dOk sinyal, .dYuv yuvarlak, .dKirmizi korna)
   const surusPanel = document.createElement('div');
   surusPanel.id = 'dokSurus';
-  Object.assign(surusPanel.style, { position: 'fixed', left: 'calc(16px + var(--gl))', bottom: 'calc(min(46vh, 196px) + 18px + var(--gb))', display: 'none', gap: '6px', pointerEvents: 'auto', touchAction: 'none' });
-  const surusDugme = (yazi, kod, basili = false) => {
-    const d2 = document.createElement('button'); d2.type = 'button'; d2.textContent = yazi;
-    Object.assign(d2.style, { minWidth: '46px', height: '38px', borderRadius: '10px', background: 'rgba(24,20,17,0.72)', color: '#f3ead8', border: '1.5px solid rgba(240,178,26,0.55)', font: '700 13px system-ui, sans-serif', padding: '0 8px' });
+  const surusDugme = (yazi, kod, sinif, basili = false) => {
+    const d2 = document.createElement('button'); d2.type = 'button'; d2.textContent = yazi; d2.className = sinif;
     d2.addEventListener('pointerdown', (e) => {
       ses.baslat(); titret(); e.preventDefault(); yakala(d2, e.pointerId);
-      if (basili) { b[kod] = true; d2.style.background = 'rgba(240,178,26,0.45)'; }
-      else { girdi.basildi.add(kod); d2.style.background = 'rgba(240,178,26,0.45)'; setTimeout(() => { d2.style.background = 'rgba(24,20,17,0.72)'; }, 160); }
+      d2.classList.add('etkin');
+      if (basili) b[kod] = true;
+      else { girdi.basildi.add(kod); setTimeout(() => d2.classList.remove('etkin'), 160); }
     });
-    if (basili) { const birak = () => { b[kod] = false; d2.style.background = 'rgba(24,20,17,0.72)'; }; d2.addEventListener('pointerup', birak); d2.addEventListener('pointercancel', birak); }
+    if (basili) { const birak = () => { b[kod] = false; d2.classList.remove('etkin'); }; d2.addEventListener('pointerup', birak); d2.addEventListener('pointercancel', birak); }
     surusPanel.appendChild(d2);
   };
-  surusDugme('◀', 'KeyQ'); surusDugme('Far', 'KeyJ'); surusDugme('▶', 'KeyE'); surusDugme('Korna', 'KeyB', true);
+  surusDugme('◀', 'KeyQ', 'dOk'); surusDugme('▶', 'KeyE', 'dOk'); surusDugme('Far', 'KeyJ', 'dYuv'); surusDugme('Korna', 'KeyB', 'dYuv dKirmizi', true);
   $('dokunmatik').appendChild(surusPanel);
 
   // ---- kipe göre düzen, eylem düğmesi yazısı, yan çevir uyarısı (4 kez/sn) ----
   const eylem = $('dokEylem'), etk = $('etkilesim'), yatay = $('dokYatay'), vites = $('vites');
   const gruplar = [...document.querySelectorAll('#dokMakine .dokGrup')];
   const MAKINE = [['Yükleyici', 'yukleyici'], ['Kepçe', 'kepce'], ['Dozer', 'dozer'], ['Kamyon', 'kamyon'], ['Silindir', 'silindir']];
-  let sonDuzen = '', sonMakine = '';
+  let sonDuzen = '', sonMakine = '', sonSurusDisp = 'none', sonEylemMetin = null, sonEylemHazir = null, sonYatayDisp = '';
   setInterval(() => {
     const kip = ctx.kip.aktifAd;
     const duzen = kip === 'arac' || kip === 'santiye' || kip === 'arazi' || kip === 'minibus' ? 'dok-arac' : kip === 'yaya' ? 'dok-yaya' : 'dok-diger';
-    surusPanel.style.display = kip === 'arac' || kip === 'arazi' || kip === 'minibus' ? 'flex' : 'none';
+    const surusDisp = kip === 'arac' || kip === 'arazi' || kip === 'minibus' ? 'flex' : 'none';
+    if (surusDisp !== sonSurusDisp) { sonSurusDisp = surusDisp; surusPanel.style.display = surusDisp; }
     if (duzen !== sonDuzen) {
       kok.classList.remove('dok-arac', 'dok-yaya', 'dok-diger'); kok.classList.add(duzen);
       b.sol = b.sag = b.gaz = b.fren = b.elFreni = false; b.direksiyon = 0; aci = 0; dirUygula(); joySifirla();
@@ -131,11 +142,16 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
       sonDuzen = duzen;
     }
     const metin = etk && etk.style.display !== 'none' ? etk.textContent.replace(/^F\s*·\s*/, '').trim() : '';
-    eylem.textContent = metin ? (metin.length > 18 ? metin.slice(0, 17) + '…' : metin) : 'Etkileşim';
-    eylem.classList.toggle('hazir', !!metin);
+    const eylemMetin = metin ? (metin.length > 18 ? metin.slice(0, 17) + '…' : metin) : 'Etkileşim';
+    if (eylemMetin !== sonEylemMetin) { sonEylemMetin = eylemMetin; eylem.textContent = eylemMetin; }
+    const eylemHazir = !!metin;
+    if (eylemHazir !== sonEylemHazir) { sonEylemHazir = eylemHazir; eylem.classList.toggle('hazir', eylemHazir); }
     // bindiğin iş makinesine özel düğmeler (kepçe: kabin/bom/kol/kova, dozer: bıçak, kamyon: damper, yükleyici: kova)
     const yazi = String(vites?.textContent ?? ''), makine = kip === 'santiye' ? (MAKINE.find(([on]) => yazi.startsWith(on))?.[1] ?? '') : /^4[HL]/.test(yazi) ? 'arazi' : '';
     if (makine !== sonMakine) { for (const g of gruplar) g.style.display = g.dataset.makine === makine ? 'grid' : 'none'; sonMakine = makine; }
-    if (yatay) yatay.style.display = innerHeight > innerWidth * 1.05 ? 'flex' : 'none';
+    if (yatay) {
+      const yDisp = innerHeight > innerWidth * 1.05 ? 'flex' : 'none';
+      if (yDisp !== sonYatayDisp) { sonYatayDisp = yDisp; yatay.style.display = yDisp; }
+    }
   }, 250);
 }

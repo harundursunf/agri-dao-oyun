@@ -2,6 +2,8 @@
 // Motor (devire bağlı frekans + gaza bağlı hacim/filtre), kayma/lastik sesi, kapı sesi (in/bin), hafif adım sesi.
 // Tarayıcı kuralı gereği ilk kullanıcı tuşu/tıklamasından sonra başlar. M ile sessiz aç/kapa.
 
+import { motosikletSesiKur } from './motor-ses.js';
+
 export function sesSistemiKur() {
   let ctx = null, ana = null;
   let motorOsc1 = null, motorOsc2 = null, motorFiltre = null, motorKazanc = null;
@@ -9,6 +11,7 @@ export function sesSistemiKur() {
   let brulorFiltre = null, brulorKazanc = null, ugultuFiltre = null, ugultuKazanc = null, gurultuBuf = null;
   let dizelOsc = null, dizelFiltre = null, dizelKazanc = null, hidroOsc = null, hidroKazanc = null;
   let yolFiltre = null, yolKazanc = null, yolFiltre2 = null, elFreniOnce = false, sinyalSon = 0;
+  let surtFiltre = null, surtFiltre2 = null, surtKazanc = null, carpmaSon = 0; // çarpma ve duvara sürtünme (kivilcim.js çağırır)
   let sessiz = false, hazir = false;
 
   function baslat() {
@@ -74,6 +77,15 @@ export function sesSistemiKur() {
       kaymaFiltre.connect(kaymaKazanc);
       kaymaKazanc.connect(ana);
       kaymaSrc.start();
+
+      // 2b) Duvara/bariyere sürtünme: kazıyan metal (iki bant geçiren gürültü, kazanç sürtünme hızıyla)
+      const surtSrc = ctx.createBufferSource();
+      surtSrc.buffer = gurultuBuf; surtSrc.loop = true;
+      surtFiltre = ctx.createBiquadFilter(); surtFiltre.type = 'bandpass'; surtFiltre.frequency.value = 2600; surtFiltre.Q.value = 2.2;
+      surtFiltre2 = ctx.createBiquadFilter(); surtFiltre2.type = 'peaking'; surtFiltre2.frequency.value = 4300; surtFiltre2.Q.value = 6; surtFiltre2.gain.value = 9;
+      surtKazanc = ctx.createGain(); surtKazanc.gain.value = 0.0001;
+      surtSrc.connect(surtFiltre); surtFiltre.connect(surtFiltre2); surtFiltre2.connect(surtKazanc); surtKazanc.connect(ana);
+      surtSrc.start(0, 0.7);
 
       // 3) Yüksek irtifa / zirve rüzgâr uğultusu (yumuşak bant geçiren gürültü)
       const ruzgarSrc = ctx.createBufferSource();
@@ -178,6 +190,16 @@ export function sesSistemiKur() {
     motorFiltre.frequency.setTargetAtTime(kesim, t, 0.06);
     const seviye = etkin ? 0.09 + gazOrani * 0.13 + (rpm / 6800) * 0.07 : 0.0001;
     motorKazanc.gain.setTargetAtTime(seviye, t, 0.08);
+  }
+
+  // motosiklet motoru (motor-ses.js): profil null ise susar. { rpm, vites } döner (gösterge için)
+  let moto = null;
+  function motosikletGuncelle(profil, dt, s) {
+    if (!hazir || !ctx) return null;
+    if (!profil) { if (moto && !moto.durdu) moto.dur(); moto = moto?.durdu ? null : moto; return null; }
+    if (!moto || moto.ad !== profil || moto.durdu) { moto?.kapat(); moto = motosikletSesiKur(ctx, ana, profil); }
+    moto.guncelle(dt, s);
+    return moto;
   }
 
   function kaymaGuncelle(siddet) {
@@ -397,6 +419,41 @@ export function sesSistemiKur() {
     src.connect(flt); flt.connect(g2); g2.connect(ana); src.start(t, Math.random(), 0.07);
   }
 
+  // Çarpma: tok gövde vuruşu + kısa ezilme hışırtısı + sönen metal çınlaması (uyumsuz kısmi tonlar: sac ve tampon).
+  // siddet 0..3 (surus.sonDarbe ölçeği). Üst üste binmesin diye en az 90 ms arayla.
+  function carpmaSesi(siddet = 1) {
+    if (!hazir || !ctx || sessiz || !gurultuBuf) return;
+    const t = ctx.currentTime;
+    if (t - carpmaSon < 0.09) return;
+    carpmaSon = t;
+    const s = Math.max(0.25, Math.min(1, siddet / 2)), oynat = (a) => a * (0.92 + Math.random() * 0.16);
+    // gövde vuruşu
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(oynat(105), t); o.frequency.exponentialRampToValueAtTime(38, t + 0.2);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.75 * s, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+    o.connect(g); g.connect(ana); o.start(t); o.stop(t + 0.26);
+    // ezilme (geniş bant, çabuk söner)
+    const kaynak = ctx.createBufferSource(); kaynak.buffer = gurultuBuf;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(5200, t); lp.frequency.exponentialRampToValueAtTime(900, t + 0.14);
+    const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.5 * s, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.16 + 0.08 * s);
+    kaynak.connect(lp); lp.connect(g2); g2.connect(ana); kaynak.start(t, Math.random() * 1.5, 0.3);
+    // metal çınlaması: uyumsuz kısmi tonlar, yüksekler daha çabuk söner
+    for (const [f, k, sure] of [[oynat(587), 0.09, 0.42], [oynat(1243), 0.07, 0.32], [oynat(2117), 0.05, 0.24], [oynat(3391), 0.035, 0.17], [oynat(4870), 0.022, 0.11]]) {
+      const os = ctx.createOscillator(), gk = ctx.createGain();
+      os.type = 'sine'; os.frequency.setValueAtTime(f, t); os.frequency.exponentialRampToValueAtTime(f * 0.985, t + sure);
+      gk.gain.setValueAtTime(0.0001, t); gk.gain.exponentialRampToValueAtTime(k * (0.6 + 0.6 * s), t + 0.003); gk.gain.exponentialRampToValueAtTime(0.0001, t + sure * (0.8 + 0.5 * s));
+      os.connect(gk); gk.connect(ana); os.start(t); os.stop(t + sure * 1.4);
+    }
+  }
+
+  // Duvar boyunca sürtünme (0..1; her kare çağrılır, temas yoksa 0)
+  function surtunmeGuncelle(siddet) {
+    if (!hazir || !ctx || !surtKazanc) return;
+    const t = ctx.currentTime, s = Math.max(0, Math.min(1, siddet));
+    surtKazanc.gain.setTargetAtTime(s > 0.02 ? 0.05 + s * 0.2 : 0.0001, t, s > 0.02 ? 0.03 : 0.08);
+    surtFiltre.frequency.setTargetAtTime(2200 + s * 1400 + Math.random() * 500, t, 0.04);
+  }
+
   // Sürüş: yol/lastik uğultusu (hız m/s, zemin türü)
   function yolGuncelle(hiz, tur = 'asfalt', etkin = true) {
     if (!hazir || !ctx || !yolKazanc) return;
@@ -469,6 +526,7 @@ export function sesSistemiKur() {
   return {
     baslat,
     motorGuncelle,
+    motosikletGuncelle,
     kaymaGuncelle,
     kapiSesi,
     adimSesi,
@@ -480,6 +538,8 @@ export function sesSistemiKur() {
     ortamGuncelle,
     araziGuncelle,
     suspansiyonDarbe,
+    carpmaSesi,
+    surtunmeGuncelle,
     yolGuncelle,
     vitesSesi,
     elFreniGuncelle,

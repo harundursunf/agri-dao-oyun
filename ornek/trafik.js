@@ -25,7 +25,8 @@ const TRAFIK_RENK = {
 
 // kademeli (telefon, ornek.js): ilk aracın modeli hemen, kalanlar hazirla() ile birer birer (8 aracın modeli tek seferde iPhone'da
 // ~0,5 sn donduruyordu). Hazır olmayan araç boş bir grup tutar (görünmez) ve güncellemede atlanır; hazır olunca yerleşir.
-export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, geceAl = null, mobil = null, kademeli = false } = {}) {
+// derle (isteğe bağlı): (nesne) → söz; kademeli kurulan model gölgelendiricileri derlenince yerine konur (ilk çizimde beklenmez)
+export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, geceAl = null, mobil = null, kademeli = false, derle = null } = {}) {
   const grup = new THREE.Group();
   grup.name = 'trafik_araclari';
   sahne.add(grup);
@@ -101,14 +102,17 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
   aracKaynagiEkle((cb) => { for (let i = 0; i < aktifAdet; i++) if (araclar[i].grup.visible) cb(araclar[i].grup); });
   // sıradaki hazır olmayan aracın modelini kurar; daha kalan varsa true
   function hazirla() {
-    const a = araclar.find((q) => !q.hazir);
+    const a = araclar.find((q) => !q.hazir && !q.kuruluyor);
     if (!a) return false;
     const model = aracModeliOlustur(a.tur, { mobil: isMobil, ic: false, renk: a.renk });
     model.grup.visible = false;
-    grup.remove(a.grup);
-    grup.add(model.grup);
-    Object.assign(a, { grup: model.grup, model, hazir: true, aktif: false, _sonFar: null, _sonFren: null });
-    return araclar.some((q) => !q.hazir);
+    const yerlestirModel = () => {
+      grup.remove(a.grup);
+      grup.add(model.grup);
+      Object.assign(a, { grup: model.grup, model, hazir: true, kuruluyor: false, aktif: false, _sonFar: null, _sonFren: null });
+    };
+    if (derle) { a.kuruluyor = true; derle(model.grup).then(yerlestirModel); } else yerlestirModel();
+    return araclar.some((q) => !q.hazir && !q.kuruluyor);
   }
 
   function sinirla(oran) {

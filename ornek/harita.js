@@ -8,6 +8,7 @@ import { BALON_ALANI } from './balon.js';
 import { SANTIYE_MERKEZ } from './santiye.js';
 import { DOGAL_NOKTALAR } from './dogal.js';
 import { GALERI, TAKSI_DURAGI } from './galeri.js';
+import { CAY_OCAGI } from './cay-ocagi.js';
 
 const HARITA_SINIR = { x0: -39500, x1: 27000, z0: -30000, z1: 15500 }; // bütün ilçe (köyler dahil)
 
@@ -23,6 +24,7 @@ export const HIZLI_DURAKLAR = [
   { id: 'kucukAgriEtek', ad: DAG_NOKTALAR.kucukAgriEtek.ad,  x: DAG_NOKTALAR.kucukAgriEtek.x, z: DAG_NOKTALAR.kucukAgriEtek.z, yon: 0.65,  arac: true,  not: DAG_NOKTALAR.kucukAgriEtek.aciklama },
   { id: 'nuh',           ad: "Durupınar (Nuh'un Gemisi)",    x: DOGAL_NOKTALAR.nuh.x + 68,     z: DOGAL_NOKTALAR.nuh.z - 22,     yon: -1.3,  arac: true,  not: 'Telçeker yakını gemi izi (~1.960 m)' },
   { id: 'meteor',        ad: 'Meteor Çukuru',                x: DOGAL_NOKTALAR.meteor.x - 32,  z: DOGAL_NOKTALAR.meteor.z + 6,   yon: 1.5,   arac: true,  not: 'Sarıçavuş / Gürbulak yakını (~1.670 m)' },
+  { id: 'cayocagi',      ad: CAY_OCAGI.ad,                   x: CAY_OCAGI.durak.x,            z: CAY_OCAGI.durak.z,            yon: CAY_OCAGI.durak.yon, arac: true, not: 'Iğdır yolu, Ağrı Dağı manzaralı çay ocağı (~1.650 m)' },
 ];
 
 // OSM yer türleri → harita simgesi, kategori (katman) ve Türkçe tür adı
@@ -169,7 +171,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     yollariHazirla();
     const g = document.createElement('canvas').getContext('2d'); g.font = '13px system-ui, "Segoe UI Emoji", sans-serif';
     for (const t of ['⛽', '✚', '🛏', '☪', '✎', '🍴', '☕', '🚌', '✉', '🏛', '⚖', '⛺', '👁', '★', '♜', '◆', '🛒', '🌳', '🚐', '🚗', '🚕', '🚙', '🐎', 'K']) g.fillText(t, 4, 14);
-    g.font = '600 11px system-ui, sans-serif'; g.fillText('Doğubayazıt', 4, 14); g.font = '700 13px system-ui, sans-serif'; g.fillText('Ağrı', 4, 14);
+    g.font = '600 11px Barlow SC, system-ui, sans-serif'; g.fillText('Doğubayazıt', 4, 14); g.font = '700 13px Barlow SC, system-ui, sans-serif'; g.fillText('Ağrı', 4, 14);
   };
   const arkaplan = (d) => { if (taban || acik) { if (taban) bosta(isin); return; } tabanIlerle(Math.min(MOB ? 5 : 8, Math.max(2, d?.timeRemaining?.() ?? 5))); bosta(taban ? isin : arkaplan); };
   setTimeout(() => bosta(arkaplan), 8000);
@@ -335,13 +337,13 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
       g.stroke(); g.restore();
       for (const [etiket, n] of [['Büyük Ağrı (5.137 m)', DAG_NOKTALAR.zirve], ['Küçük Ağrı', DAG_NOKTALAR.kucukAgriZirve]]) {
         const [px, py] = cevir(n.x, n.z); g.fillStyle = '#2b211a'; g.beginPath(); g.moveTo(px, py - 6); g.lineTo(px + 5, py + 4); g.lineTo(px - 5, py + 4); g.closePath(); g.fill();
-        g.font = '600 11px system-ui, sans-serif'; g.fillText(etiket, px + 8, py + 4);
+        g.font = '600 11px Barlow SC, system-ui, sans-serif'; g.fillText(etiket, px + 8, py + 4);
       }
     }
     // yol tarifi rotası
     ctx.nav?.haritaCiz(g, cevir);
     const kutular = [];
-    if (secili) { const [px, py] = cevir(secili.x, secili.z); g.font = '700 13px system-ui, sans-serif'; kutular.push([px - 12, py - 13, px + 16 + g.measureText(secili.ad).width, py + 12]); } // seçilinin yazısına yer ayır
+    if (secili) { const [px, py] = cevir(secili.x, secili.z); g.font = '700 13px Barlow SC, system-ui, sans-serif'; kutular.push([px - 12, py - 13, px + 16 + g.measureText(secili.ad).width, py + 12]); } // seçilinin yazısına yer ayır
     const yaziKoy = (ad, px, py, font, renk, zorla = false) => {
       g.font = font; const w = g.measureText(ad).width, kt = [px, py - 10, px + w, py + 3];
       if (!zorla && kutular.some((b) => !(kt[2] < b[0] || kt[0] > b[2] || kt[3] < b[1] || kt[1] > b[3]))) return;
@@ -351,15 +353,15 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     if (katman.duraklar) for (const d of duraklar()) {
       const [px, py] = cevir(d.x, d.z); if (px < -20 || py < -20 || px > Wc + 20 || py > Hc + 20) continue;
       g.fillStyle = d.sofor ? '#2f8fd6' : d.tesis ? '#7ec850' : d.arac ? '#e2b74a' : '#e05c22'; g.strokeStyle = '#2b211a'; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 6, 0, Math.PI * 2); g.fill(); g.stroke();
-      yaziKoy((d.sofor ? '🚐 ' : d.id === 'galeri' ? '🚗 ' : d.id === 'taksi' ? '🚕 ' : '') + d.ad.replace('Ağrı Dağı ', ''), px + 9, py + 4, '600 11px system-ui, sans-serif', '#fff9ec', !!d.sofor); // çakışan durak adı gizlenir (nokta kalır)
+      yaziKoy((d.sofor ? '🚐 ' : d.id === 'galeri' ? '🚗 ' : d.id === 'taksi' ? '🚕 ' : '') + d.ad.replace('Ağrı Dağı ', ''), px + 9, py + 4, '600 11px Barlow SC, system-ui, sans-serif', '#fff9ec', !!d.sofor); // çakışan durak adı gizlenir (nokta kalır)
     }
     // at yeri (Eli at çiftliği) simgesi
-    if (katman.duraklar) { const [px, py] = cevir(AT_YERI.eliYemlik.x, AT_YERI.eliYemlik.z); if (mpp < 30) yaziKoy('🐎 At çiftliği', px + 8, py + 18, '600 11px system-ui, sans-serif', '#fff9ec'); }
+    if (katman.duraklar) { const [px, py] = cevir(AT_YERI.eliYemlik.x, AT_YERI.eliYemlik.z); if (mpp < 30) yaziKoy('🐎 At çiftliği', px + 8, py + 18, '600 11px Barlow SC, system-ui, sans-serif', '#fff9ec'); }
     // köyler
     const K = ctx.koyler;
     if (katman.koyler && K) {
       for (const k of K.liste) { const [px, py] = cevir(k.x, k.z); if (px < -10 || py < -10 || px > Wc + 10 || py > Hc + 10) continue; g.fillStyle = k.tur === 'village' ? '#fff9ec' : '#d9cdb6'; g.strokeStyle = '#2b211a'; g.lineWidth = 1.2; g.beginPath(); g.arc(px, py, k.tur === 'village' ? 3.4 : 2.6, 0, Math.PI * 2); g.fill(); g.stroke(); }
-      const font = mpp < 8 ? '700 13px system-ui, sans-serif' : '600 10px system-ui, sans-serif';
+      const font = mpp < 8 ? '700 13px Barlow SC, system-ui, sans-serif' : '600 10px Barlow SC, system-ui, sans-serif';
       for (const k of [...K.liste].sort((a, b) => b.bina - a.bina)) { const [px, py] = cevir(k.x, k.z); if (px < -60 || py < -20 || px > Wc + 10 || py > Hc + 20) continue; yaziKoy(k.ad, px + 5, py + 2, font, '#f3ead8'); }
     }
     // tarla işleri
@@ -367,16 +369,16 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
       const [px, py] = cevir(t.x, t.z); if (px < -20 || py < -20 || px > Wc + 20 || py > Hc + 20) continue;
       g.fillStyle = t.aktif ? '#ffd34d' : 'rgba(255,252,244,0.92)'; g.strokeStyle = '#6b8e23'; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 10, 0, Math.PI * 2); g.fill(); g.stroke();
       g.font = '13px system-ui, "Segoe UI Emoji", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#2b211a'; g.fillText('🌾', px, py + 4.5); g.textAlign = 'left';
-      if (mpp < 14) yaziKoy(`${t.ad ?? 'Tarla'} · ${t.donum ?? '?'} dönüm · ${TL(t.odul)}`, px + 12, py + 4, '600 11px system-ui, sans-serif', '#eaffc8');
+      if (mpp < 14) yaziKoy(`${t.ad ?? 'Tarla'} · ${t.donum ?? '?'} dönüm · ${TL(t.odul)}`, px + 12, py + 4, '600 11px Barlow SC, system-ui, sans-serif', '#eaffc8');
     }
     // benzinlik ve adlı yerler (yakında)
-    const yerCiz = (y, ad) => { const [px, py] = cevir(y.x, y.z); if (px < -20 || py < -20 || px > Wc + 20 || py > Hc + 20) return; g.font = '13px system-ui, "Segoe UI Emoji", sans-serif'; g.fillStyle = 'rgba(255,252,244,0.92)'; g.beginPath(); g.arc(px, py, 9, 0, Math.PI * 2); g.fill(); g.fillStyle = '#2b211a'; g.textAlign = 'center'; g.fillText(y.s[0], px, py + 4.5); g.textAlign = 'left'; if (ad) yaziKoy(y.ad, px + 11, py + 4, '600 11px system-ui, sans-serif', '#fff9ec'); };
+    const yerCiz = (y, ad) => { const [px, py] = cevir(y.x, y.z); if (px < -20 || py < -20 || px > Wc + 20 || py > Hc + 20) return; g.font = '13px system-ui, "Segoe UI Emoji", sans-serif'; g.fillStyle = 'rgba(255,252,244,0.92)'; g.beginPath(); g.arc(px, py, 9, 0, Math.PI * 2); g.fill(); g.fillStyle = '#2b211a'; g.textAlign = 'center'; g.fillText(y.s[0], px, py + 4.5); g.textAlign = 'left'; if (ad) yaziKoy(y.ad, px + 11, py + 4, '600 11px Barlow SC, system-ui, sans-serif', '#fff9ec'); };
     if (katman.benzin && mpp < 45) for (const y of benzinlikler) yerCiz(y, mpp < 8);
     if (katman.yerler && mpp < 7) for (const y of adliYerler) if (y.tur !== 'hizmet:fuel') yerCiz(y, mpp < 3);
     // araçlar ve oyuncu
     const k = ctx.kip.konum();
     if (katman.araclar) {
-      const arac = (x, z, simge, ad) => { const [px, py] = cevir(x, z); g.font = '15px system-ui, "Segoe UI Emoji", sans-serif'; g.textAlign = 'center'; g.fillText(simge, px, py + 5); g.textAlign = 'left'; if (mpp < 6) yaziKoy(ad, px + 10, py + 4, '600 10px system-ui, sans-serif', '#d8ecff'); };
+      const arac = (x, z, simge, ad) => { const [px, py] = cevir(x, z); g.font = '15px system-ui, "Segoe UI Emoji", sans-serif'; g.textAlign = 'center'; g.fillText(simge, px, py + 5); g.textAlign = 'left'; if (mpp < 6) yaziKoy(ad, px + 10, py + 4, '600 10px Barlow SC, system-ui, sans-serif', '#d8ecff'); };
       if (ctx.kip.aktifAd !== 'arac' && ctx.d?.surus) arac(ctx.d.surus.x, ctx.d.surus.z, '🚗', 'Araban');
       if (ctx.kip.aktifAd !== 'arazi' && ctx.arazi?.surus) arac(ctx.arazi.surus.x, ctx.arazi.surus.z, '🚙', '4x4');
     }
@@ -387,18 +389,18 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
       g.restore();
     }
     // seçili
-    if (secili) { const [px, py] = cevir(secili.x, secili.z); g.strokeStyle = '#e2b74a'; g.lineWidth = 3; g.beginPath(); g.arc(px, py, 11, 0, Math.PI * 2); g.stroke(); yaziKoy(secili.ad, px + 14, py + 4, '700 13px system-ui, sans-serif', '#ffe7a8', true); }
+    if (secili) { const [px, py] = cevir(secili.x, secili.z); g.strokeStyle = '#e2b74a'; g.lineWidth = 3; g.beginPath(); g.arc(px, py, 11, 0, Math.PI * 2); g.stroke(); yaziKoy(secili.ad, px + 14, py + 4, '700 13px Barlow SC, system-ui, sans-serif', '#ffe7a8', true); }
     // ölçek çubuğu ve pusula
     {
       const hedefPx = 110, m = hedefPx * mpp, us = Math.pow(10, Math.floor(Math.log10(m))), adim = [1, 2, 5, 10].map((v) => v * us).filter((v) => v <= m).pop() ?? us, L = adim / mpp;
       const x0 = 12, y0 = Hc - 16;
       g.fillStyle = 'rgba(255,252,244,0.85)'; g.fillRect(x0 - 6, y0 - 18, L + 12 + 40, 28);
       g.strokeStyle = '#2b211a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0 - 5); g.lineTo(x0, y0); g.lineTo(x0 + L, y0); g.lineTo(x0 + L, y0 - 5); g.stroke();
-      g.fillStyle = '#2b211a'; g.font = '600 11px system-ui, sans-serif'; g.fillText(MESAFE(adim), x0 + L + 6, y0 + 1);
+      g.fillStyle = '#2b211a'; g.font = '600 11px Barlow SC, system-ui, sans-serif'; g.fillText(MESAFE(adim), x0 + L + 6, y0 + 1);
       const px = 26, py = 30; g.fillStyle = 'rgba(255,252,244,0.9)'; g.beginPath(); g.arc(px, py, 16, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#c0392b'; g.beginPath(); g.moveTo(px, py - 13); g.lineTo(px + 5, py); g.lineTo(px - 5, py); g.closePath(); g.fill();
       g.fillStyle = '#2b211a'; g.beginPath(); g.moveTo(px, py + 13); g.lineTo(px + 5, py); g.lineTo(px - 5, py); g.closePath(); g.fill();
-      g.font = '700 10px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('K', px, py - 2); g.textAlign = 'left';
+      g.font = '700 10px Barlow SC, system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('K', px, py - 2); g.textAlign = 'left';
     }
   }
 

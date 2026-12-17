@@ -6,43 +6,61 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#181411">
-<title>Ağrı · Doğubayazıt</title>
+<meta name="theme-color" content="#0b0c0f">
+<title>ROTA AĞRI · Doğubayazıt</title>
+<link rel="preload" href="marka/logo.png" as="image">
+<link rel="preload" href="yazi/BarlowSemiCondensed-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="yazi/BarlowCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <style>
-  :root { --bg: rgba(24, 20, 17, 0.86); --bg2: rgba(18, 15, 13, 0.94); --fg: #f2ead9; --mut: rgba(242, 234, 217, 0.68); --alt: #e2b74a; --bd: rgba(242, 234, 217, 0.16); }
+  /* ROTA AĞRI · Sinema teması (kullanıcı seçti, 2026-12-17): kutusuz, büyük yazı, gölgeyle okunur; gece siyahı + amber.
+     Yazı tipi Barlow (SIL OFL 1.1, ornek/yazi/OFL.txt): Semi Condensed (genel), Condensed (büyük rakam ve menü). */
+  @font-face { font-family: 'Barlow SC'; font-weight: 100 500; font-display: swap; src: url(yazi/BarlowSemiCondensed-Medium.ttf) format('truetype'); }
+  @font-face { font-family: 'Barlow SC'; font-weight: 600; font-display: swap; src: url(yazi/BarlowSemiCondensed-SemiBold.ttf) format('truetype'); }
+  @font-face { font-family: 'Barlow SC'; font-weight: 700 900; font-display: swap; src: url(yazi/BarlowSemiCondensed-Bold.ttf) format('truetype'); }
+  @font-face { font-family: 'Barlow C'; font-weight: 100 900; font-display: swap; src: url(yazi/BarlowCondensed-Bold.ttf) format('truetype'); }
+  :root { --bg: rgba(10, 11, 14, 0.8); --bg2: rgba(8, 9, 12, 0.94); --fg: #f4f1ea; --mut: rgba(244, 241, 234, 0.66); --alt: #f5b041; --bd: rgba(255, 255, 255, 0.14);
+    --yazi: 'Barlow SC', system-ui, -apple-system, 'Segoe UI', sans-serif; --yaziDar: 'Barlow C', 'Barlow SC', var(--yazi); --golge: 0 1px 8px rgba(0, 0, 0, 0.7), 0 0 2px rgba(0, 0, 0, 0.55); }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1613; font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--fg); }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c0f; font: 500 13px/1.35 var(--yazi); color: var(--fg); }
   canvas { display: block; }
   .panel { position: fixed; background: var(--bg); color: var(--fg); border: 1px solid var(--bd); border-radius: 6px; padding: 6px 10px; backdrop-filter: blur(6px); }
 
   /* Kompakt köşe HUD */
-  #ust { top: 10px; left: 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; }
-  #ust b { color: var(--alt); font-weight: 700; }
-  #ust .ayrac { opacity: .35; }
-  #stil { color: var(--alt); }
+  /* sol üst: hedef (kutusuz) — amber iğne, hedefin adı, uzaklık (büyük), saat */
+  #ust { top: 10px; left: 14px; display: flex; align-items: flex-start; gap: 9px; background: none; border: 0; border-radius: 0; padding: 0; backdrop-filter: none; text-shadow: var(--golge); pointer-events: none; }
+  #ust .ustPin { width: 15px; height: 20px; margin-top: 2px; flex: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 132'%3E%3Cpath d='M50 2C23 2 2 23 2 50C2 84 50 130 50 130S98 84 98 50C98 23 77 2 50 2Z' fill='%23f5b041'/%3E%3Cpath d='M22 66L42 40L50 50L60 34L80 66Z' fill='%23111'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)); }
+  #ust small { display: block; font: 700 11px var(--yazi); letter-spacing: 0.2em; text-transform: uppercase; }
+  #mesafe { display: block; font: 700 28px/1.05 var(--yaziDar); letter-spacing: 0.03em; text-transform: uppercase; }
+  #saatGosterge { display: block; margin-top: 2px; font: 600 11px var(--yazi); letter-spacing: 0.22em; color: rgba(255, 255, 255, 0.8); }
+  #stil, #sesDurum { display: none; } /* üslup ve ses durumu Ayarlar'da */
 
-  #harita { position: fixed; top: 10px; right: 10px; width: 164px; height: 164px; border-radius: 50%; border: 2px solid rgba(226, 183, 74, 0.65); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4); }
-  #sagDugmeler { position: fixed; top: 180px; right: 10px; width: 164px; display: flex; gap: 5px; z-index: 6; }
-  #sagDugmeler button { flex: 1; background: var(--bg); color: var(--fg); border: 1px solid var(--bd); border-radius: 5px; padding: 4px 6px; font: 600 11.5px system-ui, sans-serif; cursor: pointer; }
+  #harita { position: fixed; top: 10px; right: 10px; width: 164px; height: 164px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.9); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); }
+  #sagDugmeler { position: fixed; top: 182px; right: 10px; width: 164px; display: flex; gap: 5px; z-index: 6; }
+  #sagDugmeler button { flex: 1; background: rgba(0, 0, 0, 0.32); color: #fff; border: 1.5px solid rgba(255, 255, 255, 0.82); border-radius: 15px; padding: 4px 8px; font: 700 11.5px var(--yazi); letter-spacing: 0.03em; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); cursor: pointer; }
   #sagDugmeler button:hover { border-color: var(--alt); color: var(--alt); }
 
-  #gosterge { right: 10px; bottom: 26px; display: flex; align-items: baseline; gap: 11px; padding: 6px 12px; }
-  #vites { color: var(--alt); font-weight: 800; font-size: 13px; min-width: 2ch; }
-  #hiz { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; display: inline-block; min-width: 2ch; text-align: right; line-height: 1; }
-  #gosterge .birim { font-size: 11px; color: var(--mut); }
-  #yakitSpan { font-size: 11.5px; color: var(--mut); }
-  #yakit { color: var(--fg); font-weight: 700; }
+  /* hız: kutusuz büyük rakam; sağında birim, vites (amber), rakım ve yakıt; sinyal/far göstergesi üstte */
+  #gosterge { right: 18px; bottom: 22px; display: flex; align-items: flex-end; gap: 9px; padding: 0; background: none; border: 0; border-radius: 0; backdrop-filter: none; text-shadow: var(--golge); pointer-events: none; }
+  #hiz { font: 700 60px/0.86 var(--yaziDar); font-variant-numeric: tabular-nums; display: inline-block; min-width: 2ch; text-align: right; letter-spacing: -0.01em; }
+  #gosterge .gYan { display: flex; flex-direction: column; gap: 1px; padding-bottom: 2px; min-width: 66px; }
+  #gosterge .birim { font: 700 12px var(--yazi); letter-spacing: 0.16em; text-transform: uppercase; color: #fff; }
+  #vites { align-self: flex-start; margin: 2px 0 1px; padding: 0 5px; border: 1.2px solid var(--alt); border-radius: 3px; color: var(--alt); font: 700 11px/1.4 var(--yazi); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+  #vites:empty { display: none; }
+  #gosterge .gRakim, #yakitSpan { font: 600 10.5px var(--yazi); letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255, 255, 255, 0.78); white-space: nowrap; }
+  #yakit { color: #fff; font-weight: 700; }
+  #gosterge #lambaHud { position: absolute; right: 0; top: -18px; font: 700 13px var(--yazi) !important; margin: 0 !important; }
 
   #nefesKutu { right: 10px; bottom: 72px; display: none; align-items: center; gap: 6px; padding: 4px 9px; font-size: 11px; pointer-events: none; }
   #nefesCubuk { width: 96px; height: 6px; background: rgba(255, 255, 255, 0.16); border-radius: 3px; overflow: hidden; }
   #nefesDolgu { height: 100%; width: 100%; background: #6cc97a; transition: width 0.08s linear; }
 
-  #tuslar { left: 10px; bottom: 22px; font-size: 11px; line-height: 1.5; max-width: 500px; opacity: .9; padding: 5px 9px; }
+  #tuslar { left: 14px; bottom: 22px; font: 600 11px/1.75 var(--yazi); max-width: 520px; background: none; border: 0; padding: 0; backdrop-filter: none; text-shadow: var(--golge); opacity: 0.88; }
+  html:not(.olcum-acik) #olcum { display: none; } /* FPS sayacı yalnız ?olcum ile */
   #olcum { right: 10px; bottom: 4px; position: fixed; font-size: 10.5px; color: rgba(242, 234, 217, 0.72); text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; pointer-events: none; }
   #atif { position: fixed; bottom: 3px; left: 10px; font-size: 9.5px; opacity: .55; max-width: 58vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 
   /* Geçici merkez bildirimler */
-  #etkilesim { left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--bg2); border: 1.5px solid var(--alt); color: #fff6df; font-weight: 700; font-size: 13px; padding: 6px 14px; display: none; pointer-events: none; }
+  #etkilesim { left: 50%; bottom: 26px; transform: translateX(-50%); background: rgba(0, 0, 0, 0.55); border: 0; border-bottom: 2px solid var(--alt); border-radius: 3px; color: #fff; font: 700 13px var(--yazi); letter-spacing: 0.06em; text-transform: uppercase; padding: 6px 14px; display: none; pointer-events: none; }
   #rotaBilgi { top: 10px; left: 50%; transform: translateX(-50%); display: none; text-align: center; border-color: var(--alt); padding: 5px 12px; }
   #rotaBilgi b { color: var(--alt); font-size: 12.5px; }
   #santiyeHud { top: 10px; left: 50%; transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: 4px; border-color: var(--alt); padding: 6px 12px; font-size: 11.5px; pointer-events: none; z-index: 6; }
@@ -51,8 +69,8 @@
   .shBar { width: 58px; height: 6px; background: rgba(255,255,255,0.14); border-radius: 3px; overflow: hidden; }
   .shBar i { display: block; height: 100%; background: var(--alt); }
   .shYardim { font-size: 11px; color: #ffe7a8; }
-  #bildirim { top: 60px; left: 50%; transform: translateX(-50%); display: none; background: rgba(24, 42, 28, 0.94); border-color: #6bd482; color: #effcf2; font-weight: 600; font-size: 12.5px; z-index: 9; }
-  #etiket { position: fixed; transform: translate(-50%, -100%); background: rgba(155, 45, 32, 0.92); color: #fff; padding: 2px 7px; border-radius: 3px; font-size: 11.5px; font-weight: 600; white-space: nowrap; pointer-events: none; display: none; }
+  #bildirim { top: 60px; left: 50%; transform: translateX(-50%); display: none; background: rgba(8, 9, 12, 0.88); border: 0; border-left: 3px solid var(--alt); border-radius: 3px; color: #fff; font-weight: 600; font-size: 13px; letter-spacing: 0.02em; z-index: 9; }
+  #etiket { position: fixed; transform: translate(-50%, -100%); color: #fff; padding: 0 2px 2px; border-bottom: 2px solid var(--alt); font: 700 12px var(--yazi); letter-spacing: 0.14em; text-transform: uppercase; text-shadow: var(--golge); white-space: nowrap; pointer-events: none; display: none; }
   #varis { top: 38%; left: 50%; transform: translate(-50%, -50%); font-size: 16px; text-align: center; display: none; padding: 12px 18px; border-color: var(--alt); }
 
   /* Bilgi kartı ve teslimat fişi */
@@ -68,15 +86,15 @@
   #fisBaslik { text-align: center; font-weight: 700; margin: 4px 0 8px; font-size: 13.5px; }
   #fisSatirlar div { display: flex; justify-content: space-between; padding: 2px 0; font-size: 12.5px; }
   #fisSatirlar .toplam { border-top: 1px solid var(--bd); margin-top: 5px; padding-top: 5px; font-size: 14px; color: var(--alt); }
-  #fisTamam { width: 100%; margin-top: 9px; background: var(--alt); color: #1b1612; border: 0; border-radius: 4px; padding: 6px; font: 700 12.5px system-ui, sans-serif; cursor: pointer; }
+  #fisTamam { width: 100%; margin-top: 9px; background: var(--alt); color: #1b1612; border: 0; border-radius: 4px; padding: 6px; font: 700 12.5px var(--yazi); cursor: pointer; }
 
   /* Kompakt Telefon (sağda, hız göstergesinin üstünde) */
-  #telefon { position: fixed; top: 212px; right: 10px; width: 286px; max-height: calc(100vh - 294px); display: none; flex-direction: column; background: var(--bg2); color: var(--fg); border: 1px solid rgba(226, 183, 74, 0.6); border-radius: 10px; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.55); z-index: 8; }
+  #telefon { position: fixed; top: 212px; right: 10px; width: 286px; max-height: calc(100vh - 330px); display: none; flex-direction: column; background: var(--bg2); color: var(--fg); border: 1px solid rgba(226, 183, 74, 0.6); border-radius: 10px; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.55); z-index: 8; }
   #telUst { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(12, 10, 8, 0.9); border-bottom: 1px solid var(--bd); font-size: 12px; }
   #telUst b { color: var(--alt); }
   #telKapat { background: transparent; border: 0; color: var(--mut); font-size: 14px; cursor: pointer; padding: 0 2px; }
   #telSekmeler { display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(16, 13, 11, 0.9); border-bottom: 1px solid var(--bd); }
-  #telSekmeler button { background: transparent; border: 0; color: var(--mut); padding: 6px 2px; font: 600 11px system-ui, sans-serif; cursor: pointer; border-bottom: 2px solid transparent; }
+  #telSekmeler button { background: transparent; border: 0; color: var(--mut); padding: 6px 2px; font: 600 11px var(--yazi); cursor: pointer; border-bottom: 2px solid transparent; }
   #telSekmeler button.etkin { color: var(--alt); border-bottom-color: var(--alt); }
   #telIcerik { padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
   .telKart { background: rgba(255,255,255,0.05); border: 1px solid var(--bd); border-radius: 5px; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px; }
@@ -85,7 +103,7 @@
   .telSatir { display: flex; justify-content: space-between; gap: 6px; }
   .telSatir .ucret { color: var(--alt); font-weight: 700; }
   .telUstBar { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--mut); }
-  .telUstBar button, .telBtnAltin, .telBtnKirmizi { border: 0; border-radius: 4px; padding: 4px 8px; font: 600 11.5px system-ui, sans-serif; cursor: pointer; }
+  .telUstBar button, .telBtnAltin, .telBtnKirmizi { border: 0; border-radius: 4px; padding: 4px 8px; font: 600 11.5px var(--yazi); cursor: pointer; }
   .telUstBar button { background: rgba(255,255,255,0.12); color: var(--fg); }
   .telBtnAltin { background: var(--alt); color: #1b1612; margin-top: 2px; }
   .telBtnKirmizi { background: #b53a2d; color: #fff; margin-top: 3px; }
@@ -98,7 +116,7 @@
   .damgaKutu span { color: var(--alt); margin-right: 3px; }
   .telAyar { display: flex; flex-direction: column; gap: 6px; }
   .telAyar label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; }
-  .telAyar select { background: #2c2620; color: var(--fg); border: 1px solid var(--bd); border-radius: 4px; padding: 3px 6px; font: 600 11.5px system-ui, sans-serif; max-width: 145px; }
+  .telAyar select { background: #2c2620; color: var(--fg); border: 1px solid var(--bd); border-radius: 4px; padding: 3px 6px; font: 600 11.5px var(--yazi); max-width: 145px; }
   .saatPreset { display: flex; gap: 3px; }
   .saatPreset button { flex: 1; background: rgba(255,255,255,0.1); color: var(--fg); border: 0; border-radius: 3px; padding: 3px 0; font-size: 10.5px; cursor: pointer; }
   .telBos { text-align: center; color: var(--mut); padding: 10px 4px; }
@@ -110,49 +128,73 @@
 
   /* Fotoğraf modu (P) */
   #fotoBar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: none; align-items: center; gap: 10px; background: var(--bg2); border: 1px solid var(--alt); border-radius: 8px; padding: 7px 14px; z-index: 10; font-size: 12px; }
-  #fotoBar button { background: var(--alt); color: #1a1511; border: 0; border-radius: 4px; padding: 5px 10px; font: 700 12px system-ui, sans-serif; cursor: pointer; }
+  #fotoBar button { background: var(--alt); color: #1a1511; border: 0; border-radius: 4px; padding: 5px 10px; font: 700 12px var(--yazi); cursor: pointer; }
   #fotoBar .cikBtn { background: rgba(255,255,255,0.12); color: var(--fg); }
   html.foto-mod .panel, html.foto-mod #harita, html.foto-mod #sagDugmeler, html.foto-mod #etiket, html.foto-mod #telefon, html.foto-mod #olcum, html.foto-mod #dokunmatik { display: none !important; }
   html.foto-mod #fotoBar { display: flex; }
 
   /* Dokunmatik kontroller (mobil / APK) */
   /* ---- dokunmatik (telefon/tablet): kipe göre düzen (dok-arac / dok-yaya / dok-diger), çentik için güvenli boşluk ---- */
-  #dokunmatik { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 7; --gl: env(safe-area-inset-left, 0px); --gr: env(safe-area-inset-right, 0px); --gb: env(safe-area-inset-bottom, 0px); }
-  #dokunmatik button { font-family: system-ui, sans-serif; -webkit-tap-highlight-color: transparent; touch-action: none; }
-  #dokJoy { position: fixed; left: calc(18px + var(--gl)); bottom: calc(14px + var(--gb)); width: min(38vh, 140px); height: min(38vh, 140px); border-radius: 50%; background: radial-gradient(circle, rgba(24,20,17,0.35), rgba(24,20,17,0.6)); border: 2px solid rgba(240,178,26,0.55); pointer-events: auto; touch-action: none; }
-  #dokTop { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd463, #d9960f); box-shadow: 0 3px 8px rgba(0,0,0,0.45); }
-  #dokDireksiyon { position: fixed; left: calc(14px + var(--gl)); bottom: calc(10px + var(--gb)); width: min(46vh, 196px); height: min(46vh, 196px); pointer-events: auto; touch-action: none; display: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); }
-  #dokDireksiyon svg { width: 100%; height: 100%; will-change: transform; }
+  /* Görünüş (B düzeni, 2026-12-17): ince beyaz çerçeveli yarı saydam düğmeler, ızgaralı pedallar (fren kırmızı), gerçekçi spor direksiyon */
+  :root { --dYazi: 'Barlow SC', sans-serif-condensed, var(--yazi); }
+  #dokunmatik { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 7; --gl: env(safe-area-inset-left, 0px); --gr: env(safe-area-inset-right, 0px); --gb: env(safe-area-inset-bottom, 0px);
+    --dS: min(44vh, 178px); --dFrenH: min(24vh, 96px); --dGazH: min(34vh, 144px); --dCam: rgba(10,12,16,0.36); --dCer: rgba(255,255,255,0.9); --dAltin: #e8b437; --dKirmizi: #d8352a; }
+  html.menu-acik #dokunmatik { display: none !important; } /* ana menü açıkken arkada direksiyon ve pedallar görünmesin */
+  #dokunmatik button { font: 700 12px var(--dYazi); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.65); background: var(--dCam); border: 2px solid var(--dCer); -webkit-tap-highlight-color: transparent; touch-action: none; transition: transform 0.06s, background-color 0.1s; }
+  #dokunmatik button.etkin { transform: scale(0.94); background: rgba(255,255,255,0.3); }
+  #dokunmatik .dYuv { width: 48px; height: 48px; border-radius: 50%; padding: 0; font-size: 10.5px; letter-spacing: 0.03em; }
+  #dokunmatik .dOk { width: 52px; height: 38px; border-radius: 11px; padding: 0; font-size: 16px; letter-spacing: 0; }
+  #dokunmatik .dKirmizi { background: var(--dKirmizi); }
+  #dokunmatik .dKirmizi.etkin { background: #f0584d; }
+  #dokJoy { position: fixed; left: calc(18px + var(--gl)); bottom: calc(14px + var(--gb)); width: min(38vh, 140px); height: min(38vh, 140px); border-radius: 50%; background: radial-gradient(circle, rgba(10,12,16,0.16), rgba(10,12,16,0.42)); border: 2px solid var(--dCer); pointer-events: auto; touch-action: none; }
+  #dokTop { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff, #c4c9d0); box-shadow: 0 3px 8px rgba(0,0,0,0.45); }
+  /* direksiyon: SVG döner; gölgesi dönmeyen ayrı katman (CSS filtresi yok: telefonda her dönüşte yeniden boyanmasın) */
+  #dokDireksiyon { position: fixed; left: calc(12px + var(--gl)); bottom: calc(8px + var(--gb)); width: var(--dS); height: var(--dS); pointer-events: auto; touch-action: none; display: none; }
+  #dokDireksiyon::before { content: ''; position: absolute; inset: 3%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,0.4) 72%, rgba(0,0,0,0)); transform: translateY(6px); }
+  #dokDireksiyon svg { position: relative; width: 100%; height: 100%; will-change: transform; }
+  #dokSurus { position: fixed; left: calc(14px + var(--gl)); bottom: calc(var(--dS) + 16px + var(--gb)); display: none; align-items: center; gap: 8px; pointer-events: auto; touch-action: none; }
   #dokPedal { position: fixed; right: calc(14px + var(--gr)); bottom: calc(12px + var(--gb)); display: none; align-items: flex-end; gap: 10px; pointer-events: auto; }
-  .pedal { border-radius: 12px; border: 2px solid rgba(240,178,26,0.6); color: #f2ead9; font: 800 12px system-ui, sans-serif; letter-spacing: 0.06em; background: repeating-linear-gradient(0deg, #2a2623 0 7px, #3b3632 7px 10px); box-shadow: 0 5px 12px rgba(0,0,0,0.45); transition: transform 0.06s; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 9px; }
-  #dokFren { width: 64px; height: min(24vh, 88px); }
-  #dokGaz { width: 54px; height: min(34vh, 122px); }
-  .pedal.etkin { transform: translateY(4px) scaleY(0.95); border-color: #f0b21a; background: repeating-linear-gradient(0deg, #4a3d22 0 7px, #5d4c27 7px 10px); }
-  #dokSag { position: fixed; right: calc(146px + var(--gr)); bottom: calc(12px + var(--gb)); display: grid; grid-template-columns: 86px; gap: 6px; pointer-events: auto; }
-  #dokSag button { height: 40px; border-radius: 11px; background: rgba(24,20,17,0.74); color: var(--fg); border: 1.5px solid rgba(240,178,26,0.55); font: 700 12.5px system-ui, sans-serif; padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  #dokSag button.etkin { background: rgba(240,178,26,0.4); color: #fff; }
-  #dokEylem.hazir { background: rgba(240,178,26,0.92); color: #1b1612; border-color: #ffd463; animation: dokNabiz 1.2s ease-in-out infinite; }
-  @keyframes dokNabiz { 50% { box-shadow: 0 0 0 5px rgba(240,178,26,0.25); } }
-  #dokMakine { position: fixed; right: calc(12px + var(--gr)); bottom: calc(min(34vh, 122px) + 20px + var(--gb)); pointer-events: auto; touch-action: none; }
-  .dokGrup { display: none; grid-template-columns: repeat(4, 58px); gap: 5px; }
-  .dokGrup button { height: 38px; border-radius: 9px; background: rgba(24,20,17,0.76); color: var(--fg); border: 1.5px solid rgba(240,178,26,0.6); font: 700 11px system-ui, sans-serif; padding: 0 3px; }
-  .dokGrup button.etkin { background: rgba(240,178,26,0.4); color: #fff; }
-  #dokYatay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; background: rgba(12,10,8,0.94); color: var(--fg); font: 700 20px system-ui, sans-serif; z-index: 30; pointer-events: auto; }
+  #dokunmatik .pedal { position: relative; display: block; padding: 8px 8px 24px; border-radius: 10px; background: linear-gradient(180deg, var(--p1), var(--p2)); box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
+  .pedal i { display: block; height: 100%; border-radius: 6px; background: repeating-linear-gradient(180deg, rgba(0,0,0,0.6) 0 6px, rgba(255,255,255,0.1) 6px 9px); box-shadow: inset 0 1px 3px rgba(0,0,0,0.55); pointer-events: none; }
+  .pedal span { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 12.5px; letter-spacing: 0.1em; pointer-events: none; }
+  #dokFren { width: 94px; height: var(--dFrenH); --p1: #e74a3e; --p2: #b3231a; }
+  #dokGaz { width: 62px; height: var(--dGazH); --p1: rgba(62,66,73,0.9); --p2: rgba(24,26,30,0.9); }
+  #dokunmatik .pedal.etkin { transform: translateY(3px) scaleY(0.96); background: linear-gradient(180deg, var(--p2), var(--p1)); box-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+  #dokSag { position: fixed; right: calc(194px + var(--gr)); bottom: calc(12px + var(--gb)); display: grid; grid-template-columns: 100px; gap: 8px; justify-items: center; pointer-events: auto; }
+  #dokSag button { width: 100%; height: 40px; border-radius: 20px; padding: 0 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #dokunmatik #dokKamera { background: var(--dAltin); color: #1b160f; text-shadow: none; }
+  #dokunmatik #dokKamera.etkin { background: #ffd463; }
+  #dokunmatik #dokEylem:not(.hazir) { opacity: 0.6; }
+  #dokunmatik #dokEylem.hazir { background: var(--dAltin); color: #1b160f; text-shadow: none; animation: dokNabiz 1.2s ease-in-out infinite; }
+  @keyframes dokNabiz { 50% { box-shadow: 0 0 0 5px rgba(232,180,55,0.3); } }
+  #dokMakine { position: fixed; right: calc(124px + var(--gr)); bottom: calc(var(--dGazH) + 22px + var(--gb)); pointer-events: auto; touch-action: none; } /* sağdaki Harita/Telefon/Garaj düğmelerinin solunda */
+  .dokGrup { display: none; grid-template-columns: repeat(4, 60px); gap: 5px; }
+  #dokMakine .dokGrup button { height: 36px; border-radius: 18px; padding: 0 3px; font-size: 10.5px; letter-spacing: 0.02em; text-transform: none; }
+  #dokYatay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; background: rgba(12,10,8,0.94); color: var(--fg); font: 700 20px var(--yazi); z-index: 30; pointer-events: auto; }
   html.dok-arac #dokDireksiyon, html.dok-arac #dokPedal { display: flex; }
   html.dok-arac #dokJoy, html.dok-arac #dokKos, html.dok-arac #dokZipla { display: none; }
   html.dok-yaya #dokElFreni, html.dok-diger #dokElFreni, html.dok-diger #dokKos, html.dok-diger #dokZipla { display: none; }
-  html.dok-yaya #dokSag, html.dok-diger #dokSag { right: calc(12px + var(--gr)); grid-template-columns: 86px 86px; }
+  html.dok-yaya #dokSag, html.dok-diger #dokSag { right: calc(12px + var(--gr)); grid-template-columns: 108px 92px; }
+  #dokunmatik #dokEylem { letter-spacing: 0.02em; font-size: 11.5px; padding: 0 6px; }
+  /* sürüşte: kamera yuvarlak (üstte), eylem altta; el freni frenin üstünde */
+  html.dok-arac #dokKamera { order: -1; width: 50px; height: 50px; border-radius: 50%; padding: 0; font-size: 10px; letter-spacing: 0.02em; }
+  html.dok-arac #dokElFreni { position: fixed; right: calc(86px + var(--gr)); bottom: calc(var(--dFrenH) + 16px + var(--gb)); width: 94px; height: 34px; border-radius: 17px; }
   /* telefonda gösterge: klavye ipuçları yok, paneller küçük ve kenar boşluklu */
   html.dok-acik, html.dok-acik body { overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   html.dok-acik #tuslar, html.dok-acik #olcum, html.dok-acik #atif, html.dok-acik kbd { display: none !important; }
-  html.dok-acik #ust { top: calc(6px + env(safe-area-inset-top, 0px)); left: calc(8px + env(safe-area-inset-left, 0px)); font-size: 11px; padding: 3px 8px; }
+  html.dok-acik #ust { top: calc(6px + env(safe-area-inset-top, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); gap: 7px; }
+  html.dok-acik #ust small { font-size: 10px; } html.dok-acik #mesafe { font-size: 22px; } html.dok-acik #saatGosterge { font-size: 10px; }
   html.dok-acik #harita { width: 104px; height: 104px; top: calc(6px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); }
+  html.dok-acik #etiket { font-size: 11px; }
   html.dok-acik #sagDugmeler { top: calc(116px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); width: 104px; }
-  html.dok-acik #sagDugmeler { flex-wrap: wrap; }
-  html.dok-acik #sagDugmeler button { font-size: 11px; padding: 5px 2px; flex: 1 1 45%; }
-  html.dok-acik #kaliteBtn { flex-basis: 100%; }
-  html.dok-acik #gosterge { top: calc(6px + env(safe-area-inset-top, 0px)); bottom: auto; right: calc(120px + env(safe-area-inset-right, 0px)); padding: 3px 9px; gap: 8px; }
-  html.dok-acik #hiz { font-size: 21px; }
+  /* üç satır (Harita|Telefon, Garaj|Hava, Grafik): gaz pedalının üstüne inmesin */
+  html.dok-acik #sagDugmeler { flex-wrap: wrap; gap: 4px; }
+  html.dok-acik #sagDugmeler button { flex: 1 1 40% !important; height: 32px; padding: 0 2px; border-radius: 16px; border: 1.5px solid rgba(255,255,255,0.85); background: rgba(10,12,16,0.42); color: #fff; font: 700 10.5px var(--dYazi); text-shadow: 0 1px 2px rgba(0,0,0,0.6); white-space: nowrap; overflow: hidden; }
+  html.dok-acik #kaliteBtn { flex-basis: 100% !important; }
+  html.dok-acik #gosterge { top: calc(4px + env(safe-area-inset-top, 0px)); bottom: auto; right: calc(126px + env(safe-area-inset-right, 0px)); gap: 7px; }
+  html.dok-acik #hiz { font-size: 48px; }
+  html.dok-acik #gosterge .gRakim { display: none; }
+  html.dok-acik #gosterge #lambaHud { top: auto; bottom: -17px; }
   html.dok-acik #etkilesim { visibility: hidden; } /* telefonda eylem düğmesi aynı yazıyı gösteriyor */
   html.dok-acik #santiyeHud { top: calc(40px + env(safe-area-inset-top, 0px)); font-size: 10.5px; max-width: 52vw; padding: 4px 9px; }
   html.dok-acik #rotaBilgi { top: calc(40px + env(safe-area-inset-top, 0px)); }
@@ -171,36 +213,93 @@
   .durakBtn:hover { background: rgba(226,183,74,0.18); border-color: var(--alt); }
   .durakBtn b { display: block; font-size: 12px; color: #ffe7a8; }
   .durakBtn small { display: block; font-size: 10.5px; color: var(--mut); }
-  #haritaKip, #haritaKapat { background: #2c2620; color: var(--fg); border: 1px solid var(--bd); border-radius: 4px; padding: 4px 8px; font: 600 11.5px system-ui, sans-serif; cursor: pointer; }
+  #haritaKip, #haritaKapat { background: #2c2620; color: var(--fg); border: 1px solid var(--bd); border-radius: 4px; padding: 4px 8px; font: 600 11.5px var(--yazi); cursor: pointer; }
   #haritaNot { margin-top: 6px; font-size: 10.5px; color: var(--mut); }
 
-  /* Profesyonel sol-hizalı ana menü + sekmeli sağ çekmece */
-  #acilisMenu { position: fixed; inset: 0; display: none; align-items: center; justify-content: flex-start; padding: 0 6vw; gap: 28px; background: linear-gradient(90deg, rgba(14, 11, 9, 0.88) 0%, rgba(14, 11, 9, 0.52) 44%, rgba(14, 11, 9, 0.08) 100%); z-index: 11; }
-  #menuSol { width: 260px; display: flex; flex-direction: column; gap: 6px; }
-  #menuSol .ustEtiket { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--alt); font-weight: 700; }
-  #menuSol h1 { margin: 0 0 18px; font-size: 32px; font-weight: 800; letter-spacing: 1px; color: #fff8ea; line-height: 1.05; border-bottom: 2px solid var(--alt); padding-bottom: 10px; }
-  #menuDugmeler { display: flex; flex-direction: column; gap: 5px; }
-  #menuDugmeler button { text-align: left; background: rgba(24, 20, 17, 0.72); color: var(--fg); border: 1px solid var(--bd); border-left: 3px solid transparent; border-radius: 4px; padding: 10px 14px; font: 600 14px system-ui, sans-serif; cursor: pointer; transition: background 0.12s, border-color 0.12s; }
-  #menuDugmeler button:hover, #menuDugmeler button.etkin { background: rgba(226, 183, 74, 0.18); border-left-color: var(--alt); color: #fff; }
-  #menuBasla { background: var(--alt) !important; color: #1a1511 !important; font-weight: 800 !important; border-color: var(--alt) !important; letter-spacing: 0.4px; }
-  #menuBasla:hover { background: #f0c659 !important; }
-  #menuAltPanel { display: none; width: 410px; max-height: 74vh; overflow-y: auto; background: var(--bg2); border: 1px solid var(--bd); border-radius: 6px; padding: 14px 16px; }
-  #menuAltPanel h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--alt); }
-  .menuSekmeBar { display: flex; gap: 4px; margin-bottom: 10px; border-bottom: 1px solid var(--bd); padding-bottom: 6px; }
-  .menuSekmeBar button { flex: 1; background: transparent; border: 0; color: var(--mut); padding: 5px; font: 600 12px system-ui, sans-serif; cursor: pointer; border-radius: 4px; }
-  .menuSekmeBar button.etkin { background: rgba(226,183,74,0.18); color: var(--alt); }
-  .ayarSatir { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12.5px; }
-  .ayarSatir select, .ayarSatir button { background: #2c2620; color: var(--fg); border: 1px solid var(--bd); border-radius: 4px; padding: 4px 8px; font: 600 12px system-ui, sans-serif; cursor: pointer; }
+  /* Ana menü (Sinema): solda logo ve numaralı büyük yazılar (kutusuz), altta konum satırı; sağda ayar çekmecesi */
+  #acilisMenu { position: fixed; inset: 0; display: none; align-items: center; justify-content: flex-start; padding: 0 6vw; gap: 5vw; background: linear-gradient(90deg, rgba(0, 0, 0, 0.84) 0%, rgba(0, 0, 0, 0.62) 32%, rgba(0, 0, 0, 0) 60%), linear-gradient(0deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 32%); z-index: 11; }
+  #menuSol { width: min(440px, 40vw); flex: none; display: flex; flex-direction: column; }
+  #menuSol .menuLogo { display: block; width: 100%; height: auto; margin: 0 0 5vh -1.5%; -webkit-user-drag: none; user-select: none; }
+  #menuDugmeler { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; counter-reset: menu; }
+  #menuDugmeler button { position: relative; display: flex; align-items: baseline; gap: 14px; background: none; border: 0; padding: 3px 0; color: rgba(255, 255, 255, 0.56); font: 700 clamp(24px, 2.7vw, 40px)/1.12 var(--yaziDar); letter-spacing: 0.05em; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); cursor: pointer; transition: color 0.12s; }
+  #menuDugmeler button::before { counter-increment: menu; content: counter(menu, decimal-leading-zero); width: 18px; font: 700 12px var(--yaziDar); letter-spacing: 0.1em; color: rgba(255, 255, 255, 0.4); }
+  #menuDugmeler button::after { content: ''; position: absolute; left: 32px; right: -48px; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--alt) 60%, rgba(245, 176, 65, 0)); transform: scaleX(0); transform-origin: left; transition: transform 0.18s; }
+  #menuDugmeler button:hover, #menuDugmeler button.etkin, #menuDugmeler:not(:has(.etkin)) #menuBasla { color: #fff; }
+  #menuDugmeler button:hover::before, #menuDugmeler button.etkin::before, #menuDugmeler:not(:has(.etkin)) #menuBasla::before { color: var(--alt); }
+  #menuDugmeler button.etkin::after, #menuDugmeler:not(:has(.etkin)) #menuBasla::after { transform: scaleX(1); }
+  #menuAlt, #menuSurum { position: absolute; bottom: 22px; font: 600 10.5px var(--yazi); letter-spacing: 0.3em; text-transform: uppercase; color: rgba(255, 255, 255, 0.62); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); pointer-events: none; }
+  #menuAlt { left: 6vw; } #menuAlt b { color: var(--alt); margin: 0 7px; }
+  #menuSurum { right: 28px; letter-spacing: 0.22em; color: rgba(255, 255, 255, 0.7); }
+  #menuAltPanel { display: none; width: 420px; max-height: 74vh; overflow-y: auto; background: rgba(8, 9, 12, 0.8); border: 0; border-top: 2px solid var(--alt); border-radius: 3px; padding: 16px 18px; }
+  #menuAltPanel h3 { margin: 0 0 12px; font: 700 11px var(--yazi); letter-spacing: 0.24em; text-transform: uppercase; color: var(--alt); }
+  .menuSekmeBar { display: flex; gap: 18px; margin-bottom: 8px; border-bottom: 1px solid var(--bd); }
+  .menuSekmeBar button { flex: none; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--mut); padding: 6px 0; font: 700 12px var(--yazi); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+  .menuSekmeBar button.etkin { color: #fff; border-bottom-color: var(--alt); }
+  .ayarSatir { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.07); font: 600 13px var(--yazi); }
+  .ayarSatir select, .ayarSatir button { background: rgba(255, 255, 255, 0.06); color: var(--fg); border: 1px solid rgba(255, 255, 255, 0.24); border-radius: 3px; padding: 5px 10px; font: 600 12.5px var(--yazi); cursor: pointer; }
+  .ayarSatir select option { background: #14161b; }
+  /* Oyna → başlangıç seçimi (gün saati, mevsim, zaman akışı) */
+  .basBaslik { margin: 10px 0 6px; font: 700 10.5px var(--yazi); letter-spacing: 0.2em; text-transform: uppercase; color: var(--mut); }
+  .basSecim { display: flex; flex-wrap: wrap; gap: 6px; }
+  .basSecim button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 70px; background: rgba(255, 255, 255, 0.06); color: var(--fg); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 3px; padding: 6px 10px; font: 600 12.5px var(--yazi); cursor: pointer; text-align: left; }
+  .basSecim button small { font-size: 10px; font-weight: 600; color: var(--mut); }
+  .basSecim button.etkin { border-color: var(--alt); color: #fff; background: rgba(245, 176, 65, 0.16); }
+  .basSecim button.etkin small { color: var(--alt); }
+  .basNot { margin: 10px 0 10px; font: 500 11.5px/1.4 var(--yazi); color: var(--mut); }
+  .basBasla { position: sticky; bottom: 0; width: 100%; background: var(--alt); color: #15110a; border: 0; border-radius: 3px; padding: 11px 0; font: 700 17px var(--yaziDar); letter-spacing: 0.18em; text-transform: uppercase; cursor: pointer; box-shadow: 0 -8px 14px rgba(8, 9, 12, 0.8); }
   .kontrolGrid { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: 12px; align-items: center; }
 
   /* Yükleme ekranı + ilerleme çubuğu */
-  #durum { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #191512; color: var(--fg); z-index: 12; }
-  #durum b { font-size: 18px; letter-spacing: 2px; color: var(--alt); text-transform: uppercase; }
-  #yukleCubuk { width: 260px; height: 5px; background: rgba(255,255,255,0.12); border-radius: 3px; overflow: hidden; }
+  /* Yükleme ekranı + açılış introsu (~4,4 sn; oyun bu sırada arkada yüklenir): gece, yağmur, Ağrı Dağı silüeti, iki şimşek.
+     Logo ilk şimşeğin ışığında belirir, ikinci şimşekte sahne sarsılır ve ışık logonun üstünden geçer; sonra slogan, amber
+     çizgi ve ilerleme. Yalnız opaklık ve dönüşüm canlandırılır: ekran kartı yürütür, yükleme ana iş parçacığını tıkasa da
+     takılmaz. Tam ekran katman 5 (telefon belleği). Dokununca / tuşla geçilir. intro-son: bitti, geçildi ya da kapalı
+     (?intro=0, ?foto, deneme tarayıcısı, azaltılmış hareket) → durağan yükleme ekranı (yağmur ve ara sıra uzak şimşek). */
+  #durum { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #05070c; color: var(--fg); z-index: 12; overflow: hidden; cursor: pointer; }
+  #durum.intro-son { cursor: default; }
+  .iSahne, .iKat { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .iSahne { animation: iSars 4.4s linear both; }
+  .iGok { background: radial-gradient(ellipse 120% 85% at 50% 100%, #1a2440 0%, #0d1426 45%, #05070c 100%); }
+  .iFlas { opacity: 0; will-change: opacity; background: radial-gradient(ellipse 85% 75% at 50% 20%, rgba(220,230,255,0.95), rgba(150,172,232,0.6) 42%, rgba(60,80,140,0.22) 78%, rgba(30,40,80,0.1)); animation: iFlas 4.4s linear both; }
+  .iSimsek { opacity: 0; will-change: opacity; }
+  .iSimsek path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .iSimsek .h1 { stroke: rgba(140, 165, 255, 0.22); stroke-width: 14; } .iSimsek .h2 { stroke: rgba(200, 215, 255, 0.5); stroke-width: 6; }
+  .iSimsek .ana { stroke: #fff; stroke-width: 2.6; } .iSimsek .dal { stroke: #e2e9ff; stroke-width: 1.2; } .iSimsek .dalh { stroke: rgba(170, 190, 255, 0.3); stroke-width: 5; }
+  #iSimsekA { animation: iSimsekA 4.4s linear both; } #iSimsekB { animation: iSimsekB 4.4s linear both; }
+  .iDag .gove { fill: #06080e; } .iDag .kar { fill: #131a2b; }
+  .iYagmur { top: -240px; height: calc(100% + 240px); background: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'240'%20height%3D'240'%3E%3Cline%20x1%3D'63.8'%20y1%3D'63.1'%20x2%3D'59.7'%20y2%3D'88.7'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'63.8'%20y1%3D'-176.9'%20x2%3D'59.7'%20y2%3D'-151.3'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'124.4'%20y1%3D'168.5'%20x2%3D'121.0'%20y2%3D'189.2'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'124.4'%20y1%3D'-71.5'%20x2%3D'121.0'%20y2%3D'-50.8'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'128.1'%20y1%3D'44.1'%20x2%3D'123.7'%20y2%3D'71.6'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'128.1'%20y1%3D'-195.9'%20x2%3D'123.7'%20y2%3D'-168.4'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'1.3'%20y1%3D'176.1'%20x2%3D'-2.6'%20y2%3D'200.6'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'1.3'%20y1%3D'-63.9'%20x2%3D'-2.6'%20y2%3D'-39.4'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'199.7'%20y1%3D'42.0'%20x2%3D'195.5'%20y2%3D'68.2'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'199.7'%20y1%3D'-198.0'%20x2%3D'195.5'%20y2%3D'-171.8'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'97.0'%20y1%3D'120.1'%20x2%3D'93.0'%20y2%3D'144.9'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'97.0'%20y1%3D'-119.9'%20x2%3D'93.0'%20y2%3D'-95.1'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'90.0'%20y1%3D'222.4'%20x2%3D'85.5'%20y2%3D'250.8'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'90.0'%20y1%3D'-17.6'%20x2%3D'85.5'%20y2%3D'10.8'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'211.1'%20y1%3D'2.0'%20x2%3D'206.5'%20y2%3D'30.7'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'211.1'%20y1%3D'-238.0'%20x2%3D'206.5'%20y2%3D'-209.3'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'12.5'%20y1%3D'68.4'%20x2%3D'9.3'%20y2%3D'88.2'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'12.5'%20y1%3D'-171.6'%20x2%3D'9.3'%20y2%3D'-151.8'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'162.5'%20y1%3D'194.8'%20x2%3D'158.1'%20y2%3D'222.2'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'162.5'%20y1%3D'-45.2'%20x2%3D'158.1'%20y2%3D'-17.8'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'141.3'%20y1%3D'232.0'%20x2%3D'137.2'%20y2%3D'257.6'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'141.3'%20y1%3D'-8.0'%20x2%3D'137.2'%20y2%3D'17.6'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'16.6'%20y1%3D'141.4'%20x2%3D'12.2'%20y2%3D'168.8'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'16.6'%20y1%3D'-98.6'%20x2%3D'12.2'%20y2%3D'-71.2'%20stroke%3D'rgba(205%2C218%2C240%2C0.42)'%20stroke-width%3D'1.2'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'135.8'%20y1%3D'111.9'%20x2%3D'134.3'%20y2%3D'121.2'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'135.8'%20y1%3D'-128.1'%20x2%3D'134.3'%20y2%3D'-118.8'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'203.2'%20y1%3D'150.7'%20x2%3D'201.2'%20y2%3D'163.4'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'203.2'%20y1%3D'-89.3'%20x2%3D'201.2'%20y2%3D'-76.6'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'164.0'%20y1%3D'161.2'%20x2%3D'162.0'%20y2%3D'173.8'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'164.0'%20y1%3D'-78.8'%20x2%3D'162.0'%20y2%3D'-66.2'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'23.0'%20y1%3D'159.2'%20x2%3D'21.0'%20y2%3D'171.7'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'23.0'%20y1%3D'-80.8'%20x2%3D'21.0'%20y2%3D'-68.3'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'55.2'%20y1%3D'187.8'%20x2%3D'52.7'%20y2%3D'203.4'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'55.2'%20y1%3D'-52.2'%20x2%3D'52.7'%20y2%3D'-36.6'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'87.8'%20y1%3D'188.3'%20x2%3D'85.7'%20y2%3D'201.4'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'87.8'%20y1%3D'-51.7'%20x2%3D'85.7'%20y2%3D'-38.6'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'19.2'%20y1%3D'65.5'%20x2%3D'17.0'%20y2%3D'79.4'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'19.2'%20y1%3D'-174.5'%20x2%3D'17.0'%20y2%3D'-160.6'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'228.3'%20y1%3D'135.4'%20x2%3D'226.9'%20y2%3D'144.7'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'228.3'%20y1%3D'-104.6'%20x2%3D'226.9'%20y2%3D'-95.3'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'235.6'%20y1%3D'208.5'%20x2%3D'234.2'%20y2%3D'217.4'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'235.6'%20y1%3D'-31.5'%20x2%3D'234.2'%20y2%3D'-22.6'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'100.1'%20y1%3D'111.4'%20x2%3D'97.5'%20y2%3D'127.1'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'100.1'%20y1%3D'-128.6'%20x2%3D'97.5'%20y2%3D'-112.9'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'57.6'%20y1%3D'110.2'%20x2%3D'55.4'%20y2%3D'124.5'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'57.6'%20y1%3D'-129.8'%20x2%3D'55.4'%20y2%3D'-115.5'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'188.3'%20y1%3D'176.1'%20x2%3D'186.4'%20y2%3D'188.3'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'188.3'%20y1%3D'-63.9'%20x2%3D'186.4'%20y2%3D'-51.7'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'107.8'%20y1%3D'127.2'%20x2%3D'105.4'%20y2%3D'142.2'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'107.8'%20y1%3D'-112.8'%20x2%3D'105.4'%20y2%3D'-97.8'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'122.6'%20y1%3D'185.8'%20x2%3D'121.1'%20y2%3D'195.0'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'122.6'%20y1%3D'-54.2'%20x2%3D'121.1'%20y2%3D'-45.0'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'121.2'%20y1%3D'161.7'%20x2%3D'119.2'%20y2%3D'174.1'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'121.2'%20y1%3D'-78.3'%20x2%3D'119.2'%20y2%3D'-65.9'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'139.6'%20y1%3D'24.1'%20x2%3D'137.3'%20y2%3D'38.9'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'139.6'%20y1%3D'-215.9'%20x2%3D'137.3'%20y2%3D'-201.1'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'10.4'%20y1%3D'23.0'%20x2%3D'8.2'%20y2%3D'36.9'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'10.4'%20y1%3D'-217.0'%20x2%3D'8.2'%20y2%3D'-203.1'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'77.6'%20y1%3D'212.6'%20x2%3D'75.5'%20y2%3D'225.8'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'77.6'%20y1%3D'-27.4'%20x2%3D'75.5'%20y2%3D'-14.2'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'119.9'%20y1%3D'69.3'%20x2%3D'117.4'%20y2%3D'85.2'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'119.9'%20y1%3D'-170.7'%20x2%3D'117.4'%20y2%3D'-154.8'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'212.8'%20y1%3D'114.2'%20x2%3D'210.3'%20y2%3D'129.8'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'212.8'%20y1%3D'-125.8'%20x2%3D'210.3'%20y2%3D'-110.2'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'124.1'%20y1%3D'79.4'%20x2%3D'121.8'%20y2%3D'93.9'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'124.1'%20y1%3D'-160.6'%20x2%3D'121.8'%20y2%3D'-146.1'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'104.7'%20y1%3D'111.8'%20x2%3D'102.7'%20y2%3D'124.6'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3Cline%20x1%3D'104.7'%20y1%3D'-128.2'%20x2%3D'102.7'%20y2%3D'-115.4'%20stroke%3D'rgba(205%2C218%2C240%2C0.22)'%20stroke-width%3D'0.8'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E") repeat; background-size: 240px 240px; will-change: transform; animation: iYagmur 0.42s linear infinite, iYagmurGir 4.4s linear both; }
+  .iIcerik { position: relative; display: flex; flex-direction: column; align-items: center; margin-top: -12vh; pointer-events: none; }
+  .iLogo { position: relative; width: min(440px, 62vw); animation: iLogo 4.4s linear both; }
+  .iLogo img { display: block; width: 100%; height: auto; }
+  .iIsikKap { position: absolute; inset: 0; overflow: hidden; -webkit-mask: url(marka/logo.png) center / 100% 100% no-repeat; mask: url(marka/logo.png) center / 100% 100% no-repeat; }
+  .iIsik { position: absolute; top: -10%; bottom: -10%; left: 0; width: 34%; background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,248,230,0.9) 50%, rgba(255,255,255,0) 100%); transform: translateX(-130%); animation: iIsik 4.4s linear both; }
+  .iSlogan { margin-top: 12px; padding-left: 0.5em; font: 600 12px var(--yazi); letter-spacing: 0.5em; color: rgba(244, 241, 234, 0.78); text-shadow: 0 1px 6px rgba(0,0,0,0.8); animation: iSlogan 4.4s linear both; }
+  .iCizgi { width: min(300px, 48vw); height: 1px; margin-top: 12px; background: linear-gradient(90deg, rgba(245,176,65,0), var(--alt), rgba(245,176,65,0)); animation: iCizgi 4.4s linear both; }
+  .iGec { position: absolute; right: calc(22px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); font: 600 10px var(--yazi); letter-spacing: 0.24em; color: rgba(255,255,255,0.55); animation: iGec 4.4s linear both; pointer-events: none; }
+  @keyframes iFlas { 0%, 11.36% { opacity: 0 } 12.5% { opacity: 0.9 } 13.64% { opacity: 0.15 } 15% { opacity: 0.75 } 18.18% { opacity: 0.1 } 21.59%, 43.18% { opacity: 0 } 44.32% { opacity: 0.28 } 47.73%, 55.68% { opacity: 0 } 56.82% { opacity: 1 } 58.18% { opacity: 0.2 } 59.55% { opacity: 0.9 } 62.5% { opacity: 0.3 } 68.18%, 100% { opacity: 0 } }
+  @keyframes iSimsekA { 0%, 12.39% { opacity: 0 } 12.5% { opacity: 1 } 13.64% { opacity: 0.15 } 15% { opacity: 1 } 18.18%, 100% { opacity: 0 } }
+  @keyframes iSimsekB { 0%, 56.7% { opacity: 0 } 56.82% { opacity: 1 } 58.18% { opacity: 0.2 } 59.55% { opacity: 1 } 63.18%, 100% { opacity: 0 } }
+  @keyframes iLogo { 0%, 12.39% { opacity: 0; transform: scale(1.08) } 12.5% { opacity: 1 } 13.64% { opacity: 0.2 } 15% { opacity: 1; transform: scale(1.065) } 40.91% { transform: scale(1) } 56.82% { transform: scale(1) } 58.18% { transform: scale(1.018) } 62.5%, 100% { opacity: 1; transform: scale(1) } }
+  @keyframes iIsik { 0%, 59.55% { transform: translateX(-130%) } 75%, 100% { transform: translateX(330%) } }
+  @keyframes iSlogan { 0%, 68.18% { opacity: 0; transform: translateY(8px) } 79.55%, 100% { opacity: 1; transform: none } }
+  @keyframes iCizgi { 0%, 72.73% { opacity: 0; transform: scaleX(0) } 73.86% { opacity: 1 } 86.36%, 100% { opacity: 1; transform: scaleX(1) } }
+  @keyframes iYukleGir { 0%, 88.64% { opacity: 0 } 97.73%, 100% { opacity: 1 } }
+  @keyframes iGec { 0%, 29.55% { opacity: 0 } 36.36%, 86.36% { opacity: 1 } 95.45%, 100% { opacity: 0 } }
+  @keyframes iSars { 0%, 56.82% { transform: none } 57.73% { transform: translate(5px, -3px) } 59.09% { transform: translate(-4px, 3px) } 60.45% { transform: translate(3px, 2px) } 61.82% { transform: translate(-2px, -1px) } 63.64%, 100% { transform: none } }
+  @keyframes iYagmur { from { transform: translateY(0) } to { transform: translateY(240px) } }
+  @keyframes iYagmurGir { 0% { opacity: 0 } 18.18%, 100% { opacity: 1 } }
+  @keyframes iUzak { 0%, 100% { opacity: 0 } 2% { opacity: 0.32 } 3% { opacity: 0.06 } 4.5% { opacity: 0.22 } 8% { opacity: 0 } }
+  #durum #yukleCubuk, #durum #yukleMetin { animation: iYukleGir 4.4s linear both; }
+  /* intro sonrası (ya da kapalı): durağan; yeniden gösterilince (ışınlanma) intro baştan oynamaz */
+  #durum.intro-son .iSimsek, #durum.intro-son .iGec, #durum.intro-son .iIsikKap { display: none; }
+  #durum.intro-son .iSahne, #durum.intro-son .iLogo, #durum.intro-son .iSlogan, #durum.intro-son .iCizgi, #durum.intro-son #yukleCubuk, #durum.intro-son #yukleMetin { animation: none; opacity: 1; transform: none; }
+  #durum.intro-son .iFlas { animation: iUzak 7s linear 2.5s infinite; }
+  html.intro-yok #durum .iYagmur, html.intro-yok #durum .iFlas { display: none; }
+  #yukleCubuk { width: min(300px, 48vw); height: 2px; margin-top: 18px; background: rgba(255,255,255,0.14); border-radius: 1px; overflow: hidden; }
   #yukleDolgu { width: 8%; height: 100%; background: var(--alt); transition: width 0.18s ease; }
-  #yukleMetin { font-size: 12px; color: var(--mut); }
+  #yukleMetin { margin-top: 10px; font: 600 10.5px var(--yazi); letter-spacing: 0.2em; text-transform: uppercase; color: var(--mut); text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
 
-  kbd { background: rgba(242, 234, 217, 0.9); color: #1c1713; border-radius: 3px; padding: 0 4px; margin-right: 2px; font: 700 10.5px system-ui, sans-serif; }
+  kbd { background: none; color: #fff; border: 1.2px solid rgba(255, 255, 255, 0.78); border-radius: 3px; padding: 0 4px; margin-right: 3px; font: 700 10px var(--yazi); letter-spacing: 0.04em; text-shadow: none; }
   html.menu-acik #ust, html.menu-acik #harita, html.menu-acik #sagDugmeler, html.menu-acik #gosterge, html.menu-acik #nefesKutu, html.menu-acik #tuslar, html.menu-acik #etkilesim, html.menu-acik #etiket, html.menu-acik #rotaBilgi, html.menu-acik #santiyeHud { display: none !important; }
   html.foto .panel, html.foto #harita, html.foto #sagDugmeler, html.foto #etiket, html.foto #atif, html.foto #durum, html.foto #haritaModal, html.foto #telefon, html.foto #acilisMenu, html.foto #bildirim, html.foto #fisPanel, html.foto #olcum { display: none !important; }
 </style>
@@ -209,12 +308,40 @@
 </head>
 <body>
 <div id="durum">
-  <b>Ağrı · Doğubayazıt</b>
-  <div id="yukleCubuk"><div id="yukleDolgu"></div></div>
-  <div id="yukleMetin">Yükleniyor…</div>
+  <div class="iSahne">
+    <div class="iKat iGok"></div>
+    <div class="iKat iFlas"></div>
+    <svg class="iKat iSimsek" id="iSimsekA" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path class="h1" d="M250 -12L260.7 0.8L275.1 8.7L286.5 26.2L286.3 34.3L287.4 49.8L282.2 64.3L283 81.1L278.2 100L274.1 114.4L274.2 129.5L282.7 141.5L290.5 157L287.5 172.2L277.9 184.8L266.9 193L260.8 204.6L264.2 222.6L276.1 236.7L281.5 254L286.1 268.3L292.8 282.2L295.7 294.1L304 307.2L291.7 321.3L281.1 334.1L284.8 347.3L275.6 361L293.1 373.6L284.8 391.2L287.5 402.7L313.8 416.5"/><path class="dalh" d="M277.9 184.8L272 197.8L253.9 208.4L235.1 220.6L225.7 227.6L210.6 236.5L199.6 245.9L184.2 258.4L178.7 269.2L182.7 276.1L179.6 287L168.5 299.8L155.3 309.6L139.8 323.5M286.1 268.3L297.8 279.7L310.6 291.4L313.3 297.4L311.1 306.7L316.1 315.7L321.9 328.8L333 336.5L332.4 346.8L336.4 356.5L351 366.3L348.5 373.4L350.2 382.2L361.9 389L379.3 399.5L388.9 411.1M287.5 172.2L282.3 182.6L274.2 192.6L269.4 200.7L264.7 214L253.8 225.9L241.9 233.7L225.7 245.3L219.5 253.2L209.5 266.1L197.7 279.6L182 291.6L175.2 299.9L160.8 308.1L154.8 319.9L141.7 333.6L128.6 340.6"/><path class="h2" d="M250 -12L260.7 0.8L275.1 8.7L286.5 26.2L286.3 34.3L287.4 49.8L282.2 64.3L283 81.1L278.2 100L274.1 114.4L274.2 129.5L282.7 141.5L290.5 157L287.5 172.2L277.9 184.8L266.9 193L260.8 204.6L264.2 222.6L276.1 236.7L281.5 254L286.1 268.3L292.8 282.2L295.7 294.1L304 307.2L291.7 321.3L281.1 334.1L284.8 347.3L275.6 361L293.1 373.6L284.8 391.2L287.5 402.7L313.8 416.5"/><path class="dal" d="M277.9 184.8L272 197.8L253.9 208.4L235.1 220.6L225.7 227.6L210.6 236.5L199.6 245.9L184.2 258.4L178.7 269.2L182.7 276.1L179.6 287L168.5 299.8L155.3 309.6L139.8 323.5M286.1 268.3L297.8 279.7L310.6 291.4L313.3 297.4L311.1 306.7L316.1 315.7L321.9 328.8L333 336.5L332.4 346.8L336.4 356.5L351 366.3L348.5 373.4L350.2 382.2L361.9 389L379.3 399.5L388.9 411.1M287.5 172.2L282.3 182.6L274.2 192.6L269.4 200.7L264.7 214L253.8 225.9L241.9 233.7L225.7 245.3L219.5 253.2L209.5 266.1L197.7 279.6L182 291.6L175.2 299.9L160.8 308.1L154.8 319.9L141.7 333.6L128.6 340.6"/><path class="ana" d="M250 -12L260.7 0.8L275.1 8.7L286.5 26.2L286.3 34.3L287.4 49.8L282.2 64.3L283 81.1L278.2 100L274.1 114.4L274.2 129.5L282.7 141.5L290.5 157L287.5 172.2L277.9 184.8L266.9 193L260.8 204.6L264.2 222.6L276.1 236.7L281.5 254L286.1 268.3L292.8 282.2L295.7 294.1L304 307.2L291.7 321.3L281.1 334.1L284.8 347.3L275.6 361L293.1 373.6L284.8 391.2L287.5 402.7L313.8 416.5"/></svg>
+    <svg class="iKat iSimsek" id="iSimsekB" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path class="h1" d="M700 -12L690.8 -3.7L697.1 3.7L711 18.5L703.6 34.4L694.3 45.7L706.6 54.2L696.9 68.1L708.3 81.5L710.5 97.7L711.2 105.4L702.8 118L704.1 126L702.6 139L720.3 155.8L735.6 167.7L745.2 177.9L758.8 192.6L772.3 210L767.9 227.8L755.6 242.9L758.2 255.8L760.7 274.2L756.2 292L764 303L756.8 318.5L755.2 328.1L750.2 342.1L741.1 358.1L749.1 367.3L750.8 383L762.1 400.7L763.9 410.9L756.8 428.5L767.2 436.7L764.9 455.5"/><path class="dalh" d="M772.3 210L769.7 219.6L758.6 232.5L747.9 245.4L749.4 253.2L736.1 259.3L723.4 269.5L717.7 278.6L708.4 286.6L701.6 293.1L699.1 305.1L693.7 312.7L686.7 322.7M720.3 155.8L722.8 166.8L722.8 178.3L734.7 191.2L741.1 202.1L742.4 208.5L750.1 221.5L769.5 235.2L775 247.1L774.3 253.4L784.1 261M704.1 126L695.1 139.3L693.8 150.4L690 159L670.9 172L656.4 184L642.9 196.8L634.3 204.6L634.1 213.8L633.8 226.8L616.4 239.9L602.5 250.2L590.9 263.1L596.8 273.2L599.1 286.6M708.3 81.5L718.4 87.6L731.8 97.4L746.5 110L762.9 123.7L767 136L781.6 148.4L782 160.9L789.3 171.4L804.2 181.7L809.7 191.1L818.6 204.3L827.5 216.5"/><path class="h2" d="M700 -12L690.8 -3.7L697.1 3.7L711 18.5L703.6 34.4L694.3 45.7L706.6 54.2L696.9 68.1L708.3 81.5L710.5 97.7L711.2 105.4L702.8 118L704.1 126L702.6 139L720.3 155.8L735.6 167.7L745.2 177.9L758.8 192.6L772.3 210L767.9 227.8L755.6 242.9L758.2 255.8L760.7 274.2L756.2 292L764 303L756.8 318.5L755.2 328.1L750.2 342.1L741.1 358.1L749.1 367.3L750.8 383L762.1 400.7L763.9 410.9L756.8 428.5L767.2 436.7L764.9 455.5"/><path class="dal" d="M772.3 210L769.7 219.6L758.6 232.5L747.9 245.4L749.4 253.2L736.1 259.3L723.4 269.5L717.7 278.6L708.4 286.6L701.6 293.1L699.1 305.1L693.7 312.7L686.7 322.7M720.3 155.8L722.8 166.8L722.8 178.3L734.7 191.2L741.1 202.1L742.4 208.5L750.1 221.5L769.5 235.2L775 247.1L774.3 253.4L784.1 261M704.1 126L695.1 139.3L693.8 150.4L690 159L670.9 172L656.4 184L642.9 196.8L634.3 204.6L634.1 213.8L633.8 226.8L616.4 239.9L602.5 250.2L590.9 263.1L596.8 273.2L599.1 286.6M708.3 81.5L718.4 87.6L731.8 97.4L746.5 110L762.9 123.7L767 136L781.6 148.4L782 160.9L789.3 171.4L804.2 181.7L809.7 191.1L818.6 204.3L827.5 216.5"/><path class="ana" d="M700 -12L690.8 -3.7L697.1 3.7L711 18.5L703.6 34.4L694.3 45.7L706.6 54.2L696.9 68.1L708.3 81.5L710.5 97.7L711.2 105.4L702.8 118L704.1 126L702.6 139L720.3 155.8L735.6 167.7L745.2 177.9L758.8 192.6L772.3 210L767.9 227.8L755.6 242.9L758.2 255.8L760.7 274.2L756.2 292L764 303L756.8 318.5L755.2 328.1L750.2 342.1L741.1 358.1L749.1 367.3L750.8 383L762.1 400.7L763.9 410.9L756.8 428.5L767.2 436.7L764.9 455.5"/></svg>
+    <svg class="iKat iDag" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path class="gove" d="M-40 575L-28.9 572.8L-17.8 569.8L-6.7 566.6L4.4 562.4L15.6 560.2L26.7 556L37.8 553.1L48.9 551.8L60 548L71.3 542.8L82.5 539.6L93.8 534L105 528.9L116.3 524.5L127.5 520.2L138.8 517L150 512L160 505.5L170 501.8L180 496.9L190 492.2L200 484.8L210 479.7L220 476.4L230 470L240 463.5L250 454.1L260 447.8L270 441L280 434.3L290 426L298 418L306 409.7L314 403.7L322 396.5L330 388L337.3 379.6L344.7 368.3L352 360L357.3 352.1L362.7 343.4L368 334L375 324.4L382 315L396 304L410 300L424 302L440 310L450 316.8L460 326L470 335L480 342.3L490 350L500 357.9L510 364.4L520 371.4L530 380L540 387.4L550 393.9L560 399.4L570 405.8L580 412L590 418L600 425.2L610 432.4L620 437.3L630 444L640 449L650 455.6L660 461.1L670 466L680.7 469.2L691.3 474.7L702 479L711.3 474.2L720.7 472.1L730 468L741 459.7L752 450L761 441.2L770 432L777 425.1L784 418L794 408L800 404L808 407L820 418L830 428.5L840 438L850 447.4L860 456.4L870 466L880 472.7L890 480.2L900 487.9L910 496L920 502.6L930 507.2L940 513.7L950 519.3L960 524L971.4 528.6L982.9 533.7L994.3 538.4L1005.7 545.5L1017.1 550.7L1028.6 554.8L1040 560L1040 600L-40 600Z"/><path class="kar" d="M298 418L306 409.7L314 403.7L322 396.5L330 388L337.3 379.6L344.7 368.3L352 360L357.3 352.1L362.7 343.4L368 334L375 324.4L382 315L396 304L410 300L424 302L440 310L450 316.8L460 326L470 335L480 342.3L490 350L500 357.9L510 364.4L520 371.4L530 380L540 387.4L550 393.9L560 399.4L570 405.8L570 405.8L566 406.4L562 406.6L558 407.1L554 408.6L550 410.6L546 411.9L542 412.4L538 413.1L534 415L530 417.5L526 418L522 415.1L518 411.2L514 409.5L510 411.2L506 414.9L502 418.4L498 420.9L494 423.5L490 428.2L486 434.6L482 440.4L478 443.1L474 442.5L470 440.7L466 440.2L462 441.4L458 442.5L454 442L450 440.3L446 439.6L442 441.4L438 444.8L434 446.9L430 445.8L426 442.1L422 438.2L418 435.8L414 434.1L410 431.4L406 427.1L402 422.9L398 421.3L394 423.4L390 427.6L386 431L382 432.4L378 432.8L374 434.1L370 436.6L366 438.6L362 438L358 434.9L354 431.6L350 430.7L346 432.6L342 435L338 434.3L334 431.8L330 429.5L326 428.3L322 427.3L318 425.3L314 422.2L310 419.2L306 417.5L302 417.4L298 418Z"/><path class="kar" d="M778 423L784 418L794 408L800 404L808 407L820 418L826 424L816 427L808 420L800 430L792 421L784 428Z"/></svg>
+    <div class="iKat iYagmur"></div>
+  </div>
+  <div class="iIcerik">
+    <div class="iLogo"><img src="marka/logo.png" alt="ROTA AĞRI" width="960" height="213"><div class="iIsikKap"><i class="iIsik"></i></div></div>
+    <div class="iSlogan">AÇIK DÜNYA SÜRÜŞ OYUNU</div>
+    <i class="iCizgi"></i>
+    <div id="yukleCubuk"><div id="yukleDolgu"></div></div>
+    <div id="yukleMetin">Yükleniyor…</div>
+  </div>
+  <div class="iGec"></div>
 </div>
+<script>
+  // Açılış introsu: ~4,4 sn (CSS). Bitince ya da geçilince #durum.intro-son; ana menü window.__introBitti'yi bekler (ornek.js).
+  (() => {
+    const P = new URLSearchParams(location.search), d = document.getElementById('durum'), k = document.documentElement;
+    let bitir;
+    window.__introBitti = new Promise((c) => { bitir = () => { if (window.__introBittiMi) return; window.__introBittiMi = true; d.classList.add('intro-son'); c(); }; });
+    const kapali = P.get('intro') === '0' || P.has('foto') || (navigator.webdriver && P.get('intro') !== '1') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (kapali) { k.classList.add('intro-yok'); bitir(); return; }
+    d.querySelector('.iGec').textContent = matchMedia('(pointer: coarse)').matches ? 'Geçmek için dokun' : 'Geçmek için tıkla ya da bir tuşa bas';
+    const zaman = setTimeout(bitir, 4400);
+    const gec = () => { clearTimeout(zaman); bitir(); };
+    d.addEventListener('pointerdown', gec);
+    addEventListener('keydown', gec, { once: true });
+  })();
+</script>
 
-<div class="panel" id="ust"><b>Saray</b> <span id="mesafe">–</span><span class="ayrac">·</span><span id="saatGosterge">16:00</span><span class="ayrac">·</span><span id="stil">–</span><span class="ayrac">·</span><span id="sesDurum">Ses</span></div>
+<div class="panel" id="ust"><i class="ustPin"></i><div><small>İshak Paşa Sarayı</small><span id="mesafe">–</span><span id="saatGosterge">16:00</span></div><span id="stil">–</span><span id="sesDurum">Ses</span></div>
 <canvas id="harita" width="164" height="164"></canvas>
 <div id="sagDugmeler"><button id="haritaBtn" type="button">Harita <kbd>H</kbd></button><button id="telBtn" type="button">Telefon <kbd>T</kbd></button></div>
 
@@ -235,7 +362,7 @@
 <div class="panel" id="bildirim"></div>
 <div class="panel" id="etkilesim"></div>
 <div class="panel" id="nefesKutu"><span>Nefes</span><div id="nefesCubuk"><div id="nefesDolgu"></div></div></div>
-<div class="panel" id="gosterge"><span id="vites">N</span><span><span id="hiz">0</span> <span class="birim">km/sa</span></span><span><span id="rakim">–</span> <span class="birim">m</span></span><span id="yakitSpan">Yakıt <span id="yakit">100</span>%</span></div>
+<div class="panel" id="gosterge"><span id="hiz">0</span><span class="gYan"><span class="birim">km/sa</span><span id="vites">N</span><span class="gRakim"><span id="rakim">–</span> m</span><span id="yakitSpan">Yakıt %<span id="yakit">100</span></span></span></div>
 <div class="panel" id="tuslar"></div>
 <div id="olcum">–</div>
 <div class="panel" id="varis"></div>
@@ -280,20 +407,44 @@
 </div>
 <div id="dokunmatik">
   <div id="dokJoy"><div id="dokTop"></div></div>
+  <!-- altı düz spor direksiyon (markasız): deri simit, delikli tutma yerleri ve kırmızı dikiş, kırmızı tepe işareti,
+       piyano siyahı kollar ve gümüş çıtalar, ikili alt kol, ortada Ağrı Dağı silüetli rozet -->
   <div id="dokDireksiyon"><svg viewBox="-100 -100 200 200" aria-label="Direksiyon">
-    <circle r="84" fill="none" stroke="#1c1a18" stroke-width="24"/>
-    <circle r="84" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="24" stroke-dasharray="5 6"/>
-    <circle r="95" fill="none" stroke="rgba(240,178,26,0.35)" stroke-width="2"/>
-    <rect x="-82" y="-10" width="60" height="20" rx="7" fill="#2b2826"/>
-    <rect x="22" y="-10" width="60" height="20" rx="7" fill="#2b2826"/>
-    <rect x="-10" y="22" width="20" height="60" rx="7" fill="#2b2826"/>
-    <circle r="27" fill="#2b2826" stroke="#f0b21a" stroke-width="3"/>
-    <circle r="9" fill="#f0b21a"/>
-    <rect x="-6" y="-97" width="12" height="25" rx="4" fill="#f0b21a"/>
+    <defs>
+      <linearGradient id="dDeri" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46484e"/><stop offset="0.45" stop-color="#232428"/><stop offset="1" stop-color="#0e0f11"/></linearGradient>
+      <linearGradient id="dTutus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3c41"/><stop offset="1" stop-color="#1b1c1f"/></linearGradient>
+      <linearGradient id="dGumus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef0f3"/><stop offset="0.5" stop-color="#a3a8b0"/><stop offset="1" stop-color="#5d626a"/></linearGradient>
+      <linearGradient id="dSiyah" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34363b"/><stop offset="0.5" stop-color="#18191c"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient>
+    </defs>
+    <!-- alt kol: iki gümüş çubuk -->
+    <path d="M-12 20L-8 66H-2L-4 20Z M12 20L8 66H2L4 20Z" fill="url(#dGumus)"/>
+    <!-- simit (dış R 94, iç r 73, altı düz) -->
+    <path d="M-49.36 80A94 94 0 1 1 49.36 80Z M-38.54 62A73 73 0 1 1 38.54 62Z" fill="url(#dDeri)" fill-rule="evenodd" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+    <!-- tutma yerleri: ayrı deri, delikler, kırmızı dikiş -->
+    <path d="M63.96 -53.67A83.5 83.5 0 0 1 68.4 47.89M-68.4 47.89A83.5 83.5 0 0 1 -63.96 -53.67" fill="none" stroke="url(#dTutus)" stroke-width="19.5"/>
+    <path d="M61.07 -47.71A77.5 77.5 0 0 1 65 42.21M-65 42.21A77.5 77.5 0 0 1 -61.07 -47.71M64.22 -50.18A81.5 81.5 0 0 1 68.35 44.39M-68.35 44.39A81.5 81.5 0 0 1 -64.22 -50.18M67.37 -52.64A85.5 85.5 0 0 1 71.71 46.57M-71.71 46.57A85.5 85.5 0 0 1 -67.37 -52.64M70.53 -55.1A89.5 89.5 0 0 1 75.06 48.75M-75.06 48.75A89.5 89.5 0 0 1 -70.53 -55.1" fill="none" stroke="rgba(0,0,0,0.75)" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="0.01 3.3"/>
+    <path d="M57.15 -47.95A74.6 74.6 0 0 1 61.11 42.79M-61.11 42.79A74.6 74.6 0 0 1 -57.15 -47.95M70.78 -59.39A92.4 92.4 0 0 1 75.69 53M-75.69 53A92.4 92.4 0 0 1 -70.78 -59.39 M56.3 -47.24L71.63 -60.1M60.21 42.16L76.59 53.63M-60.21 42.16L-76.59 53.63M-56.3 -47.24L-71.63 -60.1" fill="none" stroke="#d23a2e" stroke-width="0.9" stroke-dasharray="2.2 1.6"/>
+    <!-- tepe işareti (düz dururken tam üstte) -->
+    <path d="M-7.38 -93.71A94 94 0 0 1 7.38 -93.71L5.73 -72.77A73 73 0 0 0 -5.73 -72.77Z" fill="#d8352a"/>
+    <!-- yan kollar (sol çizilir, sağ aynası): piyano siyahı, gümüş çıta, iki düğme -->
+    <g id="dKol">
+      <path d="M-24 -11L-64 -15Q-75 -15.5 -75 -5V6Q-75 15 -65 16L-24 15Z" fill="url(#dSiyah)" stroke="rgba(255,255,255,0.1)" stroke-width="0.8"/>
+      <path d="M-27 12.5L-69 13.5" stroke="url(#dGumus)" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="-62" y="-9" width="11" height="8" rx="2" fill="#0b0c0e" stroke="rgba(255,255,255,0.22)" stroke-width="0.6"/>
+      <rect x="-47" y="-9" width="11" height="8" rx="2" fill="#0b0c0e" stroke="rgba(255,255,255,0.22)" stroke-width="0.6"/>
+      <path d="M-58.5 -5H-54.5M-56.5 -7V-3M-43.5 -5H-39.5" stroke="rgba(255,255,255,0.55)" stroke-width="0.8"/>
+    </g>
+    <use href="#dKol" transform="scale(-1 1)"/>
+    <!-- göbek (hava yastığı kapağı) ve rozet -->
+    <path d="M-30 -13Q-30 -24 -19 -24H19Q30 -24 30 -13L28 17Q26 28 14 28H-14Q-26 28 -28 17Z" fill="url(#dSiyah)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+    <ellipse cx="0" cy="-15" rx="22" ry="5.5" fill="rgba(255,255,255,0.06)"/>
+    <circle cx="0" cy="2" r="9" fill="url(#dGumus)"/>
+    <circle cx="0" cy="2" r="6.6" fill="#141518"/>
+    <path d="M-4.2 5L-1.3 0.4L0 1.9L1.8 -1.2L4.4 5Z" fill="#d4d8de"/>
   </svg></div>
   <div id="dokPedal">
-    <button type="button" class="pedal" id="dokFren" data-dok="fren">FREN</button>
-    <button type="button" class="pedal" id="dokGaz" data-dok="gaz">GAZ</button>
+    <button type="button" class="pedal" id="dokFren" data-dok="fren"><i></i><span>FREN</span></button>
+    <button type="button" class="pedal" id="dokGaz" data-dok="gaz"><i></i><span>GAZ</span></button>
   </div>
   <div id="dokSag">
     <button type="button" id="dokEylem" data-dok-tik="KeyF">Etkileşim</button>

@@ -1,6 +1,7 @@
 // Sıcak hava balonu (kodla, gerçek ölçek: ~18 m çaplı dilimli zarf, hasır sepet, halatlar,
 // brülör, parlayan titrek alev) + kalkış alanı donatısı (rüzgâr tulumu, çit).
 import * as THREE from './lib/three.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { AYAR } from './sahne.js';
 
 export const BALON_ALANI = { x: -2400, z: -2200, ad: 'Balon Kalkış Alanı' };
@@ -15,6 +16,35 @@ const PALETLER = [
 
 function mat(tur, oz) {
   return AYAR.malzeme?.(tur, oz, THREE) ?? new THREE.MeshLambertMaterial(oz);
+}
+
+// Sabit parçaları mergeGeometries için normalize et (non-indexed, position + normal + vertex color)
+function parcaHazirla(geo, renkHex, m4 = null) {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  geo.dispose();
+  if (m4) g.applyMatrix4(m4);
+  if (!g.attributes.normal) g.computeVertexNormals();
+  // mergeGeometries tüm parçalarda aynı öznitelik kümesini bekler (uv kaldır, color ekle)
+  for (const ad of Object.keys(g.attributes)) {
+    if (ad !== 'position' && ad !== 'normal') g.deleteAttribute(ad);
+  }
+  const col = new THREE.Color(renkHex);
+  const n = g.attributes.position.count;
+  const c = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return g;
+}
+
+function birlestirParcalar(liste, malzemeObj, { golge = false, golgeAl = false, ad = '' } = {}) {
+  const birlesik = mergeGeometries(liste, false);
+  for (const g of liste) g.dispose();
+  birlesik.computeBoundingSphere();
+  const mesh = new THREE.Mesh(birlesik, malzemeObj);
+  if (ad) mesh.name = ad;
+  mesh.castShadow = golge;
+  mesh.receiveShadow = golgeAl;
+  return mesh;
 }
 
 // Gerçek ölçekli (~18 m çap, ~21 m yüksek) dilimli sıcak hava balonu zarfı
@@ -93,41 +123,33 @@ export function balonOlustur({ paletIdx = 0, sade = false, olcek = 1 } = {}) {
   etek.position.y = 4.25 * olcek;
   grup.add(etek);
 
-  // 2) Hasır sepet (üstü açık, kenarları deri dolgulu; içinden bakılabilir!)
-  const hasirM = mat('bina', { color: '#a57c4b' });
-  const hasirKoyuM = mat('bina', { color: '#78542c' });
-  const deriM = mat('bina', { color: '#4c2c18' });
-  const metalM = mat('bina', { color: '#42474e' });
-  const halatM = mat('bina', { color: '#c8b48c' });
+  // 2) Sabit sepet, deri kenarlık, tüpler, direkler, brülör ve halatlar → tek birleşik ağ (1 çizim!)
+  const sabitParcalar = [];
+  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _sc = new THREE.Vector3(1, 1, 1);
+  const _yukari = new THREE.Vector3(0, 1, 0);
+  const ekleKutu = (gw, gh, gd, renkHex, x, y, z) => {
+    const g = new THREE.BoxGeometry(gw, gh, gd).translate(x, y, z);
+    sabitParcalar.push(parcaHazirla(g, renkHex));
+  };
 
   const w = 1.95 * olcek, d = 1.65 * olcek, h = 1.18 * olcek, kal = 0.09 * olcek;
-  const ekleKutu = (gw, gh, gd, m, x, y, z) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(gw, gh, gd), m);
-    mesh.position.set(x, y, z);
-    mesh.castShadow = !sade;
-    mesh.receiveShadow = !sade;
-    grup.add(mesh);
-    return mesh;
-  };
   // Taban + 4 hasır duvar
-  ekleKutu(w, 0.12 * olcek, d, hasirKoyuM, 0, 0.06 * olcek, 0);
-  ekleKutu(w, h, kal, hasirM, 0, h / 2, d / 2 - kal / 2);
-  ekleKutu(w, h, kal, hasirM, 0, h / 2, -d / 2 + kal / 2);
-  ekleKutu(kal, h, d - kal * 2, hasirM, w / 2 - kal / 2, h / 2, 0);
-  ekleKutu(kal, h, d - kal * 2, hasirM, -w / 2 + kal / 2, h / 2, 0);
+  ekleKutu(w, 0.12 * olcek, d, '#78542c', 0, 0.06 * olcek, 0);
+  ekleKutu(w, h, kal, '#a57c4b', 0, h / 2, d / 2 - kal / 2);
+  ekleKutu(w, h, kal, '#a57c4b', 0, h / 2, -d / 2 + kal / 2);
+  ekleKutu(kal, h, d - kal * 2, '#a57c4b', w / 2 - kal / 2, h / 2, 0);
+  ekleKutu(kal, h, d - kal * 2, '#a57c4b', -w / 2 + kal / 2, h / 2, 0);
   // Üst deri kenarlık
-  ekleKutu(w + 0.08 * olcek, 0.10 * olcek, 0.14 * olcek, deriM, 0, h + 0.03 * olcek, d / 2 - kal / 2);
-  ekleKutu(w + 0.08 * olcek, 0.10 * olcek, 0.14 * olcek, deriM, 0, h + 0.03 * olcek, -d / 2 + kal / 2);
-  ekleKutu(0.14 * olcek, 0.10 * olcek, d, deriM, w / 2 - kal / 2, h + 0.03 * olcek, 0);
-  ekleKutu(0.14 * olcek, 0.10 * olcek, d, deriM, -w / 2 + kal / 2, h + 0.03 * olcek, 0);
+  ekleKutu(w + 0.08 * olcek, 0.10 * olcek, 0.14 * olcek, '#4c2c18', 0, h + 0.03 * olcek, d / 2 - kal / 2);
+  ekleKutu(w + 0.08 * olcek, 0.10 * olcek, 0.14 * olcek, '#4c2c18', 0, h + 0.03 * olcek, -d / 2 + kal / 2);
+  ekleKutu(0.14 * olcek, 0.10 * olcek, d, '#4c2c18', w / 2 - kal / 2, h + 0.03 * olcek, 0);
+  ekleKutu(0.14 * olcek, 0.10 * olcek, d, '#4c2c18', -w / 2 + kal / 2, h + 0.03 * olcek, 0);
 
   if (!sade) {
     // Sepet köşelerinde gaz tüpleri
-    const tupM = mat('bina', { color: '#b8bec4' });
     for (const [tx, tz] of [[-0.68, -0.54], [0.68, -0.54], [-0.68, 0.54], [0.68, 0.54]]) {
-      const tup = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * olcek, 0.14 * olcek, 0.92 * olcek, 8), tupM);
-      tup.position.set(tx * olcek, 0.55 * olcek, tz * olcek);
-      grup.add(tup);
+      const g = new THREE.CylinderGeometry(0.14 * olcek, 0.14 * olcek, 0.92 * olcek, 8).translate(tx * olcek, 0.55 * olcek, tz * olcek);
+      sabitParcalar.push(parcaHazirla(g, '#b8bec4'));
     }
   }
 
@@ -137,17 +159,16 @@ export function balonOlustur({ paletIdx = 0, sade = false, olcek = 1 } = {}) {
     const alt = new THREE.Vector3(sx * (w / 2 - 0.12 * olcek), h, sz * (d / 2 - 0.12 * olcek));
     const ust = new THREE.Vector3(sx * 0.42 * olcek, bY, sz * 0.36 * olcek);
     const fark = ust.clone().sub(alt);
-    const direk = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * olcek, 0.035 * olcek, fark.length(), 5), metalM);
-    direk.position.copy(alt).addScaledVector(fark, 0.5);
-    direk.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fark.clone().normalize());
-    grup.add(direk);
+    _p.copy(alt).addScaledVector(fark, 0.5);
+    _q.setFromUnitVectors(_yukari, fark.clone().normalize());
+    _m.compose(_p, _q, _sc);
+    sabitParcalar.push(parcaHazirla(new THREE.CylinderGeometry(0.03 * olcek, 0.035 * olcek, fark.length(), 5), '#42474e', _m));
   }
   // Brülör kafesi ve ikiz brülör
-  ekleKutu(0.92 * olcek, 0.08 * olcek, 0.78 * olcek, metalM, 0, bY, 0);
+  ekleKutu(0.92 * olcek, 0.08 * olcek, 0.78 * olcek, '#42474e', 0, bY, 0);
   for (const bx of [-0.18, 0.18]) {
-    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * olcek, 0.12 * olcek, 0.32 * olcek, 8), metalM);
-    br.position.set(bx * olcek, bY + 0.18 * olcek, 0);
-    grup.add(br);
+    const g = new THREE.CylinderGeometry(0.14 * olcek, 0.12 * olcek, 0.32 * olcek, 8).translate(bx * olcek, bY + 0.18 * olcek, 0);
+    sabitParcalar.push(parcaHazirla(g, '#42474e'));
   }
   // 8 halat (brülör çerçevesinden zarf eteğine)
   const halatSay = sade ? 4 : 8;
@@ -156,13 +177,16 @@ export function balonOlustur({ paletIdx = 0, sade = false, olcek = 1 } = {}) {
     const alt = new THREE.Vector3(Math.sin(a) * 0.45 * olcek, bY + 0.04 * olcek, Math.cos(a) * 0.40 * olcek);
     const ust = new THREE.Vector3(Math.sin(a) * 1.45 * olcek, 3.85 * olcek, Math.cos(a) * 1.45 * olcek);
     const fark = ust.clone().sub(alt);
-    const halat = new THREE.Mesh(new THREE.CylinderGeometry(0.016 * olcek, 0.016 * olcek, fark.length(), 4), halatM);
-    halat.position.copy(alt).addScaledVector(fark, 0.5);
-    halat.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fark.clone().normalize());
-    grup.add(halat);
+    _p.copy(alt).addScaledVector(fark, 0.5);
+    _q.setFromUnitVectors(_yukari, fark.clone().normalize());
+    _m.compose(_p, _q, _sc);
+    sabitParcalar.push(parcaHazirla(new THREE.CylinderGeometry(0.016 * olcek, 0.016 * olcek, fark.length(), 4), '#c8b48c', _m));
   }
 
-  // 4) Parlayan ve titreyen brülör alevi (dış turuncu + iç sarı-beyaz koni + sıcak hare; PointLight yok → 0 gölgelendirici donması!)
+  const sabitM = mat('bina', { vertexColors: true });
+  grup.add(birlestirParcalar(sabitParcalar, sabitM, { golge: !sade, golgeAl: !sade, ad: 'balon_sepet_donati' }));
+
+  // 4) Parlayan ve titreyen brülör alevi (ayrı kalır: görünürlüğü ve ölçeği değişiyor; PointLight yok!)
   const alevGrup = new THREE.Group();
   alevGrup.position.set(0, bY + 0.34 * olcek, 0);
   const disAlevM = new THREE.MeshBasicMaterial({ color: '#ff7a1a', transparent: true, opacity: 0.92 });
@@ -195,50 +219,43 @@ export function balonOlustur({ paletIdx = 0, sade = false, olcek = 1 } = {}) {
   return { grup, alevGuncelle };
 }
 
-// Kalkış alanı donatısı: rüzgâr tulumu direği, alçak ahşap çit ve işaret halkası
+// Kalkış alanı donatısı: rüzgâr tulumu direği + ahşap çit (tek birleşik ağ) ve hareketli rüzgâr tulumu (tek ağ)
 export function balonAlaniKur(zemin, malzeme) {
   const grup = new THREE.Group();
   grup.name = 'balon_alani';
   const { x: cx, z: cz } = BALON_ALANI;
-  const cy = zemin.y(cx, cz);
 
-  // Rüzgâr tulumu (kırmızı-beyaz çizgili koni)
+  // Sabit parçalar: rüzgâr tulumu direği + 6 çit direği + 5 çit rayı → tek birleşik ağ (1 çizim!)
+  const sabitParcalar = [];
   const rx = cx + 16, rz = cz - 10, ry = zemin.y(rx, rz);
-  const direkM = malzeme('bina', { color: '#d8dce0' });
-  const direk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 6.2, 6), direkM);
-  direk.position.set(rx, ry + 3.0, rz);
-  direk.castShadow = true;
-  grup.add(direk);
+  sabitParcalar.push(parcaHazirla(new THREE.CylinderGeometry(0.06, 0.09, 6.2, 6).translate(rx, ry + 3.0, rz), '#d8dce0'));
 
-  const tulum = new THREE.Group();
-  tulum.position.set(rx, ry + 5.9, rz);
-  const rK = malzeme('araba', { color: '#d93829' });
-  const rB = malzeme('araba', { color: '#f5f2eb' });
-  for (let i = 0; i < 4; i++) {
-    const seg = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.28 - i * 0.045, 0.32 - i * 0.045, 0.48, 8, 1, true).rotateZ(-Math.PI / 2),
-      i % 2 === 0 ? rK : rB,
-    );
-    seg.position.set(0.35 + i * 0.46, -i * 0.05, 0);
-    tulum.add(seg);
-  }
-  grup.add(tulum);
-
-  // Küçük ahşap kalkış çiti ve bank (batı kenarda)
-  const ahsapM = malzeme('bina', { color: '#7d5636' });
   for (let i = 0; i < 6; i++) {
     const fx = cx - 18, fz = cz - 10 + i * 4;
     const fy = zemin.y(fx, fz);
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.1, 0.14), ahsapM);
-    p.position.set(fx, fy + 0.5, fz);
-    p.castShadow = true;
-    grup.add(p);
+    sabitParcalar.push(parcaHazirla(new THREE.BoxGeometry(0.14, 1.1, 0.14).translate(fx, fy + 0.5, fz), '#7d5636'));
     if (i < 5) {
-      const ray = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, 4.0), ahsapM);
-      ray.position.set(fx, fy + 0.85, fz + 2.0);
-      grup.add(ray);
+      sabitParcalar.push(parcaHazirla(new THREE.BoxGeometry(0.08, 0.10, 4.0).translate(fx, fy + 0.85, fz + 2.0), '#7d5636'));
     }
   }
+  const sabitMesh = birlestirParcalar(sabitParcalar, malzeme('bina', { vertexColors: true }), { golge: true, ad: 'balon_alani_sabit' });
+  sabitMesh.updateMatrix();
+  sabitMesh.matrixAutoUpdate = false;
+  grup.add(sabitMesh);
+
+  // Rüzgâr tulumu (hareketli grup; 4 kırmızı-beyaz segment tek ağda birleştirildi → 1 çizim!)
+  const tulum = new THREE.Group();
+  tulum.position.set(rx, ry + 5.9, rz);
+  const tulumParcalar = [];
+  for (let i = 0; i < 4; i++) {
+    const g = new THREE.CylinderGeometry(0.28 - i * 0.045, 0.32 - i * 0.045, 0.48, 8, 1, true)
+      .rotateZ(-Math.PI / 2)
+      .translate(0.35 + i * 0.46, -i * 0.05, 0);
+    tulumParcalar.push(parcaHazirla(g, i % 2 === 0 ? '#d93829' : '#f5f2eb'));
+  }
+  const tulumMesh = birlestirParcalar(tulumParcalar, malzeme('araba', { vertexColors: true, side: THREE.DoubleSide }), { ad: 'ruzgar_tulumu' });
+  tulum.add(tulumMesh);
+  grup.add(tulum);
 
   return { grup, tulum };
 }
