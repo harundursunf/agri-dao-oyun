@@ -190,12 +190,14 @@ function kutu(ust, m, sx, sy, sz, x, y, z, ry = 0) {
 }
 
 // Kahvehane sandalyesi: ahşap/boyalı iskelet, örgü oturak ve arkalık; yerel +z önü
-function sandalye(iskeletM, oturakM) {
+// oy: oturak tahtasının orta yüksekliği (üstü oy + 0,0175)
+export const SANDALYE = { en: 0.42, kalin: 0.035, dikme: 0.032 };
+function sandalye(iskeletM, oturakM, oy = 0.45) {
   const g = new THREE.Group();
-  const s = 0.42, oy = 0.45, b = 0.032;
+  const s = SANDALYE.en, b = SANDALYE.dikme;
   for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) kutu(g, iskeletM, b, oy, b, x * (s / 2 - b / 2), oy / 2, z * (s / 2 - b / 2));
   for (const x of [-1, 1]) kutu(g, iskeletM, b, 0.48, b, x * (s / 2 - b / 2), oy + 0.24, -(s / 2 - b / 2)); // arka dikmeler
-  kutu(g, oturakM, s, 0.035, s, 0, oy, 0);
+  kutu(g, oturakM, s, SANDALYE.kalin, s, 0, oy, 0);
   kutu(g, oturakM, s - b, 0.2, 0.02, 0, oy + 0.3, -(s / 2 - b / 2));
   for (const z of [-1, 1]) kutu(g, iskeletM, s, 0.02, 0.02, 0, 0.16, z * (s / 2 - b / 2)); // çapraz kayıtlar
   return g;
@@ -209,6 +211,29 @@ function cayBardagi(cayM, camM, tabakM) {
   g.add(cay, cam);
   if (tabakM) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.01, 14), tabakM); t.position.y = -0.005; g.add(t); }
   return g;
+}
+
+// Oturan karakterin ölçüsü (karakter yerelinde, iskelet uygulanmış köşeler): ayak tabanı, uyluk/kalça altı ve
+// oturak ile arkalık yüksekliğindeki en arka nokta (kalça ya da sırt)
+function oturusOlc(kg) {
+  const ag = kg.getObjectByProperty('isSkinnedMesh', true);
+  if (!ag) return { ayakAlt: 0, kalcaAlt: 0.45, arka: -0.15 };
+  kg.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), n = ag.geometry.attributes.position.count, P = [];
+  let ayakAlt = Infinity;
+  for (let i = 0; i < n; i++) {
+    ag.getVertexPosition(i, v).applyMatrix4(ag.matrixWorld);
+    P.push(v.x, v.y, v.z); if (v.y < ayakAlt) ayakAlt = v.y;
+  }
+  // kalça arkası: kalça yüksekliğinde gövdenin en arka noktası; oturak bu noktadan öne doğru uzanır
+  let arka = Infinity;
+  for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i]) < 0.22 && P[i + 1] > ayakAlt + 0.3 && P[i + 1] < ayakAlt + 1.05 && P[i + 2] < arka) arka = P[i + 2];
+  let kalcaAlt = Infinity;
+  for (let i = 0; i < P.length; i += 3) {
+    const [x, y, z] = [P[i], P[i + 1], P[i + 2]];
+    if (Math.abs(x) < SANDALYE.en / 2 && z < arka + SANDALYE.en && y > ayakAlt + 0.2 && y < kalcaAlt) kalcaAlt = y;
+  }
+  return { ayakAlt, kalcaAlt, arka };
 }
 
 // Araziye serilen yerel ızgara (beton yol, toprak alan): yer(lx, lz) → dünya yüksekliği
@@ -335,22 +360,24 @@ export function cayOcagiKur(zemin, { maxAniso = 4, etkilesim = null, bildir = nu
   for (const [a, b] of [[-0.12, 0.08], [0.14, -0.1]]) { const c = cayBardagi(cayM, camM, tabakM); c.position.set(a, 0.728, b); masa.add(c); }
   { const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.07, 12), beyazM); sk.position.set(0.05, 0.75, 0.15); masa.add(sk); }
   grup.add(masa);
-  const s1 = sandalye(koyuM, malz('#3a302a')); s1.position.set(2.0, yer(2.0, 1.45, 0), 1.45); s1.rotation.y = -0.25; grup.add(s1);
-  const s2 = sandalye(koyuM, malz('#ffffff', { map: hasirDokusu('#c2566a') })); s2.position.set(3.55, yer(3.55, 1.05, 0), 1.05); s2.rotation.y = -0.5; grup.add(s2);
-
-  // oturan amca: kasket, koyu ceket; sağ elinde çay
+  // oturan amca: kasket, koyu ceket; sağ elinde çay. Oturuş duruşu ölçülür: ayak tabanı yerde, kalça oturağın üstünde,
+  // kalça ve sırt arkalığın önünde; sandalyenin oturak yüksekliği karakterin uyluk altına göre seçilir.
   const amca = karakterOlustur(KARAKTER_TOHUM, { cinsiyet: 'erkek', yas: 'yasli', giyim: 'kasaba', mobil });
-  amca.grup.position.set(2.0, s1.position.y, 1.5); amca.grup.rotation.y = -0.25;
   amca.animasyon(0.016, { oturuyor: true });
+  const ol = oturusOlc(amca.grup);
+  const oturakUst = Math.min(0.5, Math.max(0.36, ol.kalcaAlt - ol.ayakAlt + 0.008)); // tahtaya 8 mm basar
+  const oy = oturakUst - SANDALYE.kalin / 2;
+  const s1 = sandalye(koyuM, malz('#3a302a'), oy); s1.position.set(2.0, yer(2.0, 1.45, 0), 1.45); s1.rotation.y = -0.25; grup.add(s1);
+  const s2 = sandalye(koyuM, malz('#ffffff', { map: hasirDokusu('#c2566a') }), oy); s2.position.set(3.55, yer(3.55, 1.05, 0), 1.05); s2.rotation.y = -0.5; grup.add(s2);
+  const arkalikOn = -(SANDALYE.en / 2 - SANDALYE.dikme / 2) + 0.012; // arkalık tahtasının ön yüzü (sandalye yereli)
+  amca.grup.position.set(0, -ol.ayakAlt, arkalikOn + 0.01 - ol.arka);
+  s1.add(amca.grup);
   const el = amca.grup.getObjectByName('sagEl');
   if (el) { const c = cayBardagi(cayM, camM, null); c.position.set(0, -0.07, 0.05); el.add(c); }
-  grup.add(amca.grup);
   // nefes/baş hareketi yalnız çizildiği karelerde (döngüye ayrıca bağlanmaz)
   let son = 0;
-  amca.grup.traverse((o) => {
-    if (!o.isMesh || son) return; son = -1;
-    o.onBeforeRender = () => { const t = performance.now(); if (son > 0 && t - son < 8) return; const dt = son > 0 ? Math.min(0.1, (t - son) / 1000) : 0.016; son = t; amca.animasyon(dt, { oturuyor: true }); };
-  });
+  const amcaAg = amca.grup.getObjectByProperty('isSkinnedMesh', true);
+  if (amcaAg) amcaAg.onBeforeRender = () => { const t = performance.now(); if (son > 0 && t - son < 8) return; const dt = son > 0 ? Math.min(0.1, (t - son) / 1000) : 0.016; son = t; amca.animasyon(dt, { oturuyor: true }); };
 
   birlestirStatik(yapi); birlestirStatik(ic); birlestirStatik(masa);
 
