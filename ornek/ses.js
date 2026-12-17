@@ -2,6 +2,8 @@
 // Motor (devire bağlı frekans + gaza bağlı hacim/filtre), kayma/lastik sesi, kapı sesi (in/bin), hafif adım sesi.
 // Tarayıcı kuralı gereği ilk kullanıcı tuşu/tıklamasından sonra başlar. M ile sessiz aç/kapa.
 
+import { motosikletSesiKur } from './motor-ses.js';
+
 export function sesSistemiKur() {
   let ctx = null, ana = null;
   let motorOsc1 = null, motorOsc2 = null, motorFiltre = null, motorKazanc = null;
@@ -178,6 +180,16 @@ export function sesSistemiKur() {
     motorFiltre.frequency.setTargetAtTime(kesim, t, 0.06);
     const seviye = etkin ? 0.09 + gazOrani * 0.13 + (rpm / 6800) * 0.07 : 0.0001;
     motorKazanc.gain.setTargetAtTime(seviye, t, 0.08);
+  }
+
+  // motosiklet motoru (motor-ses.js): profil null ise susar. { rpm, vites } döner (gösterge için)
+  let moto = null;
+  function motosikletGuncelle(profil, dt, s) {
+    if (!hazir || !ctx) return null;
+    if (!profil) { if (moto && !moto.durdu) moto.dur(); moto = moto?.durdu ? null : moto; return null; }
+    if (!moto || moto.ad !== profil || moto.durdu) { moto?.kapat(); moto = motosikletSesiKur(ctx, ana, profil); }
+    moto.guncelle(dt, s);
+    return moto;
   }
 
   function kaymaGuncelle(siddet) {
@@ -469,6 +481,7 @@ export function sesSistemiKur() {
   return {
     baslat,
     motorGuncelle,
+    motosikletGuncelle,
     kaymaGuncelle,
     kapiSesi,
     adimSesi,

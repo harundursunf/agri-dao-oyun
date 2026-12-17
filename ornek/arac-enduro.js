@@ -512,7 +512,7 @@ export function enduroOlustur(sec = {}, bilgi = null) {
       gostM: [0, 1.214, 0.402], gostN: birim([0, 0.75, -0.66]), gostEbeveyn: 'dir',
       catalSinir: [-0.06, 0.2], salSinir: [-0.15, 0.3],
     },
-    farNoktalari, stopNoktalari, elcikYerel, surusVarsayilan: ENDURO_SURUS,
+    farNoktalari, stopNoktalari, elcikYerel, surusVarsayilan: ENDURO_SURUS, sesProfili: 'enduro',
     surucuDuzen: {
       sele: [0, 1.045, -0.21], basamak: [0.212, 0.44, -0.105], ayakYer: [0.34, 0.06, 0.0],
       egim: { pelvis: 0.1, spine_01: 0.14, spine_02: 0.08, spine_03: 0.05, neck_01: -0.18, head: -0.14 }, tuck: 0.08, kask: 'kros',

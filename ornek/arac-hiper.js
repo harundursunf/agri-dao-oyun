@@ -58,12 +58,12 @@ function bantlarYaz(hedef, F, merkez, nb, zs, vs, ve, sutunBant, desen, sec = {}
 // ---------------------------------------------------------------------------------------------
 const KZ = [-0.18, -0.05, 0.10, 0.25, 0.40, 0.55, 0.68, 0.79, 0.88, 0.95];
 const KT = tablo(KZ, {
-  p0y: [0.80, 0.86, 0.92, 0.965, 0.99, 1.0, 0.99, 0.96, 0.915, 0.88],
-  p1x: [0.07, 0.08, 0.10, 0.12, 0.15, 0.17, 0.165, 0.135, 0.10, 0.075],
+  p0y: [0.80, 0.86, 0.92, 0.965, 0.99, 1.0, 0.99, 0.955, 0.905, 0.865],
+  p1x: [0.07, 0.08, 0.10, 0.12, 0.15, 0.17, 0.16, 0.12, 0.08, 0.05],
   p1d: [0.02, 0.025, 0.03, 0.03, 0.025, 0.02, 0.018, 0.016, 0.014, 0.012],
-  p2x: [0.15, 0.165, 0.195, 0.23, 0.275, 0.30, 0.29, 0.245, 0.18, 0.13],
+  p2x: [0.15, 0.165, 0.195, 0.23, 0.275, 0.30, 0.285, 0.235, 0.165, 0.11],
   p2y: [0.62, 0.68, 0.74, 0.79, 0.835, 0.865, 0.875, 0.87, 0.865, 0.86],
-  p3x: [0.145, 0.16, 0.18, 0.205, 0.24, 0.265, 0.26, 0.22, 0.165, 0.12],
+  p3x: [0.145, 0.16, 0.18, 0.205, 0.24, 0.265, 0.255, 0.21, 0.15, 0.1],
   p3y: [0.42, 0.46, 0.52, 0.585, 0.66, 0.73, 0.77, 0.80, 0.815, 0.825],
   p4x: [0.11, 0.12, 0.13, 0.14, 0.15, 0.15, 0.14, 0.12, 0.10, 0.08],
   p4y: [0.21, 0.18, 0.17, 0.18, 0.23, 0.42, 0.62, 0.73, 0.78, 0.80],
@@ -74,7 +74,7 @@ const kaportaNok = (z) => {
   const q = Math.min(z, K_UC.z0), y0 = KT.p0y(q);
   return [[0, y0], [KT.p1x(q), y0 - KT.p1d(q)], [KT.p2x(q), KT.p2y(q)], [KT.p3x(q), KT.p3y(q)], [KT.p4x(q), KT.p4y(q)], [0, KT.p5y(q)]];
 };
-const kaportaF = fasetF(kaportaNok, [0.05, 0.09, -0.05, 0.05, 0.05], { y: K_UC.y, k: (z) => ucK(z, K_UC.z0, K_UC.z1, 1.3) });
+const kaportaF = fasetF(kaportaNok, [0.05, 0.09, -0.05, 0.05, 0.05], { y: K_UC.y, k: (z) => ucK(z, K_UC.z0, K_UC.z1, 1.12) });
 const kaportaMerkez = (z) => [0, 0.6, Math.min(z, K_UC.z0 - 0.15)];
 // üst kenar (v): ön cam P1 kırımına oturur; arkada kenar yanlardan aşağı iner
 const KAP_VS = egri([[-0.19, 0.8], [-0.05, 0.62], [0.10, 0.46], [0.36, 0.41], [0.48, 0.2], [0.79, 0.2], [0.85, 0.0], [1.06, 0.0]]);
@@ -120,7 +120,7 @@ export function hiperOlustur(sec = {}, bilgi = null) {
   // ============================ 1) KAPORTA ============================
   const farNoktalari = [];
   {
-    const uc = ucSatirlari(K_UC.z0, K_UC.z1, 1.3, [4, 6, 9][L]);
+    const uc = ucSatirlari(K_UC.z0, K_UC.z1, 1.12, [4, 6, 9][L]);
     const zs = [...uc, ...satirlar(K_UC.z0, -0.19, [0.07, 0.04, 0.024][L], [0.85, 0.79, 0.5, 0.38, 0.14, 0.06, -0.02]).slice(1)];
     const sb = [3, 4, 6][L];
     // üst panel (burun, üst kaporta, yan): bantlar 3 (P3→P4) grafit
@@ -141,12 +141,12 @@ export function hiperOlustur(sec = {}, bilgi = null) {
       const P = (x, yy) => [s * x, yy];
       // büyük hava girişi (koyu) + üst kenarında LED gündüz ışığı çizgisi + içte projektör far
       govde.ayar('#040405', M.DOKULU);
-      bolge(govde, [P(0.026, 0.765), P(0.15, 0.8), P(0.142, 0.862), P(0.03, 0.84)], nu, 3, onProj, 0.0018);
+      bolge(govde, [P(0.022, 0.77), P(0.13, 0.8), P(0.122, 0.858), P(0.026, 0.836)], nu, 3, onProj, 0.0018);
       govde.ayar('#f4f8ff', M.LED, K.GUNDUZ);
-      bolge(govde, [P(0.03, 0.842), P(0.142, 0.864), P(0.141, 0.871), P(0.03, 0.849)], nu, 1, onProj, 0.0032);
+      bolge(govde, [P(0.026, 0.838), P(0.122, 0.86), P(0.121, 0.867), P(0.026, 0.845)], nu, 1, onProj, 0.0032);
       govde.ayar('#e2ecf8', M.LENS, K.FAR);
-      bolge(govde, [P(0.06, 0.825), P(0.122, 0.839), P(0.12, 0.853), P(0.059, 0.84)], 3, 1, onProj, 0.0035);
-      const m = onProj(s * 0.09, 0.84);
+      bolge(govde, [P(0.052, 0.822), P(0.106, 0.836), P(0.104, 0.85), P(0.051, 0.837)], 3, 1, onProj, 0.0035);
+      const m = onProj(s * 0.08, 0.836);
       farNoktalari.push({ x: m.p[0], y: m.p[1], z: m.p[2] + 0.02 });
       // yan menfezler (solungaç): üst kaportada iki eğik yarık
       govde.ayar('#040405', M.DOKULU);
@@ -181,11 +181,11 @@ export function hiperOlustur(sec = {}, bilgi = null) {
   {
     const zs = satirlar(0.48, 0.85, [0.05, 0.03, 0.018][L]);
     const sutun = [6, 10, 16][L];
-    const camUstY = egri([[0.48, 1.2], [0.55, 1.18], [0.63, 1.13], [0.72, 1.055], [0.8, 0.985], [0.85, 0.935]]);
+    const camUstY = egri([[0.48, 1.19], [0.55, 1.17], [0.63, 1.12], [0.72, 1.045], [0.8, 0.975], [0.85, 0.925]]);
     const camF = (z, v) => {
       const e = kaportaF(z, Math.max(0.0, KAP_VS(Math.min(z, 0.84))));
       const yo = Math.max(camUstY(z), e[1] + 0.002), t = v * Math.PI / 2;
-      return [e[0] * Math.pow(Math.cos(t), 0.85), e[1] + (yo - e[1]) * Math.pow(Math.sin(t), 1.15), z + 0.006 * Math.sin(t)];
+      void t; return [e[0] * (1 - v), e[1] + (yo - e[1]) * Math.pow(v, 0.8), z + 0.006 * v];
     };
     const tum = zs.map((z) => Array.from({ length: sutun + 1 }, (_, j) => camF(z, j / sutun)));
     for (const sx of [1, -1]) for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < sutun; j++) {
@@ -406,6 +406,6 @@ export function hiperOlustur(sec = {}, bilgi = null) {
       plakaMerkez: [0, 0.69, -0.992], plakaEgim: 0.3, plakaBoyut: [0.18, 0.13], gostM: GOST_M, gostN: GOST_N, gostEbeveyn: 'govde',
       catalSinir: [-0.05, 0.115], salSinir: [-0.12, 0.18],
     },
-    farNoktalari, stopNoktalari, elcikYerel, surusVarsayilan: HIPER_SURUS,
+    farNoktalari, stopNoktalari, elcikYerel, surusVarsayilan: HIPER_SURUS, sesProfili: 'hiper',
   });
 }

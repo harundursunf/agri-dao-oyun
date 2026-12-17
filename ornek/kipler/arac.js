@@ -55,6 +55,7 @@ export function aracKipiKur() {
 
     cik(ctx) {
       ctx.ses.motorGuncelle(850, 0, false);
+      ctx.ses.motosikletGuncelle?.(null);
       ctx.ses.kaymaGuncelle(0);
       ctx.ses.yolGuncelle?.(0, 'asfalt', false);
       kam.birak(ctx, ctx.d.araba.model);
@@ -87,10 +88,18 @@ export function aracKipiKur() {
       kam.icGuncelle(araba.model, surus);
 
       // Ses: motor (RPM + gaz), kayma, vites geçişi, yol/lastik, el freni; lambalar
-      ctx.ses.motorGuncelle(surus.rpm, surus.gazOrani, true);
+      const sesP = m?.sesProfili;
+      if (sesP && ctx.ses.motosikletGuncelle) { // motosiklet: kendi motor sesi ve sanal şanzımanı (motor-ses.js)
+        ctx.ses.motorGuncelle(850, 0, false);
+        const mo = ctx.ses.motosikletGuncelle(sesP, dt, surus);
+        if (mo) { surus.motoRpm = mo.rpm; surus.motoVites = mo.vites; }
+      } else {
+        ctx.ses.motosikletGuncelle?.(null);
+        ctx.ses.motorGuncelle(surus.rpm, surus.gazOrani, true);
+      }
       ctx.ses.kaymaGuncelle(surus.kayma);
       ctx.ses.yolGuncelle?.(Math.abs(surus.hiz), surus.zeminTur, true);
-      if (surus.vitesOlay) { ctx.ses.vitesSesi?.(surus.vitesOlay, surus.oz.agirlik ?? 1080); surus.vitesOlay = 0; }
+      if (surus.vitesOlay) { if (!sesP) ctx.ses.vitesSesi?.(surus.vitesOlay, surus.oz.agirlik ?? 1080); surus.vitesOlay = 0; }
       ctx.ses.elFreniGuncelle?.(!!g.basili.elFreni && Math.abs(surus.hiz) < 40);
       ctx.isiklar?.surus(dt, { s: surus, model: araba.model ?? araba, grup: araba.grup, tur: araba.tur });
     },

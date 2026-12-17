@@ -1239,7 +1239,9 @@ export function motorBirlestir(p) {
   // sürülmüyorsa (guncelle gelmeden birkaç kare çizilirse) park duruşu
   boyaMesh.onBeforeRender = ((onceki) => function (...a) { onceki?.apply(this, a); if (++durum.surulmeyen > 4 && !durum.park) parkDurusu(); })(boyaMesh.onBeforeRender);
 
+  let sonS = null;
   function guncelle(dt, s) {
+    sonS = s;
     dt = Math.min(0.05, Math.max(0, dt || 0));
     durum.surulmeyen = 0;
     if (durum.park) { durum.park = false; sehpaAyarla(0); }
@@ -1284,7 +1286,7 @@ export function motorBirlestir(p) {
     yatGrup,
     dirGrup,
     GOZ,
-    ibreler: gosterge ? { hiz: (k) => gosterge.deger('hiz', k), devir: (r) => gosterge.deger('devir', r), vites: (v) => gosterge.deger('vites', v) } : undefined,
+    ibreler: gosterge ? { hiz: (k) => gosterge.deger('hiz', k), devir: (r) => gosterge.deger('devir', sonS?.motoRpm ?? r), vites: (v) => gosterge.deger('vites', sonS?.motoVites ?? v) } : undefined,
     kabinGoz(v) {
       v ??= _gv;
       yatGrup.updateWorldMatrix(true, false);
@@ -1295,6 +1297,7 @@ export function motorBirlestir(p) {
     guncelle,
     surusAyar: { ...(bilgi?.surusAyar ?? p.surusVarsayilan), tekerYaricap: R_ORT, aks: ON_AKS - ARKA_AKS },
     surucuDuzen: p.surucuDuzen,
+    sesProfili: p.sesProfili ?? 'sport',
     renkAyarla(css) { if (css) boyaM.color.copy(C(css)); },
     plakaAyarla(yazi) {
       if (!plakaMesh) return;
