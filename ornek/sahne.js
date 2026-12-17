@@ -946,9 +946,10 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
   // bina tanımları: veriden tahmin + kullanıcının düzenlemeleri (veri/duzen/*.json)
   // yerler.js özel tarihi yapıları çiziyorsa (Eski Bayezıd Camii, Ahmed-i Hani Türbesi) kaba kutu çakışmasın
   const ozelTarihi = yerler?.length ? new Set(['o304043708', 'o361317175']) : null;
-  const sil = new Set(duzen?.silinen ?? []), binaTanim = new Map();
+  const sil = new Set(duzen?.silinen ?? []), binaTanim = new Map(), ozelTabanlar = [];
   sehir.binalar.forEach((b, i) => {
     const id = b.id ?? 'i' + i;
+    if (b.ozel) { ozelTabanlar.push({ p: b.p }); return; } // kendi modülü çizer (avm.js); burada yalnız çarpışma dizinine girer
     if (sil.has(id) || ozelTarihi?.has(id) || b.p.length < 6 || Math.abs(alan(b.p)) < 12) return;
     const ek = duzen?.binalar?.[id], v = varsayilanTanim({ ...b, id }, baglam);
     binaTanim.set(id, ek ? { ...v, ...ek, id } : v);
@@ -994,6 +995,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
     ...[...binaTanim.values()].map((T) => ({ p: T.taban })),
     ...sarayDuvarlar,
     ...ozelDuvarlar,
+    ...ozelTabanlar,
   ]);
   // bina malzemesinin dokusu: dükkân levha atlası (tarayıcıda); binaların geri kalanı atlasın beyaz şeridinden örnekler
   // + gerçekçi cephe (bina-cephe.js): sıva, kir, boyalı pencereler (oda içi, perde, gece ışıkları), saç çatı
