@@ -302,7 +302,7 @@ export function konusmaSistemi(ctx) {
     const sure = buf ? buf.duration : Math.max(1.2, Array.from(c.ku).length * 0.065);
     return new Promise((cozum) => {
       satir = { id, kim: c.kim, metin: c.ku, sure, t: 0, cozum,
-        bekle: Math.max(0.9, c.tr.length * 0.03), kaynak: null, kelimeler: null };
+        bekle: Math.min(1.1, 0.45 + c.tr.length * 0.006), kaynak: null, kelimeler: null }; // cümle sonu kısa bekleme (kullanıcı: uzun beklemesin)
       satirYazisiKur(); balonYerlestir();
       satir.kaynak = cal(buf); caliyor = satir.kaynak;
       if (satir.kaynak) satir.kaynak.onended = () => { if (caliyor === satir?.kaynak) caliyor = null; };
