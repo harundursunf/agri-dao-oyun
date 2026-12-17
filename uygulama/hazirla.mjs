@@ -13,9 +13,9 @@ fs.cpSync(KAYNAK, WWW, { recursive: true, filter: (k) => !HARIC.has(path.basenam
 const { adres } = JSON.parse(fs.readFileSync(path.join(BURA, 'gelistirme.json'), 'utf8'));
 const ayar = {
   appId: surum === 'canli' ? 'com.agridaoyun.canli' : 'com.agridaoyun.oyun',
-  appName: surum === 'canli' ? 'Ağrı Canlı' : 'Ağrı',
+  appName: surum === 'canli' ? 'Rota Ağrı Canlı' : 'Rota Ağrı',
   webDir: 'www',
-  backgroundColor: '#181411',
+  backgroundColor: '#0b0c0f',
   ios: { contentInset: 'never', allowsLinkPreview: false },
   android: { allowMixedContent: true },
   ...(surum === 'canli' ? { server: { url: `${adres}/?canli`, cleartext: true } } : {}),

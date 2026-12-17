@@ -210,7 +210,7 @@ export function soforKur(ctx, { sehir, yerler = [], bildir = () => {}, paraEkle 
   // --- arayüz kartı (üst orta) ---
   const kart = document.createElement('div');
   kart.id = 'soforKart';
-  Object.assign(kart.style, { position: 'fixed', top: 'calc(10px + env(safe-area-inset-top, 0px))', left: '50%', transform: 'translateX(-50%)', zIndex: 6, display: 'none', minWidth: '220px', maxWidth: 'min(460px, 52vw)', background: 'rgba(24, 20, 16, 0.86)', border: '1px solid rgba(226, 183, 74, 0.55)', borderRadius: '6px', padding: '7px 10px', color: '#f3ead8', font: '600 12.5px system-ui, sans-serif', lineHeight: '1.35', pointerEvents: 'auto', textAlign: 'left' });
+  Object.assign(kart.style, { position: 'fixed', top: 'calc(10px + env(safe-area-inset-top, 0px))', left: '50%', transform: 'translateX(-50%)', zIndex: 6, display: 'none', minWidth: '220px', maxWidth: 'min(460px, 52vw)', background: 'rgba(24, 20, 16, 0.86)', border: '1px solid rgba(226, 183, 74, 0.55)', borderRadius: '6px', padding: '7px 10px', color: '#f3ead8', font: '600 12.5px var(--yazi)', lineHeight: '1.35', pointerEvents: 'auto', textAlign: 'left' });
   document.body.appendChild(kart);
   let kartHtml = '';
   const kartYaz = (html) => { if (html === kartHtml) return; kartHtml = html; kart.innerHTML = html; kart.style.display = html ? 'block' : 'none'; };
@@ -482,7 +482,7 @@ export function soforKur(ctx, { sehir, yerler = [], bildir = () => {}, paraEkle 
       const mesafe = rota ? kalanMesafe() : uz;
       kartYaz(`<b style="color:#ffe7a8">Köy seferi</b> · ${aracta()} yolcu · memnuniyet %${Math.round(sefer.memnuniyet)} · ${TL(sefer.kazanc)}<br>` +
         `Sıradaki: <b>${sonraki.ad}</b> · ${KM(mesafe)}` + (uz < 25 ? ' · <span style="color:#9fe39a">dur, kapıyı aç</span>' : '') +
-        `<button type="button" data-sofor="birak" style="float:right;margin-left:8px;background:none;border:1px solid rgba(255,255,255,0.25);color:#c9bfa9;border-radius:3px;font:11px system-ui;cursor:pointer;padding:1px 5px">Bırak (X)</button>`);
+        `<button type="button" data-sofor="birak" style="float:right;margin-left:8px;background:none;border:1px solid rgba(255,255,255,0.25);color:#c9bfa9;border-radius:3px;font:11px var(--yazi);cursor:pointer;padding:1px 5px">Bırak (X)</button>`);
     }
   }
   // deneme kancaları

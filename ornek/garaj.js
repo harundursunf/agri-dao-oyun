@@ -48,7 +48,7 @@ export function garajKayitYaz(veri) {
 
 const STIL_ID = 'agrida-garaj-stil';
 const STIL_CSS = `
-.ag-garaj{position:fixed;inset:0;z-index:9000;display:none;background:radial-gradient(circle at 34% 48%,#2a2f39 0%,#14171d 68%,#0c0e13 100%);color:#f2efe8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+.ag-garaj{position:fixed;inset:0;z-index:9000;display:none;background:radial-gradient(circle at 34% 48%,#2a2f39 0%,#14171d 68%,#0c0e13 100%);color:#f2efe8;font-family:var(--yazi);user-select:none;-webkit-user-select:none;touch-action:none}
 .ag-garaj.acik{display:flex}
 .ag-g-sahne{position:relative;flex:1 1 auto;min-width:0;height:100%;overflow:hidden;cursor:grab}
 .ag-g-sahne:active{cursor:grabbing}
@@ -102,7 +102,7 @@ const STIL_CSS = `
 .ag-g-plaka-satir{display:flex;gap:6px;align-items:center;min-width:0}
 .ag-g-plaka-kutu{flex:1 1 auto;min-width:0;display:flex;align-items:center;border-radius:8px;overflow:hidden;border:2px solid #2b303a;background:#f5f4ee;min-height:42px}
 .ag-g-plaka-tr{background:#1b479e;color:#fff;font-size:11px;font-weight:800;padding:0 7px;align-self:stretch;display:flex;align-items:flex-end;padding-bottom:5px;flex:0 0 auto}
-.ag-g-plaka-in{border:0;outline:0;background:transparent;color:#141414;font-weight:800;font-size:15px;letter-spacing:.05em;padding:6px 8px;width:100%;min-width:0;text-transform:uppercase;font-family:system-ui,sans-serif}
+.ag-g-plaka-in{border:0;outline:0;background:transparent;color:#141414;font-weight:800;font-size:15px;letter-spacing:.05em;padding:6px 8px;width:100%;min-width:0;text-transform:uppercase;font-family:var(--yazi)}
 .ag-g-zar{flex:0 0 auto;min-width:44px;min-height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#f2efe8;font-size:13px;font-weight:700;cursor:pointer;padding:0 10px;white-space:nowrap}
 .ag-g-zar:hover{background:rgba(255,255,255,.16)}
 

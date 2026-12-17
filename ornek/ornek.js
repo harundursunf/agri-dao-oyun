@@ -53,6 +53,7 @@ import { kirTrafikKur } from './kir-trafik.js';
 import { havaKur } from './hava.js';
 
 const P = new URLSearchParams(location.search);
+if (P.has('olcum')) document.documentElement.classList.add('olcum-acik'); // FPS/çizim sayacını göster (tema gereği gizli)
 // açılış süreleri (ms, sayfanın açılışından): telefon günlüğüne 'yukleme' olayı olarak gider
 const ACILIS = {}, acilisIsaret = (ad) => { ACILIS[ad] = Math.round(performance.now()); };
 const FOTO = P.has('foto'), GORUS = P.get('gorus') ?? 'yol';

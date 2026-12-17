@@ -568,22 +568,24 @@ export function oyunUiKur(ctx, {
     }
   });
 
+  const menuSaat = () => { const s = zaman?.saat ?? 16; return `${String(Math.floor(s)).padStart(2, '0')}:${String(Math.floor((s % 1) * 60)).padStart(2, '0')}`; };
   function menuGoster() {
     if (!menuAcik || menuEl) return;
     menuEl = document.createElement('div');
     menuEl.id = 'acilisMenu';
     menuEl.innerHTML =
       '<div id="menuSol">' +
-        '<span class="ustEtiket">Ağrı</span>' +
-        '<h1>DOĞUBAYAZIT</h1>' +
+        '<img class="menuLogo" src="marka/logo.png" alt="ROTA AĞRI" width="960" height="213" draggable="false">' +
         '<div id="menuDugmeler">' +
-          '<button id="menuBasla" type="button">Başla</button>' +
+          '<button id="menuBasla" type="button">Oyna</button>' +
           '<button id="menuAyarlar" type="button">Ayarlar</button>' +
           '<button id="menuKontroller" type="button">Kontroller</button>' +
           '<button id="menuKunye" type="button">Künye</button>' +
         '</div>' +
       '</div>' +
-      '<div id="menuAltPanel"></div>';
+      '<div id="menuAltPanel"></div>' +
+      `<div id="menuAlt">Doğubayazıt<b>·</b>${menuSaat()}<b>·</b>${(isler.para ?? 0).toLocaleString('tr-TR')} ₺</div>` +
+      '<div id="menuSurum">Erken erişim</div>';
     document.body.appendChild(menuEl);
     menuEl.style.display = 'flex';
     const altEl = $('menuAltPanel');
