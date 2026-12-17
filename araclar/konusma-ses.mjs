@@ -1,6 +1,8 @@
 // Oyun içi konuşmaların seslendirmesi (Gemini TTS, ücretsiz katman). C:\KürtçeReels\araclar\ses-gemini-coklu.mjs ile aynı yöntem:
 // her karakterin bütün cümleleri TEK istekte (<long pause> ile), sessizliklerden bölünür, kırpılır; telefon için mono MP3'e çevrilir.
-// Kullanım: node araclar/konusma-ses.mjs <konusma> [--sadece apo] [--bol] [--kesim apo=1.2,3.4,...]
+// Kullanım: node araclar/konusma-ses.mjs <konusma> [--sadece apo] [--eksik] [--bol] [--kesim apo=1.2,3.4,...]
+//   Cümleler kişi ve 'grup'a göre ayrı istekte okunur (KISILER[kim].grupStil[grup] tarife eklenir); --kesim/--sadece anahtarı
+//   'apo' ya da 'apo-hikaye'. --eksik: yalnız ses dosyası henüz olmayan cümleler (eski kayıtlar korunur).
 //   <konusma>: ornek/konusmalar/<konusma>.js (KISILER, CUMLELER, okunus)
 //   Çıktı: ornek/ses/konusma/<konusma>/<id>.mp3 + ornek/ses/konusma/<konusma>.json (süreler); ham kayıt ciktilar/konusma/<konusma>/
 //   --bol: istek atmadan saklı ham kaydı yeniden böler. --kesim: o karakterin ham kaydını verilen saniyelerden böler.
@@ -20,7 +22,7 @@ const argv = process.argv.slice(2);
 const deger = (ad) => { const i = argv.indexOf(ad); return i >= 0 ? argv[i + 1] : null; };
 const ad = argv.find((a, i) => !a.startsWith('--') && !['--sadece', '--kesim'].includes(argv[i - 1]));
 if (!ad) throw new Error('Kullanım: node araclar/konusma-ses.mjs <konusma> [--sadece kim] [--bol] [--kesim kim=s1,s2,…]');
-const yenidenBol = argv.includes('--bol');
+const yenidenBol = argv.includes('--bol'), eksik = argv.includes('--eksik');
 const sadece = deger('--sadece');
 const elleKesim = {};
 if (deger('--kesim')) for (const p of deger('--kesim').split(';')) { const [kim, s] = p.split('='); elleKesim[kim] = s.split(',').map(Number); }
@@ -135,38 +137,46 @@ const manYolu = join(KOK, 'ornek', 'ses', 'konusma', `${ad}.json`);
 const man = existsSync(manYolu) ? JSON.parse(readFileSync(manYolu, 'utf8')) : { klipler: {} };
 man.model = ayar.model;
 
+// kişi + grup başına bir istek
+const obekler = new Map();
+for (const [id, c] of Object.entries(CUMLELER)) {
+  if (eksik && existsSync(join(CIK, `${id}.mp3`))) continue;
+  const anahtar = c.grup ? `${c.kim}-${c.grup}` : c.kim;
+  if (!obekler.has(anahtar)) obekler.set(anahtar, { kim: c.kim, grup: c.grup ?? null, liste: [] });
+  obekler.get(anahtar).liste.push({ id, soz: c.soz ?? okunus(c.ku) });
+}
 let ilkIstek = true;
-for (const kim of Object.keys(KISILER)) {
-  if (sadece && kim !== sadece) continue;
-  const liste = Object.entries(CUMLELER).filter(([, c]) => c.kim === kim).map(([id, c]) => ({ id, soz: c.soz ?? okunus(c.ku) }));
+for (const [obek, { kim, grup, liste }] of obekler) {
+  if (sadece && obek !== sadece && kim !== sadece) continue;
   if (!liste.length) continue;
-  const { ses, stil } = KISILER[kim];
-  const hamYol = join(HAM, `_tamami-${kim}.wav`);
+  const { ses } = KISILER[kim];
+  const stil = [KISILER[kim].stil, grup ? KISILER[kim].grupStil?.[grup] : ''].filter(Boolean).join(' ');
+  const hamYol = join(HAM, `_tamami-${obek}${eksik ? '-ek' : ''}.wav`);
   let ornek, sr;
-  if (yenidenBol || elleKesim[kim]) {
+  if (yenidenBol || elleKesim[obek]) {
     if (!existsSync(hamYol)) throw new Error(`saklı kayıt yok: ${hamYol}`);
     ({ pcm: ornek, sr } = pcmAl(readFileSync(hamYol))); ornek = ornekle(ornek);
-    console.log(`${kim}: saklı kayıt yeniden bölünüyor`);
+    console.log(`${obek}: saklı kayıt yeniden bölünüyor`);
   } else {
     if (!ilkIstek) { console.log('  dakikalık kota için 25 sn bekleniyor'); await bekle(25000); }
     ilkIstek = false;
-    console.log(`${kim} (${ses}): ${liste.length} cümle tek istekte`);
+    console.log(`${obek} (${ses}): ${liste.length} cümle tek istekte`);
     const r = await sentezle(liste.map((c) => c.soz).join(' <long pause> '), stil, ses);
     ornek = ornekle(r.pcm); sr = r.sr;
     wavYaz(hamYol, ornek, sr);
     console.log(`  ham kayıt ${(ornek.length / sr).toFixed(1)} sn → ${hamYol}`);
   }
-  const elle = elleKesim[kim];
-  if (elle && elle.length !== liste.length - 1) throw new Error(`${kim}: --kesim ${liste.length - 1} sınır istiyor, ${elle.length} verildi`);
+  const elle = elleKesim[obek];
+  if (elle && elle.length !== liste.length - 1) throw new Error(`${obek}: --kesim ${liste.length - 1} sınır istiyor, ${elle.length} verildi`);
   const parcalar = elle
     ? [0, ...elle.map((s) => Math.round(s * sr)), ornek.length].slice(0, -1).map((a, i, d) => ornek.slice(a, i + 1 < d.length ? d[i + 1] : ornek.length))
     : bol(ornek, sr, liste.map((c) => c.soz));
-  if (!parcalar) throw new Error(`${kim}: cümleler ayrılamadı (boşluk sayısı az)`);
+  if (!parcalar) throw new Error(`${obek}: cümleler ayrılamadı (boşluk sayısı az)`);
   let t = 0;
   liste.forEach((c, i) => {
     const kesit = kirp(parcalar[i], sr), wav = join(HAM, `${c.id}.wav`);
     wavYaz(wav, kesit, sr); mp3Yaz(wav, join(CIK, `${c.id}.mp3`));
-    man.klipler[c.id] = { sure: +(kesit.length / sr).toFixed(2), soz: c.soz, kim, bas: +(t / sr).toFixed(2) };
+    man.klipler[c.id] = { sure: +(kesit.length / sr).toFixed(2), soz: c.soz, kim, kayit: `_tamami-${obek}${eksik ? '-ek' : ''}.wav`, bas: +(t / sr).toFixed(2) };
     t += parcalar[i].length;
     console.log(`  ${c.id}: ${(kesit.length / sr).toFixed(2)} sn  "${CUMLELER[c.id].ku}"`);
   });

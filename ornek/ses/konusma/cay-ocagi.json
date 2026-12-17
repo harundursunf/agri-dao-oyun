@@ -209,6 +209,90 @@
    "soz": "Apo, mın şekır anî.",
    "kim": "oyuncu",
    "bas": 24.97
+  },
+  "o13": {
+   "sure": 2.21,
+   "soz": "Apo, çîrokekê jı mın re bêje.",
+   "kim": "oyuncu",
+   "kayit": "_tamami-oyuncu-ek.wav",
+   "bas": 0
+  },
+  "o14": {
+   "sure": 3.08,
+   "soz": "Xwedê jı te razî be, apo. Ez ê jı bîr nekım.",
+   "kim": "oyuncu",
+   "kayit": "_tamami-oyuncu-ek.wav",
+   "bas": 2.61
+  },
+  "a23": {
+   "sure": 2.2,
+   "soz": "Baş e, lawo. Guh bıde.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye-ek.wav",
+   "bas": 0
+  },
+  "a24": {
+   "sure": 8.73,
+   "soz": "Hebû tune bû, xortekî feqîr hebû. Jı bo kar jı gundê xwe derket, çû welatekî dûr.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye-ek.wav",
+   "bas": 2.61
+  },
+  "a25": {
+   "sure": 10.19,
+   "soz": "Bîst salan lı cem axayekî xebıtî. Dema ku vegerıya, axê jê re got: Tu pereyê xwe dıxwazî, an sê şîretan?",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye-ek.wav",
+   "bas": 12.53
+  },
+  "a26": {
+   "sure": 16.01,
+   "soz": "Xortî got: Ez şîretan dıxwazım. Axê got: Yek, rêya mezın bernede. Du, tıştê ku ne karê te be, pırs neke. Sê, hêrsa xwe heta sıbê bıhêle.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye-ek.wav",
+   "bas": 23.75
+  },
+  "a27": {
+   "sure": 10.04,
+   "soz": "Lı rê hevalan got: Em jı rêya kurt bıçın. Xortî qebûl nekır. Wê şevê, lı rêya kurt, rêbıran lı wan xıstın.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye-ek.wav",
+   "bas": 40.89
+  },
+  "a28": {
+   "sure": 7.88,
+   "soz": "Şev bû, gıhîşt mala xwe. Lı pencerê nıhêrî: jına wî lı cem xortekî cıwan rûnıştıye.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye-ek.wav",
+   "bas": 52.32
+  },
+  "a29": {
+   "sure": 8.34,
+   "soz": "Hêrs bû, destê wî çû ser xencerê. Lê şîreta sêyem hate bîra wî. Heta sıbê sebır kır.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye-ek.wav",
+   "bas": 61.41
+  },
+  "a30": {
+   "sure": 7.21,
+   "soz": "Sıbê jına wî got: Lawo, rabe, bavê te vegerıyaye! Ew xort kurê wî bû.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye-ek.wav",
+   "bas": 71.11
+  },
+  "a31": {
+   "sure": 11.33,
+   "soz": "Lawo, ev sê şîret jı bo te jî ne. Rêya mezın bernede, ya ku ne karê te be pırs neke, û hêrsa xwe heta sıbê bıhêle.",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye-ek.wav",
+   "bas": 79.68
+  },
+  "a32": {
+   "sure": 2.81,
+   "soz": "Û lı rê hêdî bajo, lawo!",
+   "kim": "apo",
+   "kayit": "_tamami-apo-hikaye-ek.wav",
+   "bas": 92.47
   }
  },
  "model": "gemini-3.8-flash-tts"

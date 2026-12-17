@@ -10,6 +10,8 @@ const I = ' In Kurmanji the short vowel "i" sounds like Turkish "ı" (a short, c
 export const KISILER = {
   apo: {
     ad: 'APO', renk: '#f0b64a', ses: 'Algenib', portre: 'kasketli',
+    // grup başına ek tarif (konusma-ses.mjs her grubu ayrı istekte okutur)
+    grupStil: { hikaye: 'Now he tells an old Kurdish folk tale to the young traveller by the samovar: slower, warm and a little mysterious, like a village storyteller (çîrokbêj) on a winter night, with small dramatic pauses. "Hebû tune bû" is the traditional opening, said slowly. The anger and the dagger are tense and low; the son revealed in the morning is a warm, relieved surprise. The three pieces of advice at the end are calm, wise and fatherly; the last line "Û li rê hêdî bajo, lawo!" is affectionate, with a smile.' },
     stil: `A Kurdish man of about 68, a ${K} He runs a tiny roadside tea stall at the foot of Mount Ararat and chats with a young traveller over samovar tea. Warm, hospitable and fatherly, a little gravelly, unhurried natural conversational pace, a smile in his voice. "Ha ha!" is a short, genuine chuckle. He is proud and playful about the Starbucks sign, calm and a little wistful about the mountain. The very first line "Lawo, were çayekê vexwe!" is called out loudly and cheerfully from a distance.${I}`,
   },
   oyuncu: {
@@ -57,6 +59,20 @@ export const CUMLELER = {
   o12: { kim: 'oyuncu', ku: 'Apo, min şekir anî.', tr: 'Amca, şekeri getirdim.' },
   a21: { kim: 'apo', ku: 'Destê te sax be, lawo! Êdî çaya te her dem li ser min e.', tr: 'Eline sağlık oğlum! Artık çayın hep benden.' },
   a22: { kim: 'apo', ku: 'Şeker hê nehat? Ne xem e, çay bê şekir jî xweş e!', tr: 'Şeker daha gelmedi mi? Dert etme, çay şekersiz de güzel!' },
+
+  // Hikâye: "Sê şîret" (Üç öğüt). Anadolu ve Ortadoğu'da yaygın halk hikâyesi; Kurmancî anlatım bu oyun için yazıldı.
+  o13: { kim: 'oyuncu', ku: 'Apo, çîrokekê ji min re bêje.', tr: 'Amca, bana bir hikâye anlat.' },
+  a23: { kim: 'apo', grup: 'hikaye', ku: 'Baş e, lawo. Guh bide.', tr: 'Peki oğlum. Dinle.' },
+  a24: { kim: 'apo', grup: 'hikaye', ku: 'Hebû tune bû, xortekî feqîr hebû. Ji bo kar ji gundê xwe derket, çû welatekî dûr.', tr: 'Bir varmış bir yokmuş, fakir bir delikanlı varmış. İş için köyünden çıkmış, uzak bir diyara gitmiş.' },
+  a25: { kim: 'apo', grup: 'hikaye', ku: 'Bîst salan li cem axayekî xebitî. Dema ku vegeriya, axê jê re got: Tu pereyê xwe dixwazî, an sê şîretan?', tr: 'Yirmi yıl bir ağanın yanında çalışmış. Dönerken ağa ona sormuş: Paranı mı istersin, yoksa üç öğüt mü?' },
+  a26: { kim: 'apo', grup: 'hikaye', ku: 'Xortî got: Ez şîretan dixwazim. Axê got: Yek, rêya mezin bernede. Du, tiştê ku ne karê te be, pirs neke. Sê, hêrsa xwe heta sibê bihêle.', tr: 'Delikanlı: Öğütleri isterim, demiş. Ağa demiş ki: Bir, ana yoldan ayrılma. İki, seni ilgilendirmeyeni sorma. Üç, öfkeni sabaha bırak.' },
+  a27: { kim: 'apo', grup: 'hikaye', ku: 'Li rê hevalan got: Em ji rêya kurt biçin. Xortî qebûl nekir. Wê şevê, li rêya kurt, rêbiran li wan xistin.', tr: 'Yolda arkadaşları: Kestirmeden gidelim, demiş. Delikanlı kabul etmemiş. O gece kestirme yolda eşkıyalar onları basmış.' },
+  a28: { kim: 'apo', grup: 'hikaye', ku: 'Şev bû, gihîşt mala xwe. Li pencerê nihêrî: jina wî li cem xortekî ciwan rûniştiye.', tr: 'Gece olmuş, evine varmış. Pencereden bakmış: karısı genç bir delikanlının yanında oturuyor.' },
+  a29: { kim: 'apo', grup: 'hikaye', ku: 'Hêrs bû, destê wî çû ser xencerê. Lê şîreta sêyem hate bîra wî. Heta sibê sebir kir.', tr: 'Öfkelenmiş, eli hançerine gitmiş. Ama üçüncü öğüt aklına gelmiş. Sabaha kadar sabretmiş.' },
+  a30: { kim: 'apo', grup: 'hikaye', ku: 'Sibê jina wî got: Lawo, rabe, bavê te vegeriyaye! Ew xort kurê wî bû.', tr: 'Sabah karısı: Oğlum kalk, baban dönmüş! demiş. O delikanlı kendi oğluymuş.' },
+  a31: { kim: 'apo', grup: 'hikaye', ku: 'Lawo, ev sê şîret ji bo te jî ne. Rêya mezin bernede, ya ku ne karê te be pirs neke, û hêrsa xwe heta sibê bihêle.', tr: 'Oğlum, bu üç öğüt senin için de. Ana yoldan ayrılma, seni ilgilendirmeyeni sorma, öfkeni sabaha bırak.' },
+  o14: { kim: 'oyuncu', ku: 'Xwedê ji te razî be, apo. Ez ê ji bîr nekim.', tr: 'Allah senden razı olsun amca. Unutmayacağım.' },
+  a32: { kim: 'apo', grup: 'hikaye', ku: 'Û li rê hêdî bajo, lawo!', tr: 'Ve yolda yavaş sür oğlum!' },
 };
 
 // Akış. Düğüm: { soyle: [id] | (d) => [id], sec: [{ c: id, git, bir }], git: düğüm | (d) => düğüm, eylem: ad, kamera: { id: çekim } }
@@ -83,6 +99,7 @@ export const AKIS = {
     sec: [
       { c: 'o4', git: 'yazi', bir: true },
       { c: 'o5', git: 'dag', bir: true },
+      { c: 'o13', git: 'hikaye', bir: true },
       { c: 'o6', git: (d) => (d.seker === 'yok' || d.seker === 'reddetti' ? 'rica' : 'veda') },
     ],
   },
@@ -91,6 +108,11 @@ export const AKIS = {
   dagYol: { soyle: ['a12'], eylem: 'durupinarYolu', git: 'konular' },
   dagSonra: { soyle: ['a13'], git: 'konular' },
 
+  hikaye: {
+    soyle: ['a23', 'a24', 'a25', 'a26', 'a27', 'a28', 'a29', 'a30', 'a31', 'o14', 'a32'],
+    kamera: { a24: 'dag', a25: 'genis', a28: 'genis', a30: 'genis' },
+    konu: true, git: 'konular',
+  },
   rica: { soyle: ['a15', 'a16'], sec: [{ c: 'o10', git: 'ricaEvet' }, { c: 'o11', git: 'ricaHayir' }] },
   ricaEvet: { soyle: ['a17'], eylem: 'sekerGorevi', git: 'veda' },
   ricaHayir: { soyle: ['a18'], eylem: 'sekerRet', git: 'veda' },
