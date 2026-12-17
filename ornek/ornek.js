@@ -51,6 +51,7 @@ import { galeriKur } from './galeri.js';
 import { tarlaKur } from './tarla.js';
 import { kirTrafikKur } from './kir-trafik.js';
 import { havaKur } from './hava.js';
+import { kivilcimKur } from './kivilcim.js';
 
 const P = new URLSearchParams(location.search);
 if (P.has('olcum')) document.documentElement.classList.add('olcum-acik'); // FPS/çizim sayacını göster (tema gereği gizli)
@@ -199,6 +200,8 @@ async function basla() {
 
   console.time('dunyaKur');
   yukle(45, 'Doğubayazıt arazisi ve yapılar kuruluyor…');
+  // tema yazı tipleri hazır olsun: plaka ve gösterge dokuları kanvasa Barlow ile çizilir (yüklenmeden çizilen sistem yazısında kalır)
+  await Promise.race([Promise.all(['500 20px "Barlow SC"', '600 20px "Barlow SC"', '700 20px "Barlow SC"', '700 20px "Barlow C"'].map((f) => document.fonts?.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
   const ortu = yakinOrtu || uzakOrtu ? { yakin: yakinOrtu, uzak: uzakOrtu } : null;
   // arazi ağlarının hesabı Web Worker'da, yollar ve binalar kurulurken (sonuç aynı; ?arazisci=0 eski sıralı kurulum)
   const dunyaGirdi = [meta, new Float32Array(yakinB), new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil, ortu, duzen, bolgeler, ekler, yerler }];
@@ -1063,14 +1066,17 @@ async function basla() {
   // kurulum dokunuşun içindeydi: telefonda Başla'da ~0,15 sn takılma.
   sonra('ses', () => ses.baslat());
   sonra('trafik', () => {
-    trafik = trafikKur(sahne, isler.ag, zemin, { adet: MOBIL ? 8 : KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => isler.darbe(s), geceAl: () => zaman?.gece ?? 0, kademeli: MOBIL, derle });
+    trafik = trafikKur(sahne, isler.ag, zemin, { adet: MOBIL ? 8 : KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => { isler.darbe(s); kivilcim?.aracDarbe(s); }, geceAl: () => zaman?.gece ?? 0, kademeli: MOBIL, derle });
     if (kalabalikOran < 1) trafik.sinirla(kalabalikOran);
     const aracHazirla = () => { if (trafik?.hazirla?.()) sonra('trafikArac', aracHazirla); }; // telefonda kalan araç modelleri birer birer
     if (MOBIL) sonra('trafikArac', aracHazirla);
   });
+  // çarpışma kıvılcımları (kivilcim.js): duvara, engele ya da araca vurunca; duvar boyunca sürtünürken
+  let kivilcim = null;
+  sonra('kivilcim', () => { kivilcim = kivilcimKur({ sahne, zemin, mobil: MOBIL, derle, aktif: () => ctx.kip.konum() }); window.__kivilcim = kivilcim; });
   sonra('kirTrafik', () => {
     // kasaba dışı trafik (Gemini: kir-trafik.js): Gürbulak yolunda tırlar ve otobüsler, köy yollarında traktör, kamyonet, minibüs
-    try { ctx.kirTrafik = kirTrafikKur(ctx, { mobil: MOBIL, sahne, zemin, darbeCb: (s) => isler.darbe(s), geceAl: () => zaman?.gece ?? 0 }); window.__kirTrafik = ctx.kirTrafik; } catch (h) { console.warn('kır trafiği kurulamadı', h); }
+    try { ctx.kirTrafik = kirTrafikKur(ctx, { mobil: MOBIL, sahne, zemin, darbeCb: (s) => { isler.darbe(s); kivilcim?.aracDarbe(s); }, geceAl: () => zaman?.gece ?? 0 }); window.__kirTrafik = ctx.kirTrafik; } catch (h) { console.warn('kır trafiği kurulamadı', h); }
     // ıslak yolda far ve stop yansımaları, oyuncu aracında su sisi (yol-yansima.js; kuru havada çizilmez)
     import('./yol-yansima.js').then(({ yolYansimaKur }) => { ctx.yolYansima = yolYansimaKur(ctx, { mobil: MOBIL, araclar: () => [...(trafik?.araclar ?? []), ...(ctx.kirTrafik?.araclar ?? [])] }); }).catch((h) => console.warn('yol yansıması kurulamadı', h));
   });
@@ -1353,6 +1359,7 @@ async function basla() {
       if (surus.sonDarbe > 0) isler.darbe(surus.sonDarbe);
       if (!pasaj.icerde) balonKip?.susGuncelle(dt, zaman?.saat ?? null);
       pasaj.guncelle(dt);
+      kivilcim?.guncelle(dt);
     } else if (oyunUi.menuAcik) {
       ctx.kip.aktif?.kamera?.(ctx, dt);
       balonKip?.susGuncelle(dt, zaman?.saat ?? null);

@@ -577,11 +577,11 @@ export function motorPlakaMalz(yazi) {
     const x = c.getContext('2d');
     x.fillStyle = '#f4f3ee'; x.fillRect(0, 0, 256, 184);
     x.fillStyle = '#1b479e'; x.fillRect(0, 0, 40, 184);
-    x.fillStyle = '#fff'; x.font = '700 22px system-ui, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('TR', 20, 160);
+    x.fillStyle = '#fff'; x.font = '700 22px Barlow SC, system-ui, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('TR', 20, 160);
     x.strokeStyle = '#181818'; x.lineWidth = 6; x.strokeRect(3, 3, 250, 178);
     const p = anahtar.trim().split(/\s+/);
     const ust = p.length >= 3 ? `${p[0]} ${p[1]}` : p[0] ?? '', alt = p.length >= 3 ? p.slice(2).join(' ') : p.slice(1).join(' ');
-    x.fillStyle = '#141414'; x.font = '700 64px system-ui, Arial';
+    x.fillStyle = '#141414'; x.font = '700 64px Barlow C, system-ui, Arial';
     x.fillText(ust.slice(0, 7), 148, 56); x.fillText(alt.slice(0, 7), 148, 132);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     mat = new THREE.MeshBasicMaterial({ map: t });
@@ -1340,20 +1340,20 @@ export function gostergeKur(L) {
       x.fillStyle = yan ? (t > 0.85 ? '#ff3b30' : t > 0.65 ? '#ffb020' : '#e8f1ff') : '#1a2029';
       x.fillRect(bx, 50 * s - bh, bw, bh);
     }
-    x.fillStyle = '#7f8a99'; x.font = `600 ${12 * s}px system-ui, Arial`; x.textAlign = 'left';
+    x.fillStyle = '#7f8a99'; x.font = `600 ${12 * s}px Barlow SC, system-ui, Arial`; x.textAlign = 'left';
     for (let k = 0; k <= 14; k += 2) x.fillText(String(k), 16 * s + (k / 14) * (W - 40 * s), 66 * s);
     // hız
-    x.fillStyle = '#ffffff'; x.textAlign = 'right'; x.font = `700 ${78 * s}px system-ui, Arial`;
+    x.fillStyle = '#ffffff'; x.textAlign = 'right'; x.font = `700 ${78 * s}px Barlow C, system-ui, Arial`;
     x.fillText(String(Math.round(d.hiz)), W * 0.66, H * 0.80);
-    x.fillStyle = '#8fa0b4'; x.font = `600 ${15 * s}px system-ui, Arial`; x.textAlign = 'left';
-    x.fillText('km/h', W * 0.68, H * 0.80);
+    x.fillStyle = '#8fa0b4'; x.font = `600 ${15 * s}px Barlow SC, system-ui, Arial`; x.textAlign = 'left';
+    x.fillText('km/sa', W * 0.68, H * 0.80);
     // vites
     x.strokeStyle = '#3a4656'; x.lineWidth = 2 * s; x.strokeRect(W * 0.80, H * 0.46, W * 0.15, H * 0.38);
-    x.fillStyle = d.vites === 'N' ? '#3ddc84' : '#ffffff'; x.textAlign = 'center'; x.font = `700 ${50 * s}px system-ui, Arial`;
+    x.fillStyle = d.vites === 'N' ? '#3ddc84' : '#ffffff'; x.textAlign = 'center'; x.font = `700 ${50 * s}px Barlow C, system-ui, Arial`;
     x.fillText(String(d.vites), W * 0.875, H * 0.80);
     // alt bilgi
-    x.fillStyle = '#5d6b7c'; x.font = `600 ${12 * s}px system-ui, Arial`; x.textAlign = 'left';
-    x.fillText('SPORT', 16 * s, H - 10 * s);
+    x.fillStyle = '#5d6b7c'; x.font = `600 ${12 * s}px Barlow SC, system-ui, Arial`; x.textAlign = 'left';
+    x.fillText('SPOR', 16 * s, H - 10 * s);
     tex.needsUpdate = true;
   }
   ciz();

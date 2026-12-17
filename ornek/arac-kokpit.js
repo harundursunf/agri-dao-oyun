@@ -193,36 +193,36 @@ function ekranlarKur({ mobil, tema, maxKmh, maxRpm }) {
     // kırmızı bölge işareti ve çentikler
     x.lineWidth = 3; x.strokeStyle = VURGU;
     x.beginPath(); x.arc(cx, cy, r + 14, a0 + (a1 - a0) * kirmizi, a1); x.stroke();
-    x.fillStyle = '#8a93a0'; x.font = '600 20px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#8a93a0'; x.font = '600 20px Barlow SC, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
     const adim = Math.round(maxRpm / 1000);
     for (let i = 0; i <= adim; i++) {
       const a = a0 + (a1 - a0) * (i * 1000 / maxRpm);
       x.fillText(String(i), cx + Math.cos(a) * (r - 34), cy + Math.sin(a) * (r - 34));
     }
     // hız
-    x.fillStyle = '#ffffff'; x.font = '700 128px system-ui, sans-serif'; x.textBaseline = 'alphabetic';
+    x.fillStyle = '#ffffff'; x.font = '700 128px Barlow C, system-ui, sans-serif'; x.textBaseline = 'alphabetic';
     x.fillText(String(Math.round(durum.kmh)), cx, cy + 30);
-    x.fillStyle = '#9aa3ae'; x.font = '600 26px system-ui, sans-serif';
+    x.fillStyle = '#9aa3ae'; x.font = '600 26px Barlow SC, system-ui, sans-serif';
     x.fillText('km/sa', cx, cy + 70);
-    x.fillStyle = '#5d6672'; x.font = '600 18px system-ui, sans-serif';
+    x.fillStyle = '#5d6672'; x.font = '600 18px Barlow SC, system-ui, sans-serif';
     x.fillText('x1000 dev/dk', cx, cy - 92);
     // sol: saat, sıcaklık, sürüş kipi, yakıt
     x.textAlign = 'left';
-    x.fillStyle = '#e8edf3'; x.font = '600 34px system-ui, sans-serif'; x.fillText(durum.saat, 58, 92);
-    x.fillStyle = '#9aa3ae'; x.font = '500 24px system-ui, sans-serif'; x.fillText('4 °C', 60, 130);
-    x.fillStyle = VURGU; x.font = '800 24px system-ui, sans-serif'; x.fillText(tema.surusKipi ?? 'SPOR', 60, 190);
-    x.fillStyle = '#7c8591'; x.font = '600 18px system-ui, sans-serif'; x.fillText('YAKIT', 60, 268);
+    x.fillStyle = '#e8edf3'; x.font = '600 34px Barlow SC, system-ui, sans-serif'; x.fillText(durum.saat, 58, 92);
+    x.fillStyle = '#9aa3ae'; x.font = '500 24px Barlow SC, system-ui, sans-serif'; x.fillText('4 °C', 60, 130);
+    x.fillStyle = VURGU; x.font = '800 24px Barlow SC, system-ui, sans-serif'; x.fillText(tema.surusKipi ?? 'SPOR', 60, 190);
+    x.fillStyle = '#7c8591'; x.font = '600 18px Barlow SC, system-ui, sans-serif'; x.fillText('YAKIT', 60, 268);
     x.fillStyle = '#1b1f26'; yuvarlak(x, 60, 282, 190, 12, 6); x.fill();
     x.fillStyle = '#e8edf3'; yuvarlak(x, 60, 282, 190 * durum.yakit, 12, 6); x.fill();
     // sağ: vites, menzil, kilometre
     x.textAlign = 'right';
     const v = durum.vites;
-    x.font = '800 92px system-ui, sans-serif'; x.fillStyle = v === 'R' ? '#ffd23f' : '#ffffff';
+    x.font = '800 92px Barlow C, system-ui, sans-serif'; x.fillStyle = v === 'R' ? '#ffd23f' : '#ffffff';
     x.fillText(v.startsWith('D') ? 'D' : v, W - 92, 152);
-    if (v.startsWith('D') && v.length > 1) { x.font = '700 34px system-ui, sans-serif'; x.fillStyle = '#9aa3ae'; x.fillText(v.slice(1), W - 58, 152); }
-    x.fillStyle = '#7c8591'; x.font = '600 18px system-ui, sans-serif'; x.fillText('MENZİL', W - 60, 220);
-    x.fillStyle = '#e8edf3'; x.font = '600 30px system-ui, sans-serif'; x.fillText(`${Math.round(520 * durum.yakit)} km`, W - 60, 256);
-    x.fillStyle = '#5d6672'; x.font = '500 20px system-ui, sans-serif'; x.fillText(`${durum.km.toLocaleString('tr-TR')} km`, W - 60, 300);
+    if (v.startsWith('D') && v.length > 1) { x.font = '700 34px Barlow SC, system-ui, sans-serif'; x.fillStyle = '#9aa3ae'; x.fillText(v.slice(1), W - 58, 152); }
+    x.fillStyle = '#7c8591'; x.font = '600 18px Barlow SC, system-ui, sans-serif'; x.fillText('MENZİL', W - 60, 220);
+    x.fillStyle = '#e8edf3'; x.font = '600 30px Barlow SC, system-ui, sans-serif'; x.fillText(`${Math.round(520 * durum.yakit)} km`, W - 60, 256);
+    x.fillStyle = '#5d6672'; x.font = '500 20px Barlow SC, system-ui, sans-serif'; x.fillText(`${durum.km.toLocaleString('tr-TR')} km`, W - 60, 300);
     // üst kenar ince vurgu çizgisi
     x.fillStyle = VURGU; x.globalAlpha = 0.85; x.fillRect(W / 2 - 60, 18, 120, 3); x.globalAlpha = 1;
     gT.needsUpdate = true;
@@ -249,31 +249,31 @@ function ekranlarKur({ mobil, tema, maxKmh, maxRpm }) {
     x.restore();
     // rota kartı
     x.fillStyle = 'rgba(8,10,14,0.88)'; yuvarlak(x, mx + 18, my + 16, 300, 84, 14); x.fill();
-    x.fillStyle = '#ffffff'; x.font = '700 30px system-ui, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    x.fillStyle = '#ffffff'; x.font = '700 30px Barlow SC, system-ui, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
     x.fillText('↱  350 m', mx + 36, my + 54);
-    x.fillStyle = '#a7b0bb'; x.font = '500 21px system-ui, sans-serif'; x.fillText('İshak Paşa Sarayı · 5,2 km', mx + 36, my + 86);
+    x.fillStyle = '#a7b0bb'; x.font = '500 21px Barlow SC, system-ui, sans-serif'; x.fillText('İshak Paşa Sarayı · 5,2 km', mx + 36, my + 86);
     // radyo kartı (sol)
     x.fillStyle = '#151a21'; yuvarlak(x, 18, 56, 324, H - 152, 18); x.fill();
     const kg = x.createLinearGradient(40, 80, 160, 200); kg.addColorStop(0, VURGU); kg.addColorStop(1, '#5a0d12');
     x.fillStyle = kg; yuvarlak(x, 40, 78, 112, 112, 12); x.fill();
-    x.fillStyle = '#ffffff'; x.font = '800 44px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText('FM', 96, 150);
+    x.fillStyle = '#ffffff'; x.font = '800 44px Barlow C, system-ui, sans-serif'; x.textAlign = 'center'; x.fillText('FM', 96, 150);
     x.textAlign = 'left';
-    x.fillStyle = '#ffffff'; x.font = '700 50px system-ui, sans-serif'; x.fillText('90,7', 170, 128);
-    x.fillStyle = '#a7b0bb'; x.font = '600 24px system-ui, sans-serif'; x.fillText('FM', 280, 128);
-    x.fillStyle = '#d5dbe2'; x.font = '600 24px system-ui, sans-serif'; x.fillText('Radyo Ağrı', 170, 170);
-    x.fillStyle = '#7c8591'; x.font = '500 20px system-ui, sans-serif'; x.fillText('Türkü saati', 40, 236);
+    x.fillStyle = '#ffffff'; x.font = '700 50px Barlow C, system-ui, sans-serif'; x.fillText('90,7', 170, 128);
+    x.fillStyle = '#a7b0bb'; x.font = '600 24px Barlow SC, system-ui, sans-serif'; x.fillText('FM', 280, 128);
+    x.fillStyle = '#d5dbe2'; x.font = '600 24px Barlow SC, system-ui, sans-serif'; x.fillText('Radyo Ağrı', 170, 170);
+    x.fillStyle = '#7c8591'; x.font = '500 20px Barlow SC, system-ui, sans-serif'; x.fillText('Türkü saati', 40, 236);
     for (let i = 0; i < 4; i++) { x.fillStyle = i === 1 ? '#2a323d' : '#1d232b'; yuvarlak(x, 40 + i * 74, 258, 62, 62, 12); x.fill(); }
-    x.fillStyle = '#e8edf3'; x.font = '700 26px system-ui, sans-serif'; x.textAlign = 'center';
+    x.fillStyle = '#e8edf3'; x.font = '700 26px Barlow SC, system-ui, sans-serif'; x.textAlign = 'center';
     ['⏮', '❚❚', '⏭', '♥'].forEach((t, i) => x.fillText(t, 71 + i * 74, 298));
     x.fillStyle = '#1d232b'; yuvarlak(x, 40, 346, 282, 8, 4); x.fill();
     x.fillStyle = VURGU; yuvarlak(x, 40, 346, 120, 8, 4); x.fill();
     // üst durum çubuğu
-    x.textAlign = 'left'; x.fillStyle = '#e8edf3'; x.font = '600 26px system-ui, sans-serif'; x.fillText(durum.saat, 22, 38);
-    x.textAlign = 'right'; x.fillStyle = '#a7b0bb'; x.font = '500 22px system-ui, sans-serif'; x.fillText('4 °C   ⚑ 04 Ağrı', W - 22, 38);
+    x.textAlign = 'left'; x.fillStyle = '#e8edf3'; x.font = '600 26px Barlow SC, system-ui, sans-serif'; x.fillText(durum.saat, 22, 38);
+    x.textAlign = 'right'; x.fillStyle = '#a7b0bb'; x.font = '500 22px Barlow SC, system-ui, sans-serif'; x.fillText('4 °C   ⚑ 04 Ağrı', W - 22, 38);
     // alt simge şeridi
     x.fillStyle = '#10141a'; x.fillRect(0, H - 80, W, 80);
     const simge = ['⌂', '➤', '✆', '♫', '❄', '⚙'];
-    x.textAlign = 'center'; x.font = '600 34px system-ui, sans-serif';
+    x.textAlign = 'center'; x.font = '600 34px Barlow SC, system-ui, sans-serif';
     simge.forEach((t, i) => { const sx = 92 + i * 168; x.fillStyle = i === 1 ? '#2f9bff' : '#c4ccd5'; x.fillText(t, sx, H - 28); });
     x.fillStyle = VURGU; x.fillRect(92 + 168 - 30, H - 8, 60, 4);
     oT.needsUpdate = true;

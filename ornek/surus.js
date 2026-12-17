@@ -6,6 +6,9 @@
 // çekiş sınırı ve patinaj. AraziSurus (4x4): dört teker ayrı yaylı süspansiyon, 4H/4L, çamur batması. DOM yok.
 // Lambalar ve ses için durum: stop (fren yapılıyor), geriVites, abs, vitesOlay (+1 büyüt, −1 küçült; okuyan sıfırlar), onKayma.
 
+// Çarpışma olayı (kivilcim.js dinler): bina ya da engel teması sürdükçe her karede (surus, x, z, sonDarbe, |hız|)
+export const carpmaOlay = { dinleyici: null };
+
 const VITES_ESIK = [0, 7.5, 13.5, 19.5, 25.0, 32.0]; // m/s (1..5. vitesler)
 
 // Zemin türüne göre tutunma (1 = kuru asfalt), yuvarlanma direnci (m/s²) ve pürüz (4x4 süspansiyonu için tümsek genliği, m)
@@ -315,6 +318,11 @@ export class Surus {
       this.yanalHiz *= 0.3;
     } else if (binaCarpti || ekEngel) {
       if (Math.abs(this.hiz) > 4.8) this.sonDarbe = Math.min(3, Math.abs(this.hiz) / 5.5);
+      if (carpmaOlay.dinleyici && Math.abs(this.hiz) > 2.2) { // kıvılcım: vuran ön köşe (yalnız biri değiyorsa), yoksa burun
+        const ic = (px, pz) => this.dizin.icinde(px, pz) || (Z.engelMi ? Z.engelMi(px, pz) : false);
+        const sol = ic(solOnX, solOnZ), sag = ic(sagOnX, sagOnZ), tek = sol !== sag;
+        carpmaOlay.dinleyici(this, tek ? (sol ? solOnX : sagOnX) : burunX, tek ? (sol ? solOnZ : sagOnZ) : burunZ, this.sonDarbe, Math.abs(this.hiz));
+      }
       const kenar = binaCarpti ? this.dizin.enYakinKenar?.(burunX, burunZ, 6) : null;
       if (kenar) {
         const { nx: wnx, nz: wnz } = kenar;

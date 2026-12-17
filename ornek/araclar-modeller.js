@@ -319,11 +319,11 @@ function plakaMalzemesi(metin) {
       x.fillStyle = '#ffffff'; x.fillRect(4, 12, 24, 6);
       x.fillStyle = '#c83428'; x.fillRect(4, 18, 24, 6);
     }
-    x.fillStyle = '#ffffff'; x.font = '700 16px system-ui, Arial, sans-serif';
+    x.fillStyle = '#ffffff'; x.font = '700 16px Barlow SC, system-ui, Arial, sans-serif';
     x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillText(iranMi ? 'IR' : 'TR', 16, 46);
     x.strokeStyle = '#181818'; x.lineWidth = 4; x.strokeRect(2, 2, 252, 60);
-    x.fillStyle = '#141414'; x.font = `700 ${goster.length > 10 ? 27 : 33}px system-ui, Arial, sans-serif`;
+    x.fillStyle = '#141414'; x.font = `700 ${goster.length > 10 ? 27 : 33}px Barlow C, system-ui, Arial, sans-serif`;
     x.fillText(goster, 144, 34);
     tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;

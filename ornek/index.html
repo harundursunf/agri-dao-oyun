@@ -88,7 +88,7 @@
   #fisTamam { width: 100%; margin-top: 9px; background: var(--alt); color: #1b1612; border: 0; border-radius: 4px; padding: 6px; font: 700 12.5px var(--yazi); cursor: pointer; }
 
   /* Kompakt Telefon (sağda, hız göstergesinin üstünde) */
-  #telefon { position: fixed; top: 212px; right: 10px; width: 286px; max-height: calc(100vh - 294px); display: none; flex-direction: column; background: var(--bg2); color: var(--fg); border: 1px solid rgba(226, 183, 74, 0.6); border-radius: 10px; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.55); z-index: 8; }
+  #telefon { position: fixed; top: 212px; right: 10px; width: 286px; max-height: calc(100vh - 330px); display: none; flex-direction: column; background: var(--bg2); color: var(--fg); border: 1px solid rgba(226, 183, 74, 0.6); border-radius: 10px; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.55); z-index: 8; }
   #telUst { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(12, 10, 8, 0.9); border-bottom: 1px solid var(--bd); font-size: 12px; }
   #telUst b { color: var(--alt); }
   #telKapat { background: transparent; border: 0; color: var(--mut); font-size: 14px; cursor: pointer; padding: 0 2px; }
@@ -166,7 +166,7 @@
   #dokunmatik #dokEylem:not(.hazir) { opacity: 0.6; }
   #dokunmatik #dokEylem.hazir { background: var(--dAltin); color: #1b160f; text-shadow: none; animation: dokNabiz 1.2s ease-in-out infinite; }
   @keyframes dokNabiz { 50% { box-shadow: 0 0 0 5px rgba(232,180,55,0.3); } }
-  #dokMakine { position: fixed; right: calc(12px + var(--gr)); bottom: calc(var(--dGazH) + 22px + var(--gb)); pointer-events: auto; touch-action: none; }
+  #dokMakine { position: fixed; right: calc(124px + var(--gr)); bottom: calc(var(--dGazH) + 22px + var(--gb)); pointer-events: auto; touch-action: none; } /* sağdaki Harita/Telefon/Garaj düğmelerinin solunda */
   .dokGrup { display: none; grid-template-columns: repeat(4, 60px); gap: 5px; }
   #dokMakine .dokGrup button { height: 36px; border-radius: 18px; padding: 0 3px; font-size: 10.5px; letter-spacing: 0.02em; text-transform: none; }
   #dokYatay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; background: rgba(12,10,8,0.94); color: var(--fg); font: 700 20px var(--yazi); z-index: 30; pointer-events: auto; }
