@@ -1,0 +1,215 @@
+{
+ "klipler": {
+  "a0": {
+   "sure": 1.92,
+   "soz": "Lawo, were çayekê vexwe!",
+   "kim": "apo",
+   "bas": 0
+  },
+  "a1": {
+   "sure": 3.1,
+   "soz": "Bı xêr hatî, lawo! Were, rûne. Çayeke germ vexwe.",
+   "kim": "apo",
+   "bas": 2.48
+  },
+  "a2": {
+   "sure": 2.95,
+   "soz": "Şıkır jı Xwedê re, baş ım. Tu jı ku derê têyî?",
+   "kim": "apo",
+   "bas": 6.62
+  },
+  "a3": {
+   "sure": 2.86,
+   "soz": "Bazîd xweş e, lê hewaya vır paqıjtır e.",
+   "kim": "apo",
+   "bas": 10.85
+  },
+  "a4": {
+   "sure": 2.97,
+   "soz": "Rêya Îdırê dırêj e, lê bı vê çayê xweş dıbe.",
+   "kim": "apo",
+   "bas": 14.77
+  },
+  "a5": {
+   "sure": 3.27,
+   "soz": "Fermo, çaya te. Germ e, hêdî vexwe.",
+   "kim": "apo",
+   "bas": 18.5
+  },
+  "a6": {
+   "sure": 4.55,
+   "soz": "Ha ha! Salên berê mın bı henekî ev nav lı dîwêr nıvîsand.",
+   "kim": "apo",
+   "bas": 22.37
+  },
+  "a7": {
+   "sure": 6.07,
+   "soz": "Dıgotın lı Amerîkayê qehwexaneyeke mezın bı vî navî heye. Mın jî got: çıma lı Bazîdê tune be?",
+   "kim": "apo",
+   "bas": 27.59
+  },
+  "a8": {
+   "sure": 5.27,
+   "soz": "Na, lawo! Lı vır tenê çaya semawerê heye. Starbaksê me bı çayê dıxebıte!",
+   "kim": "apo",
+   "bas": 34.44
+  },
+  "a9": {
+   "sure": 4.27,
+   "soz": "Nıha her kes tê, lı ber dîwêr wêne dıkışîne. Tu jî wêneyekî bıkışîne!",
+   "kim": "apo",
+   "bas": 40.62
+  },
+  "a10": {
+   "sure": 7,
+   "soz": "Ew Çıyayê Agırî ye. Kalên me dıgotın, carekê agır jê derketıye, loma navê wî Agırî ye.",
+   "kim": "apo",
+   "bas": 45.97
+  },
+  "a11": {
+   "sure": 6.43,
+   "soz": "Û keştıya Nûh pêxember… Hınek dıbêjın lı Cûdî ye, hınek dıbêjın lı vır e, lı nêzîkî Meşarê.",
+   "kim": "apo",
+   "bas": 53.77
+  },
+  "a12": {
+   "sure": 3.98,
+   "soz": "Rê lı alıyê başûr e. Lı nexşeyê bınêre, lawo.",
+   "kim": "apo",
+   "bas": 60.72
+  },
+  "a13": {
+   "sure": 2.22,
+   "soz": "Çıya her dem lı vır e, lı benda te ye.",
+   "kim": "apo",
+   "bas": 65.5
+  },
+  "a14": {
+   "sure": 1,
+   "soz": "Tıştekî dın heye, lawo?",
+   "kim": "apo",
+   "bas": 68.91
+  },
+  "a15": {
+   "sure": 3.26,
+   "soz": "Lawo, berî ku tu bıçî, daxwazeke mın jı te heye.",
+   "kim": "apo",
+   "bas": 70.82
+  },
+  "a16": {
+   "sure": 5.74,
+   "soz": "Şekırê mın xılas bûye. Heke tu vegerî Bazîdê, jı çarşıyê jı mın re kîsıkek şekır bîne.",
+   "kim": "apo",
+   "bas": 74.89
+  },
+  "a17": {
+   "sure": 1.29,
+   "soz": "Xwedê jı te razî be!",
+   "kim": "apo",
+   "bas": 81.44
+  },
+  "a18": {
+   "sure": 0.77,
+   "soz": "Ne xem e, lawo.",
+   "kim": "apo",
+   "bas": 83.41
+  },
+  "a19": {
+   "sure": 1.83,
+   "soz": "Rêya te vekırî be! Dîsa were.",
+   "kim": "apo",
+   "bas": 84.78
+  },
+  "a20": {
+   "sure": 4.31,
+   "soz": "Ha, dîsa tu hatî! Bı xêr hatî. Rûne, çay amade ye.",
+   "kim": "apo",
+   "bas": 87.19
+  },
+  "a21": {
+   "sure": 3.4,
+   "soz": "Destê te sax be, lawo! Êdî çaya te her dem lı ser mın e.",
+   "kim": "apo",
+   "bas": 92.34
+  },
+  "a22": {
+   "sure": 3.5,
+   "soz": "Şekır hê nehat? Ne xem e, çay bê şekır jî xweş e!",
+   "kim": "apo",
+   "bas": 96.48
+  },
+  "o1": {
+   "sure": 1.9,
+   "soz": "Sax bî, apo. Tu çawa yî?",
+   "kim": "oyuncu",
+   "bas": 0
+  },
+  "o2": {
+   "sure": 1.44,
+   "soz": "Ez jı Bazîdê têm.",
+   "kim": "oyuncu",
+   "bas": 2.17
+  },
+  "o3": {
+   "sure": 1.16,
+   "soz": "Ez dıçım Îdırê.",
+   "kim": "oyuncu",
+   "bas": 4.24
+  },
+  "o4": {
+   "sure": 4.01,
+   "soz": "Apo, ev nıvîsa lı ser dîwêr çı ye? Starbaks?",
+   "kim": "oyuncu",
+   "bas": 6.09
+  },
+  "o5": {
+   "sure": 2.89,
+   "soz": "Çıyayê Agırî jı vır çıqas xweş xuya dıke!",
+   "kim": "oyuncu",
+   "bas": 10.77
+  },
+  "o6": {
+   "sure": 1.28,
+   "soz": "Dıvê ez herım, apo.",
+   "kim": "oyuncu",
+   "bas": 14.25
+  },
+  "o7": {
+   "sure": 0.84,
+   "soz": "Qehwe jî heye?",
+   "kim": "oyuncu",
+   "bas": 16.29
+  },
+  "o8": {
+   "sure": 1.37,
+   "soz": "Ez dıxwazım bıçım wê derê.",
+   "kim": "oyuncu",
+   "bas": 17.73
+  },
+  "o9": {
+   "sure": 1.1,
+   "soz": "Belkî rojekê.",
+   "kim": "oyuncu",
+   "bas": 19.55
+  },
+  "o10": {
+   "sure": 1.38,
+   "soz": "Baş e, apo, ez ê bînım.",
+   "kim": "oyuncu",
+   "bas": 20.89
+  },
+  "o11": {
+   "sure": 1.22,
+   "soz": "Nıha nıkarım, bıbore.",
+   "kim": "oyuncu",
+   "bas": 22.94
+  },
+  "o12": {
+   "sure": 0.94,
+   "soz": "Apo, mın şekır anî.",
+   "kim": "oyuncu",
+   "bas": 24.97
+  }
+ },
+ "model": "gemini-3.8-flash-tts"
+}

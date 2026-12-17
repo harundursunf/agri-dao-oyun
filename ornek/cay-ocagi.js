@@ -12,6 +12,12 @@ import { AYAR } from './sahne.js';
 import { karakterOlustur } from './karakter.js';
 import { birlestirStatik } from './birlestir.js';
 import { sabitAracEkle } from './arac-engel.js';
+import { konusmaSistemi } from './konusma.js';
+import * as SOHBET from './konusmalar/cay-ocagi.js';
+import { oturanOyuncuKur } from './oturan-oyuncu.js';
+import { DAMGA_YERLERI, BASARIMLAR } from './oyun-ui.js';
+import { DOGAL_NOKTALAR } from './dogal.js';
+import { DAG_NOKTALAR } from './dag.js';
 
 export const YAZI = { baslik: 'STARBUCKS DOğUBAYAZIT', alt: 'ÇAY LOVE YOU', no: '04', bufe: 'BÜFE' };
 
@@ -31,6 +37,37 @@ export const CAY_OCAGI = {
   // haritadan ışınlanma: yolun doğu şeridi, büfenin önü, kuzeye (Iğdır'a) dönük
   durak: { x: YOL_P[0] + DOGU[0] * 2.2, z: YOL_P[1] + DOGU[1] * 2.2, yon: Math.atan2(YD[0], YD[1]) },
 };
+
+// Pasaport damgası (yaklaşınca) ve şeker görevi başarımı: oyun-ui.js listelerine eklenir
+DAMGA_YERLERI.push({ id: 'cay-ocagi', ad: 'Starbucks Doğubayazıt', x: CAY_OCAGI.x, z: CAY_OCAGI.z, r: 30 });
+BASARIMLAR.push({ id: 'apo-seker', ad: 'Apo\'nun Şekeri', aciklama: 'Iğdır yolundaki çay ocağına çarşıdan şeker götür.' });
+
+// Apo ile sohbetin kaydı: ziyaret sayısı ve şeker görevi ('yok' | 'istendi' | 'alindi' | 'verildi' | 'reddetti')
+const KAYIT_ANAHTAR = 'agri.cayOcagi';
+let kayit = null;
+export function apoKaydi() {
+  if (!kayit) { try { kayit = JSON.parse(localStorage.getItem(KAYIT_ANAHTAR)) ?? {}; } catch { kayit = {}; } }
+  kayit.ziyaret ??= 0; kayit.seker ??= 'yok';
+  return kayit;
+}
+const kayitYaz = () => { try { localStorage.setItem(KAYIT_ANAHTAR, JSON.stringify({ ziyaret: kayit.ziyaret, seker: kayit.seker })); } catch {} };
+
+// Şeker görevi: çarşıya yakın bakkal (OSM dukkan:convenience, adsız). Çay ocağı yüklenmeden de çalışır (oyun başında kurulur).
+export const BAKKAL = { x: -3913, z: -3128 };
+export function cayOcagiGorevKur(ctx, oyunUi = null) {
+  const bildir = (y) => oyunUi?.bildir?.(y);
+  ctx.etkilesim.ekle({
+    id: 'apo-seker-bakkal', x: BAKKAL.x, z: BAKKAL.z, r: 14,
+    yazi: 'F · Apo için şeker al',
+    kosul: (c) => c.kip.aktifAd === 'yaya' && apoKaydi().seker === 'istendi',
+    eylem: () => {
+      apoKaydi().seker = 'alindi'; kayitYaz();
+      bildir('Bir torba şeker aldın. Iğdır yolundaki çay ocağına, Apo\'ya götür.');
+      ctx.nav?.hedefAyarla?.({ x: CAY_OCAGI.durak.x, z: CAY_OCAGI.durak.z, ad: CAY_OCAGI.ad });
+    },
+  });
+  return true;
+}
 
 // Yapı ölçüleri (fotoğraftan: cephe en/boy ≈ 2,5)
 const W = 7.6, H = 3.0, D = 4.4, T = 0.22;
@@ -257,7 +294,8 @@ function serilmisAg(lx0, lz0, lx1, lz1, nx, nz, yer, renk, alfa = null) {
   return g;
 }
 
-export function cayOcagiKur(zemin, { maxAniso = 4, etkilesim = null, bildir = null } = {}) {
+export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } = {}) {
+  const bildir = (y) => oyunUi?.bildir?.(y);
   const mobil = !!AYAR.mobil;
   const grup = new THREE.Group(); grup.name = 'cay_ocagi';
   const { x: X0, z: Z0, yon } = CAY_OCAGI;
@@ -377,7 +415,22 @@ export function cayOcagiKur(zemin, { maxAniso = 4, etkilesim = null, bildir = nu
   // nefes/baş hareketi yalnız çizildiği karelerde (döngüye ayrıca bağlanmaz)
   let son = 0;
   const amcaAg = amca.grup.getObjectByProperty('isSkinnedMesh', true);
-  if (amcaAg) amcaAg.onBeforeRender = () => { const t = performance.now(); if (son > 0 && t - son < 8) return; const dt = son > 0 ? Math.min(0.1, (t - son) / 1000) : 0.016; son = t; amca.animasyon(dt, { oturuyor: true }); };
+  const amcaBas = amca.grup.getObjectByName('bas'), amcaBoyun = amca.grup.getObjectByName('boyun');
+  const sohbet = { aktif: false, apo: 0, oyuncu: 0, t: 0 };
+  const _b = new THREE.Vector3();
+  if (amcaAg) amcaAg.onBeforeRender = () => {
+    const t = performance.now(); if (son > 0 && t - son < 8) return;
+    const dt = son > 0 ? Math.min(0.1, (t - son) / 1000) : 0.016; son = t;
+    amca.animasyon(dt, { oturuyor: true });
+    if (!sohbet.aktif || !amcaBas) return;
+    // oyuncunun başına dön (amca yerelinde), konuşurken baş salla
+    sohbet.t += dt;
+    const h = amca.grup.worldToLocal(oturan.basKonum(_b));
+    const yaw = Math.max(-1.1, Math.min(1.1, Math.atan2(h.x, h.z)));
+    const egim = Math.max(-0.3, Math.min(0.3, -Math.atan2(h.y - 1.15, Math.hypot(h.x, h.z)))) + Math.sin(sohbet.t * 7.5) * 0.06 * sohbet.apo;
+    if (amcaBoyun) amcaBoyun.rotation.y = yaw * 0.4;
+    amcaBas.rotation.set(egim, yaw * 0.6, Math.sin(sohbet.t * 3.1) * 0.03 * sohbet.apo);
+  };
 
   birlestirStatik(yapi); birlestirStatik(ic); birlestirStatik(masa);
 
@@ -388,18 +441,110 @@ export function cayOcagiKur(zemin, { maxAniso = 4, etkilesim = null, bildir = nu
     [masa.position.x, masa.position.z, 0.34, 0.34],
   ]) sabitAracEkle(grup, { kutu: { cx, cz, hx, hz, ymin: -1, ymax: H + 0.3 } });
 
-  const [ex, ez] = dunya(2.5, 2.2);
-  if (etkilesim) etkilesim.ekle({
-    id: 'cay-ocagi', x: ex, z: ez, r: 5,
-    yazi: 'F · Çay iç',
-    kosul: (c) => c.kip.aktifAd === 'yaya',
-    eylem: () => bildir?.('Amca semaverden taze demledi: Ağrı Dağı\'na karşı bir ince belli çay ☕'),
+  // ---- Apo ile sohbet (konusma.js, konusmalar/cay-ocagi.js) ----
+  // Sohbet düzeni: Apo sandalyesini oyuncuya çevirir, pembe sandalye masanın karşısına gelir, oyuncu oturur; bitince fotoğraftaki düzen
+  const DUZEN = {
+    foto:   { s1: [2.0, 1.45, -0.25], s2: [3.55, 1.05, -0.5], masa: [2.78, 0.75, 0.12] },
+    sohbet: { s1: [2.0, 1.45, 0.75], s2: [3.55, 1.75, -1.76], masa: [2.8, 1.2, 0.3] },
+  };
+  const duzen = (ad) => {
+    for (const [n, [x, z, r]] of Object.entries(DUZEN[ad])) { const o = { s1, s2, masa }[n]; o.position.set(x, yer(x, z, 0), z); o.rotation.y = r; }
+    grup.updateMatrixWorld(true);
+  };
+  const oturan = oturanOyuncuKur({ oturakUst, oturakEn: SANDALYE.en, mobil });
+  s2.add(oturan.grup);
+  const oyuncuCayi = cayBardagi(cayM, camM, tabakM); oyuncuCayi.position.set(0.2, 0.728, 0.05); oyuncuCayi.visible = false; masa.add(oyuncuCayi);
+
+  // kamera çekimleri (dünya): konuşanın omzunun üstünden, geniş, cephe, dağ, masa
+  const L = (x, y, z) => grup.localToWorld(new THREE.Vector3(x, y, z));
+  const apoBas = (v = new THREE.Vector3()) => (amcaBas ? amcaBas.getWorldPosition(v).add(_b.set(0, 0.1, 0)) : L(2.0, 1.2, 1.45));
+  const yolYonu = () => L(0, 0, 1).sub(L(0, 0, 0)).normalize();
+  function omuzdan(konusan, dinleyen, fov = 36) { // dinleyenin arkasından konuşana
+    const yon = konusan.clone().sub(dinleyen); yon.y = 0; yon.normalize();
+    const yan = new THREE.Vector3(-yon.z, 0, yon.x); if (yan.dot(yolYonu()) < 0) yan.negate();
+    const poz = dinleyen.clone().addScaledVector(yon, -1.05).addScaledVector(yan, 0.55); poz.y += 0.16;
+    return { poz, bak: konusan.clone().add(_b.set(0, -0.06, 0)), fov, kayma: yon.clone().multiplyScalar(0.02) };
+  }
+  const zirve = DAG_NOKTALAR.zirve;
+  function cekim(ad) {
+    const a = apoBas(new THREE.Vector3()), o = oturan.basKonum(new THREE.Vector3());
+    if (ad === 'apo') return omuzdan(a, o);
+    if (ad === 'oyuncu') return omuzdan(o, a);
+    if (ad === 'genis') { const poz = L(2.85, 1.55, 6.4), bak = L(2.8, 0.95, 1.4); return { poz, bak, fov: 42, kayma: bak.clone().sub(poz).normalize().multiplyScalar(0.05) }; }
+    if (ad === 'cephe') { const poz = L(0.3, 1.6, 8.2), bak = L(0.3, 2.05, 0); return { poz, bak, fov: 50, kayma: bak.clone().sub(poz).normalize().multiplyScalar(0.12) }; }
+    if (ad === 'masa') return { poz: L(2.75, 1.3, 3.3), bak: L(2.78, 0.82, 1.3), fov: 40, kayma: new THREE.Vector3(0, -0.012, 0) };
+    if (ad === 'dag') { // yapının sağından Ağrı Dağı'na (zirve buradan doğuda, yapının ardında)
+      const poz = L(6.8, 1.5, 3.4), hedef = new THREE.Vector3(zirve.x, 4300, zirve.z);
+      const bak = poz.clone().add(hedef.sub(poz).normalize().multiplyScalar(60));
+      return { poz, bak, fov: 40, kayma: new THREE.Vector3(0, 0.03, 0) };
+    }
+    return omuzdan(a, o);
+  }
+  const eylemler = {
+    cayKoy: () => { oyuncuCayi.visible = true; },
+    fotoIpucu: () => bildir('İpucu: P ile fotoğraf moduna geç, duvarın önünde bir fotoğraf çek.'),
+    durupinarYolu: () => {
+      const n = DOGAL_NOKTALAR.nuh;
+      ctx.nav?.hedefAyarla?.({ x: n.x + 68, z: n.z - 22, ad: "Durupınar (Nuh'un Gemisi)" });
+      bildir("Yol tarifi: Durupınar (Nuh'un Gemisi)");
+    },
+    sekerGorevi: (d) => {
+      d.seker = 'istendi'; kayitYaz();
+      ctx.nav?.hedefAyarla?.({ x: BAKKAL.x, z: BAKKAL.z, ad: 'Çarşıdaki bakkal (şeker)' });
+      bildir('Görev: Doğubayazıt çarşısındaki bakkaldan Apo için şeker al.');
+    },
+    sekerRet: (d) => { d.seker = 'reddetti'; kayitYaz(); },
+    sekerTeslim: (d) => { d.seker = 'verildi'; kayitYaz(); oyunUi?.basarimAc?.('apo-seker'); bildir('Apo\'nun şekerini getirdin. Bu büfede çay artık hep bedava!'); },
+  };
+  const _k = new THREE.Vector3();
+  const sahne = {
+    cekim,
+    get konum() { const p = s2.getWorldPosition(_k); return { x: p.x, y: p.y, z: p.z, yon: s2.rotation.y + yon }; },
+    konusuyor(kim, seviye, dt) {
+      sohbet.apo = kim === 'apo' ? seviye : 0; sohbet.oyuncu = kim === 'oyuncu' ? seviye : 0;
+      oturan.guncelle(dt, apoBas(new THREE.Vector3()), sohbet.oyuncu);
+    },
+  };
+  async function sohbetBaslat() {
+    if (!ctx || ctx.konusma?.aktif || sohbet.aktif) return;
+    const k = konusmaSistemi(ctx);
+    sohbet.aktif = true;
+    duzen('sohbet');
+    await oturan.hazirla();
+    oturan.goster(true);
+    const d = apoKaydi();
+    const [kx, kz] = dunya(3.7, 3.0);
+    k.baslat({
+      ad: 'cay-ocagi', veri: SOHBET, durum: d, sahne, eylemler,
+      kalkis: { x: kx, z: kz, yon: yon + Math.PI }, // büfeye dönük kalkar: kamera yol tarafında kalır (duvarın içine girmez)
+      bitince: (dd) => {
+        dd.ziyaret = (dd.ziyaret ?? 0) + 1; kayitYaz();
+        sohbet.aktif = false; oturan.goster(false); oyuncuCayi.visible = false;
+        if (amcaBas) { amcaBas.rotation.set(0, 0, 0); amcaBoyun?.rotation.set(0, 0, 0); }
+        duzen('foto');
+      },
+    });
+  }
+  const [ex, ez] = dunya(2.7, 2.1);
+  ctx?.etkilesim?.ekle({
+    id: 'cay-ocagi', x: ex, z: ez, r: 4.5,
+    yazi: 'F · Apo ile sohbet et',
+    kosul: (c) => c.kip.aktifAd === 'yaya' && !c.konusma?.aktif,
+    eylem: () => { sohbetBaslat(); },
   });
 
+  // oyuncu yaya olarak yaklaşınca (araçtan inince) Apo seslenir: "Lawo, were çayekê vexwe!"
+  let seslendi = false;
   function guncelle(px, pz) {
     const d = Math.hypot(px - X0, pz - Z0);
     grup.visible = d < 2600;
-    amca.grup.visible = ic.visible = masa.visible = d < 420;
+    amca.grup.visible = ic.visible = masa.visible = d < 420 || sohbet.aktif;
+    if (!ctx) return;
+    if (d > 70) seslendi = false;
+    else if (!seslendi && d < 24 && ctx.kip.aktifAd === 'yaya' && !ctx.konusma?.aktif) {
+      seslendi = true;
+      konusmaSistemi(ctx).seslen({ ad: 'cay-ocagi', veri: SOHBET }, 'a0', { konum: () => apoBas(new THREE.Vector3()).add(_b.set(0, 0.35, 0)) });
+    }
   }
-  return { grup, guncelle };
+  return { grup, guncelle, sohbetBaslat };
 }
