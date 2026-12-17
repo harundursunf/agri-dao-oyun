@@ -35,21 +35,31 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
   }
 
   // ---- joystick ----
+  // Yürürken ve diğer kiplerde ekranın sol yarısında nereye dokunulursa joystick oraya gelir (sağ yarı kamera, kip.js)
   const joy = $('dokJoy'), top = $('dokTop');
   let joyId = null, jx0 = 0, jy0 = 0;
-  const joySifirla = () => { joyId = null; top.style.transform = 'translate(0, 0)'; b.sol = b.sag = b.gaz = b.fren = false; };
+  const joySifirla = (e) => { if (e && e.pointerId !== joyId) return; joyId = null; top.style.transform = 'translate(0, 0)'; joy.style.transform = ''; b.sol = b.sag = b.gaz = b.fren = false; };
   joy.addEventListener('pointerdown', (e) => {
     ses.baslat(); joyId = e.pointerId; yakala(joy, e.pointerId);
     const r = joy.getBoundingClientRect(); jx0 = r.left + r.width / 2; jy0 = r.top + r.height / 2;
   });
-  joy.addEventListener('pointermove', (e) => {
+  const tuval = ctx.renderer?.domElement;
+  tuval?.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' || e.clientX >= innerWidth * 0.45 || joyId !== null) return;
+    if (!kok.classList.contains('dok-yaya') && !kok.classList.contains('dok-diger')) return;
+    ses.baslat(); joyId = e.pointerId;
+    const r = joy.getBoundingClientRect();
+    joy.style.transform = `translate(${e.clientX - (r.left + r.width / 2)}px, ${e.clientY - (r.top + r.height / 2)}px)`;
+    jx0 = e.clientX; jy0 = e.clientY;
+  });
+  addEventListener('pointermove', (e) => {
     if (e.pointerId !== joyId) return;
     const R = joy.clientWidth * 0.36, dx = Math.max(-R, Math.min(R, e.clientX - jx0)), dy = Math.max(-R, Math.min(R, e.clientY - jy0));
     top.style.transform = `translate(${dx}px, ${dy}px)`;
     const e2 = R * 0.28;
     b.sol = dx < -e2; b.sag = dx > e2; b.gaz = dy < -e2; b.fren = dy > e2;
   });
-  joy.addEventListener('pointerup', joySifirla); joy.addEventListener('pointercancel', joySifirla);
+  addEventListener('pointerup', joySifirla); addEventListener('pointercancel', joySifirla);
 
   // ---- direksiyon simidi ----
   const dir = $('dokDireksiyon'), simit = dir.querySelector('svg');
