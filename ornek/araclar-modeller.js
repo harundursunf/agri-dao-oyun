@@ -20,6 +20,7 @@ import { sportifOlustur, SPORTIF_SURUS } from './arac-sportif.js';
 import { suvOlustur, SUV_SURUS } from './arac-suv.js';
 import { motorOlustur, MOTOR_SURUS } from './arac-motor.js';
 import { enduroOlustur, ENDURO_SURUS } from './arac-enduro.js';
+import { hiperOlustur, HIPER_SURUS } from './arac-hiper.js';
 import { sedanOlustur } from './arac-sedan.js';
 import { hatchbackOlustur } from './arac-hatchback.js';
 import { kamyonetOlustur, panelvanOlustur } from './arac-ticari.js';
@@ -196,6 +197,15 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#e2671b',
     varsayilanPlaka: '04 EN 450',
     surusAyar: { ...ENDURO_SURUS },
+  },
+  {
+    tur: 'hiper',
+    ad: 'Hiper Sport',
+    etiket: 'Motosiklet',
+    aciklama: 'V4 motorlu en uç süper sport: keskin kırımlı katmanlı kaporta, burunda büyük hava girişleri ve ince LED farlar, uzun füme ön cam, altın çatal ve 330 mm radyal frenler, tek kollu salıncak, motorun altında büyük egzoz ve iki katlı titanyum uç. 299 km/sa.',
+    varsayilanRenk: '#0b0b0d',
+    varsayilanPlaka: '04 HS 1100',
+    surusAyar: { ...HIPER_SURUS },
   },
 ];
 
@@ -2183,6 +2193,7 @@ const KURUCULAR = {
   suv: (b, s) => suvOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   motor: (b, s) => motorOlustur(s ?? {}, b),
   enduro: (b, s) => enduroOlustur(s ?? {}, b),
+  hiper: (b, s) => hiperOlustur(s ?? {}, b),
 };
 
 export function aracBilgiAl(tur) {

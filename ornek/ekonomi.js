@@ -11,7 +11,7 @@ const HEPSI_ACIK = typeof location !== 'undefined' && new URLSearchParams(locati
 // GEÇİCİ (2026-12-15, kullanıcı isteği: araçları satın alıp denemek için): sınırsız para. Bakiye 1 milyonun altına inince
 // 10 milyona tamamlanır; satın alma yine bakiyeden düşer (akış denenebilir). Yayından önce kaldırılacak.
 const SINIRSIZ_PARA = typeof location === 'undefined' || !new URLSearchParams(location.search).has('gercekpara'); // ?gercekpara: kapalı (para denemeleri)
-export const ARAC_FIYAT = { sedan: 0, hatchback: 6000, kamyonet: 9000, panelvan: 11000, taksi: 12000, traktor: 15000, minibus: 18000, bicerdover: 25000, spor: 40000, luks: 60000, sportif: 30000, motor: 35000, suv: 45000, enduro: 22000 };
+export const ARAC_FIYAT = { sedan: 0, hatchback: 6000, kamyonet: 9000, panelvan: 11000, taksi: 12000, traktor: 15000, minibus: 18000, bicerdover: 25000, spor: 40000, luks: 60000, sportif: 30000, motor: 35000, suv: 45000, enduro: 22000, hiper: 55000 };
 
 function oku() {
   try { const v = JSON.parse(localStorage.getItem(ARAC_KAYIT) ?? 'null'); if (v && Array.isArray(v.sahip)) return v; } catch {}

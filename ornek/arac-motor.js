@@ -46,6 +46,8 @@ const DIR_O = [0, R_ON - CATAL_OFS * N_EKSEN[1] + 0.62 * D_EKSEN[1], ON_AKS - CA
 const PIVOT = [0, 0.43, -0.15];                           // salıncak pivotu
 const SAL_L = Math.hypot(PIVOT[1] - R_ARKA, PIVOT[2] - ARKA_AKS);
 const GOZ = [0, 1.3, 0.1];                                // kask kamerası (öne eğik sürücünün gözü)
+// spor şasi ölçüleri (Hiper Sport da kullanır)
+export const SPOR_SASI = { onAks: ON_AKS, arkaAks: ARKA_AKS, rOn: R_ON, rArka: R_ARKA, rOrt: R_ORT, tirnak: TIRNAK, dirO: DIR_O, pivot: PIVOT, catalOfs: CATAL_OFS, tacOn: TAC_ON, tacArka: TAC_ARKA };
 
 // Renkler
 const SIYAH = '#0b0c0e', PARLAK_SIYAH = '#060708', SASI_R = '#7b8087', ALU_R = '#a9aeb4', ALTIN = '#c79f45', KIRMIZI = '#b3121b';
@@ -444,7 +446,7 @@ export function bolge(y, koseler, nu, nw, proj, ofset = 0.002) {
 // =============================================================================================
 // Teker (döner parça: lastik, jant, kollar, diskler, arka dişli) — merkez orijinde, dönme ekseni X
 // =============================================================================================
-function tekerYigini(L, { R, tac, lastikEn, jantEn, on }) {
+export function tekerYigini(L, { R, tac, lastikEn, jantEn, on, dudak = ALU_R, diskR = 0.16, tekKol = false }) {
   const y = new Yigin();
   y.ince = L >= 2;
   const seg = [20, 32, 48][L];
@@ -478,9 +480,9 @@ function tekerYigini(L, { R, tac, lastikEn, jantEn, on }) {
   }
   // Jant çemberi (iç yüz koyu, dudakta işlenmiş ince parlak hat)
   const jprof = [
-    [-jy - 0.006, R_JANT + 0.008, ALU_R, M.ALU], [-jy, R_JANT + 0.008, JANT_R, M.JANT_KOYU], [-jy, R_JANT - 0.006, JANT_R, M.JANT_KOYU],
-    [jy, R_JANT - 0.006, JANT_R, M.JANT_KOYU], [jy, R_JANT + 0.008, ALU_R, M.ALU], [jy + 0.006, R_JANT + 0.008, ALU_R, M.ALU],
-    [jy + 0.006, R_JANT - 0.012, JANT_R, M.JANT_KOYU], [-jy - 0.006, R_JANT - 0.012, ALU_R, M.ALU], [-jy - 0.006, R_JANT + 0.008, ALU_R, M.ALU],
+    [-jy - 0.006, R_JANT + 0.008, dudak, M.ALU], [-jy, R_JANT + 0.008, JANT_R, M.JANT_KOYU], [-jy, R_JANT - 0.006, JANT_R, M.JANT_KOYU],
+    [jy, R_JANT - 0.006, JANT_R, M.JANT_KOYU], [jy, R_JANT + 0.008, dudak, M.ALU], [jy + 0.006, R_JANT + 0.008, dudak, M.ALU],
+    [jy + 0.006, R_JANT - 0.012, JANT_R, M.JANT_KOYU], [-jy - 0.006, R_JANT - 0.012, dudak, M.ALU], [-jy - 0.006, R_JANT + 0.008, dudak, M.ALU],
   ];
   dondur(y, jprof, seg);
   // Göbek
@@ -531,12 +533,21 @@ function tekerYigini(L, { R, tac, lastikEn, jantEn, on }) {
       }
     }
   };
-  if (on) { disk(0.085, 0.118, 0.16, true); disk(-0.085, 0.118, 0.16, true); }
+  if (on) { disk(0.085, diskR - 0.042, diskR, true); disk(-0.085, diskR - 0.042, diskR, true); }
   else {
-    disk(-0.082, 0.07, 0.11, false);
-    // arka dişli (sol): 42 diş
+    // çift kollu: disk sağda, dişli solda. Tek kollu: disk ve dişli solda (dişli en dışta), sağda büyük merkez somunu
+    disk(tekKol ? 0.072 : -0.082, 0.07, 0.11, false);
+    if (tekKol) {
+      y.ayar('#1b1c1f', M.ALU_MAT);
+      silindir(y, [-0.06, 0, 0], [-0.088, 0, 0], 0.07, seg, 0.05);
+      y.ayar('#c9a24a', M.ALU);
+      silindir(y, [-0.086, 0, 0], [-0.106, 0, 0], 0.03, 6); // altıgen merkez somunu
+      y.ayar('#d6d9dd', M.KROM);
+      silindir(y, [-0.104, 0, 0], [-0.11, 0, 0], 0.016, 12);
+    }
+    // arka dişli: 42 diş
     y.ayar('#2a2c30', M.ALU_MAT);
-    const dis = 42, xd = 0.092, t = 0.003, rr = 0.098, ri = 0.06;
+    const dis = 42, xd = tekKol ? 0.142 : 0.092, t = 0.003, rr = 0.098, ri = 0.06;
     const kenar = [];
     for (let i = 0; i < dis * 2; i++) { const f = (i / (dis * 2)) * Math.PI * 2; kenar.push([(i % 2 ? rr : rr + 0.009), f]); }
     for (let i = 0; i < kenar.length; i++) {
@@ -853,115 +864,7 @@ export function motorOlustur(sec = {}, bilgi = null) {
   }
 
   // ============================ 5) ÖN TAKIM (ekseni yerel y) ============================
-  // ön takım çerçevesi: başlangıç DIR_O, yerel y = direksiyon ekseni, yerel z = N_EKSEN
-  const dirMat = new THREE.Matrix4().compose(new THREE.Vector3(...DIR_O), new THREE.Quaternion().setFromEuler(new THREE.Euler(-TIRNAK, 0, 0)), new THREE.Vector3(1, 1, 1));
-  const dirTers = dirMat.clone().invert();
-  const aksY = -0.62; // eksen boyunca aks (yerel)
-  const tp = (x, t, oz = CATAL_OFS) => [x, aksY + t, oz]; // çatal borusu ekseninde nokta (yerel), t: akstan uzaklık
-  // üst: dış borular, maşalar, sele bağlantıları, gidon, elcikler, manetler
-  const elcikYerel = [];
-  {
-    const y = ustY;
-    y.ayar(ALTIN, M.SATEN);
-    for (const s of [1, -1]) silindir(y, tp(s * CATAL_X, 0.34), tp(s * CATAL_X, 0.745), 0.0285, SEG + 4);
-    y.ayar('#d4b360', M.ALU);
-    for (const s of [1, -1]) silindir(y, tp(s * CATAL_X, 0.745), tp(s * CATAL_X, 0.768), 0.02, SEG + 2);
-    y.ayar(KIRMIZI, M.ALU);
-    for (const s of [1, -1]) silindir(y, tp(s * CATAL_X, 0.768), tp(s * CATAL_X, 0.776), 0.011, 8);
-    // alt ve üst maşa (alüminyum)
-    y.ayar('#2a2c30', M.ALU_MAT);
-    y.yKutu(0, aksY + 0.55, -0.005, 0.30, 0.035, 0.085, 0.015, 2);
-    y.ayar('#8d9298', M.ALU);
-    y.yKutu(0, aksY + 0.70, -0.005, 0.29, 0.028, 0.08, 0.012, 2);
-    y.ayar('#1b1c1f', M.SIYAH);
-    silindir(y, [0, aksY + 0.714, 0], [0, aksY + 0.728, 0], 0.02, 8); // mil somunu
-    // gidon (elcik bağlantıları borulara, çubuk dışa-geriye-aşağı)
-    for (const s of [1, -1]) {
-      const taban = tp(s * CATAL_X, 0.66);
-      // gövde koordinatında istenen elcik ucu → yerel
-      const uc = new THREE.Vector3(s * 0.345, 0.886, 0.37).applyMatrix4(dirTers), uc2 = [uc.x, uc.y, uc.z];
-      const ic2 = [kar(taban[0], uc2[0], 0.4), kar(taban[1], uc2[1], 0.4), kar(taban[2], uc2[2], 0.4)];
-      y.ayar('#1e1f22', M.ALU_MAT);
-      kutuM(y, taban, [0.05, 0.035, 0.05], 0.01, [0, 0, 0]); // kelepçe
-      y.ayar('#9ca1a7', M.ALU);
-      silindir(y, taban, uc2, 0.011, SEG);
-      // elcik (lastik), uç ağırlığı
-      const dir = birim(fark(uc2, ic2));
-      y.ayar('#151618', M.DOKULU);
-      silindir(y, ic2, ekle(ic2, dir, 0.125), 0.0175, SEG + 2);
-      y.ayar('#c9ccd1', M.ALU);
-      silindir(y, ekle(ic2, dir, 0.128), ekle(ic2, dir, 0.148), 0.016, SEG);
-      elcikYerel.push(ekle(ic2, dir, 0.065));
-      // şalter kutusu
-      y.ayar('#131416', M.PLASTIK);
-      kutuM(y, ekle(ic2, dir, -0.02), [0.05, 0.05, 0.055], 0.012, [0, 0, 0]);
-      // manet (fren sağda, debriyaj solda): elciğin önünde ince kol
-      const on = new THREE.Vector3(0, 0, 1).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(dirTers));
-      const onY = birim([on.x, on.y, on.z]);
-      y.ayar('#b9bdc2', M.ALU);
-      supur(y, [ekle(ic2, onY, 0.035), ekle(ekle(ic2, onY, 0.055), dir, 0.06), ekle(ekle(ic2, onY, 0.045), dir, 0.135)], () => [0.008, 0.004, 3], 4);
-      if (s < 0) { // fren merkez silindiri ve hazne
-        y.ayar('#1a1b1e', M.ALU_MAT);
-        silindir(y, ekle(ekle(ic2, onY, 0.028), dir, -0.05), ekle(ekle(ic2, onY, 0.028), dir, -0.012), 0.011, 6);
-        kutuM(y, ekle(ekle(ic2, onY, 0.015), [0, 1, 0], 0.05), [0.035, 0.045, 0.035], 0.01, [0, 0, 0]);
-      }
-    }
-  }
-  // alt: iç borular (DLC), aks ayakları, kaliperler, fren hortumları, karbon çamurluk
-  {
-    const y = altY;
-    y.ayar('#2a2722', M.SATEN);
-    for (const s of [1, -1]) silindir(y, tp(s * CATAL_X, 0.07), tp(s * CATAL_X, 0.43), 0.0215, SEG + 2);
-    for (const s of [1, -1]) {
-      y.ayar('#1c1d20', M.ALU_MAT);
-      y.yKutu(s * CATAL_X, aksY + 0.04, CATAL_OFS - 0.004, 0.05, 0.17, 0.062, 0.016, 2);
-      y.ayar('#c4c8cd', M.ALU);
-      silindir(y, [s * (CATAL_X + 0.024), aksY, CATAL_OFS], [s * (CATAL_X + 0.03), aksY, CATAL_OFS], 0.016, 8);
-      // radyal kaliper: diskin arka kenarında (teker düzleminde ~195°)
-      const a = (195 * Math.PI) / 180, r = 0.139;
-      // teker düzlemi yerel: aks çevresinde, gövdenin z/y'si yerelde döndürülmüş; açı gövde düzleminde ölçülür
-      const gC = new THREE.Vector3(s * 0.085, R_ON + r * Math.sin(a), ON_AKS + r * Math.cos(a)).applyMatrix4(dirTers);
-      const tg = [0, Math.cos(a), -Math.sin(a)]; // teğet (gövde)
-      const tgY = new THREE.Vector3(...tg).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(dirTers));
-      const gq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), tgY);
-      const ge = new THREE.Euler().setFromQuaternion(gq);
-      y.ayar(KIRMIZI, M.KALIPER);
-      kutuM(y, [gC.x, gC.y, gC.z], [0.046, 0.118, 0.05], 0.014, [ge.x, ge.y, ge.z], L >= 2 ? 3 : 2);
-      y.ayar('#e8e8e8', M.KALIPER);
-      kutuM(y, [gC.x + s * 0.0235, gC.y, gC.z], [0.002, 0.05, 0.016], 0.001, [ge.x, ge.y, ge.z]);
-      // bağlantı kulağı (kaliperden çatal ayağına)
-      y.ayar('#1c1d20', M.ALU_MAT);
-      supur(y, [[gC.x, gC.y, gC.z], tp(s * CATAL_X, 0.05, CATAL_OFS - 0.02)], () => [0.008, 0.012, 3], 4);
-      // fren hortumu (kaliperden yukarı, maşaya)
-      y.ayar('#121315', M.SIYAH);
-      supur(y, yumusakYol([[gC.x, gC.y + 0.05, gC.z - 0.01], tp(s * (CATAL_X - 0.035), 0.2, -0.03), tp(s * (CATAL_X - 0.04), 0.42, -0.035)], 8), () => [0.005, 0.005, 2], 5, { kapak: false });
-    }
-  }
-  // karbon çamurluk (teker üstünde yay)
-  {
-    const y = altY;
-    y.ayar(KARBON_R, KARBON_M);
-    const nA = [6, 9, 14][L], nX = 4;
-    const nok = [];
-    for (let i = 0; i <= nA; i++) {
-      const a = kar(0.62, 2.45, i / nA); // gövde düzleminde açı (öne 0)
-      const sat = [];
-      for (let j = 0; j <= nX; j++) {
-        const u = -1 + (2 * j) / nX, rr = R_ON + 0.028 + 0.012 * (1 - u * u);
-        const x = u * 0.066;
-        const g = new THREE.Vector3(x, R_ON + rr * Math.sin(a), ON_AKS + rr * Math.cos(a)).applyMatrix4(dirTers);
-        const gn = new THREE.Vector3(x * 2.5, Math.sin(a), Math.cos(a)).normalize().applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(dirTers));
-        sat.push([[g.x, g.y, g.z], [gn.x, gn.y, gn.z]]);
-      }
-      nok.push(sat);
-    }
-    for (let i = 0; i < nA; i++) for (let j = 0; j < nX; j++) {
-      const [a, na] = nok[i][j], [b, nb] = nok[i + 1][j], [c, nc] = nok[i + 1][j + 1], [d, nd] = nok[i][j + 1];
-      dortlu(y, a, b, c, d, na, nb, nc, nd);
-      const t = (n) => [-n[0], -n[1], -n[2]], q = (p, n) => [p[0] - n[0] * 0.003, p[1] - n[1] * 0.003, p[2] - n[2] * 0.003];
-      dortlu(y, q(a, na), q(b, nb), q(c, nc), q(d, nd), t(na), t(nb), t(nc), t(nd));
-    }
-  }
+  const { aksY, elcikYerel } = sporOnTakim(ustY, altY, L, SEG);
 
   // ============================ 6) SALINCAK (pivot yerel) ============================
   const pv = (p) => [p[0] - PIVOT[0], p[1] - PIVOT[1], p[2] - PIVOT[2]];
@@ -1046,6 +949,125 @@ export function motorOlustur(sec = {}, bilgi = null) {
     },
     farNoktalari, stopNoktalari, elcikYerel, surusVarsayilan: MOTOR_SURUS,
   });
+}
+
+// =============================================================================================
+// Spor ön takımı (Süper Sport, Hiper Sport): ters altın çatal, maşalar, elcik gidonlar, manetler, radyal kaliperler,
+// fren hortumları, karbon çamurluk. ustY: dönen üst (ön takım yerelinde), altY: çatal altı (yaylanan). Ölçüler
+// modül sabitleri (aks, tırnak, çatal ofseti) ile aynı.
+// =============================================================================================
+export function sporOnTakim(ustY, altY, L, SEG, { kaliperRenk = KIRMIZI, diskR = 0.16, elcikUc = [0.345, 0.886, 0.37] } = {}) {
+  // ön takım çerçevesi: başlangıç DIR_O, yerel y = direksiyon ekseni, yerel z = N_EKSEN
+  const dirMat = new THREE.Matrix4().compose(new THREE.Vector3(...DIR_O), new THREE.Quaternion().setFromEuler(new THREE.Euler(-TIRNAK, 0, 0)), new THREE.Vector3(1, 1, 1));
+  const dirTers = dirMat.clone().invert();
+  const aksY = -0.62; // eksen boyunca aks (yerel)
+  const tp = (x, t, oz = CATAL_OFS) => [x, aksY + t, oz]; // çatal borusu ekseninde nokta (yerel), t: akstan uzaklık
+  // üst: dış borular, maşalar, sele bağlantıları, gidon, elcikler, manetler
+  const elcikYerel = [];
+  {
+    const y = ustY;
+    y.ayar(ALTIN, M.SATEN);
+    for (const s of [1, -1]) silindir(y, tp(s * CATAL_X, 0.34), tp(s * CATAL_X, 0.745), 0.0285, SEG + 4);
+    y.ayar('#d4b360', M.ALU);
+    for (const s of [1, -1]) silindir(y, tp(s * CATAL_X, 0.745), tp(s * CATAL_X, 0.768), 0.02, SEG + 2);
+    y.ayar(KIRMIZI, M.ALU);
+    for (const s of [1, -1]) silindir(y, tp(s * CATAL_X, 0.768), tp(s * CATAL_X, 0.776), 0.011, 8);
+    // alt ve üst maşa (alüminyum)
+    y.ayar('#2a2c30', M.ALU_MAT);
+    y.yKutu(0, aksY + 0.55, -0.005, 0.30, 0.035, 0.085, 0.015, 2);
+    y.ayar('#8d9298', M.ALU);
+    y.yKutu(0, aksY + 0.70, -0.005, 0.29, 0.028, 0.08, 0.012, 2);
+    y.ayar('#1b1c1f', M.SIYAH);
+    silindir(y, [0, aksY + 0.714, 0], [0, aksY + 0.728, 0], 0.02, 8); // mil somunu
+    // gidon (elcik bağlantıları borulara, çubuk dışa-geriye-aşağı)
+    for (const s of [1, -1]) {
+      const taban = tp(s * CATAL_X, 0.66);
+      // gövde koordinatında istenen elcik ucu → yerel
+      const uc = new THREE.Vector3(s * elcikUc[0], elcikUc[1], elcikUc[2]).applyMatrix4(dirTers), uc2 = [uc.x, uc.y, uc.z];
+      const ic2 = [kar(taban[0], uc2[0], 0.4), kar(taban[1], uc2[1], 0.4), kar(taban[2], uc2[2], 0.4)];
+      y.ayar('#1e1f22', M.ALU_MAT);
+      kutuM(y, taban, [0.05, 0.035, 0.05], 0.01, [0, 0, 0]); // kelepçe
+      y.ayar('#9ca1a7', M.ALU);
+      silindir(y, taban, uc2, 0.011, SEG);
+      // elcik (lastik), uç ağırlığı
+      const dir = birim(fark(uc2, ic2));
+      y.ayar('#151618', M.DOKULU);
+      silindir(y, ic2, ekle(ic2, dir, 0.125), 0.0175, SEG + 2);
+      y.ayar('#c9ccd1', M.ALU);
+      silindir(y, ekle(ic2, dir, 0.128), ekle(ic2, dir, 0.148), 0.016, SEG);
+      elcikYerel.push(ekle(ic2, dir, 0.065));
+      // şalter kutusu
+      y.ayar('#131416', M.PLASTIK);
+      kutuM(y, ekle(ic2, dir, -0.02), [0.05, 0.05, 0.055], 0.012, [0, 0, 0]);
+      // manet (fren sağda, debriyaj solda): elciğin önünde ince kol
+      const on = new THREE.Vector3(0, 0, 1).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(dirTers));
+      const onY = birim([on.x, on.y, on.z]);
+      y.ayar('#b9bdc2', M.ALU);
+      supur(y, [ekle(ic2, onY, 0.035), ekle(ekle(ic2, onY, 0.055), dir, 0.06), ekle(ekle(ic2, onY, 0.045), dir, 0.135)], () => [0.008, 0.004, 3], 4);
+      if (s < 0) { // fren merkez silindiri ve hazne
+        y.ayar('#1a1b1e', M.ALU_MAT);
+        silindir(y, ekle(ekle(ic2, onY, 0.028), dir, -0.05), ekle(ekle(ic2, onY, 0.028), dir, -0.012), 0.011, 6);
+        kutuM(y, ekle(ekle(ic2, onY, 0.015), [0, 1, 0], 0.05), [0.035, 0.045, 0.035], 0.01, [0, 0, 0]);
+      }
+    }
+  }
+  // alt: iç borular (DLC), aks ayakları, kaliperler, fren hortumları, karbon çamurluk
+  {
+    const y = altY;
+    y.ayar('#2a2722', M.SATEN);
+    for (const s of [1, -1]) silindir(y, tp(s * CATAL_X, 0.07), tp(s * CATAL_X, 0.43), 0.0215, SEG + 2);
+    for (const s of [1, -1]) {
+      y.ayar('#1c1d20', M.ALU_MAT);
+      y.yKutu(s * CATAL_X, aksY + 0.04, CATAL_OFS - 0.004, 0.05, 0.17, 0.062, 0.016, 2);
+      y.ayar('#c4c8cd', M.ALU);
+      silindir(y, [s * (CATAL_X + 0.024), aksY, CATAL_OFS], [s * (CATAL_X + 0.03), aksY, CATAL_OFS], 0.016, 8);
+      // radyal kaliper: diskin arka kenarında (teker düzleminde ~195°)
+      const a = (195 * Math.PI) / 180, r = diskR - 0.021;
+      // teker düzlemi yerel: aks çevresinde, gövdenin z/y'si yerelde döndürülmüş; açı gövde düzleminde ölçülür
+      const gC = new THREE.Vector3(s * 0.085, R_ON + r * Math.sin(a), ON_AKS + r * Math.cos(a)).applyMatrix4(dirTers);
+      const tg = [0, Math.cos(a), -Math.sin(a)]; // teğet (gövde)
+      const tgY = new THREE.Vector3(...tg).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(dirTers));
+      const gq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), tgY);
+      const ge = new THREE.Euler().setFromQuaternion(gq);
+      y.ayar(kaliperRenk, M.KALIPER);
+      kutuM(y, [gC.x, gC.y, gC.z], [0.046, 0.118, 0.05], 0.014, [ge.x, ge.y, ge.z], L >= 2 ? 3 : 2);
+      y.ayar('#e8e8e8', M.KALIPER);
+      kutuM(y, [gC.x + s * 0.0235, gC.y, gC.z], [0.002, 0.05, 0.016], 0.001, [ge.x, ge.y, ge.z]);
+      // bağlantı kulağı (kaliperden çatal ayağına)
+      y.ayar('#1c1d20', M.ALU_MAT);
+      supur(y, [[gC.x, gC.y, gC.z], tp(s * CATAL_X, 0.05, CATAL_OFS - 0.02)], () => [0.008, 0.012, 3], 4);
+      // fren hortumu (kaliperden yukarı, maşaya)
+      y.ayar('#121315', M.SIYAH);
+      supur(y, yumusakYol([[gC.x, gC.y + 0.05, gC.z - 0.01], tp(s * (CATAL_X - 0.035), 0.2, -0.03), tp(s * (CATAL_X - 0.04), 0.42, -0.035)], 8), () => [0.005, 0.005, 2], 5, { kapak: false });
+    }
+  }
+  // karbon çamurluk (teker üstünde yay)
+  {
+    const y = altY;
+    y.ayar(KARBON_R, KARBON_M);
+    const nA = [6, 9, 14][L], nX = 4;
+    const nok = [];
+    for (let i = 0; i <= nA; i++) {
+      const a = kar(0.62, 2.45, i / nA); // gövde düzleminde açı (öne 0)
+      const sat = [];
+      for (let j = 0; j <= nX; j++) {
+        const u = -1 + (2 * j) / nX, rr = R_ON + 0.028 + 0.012 * (1 - u * u);
+        const x = u * 0.066;
+        const g = new THREE.Vector3(x, R_ON + rr * Math.sin(a), ON_AKS + rr * Math.cos(a)).applyMatrix4(dirTers);
+        const gn = new THREE.Vector3(x * 2.5, Math.sin(a), Math.cos(a)).normalize().applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(dirTers));
+        sat.push([[g.x, g.y, g.z], [gn.x, gn.y, gn.z]]);
+      }
+      nok.push(sat);
+    }
+    for (let i = 0; i < nA; i++) for (let j = 0; j < nX; j++) {
+      const [a, na] = nok[i][j], [b, nb] = nok[i + 1][j], [c, nc] = nok[i + 1][j + 1], [d, nd] = nok[i][j + 1];
+      dortlu(y, a, b, c, d, na, nb, nc, nd);
+      const t = (n) => [-n[0], -n[1], -n[2]], q = (p, n) => [p[0] - n[0] * 0.003, p[1] - n[1] * 0.003, p[2] - n[2] * 0.003];
+      dortlu(y, q(a, na), q(b, nb), q(c, nc), q(d, nd), t(na), t(nb), t(nc), t(nd));
+    }
+  }
+
+  return { dirMat, dirTers, aksY, elcikYerel };
 }
 
 // =============================================================================================
