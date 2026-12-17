@@ -1522,12 +1522,7 @@ async function basla() {
       if (_hudSon.etY !== ey) { _hudSon.etY = ey; etiket.style.top = ey; }
     } else if (_hudSon.etDisp !== 'none') { _hudSon.etDisp = 'none'; etiket.style.display = 'none'; }
 
-    if (!varildi && mesafe < 35) {
-      varildi = true;
-      const sn = Math.round((simdi - baslangicZamani) / 1000);
-      $('varis').innerHTML = `<b>İshak Paşa Sarayı'na ulaştın</b><br>${Math.floor(sn / 60)} dk ${sn % 60} sn · <kbd>R</kbd> baştan`;
-      $('varis').style.display = 'block';
-    }
+    if (!varildi && mesafe < 35) varildi = true; // eski prototipin "saraya ulaştın" kutusu kaldırıldı (kullanıcı isteği)
     if (simdi - haritaZamani > (MOBIL ? 100 : 33)) { haritaZamani = simdi; haritaCiz(k); }
     kareSay++;
     // 3 sn açılış FPS ölçümü + FPS'e göre yaya/trafik kalabalık ölçeği
