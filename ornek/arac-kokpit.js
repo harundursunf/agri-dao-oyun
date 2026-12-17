@@ -60,7 +60,8 @@ export function direksiyonYigini(R, L, tema = {}) {
   const y = new Yigin();
   const DERI = '#151619', DERI_DELIK = '#1c1d21', VURGU = tema.vurgu ?? '#c8141e', DIKIS = tema.dikis ?? '#b3121b';
   const n = [28, 40, 64][L], kes = [6, 8, 12][L];
-  const yAlt = -R * 0.84;
+  const duzTaban = tema.duzTaban !== false; // false: yuvarlak simit (lüks araçlar)
+  const yAlt = duzTaban ? -R * 0.84 : -R * 1.6;
   // simit yolu (düz taban) ve kesit (iç-dış a, eksenel b; saat 9 ve 3'te kavrama bölgesi kalın)
   const yol = [];
   for (let i = 0; i < n; i++) {
@@ -85,7 +86,7 @@ export function direksiyonYigini(R, L, tema = {}) {
   for (let i = 0; i < n; i++) {
     const A = halka[i], B = halka[(i + 1) % n];
     const tm = (A.t + (i + 1 < n ? B.t : B.t + Math.PI * 2)) * 0.5;
-    const ust = Math.abs(Math.atan2(Math.sin(tm - Math.PI / 2), Math.cos(tm - Math.PI / 2))) < 0.07; // saat 12 işareti
+    const ust = duzTaban && Math.abs(Math.atan2(Math.sin(tm - Math.PI / 2), Math.cos(tm - Math.PI / 2))) < 0.07; // saat 12 işareti (spor)
     for (let k = 0; k < kes; k++) {
       const k2 = (k + 1) % kes;
       const fm = ((k + 0.5) / kes) * Math.PI * 2;
@@ -136,15 +137,16 @@ export function direksiyonYigini(R, L, tema = {}) {
     }
   }
   // alt kol: iki ayaklı, gümüş çerçeve + kırmızı şerit
+  const yAltK = Math.max(yAlt, -R); // alt kolun simide değdiği yükseklik
   for (const s of [-1, 1]) {
-    const a = [s * 0.02, -0.045, 0.004], b = [s * 0.045, yAlt + 0.012, 0.0];
+    const a = [s * 0.02, -0.045, 0.004], b = [s * 0.045, yAltK + 0.012, 0.0];
     y.ayar('#9da2a8', M.SATEN);
     y.boru(a, b, 0.0075, L === 2 ? 8 : 5, 0.007);
   }
   y.ayar('#26282c', M.DERI);
-  y.yKutu(0, (-0.045 + yAlt) / 2, 0.002, 0.07, Math.abs(yAlt + 0.045) * 0.8, 0.016, 0.006, 1);
-  y.ayar(tema.vurgu ?? '#c8141e', M.PARLAK_SIYAH);
-  y.yKutu(0, (-0.045 + yAlt) / 2 - 0.004, 0.0105, 0.05, 0.005, 0.003, 0.0015, 1);
+  y.yKutu(0, (-0.045 + yAltK) / 2, 0.002, 0.07, Math.abs(yAltK + 0.045) * 0.8, 0.016, 0.006, 1);
+  y.ayar(tema.vurgu ?? '#c8141e', duzTaban ? M.PARLAK_SIYAH : M.SATEN);
+  y.yKutu(0, (-0.045 + yAltK) / 2 - 0.004, 0.0105, 0.05, 0.005, 0.003, 0.0015, 1);
   return y;
 }
 
@@ -208,7 +210,7 @@ function ekranlarKur({ mobil, tema, maxKmh, maxRpm }) {
     x.textAlign = 'left';
     x.fillStyle = '#e8edf3'; x.font = '600 34px system-ui, sans-serif'; x.fillText(durum.saat, 58, 92);
     x.fillStyle = '#9aa3ae'; x.font = '500 24px system-ui, sans-serif'; x.fillText('4 °C', 60, 130);
-    x.fillStyle = VURGU; x.font = '800 24px system-ui, sans-serif'; x.fillText('SPOR', 60, 190);
+    x.fillStyle = VURGU; x.font = '800 24px system-ui, sans-serif'; x.fillText(tema.surusKipi ?? 'SPOR', 60, 190);
     x.fillStyle = '#7c8591'; x.font = '600 18px system-ui, sans-serif'; x.fillText('YAKIT', 60, 268);
     x.fillStyle = '#1b1f26'; yuvarlak(x, 60, 282, 190, 12, 6); x.fill();
     x.fillStyle = '#e8edf3'; yuvarlak(x, 60, 282, 190 * durum.yakit, 12, 6); x.fill();
@@ -331,7 +333,7 @@ export function kokpitKur({ ic, grup, korunan, mobil = false, az = false, cfg })
   const R = cfg.direksiyonR ?? 0.185, kolon = cfg.kolonEgim ?? 0.40;
   const sx = ex, sy = ey - (cfg.direksiyonAsagi ?? 0.32), sz = ez + (cfg.direksiyonIleri ?? 0.60);
   const zL = sz + 0.25;              // torpido dudağı (sürücüye en yakın üst kenar)
-  const yD = ey - 0.135;             // dudak yüksekliği
+  const yD = ey - (cfg.torpidoAsagi ?? 0.135); // dudak yüksekliği (SUV'da göz torpidodan daha yüksekte)
   const zW = cfg.zCamAlt - 0.03;     // ön cam tabanının hemen altı
   const duvar = (z, y) => Math.max(0.3, cfg.duvarX(z, y));
   const zKapiArka = cfg.zKapiArka ?? (ez - 0.25);
@@ -341,7 +343,7 @@ export function kokpitKur({ ic, grup, korunan, mobil = false, az = false, cfg })
     const yw = cfg.camTabanY(x) - 0.012;
     return [
       [zW, yw],
-      [zL + (zW - zL) * 0.45, Math.max(yw, yD + 0.004)],
+      [zL + (zW - zL) * 0.45, Math.min(Math.max(yw, yD + 0.004), cfg.onCamY ? cfg.onCamY(zL + (zW - zL) * 0.45) - 0.03 : 9)],
       [zL + 0.05, yD + 0.002],
       [zL - 0.004, yD - 0.026],
       [zL + 0.004, yD - 0.080],
@@ -736,7 +738,7 @@ export function kokpitKur({ ic, grup, korunan, mobil = false, az = false, cfg })
       simit.geometry.dispose();
       simit.geometry = g;
       // düz taban: ellerin tuttuğu kenar (glb-surucu.js), simit ekseninde açıya göre yarıçap (direksiyonYigini ile aynı eğri)
-      simit.userData.yaricap = (a) => Math.hypot(R * Math.cos(a), smax(R * Math.sin(a), -R * 0.84, 0.012));
+      if (tema.duzTaban !== false) simit.userData.yaricap = (a) => Math.hypot(R * Math.cos(a), smax(R * Math.sin(a), -R * 0.84, 0.012));
     },
     ekranMesh,
     olcu: { zL, yD, sz, sy },

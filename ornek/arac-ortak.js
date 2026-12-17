@@ -164,7 +164,8 @@ export class Yigin {
   }
   // Başka yığını (isteğe bağlı dönüşümle) ekle
   ekle(y, mat = null) {
-    if (!mat) { this.P.push(...y.P); this.N.push(...y.N); }
+    const ekleDizi = (h, k) => { for (let i = 0; i < k.length; i++) h.push(k[i]); }; // push(...k) büyük dizide yığını taşırır
+    if (!mat) { ekleDizi(this.P, y.P); ekleDizi(this.N, y.N); }
     else {
       const v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(mat);
       for (let i = 0; i < y.P.length; i += 3) {
@@ -172,7 +173,7 @@ export class Yigin {
         v.set(y.N[i], y.N[i + 1], y.N[i + 2]).applyMatrix3(nm).normalize(); this.N.push(v.x, v.y, v.z);
       }
     }
-    this.C.push(...y.C); this.K.push(...y.K); this.R.push(...y.R); this.S.push(...y.S);
+    ekleDizi(this.C, y.C); ekleDizi(this.K, y.K); ekleDizi(this.R, y.R); ekleDizi(this.S, y.S);
     return this;
   }
   geometri({ sabit = false } = {}) {

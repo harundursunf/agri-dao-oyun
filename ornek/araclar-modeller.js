@@ -17,6 +17,7 @@ import { Ag, C, LAMBA, lambaMalzemesiKur, aracIciKur } from './arac-ic.js';
 import { sporArabaOlustur, SPOR_SURUS } from './arac-gercekci.js';
 import { luksArabaOlustur, LUKS_SURUS } from './arac-luks.js';
 import { sportifOlustur, SPORTIF_SURUS } from './arac-sportif.js';
+import { suvOlustur, SUV_SURUS } from './arac-suv.js';
 import { motorOlustur, MOTOR_SURUS } from './arac-motor.js';
 import { sedanOlustur } from './arac-sedan.js';
 import { hatchbackOlustur } from './arac-hatchback.js';
@@ -176,6 +177,15 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#b5121b',
     varsayilanPlaka: '04 SS 1000',
     surusAyar: { ...MOTOR_SURUS },
+  },
+  {
+    tur: 'suv',
+    ad: 'Lüks SUV',
+    etiket: 'SUV',
+    aciklama: 'Kupe çizgili lüks kompakt SUV: yüksek oturuş, yüzen siyah tavan, çok ince LED farlar, 20" siyah jantlar. İçeride krem deri, dijital gösterge ve büyük orta ekran. Otomatik, dört çeker, 230 km/sa.',
+    varsayilanRenk: '#a8836c',
+    varsayilanPlaka: '04 LS 404',
+    surusAyar: { ...SUV_SURUS },
   },
 ];
 
@@ -2160,6 +2170,7 @@ const KURUCULAR = {
   spor: (b, s) => sporArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   luks: (b, s) => luksArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   sportif: (b, s) => sportifOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  suv: (b, s) => suvOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   motor: (b, s) => motorOlustur(s ?? {}, b),
 };
 
