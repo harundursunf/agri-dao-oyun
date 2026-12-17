@@ -155,24 +155,23 @@ function blokDuzeni(W, H, satirlar, uzunluk, R) {
 function sarRect(g, x, y, w, h, W) { g.fillRect(x % W, y, w, h); if ((x % W) + w > W) g.fillRect((x % W) - W, y, w, h); }
 const satirBol = (W, R, en, fark, pm) => { const s = []; let top = 0; while (top < W) { const h = (en + R() * fark) * pm; s.push(h); top += h; } const k = W / top; return s.map((h) => h * k); };
 
-function tasCiz(cv, nc) { // kesme taş: 8 sıra × 0,5 m, blok 0,6–1,4 m, ince derz, pahlı kenar
+function tasCiz(cv, nc) { // kesme taş: 8 sıra × 0,5 m, blok 0,6–1,4 m; derz ince ve taş renginde (fotoğraftaki gibi zor seçilir)
   const W = cv.width, R = rastgele(4242), g = cv.getContext('2d'), hc = tuval(W), hg = hc.getContext('2d');
-  const pm = W / OLCEK.tas, derz = Math.max(1, Math.round(W / 300));
-  g.fillStyle = '#a8916f'; g.fillRect(0, 0, W, W); hg.fillStyle = '#000'; hg.fillRect(0, 0, W, W);
+  const pm = W / OLCEK.tas, derz = Math.max(1, Math.round(W / 512));
+  g.fillStyle = '#d4bd98'; g.fillRect(0, 0, W, W); hg.fillStyle = 'rgb(170,0,0)'; hg.fillRect(0, 0, W, W);
   for (const [x, y, w, h] of blokDuzeni(W, W, Array(8).fill(W / 8), (r) => (0.6 + r() * 0.8) * pm, R)) {
-    const t = R(), lum = 0.93 + R() * 0.12;
+    const t = R(), lum = 0.96 + R() * 0.07;
     let c = [236, 210, 170];                                   // bal/krem
-    if (t < 0.2) c = [230, 198, 152];                          // sarımsı aşı
-    else if (t < 0.28) c = [228, 196, 176];                    // hafif pembemsi
-    else if (t < 0.33) c = [222, 200, 172];                    // soluk (yıpranmış)
+    if (t < 0.2) c = [232, 202, 160];                          // sarımsı aşı
+    else if (t < 0.28) c = [230, 202, 176];                    // hafif pembemsi
+    else if (t < 0.33) c = [226, 204, 174];                    // soluk (yıpranmış)
+    else if (t > 0.94) c = [218, 186, 146];                    // koyu, kirlenmiş (seyrek)
     g.fillStyle = `rgb(${c.map((v) => Math.min(255, Math.round(v * lum))).join(',')})`;
     sarRect(g, x + derz, y + derz, w - derz * 2, h - derz * 2, W);
-    g.fillStyle = 'rgba(120,96,70,0.10)'; sarRect(g, x + derz, y + h - derz - h * 0.18, w - derz * 2, h * 0.18, W); // alt kenarda kir
-    g.fillStyle = 'rgba(255,250,240,0.10)'; sarRect(g, x + derz, y + derz, w - derz * 2, h * 0.12, W);
-    hg.fillStyle = `rgb(${Math.round(200 + R() * 55)},0,0)`; sarRect(hg, x + derz, y + derz, w - derz * 2, h - derz * 2, W);
+    hg.fillStyle = `rgb(${Math.round(210 + R() * 30)},0,0)`; sarRect(hg, x + derz, y + derz, w - derz * 2, h - derz * 2, W);
   }
-  tanele(cv, R, 14, 0.07);
-  normalCiz(hc, nc, W / 150, 1);
+  tanele(cv, R, 16, 0.13);
+  normalCiz(hc, nc, W / 520, 2);
 }
 function molozCiz(cv, nc) { // moloz/kaba yonu taş: düzensiz sıralar, yuvarlatılmış taşlar, kalın açık harç
   const W = cv.width, R = rastgele(9091), g = cv.getContext('2d'), hc = tuval(W), hg = hc.getContext('2d'), pm = W / OLCEK.moloz;
@@ -510,7 +509,7 @@ function yerlesimBul(disHalka, zemin) {
 }
 
 // Mukarnas kavsara: niş içinde sıra sıra öne taşan küçük hücreler (+Z'ye bakan niş; x0..x1, arka zA, ön zO)
-function mukarnas(ag, x0, x1, zA, zO, ys, R, yBas, ySon, satir, col, nisRenk = C(0.32, 0.27, 0.22)) {
+function mukarnas(ag, x0, x1, zA, zO, ys, R, yBas, ySon, satir, col, nisRenk = C(0.3, 0.2, 0.12)) {
   const xm = (x0 + x1) / 2, a = (x1 - x0) / 2, hh = (ySon - yBas) / satir, D = zO - zA;
   const yari = (y) => (y <= ys ? a : a - R + Math.sqrt(Math.max(0, R * R - (y - ys) ** 2)));
   for (let r = 0; r < satir; r++) {
@@ -675,7 +674,7 @@ function anaKapi(T, O, G, p) {
       T.silindir(sx, sz, 0.15, 0.3, y0 + 3.45, y0 + 3.72, 8, renk.silme, { ust: true });
     }
     yuzKutu(O, '+Z', zOn, px, -1.05, 1.05, y0 + 3.75, y0 + 4.35, 0, 0.12, renk.oyma);
-    acikKemer(O, '+Z', zOn, px, y0 + 4.75, 1.15, 1.9, { k: 1.3, b: 0.2, d: 0.12, ic: renk.nis, cer: renk.oyma });
+    acikKemer(O, '+Z', zOn, px, y0 + 4.75, 1.15, 1.9, { k: 1.3, b: 0.2, d: 0.12, ic: renk.nisTas, cer: renk.oyma }); // içi oymalı taş
     yuzKutu(O, '+Z', zOn, px, -0.42, 0.42, y0 + 8.4, y0 + 9.25, 0, 0.07, renk.oyma);
   }
   // taç silmesi (düz, dişsiz)
@@ -718,9 +717,11 @@ export function sarayKur(saray, zemin, malzeme, PALET, { mobil = false } = {}) {
   const zeminYerel = (lx, lz) => { const [wx, wz] = dunyaya(lx, lz); return zemin.y(wx, wz) - yAvlu; };
 
   // Renkler (köşe rengi × doku). Taş dokusu krem/bal rengini taşır; köşe rengi tonu verir.
+  // Taş tonu: kullanıcının kapı fotoğrafında güneş alan taş ≈ rgb(207,152,80) (koyu bal/amber); TON doğrusal çarpan
+  const TON = [0.88, 0.63, 0.34], tt = (r, g, b) => C(r * TON[0], g * TON[1], b * TON[2]);
   const renk = {
-    duvar: C(1.0, 0.89, 0.74), silme: C(1.0, 0.92, 0.8), cati: C(0.7, 0.6, 0.48), koyu: C(0.05, 0.045, 0.04), nis: C(0.42, 0.39, 0.35),
-    kubbe: C(0.86, 0.52, 0.43), kirmizi: C(0.5, 0.23, 0.17), kulah: C(0.66, 0.38, 0.3), oyma: C(1.0, 0.9, 0.76),
+    duvar: tt(1.0, 0.89, 0.74), silme: tt(1.0, 0.92, 0.8), cati: tt(0.7, 0.6, 0.48), koyu: C(0.05, 0.045, 0.04), nis: C(0.42, 0.31, 0.21),
+    kubbe: C(0.86, 0.52, 0.43), kirmizi: C(0.5, 0.23, 0.17), kulah: C(0.66, 0.38, 0.3), oyma: tt(1.0, 0.9, 0.76), nisTas: tt(0.78, 0.68, 0.56),
   };
   const T = new Ag(OLCEK.tas, { ao: true });   // kesme taş
   const M = new Ag(OLCEK.moloz, { ao: false }); // moloz taş (kaide, sur)
@@ -754,7 +755,7 @@ export function sarayKur(saray, zemin, malzeme, PALET, { mobil = false } = {}) {
   M.kutu([X0 - 0.35, kaideAlt, Z0 - 0.35], [X1 + 0.35, -0.05, av2[3]], MR, null);
   M.kutu([X0 - 0.35, kaideAlt, av2[3]], [X1 + 0.35, yD - 0.05, Z1 + 0.35], MR, null);
   for (const [yuz, duz, a0, a1, yk] of [['+X', X1, Z0, av2[3], 0], ['+X', X1, av2[3], Z1, yD], ['-X', X0, Z0, av2[3], 0], ['-X', X0, av2[3], Z1, yD], ['-Z', Z0, X0, X1, 0], ['+Z', Z1, X0, -2.6, yD], ['+Z', Z1, 9.0, X1, yD]])
-    kusak(T, yuz, duz, a0 - (a0 === Z0 || a0 === X0 ? 0.35 : 0), a1 + (a1 === Z1 || a1 === X1 ? 0.35 : 0), yk - 0.6, yk + 0.55, 0.42, C(0.84, 0.72, 0.58));
+    kusak(T, yuz, duz, a0 - (a0 === Z0 || a0 === X0 ? 0.35 : 0), a1 + (a1 === Z1 || a1 === X1 ? 0.35 : 0), yk - 0.6, yk + 0.55, 0.42, tt(0.84, 0.72, 0.58));
   // uçurum tarafında payandalar
 
   // 2) Avlu döşemeleri ve geçitler
@@ -1012,7 +1013,7 @@ export function sarayKur(saray, zemin, malzeme, PALET, { mobil = false } = {}) {
   // ---- ağlar ----
   const D = dokulariHazirla(mobil);
   const ns = (k) => new THREE.Vector2(k, k);
-  const ozT = D ? { vertexColors: true, map: D.tas.map, normalMap: D.tas.normalMap, normalScale: ns(0.9) } : { vertexColors: true };
+  const ozT = D ? { vertexColors: true, map: D.tas.map, normalMap: D.tas.normalMap, normalScale: ns(0.55) } : { vertexColors: true };
   const ozM = D ? { vertexColors: true, map: D.moloz.map, normalMap: D.moloz.normalMap, normalScale: ns(1.1) } : { vertexColors: true };
   const ozO = D ? { vertexColors: true, map: D.oyma.map, normalMap: D.oyma.normalMap, normalScale: ns(1.2) } : { vertexColors: true };
   const ozD = D ? { vertexColors: true, map: D.doseme.map, normalMap: D.doseme.normalMap, normalScale: ns(0.8) } : { vertexColors: true };
