@@ -718,7 +718,7 @@ export function sarayKur(saray, zemin, malzeme, PALET, { mobil = false } = {}) {
 
   // Renkler (köşe rengi × doku). Taş dokusu krem/bal rengini taşır; köşe rengi tonu verir.
   // Taş tonu: kullanıcının kapı fotoğrafında güneş alan taş ≈ rgb(207,152,80) (koyu bal/amber); TON doğrusal çarpan
-  const TON = [0.88, 0.63, 0.34], tt = (r, g, b) => C(r * TON[0], g * TON[1], b * TON[2]);
+  const TON = [0.84, 0.6, 0.32], tt = (r, g, b) => C(r * TON[0], g * TON[1], b * TON[2]);
   const renk = {
     duvar: tt(1.0, 0.89, 0.74), silme: tt(1.0, 0.92, 0.8), cati: tt(0.7, 0.6, 0.48), koyu: C(0.05, 0.045, 0.04), nis: C(0.42, 0.31, 0.21),
     kubbe: C(0.86, 0.52, 0.43), kirmizi: C(0.5, 0.23, 0.17), kulah: C(0.66, 0.38, 0.3), oyma: tt(1.0, 0.9, 0.76), nisTas: tt(0.78, 0.68, 0.56),
@@ -1019,17 +1019,18 @@ export function sarayKur(saray, zemin, malzeme, PALET, { mobil = false } = {}) {
   const ozD = D ? { vertexColors: true, map: D.doseme.map, normalMap: D.doseme.normalMap, normalScale: ns(0.8) } : { vertexColors: true };
   const camM = new THREE.MeshStandardMaterial({ vertexColors: true, map: D?.cam.map ?? null, color: D ? 0xffffff : 0xa9bccb, metalness: 0.55, roughness: 0.16, envMapIntensity: 1.2 });
   // Gece projektör ışığı: taş dokusu sıcak ışıkla parlar, dipte güçlü, yukarı doğru azalır (gün boyu 0; gölgelendirici bir kez derlenir)
-  const isikU = { value: 0 }, tabanU = { value: yAvlu - 3 };
+  // Gündüz dolgu ışığı: gölgedeki taş yerden yansıyan ışıkla sıcak ve aydınlık kalsın (amber taş gölgede çamurlaşmasın)
+  const isikU = { value: 0 }, dolguU = { value: 0.22 }, tabanU = { value: yAvlu - 3 };
   const geceIsik = (m) => {
     if (!D || !m?.map) return m;
     m.emissive = new THREE.Color('#ffcf94'); m.emissiveMap = m.map; m.emissiveIntensity = 1;
     const eski = m.onBeforeCompile, eskiAnahtar = m.customProgramCacheKey;
     m.onBeforeCompile = (sh, r) => {
       eski?.call(m, sh, r);
-      sh.uniforms.uSarayIsik = isikU; sh.uniforms.uSarayTaban = tabanU;
+      sh.uniforms.uSarayIsik = isikU; sh.uniforms.uSarayDolgu = dolguU; sh.uniforms.uSarayTaban = tabanU;
       const yer = sh.fragmentShader.includes('varying vec3 vDk;') ? ' * (0.12 + 1.25 * pow(1.0 - clamp((vDk.y - uSarayTaban) / 26.0, 0.0, 1.0), 2.2))' : '';
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSarayIsik;\nuniform float uSarayTaban;')
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n  totalEmissiveRadiance *= uSarayIsik${yer};\n  #ifdef USE_COLOR\n  totalEmissiveRadiance *= vColor.rgb * vColor.rgb;\n  #endif`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSarayIsik;\nuniform float uSarayDolgu;\nuniform float uSarayTaban;')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n  #ifdef USE_COLOR\n  totalEmissiveRadiance *= uSarayIsik${yer} * vColor.rgb * vColor.rgb + uSarayDolgu * vColor.rgb;\n  #else\n  totalEmissiveRadiance *= uSarayIsik${yer} + uSarayDolgu;\n  #endif`);
     };
     m.customProgramCacheKey = () => (eskiAnahtar ? eskiAnahtar.call(m) : '') + '|sarayIsik';
     return m;
@@ -1095,7 +1096,7 @@ export function sarayKur(saray, zemin, malzeme, PALET, { mobil = false } = {}) {
   grup.userData.dunyaya = dunyaya; // çevre ve tanıtım çekimi için yerel → dünya (y: yAvlu + yerel y)
   grup.userData.yAvlu = yAvlu;
   grup.userData.kot = { dogu: yD, avlu1Bati: yB }; // deneme ve çevre için
-  grup.userData.guncelle = (gece) => { isikU.value = gece * 0.5; }; // ornek.js her karede zaman.gece ile
+  grup.userData.guncelle = (gece) => { isikU.value = gece * 0.5; dolguU.value = 0.22 * (1 - gece); }; // ornek.js her karede zaman.gece ile
   for (const m of meshler) grup.add(m);
   return grup;
 }

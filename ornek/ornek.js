@@ -52,7 +52,7 @@ import { aracModeliOlustur, aracBilgiAl } from './araclar-modeller.js';
 import { galeriKur } from './galeri.js';
 import { tarlaKur } from './tarla.js';
 import { kirTrafikKur } from './kir-trafik.js';
-import { havaKur } from './hava.js';
+import { havaKur, varsayilanMevsim } from './hava.js';
 import { kivilcimKur } from './kivilcim.js';
 
 const P = new URLSearchParams(location.search);
@@ -736,6 +736,20 @@ async function basla() {
     zemin.hava = { islaklik: 0, kar: 0 };
     window.__hava = ctx.hava;
   } catch (h) { console.warn('hava kurulamadı', h); }
+  // Başlangıç seçimi (Oyna → Başla, oyun-ui.js): gün saati, mevsim, zaman akışı. Adreste ?saat= / ?mevsim= / ?hava= varsa onlar geçer.
+  const baslangicUygula = (sec) => {
+    if (!sec) return;
+    if (zaman && !P.has('saat')) {
+      zaman.hiz = Number(sec.hiz);
+      if (sec.saat === 'simdi') { const t = new Date(); zaman.ayarla(t.getHours() + t.getMinutes() / 60); }
+      else if (sec.saat !== 'kayit') zaman.ayarla(Number(sec.saat));
+    }
+    if (ctx.hava && !P.has('mevsim') && !P.has('hava')) {
+      const m = sec.mevsim === 'takvim' ? varsayilanMevsim() : sec.mevsim, d0 = ctx.hava.durum();
+      ctx.hava.mevsimAyarla(m, { aninda: true });
+      if (m !== 'kis') ctx.hava.ayarla(d0.hedefTur === 'kar' ? 'acik' : d0.hedefTur, { aninda: true, mevsim: m }); // kış dışında kar örtüsü kalkar
+    }
+  };
   // ---- Gece oyuncu aracı farları (iki SpotLight; gündüz gizli ki compileAsync gölgelendiricileri bozulmasın) ----
   const farIsiklari = [];
   for (const fx of [-0.56, 0.56]) {
@@ -792,7 +806,7 @@ async function basla() {
   const isler = new IsYoneticisi(d, { yollar: sehir.yollar });
   const oyunUi = oyunUiKur(ctx, {
     isler, stiller: STILLER, aktifStil: STIL, zaman, mevsim: MEVSIM, hava: HAVA, kalite: KALITE, meta, ses, kayit, yollar: sehir.yollar,
-    onBasla: () => { ses.baslat(); AYAR.arkaBekle = performance.now() + 1500; }, // Başla'dan sonraki 1,5 sn arka plan işleri bekler (geçiş akıcı)
+    onBasla: (secim) => { baslangicUygula(secim); ses.baslat(); AYAR.arkaBekle = performance.now() + 1500; }, // Başla'dan sonraki 1,5 sn arka plan işleri bekler (geçiş akıcı)
   });
   const gorevler = gorevYoneticisiKur(ctx, {
     isler, zaman,
@@ -1242,6 +1256,7 @@ async function basla() {
   const oyunDurum = {
     get menu() { return oyunUi.menuAcik ? 'acik' : 'kapali'; },
     get kip() { return ctx.kip.aktifAd; },
+    get zaman() { return zaman ? { saat: zaman.saat, hiz: zaman.hiz, gece: zaman.gece } : null; }, // deneme: gün saati ve akış hızı
     koyYukle: () => koyleriYukle().then((q) => !!q),
     koySayac: () => koyDunya?.sayac() ?? null,
     koyGit: (ad, kip = 'arazi') => { const q = koyDunya?.liste.find((v) => v.ad === ad); if (!q) return false; const p = q.durak(); isinlanHemen({ id: 'koy:' + q.id, ad: q.ad, arac: true, ...p }, kip); return p; },

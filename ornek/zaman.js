@@ -50,7 +50,7 @@ export function zamanKur(o, { saat = 15, hiz = 1 } = {}) {
   }
 
   const z = {
-    saat, hiz,
+    saat, hiz, ilk, // ilk: gündüz tabanı (hava.js bunu taban alır; gece açılışta karanlık birikmesin)
     ayarla(s) { z.saat = ((s % 24) + 24) % 24; uygula(); },
     guncelle(dt) { if (z.hiz) { z.saat = (z.saat + (dt * z.hiz) / 60) % 24; uygula(); } },
   };
@@ -61,8 +61,8 @@ export function zamanKur(o, { saat = 15, hiz = 1 } = {}) {
     if (u) { u.sunPosition.value.copy(yon); u.turbidity.value = 2.4 + 3 * alcak; u.rayleigh.value = 1.3 + 1.2 * alcak; }
     // güneş (gündüz) / ay (gece): ay güneşin karşısında, alçak ve soğuk
     if (gun > 0.02) { o.GUNES.copy(yon); gunes.color.copy(BEYAZ).lerp(SICAK, alcak * 0.85); gunes.intensity = ilk.gunes * (0.15 + 0.85 * gun); }
-    else { o.GUNES.set(-yon.x, 0.55, -yon.z).normalize(); gunes.color.copy(AY); gunes.intensity = 0.35; }
-    hemi.color.set('#8fa6d6'); hemi.groundColor.set('#2a2430'); hemi.intensity = 0.25 * (1 - gun);
+    else { o.GUNES.set(-yon.x, 0.55, -yon.z).normalize(); gunes.color.copy(AY); gunes.intensity = 0.62; } // ay ışığı: kırda yol ve arazi seçilsin (simsiyah olmasın)
+    hemi.color.set('#8fa6d6'); hemi.groundColor.set('#2a2430'); hemi.intensity = 0.42 * (1 - gun);
     renderer.toneMappingExposure = ilk.pozlama * (0.75 + 0.25 * gun) + 0.25 * (1 - gun);
     if (sahne.fog) { c.copy(SIS_GECE).lerp(SIS_AKSAM, gun).lerp(SIS_GUN, gun * (1 - alcak)); sahne.fog.color.copy(c); }
     // gökten ortam ışığı: güneş 3°'den fazla değişince yeniden üret (pahalı)
