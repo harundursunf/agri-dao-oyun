@@ -565,7 +565,7 @@ async function basla() {
   // Köyler (koyler.js): açılıştan sonra arka planda yüklenir; ızgara, yol, çamur, tabela ve yapılar kameraya göre gelir/gider
   let koyDunya = null, koyZaman = 0, koyYukleniyor = null;
   const koyleriYukle = () => (koyYukleniyor ??= koylerKur({ d, sahne, renderer, kamera, mobil: MOBIL })
-    .then((k) => { koyDunya = k; ctx.koyler = k; window.__koyEngel = k.engelBul; k.guncelle(kamera.position.x, kamera.position.z); return k; })
+    .then((k) => { koyDunya = k; ctx.koyler = k; window.__koyEngel = k.engelBul; k.guncelle(kamera.position.x, kamera.position.z); setTimeout(() => tersIsikDerle(sahne), 300); return k; }) // köy malzemelerinin far açık/kapalı öbür türevleri
     .catch((h) => { console.error('köyler yüklenemedi', h); koyYukleniyor = null; return null; }));
   // Uzaklık sınırı: dağ donatısı ve binekler (yüzlerce küçük parça) uzaktayken çizilmez; saniyede iki kez denetlenir.
   // Durağan parçalarda sınır küresi bir kez hesaplanır; hareketlilerde (binekler) anlık konum kullanılır.
@@ -729,6 +729,18 @@ async function basla() {
   }
   // lambalar (arac-isiklari.js): J far kipi, Q/E sinyal, stop, geri, gösterge; iki spot sürülen araca taşınır
   ctx.isiklar = aracIsiklariKur(ctx, { farlar: farIsiklari, bildir: (y) => oyunUi.bildir(y) });
+  // Far spotları görünür olunca (akşam ya da J) sahnedeki ışık sayısı değişir; three.js ışık alan BÜTÜN malzemelerin
+  // gölgelendiricilerini yeniden derler (telefon benzetiminde tek kare 6,7 sn; iPhone'da Yüksek ayarda 18 sn donma). Öbür ışık
+  // durumunun türevleri arka planda önceden derlenir: spotlar yalnız derleme çağrısı süresince ters çevrilir (ışıklar o an
+  // toplanır) ve hemen geri alınır, çizim etkilenmez. Malzeme iki programı da saklar: far açılıp kapanınca derleme olmaz.
+  const tersIsikDerle = (o) => {
+    if (!renderer.compileAsync || !farIsiklari.length) return Promise.resolve();
+    const eski = farIsiklari.map((f) => f.visible);
+    for (const f of farIsiklari) f.visible = !eski[0];
+    let p = null;
+    try { p = renderer.compileAsync(o, kamera, sahne); } catch { /* eski tarayıcı */ } finally { farIsiklari.forEach((f, i) => { f.visible = eski[i]; }); }
+    return p ? p.catch(() => {}) : Promise.resolve();
+  };
   const isikHavuzu = isikHavuzuKur(sahne, zemin, { mobil: MOBIL }); // gece sokak ve köy lambalarının altında ışık havuzu + hale
   // Telefon: sokak donatısı ve elektrik direkleri yalnız kameranın çevresinde çizilir (ornek-yakin.js; kasabada ~430 bin üçgen →
   // ~100 bin). Mesafe nesne boyuna göre (yarıçap × 250, 250–1500 m; ağaç ~1 km): kesilen örnek ekranda birkaç noktadan küçük. Lamba başı
@@ -1012,7 +1024,11 @@ async function basla() {
   let sonraSon = 0, sonraCalisiyor = false;
   const sonra = (ad, fn) => sonraKuyruk.push({ ad, fn });
   // nesneyi (gerekirse sahneden alıp) arka planda derler, derlenince ekler; derleme 4 sn'de bitmezse yine ekler
-  const derle = (o) => (renderer.compileAsync ? renderer.compileAsync(o, kamera, sahne).catch(() => {}) : Promise.resolve());
+  const derle = (o) => { // şimdiki ışık durumu (söz bunu bekler) + far açık/kapalı öbür durum (arka planda)
+    if (!renderer.compileAsync) return Promise.resolve();
+    tersIsikDerle(o);
+    return renderer.compileAsync(o, kamera, sahne).catch(() => {});
+  };
   const sahneyeDerleyerekEkle = (c, sahnedenAl = false) => {
     if (sahnedenAl) sahne.remove(c);
     let eklendi = false;
@@ -1039,6 +1055,7 @@ async function basla() {
     miniHaritaHazirla();
     if (d.tabelalar?.length) { const tg = tabelaGrupKur(d.tabelalar, maxAniso); sahne.add(tg); dondur(tg); }
   });
+  sonra('farDerleme', () => tersIsikDerle(sahne)); // far açık/kapalı öbür ışık durumunun türevleri, menüdeyken arka planda
   // ses bağlamı menüdeyken kurulur (askıda başlar); Başla dokunuşunda yalnız sürdürülür (iOS'ta dokunuşla açılır). Eskiden
   // kurulum dokunuşun içindeydi: telefonda Başla'da ~0,15 sn takılma.
   sonra('ses', () => ses.baslat());
@@ -1252,7 +1269,10 @@ async function basla() {
   let sonIslenen = -1e9;
   // Ön derlemeden (stiller/canli.js) sonra eklenen gölgelendiriciler (araçlar, karakter, galeri…) ilk karede tek tek, sırayla
   // derlenip bekleniyordu. Burada hepsinin derlemesi birlikte başlatılır (beklenmez): sürücü paralel derler, ilk kare kısalır.
-  renderer.compileAsync?.(sahne, kamera).catch(() => {});
+  // Gece başlıyorsa ilk karede farlar yanar: önce farlı türevler derlensin (gündüzküler menüde, farDerleme ile)
+  const farIlkKare = ctx.isiklar?.farKip === 'kisa' || ctx.isiklar?.farKip === 'uzun' || (ctx.isiklar?.farKip === 'oto' && (zaman?.gece ?? 0) > 0.2); // arac-isiklari.js ile aynı koşul
+  if (farIlkKare) tersIsikDerle(sahne);
+  else renderer.compileAsync?.(sahne, kamera).catch(() => {});
   acilisIsaret('dongu');
   renderer.setAnimationLoop((zamanDamgasi) => {
     if (KARE_ARALIK) {
