@@ -61,10 +61,11 @@
    "bas": 40.62
   },
   "a10": {
-   "sure": 7,
-   "soz": "Ew Çıyayê Agırî ye. Kalên me dıgotın, carekê agır jê derketıye, loma navê wî Agırî ye.",
+   "sure": 8.63,
+   "soz": "Ew Grîdax e. Kalên me dıgotın, carekê agır jê derketıye, loma jê re Agırî jî dıbêjın.",
    "kim": "apo",
-   "bas": 45.97
+   "kayit": "_tamami-apo-ek.wav",
+   "bas": 0
   },
   "a11": {
    "sure": 6.43,
@@ -163,10 +164,11 @@
    "bas": 6.09
   },
   "o5": {
-   "sure": 2.89,
-   "soz": "Çıyayê Agırî jı vır çıqas xweş xuya dıke!",
+   "sure": 2.04,
+   "soz": "Grîdax jı vır çıqas xweş xuya dıke!",
    "kim": "oyuncu",
-   "bas": 10.77
+   "kayit": "_tamami-oyuncu-ek.wav",
+   "bas": 0
   },
   "o6": {
    "sure": 1.28,
