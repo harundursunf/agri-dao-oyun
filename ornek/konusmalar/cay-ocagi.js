@@ -9,10 +9,11 @@ const I = ' In Kurmanji the short vowel "i" sounds like Turkish "ı" (a short, c
 
 export const KISILER = {
   apo: {
-    ad: 'APO', renk: '#f0b64a', ses: 'Algenib', portre: 'kasketli',
+    // Ses: KürtçeReels anlatıcısı (Enceladus), net ve doğal hızda; kullanıcı 2026-12-17 örneği onayladı ("bu hızda bu tonda")
+    ad: 'APO', renk: '#f0b64a', ses: 'Enceladus', portre: 'kasketli',
+    stil: `A Kurdish man of about 60 who runs a small roadside tea stall, a ${K} He chats with a young traveller over tea. He speaks CLEARLY and DISTINCTLY so that every word is easy to understand: well articulated, full voice, never whispering, never mumbling. Natural, lively conversational speed, not slow. Only short, natural pauses between sentences, no long silences. Warm, friendly and fatherly, with a smile in his voice. The first line "Lawo, were çayekê vexwe!" is called out cheerfully to someone a few metres away.${I}`,
     // grup başına ek tarif (konusma-ses.mjs her grubu ayrı istekte okutur)
-    grupStil: { hikaye: 'Now he tells an old Kurdish folk tale to the young traveller by the samovar: slower, warm and a little mysterious, like a village storyteller (çîrokbêj) on a winter night, with small dramatic pauses. "Hebû tune bû" is the traditional opening, said slowly. The anger and the dagger are tense and low; the son revealed in the morning is a warm, relieved surprise. The three pieces of advice at the end are calm, wise and fatherly; the last line "Û li rê hêdî bajo, lawo!" is affectionate, with a smile.' },
-    stil: `A Kurdish man of about 68, a ${K} He runs a tiny roadside tea stall at the foot of Mount Ararat and chats with a young traveller over samovar tea. Warm, hospitable and fatherly, a little gravelly, unhurried natural conversational pace, a smile in his voice. "Ha ha!" is a short, genuine chuckle. He is proud and playful about the Starbucks sign, calm and a little wistful about the mountain. The very first line "Lawo, were çayekê vexwe!" is called out loudly and cheerfully from a distance.${I}`,
+    grupStil: { hikaye: 'Now he tells an old Kurdish folk tale. He keeps exactly the same clear voice and the same natural speed, only a little more expressive; "Hebû tune bû" is the traditional opening. The three pieces of advice at the end are calm and fatherly; the last line "Û li rê hêdî bajo, lawo!" is affectionate.' },
   },
   oyuncu: {
     ad: 'TU', renk: '#7cc8ff', ses: 'Puck', portre: 'genc',
