@@ -1039,13 +1039,18 @@ export function sarayKur(saray, zemin, malzeme, PALET, { mobil = false } = {}) {
     if (!ag.k) return null;
     const mesh = new THREE.Mesh(ag.geometri(), m); mesh.name = ad; mesh.castShadow = golge; mesh.receiveShadow = true; return mesh;
   };
+  // malzemeler paylaşılır (çevredeki kale, cami, türbe ve saray içi aynı örnekleri kullanır: ek gölgelendirici derlemesi yok)
+  const MZ = {
+    tas: geceIsik(malzeme('bina', ozT)), moloz: geceIsik(malzeme('bina', ozM)), oyma: geceIsik(malzeme('bina', ozO)),
+    doseme: malzeme('bina', ozD), cam: camM, kaya: malzeme('agac', { vertexColors: true, flatShading: true }),
+  };
   const meshler = [
-    parca(T, geceIsik(malzeme('bina', ozT)), 'ishak_pasa_sarayi'),
-    parca(M, geceIsik(malzeme('bina', ozM)), 'saray_moloz'),
-    parca(O, geceIsik(malzeme('bina', ozO)), 'saray_oyma'),
-    parca(Dz, malzeme('bina', ozD), 'saray_doseme', false),
-    parca(G, camM, 'saray_cam'),
-    parca(K, malzeme('agac', { vertexColors: true, flatShading: true }), 'saray_kaya'),
+    parca(T, MZ.tas, 'ishak_pasa_sarayi'),
+    parca(M, MZ.moloz, 'saray_moloz'),
+    parca(O, MZ.oyma, 'saray_oyma'),
+    parca(Dz, MZ.doseme, 'saray_doseme', false),
+    parca(G, MZ.cam, 'saray_cam'),
+    parca(K, MZ.kaya, 'saray_kaya'),
   ].filter(Boolean);
 
   // 17) Çarpışma (doğu taçkapı, 1. avlu, 2. kapı ve 2. avlu AÇIK)
@@ -1095,8 +1100,14 @@ export function sarayKur(saray, zemin, malzeme, PALET, { mobil = false } = {}) {
   grup.userData.yuzeyY = yuzeyY;
   grup.userData.dunyaya = dunyaya; // çevre ve tanıtım çekimi için yerel → dünya (y: yAvlu + yerel y)
   grup.userData.yAvlu = yAvlu;
+  grup.userData.malzemeler = MZ; // { tas, moloz, oyma, doseme, cam, kaya }: Ag ölçekleri OLCEK'te
+  grup.userData.renk = renk;      // taş tonları (TON uygulanmış): duvar, silme, oyma, cati, koyu, nis, kubbe, kirmizi, kulah
   grup.userData.kot = { dogu: yD, avlu1Bati: yB }; // deneme ve çevre için
   grup.userData.guncelle = (gece) => { isikU.value = gece * 0.5; dolguU.value = 0.22 * (1 - gece); }; // ornek.js her karede zaman.gece ile
   for (const m of meshler) grup.add(m);
   return grup;
 }
+
+// Çevredeki tarihi yapılar (yerler.js: kale, Eski Bayezıd Camii, Ahmed-i Hani Türbesi) ve saray içi aynı araçları kullanır.
+// Ağ kurucu birimleri: new Ag(OLCEK.tas) → saray.userData.malzemeler.tas ile çizilir (köşe rengi × doku).
+export { Ag, C, OLCEK, rastgele, kemerCizgi, kemerYuk, acikKemer, dizi, kusak, yuzKutu, mukarnas, egikNis, kayaUcgenleri, kulecik, tacKapi, celikKutu, camTonoz };
