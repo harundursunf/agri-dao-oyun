@@ -9,6 +9,7 @@ import path from 'node:path';
 const KOK = 'C:/agridaoyun', PORT = 8163;
 const KIP = process.argv[2] ?? 'hepsi', ETIKET = process.argv[3] ?? '';
 const SADECE = process.argv[4] ?? ''; // virgüllü görüntü adları (boşsa hepsi)
+const TUR = process.env.MOTOR_TUR ?? 'motor'; // motor | enduro
 const CIK = path.join(KOK, 'ciktilar', 'motor'); fs.mkdirSync(CIK, { recursive: true });
 const dosya = (ad) => path.join(CIK, `${ETIKET ? ETIKET + '-' : ''}${ad}.png`);
 const bekle = (ms) => new Promise((c) => setTimeout(c, ms));
@@ -23,6 +24,7 @@ const STUDYO = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><titl
 import * as THREE from 'three';
 import { Sky } from '/lib/jsm/objects/Sky.js';
 import { motorOlustur } from '/arac-motor.js';
+import { enduroOlustur } from '/arac-enduro.js';
 const q = new URLSearchParams(location.search);
 const r = new THREE.WebGLRenderer({ antialias: true });
 r.setPixelRatio(1); r.setSize(1280, 720); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -45,7 +47,7 @@ for (let i = -6; i < 6; i++) { const c = new THREE.Mesh(new THREE.PlaneGeometry(
 const duvar = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4, 60), new THREE.MeshStandardMaterial({ color: '#efede6', roughness: 0.8 })); duvar.position.set(4.6, 2, 0); duvar.castShadow = duvar.receiveShadow = true; sahne.add(duvar);
 const say = (m) => { let ucgen = 0, cizim = 0; const parca = {}; m.grup.updateMatrixWorld(true); m.grup.traverse((o) => { if (!o.isMesh || !o.visible) return; let v = o.visible; for (let p = o.parent; p; p = p.parent) v = v && p.visible; if (!v) return; const g = o.geometry; const n = g.index ? g.index.count : g.attributes.position?.count ?? 0; if (!n) return; cizim++; const u = (n / 3) * (o.isInstancedMesh ? o.count : 1); ucgen += u; parca[o.name || o.type] = (parca[o.name || o.type] ?? 0) + Math.round(u); }); return { ucgen: Math.round(ucgen), cizim, parca }; };
 const t0 = performance.now();
-const m = motorOlustur({ mobil: q.has('mobil'), ...(q.has('sade') ? { ic: false } : {}), ...(q.get('renk') ? { renk: q.get('renk') } : {}) });
+const m = (q.get('tur') === 'enduro' ? enduroOlustur : motorOlustur)({ mobil: q.has('mobil'), ...(q.has('sade') ? { ic: false } : {}), ...(q.get('renk') ? { renk: q.get('renk') } : {}) });
 window.__kurMs = performance.now() - t0;
 sahne.add(m.grup); window.__m = m;
 m.lambalar({ far: 0 });
@@ -75,7 +77,7 @@ try {
       s.on('pageerror', (e) => { hata++; console.log('pageerror', e.message); });
       s.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') { if (m.type() === 'error') hata++; console.log('console', m.type(), m.text().slice(0, 300)); } });
       await s.route(`http://localhost:${PORT}/__motor.html*`, (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: STUDYO }));
-      await s.goto(`http://localhost:${PORT}/__motor.html?${ek}`);
+      await s.goto(`http://localhost:${PORT}/__motor.html?tur=${TUR}&${ek}`);
       await s.waitForFunction(() => window.__hazir, null, { timeout: 60000 });
       await s.evaluate(() => window.__ciz(3, 1.2, 3, 0, 0.5, 0)); await bekle(200);
       const sy = await s.evaluate(() => window.__say());
@@ -125,8 +127,8 @@ try {
     await s.waitForSelector('#menuBasla', { timeout: 180000 });
     await s.click('#menuBasla');
     await bekle(1500);
-    const ok = await s.evaluate(() => window.__garaj.aracUygula('motor'));
-    if (!ok) hatalar.push('aracUygula(motor) başarısız');
+    const ok = await s.evaluate((t) => window.__garaj.aracUygula(t), TUR);
+    if (!ok) hatalar.push(`aracUygula(${TUR}) başarısız`);
     await bekle(1200);
     await s.screenshot({ path: dosya('oyun-dur') });
     await s.keyboard.down('KeyW'); await bekle(2200);

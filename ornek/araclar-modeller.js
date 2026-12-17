@@ -19,6 +19,7 @@ import { luksArabaOlustur, LUKS_SURUS } from './arac-luks.js';
 import { sportifOlustur, SPORTIF_SURUS } from './arac-sportif.js';
 import { suvOlustur, SUV_SURUS } from './arac-suv.js';
 import { motorOlustur, MOTOR_SURUS } from './arac-motor.js';
+import { enduroOlustur, ENDURO_SURUS } from './arac-enduro.js';
 import { sedanOlustur } from './arac-sedan.js';
 import { hatchbackOlustur } from './arac-hatchback.js';
 import { kamyonetOlustur, panelvanOlustur } from './arac-ticari.js';
@@ -186,6 +187,15 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#a8836c',
     varsayilanPlaka: '04 LS 404',
     surusAyar: { ...SUV_SURUS },
+  },
+  {
+    tur: 'enduro',
+    ad: 'Enduro',
+    etiket: 'Arazi motosikleti',
+    aciklama: 'Ağrı\'nın toprak yolları için 450 cc arazi motosikleti: 21" ön, 18" arka telli jantlar ve kabaralı lastikler, uzun yollu çatal, yüksek çamurluk, LED far maskesi, el korumaları, karter koruması. Sürücü dik oturur; virajda yatar. 160 km/sa.',
+    varsayilanRenk: '#e2671b',
+    varsayilanPlaka: '04 EN 450',
+    surusAyar: { ...ENDURO_SURUS },
   },
 ];
 
@@ -2172,6 +2182,7 @@ const KURUCULAR = {
   sportif: (b, s) => sportifOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   suv: (b, s) => suvOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   motor: (b, s) => motorOlustur(s ?? {}, b),
+  enduro: (b, s) => enduroOlustur(s ?? {}, b),
 };
 
 export function aracBilgiAl(tur) {

@@ -56,24 +56,24 @@ const KARBON_M = [0.42, 0.12];
 // ---------------------------------------------------------------------------------------------
 // Küçük vektör yardımcıları
 // ---------------------------------------------------------------------------------------------
-const ekle = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
-const fark = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const capraz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const ic = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const birim = (a) => { const L = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / L, a[1] / L, a[2] / L]; };
-const sinir = (x, a, b) => Math.max(a, Math.min(b, x));
-const kar = (a, b, t) => a + (b - a) * t;
-const ksp = (c, e) => Math.sign(c) * Math.pow(Math.abs(c), e); // işaretli üs (süperelips)
+export const ekle = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
+export const fark = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const capraz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const ic = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const birim = (a) => { const L = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / L, a[1] / L, a[2] / L]; };
+export const sinir = (x, a, b) => Math.max(a, Math.min(b, x));
+export const kar = (a, b, t) => a + (b - a) * t;
+export const ksp = (c, e) => Math.sign(c) * Math.pow(Math.abs(c), e); // işaretli üs (süperelips)
 
 // Dörtgen: köşe normalleriyle uyumlu sarım (köşegen çapraz çarpımıyla; bozuk üçgenlerde de doğru)
-function dortlu(y, a, b, c, d, na, nb, nc, nd) {
+export function dortlu(y, a, b, c, d, na, nb, nc, nd) {
   const f = capraz(fark(c, a), fark(d, b));
   const o = [na[0] + nb[0] + nc[0] + nd[0], na[1] + nb[1] + nc[1] + nd[1], na[2] + nb[2] + nc[2] + nd[2]];
   if (ic(f, o) >= 0) { y.ucgen(a, b, c, na, nb, nc); y.ucgen(a, c, d, na, nc, nd); }
   else { y.ucgen(a, c, b, na, nc, nb); y.ucgen(a, d, c, na, nd, nc); }
 }
 // Düz dörtgen, istenen yöne bakan
-function duzDortlu(y, a, b, c, d, yon) {
+export function duzDortlu(y, a, b, c, d, yon) {
   let f = birim(capraz(fark(c, a), fark(d, b)));
   if (ic(f, yon) < 0) f = [-f[0], -f[1], -f[2]];
   dortlu(y, a, b, c, d, f, f, f, f);
@@ -83,7 +83,7 @@ function duzDortlu(y, a, b, c, d, yon) {
 // Kesit yüzeyleri: F(z, v) → [x, y, z] (sol yarı, x ≥ 0); v = 0 üst orta, 0,5 en geniş yer, 1 alt orta
 // ---------------------------------------------------------------------------------------------
 // Süperelips yarım kesit: üst çeyrek (p1) ve alt çeyrek (p2)
-function yariKesit(w, yt, yw, yb, p1, p2, v) {
+export function yariKesit(w, yt, yw, yb, p1, p2, v) {
   if (v <= 0.5) {
     const t = v * Math.PI;
     return [w * kuvvet(Math.sin(t), 2 / p1), yw + (yt - yw) * kuvvet(Math.cos(t), 2 / p1)];
@@ -92,14 +92,14 @@ function yariKesit(w, yt, yw, yb, p1, p2, v) {
   return [w * kuvvet(Math.cos(t), 2 / p2), yw - (yw - yb) * kuvvet(Math.sin(t), 2 / p2)];
 }
 // Yuvarlak uç çarpanı: z0'dan uca (zu) doğru 1 → 0
-function ucK(z, z0, zu, m) {
+export function ucK(z, z0, zu, m) {
   const t = (z - z0) / (zu - z0);
   if (t <= 0) return 1;
   if (t >= 1) return 0;
   return Math.pow(1 - Math.pow(t, m), 1 / m);
 }
 // Uç bölgesinde eşit açılı satırlar (yuvarlak burunda sık)
-function ucSatirlari(z0, zu, m, n) {
+export function ucSatirlari(z0, zu, m, n) {
   const r = [];
   for (let i = 0; i < n; i++) {
     const k = Math.sin((i / n) * Math.PI * 0.5); // 0 (uç) … 1
@@ -107,7 +107,7 @@ function ucSatirlari(z0, zu, m, n) {
   }
   return r; // uçtan z0'a doğru
 }
-function normalBul(F, z, v, merkez) {
+export function normalBul(F, z, v, merkez) {
   const h = 6e-4;
   const a = F(z + h, v), b = F(z - h, v), c = F(z, Math.min(1, v + h)), d = F(z, Math.max(0, v - h));
   let n = capraz(fark(c, d), fark(a, b));
@@ -118,20 +118,20 @@ function normalBul(F, z, v, merkez) {
   return ic(n, disa) < 0 ? [-n[0], -n[1], -n[2]] : n;
 }
 // v'de tek yönlü (y azalan) kesitte istenen y'nin v'si
-function vY(F, z, y) {
+export function vY(F, z, y) {
   let lo = 0, hi = 1;
   if (F(z, 0)[1] <= y) return 0;
   if (F(z, 1)[1] >= y) return 1;
   for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (F(z, m)[1] > y) lo = m; else hi = m; }
   return (lo + hi) / 2;
 }
-function vX(F, z, x) { // üst yarıda (v ∈ [0, 0.5]) x artan
+export function vX(F, z, x) { // üst yarıda (v ∈ [0, 0.5]) x artan
   let lo = 0, hi = 0.5;
   for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (F(z, m)[0] < x) lo = m; else hi = m; }
   return (lo + hi) / 2;
 }
 // Ön/arka görünüşte (x, y) noktasının yüzeydeki (z, v)'si (Gauss–Newton, sayısal Jacobi)
-function tersCoz(F, hx, hy, z, v, zMin, zMax) {
+export function tersCoz(F, hx, hy, z, v, zMin, zMax) {
   const h = 2e-4;
   for (let it = 0; it < 40; it++) {
     const p = F(z, v), ex = p[0] - hx, ey = p[1] - hy;
@@ -152,7 +152,7 @@ function tersCoz(F, hx, hy, z, v, zMin, zMax) {
 
 // Yüzey ızgarası: satırlar zs; her satırda v ∈ [vs(z), ve(z)], sutun aralık; renk(z, v, p) → [renk, malzeme]
 // iki yarı (ayna), isteğe bağlı kabuk: içte koyu astar yüzeyi (ayrıntı yığınına) + kenar kalınlığı
-function yuzeyYaz(hedef, F, merkez, zs, vs, ve, sutun, renk, { kabuk = 0, astar = null, astarRenk = '#101113', basKenar = false, sonKenar = true, desen = null } = {}) {
+export function yuzeyYaz(hedef, F, merkez, zs, vs, ve, sutun, renk, { kabuk = 0, astar = null, astarRenk = '#101113', basKenar = false, sonKenar = true, desen = null } = {}) {
   const P = [], N = [], R = [], D = [];
   for (const z of zs) {
     const a = vs(z), b = ve(z), sp = [], sn = [], sv = [], sd = [];
@@ -220,7 +220,7 @@ function yuzeyYaz(hedef, F, merkez, zs, vs, ve, sutun, renk, { kabuk = 0, astar 
 }
 
 // Yol boyunca süpürülmüş kesit (dönme-en-az çerçeve). kesit(t) → [yariGen (yan), yariYuk (dik), üs]; uclar: kapaklar
-function supur(y, noktalar, kesit, seg = 8, { yukari = [0, 1, 0], kapak = true } = {}) {
+export function supur(y, noktalar, kesit, seg = 8, { yukari = [0, 1, 0], kapak = true } = {}) {
   const n = noktalar.length;
   if (n < 2) return y;
   const T = noktalar.map((_, i) => birim(fark(noktalar[Math.min(n - 1, i + 1)], noktalar[Math.max(0, i - 1)])));
@@ -263,11 +263,11 @@ function supur(y, noktalar, kesit, seg = 8, { yukari = [0, 1, 0], kapak = true }
   }
   return y;
 }
-const yumusakYol = (noktalar, n) => new THREE.CatmullRomCurve3(noktalar.map((p) => new THREE.Vector3(...p)), false, 'centripetal').getPoints(n).map((v) => [v.x, v.y, v.z]);
+export const yumusakYol = (noktalar, n) => new THREE.CatmullRomCurve3(noktalar.map((p) => new THREE.Vector3(...p)), false, 'centripetal').getPoints(n).map((v) => [v.x, v.y, v.z]);
 
 // X ekseni etrafında döndürülmüş profil. profil: [[x, r, renk?, malzeme?]] (dış yüz solda kalacak sırayla);
 // yumusak: köşe normalleri komşu parçaların ortalaması (lastik), değilse her parça düz (jant, disk)
-function dondur(y, profil, seg, { yumusak: yum = false, a0 = 0, a1 = Math.PI * 2 } = {}) {
+export function dondur(y, profil, seg, { yumusak: yum = false, a0 = 0, a1 = Math.PI * 2 } = {}) {
   const pn = profil.map((p, i) => {
     const q = profil[Math.min(profil.length - 1, i + 1)], o = profil[Math.max(0, i - 1)];
     const dx = q[0] - o[0], dr = q[1] - o[1], L = Math.hypot(dx, dr) || 1;
@@ -293,9 +293,9 @@ function dondur(y, profil, seg, { yumusak: yum = false, a0 = 0, a1 = Math.PI * 2
   return y;
 }
 // Silindir (eksen a → b), uçları kapalı
-const silindir = (y, a, b, r, seg = 12, r2 = r) => supur(y, [a, b], (t) => { const rr = kar(r, r2, t); return [rr, rr, 2]; }, seg);
+export const silindir = (y, a, b, r, seg = 12, r2 = r) => supur(y, [a, b], (t) => { const rr = kar(r, r2, t); return [rr, rr, 2]; }, seg);
 // Döndürülmüş yuvarlatılmış kutu: merkez, boyutlar ve Euler (x, y, z)
-function kutuM(y, c, s, r, rot = [0, 0, 0], seg = 2) {
+export function kutuM(y, c, s, r, rot = [0, 0, 0], seg = 2) {
   const m = new THREE.Matrix4().compose(new THREE.Vector3(...c), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1));
   return y.yKutu(0, 0, 0, s[0], s[1], s[2], r, seg, m);
 }
@@ -407,7 +407,7 @@ function seleF(z, v) {
 const seleMerkez = (z) => [0, SP.yt(z) - 0.06, sinir(z, SZ_ARKA + 0.06, SZ_ON - 0.06)];
 
 // Z satırları: [z0, z1] aralığında yaklaşık adımla, verilen z'ler dahil
-function satirlar(z0, z1, adim, sabit = []) {
+export function satirlar(z0, z1, adim, sabit = []) {
   const n = Math.max(1, Math.round(Math.abs(z1 - z0) / adim));
   const r = [];
   for (let i = 0; i <= n; i++) r.push(z0 + (z1 - z0) * i / n);
@@ -420,7 +420,7 @@ function satirlar(z0, z1, adim, sabit = []) {
 }
 
 // Yüzey üstünde bölge: dört köşe (u, w) → izdüşüm (proj(u, w) → { p, n }); nu × nw ızgara, normal yönünde ofset
-function bolge(y, koseler, nu, nw, proj, ofset = 0.002) {
+export function bolge(y, koseler, nu, nw, proj, ofset = 0.002) {
   const [k0, k1, k2, k3] = koseler;
   const nok = [];
   for (let i = 0; i <= nu; i++) {
@@ -556,7 +556,7 @@ function tekerYigini(L, { R, tac, lastikEn, jantEn, on }) {
 
 // Motosiklet plakası (iki satır; TR şeridi solda)
 const PLAKA_ONBELLEK = new Map();
-function motorPlakaMalz(yazi) {
+export function motorPlakaMalz(yazi) {
   const anahtar = String(yazi);
   if (PLAKA_ONBELLEK.has(anahtar)) return PLAKA_ONBELLEK.get(anahtar);
   let mat;
@@ -588,39 +588,9 @@ export function motorOlustur(sec = {}, bilgi = null) {
   const sade = sec.ic === false;
   const L = sade ? (mobil ? 0 : 1) : (mobil ? 1 : 2); // ayrıntı düzeyi
   const renk = sec.renk ?? bilgi?.varsayilanRenk ?? '#b5121b';
-  let plakaYazi = sec.plaka ?? bilgi?.varsayilanPlaka ?? '04 SS 1000';
+  const plakaYazi = sec.plaka ?? bilgi?.varsayilanPlaka ?? '04 SS 1000';
 
-  const grup = new THREE.Group();
-  grup.name = 'motor';
-  const yatGrup = new THREE.Group(); yatGrup.name = 'motor_yatis';
-  grup.add(yatGrup);
-
-  const lamba = lambaMalzemesiKur();
-  const uSabit = { value: new THREE.Vector2(1.6, 1.0) }; // gündüz ışığı (LED), ekran
-  const boyaM = sade && mobil
-    ? new THREE.MeshStandardMaterial({ color: C(renk), metalness: 0.25, roughness: 0.34 })
-    : new THREE.MeshPhysicalMaterial({ color: C(renk), metalness: 0.22, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.05 });
-  boyaM.onBeforeCompile = (sh) => {
-    yerYansimasi(sh);
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float kanal;\nvarying float vDesen;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDesen = kanal - 1.0;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vDesen;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
-      {
-        float fw = max(fwidth(vDesen) * 0.8, 1e-5);
-        float siyah = smoothstep(-fw, fw, vDesen);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.014, 0.015, 0.017), siyah);
-      }`);
-  };
-  boyaM.customProgramCacheKey = () => 'agrida-motor-boya-v2';
-  boyaM.userData.outlineParameters = { visible: false };
-  const ayrM = ayrintiMalzemesi(lamba.uL, uSabit);
-  const camM = new THREE.MeshPhysicalMaterial({ vertexColors: true, transparent: true, roughness: 0.03, metalness: 0.0, depthWrite: false, side: THREE.DoubleSide });
-  camM.userData.outlineParameters = { visible: false };
-  camM.onBeforeCompile = yerYansimasi;
-  camM.customProgramCacheKey = () => 'agrida-motor-cam-v1';
+  const { lamba, boyaM, ayrM, camM } = motorMalzemeleri(renk, sade, mobil);
 
   const boya = new Yigin(), govde = new Yigin(), ustY = new Yigin(), altY = new Yigin(), salY = new Yigin();
   for (const y of [govde, ustY, altY, salY]) y.ince = L >= 2;
@@ -1063,8 +1033,77 @@ export function motorOlustur(sec = {}, bilgi = null) {
   // ============================ 8) TEKERLER ============================
   const onTekerY = tekerYigini(L, { R: R_ON, tac: TAC_ON, lastikEn: 0.122, jantEn: 0.089, on: true });
   const arkaTekerY = tekerYigini(L, { R: R_ARKA, tac: TAC_ARKA, lastikEn: 0.192, jantEn: 0.152, on: false });
-  let onTeker = null, arkaTeker = null;
 
+  // ============================ 9) BİRLEŞTİRME VE HAREKET (ortak) ============================
+  return motorBirlestir({
+    ad: 'motor', sec, bilgi, mobil, sade, L, plakaYazi, mal: { lamba, boyaM, ayrM, camM },
+    yigin: { boya, govde, ustY, altY, salY, onTekerY, arkaTekerY, sehpaY, camKose },
+    olc: {
+      onAks: ON_AKS, arkaAks: ARKA_AKS, rOn: R_ON, rArka: R_ARKA, rOrt: R_ORT, tirnak: TIRNAK, dirO: DIR_O, pivot: PIVOT, aksY, catalOfs: CATAL_OFS,
+      tac: (TAC_ON + TAC_ARKA) / 2, goz: GOZ, sehpaPivot, sehpaAcik: [0.17, -0.221, 0.03], sehpaBoy: 0.28,
+      plakaMerkez, plakaEgim, plakaBoyut: [0.18, 0.13], gostM: GOST_M, gostN: GOST_N, gostEbeveyn: 'govde',
+      catalSinir: [-0.05, 0.115], salSinir: [-0.12, 0.18],
+    },
+    farNoktalari, stopNoktalari, elcikYerel, surusVarsayilan: MOTOR_SURUS,
+  });
+}
+
+// =============================================================================================
+// Ortak malzemeler: boya (gölgelendiricide keskin iki renk: kanal özniteliği > 0 → parlak siyah), ayrıntı, cam
+// =============================================================================================
+export function motorMalzemeleri(renk, sade, mobil, { siyah = [0.014, 0.015, 0.017], parlak = true } = {}) {
+  const lamba = lambaMalzemesiKur();
+  const uSabit = { value: new THREE.Vector2(1.6, 1.0) }; // gündüz ışığı (LED), ekran
+  // parlak: vernikli boya (kaporta); değilse mat plastik (arazi motosikleti)
+  const boyaM = !parlak ? new THREE.MeshStandardMaterial({ color: C(renk), metalness: 0.0, roughness: 0.48 })
+    : sade && mobil
+      ? new THREE.MeshStandardMaterial({ color: C(renk), metalness: 0.25, roughness: 0.34 })
+      : new THREE.MeshPhysicalMaterial({ color: C(renk), metalness: 0.22, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.05 });
+  boyaM.onBeforeCompile = (sh) => {
+    yerYansimasi(sh);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float kanal;\nvarying float vDesen;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDesen = kanal - 1.0;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vDesen;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        float fw = max(fwidth(vDesen) * 0.8, 1e-5);
+        float siyah = smoothstep(-fw, fw, vDesen);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${siyah.join(', ')}), siyah);
+      }`);
+  };
+  boyaM.customProgramCacheKey = () => `agrida-motor-boya-v2-${siyah.join('-')}`;
+  boyaM.userData.outlineParameters = { visible: false };
+  const ayrM = ayrintiMalzemesi(lamba.uL, uSabit);
+  const camM = new THREE.MeshPhysicalMaterial({ vertexColors: true, transparent: true, roughness: 0.03, metalness: 0.0, depthWrite: false, side: THREE.DoubleSide });
+  camM.userData.outlineParameters = { visible: false };
+  camM.onBeforeCompile = yerYansimasi;
+  camM.customProgramCacheKey = () => 'agrida-motor-cam-v1';
+
+  return { lamba, uSabit, boyaM, ayrM, camM };
+}
+
+// =============================================================================================
+// Ortak birleştirme ve hareket (bütün motosikletler): çizimler, ön takım (tırnak ekseni), çatal altı, salıncak, yan
+// sehpa, plaka, gösterge; viraja yatış, ön takım açısı, süspansiyon, durunca ayak, park duruşu; araç arayüzü
+// =============================================================================================
+export function motorBirlestir(p) {
+  const { ad, sec, bilgi, mobil, sade, L, mal, yigin, olc, farNoktalari, stopNoktalari, elcikYerel } = p;
+  let plakaYazi = p.plakaYazi;
+  const { lamba, boyaM, ayrM, camM } = mal;
+  const { boya, govde, ustY, altY, salY, onTekerY, arkaTekerY, sehpaY, camKose, ustBoya = null } = yigin;
+  const ON_AKS = olc.onAks, ARKA_AKS = olc.arkaAks, R_ON = olc.rOn, R_ARKA = olc.rArka, R_ORT = olc.rOrt, TIRNAK = olc.tirnak;
+  const DIR_O = olc.dirO, PIVOT = olc.pivot, aksY = olc.aksY, CATAL_OFS = olc.catalOfs, GOZ = olc.goz;
+  const SAL_L = Math.hypot(PIVOT[1] - R_ARKA, PIVOT[2] - ARKA_AKS);
+  const sehpaPivot = olc.sehpaPivot, plakaMerkez = olc.plakaMerkez, plakaEgim = olc.plakaEgim;
+  const pv = (q) => [q[0] - PIVOT[0], q[1] - PIVOT[1], q[2] - PIVOT[2]];
+  const dirMat = new THREE.Matrix4().compose(new THREE.Vector3(...DIR_O), new THREE.Quaternion().setFromEuler(new THREE.Euler(-TIRNAK, 0, 0)), new THREE.Vector3(1, 1, 1));
+  const grup = new THREE.Group();
+  grup.name = ad;
+  const yatGrup = new THREE.Group(); yatGrup.name = `${ad}_yatis`;
+  grup.add(yatGrup);
+  let onTeker = null, arkaTeker = null;
   // ============================ 9) ÇİZİMLER VE HİYERARŞİ ============================
   const tekerler = [], onlar = [];
   const vekilGeo = new THREE.BufferGeometry();
@@ -1073,8 +1112,9 @@ export function motorOlustur(sec = {}, bilgi = null) {
   grup.add(vekilOn, vekilArka);
   tekerler.push(vekilOn, vekilArka);
 
+  if (sade && ustBoya && !ustBoya.bos) boya.ekle(ustBoya, dirMat); // sade: ön takımın boyalı parçaları gövdeye
   const boyaMesh = new THREE.Mesh(boya.geometri(), boyaM);
-  boyaMesh.name = 'motor_boya'; boyaMesh.castShadow = true; boyaMesh.receiveShadow = true;
+  boyaMesh.name = `${ad}_boya`; boyaMesh.castShadow = true; boyaMesh.receiveShadow = true;
   const camGeo = (() => {
     const P = new Float32Array(camKose.length * 3), N = new Float32Array(camKose.length * 3), Cc = new Float32Array(camKose.length * 4);
     camKose.forEach((v, i) => { P.set(v.p, i * 3); N.set(v.n, i * 3); Cc.set(v.c, i * 4); });
@@ -1086,15 +1126,15 @@ export function motorOlustur(sec = {}, bilgi = null) {
     return g;
   })();
   const camMesh = new THREE.Mesh(camGeo, camM);
-  camMesh.name = 'motor_cam'; camMesh.renderOrder = 2; camMesh.castShadow = false;
+  camMesh.name = `${ad}_cam`; camMesh.renderOrder = 2; camMesh.castShadow = false;
 
   // ön takım grupları
-  const dirKok = new THREE.Group(); dirKok.name = 'motor_on_takim';
+  const dirKok = new THREE.Group(); dirKok.name = `${ad}_on_takim`;
   dirKok.position.set(...DIR_O); dirKok.rotation.set(-TIRNAK, 0, 0);
   const dirGrup = new THREE.Group(); dirKok.add(dirGrup);
   const catalAlt = new THREE.Group(); dirGrup.add(catalAlt);
   const onTekerG = new THREE.Group(); onTekerG.position.set(0, aksY, CATAL_OFS); catalAlt.add(onTekerG);
-  const salincak = new THREE.Group(); salincak.name = 'motor_salincak'; salincak.position.set(...PIVOT);
+  const salincak = new THREE.Group(); salincak.name = `${ad}_salincak`; salincak.position.set(...PIVOT);
   const arkaTekerG = new THREE.Group(); arkaTekerG.position.set(...pv([0, R_ARKA, ARKA_AKS])); salincak.add(arkaTekerG);
   const sehpa = new THREE.Group(); sehpa.position.set(...sehpaPivot);
   const elcikler = elcikYerel.map((p) => { const o = new THREE.Object3D(); o.position.set(...p); dirGrup.add(o); return o; }); // [sol, sağ]
@@ -1111,33 +1151,35 @@ export function motorOlustur(sec = {}, bilgi = null) {
     top.ekle(arkaTekerY, new THREE.Matrix4().makeTranslation(0, R_ARKA, ARKA_AKS));
     top.ekle(salY, new THREE.Matrix4().makeTranslation(...PIVOT));
     const ayrMesh = new THREE.Mesh(top.geometri(), ayrM);
-    ayrMesh.name = 'motor_ayrinti'; ayrMesh.castShadow = !mobil; ayrMesh.receiveShadow = true;
+    ayrMesh.name = `${ad}_ayrinti`; ayrMesh.castShadow = !mobil; ayrMesh.receiveShadow = true;
     yatGrup.add(boyaMesh, ayrMesh, camMesh, sehpa);
     const sehpaMesh = new THREE.Mesh(sehpaY.geometri(), ayrM); sehpa.add(sehpaMesh);
   } else {
     const govdeMesh = new THREE.Mesh(govde.geometri(), ayrM);
-    govdeMesh.name = 'motor_ayrinti'; govdeMesh.castShadow = true; govdeMesh.receiveShadow = true;
-    const ustMesh = new THREE.Mesh(ustY.geometri(), ayrM); ustMesh.name = 'motor_gidon'; ustMesh.castShadow = !mobil;
-    const altMesh = new THREE.Mesh(altY.geometri(), ayrM); altMesh.name = 'motor_catal'; altMesh.castShadow = !mobil;
-    const salMesh = new THREE.Mesh(salY.geometri(), ayrM); salMesh.name = 'motor_salincak'; salMesh.castShadow = !mobil;
-    const onT = new THREE.Mesh(onTekerY.geometri(), ayrM); onT.name = 'motor_on_teker'; onT.castShadow = true;
-    const arT = new THREE.Mesh(arkaTekerY.geometri(), ayrM); arT.name = 'motor_arka_teker'; arT.castShadow = true;
+    govdeMesh.name = `${ad}_ayrinti`; govdeMesh.castShadow = true; govdeMesh.receiveShadow = true;
+    const ustMesh = new THREE.Mesh(ustY.geometri(), ayrM); ustMesh.name = `${ad}_gidon`; ustMesh.castShadow = !mobil;
+    const altMesh = new THREE.Mesh(altY.geometri(), ayrM); altMesh.name = `${ad}_catal`; altMesh.castShadow = !mobil;
+    const salMesh = new THREE.Mesh(salY.geometri(), ayrM); salMesh.name = `${ad}_salincak`; salMesh.castShadow = !mobil;
+    const onT = new THREE.Mesh(onTekerY.geometri(), ayrM); onT.name = `${ad}_on_teker`; onT.castShadow = true;
+    const arT = new THREE.Mesh(arkaTekerY.geometri(), ayrM); arT.name = `${ad}_arka_teker`; arT.castShadow = true;
     dirGrup.add(ustMesh); catalAlt.add(altMesh); onTekerG.add(onT);
+    if (ustBoya && !ustBoya.bos) { const ub = new THREE.Mesh(ustBoya.geometri(), boyaM); ub.name = `${ad}_on_boya`; ub.castShadow = !mobil; dirGrup.add(ub); }
     salincak.add(salMesh); arkaTekerG.add(arT);
     const sehpaMesh = new THREE.Mesh(sehpaY.geometri(), ayrM); sehpaMesh.castShadow = !mobil; sehpa.add(sehpaMesh);
     yatGrup.add(boyaMesh, govdeMesh, camMesh, dirKok, salincak, sehpa);
     // plaka
-    const pg = new THREE.PlaneGeometry(0.18, 0.13);
+    const pg = new THREE.PlaneGeometry(...olc.plakaBoyut);
     pg.rotateY(Math.PI); pg.rotateX(plakaEgim); // arkaya bakar, üstü geriye yatık
     pg.translate(plakaMerkez[0], plakaMerkez[1], plakaMerkez[2] - 0.008);
-    plakaMesh = new THREE.Mesh(pg, motorPlakaMalz(plakaYazi)); plakaMesh.name = 'motor_plaka';
+    plakaMesh = new THREE.Mesh(pg, motorPlakaMalz(plakaYazi)); plakaMesh.name = `${ad}_plaka`;
     yatGrup.add(plakaMesh);
     // TFT gösterge
     gosterge = gostergeKur(L);
-    gosterge.mesh.position.set(...GOST_M);
-    { const zx = new THREE.Vector3(...GOST_N), xx = new THREE.Vector3(0, 1, 0).cross(zx).normalize(), yx = zx.clone().cross(xx);
+    gosterge.mesh.position.set(...olc.gostM);
+    { const zx = new THREE.Vector3(...olc.gostN), xx = new THREE.Vector3(0, 1, 0).cross(zx).normalize(), yx = zx.clone().cross(xx);
       gosterge.mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx, yx, zx)); }
-    yatGrup.add(gosterge.mesh);
+    if (olc.gostEbeveyn === 'dir') { gosterge.mesh.applyMatrix4(dirMat.clone().invert()); dirGrup.add(gosterge.mesh); }
+    else yatGrup.add(gosterge.mesh);
     onTeker = onT; arkaTeker = arT;
   }
   ortamBagla(boyaMesh, ortamListe);
@@ -1146,7 +1188,7 @@ export function motorOlustur(sec = {}, bilgi = null) {
   let surucu = null; // sürücü (motor-surucu.js) — sonradan bağlanır: model.surucuBagla(s)
   const durum = { yatis: 0, dir: 0, on: 0, arka: 0, dalis: 0, surulmeyen: 99, park: null, sehpa: 0, sehpaHedef: 0 };
   let dyOn = 0, dyArka = 0;
-  const sehpaAcikYon = new THREE.Vector3(0.17, -0.221, 0.03).normalize();
+  const sehpaAcikYon = new THREE.Vector3(...olc.sehpaAcik).normalize();
   const sehpaKapaliYon = new THREE.Vector3(0.02, 0.22, -0.97).normalize();
   const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _a = new THREE.Vector3(0, -1, 0);
   function sehpaAyarla(t) {
@@ -1154,7 +1196,7 @@ export function motorOlustur(sec = {}, bilgi = null) {
     sehpa.quaternion.slerpQuaternions(_q1, _q2, t);
   }
   // yatış: gövde lastik tacının merkezi etrafında döner (taç yere oturur)
-  const TAC = (TAC_ON + TAC_ARKA) / 2;
+  const TAC = olc.tac;
   function yatisUygula(yat, arabaYatis = 0) {
     yatGrup.rotation.z = yat - arabaYatis;
     yatGrup.position.set(TAC * Math.sin(yat), TAC * (1 - Math.cos(yat)), 0);
@@ -1162,7 +1204,7 @@ export function motorOlustur(sec = {}, bilgi = null) {
   function parkDurusu() {
     durum.park = true;
     // sehpa ayağı yere değsin: sola yatış (yaklaşık 12°)
-    const ayak = [sehpaPivot[0] + sehpaAcikYon.x * 0.28, sehpaPivot[1] + sehpaAcikYon.y * 0.28];
+    const ayak = [sehpaPivot[0] + sehpaAcikYon.x * olc.sehpaBoy, sehpaPivot[1] + sehpaAcikYon.y * olc.sehpaBoy];
     let yat = -0.2;
     for (let i = 0; i < 6; i++) { const yy = TAC * (1 - Math.cos(yat)) + ayak[0] * Math.sin(yat) + ayak[1] * Math.cos(yat); yat -= yy / Math.max(0.1, ayak[0]); }
     yatisUygula(yat);
@@ -1188,15 +1230,15 @@ export function motorOlustur(sec = {}, bilgi = null) {
     durum.yatis += (hedef - durum.yatis) * (1 - Math.exp(-dt * 6.5));
     yatisUygula(durum.yatis, s.yatis ?? 0);
     // ön takım: düşükte direksiyon girdisi, hızda kinematik açı
-    const geo = Math.atan((1.42 * yaw) / Math.max(av, 0.6));
+    const geo = Math.atan(((ON_AKS - ARKA_AKS) * yaw) / Math.max(av, 0.6));
     const dirHedef = sinir(kar((s.dir ?? 0) * 1.25, geo, yumusak(1.5, 7, av)), -0.55, 0.55);
     durum.dir += (dirHedef - durum.dir) * (1 - Math.exp(-dt * 12));
     dirGrup.rotation.y = durum.dir;
     // süspansiyon: teker teması + frende dalış, gazda arka çöker
     const ivme = s.ivmeSon ?? 0;
     durum.dalis += (sinir(-ivme * 0.0055, -0.025, 0.055) - durum.dalis) * (1 - Math.exp(-dt * 8));
-    catalAlt.position.y = sinir(dyOn / Math.cos(TIRNAK) + durum.dalis, -0.05, 0.115);
-    salincak.rotation.x = Math.asin(sinir((dyArka - durum.dalis * 0.3) / SAL_L, -0.12, 0.18));
+    catalAlt.position.y = sinir(dyOn / Math.cos(TIRNAK) + durum.dalis, olc.catalSinir[0], olc.catalSinir[1]);
+    salincak.rotation.x = Math.asin(sinir((dyArka - durum.dalis * 0.3) / SAL_L, olc.salSinir[0], olc.salSinir[1]));
     // tekerler (vekillerin dönüşü; yarıçap farkı)
     if (onTeker) onTeker.rotation.x = vekilOn.rotation.x * (R_ORT / R_ON);
     if (arkaTeker) arkaTeker.rotation.x = vekilArka.rotation.x * (R_ORT / R_ARKA);
@@ -1229,7 +1271,8 @@ export function motorOlustur(sec = {}, bilgi = null) {
     icGorunum(acik) { surucu?.icGorunum?.(acik); },
     surucuBagla(s) { surucu = s; if (durum.park) s?.gizle?.(); },
     guncelle,
-    surusAyar: { ...(bilgi?.surusAyar ?? MOTOR_SURUS), tekerYaricap: R_ORT, aks: ON_AKS - ARKA_AKS },
+    surusAyar: { ...(bilgi?.surusAyar ?? p.surusVarsayilan), tekerYaricap: R_ORT, aks: ON_AKS - ARKA_AKS },
+    surucuDuzen: p.surucuDuzen,
     renkAyarla(css) { if (css) boyaM.color.copy(C(css)); },
     plakaAyarla(yazi) {
       if (!plakaMesh) return;
@@ -1246,7 +1289,7 @@ export function motorOlustur(sec = {}, bilgi = null) {
 // =============================================================================================
 // TFT gösterge (CanvasTexture; değer değişince ve en çok 8 kez/sn yeniden çizilir)
 // =============================================================================================
-function gostergeKur(L) {
+export function gostergeKur(L) {
   const W = L >= 2 ? 384 : 256, H = Math.round(W * 0.58);
   const geo = new THREE.PlaneGeometry(0.128, 0.074);
   if (typeof document === 'undefined') {

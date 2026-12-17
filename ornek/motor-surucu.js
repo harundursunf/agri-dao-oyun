@@ -15,8 +15,14 @@ import { dunyaKonum, dunyadaDondur, yonelt, ikiKemikIK } from './iskelet-ik.js';
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
 const _p = new THREE.Vector3(), _gq = new THREE.Quaternion(), _s = new THREE.Vector3(), _k = new THREE.Vector3();
 
-const SELE = [0, 0.935, -0.255];   // kalça (pelvis kemiği) hedefi
-const BASAMAK = [0.222, 0.36, -0.225];
+// Varsayılan oturuş düzeni (süper sport); motosiklet model.surucuDuzen ile değiştirir
+const DUZEN = {
+  sele: [0, 0.935, -0.255],          // kalça (pelvis kemiği) hedefi
+  basamak: [0.222, 0.36, -0.225],    // ayak basamağı (sol; sağ aynası)
+  ayakYer: [0.34, 0.11, -0.06],      // dururken sol ayak
+  egim: { pelvis: 0.3, spine_01: 0.4, spine_02: 0.22, spine_03: 0.14, neck_01: -0.56, head: -0.5 }, // gövde öne eğimi
+  tuck: 0.2,                         // hızda ek eğilme
+};
 const sinir = (x, a, b) => Math.max(a, Math.min(b, x));
 
 function kaskGeometrisi(mobil) {
@@ -40,6 +46,8 @@ function kaskGeometrisi(mobil) {
 
 export function motorSurucuKur(motor, { mobil = false } = {}) {
   const yat = motor.yatGrup;
+  const D = { ...DUZEN, ...(motor.surucuDuzen ?? {}) };
+  const SELE = D.sele, BASAMAK = D.basamak;
   let durum = 'bos', kod = null, model = null, kemik = null, temel = null, kask = null, bas = null, basAglar = [];
   let icte = false, gorunur = false, kalcaX0 = 0, gozYerel = null;
   const kollar = [], bacaklar = [];
@@ -82,9 +90,7 @@ export function motorSurucuKur(motor, { mobil = false } = {}) {
     model.updateMatrixWorld(true);
     // duruş: kalça öne devrilir, sırt öne eğilir (~45°), boyun ve baş geri kalkar (yola bakar)
     const don = (ad, a, x = 1, y = 0, z = 0) => { if (B(ad)) dunyadaDondur(B(ad), _q.setFromAxisAngle(eksen(x, y, z), a)); };
-    don('pelvis', 0.3);
-    don('spine_01', 0.4); don('spine_02', 0.22); don('spine_03', 0.14);
-    don('neck_01', -0.56); don('head', -0.5);
+    for (const [ad, a] of Object.entries(D.egim)) don(ad, a);
     // omuzlar hafif öne-aşağı (elciklere uzanır)
     don('clavicle_l', 0.25, 0, 0, 1); don('clavicle_r', -0.25, 0, 0, 1);
     for (const [b, q] of gevsekEl(kemik, k.klipler, 1)) b.quaternion.copy(q); // eller elciği kavrar
@@ -111,6 +117,11 @@ export function motorSurucuKur(motor, { mobil = false } = {}) {
     yerelM.decompose(kask.position, kask.quaternion, kask.scale);
     bas.add(kask);
     // rüzgârlık (kaskın arkasında küçük kanat)
+    if (D.kask === 'kros') { // kros kaskı: önde uzun siperlik
+      const sg = new THREE.BoxGeometry(0.2, 0.012, 0.13); sg.translate(0, 0.0, 0.065); sg.rotateX(0.32); sg.translate(0, 0.115, 0.1);
+      const sm = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: '#c1121b', roughness: 0.35 }));
+      sm.castShadow = true; kask.add(sm);
+    }
     const rg = new THREE.BoxGeometry(0.11, 0.018, 0.06); rg.translate(0, 0.095, -0.15); rg.rotateX(-0.25);
     const rm = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: '#0e0f11', roughness: 0.2 }));
     kask.add(rm);
@@ -130,7 +141,7 @@ export function motorSurucuKur(motor, { mobil = false } = {}) {
     const eksen = (x, y, z) => _ax.set(x, y, z).applyQuaternion(_gq).normalize();
     _ileri.set(0, 0, 1).applyQuaternion(_gq); _yuk.set(0, 1, 0).applyQuaternion(_gq);
     // gövde virajın içine biraz daha yatar; hızlanınca biraz daha eğilir (rüzgâr)
-    const tuck = sinir((hiz - 15) / 40, 0, 1) * 0.2;
+    const tuck = sinir((hiz - 15) / 40, 0, 1) * D.tuck;
     if (kemik.spine_02) dunyadaDondur(kemik.spine_02, _q.setFromAxisAngle(eksen(0, 0, 1), yatis * 0.32 * (1 - dur)));
     if (tuck > 0 && kemik.spine_01) dunyadaDondur(kemik.spine_01, _q.setFromAxisAngle(eksen(1, 0, 0), tuck));
     // baş: ufka doğru (motosikletin yatışının bir kısmını geri alır), tuck'ta yukarı bakar
@@ -153,7 +164,7 @@ export function motorSurucuKur(motor, { mobil = false } = {}) {
       const yer = z.sx > 0 ? dur : 0;
       const bx = BASAMAK[0] * z.sx, by = BASAMAK[1], bz = BASAMAK[2];
       const ayakBasamak = [bx - z.sx * 0.012, by + 0.075, bz - 0.11];
-      const ayakYer = [0.34, 0.11, -0.06];
+      const ayakYer = D.ayakYer;
       const t = [ayakBasamak[0] + (ayakYer[0] - ayakBasamak[0]) * yer, ayakBasamak[1] + (ayakYer[1] - ayakBasamak[1]) * yer, ayakBasamak[2] + (ayakYer[2] - ayakBasamak[2]) * yer];
       yat.localToWorld(_hedef.set(...t));
       _k.copy(eksen(z.sx * (0.45 + 0.3 * yer), 0.25, 1));
