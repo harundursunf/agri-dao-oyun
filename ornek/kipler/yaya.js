@@ -202,6 +202,8 @@ export function yayaKipiKur(ctx) {
       if (!icMekan(c)) {
         const it = aracEngelCoz(x, y, z, 0.32, c.d.araba?.grup ?? null);
         if (it.carpti && !c.d.dizin.icinde(it.x, it.z)) { x = it.x; z = it.z; }
+        const e = c.engelIt?.(x, z, 0.32); // av sahası: ağaç gövdesi, kaya, kütük, kule direği (av-saha.js)
+        if (e) { x = e[0]; z = e[1]; }
       }
 
       // Zıplama (Space) ve zemin teması (yuzeyY)

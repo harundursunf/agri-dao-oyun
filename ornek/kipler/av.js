@@ -8,6 +8,7 @@
 import * as THREE from '../lib/three.module.js';
 import { tufekKur } from '../av-tufek.js';
 import { aracEngelCoz } from '../arac-engel.js';
+import { izSistemiKur } from '../av-iz.js';
 
 const GOZ = 1.62, GOZ_COMEL = 1.0, FOV = 66, FOV_DURBUN = 12;
 const ODUL = { tavsan: 250, geyik: 900, geyikErkek: 1800 };
@@ -58,7 +59,14 @@ function stilEkle() {
   #avDok .nisan{right:96px;width:66px;height:66px;bottom:4px}
   #avDok .doldur{right:172px;width:54px;height:54px;bottom:8px}
   #avDok .comel{right:234px;width:54px;height:54px;bottom:8px}
-  #avDok .kos{right:296px;width:54px;height:54px;bottom:8px}`;
+  #avDok .kos{right:296px;width:54px;height:54px;bottom:8px}
+  /* nasıl oynanır kartı (telefonda her girişte, bilgisayarda ilk girişte; ? ile yeniden) ve telefonda etkileşim yazısı */
+  #avYardim{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(520px,86vw);background:rgba(10,12,16,.84);color:#fff;border-left:3px solid var(--alt,#e2b74a);border-radius:4px;padding:12px 16px;font:600 12.5px/1.55 var(--yazi,system-ui);display:none;pointer-events:auto}
+  #avYardim b{color:var(--alt,#e2b74a);font-weight:800;letter-spacing:.03em} #avYardim h4{margin:0 0 6px;font:800 13px var(--yazi,system-ui);letter-spacing:.16em;text-transform:uppercase;color:var(--alt,#e2b74a)}
+  #avYardim small{display:block;margin-top:7px;opacity:.7}
+  #avSoru{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(150px + env(safe-area-inset-top,0px));width:30px;height:30px;border-radius:50%;border:1.5px solid rgba(255,255,255,.85);background:rgba(10,12,16,.45);color:#fff;font:800 15px var(--yazi,system-ui);pointer-events:auto;padding:0}
+  html:not(.dok-acik) #avSoru{top:auto;bottom:118px;left:14px}
+  html.dok-acik.av-kip #etkilesim{visibility:visible!important;bottom:calc(158px + env(safe-area-inset-bottom,0px));font-size:12px}`;
   document.head.appendChild(s);
 }
 
@@ -69,17 +77,30 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
   hud.innerHTML = '<div id="avNisangah"><i></i><i></i><i></i><i></i></div><div id="avDurbun"><b class="y1"></b><b class="y2"></b><b class="d1"></b><b class="d2"></b><b class="ix"></b><b class="iy"></b><b class="no"></b></div>' +
     '<div id="avIsaret"></div><div id="avIz"></div><div id="avKilit">Tıkla: nişan al</div><div id="avNefes"><i></i></div>' +
     '<div id="avPanel"><div class="fsAd">Fişek</div><div class="fs"><span id="avSarjor">5</span><small>/ <span id="avYedek">30</span></small></div><div class="torba">Tavşan <b id="avTavsan">0</b><span>Geyik <b id="avGeyik">0</b></span></div></div>' +
+    '<div id="avYardim"></div><button type="button" id="avSoru" aria-label="Nasıl oynanır">?</button>' +
     '<div id="avDok"><button type="button" class="ates" data-av="ates">ATEŞ</button><button type="button" class="nisan" data-av="nisan">DÜRBÜN</button><button type="button" class="doldur" data-av="doldur">DOLDUR</button><button type="button" class="comel" data-av="comel">ÇÖMEL</button><button type="button" class="kos" data-av="kos">KOŞ</button></div>';
   document.body.appendChild(hud);
   const $ = (id) => document.getElementById(id);
   const el = { nisangah: $('avNisangah'), durbun: $('avDurbun'), isaret: $('avIsaret'), iz: $('avIz'), kilit: $('avKilit'), nefes: $('avNefes'), nefesI: $('avNefes').firstChild, sarjor: $('avSarjor'), yedek: $('avYedek'), tavsan: $('avTavsan'), geyik: $('avGeyik'), dok: $('avDok') };
   const dokunmatik = () => document.documentElement.classList.contains('dok-acik');
+  // nasıl oynanır: telefonda klavye harfleri yok, düğmeler anlatılır
+  const yardimEl = $('avYardim');
+  let yardimT = 0, ilkGiris = true;
+  const yardimGoster = (sure = 15) => {
+    yardimEl.innerHTML = dokunmatik()
+      ? '<h4>Nasıl oynanır</h4>Sol yarı: <b>yürü</b> · Sağ yarı: <b>bak</b> (parmağını sürükle)<br><b>ATEŞ</b>: vur · <b>DÜRBÜN</b>: nişan al (aç/kapat)<br><b>DOLDUR</b>: şarjör · <b>ÇÖMEL</b>: sessiz yürü · <b>KOŞ</b>: aç/kapat<br><b>ETKİLEŞİM</b>: avı al, kuleye çık/in, arabaya bin, arabadan fişek al<small>Dokun: kapat · <b>?</b> ile yeniden aç</small>'
+      : '<h4>Nasıl oynanır</h4><b>Tıkla</b>: fare kilitlenir, sonra <b>sol tık</b> ateş · <b>Sağ tık</b> (basılı) ya da <b>V</b>: dürbün<br><b>W A S D</b>: yürü · <b>Shift</b>: koş (dürbünde nefes tut) · <b>C</b>: çömel · <b>R</b>: doldur<br><b>F</b>: avı al, kuleye çık/in, arabaya bin, fişek al · <b>H</b>: harita · <b>Esc</b>: fareyi bırak<small>Tıkla: kapat · <b>?</b> ile yeniden aç</small>';
+    yardimEl.style.display = 'block'; yardimT = sure;
+  };
+  const yardimKapat = () => { yardimEl.style.display = 'none'; yardimT = 0; };
+  yardimEl.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); yardimKapat(); });
+  $('avSoru').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (yardimEl.style.display === 'block') yardimKapat(); else yardimGoster(30); });
 
   // ---- durum ----
   let aktif = false, x = 0, y = 0, z = 0, yaw = 0, pitch = 0, vy = 0, havada = false, hiz = 0, comel = 0, comelAcik = false;
   let adimFaz = 0, adimSay = 0, nefes = 1, nefesTut = 0, yorgunluk = 0, salT = Math.random() * 10, tepmeP = 0, tepmeY = 0;
   let sarjor = 5, yedek = 30, surguBekle = 0, doldurBitis = 0, kule = null, nisanAcik = false, nisanBasili = false, atesIstek = false;
-  let fareDx = 0, fareDy = 0, kilitli = false, isaretT = 0, sonGuncelle = 0, swayX = 0, swayY = 0, sonAtis = null;
+  let fareDx = 0, fareDy = 0, kilitli = false, isaretT = 0, sonGuncelle = 0, swayX = 0, swayY = 0, sonAtis = null, sonIz = null, zemin = 'cim', zeminT = 0;
   const torba = { tavsan: 0, geyik: 0 };
   let toplam = { tavsan: 0, geyik: 0 }; try { toplam = { ...toplam, ...(JSON.parse(localStorage.getItem(KAYIT) ?? '{}') ?? {}) }; } catch {}
   const tuval = ctx.renderer.domElement;
@@ -110,38 +131,14 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
     });
   }
 
-  // ---- mermi izi tozu (kar, toprak, kabuk) ----
-  const TOZ_N = 90, tozP = new Float32Array(TOZ_N * 3).fill(-9999), tozC = new Float32Array(TOZ_N * 3), tozV = new Float32Array(TOZ_N * 3), tozO = new Float32Array(TOZ_N);
-  const tozG = new T3.BufferGeometry(); tozG.setAttribute('position', new T3.BufferAttribute(tozP, 3)); tozG.setAttribute('color', new T3.BufferAttribute(tozC, 3));
-  const toz = new T3.Points(tozG, new T3.PointsMaterial({ size: 0.16, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false }));
-  toz.frustumCulled = false; toz.visible = false; ctx.sahne.add(toz);
-  let tozSira = 0, tozVar = false;
-  function tozYay(px, py, pz, renk, n = 14, guc = 2.2) {
-    const c = new T3.Color(renk);
-    for (let k = 0; k < n; k++) {
-      const i = tozSira; tozSira = (tozSira + 1) % TOZ_N;
-      tozP[i * 3] = px; tozP[i * 3 + 1] = py; tozP[i * 3 + 2] = pz;
-      tozV[i * 3] = (Math.random() - 0.5) * guc; tozV[i * 3 + 1] = Math.random() * guc * 1.2; tozV[i * 3 + 2] = (Math.random() - 0.5) * guc;
-      const v = 0.85 + Math.random() * 0.3; tozC[i * 3] = c.r * v; tozC[i * 3 + 1] = c.g * v; tozC[i * 3 + 2] = c.b * v; tozO[i] = 0.5 + Math.random() * 0.5;
-    }
-    tozVar = true; toz.visible = true;
-  }
-  function tozGuncelle(dt) {
-    if (!tozVar) return;
-    let canli = 0;
-    for (let i = 0; i < TOZ_N; i++) {
-      if (tozO[i] <= 0) { tozP[i * 3 + 1] = -9999; continue; }
-      tozO[i] -= dt; tozV[i * 3 + 1] -= 6 * dt; canli++;
-      tozP[i * 3] += tozV[i * 3] * dt; tozP[i * 3 + 1] += tozV[i * 3 + 1] * dt; tozP[i * 3 + 2] += tozV[i * 3 + 2] * dt;
-    }
-    tozG.attributes.position.needsUpdate = true;
-    if (!canli) { tozVar = false; toz.visible = false; }
-  }
+  // ---- mermi izleri ve isabet parçacıkları (av-iz.js): ağaçta delik, toprakta krater, karda delik, taşta yonga ----
+  const izler = izSistemiKur(ctx.sahne, { mobil });
 
   // ---- yardımcılar ----
   const yuzey = (px, pz) => (ctx.zemin.yuzeyY ? ctx.zemin.yuzeyY(px, pz) : ctx.zemin.y(px, pz));
   const bakis = (v = new T3.Vector3()) => { const p = pitch + swayY + tepmeP, w = yaw + swayX + tepmeY; return v.set(Math.sin(w) * Math.cos(p), Math.sin(p), Math.cos(w) * Math.cos(p)); };
-  const gozY = () => y + GOZ + (GOZ_COMEL - GOZ) * comel + (kule ? 0 : Math.sin(adimFaz * Math.PI * 2) * 0.03 * Math.min(1, hiz / 3) * (1 - tufek.nisan));
+  const gozY = () => y + GOZ + (GOZ_COMEL - GOZ) * comel + (kule ? 0 : (Math.abs(Math.cos(adimFaz * Math.PI * 2)) - 0.6) * 0.05 * Math.min(1, hiz / 3) * (1 - tufek.nisan)); // her adımda baş hafif iner kalkar
+  const isikDuzeyi = (c) => { const yk = c.o?.zaman?.yukseklik ?? 40; return 0.22 + 0.78 * Math.min(1, Math.max(0, (yk + 4) / 12)); };
   function hudYaz() {
     el.sarjor.textContent = sarjor; el.yedek.textContent = yedek; el.tavsan.textContent = torba.tavsan; el.geyik.textContent = torba.geyik;
   }
@@ -165,10 +162,16 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
     const n = tufek.nisan;
     tepmeP += 0.045 + (1 - n) * 0.03; tepmeY += (Math.random() - 0.5) * 0.02;
     surguBekle = 0.32;
-    const tA = av.saha.engelKesisim(o.x, o.y, o.z, d.x, d.y, d.z, MAX), tZ = av.saha.zeminKesisim(o.x, o.y, o.z, d.x, d.y, d.z, MAX);
-    const engel = Math.min(tA, tZ, MAX);
+    // isabet sırası: en yakın engel (ağaç/kaya/kütük/devrik/direk), araç (traktör, araba: metal), arazi; önündeki hayvan
+    let eA = av.saha.engelKesisim(o.x, o.y, o.z, d.x, d.y, d.z, MAX);
+    if (eA) eA = av.saha.kesinlestir(eA, o, d); // kaya/kütük/devrik: gerçek yüzey
+    const eM = av.saha.aracKesisim(o.x, o.y, o.z, d.x, d.y, d.z, eA ? eA.t : MAX, ctx.d.araba?.grup);
+    const tZ = av.saha.zeminKesisim(o.x, o.y, o.z, d.x, d.y, d.z, MAX);
+    let isb = eM ?? eA; if (isb && isb === eA && eM && eM.t < eA.t) isb = eM;
+    if (!isb || tZ < isb.t) isb = Number.isFinite(tZ) ? { t: tZ, tur: 'zemin', n: zeminNormali(o.x + d.x * tZ, o.z + d.z * tZ) } : null;
+    const engel = isb ? Math.min(isb.t, MAX) : MAX;
     const vur = av.hayvanlar.vur(o, d, engel);
-    sonAtis = { agac: Number.isFinite(tA) ? +tA.toFixed(1) : null, zemin: Number.isFinite(tZ) ? +tZ.toFixed(1) : null, hayvan: vur ? `${vur.h.tur} ${vur.bolge} ${vur.t.toFixed(1)}` : null };
+    sonAtis = { engel: isb ? `${isb.tur} ${isb.t.toFixed(1)}` : null, hayvan: vur ? `${vur.h.tur} ${vur.bolge} ${vur.t.toFixed(1)}` : null };
     av.hayvanlar.silahSesi(x, z);
     if (vur) {
       const sonuc = av.hayvanlar.isabet(vur, vur.t);
@@ -176,13 +179,18 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
       isaretGoster(sonuc === 'oldu');
       const ad = vur.h.T.ad + (vur.h.tur === 'geyik' && vur.h.erkek ? ' (erkek)' : '');
       bildir(sonuc === 'oldu' ? `İsabet! ${ad} · ${Math.round(vur.t)} m` : `${ad} yaralandı, kaçıyor · izini sür`);
-      const p = o.clone().addScaledVector(d, vur.t); tozYay(p.x, p.y, p.z, '#7a1d14', 6, 1.2);
-    } else if (engel < MAX) {
-      const p = o.clone().addScaledVector(d, engel - 0.05), agac = tA <= tZ;
-      tozYay(p.x, p.y, p.z, agac ? '#6b4e36' : av.kis ? '#f2f5fa' : '#6e5c45', agac ? 10 : 16, agac ? 1.8 : 2.6);
-      av.ses.isabet(engel, agac ? 'agac' : 'zemin');
+      const p = o.clone().addScaledVector(d, vur.t); izler.patla('hayvan', p, d.clone().negate(), d);
+    } else if (isb && isb.t < MAX) {
+      // yüzey: ağaç (odun), taş, metal (araç), zemin (kışın kar, yoksa toprak; orman yolunda çakıl da toprak izi)
+      const tur = isb.tur === 'zemin' ? (av.kis ? 'kar' : 'toprak') : isb.tur, p = o.clone().addScaledVector(d, isb.t), n = new T3.Vector3(...isb.n);
+      if (n.dot(d) > 0) n.negate();
+      izler.patla(tur, p, n, d, av.saha.zeminY(p.x, p.z) + 0.02);
+      if (tur !== 'metal') izler.iz(tur, p, n);
+      av.ses.isabet(isb.t, tur);
+      sonIz = { tur, x: p.x, y: p.y, z: p.z, n: [n.x, n.y, n.z] };
     }
   }
+  function zeminNormali(px, pz) { const e = 0.6, Y = av.saha.zeminY; const gx = (Y(px + e, pz) - Y(px - e, pz)) / (2 * e), gz = (Y(px, pz + e) - Y(px, pz - e)) / (2 * e); const L = Math.hypot(gx, 1, gz); return [-gx / L, 1 / L, -gz / L]; }
 
   // ---- etkileşimler (F) ----
   const E = ctx.etkilesim;
@@ -218,7 +226,7 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
     eylem: (c) => { const k = c.kip.konum(); c.kip.gec('av', { x: k.x, z: k.z, yon: k.yon }); } });
   const enYakinKule = () => { let en = null, ed = 3; for (const k of av.kuleler) { const d = Math.hypot(k.merdiven.x - x, k.merdiven.z - z); if (d < ed) { ed = d; en = k; } } return en; };
   window.__avKip = { // deneme betikleri (araclar/av-dene.mjs)
-    durum: () => ({ x, y, z, yaw, pitch, sarjor, yedek, torba: { ...torba }, nisan: tufek.nisan, kule: !!kule, comel, sonAtis }),
+    durum: () => ({ x, y, z, yaw, pitch, sarjor, yedek, torba: { ...torba }, nisan: tufek.nisan, kule: !!kule, comel, sonAtis, sonIz, zemin }),
     konumla(nx, nz, nyaw = yaw, npitch = 0) { x = nx; z = nz; y = yuzey(x, z); yaw = nyaw; pitch = npitch; kule = null; },
     bak(nyaw, npitch = 0) { yaw = nyaw; pitch = npitch; },
     ates() { atesIstek = true; },
@@ -226,6 +234,7 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
     nisan(a) { nisanAcik = !!a; },
     comel(a) { comelAcik = !!a; },
     araba: () => ({ x: ctx.d.surus.x, z: ctx.d.surus.z, yon: ctx.d.surus.yon, hiz: ctx.d.surus.hiz }),
+    doldurHemen() { sarjor = 5; yedek = 30; hudYaz(); },
   };
 
   return {
@@ -240,6 +249,9 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
       document.documentElement.classList.add('av-kip');
       for (const b of el.dok.querySelectorAll('button')) b.classList.remove('etkin');
       hudYaz(); av.ses.hazirla(); av.lodYenile();
+      av.ses.adimHazirla?.(av.kis ? ['kar'] : ['cim', 'yaprak', 'cakil', av.mevsim === 'sonbahar' ? 'kuru' : 'camur']); // ilk adımda takılmasın
+      if (dokunmatik() || ilkGiris) yardimGoster(dokunmatik() ? 16 : 12);
+      ilkGiris = false;
       c.ustCiz = () => tufek.ciz(c.renderer, c.kamera, c.o);
       c.hud.ipucuAyarla(
         '<kbd>Tık</kbd> nişan/ateş · <kbd>Sağ tık</kbd>/<kbd>V</kbd> dürbün · <kbd>R</kbd> doldur · <kbd>C</kbd> çömel<br>' +
@@ -253,7 +265,7 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
       if (document.pointerLockElement === tuval) document.exitPointerLock?.();
       c.ustCiz = null; c.girdi.basili.kos = false;
       if (Math.abs(c.kamera.fov - 60) > 0.01) { c.kamera.fov = 60; c.kamera.updateProjectionMatrix(); }
-      el.iz.style.display = 'none';
+      el.iz.style.display = 'none'; yardimKapat();
     },
     guncelle(c, dt) {
       sonGuncelle = performance.now();
@@ -293,14 +305,15 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
         const it = aracEngelCoz(x, y, z, 0.32, c.d.araba?.grup ?? null);
         if (it.carpti && !c.d.dizin.icinde(it.x, it.z)) { x = it.x; z = it.z; }
         // adım sesi (karda kıtır kıtır)
-        const once = adimFaz; adimFaz = (adimFaz + dt * hiz / (kosuyor ? 1.9 : 1.45)) % 1;
-        if ((once < 0.5 && adimFaz >= 0.5) || adimFaz < once) { adimSay++; av.ses.adim(av.kis, kosuyor); }
+        const adimBoy = kosuyor ? 1.55 : comelAcik ? 0.62 : 0.92; // m; evre 1 = iki adım
+        const once = adimFaz; adimFaz = (adimFaz + dt * hiz / (2 * adimBoy)) % 1;
+        if ((once < 0.5 && adimFaz >= 0.5) || adimFaz < once) { adimSay++; zemin = av.saha.zeminSesi(x, z); av.ses.adim(zemin, { kosuyor, comel: comelAcik }); }
       }
       // zıplama ve zemin
       if (!kule) {
         const zy = yuzey(x, z);
         if (!havada && !comelAcik && g.tusuAldi('Space')) { vy = 4.6; havada = true; }
-        if (havada) { vy -= 15 * dt; y += vy * dt; if (y <= zy) { y = zy; vy = 0; havada = false; } }
+        if (havada) { vy -= 15 * dt; y += vy * dt; if (y <= zy) { y = zy; vy = 0; havada = false; av.ses.dusus(av.saha.zeminSesi(x, z)); } }
         else y += (zy - y) * Math.min(1, dt * 16);
       }
       // nefes: koşunca tükenir; dürbünde Shift ile tutulur (salınım durur), tutunca da azalır
@@ -325,8 +338,9 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
       if (Math.abs(c.kamera.fov - hedefFov) > 0.02) { c.kamera.fov += (hedefFov - c.kamera.fov) * Math.min(1, dt * 14); c.kamera.updateProjectionMatrix(); }
       el.durbun.style.opacity = n > 0.9 ? '1' : '0';
       el.nisangah.style.opacity = n > 0.15 || kosuyor ? '0' : '1';
+      if (yardimT > 0) { yardimT -= dt; if (yardimT <= 0) yardimKapat(); }
       if (isaretT > 0) { isaretT -= dt; el.isaret.style.opacity = String(Math.max(0, Math.min(1, isaretT / 0.2))); }
-      tozGuncelle(dt);
+      izler.guncelle(dt, c.kamera, c.renderer, isikDuzeyi(c));
       // vurulan av: yön ve uzaklık ipucu (en yakın toplanmamış av, 250 m içinde)
       let en = null, ed = 250;
       for (const h of av.hayvanlar.liste) if (h.olu || h.durum === 'yarali') { const d = Math.hypot(h.x - x, h.z - z); if (d < ed) { ed = d; en = h; } }

@@ -33,6 +33,52 @@ const fbm = (x, z, o = 0) => sn(x / 150, z / 150, o) * 0.55 + sn(x / 55, z / 55,
 const smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const nefes = () => new Promise((r) => setTimeout(r, 0));
 
+// mermi ↔ tek engel, gerçek biçimiyle (d birim). Dönüş: { t, tur: 'agac' | 'tas', n: [x, y, z] } ya da null
+//   ağaç gövdesi: yukarı incelen dikey silindir · direk, odun yığını, kütük: dikey silindir (kütüğün kesik üstü de)
+//   kaya: yöne dönük elipsoit · devrik ağaç: yatık kapsül
+function isinEngel(e, ox, oy, oz, dx, dy, dz, maxT) {
+  const daire = (cx, cz, r) => {
+    const fx = ox - cx, fz = oz - cz, a = dx * dx + dz * dz; if (a < 1e-12) return Infinity;
+    const b = fx * dx + fz * dz, c = fx * fx + fz * fz - r * r, d = b * b - a * c; if (d < 0) return Infinity;
+    return (-b - Math.sqrt(d)) / a;
+  };
+  if (e.tur === 'kaya') {
+    const c = Math.cos(e.yon), s = Math.sin(e.yon), px = ox - e.x, py = oy - e.cy, pz = oz - e.z;
+    const lx = (px * c - pz * s) / e.rx, ly = py / e.ry, lz = (px * s + pz * c) / e.rz;
+    const vx = (dx * c - dz * s) / e.rx, vy = dy / e.ry, vz = (dx * s + dz * c) / e.rz;
+    const a = vx * vx + vy * vy + vz * vz, b = lx * vx + ly * vy + lz * vz, cc = lx * lx + ly * ly + lz * lz - 1, d = b * b - a * cc;
+    if (d < 0) return null; const t = (-b - Math.sqrt(d)) / a; if (t < 0.3 || t > maxT) return null;
+    const hx = (lx + vx * t) / e.rx, hy = (ly + vy * t) / e.ry, hz = (lz + vz * t) / e.rz;
+    const nx = hx * c + hz * s, nz = -hx * s + hz * c, L = Math.hypot(nx, hy, nz) || 1;
+    return { t, tur: 'tas', n: [nx / L, hy / L, nz / L], ag: 'kaya' };
+  }
+  if (e.tur === 'devrik') {
+    const ux = e.bx - e.ax, uy = e.by - e.ay, uz = e.bz - e.az, L2 = ux * ux + uy * uy + uz * uz;
+    const wx = ox - e.ax, wy = oy - e.ay, wz = oz - e.az, b = dx * ux + dy * uy + dz * uz, d0 = dx * wx + dy * wy + dz * wz, e0 = ux * wx + uy * wy + uz * wz;
+    const den = L2 - b * b; let tc = den > 1e-9 ? (e0 - b * d0) / den : 0; tc = Math.min(1, Math.max(0, tc)); const sc = b * tc - d0;
+    const qx = ox + dx * sc - (e.ax + ux * tc), qy = oy + dy * sc - (e.ay + uy * tc), qz = oz + dz * sc - (e.az + uz * tc), m2 = qx * qx + qy * qy + qz * qz;
+    if (m2 > e.rk * e.rk) return null;
+    const sin = Math.sqrt(Math.max(0.04, 1 - (b * b) / L2)), t = sc - Math.sqrt(e.rk * e.rk - m2) / sin;
+    if (t < 0.3 || t > maxT) return null;
+    const px = ox + dx * t, py = oy + dy * t, pz = oz + dz * t, tp = Math.min(1, Math.max(0, ((px - e.ax) * ux + (py - e.ay) * uy + (pz - e.az) * uz) / L2));
+    const nx = px - (e.ax + ux * tp), ny = py - (e.ay + uy * tp), nz = pz - (e.az + uz * tp), L = Math.hypot(nx, ny, nz) || 1;
+    return { t, tur: 'agac', n: [nx / L, ny / L, nz / L], ag: 'devrik' };
+  }
+  // dikey silindirler
+  // ağaç gövdesi yedi yüzlü: çember yarıçapı yüzlerin ortasına yakın (0,95) alınır, iz gövdeye yapışık dursun
+  let r = e.tur === 'agac' ? e.r0 * 0.95 : e.r, t = daire(e.x, e.z, r);
+  if (e.tur === 'agac' && Number.isFinite(t)) { const h = Math.min(1, Math.max(0, (oy + dy * t - e.y0) / e.h)); r = (e.r0 + (e.r1 - e.r0) * h) * 0.95; t = daire(e.x, e.z, r); }
+  const ust = e.tur === 'kutuk' ? e.ust : e.y0 + e.h;
+  if (Number.isFinite(t) && t >= 0.3 && t <= maxT) {
+    const y = oy + dy * t;
+    if (y >= e.y0 && y <= ust) { const hx = ox + dx * t - e.x, hz = oz + dz * t - e.z, L = Math.hypot(hx, hz) || 1; return { t, tur: 'agac', n: [hx / L, 0, hz / L], ag: e.tur === 'kutuk' ? 'kutuk' : null }; }
+  }
+  if (e.tur === 'kutuk' && dy < -1e-4) { // kesik üst yüz
+    const tu = (ust - oy) / dy; if (tu >= 0.3 && tu <= maxT) { const hx = ox + dx * tu - e.x, hz = oz + dz * tu - e.z; if (hx * hx + hz * hz < r * r) return { t: tu, tur: 'agac', n: [0, 1, 0], ag: 'kutuk' }; }
+  }
+  return null;
+}
+
 // Mevsim tonları (yaprak ve çalı örnek rengi)
 const TON = {
   kavak: { ilkbahar: '#86a650', yaz: '#5f8236', sonbahar: '#d8b23e', kis: '#6e675d' },
@@ -134,18 +180,19 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
     kuleler.push({ x, z, yon, y: yerY(x, z), cayir: c, merdiven: { x: x + Math.sin(yon) * (AG.KULE.en / 2 + 1.25), z: z + Math.cos(yon) * (AG.KULE.en / 2 + 1.25) } });
   }
 
-  // ---------- çarpışma ızgarası (gövde, kaya, kütük, direk): [x, z, r, yTaban, boy] ----------
+  // ---------- çarpışma ızgarası: { x, z, r, y0, h, tur, ... } (tur: agac, kaya, kutuk, devrik, direk, odun) ----------
+  //   x, z, r: yürüyen ve sürülen için çember (8 m'lik ızgarada); mermi için türüne göre gerçek biçim (engelKesisim)
   const HC = 8, izgara = new Map(), engeller = [];
   const hk = (ix, iz) => (ix + 8192) * 16384 + (iz + 8192);
-  const engelEkle = (x, z, r, boy) => {
-    const i = engeller.length; engeller.push([x, z, r, yerY(x, z) - 0.3, boy]);
+  const engelEkle = (x, z, r, boy, tur = 'agac', ek = {}) => {
+    const i = engeller.length; engeller.push({ x, z, r, y0: yerY(x, z) - 0.3, h: boy, tur, ...ek });
     for (let a = Math.floor((x - r) / HC); a <= Math.floor((x + r) / HC); a++) for (let b = Math.floor((z - r) / HC); b <= Math.floor((z + r) / HC); b++) { const k = hk(a, b); let L = izgara.get(k); if (!L) izgara.set(k, (L = [])); L.push(i); }
   };
   for (const k of kuleler) for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
     const lx = sx * (AG.KULE.en / 2 + 0.1), lz = sz * (AG.KULE.en / 2 + 0.1), c = Math.cos(k.yon), s = Math.sin(k.yon);
-    engelEkle(k.x + lx * c + lz * s, k.z - lx * s + lz * c, 0.14, 6);
+    engelEkle(k.x + lx * c + lz * s, k.z - lx * s + lz * c, 0.14, 6.3, 'direk');
   }
-  engelEkle(odunYer.x, odunYer.z, 0.75, 1.0);
+  engelEkle(odunYer.x, odunYer.z, 0.75, 1.25, 'odun');
 
   // ---------- ağaç yerleşimi ----------
   durumYaz('Orman dikiliyor…');
@@ -199,6 +246,7 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
   const NA = tAgac.length;
   const tx = new Float32Array(NA), tz = new Float32Array(NA), tTur = new Uint8Array(NA), tVar = new Float32Array(NA), tM = new Float32Array(NA * 16), tSeyrek = new Float32Array(NA);
   const BOY = [AG.CAM_BOY, AG.KAVAK_BOY, AG.MESE_BOY], GOVDE_R = [0.3, 0.32, 0.36];
+  const GOVDE = [[0.3, 0.09, AG.CAM_BOY * 0.95], [0.32, 0.07, AG.KAVAK_BOY * 0.9], [0.36, 0.22, 3.4]]; // taban r, tepe r, gövde boyu (geometriyle aynı)
   {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), yEks = new THREE.Vector3(0, 1, 0);
     tAgac.forEach(([x, z, tur, olcek, yon, v], i) => {
@@ -206,7 +254,8 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
       const egik = (H(x, z, 15) - 0.5) * 0.06; // hafif eğik gövde
       q.setFromAxisAngle(yEks, yon).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), egik));
       m.compose(p.set(x, yerY(x, z) - 0.18, z), q, s.set(olcek, olcek * (0.92 + v * 0.16), olcek)); m.toArray(tM, i * 16);
-      engelEkle(x, z, GOVDE_R[tur] * olcek, BOY[tur] * olcek * 0.75);
+      const sy = olcek * (0.92 + v * 0.16), [g0, g1, gb] = GOVDE[tur];
+      engelEkle(x, z, GOVDE_R[tur] * olcek, gb * sy, 'agac', { y0: yerY(x, z) - 0.18, r0: g0 * olcek, r1: g1 * olcek });
     });
   }
   // çalılar
@@ -215,13 +264,14 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), yEks = new THREE.Vector3(0, 1, 0);
     caliYer.forEach(([x, z], i) => { cx[i] = x; cz[i] = z; const v = H(x, z, 21); cVar[i] = v; const o = 0.7 + v * 0.8; m.compose(p.set(x, yerY(x, z) - 0.1, z), q.setFromAxisAngle(yEks, v * 9), s.set(o, o * (0.8 + H(x, z, 22) * 0.5), o)); m.toArray(cM, i * 16); });
   }
+  let tabanYog = null;
   // ---------- orman tabanı: köy karosunun 20 m ızgarasıyla birebir aynı üçgenler (aynı köşegen), 4 cm üstte, saydam katman ----------
   //   ağaç altında yaprak/iğne döküntüsü, açıklıkta çim; gölgede gök ışığı alır (köy arazisinin gündüz gölgesi zifiri kalmasın), kışın kar
   {
     const A = 20, i0 = Math.floor(DIS.x0 / A), i1 = Math.ceil(DIS.x1 / A), j0 = Math.floor(DIS.z0 / A), j1 = Math.ceil(DIS.z1 / A), NX = i1 - i0 + 1, NZ = j1 - j0 + 1;
     const yog = new Float32Array(NX * NZ); // ağaç yoğunluğu (köşe başına, 14 m içi)
     for (let i = 0; i < NA; i++) { const gi = Math.round(tAgac[i][0] / A) - i0, gj = Math.round(tAgac[i][1] / A) - j0; if (gi >= 0 && gi < NX && gj >= 0 && gj < NZ) yog[gj * NX + gi] += 1; }
-    const yog2 = new Float32Array(NX * NZ);
+    const yog2 = new Float32Array(NX * NZ); tabanYog = { yog2, i0, j0, NX, NZ, A };
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { let t = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const ii = i + a, jj = j + b; if (ii >= 0 && ii < NX && jj >= 0 && jj < NZ) t += yog[jj * NX + ii] * (a || b ? 0.5 : 1); } yog2[j * NX + i] = Math.min(1, t / 9); }
     const koyMu = (x, z) => zemin.izgara(x, z)?.ad === 'koy';
     const P = new Float32Array(NX * NZ * 3), C = new Float32Array(NX * NZ * 4), I = [];
@@ -272,16 +322,18 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
     m.count = yerler.length; m.castShadow = golge && !mobil; m.receiveShadow = true; m.name = ad; m.computeBoundingSphere(); grup.add(m); return m;
   };
   const rastIc = (k, kosul) => { const L = []; for (let i = 0; i < k * 8 && L.length < k; i++) { const x = IC.x0 + H(i, k, 31) * (IC.x1 - IC.x0), z = IC.z0 + H(k, i, 32) * (IC.z1 - IC.z0); if (ortu(x, z) === 80 || yolMesafe(x, z) < 6 || acikMi(x, z) < 0.5 || zemin.bitkiYok?.(x, z) || engelYakin(x, z, 2.5)) continue; if (kosul && !kosul(x, z)) continue; L.push([x, z]); } return L; };
-  const engelYakin = (x, z, r) => { for (const i of izgara.get(hk(Math.floor(x / HC), Math.floor(z / HC))) ?? []) { const e = engeller[i]; if (Math.hypot(e[0] - x, e[1] - z) < r + e[2]) return true; } return false; };
+  const engelYakin = (x, z, r) => { for (const i of izgara.get(hk(Math.floor(x / HC), Math.floor(z / HC))) ?? []) { const e = engeller[i]; if (Math.hypot(e.x - x, e.z - z) < r + e.r) return true; } return false; };
   const kayalar = rastIc(mobil ? 30 : 55).map(([x, z], i) => [x, z, H(x, z, 41) * 6.28, 0.5 + H(x, z, 42) * 1.1, -0.15]);
   const kutukler = rastIc(mobil ? 40 : 80, (x, z) => fbm(x, z) > 0.38).map(([x, z]) => [x, z, H(x, z, 43) * 6.28, 0.8 + H(x, z, 44) * 0.5, -0.05]);
   const devrikler = rastIc(mobil ? 25 : 50, (x, z) => fbm(x, z) > 0.4).map(([x, z]) => [x, z, H(x, z, 45) * 6.28, 0.8 + H(x, z, 46) * 0.4, -0.05]);
-  donati(AG.kayaGeometrisi(), kabukM, kayalar, 'av_kaya');
-  donati(AG.kutukGeometrisi(), kabukM, kutukler, 'av_kutuk');
-  donati(AG.devrikGeometrisi(), kabukM, devrikler, 'av_devrik');
-  for (const [x, z, , s] of kayalar) engelEkle(x, z, 0.85 * s, 0.6 * s);
-  for (const [x, z, , s] of kutukler) engelEkle(x, z, 0.33 * s, 0.55 * s);
-  for (const [x, z, yon, s] of devrikler) for (const u of [-2.1, -0.7, 0.7, 2.1]) engelEkle(x + Math.cos(yon) * u * s, z - Math.sin(yon) * u * s, 0.26 * s, 0.5 * s);
+  const donatiAg = { kaya: donati(AG.kayaGeometrisi(), kabukM, kayalar, 'av_kaya'), kutuk: donati(AG.kutukGeometrisi(), kabukM, kutukler, 'av_kutuk'), devrik: donati(AG.devrikGeometrisi(), kabukM, devrikler, 'av_devrik') };
+  for (const [x, z, yon, s] of kayalar) engelEkle(x, z, 0.85 * s, 0.6 * s, 'kaya', { cy: yerY(x, z) - 0.15, rx: 1.02 * s, ry: 0.58 * s, rz: 0.84 * s, yon });
+  for (const [x, z, , s] of kutukler) engelEkle(x, z, 0.33 * s, 0.6 * s, 'kutuk', { y0: yerY(x, z) - 0.05, ust: yerY(x, z) - 0.05 + 0.55 * s });
+  for (const [x, z, yon, s] of devrikler) {
+    const y = yerY(x, z) - 0.05 + 0.22 * s, c = Math.cos(yon), sn2 = Math.sin(yon), L = 2.75 * s;
+    const ek = { ax: x - c * L, az: z + sn2 * L, ay: y, bx: x + c * L, bz: z - sn2 * L, by: y, rk: 0.21 * s };
+    for (const u of [-2.1, -0.7, 0.7, 2.1]) engelEkle(x + c * u * s, z - sn2 * u * s, 0.26 * s, 0.5 * s, 'devrik', ek);
+  }
 
   // ---------- pusu kuleleri + odun yığını: tek ağ ----------
   {
@@ -295,6 +347,9 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
   }
 
   // ---------- traktör (saman balyalı römorklu, tek birleşik ağ; yaya içinden geçmez) ----------
+  let traktorKutu = null;
+  const traktorYerel = (x, z) => { const dx = x - traktorYer.x, dz = z - traktorYer.z, c = Math.cos(traktorYer.yon), s = Math.sin(traktorYer.yon); return [dx * c - dz * s, dx * s + dz * c]; };
+  const traktorIcinde = (x, z, pay = 0) => { if (!traktorKutu) return false; const [u, w] = traktorYerel(x, z); return Math.abs(u - traktorKutu.cx) < traktorKutu.hx + pay && Math.abs(w - traktorKutu.cz) < traktorKutu.hz + pay; };
   durumYaz('Traktör…');
   await nefes();
   try {
@@ -316,7 +371,13 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
     });
     const trM = ortamIsigi(dokuEkle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.12 }), [[0.8, 0.03]], { havaTur: 'bina' }), 1.1);
     const trMesh = new THREE.Mesh(B.geometri(), trM); trMesh.castShadow = !mobil; trMesh.receiveShadow = true; trMesh.name = 'av_traktor'; grup.add(trMesh);
-    if (kutu) sabitAracEkle(grup, { x: traktorYer.x, z: traktorYer.z, yon: traktorYer.yon, kutu });
+    if (kutu) {
+      const kok = new THREE.Object3D(); kok.name = 'av_traktor_engel';
+      kok.position.set(traktorYer.x, yerY(traktorYer.x, traktorYer.z) + 0.02, traktorYer.z); kok.rotation.y = traktorYer.yon;
+      grup.add(kok); kok.updateMatrixWorld(true);
+      sabitAracEkle(kok, { x: 0, z: 0, yon: 0, kutu }); // ebeveyn yerde duruyor: yaya kutunun yükseklik aralığına girer (önce y = 0'daydı, yaya "üstünde" sayılıp geçiyordu)
+      traktorKutu = { ...kutu, y: kok.position.y };
+    }
   } catch (h) { console.warn('av sahası: traktör kurulamadı', h); }
 
   sahne.add(grup);
@@ -391,7 +452,7 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
     }
     caliMesh.count = sc; caliMesh.instanceMatrix.needsUpdate = true; caliMesh.instanceColor.needsUpdate = true;
   }
-  const _dir = new THREE.Vector3();
+  const _dir = new THREE.Vector3(), _isin = new THREE.Raycaster(), _mm = new THREE.Matrix4(), _nv = new THREE.Vector3();
 
   // ---------- saha sorguları (hayvanlar ve av kipi) ----------
   const saha = {
@@ -401,14 +462,14 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
     suMu: (x, z) => ortu(x, z) === 80,
     engelVar(x, z, r) {
       const ix = Math.floor(x / HC), iz = Math.floor(z / HC);
-      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of izgara.get(hk(ix + a, iz + b)) ?? []) { const e = engeller[i]; const dx = e[0] - x, dz = e[1] - z, rr = r + e[2]; if (dx * dx + dz * dz < rr * rr) return true; }
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of izgara.get(hk(ix + a, iz + b)) ?? []) { const e = engeller[i]; const dx = e.x - x, dz = e.z - z, rr = r + e.r; if (dx * dx + dz * dz < rr * rr) return true; }
       return false;
     },
     // çemberlerden dışarı it (yaya/avcı)
     it(x, z, r) {
       const ix = Math.floor(x / HC), iz = Math.floor(z / HC);
       for (let k = 0; k < 2; k++) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of izgara.get(hk(ix + a, iz + b)) ?? []) {
-        const e = engeller[i], dx = x - e[0], dz = z - e[1], rr = r + e[2], d2 = dx * dx + dz * dz;
+        const e = engeller[i], dx = x - e.x, dz = z - e.z, rr = r + e.r, d2 = dx * dx + dz * dz;
         if (d2 < rr * rr && d2 > 1e-8) { const d = Math.sqrt(d2), p = (rr - d) / d; x += dx * p; z += dz * p; }
       }
       return [x, z];
@@ -424,28 +485,73 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
       }
       return null;
     },
-    // mermi engeli: ızgarada ışın yürüyüşü (gövde, kaya, kütük, kule direği) → t (yoksa Infinity)
+    // mermi engeli: ızgarada ışın yürüyüşü; her engel kendi biçimiyle → { t, tur, n: [nx, ny, nz] } ya da null
     engelKesisim(ox, oy, oz, dx, dy, dz, maxT) {
       let ix = Math.floor(ox / HC), iz = Math.floor(oz / HC);
       const adX = dx > 0 ? 1 : -1, adZ = dz > 0 ? 1 : -1;
       const tdX = Math.abs(dx) > 1e-9 ? HC / Math.abs(dx) : Infinity, tdZ = Math.abs(dz) > 1e-9 ? HC / Math.abs(dz) : Infinity;
       let tmX = Math.abs(dx) > 1e-9 ? ((adX > 0 ? (ix + 1) * HC - ox : ox - ix * HC) / Math.abs(dx)) : Infinity;
       let tmZ = Math.abs(dz) > 1e-9 ? ((adZ > 0 ? (iz + 1) * HC - oz : oz - iz * HC) / Math.abs(dz)) : Infinity;
-      let en = Infinity, tCik = 0;
-      const a2 = dx * dx + dz * dz;
+      let en = null, tCik = 0;
+      const bakilan = new Set();
       for (let adim = 0; adim < 400 && tCik <= maxT; adim++) {
         for (const i of izgara.get(hk(ix, iz)) ?? []) {
-          const e = engeller[i], fx0 = ox - e[0], fz0 = oz - e[1], b = fx0 * dx + fz0 * dz, c = fx0 * fx0 + fz0 * fz0 - e[2] * e[2];
-          const disk = b * b - a2 * c; if (disk < 0 || a2 < 1e-12) continue;
-          const t = (-b - Math.sqrt(disk)) / a2; if (t < 0.3 || t > maxT || t >= en) continue;
-          const y = oy + dy * t; if (y < e[3] || y > e[3] + e[4]) continue;
-          en = t;
+          const e = engeller[i];
+          if (e.tur === 'devrik') { if (bakilan.has(e.ax)) continue; bakilan.add(e.ax); } // aynı devrik ağacın dört çemberi: bir kez
+          const v = isinEngel(e, ox, oy, oz, dx, dy, dz, en ? en.t : maxT);
+          if (v) en = v;
         }
         tCik = Math.min(tmX, tmZ);
-        if (en <= tCik) return en;
+        if (en && en.t <= tCik) return en;
         if (tmX < tmZ) { tmX += tdX; ix += adX; } else { tmZ += tdZ; iz += adZ; }
       }
       return en;
+    },
+    // araçlar: traktör ve oyuncunun arabası (yerel kutu, ışın–kutu) → { t, tur: 'metal', n } ya da null
+    aracKesisim(ox, oy, oz, dx, dy, dz, maxT, arabaGrup = null) {
+      let en = null;
+      const kutuIsin = (e, k, y0) => { // e: dünya matrisi öğeleri (ölçeksiz kabul), k: { cx, cz, hx, hz, ymin, ymax }
+        const ax = e[0], az = e[2], bx = e[8], bz = e[10], px = ox - e[12], pz = oz - e[14], py = oy - (y0 ?? e[13]);
+        const lo = [px * ax + pz * az - k.cx, py, px * bx + pz * bz - k.cz], ld = [dx * ax + dz * az, dy, dx * bx + dz * bz];
+        const yar = [k.hx, (k.ymax - k.ymin) / 2, k.hz]; lo[1] -= (k.ymax + k.ymin) / 2;
+        let t0 = 0, t1 = maxT, eks = -1, isr = 0;
+        for (let q = 0; q < 3; q++) {
+          if (Math.abs(ld[q]) < 1e-9) { if (Math.abs(lo[q]) > yar[q]) return; continue; }
+          let a = (-yar[q] - lo[q]) / ld[q], b = (yar[q] - lo[q]) / ld[q], s = -1;
+          if (a > b) { [a, b] = [b, a]; s = 1; }
+          if (a > t0) { t0 = a; eks = q; isr = s; }
+          t1 = Math.min(t1, b); if (t0 > t1) return;
+        }
+        if (t0 < 0.3 || (en && t0 >= en.t)) return;
+        const nl = [0, 0, 0]; if (eks >= 0) nl[eks] = isr;
+        en = { t: t0, tur: 'metal', n: [nl[0] * ax + nl[2] * bx, nl[1], nl[0] * az + nl[2] * bz] };
+      };
+      if (traktorKutu) { const c = Math.cos(traktorYer.yon), s = Math.sin(traktorYer.yon); kutuIsin([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, traktorYer.x, traktorKutu.y, traktorYer.z, 1], traktorKutu); }
+      if (arabaGrup?.visible) {
+        const k = (arabaGrup.userData._yayaKutu ??= aracKutusuOlc(arabaGrup) ?? { yok: true });
+        if (!k.yok) { arabaGrup.updateMatrixWorld(); kutuIsin(arabaGrup.matrixWorld.elements, k); }
+      }
+      return en;
+    },
+    engelListe: () => engeller.map((e) => ({ x: e.x, z: e.z, tur: e.tur, r: e.r })), // deneme
+    // kaya, kütük, devrik ağaç: düzensiz biçim; isabeti gerçek ağa ışınla kesinleştir (iz yüzeye otursun). Ağa değmediyse null
+    kesinlestir(isb, o, d) {
+      const m = isb?.ag ? donatiAg[isb.ag] : null; if (!m) return isb;
+      _isin.set(o, d); _isin.near = Math.max(0, isb.t - 2.5); _isin.far = isb.t + 2.5;
+      const h = _isin.intersectObject(m, false)[0]; if (!h) return null;
+      m.getMatrixAt(h.instanceId, _mm); _nv.copy(h.face.normal).transformDirection(_mm);
+      return { t: h.distance, tur: isb.tur, n: [_nv.x, _nv.y, _nv.z] };
+    },
+    // ayak sesi için zemin: kar, çakıl (orman yolu), çamur (sulak), yaprak / kuru yaprak (orman tabanı), çim
+    zeminSesi(x, z) {
+      const hd = ctx.hava?.durum?.() ?? {};
+      if ((hd.karKalinlik ?? 0) > 0.3) return 'kar';
+      if (yolMesafe(x, z) < 2.3) return 'cakil';
+      const o = ortu(x, z);
+      if (o === 90 || o === 80 || (hd.islaklik ?? 0) > 0.55) return 'camur';
+      let d = 0; if (tabanYog) { const i = Math.round(x / tabanYog.A) - tabanYog.i0, j = Math.round(z / tabanYog.A) - tabanYog.j0; if (i >= 0 && j >= 0 && i < tabanYog.NX && j < tabanYog.NZ) d = tabanYog.yog2[j * tabanYog.NX + i]; }
+      if (d > 0.3) return mevsim === 'sonbahar' ? 'kuru' : 'yaprak';
+      return 'cim';
     },
     zeminKesisim(ox, oy, oz, dx, dy, dz, maxT) { // arazi: 1,5 m adımla, sonra ikiye bölerek
       let t0 = 0;
@@ -457,9 +563,13 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
     },
   };
 
-  // araçlar (oyuncu arabası, 4x4) ağaç gövdesine, kayaya, kule direğine çarpar (surus.js zemin.engelMi; zincir: önceki engeller de kalır)
+  // araçlar (oyuncu arabası, 4x4) ağaç gövdesine, kayaya, kütüğe, kule direğine ve traktöre çarpar (surus.js zemin.engelMi
+  // burnun üç noktasına sorar; noktalar ~0,85 m arayla: ince gövde aradan kaçmasın diye 0,45 m pay). Zincir: önceki engeller de kalır
   const eskiEngel = zemin.engelMi;
-  zemin.engelMi = (x, z) => (x > DIS.x0 - 5 && x < DIS.x1 + 5 && z > DIS.z0 - 5 && z < DIS.z1 + 5 && saha.engelVar(x, z, 0.1)) || (eskiEngel ? eskiEngel(x, z) : false);
+  const sahada = (x, z) => x > DIS.x0 - 5 && x < DIS.x1 + 5 && z > DIS.z0 - 5 && z < DIS.z1 + 5;
+  zemin.engelMi = (x, z) => (sahada(x, z) && (saha.engelVar(x, z, 0.45) || traktorIcinde(x, z, 0.15))) || (eskiEngel ? eskiEngel(x, z) : false);
+  // yaya kipi (tüfeksiz yürürken) de gövdelerden itilir (kipler/yaya.js ctx.engelIt)
+  ctx.engelIt = (x, z, r) => (sahada(x, z) ? saha.it(x, z, r) : null);
 
   const ses = avSesiKur(ctx.ses);
   const hayvanlar = hayvanlarKur({ sahne: grup, saha, mobil, ses });

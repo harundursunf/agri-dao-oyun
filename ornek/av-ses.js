@@ -2,8 +2,75 @@
 // sürgü açma/kapama, fişek sürme, boş tetik, isabet (uzaklığa göre ses hızıyla gecikir), ağaç/zemin isabeti, geyik alarm
 // havlaması, dörtnala toynak, kar ya da kuru yaprak üstünde ayak sesi, kuş cıvıltısı (yaz) ve karga (kış), hafif orman rüzgârı.
 // Ana sesin sessiz durumuna uyar (M). Kendi AudioContext'i (ses-hayvan.js gibi): ana sese dokunmaz.
+// ---- ayak sesi bankası: zemin başına 6 çeşit, ilk gerekince üretilir (örnek örnek, kodla) ----
+// topuk (alçak, tok) + parmak; arada zemine göre tanecikler: kar kıtırtısı, çakıl tıkırtısı, kuru yaprak çıtırtısı, çim hışırtısı,
+// çamurda vıcık; yaprak döküntüsünde yumuşak hışırtı. Tepe 0,85'e oturtulur.
+function rastgeleT(t) { let s = t >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let q = Math.imul(s ^ (s >>> 15), 1 | s); q ^= q + Math.imul(q ^ (q >>> 7), 61 | q); return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; }
+function bantGecir(x, sr, f, q, a0 = 0, a1 = x.length) { // RBJ bant geçiren (yerinde)
+  const w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), b0 = al, b2 = -al, A0 = 1 + al, A1 = -2 * Math.cos(w), A2 = 1 - al;
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = a0; i < a1; i++) { const xi = x[i], y = (b0 * xi + b2 * x2 - A1 * y1 - A2 * y2) / A0; x2 = x1; x1 = xi; y2 = y1; y1 = y; x[i] = y; }
+}
+function alcakGecir(x, sr, f) { const a = 1 - Math.exp(-2 * Math.PI * f / sr); let y = 0; for (let i = 0; i < x.length; i++) { y += a * (x[i] - y); x[i] = y; } }
+function adimOrnegiUret(sr, tur, tohum) {
+  const r = rastgeleT(tohum * 7919 + tur.length * 131), N = Math.floor(sr * (tur === 'camur' ? 0.42 : 0.36)), out = new Float32Array(N);
+  const gur = () => r() * 2 - 1;
+  const topuk = (t0, guc, f = 85) => { const n0 = Math.floor(t0 * sr), L = Math.floor(0.07 * sr); let lp = 0; for (let n = 0; n < L && n0 + n < N; n++) { lp += 0.08 * (gur() - lp); const e = Math.exp(-n / (0.011 * sr)) * Math.min(1, n / (0.0015 * sr)); out[n0 + n] += guc * e * (Math.sin(2 * Math.PI * f * n / sr) * 0.55 + lp * 2.2); } };
+  const tanecik = (t0, g, f, tau, ton) => { const n0 = Math.floor(t0 * sr), L = Math.floor(tau * 6 * sr), ph = r() * 6.28; for (let n = 0; n < L && n0 + n < N; n++) { const e = Math.exp(-n / (tau * sr)); out[n0 + n] += g * e * (Math.sin(ph + 2 * Math.PI * f * n / sr) * ton + gur() * (1 - ton)); } };
+  const bulut = (adet, ust, f0, f1, tau0, tau1, ton, g0) => { // iki loblu (topuk ve parmak) zamanlama
+    for (let k = 0; k < adet; k++) {
+      const lob = r() < 0.55 ? 0 : 1, t = lob ? 0.11 + Math.pow(r(), 0.8) * 0.12 : 0.012 + Math.pow(r(), 1.3) * 0.09;
+      const g = g0 * Math.pow(r(), 2.2) * (lob ? 0.8 : 1);
+      tanecik(Math.min(ust, t) + 0.004, g, f0 + r() * (f1 - f0), tau0 + r() * (tau1 - tau0), ton);
+    }
+  };
+  const hisirti = (f, q, g, sald, son) => { const b = new Float32Array(N); for (let n = 0; n < N; n++) { const t = n / sr; b[n] = gur() * Math.min(1, t / sald) * Math.exp(-Math.max(0, t - sald) / son); } bantGecir(b, sr, f, q); for (let n = 0; n < N; n++) out[n] += b[n] * g; };
+  if (tur === 'kar') { // soğuk kar: topukta sıkışma, sonra yoğun kıtır kıtır
+    topuk(0.008, 0.35, 70);
+    const b = new Float32Array(N); for (let n = 0; n < N; n++) { const t = n / sr; b[n] = gur() * (t < 0.2 ? Math.sin(Math.PI * t / 0.2) : 0); } alcakGecir(b, sr, 420); for (let n = 0; n < N; n++) out[n] += b[n] * 0.9;
+    bulut(150, 0.25, 900, 4200, 0.0003, 0.0011, 0.15, 0.55);
+  } else if (tur === 'cakil') { // orman yolu: tok basış + taşların tıkırdaması
+    topuk(0.006, 0.55, 95); hisirti(1400, 0.7, 0.25, 0.01, 0.09);
+    bulut(38, 0.24, 1800, 6500, 0.0008, 0.0035, 0.7, 0.5);
+  } else if (tur === 'kuru') { // güz: kuru yaprak çıtırtısı + hışırtı
+    topuk(0.008, 0.3, 80); hisirti(2600, 0.6, 0.35, 0.02, 0.16);
+    bulut(90, 0.27, 2500, 8500, 0.0002, 0.0007, 0.1, 0.55);
+  } else if (tur === 'yaprak') { // iğne ve nemli yaprak döküntüsü: yumuşak hışırtı, az çıtırtı
+    topuk(0.008, 0.42, 75); hisirti(1100, 0.8, 0.4, 0.015, 0.12);
+    bulut(18, 0.25, 1500, 4500, 0.0003, 0.0009, 0.2, 0.25);
+  } else if (tur === 'cim') { // çim: hafif tok basış, otların sürtünmesi
+    topuk(0.01, 0.3, 80); hisirti(3600, 0.7, 0.45, 0.03, 0.12);
+    bulut(12, 0.2, 3000, 7000, 0.0003, 0.0008, 0.1, 0.18);
+  } else { // çamur: vıcık (rezonanslı süzgeç kayar) + küçük kabarcık patlamaları
+    topuk(0.006, 0.5, 65);
+    const b = new Float32Array(N); for (let n = 0; n < N; n++) { const t = n / sr; b[n] = gur() * Math.exp(-t / 0.12) * Math.min(1, t / 0.01); }
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let n = 0; n < N; n++) { const t = n / sr, f = 1300 * Math.exp(-t / 0.09) + 220, w = 2 * Math.PI * f / sr, al = Math.sin(w) / 12, A0 = 1 + al, c = Math.cos(w); const y = (((1 - c) / 2) * b[n] + (1 - c) * x1 + ((1 - c) / 2) * x2 + 2 * c * y1 - (1 - al) * y2) / A0; x2 = x1; x1 = b[n]; y2 = y1; y1 = y; out[n] += y * 0.9; }
+    for (let k = 0; k < 3; k++) { const t0 = 0.12 + r() * 0.2, n0 = Math.floor(t0 * sr), L = Math.floor(0.025 * sr), f0 = 280 + r() * 200; for (let n = 0; n < L && n0 + n < N; n++) out[n0 + n] += 0.25 * Math.exp(-n / (0.006 * sr)) * Math.sin(2 * Math.PI * (f0 + n * 6000 / sr) * n / sr); }
+  }
+  let tepe = 0; for (let n = 0; n < N; n++) tepe = Math.max(tepe, Math.abs(out[n]));
+  const k = tepe > 0 ? 0.85 / tepe : 1, sonu = Math.floor(0.02 * sr);
+  for (let n = 0; n < N; n++) out[n] *= k * (n > N - sonu ? (N - n) / sonu : 1);
+  return out;
+}
+const ZEMIN_SES = { kar: 1.0, cakil: 0.9, kuru: 0.85, yaprak: 0.7, cim: 0.6, camur: 0.85 }; // zemin başına ses düzeyi
+
 export function avSesiKur(anaSes = null) {
   let c = null, ana = null, gurultu = null, yanki = null, yankiG = null, ruzgarG = null, ruzgarF = null;
+  const banka = {}; let adimSira = 0;
+  const adimTamponu = (tur) => {
+    if (!banka[tur]) banka[tur] = Array.from({ length: 6 }, (_, i) => { const d = adimOrnegiUret(c.sampleRate, tur, i + 1), b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d, 0); return b; });
+    return banka[tur][Math.floor(Math.random() * 6)];
+  };
+  const adimCal = (tur, g, hiz = 1, pan = 0, gecik = 0) => {
+    if (!ac()) return; tur = ZEMIN_SES[tur] !== undefined ? tur : 'cim';
+    const t = c.currentTime + gecik, s = c.createBufferSource(), gn = c.createGain();
+    s.buffer = adimTamponu(tur); s.playbackRate.value = hiz * (0.92 + Math.random() * 0.16);
+    gn.gain.value = g * ZEMIN_SES[tur] * (0.8 + Math.random() * 0.35);
+    s.connect(gn);
+    if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; gn.connect(p); p.connect(ana); } else gn.connect(ana);
+    s.start(t);
+  };
   function ac() {
     if (anaSes?.sessiz) { if (ana) ana.gain.value = 0; return null; }
     if (typeof window === 'undefined') return null;
@@ -43,6 +110,11 @@ export function avSesiKur(anaSes = null) {
 
   return {
     hazirla() { ac(); },
+    adimHazirla(turler) { // ayak sesi bankalarını boşta, birer birer üret (telefonda ilk adım takılmasın)
+      if (!ac()) return; let i = 0;
+      const sonraki = () => { if (i >= turler.length) return; adimTamponu(turler[i++]); setTimeout(sonraki, 80); };
+      setTimeout(sonraki, 300);
+    },
     atis() {
       if (!ac()) return; const t = c.currentTime;
       gurultuPatla(t, { tip: 'highpass', f: 2200, tepe: 0.9, sure: 0.05, yankiyaGit: 0.4 });       // namlu çatlaması
@@ -60,11 +132,27 @@ export function avSesiKur(anaSes = null) {
     kovan() { if (!ac()) return; const t = c.currentTime + 0.35; for (const [d, f] of [[0, 4200], [0.09, 3600], [0.16, 3900]]) ton(t + d, { f, tepe: 0.04, sure: 0.05, tip: 'triangle' }); },
     fisek() { if (!ac()) return; const t = c.currentTime; gurultuPatla(t, { tip: 'bandpass', f: 2600, q: 2.5, tepe: 0.2, sure: 0.03 }); ton(t, { f: 1900, tepe: 0.03, sure: 0.04, tip: 'triangle' }); },
     bos() { if (!ac()) return; const t = c.currentTime; gurultuPatla(t, { tip: 'bandpass', f: 3800, q: 4, tepe: 0.2, sure: 0.02 }); },
-    isabet(mesafe, tur = 'hayvan') { // et isabeti "tok"; ses ~340 m/sn ile geri gelir
-      if (!ac()) return; const t = c.currentTime + Math.min(1.2, mesafe / 340), g = kazanc(mesafe, 0.5, 420);
+    // isabet sesi; ~340 m/sn ile geri gelir. tur: agac (tok "tak" + odun çatırtısı), tas (çatlama + bazen sekme vızıltısı),
+    // toprak (boğuk "tup"), kar (yumuşak "pff"), metal (çınlama + sekme), hayvan (tok)
+    isabet(mesafe, tur = 'hayvan') {
+      if (!ac()) return; const t = c.currentTime + Math.min(1.2, mesafe / 340), g = kazanc(mesafe, 0.55, 420);
       if (g < 0.005) return;
-      if (tur === 'agac') { gurultuPatla(t, { tip: 'bandpass', f: 1200, q: 1.2, tepe: g * 0.8, sure: 0.06 }); ton(t, { f: 320, f2: 180, tepe: g * 0.4, sure: 0.07, tip: 'triangle' }); }
-      else if (tur === 'zemin') gurultuPatla(t, { tip: 'lowpass', f: 900, tepe: g * 0.5, sure: 0.08 });
+      if (tur === 'agac') {
+        gurultuPatla(t, { tip: 'bandpass', f: 1500, q: 1.4, tepe: g * 0.9, sure: 0.05, yankiyaGit: 0.3 });
+        ton(t, { f: 380, f2: 210, tepe: g * 0.5, sure: 0.09, tip: 'triangle' });
+        for (let k = 0; k < 3; k++) gurultuPatla(t + 0.02 + k * 0.025, { tip: 'bandpass', f: 3200 + Math.random() * 2000, q: 3, tepe: g * 0.25, sure: 0.02 });
+      } else if (tur === 'tas' || tur === 'metal') {
+        if (tur === 'tas') { gurultuPatla(t, { tip: 'highpass', f: 2500, tepe: g * 0.9, sure: 0.04, yankiyaGit: 0.3 }); ton(t, { f: 900, f2: 500, tepe: g * 0.25, sure: 0.05, tip: 'square' }); }
+        else for (const [f, k, sure] of [[1870, 0.3, 0.7], [2710, 0.22, 0.5], [4320, 0.15, 0.32], [6100, 0.08, 0.2]]) ton(t, { f, f2: f * 0.99, tepe: g * k, sure, atak: 0.001 });
+        if (Math.random() < (tur === 'metal' ? 0.4 : 0.55)) { // sekme: uzaklaşan mermi vızıltısı
+          const o = c.createOscillator(), gg = c.createGain(), f0 = 2400 + Math.random() * 1600, sure = 0.3 + Math.random() * 0.25;
+          o.type = 'sine'; o.frequency.setValueAtTime(f0, t + 0.01); o.frequency.exponentialRampToValueAtTime(f0 * 0.35, t + 0.01 + sure);
+          zarf(gg, t + 0.01, g * 0.16, sure, 0.004); o.connect(gg);
+          if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.setValueAtTime(0, t); p.pan.linearRampToValueAtTime(Math.random() < 0.5 ? -0.8 : 0.8, t + sure); gg.connect(p); p.connect(ana); } else gg.connect(ana);
+          o.start(t + 0.01); o.stop(t + 0.05 + sure);
+        }
+      } else if (tur === 'kar') gurultuPatla(t, { tip: 'lowpass', f: 1100, tepe: g * 0.45, sure: 0.1 });
+      else if (tur === 'toprak') { gurultuPatla(t, { tip: 'lowpass', f: 700, tepe: g * 0.7, sure: 0.09 }); ton(t, { f: 110, f2: 60, tepe: g * 0.35, sure: 0.07 }); gurultuPatla(t + 0.05, { tip: 'bandpass', f: 2000, q: 1, tepe: g * 0.15, sure: 0.12 }); }
       else { gurultuPatla(t, { tip: 'lowpass', f: 420, tepe: g, sure: 0.09 }); ton(t, { f: 120, f2: 70, tepe: g * 0.7, sure: 0.08 }); }
     },
     geyikHavla(mesafe) { // kızıl geyik alarmı: kısa, sert "böh!" (iki kez)
@@ -80,11 +168,13 @@ export function avSesiKur(anaSes = null) {
       }
     },
     toynak(mesafe) { if (!ac()) return; const g = kazanc(mesafe, 0.22, 90); if (g < 0.004) return; const t = c.currentTime; for (const d of [0, 0.08, 0.17]) gurultuPatla(t + d, { tip: 'lowpass', f: 260, tepe: g * (0.7 + Math.random() * 0.3), sure: 0.06 }); },
-    adim(kar, kosuyor) { // kar: kıtır kıtır (geniş bant, tanecikli), yaz: hışırtı
-      if (!ac()) return; const t = c.currentTime;
-      if (kar) { for (let k = 0; k < 4; k++) gurultuPatla(t + k * 0.018 + Math.random() * 0.01, { tip: 'bandpass', f: 2400 + Math.random() * 1800, q: 1.4, tepe: (kosuyor ? 0.09 : 0.055) * (0.6 + Math.random() * 0.5), sure: 0.035 }); }
-      else gurultuPatla(t, { tip: 'bandpass', f: 1500 + Math.random() * 900, f2: 700, q: 0.9, tepe: kosuyor ? 0.08 : 0.045, sure: 0.12 });
+    // ayak sesi: zemin (kar, cakil, kuru, yaprak, cim, camur); koşarken güçlü ve kısa, çömelikken kısık ve yavaş; sol/sağ ayak
+    adim(zemin, { kosuyor = false, comel = false } = {}) {
+      adimSira++;
+      const g = kosuyor ? 0.5 : comel ? 0.14 : 0.3, hiz = kosuyor ? 1.12 : comel ? 0.86 : 1;
+      adimCal(zemin, g, hiz, adimSira % 2 ? -0.12 : 0.12);
     },
+    dusus(zemin) { adimCal(zemin, 0.55, 0.82, -0.08); adimCal(zemin, 0.45, 0.9, 0.1, 0.035); }, // zıplayıp yere iniş: iki ayak birden
     kus() { // ötleğen benzeri iki üç notalık cıvıltı
       if (!ac()) return; const t = c.currentTime, n = 2 + Math.floor(Math.random() * 3), f0 = 2800 + Math.random() * 1600;
       for (let i = 0; i < n; i++) ton(t + i * (0.09 + Math.random() * 0.05), { f: f0 * (1 + (Math.random() - 0.3) * 0.25), f2: f0 * (0.8 + Math.random() * 0.5), tepe: 0.025 + Math.random() * 0.02, sure: 0.07 + Math.random() * 0.05, atak: 0.01 });
