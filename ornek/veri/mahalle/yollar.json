@@ -67,6 +67,86 @@
    "dx": -0.36,
    "dz": 0.48,
    "not": "Büyük Ağrı Cad.: parsel cepheleri arası 10.5 m, eksen +0.6 m"
+  },
+  {
+   "x": -3962.88,
+   "z": -2959.46,
+   "dx": 4.63,
+   "dz": 3.49,
+   "not": "AVM doğusu ara sokak: parsel arası 13.6 m, eksen +5.8 m",
+   "g": 8.5
+  },
+  {
+   "x": -3982.98,
+   "z": -2930.79,
+   "dx": 3.35,
+   "dz": 2.53,
+   "not": "AVM doğusu ara sokak: parsel arası 11.7 m, eksen +4.2 m",
+   "g": 8.5
+  },
+  {
+   "x": -4003.01,
+   "z": -2902.05,
+   "dx": 2,
+   "dz": 1.5,
+   "not": "AVM doğusu ara sokak: parsel arası 12.5 m, eksen +2.5 m",
+   "g": 8.5
+  },
+  {
+   "x": -4075,
+   "z": -3043.96,
+   "dx": 4.23,
+   "dz": 3.19,
+   "not": "AVM batısı ara sokak: parsel arası 9.9 m, eksen +5.3 m",
+   "g": 6
+  },
+  {
+   "x": -4094.31,
+   "z": -3014.68,
+   "dx": 1.92,
+   "dz": 1.44,
+   "not": "AVM batısı ara sokak: parsel arası 9.5 m, eksen +2.4 m",
+   "g": 6
+  },
+  {
+   "x": -4113.54,
+   "z": -2985.34,
+   "dx": 0.4,
+   "dz": 0.3,
+   "not": "AVM batısı ara sokak: parsel arası 9.9 m, eksen +0.5 m",
+   "g": 6
+  },
+  {
+   "x": -4090.81,
+   "z": -2954.19,
+   "dx": -0.72,
+   "dz": 0.96,
+   "not": "Çarşı (yaya): parsel arası 14 m, eksen +1.2 m",
+   "g": 13.6
+  },
+  {
+   "x": -4067.27,
+   "z": -2935.58,
+   "dx": -0.54,
+   "dz": 0.72,
+   "not": "Çarşı (yaya): parsel arası 14.2 m, eksen +0.9 m",
+   "g": 13.6
+  },
+  {
+   "x": -4043.55,
+   "z": -2917.2,
+   "dx": -0.3,
+   "dz": 0.4,
+   "not": "Çarşı (yaya): parsel arası 14 m, eksen +0.5 m",
+   "g": 13.6
+  },
+  {
+   "x": -4019.83,
+   "z": -2898.83,
+   "dx": -0.18,
+   "dz": 0.24,
+   "not": "Çarşı (yaya): parsel arası 13.8 m, eksen +0.3 m",
+   "g": 13.6
   }
  ]
 }

@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { KOK, sharp, donukGoruntu } from './uydu-ortak.mjs';
 import { xz as enlemdenOyuna } from './uydu-ortak.mjs';
-import { binaTabani, yollariDuzelt } from '../ornek/mahalle.js';
+import { binaTabani, binaZemini, yollariDuzelt } from '../ornek/mahalle.js';
 import { AVM } from '../ornek/avm.js';
 
 const arg = process.argv.slice(2), bayrak = (b) => arg.includes(b), deger = (b) => (arg.includes(b) ? arg[arg.indexOf(b) + 1] : null);
@@ -57,6 +57,7 @@ for (const k of dosya.yollar ?? []) if (k.parca === PID || bayrak('--yol')) { co
 const [a0, b0, a1, b1] = parca.alan;
 svg += `<path d="${yol([a0, b0, a1, b0, a1, b1, a0, b1])}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
 if (!bayrak('--ham')) (parca.binalar ?? []).forEach((b, i) => {
+  if (dosya.egiklik) svg += `<path d="${yol(yerele(binaZemini(dosya, parca, b)))}" fill="none" stroke="#b6ffc8" stroke-width="1" stroke-dasharray="3 3"/>`; // zemin tabanı (eğiklik düzeltmesi)
   const uv = yerele(binaTabani(parca, b));
   let mu = 0, mv = 0; for (let k = 0; k < uv.length; k += 2) { mu += uv[k]; mv += uv[k + 1]; } mu /= uv.length / 2; mv /= uv.length / 2;
   const [x, y] = pik(mu, mv);

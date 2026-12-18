@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { KOK, latlon, xz } from './uydu-ortak.mjs';
-import { parcaDonusum, binaTabani } from '../ornek/mahalle.js';
+import { parcaDonusum, binaZemini } from '../ornek/mahalle.js';
 
 const arg = process.argv.slice(2), deger = (b) => (arg.includes(b) ? arg[arg.indexOf(b) + 1] : null);
 const [MAH, PID] = arg.filter((a, i) => !a.startsWith('--') && arg[i - 1] !== '--dosya');
@@ -46,7 +46,7 @@ function coz(nitelik) {
 const D = parcaDonusum(parca);
 let degisen = 0;
 for (const [i, b] of (parca.binalar ?? []).entries()) {
-  const p = binaTabani(parca, b, D); let cx = 0, cz = 0; for (let k = 0; k < p.length; k += 2) { cx += p[k]; cz += p[k + 1]; } cx /= p.length / 2; cz /= p.length / 2;
+  const p = binaZemini(veri, parca, b, D); let cx = 0, cz = 0; for (let k = 0; k < p.length; k += 2) { cx += p[k]; cz += p[k + 1]; } cx /= p.length / 2; cz /= p.length / 2;
   const j = await parsel(cx, cz);
   if (!j) { console.log(`${i}: parsel yok (kat ${b.kat} tahmin kalır)`); continue; }
   const pr = j.properties, o = coz(pr.nitelik ?? '');

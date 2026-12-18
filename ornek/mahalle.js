@@ -24,6 +24,17 @@ export function binaTabani(parca, b, D = parcaDonusum(parca)) {
   return out;
 }
 
+// Uydu görüntüsü dik değil: dam, tabanından bina boyuyla orantılı kaymış görünür. Dosyadaki "egiklik": { aci, k } →
+// dam k × yükseklik metre, aci + 90° yönüne (aci'li çerçevenin +v'si) kaymış. Zemin tabanı = çizilen dam geri kaydırılmış.
+// Ölçüm (Çiftepınar, Bing): çarşıdaki 7 katlı binada dam parsel cephesinden 2,9 m, 3 katlıda 1,3 m dışarıda → k ≈ 0,14.
+export function binaZemini(m, parca, b, D) {
+  const p = binaTabani(parca, b, D), E = m?.egiklik;
+  if (!E?.k || b.zeminde) return p;
+  const h = (b.kat || 2) * 3 + (b.dukkan ? 0.8 : 0), a = (E.aci * Math.PI) / 180, dx = E.k * h * Math.sin(a), dz = -E.k * h * Math.cos(a);
+  for (let i = 0; i < p.length; i += 2) { p[i] = r1(p[i] + dx); p[i + 1] = r1(p[i + 1] + dz); }
+  return p;
+}
+
 const icindeMi = (x, z, p) => {
   let ic = false;
   for (let i = 0, j = p.length / 2 - 1; i < p.length / 2; j = i++) {
@@ -112,7 +123,7 @@ export function mahalleVeriHazirla(sehir, duzen, mahalleler) {
     const D = parcaDonusum(parca), [u0, v0, u1, v1] = parca.alan;
     alanlar.push(binaTabani(parca, { k: [u0, v0, u1, v1] }, D));
     (parca.binalar ?? []).forEach((b, i) => {
-      const p = binaTabani(parca, b, D);
+      const p = binaZemini(m, parca, b, D);
       if (p.length < 6) return;
       const { k: _k, p: _p, ...ek } = b;
       yeni.push({ id: `g-${parca.id}-${i}`, p, kat: b.kat ?? 0, tarihi: 0, osm: 0, dukkan: !!b.dukkan, mahalle: m.ad, ek });
