@@ -20,12 +20,13 @@ const renk = (x, z) => { const [u, v] = M.px(x, z), i = Math.floor(u), j = Math.
 function hsv([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d > 1e-6) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; }
 const icinde = (x, z, p) => { let ic = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, zi] = p[i], [xj, zj] = p[j]; if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) ic = !ic; } return ic; };
 // mevcut binalar (2 m pay: görüntüler arası kayma)
-const bina = new Uint8Array(NX * NZ);
-for (const b of a.binalar) {
+const bina = new Int32Array(NX * NZ); // 0 boş, i+1 = binalar[i]
+const binaAlan = a.binalar.map((b) => { let s = 0; for (let i = 0; i < b.p.length; i++) { const [x1, z1] = b.p[i], [x2, z2] = b.p[(i + 1) % b.p.length]; s += x1 * z2 - x2 * z1; } return Math.abs(s) / 2; });
+for (const [bi, b] of a.binalar.entries()) {
   let bx0 = Infinity, bx1 = -Infinity, bz0 = Infinity, bz1 = -Infinity; for (const [x, z] of b.p) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); }
   for (let j = Math.floor((bz0 - z0) / A); j <= Math.ceil((bz1 - z0) / A); j++) for (let i = Math.floor((bx0 - x0) / A); i <= Math.ceil((bx1 - x0) / A); i++) {
     if (i < 0 || j < 0 || i >= NX || j >= NZ) continue;
-    if (icinde(x0 + (i + 0.5) * A, z0 + (j + 0.5) * A, b.p)) bina[j * NX + i] = 1;
+    if (icinde(x0 + (i + 0.5) * A, z0 + (j + 0.5) * A, b.p)) bina[j * NX + i] = bi + 1;
   }
 }
 // renkli çatı pikselleri: 1 kırmızı, 2 mavi
@@ -36,13 +37,19 @@ for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
   else if (s > 0.35 && h >= 195 && h <= 240 && v > 0.35) sinif[j * NX + i] = 2;
 }
 // bağlı bileşenler (8 komşu)
-const gor = new Uint8Array(NX * NZ), yeni = [];
+const gor = new Uint8Array(NX * NZ), yeni = [], degisen = new Set();
 for (let k = 0; k < NX * NZ; k++) {
   if (!sinif[k] || gor[k]) continue;
   const tur = sinif[k], yig = [k], hucre = []; gor[k] = 1;
   while (yig.length) { const q = yig.pop(); hucre.push(q); const i = q % NX, j = (q - i) / NX; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= NX || jj >= NZ) continue; const r = jj * NX + ii; if (sinif[r] === tur && !gor[r]) { gor[r] = 1; yig.push(r); } } }
   const alan = hucre.length * A * A; if (alan < 22 || alan > 700) continue;
-  const icerde = hucre.filter((q) => bina[q]).length / hucre.length; if (icerde > 0.25) continue;
+  // eski binayla örtüşme: az örtüşen yeni binadır; çok örtüşen ama eskisinden çok büyük (≥ 1,6 kat) olan, yerine yapılmış
+  // yeni binadır (eskiler silinir); ötekiler eski binanın yenilenmiş çatısıdır (koy-cati --ikinci okur)
+  const ortusen = new Set(hucre.filter((q) => bina[q]).map((q) => bina[q] - 1));
+  const icerde = hucre.filter((q) => bina[q]).length / hucre.length;
+  const eskiAlan = [...ortusen].reduce((t, i) => t + binaAlan[i], 0);
+  const yerine = icerde > 0.25 && alan >= 1.6 * eskiAlan && ![...ortusen].some((i) => a.binalar[i].elle || a.binalar[i].tur === 'cami' || a.binalar[i].tur === 'okul');
+  if (icerde > 0.25 && !yerine) continue;
   // en küçük dikdörtgen (yön: 2°'lik taramayla)
   const pts = hucre.map((q) => [x0 + ((q % NX) + 0.5) * A, z0 + (Math.floor(q / NX) + 0.5) * A]);
   let en = null;
@@ -58,9 +65,10 @@ for (let k = 0; k < NX * NZ; k++) {
   const p = [P(en.u0, en.v0), P(en.u1, en.v0), P(en.u1, en.v1), P(en.u0, en.v1)];
   const c = [0, 1, 2].map((ch) => { const L = pts.map(([x, z]) => renk(x, z)[ch]).sort((m, n) => m - n); return L[Math.floor(L.length / 2)]; });
   const ort = (c[0] + c[1] + c[2]) / 3, oyun = c.map((v) => Math.round(Math.max(0, Math.min(255, (ort + (v - ort) * 1.12) * 0.72))));
+  if (yerine) for (const i of ortusen) degisen.add(i);
   yeni.push({ p, tur: 'ev', cati: uzun / kisa < 1.5 ? 'hipped' : 'gabled', catiRenk: '#' + oyun.map((v) => v.toString(16).padStart(2, '0')).join(''), catiMalzeme: tur === 1 ? 'kirmizi' : 'mavi', k: 'y', alan: Math.round(alan) });
 }
-console.log(`${a.ad}: ${yeni.length} yeni renkli çatı`, yeni.map((b) => b.alan).join(' '));
+console.log(`${a.ad}: ${yeni.length} yeni renkli çatı (${degisen.size} eski binanın yerine)`, yeni.map((b) => b.alan).join(' '));
 // görsel denetim
 const yolS = (p) => p.map(([x, z], i) => { const [u, v] = M.px(x, z); return (i ? 'L' : 'M') + u.toFixed(1) + ' ' + v.toFixed(1); }).join('') + 'Z';
 let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${M.W}" height="${M.H}">`;
@@ -70,7 +78,7 @@ svg += '</svg>';
 const CIK = path.join(KOK, 'ciktilar/koy-uydu', a.ad); fs.mkdirSync(CIK, { recursive: true });
 await sharp(M.veri, { raw: { width: M.W, height: M.H, channels: 3 } }).composite([{ input: Buffer.from(svg) }]).png().toFile(path.join(CIK, 'yeni.png'));
 if (!arg.includes('--kuru')) {
-  a.binalar = [...a.binalar.filter((b) => b.k !== 'y'), ...yeni.map(({ alan, ...b }) => b)];
+  a.binalar = [...a.binalar.filter((b, i) => b.k !== 'y' && !degisen.has(i)), ...yeni.map(({ alan, ...b }) => b)];
   fs.writeFileSync(DOSYA, JSON.stringify(a));
   console.log('yazıldı → ' + DOSYA);
 }
