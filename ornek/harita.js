@@ -217,7 +217,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
   // oto galeri ve taksi durağı (galeri.js): ışınlanma ve yol tarifi tesisin önündeki en yakın yol noktasına
   let tesisler = null;
   const AV_BAYI_D = { x: AV_BAYI.x, z: AV_BAYI.z, yon: Math.atan2(AV_BAYI.ez, -AV_BAYI.ex) }; // av bayii (av-bayii.js): cepheye dik
-  const tesisDuraklari = () => tesisler ??= [['galeri', 'Oto Galeri', GALERI, 'Araç satın alma · kasaba'], ['taksi', 'Taksi Durağı', TAKSI_DURAGI, 'Çarşı yakını · taksicilik'], ['avbayi', 'Av Bayii', AV_BAYI_D, 'Avını sat: keklik, tavşan, geyik · fişek']].map(([id, ad, P, not]) => {
+  const tesisDuraklari = () => tesisler ??= [['galeri', 'Oto Galeri', GALERI, 'Araç satın alma · kasaba'], ['taksi', 'Taksi Durağı', TAKSI_DURAGI, 'Çarşı yakını · taksicilik'], ['avbayi', 'Av Bayii', AV_BAYI_D, 'Avını sat (geyik, domuz, tilki, tavşan, keklik) · fişek al']].map(([id, ad, P, not]) => {
     const yol = ctx.yolAgi?.enYakinYol(P.x, P.z, 80);
     return { id, ad, not, arac: true, tesis: true, x: yol ? yol.x : P.x + Math.sin(P.yon) * 12, z: yol ? yol.z : P.z + Math.cos(P.yon) * 12, yon: P.yon + Math.PI / 2 };
   });

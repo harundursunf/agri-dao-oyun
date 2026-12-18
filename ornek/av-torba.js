@@ -3,16 +3,28 @@
 // Av kipi (kipler/av.js) ile Av Bayii (av-bayii.js) ortak kullanır; bayi bu dosyayı av modülleri yüklenmeden de açar.
 
 export const TORBA_KAYIT = 'agrida_av_torba_v1';
-// Av Bayii (av-bayii.js): Rıfkı Başkaya Caddesi, çarşıya ~140 m; 6 katlı binanın zemin katı. Cephe ortası ve cephe doğrultusu
-// (dışa bakan yön kurulumda yola göre seçilir). Harita durak ve yol tarifi de buradan.
-export const AV_BAYI = { x: -3817.8, z: -2861.4, ex: -0.5933, ez: 0.8050, en: 11.3 };
+// Av Bayii (av-bayii.js): Rıfkı Başkaya Caddesi, çarşıya ~140 m; 6 katlı binanın (u-3814_-2859_576) sokağa bakan zemin katı.
+// Cephe ortası ve cephe doğrultusu; dışa bakan yön kurulumda seçilir (dışarısı bina olmamalı). Harita durak ve yol tarifi de buradan.
+// (İlk yer bu binanın yan duvarıydı: komşu bina 2 m ötede, dükkân aralıkta kalıyordu.)
+export const AV_BAYI = { x: -3810.9, z: -2863.3, ex: -0.8053, ez: -0.5928, en: 8.94, bina: 'u-3814_-2859_576' };
 export const BOLGE_AD = {
   bas: 'Baştan', boyun: 'Boyundan', kalp: 'Kalp-akciğer', omuz: 'Omuzdan', sirt: 'Sırttan (omurga)', karin: 'Karından',
   arka: 'Buttan', on: 'Göğüsten', sacma: 'Saçma', tufek: 'Tüfek mermisi',
 };
-const AD = { geyik: 'Geyik', tavsan: 'Tavşan', keklik: 'Keklik' };
-// taban fiyat (₺): keklik ve tavşan tane başı; geyik kilo başı (karkas) + erkekte boynuz
-const TABAN = { keklik: 220, tavsan: 420, geyikKg: 16, boynuz: 1400 };
+const AD = { geyik: 'Geyik', tavsan: 'Tavşan', keklik: 'Keklik', domuz: 'Yaban domuzu', tilki: 'Tilki' };
+// taban fiyat (₺): keklik ve tavşan tane başı; geyik ve domuz kilo başı (karkas) + erkekte boynuz / azı dişi; tilki postu
+const TABAN = { keklik: 220, tavsan: 420, geyikKg: 16, boynuz: 1400, domuzKg: 12, azi: 800, tilki: 650 };
+export const FIYAT_YAZI = 'keklik 220 ₺, tavşan 420 ₺, tilki postu 650 ₺, geyik eti kilosu 16 ₺ (erkekte boynuz +1.400 ₺), domuz eti kilosu 12 ₺ (erkekte azı dişi +800 ₺)';
+
+// ---- fişek: arabadaki kutular (stok, Av Bayii'nden alınır) ve elde/fişeklikte olanlar; kalıcı ----
+export const FISEK_KAYIT = 'agrida_av_fisek_v1';
+export const FISEK = { tufek: { ad: 'Tüfek fişeği', kutu: 20, fiyat: 600, kap: 5, el: 30 }, cifte: { ad: 'Saçma fişeği', kutu: 25, fiyat: 375, kap: 2, el: 40 } };
+export function fisekOku() {
+  let f = null; try { f = JSON.parse(localStorage.getItem(FISEK_KAYIT) ?? 'null'); } catch {}
+  if (!f?.stok || !f?.el) f = { stok: { tufek: 40, cifte: 50 }, el: { tufek: { sarjor: 5, yedek: 30 }, cifte: { sarjor: 2, yedek: 40 } } }; // ilk çıkış: av çantası dolu
+  return f;
+}
+export function fisekYaz(f) { try { localStorage.setItem(FISEK_KAYIT, JSON.stringify(f)); } catch {} try { dispatchEvent(new Event('av-fisek')); } catch {} }
 
 export function torbaOku() { try { const l = JSON.parse(localStorage.getItem(TORBA_KAYIT) ?? '[]'); return Array.isArray(l) ? l : []; } catch { return []; } }
 export function torbaYaz(l) { try { localStorage.setItem(TORBA_KAYIT, JSON.stringify(l)); } catch {} try { dispatchEvent(new Event('av-torba')); } catch {} } // Av Bayii dinler
@@ -25,6 +37,10 @@ function kalite(k) {
   if (k.tur === 'keklik') {
     if (k.silah === 'tufek') return [0.3, 'Tüfek mermisi kuşu parçaladı'];
     return n <= 5 ? [1, 'Temiz: az saçma'] : n <= 11 ? [0.85, 'Birkaç saçma ete girmiş'] : [0.6, 'Çok yakından: et saçma dolu'];
+  }
+  if (k.tur === 'tilki') { // post: başından ya da az saçmayla temiz
+    if (k.silah === 'cifte') return n <= 4 ? [1, 'Post temiz'] : n <= 10 ? [0.8, 'Postta saçma delikleri'] : [0.55, 'Post delik deşik'];
+    return k.bolge === 'bas' ? [1, 'Baştan: post temiz'] : [0.65, 'Mermi postu yırtmış'];
   }
   if (k.tur === 'tavsan') {
     if (k.silah === 'cifte') return n <= 6 ? [1, 'Temiz: az saçma'] : n <= 14 ? [0.85, 'Birkaç saçma ete girmiş'] : [0.6, 'Çok yakından: et saçma dolu'];
@@ -41,7 +57,7 @@ function kalite(k) {
 export function avKaydi(h) {
   const v = h.vurus ?? { bolge: 'govde', noktalar: [], mesafe: h.olumMesafe ?? 0, silah: 'tufek', saçma: 0 };
   const r = Math.random;
-  const kg = h.tur === 'geyik' ? (h.erkek ? 150 + r() * 70 : 85 + r() * 35) : h.tur === 'tavsan' ? 3.1 + r() * 1.7 : 0.45 + r() * 0.25;
+  const kg = h.tur === 'geyik' ? (h.erkek ? 150 + r() * 70 : 85 + r() * 35) : h.tur === 'domuz' ? (h.erkek ? 80 + r() * 50 : 50 + r() * 30) : h.tur === 'tilki' ? 5 + r() * 3 : h.tur === 'tavsan' ? 3.1 + r() * 1.7 : 0.45 + r() * 0.25;
   const k = {
     id: Date.now().toString(36) + Math.floor(r() * 1e4).toString(36), tur: h.tur, erkek: !!h.erkek, kg: Math.round(kg * 10) / 10,
     bolge: v.bolge, mesafe: Math.round(v.mesafe ?? 0), silah: v.silah ?? 'tufek', sacma: v.saçma ?? 0,
@@ -49,11 +65,12 @@ export function avKaydi(h) {
   };
   const [c, not] = kalite(k);
   k.kalite = c; k.not = not;
-  let f = h.tur === 'geyik' ? k.kg * 0.55 * TABAN.geyikKg * c + (k.erkek ? TABAN.boynuz * (k.bolge === 'bas' ? 0.5 : 1) : 0) : TABAN[h.tur] * c;
+  let f = h.tur === 'geyik' ? k.kg * 0.55 * TABAN.geyikKg * c + (k.erkek ? TABAN.boynuz * (k.bolge === 'bas' ? 0.5 : 1) : 0)
+    : h.tur === 'domuz' ? k.kg * 0.6 * TABAN.domuzKg * c + (k.erkek ? TABAN.azi * (k.bolge === 'bas' ? 0.5 : 1) : 0) : TABAN[h.tur] * c;
   k.fiyat = Math.round(f / 5) * 5;
   return k;
 }
-export const avAdi = (k) => AD[k.tur] + (k.tur === 'geyik' && k.erkek ? ' (erkek)' : '');
+export const avAdi = (k) => AD[k.tur] + ((k.tur === 'geyik' || k.tur === 'domuz') && k.erkek ? ' (erkek)' : '');
 export const kgYazi = (kg) => (kg < 1 ? `${Math.round(kg * 1000)} g` : `${kg.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} kg`);
 export const tl = (n) => `${Math.round(n).toLocaleString('tr-TR')} ₺`;
 export function bolgeYazi(k) {
@@ -63,7 +80,8 @@ export function bolgeYazi(k) {
 }
 
 // ---- yandan siluet (yerel: +z ileri → sağ, +y yukarı) ve isabet noktaları ----
-const CER = { geyik: { z0: -0.95, z1: 1.35, y0: -0.02, y1: 2.45 }, tavsan: { z0: -0.32, z1: 0.32, y0: -0.01, y1: 0.56 }, keklik: { z0: -0.22, z1: 0.22, y0: -0.01, y1: 0.3 } };
+const CER = { geyik: { z0: -0.95, z1: 1.35, y0: -0.02, y1: 2.45 }, tavsan: { z0: -0.32, z1: 0.32, y0: -0.01, y1: 0.56 }, keklik: { z0: -0.22, z1: 0.22, y0: -0.01, y1: 0.3 },
+  domuz: { z0: -0.78, z1: 1.18, y0: -0.02, y1: 1.05 }, tilki: { z0: -0.85, z1: 0.62, y0: -0.01, y1: 0.66 } };
 export function raporCiz(cv, k) {
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, c = CER[k.tur] ?? CER.geyik;
   const s = Math.min((W - 24) / (c.z1 - c.z0), (H - 20) / (c.y1 - c.y0)), ox = W / 2 - ((c.z0 + c.z1) / 2) * s, oy = H - 10 - (0 - c.y0) * s;
@@ -82,6 +100,19 @@ export function raporCiz(cv, k) {
     if (k.erkek) { g.save(); g.lineWidth = 2.2 * u; g.strokeStyle = 'rgba(232,226,214,0.75)'; g.beginPath(); const yol = [[0.92, 1.82], [0.84, 2.05], [0.76, 2.3], [0.7, 2.42]]; yol.forEach(([z, y], i) => { const [x, yy] = P(z, y); i ? g.lineTo(x, yy) : g.moveTo(x, yy); }); for (const [z, y, dz, dy] of [[0.87, 1.95, 0.14, 0.05], [0.8, 2.15, 0.13, 0.08], [0.75, 2.32, 0.1, 0.1]]) { const [a, b] = P(z, y), [c2, d2] = P(z + dz, y + dy); g.moveTo(a, b); g.lineTo(c2, d2); } g.stroke(); g.restore(); }
     // hayati bölge (kalp-akciğer) kesik çizgiyle
     g.save(); g.setLineDash([4 * u, 3 * u]); g.strokeStyle = 'rgba(226,183,74,0.8)'; g.fillStyle = 'rgba(226,183,74,0.1)'; const [hx, hy] = P(0.33, 1.0); g.beginPath(); g.ellipse(hx, hy, 0.22 * s, 0.17 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.restore();
+  } else if (k.tur === 'domuz') {
+    for (const [z, d] of [[0.42, 0.02], [0.36, -0.03], [-0.42, 0.04], [-0.48, -0.03]]) cizgi([[z, 0.5], [z + d, 0.25], [z + d * 0.5, 0.02]], 0.06);
+    elips(0.0, 0.64, 0.62, 0.3);
+    cizgi([[0.55, 0.62], [0.75, 0.55], [0.95, 0.46], [1.07, 0.4]], 0.17);
+    elips(1.07, 0.4, 0.02, 0.05); elips(0.66, 0.8, 0.04, 0.09, -0.4);
+    g.save(); g.lineWidth = 3 * u; g.strokeStyle = 'rgba(232,226,214,0.6)'; g.beginPath(); const [a1, b1] = P(-0.15, 0.92), [a2, b2] = P(0.5, 0.98); g.moveTo(a1, b1); g.lineTo(a2, b2); g.stroke(); g.restore(); // yele
+    g.save(); g.setLineDash([4 * u, 3 * u]); g.strokeStyle = 'rgba(226,183,74,0.8)'; g.fillStyle = 'rgba(226,183,74,0.1)'; const [hx, hy] = P(0.2, 0.55); g.beginPath(); g.ellipse(hx, hy, 0.17 * s, 0.13 * s, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.restore();
+  } else if (k.tur === 'tilki') {
+    for (const [z, d] of [[0.22, 0.01], [0.19, -0.02], [-0.22, 0.02], [-0.26, -0.02]]) cizgi([[z, 0.3], [z + d, 0.15], [z + d * 0.5, 0.01]], 0.028);
+    elips(-0.02, 0.36, 0.3, 0.11);
+    elips(0.42, 0.45, 0.1, 0.06, -0.15); elips(0.36, 0.56, 0.02, 0.05, -0.25);
+    elips(-0.55, 0.3, 0.24, 0.07, 0.3); // gür kuyruk
+    g.save(); g.setLineDash([4 * u, 3 * u]); g.strokeStyle = 'rgba(226,183,74,0.8)'; const [hx, hy] = P(0.1, 0.35); g.beginPath(); g.ellipse(hx, hy, 0.08 * s, 0.06 * s, 0, 0, Math.PI * 2); g.stroke(); g.restore();
   } else if (k.tur === 'tavsan') {
     for (const [z, y0] of [[0.07, 0.1], [-0.17, 0.12]]) cizgi([[z, y0], [z + 0.02, 0.02]], 0.04);
     cizgi([[-0.2, 0.12], [-0.08, 0.04], [0.02, 0.02]], 0.05);

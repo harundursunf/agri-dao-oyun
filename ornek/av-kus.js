@@ -161,7 +161,9 @@ export function kekliklerKur({ sahne, saha, mobil = false, ses = null }) {
         if (en < kalk) havalan(s, oyuncu.x, oyuncu.z);
         else if (en < kalk * 1.7 && oyuncu.hareketli) { s.uyari = Math.min(1, s.uyari + dt * 0.8); }
         else s.uyari = Math.max(0, s.uyari - dt * 0.15);
-        s.otme -= dt; if (s.otme <= 0 && en < 420) { s.otme = 8 + rnd() * 22; ses?.keklikOt?.(en); }
+        // keklik sabah ve akşamüstü çok öter, öğlen seyrek, gece susar
+        const sa = oyuncu.saat ?? 13, ot = sa < 5 || sa > 20.5 ? 0 : sa < 10 || sa > 16.5 ? 1 : 0.35;
+        s.otme -= dt * ot; if (s.otme <= 0 && en < 420) { s.otme = 8 + rnd() * 22; ses?.keklikOt?.(en); }
       } else if (canli.every((k) => k.durum === 'yer')) { s.durum = 'yer'; s.uyari = 0.4; }
     }
     for (const k of liste) {

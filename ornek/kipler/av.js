@@ -10,7 +10,7 @@ import * as THREE from '../lib/three.module.js';
 import { tufekKur } from '../av-tufek.js';
 import { aracEngelCoz } from '../arac-engel.js';
 import { izSistemiKur } from '../av-iz.js';
-import { avKaydi, torbaEkle, torbaOku, torbaSayim, raporCiz, raporSatirlari, avAdi, kgYazi, tl } from '../av-torba.js';
+import { avKaydi, torbaEkle, torbaOku, torbaSayim, raporCiz, raporSatirlari, avAdi, kgYazi, tl, fisekOku, fisekYaz } from '../av-torba.js';
 
 const GOZ = 1.62, GOZ_COMEL = 1.0, FOV = 66, FOV_DURBUN = 12, FOV_CIFTE = 50;
 const SILAH = { tufek: { ad: 'Tüfek', kap: 5, yedek: 30, fisek: 'Fişek', nisan: 'DÜRBÜN' }, cifte: { ad: 'Çifte', kap: 2, yedek: 40, fisek: 'Saçma', nisan: 'NİŞAN' } };
@@ -46,6 +46,11 @@ function stilEkle() {
   #avPanel .fsAd{font:700 11px var(--yazi,system-ui);letter-spacing:.18em;text-transform:uppercase;opacity:.85}
   #avPanel .torba{margin-top:6px;font:700 12.5px var(--yazi,system-ui);letter-spacing:.06em}
   #avPanel .torba span{margin-left:10px}
+  #avTanim{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);color:#fff;font:700 12px var(--yazi,system-ui);letter-spacing:.06em;text-shadow:0 1px 3px #000;white-space:nowrap;display:none}
+  #avTanim.korunan{color:#ff6b57;font-weight:800}
+  #avCeza{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,84vw);background:rgba(18,10,10,.92);color:#fff;border-left:3px solid #e0321f;border-radius:4px;padding:12px 16px;font:600 12.5px/1.5 var(--yazi,system-ui);display:none;pointer-events:auto}
+  #avCeza h4{margin:0 0 4px;font:800 14px var(--yazi,system-ui);letter-spacing:.14em;text-transform:uppercase;color:#ff6b57} #avCeza b{color:#ffd2c8} #avCeza small{display:block;margin-top:6px;opacity:.65}
+  #avDarbe{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(150,0,0,0) 35%,rgba(150,0,0,.65) 100%);opacity:0}
   #avIz{position:absolute;left:50%;top:104px;transform:translateX(-50%);color:#fff;font:700 12.5px var(--yazi,system-ui);letter-spacing:.06em;text-shadow:0 1px 3px #000;background:rgba(0,0,0,.38);padding:4px 11px;border-radius:3px;display:none;white-space:nowrap}
   #avKilit{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);color:#fff;font:700 13px var(--yazi,system-ui);letter-spacing:.08em;text-transform:uppercase;background:rgba(0,0,0,.5);border-bottom:2px solid var(--alt,#e2b74a);padding:7px 14px;border-radius:3px;display:none}
   #avNefes{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:120px;height:4px;background:rgba(0,0,0,.4);border-radius:2px;display:none}
@@ -91,21 +96,21 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
   const T3 = THREE; let tufek = tufekKur({ mobil });
   const hud = document.createElement('div'); hud.id = 'avHud';
   hud.innerHTML = '<div id="avNisangah"><i></i><i></i><i></i><i></i></div><div id="avDurbun"><b class="y1"></b><b class="y2"></b><b class="d1"></b><b class="d2"></b><b class="ix"></b><b class="iy"></b><b class="no"></b></div>' +
-    '<div id="avIsaret"></div><div id="avIz"></div><div id="avKilit">Tıkla: nişan al</div><div id="avNefes"><i></i></div>' +
+    '<div id="avDarbe"></div><div id="avIsaret"></div><div id="avIz"></div><div id="avTanim"></div><div id="avCeza"></div><div id="avKilit">Tıkla: nişan al</div><div id="avNefes"><i></i></div>' +
     '<div id="avPanel"><div class="fsAd"><span id="avSilahAd">Tüfek</span> · <span id="avFisekAd">Fişek</span></div><div class="fs"><span id="avSarjor">5</span><small>/ <span id="avYedek">30</span></small></div><div class="torba" id="avTorba">Torba boş</div></div>' +
     '<div id="avYardim"></div><button type="button" id="avSoru" aria-label="Nasıl oynanır">?</button><div id="avRapor"></div>' +
     '<div id="avDok"><button type="button" class="ates" data-av="ates">ATEŞ</button><button type="button" class="nisan" data-av="nisan">DÜRBÜN</button><button type="button" class="doldur" data-av="doldur">DOLDUR</button><button type="button" class="comel" data-av="comel">ÇÖMEL</button><button type="button" class="kos" data-av="kos">KOŞ</button><button type="button" class="silah" data-av="silah">ÇİFTE</button></div>';
   document.body.appendChild(hud);
   const $ = (id) => document.getElementById(id);
-  const el = { nisangah: $('avNisangah'), durbun: $('avDurbun'), isaret: $('avIsaret'), iz: $('avIz'), kilit: $('avKilit'), nefes: $('avNefes'), nefesI: $('avNefes').firstChild, sarjor: $('avSarjor'), yedek: $('avYedek'), torba: $('avTorba'), silahAd: $('avSilahAd'), fisekAd: $('avFisekAd'), rapor: $('avRapor'), dok: $('avDok') };
+  const el = { nisangah: $('avNisangah'), durbun: $('avDurbun'), isaret: $('avIsaret'), iz: $('avIz'), kilit: $('avKilit'), nefes: $('avNefes'), nefesI: $('avNefes').firstChild, sarjor: $('avSarjor'), yedek: $('avYedek'), torba: $('avTorba'), silahAd: $('avSilahAd'), fisekAd: $('avFisekAd'), rapor: $('avRapor'), dok: $('avDok'), tanim: $('avTanim'), ceza: $('avCeza'), darbe: $('avDarbe') };
   const dokunmatik = () => document.documentElement.classList.contains('dok-acik');
   // nasıl oynanır: telefonda klavye harfleri yok, düğmeler anlatılır
   const yardimEl = $('avYardim');
   let yardimT = 0, ilkGiris = true;
   const yardimGoster = (sure = 15) => {
     yardimEl.innerHTML = dokunmatik()
-      ? '<h4>Nasıl oynanır</h4>Sol yarı: <b>yürü</b> · Sağ yarı: <b>bak</b> (parmağını sürükle)<br><b>ATEŞ</b>: vur · <b>DÜRBÜN</b>/<b>NİŞAN</b>: nişan al (aç/kapat)<br><b>DOLDUR</b>: fişek sür · <b>ÇÖMEL</b>: sessiz yürü · <b>KOŞ</b>: aç/kapat<br><b>ÇİFTE</b>/<b>TÜFEK</b>: silah değiştir (keklik çifteyle, geyik tüfekle)<br><b>ETKİLEŞİM</b>: avı torbaya koy, kuleye çık/in, arabaya bin, fişek al<br>Torbadaki avı kasabadaki <b>Av Bayii</b>nde sat<small>Dokun: kapat · <b>?</b> ile yeniden aç</small>'
-      : '<h4>Nasıl oynanır</h4><b>Tıkla</b>: fare kilitlenir, sonra <b>sol tık</b> ateş · <b>Sağ tık</b> (basılı) ya da <b>V</b>: nişan<br><b>W A S D</b>: yürü · <b>Shift</b>: koş (nişanda nefes tut) · <b>C</b>: çömel · <b>R</b>: doldur<br><b>Q</b> (ya da <b>1</b>/<b>2</b>): tüfek ↔ çifte (keklik çifteyle, geyik tüfekle)<br><b>F</b>: avı torbaya koy, kuleye çık/in, arabaya bin, fişek al · <b>H</b>: harita<br>Torbadaki avı kasabadaki <b>Av Bayii</b>nde sat<small>Tıkla: kapat · <b>?</b> ile yeniden aç</small>';
+      ? '<h4>Nasıl oynanır</h4>Sol yarı: <b>yürü</b> · Sağ yarı: <b>bak</b> (parmağını sürükle)<br><b>ATEŞ</b>: vur · <b>DÜRBÜN</b>/<b>NİŞAN</b>: nişan al (aç/kapat)<br><b>DOLDUR</b>: fişek sür · <b>ÇÖMEL</b>: sessiz yürü · <b>KOŞ</b>: aç/kapat<br><b>ÇİFTE</b>/<b>TÜFEK</b>: silah değiştir (keklik çifteyle, geyik tüfekle)<br><b>ETKİLEŞİM</b>: avı torbaya koy, kuleye çık/in, arabaya bin, fişek al<br>Torbadaki avı kasabadaki <b>Av Bayii</b>nde sat · fişek de oradan<br><b>Ayı, kurt, dağ keçisi korunur</b>: vurma, ceza yersin · Hayvan sabah ve akşamüstü çıkar, öğlen ormanda yatar<small>Dokun: kapat · <b>?</b> ile yeniden aç</small>'
+      : '<h4>Nasıl oynanır</h4><b>Tıkla</b>: fare kilitlenir, sonra <b>sol tık</b> ateş · <b>Sağ tık</b> (basılı) ya da <b>V</b>: nişan<br><b>W A S D</b>: yürü · <b>Shift</b>: koş (nişanda nefes tut) · <b>C</b>: çömel · <b>R</b>: doldur<br><b>Q</b> (ya da <b>1</b>/<b>2</b>): tüfek ↔ çifte (keklik çifteyle, geyik tüfekle)<br><b>F</b>: avı torbaya koy, kuleye çık/in, arabaya bin, fişek al · <b>H</b>: harita<br>Torbadaki avı kasabadaki <b>Av Bayii</b>nde sat · fişek de oradan<br><b>Ayı, kurt, dağ keçisi korunur</b>: vurma, ceza yersin (dürbünde adı yazar)<br>Hayvan sabah ve akşamüstü çayıra çıkar, öğlen sık ormanda yatar<small>Tıkla: kapat · <b>?</b> ile yeniden aç</small>';
     yardimEl.style.display = 'block'; yardimT = sure;
   };
   const yardimKapat = () => { yardimEl.style.display = 'none'; yardimT = 0; };
@@ -117,7 +122,12 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
   let adimFaz = 0, adimSay = 0, nefes = 1, nefesTut = 0, yorgunluk = 0, salT = Math.random() * 10, tepmeP = 0, tepmeY = 0;
   let sarjor = 5, yedek = 30, surguBekle = 0, doldurBitis = 0, kule = null, nisanAcik = false, nisanBasili = false, atesIstek = false;
   // silahlar: elde olanın fişeği sarjor/yedek'te; öbürününki cephane'de bekler
-  const silahlar = { tufek: tufek, cifte: tufekKur({ mobil, tur: 'cifte' }) }, cephane = { tufek: { sarjor: 5, yedek: 30 }, cifte: { sarjor: 2, yedek: 40 } };
+  // fişekler kalıcı (av-torba.js): elde/fişeklikte olan + arabadaki kutular (stok, Av Bayii'nden alınır)
+  const fk = fisekOku(), cephane = fk.el; let stok = fk.stok;
+  const silahlar = { tufek: tufek, cifte: tufekKur({ mobil, tur: 'cifte' }) };
+  ({ sarjor, yedek } = cephane.tufek);
+  const fisekKaydet = () => { cephane[silah] = { sarjor, yedek }; fisekYaz({ stok, el: cephane }); };
+  addEventListener('av-fisek', () => { stok = fisekOku().stok; });
   let silah = 'tufek', degisT = 0, degisHedef = null, atesBekle = 0, raporT = 0;
   let fareDx = 0, fareDy = 0, kilitli = false, isaretT = 0, sonGuncelle = 0, swayX = 0, swayY = 0, sonAtis = null, sonIz = null, zemin = 'cim', zeminT = 0;
   const torba = { tavsan: 0, geyik: 0, keklik: 0 }; // bu çıkışta vurulan
@@ -163,7 +173,7 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
     el.sarjor.textContent = sarjor; el.yedek.textContent = yedek;
     const S = SILAH[silah]; el.silahAd.textContent = S.ad; el.fisekAd.textContent = S.fisek;
     const t = torbaSayim(), p = [];
-    for (const [k, ad] of [['geyik', 'geyik'], ['tavsan', 'tavşan'], ['keklik', 'keklik']]) if (t[k]) p.push(`${t[k]} ${ad}`);
+    for (const [k, ad] of [['geyik', 'geyik'], ['domuz', 'domuz'], ['tilki', 'tilki'], ['tavsan', 'tavşan'], ['keklik', 'keklik']]) if (t[k]) p.push(`${t[k]} ${ad}`);
     el.torba.innerHTML = p.length ? `Torba: ${p.join(' · ')} <b>~${tl(t.deger)}</b>` : 'Torba boş';
     const bN = el.dok.querySelector('.nisan'), bS = el.dok.querySelector('.silah');
     if (bN && bN.textContent !== S.nisan) bN.textContent = S.nisan;
@@ -207,7 +217,7 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
     if (tufek.mesgul || surguBekle > 0 || degisT > 0 || atesBekle > 0) return;
     if (sarjor <= 0) { av.ses.bos(); bildir(silah === 'cifte' ? 'Namlular boş · R ile doldur' : 'Şarjör boş · R ile doldur'); return; }
     if (silah === 'cifte') { atesCifte(); return; }
-    sarjor--; hudYaz();
+    sarjor--; hudYaz(); fisekKaydet();
     tufek.ates(); av.ses.atis();
     // ışın: göz → bakış (salınım dahil; geri tepme mermi çıktıktan sonra)
     const o = new T3.Vector3(x, gozY(), z), d = bakis(), MAX = 450;
@@ -231,8 +241,9 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
       const sonuc = av.hayvanlar.isabet(vur, vur.t);
       av.ses.isabet(vur.t, 'hayvan');
       isaretGoster(sonuc === 'oldu');
-      const ad = vur.h.T.ad + (vur.h.tur === 'geyik' && vur.h.erkek ? ' (erkek)' : ''), b = BOLGE_KISA[vur.bolge] ?? '';
-      bildir(sonuc === 'oldu' ? `İsabet! ${ad} · ${b} · ${Math.round(vur.t)} m` : `${ad} ${b} vuruşuyla yaralandı, kaçıyor · izini sür`);
+      const ad = hayvanAdi(vur.h), b = BOLGE_KISA[vur.bolge] ?? '';
+      if (vur.h.T.korunan) cezaKes(vur.h);
+      else bildir(sonuc === 'oldu' ? `İsabet! ${ad} · ${b} · ${Math.round(vur.t)} m` : `${ad} ${b} vuruşuyla yaralandı, kaçıyor · kan izini takip et`);
       const p = o.clone().addScaledVector(d, vur.t); izler.patla('hayvan', p, d.clone().negate(), d);
     } else if (!vk && isb && isb.t < MAX) {
       // yüzey: ağaç (odun), taş, metal (araç), zemin (kışın kar, yoksa toprak; orman yolunda çakıl da toprak izi)
@@ -247,7 +258,7 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
   // çifte: saçma demeti (~160 tane; ilk namlu geniş, ikinci sık açılır). Her tane kuşa/hayvana ayrı ışın; değen
   // taneler hayvan başına toplanır (40 m'den sonra güç kaybeder, 60 m'de biter). Ağaç/tepe arkasındaki hayvana geçmez.
   function atesCifte() {
-    const ilk = sarjor === 2; sarjor--; hudYaz(); atesBekle = 0.16;
+    const ilk = sarjor === 2; sarjor--; hudYaz(); fisekKaydet(); atesBekle = 0.16;
     tufek.ates(); av.ses.atisCifte();
     const o = new T3.Vector3(x, gozY(), z), d0 = bakis(), MAXS = 60, n = tufek.nisan;
     tepmeP += 0.07 + (1 - n) * 0.035; tepmeY += (Math.random() - 0.5) * 0.03;
@@ -271,7 +282,8 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
       const p = o.clone().addScaledVector(e.d, e.t);
       if (sonuc === 'oldu') { dus.push(e); izler.patla(e.kus ? 'tuy' : 'hayvan', p, e.d.clone().negate(), e.d, av.saha.zeminY(p.x, p.z)); }
       else if (sonuc === 'kacti') { yaraladi++; if (e.kus) izler.patla('tuy', p, e.d.clone().negate(), e.d, av.saha.zeminY(p.x, p.z)); }
-      else if (sonuc === 'urktu') urktu = true;
+      else if (sonuc === 'urktu') urktu = e.h.T?.ad ?? true;
+      if (!e.kus && e.h.T?.korunan) cezaKes(e.h);
     }
     sonAtis = { engel: null, hayvan: dus.map((e) => `${e.h.tur} ${e.taneler.length}`).join(',') || null, saçma: [...vuruslar.values()].map((e) => e.taneler.length) };
     av.hayvanlar.silahSesi(x, z); av.kuslar.silahSesi(x, z);
@@ -279,7 +291,7 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
       isaretGoster(true); av.ses.isabet(dus[0].t, 'hayvan');
       const e = dus[0], ad = e.kus ? 'Keklik' : e.h.T.ad, n = e.h.vurus?.saçma || e.taneler.length;
       bildir(dus.length > 1 ? `${dus.length} av birden düştü! · ${Math.round(e.t)} m` : `${ad} düştü · ${n} saçma tanesi · ${Math.round(e.t)} m`);
-    } else if (urktu) bildir('Saçma geyiği durdurmaz · geyik için tüfek');
+    } else if (urktu && ![...vuruslar.values()].some((e) => e.h.T?.korunan)) bildir(`Saçma ${String(urktu).toLocaleLowerCase('tr-TR')} durdurmaz · büyük av için tüfek`);
     else if (yaraladi) { isaretGoster(false); bildir('Saçma değdi ama av kaçtı · biraz daha yaklaş'); }
     // saçma deseni: ortadaki ışının değdiği yüzeyde (ağaçta küçük, yerde geniş)
     if (!dus.length) {
@@ -300,12 +312,50 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
     el.rapor.style.display = 'block'; raporT = sure;
   }
   el.rapor.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); el.rapor.style.display = 'none'; raporT = 0; });
+  const hayvanAdi = (h) => h.T.ad + ((h.tur === 'geyik' || h.tur === 'domuz') && h.erkek ? ' (erkek)' : '');
+  // korunan tür (ayı, kurt, dağ keçisi): vurana para cezası; bir hayvan için bir kez
+  let cezaT = 0;
+  function cezaKes(h) {
+    if (h.cezalandi) return; h.cezalandi = true;
+    const tl0 = h.T.korunan;
+    if (ekonomi?.harca && !ekonomi.harca(tl0)) { const p = ekonomi.para?.() ?? 0; if (p > 0) ekonomi.harca(p); } // yetmezse ne varsa
+    el.ceza.innerHTML = `<h4>Tutanak · korunan tür</h4><b>${h.T.ad}</b> vurdun. Bu tür av yasağı altında.<br>Para cezası: <b>${tl(tl0)}</b><small>Ayı, kurt ve dağ keçisi avlanamaz. Ateş etmeden önce dürbünden türüne bak · dokun: kapat</small>`;
+    el.ceza.style.display = 'block'; cezaT = 9;
+    bildir(`Korunan tür! ${h.T.ad} · ${tl(tl0)} ceza`);
+    try { const k = JSON.parse(localStorage.getItem('agrida_av_ceza_v1') ?? '[]'); k.push({ tur: h.tur, tl: tl0, zaman: Date.now() }); localStorage.setItem('agrida_av_ceza_v1', JSON.stringify(k.slice(-50))); } catch {}
+  }
+  el.ceza.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); el.ceza.style.display = 'none'; cezaT = 0; });
+  // yaralı domuz ya da ayı saldırdı: geri savrulma, sarsıntı, kırmızı kenar (can yok; korkutur)
+  let darbeT = 0;
+  av.kancalar.saldiri = (h) => {
+    const a = Math.atan2(x - h.x, z - h.z), it = h.tur === 'ayi' ? 3.2 : 2.4;
+    let nx = x + Math.sin(a) * it, nz = z + Math.cos(a) * it; [nx, nz] = av.saha.it(nx, nz, 0.32);
+    if (!kule) { x = nx; z = nz; }
+    tepmeP += 0.32; tepmeY += (Math.random() - 0.5) * 0.4; nisanAcik = false; darbeT = 0.9; comelAcik = false;
+    av.ses.dusus(zemin); try { navigator.vibrate?.([60, 40, 120]); } catch {}
+    bildir(h.tur === 'ayi' ? 'Yaralı ayı saldırdı! Uzaklaş' : 'Yaralı domuz saldırdı! Geri çekil, doldur');
+  };
+  // dürbünde/nişanda hedefin türü (korunan türler kırmızı uyarıyla)
+  let tanimT = 0;
+  function tanimGuncelle(dt, n) {
+    tanimT -= dt; if (tanimT > 0) return; tanimT = 0.12;
+    const esik = silah === 'tufek' ? 0.85 : 0.6;
+    if (n < esik) { el.tanim.style.display = 'none'; return; }
+    const o = new T3.Vector3(x, gozY(), z), d = bakis(), isb = dunyaIsabeti(o, d, 450), maxT = isb ? isb.t : 450;
+    const vh = av.hayvanlar.vur(o, d, maxT), vk = av.kuslar.vur(o, d, vh ? vh.t : maxT);
+    const v = vk ?? vh;
+    if (!v) { el.tanim.style.display = 'none'; return; }
+    const kor = !vk && v.h.T.korunan, yazi = vk ? `Keklik · ${Math.round(v.t)} m` : kor ? `${v.h.T.ad.toLocaleUpperCase('tr-TR')} · korunan tür, ateş etme!` : `${hayvanAdi(v.h)} · ${Math.round(v.t)} m`;
+    if (el.tanim.textContent !== yazi) el.tanim.textContent = yazi;
+    el.tanim.classList.toggle('korunan', !!kor); el.tanim.style.display = 'block';
+  }
   function zeminNormali(px, pz) { const e = 0.6, Y = av.saha.zeminY; const gx = (Y(px + e, pz) - Y(px - e, pz)) / (2 * e), gz = (Y(px, pz + e) - Y(px, pz - e)) / (2 * e); const L = Math.hypot(gx, 1, gz); return [-gx / L, 1 / L, -gz / L]; }
 
   // ---- etkileşimler (F) ----
   const E = ctx.etkilesim;
-  const enYakinAv = () => { // vurulmuş, alınmamış av (geyik/tavşan ya da keklik)
-    const h = av.hayvanlar.enYakinOlu(x, z, 3), k = av.kuslar.enYakinOlu(x, z, 3);
+  const enYakinAv = () => { // vurulmuş, alınmamış av (korunan türler toplanmaz)
+    let h = null, ed = 3; for (const a of av.hayvanlar.liste) if (a.olu && a.dusme > 0.6 && !a.T.korunan) { const d = Math.hypot(a.x - x, a.z - z); if (d < ed) { ed = d; h = a; } }
+    const k = av.kuslar.enYakinOlu(x, z, 3);
     if (!h) return k; if (!k) return h;
     return Math.hypot(k.x - x, k.z - z) < Math.hypot(h.x - x, h.z - z) ? k : h;
   };
@@ -335,14 +385,21 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
   E.ekle({ id: 'av-fisek-al', r: 2.2, yazi: 'F · Arabadan fişek al',
     x: (c) => c.d.surus.x - Math.sin(c.d.surus.yon) * 2.4, z: (c) => c.d.surus.z - Math.cos(c.d.surus.yon) * 2.4,
     kosul: (c) => c.kip.aktifAd === 'av' && !kule && (yedek < SILAH[silah].yedek || cephane[silah === 'tufek' ? 'cifte' : 'tufek'].yedek < SILAH[silah === 'tufek' ? 'cifte' : 'tufek'].yedek),
-    eylem: () => { yedek = SILAH[silah].yedek; const o = silah === 'tufek' ? 'cifte' : 'tufek'; cephane[o].yedek = SILAH[o].yedek; hudYaz(); av.ses.fisek(); bildir('Fişeklik doldu · 30 tüfek fişeği, 40 saçma fişeği'); } });
+    eylem: () => { // arabadaki kutulardan fişekliği doldur (kutu yoksa Av Bayii'ne)
+      cephane[silah] = { sarjor, yedek };
+      let alinan = 0;
+      for (const s of ['tufek', 'cifte']) { const n = Math.max(0, Math.min(SILAH[s].yedek - cephane[s].yedek, stok[s])); cephane[s].yedek += n; stok[s] -= n; alinan += n; }
+      ({ sarjor, yedek } = cephane[silah]); fisekKaydet(); hudYaz();
+      if (alinan) { av.ses.fisek(); bildir(`Fişeklik doldu · arabada ${stok.tufek} tüfek, ${stok.cifte} saçma fişeği kaldı`); }
+      else bildir('Arabada fişek kalmadı · kasabadaki Av Bayii\'nden al');
+    } });
   E.ekle({ id: 'av-tufek-al', r: 2.2, yazi: 'F · Tüfeği al (ava başla)',
     x: (c) => c.d.surus.x - Math.sin(c.d.surus.yon) * 2.4, z: (c) => c.d.surus.z - Math.cos(c.d.surus.yon) * 2.4,
     kosul: (c) => c.kip.aktifAd === 'yaya' && av.icerdeMi(c.d.surus.x, c.d.surus.z),
     eylem: (c) => { const k = c.kip.konum(); c.kip.gec('av', { x: k.x, z: k.z, yon: k.yon }); } });
   const enYakinKule = () => { let en = null, ed = 3; for (const k of av.kuleler) { const d = Math.hypot(k.merdiven.x - x, k.merdiven.z - z); if (d < ed) { ed = d; en = k; } } return en; };
   window.__avKip = { // deneme betikleri (araclar/av-dene.mjs)
-    durum: () => ({ x, y, z, yaw, pitch, sarjor, yedek, silah, degisT, torba: { ...torba }, torbaListe: torbaOku(), nisan: tufek.nisan, kule: !!kule, comel, sonAtis, sonIz, zemin, rapor: el.rapor.style.display === 'block' }),
+    durum: () => ({ x, y, z, yaw, pitch, sarjor, yedek, silah, degisT, hazir: !tufek.mesgul && surguBekle <= 0 && degisT <= 0 && atesBekle <= 0, torba: { ...torba }, torbaListe: torbaOku(), nisan: tufek.nisan, kule: !!kule, comel, sonAtis, sonIz, zemin, rapor: el.rapor.style.display === 'block' }),
     silah(ad) { silahDegistir(ad); },
     keklikler: () => av.kuslar.liste.map((k) => ({ id: k.id, x: k.x, y: k.y, z: k.z, durum: k.durum, olu: k.olu })),
     konumla(nx, nz, nyaw = yaw, npitch = 0) { x = nx; z = nz; y = yuzey(x, z); yaw = nyaw; pitch = npitch; kule = null; },
@@ -353,7 +410,10 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
     nisan(a) { nisanAcik = !!a; },
     comel(a) { comelAcik = !!a; },
     araba: () => ({ x: ctx.d.surus.x, z: ctx.d.surus.z, yon: ctx.d.surus.yon, hiz: ctx.d.surus.hiz }),
-    doldurHemen() { sarjor = SILAH[silah].kap; yedek = SILAH[silah].yedek; for (const s of Object.keys(cephane)) cephane[s] = { sarjor: SILAH[s].kap, yedek: SILAH[s].yedek }; hudYaz(); },
+    fisekAyarla(sj, yd) { sarjor = sj; yedek = yd; fisekKaydet(); hudYaz(); },
+    doldurHemen() { for (const s of Object.keys(cephane)) cephane[s] = { sarjor: SILAH[s].kap, yedek: SILAH[s].yedek }; ({ sarjor, yedek } = cephane[silah]); fisekKaydet(); hudYaz(); },
+    stok: () => ({ ...stok }),
+    hayvanlar: () => av.hayvanlar.liste.filter((h) => !h.olu).map((h) => ({ id: h.id, tur: h.tur, x: h.x, z: h.z, durum: h.durum, erkek: h.erkek })),
   };
 
   return {
@@ -364,13 +424,20 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
       x = veri?.x ?? av.baslangic.x; z = veri?.z ?? av.baslangic.z; yaw = veri?.yon ?? av.baslangic.yon; pitch = -0.04;
       y = yuzey(x, z); vy = 0; havada = false; hiz = 0; comel = 0; comelAcik = false; kule = null; nefes = 1; yorgunluk = 0;
       tepmeP = tepmeY = 0; nisanAcik = false; nisanBasili = false; atesIstek = false; fareDx = fareDy = 0;
-      if (yedek <= 0 && sarjor <= 0) yedek = SILAH[silah].yedek;
+      stok = fisekOku().stok;
+      if (yedek <= 0 && sarjor <= 0) setTimeout(() => bildir('Fişeğin bitti · arabanın arkasından fişek al'), 2500);
       document.documentElement.classList.add('av-kip');
       for (const b of el.dok.querySelectorAll('button')) b.classList.remove('etkin');
       hudYaz(); av.ses.hazirla(); av.lodYenile();
       av.ses.adimHazirla?.(av.kis ? ['kar'] : ['cim', 'yaprak', 'cakil', av.mevsim === 'sonbahar' ? 'kuru' : 'camur']); // ilk adımda takılmasın
       if (dokunmatik() || ilkGiris) yardimGoster(dokunmatik() ? 16 : 12);
       ilkGiris = false;
+      { // günün saatine göre ipucu (hayvan etkinliği)
+        const sa = c.o?.zaman?.saat ?? 13;
+        const ip = sa < 5 || sa > 20.5 ? 'Gece · domuz ve kurt dolaşır, ötekiler yatakta; görmek zor' : sa < 10 ? 'Sabah · hayvanlar çayırlarda otluyor, keklikler ötüyor'
+          : sa < 15.5 ? 'Öğle · hayvanlar sık koruda yatıyor: yavaş ve sessiz yürü' : 'Akşamüstü · hayvanlar ormandan çayırlara iniyor';
+        setTimeout(() => { if (aktif) bildir(ip); }, 5000);
+      }
       c.ustCiz = () => tufek.ciz(c.renderer, c.kamera, c.o);
       c.hud.ipucuAyarla(
         '<kbd>Tık</kbd> nişan/ateş · <kbd>Sağ tık</kbd>/<kbd>V</kbd> nişan · <kbd>R</kbd> doldur · <kbd>Q</kbd> tüfek/çifte · <kbd>C</kbd> çömel<br>' +
@@ -407,14 +474,14 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
       if (degisT > 0) {
         const once = degisT; degisT = Math.max(0, degisT - dt);
         if (once > 0.3 && degisT <= 0.3) {
-          cephane[silah] = { sarjor, yedek }; silah = degisHedef; ({ sarjor, yedek } = cephane[silah]);
+          cephane[silah] = { sarjor, yedek }; silah = degisHedef; ({ sarjor, yedek } = cephane[silah]); fisekKaydet();
           tufek = silahlar[silah]; nisanAcik = false; el.dok.querySelector('.nisan')?.classList.remove('etkin'); hudYaz();
           av.ses.fisek(); bildir(silah === 'cifte' ? 'Çifte · saçma: keklik ve tavşan (yakından, 40 m içinde)' : 'Tüfek · dürbünlü: geyik ve tavşan');
         }
         indir = degisT > 0.3 ? (0.6 - degisT) / 0.3 : degisT / 0.3;
       }
       if (atesBekle > 0) atesBekle -= dt;
-      if (doldurBitis && performance.now() >= doldurBitis) { doldurBitis = 0; const n = Math.min(doldurAdet, yedek, SILAH[silah].kap - sarjor); sarjor += n; yedek -= n; hudYaz(); }
+      if (doldurBitis && performance.now() >= doldurBitis) { doldurBitis = 0; const n = Math.min(doldurAdet, yedek, SILAH[silah].kap - sarjor); sarjor += n; yedek -= n; hudYaz(); fisekKaydet(); }
       const kosuyor = !!g.basili.kos && !comelAcik && !kule && nefes > 0.05 && (g.basili.gaz || g.basili.sol || g.basili.sag || g.basili.fren) && tufek.nisan < 0.3;
       const nisanHedef = (nisanBasili || nisanAcik) && !kosuyor;
       comel += ((comelAcik ? 1 : 0) - comel) * Math.min(1, dt * 7);
@@ -472,17 +539,21 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
       if (Math.abs(c.kamera.fov - hedefFov) > 0.02) { c.kamera.fov += (hedefFov - c.kamera.fov) * Math.min(1, dt * 14); c.kamera.updateProjectionMatrix(); }
       el.durbun.style.opacity = n > 0.9 && silah === 'tufek' ? '1' : '0';
       if (raporT > 0) { raporT -= dt; if (raporT <= 0) el.rapor.style.display = 'none'; }
+      if (cezaT > 0) { cezaT -= dt; if (cezaT <= 0) el.ceza.style.display = 'none'; }
+      if (darbeT > 0) { darbeT = Math.max(0, darbeT - dt); el.darbe.style.opacity = String(darbeT / 0.9); swayX += (Math.random() - 0.5) * 0.03 * darbeT; }
+      tanimGuncelle(dt, n);
       el.nisangah.style.opacity = n > 0.15 || kosuyor ? '0' : '1';
       if (yardimT > 0) { yardimT -= dt; if (yardimT <= 0) yardimKapat(); }
       if (isaretT > 0) { isaretT -= dt; el.isaret.style.opacity = String(Math.max(0, Math.min(1, isaretT / 0.2))); }
       izler.guncelle(dt, c.kamera, c.renderer, isikDuzeyi(c));
       // vurulan av: yön ve uzaklık ipucu (en yakın toplanmamış av, 250 m içinde)
       let en = null, ed = 250;
-      for (const h of av.hayvanlar.liste) if (h.olu || h.durum === 'yarali') { const d = Math.hypot(h.x - x, h.z - z); if (d < ed) { ed = d; en = h; } }
+      for (const h of av.hayvanlar.liste) if (((h.olu && !h.T.korunan) || h.durum === 'yarali' || h.durum === 'saldir') && h.vurus) { const d = Math.hypot(h.x - x, h.z - z); if (d < ed) { ed = d; en = h; } }
       for (const k of av.kuslar.liste) if (k.olu) { const d = Math.hypot(k.x - x, k.z - z); if (d < ed) { ed = d; en = k; } }
       if (en && ed > 3) {
-        const a = Math.atan2(en.x - x, en.z - z) - yaw, i = ((Math.round(-a / (Math.PI / 4)) % 8) + 8) % 8;
-        const yazi = `${en.olu ? 'Vurulan' : 'Yaralı'} ${en.T.ad.toLocaleLowerCase('tr-TR')} · ${Math.round(ed)} m ${YON_OK[i]}`;
+        // vurulup yerinde düşen avın yeri gösterilir; yaralanıp kaçanınki gösterilmez (kan izini takip et), 40 m'ye gelince gösterilir
+        const a = Math.atan2(en.x - x, en.z - z) - yaw, i = ((Math.round(-a / (Math.PI / 4)) % 8) + 8) % 8, ad = en.T.ad.toLocaleLowerCase('tr-TR');
+        const yazi = !en.olu ? `Yaralı ${ad} kaçtı · kan izini takip et` : en.yarali && ed > 40 ? `Vurulan ${ad} kaçarken düştü · kan izini takip et` : `Vurulan ${ad} · ${Math.round(ed)} m ${YON_OK[i]}`;
         if (el.iz.textContent !== yazi) el.iz.textContent = yazi; el.iz.style.display = 'block';
       } else el.iz.style.display = 'none';
       // hayvanların algısı için oyuncu durumu

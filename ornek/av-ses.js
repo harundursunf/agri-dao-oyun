@@ -212,6 +212,70 @@ export function avSesiKur(anaSes = null) {
         gurultuPatla(t + d, { tip: 'bandpass', f: 1400, q: 1, tepe: g * 0.35, sure: 0.18 });
       }
     },
+    // yaban domuzu: alçak, hırıltılı homurtu (alarmda kısa sert "öff" ve hırlama)
+    domuzHomur(mesafe, alarm = false) {
+      if (!ac()) return; const g = kazanc(mesafe, alarm ? 0.35 : 0.18, alarm ? 220 : 120); if (g < 0.004) return; const t0 = c.currentTime;
+      const n = alarm ? 2 : 2 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < n; i++) {
+        const t = t0 + i * (alarm ? 0.22 : 0.28 + Math.random() * 0.12), sure = alarm ? 0.2 : 0.16 + Math.random() * 0.1;
+        const o = c.createOscillator(), bp = c.createBiquadFilter(), gg = c.createGain(), am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(alarm ? 140 : 95 + Math.random() * 25, t); o.frequency.exponentialRampToValueAtTime(alarm ? 90 : 70, t + sure);
+        lfo.frequency.value = 38; lg.gain.value = 0.5; am.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain); // hırıltı
+        bp.type = 'bandpass'; bp.frequency.value = alarm ? 520 : 380; bp.Q.value = 1.2;
+        zarf(gg, t, g, sure, 0.015); o.connect(am); am.connect(bp); bp.connect(gg); gg.connect(ana);
+        const gy = c.createGain(); gy.gain.value = 0.3; gg.connect(gy); gy.connect(yanki);
+        o.start(t); lfo.start(t); o.stop(t + sure + 0.05); lfo.stop(t + sure + 0.05);
+        gurultuPatla(t, { tip: 'lowpass', f: 600, tepe: g * 0.35, sure: sure * 0.8 });
+      }
+    },
+    // tilki: tiz, kısa, çatlak "kaav" (iki üç kez)
+    tilkiHavla(mesafe) {
+      if (!ac()) return; const g = kazanc(mesafe, 0.16, 300); if (g < 0.003) return; const t0 = c.currentTime;
+      for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) {
+        const t = t0 + i * (0.5 + Math.random() * 0.3), o = c.createOscillator(), bp = c.createBiquadFilter(), gg = c.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(620, t); o.frequency.linearRampToValueAtTime(980, t + 0.06); o.frequency.exponentialRampToValueAtTime(520, t + 0.22);
+        bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 1.8;
+        zarf(gg, t, g, 0.24, 0.01); o.connect(bp); bp.connect(gg); gg.connect(ana);
+        const gy = c.createGain(); gy.gain.value = 0.6; gg.connect(gy); gy.connect(yanki);
+        o.start(t); o.stop(t + 0.3);
+      }
+    },
+    // kurt uluması: uzun, yükselip alçalan, titrek ezgi; sürüden ikinci ses bindirmeli (uzakta yankılı)
+    kurtUlu(mesafe) {
+      if (!ac()) return; const g = kazanc(mesafe, 0.14, 1400); if (g < 0.002) return; const t0 = c.currentTime;
+      for (const [gec, f0, tepe] of [[0, 1, 1], [0.9 + Math.random() * 0.8, 1.12, 0.6]]) {
+        const t = t0 + gec, sure = 2.6 + Math.random() * 1.2, o = c.createOscillator(), o2 = c.createOscillator(), gg = c.createGain(), vib = c.createOscillator(), vg = c.createGain(), lp = c.createBiquadFilter();
+        const f = 380 * f0 + Math.random() * 40;
+        o.type = 'sine'; o2.type = 'triangle';
+        for (const os of [o, o2]) { os.frequency.setValueAtTime(f * 0.75, t); os.frequency.exponentialRampToValueAtTime(f * 1.25, t + 0.7); os.frequency.setValueAtTime(f * 1.25, t + sure * 0.6); os.frequency.exponentialRampToValueAtTime(f * 0.8, t + sure); }
+        o2.detune.value = 1200;
+        vib.frequency.value = 5.5; vg.gain.value = 6; vib.connect(vg); vg.connect(o.frequency); vg.connect(o2.frequency);
+        lp.type = 'lowpass'; lp.frequency.value = 1800;
+        gg.gain.setValueAtTime(0.0001, t); gg.gain.exponentialRampToValueAtTime(g * tepe, t + 0.5); gg.gain.setValueAtTime(g * tepe, t + sure * 0.7); gg.gain.exponentialRampToValueAtTime(0.0001, t + sure);
+        const g2 = c.createGain(); g2.gain.value = 0.12; o2.connect(g2); g2.connect(lp); o.connect(lp); lp.connect(gg); gg.connect(ana);
+        const gy = c.createGain(); gy.gain.value = 1.2; gg.connect(gy); gy.connect(yanki);
+        for (const os of [o, o2, vib]) { os.start(t); os.stop(t + sure + 0.05); }
+      }
+    },
+    // boz ayı: derin, gürleyen kükreme ve hırıltı
+    ayiKukre(mesafe) {
+      if (!ac()) return; const g = kazanc(mesafe, 0.5, 260); if (g < 0.004) return; const t = c.currentTime;
+      const o = c.createOscillator(), lp = c.createBiquadFilter(), gg = c.createGain(), am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(115, t + 0.3); o.frequency.exponentialRampToValueAtTime(55, t + 1.3);
+      lfo.frequency.value = 26; lg.gain.value = 0.6; am.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain);
+      lp.type = 'lowpass'; lp.frequency.value = 700;
+      gg.gain.setValueAtTime(0.0001, t); gg.gain.exponentialRampToValueAtTime(g, t + 0.12); gg.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+      o.connect(am); am.connect(lp); lp.connect(gg); gg.connect(ana);
+      const gy = c.createGain(); gy.gain.value = 0.6; gg.connect(gy); gy.connect(yanki);
+      o.start(t); lfo.start(t); o.stop(t + 1.5); lfo.stop(t + 1.5);
+      gurultuPatla(t, { tip: 'bandpass', f: 400, q: 0.8, tepe: g * 0.6, sure: 1.2 });
+    },
+    // dağ keçisi alarmı: burundan sert, ıslığa benzer "fısss"
+    keciIslik(mesafe) {
+      if (!ac()) return; const g = kazanc(mesafe, 0.2, 320); if (g < 0.003) return; const t = c.currentTime;
+      gurultuPatla(t, { tip: 'bandpass', f: 3200, f2: 2400, q: 2.5, tepe: g, sure: 0.35, yankiyaGit: 0.5 });
+      ton(t, { f: 2600, f2: 2000, tepe: g * 0.25, sure: 0.3 });
+    },
     toynak(mesafe) { if (!ac()) return; const g = kazanc(mesafe, 0.22, 90); if (g < 0.004) return; const t = c.currentTime; for (const d of [0, 0.08, 0.17]) gurultuPatla(t + d, { tip: 'lowpass', f: 260, tepe: g * (0.7 + Math.random() * 0.3), sure: 0.06 }); },
     // ayak sesi: zemin (kar, cakil, kuru, yaprak, cim, camur); koşarken güçlü ve kısa, çömelikken kısık ve yavaş; sol/sağ ayak
     adim(zemin, { kosuyor = false, comel = false } = {}) {

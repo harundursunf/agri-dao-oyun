@@ -482,13 +482,19 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
       }
       return [x, z];
     },
-    rastgeleNokta(tur, cx0 = null, cz0 = null, r0 = 0) {
-      for (let k = 0; k < 30; k++) {
+    // tür yaşam alanı: geyik ve tavşan çayır kenarı (cayirP: çayırda olma olasılığı, gün saatine göre), domuz ve ayı sık koru,
+    // kurt koru kenarı, tilki her yer, dağ keçisi yüksek ve dik kayalık
+    rastgeleNokta(tur, cx0 = null, cz0 = null, r0 = 0, cayirP = null) {
+      const P = cayirP ?? (tur === 'geyik' ? 0.55 : tur === 'tavsan' ? 0.35 : tur === 'tilki' ? 0.3 : 0), N = tur === 'keci' ? 160 : 40;
+      for (let k = 0; k < N; k++) {
         let x, z;
         if (cx0 !== null) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r0; x = cx0 + Math.cos(a) * d; z = cz0 + Math.sin(a) * d; }
-        else if (Math.random() < (tur === 'geyik' ? 0.55 : 0.35)) { const c = CAYIRLAR[Math.floor(Math.random() * CAYIRLAR.length)], a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * c.r * 0.85; x = c.x + Math.cos(a) * d; z = c.z + Math.sin(a) * d; }
+        else if (Math.random() < P) { const c = CAYIRLAR[Math.floor(Math.random() * CAYIRLAR.length)], a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * c.r * 0.85; x = c.x + Math.cos(a) * d; z = c.z + Math.sin(a) * d; }
         else { const b = BOLGELER[Math.random() < 0.65 ? 0 : 1]; x = b.x0 + 20 + Math.random() * (b.x1 - b.x0 - 40); z = b.z0 + 20 + Math.random() * (b.z1 - b.z0 - 40); }
         if (!saha.icinde(x, z) || saha.suMu(x, z) || saha.engelVar(x, z, 1.2) || Math.hypot(x - ACIKLIK.x, z - ACIKLIK.z) < 45) continue;
+        if (tur === 'keci') { const e = egimAl(x, z); if ((cx0 === null && (e < 0.36 || yerY(x, z) < 1980)) || (cx0 !== null && e < 0.22 && k < N - 10)) continue; }
+        else if (cx0 === null && (tur === 'domuz' || tur === 'ayi') && tabanYogunlugu(x, z) < 0.25 && k < 30) continue;
+        else if (cx0 === null && tur === 'kurt' && tabanYogunlugu(x, z) < 0.08 && k < 25) continue;
         return [x, z];
       }
       return null;
@@ -607,18 +613,20 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
 
   const ses = avSesiKur(ctx.ses);
   const ayakIzi = ayakIziKur(grup, zemin, { mobil }); // oyuncunun, geyiğin ve tavşanın ayak izleri
-  const hayvanlar = hayvanlarKur({ sahne: grup, saha, mobil, ses, izBirak: ayakIzi.birak });
+  ayakIzi.zeminTurBul = (x, z) => saha.zeminSesi(x, z); // kan damlasının rengi zemine göre
+  const kancalar = { saldiri: null }; // av kipi doldurur: yaralı domuz/ayı saldırınca
+  const hayvanlar = hayvanlarKur({ sahne: grup, saha, mobil, ses, izBirak: ayakIzi.birak, kanBirak: ayakIzi.kan, saldiri: (h) => kancalar.saldiri?.(h) });
   const kuslar = kekliklerKur({ sahne: grup, saha, mobil, ses }); // keklik sürüleri (çifteyle)
   let yayaSag = false; // tüfeksiz yürürken de iz (kipler/yaya.js ctx.yayaAdim)
   ctx.yayaAdim = (x, z, yon) => { if (sahada(x, z)) { yayaSag = !yayaSag; ayakIzi.adim(x, z, yon, yayaSag, saha.zeminSesi(x, z)); } };
-  hayvanlar.doldur({ x: baslangic.x, z: baslangic.z, fx: Math.sin(baslangic.yon), fz: Math.cos(baslangic.yon) }, true);
+  mevsimUygula(ctx.hava?.durum?.().mevsim ?? 'yaz'); // önce mevsim: kışın ayı kış uykusunda
+  hayvanlar.doldur({ x: baslangic.x, z: baslangic.z, fx: Math.sin(baslangic.yon), fz: Math.cos(baslangic.yon), saat: ctx.o?.zaman?.saat ?? 13 }, true);
   kuslar.doldur({ x: baslangic.x, z: baslangic.z }, true);
-  mevsimUygula(ctx.hava?.durum?.().mevsim ?? 'yaz');
 
   // oyuncu durumu: av kipi her kare yazar; başka kiplerde kip adına göre (araç gürültülü)
   let avOyuncu = null, doldurT = 0, ortamT = 3;
   return {
-    grup, saha, hayvanlar, kuslar, ses, ayakIzi, kuleler, park, traktorYer, baslangic, IC, agacSayisi: NA, caliSayisi: NC,
+    grup, saha, hayvanlar, kuslar, ses, ayakIzi, kuleler, kancalar, park, traktorYer, baslangic, IC, agacSayisi: NA, caliSayisi: NC,
     icerdeMi: (x, z) => x > DIS.x0 - 50 && x < DIS.x1 + 50 && z > DIS.z0 - 50 && z < DIS.z1 + 50,
     oyuncuYaz(o) { avOyuncu = o; },
     get mevsim() { return mevsim; },
@@ -644,8 +652,9 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
       if (dM > 2300) { ses.ortam(false); return; }
       const arac = kipAd !== 'av' && kipAd !== 'yaya' && kipAd !== 'kayak';
       const fx = -kamera.matrixWorld.elements[8], fz = -kamera.matrixWorld.elements[10];
-      const oyuncu = kipAd === 'av' && avOyuncu ? { ...avOyuncu, fx, fz }
-        : { x: k.x, z: k.z, gurultu: arac ? 150 * Math.min(1, 0.4 + (k.hiz ?? 0) / 8) : 30, siluet: arac ? 170 : 95, hareketli: (k.hiz ?? 0) > 0.3, comel: false, fx, fz };
+      const saat0 = ctx.o?.zaman?.saat ?? 13;
+      const oyuncu = kipAd === 'av' && avOyuncu ? { ...avOyuncu, fx, fz, saat: saat0 }
+        : { x: k.x, z: k.z, gurultu: arac ? 150 * Math.min(1, 0.4 + (k.hiz ?? 0) / 8) : 30, siluet: arac ? 170 : 95, hareketli: (k.hiz ?? 0) > 0.3, comel: false, fx, fz, saat: saat0 };
       hayvanlar.guncelle(dt, oyuncu);
       hayvanlar.yaz();
       kuslar.guncelle(dt, oyuncu); kuslar.yaz();

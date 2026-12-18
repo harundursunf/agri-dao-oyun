@@ -642,7 +642,7 @@ export function oyunUiKur(ctx, {
       secButon('menuAv');
       let avSec = { saat: '7', mevsim: 'kis' };
       try { avSec = { ...avSec, ...(JSON.parse(localStorage.getItem('agrida_av_baslangic_v1') ?? '{}') ?? {}) }; } catch {}
-      const AV_SAAT = SAAT_SECENEK.filter(([k]) => ['7', '13', '16', '19'].includes(k));
+      const AV_SAAT = SAAT_SECENEK.filter(([k]) => ['7', '13', '16', '19', '22'].includes(k));
       const AV_MEVSIM = MEVSIM_SECENEK.filter(([k]) => k !== 'takvim');
       const dugme = (grup, k, ad, alt) => `<button type="button" data-k="${k}" class="${avSec[grup] === k ? 'etkin' : ''}">${ad}${alt ? `<small>${alt}</small>` : ''}</button>`;
       altEl.innerHTML =
@@ -651,7 +651,9 @@ export function oyunUiKur(ctx, {
         'Aşağıda meşe–çam ormanı, yukarıda sarıçam, yükseklerde yer yer kar. Araban ve bir traktör sırttaki açıklıkta (~2.150 m) durur.</div>' +
         `<div class="basBaslik">Mevsim</div><div class="basSecim" data-grup="mevsim">${AV_MEVSIM.map(([k, ad]) => dugme('mevsim', k, ad, k === 'kis' ? 'Karlı' : '')).join('')}</div>` +
         `<div class="basBaslik">Gün saati</div><div class="basSecim" data-grup="saat">${AV_SAAT.map(([k, ad, alt]) => dugme('saat', k, ad, alt)).join('')}</div>` +
-        '<div class="basNot">Hayvanlar seni duyar ve görür: koşma, çömel ya da pusu kulesinde bekle. Tıkla: nişan al · sağ tık: dürbün · R: doldur · C: çömel · F: avı al.</div>' +
+        '<div class="basNot">Av: geyik, yaban domuzu (tüfek), tilki, tavşan, keklik (çifte). Ayı, kurt ve dağ keçisi korunur, vurana ceza. ' +
+        'Hayvanlar sabah ve akşamüstü çayıra çıkar, öğlen sık ormanda yatar; domuz ve kurt gece dolaşır. ' +
+        'Seni duyar ve görürler: koşma, çömel ya da pusu kulesinde bekle. Avını kasabadaki Av Bayii\'nde sat, fişeği oradan al.</div>' +
         '<button type="button" id="avBasla" class="basBasla">Ava çık</button>';
       for (const b of altEl.querySelectorAll('.basSecim button')) b.addEventListener('click', () => {
         avSec[b.parentElement.dataset.grup] = b.dataset.k;

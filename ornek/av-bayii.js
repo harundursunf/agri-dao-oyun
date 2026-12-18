@@ -3,7 +3,7 @@
 // aydınlık vitrin (raflar, fişek kutuları, duvarda boynuz), kaldırımda "AV ETİ ALINIR" panosu. 600 m dışında gizli.
 // Oyun açıldıktan birkaç saniye sonra yüklenir (açılışa yük yok). F etkileşimi yaya kipinde, dükkânın önünde.
 import * as THREE from './lib/three.module.js';
-import { AV_BAYI, torbaOku, torbaYaz, torbaSayim, avAdi, kgYazi, bolgeYazi, tl, raporCiz } from './av-torba.js';
+import { AV_BAYI, torbaOku, torbaYaz, torbaSayim, avAdi, kgYazi, bolgeYazi, tl, raporCiz, FIYAT_YAZI, FISEK, fisekOku, fisekYaz } from './av-torba.js';
 
 function tuval(w, h, ciz) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; ciz(cv.getContext('2d'), w, h);
@@ -62,6 +62,11 @@ function stilEkle() {
   #avBayi .sat b{white-space:nowrap}
   #avBayi .toplam{display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:2px solid rgba(226,183,74,.5);font:800 16px var(--yazi,system-ui)}
   #avBayi .fiyat{margin-top:8px;font-size:11.5px;opacity:.7}
+  #avBayi .fisek{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12)}
+  #avBayi .fisek h5{margin:0 0 4px;font:800 12px var(--yazi,system-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--alt,#e2b74a)}
+  #avBayi .fisek .s{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
+  #avBayi .fisek .s button{padding:5px 10px;font-size:12px}
+  #avBayi .fisek small{opacity:.65}
   #avBayi .dug{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
   #avBayi button{font:800 13px var(--yazi,system-ui);letter-spacing:.06em;padding:8px 14px;border-radius:3px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.06);color:#fff;cursor:pointer}
   #avBayi button.ana{background:var(--alt,#e2b74a);color:#17130c;border-color:transparent}
@@ -84,10 +89,11 @@ function kasaSesi() { // yazar kasa: iki zil notası ve çekmece tıkırtısı
 export function avBayiKur(ctx, { sahne, zemin, mobil = false, bildir = () => {} } = {}) {
   stilEkle();
   const B = AV_BAYI;
-  // dışa bakan yön: cephe doğrultusuna dik, yola doğru
+  // dışa bakan yön: cephe doğrultusuna dik; 3 m dışarısı bina içindeyse öbür yan, bina bilgisi yoksa yola doğru
   let nx = B.ez, nz = -B.ex;
-  const yol = ctx.yolAgi?.enYakinYol?.(B.x, B.z, 60);
-  if (yol && (yol.x - B.x) * nx + (yol.z - B.z) * nz < 0) { nx = -nx; nz = -nz; }
+  const binaMi = (x, z) => !!ctx.d?.dizin?.icinde?.(x, z);
+  if (ctx.d?.dizin?.icinde) { if (binaMi(B.x + nx * 3, B.z + nz * 3) && !binaMi(B.x - nx * 3, B.z - nz * 3)) { nx = -nx; nz = -nz; } }
+  else { const yol = ctx.yolAgi?.enYakinYol?.(B.x, B.z, 60); if (yol && (yol.x - B.x) * nx + (yol.z - B.z) * nz < 0) { nx = -nx; nz = -nz; } }
   const yon = Math.atan2(nx, nz), y0 = zemin.y(B.x, B.z);
   const grup = new THREE.Group(); grup.name = 'av_bayii';
   const duz = (w, h, map, x, y, z, ry, isik = false) => {
@@ -96,7 +102,18 @@ export function avBayiKur(ctx, { sahne, zemin, mobil = false, bildir = () => {} 
   };
   const ON = 0.34, cx = B.x + nx * ON, cz = B.z + nz * ON; // dükkân önü cepheden öne çıkık (pencere denizlikleri arkada kalsın)
   // tabela (zemin kat üstünde) ve vitrin (iç ışık: gece de görünür)
-  duz(4.4, 0.92, tabelaDokusu(), cx + nx * 0.08, y0 + 3.06, cz + nz * 0.08, yon, true);
+  // binanın kendi dükkân bandı (bina.js: kot + dükkân yüksekliği − 0,72 … − 0,12; cepheden 16 cm) Av Bayii levhasıyla örtülür
+  let kot = y0, dYuk = 3.8;
+  for (const c of sahne.children) {
+    if (!c.tanimlar) continue;
+    for (const T of c.tanimlar instanceof Map ? c.tanimlar.values() : c.tanimlar) {
+      if (T?.id !== B.bina || !T.taban) continue;
+      kot = -Infinity; for (let i = 0; i < T.taban.length; i += 2) kot = Math.max(kot, zemin.y(T.taban[i], T.taban[i + 1]));
+      dYuk = T.dYuk ?? 3.8;
+    }
+  }
+  const bantY = kot + dYuk - 0.5;
+  duz(4.4, 0.92, tabelaDokusu(), cx + nx * 0.08, bantY, cz + nz * 0.08, yon, true);
   duz(3.4, 2.2, vitrinDokusu(), cx - B.ex * 1.0, y0 + 1.3, cz - B.ez * 1.0, yon, true);
   // vitrin çerçevesi ve kapı (koyu ahşap)
   const ahsap = new THREE.MeshStandardMaterial({ color: '#3a2a1c', roughness: 0.8 });
@@ -106,8 +123,11 @@ export function avBayiKur(ctx, { sahne, zemin, mobil = false, bildir = () => {} 
   const D = ON + 0.04, dk = (u, w, h, y) => { const [x, z] = geri(...yan(u), D / 2 - 0.02); kutu(w, h, D, x, y0 + y, z); };
   dk(-0.7, 0.12, 2.5, 1.25); dk(2.7, 0.12, 2.5, 1.25); dk(1.0, 3.52, 0.14, 2.44); dk(1.0, 3.52, 0.22, 0.11);
   dk(-1.6, 1.36, 0.14, 2.27); dk(-0.98, 0.1, 2.3, 1.15); dk(-2.22, 0.1, 2.3, 1.15); dk(-0.84, 0.18, 2.5, 1.25);
-  { const [x, z] = geri(...yan(0.55), D / 2 - 0.02); kutu(4.5, 0.34, D + 0.06, x, y0 + 2.62, z, new THREE.MeshStandardMaterial({ color: '#22361f', roughness: 0.7 })); } // saçak
-  { const [x, z] = geri(cx + nx * 0.06, cz + nz * 0.06, 0.2); kutu(4.5, 1.0, 0.36, x, y0 + 3.06, z, new THREE.MeshStandardMaterial({ color: '#1c2c1a', roughness: 0.6 })); } // tabela kutusu
+  { // vitrin üstü alınlık: vitrinle levha arası (binanın boyalı vitrini görünmesin)
+    const a0 = y0 + 2.34, a1 = bantY - 0.48, [x, z] = geri(...yan(0.55), D / 2 - 0.02);
+    if (a1 - a0 > 0.04) kutu(4.6, a1 - a0, D, x, (a0 + a1) / 2, z, new THREE.MeshStandardMaterial({ color: '#2b3d27', roughness: 0.75 }));
+  }
+  { const [x, z] = geri(cx + nx * 0.06, cz + nz * 0.06, (ON + 0.06) / 2); kutu(Math.max(4.6, B.en - 0.5), 1.0, ON + 0.06, x, bantY, z, new THREE.MeshStandardMaterial({ color: '#1c2c1a', roughness: 0.6 })); } // levha kutusu (cephe boyunca)
   { const [x, z] = yan(-1.6); duz(1.1, 2.2, tuval(64, 128, (g, w, h) => { g.fillStyle = '#3a2a1c'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,214,150,0.55)'; g.fillRect(8, 8, w - 16, h * 0.55); g.fillStyle = '#c9a23c'; g.fillRect(w - 14, h * 0.55, 5, 10); }), x + nx * 0.02, y0 + 1.1, z + nz * 0.02, yon, true); }
   // kaldırımda A panosu: kaldırım boyunca bakar (iki yüzü de yazılı), üstte birleşen iki levha
   {
@@ -130,7 +150,8 @@ export function avBayiKur(ctx, { sahne, zemin, mobil = false, bildir = () => {} 
     const satirlar = l.map((k, i) => `<div class="sat${i === secili ? ' sec' : ''}" data-i="${i}"><span>${avAdi(k)} <small>${kgYazi(k.kg)} · ${bolgeYazi(k)} · ${k.mesafe} m · et %${Math.round(k.kalite * 100)}</small></span><b>${tl(k.fiyat)}</b></div>`).join('');
     p.innerHTML = `<h3>Av Bayii</h3><div class="alt">${l.length ? 'Torbadaki avlar · birine dokun: vuruş raporu' : 'Torban boş · Yiğityatağı dağında avlan, getir sat'}</div>` +
       (l.length ? `<div class="icerik"><canvas width="400" height="260"></canvas><div class="liste">${satirlar}<div class="toplam"><span>Toplam</span><b>${tl(s.deger)}</b></div></div></div>` : '') +
-      `<div class="fiyat">Fiyatlar: keklik 220 ₺, tavşan 420 ₺, geyik eti kilosu 16 ₺ (erkekte boynuz +1.400 ₺). Temiz vuruş tam fiyat; karından ya da çok yakından saçmayla vurulan av ucuza gider.</div>` +
+      `<div class="fiyat">Alış fiyatları: ${FIYAT_YAZI}. Temiz vuruş tam fiyat; karından ya da çok yakından saçmayla vurulan av ucuza gider. Ayı, kurt ve dağ keçisi alınmaz (korunan tür).</div>` +
+      `<div class="fisek"><h5>Fişek</h5>${Object.entries(FISEK).map(([k, F]) => `<div class="s"><span>${F.ad} · ${F.kutu}'li kutu <small>(${tl(F.fiyat)})</small></span><button type="button" data-e="fisek" data-t="${k}">Al · ${tl(F.fiyat)}</button></div>`).join('')}<small>Arabanda: ${fisekOku().stok.tufek} tüfek, ${fisekOku().stok.cifte} saçma fişeği · avda arabanın arkasından fişekliğine al</small></div>` +
       `<div class="dug"><button type="button" data-e="kapat">Kapat</button><button type="button" class="ana" data-e="sat"${l.length ? '' : ' disabled'}>Hepsini sat · ${tl(s.deger)}</button></div>`;
     if (l.length) raporCiz(p.querySelector('canvas'), l[secili]);
   }
@@ -138,11 +159,17 @@ export function avBayiKur(ctx, { sahne, zemin, mobil = false, bildir = () => {} 
     const sat = e.target.closest('.sat'); if (sat) { secili = +sat.dataset.i; ciz(); return; }
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.e === 'kapat') kapat();
+    else if (b.dataset.e === 'fisek') { // kutu fişek: arabadaki stoka girer
+      const F = FISEK[b.dataset.t]; if (!F) return;
+      if (ctx.ekonomi?.harca && !ctx.ekonomi.harca(F.fiyat)) { bildir('Paran yetmiyor'); return; }
+      const f = fisekOku(); f.stok[b.dataset.t] = Math.min(500, (f.stok[b.dataset.t] ?? 0) + F.kutu); fisekYaz(f);
+      kasaSesi(); bildir(`${F.ad} · ${F.kutu} adet arabaya kondu · −${tl(F.fiyat)}`); ciz();
+    }
     else if (b.dataset.e === 'sat') {
       const l = torbaOku(), s = torbaSayim(l); if (!l.length) return;
       torbaYaz([]); ctx.ekonomi?.kazan?.(s.deger, 'av');
       kasaSesi(); kapat();
-      const p2 = []; for (const [k, ad] of [['geyik', 'geyik'], ['tavsan', 'tavşan'], ['keklik', 'keklik']]) if (s[k]) p2.push(`${s[k]} ${ad}`);
+      const p2 = []; for (const [k, ad] of [['geyik', 'geyik'], ['domuz', 'yaban domuzu'], ['tilki', 'tilki'], ['tavsan', 'tavşan'], ['keklik', 'keklik']]) if (s[k]) p2.push(`${s[k]} ${ad}`);
       bildir(`Av Bayii: ${p2.join(', ')} satıldı · +${tl(s.deger)}`);
     }
   });
@@ -155,7 +182,7 @@ export function avBayiKur(ctx, { sahne, zemin, mobil = false, bildir = () => {} 
   const E = ctx.etkilesim;
   const yayada = (c) => c.kip.aktifAd === 'yaya' || c.kip.aktifAd === 'av';
   E?.ekle({ id: 'av-bayi-sat', x: kapi.x, z: kapi.z, r: 4.2, yazi: 'F · Av Bayii · avını sat', kosul: (c) => yayada(c) && torbaVar, eylem: ac });
-  E?.ekle({ id: 'av-bayi', x: kapi.x, z: kapi.z, r: 4.2, yazi: 'F · Av Bayii', kosul: (c) => yayada(c) && !torbaVar, eylem: ac });
+  E?.ekle({ id: 'av-bayi', x: kapi.x, z: kapi.z, r: 4.2, yazi: 'F · Av Bayii · fişek al', kosul: (c) => yayada(c) && !torbaVar, eylem: ac });
 
   window.__avBayiTest = { kapi, yon }; // deneme (araclar/av-keklik-dene.mjs)
   return {

@@ -37,7 +37,13 @@ const PATI = (g, w, h) => {
   elips(g, w * 0.5, h * 0.6, w * 0.32, h * 0.34);
   for (let i = 0; i < 4; i++) elips(g, w * (0.3 + i * 0.13), h * 0.2 - Math.abs(i - 1.5) * h * 0.02, w * 0.07, h * 0.07);
 };
-const TURLER = { bot: BOT, toynak: TOYNAK, pati: PATI };
+// kan damlası: düzensiz kenarlı ana damla, çevresinde sıçrantılar
+const KAN = (g, w, h) => {
+  g.fillStyle = 'rgba(255,255,255,0.95)';
+  elips(g, w * 0.5, h * 0.5, w * 0.2, h * 0.17, R());
+  for (let i = 0; i < 9; i++) { const a = R() * 6.28, r = (0.18 + R() * 0.25) * w; elips(g, w * 0.5 + Math.cos(a) * r, h * 0.5 + Math.sin(a) * r, w * (0.02 + R() * 0.05), h * (0.02 + R() * 0.04)); }
+};
+const TURLER = { bot: BOT, toynak: TOYNAK, pati: PATI, kan: KAN };
 // zemine göre belirginlik (karda, çamurda çok; çim ve yaprakta az)
 export const IZ_GUC = { kar: 1.0, camur: 0.85, cakil: 0.45, yaprak: 0.42, kuru: 0.38, cim: 0.28 };
 const KAR_BUYUT = 1.3; // kar izi genişletir (kenarlar çöker)
@@ -45,10 +51,10 @@ const OMUR = { kar: 600, camur: 360, cakil: 180, yaprak: 150, kuru: 150, cim: 11
 
 export function ayakIziKur(sahne, zemin, { mobil = false } = {}) {
   const grup = new THREE.Group(); grup.name = 'av_ayak_izleri';
-  const KAP = { bot: mobil ? 90 : 200, toynak: mobil ? 160 : 400, pati: mobil ? 120 : 280 };
+  const KAP = { bot: mobil ? 90 : 200, toynak: mobil ? 160 : 400, pati: mobil ? 120 : 280, kan: mobil ? 120 : 260 };
   const izler = {};
   for (const [tur, ciz] of Object.entries(TURLER)) {
-    const m = ortamIsigi(new THREE.MeshStandardMaterial({ map: doku(ciz), transparent: true, depthWrite: false, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 1.3);
+    const m = ortamIsigi(new THREE.MeshStandardMaterial({ map: tur === 'kan' ? doku(ciz, 64, 64) : doku(ciz), transparent: true, depthWrite: false, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 1.3);
     m.onBeforeCompile = ((eski) => (s, r) => {
       eski?.(s, r);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float iAlfa;\nvarying float vAlfa;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlfa = iAlfa;');
@@ -72,21 +78,24 @@ export function ayakIziKur(sahne, zemin, { mobil = false } = {}) {
   // tur: bot | toynak | pati · (x, z) izin merkezi · yon: ilerleme yönü · en/boy (m) · zeminTur: kar, camur, cakil, yaprak, kuru, cim
   function birak(tur, x, z, yon, en, boy, zeminTur = 'cim') {
     const Z = izler[tur]; if (!Z) return;
-    const guc = IZ_GUC[zeminTur] ?? 0.3; if (guc < 0.05) return;
+    const kan = tur === 'kan', guc = kan ? (zeminTur === 'kar' ? 1 : 0.9) : IZ_GUC[zeminTur] ?? 0.3; if (guc < 0.05) return;
     const i = Z.sira; Z.sira = (Z.sira + 1) % Z.yas.length; Z.dolu = Math.min(Z.yas.length, Z.dolu + 1);
     const e = 0.4, gx = (yerY(x + e, z) - yerY(x - e, z)) / (2 * e), gz = (yerY(x, z + e) - yerY(x, z - e)) / (2 * e);
     _n.set(-gx, 1, -gz).normalize();
     _q.setFromUnitVectors(_y, _n); _q2.setFromAxisAngle(_y, yon + (R() - 0.5) * 0.12); _q.multiply(_q2);
-    const k = zeminTur === 'kar' ? KAR_BUYUT : 1;
+    const k = zeminTur === 'kar' && !kan ? KAR_BUYUT : 1;
     _m.compose(_p.set(x, yerY(x, z) + 0.05, z), _q, _s.set(en * k * (0.92 + R() * 0.16), 1, boy * k * (0.94 + R() * 0.12)));
     Z.im.setMatrixAt(i, _m); Z.im.count = Z.dolu; Z.im.instanceMatrix.needsUpdate = true;
-    const c = RENK[zeminTur] ?? RENK.cim; Z.im.instanceColor.array.set(c, i * 3); Z.im.instanceColor.needsUpdate = true;
-    Z.yas[i] = 0; Z.omur[i] = OMUR[zeminTur] ?? 150; Z.guc[i] = guc;
+    const c = kan ? (zeminTur === 'kar' ? [0.62, 0.03, 0.03] : [0.3, 0.025, 0.02]) : RENK[zeminTur] ?? RENK.cim; Z.im.instanceColor.array.set(c, i * 3); Z.im.instanceColor.needsUpdate = true;
+    Z.yas[i] = 0; Z.omur[i] = kan ? 900 : OMUR[zeminTur] ?? 150; Z.guc[i] = guc;
     Z.alfa.array[i] = guc; Z.alfa.needsUpdate = true;
   }
-  let sayac = 0;
+  let sayac = 0, zeminSesi = null;
   return {
     grup, birak,
+    set zeminTurBul(f) { zeminSesi = f; },
+    // kan damlası (x, z, boy m): yaralı hayvanın izi; zemine göre renk (karda parlak)
+    kan(x, z, boy = 0.08) { birak('kan', x, z, R() * 6.283, boy, boy * (0.8 + R() * 0.4), zeminSesi?.(x, z) ?? 'cim'); },
     karYagiyor(v) { karYagisi = v; }, // 0..1: yağarken izler daha çabuk kapanır
     // oyuncunun bot izi: adım (sol/sağ), yön, zemin
     adim(x, z, yon, sag, zeminTur) {
