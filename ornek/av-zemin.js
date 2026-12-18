@@ -38,7 +38,8 @@ vec2 avUV = vDk.xz / 3.4, avUV2 = vDk.xz / 14.3 + vec2(0.37, 0.71);
 float avGec = dkN(vDk.xz / 9.0 + 3.3), avGec2 = dkN(vDk.xz / 31.0 + 8.1);
 float avM = smoothstep(0.32, 0.68, vAvK.x + (avGec - 0.5) * 0.55 + (avGec2 - 0.5) * 0.35); // orman tabanı ↔ çayır, lekeli geçiş
 float avKy = smoothstep(0.30, 0.52, 1.0 - vDkN.y + (avGec - 0.5) * 0.12);                   // dik yerde kaya
-vec3 avR = mix(avIki(tAvC, avUV, avUV2), avIki(tAvO, avUV, avUV2), avM);
+vec3 avOr = avIki(tAvO, avUV, avUV2); avOr = mix(vec3(dot(avOr, vec3(0.3, 0.59, 0.11))), avOr, 0.45) * vec3(0.6, 0.56, 0.5); // iğne döküntüsü: fotoğraf fazla turuncu, soldur ve koyulaştır
+vec3 avR = mix(avIki(tAvC, avUV, avUV2) * vec3(0.92, 0.98, 0.82), avOr, avM);
 avR = mix(avR, avIki(tAvK, avUV * 0.7, avUV2 * 0.8), avKy);
 diffuseColor.rgb = avR * vAvK.y;
 diffuseColor.a = vAvK.z;
@@ -58,5 +59,31 @@ vec3 avKarRenk = avIki(tAvS, avUV, avUV2) * 1.04;`)
   m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'avZemin' + (normalVar ? 'n' : '');
   taban.material.dispose();
   taban.material = m;
+  return true;
+}
+
+// kaya (örnekli, uv'siz): dünya koordinatından üç yönlü (triplanar) kaya fotoğraf dokusu; kendi dünya konumu/normali
+// değişkenleriyle (üsluba bağlı değil), özgün malzemenin zinciri korunur; renk köşe/örnek rengiyle hafif tonlanır
+export async function kayaDokula(mesh) {
+  const t = await doku('kaya_renk'); if (!t) return false;
+  const kok = mesh.material, m = kok.clone(), eski = kok.onBeforeCompile, anahtar = kok.customProgramCacheKey?.bind(kok);
+  m.onBeforeCompile = (s, r) => {
+    eski?.call(kok, s, r);
+    s.uniforms.tAvKaya = { value: t };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAvKw; varying vec3 vAvKn;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+{ vec4 aw = vec4(transformed, 1.0); vec3 an = objectNormal;
+  #ifdef USE_INSTANCING
+  aw = instanceMatrix * aw; an = mat3(instanceMatrix) * an;
+  #endif
+  vAvKw = (modelMatrix * aw).xyz; vAvKn = normalize(mat3(modelMatrix) * an); }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tAvKaya; varying vec3 vAvKw; varying vec3 vAvKn;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{ vec3 w = pow(abs(normalize(vAvKn)), vec3(4.0)); w /= (w.x + w.y + w.z);
+  vec3 kr = texture2D(tAvKaya, vAvKw.zy / 2.2).rgb * w.x + texture2D(tAvKaya, vAvKw.xz / 2.2).rgb * w.y + texture2D(tAvKaya, vAvKw.xy / 2.2).rgb * w.z;
+  diffuseColor.rgb = kr * 1.15 * mix(vec3(1.0), diffuseColor.rgb / max(0.2, dot(diffuseColor.rgb, vec3(0.333))), 0.25); }`);
+  };
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'avKaya';
+  mesh.material = m;
   return true;
 }

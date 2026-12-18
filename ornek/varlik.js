@@ -7,6 +7,8 @@ const KOK = new URL('./varlik/', import.meta.url).href;
 const dokular = new Map(), sesler = new Map();
 const yukleyici = new THREE.TextureLoader();
 const UZANTI = ['jpg', 'webp', 'png'];
+let KUCUK = false; // telefonda önce doku/512/ (küçültülmüş kopyalar), yoksa asıl boyut
+export function varlikAyarla({ mobil = false } = {}) { KUCUK = !!mobil; }
 
 function dokuDene(adlar, coz, ayar) {
   if (!adlar.length) { coz(null); return; }
@@ -20,7 +22,10 @@ function dokuDene(adlar, coz, ayar) {
 // ad: 'orman_taban_renk' (uzantısız) ya da 'dal_ladin_1.png'; renk: sRGB (renk dokusu) / doğrusal (normal, pürüz)
 export function doku(ad, { renk = true, tekrar = true, aniso = 8 } = {}) {
   const k = `${ad}|${renk}|${tekrar}`;
-  if (!dokular.has(k)) dokular.set(k, new Promise((coz) => dokuDene(/\.\w+$/.test(ad) ? [ad] : UZANTI.map((u) => `${ad}.${u}`), coz, { renk, tekrar, aniso })));
+  if (!dokular.has(k)) {
+    const adlar = /\.\w+$/.test(ad) ? [ad] : UZANTI.map((u) => `${ad}.${u}`);
+    dokular.set(k, new Promise((coz) => dokuDene(KUCUK ? [...adlar.map((a) => `512/${a}`), ...adlar] : adlar, coz, { renk, tekrar, aniso: KUCUK ? 2 : aniso })));
+  }
   return dokular.get(k);
 }
 // kayıtlı ses: AudioContext ile çözülmüş AudioBuffer ya da null

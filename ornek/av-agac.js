@@ -104,9 +104,15 @@ function gövdeEkle(B, r, H, rAlt, rUst, seg, renkF) {
   B.ekle(new THREE.CylinderGeometry(rUst, rAlt, H, seg, 4, true).translate(0, H / 2, 0), (x, y) => renkF(y), null);
   B.ekle(new THREE.CylinderGeometry(rAlt, rAlt * 1.45, 0.55, seg, 1, true).translate(0, 0.2, 0), (x, y) => renkF(y)); // kök genişlemesi
 }
-export function camGeometrisi(ayrinti = 1) {
+export function camGovdeGeometrisi(ayrinti = 1) { // yalnız gövde (dal kartlı çam için, av-agac-kart.js)
   const B = new Biriktir(), r = rastgele(101), H = CAM_BOY;
   gövdeEkle(B, r, H * 0.95, 0.3, 0.09, ayrinti > 0.7 ? 7 : 5, (y) => karis(CAM_K.kabukAlt, CAM_K.kabukUst, (y / H - 0.3) / 0.35));
+  return B.geometri();
+}
+export function camGeometrisi(ayrinti = 1, govdeli = true) {
+  const B = new Biriktir(), r = rastgele(101), H = CAM_BOY;
+  if (govdeli) gövdeEkle(B, r, H * 0.95, 0.3, 0.09, ayrinti > 0.7 ? 7 : 5, (y) => karis(CAM_K.kabukAlt, CAM_K.kabukUst, (y / H - 0.3) / 0.35));
+
   const T = ayrinti > 0.7 ? 9 : 6, N = ayrinti > 0.7 ? 11 : 8;
   const merkezY = H * 0.68;
   const yumusat = (p, n) => { // yüz normali + taç merkezinden dışarı + biraz yukarı: hacimli, yumuşak ışık

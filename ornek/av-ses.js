@@ -133,6 +133,7 @@ export function avSesiKur(anaSes = null) {
   const kazanc = (m, taban, max) => (m > max ? 0 : taban / (1 + (m * m) / (max * max * 0.08)));
 
   return {
+    get ornekler() { return Object.entries(ornek).map(([k, l]) => `${k}${l.length > 1 ? '×' + l.length : ''}`); }, // yüklenen kayıtlı sesler (deneme)
     hazirla() { ac(); },
     adimHazirla(turler) { // ayak sesi bankalarını boşta, birer birer üret (telefonda ilk adım takılmasın)
       if (!ac()) return; let i = 0;

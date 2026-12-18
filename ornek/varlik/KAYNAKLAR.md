@@ -1,0 +1,50 @@
+# Dış Varlık Kaynakları ve Lisanslar (`ornek/varlik/`)
+
+Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — Kamu Malı)** lisanslıdır.
+
+## A. Dokular (`ornek/varlik/doku/`)
+
+`doku/512/` klasörü telefon belleği için aynı kaynakların küçültülmüş kopyasıdır.
+
+| Dosya | Kaynak URL | Yazar | Lisans |
+| :--- | :--- | :--- | :--- |
+| `doku/orman_taban_renk.jpg`, `doku/orman_taban_normal.jpg` | https://ambientcg.com/view?id=Ground077 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/cayir_renk.jpg`, `doku/cayir_normal.jpg` | https://polyhaven.com/a/forrest_ground_01 | Rob Tuytel (Poly Haven) | CC0 1.0 |
+| `doku/kar_renk.jpg`, `doku/kar_normal.jpg` | https://polyhaven.com/a/snow_02 | Rob Tuytel (Poly Haven) | CC0 1.0 |
+| `doku/toprak_yol_renk.jpg`, `doku/toprak_yol_normal.jpg` | https://ambientcg.com/view?id=Ground081 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/kaya_renk.jpg`, `doku/kaya_normal.jpg` | https://polyhaven.com/a/dark_rock_02 | Amal Kumar (Poly Haven) | CC0 1.0 |
+| `doku/cam_kabuk_renk.jpg`, `doku/cam_kabuk_normal.jpg` | https://polyhaven.com/a/pine_bark | Dimitrios Savva (Poly Haven) | CC0 1.0 |
+| `doku/mese_kabuk_renk.jpg`, `doku/mese_kabuk_normal.jpg` | https://ambientcg.com/view?id=Bark012 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/dal_ladin_1.png`, `doku/dal_ladin_2.png`, `doku/dal_ladin_3.png` | https://polyhaven.com/a/fir_tree_01 | Rob Tuytel, Rico Cilliers (Poly Haven) | CC0 1.0 |
+| `doku/yaprak_mese_yaz.png` | https://ambientcg.com/view?id=LeafSet016 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/yaprak_mese_guz.png` | https://ambientcg.com/view?id=LeafSet012 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/ot_yesil_1.png`, `doku/ot_yesil_2.png`, `doku/ot_kuru_1.png`, `doku/ot_kuru_2.png` | https://polyhaven.com/a/grass_medium_01 | Rob Tuytel, Rico Cilliers (Poly Haven) | CC0 1.0 |
+| `doku/gok_gunduz.jpg` | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Greg Zaal, Jarod Guest (Poly Haven) | CC0 1.0 |
+| `doku/gok_aksam.jpg` | https://polyhaven.com/a/belfast_sunset_puresky | Greg Zaal, Dimitrios Savva, Jarod Guest (Poly Haven) | CC0 1.0 |
+
+## B. Sesler (`ornek/varlik/ses/`)
+
+| Dosya | Kaynak URL | Yazar | Lisans |
+| :--- | :--- | :--- | :--- |
+| `ses/tufek_atis.mp3` | https://freesound.org/people/LilMati/sounds/411567/ | LilMati (Freesound) | CC0 1.0 |
+| `ses/cifte_atis.mp3` | https://freesound.org/people/AbuNijmeh/sounds/318973/ | AbuNijmeh (Freesound) | CC0 1.0 |
+| `ses/surgu_ac.mp3`, `ses/surgu_kapa.mp3` | https://freesound.org/people/Zott820/sounds/370345/ | Zott820 (Freesound) | CC0 1.0 |
+| `ses/kovan_dus.mp3` | https://freesound.org/people/Danwardvs/sounds/205126/ | Danwardvs (Freesound) | CC0 1.0 |
+| `ses/cifte_kir.mp3`, `ses/cifte_kapa.mp3` | https://freesound.org/people/ken788/sounds/386741/ | ken788 (Freesound) | CC0 1.0 |
+| `ses/adim_kar_1.mp3` .. `ses/adim_kar_4.mp3` | https://freesound.org/people/Nox_Sound/sounds/613849/ | Nox_Sound (Freesound) | CC0 1.0 |
+| `ses/adim_cakil_1.mp3` .. `ses/adim_cakil_4.mp3` | https://freesound.org/people/Nox_Sound/sounds/556002/ | Nox_Sound (Freesound) | CC0 1.0 |
+| `ses/adim_yaprak_1.mp3` .. `ses/adim_yaprak_4.mp3` | https://freesound.org/people/Nox_Sound/sounds/496420/ | Nox_Sound (Freesound) | CC0 1.0 |
+| `ses/adim_cim_1.mp3` .. `ses/adim_cim_4.mp3` | https://freesound.org/people/Fission9/sounds/521587/ | Fission9 (Freesound) | CC0 1.0 |
+| `ses/adim_camur_1.mp3` .. `ses/adim_camur_4.mp3` | https://freesound.org/people/Nox_Sound/sounds/548384/ | Nox_Sound (Freesound) | CC0 1.0 |
+| `ses/orman_ruzgar.mp3` | https://freesound.org/people/JW_Audio/sounds/819351/ | JW_Audio (Freesound) | CC0 1.0 |
+| `ses/kus_civilti_1.mp3` | https://freesound.org/people/jasonlee3071/sounds/693113/ | jasonlee3071 (Freesound) | CC0 1.0 |
+| `ses/kus_civilti_2.mp3` | https://freesound.org/people/se2001/sounds/511094/ | se2001 (Freesound) | CC0 1.0 |
+| `ses/kus_civilti_3.mp3` | https://freesound.org/people/RealSquink/sounds/788118/ | RealSquink (Freesound) | CC0 1.0 |
+| `ses/karga.mp3` | https://freesound.org/people/halfharv12/sounds/238603/ | halfharv12 (Freesound) | CC0 1.0 |
+| `ses/keklik_otus.mp3` | https://freesound.org/people/danielcascales/sounds/428670/ | danielcascales (Freesound) | CC0 1.0 |
+| `ses/kanat_pirpir.mp3` | https://freesound.org/people/5ro4/sounds/701283/ | 5ro4 (Freesound) | CC0 1.0 |
+| `ses/geyik_havla.mp3` | https://freesound.org/people/raoul_slayer/sounds/203593/ | raoul_slayer (Freesound) | CC0 1.0 |
+| `ses/domuz_homur.mp3` | https://freesound.org/people/Mastersoundboy2005/sounds/764944/ | Mastersoundboy2005 (Freesound) | CC0 1.0 |
+| `ses/kurt_ulu.mp3` | https://freesound.org/people/betchkal/sounds/500646/ | betchkal (Freesound) | CC0 1.0 |
+| `ses/isabet_agac.mp3` | https://freesound.org/people/super8ude/sounds/442536/ | super8ude (Freesound) | CC0 1.0 |
+| `ses/isabet_toprak.mp3` | https://freesound.org/people/worthahep88/sounds/319222/ | worthahep88 (Freesound) | CC0 1.0 |
