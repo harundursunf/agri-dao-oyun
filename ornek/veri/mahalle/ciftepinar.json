@@ -2214,6 +2214,401 @@
      "tur": "resmi"
     }
    ]
+  },
+  {
+   "id": "kuzey-bati",
+   "durum": "tamam",
+   "not": "Ağrı Cd., 1102. Sok. ve Rıfkı Başkaya arası üçgen. Katlar tahmin: tapu sorgu sınırı doldu, mahalle-tapu yeniden çalıştırılacak.",
+   "merkez": [
+    -4024.8,
+    -3090.8
+   ],
+   "aci": -3,
+   "alan": [
+    -98,
+    -31,
+    44,
+    67
+   ],
+   "sinir": [
+    -98,
+    -28.8,
+    44.2,
+    -30.7,
+    37.6,
+    -7.3,
+    16.2,
+    66.8
+   ],
+   "binalar": [
+    {
+     "k": [
+      -44,
+      -24,
+      -10,
+      -2
+     ],
+     "kat": 4,
+     "cati": "kirma",
+     "catiRenk": "#b8504a",
+     "dukkan": true
+    },
+    {
+     "k": [
+      -71,
+      -24,
+      -58,
+      -7
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#d9d6cf",
+     "dukkan": true
+    },
+    {
+     "k": [
+      -44,
+      -1.5,
+      -12,
+      9
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#b8574f"
+    },
+    {
+     "p": [
+      -28,
+      9.5,
+      -14,
+      9.5,
+      -14,
+      30,
+      -22,
+      30
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#c1554c"
+    },
+    {
+     "k": [
+      -10,
+      -14,
+      2,
+      20
+     ],
+     "kat": 5,
+     "cati": "duz",
+     "catiRenk": "#c9cfd2",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      4,
+      -25,
+      16,
+      8
+     ],
+     "kat": 4,
+     "cati": "duz",
+     "catiRenk": "#6d6a66",
+     "dukkan": true,
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      16,
+      -25,
+      34,
+      -2
+     ],
+     "kat": 4,
+     "cati": "kirma",
+     "catiRenk": "#b65a52",
+     "dukkan": true,
+     "tapu": "Arsa"
+    },
+    {
+     "p": [
+      3,
+      11,
+      31.5,
+      11,
+      28,
+      23,
+      3,
+      23
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#e3e1dc"
+    },
+    {
+     "k": [
+      -1,
+      27,
+      18,
+      44
+     ],
+     "kat": 4,
+     "cati": "duz",
+     "catiRenk": "#3e3e40",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      1,
+      44.5,
+      14,
+      54
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#a9463e",
+     "tapu": "Arsa"
+    }
+   ]
+  },
+  {
+   "id": "kuzey-lise",
+   "durum": "tamam",
+   "not": "1102. Sok., 1101. Sok., isimsiz sokak ve Rıfkı Başkaya arası (lise, 37/25). Ortadaki inşaat alanı (37/41, kat irtifaklı arsa) boş bırakıldı: uydu eski olabilir, yerinde apartman olabilir.",
+   "merkez": [
+    -3948,
+    -3036.6
+   ],
+   "aci": 19,
+   "alan": [
+    -48,
+    -44,
+    62,
+    54
+   ],
+   "sinir": [
+    -48.1,
+    -42.8,
+    62.1,
+    -43.6,
+    26.3,
+    53.7,
+    -40.3,
+    32.8
+   ],
+   "binalar": [
+    {
+     "k": [
+      -41,
+      -39,
+      48,
+      -25
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#9e3b36",
+     "tur": "resmi",
+     "ad": "Lise (tapu 37/25: Kargir Lise Binası ve Lojmanı)"
+    },
+    {
+     "k": [
+      -32,
+      15,
+      -17,
+      22
+     ],
+     "kat": 1,
+     "cati": "duz",
+     "catiRenk": "#e6e7e8"
+    },
+    {
+     "k": [
+      -34,
+      24,
+      -20,
+      32
+     ],
+     "kat": 1,
+     "cati": "duz",
+     "catiRenk": "#5a7d9c"
+    }
+   ]
+  },
+  {
+   "id": "kuzey-orta",
+   "durum": "tamam",
+   "not": "Ağrı Cd., 1102. Sok., 1104. Sk. ve 1101. Sok. arası. Katlar tahmin: tapu sorgu sınırı doldu, mahalle-tapu yeniden çalıştırılacak.",
+   "merkez": [
+    -3964.3,
+    -3111.7
+   ],
+   "aci": -3,
+   "alan": [
+    -13,
+    -13,
+    13,
+    18
+   ],
+   "sinir": [
+    -7.3,
+    -13.1,
+    12.7,
+    -13.4,
+    8.2,
+    17.7,
+    -13.5,
+    8.9
+   ],
+   "binalar": [
+    {
+     "k": [
+      -6,
+      -12,
+      11,
+      -2
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#3f3f41",
+     "dukkan": true
+    },
+    {
+     "k": [
+      -8,
+      -1,
+      8.24,
+      12.09
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#c0604f"
+    }
+   ]
+  },
+  {
+   "id": "kuzey-dogu",
+   "durum": "tamam",
+   "not": "Ağrı Cd., isimsiz sokaklar, 1101. Sok. ve 1104. Sk. arası. Katlar tahmin: tapu sorgu sınırı doldu, mahalle-tapu yeniden çalıştırılacak.",
+   "merkez": [
+    -3882.7,
+    -3102.8
+   ],
+   "aci": -3,
+   "alan": [
+    -64,
+    -27,
+    67,
+    38
+   ],
+   "sinir": [
+    -58.7,
+    -26.6,
+    66.5,
+    -23.6,
+    43.7,
+    4.1,
+    12.1,
+    37.9,
+    -63.7,
+    8.2
+   ],
+   "binalar": [
+    {
+     "k": [
+      -39,
+      -12,
+      -13,
+      17
+     ],
+     "kat": 4,
+     "cati": "kirma",
+     "catiRenk": "#c85a50"
+    },
+    {
+     "k": [
+      -50,
+      -20,
+      -40,
+      -14
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#b9554c",
+     "dukkan": true
+    },
+    {
+     "k": [
+      -60,
+      4,
+      -40,
+      10.51
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#b8504a"
+    },
+    {
+     "k": [
+      -12.5,
+      -17,
+      -3,
+      26
+     ],
+     "kat": 5,
+     "cati": "duz",
+     "catiRenk": "#e2d6d0",
+     "dukkan": true
+    },
+    {
+     "k": [
+      -2.5,
+      -18,
+      17,
+      -10.5
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#dcdad6",
+     "dukkan": true
+    },
+    {
+     "k": [
+      -2.5,
+      -10,
+      22,
+      11.5
+     ],
+     "kat": 5,
+     "cati": "duz",
+     "catiRenk": "#3b3c3f"
+    },
+    {
+     "p": [
+      8,
+      12,
+      34,
+      12,
+      19.5,
+      29.5,
+      8,
+      29.5
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#b5574e"
+    },
+    {
+     "k": [
+      29,
+      -17,
+      37,
+      -5
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#c0584e",
+     "dukkan": true
+    }
+   ]
   }
  ]
 }

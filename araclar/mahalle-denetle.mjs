@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { KOK } from './uydu-ortak.mjs';
-import { binaTabani, binaZemini, parcaDonusum, yollariDuzelt } from '../ornek/mahalle.js';
+import { binaTabani, binaZemini, parcaDonusum, yollariDuzelt, alanHalka } from '../ornek/mahalle.js';
 
 const [MAH] = process.argv.slice(2), TASLAK = process.argv.includes('--taslak'), DUZELT = process.argv.includes('--duzelt');
 const dosya = JSON.parse(fs.readFileSync(path.join(KOK, 'ornek/veri/mahalle', MAH + '.json'), 'utf8'));
@@ -82,7 +82,7 @@ for (const B of binalar) {
   if (en > 0.5) sorun.push(`YOLDA   ${B.ad}: ${adi} yolunun/kaldırımının ${en.toFixed(1)} m içinde`);
 }
 // 3) parça alanları
-const alanlar = parcalar.map((q) => ({ ad: q.id, p: binaTabani(q, { k: q.alan }) }));
+const alanlar = parcalar.map((q) => ({ ad: q.id, p: alanHalka(q) }));
 for (let a = 0; a < alanlar.length; a++) for (let b = a + 1; b < alanlar.length; b++) { let n = 0; for (const [x, z] of ornekler(alanlar[a].p)) if (icindeMi(x, z, alanlar[b].p)) n++; if (n * 0.25 >= 4) sorun.push(`ALAN    ${alanlar[a].ad} ↔ ${alanlar[b].ad}: ~${(n * 0.25).toFixed(0)} m² üst üste`); }
 console.log(`${parcalar.length} parça, ${binalar.length} bina denetlendi`);
 for (const s of sorun) console.log(s);

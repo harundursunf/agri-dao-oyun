@@ -3,7 +3,8 @@
 //   { id, merkez: [x, z], aci: derece (u ekseni, +x'ten +z'ye), alan: [u0, v0, u1, v1],
 //     binalar: [{ k: [u0, v0, u1, v1] | p: [u, v, u, v, …], kat, cati, catiRenk, cephe, tur, dukkan, … }] }
 // Alanın içindeki eski binalar (Microsoft tabanı, üretilmiş dolgu, OSM) silinir, yerine parçadaki binalar girer.
-// durum: 'taslak' olan parça oyuna girmez (çizimi bitince 'tamam' yapılır).
+// durum: 'taslak' olan parça oyuna girmez (çizimi bitince 'tamam' yapılır). sinir: [u, v, …] verilirse silme alanı bu çokgendir
+// (üçgen, yamuk adalar); alan o zaman yalnız görünüm kutusudur.
 // Bina alanları bina.js SEMA'sıyla aynı; yazılmayanlar varsayilanTanim'dan gelir.
 // Yol düzeltmeleri (dosyanın "yollar" listesi): { parca, u, v, du, dv, g?, s? } ya da dünya koordinatıyla { x, z, dx, dz, g?, s? }. (u, v) parçanın yerel çerçevesinde
 //   OSM yol ekseni üstünde bir nokta; (du, dv) eksenin uydudaki gerçek yerine kayması. Kayma çevreye yumuşakça yayılır
@@ -16,6 +17,8 @@ export function parcaDonusum(parca) {
   return { dunya: (u, v) => [cx + u * c - v * s, cz + u * s + v * c], yerel: (x, z) => [(x - cx) * c + (z - cz) * s, -(x - cx) * s + (z - cz) * c] };
 }
 const r1 = (v) => Math.round(v * 10) / 10;
+// parçanın silme alanı (dünya halkası): sinir çokgeni ya da alan dikdörtgeni
+export const alanHalka = (parca, D = parcaDonusum(parca)) => (parca.sinir?.length >= 6 ? binaTabani(parca, { p: parca.sinir }, D) : binaTabani(parca, { k: parca.alan }, D));
 // bina tanımının yerel (u, v) tabanı → dünya halkası [x, z, x, z, …] (saat yönü fark etmez; bina.js düzeltir)
 export function binaTabani(parca, b, D = parcaDonusum(parca)) {
   const yerel = b.k ? [b.k[0], b.k[1], b.k[2], b.k[1], b.k[2], b.k[3], b.k[0], b.k[3]] : b.p;
@@ -121,7 +124,7 @@ export function mahalleVeriHazirla(sehir, duzen, mahalleler) {
   for (const m of mahalleler) for (const parca of m?.parcalar ?? []) {
     if (!parca?.merkez || !parca.alan || parca.durum === 'taslak') continue; // taslak: çizimi bitmemiş, oyuna girmez
     const D = parcaDonusum(parca), [u0, v0, u1, v1] = parca.alan;
-    alanlar.push(binaTabani(parca, { k: [u0, v0, u1, v1] }, D));
+    alanlar.push(alanHalka(parca, D));
     (parca.binalar ?? []).forEach((b, i) => {
       const p = binaZemini(m, parca, b, D);
       if (p.length < 6) return;

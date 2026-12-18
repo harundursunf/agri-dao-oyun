@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { KOK, sharp, donukGoruntu } from './uydu-ortak.mjs';
 import { xz as enlemdenOyuna } from './uydu-ortak.mjs';
-import { binaTabani, binaZemini, yollariDuzelt } from '../ornek/mahalle.js';
+import { binaTabani, binaZemini, yollariDuzelt, alanHalka } from '../ornek/mahalle.js';
 import { AVM } from '../ornek/avm.js';
 
 const arg = process.argv.slice(2), bayrak = (b) => arg.includes(b), deger = (b) => (arg.includes(b) ? arg[arg.indexOf(b) + 1] : null);
@@ -37,7 +37,7 @@ const yolDosya = path.join(KOK, 'ornek/veri/mahalle/yollar.json');
 const yolSonuc = yollariDuzelt(sehir, [dosya, ...(fs.existsSync(yolDosya) ? [JSON.parse(fs.readFileSync(yolDosya, 'utf8'))] : [])]); // "yollar" düzeltmeleri (oyundaki gibi)
 for (const y of osmYollar) { const uv = yerele(y.p); if (gorunur(uv)) svg += `<path d="${yol(uv).slice(0, -1)}" fill="none" stroke="#ff5a5a" stroke-width="1" stroke-dasharray="4 3"/>`; } // düzeltme öncesi OSM ekseni
 if (bayrak('--yol') || bayrak('--eski')) for (const y of sehir.yollar) { const uv = yerele(y.p); if (!gorunur(uv)) continue; if (bayrak('--yol')) svg += `<path d="${yol(uv).slice(0, -1)}" fill="none" stroke="#ff9a2e" stroke-opacity="0.3" stroke-width="${y.g * S}"/>`; svg += `<path d="${yol(uv).slice(0, -1)}" fill="none" stroke="#ffe14a" stroke-width="1.5"/>`; }
-for (const q of dosya.parcalar) if (q !== parca && q.merkez && q.alan) { const [a, b, c, d] = q.alan, uv = yerele(binaTabani(q, { k: [a, b, c, d] })); if (gorunur(uv)) svg += `<path d="${yol(uv)}" fill="none" stroke="#5ab4ff" stroke-width="1.5"/>`; }
+for (const q of dosya.parcalar) if (q !== parca && q.merkez && q.alan && !q.id.startsWith('olc-')) { const uv = yerele(alanHalka(q)); if (gorunur(uv)) svg += `<path d="${yol(uv)}" fill="none" stroke="#5ab4ff" stroke-width="1.5"/>`; }
 if (bayrak('--parsel')) { // TKGM parselleri (mahalle-parsel.mjs): gerçek zemin sınırı
   const K = path.join(KOK, 'ciktilar/mahalle/parsel');
   for (const f of fs.existsSync(K) ? fs.readdirSync(K) : []) {
@@ -55,7 +55,7 @@ if (bayrak('--eski')) {
 { const uv = yerele(AVM.taban.flat()); if (gorunur(uv)) svg += `<path d="${yol(uv)}" fill="#ff4df0" fill-opacity="0.1" stroke="#ff4df0" stroke-width="2" stroke-dasharray="6 4"/>`; } // AVM kendi modülünde (avm.js)
 for (const k of dosya.yollar ?? []) if (k.parca === PID || bayrak('--yol')) { const q = dosya.parcalar.find((p) => p.id === k.parca); if (!q) continue; const [x, z] = binaTabani(q, { p: [k.u + (k.du ?? 0), k.v + (k.dv ?? 0)] }); const [u, v] = D.yerel(x, z), [a, b] = pik(u, v); svg += `<path d="M${a - 7} ${b}H${a + 7}M${a} ${b - 7}V${b + 7}" stroke="#ff4df0" stroke-width="2.5"/>`; }
 const [a0, b0, a1, b1] = parca.alan;
-svg += `<path d="${yol([a0, b0, a1, b0, a1, b1, a0, b1])}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+svg += parca.sinir?.length >= 6 ? `<path d="${yol(parca.sinir)}" fill="none" stroke="#fff" stroke-width="2.5"/><path d="${yol([a0, b0, a1, b0, a1, b1, a0, b1])}" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-dasharray="6 6"/>` : `<path d="${yol([a0, b0, a1, b0, a1, b1, a0, b1])}" fill="none" stroke="#fff" stroke-width="2.5"/>`; // sinir: silme çokgeni
 if (!bayrak('--ham')) (parca.binalar ?? []).forEach((b, i) => {
   if (dosya.egiklik) svg += `<path d="${yol(yerele(binaZemini(dosya, parca, b)))}" fill="none" stroke="#b6ffc8" stroke-width="1" stroke-dasharray="3 3"/>`; // zemin tabanı (eğiklik düzeltmesi)
   const uv = yerele(binaTabani(parca, b));
