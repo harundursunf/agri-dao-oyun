@@ -227,6 +227,9 @@ const r3Sahneleri = (T) => {
     // 1) açılış: büfe geniş, Apo ile adam karşılıklı oturur (sessiz), kamera yavaşça yaklaşır; yolda Lüks GT park etmiş
     { id: 'r3Kanca', ...BUFE, sure: 3.6, sohbet: { atla: 0, soyle: ['sus', 'sus', 'sus', 'sus'] },
       kam: { tip: 'sabit', taban: [b.x, b.z], bas: { poz: BP(0.6, 1.75, 17.5), bak: BP(1.6, 1.9, 0), fov: 46 }, son: { poz: BP(1.2, 1.35, 12.2), bak: BP(1.6, 1.85, 0), fov: 46 } } },
+    // 2) teşekkür: adam yakın plan (yandan), "Xwedê ji te razî be, apo. Ez ê ji bîr nekim." (o14; eller uyluğa yatık yeni oturuş)
+    { id: 'r3Tesekkur', ...BUFE, sure: 4.8, sohbet: { atla: 0, soyle: ['sus', 'o14', 'sus'] },
+      kam: { tip: 'sabit', taban: [b.x, b.z], bas: { poz: BP(2.55, 1.3, 3.75), bak: BP(3.55, 1.1, 1.75), fov: 36 }, son: { poz: BP(2.62, 1.29, 3.55), bak: BP(3.55, 1.1, 1.75), fov: 34 } } },
     // 3) Doğubayazıt havadan, arkada Ağrı Dağı: kamera ileri süzülür
     { id: 'r3Dag', trafikYok: true, sure: 5.2, saat: 16.6, hava: 'acik', arac: 'luks', renk: '#101a31', git: AVM_YOL,
       kam: { tip: 'sabit', bas: { poz: [-4185, 104, -2800], bak: [-3985, 0, -3050], fov: 55 }, son: { poz: [-4120, 88, -2880], bak: [-3955, 0, -3085], fov: 55 } } },
