@@ -808,12 +808,22 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     const yakinYollar = yollar.filter((y) => y.n.some(([x, z]) => Math.hypot(x - k.x, z - k.z) < 900)).map((y) => y.n);
     // köyün yarıçapı: evlerin %90'ı
     const uz = k.binalar.map((b) => Math.hypot(b.p[0][0] - k.x, b.p[0][1] - k.z)).sort((a, b) => a - b), Rk = uz.length >= 3 ? Math.max(220, uz[Math.floor(uz.length * 0.9)] + 40) : 220;
+    // ayrıntılı köyde uydudan bulunan avlu duvarları: 8 m yakınında böyle bir duvar olan evde kendiliğinden avlu kurulmaz
+    const avluDuvari = (p) => {
+      const D = k.ayrinti?.duvarlar; if (!D?.length) return false;
+      let cx = 0, cz = 0; for (const [x, z] of p) { cx += x; cz += z; } cx /= p.length; cz /= p.length;
+      for (const d of D) for (let i = 1; i < d.length; i++) {
+        const [ax, az] = d[i - 1], [bx, bz] = d[i], ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1, t = Math.min(1, Math.max(0, ((cx - ax) * ex + (cz - az) * ez) / L2));
+        if (Math.hypot(ax + ex * t - cx, az + ez * t - cz) < 8) return true;
+      }
+      return false;
+    };
     const girdi = {
       ad: k.ad, x: k.x, z: k.z, yollar: yakinYollar, cami: k.cami, okul: k.okul,
       binalar: k.binalar.map((b, i) => {
         const o = { id: k.id + ':' + i, taban: b.p, tur: b.tur };
         for (const a of BINA_ALANLARI) if (b[a] != null) o[a] = b[a];
-        if (k.ayrinti?.duvarlar?.length && o.avlu == null) o.avlu = false; // avlu duvarları uydudan çizilmiş köyde kendiliğinden avlu kurulmaz
+        if (o.avlu == null && avluDuvari(b.p)) o.avlu = false;
         return Object.assign(o, duzenAl(k.id + ':' + i) ?? {});
       }),
       cesme: koyCesmeleri(k), mezarlik: k.mezarlik ?? [], duvar: k.duvar ?? [], saha: k.saha ?? [],
