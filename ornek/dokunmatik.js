@@ -38,7 +38,8 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
   // Yürürken ve diğer kiplerde ekranın sol yarısında nereye dokunulursa joystick oraya gelir (sağ yarı kamera, kip.js)
   const joy = $('dokJoy'), top = $('dokTop');
   let joyId = null, jx0 = 0, jy0 = 0;
-  const joySifirla = (e) => { if (e && e.pointerId !== joyId) return; joyId = null; top.style.transform = 'translate(0, 0)'; joy.style.transform = ''; b.sol = b.sag = b.gaz = b.fren = false; };
+  // b.joyX / b.joyY: itiş oranı (−1…1, ileri +); yürüyüşte hızı belirler (kipler/yaya.js). Diğer kipler sol/sag/gaz/fren okur.
+  const joySifirla = (e) => { if (e && e.pointerId !== joyId) return; joyId = null; top.style.transform = 'translate(0, 0)'; joy.style.transform = ''; b.sol = b.sag = b.gaz = b.fren = false; b.joyAktif = false; b.joyX = b.joyY = 0; };
   joy.addEventListener('pointerdown', (e) => {
     ses.baslat(); joyId = e.pointerId; yakala(joy, e.pointerId);
     const r = joy.getBoundingClientRect(); jx0 = r.left + r.width / 2; jy0 = r.top + r.height / 2;
@@ -58,6 +59,7 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
     top.style.transform = `translate(${dx}px, ${dy}px)`;
     const e2 = R * 0.28;
     b.sol = dx < -e2; b.sag = dx > e2; b.gaz = dy < -e2; b.fren = dy > e2;
+    b.joyAktif = true; b.joyX = dx / R; b.joyY = -dy / R;
   });
   addEventListener('pointerup', joySifirla); addEventListener('pointercancel', joySifirla);
 

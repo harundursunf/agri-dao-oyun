@@ -173,19 +173,21 @@ try {
       if (ad !== 'cizim' && varMi(ad) && b.gorunen !== ad) sorun(`${ad} yüklenmedi (görünen ${b.gorunen})`);
       if (!varMi(ad) && b.gorunen !== 'cizim') sorun(`${ad} dosyası yokken çizime düşmedi`);
       const zemin = await s.evaluate(() => window.__durmaZemin());
-      const yur = await s.evaluate(() => window.__kayma(2.7, false));
+      // hızlar oyundakiyle aynı (kipler/yaya.js HIZ): yürüme 1,55, hafif koşu 3,0, koşu 5,6 m/s
+      const yur = await s.evaluate(() => window.__kayma(1.55, false));
+      const jog = await s.evaluate(() => window.__kayma(3.0, true));
       const kos = await s.evaluate(() => window.__kayma(5.6, true));
-      console.log(`  dururken ağ altı ${zemin?.toFixed(3)} m · yürüme ${JSON.stringify(yur)} · koşma ${JSON.stringify(kos)}`);
+      console.log(`  dururken ağ altı ${zemin?.toFixed(3)} m\n  yürüme ${JSON.stringify(yur)}\n  hafif koşu ${JSON.stringify(jog)}\n  koşma ${JSON.stringify(kos)}`);
       if (b.gorunen !== 'cizim') {
         if (zemin !== null && Math.abs(zemin) > 0.03) sorun(`${ad} dururken zeminden ${zemin.toFixed(3)} m`);
-        for (const [n, r] of [['yürüme', yur], ['koşma', kos]]) if (r.kemik && r.kaymaOrtanca > 0.35) sorun(`${ad} ${n}: basan ayak ${r.kaymaOrtanca.toFixed(2)} m/s kayıyor`);
+        for (const [n, r] of [['yürüme', yur], ['hafif koşu', jog], ['koşma', kos]]) if (r.kemik && r.kaymaOrtanca > 0.35) sorun(`${ad} ${n}: basan ayak ${r.kaymaOrtanca.toFixed(2)} m/s kayıyor`);
       }
       // görüntüler
-      const serit = async (gor, n, araKare, opts, ilerle, kamFn) => {
-        await s.evaluate(([n, araKare, opts, ilerle, kamFn]) => {
+      const serit = async (gor, n, araKare, opts, ilerle, kamFn, donus = 0) => {
+        await s.evaluate(([n, araKare, opts, ilerle, kamFn, donus]) => {
           const w = Math.floor(1280 / n), f = new Function('i', 'return ' + kamFn);
-          for (let i = 0; i < n; i++) { window.__adim(araKare, opts, ilerle); window.__ciz(...f(i), 24, [i * w, 0, w, 720]); }
-        }, [n, araKare, opts, ilerle, kamFn]);
+          for (let i = 0; i < n; i++) { window.__adim(araKare, opts, ilerle, donus); window.__ciz(...f(i), 24, [i * w, 0, w, 720]); }
+        }, [n, araKare, opts, ilerle, kamFn, donus]);
         await s.screenshot({ path: dosya(ad, gor) });
       };
       await s.evaluate(() => { window.__sifirla(); window.__adim(60, { hiz: 0 }); window.__ciz(0.9, 1.05, 3.8, 0, 0.93, 0, 34); });
@@ -193,10 +195,19 @@ try {
       await s.evaluate(() => window.__ciz(0.25, 1.66, 0.75, 0, 1.6, 0, 28)); await s.screenshot({ path: dosya(ad, 'yuz') });
       await s.evaluate(() => window.__ciz(-1.3, 1.2, -3.4, 0, 0.95, 0, 34)); await s.screenshot({ path: dosya(ad, 'arka') });
       await serit('durma', 6, 50, { hiz: 0 }, 0, '[3.2, 1.2, 4.6, 0, 0.92, 0]');
-      await s.evaluate(() => { window.__sifirla(); window.__adim(90, { hiz: 2.7 }, 2.7); });
-      await serit('yurume', 8, 4, { hiz: 2.7 }, 2.7, '[6.0, 0.95, 0, 0, 0.92, 0]');
+      await s.evaluate(() => { window.__sifirla(); window.__adim(90, { hiz: 1.55 }, 1.55); });
+      await serit('yurume', 8, 7, { hiz: 1.55 }, 1.55, '[6.0, 0.95, 0, 0, 0.92, 0]');
+      await s.evaluate(() => window.__adim(60, { hiz: 3.0, kosuyor: true }, 3.0));
+      await serit('jog', 8, 6, { hiz: 3.0, kosuyor: true }, 3.0, '[6.2, 0.95, 0, 0, 0.92, 0]');
       await s.evaluate(() => window.__adim(60, { hiz: 5.6, kosuyor: true }, 5.6));
-      await serit('kosma', 8, 3, { hiz: 5.6, kosuyor: true }, 5.6, '[6.2, 0.95, 0, 0, 0.92, 0]');
+      await serit('kosma', 8, 5, { hiz: 5.6, kosuyor: true }, 5.6, '[6.2, 0.95, 0, 0, 0.92, 0]');
+      // dönüş: koşarken ve yürürken çember (arkadan; gövde dönüşün içine yatmalı), dururken yerinde dönme
+      await s.evaluate(() => { window.__sifirla(); window.__adim(90, { hiz: 5.6, kosuyor: true }, 5.6, 2.2); });
+      await serit('donus-kos', 6, 6, { hiz: 5.6, kosuyor: true }, 5.6, '[-Math.sin(window.__k.grup.rotation.y) * 4.5, 1.3, -Math.cos(window.__k.grup.rotation.y) * 4.5, 0, 0.95, 0]', 2.2);
+      await s.evaluate(() => { window.__sifirla(); window.__adim(90, { hiz: 1.55 }, 1.55, 3.5); });
+      await serit('donus-yuru', 6, 8, { hiz: 1.55 }, 1.55, '[-Math.sin(window.__k.grup.rotation.y) * 4.5, 1.3, -Math.cos(window.__k.grup.rotation.y) * 4.5, 0, 0.95, 0]', 3.5);
+      await s.evaluate(() => { window.__sifirla(); window.__adim(60, { hiz: 0 }); });
+      await serit('donus-yerinde', 6, 6, { hiz: 0 }, 0, '[3.2, 1.2, 4.6, 0, 0.92, 0]', 5.0);
       await s.evaluate(() => {
         const k = window.__k; window.__sifirla(); window.__adim(60, { hiz: 0 });
         let vy = 5.4, y = 0, havada = true, n = 0; const w = Math.floor(1280 / 7), zaman = [4, 10, 18, 26, 36, 44, 60];
