@@ -104,7 +104,7 @@ const KAFE_SAHNELERI = [
 const SB_RENK = '#0b0b0d'; // Hiper Sport'un kendi rengi: siyah (kullanıcı: "o siyah motoru sür")
 // Apo sohbeti: cümle seslerinin zarfı (1/30 sn RMS, konusma.js sesSiddeti ölçeğinde): sahte saatte baş sallama sesle uyuşsun
 const ZARF = {};
-for (const id of ['sus', 'o15', 'a23', 'a31b', 'a31', 'o14', 'a32']) {
+for (const id of ['sus', 'o15', 'a23', 'a31b', 'a31c', 'a31', 'o14', 'a32']) {
   const f = path.join(KOK, 'ornek', 'ses', 'konusma', 'cay-ocagi', `${id}.mp3`);
   if (!fs.existsSync(f)) continue;
   const pcm = execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-ac', '1', '-ar', '8000', '-f', 's16le', '-'], { maxBuffer: 1 << 26 });
@@ -195,6 +195,105 @@ const sbSahneleri = (T) => {
     // 10) "hêdî bajo" (yavaş sür) der, motor gazı kökler: kamera yolda kuzeyde, alçak; arkada büfe ve Apo, motor yanından geçer
     { id: 'sKalkis', ...BUFE, sure: 3.0, arac: 'hiper', renk: SB_RENK, git: [...SERIT(-1), KUZEY], surus: { gaz: true, yol: SERIT_YOL, ileri: 12, esik: 0.02 },
       kam: { tip: 'sabit', taban: [b.x, b.z], bas: { poz: BP(-16, 1.1, 13.1), bak: BP(-1, 2.4, 6.0), fov: 64 }, son: { poz: BP(-16, 1.1, 13.1), bak: BP(-1.5, 2.3, 6.4), fov: 64 } } },
+  ];
+};
+
+// ---- 3. Reels (2026-12-18, kullanıcı kare kare senaryoyu onayladı): "Bu oyunda sadece araba sürmüyorsun…" → Apo'ya teşekkür (2. Reels'in
+// sSohbetB2 klibi) → Doğubayazıt ve Ağrı Dağı → mahalle/köy/ev → köy yolunda SUV → Apo'nun üç öğüdü (yavaş: a31c) → AVM önünde Lüks GT →
+// av (tavşan, keklik) → Av Bayii → yeni Oto Galeri vitrini. Yerel çerçeveler oyundan (büfe, Av Bayii kapısı).
+// her(sayfa, u): sahnenin her karesinde (av: nişan ve atış; galeri: araç değişimi). hazirla(sayfa): kayıttan önce.
+const ESNEMEZ_YOL = [[-19226, 6130], [-19206, 6124], [-19192, 6113], [-19180, 6092], [-19167, 6060], [-19151, 6061], [-19136, 6054]];
+const AVM_YOL = [-4046.0, -3043.0, 0.926]; // AVM'nin önündeki cadde (oyunun açılış noktası), AVM sağda
+const r3Sahneleri = (T) => {
+  const b = T.bufe, cs = Math.cos(b.yon), sn = Math.sin(b.yon);
+  const BY = (lx, lz) => [b.x + lx * cs + lz * sn, b.z - lx * sn + lz * cs];
+  const BP = (lx, ly, lz) => { const [x, z] = BY(lx, lz); return [x, ly, z]; };
+  const KUZEY = b.durak.yon, SERIT = (lx) => BY(lx, 11.8);
+  const BUFE = { trafikYok: true, saat: 18.1, hava: 'acik', arac: 'luks', renk: '#101a31', plaka: '04 GT 04', park: [...SERIT(-30), KUZEY], yaya: [...BY(2.7, 2.6), b.yon + Math.PI] }; // araba kadraj dışında (büfeyi kapatmasın)
+  const KOY = { trafikYok: true, saat: 16.8, hava: 'acik', arac: 'suv', renk: '#a8836c', plaka: '04 LS 404', git: [...ESNEMEZ_YOL[1], Math.atan2(ESNEMEZ_YOL[2][0] - ESNEMEZ_YOL[1][0], ESNEMEZ_YOL[2][1] - ESNEMEZ_YOL[1][1])] };
+  const f = [Math.sin(AVM_YOL[2]), Math.cos(AVM_YOL[2])], AVM_BAS = [AVM_YOL[0] + f[0] * 12, AVM_YOL[1] + f[1] * 12, AVM_YOL[2]];
+  const bk = T.bayi, out = [Math.sin(bk.yon), Math.cos(bk.yon)], yan = [Math.cos(bk.yon), -Math.sin(bk.yon)];
+  const BK = (o, y) => [bk.kapi.x + out[0] * o + yan[0] * y, bk.kapi.z + out[1] * o + yan[1] * y];
+  // av: nişan (salınım ve tepme düşülür), hedef kimliği window.__r3Hedef
+  const nisanAl = (sayfa, ates = false) => sayfa.evaluate((ates) => {
+    const h = window.__r3Hedef; if (!h) return;
+    const l = h.tur === 'keklik' ? window.__avKip.keklikler().find((k) => k.id === h.id) : window.__av.hayvanlar.liste.find((q) => q.id === h.id);
+    if (!l) return;
+    const r = window.__avKip.isin(), dx = l.x - r.o.x, dz = l.z - r.o.z, L = Math.hypot(dx, dz), dy = l.y + (h.tur === 'keklik' ? 0.1 : 0.17) - r.o.y;
+    window.__avKip.bak(Math.atan2(dx, dz) - r.swayX, Math.atan2(dy, L) - r.swayY - r.tepmeP);
+    if (ates) window.__avKip.atesHemen();
+  }, ates);
+  return [
+    // 1) açılış: büfe geniş, Apo ile adam karşılıklı oturur (sessiz), kamera yavaşça yaklaşır; yolda Lüks GT park etmiş
+    { id: 'r3Kanca', ...BUFE, sure: 3.6, sohbet: { atla: 0, soyle: ['sus', 'sus', 'sus', 'sus'] },
+      kam: { tip: 'sabit', taban: [b.x, b.z], bas: { poz: BP(0.6, 1.75, 17.5), bak: BP(1.6, 1.9, 0), fov: 46 }, son: { poz: BP(1.2, 1.35, 12.2), bak: BP(1.6, 1.85, 0), fov: 46 } } },
+    // 3) Doğubayazıt havadan, arkada Ağrı Dağı: kamera ileri süzülür
+    { id: 'r3Dag', trafikYok: true, sure: 5.2, saat: 16.6, hava: 'acik', arac: 'luks', renk: '#101a31', git: AVM_YOL,
+      kam: { tip: 'sabit', bas: { poz: [-4185, 104, -2800], bak: [-3985, 0, -3050], fov: 55 }, son: { poz: [-4120, 88, -2880], bak: [-3955, 0, -3085], fov: 55 } } },
+    // 4) üç hızlı geçiş: mahalle (Çiftepınar, gerçek binalar), köy (Esnemez havadan), köyde bir ev
+    { id: 'r3Mahalle', trafikYok: true, sure: 1.8, saat: 16.6, hava: 'acik', arac: 'luks', renk: '#101a31', git: AVM_YOL,
+      kam: { tip: 'sabit', bas: { poz: [-3845, 152, -2765], bak: [-4040, 0, -3010], fov: 55 }, son: { poz: [-3870, 140, -2795], bak: [-4045, 0, -3020], fov: 55 } } },
+    { id: 'r3Koy', ...KOY, sure: 1.8, kam: { tip: 'sabit', bas: { poz: [-19262, 58, 5935], bak: [-19190, 0, 6085], fov: 55 }, son: { poz: [-19250, 52, 5952], bak: [-19188, 0, 6088], fov: 55 } } },
+    { id: 'r3Ev', ...KOY, sure: 1.8, kam: { tip: 'sabit', bas: { poz: [-19268, 4.2, 6058], bak: [-19255, 3, 6086], fov: 52 }, son: { poz: [-19265, 5.0, 6062], bak: [-19255, 3.2, 6086], fov: 50 } } },
+    // 5) köy yolu: Lüks SUV toprak yolda bize doğru gelir (kamera yol kenarında, yerde sabit)
+    { id: 'r3KoyYol', ...KOY, sure: 3.2, surus: { gaz: true, oncedenKare: 60, hizSinir: 40, yol: ESNEMEZ_YOL, ileri: 10, esik: 0.03 },
+      kam: { tip: 'izle', bas: { poz: [-19177, 1.1, 6093.8], bak: [0, 0.9, 0], fov: 42 }, son: { poz: [-19176.6, 1.05, 6093.6], bak: [0, 0.9, 0], fov: 46 } } },
+    // 6–7) Apo yakın plan: önce sessiz (anlatıcı "İster Apo'dan nasihat dinle"), sonra üç öğüt arasında duraksayarak (a31c)
+    { id: 'r3Ogut', ...BUFE, sure: 10.6, sohbet: { atla: 0, soyle: ['sus', 'sus', 'a31c', 'sus'] },
+      kam: { tip: 'sabit', taban: [b.x, b.z], bas: { poz: BP(3.4, 1.37, 4.05), bak: BP(2.05, 1.1, 1.4), fov: 40 }, son: { poz: BP(3.2, 1.33, 3.65), bak: BP(2.05, 1.08, 1.4), fov: 37 } } },
+    // 8) AVM önünde piyasa: Lüks GT ağır ağır geçer; kamera önden çaprazdan başlar, soluna geçer (AVM arkada)
+    { id: 'r3Avm', trafikYok: true, sure: 4.4, saat: 17.4, hava: 'acik', arac: 'luks', renk: '#101a31', plaka: '04 GT 04', git: AVM_BAS, serit: true,
+      surus: { gaz: true, oncedenKare: 120, hizSinir: 20 },
+      kam: { tip: 'arac', bas: { poz: [4.5, 1.35, -9.5], bak: [-0.5, 2.6, 7], fov: 56 }, son: { poz: [-1.5, 1.55, -10], bak: [0.5, 3.0, 7], fov: 56 } } }, // arabanın solunda, geniş: arkada AVM cephesi
+    // 9) av: tüfekle tavşan (bel hizasından dürbüne, ateş, devrilir)
+    { id: 'r3AvTavsan', mod: 'av', sure: 3.4, saat: 9.5, hava: 'acik', kam: {},
+      hazirla: async (sayfa) => {
+        await sayfa.evaluate(() => window.__avKip.silah('tufek'));
+        for (let i = 0; i < 70; i++) await sayfa.clock.runFor(1000 / 60);
+        const h = await sayfa.evaluate(() => { const d = window.__avKip.durum(); const l = window.__av.hayvanlar.liste.filter((q) => !q.olu && q.tur === 'tavsan').sort((a, c) => Math.hypot(a.x - d.x, a.z - d.z) - Math.hypot(c.x - d.x, c.z - d.z))[0];
+          if (!l) return null; window.__r3Hedef = { tur: 'tavsan', id: l.id }; window.__avKip.konumla(l.x - 7.4, l.z - 7.1, Math.atan2(7.4, 7.1), -0.05); return { x: l.x, z: l.z }; });
+        console.log('  tavşan:', JSON.stringify(h));
+      },
+      her: async (sayfa, u) => {
+        const h = await sayfa.evaluate(() => window.__r3Hedef);
+        if (!h || h.atildi) return;
+        if (u >= 0.32 && !h.nisan) await sayfa.evaluate(() => { window.__avKip.nisan(true); window.__r3Hedef.nisan = true; });
+        if (u >= 0.6) { await nisanAl(sayfa, true); await sayfa.evaluate(() => { window.__r3Hedef.atildi = true; }); } else await nisanAl(sayfa);
+      } },
+    // 9b) çifteyle keklik: sürüye yürür, sürü kalkar, uçan kuşa ateş, düşer
+    { id: 'r3AvKeklik', mod: 'av', sure: 3.4, saat: 9.5, hava: 'acik', kam: {},
+      hazirla: async (sayfa) => {
+        await sayfa.evaluate(() => { window.__avKip.nisan(false); window.__avKip.silah('cifte'); });
+        for (let i = 0; i < 80; i++) await sayfa.clock.runFor(1000 / 60);
+        const h = await sayfa.evaluate(() => { const d = window.__avKip.durum(); const l = window.__avKip.keklikler().filter((k) => !k.olu && k.durum === 'yer').sort((a, c) => Math.hypot(a.x - d.x, a.z - d.z) - Math.hypot(c.x - d.x, c.z - d.z))[0];
+          if (!l) return null; const dx = 12.6, dz = 7.5, L = Math.hypot(dx, dz); window.__r3Hedef = { tur: 'keklik', id: l.id, x: l.x, z: l.z, ux: dx / L, uz: dz / L, d: L };
+          window.__avKip.konumla(l.x - dx, l.z - dz, Math.atan2(dx, dz), -0.06); return { x: l.x, z: l.z }; });
+        console.log('  keklik:', JSON.stringify(h));
+      },
+      her: async (sayfa, u, kare, N) => {
+        await sayfa.evaluate(([u, N]) => {
+          const h = window.__r3Hedef; if (!h || h.atildi) return;
+          if (!h.kalkti) { // sürüye doğru yavaş yürü (~2 m/sn); kalkınca dur
+            const d = window.__avKip.durum(); h.d -= 2.2 / 30;
+            window.__avKip.konumla(h.x - h.ux * h.d, h.z - h.uz * h.d, Math.atan2(h.ux, h.uz), -0.06 + 0.02 * Math.sin(u * 30)); void d;
+            const ucan = window.__avKip.keklikler().filter((k) => !k.olu && k.durum !== 'yer');
+            if (ucan.length) { h.kalkti = true; const o = window.__avKip.durum(); h.id = ucan.sort((a, c) => Math.hypot(a.x - o.x, a.z - o.z) - Math.hypot(c.x - o.x, c.z - o.z))[0].id; } // en yakın uçan kuş
+          }
+        }, [u, N]);
+        const h = await sayfa.evaluate(() => window.__r3Hedef);
+        if (!h || h.atildi || !h.kalkti) return;
+        if (u >= 0.45) { await nisanAl(sayfa, true); await sayfa.evaluate(() => { window.__r3Hedef.atildi = true; }); for (let i = 0; i < 3; i++) await sayfa.clock.runFor(1000 / 60);
+          console.log('  keklik atışı:', await sayfa.evaluate(() => window.__avKip.keklikler().filter((k) => k.olu || k.durum === 'dus').length), 'düştü'); } else await nisanAl(sayfa);
+      } },
+    // 10) Av Bayii: adam karşı kaldırımdan dükkâna yürür (satış ve "+470 ₺" kurguda)
+    { id: 'r3Bayi', trafikYok: true, sure: 3.0, saat: 16.8, hava: 'acik', yaya: [...BK(8, 3.2), Math.atan2(-out[0], -out[1])],
+      yuru: { bas: 0, oncedenKare: 20, hiz: 1.55, donus: 4, yol: [BK(4, 1), BK(1.2, 0.2)] },
+      kam: { tip: 'sabit', bas: { poz: [...BK(15, -4.5)].flatMap((v, i) => (i === 0 ? [v, 1.7] : [v])), bak: [...BK(0, 0.5)].flatMap((v, i) => (i === 0 ? [v, 2.1] : [v])), fov: 50 },
+        son: { poz: [...BK(13.5, -4)].flatMap((v, i) => (i === 0 ? [v, 1.65] : [v])), bak: [...BK(0, 0.3)].flatMap((v, i) => (i === 0 ? [v, 2.0] : [v])), fov: 50 } } },
+    // 11) yeni Oto Galeri vitrini (garaj.js, dikey kadraj, arayüz gizli): Lüks GT → Lüks SUV → Sportif Hatch → Hiper Sport
+    { id: 'r3Galeri', mod: 'galeri', sure: 4.6, saat: 16.8, hava: 'acik', kam: {},
+      her: async (sayfa, u) => { const t = u < 0.27 ? 'luks' : u < 0.52 ? 'suv' : u < 0.76 ? 'sportif' : 'hiper';
+        await sayfa.evaluate((t) => { const k = document.querySelector(`.ag-g-kart[data-tur="${t}"]`); if (k && !k.classList.contains('secili')) k.click(); }, t); } },
   ];
 };
 
@@ -327,11 +426,15 @@ try {
       const { AVM } = await import('/avm.js');
       return { saray: { o: u.dunyaya(0, 0), ex: u.dunyaya(1, 0), ez: u.dunyaya(0, 1), y: u.yAvlu }, bufe: { x: CAY_OCAGI.x, z: CAY_OCAGI.z, yon: CAY_OCAGI.yon, durak: CAY_OCAGI.durak }, avm: AVM.baslangic };
     });
-    SAHNELER.push(...sbSahneleri(T));
+    await sayfa.waitForFunction(() => !!window.__avBayiTest, null, { timeout: 60000 });
+    T.bayi = await sayfa.evaluate(() => ({ kapi: { x: window.__avBayiTest.kapi.x, z: window.__avBayiTest.kapi.z }, yon: window.__avBayiTest.yon }));
+    SAHNELER.push(...sbSahneleri(T), ...r3Sahneleri(T));
   }
 
   // arayüzü gizle: yalnız oyun tuvali görünür; mini harita gibi küçük tuvaller de gizlenir
-  await sayfa.addStyleTag({ content: 'body *:not(canvas){visibility:hidden!important} canvas{visibility:visible!important} canvas.gizli{visibility:hidden!important}' });
+  await sayfa.addStyleTag({ content: 'body *:not(canvas){visibility:hidden!important} canvas{visibility:visible!important} canvas.gizli{visibility:hidden!important}'
+    + ' html.r3-av #avDurbun, html.r3-av #avDurbun *{visibility:visible!important}' // av: dürbün halkası görünür
+    + ' html.r3-galeri .ag-garaj{visibility:visible!important} html.r3-galeri .ag-g-sahne, html.r3-galeri .ag-g-sahne canvas{visibility:visible!important}' }); // galeri: vitrin arka planı ve tuvali
   await sayfa.evaluate(() => {
     const t = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height);
     for (const c of t.slice(1)) c.classList.add('gizli');
@@ -502,7 +605,10 @@ try {
       window.__hava?.ayarla?.(s.hava, { aninda: true, otomatik: false });
       const el = document.getElementById('fotoSaat');
       if (el) { el.disabled = false; el.value = String(s.saat); el.dispatchEvent(new Event('input')); }
-      if (s.mod === 'devam') { if (s.binisAtla) window.__sofor?.binisAtla(); /* önceki sahnenin aracı ve kipi sürer */ }
+      const g = window.__garaj?.garaj; if (s.mod !== 'galeri' && g?.acikMi?.()) g.kapat();
+      document.documentElement.classList.toggle('r3-av', s.mod === 'av'); document.documentElement.classList.toggle('r3-galeri', s.mod === 'galeri');
+      if (s.mod === 'av' || s.mod === 'galeri') { /* betikte kurulur (aşağıda) */ }
+      else if (s.mod === 'devam') { if (s.binisAtla) window.__sofor?.binisAtla(); /* önceki sahnenin aracı ve kipi sürer */ }
       else if (s.mod === 'minibus' || s.mod === 'minibusYol') window.__sofor?.minibuseBin();
       else if (s.mod === 'dozer') o.testGit(7900, -13000, 'yaya'); // şantiye yüklenince dozerin yanına geçilir (yeri oyundan okunur)
       else if (s.mod === 'balon') o.testGit(-2398, -2198, 'yaya');
@@ -539,8 +645,23 @@ try {
         if (s.trafikYok && t.hazir) { t.hazir = false; t._sinemaKapali = true; t.grup.visible = false; }
         else if (!s.trafikYok && t._sinemaKapali) { t.hazir = true; t._sinemaKapali = false; }
       }
-      window.__sinemaAyar = kam; window.__sinemaU = 0;
-    }, { ...s, surus: s.surus ? { ...s.surus, yol: s.surus.yol ?? null } : null });
+      window.__sinemaAyar = s.mod === 'av' || s.mod === 'galeri' ? null : kam; window.__sinemaU = 0; // av: oyunun birinci şahıs kamerası
+    }, { ...s, surus: s.surus ? { ...s.surus, yol: s.surus.yol ?? null } : null, hazirla: null, her: null });
+    if (s.mod === 'av') { // Ava çık (Yiğityatağı dağı): yükleme bitene dek kare ilerlet
+      if (!(await sayfa.evaluate(() => document.documentElement.classList.contains('av-kip')))) {
+        await sayfa.evaluate(() => { window.__avaCik(); }); // söz beklenmez: saat duruk, yükleme ancak kare ilerletilince sürer
+        let i = 0; for (; i < 9000 && !(await sayfa.evaluate(() => document.documentElement.classList.contains('av-kip') && getComputedStyle(document.getElementById('durum')).display === 'none')); i++) await sayfa.clock.runFor(1000 / 60);
+        console.log(`  av sahası: ${i} karede yüklendi`);
+      }
+      await sayfa.evaluate(() => { window.__r3Hedef = null; const y = document.getElementById('avYardim'); if (y) y.style.display = 'none'; });
+    }
+    if (s.mod === 'galeri') { // vitrin: her aracı bir kez derle (çekimde geçişler anında olsun), Lüks GT ile başla
+      await sayfa.evaluate(() => window.__garaj.garaj.ac({ kip: 'galeri', tur: 'luks' }));
+      for (const t of ['suv', 'sportif', 'hiper', 'luks']) {
+        for (let i = 0; i < 45; i++) await sayfa.clock.runFor(1000 / 60);
+        await sayfa.evaluate((t) => document.querySelector(`.ag-g-kart[data-tur="${t}"]`)?.click(), t);
+      }
+    }
 
     if (s.serit && s.mod !== 'minibusYol') await seritYerlestir(s);
     { // oyunun kamera kipi: oyunKabin sahnesinde 'Kabin', diğerlerinde kabinden çıkılır (C kamera kiplerini döndürür)
@@ -610,11 +731,13 @@ try {
       let i = 0; for (; i < 900 && (await sayfa.evaluate(() => window.__yayaKarakter?.gorunen === 'cizim')); i++) await sayfa.clock.runFor(1000 / 60);
       if (i) console.log(`  karakter: ${await sayfa.evaluate(() => window.__yayaKarakter?.gorunen)} (${i} kare beklendi)`);
     }
+    if (s.hazirla) { await s.hazirla(sayfa); for (let i = 0; i < 20; i++) await sayfa.clock.runFor(1000 / 60); }
     if (s.sohbet) { // Apo ile sohbet: akış yalnız istenen cümleler (a31 → o14 → a32), baş sallama sesin zarfından; a31 başında t = 0
       await sayfa.evaluate(async ([soyle, zarf]) => {
         const { AKIS, CUMLELER } = await import('/konusmalar/cay-ocagi.js');
         CUMLELER.sus ??= { kim: 'oyuncu', ku: '', tr: '' }; // 1,3 sn sessizlik: karşılıklı oturup bakışırlar
         CUMLELER.a31b ??= { kim: 'apo', grup: 'hikaye', ku: 'Rêya mezin bernede, ya ku ne karê te be pirs neke, û hêrsa xwe heta sibê bihêle.', tr: 'Ana yoldan ayrılma, seni ilgilendirmeyeni sorma, öfkeni sabaha bırak.' };
+        CUMLELER.a31c ??= { ...CUMLELER.a31b }; // 3. Reels: aynı öğütler, aralarında duraksayarak (ses dosyası a31c.mp3)
         AKIS.giris = () => 'tanitim';
         AKIS.tanitim = { eylem: 'cayKoy', soyle, son: true };
         window.__zarf = zarf;
@@ -650,6 +773,7 @@ try {
         if (f === s.simsekKare) await sayfa.evaluate(() => { const h = window.__hava; let i = 0; while (h.durum().simsek === 0 && i++ < 120) h.guncelle(0.5); });
         s._u = N > 1 ? f / (N - 1) : 1;
         await sayfa.evaluate((u) => { window.__sinemaU = u; }, s._u);
+        if (s.her) await s.her(sayfa, s._u, f, N);
         await adim(s, 1000 / FPS);
         if (ff) {
           son = await sayfa.screenshot({ type: 'jpeg', quality: 93, timeout: 180000 });
