@@ -256,7 +256,9 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
     B.yuz([P(s0, y0), P(s1, y0), P(s1, y1), P(s0, y1)], c, d);
   };
   // kuru taş duvar: sürekli şerit (iki yan + üst), üstü dalgalı (taş taş); uçlarda kapak. Nokta aralığı zemine göre 1,5–6 m.
-  const kuruDuvar = (ax, az, bx, bz, yuk, kal, c = C.avlu) => {
+  // köyün kendi üslubu (ayrıntılı köy dosyası "uslup"): ör. Esnemez'de avlu duvarları koyu bazalt
+  const AVLU = girdi.uslup?.avlu ? R(girdi.uslup.avlu) : C.avlu;
+  const kuruDuvar = (ax, az, bx, bz, yuk, kal, c = AVLU) => {
     const L = Math.hypot(bx - ax, bz - az); if (L < 0.6) return;
     const tx = (bx - ax) / L, tz = (bz - az) / L, nx = -tz * kal / 2, nz = tx * kal / 2, cc = T(c, 0.9 + 0.2 * H(ax, az, 72));
     engelDikdortgen((ax + bx) / 2, (az + bz) / 2, tx, tz, L / 2, Math.max(0.4, kal / 2)); // çarpışma: hızlı araç içinden geçmesin diye biraz kalın
@@ -389,7 +391,8 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
     say(tur === 'cami' || tur === 'okul' ? tur : 'duvar');
 
     if (tur === 'cami') {
-      const tas = r1 < 0.55, govdeC = tas ? T(C.tas3, 0.95 + 0.1 * r2) : C.beyaz, govdeD = tas ? D_TAS : D_SIVA, ust = temelUst + 5.4;
+      const dt = b.duvar && DUVAR_TUR[b.duvar], tas = dt ? dt.d === D_TAS : r1 < 0.55;
+      const govdeC = dt ? (b.duvarRenk ? R(b.duvarRenk) : dt.c) : tas ? T(C.tas3, 0.95 + 0.1 * r2) : C.beyaz, govdeD = dt ? dt.d : tas ? D_TAS : D_SIVA, ust = temelUst + 5.4;
       duvarlar(p, alt, temelUst, C.temel, D_TAS); duvarlar(p, temelUst, ust, govdeC, govdeD);
       if (dik || b.catiRenk) kirmaCati(rc ?? enKucukDikdortgen(p), ust, Math.min(2.6, 0.8 + (rc ?? enKucukDikdortgen(p)).b * 0.22), b.catiRenk ? R(b.catiRenk) : r3 < 0.6 ? C.camiCati : C.galvaniz, 0.5); else toprakDam(p, cx, cz, alan, ust, C.dam);
       for (let i = 0; i < p.length; i++) { // uzun, sivri kemerli pencereler
@@ -412,8 +415,16 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
       const mx = b.minare ? b.minare[0] : mrc.cx + mrc.ux * (mrc.a + 1.0) + vx * (mrc.b - 1.0) * yan, mz = b.minare ? b.minare[1] : mrc.cz + mrc.uz * (mrc.a + 1.0) + vz * (mrc.b - 1.0) * yan, my = yer(mx, mz) - 0.2;
       const mc = tas ? C.tas3 : C.minare, md = tas ? D_TAS : D_SIVA, sg = mobil ? 6 : 8;
       kutu(mx, mz, mrc.ux, mrc.uz, 0.95, 0.95, my, my + 2.6, mc, md);
-      torna(mx, my + 2.6, mz, [[0.95, 0], [0.82, 0.3], [0.82, 8.4], [1.25, 8.8], [1.28, 9.15]], sg, mc, md, Math.PI / 8);
-      torna(mx, my + 11.75, mz, [[1.28, 0], [1.2, 0.0001], [1.2, 0.75], [0.7, 0.75], [0.7, 3.0]], sg, (j) => (j === 1 ? C.cerBeyaz : mc), md, Math.PI / 8);
+      // bantlı minare (b.minareBant: [açık, koyu]; Esnemez: krem ve gri-kahve yatay bantlar): gövde 0,7 m'lik halkalar
+      const bant = b.minareBant ? b.minareBant.map(R) : null, halka = (y0, y1, r, adim = 0.7) => { const P = []; for (let y = y0; y < y1 - 1e-3; y += adim) P.push([r, y]); P.push([r, y1]); return P; };
+      if (bant) {
+        const govde = [[0.95, 0], ...halka(0.3, 8.4, 0.82), [1.25, 8.8], [1.28, 9.15]], nG = govde.length - 1;
+        torna(mx, my + 2.6, mz, govde, sg, (j) => (j === 0 || j >= nG - 2 ? bant[0] : bant[(j - 1) % 2]), D_SIVA, Math.PI / 8);
+        torna(mx, my + 11.75, mz, [[1.28, 0], [1.2, 0.0001], [1.2, 0.75], [0.7, 0.75], ...halka(0.75, 3.0, 0.7, 0.56)], sg, (j) => (j === 1 ? C.cerBeyaz : j < 3 ? bant[0] : bant[(j - 3) % 2]), D_SIVA, Math.PI / 8);
+      } else {
+        torna(mx, my + 2.6, mz, [[0.95, 0], [0.82, 0.3], [0.82, 8.4], [1.25, 8.8], [1.28, 9.15]], sg, mc, md, Math.PI / 8);
+        torna(mx, my + 11.75, mz, [[1.28, 0], [1.2, 0.0001], [1.2, 0.75], [0.7, 0.75], [0.7, 3.0]], sg, (j) => (j === 1 ? C.cerBeyaz : mc), md, Math.PI / 8);
+      }
       torna(mx, my + 14.75, mz, [[0.84, 0], [0.84, 0.15], [0, 3.4]], sg, C.kulah, D_DUZ, Math.PI / 8);
       kutu(mx, mz, 1, 0, 0.03, 0.03, my + 18.1, my + 18.8, C.alem, D_DUZ);
       torna(mx, my + 18.75, mz, [[0.001, 0], [0.13, 0.12], [0.001, 0.25]], 6, C.alem, D_DUZ);
@@ -422,10 +433,14 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
 
     if (tur === 'okul') {
       const kat = Math.max(1, Math.min(3, b.kat ?? (alan > 320 ? 2 : 1))), ust = temelUst + 0.4 + kat * 3.1;
-      duvarlar(p, alt, temelUst + 0.4, C.temel, D_TAS); duvarlar(p, temelUst + 0.4, ust, C.okul, D_SIVA);
+      // ayrıntılı köyde cephe (duvarRenk; altRenk verilirse zemin kat o renkte, ör. Esnemez: üst krem, alt antrasit) ve çatı
+      const okulC = b.duvarRenk ? R(b.duvarRenk) : C.okul, okulAlt = b.altRenk ? R(b.altRenk) : okulC, okulCati = b.catiRenk ? R(b.catiRenk) : C.galvaniz;
+      duvarlar(p, alt, temelUst + 0.4, C.temel, D_TAS);
+      if (kat > 1 && b.altRenk) { duvarlar(p, temelUst + 0.4, temelUst + 0.4 + 3.1, okulAlt, D_SIVA); duvarlar(p, temelUst + 0.4 + 3.1, ust, okulC, D_SIVA); }
+      else duvarlar(p, temelUst + 0.4, ust, okulC, D_SIVA);
       if (dik) {
         const sirt = Math.min(2.2, 0.5 + rc.b * 0.13);
-        besikCati(rc, ust, sirt, C.galvaniz, C.okul, D_SIVA, 0.45);
+        if (b.cati === 'hipped') kirmaCati(rc, ust, sirt, okulCati, 0.6); else besikCati(rc, ust, sirt, okulCati, okulC, D_SIVA, 0.45);
         const nb = rc.a > 9 ? 3 : 2;
         for (let k = 0; k < nb; k++) { const u = (-0.6 + (1.2 * k) / Math.max(1, nb - 1)) * rc.a * 0.8; baca(rc.cx + rc.ux * u, ust + sirt - 0.2, rc.cz + rc.uz * u, rc.ux, rc.uz, C.tugla, D_BRIKET, 1.0); }
       } else toprakDam(p, cx, cz, alan, ust, C.dam);

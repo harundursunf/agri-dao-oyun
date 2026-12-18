@@ -303,7 +303,7 @@ function tabelaKur(tab, zemin, M) {
 }
 
 // köy binasından yapı kurucusuna geçen alanlar (koyler.json, ayrıntı dosyası; oyuncunun "Evini düzenle" seçimi bunların üstüne yazılır)
-const BINA_ALANLARI = ['kat', 'cati', 'catiRenk', 'duvar', 'duvarRenk', 'anten', 'avlu', 'minare'];
+const BINA_ALANLARI = ['kat', 'cati', 'catiRenk', 'duvar', 'duvarRenk', 'anten', 'avlu', 'minare', 'minareBant', 'altRenk'];
 
 // ---------------- kurulum ----------------
 export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
@@ -826,7 +826,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
         if (o.avlu == null && avluDuvari(b.p)) o.avlu = false;
         return Object.assign(o, duzenAl(k.id + ':' + i) ?? {});
       }),
-      cesme: koyCesmeleri(k), mezarlik: k.mezarlik ?? [], duvar: k.duvar ?? [], saha: k.saha ?? [],
+      cesme: koyCesmeleri(k), mezarlik: k.mezarlik ?? [], duvar: k.duvar ?? [], saha: k.saha ?? [], uslup: k.ayrinti?.uslup ?? null,
     };
     let yapi = null;
     if (yapiKur) { try { yapi = yapiKur(girdi, zemin, THREE, { mobil, yolMu: (x, z) => !!yolBul(x, z, 0.8), binaMi: (x, z) => k.dizin.icinde(x, z) }); } catch (h) { console.warn('koy-yapilari.js hata verdi, sade evler kullanılıyor', h); yapi = null; } }
