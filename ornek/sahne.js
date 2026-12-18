@@ -952,6 +952,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
     if (b.ozel) { ozelTabanlar.push({ p: b.p }); return; } // kendi modülü çizer (avm.js); burada yalnız çarpışma dizinine girer
     if (sil.has(id) || ozelTarihi?.has(id) || b.p.length < 6 || Math.abs(alan(b.p)) < 12) return;
     const ek = duzen?.binalar?.[id], v = varsayilanTanim({ ...b, id }, baglam);
+    if (b.ek) Object.assign(v, b.ek); // mahalle.js: uydudan çizilen binanın kat, çatı, renk bilgisi
     binaTanim.set(id, ek ? { ...v, ...ek, id } : v);
   });
   // OSM'deki camiler ve kamu yapıları: noktayı içeren bina o türe döner (kullanıcı düzenlemesi her zaman önce gelir).
@@ -970,7 +971,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
       const cami = y.tur === 'hizmet:place_of_worship', resmi = RESMI.has(y.tur);
       if (!cami && !resmi) continue;
       const T = icindeki(y.x, y.z);
-      if (T && duzen?.binalar?.[T.id]) continue;
+      if (T && (duzen?.binalar?.[T.id] || T.mahalle)) continue; // elle düzenlenmiş ya da mahalle çizimi (mahalle.js) binaya dokunma
       if (T) {
         if (cami) Object.assign(T, { tur: 'cami', kat: 1, katYuk: 7, kubbe: Math.min(16, Math.max(6, Math.sqrt(Math.abs(alan(T.taban))) * 0.55)), minare: Math.abs(alan(T.taban)) > 500 ? 2 : 1, minareYuk: 24, cati: 'duz', pencere: true, pEn: 1.1, pBoy: 2.4, pAlt: 1.3, pAralik: 3.2, dukkan: false, balkon: false, ad: y.ad || T.ad });
         else Object.assign(T, { tur: 'resmi', cati: 'kirma', catiRenk: '#a4493a', silme: true, dukkan: false, balkon: false, kat: Math.max(2, Math.min(4, T.kat)), ad: y.ad || T.ad });

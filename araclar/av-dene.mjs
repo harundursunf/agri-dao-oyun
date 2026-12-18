@@ -29,7 +29,7 @@ try {
   console.log('ava çıkış süresi', ((Date.now() - t0) / 1000).toFixed(1), 'sn');
   await bekle(2500);
   const d0 = await s.evaluate(() => window.__avKip.durum());
-  console.log('başlangıç', JSON.stringify(d0), 'mevsim', await s.evaluate(() => window.__av.mevsim));
+  console.log('başlangıç', JSON.stringify(d0), 'mevsim', await s.evaluate(() => window.__av.mevsim), 'ağaç', await s.evaluate(() => window.__av.agacSayisi), 'çalı', await s.evaluate(() => window.__av.caliSayisi));
   const rapor = async () => s.evaluate(() => window.__cizimRaporu?.().split(' · ').filter((x) => /^av_|koy|arazi/.test(x)).join(' · '));
   const foto = async (ad) => { await bekle(900); await s.screenshot({ path: path.join(CIK, `${ETIKET}-${ad}.png`) }); };
   await foto('baslangic');
@@ -121,12 +121,14 @@ try {
   await s.keyboard.press('KeyF'); await bekle(500);
   await foto('kule');
   // ormanın içinden ve yolundan genel görünüş
-  await s.evaluate(([x, z]) => window.__oyun.fotoKamera(x, window.__zemin.y(x, z) + 1.7, z, 2.6, -0.02), [-4560, -17300]);
-  await foto('orman-ici');
-  await s.evaluate(() => window.__oyun.fotoKamera(-4652, window.__zemin.y(-4652, -18420) + 1.8, -18420, 0.3, -0.06));
-  await foto('orman-yolu');
-  await s.evaluate(() => window.__oyun.fotoKamera(-4520, window.__zemin.y(-4520, -18250) + 70, -18250, 0.05, -0.3));
-  await foto('kus-bakisi');
+  const kam = async (ad, x, z, yuk, yon, egim) => { await s.evaluate(([x, z, yuk, yon, egim]) => window.__oyun.fotoKamera(x, window.__zemin.y(x, z) + yuk, z, yon, egim), [x, z, yuk, yon, egim]); await foto(ad); };
+  await kam('orman-ici', 10520, 11420, 1.7, -1.75, 0.05);           // yukarı ormanda, yamaca doğru
+  await kam('orman-alt', 11990, 11330, 1.7, -2.3, 0.02);            // aşağı ormanda
+  await kam('dag-yolu', 11300, 11720, 1.8, -2.05, 0.02);            // sırta çıkan toprak yol
+  await kam('yayla', 10330, 11150, 1.8, 1.45, -0.06);               // yüksek çayırdan vadiye
+  await kam('kus-bakisi', 13050, 11250, 160, -1.62, -0.2);          // vadinin üstünden dağ yamacına
+  await kam('vadi', 12950, 11000, 1.8, -1.95, 0.1);                 // vadideki köyün (Kargakonmaz) yanından dağa
+  console.log('vadiden çizim:', await rapor());
   await s.keyboard.press('Escape'); await bekle(300);
   console.log('çizim (son):', await rapor());
   await baglam.close(); await tarayici.close();

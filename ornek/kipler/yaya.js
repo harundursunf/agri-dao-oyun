@@ -5,6 +5,15 @@ import { oyuncuKarakteriOlustur } from '../oyuncu-karakter.js'; // oyuncu: kulla
 import { secimliKarakterKur } from '../glb-karakter.js'; // seçilen GLB karakter (MakeHuman), yüklenene kadar çizim
 import { aracEngelCoz } from '../arac-engel.js'; // araçların içinden geçmesin
 
+// Hızlar (m/s), gerçek insana göre (2026-12-18; önceden yürüme 2,7 idi: ne yürüme ne koşu). Bilgisayarda W yürür, Shift
+// koşar. Telefonda joystick az itilince yavaş, yarıya kadar normal yürür, sonuna kadar itilince hafif koşar; Koş düğmesi
+// koşturur. Klipler bu hızlara göre oynatılır (glb-karakter.js).
+const HIZ = { yavas: 0.9, yuru: 1.55, jogAlt: 2.7, jog: 3.2, kos: 5.6 };
+const JOY_OLU = 0.18, JOY_JOG = 0.8; // joystick ölü bölge ve hafif koşu eşiği (itiş oranı)
+// İvme (m/s²) ve dönüş hızı (rad/sn): kalkış, duruş ve dönüş anlık değil; karakter baktığı yöne yürür, yay çizerek döner
+const IVME = { yuru: 4.0, kos: 5.5, fren: 7.0 };
+const donusHizi = (v) => (v < 0.4 ? 6.5 : v < 2.2 ? 5.0 : 3.4);
+
 const KAMERALAR = [
   { geri: 4.6, yuk: 2.05, bakYuk: 1.48 },
   { geri: 8.5, yuk: 3.6, bakYuk: 1.55 },
@@ -119,37 +128,50 @@ export function yayaKipiKur(ctx) {
         kamEgim = Math.max(-0.25, Math.min(1.05, kamEgim + g.fare.dy * 0.005));
       }
 
-      // WASD kameraya göre hareket yönü
-      let ileri = (g.basili.gaz ? 1 : 0) - (g.basili.fren ? 1 : 0);
-      let yan = (g.basili.sol ? 1 : 0) - (g.basili.sag ? 1 : 0);
+      // WASD ya da joystick, kameraya göre hareket yönü. Joystick itiş oranı hızı belirler (dokunmatik.js joyX/joyY)
+      const b = g.basili;
+      let ileri, yan, itis;
+      if (b.joyAktif) {
+        const m = Math.min(1, Math.hypot(b.joyX ?? 0, b.joyY ?? 0));
+        itis = m < JOY_OLU ? 0 : m;
+        ileri = itis ? b.joyY : 0; yan = itis ? -b.joyX : 0;
+      } else {
+        ileri = (b.gaz ? 1 : 0) - (b.fren ? 1 : 0);
+        yan = (b.sol ? 1 : 0) - (b.sag ? 1 : 0);
+        itis = ileri !== 0 || yan !== 0 ? 1 : 0;
+      }
       // tanıtım çekimi (yalnız tanitim dalı, araclar/tanitim-cek.mjs): betik karakteri yol noktalarından yürütür,
       // dururken yavaşça bir yöne döndürür. { yol: [[x, z]…], hiz (m/sn), donus (yürürken dönüş hızı), bak (yön), donHiz }
       const sn = window.__yayaSinema;
       let hizCarpan = 1;
       if (sn) {
         while (sn.yol?.length && Math.hypot(sn.yol[0][0] - x, sn.yol[0][1] - z) < (sn.yol.length > 1 ? 0.7 : 0.12)) sn.yol.shift();
-        if (sn.yol?.length) { kamYon = Math.atan2(sn.yol[0][0] - x, sn.yol[0][1] - z); ileri = 1; yan = 0; hizCarpan = (sn.hiz ?? 2.7) / 2.7; }
-        else { ileri = 0; yan = 0; }
+        if (sn.yol?.length) { kamYon = Math.atan2(sn.yol[0][0] - x, sn.yol[0][1] - z); ileri = 1; yan = 0; itis = 1; hizCarpan = (sn.hiz ?? HIZ.yuru) / HIZ.yuru; }
+        else { ileri = 0; yan = 0; itis = 0; }
         if (sn.bak !== undefined && !sn.yol?.length) { const f = Math.atan2(Math.sin(sn.bak - yon), Math.cos(sn.bak - yon)); yon += f * Math.min(1, dt * (sn.donHiz ?? 2.5)); }
       }
-      const kosuyor = !!g.basili.kos && nefes > 8 && (ileri !== 0 || yan !== 0);
+      const girdiVar = itis > 0;
+      const kosuyor = !!b.kos && nefes > 8 && girdiVar;
 
       // İrtifaya bağlı nefes/dayanıklılık (yükseklik arttıkça daha hızlı tükenir, durunca dolar)
       const irtifaCarpan = 1 + Math.max(0, (y - 2300) / 1300);
 
-      let dx = 0, dz = 0;
-      if (ileri !== 0 || yan !== 0) {
+      let hedefHiz = 0;
+      if (girdiVar) {
         const fx = Math.sin(kamYon), fz = Math.cos(kamYon);
         const lx = fz, lz = -fx;
-        dx = fx * ileri + lx * yan;
-        dz = fz * ileri + lz * yan;
+        let dx = fx * ileri + lx * yan, dz = fz * ileri + lz * yan;
         const L = Math.hypot(dx, dz) || 1;
         dx /= L; dz /= L;
 
         // Dik yamaçta yavaşlama (yokuş yukarı eğime göre)
         const y0 = yuzey(c, x, z), y1 = yuzey(c, x + dx * 0.75, z + dz * 0.75);
         const egim = (y1 - y0) / 0.75;
-        let tabanHiz = kosuyor ? 5.6 : 2.7;
+        let tabanHiz;
+        if (kosuyor) tabanHiz = HIZ.kos;
+        else if (!b.joyAktif) tabanHiz = HIZ.yuru;
+        else if (itis >= JOY_JOG) tabanHiz = HIZ.jogAlt + (HIZ.jog - HIZ.jogAlt) * Math.min(1, (itis - JOY_JOG) / (1 - JOY_JOG) * 1.6);
+        else tabanHiz = HIZ.yavas + (HIZ.yuru - HIZ.yavas) * Math.min(1, (itis - JOY_OLU) / (0.6 - JOY_OLU));
         if (egim > 1.25) tabanHiz = 0; // tırmanılamaz uçurum
         else if (egim > 0.26) tabanHiz *= Math.max(0.24, 1 - (egim - 0.26) * 0.80);
         if (nefes < 10) tabanHiz *= 0.55; // nefes nefese: yavaşla
@@ -160,20 +182,26 @@ export function yayaKipiKur(ctx) {
         if (yuk > 0.1) nefes = Math.max(0, nefes - yuk * irtifaCarpan * dt);
         else nefes = Math.min(100, nefes + (8 / Math.max(1, irtifaCarpan * 0.55)) * dt);
 
-        const hedefHiz = tabanHiz;
-        hiz += (hedefHiz - hiz) * Math.min(1, dt * 12);
-
-        // Karakteri hareket yönüne yumuşakça çevir
+        // Önce dön, sonra yürü: karakter baktığı yöne gider; istenen yön arkada kaldıkça hız düşer (yerinde döner,
+        // koşarken yay çizer). Dönüş hızı sınırlı: dururken ~6,5, yürürken 5, koşarken 3,4 rad/sn
         const hedefYon = Math.atan2(dx, dz);
-        let fark = hedefYon - yon;
-        fark = Math.atan2(Math.sin(fark), Math.cos(fark));
-        yon += fark * Math.min(1, dt * (sn?.donus ?? 11));
+        let fark = Math.atan2(Math.sin(hedefYon - yon), Math.cos(hedefYon - yon));
+        const dMax = (sn?.donus ?? donusHizi(hiz)) * dt;
+        yon += Math.max(-dMax, Math.min(dMax, fark * Math.min(1, dt * 12)));
+        fark = Math.atan2(Math.sin(hedefYon - yon), Math.cos(hedefYon - yon));
+        const hiza = Math.max(0, Math.min(1, (Math.cos(fark) + 0.3) / 1.3));
+        hedefHiz = tabanHiz * hiza;
       } else {
-        hiz *= Math.exp(-14 * dt);
-        if (hiz < 0.04) hiz = 0;
         // Durunca nefes hızla dolar (yüksek irtifada biraz daha ağır)
         nefes = Math.min(100, nefes + (24 / Math.max(1, irtifaCarpan * 0.6)) * dt);
       }
+      // Kalkış ve duruş: ivme sınırlı (yürüyüşe ~0,4 sn, koşuya ~1 sn; koşudan durmak ~0,8 sn)
+      {
+        const a = hedefHiz < hiz ? IVME.fren : hedefHiz > 3 ? IVME.kos : IVME.yuru;
+        hiz += Math.max(-a * dt, Math.min(a * dt, hedefHiz - hiz));
+        if (hiz < 0.02 && hedefHiz === 0) hiz = 0;
+      }
+      const dx = Math.sin(yon), dz = Math.cos(yon);
 
       // Yatay hareket + pasaj içi veya dış bina duvarı çarpışma / kayma
       if (hiz > 0.01) {
@@ -214,6 +242,8 @@ export function yayaKipiKur(ctx) {
       if (!icMekan(c)) {
         const it = aracEngelCoz(x, y, z, 0.32, c.d.araba?.grup ?? null);
         if (it.carpti && !c.d.dizin.icinde(it.x, it.z)) { x = it.x; z = it.z; }
+        const e = c.engelIt?.(x, z, 0.32); // av sahası: ağaç gövdesi, kaya, kütük, kule direği (av-saha.js)
+        if (e) { x = e[0]; z = e[1]; }
       }
 
       // Zıplama (Space) ve zemin teması (yuzeyY)
@@ -232,7 +262,7 @@ export function yayaKipiKur(ctx) {
 
       karakter.grup.position.set(x, y, z);
       karakter.grup.rotation.set(0, yon, 0);
-      karakter.animasyon(dt, { hiz, kosuyor, havada, adimCb: (k) => c.ses.adimSesi(k), zeminY: (px, pz) => yuzey(c, px, pz) });
+      karakter.animasyon(dt, { hiz, kosuyor: hiz > 2.2, havada, adimCb: (k) => { c.ses.adimSesi(k); if (!icMekan(c)) c.yayaAdim?.(x, z, yon); }, zeminY: (px, pz) => yuzey(c, px, pz) }); // yayaAdim: av sahasında ayak izi
     },
 
     kamera(c, dt) {

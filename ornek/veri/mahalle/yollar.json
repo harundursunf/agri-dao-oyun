@@ -1,0 +1,192 @@
+{
+ "ad": "yollar",
+ "kaynak": "TKGM parsel cepheleri ve Bing uydu",
+ "parcalar": [],
+ "yollar": [
+  {
+   "x": -4006.8,
+   "z": -3015.8,
+   "dx": 0,
+   "dz": 0,
+   "g": 13,
+   "not": "Rıfkı Başkaya Cd.: parsel cepheleri arası 20,6 m, uyduda asfalt (iki yanda park) ~13 m; AVM ön kaldırımı (avm.js KAPLAMA) buna göre 2,4 m"
+  },
+  {
+   "x": -4284.35,
+   "z": -2979.83,
+   "dx": 1.99,
+   "dz": -2.64,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 9.6 m, eksen -3.3 m"
+  },
+  {
+   "x": -4250.5,
+   "z": -2941.67,
+   "dx": 1.02,
+   "dz": -1.36,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 8 m, eksen -1.7 m"
+  },
+  {
+   "x": -4212.73,
+   "z": -2908.71,
+   "dx": 0.12,
+   "dz": -0.16,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 11.2 m, eksen -0.2 m"
+  },
+  {
+   "x": -4173.46,
+   "z": -2877.74,
+   "dx": -0.36,
+   "dz": 0.48,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 11.2 m, eksen +0.6 m"
+  },
+  {
+   "x": -4133.47,
+   "z": -2847.73,
+   "dx": -1.08,
+   "dz": 1.44,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 10.4 m, eksen +1.8 m",
+   "g": 6.5
+  },
+  {
+   "x": -4093.48,
+   "z": -2817.72,
+   "dx": -0.96,
+   "dz": 1.28,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 9.6 m, eksen +1.6 m"
+  },
+  {
+   "x": -4053.85,
+   "z": -2787.23,
+   "dx": -0.78,
+   "dz": 1.04,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 10 m, eksen +1.3 m"
+  },
+  {
+   "x": -3975.37,
+   "z": -2725.21,
+   "dx": -0.36,
+   "dz": 0.48,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 10.5 m, eksen +0.6 m"
+  },
+  {
+   "x": -3962.88,
+   "z": -2959.46,
+   "dx": 4.63,
+   "dz": 3.49,
+   "not": "AVM doğusu ara sokak: parsel arası 13.6 m, eksen +5.8 m",
+   "g": 8.5
+  },
+  {
+   "x": -3982.98,
+   "z": -2930.79,
+   "dx": 3.35,
+   "dz": 2.53,
+   "not": "AVM doğusu ara sokak: parsel arası 11.7 m, eksen +4.2 m",
+   "g": 8.5
+  },
+  {
+   "x": -4003.01,
+   "z": -2902.05,
+   "dx": 2,
+   "dz": 1.5,
+   "not": "AVM doğusu ara sokak: parsel arası 12.5 m, eksen +2.5 m",
+   "g": 8.5
+  },
+  {
+   "x": -4075,
+   "z": -3043.96,
+   "dx": 4.23,
+   "dz": 3.19,
+   "not": "AVM batısı ara sokak: parsel arası 9.9 m, eksen +5.3 m",
+   "g": 6
+  },
+  {
+   "x": -4094.31,
+   "z": -3014.68,
+   "dx": 1.92,
+   "dz": 1.44,
+   "not": "AVM batısı ara sokak: parsel arası 9.5 m, eksen +2.4 m",
+   "g": 6
+  },
+  {
+   "x": -4113.54,
+   "z": -2985.34,
+   "dx": 0.4,
+   "dz": 0.3,
+   "not": "AVM batısı ara sokak: parsel arası 9.9 m, eksen +0.5 m",
+   "g": 6
+  },
+  {
+   "x": -4090.81,
+   "z": -2954.19,
+   "dx": -0.72,
+   "dz": 0.96,
+   "not": "Çarşı (yaya): parsel arası 14 m, eksen +1.2 m",
+   "g": 13.6
+  },
+  {
+   "x": -4067.27,
+   "z": -2935.58,
+   "dx": -0.54,
+   "dz": 0.72,
+   "not": "Çarşı (yaya): parsel arası 14.2 m, eksen +0.9 m",
+   "g": 13.6
+  },
+  {
+   "x": -4043.55,
+   "z": -2917.2,
+   "dx": -0.3,
+   "dz": 0.4,
+   "not": "Çarşı (yaya): parsel arası 14 m, eksen +0.5 m",
+   "g": 13.6
+  },
+  {
+   "x": -4019.83,
+   "z": -2898.83,
+   "dx": -0.18,
+   "dz": 0.24,
+   "not": "Çarşı (yaya): parsel arası 13.8 m, eksen +0.3 m",
+   "g": 13.6
+  },
+  {
+   "x": -4020.66,
+   "z": -2877.79,
+   "dx": 1.44,
+   "dz": 1.08,
+   "not": "AVM doğusu sokak güney: parsel arası 12.2 m, eksen +1.8 m",
+   "g": 7
+  },
+  {
+   "x": -4101.67,
+   "z": -2769.8,
+   "dx": 1.76,
+   "dz": 1.32,
+   "not": "AVM doğusu sokak güney: parsel arası 10.3 m, eksen +2.2 m",
+   "g": 7
+  },
+  {
+   "x": -4130.03,
+   "z": -2734.82,
+   "dx": 4.31,
+   "dz": 3.25,
+   "not": "AVM doğusu sokak güney: parsel arası 10.9 m, eksen +5.4 m",
+   "g": 7
+  },
+  {
+   "x": -4033.49,
+   "z": -2830.86,
+   "dx": -0.6,
+   "dz": 0.8,
+   "not": "v131 dar sokak: parsel arası 5.3 m, eksen +1 m",
+   "g": 4
+  },
+  {
+   "x": -3991.33,
+   "z": -2803.73,
+   "dx": -0.66,
+   "dz": 0.88,
+   "not": "v131 dar sokak: parsel arası 7.3 m, eksen +1.1 m",
+   "g": 4
+  }
+ ]
+}

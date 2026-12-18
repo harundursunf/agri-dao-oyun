@@ -12,5 +12,10 @@
   ],
   "ucgen": { "pc": 13688, "mobil": 13688 },
   "cizim": { "pc": 6, "mobil": 6 },
-  "lisans": "MakeHuman sistem varlıkları ve MPFB verisi CC0; animasyonlar Quaternius Universal Animation Library CC0 (LISANSLAR.md)"
+  "lisans": "MakeHuman sistem varlıkları ve MPFB verisi CC0; animasyonlar Quaternius Universal Animation Library CC0 (LISANSLAR.md)",
+  "yuruyus": {
+    "not": "Koşu klibinin zaman bükmesi için ölçüler (glb-karakter.js hareketMotoru, 2026-12-18). temas: döngü oranı olarak sol ve sağ ayak basışı [başla, bit] (bilek en altın 3 cm, parmak eklemi 2 cm içinde). basis_boyu_m: basarken ayağın geri gittiği yol. kalca_*: pelvis kemiğinin model tabanından yüksekliği.",
+    "kalca_dinlenme_m": 0.926,
+    "klipler": { "kos": { "temas": [[0.008, 0.183], [0.508, 0.683]], "basis_boyu_m": 0.884, "kalca_ort_m": 0.870 } }
+  }
 }

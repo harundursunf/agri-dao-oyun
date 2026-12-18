@@ -18,7 +18,7 @@ try {
   s.on('pageerror', (e) => { hata++; yaz('pageerror', e.message); });
   s.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/favicon|404/.test(t)) { hata++; yaz('console', t.slice(0, 300)); } });
   const yuklenen = [];
-  s.on('request', (r) => { if (/av-|kipler\/av/.test(r.url())) yuklenen.push(r.url().split('/').pop()); });
+  s.on('request', (r) => { if (/av-(?!torba|bayii)|kipler\/av/.test(r.url())) yuklenen.push(r.url().split('/').pop()); });
   await s.goto(`http://localhost:${PORT}/?hayatsiz&saat=10&mevsim=sonbahar&hava=acik`);
   await s.waitForFunction(() => !!document.getElementById('menuBasla'), null, { timeout: 180000 });
   await s.click('#menuBasla'); // deneme tarayıcısında (webdriver) doğrudan başlar

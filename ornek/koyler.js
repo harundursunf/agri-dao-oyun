@@ -302,6 +302,9 @@ function tabelaKur(tab, zemin, M) {
   return g;
 }
 
+// köy binasından yapı kurucusuna geçen alanlar (koyler.json, ayrıntı dosyası; oyuncunun "Evini düzenle" seçimi bunların üstüne yazılır)
+const BINA_ALANLARI = ['kat', 'cati', 'catiRenk', 'duvar', 'duvarRenk', 'anten', 'avlu', 'minare', 'minareBant', 'altRenk'];
+
 // ---------------- kurulum ----------------
 export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   const url = (f) => new URL('./veri/' + f, import.meta.url);
@@ -310,6 +313,21 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     fetch(url('koyler.bin')).then((r) => r.arrayBuffer()),
     fetch(url('koyler-ortu.bin')).then((r) => r.arrayBuffer()),
   ]);
+  // ayrıntılı köyler (uydudan ev ev çizilmiş, araclar/koy-ayrinti.mjs): veri/koy/<ad>.json kaba Microsoft tabanlarının,
+  // OSM cami/okul/çeşme yerlerinin yerine geçer; avlu ve tarla duvarları, ağaçlar, ot yığınları gerçek yerlerinde (?ayrinti=0 kapatır)
+  if (new URLSearchParams(location.search).get('ayrinti') !== '0') {
+    const adlar = await fetch(url('koy/dizin.json')).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+    await Promise.all(adlar.map(async (ad) => {
+      const a = await fetch(url('koy/' + ad + '.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const k = a && veri.koyler.find((q) => q.id === a.id); if (!k) return;
+      k.binalar = a.binalar; k.ayrinti = a;
+      k.duvar = [...(k.duvar ?? []), ...(a.duvarlar ?? [])];
+      for (const alan of ['cesme', 'cami', 'okul']) if (a[alan]?.length) k[alan] = a[alan];
+      // köy sokakları uydudan (yüzey 2025 görüntüsüne göre); OSM'deki karşılıkları ilk noktalarıyla silinir
+      if (a.osmYolSil?.length) veri.yollar = veri.yollar.filter((y) => !a.osmYolSil.some(([x, z]) => Math.abs(y.n[0][0] - x) < 0.05 && Math.abs(y.n[0][1] - z) < 0.05));
+      if (a.yollar?.length) veri.yollar.push(...a.yollar);
+    }));
+  }
   const zemin = d.zemin, Y = zemin.yakin, U = zemin.uzak, EK = zemin.ekler;
   // ev düzenleri ("kendi evini tanı"): oyun dosyasındaki ortak düzen + bu cihazda yapılanlar (cihazdaki önce gelir)
   const YEREL_DUZEN = 'agrida_koy_duzen_v1';
@@ -441,7 +459,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   await nefes();
   // --- yollar ---
   const yollar = veri.yollar.map((y) => {
-    const gen = y.tur === 'ana' ? 9 : y.tur === 'ara' ? 6.6 : y.tur === 'sokak' ? 5 : y.yuzey === 'stabilize' ? 4.6 : 3.6;
+    const gen = y.gen ?? (y.tur === 'ana' ? 9 : y.tur === 'ara' ? 6.6 : y.tur === 'sokak' ? 5 : y.yuzey === 'stabilize' ? 4.6 : 3.6);
     return { ...y, gen, pay: PAY[y.yuzey] ?? 0.2 };
   });
   const SH = 40, segKova = new Map(), kovaAnah = (a, c) => (a + 4096) * 8192 + (c + 4096);
@@ -790,10 +808,25 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     const yakinYollar = yollar.filter((y) => y.n.some(([x, z]) => Math.hypot(x - k.x, z - k.z) < 900)).map((y) => y.n);
     // köyün yarıçapı: evlerin %90'ı
     const uz = k.binalar.map((b) => Math.hypot(b.p[0][0] - k.x, b.p[0][1] - k.z)).sort((a, b) => a - b), Rk = uz.length >= 3 ? Math.max(220, uz[Math.floor(uz.length * 0.9)] + 40) : 220;
+    // ayrıntılı köyde uydudan bulunan avlu duvarları: 8 m yakınında böyle bir duvar olan evde kendiliğinden avlu kurulmaz
+    const avluDuvari = (p) => {
+      const D = k.ayrinti?.duvarlar; if (!D?.length) return false;
+      let cx = 0, cz = 0; for (const [x, z] of p) { cx += x; cz += z; } cx /= p.length; cz /= p.length;
+      for (const d of D) for (let i = 1; i < d.length; i++) {
+        const [ax, az] = d[i - 1], [bx, bz] = d[i], ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1, t = Math.min(1, Math.max(0, ((cx - ax) * ex + (cz - az) * ez) / L2));
+        if (Math.hypot(ax + ex * t - cx, az + ez * t - cz) < 8) return true;
+      }
+      return false;
+    };
     const girdi = {
       ad: k.ad, x: k.x, z: k.z, yollar: yakinYollar, cami: k.cami, okul: k.okul,
-      binalar: k.binalar.map((b, i) => ({ id: k.id + ':' + i, taban: b.p, tur: b.tur, ...(b.kat ? { kat: b.kat } : {}), ...(b.cati ? { cati: b.cati } : {}), ...(b.catiRenk ? { catiRenk: b.catiRenk } : {}), ...(duzenAl(k.id + ':' + i) ?? {}) })),
-      cesme: koyCesmeleri(k), mezarlik: k.mezarlik ?? [], duvar: k.duvar ?? [], saha: k.saha ?? [],
+      binalar: k.binalar.map((b, i) => {
+        const o = { id: k.id + ':' + i, taban: b.p, tur: b.tur };
+        for (const a of BINA_ALANLARI) if (b[a] != null) o[a] = b[a];
+        if (o.avlu == null && avluDuvari(b.p)) o.avlu = false;
+        return Object.assign(o, duzenAl(k.id + ':' + i) ?? {});
+      }),
+      cesme: koyCesmeleri(k), mezarlik: k.mezarlik ?? [], duvar: k.duvar ?? [], saha: k.saha ?? [], uslup: k.ayrinti?.uslup ?? null,
     };
     let yapi = null;
     if (yapiKur) { try { yapi = yapiKur(girdi, zemin, THREE, { mobil, yolMu: (x, z) => !!yolBul(x, z, 0.8), binaMi: (x, z) => k.dizin.icinde(x, z) }); } catch (h) { console.warn('koy-yapilari.js hata verdi, sade evler kullanılıyor', h); yapi = null; } }

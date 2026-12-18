@@ -40,6 +40,7 @@ import { zamanKur } from './zaman.js';
 import { koylerKur } from './koyler.js';
 import { cayOcagiKur, cayOcagiGorevKur, CAY_OCAGI } from './cay-ocagi.js';
 import { avmVeriHazirla, avmKur, AVM } from './avm.js';
+import { mahalleleriYukle, mahalleVeriHazirla } from './mahalle.js';
 import { sarayCevreVeriHazirla, sarayCevreKur, SARAY_CEVRE } from './saray-cevre.js';
 import { yolAgiKur } from './yol-agi.js';
 import { navigasyonKur } from './navigasyon.js';
@@ -179,6 +180,7 @@ async function basla() {
   gunes.shadow.normalBias = 0.6;
   sahne.add(gunes, gunes.target);
 
+  const mahalleSoz = mahalleleriYukle(getirIstegeBagli); // gerçek mahalle çizimleri (veri/mahalle/*.json)
   const [meta, yakinB, uzakB, sehir, yakinOrtu, uzakOrtu, { bolgeler, duzen }, yerler, bilgiler, yolDuzen] = await Promise.all([
     getir('veri/meta.json', true), getir('veri/yakin.bin'), getir('veri/uzak.bin'), getir('veri/sehir.json', true),
     getirIstegeBagli('veri/yakin-ortu.bin'), getirIstegeBagli('veri/uzak-ortu.bin'), bolgeVeDuzenYukle(),
@@ -192,6 +194,8 @@ async function basla() {
       if (yolDuzen.adlar[k]) r.ad = yolDuzen.adlar[k];
     }
   }
+  // mahalle.js: uydudan çizilmiş alanlarda eski binalar (dolgu, Microsoft, OSM) yerine gerçek binalar; AVM'den önce (?mahalle=0 kapatır)
+  if (sehir && P.get('mahalle') !== '0') { const m = mahalleVeriHazirla(sehir, duzen, await mahalleSoz); if (m.eklenen) console.log('mahalle çizimi', m); }
   // Doğubayazıt AVM (avm.js): yerindeki dolgu binalar silinir, tabanı çarpışma dizinine ve haritaya girer; yapı yaklaşınca kurulur
   if (sehir) avmVeriHazirla(sehir, duzen);
   // İshak Paşa Sarayı çevresi (saray-cevre.js): kafenin yerindeki dolgu binalar silinir; köşk, büfe ve gişe tabanları dizine girer
@@ -718,13 +722,13 @@ async function basla() {
         ctx.kip.gec('yaya', { x: durak.x, z: durak.z, yon: durak.yon ?? 0 });
       }
   }
-  // ---- Av (av-saha.js, kipler/av.js): haritadan ya da açılış menüsünden "Ava çık". Bardaklı koruluğu ilk seferde kurulur
+  // ---- Av (av-saha.js, kipler/av.js): haritadan ya da açılış menüsünden "Ava çık". Yiğityatağı dağındaki saha ilk seferde kurulur
   //      (modüller de o zaman yüklenir: açılışa yük yok). Araba açıklığa park edilir; av kipinde F ile binilir.
   let avKurulum = null;
   ctx.ustCiz = null; // dünyadan sonra çizilecek katman (av kipinde tüfek)
   const avHazirla = () => (avKurulum ??= (async () => {
     const [{ avSahasiKur }, { avKipiKur }] = await Promise.all([import('./av-saha.js'), import('./kipler/av.js')]);
-    await koyleriYukle(); // sahanın 20 m'lik arazisi, köy yolu ve tabelası köy karolarında
+    await koyleriYukle(); // sahanın 20 m'lik arazisi, köy yolları ve evleri köy karolarında
     const s = await avSahasiKur(ctx, { mobil: MOBIL, durumYaz: (m) => yukle(100, m) });
     ctx.kip.kaydet('av', avKipiKur(ctx, s, { bildir: (y) => oyunUi.bildir(y), basarimAc: (id) => oyunUi.basarimAc(id), ekonomi: ctx.ekonomi, mobil: MOBIL }));
     ctx.av = s; window.__av = s; // deneme
@@ -746,7 +750,7 @@ async function basla() {
       s.lodYenile();
       yukle(100, 'Hazırlanıyor…');
       await Promise.race([renderer.compileAsync?.(sahne, kamera), new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
-      oyunUi.bildir(document.documentElement.classList.contains('dok-acik') ? 'Bardaklı koruluğu · sessiz yürü, ÇÖMEL ile eğil, DÜRBÜN ile nişan al' : 'Bardaklı koruluğu · sessiz yürü, çömel (C), sağ tıkla dürbünden nişan al');
+      oyunUi.bildir(document.documentElement.classList.contains('dok-acik') ? 'Yiğityatağı dağı · sessiz yürü, ÇÖMEL ile eğil · keklik için ÇİFTE' : 'Yiğityatağı dağı · sessiz yürü, çömel (C), sağ tık nişan · keklik için Q ile çifte');
     } catch (h) { console.error('av sahası kurulamadı', h); oyunUi.bildir('Av sahası yüklenemedi'); }
     finally { durum.style.display = 'none'; }
   }
@@ -956,6 +960,8 @@ async function basla() {
     ctx.garaj = garaj;
     // oto galeri ve taksi durağı (Gemini: galeri.js): F · Galeriye gir → garaj satın alma kipinde; 600 m dışında gizli
     try { ctx.galeri = galeriKur(ctx, { sahne, zemin, dizin: d.dizin, mobil: MOBIL, garaj }); } catch (h) { console.warn('galeri kurulamadı', h); }
+    // Av Bayii (av-bayii.js): kasabada torbadaki avı sat (Rıfkı Başkaya Cd.); açılıştan 3 sn sonra yüklenir
+    setTimeout(() => import('./av-bayii.js').then(({ avBayiKur }) => { ctx.avBayi = avBayiKur(ctx, { sahne, zemin, mobil: MOBIL, bildir: (y) => oyunUi.bildir(y) }); }).catch((h) => console.warn('av bayii kurulamadı', h)), 3000);
     // köyde traktörle tarla (Gemini: tarla.js, tarim-aletleri.js): uydu örtüsünün ekili alanlarından parseller; F alet tak, V indir/kaldır
     try { ctx.tarla = tarlaKur(ctx, { mobil: MOBIL, sahne, bildir: (y) => oyunUi.bildir(y), paraEkle: (tl) => { isler.para += tl; } }); window.__tarla = ctx.tarla; } catch (h) { console.warn('tarla kurulamadı', h); }
     window.__garaj = { garaj, aracUygula }; // deneme
@@ -1282,7 +1288,7 @@ async function basla() {
 
   // ---- ana döngü ----
   const saat = new THREE.Clock(), v = new THREE.Vector3();
-  const etiket = $('etiket'), etkilesimEl = $('etkilesim'), nefesKutu = $('nefesKutu'), nefesDolgu = $('nefesDolgu');
+  const etkilesimEl = $('etkilesim'), nefesKutu = $('nefesKutu'), nefesDolgu = $('nefesDolgu');
   let kareSay = 0, olcumZamani = performance.now(), haritaZamani = 0, sonFps = 0, ilkKare = true, uzunKareSay = 0;
   const _hudSon = Object.create(null);
   const hudYazi = (id, deger) => { const s = String(deger); if (_hudSon[id] !== s) { _hudSon[id] = s; const el = $(id); if (el) el.textContent = s; } };
@@ -1460,6 +1466,7 @@ async function basla() {
     koyDunya?.kare(dt, kamera, zaman?.gece ?? 0);
     ctx.av?.kare(dt, kamera, k, ctx.kip.aktifAd); // av sahası (kurulduysa): ağaç ayrıntı düzeyi, hayvanlar, ortam sesi
     ctx.galeri?.guncelle?.(dt, kamera);
+    ctx.avBayi?.guncelle?.(dt, kamera);
     ctx.tarla?.guncelle?.(dt, kamera);
     ctx.yolYansima?.guncelle(dt);
     it = isOlc('koy', it); // köyler, galeri, tarla
@@ -1552,14 +1559,7 @@ async function basla() {
 
     // Gösterge
     const mesafe = Math.hypot(hedef.x - k.x, hedef.z - k.z), simdi = performance.now();
-    v.set(hedef.x, hedef.y + 45, hedef.z).project(kamera);
-    if (v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1) {
-      if (_hudSon.etDisp !== 'block') { _hudSon.etDisp = 'block'; etiket.style.display = 'block'; }
-      const ex = Math.round(((v.x + 1) / 2) * innerWidth) + 'px';
-      const ey = Math.round(((1 - v.y) / 2) * innerHeight) + 'px';
-      if (_hudSon.etX !== ex) { _hudSon.etX = ex; etiket.style.left = ex; }
-      if (_hudSon.etY !== ey) { _hudSon.etY = ey; etiket.style.top = ey; }
-    } else if (_hudSon.etDisp !== 'none') { _hudSon.etDisp = 'none'; etiket.style.display = 'none'; }
+    // hedefin dünyada her yerden görünen yüzen adı (#etiket) kaldırıldı (kullanıcı isteği, 2026-12-18); hedef sol üstte yazar
 
     if (!varildi && mesafe < 35) varildi = true; // eski prototipin "saraya ulaştın" kutusu kaldırıldı (kullanıcı isteği)
     if (simdi - haritaZamani > (MOBIL ? 100 : 33)) { haritaZamani = simdi; haritaCiz(k); }

@@ -35,7 +35,7 @@ export const BASARIMLAR = [
   { id: 'slalom-sampiyonu', ad: 'Slalom Şampiyonu', aciklama: 'Ağrı Dağı kayak slalomunu tamamla.' },
   { id: 'balon-kaptani', ad: 'Balon Kaptanı',     aciklama: 'Turistlerle sıcak hava balonu turu yap.' },
   { id: 'zirve-ustasi', ad: 'Zirve Ustası',       aciklama: 'Eli\'den 5.137 m zirve görevini tamamla.' },
-  { id: 'avci',         ad: 'Avcı',               aciklama: 'Bardaklı koruluğunda ilk avını torbaya koy.' },
+  { id: 'avci',         ad: 'Avcı',               aciklama: 'Yiğityatağı dağında ilk avını torbaya koy.' },
 ];
 
 export function kayitOku() {
@@ -637,21 +637,23 @@ export function oyunUiKur(ctx, {
     };
     $('menuBasla')?.addEventListener('click', baslaCiz);
 
-    // Ava çık → mevsim ve gün saati → doğrudan av sahasına (Bardaklı koruluğu, kipler/av.js). Seçim ayrı saklanır.
+    // Ava çık → mevsim ve gün saati → doğrudan av sahasına (Yiğityatağı dağı, kipler/av.js). Seçim ayrı saklanır.
     const avCiz = () => {
       secButon('menuAv');
       let avSec = { saat: '7', mevsim: 'kis' };
       try { avSec = { ...avSec, ...(JSON.parse(localStorage.getItem('agrida_av_baslangic_v1') ?? '{}') ?? {}) }; } catch {}
-      const AV_SAAT = SAAT_SECENEK.filter(([k]) => ['7', '13', '16', '19'].includes(k));
+      const AV_SAAT = SAAT_SECENEK.filter(([k]) => ['7', '13', '16', '19', '22'].includes(k));
       const AV_MEVSIM = MEVSIM_SECENEK.filter(([k]) => k !== 'takvim');
       const dugme = (grup, k, ad, alt) => `<button type="button" data-k="${k}" class="${avSec[grup] === k ? 'etkin' : ''}">${ad}${alt ? `<small>${alt}</small>` : ''}</button>`;
       altEl.innerHTML =
         '<h3>Ava çık</h3>' +
-        '<div class="basNot">Bardaklı köyünün doğusundaki koruluk: Doğubayazıt–Iğdır yolundan köy yoluna, oradan orman yoluyla açıklığa. ' +
-        'Araban ve bir traktör açıklıkta durur. Tavşan ve geyik var; sessiz yürü, çömel, yavaş yaklaş.</div>' +
+        '<div class="basNot">Yiğityatağı dağı (Doğubayazıt): vadideki Kargakonmaz\'dan köye kıvrılan dağ yolu, köyden sırta tırmanan toprak yol. ' +
+        'Aşağıda meşe–çam ormanı, yukarıda sarıçam, yükseklerde yer yer kar. Araban ve bir traktör sırttaki açıklıkta (~2.150 m) durur.</div>' +
         `<div class="basBaslik">Mevsim</div><div class="basSecim" data-grup="mevsim">${AV_MEVSIM.map(([k, ad]) => dugme('mevsim', k, ad, k === 'kis' ? 'Karlı' : '')).join('')}</div>` +
         `<div class="basBaslik">Gün saati</div><div class="basSecim" data-grup="saat">${AV_SAAT.map(([k, ad, alt]) => dugme('saat', k, ad, alt)).join('')}</div>` +
-        '<div class="basNot">Hayvanlar seni duyar ve görür: koşma, çömel ya da pusu kulesinde bekle. Tıkla: nişan al · sağ tık: dürbün · R: doldur · C: çömel · F: avı al.</div>' +
+        '<div class="basNot">Av: geyik, yaban domuzu (tüfek), tilki, tavşan, keklik (çifte). Ayı, kurt ve dağ keçisi korunur, vurana ceza. ' +
+        'Hayvanlar sabah ve akşamüstü çayıra çıkar, öğlen sık ormanda yatar; domuz ve kurt gece dolaşır. ' +
+        'Seni duyar ve görürler: koşma, çömel ya da pusu kulesinde bekle. Avını kasabadaki Av Bayii\'nde sat, fişeği oradan al.</div>' +
         '<button type="button" id="avBasla" class="basBasla">Ava çık</button>';
       for (const b of altEl.querySelectorAll('.basSecim button')) b.addEventListener('click', () => {
         avSec[b.parentElement.dataset.grup] = b.dataset.k;

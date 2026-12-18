@@ -8,6 +8,7 @@ import { BALON_ALANI } from './balon.js';
 import { SANTIYE_MERKEZ } from './santiye.js';
 import { DOGAL_NOKTALAR } from './dogal.js';
 import { GALERI, TAKSI_DURAGI } from './galeri.js';
+import { AV_BAYI } from './av-torba.js';
 import { CAY_OCAGI } from './cay-ocagi.js';
 
 const HARITA_SINIR = { x0: -39500, x1: 27000, z0: -30000, z1: 15500 }; // bütün ilçe (köyler dahil)
@@ -25,8 +26,8 @@ export const HIZLI_DURAKLAR = [
   { id: 'nuh',           ad: "Durupınar (Nuh'un Gemisi)",    x: DOGAL_NOKTALAR.nuh.x + 68,     z: DOGAL_NOKTALAR.nuh.z - 22,     yon: -1.3,  arac: true,  not: 'Telçeker yakını gemi izi (~1.960 m)' },
   { id: 'meteor',        ad: 'Meteor Çukuru',                x: DOGAL_NOKTALAR.meteor.x - 32,  z: DOGAL_NOKTALAR.meteor.z + 6,   yon: 1.5,   arac: true,  not: 'Sarıçavuş / Gürbulak yakını (~1.670 m)' },
   { id: 'cayocagi',      ad: CAY_OCAGI.ad,                   x: CAY_OCAGI.durak.x,            z: CAY_OCAGI.durak.z,            yon: CAY_OCAGI.durak.yon, arac: true, not: 'Iğdır yolu, Ağrı Dağı manzaralı çay ocağı (~1.650 m)' },
-  // av sahası (av-saha.js AV_SAHASI: orman yolunun sonundaki açıklık; ışınlanma "Ava çık" ile av kipine)
-  { id: 'av',            ad: 'Av Sahası',                    x: -4480, z: -17790, yon: 0.1, arac: true, av: true, not: 'Bardaklı koruluğu · tavşan, geyik (tüfekle yürüyerek)' },
+  // av sahası (av-saha.js AV_SAHASI: Yiğityatağı dağında, sırta çıkan toprak yolun kenarındaki açıklık; "Ava çık" ile av kipine)
+  { id: 'av',            ad: 'Av Sahası',                    x: 10735, z: 11290, yon: -1.6, arac: true, av: true, not: 'Yiğityatağı dağı (~2.150 m) · geyik, tavşan (tüfek), keklik (çifte)' },
 ];
 
 // OSM yer türleri → harita simgesi, kategori (katman) ve Türkçe tür adı
@@ -215,7 +216,8 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
   const soforDuragi = () => { const p = ctx.sofor?.durak?.(); return p ? { id: 'sofor', ad: 'Köy minibüs durağı', not: 'Köy şoförlüğü: minibüse bin, durakta dur, sefer seç (1/2/3)', arac: true, sofor: true, ...p } : null; };
   // oto galeri ve taksi durağı (galeri.js): ışınlanma ve yol tarifi tesisin önündeki en yakın yol noktasına
   let tesisler = null;
-  const tesisDuraklari = () => tesisler ??= [['galeri', 'Oto Galeri', GALERI, 'Araç satın alma · kasaba'], ['taksi', 'Taksi Durağı', TAKSI_DURAGI, 'Çarşı yakını · taksicilik']].map(([id, ad, P, not]) => {
+  const AV_BAYI_D = { x: AV_BAYI.x, z: AV_BAYI.z, yon: Math.atan2(AV_BAYI.ez, -AV_BAYI.ex) }; // av bayii (av-bayii.js): cepheye dik
+  const tesisDuraklari = () => tesisler ??= [['galeri', 'Oto Galeri', GALERI, 'Araç satın alma · kasaba'], ['taksi', 'Taksi Durağı', TAKSI_DURAGI, 'Çarşı yakını · taksicilik'], ['avbayi', 'Av Bayii', AV_BAYI_D, 'Avını sat (geyik, domuz, tilki, tavşan, keklik) · fişek al']].map(([id, ad, P, not]) => {
     const yol = ctx.yolAgi?.enYakinYol(P.x, P.z, 80);
     return { id, ad, not, arac: true, tesis: true, x: yol ? yol.x : P.x + Math.sin(P.yon) * 12, z: yol ? yol.z : P.z + Math.cos(P.yon) * 12, yon: P.yon + Math.PI / 2 };
   });
@@ -358,7 +360,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     if (katman.duraklar) for (const d of duraklar()) {
       const [px, py] = cevir(d.x, d.z); if (px < -20 || py < -20 || px > Wc + 20 || py > Hc + 20) continue;
       g.fillStyle = d.av ? '#3f7a32' : d.sofor ? '#2f8fd6' : d.tesis ? '#7ec850' : d.arac ? '#e2b74a' : '#e05c22'; g.strokeStyle = '#2b211a'; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 6, 0, Math.PI * 2); g.fill(); g.stroke();
-      yaziKoy((d.sofor ? '🚐 ' : d.av ? '🎯 ' : d.id === 'galeri' ? '🚗 ' : d.id === 'taksi' ? '🚕 ' : '') + d.ad.replace('Ağrı Dağı ', ''), px + 9, py + 4, '600 11px Barlow SC, system-ui, sans-serif', '#fff9ec', !!d.sofor); // çakışan durak adı gizlenir (nokta kalır)
+      yaziKoy((d.sofor ? '🚐 ' : d.av ? '🎯 ' : d.id === 'galeri' ? '🚗 ' : d.id === 'taksi' ? '🚕 ' : d.id === 'avbayi' ? '🦌 ' : '') + d.ad.replace('Ağrı Dağı ', ''), px + 9, py + 4, '600 11px Barlow SC, system-ui, sans-serif', '#fff9ec', !!d.sofor); // çakışan durak adı gizlenir (nokta kalır)
     }
     // at yeri (Eli at çiftliği) simgesi
     if (katman.duraklar) { const [px, py] = cevir(AT_YERI.eliYemlik.x, AT_YERI.eliYemlik.z); if (mpp < 30) yaziKoy('🐎 At çiftliği', px + 8, py + 18, '600 11px Barlow SC, system-ui, sans-serif', '#fff9ec'); }
