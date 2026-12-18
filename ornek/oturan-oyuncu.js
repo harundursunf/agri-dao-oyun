@@ -6,7 +6,7 @@
 //   await o.hazirla();  o.goster(true);  o.guncelle(dt, bakisDunya, seviye)
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
-import { glbKopya, gevsekEl, secimDurumu } from './glb-karakter.js';
+import { glbKopya, secimDurumu } from './glb-karakter.js';
 import { oyuncuKarakteriOlustur } from './oyuncu-karakter.js';
 import { dunyaKonum, dunyadaDondur, ikiKemikIK, yonelt } from './iskelet-ik.js';
 
@@ -87,6 +87,9 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
     const dunya = (x, y, z, v = new THREE.Vector3()) => grup.localToWorld(v.set(x, y, z));
     const eksen = (x, y, z) => { grup.matrixWorld.decompose(_w, _gq, _v); return _ax.set(x, y, z).applyQuaternion(_gq).normalize(); };
     grup.updateWorldMatrix(true, true);
+    // parmakların düz hâli (modelin dinlenme duruşu): eller uyluğa yatınca parmaklar bekleme duruşunun kıvrımından buna doğru açılır
+    const duzParmak = new Map();
+    for (const [ad, b] of Object.entries(kemik)) if (/^(index|middle|ring|pinky|thumb)_0[123]_[lr]$/.test(ad)) duzParmak.set(b, b.quaternion.clone());
     // bekleme duruşunun ilk karesi (kollar aşağıda)
     const bekle = k.klipler.find((c) => c.name === 'bekle') ?? k.klipler[0];
     for (const iz of bekle?.tracks ?? []) {
@@ -113,17 +116,65 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
     bacaklar();
     // gövde ağının köşelerine göre oturağa oturt, bacakları yeniden yere indir
     yerlestirGovde(); bacaklar(); yerlestirGovde(); bacaklar();
-    // eller dizlere yakın, uyluğun üstünde
+    // eller: avuç uyluğun üstüne yatık; bilek düz, parmaklar dize doğru ve hafif içe, gevşek. Bilek uyluk yüzeyinin ~3 cm üstünde:
+    // yüzey ağdan ölçülür (kollar henüz aşağıda, uyluğun üstünde kol köşesi yok), el uyluğa gömülmez, havada da kalmaz.
+    const P = koseDizisi(model, grup);
+    // uyluğun üst yüzeyi: kemik ekseninin hemen üstündeki dilimde (gövde ve kollar daha yukarıda kalır) en yüksek köşe
+    const yuzeyY = (x, z, kemikY) => {
+      let en = -Infinity;
+      for (let i = 0; i < P.length; i += 3) {
+        const py = P[i + 1];
+        if (Math.abs(P[i] - x) < 0.055 && Math.abs(P[i + 2] - z) < 0.03 && py > kemikY && py < kemikY + 0.16 && py > en) en = py;
+      }
+      return en;
+    };
+    grup.matrixWorld.decompose(_w, _gq, _v);
+    const dunyaYon = (v) => v.applyQuaternion(_gq).normalize();
+    const kalinlik = {}; // uyluk üst yüzeyi − kemik ekseni (m), taraf başına
+    for (const y of ['l', 'r']) {
+      const uyluk = B(`thigh_${y}`), diz = B(`calf_${y}`); if (!uyluk || !diz) continue;
+      const a = yerel(uyluk), b = yerel(diz), m = a.clone().lerp(b, 0.5), sx = Math.sign(a.x) || (y === 'l' ? 1 : -1);
+      const k = yuzeyY(m.x + sx * 0.012, m.z, m.y) - m.y; if (Number.isFinite(k) && k > 0.05 && k < 0.15) kalinlik[y] = k;
+    }
     for (const y of ['l', 'r']) {
       const ust = B(`upperarm_${y}`), alt = B(`lowerarm_${y}`), uc = B(`hand_${y}`), orta = B(`middle_01_${y}`);
+      const isaret = B(`index_01_${y}`), serce = B(`pinky_01_${y}`);
       const uyluk = B(`thigh_${y}`), diz = B(`calf_${y}`);
       if (!ust || !alt || !uc || !uyluk || !diz) continue;
       const a = yerel(uyluk), b = yerel(diz), sx = Math.sign(a.x) || (y === 'l' ? 1 : -1);
-      const h = a.clone().lerp(b, 0.66); h.y += 0.085; h.x += sx * 0.015;
-      ikiKemikIK(ust, alt, uc, dunya(h.x, h.y, h.z), eksen(sx * 0.7, -0.15, -0.7));
-      if (orta) yonelt(uc, orta, dunya(h.x + sx * 0.01, h.y - 0.03, h.z + 0.12));
+      const h = a.clone().lerp(b, 0.36); h.x += sx * 0.012; // bilek uyluğun ortasından geride: avuç ve parmaklar düz kısımda (diz kapağından sarkmaz)
+      const kal = kalinlik[y] ?? kalinlik[y === 'l' ? 'r' : 'l'] ?? 0.11;
+      const yuz = h.y + kal, yuzDiz = a.clone().lerp(b, 0.75).y + kal * 0.95; // parmak uçlarının altı (uyluğun önü biraz incelir)
+      h.y = yuz + 0.03;
+      ikiKemikIK(ust, alt, uc, dunya(h.x, h.y, h.z), eksen(sx * 0.8, -0.1, -0.6)); // dirsek dışa ve geriye
+      if (orta && isaret && serce) {
+        // istenen yönler (oturan yereli): parmaklar uyluk boyunca dize, ~11° içe, uyluğun eğimini izleyip biraz aşağı; başparmak içe
+        const ileri = new THREE.Vector3(b.x - a.x, 0, b.z - a.z).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), -sx * 0.19);
+        const L = Math.hypot(b.x - a.x, b.z - a.z) * 0.39 || 0.16;
+        const egim = (yuzDiz - yuz) / L;
+        const F = dunyaYon(ileri.clone().add(new THREE.Vector3(0, egim - 0.05, 0)).normalize());
+        const ice = dunyaYon(new THREE.Vector3(0, 1, 0).cross(ileri).multiplyScalar(sx > 0 ? 1 : -1)); // başparmak yanı: orta hatta doğru
+        if (ice.dot(dunyaYon(new THREE.Vector3(-sx, 0, 0))) < 0) ice.negate();
+        const Lw = ice.sub(F.clone().multiplyScalar(ice.dot(F))).normalize();
+        // elin kendi eksenleri (kemik yereli): orta parmağa, işaret–serçe yönü (başparmak yanı)
+        uc.updateMatrixWorld(true);
+        const tersEl = new THREE.Matrix4().copy(uc.matrixWorld).invert();
+        const yer = (k) => dunyaKonum(k, new THREE.Vector3()).applyMatrix4(tersEl);
+        const fL = yer(orta).normalize(), lL0 = yer(isaret).sub(yer(serce));
+        const lL = lL0.sub(fL.clone().multiplyScalar(lL0.dot(fL))).normalize();
+        const Ml = new THREE.Matrix4().makeBasis(fL, lL, fL.clone().cross(lL));
+        const Mw = new THREE.Matrix4().makeBasis(F, Lw, F.clone().cross(Lw));
+        const qDunya = new THREE.Quaternion().setFromRotationMatrix(Mw.multiply(Ml.transpose()));
+        uc.parent.updateMatrixWorld(true);
+        const qUst = new THREE.Quaternion(); uc.parent.matrixWorld.decompose(_w, qUst, _v);
+        // dünya dönüşü = üst · yerel → yerel = üst⁻¹ · (istenen eksenler, elin dünya ölçeği korunur)
+        const qSimdi = new THREE.Quaternion(); uc.matrixWorld.decompose(_w, qSimdi, _v);
+        uc.quaternion.premultiply(qUst.clone().invert().multiply(qDunya).multiply(qSimdi.clone().invert()).multiply(qUst)).normalize();
+        uc.updateMatrixWorld(true);
+      }
     }
-    for (const [b, q] of gevsekEl(kemik, k.klipler, 0.55)) b.quaternion.copy(q);
+    // parmaklar: bekleme kıvrımından düze doğru (avuç uyluğa yatık; yumruk ya da pençe değil), başparmak daha az açılır
+    for (const [b, q] of duzParmak) b.quaternion.slerp(q, /^thumb/.test(b.name) ? 0.35 : 0.7);
     model.updateMatrixWorld(true);
     temel = new Map(Object.values(kemik).map((b) => [b, b.quaternion.clone()]));
   }

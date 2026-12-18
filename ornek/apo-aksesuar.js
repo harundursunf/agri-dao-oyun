@@ -146,13 +146,34 @@ export function apoAksesuar({ THREE, model, bas, mobil = false, kazak = true }) 
   // doğru alçalıp öne taşar (yassı "ördek burnu"); beyzbol şapkası gibi yuvarlak kubbe değil
   const bantY = goz.y + 0.058 * s, H = Math.max(0.06 * s, tepe + 0.012 * s - bantY);
   const tepeG = new THREE.SphereGeometry(1, mobil ? 18 : 32, mobil ? 8 : 16, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  // kafanın kasket altındaki yüksekliği (kasket yereli, 1 cm'lik ızgara): saç ve kafa derisi. Kasketin önü basık; saçın ve kafanın
+  // en yüksek yeri öndeki eğimin altında kalmazsa tepeden saç çıkıyordu → o noktada kasket kafanın en az 6 mm üstüne çıkar
+  const kasketKonum = new THREE.Vector3(ortaX, bantY, sacOrtaZ + 0.006 * s), kasketTers = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.06);
+  const izgara = new Map(), hucre = 0.01 * s, _k = new THREE.Vector3();
+  model.traverse((o) => {
+    if (!o.isMesh || !/^(sac|govde)$/i.test(o.name)) return;
+    const n = o.geometry.attributes.position.count;
+    for (let i = 0; i < n; i++) {
+      o.getVertexPosition(i, _k).applyMatrix4(o.matrixWorld);
+      if (_k.y < bantY - 0.01 * s) continue;
+      _k.sub(kasketKonum).applyQuaternion(kasketTers);
+      const a = `${Math.round(_k.x / hucre)},${Math.round(_k.z / hucre)}`;
+      if (!izgara.has(a) || izgara.get(a) < _k.y) izgara.set(a, _k.y);
+    }
+  });
+  const kafaY = (x, z) => { let en = -Infinity; const i0 = Math.round(x / hucre), j0 = Math.round(z / hucre);
+    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) { const v = izgara.get(`${i},${j}`); if (v !== undefined && v > en) en = v; }
+    return en; };
   {
     const p = tepeG.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i), on = Math.max(0, vz);
       const ust = Math.pow(Math.max(0, vy), 0.55); // tepe düzleşir (yuvarlak kubbe değil)
       const h = H * (1 - on * 0.62);                // önde alçalır
-      p.setXYZ(i, vx * rx * (1 + on * 0.06), ust * h, vz * (vz > 0 ? rz * (1.08 + on * 0.14) : rz));
+      const X = vx * rx * (1 + on * 0.06), Z = vz * (vz > 0 ? rz * (1.08 + on * 0.14) : rz);
+      let Y = ust * h;
+      if (vy > 0.15) { const k = kafaY(X, Z); if (Number.isFinite(k)) Y = Math.max(Y, k + 0.006 * s); } // kenar banda bağlı kalır
+      p.setXYZ(i, X, Y, Z);
     }
     tepeG.computeVertexNormals();
   }
