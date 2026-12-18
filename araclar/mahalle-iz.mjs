@@ -1,9 +1,10 @@
 // Mahalle çizimi için döndürülmüş uydu görünümü (caddeye hizalı) ve çizim denetimi.
-// Kullanım: node araclar/mahalle-iz.mjs <mahalle> <parça-id> [--eski] [--ham] [--olcek 8] [--pay 8] [--kutu u0,v0,u1,v1]
+// Kullanım: node araclar/mahalle-iz.mjs <mahalle> <parça-id> [--eski] [--yol] [--ham] [--olcek 8] [--pay 8] [--kutu u0,v0,u1,v1]
 //   ornek/veri/mahalle/<mahalle>.json içindeki parçanın alanını (merkez, açı) çizer:
 //   ızgara 5 m'de bir (10 m'de bir yazılı, yerel u/v metre), beyaz = parça alanı, yeşil = çizilmiş binalar (sıra no, kat),
 //   --eski: oyundaki eski binalar (kırmızı üretilmiş dolgu, mavi Microsoft, sarı OSM), --ham: çizimleri gösterme,
-//   --kutu: alanın yalnız bir bölümü (yakından bakmak için).
+//   --yol: yalnız yol eksenleri (sarı) ve OSM genişliği (turuncu şerit), --kutu: alanın yalnız bir bölümü (yakından bakmak için).
+//   Öbür parçaların alanları ince mavi çerçeveyle görünür (üst üste binmesin).
 // Çıktı: ciktilar/mahalle/<mahalle>/parca-<id>[-eski|-ham].png
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,9 +29,10 @@ const yazi = (x, y, t, renk = '#fff', boy = 13) => `<text x="${x}" y="${y}" font
 let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">`;
 for (let g = Math.ceil(kutu[0] / 5) * 5; g <= kutu[2]; g += 5) { const [x] = pik(g, 0); const on = g % 10 === 0; svg += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#fff" stroke-opacity="${on ? 0.45 : 0.2}" stroke-dasharray="3 5"/>` + (on ? yazi(x + 2, 12, g) + yazi(x + 2, H - 3, g) : ''); }
 for (let g = Math.ceil(kutu[1] / 5) * 5; g <= kutu[3]; g += 5) { const [, y] = pik(0, g); const on = g % 10 === 0; svg += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#fff" stroke-opacity="${on ? 0.45 : 0.2}" stroke-dasharray="3 5"/>` + (on ? yazi(2, y - 2, g) + yazi(W - 30, y - 2, g) : ''); }
+const sehir = JSON.parse(fs.readFileSync(path.join(KOK, 'ornek/veri/sehir.json'), 'utf8'));
+if (bayrak('--yol') || bayrak('--eski')) for (const y of sehir.yollar) { const uv = yerele(y.p); if (!gorunur(uv)) continue; if (bayrak('--yol')) svg += `<path d="${yol(uv).slice(0, -1)}" fill="none" stroke="#ff9a2e" stroke-opacity="0.3" stroke-width="${y.g * S}"/>`; svg += `<path d="${yol(uv).slice(0, -1)}" fill="none" stroke="#ffe14a" stroke-width="1.5"/>`; }
+for (const q of dosya.parcalar) if (q !== parca && q.merkez && q.alan) { const [a, b, c, d] = q.alan, uv = yerele(binaTabani(q, { k: [a, b, c, d] })); if (gorunur(uv)) svg += `<path d="${yol(uv)}" fill="none" stroke="#5ab4ff" stroke-width="1.5"/>`; }
 if (bayrak('--eski')) {
-  const sehir = JSON.parse(fs.readFileSync(path.join(KOK, 'ornek/veri/sehir.json'), 'utf8'));
-  for (const y of sehir.yollar) { const uv = yerele(y.p); if (gorunur(uv)) svg += `<path d="${yol(uv).slice(0, -1)}" fill="none" stroke="#ffe14a" stroke-width="1.5"/>`; }
   for (const b of sehir.binalar) {
     const uv = yerele(b.p); if (!gorunur(uv)) continue;
     const c = b.id[0] === 'u' ? '#ff3b3b' : b.id[0] === 'm' ? '#41a6ff' : '#ffd400';

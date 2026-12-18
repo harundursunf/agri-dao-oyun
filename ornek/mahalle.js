@@ -3,6 +3,7 @@
 //   { id, merkez: [x, z], aci: derece (u ekseni, +x'ten +z'ye), alan: [u0, v0, u1, v1],
 //     binalar: [{ k: [u0, v0, u1, v1] | p: [u, v, u, v, …], kat, cati, catiRenk, cephe, tur, dukkan, … }] }
 // Alanın içindeki eski binalar (Microsoft tabanı, üretilmiş dolgu, OSM) silinir, yerine parçadaki binalar girer.
+// durum: 'taslak' olan parça oyuna girmez (çizimi bitince 'tamam' yapılır).
 // Bina alanları bina.js SEMA'sıyla aynı; yazılmayanlar varsayilanTanim'dan gelir.
 // Araçlar: araclar/mahalle-iz.mjs (döndürülmüş uydu görünümü + çizim denetimi).
 export const MAHALLELER = ['ciftepinar'];
@@ -36,7 +37,7 @@ export function mahalleVeriHazirla(sehir, duzen, mahalleler) {
   if (!Array.isArray(sehir?.binalar) || !mahalleler?.length) return { silinen: 0, eklenen: 0 };
   const alanlar = [], yeni = [];
   for (const m of mahalleler) for (const parca of m?.parcalar ?? []) {
-    if (!parca?.merkez || !parca.alan) continue;
+    if (!parca?.merkez || !parca.alan || parca.durum === 'taslak') continue; // taslak: çizimi bitmemiş, oyuna girmez
     const D = parcaDonusum(parca), [u0, v0, u1, v1] = parca.alan;
     alanlar.push(binaTabani(parca, { k: [u0, v0, u1, v1] }, D));
     (parca.binalar ?? []).forEach((b, i) => {

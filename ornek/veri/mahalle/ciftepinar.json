@@ -268,7 +268,144 @@
      "catiRenk": "#d9d6cf",
      "dukkan": true
     }
-   ]
+   ],
+   "durum": "tamam"
+  },
+  {
+   "id": "carsi-guney",
+   "not": "Çarşı yaya caddesi (kuzeydoğu) ile Büyük Ağrı Cad. (güneybatı) arası, AVM adasının karşısı; iç sokak olabilir",
+   "durum": "taslak",
+   "merkez": [
+    -4098.1,
+    -2890.5
+   ],
+   "aci": 37,
+   "alan": [
+    -64.5,
+    -50.5,
+    64.5,
+    50.5
+   ],
+   "binalar": []
+  },
+  {
+   "id": "buyukagri-guney",
+   "not": "Büyük Ağrı Cad. güney yakası, carsi-guney karşısı",
+   "durum": "taslak",
+   "merkez": [
+    -4164.9,
+    -2804.3
+   ],
+   "aci": 37,
+   "alan": [
+    -66,
+    -48.5,
+    66,
+    48.5
+   ],
+   "binalar": []
+  },
+  {
+   "id": "dogu-1",
+   "not": "AVM adasının doğusu: Rıfkı Başkaya ile çarşı arası",
+   "durum": "taslak",
+   "merkez": [
+    -3942.6,
+    -2904.1
+   ],
+   "aci": 37,
+   "alan": [
+    -43.5,
+    -44,
+    43.5,
+    44
+   ],
+   "binalar": []
+  },
+  {
+   "id": "carsi-guney-dogu",
+   "not": "carsi-guney doğusu, çarşı ile isimsiz sokak (v≈131) arası",
+   "durum": "taslak",
+   "merkez": [
+    -3974.5,
+    -2828.6
+   ],
+   "aci": 37,
+   "alan": [
+    -61.5,
+    -24.5,
+    61.5,
+    24.5
+   ],
+   "binalar": []
+  },
+  {
+   "id": "buyukagri-kuzey-dogu",
+   "not": "isimsiz sokak (v≈131) ile Büyük Ağrı Cad. arası, doğu",
+   "durum": "taslak",
+   "merkez": [
+    -4007.6,
+    -2784.7
+   ],
+   "aci": 37,
+   "alan": [
+    -61.5,
+    -20.5,
+    61.5,
+    20.5
+   ],
+   "binalar": []
+  },
+  {
+   "id": "buyukagri-guney-dogu",
+   "not": "Büyük Ağrı Cad. güney yakası, doğu",
+   "durum": "taslak",
+   "merkez": [
+    -4056.9,
+    -2719.2
+   ],
+   "aci": 37,
+   "alan": [
+    -61.5,
+    -48.5,
+    61.5,
+    48.5
+   ],
+   "binalar": []
+  },
+  {
+   "id": "dogu-2",
+   "not": "dogu-1 doğusu, dar ada",
+   "durum": "taslak",
+   "merkez": [
+    -3888.3,
+    -2863.2
+   ],
+   "aci": 37,
+   "alan": [
+    -14.5,
+    -44,
+    14.5,
+    44
+   ],
+   "binalar": []
+  },
+  {
+   "id": "bati-1",
+   "not": "AVM adasının batısı (batı sınırı belirsiz: --yol ile bak)",
+   "durum": "taslak",
+   "merkez": [
+    -4133.1,
+    -3047.6
+   ],
+   "aci": 37,
+   "alan": [
+    -46,
+    -44,
+    46,
+    44
+   ],
+   "binalar": []
   }
  ]
 }
