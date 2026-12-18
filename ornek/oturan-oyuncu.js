@@ -145,14 +145,14 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
       const h = a.clone().lerp(b, 0.36); h.x += sx * 0.012; // bilek uyluğun ortasından geride: avuç ve parmaklar düz kısımda (diz kapağından sarkmaz)
       const kal = kalinlik[y] ?? kalinlik[y === 'l' ? 'r' : 'l'] ?? 0.11;
       const yuz = h.y + kal, yuzDiz = a.clone().lerp(b, 0.75).y + kal * 0.95; // parmak uçlarının altı (uyluğun önü biraz incelir)
-      h.y = yuz + 0.03;
+      h.y = yuz + 0.045; // bilek uyluğun 4,5 cm üstünde: avuç ve parmaklar yüzeyde, içine girmez
       ikiKemikIK(ust, alt, uc, dunya(h.x, h.y, h.z), eksen(sx * 0.8, -0.1, -0.6)); // dirsek dışa ve geriye
       if (orta && isaret && serce) {
         // istenen yönler (oturan yereli): parmaklar uyluk boyunca dize, ~11° içe, uyluğun eğimini izleyip biraz aşağı; başparmak içe
         const ileri = new THREE.Vector3(b.x - a.x, 0, b.z - a.z).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), -sx * 0.19);
         const L = Math.hypot(b.x - a.x, b.z - a.z) * 0.39 || 0.16;
         const egim = (yuzDiz - yuz) / L;
-        const F = dunyaYon(ileri.clone().add(new THREE.Vector3(0, egim - 0.05, 0)).normalize());
+        const F = dunyaYon(ileri.clone().add(new THREE.Vector3(0, egim + 0.1, 0)).normalize()); // uyluğun eğiminden biraz yukarı: parmak uçları bacağa batmaz
         const ice = dunyaYon(new THREE.Vector3(0, 1, 0).cross(ileri).multiplyScalar(sx > 0 ? 1 : -1)); // başparmak yanı: orta hatta doğru
         if (ice.dot(dunyaYon(new THREE.Vector3(-sx, 0, 0))) < 0) ice.negate();
         const Lw = ice.sub(F.clone().multiplyScalar(ice.dot(F))).normalize();
@@ -174,7 +174,7 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
       }
     }
     // parmaklar: bekleme kıvrımından düze doğru (avuç uyluğa yatık; yumruk ya da pençe değil), başparmak daha az açılır
-    for (const [b, q] of duzParmak) b.quaternion.slerp(q, /^thumb/.test(b.name) ? 0.35 : 0.7);
+    for (const [b, q] of duzParmak) b.quaternion.slerp(q, /^thumb/.test(b.name) ? 0.4 : 0.85);
     model.updateMatrixWorld(true);
     temel = new Map(Object.values(kemik).map((b) => [b, b.quaternion.clone()]));
   }
