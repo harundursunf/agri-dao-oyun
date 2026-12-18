@@ -391,7 +391,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
     if (tur === 'cami') {
       const tas = r1 < 0.55, govdeC = tas ? T(C.tas3, 0.95 + 0.1 * r2) : C.beyaz, govdeD = tas ? D_TAS : D_SIVA, ust = temelUst + 5.4;
       duvarlar(p, alt, temelUst, C.temel, D_TAS); duvarlar(p, temelUst, ust, govdeC, govdeD);
-      if (dik) kirmaCati(rc, ust, Math.min(2.6, 0.8 + rc.b * 0.22), r3 < 0.6 ? C.camiCati : C.galvaniz, 0.5); else toprakDam(p, cx, cz, alan, ust, C.dam);
+      if (dik || b.catiRenk) kirmaCati(rc ?? enKucukDikdortgen(p), ust, Math.min(2.6, 0.8 + (rc ?? enKucukDikdortgen(p)).b * 0.22), b.catiRenk ? R(b.catiRenk) : r3 < 0.6 ? C.camiCati : C.galvaniz, 0.5); else toprakDam(p, cx, cz, alan, ust, C.dam);
       for (let i = 0; i < p.length; i++) { // uzun, sivri kemerli pencereler
         const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length], L = Math.hypot(bx - ax, bz - az); if (L < 3) continue;
         const tx = (bx - ax) / L, tz = (bz - az) / L, nx = -tz, nz = tx, n = Math.max(1, Math.floor(L / 3.2));
@@ -408,7 +408,8 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
       }
       // minare: kare kaide, sekizgen gövde, şerefe, üst gövde, kurşun külah, alem
       const mrc = rc ?? { cx, cz, ux: 1, uz: 0, a: 3, b: 3 }, vx = -mrc.uz, vz = mrc.ux, yan = r4 < 0.5 ? 1 : -1;
-      const mx = mrc.cx + mrc.ux * (mrc.a + 1.0) + vx * (mrc.b - 1.0) * yan, mz = mrc.cz + mrc.uz * (mrc.a + 1.0) + vz * (mrc.b - 1.0) * yan, my = yer(mx, mz) - 0.2;
+      // yeri biliniyorsa (ayrıntılı köy: uydudaki minare gölgesinin dibi) orada; yoksa uzun eksenin ucunda bir köşede
+      const mx = b.minare ? b.minare[0] : mrc.cx + mrc.ux * (mrc.a + 1.0) + vx * (mrc.b - 1.0) * yan, mz = b.minare ? b.minare[1] : mrc.cz + mrc.uz * (mrc.a + 1.0) + vz * (mrc.b - 1.0) * yan, my = yer(mx, mz) - 0.2;
       const mc = tas ? C.tas3 : C.minare, md = tas ? D_TAS : D_SIVA, sg = mobil ? 6 : 8;
       kutu(mx, mz, mrc.ux, mrc.uz, 0.95, 0.95, my, my + 2.6, mc, md);
       torna(mx, my + 2.6, mz, [[0.95, 0], [0.82, 0.3], [0.82, 8.4], [1.25, 8.8], [1.28, 9.15]], sg, mc, md, Math.PI / 8);
