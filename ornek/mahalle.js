@@ -5,6 +5,9 @@
 // Alanın içindeki eski binalar (Microsoft tabanı, üretilmiş dolgu, OSM) silinir, yerine parçadaki binalar girer.
 // durum: 'taslak' olan parça oyuna girmez (çizimi bitince 'tamam' yapılır).
 // Bina alanları bina.js SEMA'sıyla aynı; yazılmayanlar varsayilanTanim'dan gelir.
+// Yol düzeltmeleri (dosyanın "yollar" listesi): { parca, u, v, du, dv, g?, s? }. (u, v) parçanın yerel çerçevesinde
+//   OSM yol ekseni üstünde bir nokta; (du, dv) eksenin uydudaki gerçek yerine kayması. Kayma çevreye yumuşakça yayılır
+//   (YOL_R metrede sıfıra iner); kavşaklar kopmaz. g / s verilirse noktaya en yakın yol parçasının genişliği / sınıfı.
 // Araçlar: araclar/mahalle-iz.mjs (döndürülmüş uydu görünümü + çizim denetimi).
 export const MAHALLELER = ['ciftepinar'];
 
@@ -31,10 +34,76 @@ const icindeMi = (x, z, p) => {
 };
 const merkez = (p) => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } return [x / (p.length / 2), z / (p.length / 2)]; };
 
+const YOL_R = 70;
+export function yollariDuzelt(sehir, mahalleler) {
+  const kontrol = [];
+  for (const m of mahalleler) for (const k of m?.yollar ?? []) {
+    const parca = m.parcalar?.find((p) => p.id === k.parca);
+    if (!parca || !Number.isFinite(k.u) || !Number.isFinite(k.v)) continue;
+    const D = parcaDonusum(parca), [x, z] = D.dunya(k.u, k.v), [x2, z2] = D.dunya(k.u + (k.du ?? 0), k.v + (k.dv ?? 0));
+    kontrol.push({ x, z, dx: x2 - x, dz: z2 - z, g: k.g, s: k.s });
+  }
+  if (!kontrol.length) return { kaydirilan: 0, genislik: 0, etkilenen: [] };
+  const kaymaVar = kontrol.some((k) => Math.hypot(k.dx, k.dz) > 0.05);
+  const kayma = (x, z) => {
+    let sx = 0, sz = 0, sw = 0;
+    for (const k of kontrol) { const d = Math.hypot(x - k.x, z - k.z); if (d >= YOL_R) continue; const w = (1 - d / YOL_R) ** 2; sx += w * k.dx; sz += w * k.dz; sw += w; }
+    const n = Math.max(1, sw); return [sx / n, sz / n];
+  };
+  const yakin = (p) => { for (let i = 0; i < p.length; i += 2) for (const k of kontrol) if (Math.abs(p[i] - k.x) < YOL_R + 150 && Math.abs(p[i + 1] - k.z) < YOL_R + 150) return true; return false; };
+  const etkilenen = new Set(); let kaydirilan = 0, genislik = 0;
+  for (const y of sehir.yollar ?? []) {
+    if (!kaymaVar || !y.p?.length || !yakin(y.p)) continue;
+    // uzun kenarları 8 m'lik parçalara böl (kayma yalnız köşelere uygulanır)
+    const yeni = [y.p[0], y.p[1]];
+    for (let i = 2; i < y.p.length; i += 2) { const ax = y.p[i - 2], az = y.p[i - 1], bx = y.p[i], bz = y.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 8)); for (let t = 1; t <= n; t++) yeni.push(ax + ((bx - ax) * t) / n, az + ((bz - az) * t) / n); }
+    let degisti = false;
+    for (let i = 0; i < yeni.length; i += 2) { const [dx, dz] = kayma(yeni[i], yeni[i + 1]); if (dx || dz) { yeni[i] = Math.round((yeni[i] + dx) * 100) / 100; yeni[i + 1] = Math.round((yeni[i + 1] + dz) * 100) / 100; degisti = true; } }
+    if (degisti) { y.p = yeni; etkilenen.add(y); kaydirilan++; }
+  }
+  for (const k of kontrol) {
+    if (k.g == null && !k.s) continue;
+    let en = null, enD = 8;
+    for (const y of sehir.yollar ?? []) for (let i = 2; i < (y.p?.length ?? 0); i += 2) {
+      const ax = y.p[i - 2], az = y.p[i - 1], ex = y.p[i] - ax, ez = y.p[i + 1] - az, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((k.x + k.dx - ax) * ex + (k.z + k.dz - az) * ez) / L2));
+      const d = Math.hypot(ax + ex * t - k.x - k.dx, az + ez * t - k.z - k.dz); if (d < enD) { enD = d; en = y; }
+    }
+    if (!en) continue;
+    if (k.g != null) en.g = k.g; if (k.s) en.s = k.s;
+    etkilenen.add(en); genislik++;
+  }
+  return { kaydirilan, genislik, etkilenen: [...etkilenen] };
+}
+// kaydırılan ya da genişleyen yolun üstünde kalan eski binalar (dolgu, Microsoft, OSM) kalkar; çizilmiş binalara dokunulmaz
+function yoldakileriSil(sehir, yollar) {
+  if (!yollar.length) return 0;
+  const H = 32, kova = new Map();
+  sehir.binalar.forEach((b, k) => {
+    if (b.ozel || b.tarihi || b.mahalle || !b.p?.length) return;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < b.p.length; i += 2) { x0 = Math.min(x0, b.p[i]); x1 = Math.max(x1, b.p[i]); z0 = Math.min(z0, b.p[i + 1]); z1 = Math.max(z1, b.p[i + 1]); }
+    for (let a = Math.floor(x0 / H); a <= Math.floor(x1 / H); a++) for (let c = Math.floor(z0 / H); c <= Math.floor(z1 / H); c++) { const key = a + ',' + c; if (!kova.has(key)) kova.set(key, []); kova.get(key).push(k); }
+  });
+  const sil = new Set();
+  for (const y of yollar) {
+    if (y.s === 'toprak') continue;
+    for (let i = 2; i < y.p.length; i += 2) {
+      const ax = y.p[i - 2], az = y.p[i - 1], bx = y.p[i], bz = y.p[i + 1], L = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / L, tz = (bz - az) / L, yari = y.g / 2;
+      for (let s = 0; s <= L; s += 2) for (const o of [0, yari * 0.7, -yari * 0.7]) {
+        const x = ax + tx * s - tz * o, z = az + tz * s + tx * o;
+        for (const k of kova.get(Math.floor(x / H) + ',' + Math.floor(z / H)) ?? []) if (!sil.has(k) && icindeMi(x, z, sehir.binalar[k].p)) sil.add(k);
+      }
+    }
+  }
+  if (sil.size) sehir.binalar = sehir.binalar.filter((_, k) => !sil.has(k));
+  return sil.size;
+}
+
 // Oyun açılışında, dunyaKur'dan önce (avmVeriHazirla'dan da önce: AVM kendi tabanındakileri yine siler).
-// mahalleler: [{ ad, parcalar }] (veri/mahalle/*.json). Döner: { silinen, eklenen }.
+// mahalleler: [{ ad, parcalar, yollar }] (veri/mahalle/*.json). Döner: { silinen, eklenen, yolKayan, yolGenislik }.
 export function mahalleVeriHazirla(sehir, duzen, mahalleler) {
   if (!Array.isArray(sehir?.binalar) || !mahalleler?.length) return { silinen: 0, eklenen: 0 };
+  const yolSonuc = yollariDuzelt(sehir, mahalleler);
   const alanlar = [], yeni = [];
   for (const m of mahalleler) for (const parca of m?.parcalar ?? []) {
     if (!parca?.merkez || !parca.alan || parca.durum === 'taslak') continue; // taslak: çizimi bitmemiş, oyuna girmez
@@ -67,7 +136,8 @@ export function mahalleVeriHazirla(sehir, duzen, mahalleler) {
   let silinen = once - sehir.binalar.length;
   for (const [id, b] of Object.entries(duzen?.binalar ?? {})) if (b?.taban?.length >= 6 && kalkar(b.taban)) { delete duzen.binalar[id]; silinen++; }
   sehir.binalar.push(...yeni);
-  return { silinen, eklenen: yeni.length };
+  const yoldaSilinen = yoldakileriSil(sehir, yolSonuc.etkilenen);
+  return { silinen: silinen + yoldaSilinen, eklenen: yeni.length, yolKayan: yolSonuc.kaydirilan, yolGenislik: yolSonuc.genislik };
 }
 
 // veri/mahalle/<ad>.json dosyalarını getirir (olmayan atlanır)

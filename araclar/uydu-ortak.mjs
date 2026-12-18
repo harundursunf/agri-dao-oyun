@@ -7,6 +7,7 @@ export const KOK = path.join(import.meta.dirname, '..');
 export const sharp = (await import(new URL('file:///' + (process.env.AGRI_ESKI ?? 'C:/agrioyun') + '/node_modules/sharp/dist/index.cjs').href)).default;
 const meta = JSON.parse(fs.readFileSync(path.join(KOK, 'ornek/veri/meta.json'), 'utf8'));
 export const latlon = (x, z) => [meta.lat0 - z / meta.mlat, meta.lon0 + x / meta.mlon];
+export const xz = (lat, lon) => [(lon - meta.lon0) * meta.mlon, -(lat - meta.lat0) * meta.mlat];
 
 const quadkey = (x, y, z) => { let q = ''; for (let i = z; i > 0; i--) { let d = 0; const m = 1 << (i - 1); if (x & m) d++; if (y & m) d += 2; q += d; } return q; };
 
