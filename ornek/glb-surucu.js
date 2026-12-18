@@ -115,18 +115,34 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimP
       model.updateMatrixWorld(true);
     }
 
-    // bacaklar: ayak bileği pedal hizasında (taban + bilek yüksekliği), diz yukarı-ileri bükülür
+    // bacaklar: ayak bileği pedal hizasında (taban + bilek yüksekliği), diz yukarı-ileri bükülür. Kabin kamerasında bacaklar
+    // görünür: diz direksiyon simidinin alt kenarının altında kalmalı (yoksa simit dizin içinden geçiyordu, kullanıcı gördü).
+    // Kalmıyorsa bacak biraz daha uzatılır (ayak öne, en çok ~24 cm) ve dizler hafifçe açılır
     const kc = kalca();
-    for (const y of ['l', 'r']) {
-      const ust = B(`thigh_${y}`), alt = B(`calf_${y}`), uc = B(`foot_${y}`), parmak = B(`ball_${y}`);
-      if (!ust || !alt || !uc) continue;
-      const u = yerel(ust), boy = u.distanceTo(yerel(alt)) + yerel(alt).distanceTo(yerel(uc));
-      const by = yTaban + 0.11 * olcek, dy = u.y - by;
-      const ileri = Math.sqrt(Math.max(0.04, (boy * 0.86) ** 2 - dy * dy));
-      const bx = kc.x + (u.x - kc.x) * 1.15;
-      ikiKemikIK(ust, alt, uc, dunya(bx, by, Math.min(u.z + ileri, ez + 0.72)), eksen(0, 1, 0.35));
-      if (parmak) yonelt(uc, parmak, dunyaKonum(uc).add(eksen(0, -0.5, 1).multiplyScalar(0.12)));
-    }
+    const bacakKur = (ek) => {
+      for (const y of ['l', 'r']) {
+        const ust = B(`thigh_${y}`), alt = B(`calf_${y}`), uc = B(`foot_${y}`), parmak = B(`ball_${y}`);
+        if (!ust || !alt || !uc) continue;
+        const u = yerel(ust), boy = u.distanceTo(yerel(alt)) + yerel(alt).distanceTo(yerel(uc));
+        const by = yTaban + 0.11 * olcek, dy = u.y - by;
+        const ileri = Math.sqrt(Math.max(0.04, (boy * Math.min(0.97, 0.86 + ek)) ** 2 - dy * dy));
+        const bx = kc.x + (u.x - kc.x) * (1.15 + ek * 1.5);
+        ikiKemikIK(ust, alt, uc, dunya(bx, by, Math.min(u.z + ileri, ez + 0.72 + ek * 2.2)), eksen(0, 1, 0.35));
+        if (parmak) yonelt(uc, parmak, dunyaKonum(uc).add(eksen(0, -0.5, 1).multiplyScalar(0.12)));
+      }
+      model.updateMatrixWorld(true);
+    };
+    elKok.updateWorldMatrix(true, true);
+    const dizUst = () => { // iki diz ekleminden yüksekte olanı, simidin düzleminde (elKok yereli, +y yukarı)
+      let m = -Infinity;
+      for (const y of ['l', 'r']) { const d = B(`calf_${y}`); if (d) m = Math.max(m, elKok.worldToLocal(dunyaKonum(d, _v)).y); }
+      return m;
+    };
+    const dizSiniri = -R - 0.085; // simidin en alt noktası −R'den yukarıda (düz tabanda −0,84R); diz kalınlığı + boşluk
+    let bacakEk = 0;
+    bacakKur(0);
+    while (dizUst() > dizSiniri && bacakEk < 0.11) { bacakEk += 0.01; bacakKur(bacakEk); }
+    if (typeof window !== 'undefined') window.__surucuDiz = { ek: bacakEk, diz: +dizUst().toFixed(3), sinir: +dizSiniri.toFixed(3) }; // deneme
     // eller: gevşek yumruk (direksiyonu kavrar)
     for (const [b, q] of gevsekEl(kemik, k.klipler, 1)) b.quaternion.copy(q); // tam kavrama (başparmak yarım)
     model.updateMatrixWorld(true);
