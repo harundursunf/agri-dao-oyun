@@ -34,7 +34,8 @@ async function parsel(x, z) {
 }
 const SAYI = { tek: 1, bir: 1, iki: 2, 'üç': 3, 'dört': 4, 'beş': 5, 'altı': 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10, 'on bir': 11, 'on iki': 12 };
 function coz(nitelik) {
-  const t = nitelik.toLocaleLowerCase('tr'), o = {};
+  // TKGM büyük harfi çoğu zaman noktasız yazar ("Iki Katlı" = İki): kelime başındaki ı → i
+  const t = nitelik.toLocaleLowerCase('tr').replace(/(^|[\s,.(])ı/g, '$1i'), o = {};
   const m = t.match(/(\d+|on bir|on iki|tek|bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on)\s*kat(?:lı|li)?(?=[\s,.]|$)/); // "7 Katlı", "Beş Katlı", "2 Kat Betonarme"; "zemin katı" değil
   if (m) o.kat = /^\d+$/.test(m[1]) ? +m[1] : SAYI[m[1]];
   if (/dükkan|dükkân|işyeri|iş yeri|mağaza|market/.test(t)) o.dukkan = true;

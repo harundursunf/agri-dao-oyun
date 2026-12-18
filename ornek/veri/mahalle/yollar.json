@@ -10,6 +10,63 @@
    "dz": 0,
    "g": 13,
    "not": "Rıfkı Başkaya Cd.: parsel cepheleri arası 20,6 m, uyduda asfalt (iki yanda park) ~13 m; AVM ön kaldırımı (avm.js KAPLAMA) buna göre 2,4 m"
+  },
+  {
+   "x": -4284.35,
+   "z": -2979.83,
+   "dx": 1.99,
+   "dz": -2.64,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 9.6 m, eksen -3.3 m"
+  },
+  {
+   "x": -4250.5,
+   "z": -2941.67,
+   "dx": 1.02,
+   "dz": -1.36,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 8 m, eksen -1.7 m"
+  },
+  {
+   "x": -4212.73,
+   "z": -2908.71,
+   "dx": 0.12,
+   "dz": -0.16,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 11.2 m, eksen -0.2 m"
+  },
+  {
+   "x": -4173.46,
+   "z": -2877.74,
+   "dx": -0.36,
+   "dz": 0.48,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 11.2 m, eksen +0.6 m"
+  },
+  {
+   "x": -4133.47,
+   "z": -2847.73,
+   "dx": -1.08,
+   "dz": 1.44,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 10.4 m, eksen +1.8 m",
+   "g": 6.5
+  },
+  {
+   "x": -4093.48,
+   "z": -2817.72,
+   "dx": -0.96,
+   "dz": 1.28,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 9.6 m, eksen +1.6 m"
+  },
+  {
+   "x": -4053.85,
+   "z": -2787.23,
+   "dx": -0.78,
+   "dz": 1.04,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 10 m, eksen +1.3 m"
+  },
+  {
+   "x": -3975.37,
+   "z": -2725.21,
+   "dx": -0.36,
+   "dz": 0.48,
+   "not": "Büyük Ağrı Cad.: parsel cepheleri arası 10.5 m, eksen +0.6 m"
   }
  ]
 }
