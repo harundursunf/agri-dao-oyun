@@ -256,6 +256,8 @@ export function konusmaSistemi(ctx) {
     return kaynak;
   }
   function sesSiddeti() {
+    // tanıtım çekimi (yalnız tanitim dalı): sahte saatte ses gerçek zamanda çalar; baş sallama sesin önceden ölçülmüş zarfından
+    if (window.__sahteSiddet) return satir ? window.__sahteSiddet(satir.id, satir.t) : 0;
     if (!analiz || !caliyor) return 0;
     analiz.getByteTimeDomainData(analizVeri);
     let t = 0; for (let i = 0; i < analizVeri.length; i++) { const v = (analizVeri[i] - 128) / 128; t += v * v; }

@@ -16,6 +16,7 @@ export function yayaKipiKur(ctx) {
   const karakter = cizimKarakter.grup ? secimliKarakterKur(cizimKarakter) : cizimKarakter;
   karakter.grup.visible = false;
   ctx.sahne.add(karakter.grup);
+  window.__yayaKarakter = karakter; // tanıtım çekimi (yalnız tanitim dalı): GLB yüklendi mi
 
   // Çay ocağı servisi için elde taşınan bakır çay tepsisi + 2 ince belli bardak
   const T = ctx.THREE;
@@ -119,8 +120,18 @@ export function yayaKipiKur(ctx) {
       }
 
       // WASD kameraya göre hareket yönü
-      const ileri = (g.basili.gaz ? 1 : 0) - (g.basili.fren ? 1 : 0);
-      const yan = (g.basili.sol ? 1 : 0) - (g.basili.sag ? 1 : 0);
+      let ileri = (g.basili.gaz ? 1 : 0) - (g.basili.fren ? 1 : 0);
+      let yan = (g.basili.sol ? 1 : 0) - (g.basili.sag ? 1 : 0);
+      // tanıtım çekimi (yalnız tanitim dalı, araclar/tanitim-cek.mjs): betik karakteri yol noktalarından yürütür,
+      // dururken yavaşça bir yöne döndürür. { yol: [[x, z]…], hiz (m/sn), donus (yürürken dönüş hızı), bak (yön), donHiz }
+      const sn = window.__yayaSinema;
+      let hizCarpan = 1;
+      if (sn) {
+        while (sn.yol?.length && Math.hypot(sn.yol[0][0] - x, sn.yol[0][1] - z) < (sn.yol.length > 1 ? 0.7 : 0.12)) sn.yol.shift();
+        if (sn.yol?.length) { kamYon = Math.atan2(sn.yol[0][0] - x, sn.yol[0][1] - z); ileri = 1; yan = 0; hizCarpan = (sn.hiz ?? 2.7) / 2.7; }
+        else { ileri = 0; yan = 0; }
+        if (sn.bak !== undefined && !sn.yol?.length) { const f = Math.atan2(Math.sin(sn.bak - yon), Math.cos(sn.bak - yon)); yon += f * Math.min(1, dt * (sn.donHiz ?? 2.5)); }
+      }
       const kosuyor = !!g.basili.kos && nefes > 8 && (ileri !== 0 || yan !== 0);
 
       // İrtifaya bağlı nefes/dayanıklılık (yükseklik arttıkça daha hızlı tükenir, durunca dolar)
@@ -142,6 +153,7 @@ export function yayaKipiKur(ctx) {
         if (egim > 1.25) tabanHiz = 0; // tırmanılamaz uçurum
         else if (egim > 0.26) tabanHiz *= Math.max(0.24, 1 - (egim - 0.26) * 0.80);
         if (nefes < 10) tabanHiz *= 0.55; // nefes nefese: yavaşla
+        tabanHiz *= hizCarpan;
 
         // Nefes tüketimi (yokuş yukarı veya koşarken; yüksek irtifada hızlanır)
         const yuk = (kosuyor ? 12 : 0) + (egim > 0.10 ? egim * 18 : 0) + (y > 3500 ? 2.5 : 0);
@@ -155,7 +167,7 @@ export function yayaKipiKur(ctx) {
         const hedefYon = Math.atan2(dx, dz);
         let fark = hedefYon - yon;
         fark = Math.atan2(Math.sin(fark), Math.cos(fark));
-        yon += fark * Math.min(1, dt * 11);
+        yon += fark * Math.min(1, dt * (sn?.donus ?? 11));
       } else {
         hiz *= Math.exp(-14 * dt);
         if (hiz < 0.04) hiz = 0;

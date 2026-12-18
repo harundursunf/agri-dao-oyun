@@ -9,7 +9,7 @@
 //   --boyut 1080x1920    görüntü boyutu (dikey 9:16; --kareler için varsayılan 540x960)
 // Bu bilgisayarda (Edge, ekran kartı): YEREL=1 node araclar/tanitim-cek.mjs --video
 // Sunucuda (yazılım WebGL, kare başına ~1-3 sn): node araclar/uzak.mjs "npm i --no-save playwright@1 && npx playwright install --with-deps chromium && node araclar/tanitim-cek.mjs --kareler" --dal tanitim
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -45,6 +45,159 @@ const DAG_YOLU = [[11204, 5461], [10520, 1717]]; // Gürbulak yolunun kuzeye dö
 // gece: araba caddede bize doğru gelir; kamera önünde, yol ortasında, yerde sabit
 const GECE_YON = yon(...CADDE), GECE_BAS = ara(...CADDE, 0.25);
 const GECE_KAM = [GECE_BAS[0] + Math.sin(GECE_YON) * 38 + Math.cos(GECE_YON) * 1.6, GECE_BAS[1] + Math.cos(GECE_YON) * 38 - Math.sin(GECE_YON) * 1.6]; // araba 25 m yol alır, ~12 m kala biter
+// ---- Kafe Reels'i (2026-12-17): Seyir Teras Kafe'de (sarayın karşısındaki yamaç) gün batımı. Kırmızı araba kafenin girişine
+// burnu saraya dönük park etmiş; adam terasın çitinde saraya bakıp düşünür, döner, arabaya yürür, araba yokuştan iner.
+// Kafe çerçevesi (ornek/saray-cevre-veri.js): u uzun eksen, v saraya doğru. 'taban': yükseklikler terasın kotuna göre.
+const KO = [110, 149], KU = [0.974, -0.225], KV = [-0.225, -0.974];
+const KD = (u, v) => [KO[0] + u * KU[0] + v * KV[0], KO[1] + u * KU[1] + v * KV[1]];
+const KAFE_YON = Math.atan2(KV[0], KV[1]), KAFE_YAN = Math.atan2(KU[0], KU[1]);
+const SARAY_BAK = [15, 5];                                  // sarayın kubbe ve minare yanı (bakış)
+const ADAM = KD(-2.8, 8.55), ADAM_YON = yon(KD(-2.8, 8.55), SARAY_BAK); // terasın ön çitinde, iki ağacın arasında
+const AD = (ileri, sag) => [ADAM[0] + Math.sin(ADAM_YON) * ileri - Math.cos(ADAM_YON) * sag, ADAM[1] + Math.cos(ADAM_YON) * ileri + Math.sin(ADAM_YON) * sag];
+const PARK = [...KD(0, -3.6), KAFE_YON];                    // terasın girişinde (köşkün önü), burnu saraya
+const PARK_YON = yon(PARK, SARAY_BAK);                      // arabadan saraya
+const PK = (ileri, sag) => [PARK[0] + Math.sin(PARK_YON) * ileri - Math.cos(PARK_YON) * sag, PARK[1] + Math.cos(PARK_YON) * ileri + Math.sin(PARK_YON) * sag]; // arabadan saraya doğru çizgi
+const KAFE_YOLU = [[105.7, 161], [102.7, 161.4], [99.8, 161.9], [96.8, 162.3], [94, 162.8], [91.1, 163.4], [88.2, 164.1], [85.9, 164.8], [83.2, 166.2],
+  [80.6, 167.8], [79.2, 168.6], [77.2, 170.8], [75.2, 173.1], [73.2, 175.3], [71.2, 177.5], [69.1, 179.8], [67.1, 182.2], [65.2, 184.5], [63.2, 186.8],
+  [61.3, 189.1], [59.3, 191.6], [57.2, 194.1], [55.3, 196.4], [53.4, 198.8], [51.4, 201]]; // kafeden inen yol: asfaltın ortası, 3 m'de bir (yol 3,5–4 m: seyrek noktada otopilot virajı kesip duvara sürtüyordu)
+const XYZ = (p, h) => [p[0], h, p[1]];
+const KAFE_ORTAK = { trafikYok: true, saat: Number(process.env.KAFE_SAAT ?? 18.9), hava: 'acik', arac: 'luks' };
+const KAFE_SAHNELERI = [
+  // 1) açılış: sarayın üstünde dar plan, geri ve yukarı çekilir: omzunun üstünden adam belirir (sırtı dönük, düşünceli)
+  { id: 'kAcilis', ...KAFE_ORTAK, kolBagli: true, sure: 4.5, park: PARK, yaya: [...ADAM, ADAM_YON],
+    kam: { tip: 'sabit', taban: KO, bas: { poz: XYZ(AD(-0.9, 0.6), 1.72), bak: XYZ(SARAY_BAK, -12), fov: 26 },
+      son: { poz: XYZ(AD(-4.2, 0.45), 2.4), bak: XYZ(SARAY_BAK, -12), fov: 44 } } },
+  // poz denemesi (videoda yok): önden ve çaprazdan yakın plan
+  { id: 'kPoz', ...KAFE_ORTAK, kolBagli: true, sure: 1, park: PARK, yaya: [...ADAM, ADAM_YON],
+    kam: { tip: 'sabit', taban: KO, bas: { poz: XYZ(AD(2.3, 0.2), 1.5), bak: XYZ(ADAM, 1.25), fov: 34 }, son: { poz: XYZ(AD(2.3, 0.2), 1.5), bak: XYZ(ADAM, 1.25), fov: 34 } } },
+  { id: 'kPoz2', ...KAFE_ORTAK, kolBagli: true, sure: 1, park: PARK, yaya: [...ADAM, ADAM_YON],
+    kam: { tip: 'sabit', taban: KO, bas: { poz: XYZ(AD(1.2, -1.9), 1.6), bak: XYZ(ADAM, 1.2), fov: 34 }, son: { poz: XYZ(AD(1.2, -1.9), 1.6), bak: XYZ(ADAM, 1.2), fov: 34 } } },
+  // 2) havadan, arabanın arkasından: terasın girişinde park etmiş kırmızı araba, çitte adam, ileride saray
+  { id: 'kKus', ...KAFE_ORTAK, kolBagli: true, sure: 3.5, park: PARK, yaya: [...ADAM, ADAM_YON],
+    kam: { tip: 'sabit', taban: KO, bas: { poz: XYZ(PK(-22, 0.8), 20), bak: XYZ(PK(48, -1), -10), fov: 50 },
+      son: { poz: XYZ(PK(-15, 0.6), 13), bak: XYZ(PK(48, -1), -10), fov: 50 } } },
+  // 3) arkasından: son bir kez bakar, döner, kameranın yanından geçip arabaya yürür (kamera hafifçe onu izler)
+  { id: 'kDon', ...KAFE_ORTAK, kolBagli: true, sure: 4.0, park: PARK, yaya: [...ADAM, ADAM_YON],
+    yuru: { bas: 0.3, hiz: 1.45, donus: 3.5, yol: [KD(-1.7, 8.05), KD(-0.6, 7.45), KD(0.3, 7.7), KD(2.2, 7.75), KD(4.6, 7.72)] }, // çit boyunca sağa: kadrajdan çıkar
+    kam: { tip: 'sabit', taban: KO, bas: { poz: XYZ(AD(-3.6, 0.1), 1.72), bak: XYZ(SARAY_BAK, -12), fov: 50 },
+      son: { poz: XYZ(AD(-3.4, 0.1), 1.72), bak: XYZ(SARAY_BAK, -12), fov: 50 } } },
+  // 4) arabanın arkasından, alçaktan (04 plaka): adam terastan arabanın önünü dolaşıp sürücü kapısına gelir
+  { id: 'kKapi', ...KAFE_ORTAK, sure: 5.5, park: PARK, yaya: [...KD(1.6, 1.4), yon(KD(1.6, 1.4), KD(1.0, -0.2))],
+    yuru: { bas: 0, hiz: 1.45, donus: 4, bak: KAFE_YAN, yol: [KD(1.0, -0.1), KD(-1.55, -0.6), KD(-1.65, -2.9)] }, // arabanın burnundan dışarıdan dolanır
+    kam: { tip: 'sabit', taban: KO, bas: { poz: XYZ(KD(-2.4, -8.6), 2.0), bak: XYZ(KD(-0.6, -0.5), 1.0), fov: 46 },
+      son: { poz: XYZ(KD(-2.2, -8.0), 1.9), bak: XYZ(KD(-0.8, -1.0), 1.0), fov: 46 } } },
+  // 5) araba yokuştan iner: kamera önünde, alçakta, arabayla birlikte geri geri gider (arkada kafe)
+  { id: 'kKalk', ...KAFE_ORTAK, sure: 3.0, git: [...ara(KAFE_YOLU[0], KAFE_YOLU[1], 0.15), yon(KAFE_YOLU[0], KAFE_YOLU[1])],
+    surus: { gaz: true, oncedenKare: 20, hizSinir: 28, yol: KAFE_YOLU, ileri: 7, esik: 0.03 },
+    kam: { tip: 'arac', bas: { poz: [6.5, 0.75, -0.6], bak: [0, 0.55, 0], fov: 42 }, son: { poz: [9, 1.1, 0.8], bak: [0, 0.6, 0], fov: 42 } } },
+  // 6) kapanış: kamera yolda arabanın ardından yükselir, kafenin üstünden saraya döner (gün batımında geniş plan)
+  { id: 'kSon', ...KAFE_ORTAK, sure: 7.0, git: [...ara(KAFE_YOLU[0], KAFE_YOLU[1], 0.15), yon(KAFE_YOLU[0], KAFE_YOLU[1])],
+    surus: { gaz: true, oncedenKare: 20, hizSinir: 22, yol: KAFE_YOLU, ileri: 7, esik: 0.03 },
+    kam: { tip: 'sabit', taban: KO, akici: true, bas: { poz: [105.5, 3.5, 161.6], bak: [88, -3, 164.5], fov: 50 }, son: { poz: [106.6, 31.5, 151.2], bak: [15, -16, 5], fov: 49 },
+      kareler: [{ t: 0, poz: [105.5, 3.5, 161.6], bak: [88, -3, 164.5], fov: 50, arac: 0.6 }, { t: 0.43, poz: [103, 13, 159.5], bak: [82, -7, 167], fov: 52, arac: 1 },
+        { t: 0.86, poz: [106, 30, 152], bak: [15, -16, 5], fov: 50, arac: 0 }, { t: 1, poz: [106.6, 31.5, 151.2], bak: [15, -16, 5], fov: 49, arac: 0 }] } },
+];
+
+// ---- 2. Reels "Rota: Starbucks Doğubayazıt" (2026-12-17): ilk videodan sonra eklenenler (motor, kokpit, saray içi, zindan),
+// Iğdır yolu ve büfede Apo'nun öğüdü. Yerel çerçeveler oyundan okunur (T: saray dunyaya/yAvlu, büfe CAY_OCAGI), açılıştan sonra kurulur.
+// Büfe yereli: +z yola (batı), −x kuzey (Iğdır), +x güney; cephe z = 0, yol ekseni z = 14, doğu şeridi z = 11,8.
+const SB_RENK = '#0b0b0d'; // Hiper Sport'un kendi rengi: siyah (kullanıcı: "o siyah motoru sür")
+// Apo sohbeti: cümle seslerinin zarfı (1/30 sn RMS, konusma.js sesSiddeti ölçeğinde): sahte saatte baş sallama sesle uyuşsun
+const ZARF = {};
+for (const id of ['sus', 'o15', 'a23', 'a31b', 'a31', 'o14', 'a32']) {
+  const f = path.join(KOK, 'ornek', 'ses', 'konusma', 'cay-ocagi', `${id}.mp3`);
+  if (!fs.existsSync(f)) continue;
+  const pcm = execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-ac', '1', '-ar', '8000', '-f', 's16le', '-'], { maxBuffer: 1 << 26 });
+  const n = pcm.length / 2, adim = 8000 / 30, v = [];
+  for (let k = 0; (k + 1) * adim <= n; k++) {
+    let t = 0; const a = Math.floor(k * adim), b = Math.floor((k + 1) * adim);
+    for (let j = a; j < b; j++) { const x = pcm.readInt16LE(j * 2) / 32768; t += x * x; }
+    v.push(Math.round(Math.min(1, Math.sqrt(t / (b - a)) * 5) * 1000) / 1000);
+  }
+  ZARF[id] = v;
+}
+const sbSahneleri = (T) => {
+  const so = T.saray.o, sx = [T.saray.ex[0] - so[0], T.saray.ex[1] - so[1]], sz = [T.saray.ez[0] - so[0], T.saray.ez[1] - so[1]];
+  const SY = (lx, lz) => [so[0] + lx * sx[0] + lz * sz[0], so[1] + lx * sx[1] + lz * sz[1]];  // saray yereli → dünya [x, z]
+  const SP = (lx, ly, lz) => { const [x, z] = SY(lx, lz); return [x, ly, z]; };              // y: avlu kotuna göre (tabanY)
+  const b = T.bufe, cs = Math.cos(b.yon), sn = Math.sin(b.yon);
+  const BY = (lx, lz) => [b.x + lx * cs + lz * sn, b.z - lx * sn + lz * cs];                  // büfe yereli → dünya [x, z]
+  const BP = (lx, ly, lz) => { const [x, z] = BY(lx, lz); return [x, ly, z]; };              // y: büfenin zeminine göre (taban)
+  const KUZEY = b.durak.yon;                                                                   // Iğdır'a (kuzeye) yön
+  const SERIT = (lx) => BY(lx, 11.8);                                                          // doğu şeridi (kuzeye giden)
+  const SERIT_YOL = Array.from({ length: 25 }, (_, i) => SERIT(260 - i * 20));                  // otopilot: güneyden kuzeye
+  const OX = -60000, OZ = 60000, ZY = -2400;
+  const ZP = (x, y, z) => [OX + x, y, OZ + z];                                                 // zindan yereli (tabanY = ZY)
+  const BUFE = { trafikYok: true, saat: 18.35, hava: 'acik' };
+  const av = T.avm;
+  return [
+    // 1) kanca: "STARBUCKS" yazısına yakından başlar, geri çekilir: badanalı büfe, Apo, arkada Ağrı Dağı (gülümseten açılış)
+    { id: 'sKanca', ...BUFE, sure: 3.6, arac: 'hiper', renk: SB_RENK, git: [...SERIT(-60), KUZEY],
+      kam: { tip: 'sabit', taban: [b.x, b.z], bas: { poz: BP(-1.85, 2.62, 6.2), bak: BP(-1.85, 2.62, 0), fov: 48 },
+        son: { poz: BP(0.3, 2.1, 20.5), bak: BP(0.5, 4.3, 0), fov: 50 } } },
+    // 2) AVM önü: Hiper Sport kalkar (kamera önden-yandan alçakta başlar, arkasına geçer)
+    { id: 'sMotor', sure: 3.6, trafikYok: true, saat: 16.2, hava: 'acik', arac: 'hiper', renk: SB_RENK, git: [...ara(...D100, 0.3), yon(...D100)], serit: true, surus: { gaz: true }, // açık yol: park etmiş araba yok
+      kam: { tip: 'arac', bas: { poz: [3.2, 0.45, 1.7], bak: [0, 0.75, 0], fov: 44 }, son: { poz: [-5.5, 1.3, 0.9], bak: [6, 0.9, 0], fov: 50 },
+        kareler: [{ t: 0, poz: [3.2, 0.45, 1.7], bak: [0, 0.75, 0], fov: 44 }, { t: 0.45, poz: [-0.6, 0.65, 2.9], bak: [-0.2, 0.8, 0], fov: 46 }, { t: 1, poz: [-5.5, 1.3, 0.9], bak: [6, 0.9, 0], fov: 50 }] } },
+    // 3) kokpit: Lüks SUV, sürücünün gözünden (direksiyon, gösterge, ön camdan cadde)
+    { id: 'sKokpit', sure: 3.6, trafikYok: true, saat: 16.6, hava: 'acik', arac: 'sportif', renk: '#1d2026', git: [...ara(...CADDE, 0.1), yon(...CADDE)], serit: true,
+      surus: { gaz: true, oncedenKare: 150, hizSinir: 45, otopilotYok: true }, kam: { oyunKabin: true, fov: 94 } }, // oyunun kabin kamerası: oyuncunun gördüğü
+    // kokpit adayları (yalnız kare): oyunun kabin kamerası, üç araç
+    ...[['sKokpitL', 'luks', '#a3121a'], ['sKokpitS', 'sportif', '#1d2026'], ['sKokpitU', 'suv', '#1d2026']].map(([id, arac, renk]) => ({ id, sure: 3.6, trafikYok: true, saat: 16.6, hava: 'acik', arac, renk,
+      git: [...ara(...CADDE, 0.1), yon(...CADDE)], serit: true, surus: { gaz: true, oncedenKare: 150, hizSinir: 45, otopilotYok: true },
+      kam: { oyunKabin: true } })),
+    // 4) saray dıştan: meydanın üstünden taçkapıya alçalan drone, ikindi güneşi
+    { id: 'sSarayEski', sure: 4.2, trafikYok: true, saat: 17.7, hava: 'acik', arac: 'luks', renk: SB_RENK, git: [199, 84, 0],
+      kam: { tip: 'sabit', bakKam: true, bas: { poz: [-DAG_YON[0] * 250, 72, -DAG_YON[1] * 250], bak: [DAG_YON[0] * 650, -118, DAG_YON[1] * 650], fov: 50 },
+        son: { poz: [-DAG_YON[0] * 175 + 12, 46, -DAG_YON[1] * 175 + 8], bak: [DAG_YON[0] * 650, -80, DAG_YON[1] * 650], fov: 50 } } },
+    { id: 'sSarayA', sure: 4.2, trafikYok: true, saat: 17.7, hava: 'acik', arac: 'luks', renk: SB_RENK, git: [199, 84, 0],
+      kam: { tip: 'sabit', bas: { poz: [168, 34, -140], bak: [-5, 10, 0], fov: 46 }, son: { poz: [140, 24, -108], bak: [-5, 10, 0], fov: 46 } } },
+    { id: 'sSarayB', sure: 4.2, trafikYok: true, saat: 17.7, hava: 'acik', arac: 'luks', renk: SB_RENK, git: [199, 84, 0],
+      kam: { tip: 'sabit', bas: { poz: [158, 46, 205], bak: [4, 6, 4], fov: 46 }, son: { poz: [132, 34, 168], bak: [4, 6, 4], fov: 46 } } },
+    { id: 'sSarayC', sure: 4.2, trafikYok: true, saat: 17.7, hava: 'acik', arac: 'luks', renk: SB_RENK, git: [199, 84, 0],
+      kam: { tip: 'sabit', bas: { poz: [150, 40, 62], bak: [12, 10, 8], fov: 46 }, son: { poz: [118, 26, 48], bak: [10, 9, 8], fov: 48 } } },
+    { id: 'sSaray', sure: 4.2, trafikYok: true, saat: 17.7, hava: 'acik', arac: 'luks', renk: SB_RENK, git: [199, 84, 0],
+      kam: { tip: 'sabit', bas: { poz: [150, 62, 82], bak: [2, 4, 4], fov: 46 }, son: { poz: [112, 44, 60], bak: [2, 4, 4], fov: 48 } } },
+    { id: 'sSarayE', sure: 4.2, trafikYok: true, saat: 17.7, hava: 'acik', arac: 'luks', renk: SB_RENK, git: [199, 84, 0],
+      kam: { tip: 'sabit', bas: { poz: [132, 40, 150], bak: [2, 8, 2], fov: 44 }, son: { poz: [104, 30, 120], bak: [2, 8, 2], fov: 46 } } },
+    // 5) saray içi: harem koridorundan üstü açık Tören Salonu'na yürür (kamera salonun içinde, kemerler ve yazıtlar)
+    { id: 'sSarayIc', sure: 4.2, trafikYok: true, saat: 14.5, hava: 'acik', arac: 'luks', renk: SB_RENK, park: [...SY(60, 75), 0],
+      yaya: [...SY(1.5, -26.2), yon(SY(1.5, -26.2), SY(1.5, -31))],
+      yuru: { bas: 0, oncedenKare: 20, hiz: 1.45, donus: 4, yol: [SY(1.5, -30.6), SY(0.2, -33.4), SY(-1.6, -36.2)] },
+      kam: { tip: 'sabit', tabanY: T.saray.y, bas: { poz: SP(-4.4, 2.25, -39.8), bak: SP(1.4, 2.4, -29.5), fov: 56 }, son: { poz: SP(-4.0, 2.15, -39.0), bak: SP(0.6, 2.1, -30.5), fov: 54 } } },
+    // 6) zindan: merdivenin başından, meşale ışığında aşağı iner (arkasından)
+    { id: 'sZindan', sure: 3.0, trafikYok: true, saat: 14.5, hava: 'acik', mod: 'zindan',
+      yuru: { bas: 0, oncedenKare: 50, hiz: 1.3, donus: 4, yol: [[OX, OZ + 2.5], [OX, OZ + 6.3], [OX - 0.1, OZ + 11]] },
+      kam: { tip: 'sabit', tabanY: ZY, mutlak: true, bas: { poz: ZP(0.35, 6.05, -1.05), bak: ZP(-0.05, 1.3, 12), fov: 62 }, son: { poz: ZP(0.25, 5.6, 0.2), bak: ZP(-0.05, 1.2, 13), fov: 62 } } },
+    // 7) Iğdır yolu: motor kuzeye, Ağrı Dağı sağda (kamera solda-arkada, alçak; bakış sağ öne)
+    { id: 'sYol', ...BUFE, sure: 4.2, saat: 18.2, arac: 'hiper', renk: SB_RENK, git: [...SERIT(230), KUZEY], surus: { gaz: true, oncedenKare: 150, hizSinir: 95, yol: SERIT_YOL, ileri: 25, esik: 0.02 },
+      kam: { tip: 'arac', bas: { poz: [0.5, 0.85, -4.6], bak: [0.2, 1.9, 12], fov: 52 }, son: { poz: [-1.2, 1.05, -4.8], bak: [-0.4, 2.2, 12], fov: 52 } } },
+    // 8) varış: yoldan büfeye bakış (arkada dağ), motor sağdan gelip büfenin önünde durur; Apo seslenir (ses kurguda)
+    { id: 'sVaris', ...BUFE, sure: 4.2, arac: 'hiper', renk: SB_RENK, git: [...SERIT(42), KUZEY],
+      surus: { gaz: true, oncedenKare: 150, hizSinir: 30, dur: [...SERIT(5.5), KUZEY], yol: SERIT_YOL, ileri: 12, esik: 0.02 },
+      kam: { tip: 'izle', taban: [b.x, b.z], bas: { poz: BP(-1.2, 1.7, 24.5), bak: [0, 1.6, 1.0], fov: 44 }, son: { poz: BP(-0.9, 1.65, 23.8), bak: [0.6, 2.6, 2.6], fov: 46 } } },
+    // 8b) motordan inmiş, masaya yürür; Apo başını ona çevirir (seslenme sesi kurguda)
+    // Apo'nun omzunun arkasından: adam motordan yola, oradan Apo'ya doğru yürür (arkada siyah motor ve yol)
+    { id: 'sYuru', ...BUFE, sure: 3.2, arac: 'hiper', renk: SB_RENK, park: [...SERIT(0.5), KUZEY], yaya: [...BY(0.4, 8.4), yon(BY(0.4, 8.4), BY(1.8, 5.4))],
+      yuru: { bas: 0, oncedenKare: 30, hiz: 1.45, donus: 4, yol: [BY(1.8, 5.4), BY(2.8, 3.6), BY(3.15, 2.75)] },
+      kam: { tip: 'sabit', taban: [b.x, b.z], bas: { poz: BP(2.35, 1.6, 0.42), bak: BP(1.0, 1.15, 8.0), fov: 50 }, son: { poz: BP(2.4, 1.58, 0.5), bak: BP(1.8, 1.2, 7.0), fov: 50 } } },
+    // 9) sohbet: sus (1,3 sn) → o15 öğüt ister → a23 + a31b (üç öğüt) → o14 teşekkür → a32 "yavaş sür". Her parça kendi açısından
+    //    (atla: sohbet başından, sn); zaman çizelgesi <id>-zaman.json (kurgu sesi ve altyazıyı buna dizer)
+    ...[['sSohbetC1', 0, 2.0, 'C'], ['sSohbetB1', 1.4, 2.9, 'B'], ['sSohbetA', 4.0, 8.9, 'A'], ['sSohbetB2', 12.6, 3.8, 'B'], ['sSohbetC2', 16.4, 3.0, 'C']].map(([id, atla, sure, aci]) => {
+      const K = {
+        A: [{ poz: BP(3.35, 1.36, 3.95), bak: BP(2.05, 1.08, 1.4), fov: 40 }, { poz: BP(3.2, 1.33, 3.65), bak: BP(2.05, 1.08, 1.4), fov: 38 }],
+        B: [{ poz: BP(2.55, 1.3, 3.75), bak: BP(3.55, 1.1, 1.75), fov: 36 }, { poz: BP(2.62, 1.29, 3.55), bak: BP(3.55, 1.1, 1.75), fov: 34 }],
+        C: [{ poz: BP(1.3, 1.25, 11.3), bak: BP(1.5, 2.72, 0), fov: 46 }, { poz: BP(1.35, 1.22, 10.5), bak: BP(1.55, 2.62, 0), fov: 46 }],
+      }[aci];
+      return { id, ...BUFE, sure, arac: 'hiper', renk: SB_RENK, park: [...SERIT(0.5), KUZEY], yaya: [...BY(2.7, 2.6), b.yon + Math.PI],
+        sohbet: { atla, soyle: ['sus', 'o15', 'a23', 'a31b', 'o14', 'a32'] }, kam: { tip: 'sabit', taban: [b.x, b.z], bas: K[0], son: K[1] } };
+    }),
+    // 10) "hêdî bajo" (yavaş sür) der, motor gazı kökler: kamera yolda kuzeyde, alçak; arkada büfe ve Apo, motor yanından geçer
+    { id: 'sKalkis', ...BUFE, sure: 3.0, arac: 'hiper', renk: SB_RENK, git: [...SERIT(-1), KUZEY], surus: { gaz: true, yol: SERIT_YOL, ileri: 12, esik: 0.02 },
+      kam: { tip: 'sabit', taban: [b.x, b.z], bas: { poz: BP(-16, 1.1, 13.1), bak: BP(-1, 2.4, 6.0), fov: 64 }, son: { poz: BP(-16, 1.1, 13.1), bak: BP(-1.5, 2.3, 6.4), fov: 64 } } },
+  ];
+};
+
 const SAHNELER = [
   // açılış: gün doğarken kırmızı araba Ağrı Dağı'na giden yolda. Kamera arka plakada alçaktan başlar, yükselir: önde dağ ve doğan güneş
   { id: 'acilis', sure: 2.0, saat: 5.9, hava: 'acik', arac: 'luks', git: [...ara(...DAG_YOLU, 0.3), yon(...DAG_YOLU)], serit: true, surus: { gaz: true, oncedenKare: 120 },
@@ -141,6 +294,7 @@ const SAHNELER = [
   { id: 'hUst', trafikYok: true, sure: 8.5, saat: 21.5, hava: 'yagmur', arac: 'luks', git: [...ara(...CADDE, 0.16), yon(...CADDE)], serit: true, surus: { gaz: true, oncedenKare: 150, hizSinir: 50, fren: [[0.78, 0.93]] },
     kam: { tip: 'arac', bas: { poz: [-8, 3.5, 0], bak: [8, 0.5, 0], fov: 50 }, son: { poz: [-24, 34, 0], bak: [22, 0, 0], fov: 52 },
       kareler: [{ t: 0, poz: [-8, 3.5, 0], bak: [8, 0.5, 0], fov: 50 }, { t: 0.5, poz: [-14, 14, 0], bak: [14, 0, 0], fov: 50 }, { t: 1, poz: [-24, 34, 0], bak: [22, 0, 0], fov: 52 }] } },
+  ...KAFE_SAHNELERI,
 ];
 
 // ---- tarayıcı ve oyun ----
@@ -166,6 +320,15 @@ try {
   await sayfa.waitForFunction(() => window.__oyun?.menu === 'kapali', null, { timeout: 120000 });
   await sayfa.evaluate(() => window.__oyun.koyYukle());
   console.log(`oyun açıldı (${sure(t0)})`);
+  { // 2. Reels: saray ve büfe çerçeveleri oyundan (sahneler bunlarla kurulur)
+    const T = await sayfa.evaluate(async () => {
+      const u = window.__sahne.getObjectByName('saray')?.userData;
+      const { CAY_OCAGI } = await import('/cay-ocagi.js');
+      const { AVM } = await import('/avm.js');
+      return { saray: { o: u.dunyaya(0, 0), ex: u.dunyaya(1, 0), ez: u.dunyaya(0, 1), y: u.yAvlu }, bufe: { x: CAY_OCAGI.x, z: CAY_OCAGI.z, yon: CAY_OCAGI.yon, durak: CAY_OCAGI.durak }, avm: AVM.baslangic };
+    });
+    SAHNELER.push(...sbSahneleri(T));
+  }
 
   // arayüzü gizle: yalnız oyun tuvali görünür; mini harita gibi küçük tuvaller de gizlenir
   await sayfa.addStyleTag({ content: 'body *:not(canvas){visibility:hidden!important} canvas{visibility:visible!important} canvas.gizli{visibility:hidden!important}' });
@@ -185,6 +348,7 @@ try {
       const p = o.geometry?.parameters;
       if (o.isMesh && o.geometry.type === 'CylinderGeometry' && p.height === 28 && p.radiusTop === 1.4 && o.parent?.parent) gizle.push(o.parent.parent);
       if (/^(sofor_isaret|taksi_hedef|kurye_rota_3b)$/.test(o.name)) gizle.push(o);
+      if (o.isMesh && o.geometry.type === 'CylinderGeometry' && p.height === 260 && p.radiusTop === 3) gizle.push(o); // eski hedef ışığı (sahne.js, sarayda)
     });
     window.__sinemaKam = (kam, dt, k) => {
       for (const g of gizle) g.visible = false;
@@ -192,12 +356,16 @@ try {
       // sürücü: GLB sürücü yalnız sürüş güncellemesi her karede çağrılırsa görünür (park hâlinde gizlenir); zorla göster
       // (GLB sürücü çekimde görünmüyor; modeldeki çizim sürücü parçaları — surucu_govde, _kafa, _onkol, _eller — açılır)
       const kipAd = window.__oyun?.kip;
+      if (window.__sinemaAyar?.oyunKabin) { // oyunun kabin kamerası (kabin.js): oyuncunun gördüğünün aynısı; dikey kadrajda görüş açısı geniş (fov)
+        const f = window.__sinemaAyar.fov; if (f && Math.abs(kam.fov - f) > 0.01) { kam.fov = f; kam.updateProjectionMatrix(); }
+        return;
+      }
       if (kipAd === 'minibus' && window.__sinemaYolcu) window.__sofor?.kip?.model?.yolcuAyarla?.(window.__sinemaYolcu);
       if (kipAd === 'arac' || kipAd === 'minibus') {
         const m = kipAd === 'arac' ? window.__araba?.model : window.__sofor?.kip?.model;
         if (m && m !== window.__surucuModel) { window.__surucuModel = m; window.__surucuParca = []; m.grup.traverse((o) => { if (/^surucu_/.test(o.name)) window.__surucuParca.push(o); }); }
         for (const o of window.__surucuParca ?? []) o.visible = !(window.__gozYakin && o.name === 'surucu_kafa'); // kendi gözünden bakışta baş gizli
-      }
+      } else if (kipAd === 'yaya') for (const o of window.__surucuParca ?? []) o.visible = false; // park etmiş arabada sürücü yok (adam dışarıda)
       const a = window.__sinemaAyar; if (!a) return;
       if (window.__yumusakAyar !== a) { window.__yumusakAyar = a; window.__yk = { ...window.__sinemaK }; } // sahne başında sıfırla
       { const y = window.__yk, h = window.__sinemaK, al = 0.12, ad = Math.atan2(Math.sin(h.yon - y.yon), Math.cos(h.yon - y.yon));
@@ -213,7 +381,7 @@ try {
             if (!Array.isArray(p1)) return f(p0, p1, p2, p3);
             if (ad === 'poz' && p1.every((v, k) => v === p2[k])) return p1; // bekleme
             return p1.map((_, k) => f(p0[k], p1[k], p2[k], p3[k])); };
-          A = B = { poz: cr('poz'), bak: cr('bak'), fov: cr('fov') };
+          A = B = { poz: cr('poz'), bak: cr('bak'), fov: cr('fov'), pozM: K[0].pozM && cr('pozM'), bakM: K[0].bakM && cr('bakM'), arac: K[0].arac !== undefined ? cr('arac') : undefined };
         } }
       const u = uu * uu * (3 - 2 * uu);
       let poz, bak;
@@ -236,8 +404,11 @@ try {
         poz = karis(A.pozM, B.pozM, u); bak = [k.x + fx * o[0] + rx * o[2], k.y + o[1], k.z + fz * o[0] + rz * o[2]];
       } else if (a.tip === 'sepet') { // araçla birlikte (dünya eksenlerinde kayık), bakış dünyada bir noktaya (balondan dağa)
         const o = karis(A.poz, B.poz, u); poz = [k.x + o[0], k.y + o[1], k.z + o[2]]; bak = karis(A.bak, B.bak, u);
-      } else { poz = karis(A.pozM, B.pozM, u); bak = karis(A.bakM, B.bakM, u); }
-      poz[1] = Math.max(poz[1], window.__zemin.y(poz[0], poz[2]) + 0.5); // yamaçta kamera toprağın altına inmesin
+      } else { poz = karis(A.pozM, B.pozM, u); bak = karis(A.bakM, B.bakM, u);
+        // arac (0..1, karelerde): bakış araca doğru kayar (kamera yükselirken arabayı kadrajda tutar)
+        const w = A.arac === undefined ? 0 : A.arac + ((B.arac ?? A.arac) - A.arac) * u;
+        if (w > 0) bak = karis(bak, [k.x, k.y + 0.8, k.z], Math.min(1, w)); }
+      if (!a.mutlak) poz[1] = Math.max(poz[1], window.__zemin.y(poz[0], poz[2]) + 0.5); // yamaçta kamera toprağın altına inmesin (zindan: mutlak)
       const fov = A.fov + (B.fov - A.fov) * u;
       if (Math.abs(kam.fov - fov) > 1e-3) { kam.fov = fov; kam.updateProjectionMatrix(); }
       window.__gozYakin = gozYakin;
@@ -294,7 +465,12 @@ try {
     if (sr._durdu) { await tus('KeyW', false); await tus('Space', true); return; }
     if (sr.hizSinir) await tus('KeyW', k.hiz < sr.hizSinir);
   };
+  const yuruBaslat = async (s) => {
+    s._yuru = true;
+    await sayfa.evaluate((y) => { window.__kolBagli = false; window.__yayaSinema = { yol: y.yol.map((p) => [...p]), hiz: y.hiz, donus: y.donus, bak: y.bak }; }, s.yuru);
+  };
   const adim = async (s, ms) => {
+    if (s.yuru && !s._yuru && s._cekim && (s._u ?? 0) >= s.yuru.bas) await yuruBaslat(s); // yaya yürüyüşü (ornek/kipler/yaya.js __yayaSinema)
     if (s.surus?.hizSinir || s.surus?.dur || s.surus?.fren) await surusKontrol(s.surus, s._u ?? 0);
     if (s.surus?.yol) await otopilot(s.surus);
     await sayfa.clock.runFor(ms);
@@ -310,13 +486,17 @@ try {
       if (mb) window.__sofor.kip.konumla(x, z, y0); else window.__oyun.testGit(x, z, 'arac', y0);
       return { yol, kayma: window.__serit(x0, z0, y0, sol) };
     }, [x0, z0, y0, s.mod === 'minibusYol', s.serit === 'sol']);
-    s.surus = { ...(s.surus ?? {}), yol: r.yol, ileri: 30, esik: 0.02 };
+    s.surus = { ...(s.surus ?? {}), yol: s.surus?.otopilotYok ? null : r.yol, ileri: 30, esik: 0.02 };
     console.log(`  şerit: ${r.kayma.toFixed(1)} m sağa`);
   };
   const sahneler = SAHNELER.map((s) => ({ renk: RENK, plaka: PLAKA, ...s })).filter((s) => !SECILEN?.length || SECILEN.includes(s.id));
   for (const s of sahneler) {
     const t1 = Date.now();
     await birak();
+    if (await sayfa.evaluate(() => window.__konusma?.aktif)) { // önceki sohbet çekimi yarıda kaldıysa kapat
+      await sayfa.evaluate(() => window.__konusma.gec());
+      for (let i = 0; i < 30; i++) await sayfa.clock.runFor(1000 / 60);
+    }
     await sayfa.evaluate(async (s) => {
       const o = window.__oyun;
       window.__hava?.ayarla?.(s.hava, { aninda: true, otomatik: false });
@@ -326,15 +506,27 @@ try {
       else if (s.mod === 'minibus' || s.mod === 'minibusYol') window.__sofor?.minibuseBin();
       else if (s.mod === 'dozer') o.testGit(7900, -13000, 'yaya'); // şantiye yüklenince dozerin yanına geçilir (yeri oyundan okunur)
       else if (s.mod === 'balon') o.testGit(-2398, -2198, 'yaya');
+      else if (s.mod === 'zindan') { // avludaki zindan kapısından iner (oyuncu merdivenin başında)
+        const u = window.__sahne.getObjectByName('saray').userData, zg = u.zindanGirisi, [x, z] = u.dunyaya(zg.lx - 1.6, zg.lz);
+        o.testGit(x, z, 'yaya', 0); o.zindanGir();
+      }
       else if (s.koy) {
         if (o.kip !== 'arazi') o.koyGit(s.koy, 'arazi');
         const y = s.surus?.yol ?? null, i = s.yer ?? 0;
         if (y) window.__arazi?.konumla(y[i][0], y[i][1], Math.atan2(y[i + 1][0] - y[i][0], y[i + 1][1] - y[i][1]));
+      } else if (s.yaya) { // araba park yerinde (bırakıldığı yerde durur), oyuncu yaya
+        if (s.arac) window.__garaj?.aracUygula(s.arac, s.renk, s.plaka);
+        if (s.park) o.testGit(s.park[0], s.park[1], 'arac', s.park[2]);
+        o.testGit(s.yaya[0], s.yaya[1], 'yaya', s.yaya[2]);
       } else { if (s.arac) window.__garaj?.aracUygula(s.arac, s.renk, s.plaka); o.testGit(s.git[0], s.git[1], 'arac', s.git[2]); }
+      window.__yayaSinema = s.yaya ? { bak: s.yaya[2] } : null; // yaya: yerinde durur (yürüyüşü betik başlatır)
+      window.__kolBagli = !!s.kolBagli; // düşünceli duruş: kollar bağlı (ornek/glb-karakter.js)
       if (o.kip === 'arac') window.__araba?.model?.icGorunum?.(false); window.__gozYakin = false; // kabin görünümü kapalı başlar (göze yakın çekimde kanca açar)
       const kam = JSON.parse(JSON.stringify(s.kam));
-      if (kam.tip === 'sabit' || kam.tip === 'izle') for (const p of [kam.bas, kam.son]) {
-        const y = (x, z) => window.__zemin.y(x, z);
+      // taban: [x, z] — bütün yükseklikler o noktanın yüzeyine göre (kafe terası); yoksa her nokta kendi zeminine göre
+      const tabanY = kam.tabanY ?? (kam.taban ? window.__zemin.yuzeyY(kam.taban[0], kam.taban[1]) : null); // tabanY: mutlak (saray avlusu, zindan)
+      if (kam.tip === 'sabit' || kam.tip === 'izle') for (const p of [kam.bas, kam.son, ...(kam.kareler ?? [])]) {
+        const y = (x, z) => tabanY ?? window.__zemin.y(x, z);
         p.pozM = [p.poz[0], y(p.poz[0], p.poz[2]) + p.poz[1], p.poz[2]];
         if (kam.tip === 'sabit') p.bakM = kam.bakKam ? [p.bak[0], p.pozM[1] + p.bak[1], p.bak[2]] : [p.bak[0], y(p.bak[0], p.bak[2]) + p.bak[1], p.bak[2]];
       }
@@ -351,6 +543,28 @@ try {
     }, { ...s, surus: s.surus ? { ...s.surus, yol: s.surus.yol ?? null } : null });
 
     if (s.serit && s.mod !== 'minibusYol') await seritYerlestir(s);
+    { // oyunun kamera kipi: oyunKabin sahnesinde 'Kabin', diğerlerinde kabinden çıkılır (C kamera kiplerini döndürür)
+      const ister = !!s.kam.oyunKabin;
+      for (let i = 0; i < 6; i++) {
+        await sayfa.clock.runFor(1000 / 60);
+        const ad = await sayfa.evaluate(() => window.__kameraAd?.() ?? '');
+        if (ister ? ad === 'Kabin' : ad !== 'Kabin') break;
+        await sayfa.evaluate(() => { dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyC', key: 'c', bubbles: true })); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyC', key: 'c', bubbles: true })); });
+      }
+      if (ister) console.log(`  kamera: ${await sayfa.evaluate(() => window.__kameraAd?.())}`);
+      if (ister && process.env.SURUCU_TANI) { for (let i = 0; i < 120; i++) await sayfa.clock.runFor(1000 / 60);
+        console.log('  sürücü:', await sayfa.evaluate(() => { const o = []; window.__araba.model.grup.traverse((m) => { if (m.isSkinnedMesh || /surucu/.test(m.name)) { let v = m.visible; for (let p = m.parent; p; p = p.parent) v = v && p.visible; o.push(`${m.name || m.type}:${m.visible ? 1 : 0}/${v ? 1 : 0}`); } }); return o.join(' '); }));
+        console.log('  kesme:', await sayfa.evaluate(async () => { const { KESME } = await import('/glb-karakter.js'); const k = KESME.value; const c = window.__kamera?.position ?? null; return JSON.stringify({ k: [k.x, k.y, k.z, k.w].map((v) => +v.toFixed(2)), sahip: !!KESME.sahip }); }));
+        await sayfa.screenshot({ path: path.join(CIK, 'tani-kesmeli.png') });
+        console.log('  konumlar:', await sayfa.evaluate(() => { const r = {}; const f = (v) => v.toArray().map((x) => +x.toFixed(2));
+          const g = window.__araba.model.grup; r.arac = f(g.getWorldPosition(g.position.clone()));
+          g.traverse((m) => { if (m.isSkinnedMesh && m.name === 'govde') { const b = m.skeleton.bones; for (const ad of ['hand_l', 'hand_r', 'head', 'pelvis']) { const k = b.find((x) => x.name === ad); if (k) r[ad] = f(k.getWorldPosition(k.position.clone())); }
+            r.mesh = f(m.getWorldPosition(m.position.clone())); r.bindMode = m.bindMode; r.kemikKok = b[0]?.parent?.name; let p = b[0]; while (p.parent) p = p.parent; r.kokTur = p.type + ':' + p.name; } });
+          const sim = window.__araba.model.direksiyon; if (sim) { sim.updateWorldMatrix(true, false); r.R = sim.userData?.yaricap?.(0); g.traverse((m) => { if (m.isSkinnedMesh && m.name === 'govde') for (const ad of ['hand_l', 'thigh_l', 'calf_l', 'foot_l', 'calf_r']) { const k = m.skeleton.bones.find((x) => x.name === ad); if (k) r['s_' + ad] = f(sim.worldToLocal(k.getWorldPosition(k.position.clone()))); } }); }
+          r.diz = window.__surucuDiz; return JSON.stringify(r); }));
+        await sayfa.evaluate(async () => { const { KESME } = await import('/glb-karakter.js'); KESME._w = KESME.value.w; KESME.value.w = 0; window.__kesmeKapali = true; });
+        await sayfa.screenshot({ path: path.join(CIK, 'tani-kesmesiz.png') }); }
+    }
     if (s.kam.seritKam) { // izle kamerası şerit rotasına göre: arabanın gideceği çizginin önünde ve solunda (araba yanından geçer)
       const sk = s.kam.seritKam, yol = s.surus.yol, i = Math.floor(sk.ileri / 20), t = (sk.ileri % 20) / 20, y0 = s.git[2];
       const p = [yol[i][0] + (yol[i + 1][0] - yol[i][0]) * t, yol[i][1] + (yol[i + 1][1] - yol[i][1]) * t];
@@ -388,9 +602,33 @@ try {
     for (let i = 0; i < n; i++) {
       if (i === n - once) { await tus('KeyW', true); if (s.surus) s.surus._aktif = true; }
       if (s.surus?.yakOnce && i === n - s.surus.yakOnce) await tus('Space', true);
+      if (s.yuru?.oncedenKare && !s._yuru && i === n - s.yuru.oncedenKare) await yuruBaslat(s);
       await adim(s, 1000 / 60);
     }
     const kareMs = Math.round((Date.now() - tk) / n);
+    if (s.yaya || s.mod === 'zindan') { // GLB karakter (MakeHuman) yüklenene dek: yüklenmezse çizim karakter görünür
+      let i = 0; for (; i < 900 && (await sayfa.evaluate(() => window.__yayaKarakter?.gorunen === 'cizim')); i++) await sayfa.clock.runFor(1000 / 60);
+      if (i) console.log(`  karakter: ${await sayfa.evaluate(() => window.__yayaKarakter?.gorunen)} (${i} kare beklendi)`);
+    }
+    if (s.sohbet) { // Apo ile sohbet: akış yalnız istenen cümleler (a31 → o14 → a32), baş sallama sesin zarfından; a31 başında t = 0
+      await sayfa.evaluate(async ([soyle, zarf]) => {
+        const { AKIS, CUMLELER } = await import('/konusmalar/cay-ocagi.js');
+        CUMLELER.sus ??= { kim: 'oyuncu', ku: '', tr: '' }; // 1,3 sn sessizlik: karşılıklı oturup bakışırlar
+        CUMLELER.a31b ??= { kim: 'apo', grup: 'hikaye', ku: 'Rêya mezin bernede, ya ku ne karê te be pirs neke, û hêrsa xwe heta sibê bihêle.', tr: 'Ana yoldan ayrılma, seni ilgilendirmeyeni sorma, öfkeni sabaha bırak.' };
+        AKIS.giris = () => 'tanitim';
+        AKIS.tanitim = { eylem: 'cayKoy', soyle, son: true };
+        window.__zarf = zarf;
+        window.__sahteSiddet = (id, t) => { const z = window.__zarf[id]; return z ? z[Math.min(z.length - 1, Math.max(0, Math.floor(t * 30)))] : 0; };
+      }, [s.sohbet.soyle, ZARF]);
+      await sayfa.keyboard.press('KeyF');
+      let i = 0;
+      for (; i < 900 && (await sayfa.evaluate(() => window.__konusma?.ekran?.satir)) !== s.sohbet.soyle[0]; i++) await sayfa.clock.runFor(1000 / 60);
+      if (i >= 900) throw new Error(`${s.id}: sohbet başlamadı (${await sayfa.evaluate(() => JSON.stringify(window.__oyun.etkilesim))})`);
+      await sayfa.evaluate(() => window.__konusma.satirOrani(0));
+      for (let k = 0; k < Math.round(s.sohbet.atla * 60); k++) await sayfa.clock.runFor(1000 / 60);
+      console.log(`  sohbet: ${i} karede başladı, ${s.sohbet.atla} sn atlandı`);
+    }
+    s._cekim = true;
 
     if (KARELER && !ANLAR.length) {
       await sayfa.evaluate(() => { window.__sinemaU = 1; });
@@ -406,8 +644,9 @@ try {
       if (s.surus?.gaz) { await tus('KeyW', true); s.surus._aktif = true; }
       if (s.surus?.yak) await tus('Space', true);
       if (s.mod === 'minibus') await sayfa.evaluate(() => window.__sofor?.teklifSec(0)); // kapı açılır, köylüler biner
-      let son = null;
+      let son = null; const zaman = [];
       for (let f = 0; f < N; f++) {
+        if (s.sohbet) zaman.push(await sayfa.evaluate(() => window.__konusma?.ekran?.satir ?? null));
         if (f === s.simsekKare) await sayfa.evaluate(() => { const h = window.__hava; let i = 0; while (h.durum().simsek === 0 && i++ < 120) h.guncelle(0.5); });
         s._u = N > 1 ? f / (N - 1) : 1;
         await sayfa.evaluate((u) => { window.__sinemaU = u; }, s._u);
@@ -418,6 +657,7 @@ try {
         } else if (anKare.has(f)) await sayfa.screenshot({ path: path.join(CIK, `${s.id}-${anKare.get(f) + 1}.png`), timeout: 180000 });
       }
       if (ff) { ff.stdin.end(); await bitti; fs.writeFileSync(path.join(CIK, `${s.id}-son.jpg`), son); }
+      if (s.sohbet) fs.writeFileSync(path.join(CIK, `${s.id}-zaman.json`), JSON.stringify({ atla: s.sohbet.atla, fps: FPS, satir: zaman }));
     }
     const d = await sayfa.evaluate(() => ({ kip: window.__oyun.kip, x: window.__oyun.x, z: window.__oyun.z, hiz: Math.round(window.__oyun.hiz) }));
     console.log(`✓ ${s.id.padEnd(7)} (${sure(t1)}; ısınma karesi ${kareMs} ms; kip=${d.kip} x=${d.x} z=${d.z} hız=${d.hiz} km/sa)`);

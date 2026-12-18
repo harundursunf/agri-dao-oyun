@@ -54,28 +54,32 @@ const yukleyici = () => (yukleyiciP ??= Promise.all([
 }));
 const iskeletAraclari = () => (iskeletP ??= import('./lib/jsm/utils/SkeletonUtils.js'));
 
-// Kabin kamerası için kesme küresi: merkezine (kabin gözü) uKesme.w'den yakın parçalardan yalnız kollar ve eller çizilir
-// (köşe özniteliği kolTut: üst kol, ön kol, el ve parmak kemiklerinin deri ağırlıkları toplamı %90'ı geçince). Böylece
-// sürücünün ensesi, gövdesi ve bacakları (dizler) kameranın önünde görünmez. Kollar da gözün 33 cm yakınında kesilir: kesik
+// Kabin kamerası için kesme küresi: merkezine (kabin gözü) uKesme.w'den yakın parçalardan yalnız kollar, eller ve bacaklar
+// çizilir (köşe öznitelikleri kolTut ve bacakTut: kol/el/parmak ya da uyluk/baldır/ayak kemiklerinin deri ağırlıkları). Böylece
+// sürücünün ensesi ve gövdesi kameranın önünde görünmez; dizler ve bacaklar direksiyonun altında görünür (2026-12-18). Kollar da gözün 33 cm yakınında kesilir: kesik
 // omzun dibinde, kameranın hemen altında (görüş alanı dışında) kalır; direksiyon dönüp dirsek kalksa da kol ekranın
 // kenarına kadar kesintisiz görünür. Küre dışındaki karakterler (yayalar) etkilenmez.
 // Bütün GLB karakter malzemeleri ortak; w = 0 iken etkisiz (yaya ve dışarıdan görünüş).
 export const KESME = { value: new THREE.Vector4(0, 0, 0, 0), sahip: null };
 const KOL_TUT = /^(upperarm|lowerarm|hand|(index|middle|ring|pinky|thumb)_0[123])_[lr]$/;
+// Bacaklar da kabinde çizilir (kullanıcı isteği, 2026-12-18): uyluk, baldır, ayak. Kesik kalça kıvrımında, görüş alanının altında
+const BACAK_TUT = /^(thigh|calf|foot|ball)_[lr]$/;
 function kolTutEkle(o) {
   const g = o.geometry, si = g?.attributes?.skinIndex, sw = g?.attributes?.skinWeight;
   if (!o.isSkinnedMesh || !si || !sw || g.attributes.kolTut) return;
-  const tut = o.skeleton.bones.map((b) => KOL_TUT.test(b.name));
-  const d = new Float32Array(si.count);
+  const tut = o.skeleton.bones.map((b) => KOL_TUT.test(b.name)), bac = o.skeleton.bones.map((b) => BACAK_TUT.test(b.name));
+  const d = new Float32Array(si.count), e = new Float32Array(si.count);
   for (let i = 0; i < si.count; i++) {
-    let t = 0;
-    if (tut[si.getX(i)]) t += sw.getX(i);
-    if (tut[si.getY(i)]) t += sw.getY(i);
-    if (tut[si.getZ(i)]) t += sw.getZ(i);
-    if (tut[si.getW(i)]) t += sw.getW(i);
+    let t = 0, u = 0;
+    for (const [k, w] of [[si.getX(i), sw.getX(i)], [si.getY(i), sw.getY(i)], [si.getZ(i), sw.getZ(i)], [si.getW(i), sw.getW(i)]]) {
+      if (tut[k]) t += w;
+      if (bac[k]) u += w;
+    }
     d[i] = Math.min(1, Math.max(0, (t - 0.94) / 0.06)); // 0,5 ⇔ ağırlığın %97si kolda: koltuk altı ve omuz (tişört gövdesi) kesilir
+    e[i] = Math.min(1, Math.max(0, (u - 0.45) / 0.3));  // 0,5 ⇔ ağırlığın %60'ı bacakta: kalça kıvrımına kadar
   }
   g.setAttribute('kolTut', new THREE.BufferAttribute(d, 1));
+  g.setAttribute('bacakTut', new THREE.BufferAttribute(e, 1));
 }
 function kesmeEkle(m) {
   if (m.userData.kesme) return;
@@ -85,13 +89,13 @@ function kesmeEkle(m) {
     onceki?.call(m, sh, r);
     sh.uniforms.uKesme = KESME;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float kolTut;\nvarying vec3 vKesmeDunya;\nvarying float vKolTut;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvKesmeDunya = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvKolTut = kolTut;');
+      .replace('#include <common>', '#include <common>\nattribute float kolTut;\nattribute float bacakTut;\nvarying vec3 vKesmeDunya;\nvarying float vKolTut;\nvarying float vBacakTut;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvKesmeDunya = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvKolTut = kolTut;\nvBacakTut = bacakTut;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vKesmeDunya;\nvarying float vKolTut;\nuniform vec4 uKesme;')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uKesme.w > 0.0) { float kd = distance(vKesmeDunya, uKesme.xyz); if (kd < uKesme.w && (vKolTut < 0.5 || kd < 0.33)) discard; }');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKesmeDunya;\nvarying float vKolTut;\nvarying float vBacakTut;\nuniform vec4 uKesme;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uKesme.w > 0.0) { float kd = distance(vKesmeDunya, uKesme.xyz); if (kd < uKesme.w && ((vKolTut < 0.5 && vBacakTut < 0.5) || kd < 0.33)) discard; }');
   };
-  m.customProgramCacheKey = () => 'glb-karakter-kesme-v3';
+  m.customProgramCacheKey = () => 'glb-karakter-kesme-v4';
   m.needsUpdate = true;
 }
 
@@ -260,6 +264,33 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }) {
     for (const [b, q] of yedek) b.quaternion.copy(q);
     model.updateMatrixWorld(true);
   }
+  // tanıtım çekimi (yalnız tanitim dalı): kollar bağlı düşünceli duruş (window.__kolBagli); dururken rahat duruşun yerine geçer.
+  // Üst kollar aşağı, öne ve içe; ön kollar göğsün önünden karşı tarafa (sol üstte ve önde), eller karşı kolun altına
+  // Ayar (globalThis.__kolBagliAyar) değişirse yeniden kurulur (dururken karıştırıcının çıktısı dinlenme duruşudur)
+  const kolBagli = new Map();
+  let bagAyar;
+  const bagliKur = () => {
+    bagAyar = globalThis.__kolBagliAyar;
+    kolBagli.clear();
+    model.updateMatrixWorld(true);
+    const yedek = new Map([...Object.values(kemik)].map((b) => [b, b.quaternion.clone()]));
+    const mq = new THREE.Quaternion(); model.getWorldQuaternion(mq);
+    const yon = (x, y, z) => new THREE.Vector3(x, y, z).normalize().applyQuaternion(mq);
+    const P = bagAyar ?? { l: [[-0.1, -1, 0.6], [-1, 0.3, 0.3], [-0.5, 0, -0.9]], r: [[-0.1, -1, 0.5], [-1, 0.15, 0.15], [-0.5, -0.1, -0.9]] };
+    for (const [y, s] of [['l', solX], ['r', -solX]]) {
+      const ust = B(`upperarm_${y}`), alt = B(`lowerarm_${y}`), elb = B(`hand_${y}`), orta = B(`middle_01_${y}`);
+      if (!ust || !alt || !elb) continue;
+      const [a, b, c] = P[y];
+      yonelt(ust, alt, dunyaKonum(ust).add(yon(s * a[0], a[1], a[2])));
+      yonelt(alt, elb, dunyaKonum(alt).add(yon(s * b[0], b[1], b[2])));
+      if (orta) yonelt(elb, orta, dunyaKonum(elb).add(yon(s * c[0], c[1], c[2])));
+      for (const k of [ust, alt, elb]) kolBagli.set(k, k.quaternion.clone());
+    }
+    for (const [b, q] of yedek) b.quaternion.copy(q);
+    model.updateMatrixWorld(true);
+  };
+  bagliKur();
+  let bagW = 0;
 
   const loko = LOKO.filter((ad) => K[ad] && bilgi.adim_hizi_m_sn?.[ad] > 0).map((ad) => {
     const v = bilgi.adim_hizi_m_sn[ad], T = K[ad].duration, a = eylem(K[ad]);
@@ -334,7 +365,10 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }) {
 
       // --- rahat duruş + gevşek eller (yerel dönüşler) ---
       const wDur = yer * (1 - wLoko);
+      if (globalThis.__kolBagliAyar !== bagAyar) bagliKur(); // kemikler şu an karıştırıcının temiz çıktısında
       for (const [b, q] of kolHedef) b.quaternion.slerp(q, wDur);
+      bagW += ((globalThis.__kolBagli ? 1 : 0) - bagW) * Math.min(1, adim * 2.5); // tanıtım: kollar bağlı (yavaşça)
+      if (bagW > 0.001) for (const [b, q] of kolBagli) b.quaternion.slerp(q, wDur * bagW);
       for (const [b, q] of el) b.quaternion.slerp(q, 0.8);
 
       // --- nefes, ağırlık aktarma, bakınma (dünya uzayında, model eksenleriyle) ---
@@ -355,6 +389,7 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }) {
         dunyadaDondur(B('neck_01'), _q.setFromAxisAngle(_ey, bak * 0.55));
         dunyadaDondur(B('head'), _q.setFromAxisAngle(_ey, bak * 0.45));
         dunyadaDondur(B('head'), _q.setFromAxisAngle(_ex, egil));
+        if (bagW > 0.001) dunyadaDondur(B('head'), _q.setFromAxisAngle(_ex, 0.1 * bagW * wDur)); // tanıtım: düşünceli, baş hafif önde
       }
 
       // --- ayak kilidi: basan ayak yerinde kalır, hiçbir ayak zeminin altına inmez ---
