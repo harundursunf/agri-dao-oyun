@@ -33,7 +33,8 @@ for (let g = Math.ceil(kutu[0] / 5) * 5; g <= kutu[2]; g += 5) { const [x] = pik
 for (let g = Math.ceil(kutu[1] / 5) * 5; g <= kutu[3]; g += 5) { const [, y] = pik(0, g); const on = g % 10 === 0; svg += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#fff" stroke-opacity="${on ? 0.45 : 0.2}" stroke-dasharray="3 5"/>` + (on ? yazi(2, y - 2, g) + yazi(W - 30, y - 2, g) : ''); }
 const sehir = JSON.parse(fs.readFileSync(path.join(KOK, 'ornek/veri/sehir.json'), 'utf8'));
 const osmYollar = bayrak('--yol') ? sehir.yollar.map((y) => ({ ...y, p: y.p.slice() })) : [];
-const yolSonuc = yollariDuzelt(sehir, [dosya]); // dosyadaki "yollar" düzeltmeleri (oyundaki gibi)
+const yolDosya = path.join(KOK, 'ornek/veri/mahalle/yollar.json');
+const yolSonuc = yollariDuzelt(sehir, [dosya, ...(fs.existsSync(yolDosya) ? [JSON.parse(fs.readFileSync(yolDosya, 'utf8'))] : [])]); // "yollar" düzeltmeleri (oyundaki gibi)
 for (const y of osmYollar) { const uv = yerele(y.p); if (gorunur(uv)) svg += `<path d="${yol(uv).slice(0, -1)}" fill="none" stroke="#ff5a5a" stroke-width="1" stroke-dasharray="4 3"/>`; } // düzeltme öncesi OSM ekseni
 if (bayrak('--yol') || bayrak('--eski')) for (const y of sehir.yollar) { const uv = yerele(y.p); if (!gorunur(uv)) continue; if (bayrak('--yol')) svg += `<path d="${yol(uv).slice(0, -1)}" fill="none" stroke="#ff9a2e" stroke-opacity="0.3" stroke-width="${y.g * S}"/>`; svg += `<path d="${yol(uv).slice(0, -1)}" fill="none" stroke="#ffe14a" stroke-width="1.5"/>`; }
 for (const q of dosya.parcalar) if (q !== parca && q.merkez && q.alan) { const [a, b, c, d] = q.alan, uv = yerele(binaTabani(q, { k: [a, b, c, d] })); if (gorunur(uv)) svg += `<path d="${yol(uv)}" fill="none" stroke="#5ab4ff" stroke-width="1.5"/>`; }

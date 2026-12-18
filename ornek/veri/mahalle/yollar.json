@@ -1,0 +1,15 @@
+{
+ "ad": "yollar",
+ "kaynak": "TKGM parsel cepheleri ve Bing uydu",
+ "parcalar": [],
+ "yollar": [
+  {
+   "x": -4006.8,
+   "z": -3015.8,
+   "dx": 0,
+   "dz": 0,
+   "g": 13,
+   "not": "Rıfkı Başkaya Cd.: parsel cepheleri arası 20,6 m, uyduda asfalt (iki yanda park) ~13 m; AVM ön kaldırımı (avm.js KAPLAMA) buna göre 2,4 m"
+  }
+ ]
+}

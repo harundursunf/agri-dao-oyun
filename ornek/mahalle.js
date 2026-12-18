@@ -5,11 +5,11 @@
 // Alanın içindeki eski binalar (Microsoft tabanı, üretilmiş dolgu, OSM) silinir, yerine parçadaki binalar girer.
 // durum: 'taslak' olan parça oyuna girmez (çizimi bitince 'tamam' yapılır).
 // Bina alanları bina.js SEMA'sıyla aynı; yazılmayanlar varsayilanTanim'dan gelir.
-// Yol düzeltmeleri (dosyanın "yollar" listesi): { parca, u, v, du, dv, g?, s? }. (u, v) parçanın yerel çerçevesinde
+// Yol düzeltmeleri (dosyanın "yollar" listesi): { parca, u, v, du, dv, g?, s? } ya da dünya koordinatıyla { x, z, dx, dz, g?, s? }. (u, v) parçanın yerel çerçevesinde
 //   OSM yol ekseni üstünde bir nokta; (du, dv) eksenin uydudaki gerçek yerine kayması. Kayma çevreye yumuşakça yayılır
 //   (YOL_R metrede sıfıra iner); kavşaklar kopmaz. g / s verilirse noktaya en yakın yol parçasının genişliği / sınıfı.
 // Araçlar: araclar/mahalle-iz.mjs (döndürülmüş uydu görünümü + çizim denetimi).
-export const MAHALLELER = ['ciftepinar'];
+export const MAHALLELER = ['ciftepinar', 'yollar']; // yollar.json: parçaya bağlı olmayan yol düzeltmeleri (x, z, dx, dz, g)
 
 export function parcaDonusum(parca) {
   const [cx, cz] = parca.merkez, a = (parca.aci * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
@@ -37,8 +37,10 @@ const merkez = (p) => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) 
 const YOL_R = 70;
 export function yollariDuzelt(sehir, mahalleler) {
   const kontrol = [];
+  const parcalar = mahalleler.flatMap((m) => m?.parcalar ?? []);
   for (const m of mahalleler) for (const k of m?.yollar ?? []) {
-    const parca = m.parcalar?.find((p) => p.id === k.parca);
+    if (Number.isFinite(k.x) && Number.isFinite(k.z)) { kontrol.push({ x: k.x, z: k.z, dx: k.dx ?? 0, dz: k.dz ?? 0, g: k.g, s: k.s }); continue; } // dünya koordinatı
+    const parca = parcalar.find((p) => p.id === k.parca);
     if (!parca || !Number.isFinite(k.u) || !Number.isFinite(k.v)) continue;
     const D = parcaDonusum(parca), [x, z] = D.dunya(k.u, k.v), [x2, z2] = D.dunya(k.u + (k.du ?? 0), k.v + (k.dv ?? 0));
     kontrol.push({ x, z, dx: x2 - x, dz: z2 - z, g: k.g, s: k.s });
