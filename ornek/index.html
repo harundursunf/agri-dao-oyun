@@ -136,65 +136,92 @@
   /* Dokunmatik kontroller (mobil / APK) */
   /* ---- dokunmatik (telefon/tablet): kipe göre düzen (dok-arac / dok-yaya / dok-diger), çentik için güvenli boşluk ---- */
   /* Görünüş (B düzeni, 2026-12-17): ince beyaz çerçeveli yarı saydam düğmeler, ızgaralı pedallar (fren kırmızı), gerçekçi spor direksiyon */
+  /* Yeni dil (2026-12-18, kullanıcı seçti): bütün düğmeler aynı yarı saydam koyu daire/hap, 1 px ince çizgi, beyaz çizgi ikon;
+     amber yalnız etkin/özel eylemde, yeşil sinyalde. Gerçekçi spor direksiyon ve metal çerçeveli kauçuk pedallar. */
   :root { --dYazi: 'Barlow SC', sans-serif-condensed, var(--yazi); }
   #dokunmatik { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 7; --gl: env(safe-area-inset-left, 0px); --gr: env(safe-area-inset-right, 0px); --gb: env(safe-area-inset-bottom, 0px);
-    --dS: min(44vh, 178px); --dFrenH: min(24vh, 96px); --dGazH: min(34vh, 144px); --dCam: rgba(10,12,16,0.36); --dCer: rgba(255,255,255,0.9); --dAltin: #e8b437; --dKirmizi: #d8352a; }
+    --dS: min(42vh, 168px); --dFrenH: min(27vh, 104px); --dGazH: min(36vh, 140px); --dCam: rgba(14,16,20,0.52); --dCer: rgba(255,255,255,0.16); --dYesil: #3fd47f; }
   html.menu-acik #dokunmatik { display: none !important; } /* ana menü açıkken arkada direksiyon ve pedallar görünmesin */
-  #dokunmatik button { font: 700 12px var(--dYazi); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.65); background: var(--dCam); border: 2px solid var(--dCer); -webkit-tap-highlight-color: transparent; touch-action: none; transition: transform 0.06s, background-color 0.1s; }
-  #dokunmatik button.etkin { transform: scale(0.94); background: rgba(255,255,255,0.3); }
-  #dokunmatik .dYuv { width: 48px; height: 48px; border-radius: 50%; padding: 0; font-size: 10.5px; letter-spacing: 0.03em; }
-  #dokunmatik .dOk { width: 52px; height: 38px; border-radius: 11px; padding: 0; font-size: 16px; letter-spacing: 0; }
-  #dokunmatik .dKirmizi { background: var(--dKirmizi); }
-  #dokunmatik .dKirmizi.etkin { background: #f0584d; }
-  #dokJoy { position: fixed; left: calc(18px + var(--gl)); bottom: calc(14px + var(--gb)); width: min(38vh, 140px); height: min(38vh, 140px); border-radius: 50%; background: radial-gradient(circle, rgba(10,12,16,0.16), rgba(10,12,16,0.42)); border: 2px solid var(--dCer); pointer-events: auto; touch-action: none; }
-  #dokTop { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff, #c4c9d0); box-shadow: 0 3px 8px rgba(0,0,0,0.45); }
-  /* direksiyon: SVG döner; gölgesi dönmeyen ayrı katman (CSS filtresi yok: telefonda her dönüşte yeniden boyanmasın) */
-  #dokDireksiyon { position: fixed; left: calc(12px + var(--gl)); bottom: calc(8px + var(--gb)); width: var(--dS); height: var(--dS); pointer-events: auto; touch-action: none; display: none; }
-  #dokDireksiyon::before { content: ''; position: absolute; inset: 3%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,0.4) 72%, rgba(0,0,0,0)); transform: translateY(6px); }
+  #dokunmatik button { font: 700 11.5px var(--dYazi); letter-spacing: 0.12em; text-transform: uppercase; color: #f4f1ea; background: var(--dCam); border: 1px solid var(--dCer); box-shadow: 0 2px 10px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.06); -webkit-tap-highlight-color: transparent; touch-action: none; transition: transform 0.06s, background-color 0.12s, border-color 0.12s; }
+  #dokunmatik button.etkin { transform: scale(0.93); background: rgba(255,255,255,0.22); }
+  #dokunmatik button svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  #dokunmatik .dIk { width: 44px; height: 44px; border-radius: 50%; padding: 0; display: grid; place-items: center; }
+  #dokunmatik .dIk svg { width: 23px; height: 23px; }
+  #dokunmatik .dIk.sinyal.yanik { background: rgba(26,60,40,0.66); border-color: rgba(63,212,127,0.6); color: var(--dYesil); }
+  #dokunmatik .dIk.sinyal.yanik svg { fill: currentColor; animation: dokSinyal 0.68s steps(1, end) infinite; }
+  @keyframes dokSinyal { 53% { opacity: 0.25; } }
+  #dokunmatik .dIk.farKisa { color: var(--dYesil); border-color: rgba(63,212,127,0.5); }
+  #dokunmatik .dIk.farUzun { color: #5aa7ff; border-color: rgba(90,167,255,0.55); }
+  #dokunmatik .dIk.farKapali { color: rgba(244,241,234,0.45); }
+  #dokJoy { position: fixed; left: calc(18px + var(--gl)); bottom: calc(14px + var(--gb)); width: min(38vh, 140px); height: min(38vh, 140px); border-radius: 50%; background: radial-gradient(circle, rgba(14,16,20,0.14) 40%, rgba(14,16,20,0.46)); border: 1px solid rgba(255,255,255,0.2); box-shadow: inset 0 0 0 9px rgba(255,255,255,0.03), 0 2px 12px rgba(0,0,0,0.25); pointer-events: auto; touch-action: none; }
+  #dokTop { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #4a4d54, #1c1d21 72%); border: 1px solid rgba(255,255,255,0.28); box-shadow: 0 4px 12px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12); }
+  #dokTop::after { content: ''; position: absolute; inset: 31%; border-radius: 50%; border: 1.5px solid rgba(245,176,65,0.85); }
+  /* direksiyon: ilk SVG döner; parlama ve gölge dönmeyen ayrı katman (CSS filtresi yok: telefonda her dönüşte yeniden boyanmasın) */
+  #dokDireksiyon { position: fixed; left: calc(12px + var(--gl)); bottom: calc(6px + var(--gb)); width: var(--dS); height: var(--dS); pointer-events: auto; touch-action: none; display: none; }
+  #dokDireksiyon::before { content: ''; position: absolute; inset: 6%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,0.45) 70%, rgba(0,0,0,0)); transform: translateY(7px); }
   #dokDireksiyon svg { position: relative; width: 100%; height: 100%; will-change: transform; }
-  #dokSurus { position: fixed; left: calc(14px + var(--gl)); bottom: calc(var(--dS) + 16px + var(--gb)); display: none; align-items: center; gap: 8px; pointer-events: auto; touch-action: none; }
-  #dokPedal { position: fixed; right: calc(14px + var(--gr)); bottom: calc(12px + var(--gb)); display: none; align-items: flex-end; gap: 10px; pointer-events: auto; }
-  #dokunmatik .pedal { position: relative; display: block; padding: 8px 8px 24px; border-radius: 10px; background: linear-gradient(180deg, var(--p1), var(--p2)); box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
-  .pedal i { display: block; height: 100%; border-radius: 6px; background: repeating-linear-gradient(180deg, rgba(0,0,0,0.6) 0 6px, rgba(255,255,255,0.1) 6px 9px); box-shadow: inset 0 1px 3px rgba(0,0,0,0.55); pointer-events: none; }
-  .pedal span { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 12.5px; letter-spacing: 0.1em; pointer-events: none; }
-  #dokFren { width: 94px; height: var(--dFrenH); --p1: #e74a3e; --p2: #b3231a; }
-  #dokGaz { width: 62px; height: var(--dGazH); --p1: rgba(62,66,73,0.9); --p2: rgba(24,26,30,0.9); }
-  #dokunmatik .pedal.etkin { transform: translateY(3px) scaleY(0.96); background: linear-gradient(180deg, var(--p2), var(--p1)); box-shadow: 0 1px 4px rgba(0,0,0,0.5); }
-  #dokSag { position: fixed; right: calc(194px + var(--gr)); bottom: calc(12px + var(--gb)); display: grid; grid-template-columns: 100px; gap: 8px; justify-items: center; pointer-events: auto; }
-  #dokSag button { width: 100%; height: 40px; border-radius: 20px; padding: 0 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  #dokunmatik #dokKamera { background: var(--dAltin); color: #1b160f; text-shadow: none; }
-  #dokunmatik #dokKamera.etkin { background: #ffd463; }
-  #dokunmatik #dokEylem:not(.hazir) { opacity: 0.6; }
-  #dokunmatik #dokEylem.hazir { background: var(--dAltin); color: #1b160f; text-shadow: none; animation: dokNabiz 1.2s ease-in-out infinite; }
-  @keyframes dokNabiz { 50% { box-shadow: 0 0 0 5px rgba(232,180,55,0.3); } }
+  #dokDireksiyon svg.ddParla { position: absolute; inset: 0; pointer-events: none; will-change: auto; }
+  #dokSurus { position: fixed; left: calc(18px + var(--gl)); bottom: calc(var(--dS) + 14px + var(--gb)); display: none; align-items: center; gap: 7px; pointer-events: auto; touch-action: none; }
+  #dokPedal { position: fixed; right: calc(12px + var(--gr)); bottom: calc(10px + var(--gb)); display: none; align-items: flex-end; gap: 10px; pointer-events: auto; }
+  #dokunmatik .pedal { position: relative; display: block; padding: 0; border: 0; background: none; box-shadow: none; filter: drop-shadow(0 5px 10px rgba(0,0,0,0.45)); transform-origin: 50% 100%; transition: transform 0.07s; }
+  #dokunmatik .pedal svg { display: block; width: 100%; height: 100%; }
+  #dokFren { width: 84px; height: var(--dFrenH); }
+  #dokGaz { width: 60px; height: var(--dGazH); }
+  #dokunmatik .pedal.etkin { background: none; transform: perspective(260px) rotateX(18deg) scaleY(0.97); filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)) brightness(1.12); }
+  #dokSag { position: fixed; right: calc(180px + var(--gr)); bottom: calc(12px + var(--gb)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: auto; }
+  #dokSag button { height: 44px; border-radius: 22px; padding: 0 16px 0 13px; display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; max-width: 46vw; }
+  #dokSag button svg { width: 20px; height: 20px; flex: 0 0 auto; }
+  #dokSag button span { overflow: hidden; text-overflow: ellipsis; }
+  #dokunmatik #dokEylem:not(.hazir) { opacity: 0.55; }
+  #dokunmatik #dokEylem.ozel { background: var(--alt); border-color: transparent; color: #17130c; box-shadow: 0 4px 16px rgba(245,176,65,0.32), 0 2px 8px rgba(0,0,0,0.3); animation: dokNabiz 1.3s ease-in-out infinite; }
+  @keyframes dokNabiz { 50% { box-shadow: 0 0 0 5px rgba(245,176,65,0.25), 0 2px 8px rgba(0,0,0,0.3); } }
+  #dokunmatik #dokKamera, #dokunmatik #dokElFreni { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  #dokunmatik #dokElFreni.etkin { background: rgba(216,53,42,0.75); border-color: rgba(255,120,110,0.7); transform: none; }
+  #dokunmatik #dokKos.etkin { background: rgba(245,176,65,0.85); color: #17130c; transform: none; }
   #dokMakine { position: fixed; right: calc(124px + var(--gr)); bottom: calc(var(--dGazH) + 22px + var(--gb)); pointer-events: auto; touch-action: none; } /* sağdaki Harita/Telefon/Garaj düğmelerinin solunda */
-  .dokGrup { display: none; grid-template-columns: repeat(4, 60px); gap: 5px; }
-  #dokMakine .dokGrup button { height: 36px; border-radius: 18px; padding: 0 3px; font-size: 10.5px; letter-spacing: 0.02em; text-transform: none; }
+  .dokGrup { display: none; grid-template-columns: repeat(4, 62px); gap: 6px; }
+  #dokMakine .dokGrup button { height: 36px; border-radius: 18px; padding: 0 3px; font-size: 10px; letter-spacing: 0.06em; text-transform: none; }
   #dokYatay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; background: rgba(12,10,8,0.94); color: var(--fg); font: 700 20px var(--yazi); z-index: 30; pointer-events: auto; }
   html.dok-arac #dokDireksiyon, html.dok-arac #dokPedal { display: flex; }
   html.dok-arac #dokJoy, html.dok-arac #dokKos, html.dok-arac #dokZipla { display: none; }
   html.dok-yaya #dokElFreni, html.dok-diger #dokElFreni, html.dok-diger #dokKos, html.dok-diger #dokZipla { display: none; }
-  html.dok-yaya #dokSag, html.dok-diger #dokSag { right: calc(12px + var(--gr)); grid-template-columns: 108px 92px; }
-  #dokunmatik #dokEylem { letter-spacing: 0.02em; font-size: 11.5px; padding: 0 6px; }
-  /* sürüşte: kamera yuvarlak (üstte), eylem altta; el freni frenin üstünde */
-  html.dok-arac #dokKamera { order: -1; width: 50px; height: 50px; border-radius: 50%; padding: 0; font-size: 10px; letter-spacing: 0.02em; }
-  html.dok-arac #dokElFreni { position: fixed; right: calc(86px + var(--gr)); bottom: calc(var(--dFrenH) + 16px + var(--gb)); width: 94px; height: 34px; border-radius: 17px; }
+  html.dok-yaya #dokSag, html.dok-diger #dokSag { right: calc(14px + var(--gr)); bottom: calc(14px + var(--gb)); display: grid; grid-auto-flow: column; grid-template-rows: auto auto; align-items: end; justify-items: end; gap: 10px 8px; }
+  html.dok-yaya #dokEylem, html.dok-diger #dokEylem { grid-row: 1; grid-column: 1 / span 3; justify-self: end; }
+  html.dok-diger #dokEylem { grid-column: 1 / span 1; }
+  html.dok-yaya #dokSag > button:not(#dokEylem), html.dok-diger #dokSag > button:not(#dokEylem) { grid-row: 2; }
+  /* sürüşte: kamera yuvarlak (eylemin üstünde); el freni frenin üstünde */
+  html.dok-arac #dokKamera { order: -1; }
+  html.dok-arac #dokElFreni { position: fixed; right: calc(102px + var(--gr)); bottom: calc(var(--dFrenH) + 22px + var(--gb)); }
   /* telefonda gösterge: klavye ipuçları yok, paneller küçük ve kenar boşluklu */
   html.dok-acik, html.dok-acik body { overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   html.dok-acik #tuslar, html.dok-acik #olcum, html.dok-acik #atif, html.dok-acik kbd { display: none !important; }
   html.dok-acik #ust { top: calc(6px + env(safe-area-inset-top, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); gap: 7px; }
   html.dok-acik #ust small { font-size: 10px; } html.dok-acik #mesafe { font-size: 22px; } html.dok-acik #saatGosterge { font-size: 10px; }
-  html.dok-acik #harita { width: 104px; height: 104px; top: calc(6px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); }
+  html.dok-acik #harita { width: 104px; height: 104px; top: calc(6px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); border: 2px solid rgba(14,16,20,0.9); box-shadow: 0 0 0 1.5px rgba(255,255,255,0.55), 0 3px 12px rgba(0,0,0,0.4); }
   html.dok-acik #etiket { font-size: 11px; }
-  html.dok-acik #sagDugmeler { top: calc(116px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); width: 104px; }
-  /* üç satır (Harita|Telefon, Garaj|Hava, Grafik): gaz pedalının üstüne inmesin */
-  html.dok-acik #sagDugmeler { flex-wrap: wrap; gap: 4px; }
-  html.dok-acik #sagDugmeler button { flex: 1 1 40% !important; height: 32px; padding: 0 2px; border-radius: 16px; border: 1.5px solid rgba(255,255,255,0.85); background: rgba(10,12,16,0.42); color: #fff; font: 700 10.5px var(--dYazi); text-shadow: 0 1px 2px rgba(0,0,0,0.6); white-space: nowrap; overflow: hidden; }
-  html.dok-acik #kaliteBtn { flex-basis: 100% !important; }
-  html.dok-acik #gosterge { top: calc(4px + env(safe-area-inset-top, 0px)); bottom: auto; right: calc(126px + env(safe-area-inset-right, 0px)); gap: 7px; }
-  html.dok-acik #hiz { font-size: 48px; }
-  html.dok-acik #gosterge .gRakim { display: none; }
-  html.dok-acik #gosterge #lambaHud { top: auto; bottom: -17px; }
+  /* sağ üst: Harita, Telefon, Garaj, Ayarlar ikon kutuları (2×2); Hava ve Grafik Ayarlar'ın içinde (dokunmatik.js) */
+  html.dok-acik #sagDugmeler { top: calc(120px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); width: 104px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  html.dok-acik #sagDugmeler > button { height: 44px; padding: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); background: rgba(14,16,20,0.52); box-shadow: 0 2px 10px rgba(0,0,0,0.25); color: #f4f1ea; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 700 8px var(--dYazi); letter-spacing: 0.14em; text-shadow: none; overflow: hidden; }
+  html.dok-acik #sagDugmeler > button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  html.dok-acik #sagDugmeler > button span { opacity: 0.8; }
+  html.dok-acik #sagDugmeler > button.acik { border-color: var(--alt); color: var(--alt); }
+  html.dok-acik #sagAyar { position: absolute; right: calc(100% + 8px); top: 50px; display: none; flex-direction: column; gap: 6px; width: 132px; }
+  html.dok-acik #sagAyar.acik { display: flex; }
+  html.dok-acik #sagAyar button { height: 40px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.16); background: rgba(14,16,20,0.78); color: #f4f1ea; font: 700 10.5px var(--dYazi); letter-spacing: 0.1em; text-transform: uppercase; text-shadow: none; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+  /* hız kadranı: 240° yay (devir), ortada hız, altta vites; yakıt ince çubuk; sinyal ve far durumu düğmelerin üstünde */
+  html.dok-acik #gosterge { top: calc(4px + env(safe-area-inset-top, 0px)); bottom: auto; right: calc(122px + env(safe-area-inset-right, 0px)); width: 104px; height: 122px; display: block; }
+  html.dok-acik #gosterge .ddKadran { position: absolute; left: 0; top: 0; width: 104px; height: 104px; filter: drop-shadow(0 1px 5px rgba(0,0,0,0.5)); }
+  html.dok-acik #hiz { position: absolute; left: 0; right: 0; top: 27px; min-width: 0; text-align: center; font-size: 40px; line-height: 1; }
+  html.dok-acik #gosterge .gYan { position: static; }
+  html.dok-acik #gosterge .birim { position: absolute; left: 0; right: 0; top: 66px; text-align: center; font-size: 8.5px; letter-spacing: 0.24em; opacity: 0.75; }
+  html.dok-acik #vites { position: absolute; left: 50%; top: 88px; transform: translateX(-50%); margin: 0; min-width: 18px; padding: 0 4px; text-align: center; border: 0; background: var(--alt); color: #15130f; font: 700 12px/1.25 var(--yaziDar); text-shadow: none; }
+  html.dok-acik #gosterge .gRakim, html.dok-acik #gosterge #lambaHud, html.dok-acik #yakitSpan { display: none !important; }
+  html.dok-acik #gosterge .ddYakit { position: absolute; left: 14px; right: 14px; top: 114px; display: flex; align-items: center; gap: 5px; }
+  html.dok-acik #gosterge .ddYakit svg { width: 12px; height: 12px; fill: none; stroke: #f4f1ea; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
+  html.dok-acik #gosterge .ddYakit b { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.22); overflow: hidden; }
+  html.dok-acik #gosterge .ddYakit i { display: block; height: 100%; width: 100%; background: #f4f1ea; transition: width 0.4s; }
+  html.dok-acik #gosterge .ddYakit.az i { background: #e5484d; }
+  html.dok-acik.dok-yaya #gosterge { display: none !important; } /* yürürken hız kadranı gereksiz */
   html.dok-acik #etkilesim { visibility: hidden; } /* telefonda eylem düğmesi aynı yazıyı gösteriyor */
   html.dok-acik #santiyeHud { top: calc(40px + env(safe-area-inset-top, 0px)); font-size: 10.5px; max-width: 52vw; padding: 4px 9px; }
   html.dok-acik #rotaBilgi { top: calc(40px + env(safe-area-inset-top, 0px)); }
@@ -407,44 +434,47 @@
 </div>
 <div id="dokunmatik">
   <div id="dokJoy"><div id="dokTop"></div></div>
-  <!-- altı düz spor direksiyon (markasız): deri simit, delikli tutma yerleri ve kırmızı dikiş, kırmızı tepe işareti,
-       piyano siyahı kollar ve gümüş çıtalar, ikili alt kol, ortada Ağrı Dağı silüetli rozet -->
+  <!-- altı düz spor direksiyon (markasız; 2026-12-18 yeni dil): deri simit, delikli tutma yerleri ve amber dikiş, amber tepe işareti,
+       koyu kollar ve krom çıtalar, ikili alt kol, ortada ROTA AĞRI iğnesi. İkinci SVG dönmez: üstteki ışık parlaması hep yukarıda kalır -->
   <div id="dokDireksiyon"><svg viewBox="-100 -100 200 200" aria-label="Direksiyon">
     <defs>
-      <linearGradient id="dDeri" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46484e"/><stop offset="0.45" stop-color="#232428"/><stop offset="1" stop-color="#0e0f11"/></linearGradient>
-      <linearGradient id="dTutus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3c41"/><stop offset="1" stop-color="#1b1c1f"/></linearGradient>
-      <linearGradient id="dGumus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef0f3"/><stop offset="0.5" stop-color="#a3a8b0"/><stop offset="1" stop-color="#5d626a"/></linearGradient>
-      <linearGradient id="dSiyah" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34363b"/><stop offset="0.5" stop-color="#18191c"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient>
+      <linearGradient id="ddDeri" gradientUnits="userSpaceOnUse" x1="0" y1="-92" x2="0" y2="92"><stop offset="0" stop-color="#3a3c41"/><stop offset=".42" stop-color="#202125"/><stop offset="1" stop-color="#111214"/></linearGradient>
+      <pattern id="ddDelik" width="3.1" height="3.1" patternUnits="userSpaceOnUse"><rect width="3.1" height="3.1" fill="#1c1d20"/><circle cx="1.55" cy="1.55" r=".62" fill="#060607"/></pattern>
+      <linearGradient id="ddKol" gradientUnits="userSpaceOnUse" x1="0" y1="-8" x2="0" y2="20"><stop offset="0" stop-color="#4b4e54"/><stop offset=".45" stop-color="#2a2c30"/><stop offset="1" stop-color="#18191c"/></linearGradient>
+      <linearGradient id="ddKrom" gradientUnits="userSpaceOnUse" x1="0" y1="-6" x2="0" y2="8"><stop offset="0" stop-color="#e3e6ea"/><stop offset=".5" stop-color="#8d939b"/><stop offset="1" stop-color="#c7cbd0"/></linearGradient>
+      <radialGradient id="ddGobek" gradientUnits="userSpaceOnUse" cx="0" cy="-14" r="44"><stop offset="0" stop-color="#303236"/><stop offset="1" stop-color="#121315"/></radialGradient>
     </defs>
-    <!-- alt kol: iki gümüş çubuk -->
-    <path d="M-12 20L-8 66H-2L-4 20Z M12 20L8 66H2L4 20Z" fill="url(#dGumus)"/>
-    <!-- simit (dış R 94, iç r 73, altı düz) -->
-    <path d="M-49.36 80A94 94 0 1 1 49.36 80Z M-38.54 62A73 73 0 1 1 38.54 62Z" fill="url(#dDeri)" fill-rule="evenodd" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
-    <!-- tutma yerleri: ayrı deri, delikler, kırmızı dikiş -->
-    <path d="M63.96 -53.67A83.5 83.5 0 0 1 68.4 47.89M-68.4 47.89A83.5 83.5 0 0 1 -63.96 -53.67" fill="none" stroke="url(#dTutus)" stroke-width="19.5"/>
-    <path d="M61.07 -47.71A77.5 77.5 0 0 1 65 42.21M-65 42.21A77.5 77.5 0 0 1 -61.07 -47.71M64.22 -50.18A81.5 81.5 0 0 1 68.35 44.39M-68.35 44.39A81.5 81.5 0 0 1 -64.22 -50.18M67.37 -52.64A85.5 85.5 0 0 1 71.71 46.57M-71.71 46.57A85.5 85.5 0 0 1 -67.37 -52.64M70.53 -55.1A89.5 89.5 0 0 1 75.06 48.75M-75.06 48.75A89.5 89.5 0 0 1 -70.53 -55.1" fill="none" stroke="rgba(0,0,0,0.75)" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="0.01 3.3"/>
-    <path d="M57.15 -47.95A74.6 74.6 0 0 1 61.11 42.79M-61.11 42.79A74.6 74.6 0 0 1 -57.15 -47.95M70.78 -59.39A92.4 92.4 0 0 1 75.69 53M-75.69 53A92.4 92.4 0 0 1 -70.78 -59.39 M56.3 -47.24L71.63 -60.1M60.21 42.16L76.59 53.63M-60.21 42.16L-76.59 53.63M-56.3 -47.24L-71.63 -60.1" fill="none" stroke="#d23a2e" stroke-width="0.9" stroke-dasharray="2.2 1.6"/>
-    <!-- tepe işareti (düz dururken tam üstte) -->
-    <path d="M-7.38 -93.71A94 94 0 0 1 7.38 -93.71L5.73 -72.77A73 73 0 0 0 -5.73 -72.77Z" fill="#d8352a"/>
-    <!-- yan kollar (sol çizilir, sağ aynası): piyano siyahı, gümüş çıta, iki düğme -->
-    <g id="dKol">
-      <path d="M-24 -11L-64 -15Q-75 -15.5 -75 -5V6Q-75 15 -65 16L-24 15Z" fill="url(#dSiyah)" stroke="rgba(255,255,255,0.1)" stroke-width="0.8"/>
-      <path d="M-27 12.5L-69 13.5" stroke="url(#dGumus)" stroke-width="2.4" stroke-linecap="round"/>
-      <rect x="-62" y="-9" width="11" height="8" rx="2" fill="#0b0c0e" stroke="rgba(255,255,255,0.22)" stroke-width="0.6"/>
-      <rect x="-47" y="-9" width="11" height="8" rx="2" fill="#0b0c0e" stroke="rgba(255,255,255,0.22)" stroke-width="0.6"/>
-      <path d="M-58.5 -5H-54.5M-56.5 -7V-3M-43.5 -5H-39.5" stroke="rgba(255,255,255,0.55)" stroke-width="0.8"/>
-    </g>
-    <use href="#dKol" transform="scale(-1 1)"/>
-    <!-- göbek (hava yastığı kapağı) ve rozet -->
-    <path d="M-30 -13Q-30 -24 -19 -24H19Q30 -24 30 -13L28 17Q26 28 14 28H-14Q-26 28 -28 17Z" fill="url(#dSiyah)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
-    <ellipse cx="0" cy="-15" rx="22" ry="5.5" fill="rgba(255,255,255,0.06)"/>
-    <circle cx="0" cy="2" r="9" fill="url(#dGumus)"/>
-    <circle cx="0" cy="2" r="6.6" fill="#141518"/>
-    <path d="M-4.2 5L-1.3 0.4L0 1.9L1.8 -1.2L4.4 5Z" fill="#d4d8de"/>
+    <path d="M-25-7L-76-3Q-80 5-76 14L-25 19Z M25-7L76-3Q80 5 76 14L25 19Z M-17 22L-27 70L-13 72L-5 24Z M17 22L27 70L13 72L5 24Z" fill="url(#ddKol)"/>
+    <path d="M-27 3.2L-74 4.6M27 3.2L74 4.6" stroke="url(#ddKrom)" stroke-width="1.6" opacity=".85"/>
+    <path d="M-12 26L-19.5 68M12 26L19.5 68" stroke="url(#ddKrom)" stroke-width="1.3" opacity=".7"/>
+    <g fill="#111214" stroke="rgba(255,255,255,.13)" stroke-width=".6"><rect x="-62" y="-1.5" width="10" height="9" rx="2.2"/><rect x="-49" y="-1.5" width="10" height="9" rx="2.2"/><rect x="39" y="-1.5" width="10" height="9" rx="2.2"/><rect x="52" y="-1.5" width="10" height="9" rx="2.2"/></g>
+    <path d="M-59 3h4M-46 3h4M-44 1v4M42 3h4M55 3h4" stroke="rgba(255,255,255,.4)" stroke-width=".7" stroke-linecap="round"/>
+    <path d="M-43.3 72A84 84 0 1 1 43.3 72Z" fill="none" stroke="url(#ddDeri)" stroke-width="16.5" stroke-linejoin="round"/>
+    <path d="M-43.3 72A84 84 0 1 1 43.3 72Z" fill="none" stroke="rgba(0,0,0,.6)" stroke-width="1.6" transform="scale(.905)"/>
+    <path d="M-43.3 72A84 84 0 1 1 43.3 72Z" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="1.6" transform="scale(1.097)"/>
+    <path d="M-72.75 42A84 84 0 0 1-72.75-42M72.75-42A84 84 0 0 1 72.75 42" fill="none" stroke="url(#ddDelik)" stroke-width="14"/>
+    <path d="M-67.98 39.25A78.5 78.5 0 0 1-67.98-39.25M67.98-39.25A78.5 78.5 0 0 1 67.98 39.25M-77.5 44.75A89.5 89.5 0 0 1-77.5-44.75M77.5-44.75A89.5 89.5 0 0 1 77.5 44.75" fill="none" stroke="#f5b041" stroke-opacity=".7" stroke-width=".8" stroke-dasharray="1.6 1.5"/>
+    <path d="M-8.78-83.54A84 84 0 0 1 8.78-83.54" fill="none" stroke="#f5b041" stroke-width="16.6"/>
+    <path d="M-31-15Q-31-27-20-27L20-27Q31-27 31-15L28 13Q26 27 12 29L-12 29Q-26 27-28 13Z" fill="url(#ddGobek)" stroke="rgba(255,255,255,.09)" stroke-width=".9"/>
+    <path d="M0-14.5C-5.9-14.5-9.6-10-9.6-5.6-9.6 1-2.7 6.2 0 11.5 2.7 6.2 9.6 1 9.6-5.6 9.6-10 5.9-14.5 0-14.5Z" fill="none" stroke="#f5b041" stroke-width="1.7"/>
+    <path d="M-5.4-2.6-1.3-9.6 1.1-6.2 2.6-8 5.8-2.6Z" fill="#f5b041"/>
+  </svg><svg class="ddParla" viewBox="-100 -100 200 200" aria-hidden="true">
+    <defs><linearGradient id="ddParla" gradientUnits="userSpaceOnUse" x1="-80" y1="0" x2="80" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <path d="M-62.2-62.2A88 88 0 0 1 62.2-62.2" fill="none" stroke="url(#ddParla)" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M-50.9-63.8A81.5 81.5 0 0 1 50.9-63.8" fill="none" stroke="url(#ddParla)" stroke-width="1" opacity=".5"/>
   </svg></div>
   <div id="dokPedal">
-    <button type="button" class="pedal" id="dokFren" data-dok="fren"><i></i><span>FREN</span></button>
-    <button type="button" class="pedal" id="dokGaz" data-dok="gaz"><i></i><span>GAZ</span></button>
+    <button type="button" class="pedal" id="dokFren" data-dok="fren" aria-label="Fren"><svg viewBox="0 0 84 104" preserveAspectRatio="none">
+      <defs><linearGradient id="ddPg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#43464c"/><stop offset="1" stop-color="#1b1c1f"/></linearGradient>
+        <linearGradient id="ddPk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dde2"/><stop offset=".5" stop-color="#7d838b"/><stop offset="1" stop-color="#b5bac1"/></linearGradient></defs>
+      <rect x="2.5" y="2.5" width="79" height="99" rx="10" fill="url(#ddPg)" stroke="url(#ddPk)" stroke-width="1.6"/>
+      <rect x="30" y="2.5" width="24" height="3" rx="1.5" fill="#e0453a"/>
+      <g fill="#0c0d0f" stroke="rgba(255,255,255,.07)" stroke-width=".8"><rect x="11" y="14" width="62" height="7" rx="3.5"/><rect x="11" y="27" width="62" height="7" rx="3.5"/><rect x="11" y="40" width="62" height="7" rx="3.5"/><rect x="11" y="53" width="62" height="7" rx="3.5"/><rect x="11" y="66" width="62" height="7" rx="3.5"/><rect x="11" y="79" width="62" height="7" rx="3.5"/></g>
+    </svg></button>
+    <button type="button" class="pedal" id="dokGaz" data-dok="gaz" aria-label="Gaz"><svg viewBox="0 0 60 140" preserveAspectRatio="none">
+      <rect x="2.5" y="2.5" width="55" height="135" rx="9" fill="url(#ddPg)" stroke="url(#ddPk)" stroke-width="1.6"/>
+      <g fill="#0c0d0f" stroke="rgba(255,255,255,.07)" stroke-width=".8"><rect x="11" y="13" width="7" height="114" rx="3.5"/><rect x="26.5" y="13" width="7" height="114" rx="3.5"/><rect x="42" y="13" width="7" height="114" rx="3.5"/></g>
+    </svg></button>
   </div>
   <div id="dokSag">
     <button type="button" id="dokEylem" data-dok-tik="KeyF">Etkileşim</button>

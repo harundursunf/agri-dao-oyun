@@ -61,9 +61,9 @@ function stilEkle() {
   html.dok-acik #avPanel{bottom:auto;right:auto;text-align:left;top:calc(74px + env(safe-area-inset-top,0px));left:calc(14px + env(safe-area-inset-left,0px))}
   html.dok-acik #avPanel .fs{font-size:28px} html.dok-acik #avPanel .torba{font-size:11px} html.dok-acik #avKilit{display:none!important}
   html.dok-acik #avIz{top:calc(56px + env(safe-area-inset-top,0px))}
-  #avDok button{position:absolute;bottom:0;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(10,12,16,.45);color:#fff;font:800 10.5px var(--dYazi,system-ui);letter-spacing:.03em;text-shadow:0 1px 2px #000;touch-action:none;padding:0}
-  #avDok button.etkin{background:rgba(226,183,74,.85);color:#1b160f;text-shadow:none}
-  #avDok .ates{right:0;width:86px;height:86px;background:rgba(170,40,28,.6);font-size:14px}
+  #avDok button{position:absolute;bottom:0;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(14,16,20,.52);box-shadow:0 2px 10px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06);color:#f4f1ea;font:700 10px var(--dYazi,system-ui);letter-spacing:.1em;text-transform:uppercase;text-shadow:none;touch-action:none;padding:0}
+  #avDok button.etkin{background:var(--alt,#f5b041);border-color:transparent;color:#17130c;text-shadow:none}
+  #avDok .ates{right:0;width:86px;height:86px;background:rgba(190,44,32,.72);border-color:rgba(255,130,120,.45);font-size:13px}
   #avDok .nisan{right:96px;width:66px;height:66px;bottom:4px}
   #avDok .doldur{right:172px;width:54px;height:54px;bottom:8px}
   #avDok .comel{right:234px;width:54px;height:54px;bottom:8px}

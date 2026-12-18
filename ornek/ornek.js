@@ -1287,7 +1287,7 @@ async function basla() {
 
   // ---- ana döngü ----
   const saat = new THREE.Clock(), v = new THREE.Vector3();
-  const etiket = $('etiket'), etkilesimEl = $('etkilesim'), nefesKutu = $('nefesKutu'), nefesDolgu = $('nefesDolgu');
+  const etkilesimEl = $('etkilesim'), nefesKutu = $('nefesKutu'), nefesDolgu = $('nefesDolgu');
   let kareSay = 0, olcumZamani = performance.now(), haritaZamani = 0, sonFps = 0, ilkKare = true, uzunKareSay = 0;
   const _hudSon = Object.create(null);
   const hudYazi = (id, deger) => { const s = String(deger); if (_hudSon[id] !== s) { _hudSon[id] = s; const el = $(id); if (el) el.textContent = s; } };
@@ -1556,14 +1556,7 @@ async function basla() {
 
     // Gösterge
     const mesafe = Math.hypot(hedef.x - k.x, hedef.z - k.z), simdi = performance.now();
-    v.set(hedef.x, hedef.y + 45, hedef.z).project(kamera);
-    if (v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1) {
-      if (_hudSon.etDisp !== 'block') { _hudSon.etDisp = 'block'; etiket.style.display = 'block'; }
-      const ex = Math.round(((v.x + 1) / 2) * innerWidth) + 'px';
-      const ey = Math.round(((1 - v.y) / 2) * innerHeight) + 'px';
-      if (_hudSon.etX !== ex) { _hudSon.etX = ex; etiket.style.left = ex; }
-      if (_hudSon.etY !== ey) { _hudSon.etY = ey; etiket.style.top = ey; }
-    } else if (_hudSon.etDisp !== 'none') { _hudSon.etDisp = 'none'; etiket.style.display = 'none'; }
+    // hedefin dünyada her yerden görünen yüzen adı (#etiket) kaldırıldı (kullanıcı isteği, 2026-12-18); hedef sol üstte yazar
 
     if (!varildi && mesafe < 35) varildi = true; // eski prototipin "saraya ulaştın" kutusu kaldırıldı (kullanıcı isteği)
     if (simdi - haritaZamani > (MOBIL ? 100 : 33)) { haritaZamani = simdi; haritaCiz(k); }
