@@ -487,24 +487,31 @@ export function hayvanlarKur({ sahne, saha, mobil = false, ses = null, izBirak =
         const tb = kure(ox, oy, oz, dx, dy, dz, 0, 1.72, 1.02, 0.15), tn = kapsul(ox, oy, oz, dx, dy, dz, 0, 1.25, 0.62, 0, 1.62, 0.88, 0.12);
         if (tb < t) { t = tb; bolge = 'bas'; }
         if (tn < t) { t = tn; bolge = 'boyun'; }
-        const kalpBolge = kure(ox, oy, oz, dx, dy, dz, 0, 0.98, 0.32, 0.2); // ön omuz arkası: hayati bölge
-        if (bolge === 'govde' && kalpBolge <= t + 0.25) bolge = 'kalp';
       } else {
         t = kapsul(ox, oy, oz, dx, dy, dz, 0, 0.18, -0.15, 0, 0.21, 0.1, 0.12);
         const tb = kure(ox, oy, oz, dx, dy, dz, 0, 0.3, 0.17, 0.065); if (tb < t) { t = tb; bolge = 'bas'; }
       }
       if (!Number.isFinite(t)) continue;
+      // yerel isabet noktası (+z ileri): rapor çizimi ve bölge (gövdede: göğüs/kalp-akciğer, omuz, sırt, karın, but)
+      const lp = [ox + dx * (t + 0.05), oy + dy * (t + 0.05), oz + dz * (t + 0.05)];
+      if (bolge === 'govde') {
+        if (h.tur === 'geyik') bolge = lp[1] > 1.3 ? 'sirt' : lp[2] > 0.55 ? 'omuz' : lp[2] > 0.1 ? 'kalp' : lp[2] > -0.28 ? 'karin' : 'arka';
+        else bolge = lp[2] > -0.02 ? 'on' : 'arka';
+      }
       t *= olcek;
-      if (t <= maxT && (!en || t < en.t)) en = { h, t, bolge };
+      if (t <= maxT && (!en || t < en.t)) en = { h, t, bolge, lp };
     }
     return en;
   }
-  // isabet uygula: geyikte gövdeye (kalp/akciğer dışı) isabet → yaralı kaçar, sonra düşer
-  function isabet(sonuc, mesafe) {
+  // isabet uygula. Geyik: baş, boyun, kalp-akciğer, omuz, sırt (omurga) → düşer; karın → uzun kaçar, but → kısa kaçar, sonra düşer.
+  // Vuruş bilgisi (h.vurus) raporda ve satışta: bölge, yerel nokta(lar), uzaklık, silah
+  function isabet(sonuc, mesafe, silah = 'tufek') {
     const h = sonuc.h;
     h.olumMesafe = mesafe;
-    if (h.tur === 'geyik' && sonuc.bolge === 'govde') {
-      h.durum = 'yarali'; h.sure = 3 + rnd() * 3; h.kacYon = h.yon + (rnd() - 0.5) * 1.2; h.yarali = 1;
+    h.vurus = { bolge: sonuc.bolge, noktalar: [sonuc.lp], mesafe, silah, saçma: 0 };
+    if (h.tur === 'geyik' && (sonuc.bolge === 'karin' || sonuc.bolge === 'arka')) {
+      const karin = sonuc.bolge === 'karin';
+      h.durum = 'yarali'; h.sure = karin ? 7 + rnd() * 4 : 3.5 + rnd() * 3; h.kacYon = h.yon + (rnd() - 0.5) * 1.2; h.yarali = 1;
       if (h.suru) for (const u of h.suru.uyeler) if (u !== h && !u.olu) kacisBaslat(u, h.x - Math.sin(h.yon) * 8, h.z - Math.cos(h.yon) * 8);
       return 'yarali';
     }
@@ -512,8 +519,20 @@ export function hayvanlarKur({ sahne, saha, mobil = false, ses = null, izBirak =
     return 'oldu';
   }
 
+  // saçma (çifte): her hayvana değen saçma taneleri. Tavşan 2+ tanede düşer (1 tanede yarı yarıya); geyiği saçma düşürmez, ürkütür
+  function isabetSacma(h, taneler, mesafe) {
+    if (h.olu) return 'yok';
+    if (h.tur === 'geyik') { kacisBaslat(h, h.x - Math.sin(h.yon) * 10, h.z - Math.cos(h.yon) * 10, 1.3); return 'urktu'; }
+    if (taneler.length >= 2 || rnd() < 0.5) {
+      h.olumMesafe = mesafe;
+      h.vurus = { bolge: 'sacma', noktalar: taneler.map((q) => q.lp), mesafe, silah: 'cifte', saçma: taneler.length };
+      olumBaslat(h); return 'oldu';
+    }
+    kacisBaslat(h, h.x - Math.sin(h.yon) * 5, h.z - Math.cos(h.yon) * 5); return 'kacti';
+  }
+
   return {
-    grup, liste,
+    grup, liste, isabetSacma,
     doldur, guncelle, yaz, vur, isabet, silahSesi, sil,
     kisAyarla(kis) { kisTonu = kis ? [0.86, 0.86, 0.9] : [1, 1, 1]; }, // kış postu: daha gri-kahve
     enYakinOlu(x, z, r = 2.6) { let en = null, ed = r; for (const h of liste) if (h.olu && h.dusme > 0.6) { const dd = Math.hypot(h.x - x, h.z - z); if (dd < ed) { ed = dd; en = h; } } return en; },

@@ -44,8 +44,14 @@ const DOKULAR = {
     for (let i = 0; i < 6; i++) { const a = R() * 6.28; g.beginPath(); g.moveTo(c, c); let x = c, y = c; for (let k = 0; k < 4; k++) { x += Math.cos(a + (R() - 0.5)) * 12; y += Math.sin(a + (R() - 0.5)) * 12; g.lineTo(x, y); } g.stroke(); }
     leke(g, c, c, 10, 'rgba(45,43,40,A)', 1);
   },
+  sacma: (g, c) => { // saçma deseni: ortada sık, kenarda seyrek küçük delikler (her birinin çevresi hafif açık)
+    for (let i = 0; i < 70; i++) {
+      const a = R() * 6.28, r = Math.min(58, Math.abs((R() + R() + R() - 1.5)) * 52), x = c + Math.cos(a) * r, y = c + Math.sin(a) * r;
+      leke(g, x, y, 3.2, 'rgba(205,190,160,A)', 0.55); g.fillStyle = 'rgba(14,10,7,0.95)'; g.beginPath(); g.arc(x, y, 1.3 + R() * 0.6, 0, 6.28); g.fill();
+    }
+  },
 };
-const BOY = { agac: 0.12, toprak: 0.26, kar: 0.34, tas: 0.13 }; // m
+const BOY = { agac: 0.12, toprak: 0.26, kar: 0.34, tas: 0.13, sacma: 0.6 }; // m
 
 // Parçacık: konum, hız, renk, boy, ömür; gölgelendiricide yumuşak daire, uzaklığa göre boy
 const PV = `attribute float aBoy; attribute float aAlfa; attribute vec3 aRenk; uniform float uOlcek; varying float vAlfa; varying vec3 vRenk;
@@ -107,16 +113,18 @@ export function izSistemiKur(sahne, { mobil = false } = {}) {
         for (let k = 0; k < 10; k++) { const [vx, vy, vz] = sek(2 + R() * 3); parcacik(...yc(), vx, vy, vz, '#b8b3aa', 0.02 + R() * 0.03, 0.5 + R() * 0.5, { zeminY }); }
         for (let k = 0; k < 3; k++) { const [vx, vy, vz] = sek(0.5); parcacik(...yc(), vx, vy, vz, '#a8a39b', 0.14, 0.7, { buyume: 0.45, agirlik: -0.03 }); }
       }
+    } else if (tur === 'tuy') { // vurulan keklik: havada ağır ağır süzülen tüyler
+      for (let k = 0; k < 14; k++) parcacik(p.x + (R() - 0.5) * 0.15, p.y + (R() - 0.5) * 0.1, p.z + (R() - 0.5) * 0.15, d.x * 1.5 + (R() - 0.5) * 1.6, 0.3 + R() * 0.8, d.z * 1.5 + (R() - 0.5) * 1.6, k % 3 ? '#9a8f84' : k % 2 ? '#c9b89c' : '#5d5148', 0.025 + R() * 0.02, 2.2 + R() * 1.6, { agirlik: 0.035, zeminY });
     } else if (tur === 'hayvan') {
       for (let k = 0; k < 4; k++) { const [vx, vy, vz] = sek(0.6); parcacik(...yc(), vx, vy, vz, '#8a6a4a', 0.06, 0.4, { buyume: 0.2, agirlik: -0.02 }); }
     }
   }
-  function iz(tur, p, n) {
+  function iz(tur, p, n, boy = null) {
     const Z = izler[tur]; if (!Z) return;
     const i = Z.sira; Z.sira = (Z.sira + 1) % KAP; Z.dolu = Math.min(KAP, Z.dolu + 1);
     _n.copy(n).normalize();
     _q.setFromUnitVectors(_z, _n); _q2.setFromAxisAngle(_z, R() * Math.PI * 2); _q.multiply(_q2);
-    const b = BOY[tur] * (0.8 + R() * 0.45);
+    const b = boy ?? BOY[tur] * (0.8 + R() * 0.45);
     _m.compose(_p.copy(p).addScaledVector(_n, 0.012), _q, _s.set(b, b, 1));
     Z.im.setMatrixAt(i, _m); Z.im.count = Z.dolu; Z.im.instanceMatrix.needsUpdate = true;
   }

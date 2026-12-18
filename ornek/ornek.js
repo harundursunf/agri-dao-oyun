@@ -746,7 +746,7 @@ async function basla() {
       s.lodYenile();
       yukle(100, 'Hazırlanıyor…');
       await Promise.race([renderer.compileAsync?.(sahne, kamera), new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
-      oyunUi.bildir(document.documentElement.classList.contains('dok-acik') ? 'Yiğityatağı dağı · sessiz yürü, ÇÖMEL ile eğil, DÜRBÜN ile nişan al' : 'Yiğityatağı dağı · sessiz yürü, çömel (C), sağ tıkla dürbünden nişan al');
+      oyunUi.bildir(document.documentElement.classList.contains('dok-acik') ? 'Yiğityatağı dağı · sessiz yürü, ÇÖMEL ile eğil · keklik için ÇİFTE' : 'Yiğityatağı dağı · sessiz yürü, çömel (C), sağ tık nişan · keklik için Q ile çifte');
     } catch (h) { console.error('av sahası kurulamadı', h); oyunUi.bildir('Av sahası yüklenemedi'); }
     finally { durum.style.display = 'none'; }
   }
@@ -956,6 +956,8 @@ async function basla() {
     ctx.garaj = garaj;
     // oto galeri ve taksi durağı (Gemini: galeri.js): F · Galeriye gir → garaj satın alma kipinde; 600 m dışında gizli
     try { ctx.galeri = galeriKur(ctx, { sahne, zemin, dizin: d.dizin, mobil: MOBIL, garaj }); } catch (h) { console.warn('galeri kurulamadı', h); }
+    // Av Bayii (av-bayii.js): kasabada torbadaki avı sat (Rıfkı Başkaya Cd.); açılıştan 3 sn sonra yüklenir
+    setTimeout(() => import('./av-bayii.js').then(({ avBayiKur }) => { ctx.avBayi = avBayiKur(ctx, { sahne, zemin, mobil: MOBIL, bildir: (y) => oyunUi.bildir(y) }); }).catch((h) => console.warn('av bayii kurulamadı', h)), 3000);
     // köyde traktörle tarla (Gemini: tarla.js, tarim-aletleri.js): uydu örtüsünün ekili alanlarından parseller; F alet tak, V indir/kaldır
     try { ctx.tarla = tarlaKur(ctx, { mobil: MOBIL, sahne, bildir: (y) => oyunUi.bildir(y), paraEkle: (tl) => { isler.para += tl; } }); window.__tarla = ctx.tarla; } catch (h) { console.warn('tarla kurulamadı', h); }
     window.__garaj = { garaj, aracUygula }; // deneme
@@ -1459,6 +1461,7 @@ async function basla() {
     koyDunya?.kare(dt, kamera, zaman?.gece ?? 0);
     ctx.av?.kare(dt, kamera, k, ctx.kip.aktifAd); // av sahası (kurulduysa): ağaç ayrıntı düzeyi, hayvanlar, ortam sesi
     ctx.galeri?.guncelle?.(dt, kamera);
+    ctx.avBayi?.guncelle?.(dt, kamera);
     ctx.tarla?.guncelle?.(dt, kamera);
     ctx.yolYansima?.guncelle(dt);
     it = isOlc('koy', it); // köyler, galeri, tarla

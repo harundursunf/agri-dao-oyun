@@ -15,6 +15,7 @@ import { dokuEkle } from './stiller/ortak.js';
 import * as AG from './av-agac.js';
 import { ortamIsigi, AV_ORTAM, karLekesiEkle, AV_KAR } from './av-agac.js';
 import { hayvanlarKur } from './av-hayvan.js';
+import { kekliklerKur } from './av-kus.js';
 import { ayakIziKur } from './av-ayakizi.js';
 import { avSesiKur } from './av-ses.js';
 import { aracModeliOlustur } from './araclar-modeller.js';
@@ -457,6 +458,7 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
     } }
     caliMesh.count = sc; caliMesh.instanceMatrix.needsUpdate = true; caliMesh.instanceColor.needsUpdate = true;
   }
+  const tabanYogunlugu = (x, z) => { if (!tabanYog) return 0; const i = Math.round(x / tabanYog.A) - tabanYog.i0, j = Math.round(z / tabanYog.A) - tabanYog.j0; return i >= 0 && j >= 0 && i < tabanYog.NX && j < tabanYog.NZ ? tabanYog.yog2[j * tabanYog.NX + i] : 0; };
   const _dir = new THREE.Vector3(), _isin = new THREE.Raycaster(), _mm = new THREE.Matrix4(), _nv = new THREE.Vector3();
 
   // ---------- saha sorguları (hayvanlar ve av kipi) ----------
@@ -491,6 +493,31 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
       }
       return null;
     },
+    // keklik: açık, otlu–taşlı yamaçlar (orman olasılığı düşük, hafif–orta eğim); kayalığa yakın daha iyi
+    kekliklikMi(x, z) {
+      if (!saha.icinde(x, z) || saha.suMu(x, z) || saha.engelVar(x, z, 1.0) || Math.hypot(x - ACIKLIK.x, z - ACIKLIK.z) < 45) return false;
+      const e = egimAl(x, z); if (e < 0.06 || e > 0.95) return false;
+      return ormanP(x, z) < 0.22 && tabanYogunlugu(x, z) < 0.25;
+    },
+    kusYeri() {
+      for (let k = 0; k < 40; k++) {
+        const b = BOLGELER[Math.random() < 0.65 ? 0 : 1], x = b.x0 + 30 + Math.random() * (b.x1 - b.x0 - 60), z = b.z0 + 30 + Math.random() * (b.z1 - b.z0 - 60);
+        if (saha.kekliklikMi(x, z)) return [x, z];
+      }
+      return null;
+    },
+    // ürken sürü: kaçış yönünde 110–260 m, çoğunlukla yamaç aşağı süzülür (sonra yokuş yukarı yürüyerek döner)
+    ucusHedefi(x, z, kac) {
+      const h0 = yerY(x, z); let en = null, ep = -Infinity;
+      for (let k = 0; k < 16; k++) {
+        const a = kac + (Math.random() - 0.5) * 1.4, d = 110 + Math.random() * 150, nx = x + Math.sin(a) * d, nz = z + Math.cos(a) * d;
+        if (!saha.kekliklikMi(nx, nz)) continue;
+        const p = (h0 - yerY(nx, nz)) * 0.25 + Math.random() * 10;
+        if (p > ep) { ep = p; en = [nx, nz]; }
+      }
+      return en;
+    },
+    yokusYukari(x, z) { const gx = yerY(x + 3, z) - yerY(x - 3, z), gz = yerY(x, z + 3) - yerY(x, z - 3); return Math.atan2(gx, gz); },
     // mermi engeli: ızgarada ışın yürüyüşü; her engel kendi biçimiyle → { t, tur, n: [nx, ny, nz] } ya da null
     engelKesisim(ox, oy, oz, dx, dy, dz, maxT) {
       let ix = Math.floor(ox / HC), iz = Math.floor(oz / HC);
@@ -556,7 +583,7 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
       const yl = yolBul(x, z, 0.4); if (yl && yl.d < 0.4) return 'cakil'; // gerçek yol (asfalt, stabilize, toprak)
       const o = ortu(x, z);
       if (o === 90 || o === 80 || (hd.islaklik ?? 0) > 0.55) return 'camur';
-      let d = 0; if (tabanYog) { const i = Math.round(x / tabanYog.A) - tabanYog.i0, j = Math.round(z / tabanYog.A) - tabanYog.j0; if (i >= 0 && j >= 0 && i < tabanYog.NX && j < tabanYog.NZ) d = tabanYog.yog2[j * tabanYog.NX + i]; }
+      const d = tabanYogunlugu(x, z);
       if (d > 0.3) return mevsim === 'sonbahar' ? 'kuru' : 'yaprak';
       return 'cim';
     },
@@ -581,15 +608,17 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
   const ses = avSesiKur(ctx.ses);
   const ayakIzi = ayakIziKur(grup, zemin, { mobil }); // oyuncunun, geyiğin ve tavşanın ayak izleri
   const hayvanlar = hayvanlarKur({ sahne: grup, saha, mobil, ses, izBirak: ayakIzi.birak });
+  const kuslar = kekliklerKur({ sahne: grup, saha, mobil, ses }); // keklik sürüleri (çifteyle)
   let yayaSag = false; // tüfeksiz yürürken de iz (kipler/yaya.js ctx.yayaAdim)
   ctx.yayaAdim = (x, z, yon) => { if (sahada(x, z)) { yayaSag = !yayaSag; ayakIzi.adim(x, z, yon, yayaSag, saha.zeminSesi(x, z)); } };
   hayvanlar.doldur({ x: baslangic.x, z: baslangic.z, fx: Math.sin(baslangic.yon), fz: Math.cos(baslangic.yon) }, true);
+  kuslar.doldur({ x: baslangic.x, z: baslangic.z }, true);
   mevsimUygula(ctx.hava?.durum?.().mevsim ?? 'yaz');
 
   // oyuncu durumu: av kipi her kare yazar; başka kiplerde kip adına göre (araç gürültülü)
   let avOyuncu = null, doldurT = 0, ortamT = 3;
   return {
-    grup, saha, hayvanlar, ses, ayakIzi, kuleler, park, traktorYer, baslangic, IC, agacSayisi: NA, caliSayisi: NC,
+    grup, saha, hayvanlar, kuslar, ses, ayakIzi, kuleler, park, traktorYer, baslangic, IC, agacSayisi: NA, caliSayisi: NC,
     icerdeMi: (x, z) => x > DIS.x0 - 50 && x < DIS.x1 + 50 && z > DIS.z0 - 50 && z < DIS.z1 + 50,
     oyuncuYaz(o) { avOyuncu = o; },
     get mevsim() { return mevsim; },
@@ -619,7 +648,8 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
         : { x: k.x, z: k.z, gurultu: arac ? 150 * Math.min(1, 0.4 + (k.hiz ?? 0) / 8) : 30, siluet: arac ? 170 : 95, hareketli: (k.hiz ?? 0) > 0.3, comel: false, fx, fz };
       hayvanlar.guncelle(dt, oyuncu);
       hayvanlar.yaz();
-      doldurT -= dt; if (doldurT <= 0) { doldurT = 22 + Math.random() * 18; hayvanlar.doldur(oyuncu); }
+      kuslar.guncelle(dt, oyuncu); kuslar.yaz();
+      doldurT -= dt; if (doldurT <= 0) { doldurT = 22 + Math.random() * 18; hayvanlar.doldur(oyuncu); kuslar.doldur(oyuncu); }
       // ortam: ağaçlar arasında rüzgâr, gündüz kuş (kışın karga)
       const icerde = saha.icinde(k.x, k.z) || Math.hypot(k.x - ACIKLIK.x, k.z - ACIKLIK.z) < 120;
       ses.ortam(icerde && !arac, (ctx.hava?.durum?.().ruzgar ?? 0.3));

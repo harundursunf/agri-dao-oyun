@@ -124,6 +124,51 @@ export function avSesiKur(anaSes = null) {
         gurultuPatla(t + gec, { tip: 'lowpass', f, f2: f * 0.4, tepe: g, sure: 0.45, yankiyaGit: 0.3 });
       }
     },
+    atisCifte() { // çifte (12 kalibre): daha geniş, boğuk patlama; ince çatlama yok, uzun gümbürtü
+      if (!ac()) return; const t = c.currentTime;
+      gurultuPatla(t, { tip: 'bandpass', f: 1300, q: 0.6, tepe: 0.8, sure: 0.06, yankiyaGit: 0.4 });
+      gurultuPatla(t, { tip: 'lowpass', f: 1500, f2: 180, tepe: 1.0, sure: 0.45, yankiyaGit: 1.0 });
+      ton(t, { f: 72, f2: 30, tepe: 1.0, sure: 0.3 });
+      for (const [gec, g, f] of [[0.38, 0.26, 700], [0.9, 0.15, 520], [1.5, 0.08, 380]]) gurultuPatla(t + gec, { tip: 'lowpass', f, f2: f * 0.4, tepe: g, sure: 0.55, yankiyaGit: 0.3 });
+    },
+    kir() { // çifteyi kırma: kilit "klak" + çıkarıcı boş kovanları iter
+      if (!ac()) return; const t = c.currentTime + 0.12;
+      gurultuPatla(t, { tip: 'bandpass', f: 2300, q: 2.2, tepe: 0.3, sure: 0.035 }); ton(t, { f: 620, f2: 420, tepe: 0.08, sure: 0.05, tip: 'square' });
+      for (const d of [0.32, 0.36]) gurultuPatla(t + d, { tip: 'bandpass', f: 1500, q: 1.5, tepe: 0.12, sure: 0.04 });
+      for (const d of [0.75, 0.86]) gurultuPatla(t + d, { tip: 'bandpass', f: 900, q: 1.2, tepe: 0.08, sure: 0.05 }); // kovanlar yere düşer
+    },
+    fisekCifte(gecik = 0) { if (!ac()) return; const t = c.currentTime + gecik; gurultuPatla(t, { tip: 'bandpass', f: 1100, f2: 1700, q: 1.4, tepe: 0.12, sure: 0.07 }); gurultuPatla(t + 0.07, { tip: 'lowpass', f: 900, tepe: 0.16, sure: 0.03 }); },
+    kapa(gecik = 0) { if (!ac()) return; const t = c.currentTime + gecik; gurultuPatla(t, { tip: 'bandpass', f: 1900, q: 1.8, tepe: 0.4, sure: 0.04 }); ton(t, { f: 260, f2: 150, tepe: 0.18, sure: 0.06 }); },
+    keklikKalkis(mesafe, n = 6) { // sürü birden havalanır: kanat pırpırı (her kuş ayrı vuruş hızı)
+      if (!ac()) return; const g = kazanc(mesafe, 0.4, 160); if (g < 0.004) return; const t0 = c.currentTime;
+      for (let k = 0; k < Math.min(n, 7); k++) {
+        const t = t0 + k * (0.04 + Math.random() * 0.12), sure = 0.7 + Math.random() * 0.5, hz = 17 + Math.random() * 6;
+        const [s, b] = kaynak(), bp = c.createBiquadFilter(), gg = c.createGain(), am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+        bp.type = 'bandpass'; bp.frequency.value = 650 + Math.random() * 500; bp.Q.value = 0.9;
+        lfo.type = 'triangle'; lfo.frequency.value = hz; lg.gain.value = 0.5; am.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain);
+        zarf(gg, t, g * (0.6 + Math.random() * 0.4), sure, 0.01);
+        s.connect(bp); bp.connect(am); am.connect(gg); gg.connect(ana);
+        const gy = c.createGain(); gy.gain.value = 0.25; gg.connect(gy); gy.connect(yanki);
+        s.start(t, b); lfo.start(t); s.stop(t + sure + 0.05); lfo.stop(t + sure + 0.05);
+      }
+    },
+    keklikOt(mesafe) { // kınalı keklik ötüşü: "çak çak çakır-çakır" (giderek hızlanan, yükselen heceler)
+      if (!ac()) return; const g = kazanc(mesafe, 0.12, 320); if (g < 0.003) return; const t0 = c.currentTime;
+      const n = 4 + Math.floor(Math.random() * 5); let t = t0;
+      for (let i = 0; i < n; i++) {
+        const iki = i >= 2, f = 1050 + i * 35 + Math.random() * 40;
+        for (const [d, k] of iki ? [[0, 1], [0.075, 0.8]] : [[0, 1]]) {
+          const o = c.createOscillator(), bp = c.createBiquadFilter(), gg = c.createGain();
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(f * (k < 1 ? 0.86 : 1), t + d); o.frequency.exponentialRampToValueAtTime(f * 1.25, t + d + 0.05);
+          bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 2.5;
+          zarf(gg, t + d, g * k, 0.065, 0.006); o.connect(bp); bp.connect(gg); gg.connect(ana);
+          const gy = c.createGain(); gy.gain.value = 0.45; gg.connect(gy); gy.connect(yanki);
+          o.start(t + d); o.stop(t + d + 0.09);
+        }
+        t += iki ? 0.24 - Math.min(0.06, i * 0.01) : 0.3;
+      }
+    },
+    satis() { if (!ac()) return; const t = c.currentTime; for (const [d, f] of [[0, 1320], [0.09, 1760]]) ton(t + d, { f, tepe: 0.06, sure: 0.16, tip: 'triangle' }); },
     surgu(acilis = true) { // sürgü: kalkma tıkı + kayma + oturma
       if (!ac()) return; const t = c.currentTime;
       if (acilis) { gurultuPatla(t, { tip: 'bandpass', f: 3200, q: 3, tepe: 0.22, sure: 0.025 }); gurultuPatla(t + 0.07, { tip: 'bandpass', f: 1500, f2: 2200, q: 1.5, tepe: 0.12, sure: 0.12 }); }
