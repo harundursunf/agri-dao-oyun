@@ -126,7 +126,7 @@ export function mahalleVeriHazirla(sehir, duzen, mahalleler) {
       const p = binaZemini(m, parca, b, D);
       if (p.length < 6) return;
       const { k: _k, p: _p, ...ek } = b;
-      yeni.push({ id: `g-${parca.id}-${i}`, p, kat: b.kat ?? 0, tarihi: 0, osm: 0, dukkan: !!b.dukkan, mahalle: m.ad, ek });
+      yeni.push({ id: `g-${parca.id}-${i}`, p, kat: b.kat ?? 0, tarihi: 0, osm: 0, dukkan: !!b.dukkan, mahalle: m.ad, ek: { ...ek, mahalle: m.ad } });
     });
   }
   // eski bina: merkezi bir çalışma alanında ya da yeni bir binayla örtüşüyor
@@ -145,7 +145,8 @@ export function mahalleVeriHazirla(sehir, duzen, mahalleler) {
   };
   const kalkar = (p) => { if (!p || p.length < 6) return false; const [mx, mz] = merkez(p); return alanlar.some((a) => icindeMi(mx, mz, a)) || ortusur(p); };
   const once = sehir.binalar.length;
-  sehir.binalar = sehir.binalar.filter((b) => b.ozel || b.tarihi || !kalkar(b.p));
+  // tarihî kayıtlar (OSM cami, kale…) korunur; ancak çizilmiş bir binayla çakışıyorsa (aynı yapının eski çizimi) kalkar
+  sehir.binalar = sehir.binalar.filter((b) => b.ozel || (b.tarihi && !ortusur(b.p)) || !kalkar(b.p));
   let silinen = once - sehir.binalar.length;
   for (const [id, b] of Object.entries(duzen?.binalar ?? {})) if (b?.taban?.length >= 6 && kalkar(b.taban)) { delete duzen.binalar[id]; silinen++; }
   sehir.binalar.push(...yeni);

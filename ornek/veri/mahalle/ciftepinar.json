@@ -943,75 +943,1070 @@
   {
    "id": "dogu-1",
    "not": "AVM adasının doğusu: Rıfkı Başkaya ile çarşı arası",
-   "durum": "taslak",
+   "durum": "tamam",
    "merkez": [
     -3942.6,
     -2904.1
    ],
    "aci": 37,
    "alan": [
-    -43.5,
-    -44,
+    -37.5,
+    -42,
     43.5,
-    44
+    43.8
    ],
-   "binalar": []
+   "binalar": [
+    {
+     "p": [
+      -26.7,
+      -30.3,
+      -16.7,
+      -30.3,
+      -16.7,
+      -24.5,
+      -9.2,
+      -24.5,
+      -9.2,
+      -14.5,
+      -16.7,
+      -14.5,
+      -16.7,
+      -0.3,
+      -26.7,
+      -0.3
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#c98b6a",
+     "tapu": "Halkevi Binası Ve Bahçesi",
+     "tur": "resmi"
+    },
+    {
+     "k": [
+      -3.3,
+      -40.3,
+      2.5,
+      -10.3
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#d9b8a8",
+     "tapu": "Ev Ve Arsa"
+    },
+    {
+     "k": [
+      6.5,
+      -26,
+      30.5,
+      -13.5
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#6f6e6a",
+     "tapu": "Ev Ve Arsa"
+    },
+    {
+     "k": [
+      31,
+      -42,
+      43.5,
+      -13.5
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#d8d6d0",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      0.5,
+      -9,
+      8,
+      3
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#d5d0c8",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      12,
+      -7.5,
+      24,
+      1
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#77736c",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      24.5,
+      -3,
+      43.5,
+      10.5
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#d7a796",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      12,
+      1.5,
+      24,
+      9.5
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#a8a29a",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      -37.5,
+      13.5,
+      -23,
+      19
+     ],
+     "kat": 1,
+     "cati": "duz",
+     "catiRenk": "#e4e2dc",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      -37.5,
+      20,
+      -29,
+      28.5
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#6b6660",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      -32.5,
+      29,
+      -20,
+      43.8
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#b9534a",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      -15.8,
+      19.5,
+      -1,
+      43.8
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#b4584c",
+     "dukkan": true,
+     "tapu": "Kargir Dükkan"
+    },
+    {
+     "k": [
+      -1,
+      19.5,
+      11.5,
+      40
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#c77d70",
+     "dukkan": true,
+     "tapu": "Iki Adet Dükkan"
+    },
+    {
+     "k": [
+      13,
+      18,
+      23.5,
+      43.8
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#c46e63",
+     "dukkan": true,
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      24,
+      24,
+      33.5,
+      43.8
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#55524d",
+     "dukkan": true,
+     "tapu": "Dükkan Ve Arsası"
+    },
+    {
+     "k": [
+      34.5,
+      19.5,
+      43.5,
+      43.8
+     ],
+     "kat": 5,
+     "cati": "kirma",
+     "catiRenk": "#b85a50",
+     "dukkan": true,
+     "tapu": "Beş Katlı Betonarme Bina"
+    }
+   ]
   },
   {
    "id": "carsi-guney-dogu",
    "not": "carsi-guney doğusu, çarşı ile isimsiz sokak (v≈131) arası",
-   "durum": "taslak",
+   "durum": "tamam",
    "merkez": [
     -3974.5,
     -2828.6
    ],
    "aci": 37,
    "alan": [
-    -61.5,
-    -24.5,
-    61.5,
-    24.5
+    -59,
+    -21.5,
+    62,
+    27.5
    ],
-   "binalar": []
+   "binalar": [
+    {
+     "k": [
+      -59,
+      -20.66,
+      -49.7,
+      -10.2
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#c8c9c4",
+     "dukkan": true,
+     "tapu": "Üç Adet Dükkan"
+    },
+    {
+     "k": [
+      -59,
+      -10,
+      -49.7,
+      -0.5
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#b5524a",
+     "dukkan": true,
+     "tapu": "Bir Zemin Kat Bir Normal Katlı Dört Daireli Kargir Işyeri"
+    },
+    {
+     "k": [
+      -49.5,
+      -20.78,
+      -33,
+      -1
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#cfd0cc",
+     "dukkan": true,
+     "tapu": "Dükkan Ve Arsa"
+    },
+    {
+     "p": [
+      -35.5,
+      1.2,
+      -28.8,
+      -2.2,
+      -13.5,
+      24,
+      -20,
+      27.5
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#b7584d",
+     "tapu": "Arsa Ve Yol"
+    },
+    {
+     "p": [
+      -38,
+      18.7,
+      -31.5,
+      15.5,
+      -23,
+      27.5,
+      -30,
+      27.5
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#a94a42",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      -10.5,
+      -19.59,
+      -2.5,
+      17.8
+     ],
+     "kat": 7,
+     "cati": "kirma",
+     "catiRenk": "#c46a64",
+     "dukkan": true,
+     "tapu": "25 Daireli 3 Işyeri Olan 7 Katlı Betnarme Bina"
+    },
+    {
+     "k": [
+      -2.5,
+      -20,
+      5.3,
+      12.5
+     ],
+     "kat": 7,
+     "cati": "kirma",
+     "catiRenk": "#b85c58",
+     "dukkan": true,
+     "tapu": "25 Daireli 3 Işyeri Olan 7 Katlı Betnarme Bina"
+    },
+    {
+     "k": [
+      7,
+      -21.04,
+      17,
+      -5.5
+     ],
+     "kat": 4,
+     "cati": "duz",
+     "catiRenk": "#d8d6d0",
+     "dukkan": true,
+     "tapu": "4 Katlı Betonarme Bina"
+    },
+    {
+     "k": [
+      17,
+      -21.5,
+      24,
+      -13.8
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#dedcd6",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      25.3,
+      -12,
+      33.7,
+      -6.3
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#c0605a",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      12.8,
+      7,
+      23.7,
+      14.5
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#c96b62",
+     "dukkan": true,
+     "tapu": "Kerpiç Dükkan"
+    },
+    {
+     "k": [
+      12.8,
+      14.5,
+      23.7,
+      26
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#e2e0da",
+     "dukkan": true,
+     "tapu": "Kerpiç Dükkan"
+    },
+    {
+     "k": [
+      24,
+      13.7,
+      37,
+      22.8
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#d3d0c9",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      40.3,
+      -21.5,
+      53.5,
+      -5
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#b85a50",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      40.3,
+      -5,
+      53.5,
+      12.5
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#a9504a",
+     "tapu": "Kargir Iş Hanı Ve Otel Üç Katlı Apartman"
+    },
+    {
+     "k": [
+      53.7,
+      -21.5,
+      62,
+      -7
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#d6d3cc",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      53.7,
+      -7,
+      62,
+      8
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#b65a52",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      53.7,
+      10,
+      62,
+      21
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#dcdad4",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      37,
+      13.34,
+      53.5,
+      24
+     ],
+     "kat": 5,
+     "cati": "duz",
+     "catiRenk": "#7a6e66",
+     "tapu": "Beş Katlı Kargir Bina"
+    }
+   ]
   },
   {
    "id": "buyukagri-kuzey-dogu",
    "not": "isimsiz sokak (v≈131) ile Büyük Ağrı Cad. arası, doğu",
-   "durum": "taslak",
+   "durum": "tamam",
    "merkez": [
     -4007.6,
     -2784.7
    ],
    "aci": 37,
    "alan": [
-    -61.5,
-    -20.5,
-    61.5,
-    20.5
+    -59,
+    -19.5,
+    62,
+    21.9
    ],
-   "binalar": []
+   "binalar": [
+    {
+     "k": [
+      -58.8,
+      -16.98,
+      -40,
+      -0.5
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#cfa08a",
+     "tapu": "Camii"
+    },
+    {
+     "k": [
+      -58.8,
+      9.8,
+      -53,
+      18
+     ],
+     "kat": 1,
+     "cati": "kirma",
+     "catiRenk": "#b8574c",
+     "tapu": "Camii"
+    },
+    {
+     "k": [
+      -34.7,
+      -12,
+      -8,
+      18.2
+     ],
+     "kat": 1,
+     "cati": "kirma",
+     "catiRenk": "#c98a6e",
+     "tur": "cami",
+     "tapu": "Camii",
+     "katYuk": 9,
+     "egim": 22,
+     "kubbe": 2,
+     "minare": 1,
+     "minareYuk": 30,
+     "ad": "Cami (tapu: Camii, 72/2)"
+    },
+    {
+     "k": [
+      -7,
+      -17,
+      -3,
+      3
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#d0ccc4",
+     "tapu": "Camii Ve Arsası"
+    },
+    {
+     "k": [
+      -3,
+      -18,
+      3.7,
+      9.5
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#e4e2dc",
+     "tapu": "Camii Ve Arsası"
+    },
+    {
+     "k": [
+      -6.5,
+      10.5,
+      3.7,
+      21.5
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#d8d5ce",
+     "dukkan": true,
+     "tapu": "Camii Ve Arsası"
+    },
+    {
+     "k": [
+      7,
+      -19.5,
+      14.5,
+      -9.5
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#e8e6e0",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      7.5,
+      0,
+      15,
+      21.5
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#b9b4ab",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      15.3,
+      -19.5,
+      23.7,
+      -8.5
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#c45c52",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      23.7,
+      -19.5,
+      35.3,
+      -8.5
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#5f8c78",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      14.5,
+      -7.7,
+      23.7,
+      -1
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#c0584e",
+     "dukkan": true,
+     "tapu": "Kerpiç Dükkan"
+    },
+    {
+     "k": [
+      15.3,
+      4,
+      23.7,
+      9.5
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#bd5a50",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      15.3,
+      11.5,
+      23.7,
+      21.5
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#b65249",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      27.8,
+      -0.2,
+      37,
+      11.5
+     ],
+     "kat": 1,
+     "cati": "duz",
+     "catiRenk": "#d9c4bc",
+     "tapu": "Tek Katlı Betonarme Bina Ve Arsası"
+    },
+    {
+     "k": [
+      28.7,
+      14,
+      43.7,
+      21.5
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#b85a50",
+     "dukkan": true
+    },
+    {
+     "k": [
+      37.5,
+      1.5,
+      45.3,
+      9.8
+     ],
+     "kat": 1,
+     "cati": "kirma",
+     "catiRenk": "#c46a60",
+     "tapu": "Tek Katlı Betonarme Bina Ve Arsası"
+    },
+    {
+     "k": [
+      43.7,
+      -18.5,
+      53.7,
+      -5.2
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#cfcdc6",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      53.7,
+      -10,
+      62,
+      3.2
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#e2e0da"
+    },
+    {
+     "k": [
+      52,
+      4.8,
+      62,
+      21.5
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#d4d0c8",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      43.7,
+      14,
+      52,
+      21.5
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#bb5c52",
+     "dukkan": true
+    }
+   ]
   },
   {
    "id": "buyukagri-guney-dogu",
    "not": "Büyük Ağrı Cad. güney yakası, doğu",
-   "durum": "taslak",
+   "durum": "tamam",
    "merkez": [
     -4056.9,
     -2719.2
    ],
    "aci": 37,
    "alan": [
-    -61.5,
-    -48.5,
-    61.5,
-    48.5
+    -58.7,
+    -49.5,
+    60.2,
+    45.7
    ],
-   "binalar": []
+   "binalar": [
+    {
+     "k": [
+      -55.2,
+      -41,
+      -39.4,
+      -13.5
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#e6e6e2",
+     "tur": "resmi",
+     "tapu": "Bahçeli Iki Katlı Kargir Imam Hatip Lisesi Kerpiç Ev Iki Adet "
+    },
+    {
+     "k": [
+      -36,
+      -48.62,
+      -21,
+      -35
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#c26a5e",
+     "dukkan": true,
+     "tapu": "Iki Adet Dükkan Kerpiç Ev Ve Arsası"
+    },
+    {
+     "k": [
+      -32,
+      -30,
+      -19,
+      -7
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#d9d3c6",
+     "dukkan": true,
+     "tapu": "Iki Adet Dükkan Kerpiç Ev Ve Arsası"
+    },
+    {
+     "k": [
+      -14,
+      -38,
+      -4.5,
+      -8.5
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#d4d0c8",
+     "dukkan": true,
+     "tapu": "Üç Adet Karg,R Dükkan Ve Arsası"
+    },
+    {
+     "k": [
+      -4.5,
+      -48.45,
+      20.5,
+      -35.5
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#a9a8a2",
+     "dukkan": true,
+     "tapu": "Bahçeli Kerpiç Ev Ve Beş Adet Kerpiç Dükkan"
+    },
+    {
+     "k": [
+      9,
+      -32.7,
+      20.5,
+      -20.2
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#b85a50",
+     "dukkan": true,
+     "tapu": "Bahçeli Kerpiç Ev Ve Beş Adet Kerpiç Dükkan"
+    },
+    {
+     "k": [
+      20.6,
+      -34.3,
+      29.8,
+      -18.5
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#e2e0da",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      20.6,
+      -18.5,
+      29.8,
+      -8.5
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#8d8a84",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      33,
+      -47.74,
+      45,
+      -35
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#bcb6aa",
+     "dukkan": true,
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      33,
+      -35,
+      45.5,
+      -20
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#e0d9cc",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      33,
+      -20,
+      44,
+      -4
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#6f6b65",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      45.5,
+      -47.2,
+      59.5,
+      -25
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#cfc8bb",
+     "dukkan": true,
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      45.5,
+      -25,
+      59.5,
+      -4
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#b2aca2",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      -57.72,
+      0.5,
+      -26,
+      34.5
+     ],
+     "kat": 7,
+     "cati": "kirma",
+     "catiRenk": "#5e8f7e",
+     "tapu": "7 Katlı Betonarme Apartman Ve Arsası"
+    },
+    {
+     "k": [
+      -57.75,
+      34.8,
+      -26,
+      45.5
+     ],
+     "kat": 6,
+     "cati": "kirma",
+     "catiRenk": "#a54a42",
+     "tapu": "6 Katlı Betonarme Bina"
+    },
+    {
+     "k": [
+      -26,
+      5,
+      -3,
+      30
+     ],
+     "kat": 7,
+     "cati": "kirma",
+     "catiRenk": "#b8574d",
+     "tapu": "7 Katlı Betonarme Apartman Ve Arsası"
+    },
+    {
+     "k": [
+      -3,
+      5,
+      7.3,
+      30
+     ],
+     "kat": 6,
+     "cati": "kirma",
+     "catiRenk": "#c97467",
+     "tapu": "2 Adet 6 Katlı Betonarme Bina Ve Arsası"
+    },
+    {
+     "k": [
+      -26,
+      30.42,
+      7.3,
+      45.5
+     ],
+     "kat": 7,
+     "cati": "kirma",
+     "catiRenk": "#d48a80",
+     "tapu": "7 Katlı Betonarme Apartman Ve Arsası"
+    },
+    {
+     "k": [
+      10.6,
+      4.8,
+      37.3,
+      26.5
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#c0544c",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      9,
+      30,
+      44,
+      43.2
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#a8463f",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      37.3,
+      3,
+      50.6,
+      13
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#dedbd4",
+     "tapu": "Bahçeli Kerpiç Ev"
+    },
+    {
+     "k": [
+      37.3,
+      13,
+      60,
+      29.5
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#d5cfc5",
+     "tapu": "Arsa"
+    }
+   ]
   },
   {
    "id": "dogu-2",
    "not": "dogu-1 doğusu, dar ada",
-   "durum": "taslak",
+   "durum": "tamam",
    "merkez": [
     -3888.3,
     -2863.2
@@ -1019,16 +2014,94 @@
    "aci": 37,
    "alan": [
     -14.5,
-    -44,
-    14.5,
-    44
+    -42,
+    14,
+    43.5
    ],
-   "binalar": []
+   "binalar": [
+    {
+     "k": [
+      -11.8,
+      -37.7,
+      -6,
+      -19.3
+     ],
+     "kat": 4,
+     "cati": "kirma",
+     "catiRenk": "#c8603a",
+     "dukkan": true,
+     "tapu": "4 Katlı Betonarme Bina Ve Arsası"
+    },
+    {
+     "k": [
+      -6,
+      -36,
+      14,
+      -21
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#dcdad4",
+     "dukkan": true,
+     "tapu": "Jandarma Subay Evi Bahçesi"
+    },
+    {
+     "k": [
+      -1.8,
+      -12.7,
+      14,
+      -4.3
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#8d8f8e",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    },
+    {
+     "k": [
+      -1.8,
+      -2.31,
+      14,
+      24
+     ],
+     "kat": 8,
+     "cati": "kirma",
+     "catiRenk": "#c4625a",
+     "tapu": "8 Katlı Betonarme Apartman Ve Arsası"
+    },
+    {
+     "k": [
+      -9.3,
+      24,
+      3.2,
+      42.3
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#e4e2dc",
+     "dukkan": true,
+     "tapu": "Kerpiç Ev Dükkan Ve Bahçesi"
+    },
+    {
+     "k": [
+      3.2,
+      27.3,
+      14,
+      42.3
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#5a5754",
+     "dukkan": true,
+     "tapu": "Dükkan"
+    }
+   ]
   },
   {
    "id": "bati-1",
-   "not": "AVM adasının batısı (batı sınırı belirsiz: --yol ile bak)",
-   "durum": "taslak",
+   "not": "AVM adasının batısı. Güneybatıdaki beyaz şemsiyeli açık alan (pazar) bina değil, boş bırakıldı.",
+   "durum": "tamam",
    "merkez": [
     -4133.1,
     -3047.6
@@ -1036,11 +2109,111 @@
    "aci": 37,
    "alan": [
     -46,
-    -44,
-    46,
-    44
+    -42,
+    48.5,
+    42.5
    ],
-   "binalar": []
+   "binalar": [
+    {
+     "k": [
+      -12.3,
+      -14.2,
+      15.2,
+      1.7
+     ],
+     "kat": 3,
+     "cati": "duz",
+     "catiRenk": "#e8e4da",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      -17.3,
+      -22.5,
+      27.7,
+      -14.2
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#b5473c",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      15.2,
+      -14.2,
+      27.7,
+      1.7
+     ],
+     "kat": 3,
+     "cati": "kirma",
+     "catiRenk": "#b5473c",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      34.3,
+      -33.3,
+      42.7,
+      -0.8
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#b9544a",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      -39,
+      -35.8,
+      -32.3,
+      -27.5
+     ],
+     "kat": 1,
+     "cati": "duz",
+     "catiRenk": "#e0ddd6",
+     "tapu": "Arsa"
+    },
+    {
+     "k": [
+      6,
+      11.7,
+      24.3,
+      40
+     ],
+     "kat": 6,
+     "cati": "kirma",
+     "catiRenk": "#c76b55",
+     "tapu": "6 Katlı Telekominikasyon Hizmet Santral Binası Ve Arsası",
+     "tur": "resmi"
+    },
+    {
+     "k": [
+      24.3,
+      10,
+      29.3,
+      35
+     ],
+     "kat": 2,
+     "cati": "duz",
+     "catiRenk": "#d9c3b8",
+     "tapu": "Emniyet Amirliği Binası Ve Arsası",
+     "tur": "resmi"
+    },
+    {
+     "k": [
+      26,
+      35,
+      34.3,
+      41.7
+     ],
+     "kat": 2,
+     "cati": "kirma",
+     "catiRenk": "#bf5f52",
+     "tapu": "Emniyet Amirliği Binası Ve Arsası",
+     "tur": "resmi"
+    }
+   ]
   }
  ]
 }

@@ -24,7 +24,7 @@ function ornekler(p) {
   for (let x = x0; x <= x1; x += 0.5) for (let z = z0; z <= z1; z += 0.5) if (icindeMi(x, z, p) && kenar(x, z) > 0.3) o.push([x, z]);
   return o;
 }
-const S = []; for (const y of sehir.yollar) for (let i = 2; i < y.p.length; i += 2) S.push({ ax: y.p[i - 2], az: y.p[i - 1], bx: y.p[i], bz: y.p[i + 1], g: y.g / 2 + (y.s === 'yaya' || y.s === 'toprak' ? 0 : 1.8), ad: y.ad || y.s });
+const S = []; for (const y of sehir.yollar) for (let i = 2; i < y.p.length; i += 2) S.push({ ax: y.p[i - 2], az: y.p[i - 1], bx: y.p[i], bz: y.p[i + 1], g: y.g / 2 + (y.s === 'yaya' || y.s === 'toprak' || y.g < 5 ? 0 : 1.8), ad: y.ad || y.s }); // 5 m'den dar aralıkta kaldırım yok (oyunun çizdiği bina içinde kalır)
 // noktanın yol bandına girme payı (asfalt + kaldırım) ve o yol parçasının yönü
 function yolPayi(x, z) {
   let en = 0, yon = null;
