@@ -952,6 +952,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
     if (b.ozel) { ozelTabanlar.push({ p: b.p }); return; } // kendi modülü çizer (avm.js); burada yalnız çarpışma dizinine girer
     if (sil.has(id) || ozelTarihi?.has(id) || b.p.length < 6 || Math.abs(alan(b.p)) < 12) return;
     const ek = duzen?.binalar?.[id], v = varsayilanTanim({ ...b, id }, baglam);
+    if (b.ek) Object.assign(v, b.ek); // mahalle.js: uydudan çizilen binanın kat, çatı, renk bilgisi
     binaTanim.set(id, ek ? { ...v, ...ek, id } : v);
   });
   // OSM'deki camiler ve kamu yapıları: noktayı içeren bina o türe döner (kullanıcı düzenlemesi her zaman önce gelir).

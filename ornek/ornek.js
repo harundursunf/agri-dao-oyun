@@ -40,6 +40,7 @@ import { zamanKur } from './zaman.js';
 import { koylerKur } from './koyler.js';
 import { cayOcagiKur, cayOcagiGorevKur, CAY_OCAGI } from './cay-ocagi.js';
 import { avmVeriHazirla, avmKur, AVM } from './avm.js';
+import { mahalleleriYukle, mahalleVeriHazirla } from './mahalle.js';
 import { sarayCevreVeriHazirla, sarayCevreKur, SARAY_CEVRE } from './saray-cevre.js';
 import { yolAgiKur } from './yol-agi.js';
 import { navigasyonKur } from './navigasyon.js';
@@ -179,6 +180,7 @@ async function basla() {
   gunes.shadow.normalBias = 0.6;
   sahne.add(gunes, gunes.target);
 
+  const mahalleSoz = mahalleleriYukle(getirIstegeBagli); // gerçek mahalle çizimleri (veri/mahalle/*.json)
   const [meta, yakinB, uzakB, sehir, yakinOrtu, uzakOrtu, { bolgeler, duzen }, yerler, bilgiler, yolDuzen] = await Promise.all([
     getir('veri/meta.json', true), getir('veri/yakin.bin'), getir('veri/uzak.bin'), getir('veri/sehir.json', true),
     getirIstegeBagli('veri/yakin-ortu.bin'), getirIstegeBagli('veri/uzak-ortu.bin'), bolgeVeDuzenYukle(),
@@ -192,6 +194,8 @@ async function basla() {
       if (yolDuzen.adlar[k]) r.ad = yolDuzen.adlar[k];
     }
   }
+  // mahalle.js: uydudan çizilmiş alanlarda eski binalar (dolgu, Microsoft, OSM) yerine gerçek binalar; AVM'den önce (?mahalle=0 kapatır)
+  if (sehir && P.get('mahalle') !== '0') { const m = mahalleVeriHazirla(sehir, duzen, await mahalleSoz); if (m.eklenen) console.log('mahalle çizimi', m); }
   // Doğubayazıt AVM (avm.js): yerindeki dolgu binalar silinir, tabanı çarpışma dizinine ve haritaya girer; yapı yaklaşınca kurulur
   if (sehir) avmVeriHazirla(sehir, duzen);
   // İshak Paşa Sarayı çevresi (saray-cevre.js): kafenin yerindeki dolgu binalar silinir; köşk, büfe ve gişe tabanları dizine girer

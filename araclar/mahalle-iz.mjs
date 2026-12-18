@@ -1,0 +1,53 @@
+// Mahalle çizimi için döndürülmüş uydu görünümü (caddeye hizalı) ve çizim denetimi.
+// Kullanım: node araclar/mahalle-iz.mjs <mahalle> <parça-id> [--eski] [--ham] [--olcek 8] [--pay 8] [--kutu u0,v0,u1,v1]
+//   ornek/veri/mahalle/<mahalle>.json içindeki parçanın alanını (merkez, açı) çizer:
+//   ızgara 5 m'de bir (10 m'de bir yazılı, yerel u/v metre), beyaz = parça alanı, yeşil = çizilmiş binalar (sıra no, kat),
+//   --eski: oyundaki eski binalar (kırmızı üretilmiş dolgu, mavi Microsoft, sarı OSM), --ham: çizimleri gösterme,
+//   --kutu: alanın yalnız bir bölümü (yakından bakmak için).
+// Çıktı: ciktilar/mahalle/<mahalle>/parca-<id>[-eski|-ham].png
+import fs from 'node:fs';
+import path from 'node:path';
+import { KOK, sharp, donukGoruntu } from './uydu-ortak.mjs';
+import { binaTabani } from '../ornek/mahalle.js';
+import { AVM } from '../ornek/avm.js';
+
+const arg = process.argv.slice(2), bayrak = (b) => arg.includes(b), deger = (b) => (arg.includes(b) ? arg[arg.indexOf(b) + 1] : null);
+const [MAH, PID] = arg.filter((a, i) => !a.startsWith('--') && !(i > 0 && ['--olcek', '--pay', '--kutu'].includes(arg[i - 1])));
+if (!MAH || !PID) { console.error('kullanım: node araclar/mahalle-iz.mjs <mahalle> <parça-id> [--eski] [--ham] [--olcek 8] [--pay 8] [--kutu u0,v0,u1,v1]'); process.exit(1); }
+const dosya = JSON.parse(fs.readFileSync(path.join(KOK, 'ornek/veri/mahalle', MAH + '.json'), 'utf8'));
+const parca = dosya.parcalar.find((p) => p.id === PID);
+if (!parca) { console.error('parça yok: ' + PID + ' (var olanlar: ' + dosya.parcalar.map((p) => p.id).join(', ') + ')'); process.exit(1); }
+const S = +(deger('--olcek') ?? 8), PAY = +(deger('--pay') ?? 8);
+const kutu = deger('--kutu') ? deger('--kutu').split(',').map(Number) : [parca.alan[0] - PAY, parca.alan[1] - PAY, parca.alan[2] + PAY, parca.alan[3] + PAY];
+const { goruntu, W, H, D, pik } = await donukGoruntu(parca.merkez[0], parca.merkez[1], parca.aci, kutu, S);
+
+const yol = (uv) => { let d = ''; for (let i = 0; i < uv.length; i += 2) { const [a, b] = pik(uv[i], uv[i + 1]); d += (i ? 'L' : 'M') + a.toFixed(1) + ' ' + b.toFixed(1); } return d + 'Z'; };
+const yerele = (p) => { const o = []; for (let i = 0; i < p.length; i += 2) o.push(...D.yerel(p[i], p[i + 1])); return o; };
+const gorunur = (uv) => { for (let i = 0; i < uv.length; i += 2) if (uv[i] > kutu[0] - 5 && uv[i] < kutu[2] + 5 && uv[i + 1] > kutu[1] - 5 && uv[i + 1] < kutu[3] + 5) return true; return false; };
+const yazi = (x, y, t, renk = '#fff', boy = 13) => `<text x="${x}" y="${y}" font-size="${boy}" fill="${renk}" font-family="Arial" font-weight="bold" stroke="#000" stroke-width="0.7">${t}</text>`;
+let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">`;
+for (let g = Math.ceil(kutu[0] / 5) * 5; g <= kutu[2]; g += 5) { const [x] = pik(g, 0); const on = g % 10 === 0; svg += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#fff" stroke-opacity="${on ? 0.45 : 0.2}" stroke-dasharray="3 5"/>` + (on ? yazi(x + 2, 12, g) + yazi(x + 2, H - 3, g) : ''); }
+for (let g = Math.ceil(kutu[1] / 5) * 5; g <= kutu[3]; g += 5) { const [, y] = pik(0, g); const on = g % 10 === 0; svg += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#fff" stroke-opacity="${on ? 0.45 : 0.2}" stroke-dasharray="3 5"/>` + (on ? yazi(2, y - 2, g) + yazi(W - 30, y - 2, g) : ''); }
+if (bayrak('--eski')) {
+  const sehir = JSON.parse(fs.readFileSync(path.join(KOK, 'ornek/veri/sehir.json'), 'utf8'));
+  for (const y of sehir.yollar) { const uv = yerele(y.p); if (gorunur(uv)) svg += `<path d="${yol(uv).slice(0, -1)}" fill="none" stroke="#ffe14a" stroke-width="1.5"/>`; }
+  for (const b of sehir.binalar) {
+    const uv = yerele(b.p); if (!gorunur(uv)) continue;
+    const c = b.id[0] === 'u' ? '#ff3b3b' : b.id[0] === 'm' ? '#41a6ff' : '#ffd400';
+    svg += `<path d="${yol(uv)}" fill="none" stroke="${c}" stroke-width="1.6"/>`;
+  }
+}
+{ const uv = yerele(AVM.taban.flat()); if (gorunur(uv)) svg += `<path d="${yol(uv)}" fill="#ff4df0" fill-opacity="0.1" stroke="#ff4df0" stroke-width="2" stroke-dasharray="6 4"/>`; } // AVM kendi modülünde (avm.js)
+const [a0, b0, a1, b1] = parca.alan;
+svg += `<path d="${yol([a0, b0, a1, b0, a1, b1, a0, b1])}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+if (!bayrak('--ham')) (parca.binalar ?? []).forEach((b, i) => {
+  const uv = yerele(binaTabani(parca, b));
+  let mu = 0, mv = 0; for (let k = 0; k < uv.length; k += 2) { mu += uv[k]; mv += uv[k + 1]; } mu /= uv.length / 2; mv /= uv.length / 2;
+  const [x, y] = pik(mu, mv);
+  svg += `<path d="${yol(uv)}" fill="#3dff6e" fill-opacity="0.12" stroke="#3dff6e" stroke-width="1.8"/>` + yazi(x - 8, y + 4, `${i}${b.kat ? '·' + b.kat : ''}`, '#3dff6e', 12);
+});
+svg += '</svg>';
+const CIK = path.join(KOK, 'ciktilar/mahalle', MAH); fs.mkdirSync(CIK, { recursive: true });
+const ad = `parca-${PID}${bayrak('--eski') ? '-eski' : ''}${bayrak('--ham') ? '-ham' : ''}${deger('--kutu') ? '-yakin' : ''}.png`;
+await sharp(goruntu).composite([{ input: Buffer.from(svg) }]).toFile(path.join(CIK, ad));
+console.log(`${W}×${H} px, ${(parca.binalar ?? []).length} bina → ${path.join(CIK, ad)}`);
