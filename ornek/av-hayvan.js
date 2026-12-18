@@ -180,7 +180,10 @@ const TUR = {
 };
 
 // saha: { icinde(x,z), zeminY(x,z), engelVar(x,z,r), suMu(x,z), rastgeleNokta(tur, r) → [x,z] | null, mesafe kontrolü }
-export function hayvanlarKur({ sahne, saha, mobil = false, ses = null }) {
+// ayak basışları (yerel x, z; +z ileri), yürüyüşe göre adım evresi kaymaları (gölgelendiricideki bacak evreleriyle aynı)
+const GEYIK_AYAK = [[-0.15, 0.53], [0.15, 0.53], [-0.14, -0.56], [0.14, -0.56]];
+const ADIM_KAYMA = [[0.25, 0.75, 0.0, 0.5], [0.0, 0.09, 0.5, 0.59]];
+export function hayvanlarKur({ sahne, saha, mobil = false, ses = null, izBirak = null }) {
   const ayr = mobil ? 0.6 : 1;
   const malz = hayvanMalzemesi();
   const KAP = { geyik: mobil ? 10 : 16, tavsan: mobil ? 10 : 18 };
@@ -358,7 +361,7 @@ export function hayvanlarKur({ sahne, saha, mobil = false, ses = null }) {
       // engel ve sınır: ileriye bak, ağaç ya da su varsa yön değiştir; sınır dışında merkeze dön
       if (hedefHiz > 0.05) {
         const ileri = Math.max(1.6, h.hiz * 0.45), ix = h.x + Math.sin(hedefYon) * ileri, iz = h.z + Math.cos(hedefYon) * ileri;
-        if (!saha.icinde(ix, iz)) { const m = saha.merkez; hedefYon = Math.atan2(m.x - h.x, m.z - h.z) + (rnd() - 0.5) * 0.5; if (h.durum === 'kac') h.kacYon = hedefYon; }
+        if (!saha.icinde(ix, iz)) { const m = saha.merkezYakin?.(h.x, h.z) ?? saha.merkez; hedefYon = Math.atan2(m.x - h.x, m.z - h.z) + (rnd() - 0.5) * 0.5; if (h.durum === 'kac') h.kacYon = hedefYon; }
         else if (saha.engelVar(ix, iz, h.tur === 'geyik' ? 0.7 : 0.25) || saha.suMu(ix, iz)) {
           const sol = saha.engelVar(h.x + Math.sin(hedefYon + 0.8) * ileri, h.z + Math.cos(hedefYon + 0.8) * ileri, 0.6);
           hedefYon += sol ? -0.9 : 0.9; if (h.durum === 'kac') h.kacYon = hedefYon;
@@ -378,7 +381,25 @@ export function hayvanlarKur({ sahne, saha, mobil = false, ses = null }) {
       const gal = h.tur === 'tavsan' ? 2 : h.hiz > 4.2 ? 1 : 0;
       h.yuruyus = gal;
       const boy = gal === 0 ? T0.adimBoy : T0.dortnalaBoy;
+      const fazOnce = h.faz;
       h.faz = (h.faz + dt * Math.max(h.hiz / boy, h.hiz > 0.05 ? 0.6 : 0)) % 1;
+      // ayak izleri: yere basan her ayak (oyuncunun 350 m yakınında)
+      if (izBirak && h.hiz > 0.15 && d < 350) {
+        const c = Math.cos(h.yon), s = Math.sin(h.yon), dunya = (lx, lz) => [h.x + lx * c + lz * s, h.z - lx * s + lz * c];
+        if (h.tur === 'geyik') {
+          const olc = h.erkek ? 1.06 : 0.95, K = ADIM_KAYMA[gal === 1 ? 1 : 0];
+          for (let k = 0; k < 4; k++) {
+            const a = (fazOnce + K[k]) % 1, b = (h.faz + K[k]) % 1; if (b >= a) continue; // bu ayak yere bastı
+            const [px, pz] = dunya(GEYIK_AYAK[k][0] * olc, GEYIK_AYAK[k][1] * olc + (gal === 1 ? 0.25 : 0.08));
+            izBirak('toynak', px, pz, h.yon, 0.1, 0.13, saha.zeminSesi?.(px, pz) ?? 'cim');
+          }
+        } else if ((fazOnce < 0.5 && h.faz >= 0.5) || h.faz < fazOnce) { // tavşan sıçrayıp kondu: "Y" kümesi
+          const zt = saha.zeminSesi?.(h.x, h.z) ?? 'cim';
+          for (const [lx, lz, en, by] of [[-0.075, 0.14, 0.055, 0.15], [0.075, 0.14, 0.055, 0.15], [-0.02, -0.06, 0.04, 0.05], [0.015, -0.17, 0.04, 0.05]]) {
+            const [px, pz] = dunya(lx, lz); izBirak('pati', px, pz, h.yon, en, by, zt);
+          }
+        }
+      }
       h.genlik += ((h.hiz > 0.08 ? Math.min(1, 0.35 + h.hiz / (gal ? 6 : 1.2)) : 0) - h.genlik) * Math.min(1, dt * 6);
       h.bas += (hedefBas - h.bas) * Math.min(1, dt * 3.2);
       h.basDon += (basDon - h.basDon) * Math.min(1, dt * 4);

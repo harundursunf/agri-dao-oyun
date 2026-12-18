@@ -56,7 +56,7 @@ try {
   if (ka) await atesEt('kaya', ka.x, ka.z, (await s.evaluate(([x, z]) => window.__av.saha.zeminY(x, z), [ka.x, ka.z])) + 0.2, 6);
   const tr = await s.evaluate(() => window.__av.traktorYer);
   await atesEt('traktor', tr.x, tr.z, (await s.evaluate(([x, z]) => window.__av.saha.zeminY(x, z), [tr.x, tr.z])) + 1.4, 7, 1);
-  console.log('ayak zemini (açıklık / orman yolu / orman içi):', await s.evaluate(() => [window.__av.saha.zeminSesi(window.__av.baslangic.x, window.__av.baslangic.z), window.__av.saha.zeminSesi(-4590, -18218), window.__av.saha.zeminSesi(-4500, -17100)].join(' / ')));
+  console.log('ayak zemini (açıklık / sırt yolu / aşağı orman):', await s.evaluate(() => [window.__av.saha.zeminSesi(window.__av.baslangic.x, window.__av.baslangic.z), window.__av.saha.zeminSesi(11228, 11694), window.__av.saha.zeminSesi(11990, 11330)].join(' / ')));
   await t.close();
 } catch (e) { hata++; console.log('HATA', e.message); }
 finally { sunucu.kill(); }

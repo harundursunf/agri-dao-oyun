@@ -20,6 +20,29 @@ export function ortamIsigi(m, k = 1.2) {
   m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'avOrt' + k;
   return m;
 }
+// yükseklerde yer yer tutmuş kar: kar çizgisinin (AV_KAR, m) üstünde, gürültülü lekeler; kuzeye bakan yüzde daha çok,
+// yukarı bakan yüzeye oturur. dokuEkle'nin kar karışımıyla birleşir (pürüz ve parlaklık aynı). taban: saydam katmanda leke opak
+export const AV_KAR = { value: 9999 };
+export function karLekesiEkle(m, taban = false) {
+  const eski = m.onBeforeCompile, anahtar = m.customProgramCacheKey?.bind(m);
+  m.onBeforeCompile = (s, r) => {
+    eski?.(s, r);
+    s.uniforms.uKarHatti = AV_KAR;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uKarHatti;')
+      .replace('#include <roughnessmap_fragment>', `{
+        float kn = dkF(vDk.xz / 13.0 + 2.7), kn2 = dkN(vDk.xz / 4.0 + 7.1);
+        float yuk = (vDk.y - uKarHatti) / 90.0 + (kn - 0.5) * 2.8 + (kn2 - 0.5) * 0.35 + clamp(-vDkN.z, 0.0, 1.0) * 0.55; // kuzeye bakan yamaçta daha çok
+        float lk = smoothstep(0.12, 0.3, yuk) * smoothstep(0.35, 0.65, vDkN.y);
+        ${taban ? 'lk *= smoothstep(0.0, 0.3, vColor.a); // bölge kenarında ve yolda söner' : ''}
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.99) * (0.93 + 0.07 * kn), lk);
+        ${taban ? 'diffuseColor.a = max(diffuseColor.a, lk);' : ''}
+        dkKarM = max(dkKarM, lk);
+      }
+      #include <roughnessmap_fragment>`);
+  };
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'karL' + (taban ? 't' : '');
+  return m;
+}
 export function rastgele(tohum) { let s = tohum >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const R = (h) => new THREE.Color(h);
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -172,19 +195,18 @@ export function kavakYaprakGeometrisi(ayrinti = 1) {
 export function kavakCiplakUzakGeometrisi() {
   const B = new Biriktir(), r = rastgele(211), H = KAVAK_BOY;
   B.ekle(new THREE.CylinderGeometry(0.06, 0.3, H * 0.92, 4, 1, true).translate(0, H * 0.46, 0), KAVAK_K.kabukAlt);
-  for (let i = 0; i < 6; i++) {
-    const t = i / 5, y = H * (0.22 + 0.62 * t), a = i * 2.399, L = (2.0 + 2.6 * Math.sin(Math.PI * (0.15 + 0.8 * t))) * (0.85 + 0.3 * r()), acik = 0.32 + 0.15 * (1 - t);
+  for (let i = 0; i < 4; i++) {
+    const t = i / 3, y = H * (0.24 + 0.6 * t), a = i * 2.399, L = (2.2 + 2.8 * Math.sin(Math.PI * (0.15 + 0.8 * t))) * (0.85 + 0.3 * r()), acik = 0.32 + 0.15 * (1 - t);
     B.boru([0, y, 0], [Math.cos(a) * Math.sin(acik) * L, y + Math.cos(acik) * L, Math.sin(a) * Math.sin(acik) * L], 0.07, 0.02, KAVAK_K.dal, 3);
   }
   return B.geometri();
 }
 export function meseCiplakUzakGeometrisi() {
   const B = new Biriktir(), r = rastgele(311);
-  B.ekle(new THREE.CylinderGeometry(0.2, 0.34, 3.2, 4, 1, true).translate(0, 1.6, 0), MESE_K.kabuk);
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * 6.28 + r(), L = 3.2 + r() * 1.2, uc = [Math.cos(a) * L * 0.8, 2.8 + L * 0.85, Math.sin(a) * L * 0.8];
-    B.boru([0, 2.7, 0], uc, 0.16, 0.04, MESE_K.kabuk2, 3);
-    B.boru([uc[0] * 0.6, 2.8 + L * 0.5, uc[2] * 0.6], [uc[0] * 0.6 + Math.cos(a + 1) * 1.3, 3.6 + L * 0.7, uc[2] * 0.6 + Math.sin(a + 1) * 1.3], 0.06, 0.02, MESE_K.kabuk2, 3);
+  B.ekle(new THREE.CylinderGeometry(0.2, 0.34, 3.2, 3, 1, true).translate(0, 1.6, 0), MESE_K.kabuk);
+  for (let i = 0; i < 4; i++) { // uzaktan dört kalın kol yeter (~30 üçgen)
+    const a = (i / 4) * 6.28 + r(), L = 3.4 + r() * 1.2;
+    B.boru([0, 2.7, 0], [Math.cos(a) * L * 0.85, 2.8 + L * 0.9, Math.sin(a) * L * 0.85], 0.17, 0.03, MESE_K.kabuk2, 3);
   }
   return B.geometri();
 }

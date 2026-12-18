@@ -222,7 +222,7 @@ export function yayaKipiKur(ctx) {
 
       karakter.grup.position.set(x, y, z);
       karakter.grup.rotation.set(0, yon, 0);
-      karakter.animasyon(dt, { hiz, kosuyor, havada, adimCb: (k) => c.ses.adimSesi(k), zeminY: (px, pz) => yuzey(c, px, pz) });
+      karakter.animasyon(dt, { hiz, kosuyor, havada, adimCb: (k) => { c.ses.adimSesi(k); if (!icMekan(c)) c.yayaAdim?.(x, z, yon); }, zeminY: (px, pz) => yuzey(c, px, pz) }); // yayaAdim: av sahasında ayak izi
     },
 
     kamera(c, dt) {

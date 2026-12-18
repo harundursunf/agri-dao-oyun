@@ -718,13 +718,13 @@ async function basla() {
         ctx.kip.gec('yaya', { x: durak.x, z: durak.z, yon: durak.yon ?? 0 });
       }
   }
-  // ---- Av (av-saha.js, kipler/av.js): haritadan ya da açılış menüsünden "Ava çık". Bardaklı koruluğu ilk seferde kurulur
+  // ---- Av (av-saha.js, kipler/av.js): haritadan ya da açılış menüsünden "Ava çık". Yiğityatağı dağındaki saha ilk seferde kurulur
   //      (modüller de o zaman yüklenir: açılışa yük yok). Araba açıklığa park edilir; av kipinde F ile binilir.
   let avKurulum = null;
   ctx.ustCiz = null; // dünyadan sonra çizilecek katman (av kipinde tüfek)
   const avHazirla = () => (avKurulum ??= (async () => {
     const [{ avSahasiKur }, { avKipiKur }] = await Promise.all([import('./av-saha.js'), import('./kipler/av.js')]);
-    await koyleriYukle(); // sahanın 20 m'lik arazisi, köy yolu ve tabelası köy karolarında
+    await koyleriYukle(); // sahanın 20 m'lik arazisi, köy yolları ve evleri köy karolarında
     const s = await avSahasiKur(ctx, { mobil: MOBIL, durumYaz: (m) => yukle(100, m) });
     ctx.kip.kaydet('av', avKipiKur(ctx, s, { bildir: (y) => oyunUi.bildir(y), basarimAc: (id) => oyunUi.basarimAc(id), ekonomi: ctx.ekonomi, mobil: MOBIL }));
     ctx.av = s; window.__av = s; // deneme
@@ -746,7 +746,7 @@ async function basla() {
       s.lodYenile();
       yukle(100, 'Hazırlanıyor…');
       await Promise.race([renderer.compileAsync?.(sahne, kamera), new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
-      oyunUi.bildir(document.documentElement.classList.contains('dok-acik') ? 'Bardaklı koruluğu · sessiz yürü, ÇÖMEL ile eğil, DÜRBÜN ile nişan al' : 'Bardaklı koruluğu · sessiz yürü, çömel (C), sağ tıkla dürbünden nişan al');
+      oyunUi.bildir(document.documentElement.classList.contains('dok-acik') ? 'Yiğityatağı dağı · sessiz yürü, ÇÖMEL ile eğil, DÜRBÜN ile nişan al' : 'Yiğityatağı dağı · sessiz yürü, çömel (C), sağ tıkla dürbünden nişan al');
     } catch (h) { console.error('av sahası kurulamadı', h); oyunUi.bildir('Av sahası yüklenemedi'); }
     finally { durum.style.display = 'none'; }
   }

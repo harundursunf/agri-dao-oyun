@@ -307,13 +307,13 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
         // adım sesi (karda kıtır kıtır)
         const adimBoy = kosuyor ? 1.55 : comelAcik ? 0.62 : 0.92; // m; evre 1 = iki adım
         const once = adimFaz; adimFaz = (adimFaz + dt * hiz / (2 * adimBoy)) % 1;
-        if ((once < 0.5 && adimFaz >= 0.5) || adimFaz < once) { adimSay++; zemin = av.saha.zeminSesi(x, z); av.ses.adim(zemin, { kosuyor, comel: comelAcik }); }
+        if ((once < 0.5 && adimFaz >= 0.5) || adimFaz < once) { adimSay++; zemin = av.saha.zeminSesi(x, z); av.ses.adim(zemin, { kosuyor, comel: comelAcik }); av.ayakIzi?.adim(x, z, Math.atan2(mx, mz), adimSay % 2 === 0, zemin); }
       }
       // zıplama ve zemin
       if (!kule) {
         const zy = yuzey(x, z);
         if (!havada && !comelAcik && g.tusuAldi('Space')) { vy = 4.6; havada = true; }
-        if (havada) { vy -= 15 * dt; y += vy * dt; if (y <= zy) { y = zy; vy = 0; havada = false; av.ses.dusus(av.saha.zeminSesi(x, z)); } }
+        if (havada) { vy -= 15 * dt; y += vy * dt; if (y <= zy) { y = zy; vy = 0; havada = false; const zt = av.saha.zeminSesi(x, z); av.ses.dusus(zt); av.ayakIzi?.adim(x, z, yaw, true, zt); av.ayakIzi?.adim(x, z, yaw, false, zt); } }
         else y += (zy - y) * Math.min(1, dt * 16);
       }
       // nefes: koşunca tükenir; dürbünde Shift ile tutulur (salınım durur), tutunca da azalır

@@ -25,8 +25,8 @@ export const HIZLI_DURAKLAR = [
   { id: 'nuh',           ad: "Durupınar (Nuh'un Gemisi)",    x: DOGAL_NOKTALAR.nuh.x + 68,     z: DOGAL_NOKTALAR.nuh.z - 22,     yon: -1.3,  arac: true,  not: 'Telçeker yakını gemi izi (~1.960 m)' },
   { id: 'meteor',        ad: 'Meteor Çukuru',                x: DOGAL_NOKTALAR.meteor.x - 32,  z: DOGAL_NOKTALAR.meteor.z + 6,   yon: 1.5,   arac: true,  not: 'Sarıçavuş / Gürbulak yakını (~1.670 m)' },
   { id: 'cayocagi',      ad: CAY_OCAGI.ad,                   x: CAY_OCAGI.durak.x,            z: CAY_OCAGI.durak.z,            yon: CAY_OCAGI.durak.yon, arac: true, not: 'Iğdır yolu, Ağrı Dağı manzaralı çay ocağı (~1.650 m)' },
-  // av sahası (av-saha.js AV_SAHASI: orman yolunun sonundaki açıklık; ışınlanma "Ava çık" ile av kipine)
-  { id: 'av',            ad: 'Av Sahası',                    x: -4480, z: -17790, yon: 0.1, arac: true, av: true, not: 'Bardaklı koruluğu · tavşan, geyik (tüfekle yürüyerek)' },
+  // av sahası (av-saha.js AV_SAHASI: Yiğityatağı dağında, sırta çıkan toprak yolun kenarındaki açıklık; "Ava çık" ile av kipine)
+  { id: 'av',            ad: 'Av Sahası',                    x: 10735, z: 11290, yon: -1.6, arac: true, av: true, not: 'Yiğityatağı dağı (~2.150 m) · tavşan, geyik (tüfekle yürüyerek)' },
 ];
 
 // OSM yer türleri → harita simgesi, kategori (katman) ve Türkçe tür adı
