@@ -337,7 +337,7 @@ export function garajKur(ctx = {}, secenek = {}) {
     grup.position.set(-c.x, -b.min.y, -c.z);
     return b.getSize(new THREE.Vector3());
   }
-  const surucuGizle = (g) => g.traverse((o) => { if (/^surucu/i.test(o.name)) o.visible = false; }); // showroom aracı boş
+  const surucuGizle = (g) => g.traverse((o) => { if (o.visible && (o.isSkinnedMesh || /^surucu/i.test(o.name))) o.visible = false; }); // showroom aracı boş (çizim ve GLB sürücü)
 
   function boyutla() {
     if (!renderer || !kamera || !kok) return;
@@ -666,6 +666,7 @@ export function garajKur(ctx = {}, secenek = {}) {
   }
 
   function ciz() {
+    if (aktifModel?.grup) surucuGizle(aktifModel.grup); // GLB sürücü sonradan yüklenir (glb-surucu.js): vitrinde araba boş kalsın
     renderer.setViewport(0, 0, kok.clientWidth, kok.clientHeight);
     renderer.clear();
     if (aktifModel?.grup && yansima && yansima.parent) {
