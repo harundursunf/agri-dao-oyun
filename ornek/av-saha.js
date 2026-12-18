@@ -20,6 +20,7 @@ import { ayakIziKur } from './av-ayakizi.js';
 import { avSesiKur } from './av-ses.js';
 import { aracModeliOlustur } from './araclar-modeller.js';
 import { aracKutusuOlc, sabitAracEkle } from './arac-engel.js';
+import { zeminDokula } from './av-zemin.js';
 
 // Bölgeler: köyün güneyindeki yamaçlar (vadiye iner) ve batıdaki yüksek yamaç (yaylaya çıkar); üst üste binerler (dikiş olmasın)
 const BOLGELER = [{ x0: 10100, x1: 12450, z0: 11040, z1: 11960 }, { x0: 10100, x1: 10950, z0: 11800, z1: 13100 }];
@@ -271,14 +272,16 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
     const yog2 = new Float32Array(NX * NZ); tabanYog = { yog2, i0, j0, NX, NZ, A };
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { let t = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const ii = i + a, jj = j + b; if (ii >= 0 && ii < NX && jj >= 0 && jj < NZ) t += yog[jj * NX + ii] * (a || b ? 0.5 : 1); } yog2[j * NX + i] = Math.min(1, t / 9); }
     const koyMu = (x, z) => zemin.izgara(x, z)?.ad === 'koy';
-    const P = new Float32Array(NX * NZ * 3), C = new Float32Array(NX * NZ * 4), I = [];
+    const P = new Float32Array(NX * NZ * 3), C = new Float32Array(NX * NZ * 4), K = new Float32Array(NX * NZ * 3), I = []; // K: fotoğraf dokulu sürüm için yoğunluk, ton, kenar saydamlığı
     const DOK = new THREE.Color('#5b5236'), IGNE = new THREE.Color('#6a5638'), CIM = new THREE.Color('#6f7c3d'), c = new THREE.Color();
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
       const x = (i0 + i) * A, z = (j0 + j) * A, k = j * NX + i, d = yog2[k];
       P[k * 3] = x; P[k * 3 + 1] = yerY(x, z) + 0.04; P[k * 3 + 2] = z;
       c.copy(CIM).lerp(H(x, z, 61) < 0.5 ? DOK : IGNE, smo(0.15, 0.7, d)).multiplyScalar(0.9 + H(x, z, 62) * 0.2);
       const kenar = kenarUzak(x, z);
-      C[k * 4] = c.r; C[k * 4 + 1] = c.g; C[k * 4 + 2] = c.b; C[k * 4 + 3] = (0.42 + 0.48 * smo(0.1, 0.6, d)) * smo(-10, 90, kenar) * (yolYakin(x, z, 1.5) ? 0 : 1) * smo(60, 140, binaUzak(x, z)) * (ortu(x, z) === 80 ? 0 : 1);
+      const sonum = smo(-10, 90, kenar) * (yolYakin(x, z, 1.5) ? 0 : 1) * smo(60, 140, binaUzak(x, z)) * (ortu(x, z) === 80 ? 0 : 1);
+      C[k * 4] = c.r; C[k * 4 + 1] = c.g; C[k * 4 + 2] = c.b; C[k * 4 + 3] = (0.42 + 0.48 * smo(0.1, 0.6, d)) * sonum;
+      K[k * 3] = d; K[k * 3 + 1] = 0.86 + H(x, z, 62) * 0.24; K[k * 3 + 2] = sonum;
     }
     for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) {
       const x = (i0 + i) * A, z = (j0 + j) * A;
@@ -288,10 +291,11 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
       I.push(a, cc, b, dd, b, cc); // köşegen b–c (Izgara.yukseklik ile aynı), yüzler yukarı
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 4));
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 4)); g.setAttribute('aAvK', new THREE.BufferAttribute(K, 3));
     g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
     const tm = karLekesiEkle(ortamIsigi(dokuEkle(std({ roughness: 0.97, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }), [[1.3, 0.16], [5, 0.12], [18, 0.08]], { havaTur: 'genel' }), 1.4), true);
     const taban = new THREE.Mesh(g, tm); taban.receiveShadow = true; taban.renderOrder = -1; taban.name = 'av_orman_tabani'; grup.add(taban);
+    zeminDokula(taban, { mobil }).then((v) => { if (v) console.log('av sahası: fotoğraf dokulu zemin'); }).catch((h) => console.warn('av zemini dokulanamadı', h)); // CC0 dokular varsa
   }
   durumYaz('Ağaç modelleri…');
   await nefes();

@@ -55,15 +55,38 @@ function adimOrnegiUret(sr, tur, tohum) {
 }
 const ZEMIN_SES = { kar: 1.0, cakil: 0.9, kuru: 0.85, yaprak: 0.7, cim: 0.6, camur: 0.85 }; // zemin başına ses düzeyi
 
+import { ses as sesDosyasi } from './varlik.js';
+// kayıtlı CC0 sesler (ornek/varlik/ses/): varsa kodla üretilenin yerine çalınır; adım sesleri 4 çeşit
+const ORNEK_TEK = ['tufek_atis', 'cifte_atis', 'surgu_ac', 'surgu_kapa', 'kovan_dus', 'cifte_kir', 'cifte_kapa', 'orman_ruzgar', 'karga', 'keklik_otus', 'kanat_pirpir', 'geyik_havla', 'domuz_homur', 'kurt_ulu', 'isabet_agac', 'isabet_toprak'];
+const ORNEK_COK = { adim_kar: 4, adim_cakil: 4, adim_yaprak: 4, adim_cim: 4, adim_camur: 4, kus_civilti: 3 };
+const ADIM_ORNEK = { kar: 'adim_kar', cakil: 'adim_cakil', kuru: 'adim_yaprak', yaprak: 'adim_yaprak', cim: 'adim_cim', camur: 'adim_camur' };
+
 export function avSesiKur(anaSes = null) {
-  let c = null, ana = null, gurultu = null, yanki = null, yankiG = null, ruzgarG = null, ruzgarF = null;
+  let c = null, ana = null, gurultu = null, yanki = null, yankiG = null, ruzgarG = null, ruzgarF = null, ruzgarKaynak = null, ruzgarOrnekte = false;
   const banka = {}; let adimSira = 0;
+  const ornek = {}; let ornekIstendi = false; // ad → [AudioBuffer…]
+  function ornekleriYukle() {
+    if (ornekIstendi || !c) return; ornekIstendi = true;
+    for (const ad of ORNEK_TEK) sesDosyasi(c, ad).then((b) => { if (b) ornek[ad] = [b]; });
+    for (const [ad, n] of Object.entries(ORNEK_COK)) Promise.all(Array.from({ length: n }, (_, i) => sesDosyasi(c, `${ad}_${i + 1}`))).then((l) => { const v = l.filter(Boolean); if (v.length) ornek[ad] = v; });
+  }
+  // kayıtlı sesi çal (yoksa false: çağıran kodla üretir). g kazanç, hiz oynatma hızı (±%6 rastgele), pan, gecik sn, yanki: yankıya giden pay
+  function cal(ad, { g = 1, hiz = 1, pan = 0, gecik = 0, yanki: yk = 0 } = {}) {
+    const l = ornek[ad]; if (!l || !c) return false;
+    const t = c.currentTime + gecik, s = c.createBufferSource(), gn = c.createGain();
+    s.buffer = l[Math.floor(Math.random() * l.length)]; s.playbackRate.value = hiz * (0.94 + Math.random() * 0.12); gn.gain.value = g;
+    s.connect(gn);
+    if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; gn.connect(p); p.connect(ana); } else gn.connect(ana);
+    if (yk) { const gy = c.createGain(); gy.gain.value = yk; gn.connect(gy); gy.connect(yanki); }
+    s.start(t); return true;
+  }
   const adimTamponu = (tur) => {
     if (!banka[tur]) banka[tur] = Array.from({ length: 6 }, (_, i) => { const d = adimOrnegiUret(c.sampleRate, tur, i + 1), b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d, 0); return b; });
     return banka[tur][Math.floor(Math.random() * 6)];
   };
   const adimCal = (tur, g, hiz = 1, pan = 0, gecik = 0) => {
     if (!ac()) return; tur = ZEMIN_SES[tur] !== undefined ? tur : 'cim';
+    if (cal(ADIM_ORNEK[tur], { g: g * 1.6, hiz, pan, gecik })) return;
     const t = c.currentTime + gecik, s = c.createBufferSource(), gn = c.createGain();
     s.buffer = adimTamponu(tur); s.playbackRate.value = hiz * (0.92 + Math.random() * 0.16);
     gn.gain.value = g * ZEMIN_SES[tur] * (0.8 + Math.random() * 0.35);
@@ -87,6 +110,7 @@ export function avSesiKur(anaSes = null) {
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
       yankiG = c.createGain(); yankiG.gain.value = 0.55;
       yanki.connect(lp); lp.connect(yankiG); yankiG.connect(ana);
+      ornekleriYukle();
     }
     if (c.state === 'suspended') c.resume().catch(() => {});
     ana.gain.value = 0.55;
@@ -116,7 +140,7 @@ export function avSesiKur(anaSes = null) {
       setTimeout(sonraki, 300);
     },
     atis() {
-      if (!ac()) return; const t = c.currentTime;
+      if (!ac()) return; if (cal('tufek_atis', { g: 1.0, yanki: 0.35 })) return; const t = c.currentTime;
       gurultuPatla(t, { tip: 'highpass', f: 2200, tepe: 0.9, sure: 0.05, yankiyaGit: 0.4 });       // namlu çatlaması
       gurultuPatla(t, { tip: 'lowpass', f: 2400, f2: 300, tepe: 1.0, sure: 0.32, yankiyaGit: 0.9 }); // patlama gövdesi
       ton(t, { f: 95, f2: 38, tepe: 0.9, sure: 0.22 });                                               // göğüse vuran gümbürtü
@@ -125,22 +149,22 @@ export function avSesiKur(anaSes = null) {
       }
     },
     atisCifte() { // çifte (12 kalibre): daha geniş, boğuk patlama; ince çatlama yok, uzun gümbürtü
-      if (!ac()) return; const t = c.currentTime;
+      if (!ac()) return; if (cal('cifte_atis', { g: 1.0, yanki: 0.35 })) return; const t = c.currentTime;
       gurultuPatla(t, { tip: 'bandpass', f: 1300, q: 0.6, tepe: 0.8, sure: 0.06, yankiyaGit: 0.4 });
       gurultuPatla(t, { tip: 'lowpass', f: 1500, f2: 180, tepe: 1.0, sure: 0.45, yankiyaGit: 1.0 });
       ton(t, { f: 72, f2: 30, tepe: 1.0, sure: 0.3 });
       for (const [gec, g, f] of [[0.38, 0.26, 700], [0.9, 0.15, 520], [1.5, 0.08, 380]]) gurultuPatla(t + gec, { tip: 'lowpass', f, f2: f * 0.4, tepe: g, sure: 0.55, yankiyaGit: 0.3 });
     },
     kir() { // çifteyi kırma: kilit "klak" + çıkarıcı boş kovanları iter
-      if (!ac()) return; const t = c.currentTime + 0.12;
+      if (!ac()) return; if (cal('cifte_kir', { g: 0.8, gecik: 0.1 })) return; const t = c.currentTime + 0.12;
       gurultuPatla(t, { tip: 'bandpass', f: 2300, q: 2.2, tepe: 0.3, sure: 0.035 }); ton(t, { f: 620, f2: 420, tepe: 0.08, sure: 0.05, tip: 'square' });
       for (const d of [0.32, 0.36]) gurultuPatla(t + d, { tip: 'bandpass', f: 1500, q: 1.5, tepe: 0.12, sure: 0.04 });
       for (const d of [0.75, 0.86]) gurultuPatla(t + d, { tip: 'bandpass', f: 900, q: 1.2, tepe: 0.08, sure: 0.05 }); // kovanlar yere düşer
     },
     fisekCifte(gecik = 0) { if (!ac()) return; const t = c.currentTime + gecik; gurultuPatla(t, { tip: 'bandpass', f: 1100, f2: 1700, q: 1.4, tepe: 0.12, sure: 0.07 }); gurultuPatla(t + 0.07, { tip: 'lowpass', f: 900, tepe: 0.16, sure: 0.03 }); },
-    kapa(gecik = 0) { if (!ac()) return; const t = c.currentTime + gecik; gurultuPatla(t, { tip: 'bandpass', f: 1900, q: 1.8, tepe: 0.4, sure: 0.04 }); ton(t, { f: 260, f2: 150, tepe: 0.18, sure: 0.06 }); },
+    kapa(gecik = 0) { if (!ac()) return; if (cal('cifte_kapa', { g: 0.8, gecik })) return; const t = c.currentTime + gecik; gurultuPatla(t, { tip: 'bandpass', f: 1900, q: 1.8, tepe: 0.4, sure: 0.04 }); ton(t, { f: 260, f2: 150, tepe: 0.18, sure: 0.06 }); },
     keklikKalkis(mesafe, n = 6) { // sürü birden havalanır: kanat pırpırı (her kuş ayrı vuruş hızı)
-      if (!ac()) return; const g = kazanc(mesafe, 0.4, 160); if (g < 0.004) return; const t0 = c.currentTime;
+      if (!ac()) return; const g = kazanc(mesafe, 0.4, 160); if (g < 0.004) return; if (cal('kanat_pirpir', { g: g * 2, yanki: 0.2 })) return; const t0 = c.currentTime;
       for (let k = 0; k < Math.min(n, 7); k++) {
         const t = t0 + k * (0.04 + Math.random() * 0.12), sure = 0.7 + Math.random() * 0.5, hz = 17 + Math.random() * 6;
         const [s, b] = kaynak(), bp = c.createBiquadFilter(), gg = c.createGain(), am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
@@ -153,7 +177,7 @@ export function avSesiKur(anaSes = null) {
       }
     },
     keklikOt(mesafe) { // kınalı keklik ötüşü: "çak çak çakır-çakır" (giderek hızlanan, yükselen heceler)
-      if (!ac()) return; const g = kazanc(mesafe, 0.12, 320); if (g < 0.003) return; const t0 = c.currentTime;
+      if (!ac()) return; const g = kazanc(mesafe, 0.12, 320); if (g < 0.003) return; if (cal('keklik_otus', { g: g * 3, yanki: 0.4 })) return; const t0 = c.currentTime;
       const n = 4 + Math.floor(Math.random() * 5); let t = t0;
       for (let i = 0; i < n; i++) {
         const iki = i >= 2, f = 1050 + i * 35 + Math.random() * 40;
@@ -170,11 +194,11 @@ export function avSesiKur(anaSes = null) {
     },
     satis() { if (!ac()) return; const t = c.currentTime; for (const [d, f] of [[0, 1320], [0.09, 1760]]) ton(t + d, { f, tepe: 0.06, sure: 0.16, tip: 'triangle' }); },
     surgu(acilis = true) { // sürgü: kalkma tıkı + kayma + oturma
-      if (!ac()) return; const t = c.currentTime;
+      if (!ac()) return; if (cal(acilis ? 'surgu_ac' : 'surgu_kapa', { g: 0.8 })) return; const t = c.currentTime;
       if (acilis) { gurultuPatla(t, { tip: 'bandpass', f: 3200, q: 3, tepe: 0.22, sure: 0.025 }); gurultuPatla(t + 0.07, { tip: 'bandpass', f: 1500, f2: 2200, q: 1.5, tepe: 0.12, sure: 0.12 }); }
       else { gurultuPatla(t, { tip: 'bandpass', f: 1800, f2: 1300, q: 1.5, tepe: 0.12, sure: 0.1 }); gurultuPatla(t + 0.11, { tip: 'bandpass', f: 2800, q: 3, tepe: 0.25, sure: 0.03 }); }
     },
-    kovan() { if (!ac()) return; const t = c.currentTime + 0.35; for (const [d, f] of [[0, 4200], [0.09, 3600], [0.16, 3900]]) ton(t + d, { f, tepe: 0.04, sure: 0.05, tip: 'triangle' }); },
+    kovan() { if (!ac()) return; if (cal('kovan_dus', { g: 0.5, gecik: 0.35 })) return; const t = c.currentTime + 0.35; for (const [d, f] of [[0, 4200], [0.09, 3600], [0.16, 3900]]) ton(t + d, { f, tepe: 0.04, sure: 0.05, tip: 'triangle' }); },
     fisek() { if (!ac()) return; const t = c.currentTime; gurultuPatla(t, { tip: 'bandpass', f: 2600, q: 2.5, tepe: 0.2, sure: 0.03 }); ton(t, { f: 1900, tepe: 0.03, sure: 0.04, tip: 'triangle' }); },
     bos() { if (!ac()) return; const t = c.currentTime; gurultuPatla(t, { tip: 'bandpass', f: 3800, q: 4, tepe: 0.2, sure: 0.02 }); },
     // isabet sesi; ~340 m/sn ile geri gelir. tur: agac (tok "tak" + odun çatırtısı), tas (çatlama + bazen sekme vızıltısı),
@@ -182,6 +206,8 @@ export function avSesiKur(anaSes = null) {
     isabet(mesafe, tur = 'hayvan') {
       if (!ac()) return; const t = c.currentTime + Math.min(1.2, mesafe / 340), g = kazanc(mesafe, 0.55, 420);
       if (g < 0.005) return;
+      if (tur === 'agac' && cal('isabet_agac', { g: g * 1.6, gecik: t - c.currentTime, yanki: 0.2 })) return;
+      if ((tur === 'toprak' || tur === 'kar') && cal('isabet_toprak', { g: g * 1.4, gecik: t - c.currentTime, hiz: tur === 'kar' ? 0.85 : 1 })) return;
       if (tur === 'agac') {
         gurultuPatla(t, { tip: 'bandpass', f: 1500, q: 1.4, tepe: g * 0.9, sure: 0.05, yankiyaGit: 0.3 });
         ton(t, { f: 380, f2: 210, tepe: g * 0.5, sure: 0.09, tip: 'triangle' });
@@ -201,7 +227,7 @@ export function avSesiKur(anaSes = null) {
       else { gurultuPatla(t, { tip: 'lowpass', f: 420, tepe: g, sure: 0.09 }); ton(t, { f: 120, f2: 70, tepe: g * 0.7, sure: 0.08 }); }
     },
     geyikHavla(mesafe) { // kızıl geyik alarmı: kısa, sert "böh!" (iki kez)
-      if (!ac()) return; const g = kazanc(mesafe, 0.32, 260); if (g < 0.005) return; const t = c.currentTime;
+      if (!ac()) return; const g = kazanc(mesafe, 0.32, 260); if (g < 0.005) return; if (cal('geyik_havla', { g: g * 2, yanki: 0.5 })) return; const t = c.currentTime;
       for (const d of [0, 0.55 + Math.random() * 0.3]) {
         const o = c.createOscillator(), bp = c.createBiquadFilter(), gg = c.createGain();
         o.type = 'sawtooth'; o.frequency.setValueAtTime(330, t + d); o.frequency.exponentialRampToValueAtTime(190, t + d + 0.22);
@@ -214,7 +240,7 @@ export function avSesiKur(anaSes = null) {
     },
     // yaban domuzu: alçak, hırıltılı homurtu (alarmda kısa sert "öff" ve hırlama)
     domuzHomur(mesafe, alarm = false) {
-      if (!ac()) return; const g = kazanc(mesafe, alarm ? 0.35 : 0.18, alarm ? 220 : 120); if (g < 0.004) return; const t0 = c.currentTime;
+      if (!ac()) return; const g = kazanc(mesafe, alarm ? 0.35 : 0.18, alarm ? 220 : 120); if (g < 0.004) return; if (cal('domuz_homur', { g: g * 2.5, hiz: alarm ? 1.12 : 1, yanki: 0.3 })) return; const t0 = c.currentTime;
       const n = alarm ? 2 : 2 + Math.floor(Math.random() * 4);
       for (let i = 0; i < n; i++) {
         const t = t0 + i * (alarm ? 0.22 : 0.28 + Math.random() * 0.12), sure = alarm ? 0.2 : 0.16 + Math.random() * 0.1;
@@ -242,7 +268,7 @@ export function avSesiKur(anaSes = null) {
     },
     // kurt uluması: uzun, yükselip alçalan, titrek ezgi; sürüden ikinci ses bindirmeli (uzakta yankılı)
     kurtUlu(mesafe) {
-      if (!ac()) return; const g = kazanc(mesafe, 0.14, 1400); if (g < 0.002) return; const t0 = c.currentTime;
+      if (!ac()) return; const g = kazanc(mesafe, 0.14, 1400); if (g < 0.002) return; if (cal('kurt_ulu', { g: g * 3, yanki: 1.0 })) return; const t0 = c.currentTime;
       for (const [gec, f0, tepe] of [[0, 1, 1], [0.9 + Math.random() * 0.8, 1.12, 0.6]]) {
         const t = t0 + gec, sure = 2.6 + Math.random() * 1.2, o = c.createOscillator(), o2 = c.createOscillator(), gg = c.createGain(), vib = c.createOscillator(), vg = c.createGain(), lp = c.createBiquadFilter();
         const f = 380 * f0 + Math.random() * 40;
@@ -285,11 +311,11 @@ export function avSesiKur(anaSes = null) {
     },
     dusus(zemin) { adimCal(zemin, 0.55, 0.82, -0.08); adimCal(zemin, 0.45, 0.9, 0.1, 0.035); }, // zıplayıp yere iniş: iki ayak birden
     kus() { // ötleğen benzeri iki üç notalık cıvıltı
-      if (!ac()) return; const t = c.currentTime, n = 2 + Math.floor(Math.random() * 3), f0 = 2800 + Math.random() * 1600;
+      if (!ac()) return; if (cal('kus_civilti', { g: 0.25, pan: (Math.random() - 0.5) * 1.4, yanki: 0.3 })) return; const t = c.currentTime, n = 2 + Math.floor(Math.random() * 3), f0 = 2800 + Math.random() * 1600;
       for (let i = 0; i < n; i++) ton(t + i * (0.09 + Math.random() * 0.05), { f: f0 * (1 + (Math.random() - 0.3) * 0.25), f2: f0 * (0.8 + Math.random() * 0.5), tepe: 0.025 + Math.random() * 0.02, sure: 0.07 + Math.random() * 0.05, atak: 0.01 });
     },
     karga() {
-      if (!ac()) return; const t = c.currentTime, n = 1 + Math.floor(Math.random() * 3);
+      if (!ac()) return; if (cal('karga', { g: 0.35, pan: (Math.random() - 0.5) * 1.2, yanki: 0.5 })) return; const t = c.currentTime, n = 1 + Math.floor(Math.random() * 3);
       for (let i = 0; i < n; i++) {
         const d = i * (0.42 + Math.random() * 0.1), o = c.createOscillator(), bp = c.createBiquadFilter(), g = c.createGain();
         o.type = 'sawtooth'; o.frequency.setValueAtTime(620, t + d); o.frequency.exponentialRampToValueAtTime(480, t + d + 0.28);
@@ -304,11 +330,15 @@ export function avSesiKur(anaSes = null) {
       if (!ac()) return;
       if (!ruzgarG) {
         const [s] = kaynak(0); ruzgarF = c.createBiquadFilter(); ruzgarF.type = 'lowpass'; ruzgarF.frequency.value = 420;
-        ruzgarG = c.createGain(); ruzgarG.gain.value = 0.0001; s.connect(ruzgarF); ruzgarF.connect(ruzgarG); ruzgarG.connect(ana); s.start();
+        ruzgarG = c.createGain(); ruzgarG.gain.value = 0.0001; s.connect(ruzgarF); ruzgarF.connect(ruzgarG); ruzgarG.connect(ana); s.start(); ruzgarKaynak = s;
+      }
+      if (!ruzgarOrnekte && ornek.orman_ruzgar) { // kayıtlı orman rüzgârı geldi: gürültünün yerine döngü
+        try { ruzgarKaynak?.stop(); } catch {}
+        const s = c.createBufferSource(); s.buffer = ornek.orman_ruzgar[0]; s.loop = true; s.connect(ruzgarF); s.start(); ruzgarKaynak = s; ruzgarOrnekte = true;
       }
       const t = c.currentTime, dal = 0.75 + 0.25 * Math.sin(t * 0.37) * Math.sin(t * 0.13);
-      ruzgarG.gain.setTargetAtTime(acik ? 0.02 + siddet * 0.05 * dal : 0.0001, t, 0.6);
-      ruzgarF.frequency.setTargetAtTime(300 + siddet * 400 * dal, t, 0.6);
+      ruzgarG.gain.setTargetAtTime(acik ? (0.02 + siddet * 0.05 * dal) * (ruzgarOrnekte ? 5 : 1) : 0.0001, t, 0.6);
+      ruzgarF.frequency.setTargetAtTime(ruzgarOrnekte ? 2500 + siddet * 3000 * dal : 300 + siddet * 400 * dal, t, 0.6);
     },
   };
 }
