@@ -55,7 +55,7 @@ export default {
       HAVA_U.kar.value = 1;
       gokKur(o, { yukseklik: 24, azimut: 210, bulaniklik: 9, rayleigh: 3.0, mie: 0.012, mieG: 0.7, ton: 'notr', pozlama: 0.78, gunesGucu: 1.2, gunesRengi: '#e6ecf5', ortamGucu: 0.5, sis: '#c3cad3', sisYogunluk: 5.5e-5 });
       const { karYagdir } = await import('../kar.js');
-      karYagdir(o.sahne, o.kamera, { adet: PROFIL.mobil ? 2600 : 16000 });
+      karYagdir(o.sahne, o.kamera, PROFIL.mobil ? { adet: 1800, kutu: 44 } : { adet: 6000, kutu: 50 });
       o.gokMesh.visible = false; o.sahne.background = new THREE.Color('#c3cad3'); // kapalı, gri gök
     } else if (YAGMUR) {
       HAVA_U.islaklik.value = 1;

@@ -132,8 +132,8 @@ export function havaKur(ctx = {}, sec = {}) {
     ruzgar,
   });
   const karMesh = mevcutKar ?? karYagdir(sahne, kamera, {
-    adet: mobil ? 2200 : 8500,
-    kutu: mobil ? 56 : 70,
+    adet: mobil ? 1800 : 6000, // seyrek ve küçük taneler (kar.js): ekranı beyaz toplar kaplamaz
+    kutu: mobil ? 44 : 50,
     yogunluk: karY,
     ruzgar,
   });
@@ -155,6 +155,7 @@ export function havaKur(ctx = {}, sec = {}) {
   function atmosferUygula() {
     if (!sahne) return;
     const gece = Math.max(0, Math.min(1, o?.zaman?.gece ?? 0));
+    karMesh?.userData?.isikAyarla?.(1 - 0.72 * gece); // gece taneler parlamaz
     const kapali = Math.max(bulut, sisY * 0.85, yagmurY, karY);
     { // araç boyasının yansıma ortamı (arac-ortam.js) bu durumu okur: gök kapalılığı, gece, yerdeki kar, güneş ışığı
       const hv = (sahne.userData.hava ??= {});

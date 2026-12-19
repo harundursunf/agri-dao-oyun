@@ -50,6 +50,11 @@ const SAHNELER = {
   'kabin-surus-asagi': { konum: DENEME, kabin: true, sur: 4000, bak: [0, 150] },   // sürerken ayak boşluğu
   'kabin-surus-sag': { konum: DENEME, kabin: true, sur: 4000, tut: 'KeyD', bak: [170, 150] },
   'kabin-surus-sol': { konum: DENEME, kabin: true, sur: 4000, tut: 'KeyA', bak: [-150, 150] },
+  // orman (av sahası, Yiğityatağı; saha "Ava çık" ile kurulur: av: true): çamlar, orman yolu
+  'orman': { av: true, konum: [10735, 11290, 0.6], takip: true, bekle: 5000 },
+  'orman-yan': { av: true, konum: [10735, 11290, 0.6], kam: [6.5, 1.5, 1.0, 0, 1.1, 0], bekle: 1500 },
+  'orman-agac': { av: true, konum: [10735, 11290, 0.6], kam: [-3.5, 1.7, -7, 0, 3.5, 12], bekle: 1500 },
+  'orman-genis': { av: true, konum: [10735, 11290, 0.6], kam: [-8, 5, -16, 0, 2.5, 10], bekle: 1500 },
   'genis': { konum: DENEME, kam: [-9, 4.5, -16, 0, 1.5, 6] },
   'gece-arka': { konum: DENEME, takip: true },                                   // gece: MEVSIM= HAVA=kar SAAT=22
   'gece-on': { konum: DENEME, kam: [3.6, 1.6, 7.5, 0, 0.9, 0.5] },
@@ -84,6 +89,13 @@ try {
   const koy = await s.evaluate((ad) => window.__oyun.koyGit(ad, 'arazi'), KOY);
   await bekle(3500);
   console.log(`yüklendi ${((Date.now() - t0) / 1000).toFixed(1)} sn · köy ${KOY} ${koy ? `(${koy.x.toFixed(0)}, ${koy.z.toFixed(0)})` : 'YOK'}`);
+  if (liste.some((ad) => SAHNELER[ad].av)) { // av sahası ilk "Ava çık"ta kurulur; sonra 4x4'e (arazi kipine) dönülür
+    await s.evaluate(() => window.__avaCik());
+    await bekle(6000);
+    await s.evaluate((ad) => window.__oyun.koyGit(ad, 'arazi'), KOY);
+    await bekle(2500);
+    console.log('av sahası kuruldu:', await s.evaluate(() => `${window.__av?.agacSayisi} ağaç, ${window.__av?.caliSayisi} çalı`));
+  }
   await s.evaluate(() => { window.__takip = window.__arazi.kamera; });
   if (!process.env.HUD) await s.addStyleTag({ content: '.panel, #harita, #sagDugmeler, #etiket, #telefon, #dokunmatik, #etkilesim, #olcum { visibility: hidden !important; }' });
 
