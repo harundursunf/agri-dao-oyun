@@ -327,6 +327,7 @@ attribute float sabit;
 uniform vec4 uTek[4];
 varying vec2 vPbr;
 varying vec3 vLP;
+varying vec3 vLN;
 varying float vSabit;
 vec3 tekerDon(vec3 v, vec4 tk, bool nrm) {
   if (nrm) v.x /= tk.z; else v.x *= tk.z;
@@ -336,11 +337,12 @@ vec3 tekerDon(vec3 v, vec4 tk, bool nrm) {
   return vec3(c2 * v.x + s2 * v.z, v.y, -s2 * v.x + c2 * v.z);
 }`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(tekerDon(objectNormal, uTek[gl_InstanceID], true));')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position;\nvSabit = sabit;\ntransformed = tekerDon(transformed, uTek[gl_InstanceID], false);\nvPbr = pbr;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position;\nvLN = normal;\nvSabit = sabit;\ntransformed = tekerDon(transformed, uTek[gl_InstanceID], false);\nvPbr = pbr;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec2 vPbr;
 varying vec3 vLP;
+varying vec3 vLN;
 varying float vSabit;
 uniform float uKir;
 uniform float uToz;
@@ -348,9 +350,22 @@ uniform float uKarTeker;
 uniform sampler2D uCamurDoku;
 uniform sampler2D uLastikRenk;
 uniform sampler2D uLastikNormal;
-float tHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }`)
+float tHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+// pürüzsüz değer gürültüsü (karo karo floor() gürültüsü yerine: kar ve çamur yakından da uzaktan da doğal)
+float tN(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(tHash(i), tHash(i + vec3(1,0,0)), f.x), mix(tHash(i + vec3(0,1,0)), tHash(i + vec3(1,1,0)), f.x), f.y),
+    mix(mix(tHash(i + vec3(0,0,1)), tHash(i + vec3(1,0,1)), f.x), mix(tHash(i + vec3(0,1,1)), tHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+// yükseklikten (m) normal kabartması: yapışık kar topakları kalınlıklı görünür (ekran türevleri, uzaklıktan bağımsız)
+vec3 tKabart(vec3 sp, vec3 n, float h, float fd) {
+  vec3 sx = dFdx(sp), sy = dFdy(sp), r1 = cross(sy, n), r2 = cross(n, sx);
+  float det = dot(sx, r1) * fd;
+  return normalize(abs(det) * n - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2));
+}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      float tKir = 0.0, tKar = 0.0;
+      float tKir = 0.0, tKar = 0.0, tKarYuk = 0.0;
       {
         float rYZ = length(vLP.yz);
         float ang = atan(vLP.z, vLP.y);
@@ -365,7 +380,7 @@ float tHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return 
         }
         // #113.8: Kir yüksekken diş araları koyu ıslak kahve çamurla dolar; yanak ve jant kirlenir; c = 1'de lastik siyah değil çamur rengi görünür!
         if (uKir > 0.001) {
-          float n = tHash(floor(vLP * 32.0)) * 0.55 + tHash(floor(vLP * 11.0) + 2.3) * 0.45;
+          float n = tN(vLP * 34.0) * 0.5 + tN(vLP * 11.0 + 2.3) * 0.5;
           bool lastikMi = vPbr.x > 0.86;
           // Diş olukları (rYZ 0.355..0.384 arası karkas yüzeyi) c arttıkça ilk önce %100 çamurla dolar (tüm smoothstep'lerde edge0 < edge1!)
           float oluk = lastikMi ? (1.0 - smoothstep(0.381, 0.396, rYZ)) * smoothstep(0.345, 0.370, rYZ) : 0.0;
@@ -386,32 +401,49 @@ float tHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return 
           diffuseColor.rgb = mix(diffuseColor.rgb, koyuKahve, tKir);
         }
         if (uToz > 0.001) {
-          float nT = tHash(floor(vLP * 24.0) + 1.7);
+          float nT = tN(vLP * 19.0 + 1.7);
           float tz = clamp(uToz * 0.24 * (0.55 + 0.45 * nT) * (1.0 - tKir * 0.92), 0.0, 0.24);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.13, 0.095), tz);
         }
-        // Karda sürüş: diş araları önce kar dolar, sonra sırt ve yanakta yapışık kar topakları, jantta serpinti
+        // Karda sürüş: kar önce diş oluklarına (oluk tabanı + blok yanları) dolar, sonra blok üstlerinde topak topak durur,
+        // yanakta omuzdan janta doğru seyrelen düzensiz lekeler, jant girintilerinde serpinti. Pürüzsüz gürültü, üç ölçek
+        // (8 / 21 / 55 1/m: ~12 cm, ~5 cm, ~2 cm); en ince ölçek uzakta söner (kırpışmaz).
         if (uKarTeker > 0.001) {
-          float n = tHash(floor(vLP * 40.0)) * 0.6 + tHash(floor(vLP * 13.0) + 5.1) * 0.4;
+          float k = uKarTeker;
           bool lastikMi = vPbr.x > 0.86;
-          float oluk = lastikMi ? (1.0 - smoothstep(0.381, 0.396, rYZ)) * smoothstep(0.345, 0.370, rYZ) : 0.0;
-          float sirt = lastikMi ? smoothstep(0.374, 0.396, rYZ) : 0.0;
-          float yanak = lastikMi ? smoothstep(0.24, 0.30, rYZ) * (1.0 - smoothstep(0.375, 0.396, rYZ)) : 0.0;
-          float kO = smoothstep(0.04, 0.40, uKarTeker) * oluk;
-          float kS = smoothstep(0.30, 0.95, uKarTeker + (n - 0.5) * 0.45) * sirt * 0.88;
-          float kY = smoothstep(0.20, 0.90, uKarTeker + (n - 0.5) * 0.55) * yanak * smoothstep(0.40, 0.75, n + uKarTeker * 0.25);
-          float kJ = (!lastikMi && vSabit < 0.5) ? smoothstep(0.35, 0.95, uKarTeker + (n - 0.5) * 0.5) * 0.55 * step(0.55, n) : 0.0;
-          tKar = clamp(max(max(kO, kS), max(kY, kJ)), 0.0, 0.95);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.84, 0.88) * (0.90 + 0.15 * n), tKar);
+          float rd = dot(normalize(vLN).yz, vLP.yz / max(rYZ, 1e-4)); // 1: çevreye bakan yüz (blok üstü, oluk tabanı), 0: yan yüz
+          float nA = tN(vLP * 8.0 + 3.1), nB = tN(vLP * 21.0 + 11.7);
+          float ince = 1.0 - smoothstep(0.25, 0.9, length(fwidth(vLP)) * 55.0);
+          float nC = mix(0.5, tN(vLP * 55.0 + 5.3), ince);
+          float gur = nA * 0.48 + nB * 0.34 + nC * 0.18;
+          float ust = lastikMi ? smoothstep(0.387, 0.395, rYZ) * smoothstep(0.5, 0.85, rd) : 0.0; // blok üstü
+          float sirtB = lastikMi ? smoothstep(0.364, 0.377, rYZ) : 0.0;                           // sırt bölgesi (oluk + blok)
+          float oluk = sirtB * (1.0 - ust);
+          float yanak = lastikMi ? smoothstep(0.235, 0.262, rYZ) * (1.0 - sirtB) : 0.0;
+          float kO = oluk * smoothstep(0.03, 0.34, k + (nA - 0.5) * 0.22);
+          float eS = mix(0.86, 0.40, smoothstep(0.15, 1.0, k));
+          float kS = ust * smoothstep(eS, eS + 0.09, gur);
+          float rN = clamp((rYZ - 0.24) / 0.13, 0.0, 1.0);
+          float eY = mix(1.02, 0.60, smoothstep(0.1, 1.0, k)) - rN * rN * 0.22;
+          float kY = yanak * smoothstep(eY, eY + 0.10, gur);
+          float eJ = mix(1.0, 0.62, k);
+          float kJ = (!lastikMi && vSabit < 0.5) ? smoothstep(eJ, eJ + 0.12, gur) * 0.85 : 0.0;
+          tKar = clamp(max(max(kO, kS), max(kY, kJ)), 0.0, 0.97);
+          tKarYuk = tKar * (0.5 + gur);
+          vec3 karR = mix(vec3(0.72, 0.75, 0.80), vec3(0.92, 0.94, 0.96), clamp(nB * 0.65 + nC * 0.5, 0.0, 1.0));
+          karR *= 1.0 - 0.10 * oluk; // oluğa sıkışmış kar biraz daha koyu
+          diffuseColor.rgb = mix(diffuseColor.rgb, karR, tKar);
         }
       }`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
       if (vPbr.x > 0.001) { roughnessFactor = vPbr.x; metalnessFactor = vPbr.y; }
       roughnessFactor = mix(roughnessFactor, 0.58, tKir);
       roughnessFactor = mix(roughnessFactor, 0.88, tKar);
-      metalnessFactor *= (1.0 - max(tKir * 0.92, tKar));`);
+      metalnessFactor *= (1.0 - max(tKir * 0.92, tKar));`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (uKarTeker > 0.001) normal = tKabart(-vViewPosition, normal, tKarYuk * 0.016, faceDirection);`);
   };
-  mat.customProgramCacheKey = () => 'agrida-kesif-teker-v3';
+  mat.customProgramCacheKey = () => 'agrida-kesif-teker-v4';
   return mat;
 }
 

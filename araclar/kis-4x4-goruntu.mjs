@@ -1,0 +1,105 @@
+// Keşif 4x4 oyun içi görüntüleri (bu bilgisayardaki Edge): köye 4x4 ile ışınlanır, aracı ve kamerayı konumlar, görüntü alır.
+// Önce/sonra karşılaştırmaları için: çıktı ciktilar/kis-4x4/<ON>-<ad>.png
+// Kullanım: [MEVSIM=kis] [SAAT=13] [HAVA=kar] [ON=sonra] [EK=mobil] node araclar/kis-4x4-goruntu.mjs [sahne adları…]
+//   sahne adı verilmezse hepsi çekilir. Sahne listesi aşağıda (SAHNELER).
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const KOK = path.join(import.meta.dirname, '..'), PORT = Number(process.env.PORT_G ?? 8131);
+const MEVSIM = process.env.MEVSIM ?? 'kis', SAAT = process.env.SAAT ?? '13', HAVA = process.env.HAVA ?? '', ON = process.env.ON ?? 'sonra', EK = process.env.EK ?? '';
+const KOY = process.env.KOY ?? 'Karabulak';
+const CIKTI = path.join(KOK, 'ciktilar', 'kis-4x4');
+fs.mkdirSync(CIKTI, { recursive: true });
+const { chromium } = await import(new URL('file:///' + (process.env.AGRI_ESKI ?? 'C:/agrioyun') + '/node_modules/playwright-core/index.mjs').href);
+const bekle = (ms) => new Promise((c) => setTimeout(c, ms));
+
+// kam: araca göre kamera [sağ(+x sol), yukarı, ileri] ve bakış noktası [x, y, z] (araç yerel eksenleri, m)
+// konum: [x, z, yon] (yoksa köy durağı); sur: önce bu kadar ms gaz (W); durum: { kir, toz, kar, karSurus: [teker, sicrama] }
+const DENEME = [-5876, -16974, 0], CAMUR = [-6931, -16871, 0];
+const SAHNELER = {
+  'on-34': { konum: DENEME, kam: [3.6, 1.7, 5.4, 0, 0.95, 0.2] },
+  'arka-34': { konum: DENEME, kam: [-3.8, 1.9, -5.6, 0, 1.0, -0.2] },
+  'yan': { konum: DENEME, kam: [6.4, 1.2, 0.2, 0, 1.0, 0] },
+  'teker': { konum: DENEME, kam: [2.3, 0.75, 3.1, 0.8, 0.5, 1.5], durum: { karSurus: [0.8, 0.6] } },
+  'teker-uzak': { konum: DENEME, kam: [5.5, 1.6, 7.5, 0, 0.8, 0], durum: { karSurus: [0.8, 0.6] } },
+  'kar-ust': { konum: DENEME, kam: [3.4, 2.6, 4.6, 0, 1.2, 0], durum: { kar: 0.8, karSurus: [0.7, 0.7] } },
+  'kar-arka': { konum: DENEME, kam: [-3.2, 1.9, -5.0, 0, 1.1, -0.4], durum: { kar: 0.8, karSurus: [0.9, 0.9] } },
+  'camurlu': { konum: DENEME, kam: [3.6, 1.5, 5.2, 0, 0.85, 0.1], durum: { kir: 0.9, toz: 0.1 } },
+  'surus': { konum: DENEME, sur: 3500, takip: true },
+  'surus-yan': { konum: DENEME, sur: 3500, kam: [5.5, 1.3, -1.5, 0, 0.9, 0.5] },
+  'koy-yol': { sur: 2500, takip: true },
+  'koy-on': { kam: [3.4, 1.6, 6.5, 0, 0.9, 0] },
+  'kabin': { konum: DENEME, kabin: true },
+  'genis': { konum: DENEME, kam: [-9, 4.5, -16, 0, 1.5, 6] },
+};
+
+const istenen = process.argv.slice(2).filter((a) => !a.startsWith('-'));
+const liste = (istenen.length ? istenen : Object.keys(SAHNELER)).filter((a) => SAHNELER[a] || console.log('bilinmeyen sahne:', a));
+const sunucu = spawn(process.execPath, [path.join(KOK, 'ornek', 'sunucu.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+let hata = 0;
+try {
+  for (let i = 0; i < 50; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await bekle(200); }
+  const tarayici = await chromium.launch({ channel: 'msedge', args: ['--ignore-gpu-blocklist'] });
+  const mobil = /mobil/.test(EK);
+  const s = await tarayici.newPage({ viewport: mobil ? { width: 915, height: 412 } : { width: 1280, height: 720 } });
+  s.on('pageerror', (e) => { hata++; console.log('pageerror:', e.message); });
+  s.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) { hata++; console.log('console:', m.text().slice(0, 300)); } });
+  const t0 = Date.now();
+  await s.goto(`http://localhost:${PORT}/?mevsim=${MEVSIM}&saat=${SAAT}${HAVA ? '&hava=' + HAVA : ''}${EK ? '&' + EK.replace(/^\?/, '') : ''}`);
+  await s.waitForFunction(() => window.__oyun && window.__arazi, null, { timeout: 180000 });
+  await bekle(800);
+  const b = s.locator('button', { hasText: /Başla|Oyna|Devam/ }).first();
+  if (await b.count()) await b.click({ timeout: 8000, force: true }).catch(() => s.keyboard.press('Enter')); else await s.keyboard.press('Enter');
+  await bekle(1000);
+  await s.evaluate(() => window.__oyun.koyYukle?.());
+  const koy = await s.evaluate((ad) => window.__oyun.koyGit(ad, 'arazi'), KOY);
+  await bekle(3500);
+  console.log(`yüklendi ${((Date.now() - t0) / 1000).toFixed(1)} sn · köy ${KOY} ${koy ? `(${koy.x.toFixed(0)}, ${koy.z.toFixed(0)})` : 'YOK'}`);
+  await s.evaluate(() => { window.__takip = window.__arazi.kamera; });
+  if (!process.env.HUD) await s.addStyleTag({ content: '.panel, #harita, #sagDugmeler, #etiket, #telefon, #dokunmatik, #etkilesim, #olcum { visibility: hidden !important; }' });
+
+  for (const ad of liste) {
+    const S = SAHNELER[ad];
+    await s.evaluate(({ S, koy }) => {
+      const a = window.__arazi;
+      a.kirAyarla(S.durum?.kir ?? 0, S.durum?.toz ?? 0);
+      a.karAyarla(S.durum?.kar ?? 0);
+      const k = S.konum ?? [koy.x, koy.z, koy.yon ?? a.surus.yon];
+      a.konumla(k[0], k[1], k[2]);
+      a.kamera = window.__takip;
+    }, { S, koy });
+    await bekle(400);
+    if (S.kabin) for (let i = 0; i < 3; i++) { await s.keyboard.press('KeyC'); await bekle(120); }
+    if (S.sur) { await s.keyboard.down('KeyW'); await bekle(S.sur); }
+    await s.evaluate(({ S }) => {
+      const a = window.__arazi;
+      if (S.durum?.karSurus) { window.__ks = S.durum.karSurus; a.model.karSurusAyarla(...S.durum.karSurus); }
+      else window.__ks = null;
+      if (S.kam && !S.takip) {
+        const [dx, dy, dz, bx, by, bz] = S.kam;
+        a.kamera = (c) => {
+          if (window.__ks) a.model.karSurusAyarla(...window.__ks);
+          a.model.icGorunum(false);
+          const g = a.model.grup; g.updateMatrixWorld();
+          const p = g.localToWorld(c.kamera.position.set(dx, dy, dz));
+          const h = g.localToWorld(new p.constructor(bx, by, bz));
+          c.kamera.position.copy(p); c.kamera.lookAt(h);
+        };
+      }
+    }, { S });
+    await bekle(S.sur ? 250 : 900);
+    await s.screenshot({ path: path.join(CIKTI, `${ON}-${ad}.png`) });
+    if (S.sur) { await s.keyboard.up('KeyW'); await s.keyboard.down('KeyS'); await bekle(1500); await s.keyboard.up('KeyS'); }
+    if (S.kabin) await s.keyboard.press('KeyC');
+    const olcum = await s.evaluate(() => `${document.getElementById('olcum')?.textContent ?? ''} · ${window.__cizimRaporu?.().split(' · ').filter((p) => /kesif|arazi/.test(p)).join(' · ') ?? ''}`);
+    console.log(`${ad.padEnd(12)} ${olcum}`);
+  }
+  await tarayici.close();
+} catch (e) {
+  console.log('HATA', e.message); hata++;
+} finally {
+  sunucu.kill();
+}
+console.log(hata ? `TOPLAM: ${hata} hata` : 'TOPLAM: hata yok');
+process.exit(hata ? 1 : 0);

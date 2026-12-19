@@ -214,6 +214,18 @@ try {
       await s.screenshot({ path: dosya('kar-camur-1') });
       await s.evaluate(() => { window.__kir(0, 0); window.__kar(0); });
 
+      // Karda sürüş: dişe dolan ve alt gövdeye yapışan kar (0,35 / 0,7 / 1), yakından ve uzaktan
+      for (const [ad, t, sc] of [['kar-teker-03', 0.35, 0.3], ['kar-teker-07', 0.7, 0.6], ['kar-teker-1', 1.0, 1.0]]) {
+        await s.evaluate(([t, sc]) => window.__karSurus(t, sc), [t, sc]);
+        await s.evaluate(() => window.__ciz(1.85, 0.66, 2.95, 0.86, 0.46, 1.55, 36));
+        await s.screenshot({ path: dosya(ad) });
+      }
+      await s.evaluate(() => window.__ciz(7.5, 2.0, 9.5, 0, 0.8, 0, 40));
+      await s.screenshot({ path: dosya('kar-teker-uzak') });
+      await s.evaluate(() => window.__ciz(-2.4, 1.1, -4.4, -0.3, 0.8, -1.6, 40));
+      await s.screenshot({ path: dosya('kar-teker-arka') });
+      await s.evaluate(() => window.__karSurus(0, 0));
+
       // Hareketli ön silecekler 0 / 0,5 / 1 (#113.7)
       for (const [ad, aVal] of [['silecek-0', 0.0], ['silecek-05', 0.5], ['silecek-1', 1.0]]) {
         await s.evaluate((a) => window.__silecek(a), aVal);
