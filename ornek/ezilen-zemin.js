@@ -131,11 +131,36 @@ if (uKarFotoVar > 0.5 && ezKarM > 0.05) {
 
   // ---- kaba ızgara doldurma ----
   const KO = [0, 0]; let kaba = false, karSay = 0, camurSay = 0;
+  // kar uygunluğu: uy sert (0/1: yol, bina, yaya alanı, engel dışı), kr köy yolu kenarındaki yumuşak çarpan, dm en yakın
+  // uygunsuz hücreye uzaklık (hücre). Katman kalınlığı uygunsuz yerin kenarında 0'dan başlayıp 2 m'de tam olur: kasabada
+  // yol/kaldırım/bina kenarında 22 cm'lik dik, testere dişli set yerine yumuşak yatık kenar.
+  const uy = new Uint8Array(K * K), kr = new Float32Array(K * K), dm = new Float32Array(K * K), YR = Math.round(2 / KH);
+  function karYumusat() {
+    const [oi, oj] = KO;
+    dm.fill(99);
+    for (let cj = oj; cj < oj + K; cj++) {
+      const r0 = mod(cj, K) * K;
+      for (let ci = oi; ci < oi + K; ci++) {
+        const k = r0 + mod(ci, K);
+        if (uy[k]) continue;
+        dm[k] = 0;
+        // yalnız sınır hücreleri damgalar (komşularından biri uygunsa)
+        const kom = (a, b) => { const ii = ci + a, jj = cj + b; return ii >= oi && ii < oi + K && jj >= oj && jj < oj + K && uy[mod(jj, K) * K + mod(ii, K)]; };
+        if (!(kom(1, 0) || kom(-1, 0) || kom(0, 1) || kom(0, -1))) continue;
+        for (let b = -YR; b <= YR; b++) {
+          const jj = cj + b; if (jj < oj || jj >= oj + K) continue;
+          const r = mod(jj, K) * K;
+          for (let a = -YR; a <= YR; a++) { const ii = ci + a; if (ii < oi || ii >= oi + K) continue; const q = r + mod(ii, K), dd = Math.hypot(a, b); if (dd < dm[q]) dm[q] = dd; }
+        }
+      }
+    }
+    for (let k = 0; k < K * K; k++) kb[k * 4 + 1] = uy[k] ? kr[k] * smo(0.4, YR, dm[k]) : 0;
+  }
   const eksik = new Map(); // geçersiz değer dönen (köy verisi yüklenirken) noktalar: sonraki karelerde yeniden
   function kabaDoldur(ci, cj) {
     const x = ci * KH, z = cj * KH, k = (mod(cj, K) * K + mod(ci, K)) * 4;
     const y = yuzey(x, z), c0 = zemin.camur?.(x, z) ?? 0;
-    if (!Number.isFinite(y) || !Number.isFinite(c0)) { kb[k + 3] = 0; eksik.set(k, [ci, cj]); return; } // boş: çizilmez
+    if (!Number.isFinite(y) || !Number.isFinite(c0)) { kb[k + 3] = 0; uy[k >> 2] = 0; kr[k >> 2] = 0; eksik.set(k, [ci, cj]); return; } // boş: çizilmez
     eksik.delete(k);
     let kar = 1, cam = Math.max(0, Math.min(1, c0));
     if (dizin?.icinde(x, z) || zemin.engelMi?.(x, z) || zemin.yayaMi?.(x, z)) { kar = 0; cam = 0; }
@@ -145,7 +170,9 @@ if (uKarFotoVar > 0.5 && ezKarM > 0.05) {
       if (r) kar *= smo(0.15, 1.5, r.d);
       if (kar > 0 && zemin.zeminTuru?.(x, z) === 'asfalt') kar = 0;
     }
-    kb[k] = y; kb[k + 1] = Number.isFinite(kar) ? kar : 0; kb[k + 2] = cam; kb[k + 3] = 1; // w: dolu (doldurulmamış nokta çizilmez)
+    if (!Number.isFinite(kar)) kar = 0;
+    uy[k >> 2] = kar > 0 ? 1 : 0; kr[k >> 2] = kar;
+    kb[k] = y; kb[k + 1] = kar; kb[k + 2] = cam; kb[k + 3] = 1; // w: dolu (doldurulmamış nokta çizilmez); g: karYumusat yeniden yazar
   }
   function kabaMerkezle(x, z) {
     const yi = Math.round(x / KH) - K / 2, yj = Math.round(z / KH) - K / 2;
@@ -157,6 +184,7 @@ if (uKarFotoVar > 0.5 && ezKarM > 0.05) {
       for (let ci = yi; ci < yi + K; ci++) if (!satirEski || ci < oi || ci >= oi + K) kabaDoldur(ci, cj);
     }
     for (const [k, [ci, cj]] of eksik) if (ci < yi || ci >= yi + K || cj < yj || cj >= yj + K) eksik.delete(k); // pencereden çıkanlar
+    karYumusat();
     karSay = camurSay = 0;
     for (let k = 0; k < kb.length; k += 4) { if (kb[k + 1] > 0.05) karSay++; if (kb[k + 2] > 0.2) camurSay++; }
     kbT.needsUpdate = true;
@@ -252,6 +280,7 @@ if (uKarFotoVar > 0.5 && ezKarM > 0.05) {
     guncelle(x, z) {
       if (!kabaMerkezle(x, z) && eksik.size) { // boş kalan noktaları karede en çok 64 tane yeniden dene
         let n = 0; for (const [, [ci, cj]] of eksik) { kabaDoldur(ci, cj); if (++n >= 64) break; }
+        karYumusat();
         kbT.needsUpdate = true;
       }
       inceMerkezle(x, z);

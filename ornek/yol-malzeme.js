@@ -241,7 +241,7 @@ if (yTur >= 1) {
         float izAc = 1.0 - smoothstep(0.20, 0.50, dIz + (kn2 - 0.5) * 0.22);
         float kenarK = smoothstep(yW - 1.2, yW - 0.3, yAo + (kn1 - 0.5) * 0.8);
         // izlerin dışı: çiğnenmiş sıkı kar (yer yer incelir, asfalt seçilir); izler karı keser
-        float ortaK = (0.80 - 0.55 * smoothstep(0.50, 0.78, kn1 * 0.7 + kn2 * 0.4)) * (0.45 + 0.55 * uHavaKar);
+        float ortaK = (0.82 - 0.50 * smoothstep(0.52, 0.80, kn1 + (kn2 - 0.5) * 0.12)) * (0.45 + 0.55 * uHavaKar);
         yolKarKap = clamp(max(kenarK, ortaK) * (1.0 - izAc * 0.97), 0.0, 1.0);
         yolKarTon = mix(vec3(0.80, 0.78, 0.76), vec3(1.0), kenarK);
         yolKisIslak = (1.0 - yolKarKap) * smoothstep(0.0, 0.3, uHavaKar);
@@ -259,6 +259,15 @@ if (yTur >= 1) {
       yolIz = exp(-(dIz * dIz) / 0.06) * step(yAo, yW);
       vec4 mk = texture2D(uYolMakro, vec2(fract(vDk.x / 11.0), vDk.z / 87.0));
       yolSuT = clamp((mk.r * (0.35 + 0.85 * yolIz) - 0.3) * 2.6, 0.0, 1.0) * (yTur == 5 ? 1.0 : 0.6);
+      if (uHavaKar > 0.005 && yW > 0.5) { // karda toprak/stabilize yol: iki çamurlu teker izi, gerisi çiğnenmiş kar, kenarda kar
+        float kn1 = dkF(vDk.xz * 0.7 + 1.7), kn2 = dkN(vDk.xz * 3.1 + 5.2);
+        float izAc = (1.0 - smoothstep(0.20, 0.50, dIz + (kn2 - 0.5) * 0.22)) * step(yAo, yW);
+        float kenarK = smoothstep(yW - 1.0, yW - 0.2, yAo + (kn1 - 0.5) * 0.7);
+        float ortaK = (0.85 - 0.45 * smoothstep(0.52, 0.80, kn1 + (kn2 - 0.5) * 0.12)) * (0.45 + 0.55 * uHavaKar);
+        yolKarKap = clamp(max(kenarK, ortaK) * (1.0 - izAc * 0.97), 0.0, 1.0);
+        yolKarTon = mix(vec3(0.80, 0.77, 0.73), vec3(1.0), kenarK);
+        yolKisIslak = (1.0 - yolKarKap) * smoothstep(0.0, 0.3, uHavaKar);
+      }
     }
   } else if (yTur == 7) { yolMetal = 1.0; yolPuruz = 0.5; diffuseColor.rgb *= 0.78 + 0.34 * dkN(vec2(dot(vDk.xz, vec2(0.7, 0.7)) * 0.9, vDk.y * 6.0)); } // galvaniz: lekeli, yarı mat
   else if (yTur <= 9) { yolPuruz = 0.55; }
@@ -339,7 +348,7 @@ material.clearcoatRoughness = mix(0.12, 0.025, clamp(yolSu + yolIz * yolIslak * 
 #endif`);
   };
   const eskiAnahtar = m.customProgramCacheKey?.bind(m);
-  m.customProgramCacheKey = () => (eskiAnahtar ? eskiAnahtar() : '') + '|yol3';
+  m.customProgramCacheKey = () => (eskiAnahtar ? eskiAnahtar() : '') + '|yol4';
   return m;
 }
 
