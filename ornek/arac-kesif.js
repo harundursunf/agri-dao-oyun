@@ -2,17 +2,18 @@
 // düz yan yüzler, kısa ön/arka çıkıntılar, kapaklı (clamshell) kaput; önde yatay çıtalı düz ızgara ve yuvarlak LED farlar;
 // cıvatalı geniş siyah çamurluk dodikleri, marşpiyel ve kaya koruma boruları; çelik vinçli ön tampon (tambur, kılavuz, kanca,
 // kırmızı çeki halkaları, karter koruması); sağ ön direkte şnorkel; tavanda platform bagaj (LED bar, 2 bidon, 2 turuncu
-// kurtarma tahtası); arka kapıda kılıflı yedek lastik taşıyıcısı, sol arkada merdiven, esnek anten ve paçalıklar; 3B diş
-// bloklu ve yanak dişli çamur lastikleri (lastik_dis_* dokulu) + siyah beadlock jantlar; içeride arac-kokpit.js + arac-ic.js.
+// kurtarma tahtası); arka kapıda kılıflı yedek lastik taşıyıcısı, sol arkada merdiven, esnek anten ve paçalıklar; 34 bloklu
+// yuvarlak silüetli 3B çamur lastikleri (lastik_dis_* dokulu) + siyah beadlock jantlar; hareketli çift silecek; kar örtüsü
+// ve ön cam buzlanması; içeride ayrı temiz malzemeyle arac-kokpit.js + arac-ic.js.
 // Fizik ölçüleri: R = 0.40, IZ = 0.80, AKS = 1.55 (dingil 3,10 m); boy ~4,82 m, en ~1,96 m, tavan ~1,94 m, yerden 28 cm.
 // Yerel eksenler: +Z ileri, +X sol (sürücü), +Y yukarı; kök yerde, dinlenmede teker merkezi y = R.
-// Sözleşme (arazi-araci.js ile birebir aynı): kesifAraciOlustur({ mobil, renk }) → { grup, govde, R,
-//   tekerlerAyarla(ytler, dAci, dir, dirSimit), kirAyarla(c, t), farlar(acik, guc), icGorunum(acik),
-//   kabinGoz(v), kabinBak(v, aci, egim), tekerDunya(i, v, ytler) }
+// Sözleşme: kesifAraciOlustur({ mobil, renk }) → { grup, govde, R, farNoktalari, stopNoktalari,
+//   tekerlerAyarla(ytler, dAci, dir, dirSimit), kirAyarla(c, t), karAyarla(k), silecekAyarla(a),
+//   farlar(acik, guc), icGorunum(acik), kabinGoz(v), kabinBak(v, aci, egim), tekerDunya(i, v, ytler) }
 import * as THREE from './lib/three.module.js';
 import { C, aracIciKur, lambaMalzemesiKur, Ag } from './arac-ic.js';
 import {
-  egri, kuvvet, yumusak, yumusakMin, bez, M, K, Yigin, yerYansimasi, ortamBagla,
+  egri, kuvvet, yumusak, yumusakMin, bez, M, K, Yigin, yerYansimasi, ayrintiMalzemesi, ortamBagla,
   plakaYedekMalzeme, izgaraNormal, hucreYaz, yuzHaritasi,
 } from './arac-ortak.js';
 import { kokpitKur } from './arac-kokpit.js';
@@ -32,10 +33,20 @@ const Z_CAM_UST = 0.36, Z_ARKA_CAM_UST = -1.88;                    // ön cam ü
 const BOLMELER = [{ z: -0.08, w: 0.075 }, { z: -1.04, w: 0.065 }]; // B direği (ön/arka kapı), C direği (arka kapı / keşif camı)
 const GOZ = [0.40, 1.62, 0.10];
 
+// Silecek geometrisi sabitleri (cam-camur.js ile birebir aynı!)
+const SILECEK_PIVOT = [0.60, -0.06];
+const SILECEK_S0 = 0.03, SILECEK_BIC0 = 0.10, SILECEK_BOY = 0.58, SILECEK_ACI = 1.95;
+
+// Hem [x, y, z] dizisi hem {x, y, z} nesnesi olarak okunabilen yerel nokta
+const nokta3 = (x, y, z) => {
+  const rx = Number(x.toFixed(3)), ry = Number(y.toFixed(3)), rz = Number(z.toFixed(3));
+  return Object.assign([rx, ry, rz], { x: rx, y: ry, z: rz });
+};
+
 // Renk paleti
 const SIYAH_R = '#111315', PLASTIK_SIYAH = '#181a1d', CELIK_R = '#24272b', KOYU_CELIK = '#1a1c1f';
 const ALU_KORUMA = '#8c9197', KIRMIZI_HALKA = '#c92622', TURUNCU_KURTARMA = '#e8631c', BIDON_RENK = '#3d4a35';
-const LASTIK_R = '#17181a', JANT_SIYAH = '#141518', BEADLOCK_R = '#35393f', CIVATA_R = '#cfd4da';
+const LASTIK_R = '#161719', JANT_SIYAH = '#141518', BEADLOCK_R = '#35393f', CIVATA_R = '#cfd4da';
 const TAVAN_IC = '#bdb8ae', DIREK_IC = '#2c2b29', HALI_R = '#201f1d', KOLTUK_YAN = '#2b2825', KOLTUK_ORTA = '#3b352f', TORP_R = '#212224';
 
 // ---------------------------------------------------------------------------------------------
@@ -48,13 +59,13 @@ function tekPikselDoku(r, g, b, a = 255, srgb = true, tekrar = true) {
   t.needsUpdate = true;
   return t;
 }
-const YEDEK_CAMUR = tekPikselDoku(68, 49, 34, 255, true, true);
-const YEDEK_SICRAMA = tekPikselDoku(62, 44, 30, 0, true, false);
-const YEDEK_LASTIK_R = tekPikselDoku(32, 33, 35, 255, true, true);
+const YEDEK_CAMUR = tekPikselDoku(58, 39, 25, 255, true, true);
+const YEDEK_SICRAMA = tekPikselDoku(54, 36, 23, 0, true, false);
+const YEDEK_LASTIK_R = tekPikselDoku(30, 31, 33, 255, true, true);
 const YEDEK_NORMAL = tekPikselDoku(128, 128, 255, 255, false, true);
 
 // ---------------------------------------------------------------------------------------------
-// Gövde kesit profilleri (kutumsu, yuvarlatılmış omuzlu, düz yan yüzlü, yerden 28 cm yüksek 5 kapılı keşif SUV)
+// Gövde kesit profilleri
 // ---------------------------------------------------------------------------------------------
 const PR = {
   w: egri([[-2.14, 0.885], [-1.90, 0.912], [-1.55, 0.920], [0.0, 0.920], [1.55, 0.918], [1.92, 0.900], [2.12, 0.875]]),
@@ -67,7 +78,6 @@ const PR = {
   nl: egri([[-2.14, 6.5], [-1.50, 6.0], [1.50, 6.0], [2.12, 6.8]]),
   lu: egri([[-2.14, 0.10], [0.85, 0.10], [1.15, 0.05], [2.12, 0.04]]),
   yk: egri([[-2.14, 0.36], [0.85, 0.36], [1.20, 0.28], [2.12, 0.26]]),
-  // Kabin (dik ön cam, düz uzun tavan ~1.94 m, dik arka bagaj camı)
   ycl: egri([
     [-2.06, 1.27], [-2.01, 1.50], [-1.95, 1.74], [-1.89, 1.895], [-1.78, 1.930],
     [-0.90, 1.936], [0.15, 1.932], [0.36, 1.908], [0.53, 1.74], [0.73, 1.49], [0.92, 1.255],
@@ -100,7 +110,6 @@ function kabinN(k, ycl, ag, beta, t) {
   const c = bez([k.xb, k.yb], [k.xb - sa * 0.94 * h, k.yb + ca * 0.94 * h], [k.xb * 0.78, ycl], [0, ycl], t);
   return [u[0] + (c[0] - u[0]) * beta, u[1] + (c[1] - u[1]) * beta];
 }
-const kabinNokta = (z, t) => kabinN(kesit(z), PR.ycl(z), PR.ag(z), kabinBeta(z), t);
 
 function yanNokta(z, y) {
   const k = kesit(z);
@@ -117,12 +126,26 @@ function ustNokta(z, x) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Kir / Çamur / Sıçrama / Toz gölgelendirici eklentisi (boya ve dış ayrıntı malzemeleri için ortak)
+// Boya ortam yansıması: yatay/yukarı bakan kaput ve tavan yüzlerinde gökyüzü parlamasını sönümle (#111.4)
 // ---------------------------------------------------------------------------------------------
-const KIR_PARS = `
+const BOYA_YER_ORTU = 'float boyaOrtu( vec3 v, float ustYuz ) { float g = mix( 0.10, 0.72, smoothstep( -0.2, 0.45, v.y ) ); return g * ( 1.0 - 0.58 * ustYuz ); }\n';
+function boyaYansimasi(sh) {
+  const parca = THREE.ShaderChunk.envmap_physical_pars_fragment
+    .replace('return envMapColor.rgb * envMapIntensity;', 'return envMapColor.rgb * envMapIntensity * boyaOrtu( reflectVec, smoothstep( 0.45, 0.88, vKN.y ) );')
+    .replace('return PI * envMapColor.rgb * envMapIntensity;', 'return PI * envMapColor.rgb * envMapIntensity * boyaOrtu( worldNormal, smoothstep( 0.45, 0.88, vKN.y ) );');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <envmap_physical_pars_fragment>', BOYA_YER_ORTU + parca);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Dış yüzeyler için Islak Çamur + Sıçrama + Hafif Toz + Kar Birikmesi (#111.2, #111.3, #112.6)
+// Konum maskesi YOKTUR: yalnız dış geometriye (boyaM ve ayrM'de vDis > 0.5 köşelerine) uygulanır!
+// ---------------------------------------------------------------------------------------------
+const DIS_ORTU_PARS = `
 varying vec3 vKP;
+varying vec3 vKN;
 uniform float uKir;
 uniform float uToz;
+uniform float uKar;
 uniform sampler2D uCamurDoku;
 uniform sampler2D uSicramaDoku;
 float kHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -138,64 +161,106 @@ vec4 sicramaOku(vec2 yerelUV, float col, float row) {
 }
 `;
 
-const KIR_COLOR_FRAG = `
+function disOrtuFragKodu(kosul) {
+  return `
 float kirOran = 0.0;
 float tozOran = 0.0;
-{
-  // Kabin içi kutusunu koru (koltuk, torpido ve tavan döşemesine çamur bulaşmasın)
-  float kabinIc = step(abs(vKP.x), 0.83) * step(0.46, vKP.y) * step(vKP.y, 1.90) * step(-1.98, vKP.z) * step(vKP.z, 0.86);
-  if (kabinIc < 0.5 && (uKir > 0.001 || uToz > 0.001)) {
-    float n1 = kNoise(vKP * 2.8), n2 = kNoise(vKP * 11.5 + 4.1);
-    float kemerOn = smoothstep(0.95, 0.32, abs(vKP.z - ${AKS.toFixed(2)}));
-    float kemerAr = smoothstep(0.95, 0.32, abs(vKP.z + ${AKS.toFixed(2)}));
-    float kemer = max(kemerOn, kemerAr) * smoothstep(1.45, 0.45, vKP.y);
+float karOran = 0.0;
+if (${kosul}) {
+  float n1 = kNoise(vKP * 3.1), n2 = kNoise(vKP * 12.0 + 4.1), n3 = kNoise(vKP * 31.0 + 7.3);
 
-    // 1) Alttan yükselen ıslak çamur örtüsü (camur_renk dokusuyla)
-    float sinir = 0.26 + uKir * 0.92 + kemer * uKir * 0.42;
-    float camurYuk = smoothstep(sinir + 0.14, sinir - 0.20, vKP.y + (n1 - 0.5) * 0.36) * smoothstep(0.0, 0.14, uKir);
-    vec2 mUV = abs(vKP.x) > 0.62 ? vec2(vKP.z, vKP.y) * 0.85 : vec2(vKP.x, vKP.z + vKP.y) * 0.85;
+  // --- A) Koyu ıslak kahverengi çamur ve sıçrama (c = 1'de bile camların altında biter!) ---
+  if (uKir > 0.001) {
+    float camSiniri = mix(1.20, 1.11, clamp((vKP.z + 2.1) / 4.2, 0.0, 1.0)); // bel çizgisinin hemen altı
+    float camAlti = 1.0 - smoothstep(camSiniri - 0.12, camSiniri, vKP.y);
+    float kemerOn = 1.0 - smoothstep(0.30, 0.98, abs(vKP.z - ${AKS.toFixed(2)}));
+    float kemerAr = 1.0 - smoothstep(0.30, 0.98, abs(vKP.z + ${AKS.toFixed(2)}));
+    float kemer = max(kemerOn, kemerAr) * (1.0 - smoothstep(0.40, 1.20, vKP.y));
+
+    float sinir = 0.34 + uKir * 0.60 + kemer * uKir * 0.25;
+    float camurYuk = (1.0 - smoothstep(sinir - 0.18, sinir + 0.14, vKP.y + (n1 - 0.5) * 0.28)) * smoothstep(0.0, 0.10, uKir);
+
+    vec2 mUV = abs(vKP.x) > 0.62 ? vec2(vKP.z, vKP.y) * 0.9 : vec2(vKP.x, vKP.z + vKP.y) * 0.9;
     vec3 camurTex = texture2D(uCamurDoku, mUV).rgb;
-    vec3 camurRenk = mix(camurTex * 0.78, camurTex * 1.12 + vec3(0.04, 0.03, 0.02), n2);
+    float dokuPar = clamp(dot(camurTex, vec3(0.333)) * 5.2, 0.0, 1.0);
+    // Doğrusal uzayda koyu, zengin ıslak kahverengi (#322012 .. #563b22): siyah dodikleri ve tamponları da koyu kahveye boyar, grileştirmez!
+    vec3 islakCamur = mix(vec3(0.030, 0.015, 0.007), vec3(0.090, 0.047, 0.021), clamp(dokuPar * 0.68 + n2 * 0.32, 0.0, 1.0));
 
-    // 2) Çamurluk arkası ve kapı altlarına camur_sicrama.png (4x2 = 8 hücreli atlas) lekeleri
     vec4 sp = vec4(0.0);
-    if (abs(vKP.x) > 0.72 && uKir > 0.04) {
+    if (abs(vKP.x) > 0.70 && uKir > 0.04) {
       float yanO = vKP.x > 0.0 ? 0.0 : 1.0;
-      vec4 s1 = sicramaOku(vec2((1.18 - vKP.z) / 1.10, (vKP.y - 0.36) / 0.98), 1.0 + yanO * 2.0, 0.0);
-      vec4 s2 = sicramaOku(vec2((0.25 - vKP.z) / 1.05, (vKP.y - 0.34) / 0.92), 0.0 + yanO * 2.0, 1.0);
-      vec4 s3 = sicramaOku(vec2((-0.95 - vKP.z) / 1.15, (vKP.y - 0.38) / 1.02), 3.0 - yanO, 1.0);
+      vec4 s1 = sicramaOku(vec2((1.18 - vKP.z) / 1.05, (vKP.y - 0.34) / 0.78), 1.0 + yanO * 2.0, 0.0);
+      vec4 s2 = sicramaOku(vec2((0.24 - vKP.z) / 1.00, (vKP.y - 0.32) / 0.76), 0.0 + yanO * 2.0, 1.0);
+      vec4 s3 = sicramaOku(vec2((-0.95 - vKP.z) / 1.10, (vKP.y - 0.34) / 0.80), 3.0 - yanO, 1.0);
       sp = s1.a > s2.a ? s1 : s2;
       if (s3.a > sp.a) sp = s3;
-    } else if (vKP.z < -2.05 && uKir > 0.08) {
-      sp = sicramaOku(vec2((vKP.x + 0.85) / 1.70, (vKP.y - 0.48) / 0.95), 2.0, 0.0);
+    } else if (vKP.z < -2.02 && uKir > 0.08) {
+      sp = sicramaOku(vec2((vKP.x + 0.85) / 1.70, (vKP.y - 0.46) / 0.72), 2.0, 0.0);
     }
-    float spGuc = sp.a * smoothstep(0.04, 0.55, uKir) * smoothstep(1.68, 0.55, vKP.y);
+    float spGuc = sp.a * smoothstep(0.04, 0.48, uKir);
+    kirOran = clamp(max(camurYuk * 0.96, spGuc * 0.93) * camAlti, 0.0, 0.96);
+    vec3 lekeKahve = mix(vec3(0.026, 0.013, 0.006), islakCamur * 1.10, 0.5 + 0.5 * n3);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(islakCamur, lekeKahve, step(camurYuk, spGuc)), kirOran);
+  }
 
-    kirOran = clamp(max(camurYuk * 0.95, spGuc * 0.92), 0.0, 0.96);
-    vec3 sonCamur = mix(camurRenk, sp.rgb * 0.95 + camurRenk * 0.25, step(camurYuk, spGuc));
-    diffuseColor.rgb = mix(diffuseColor.rgb, sonCamur, kirOran);
+  // --- B) Ayrı ve hafif kuru toz (yalnız uToz > 0 iken, çamurun olmadığı yerlerde hafif bej tül) ---
+  if (uToz > 0.001) {
+    float camSiniriT = mix(1.22, 1.13, clamp((vKP.z + 2.1) / 4.2, 0.0, 1.0));
+    float tozAlt = 1.0 - smoothstep(0.30, camSiniriT + 0.12, vKP.y);
+    tozOran = clamp(uToz * 0.25 * tozAlt * (0.55 + 0.45 * n1) * (1.0 - kirOran * 0.92), 0.0, 0.25);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18, 0.14, 0.10), tozOran);
+  }
 
-    // 3) Kuru açık bej toz örtüsü
-    tozOran = clamp(uToz * (0.28 + 0.72 * smoothstep(2.05, 0.28, vKP.y)) * (0.58 + 0.42 * n1), 0.0, 0.62);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.66, 0.57, 0.45), tozOran * (1.0 - kirOran * 0.55));
+  // --- C) Kar birikmesi (#112.6): yukarı bakan dış yüzeyler, çamurun üstüne biner, alt gövde beyazlamaz ---
+  if (uKar > 0.001) {
+    vec3 nY = normalize(vKN);
+    float yukari = smoothstep(0.35, 0.80, nY.y);
+    float ustGovde = smoothstep(0.55, 0.63, vKP.y); // alt gövde, marşpiyel ve şasi hiç beyazlamasın
+    float gur = n1 * 0.44 + n2 * 0.34 + n3 * 0.22;
+    // k küçükken kaput-cam oluğu, kenar derzleri ve tavan bagajı oyuklarında serpinti başlar, k = 1'de tam örtü olur
+    float oyuk = 0.30 * exp(-pow((vKP.z - 0.93) * 5.2, 2.0)) + 0.18 * smoothstep(0.64, 0.86, abs(vKP.x)) + 0.18 * step(1.94, vKP.y);
+    float kEtk = pow(uKar, 1.15);
+    float alan = yukari * ustGovde;
+    float alanSkor = alan * (0.44 + 0.58 * gur) + alan * oyuk * (1.15 - kEtk * 0.55);
+    float esik = mix(1.06, 0.14, kEtk);
+    float serpinti = smoothstep(esik - 0.09, esik + 0.13, alanSkor);
+    karOran = clamp(serpinti * smoothstep(0.0, 0.07, uKar) * smoothstep(0.15, 0.46, alan + kEtk * 0.22), 0.0, 0.98);
+    // #eef2f6 doğrusal RGB = (0.855, 0.888, 0.922)
+    vec3 karRenk = vec3(0.855, 0.888, 0.922) * (0.96 + 0.06 * n3);
+    diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, karOran);
   }
 }
 `;
+}
 
-function boyaKirBagla(mat, U) {
+function boyaMalzemeBagla(mat, U) {
   mat.onBeforeCompile = (sh) => {
-    yerYansimasi(sh);
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vKP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKP = position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKP;\nvarying vec3 vKN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKP = position;\nvKN = normalize(normal);');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + KIR_PARS)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + KIR_COLOR_FRAG)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.94, max(kirOran, tozOran * 0.65));')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= (1.0 - clamp(kirOran * 0.95 + tozOran * 0.75, 0.0, 0.96));\n#endif');
+      .replace('#include <common>', '#include <common>\n' + DIS_ORTU_PARS);
+    boyaYansimasi(sh);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + disOrtuFragKodu('true'))
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+      roughnessFactor = mix(roughnessFactor, 0.45, kirOran);
+      roughnessFactor = mix(roughnessFactor, 0.78, tozOran);
+      roughnessFactor = mix(roughnessFactor, 0.85, karOran);
+      metalnessFactor *= (1.0 - max(kirOran * 0.88, karOran));`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      #ifdef USE_CLEARCOAT
+      // Yukarı bakan kaput/tavan yüzlerinde vernik gökyüzü parlamasını azalt (#111.4), karda verniği sıfırla (#112.6), ıslak çamurda hafif ıslak parlaklık bırak
+      float ustAzalt = smoothstep(0.45, 0.88, normalize(vKN).y) * 0.65;
+      material.clearcoat *= (1.0 - ustAzalt);
+      material.clearcoat = mix(material.clearcoat, 0.18, kirOran);
+      material.clearcoatRoughness = mix(material.clearcoatRoughness, 0.30, kirOran);
+      material.clearcoat *= (1.0 - tozOran * 0.75);
+      material.clearcoat *= (1.0 - karOran);
+      #endif`);
   };
-  mat.customProgramCacheKey = () => 'agrida-kesif-boya-v1';
+  mat.customProgramCacheKey = () => 'agrida-kesif-boya-v2';
 }
 
 function kesifAyrintiMalzemesi(uL, uSabit, U) {
@@ -206,26 +271,34 @@ function kesifAyrintiMalzemesi(uL, uSabit, U) {
     sh.uniforms.uL = uL; sh.uniforms.uSabit = uSabit;
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float kanal;\nattribute vec2 pbr;\nvarying float vKanal;\nvarying vec2 vPbr;\nvarying vec3 vKP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKanal = kanal;\nvPbr = pbr;\nvKP = position;');
+      .replace('#include <common>', '#include <common>\nattribute float kanal;\nattribute vec2 pbr;\nattribute float disMi;\nvarying float vKanal;\nvarying vec2 vPbr;\nvarying float vDis;\nvarying vec3 vKP;\nvarying vec3 vKN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKanal = kanal;\nvPbr = pbr;\nvDis = disMi;\nvKP = position;\nvKN = normalize(normal);');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uL[7];\nuniform vec2 uSabit;\nvarying float vKanal;\nvarying vec2 vPbr;\n' + KIR_PARS)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + KIR_COLOR_FRAG)
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (vPbr.x > 0.001) { roughnessFactor = vPbr.x; metalnessFactor = vPbr.y; }\nroughnessFactor = mix(roughnessFactor, 0.95, max(kirOran, tozOran * 0.6));\nmetalnessFactor *= (1.0 - kirOran * 0.85);')
+      .replace('#include <common>', '#include <common>\nuniform float uL[7];\nuniform vec2 uSabit;\nvarying float vKanal;\nvarying vec2 vPbr;\nvarying float vDis;\n' + DIS_ORTU_PARS)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + disOrtuFragKodu('vDis > 0.5'))
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+      if (vPbr.x > 0.001) { roughnessFactor = vPbr.x; metalnessFactor = vPbr.y; }
+      if (vDis > 0.5) {
+        roughnessFactor = mix(roughnessFactor, 0.48, kirOran);
+        roughnessFactor = mix(roughnessFactor, 0.80, tozOran);
+        roughnessFactor = mix(roughnessFactor, 0.85, karOran);
+        metalnessFactor *= (1.0 - max(kirOran * 0.90, karOran));
+      }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       {
         int li = int(floor(vKanal + 0.5)) - 1;
         float guc = 0.0;
         if (li >= 0) guc = li == 0 ? uL[0] : li == 1 ? uL[1] : li == 2 ? uL[2] : li == 3 ? uL[3] : li == 4 ? uL[4] : li == 5 ? uL[5] : li == 6 ? uL[6] : li == 7 ? uSabit.x : uSabit.y;
-        totalEmissiveRadiance += diffuseColor.rgb * guc * (1.0 - kirOran * 0.35);
+        totalEmissiveRadiance += diffuseColor.rgb * guc * (1.0 - kirOran * 0.30 - karOran * 0.40);
       }`);
   };
-  mat.customProgramCacheKey = () => 'agrida-kesif-ayrinti-v1';
+  mat.customProgramCacheKey = () => 'agrida-kesif-ayrinti-v2';
   return mat;
 }
 
 // ---------------------------------------------------------------------------------------------
-// Tekerlek malzemesi: dönme + direksiyon + lastik_dis_* silindirik sırt dokusu + çamur/toz sıvaması
+// Tekerlek malzemesi: dönme + direksiyon + lastik_dis_* dokusu + diş aralarını dolduran koyu ıslak çamur (#113.8)
+// Lastik yanakları ve iç parçalarda kar beyazlaması YOKTUR (#112.6).
 // ---------------------------------------------------------------------------------------------
 function kesifTekerMalzemesi(uTek, U) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0.0 });
@@ -241,6 +314,7 @@ attribute float sabit;
 uniform vec4 uTek[4];
 varying vec2 vPbr;
 varying vec3 vLP;
+varying float vSabit;
 vec3 tekerDon(vec3 v, vec4 tk, bool nrm) {
   if (nrm) v.x /= tk.z; else v.x *= tk.z;
   if (sabit < 0.5) { float c = cos(tk.y), s = sin(tk.y); v = vec3(v.x, c * v.y - s * v.z, s * v.y + c * v.z); }
@@ -249,11 +323,12 @@ vec3 tekerDon(vec3 v, vec4 tk, bool nrm) {
   return vec3(c2 * v.x + s2 * v.z, v.y, -s2 * v.x + c2 * v.z);
 }`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(tekerDon(objectNormal, uTek[gl_InstanceID], true));')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position;\ntransformed = tekerDon(transformed, uTek[gl_InstanceID], false);\nvPbr = pbr;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position;\nvSabit = sabit;\ntransformed = tekerDon(transformed, uTek[gl_InstanceID], false);\nvPbr = pbr;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec2 vPbr;
 varying vec3 vLP;
+varying float vSabit;
 uniform float uKir;
 uniform float uToz;
 uniform sampler2D uCamurDoku;
@@ -264,88 +339,109 @@ float tHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return 
       float tKir = 0.0;
       {
         float rYZ = length(vLP.yz);
-        // Lastik sırtında (r > 0.345 ve kauçuk pbr) lastik_dis_renk + normal gölgelemesi
-        if (vPbr.x > 0.88 && rYZ > 0.345) {
-          float ang = atan(vLP.z, vLP.y);
-          vec2 tuv = vec2(fract(ang * (3.0 / 6.2831853)), clamp(vLP.x / 0.29 + 0.5, 0.02, 0.98));
+        float ang = atan(vLP.z, vLP.y);
+        // Lastik sırtında lastik_dis_renk + normal mikro gölgelemesi (koyu kauçuk taban rengini bozmadan modüle eder!)
+        if (vPbr.x > 0.88 && rYZ > 0.355) {
+          vec2 tuv = vec2(fract(ang * (3.0 / 6.2831853)), clamp(vLP.x / 0.28 + 0.5, 0.02, 0.98));
           vec3 td = texture2D(uLastikRenk, tuv).rgb;
           vec3 tn = texture2D(uLastikNormal, tuv).rgb * 2.0 - 1.0;
-          float omuz = smoothstep(0.345, 0.372, rYZ);
-          diffuseColor.rgb = mix(diffuseColor.rgb, td * (0.85 + 0.32 * tn.z + 0.18 * tn.y), omuz * 0.88);
+          float omuz = smoothstep(0.355, 0.378, rYZ);
+          float mikro = clamp((0.76 + 0.45 * dot(td, vec3(0.333))) * (0.88 + 0.22 * tn.z + 0.14 * tn.y), 0.58, 1.32);
+          diffuseColor.rgb *= mix(1.0, mikro, omuz * 0.88);
         }
-        if (uKir > 0.001 || uToz > 0.001) {
-          float n = tHash(floor(vLP * 34.0)) * 0.55 + tHash(floor(vLP * 10.0) + 2.3) * 0.45;
-          float jantMi = vPbr.x < 0.85 ? 0.68 : 1.0;
-          tKir = clamp(smoothstep(0.95 - uKir * 1.15, 1.15 - uKir * 1.15, n + (rYZ > 0.34 ? 0.18 : 0.0)) * jantMi, 0.0, 0.93);
-          vec3 mCol = texture2D(uCamurDoku, vec2(atan(vLP.z, vLP.y) * 0.5, vLP.x * 2.2)).rgb;
-          diffuseColor.rgb = mix(diffuseColor.rgb, mCol * (0.72 + 0.35 * n), tKir);
-          float tz = clamp(uToz * 0.52 * jantMi * (0.5 + 0.5 * n), 0.0, 0.52);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.56, 0.48, 0.38), tz * (1.0 - tKir * 0.5));
+        // #113.8: Kir yüksekken diş araları koyu ıslak kahve çamurla dolar; yanak ve jant kirlenir; c = 1'de lastik siyah değil çamur rengi görünür!
+        if (uKir > 0.001) {
+          float n = tHash(floor(vLP * 32.0)) * 0.55 + tHash(floor(vLP * 11.0) + 2.3) * 0.45;
+          bool lastikMi = vPbr.x > 0.86;
+          // Diş olukları (rYZ 0.355..0.384 arası karkas yüzeyi) c arttıkça ilk önce %100 çamurla dolar (tüm smoothstep'lerde edge0 < edge1!)
+          float oluk = lastikMi ? (1.0 - smoothstep(0.381, 0.396, rYZ)) * smoothstep(0.345, 0.370, rYZ) : 0.0;
+          float sirtUst = lastikMi ? smoothstep(0.374, 0.396, rYZ) : 0.0;
+          float yanak = lastikMi ? smoothstep(0.220, 0.265, rYZ) * (1.0 - smoothstep(0.375, 0.396, rYZ)) : 0.0;
+
+          float kOluk = smoothstep(0.05, 0.42, uKir) * oluk;
+          float kSirt = smoothstep(0.16, 0.78, uKir + (n - 0.5) * 0.22) * sirtUst;
+          float kYanak = smoothstep(0.14, 0.76, uKir + (n - 0.5) * 0.24) * yanak;
+          float kJant = (!lastikMi && vSabit < 0.5) ? smoothstep(0.20, 0.85, uKir + (n - 0.5) * 0.28) * 0.88 : 0.0;
+
+          tKir = clamp(max(max(kOluk, kSirt), max(kYanak, kJant)), 0.0, 0.97);
+          vec3 mTex = texture2D(uCamurDoku, vec2(ang * 0.55, vLP.x * 2.4)).rgb;
+          float mp = clamp(dot(mTex, vec3(0.333)) * 5.2, 0.0, 1.0);
+          // Oluk içi daha koyu ıslak çamur, sırt ve yanak zengin koyu kahve çamur (c = 1'de lastik siyah değil çamur kahvesi!)
+          vec3 koyuKahve = mix(vec3(0.032, 0.016, 0.007), vec3(0.094, 0.049, 0.022), clamp(mp * 0.65 + n * 0.35, 0.0, 1.0));
+          koyuKahve *= mix(1.0, 0.74, oluk * (1.0 - sirtUst));
+          diffuseColor.rgb = mix(diffuseColor.rgb, koyuKahve, tKir);
+        }
+        if (uToz > 0.001) {
+          float nT = tHash(floor(vLP * 24.0) + 1.7);
+          float tz = clamp(uToz * 0.24 * (0.55 + 0.45 * nT) * (1.0 - tKir * 0.92), 0.0, 0.24);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.13, 0.095), tz);
         }
       }`)
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (vPbr.x > 0.001) { roughnessFactor = vPbr.x; metalnessFactor = vPbr.y; }\nroughnessFactor = mix(roughnessFactor, 0.95, tKir);\nmetalnessFactor *= (1.0 - tKir * 0.85);');
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+      if (vPbr.x > 0.001) { roughnessFactor = vPbr.x; metalnessFactor = vPbr.y; }
+      roughnessFactor = mix(roughnessFactor, 0.58, tKir);
+      metalnessFactor *= (1.0 - tKir * 0.92);`);
   };
-  mat.customProgramCacheKey = () => 'agrida-kesif-teker-v1';
+  mat.customProgramCacheKey = () => 'agrida-kesif-teker-v2';
   return mat;
 }
 
 // ---------------------------------------------------------------------------------------------
-// İri bloklu 3B çamur lastiği (R = 0.40, 285/75 R17) + siyah beadlock (boncuk kilitli) jant
+// Yuvarlak silüetli 34 bloklu gerçekçi 3B çamur lastiği (R = 0.40, 2–2.2 cm diş, küçük yanak dişleri) (#111.1)
 // ---------------------------------------------------------------------------------------------
 function kesifTekerYigini(L) {
   const y = new Yigin();
-  const seg = L >= 2 ? 32 : 18;
-  const W = 0.142;  // yarı genişlik (~285 mm kalın arazi lastiği)
-  const RJ = 0.225; // 17" arazi jant yarıçapı (kalın yanak!)
-  const RS = 0.387; // ana karkas sırt yarıçapı (3B diş blokları R = 0.402'ye çıkar)
+  const seg = L >= 2 ? 48 : 24;
+  const W = 0.140;  // yarı genişlik (~280 mm)
+  const RJ = 0.225; // 17" arazi jant yarıçapı
+  const RS = 0.380; // karkas yarıçapı (diş üstü R = 0.400 → tam 2.0 cm diş yüksekliği, yuvarlak silüet!)
 
   const torna = (prof, renk, m, s = seg) => {
     y.ayar(renk, m);
-    const g = new THREE.LatheGeometry(prof.map(([r, x]) => new THREE.Vector2(r, -x)), s);
-    g.rotateZ(Math.PI / 2);
+    const g = new THREE.LatheGeometry(prof.map(([r, x]) => new THREE.Vector2(r, x)), s);
+    g.rotateZ(-Math.PI / 2);
     y.geo(g);
   };
 
-  // 1) Ana lastik gövdesi (şişkin arazi yanağı)
+  // 1) Yuvarlak omuzlu ana lastik karkası
   const lp = L >= 2
     ? [
-      [RJ + 0.002, -W * 0.86], [0.265, -W * 0.98], [0.315, -W * 1.03], [0.358, -W * 0.98],
-      [RS, -W * 0.82], [RS, W * 0.82],
-      [0.358, W * 0.98], [0.315, W * 1.03], [0.265, W * 0.98], [RJ + 0.002, W * 0.86],
+      [RJ + 0.002, -W * 0.86], [0.265, -W * 0.98], [0.318, -W * 1.02], [0.356, -W * 0.96],
+      [0.374, -W * 0.84], [RS, -W * 0.68], [RS, W * 0.68], [0.374, W * 0.84],
+      [0.356, W * 0.96], [0.318, W * 1.02], [0.265, W * 0.98], [RJ + 0.002, W * 0.86],
     ]
-    : [[RJ + 0.002, -W * 0.86], [0.315, -W * 1.02], [RS, -W * 0.82], [RS, W * 0.82], [0.315, W * 1.02], [RJ + 0.002, W * 0.86]];
+    : [[RJ + 0.002, -W * 0.86], [0.318, -W * 1.01], [0.372, -W * 0.84], [RS, -W * 0.68], [RS, W * 0.68], [0.372, W * 0.84], [0.318, W * 1.01], [RJ + 0.002, W * 0.86]];
   torna(lp, LASTIK_R, M.LASTIK);
 
-  // 2) Gerçek 3B çıkıntılı çamur diş blokları + yanak dişleri (sidewall biters)
-  const disSay = L >= 2 ? 22 : 14;
+  // 2) Çevrede 34 adet sık aralıklı (2 cm yüksek, R = 0.400 dış silüetli) çamur sırt bloğu + küçük yanak dişleri
+  const disSay = L >= 2 ? 34 : 24;
   const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(1, 1, 1);
   const M4 = (px, py, pz, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(_p.set(px, py, pz), _q.setFromEuler(_e.set(rx, ry, rz)), _s);
-  y.ayar('#1f2124', M.LASTIK);
+  y.ayar('#1d1f22', M.LASTIK);
+  // Her adımda sol ve sağ omuz blokları yarım adım kaymalı, teğet boyunca geniş (0.054 m) olduğundan dış çember yuvarlak görünür
+  const rMerkez = 0.388; // kutu yarı yüksekliği 0.012 → dış tepe 0.400 m (karkas 0.380'den net 2.0 cm diş!)
   for (let i = 0; i < disSay; i++) {
     const a0 = (i / disSay) * Math.PI * 2;
     for (const [yan, ofs] of [[-1, 0], [1, 0.5]]) {
       const b = a0 + (ofs * Math.PI * 2) / disSay;
-      const rDis = RS + 0.011;
-      const mLug = M4(yan * 0.062, Math.cos(b) * rDis, Math.sin(b) * rDis, b, 0, 0)
-        .multiply(M4(0, 0, 0, 0, yan * 0.34, 0));
-      y.geo(new THREE.BoxGeometry(0.106, 0.024, 0.068), mLug);
-      // Yanak dişleri (hem dış +X hem iç -X omuzda; mobilde yalnız dış omuzda)
+      const mLug = M4(yan * 0.058, Math.cos(b) * rMerkez, Math.sin(b) * rMerkez, b, 0, 0)
+        .multiply(M4(0, 0, 0, 0, yan * 0.28, -yan * 0.08));
+      y.geo(new THREE.BoxGeometry(0.098, 0.024, 0.052), mLug);
+
+      // Küçük, zarif üst yanak dişleri (her 2 blokta bir veya ince kabartma, silüeti bozmaz)
       if (L >= 2 || yan > 0) {
-        const rYan = 0.358;
-        const mYan = M4(yan * (W * 0.94), Math.cos(b) * rYan, Math.sin(b) * rYan, b, 0, 0);
-        y.geo(new THREE.BoxGeometry(0.028, 0.048, 0.052), mYan);
+        const rYan = 0.356;
+        const mYan = M4(yan * (W * 0.94), Math.cos(b) * rYan, Math.sin(b) * rYan, b, 0, yan * 0.18);
+        y.geo(new THREE.BoxGeometry(0.014, 0.026, 0.028), mYan);
       }
     }
-    // Orta sırt kilit blokları
-    if (L >= 2 && i % 2 === 0) {
-      const b = a0 + Math.PI / disSay;
-      y.geo(new THREE.BoxGeometry(0.052, 0.021, 0.058), M4(0, Math.cos(b) * (RS + 0.009), Math.sin(b) * (RS + 0.009), b, 0.22, 0));
-    }
+    // Orta sırt bağlayıcı bloklar (yuvarlak sırt sürekliliği için)
+    const bm = a0 + (0.25 * Math.PI * 2) / disSay;
+    y.geo(new THREE.BoxGeometry(0.044, 0.022, 0.044), M4((i % 2 ? 1 : -1) * 0.012, Math.cos(bm) * 0.388, Math.sin(bm) * 0.388, bm, (i % 2 ? 0.22 : -0.22), 0));
   }
 
   // 3) Siyah boncuk kilitli (beadlock) arazi jantı (dış yüz +X)
   torna([[RJ - 0.005, -W * 0.86], [RJ - 0.005, W * 0.78]], JANT_SIYAH, M.JANT_KOYU, L >= 2 ? 24 : 14);
-  // Derin çanaklı mat siyah jant gövdesi + 8 yuvarlak arazi penceresi
   y.ayar(JANT_SIYAH, M.JANT_KOYU);
   y.geo(new THREE.CylinderGeometry(RJ - 0.012, RJ - 0.035, 0.032, L >= 2 ? 24 : 14).rotateZ(Math.PI / 2).translate(W * 0.56, 0, 0));
   y.ayar('#08090a', M.SIYAH);
@@ -353,7 +449,6 @@ function kesifTekerYigini(L) {
     const a = (i / 8) * Math.PI * 2 + 0.2;
     y.geo(new THREE.CylinderGeometry(0.026, 0.026, 0.012, L >= 2 ? 10 : 6).rotateZ(Math.PI / 2).translate(W * 0.69, Math.cos(a) * 0.145, Math.sin(a) * 0.145));
   }
-  // Beadlock sıkıştırma halkası (koyu saten çelik) + 16 adet beadlock cıvatası
   y.ayar(BEADLOCK_R, M.SATEN);
   const blDis = RJ + 0.006, blIc = RJ - 0.034;
   const halkaSh = new THREE.Shape();
@@ -372,7 +467,6 @@ function kesifTekerYigini(L) {
     const a = (i / civSay) * Math.PI * 2, rc = (blDis + blIc) * 0.5;
     y.geo(new THREE.CylinderGeometry(0.0065, 0.0065, 0.012, 6).rotateZ(Math.PI / 2).translate(W * 0.89, Math.cos(a) * rc, Math.sin(a) * rc));
   }
-  // Ağır hizmet 4x4 serbest göbek kilidi (hub) + 6 bijon
   y.ayar('#1d1f23', M.JANT_KOYU);
   y.geo(new THREE.CylinderGeometry(0.068, 0.075, 0.052, L >= 2 ? 16 : 10).rotateZ(Math.PI / 2).translate(W * 0.74, 0, 0));
   y.ayar('#b8541c', M.SATEN);
@@ -382,7 +476,6 @@ function kesifTekerYigini(L) {
     const a = (i / 6) * Math.PI * 2;
     y.geo(new THREE.CylinderGeometry(0.0085, 0.0085, 0.018, 6).rotateZ(Math.PI / 2).translate(W * 0.78, Math.cos(a) * 0.050, Math.sin(a) * 0.050));
   }
-  // İç fren diski + sabit kaliper
   y.ayar('#6d7177', M.DISK);
   y.geo(new THREE.CylinderGeometry(0.165, 0.165, 0.022, L >= 2 ? 22 : 12).rotateZ(Math.PI / 2).translate(-0.02, 0, 0));
   y.s = 1;
@@ -390,6 +483,32 @@ function kesifTekerYigini(L) {
   y.yKutu(-0.018, 0.125, -0.085, 0.055, 0.072, 0.15, 0.016, 1);
   y.s = 0;
   return y;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Hareketli tekil silecek geometrisi (yerel +X bıçak ekseni: 0 → 0.58 m; +Z camdan dışa normal) (#113.7)
+// z = 0 düzlemi camın 7 mm önündedir; lastik süpürge (r = 0.10..0.58 m) z = -0.004..+0.004 m ile cama 3–7 mm yaklaşır.
+// ---------------------------------------------------------------------------------------------
+function silecekGeometrisi(az) {
+  const y = new Yigin();
+  // 1) Pivot mafsal kapağı (r = 0)
+  y.ayar('#121417', M.SATEN);
+  y.geo(new THREE.CylinderGeometry(0.016, 0.019, 0.016, az ? 8 : 12).rotateX(Math.PI / 2).translate(0, 0, 0.008));
+  y.yKutu(0.018, 0, 0.011, 0.044, 0.022, 0.014, 0.005, 1);
+  // 2) Metal silecek kolu (pivot r = 0.02'den bıçak orta klipsine r = 0.33'e hafif kavisle yükselir)
+  y.ayar('#16181c', M.SATEN);
+  y.boru([0.025, -0.003, 0.012], [0.18, -0.002, 0.017], 0.0048, 6);
+  y.boru([0.18, -0.002, 0.017], [0.33, 0.0, 0.014], 0.0040, 6);
+  // Orta bağlantı klipsi
+  y.yKutu(0.33, 0, 0.011, 0.036, 0.014, 0.010, 0.003, 1);
+  // 3) Esnek aero bıçak sırtı (r = 0.10 .. 0.58 m -> toplam boy 0.58 m, cam-camur.js BIC0=0.10..BOY=0.58 ile birebir!)
+  const bOrta = (SILECEK_BIC0 + SILECEK_BOY) * 0.5, bUzun = SILECEK_BOY - SILECEK_BIC0;
+  y.ayar('#101215', M.PLASTIK);
+  y.yKutu(bOrta, 0, 0.006, bUzun, 0.010, 0.006, 0.002, 1);
+  // 4) İnce kauçuk süpürge dudağı (cam yüzeyine bakan alt kenar, 6–8 mm öndeki bıçak hattı)
+  y.ayar('#08090a', M.LASTIK);
+  y.kutu(SILECEK_BIC0, SILECEK_BOY, -0.0018, 0.0018, -0.001, 0.004);
+  return y.geometri();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -404,10 +523,10 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
   grup.rotation.order = 'YXZ';
   grup.name = 'kesif_araci';
 
-  // Ortak kir/çamur/doku uniformları
   const U = {
     uKir: { value: 0 },
     uToz: { value: 0 },
+    uKar: { value: 0 },
     uCamurDoku: { value: YEDEK_CAMUR },
     uSicramaDoku: { value: YEDEK_SICRAMA },
     uLastikRenk: { value: YEDEK_LASTIK_R },
@@ -415,21 +534,25 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
   };
 
   const lamba = lambaMalzemesiKur();
-  const uSabit = { value: new THREE.Vector2(1.4, 1.0) }; // halka DRL + ekran
+  const uSabit = { value: new THREE.Vector2(1.4, 1.0) };
 
+  // Gövde boyası: kaput parlamasını kontrollü tutan clearcoat (#111.4)
   const boyaM = new THREE.MeshPhysicalMaterial({
     color: C(renk),
-    metalness: 0.26,
-    roughness: 0.34,
-    clearcoat: 0.88,
-    clearcoatRoughness: 0.06,
+    metalness: 0.20,
+    roughness: 0.38,
+    clearcoat: 0.62,
+    clearcoatRoughness: 0.12,
     normalScale: new THREE.Vector2(0.16, 0.16),
   });
-  boyaKirBagla(boyaM, U);
+  boyaMalzemeBagla(boyaM, U);
 
+  // Dış ayrıntı malzemesi (disMi = 1 köşelerinde çamur/toz/kar; disMi = 0 iç köşelerinde sıfır kir!)
   const ayrM = kesifAyrintiMalzemesi(lamba.uL, uSabit, U);
+  // Direksiyon, eller, ön kollar, sürücü ve silecekler için kir gölgelendiricisi hiç olmayan temiz malzeme (#111.3)
+  const temizIcM = ayrintiMalzemesi(lamba.uL, uSabit);
 
-  const uCamIc = { value: 1.0 }; // icGorunum(true) olduğunda cam saydamlaşır
+  const uCamIc = { value: 1.0 };
   const camM = new THREE.MeshPhysicalMaterial({
     vertexColors: true, transparent: true, opacity: 1.0, roughness: 0.03, metalness: 0.0,
     depthWrite: false, side: THREE.DoubleSide,
@@ -438,13 +561,41 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
   camM.onBeforeCompile = (sh) => {
     yerYansimasi(sh);
     sh.uniforms.uCamIc = uCamIc;
+    sh.uniforms.uKar = U.uKar;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCamP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCamP = position;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uCamIc;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= mix(uCamIc, 1.0, step(0.88, diffuseColor.a));');
+      .replace('#include <common>', `#include <common>
+uniform float uCamIc;
+uniform float uKar;
+varying vec3 vCamP;
+float cHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float cNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(cHash(i), cHash(i + vec2(1,0)), f.x), mix(cHash(i + vec2(0,1)), cHash(i + vec2(1,1)), f.x), f.y);
+}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      bool fritMi = diffuseColor.a >= 0.88;
+      diffuseColor.a *= fritMi ? 1.0 : uCamIc;
+      // #112.6: Ön camda k > 0.5 iken alt köşelerde beyaz yarı saydam buzlanma
+      if (!fritMi && uKar > 0.5 && vCamP.z > 0.34 && vCamP.y > 1.24) {
+        float kBuz = smoothstep(0.50, 1.0, uKar);
+        float altY = 1.0 - smoothstep(1.255, 1.58, vCamP.y);
+        float koseX = smoothstep(0.28, 0.74, abs(vCamP.x));
+        float tabanSerit = (1.0 - smoothstep(1.255, 1.34, vCamP.y)) * 0.45;
+        float fn = cNoise(vCamP.xy * 26.0) * 0.6 + cNoise(vCamP.xy * 68.0 + 3.1) * 0.4;
+        float buz = clamp((altY * koseX + tabanSerit) * (0.62 + 0.55 * fn) * kBuz, 0.0, 0.76);
+        buz = smoothstep(0.14, 0.68, buz) * 0.68;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.89, 0.94), buz);
+        diffuseColor.a = max(diffuseColor.a, buz * mix(1.0, 0.72, 1.0 - uCamIc));
+      }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      if (uKar > 0.5 && vCamP.z > 0.34) roughnessFactor = mix(roughnessFactor, 0.55, smoothstep(0.5, 1.0, uKar) * (1.0 - smoothstep(1.26, 1.52, vCamP.y)) * smoothstep(0.32, 0.74, abs(vCamP.x)));`);
   };
-  camM.customProgramCacheKey = () => 'agrida-kesif-cam-v1';
+  camM.customProgramCacheKey = () => 'agrida-kesif-cam-v2';
 
-  // Dış CC0 dokuları eşzamansız bağla (geldiğinde gölgelendirici yeniden derlenmeden devreye girer)
+  // Dış CC0 dokuları eşzamansız bağla
   doku('camur_renk').then((t) => { if (t) U.uCamurDoku.value = t; });
   doku('camur_sicrama.png', { tekrar: false }).then((t) => { if (t) U.uSicramaDoku.value = t; });
   doku('lastik_dis_renk').then((t) => { if (t) U.uLastikRenk.value = t; });
@@ -563,7 +714,6 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
   const onYuz = yuzHaritasi(pos, nor, govdeTris, true, Z_ON_KAP - 0.35, Z_ON_KAP + RC_ON);
   const arkaYuz = yuzHaritasi(pos, nor, govdeTris, false, Z_ARKA_KAP + 0.35, Z_ARKA_KAP - RC_ARKA);
 
-  // Yardımcı yüzey örnekleyicileri
   const yanYuzey = (z, y, sag = false) => {
     const e = 0.01, x0 = yanNokta(z, y), xz = yanNokta(z + e, y), xy = yanNokta(z, y + e);
     const t1 = [xz - x0, 0, e], t2 = [xy - x0, e, 0];
@@ -697,33 +847,26 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
         camHucre(i, j, !az && kenar ? FRIT : on ? CAM_ON : CAM_ARKA);
       } else if (tur === 'cam_yan') camHucre(i, j, CAM_YAN);
       else if (tur === 'cam_yan_arka') camHucre(i, j, CAM_KOYU);
-      else if (tur === 'tavan_boya') hucreYaz(boya, kp, kn, ks, i, j, kters); // gövde rengi tavan ve A/D direk rayları
+      else if (tur === 'tavan_boya') hucreYaz(boya, kp, kn, ks, i, j, kters);
       else if (tur === 'direk') { ayr.ayar(SIYAH_R, M.SATEN); hucreYaz(ayr, kp, kn, ks, i, j, kters, 0.0012); }
       else { ayr.ayar(PLASTIK_SIYAH, M.SIYAH); hucreYaz(ayr, kp, kn, ks, i, j, kters, 0.0015); }
 
       if (!tur.startsWith('cam')) { ic.ayar(b === 4 ? TAVAN_IC : DIREK_IC, M.KUMAS); hucreYaz(ic, kp, kn, ks, i, j, kters, -0.014, true); }
     }
 
-    // Ön cam tabanı havalandırma ızgarası + çift silecek
+    // Ön cam tabanı havalandırma ızgarası (sabit silecek boruları kaldırıldı; aşağıda hareketli ağ olarak ekleniyor!)
     const Pw = [], Nw = [], nw = az ? 8 : 18;
     for (let q = 0; q <= nw; q++) { const r = ustYuzey(Z_CAM_ON + 0.03, -0.76 + 1.52 * q / nw); Pw.push(r.p); Nw.push(r.n); }
     ayr.ayar('#0e1012', M.DOKULU); ayr.serit(Pw, Nw, 0.075, 0.003);
-    ayr.ayar('#15171a', M.SIYAH);
-    for (const [x0, x1] of [[0.60, 0.02], [-0.06, -0.64]]) {
-      const a = ustYuzey(Z_CAM_ON + 0.02, x0), b = ustYuzey(Z_CAM_ON + 0.03, x1);
-      ayr.boru([a.p[0], a.p[1] + 0.016, a.p[2] - 0.01], [b.p[0], b.p[1] + 0.024, b.p[2] - 0.03], 0.007, 5);
-    }
   }
 
   // ============================ 3) KAPAKLI KAPUT, 5 KAPI, DODİKLER, KAYA KORUMASI ============================
-  // Kapaklı (clamshell) kaput kabartması, yan birleşim derzleri, kaput üstü havalandırma panjuru ve yan tutamaklar
   {
     const mKaput = new THREE.Matrix4().makeRotationX(0.052).setPosition(0, 1.236, 1.50);
     boya.yKutu(0, 0, 0, 1.02, 0.052, 1.00, 0.022, az ? 1 : 2, mKaput);
     ayr.ayar(PLASTIK_SIYAH, M.DOKULU);
-    ayr.yKutu(0, 1.272, 1.12, 0.60, 0.016, 0.15, 0.006, 1); // kaput arka havalandırma ızgarası
+    ayr.yKutu(0, 1.272, 1.12, 0.60, 0.016, 0.15, 0.006, 1);
     for (const s of [1, -1]) {
-      // Kapaklı kaput yan derzi + sağlam dış kaput mandalı
       const P = [], N = [], n = az ? 8 : 16;
       for (let q = 0; q <= n; q++) { const z = Z_CAM_ON + 0.04 + (2.06 - Z_CAM_ON) * (q / n); const r = ustYuzey(z, s * (kesit(z).xb - 0.02)); P.push(r.p); N.push(r.n); }
       ayr.ayar('#07080a', M.SIYAH); ayr.serit(P, N, 0.005, 0.0014);
@@ -731,13 +874,12 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
       ayr.yKutu(s * 0.835, 1.18, 1.92, 0.045, 0.075, 0.045, 0.008, 1);
     }
 
-    // 5 kapı derz çizgileri ve eldivenle tutulabilir sağlam siyah çekme kolları + yan dikiz aynaları
     const c = az ? 0.6 : 1.0;
     ayr.ayar('#07080a', M.SIYAH);
-    yolYan(ayr, [[0.86, 1.21], [0.86, 0.42]], c, 0.005, 0.0014);     // ön kapı ön derzi
-    yolYan(ayr, [[-0.08, 1.22], [-0.08, 0.40]], c, 0.005, 0.0014);   // B direği (ön / arka kapı arası)
-    yolYan(ayr, [[-1.02, 1.23], [-1.02, 0.88]], c, 0.005, 0.0014);   // arka kapı arka derzi
-    yolYan(ayr, [[0.86, 0.40], [-1.02, 0.40]], c, 0.005, 0.0014);    // eşik derzi
+    yolYan(ayr, [[0.86, 1.21], [0.86, 0.42]], c, 0.005, 0.0014);
+    yolYan(ayr, [[-0.08, 1.22], [-0.08, 0.40]], c, 0.005, 0.0014);
+    yolYan(ayr, [[-1.02, 1.23], [-1.02, 0.88]], c, 0.005, 0.0014);
+    yolYan(ayr, [[0.86, 0.40], [-1.02, 0.40]], c, 0.005, 0.0014);
     for (const zk of [0.12, -0.82]) {
       for (const s of [1, -1]) {
         const r = yanYuzey(zk, 1.11, s < 0);
@@ -747,7 +889,6 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
         ayr.yKutu(r.p[0] + s * 0.024, 1.11, zk, 0.028, 0.036, 0.16, 0.008, 1);
       }
     }
-    // Karemsi dik arazi yan aynaları (çift kollu)
     for (const s of [1, -1]) {
       const zA = 0.72, r = yanYuzey(zA, 1.24, s < 0);
       ayr.ayar(PLASTIK_SIYAH, M.DOKULU);
@@ -760,15 +901,13 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
     }
   }
 
-  // Geniş cıvatalı siyah çamurluk dodikleri + paçalıklar + marşpiyel ve kaya koruma barları (rock sliders)
+  // Geniş cıvatalı siyah çamurluk dodikleri + paçalıklar + marşpiyel ve kaya koruma barları
   for (const s of [1, -1]) {
     for (const zc of [AKS, -AKS]) {
       const sh = new THREE.Shape(), rIc = 0.475, rDis = 0.595, a0 = 0.10, a1 = Math.PI - 0.10;
-      // Yamuk-yuvarlak arazi dodiği
       const segD = az ? 10 : 18;
       for (let i = 0; i <= segD; i++) {
         const a = a0 + (a1 - a0) * (i / segD);
-        // Üst düzlüğü biraz belirginleştirilmiş özgün kemer
         const duz = 1.0 - 0.055 * Math.pow(Math.sin(a), 4);
         const px = Math.cos(a) * rDis, py = Math.sin(a) * rDis * duz;
         if (i === 0) sh.moveTo(px, py); else sh.lineTo(px, py);
@@ -779,12 +918,11 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
       }
       sh.closePath();
       const g = new THREE.ExtrudeGeometry(sh, { depth: 0.135, bevelEnabled: !az, bevelThickness: 0.012, bevelSize: 0.010, bevelSegments: 1 });
-      g.rotateY(-Math.PI / 2); // şekil +X -> +Z, uzatma -X yönünde
+      g.rotateY(-Math.PI / 2);
       g.translate(s > 0 ? 0.985 : -0.850, R, zc);
       ayr.ayar(PLASTIK_SIYAH, M.DOKULU);
       ayr.geo(g);
 
-      // Dodik üstü paslanmaz çelik gömme cıvatalar
       if (!az) {
         ayr.ayar(CIVATA_R, M.ALU);
         for (let i = 1; i < 8; i++) {
@@ -794,12 +932,10 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
           ayr.geo(new THREE.CylinderGeometry(0.007, 0.007, 0.012, 6).rotateZ(Math.PI / 2).translate(s * 0.988, cy, cz));
         }
       }
-      // Esnek kauçuk çamurluk lastiği / paçalık (mud flap)
       ayr.ayar('#101113', M.LASTIK);
       ayr.kutu(s * 0.68, s * 0.97, 0.17, 0.44, zc - 0.59, zc - 0.565);
     }
 
-    // Siyah marşpiyel kaplaması + çelik kaya koruma boruları (rock sliders)
     ayr.ayar(PLASTIK_SIYAH, M.DOKULU);
     ayr.yKutu(s * 0.90, 0.34, 0.0, 0.09, 0.11, 2.02, 0.015, 1);
     ayr.ayar(CELIK_R, M.SATEN);
@@ -808,87 +944,72 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
     for (const zb of [0.86, 0.0, -0.86]) {
       ayr.boru([s * 0.88, 0.28, zb], [s * 1.015, 0.285, zb], 0.020, 6);
     }
-    // Kaymaz delikli basamak üst sacı
     ayr.ayar('#2e3136', M.ALU_MAT);
     ayr.kutu(s * 0.93, s * 1.02, 0.304, 0.314, -0.82, 0.82);
   }
 
   // ============================ 4) ÖN YÜZ: DÜZ IZGARA, YUVARLAK LED FARLAR, VİNÇLİ TAMPON ============================
+  const farNoktalari = [];
   {
     const zOn = onYuz.z(0, 0.96) - 0.016;
-    // Mat siyah dik ön ızgara çerçevesi (amblemsiz, yazısız, özgün 3 çift yatay çıtalı, gövdeye tam gömülü)
     ayr.ayar(PLASTIK_SIYAH, M.DOKULU);
     ayr.yKutu(0, 0.965, zOn, 1.46, 0.34, 0.08, 0.042, az ? 1 : 2);
-    // Koyu iç petek zemini
     ayr.ayar('#070809', M.SIYAH);
     ayr.kutu(-0.44, 0.44, 0.825, 1.105, zOn + 0.015, zOn + 0.042);
-    // Yatay saten-antrasit ızgara çıtaları
     ayr.ayar('#383c42', M.SATEN);
     for (const yy of [1.055, 0.965, 0.875]) {
       ayr.yKutu(0, yy, zOn + 0.046, 0.86, 0.034, 0.024, 0.008, 1);
     }
-    // Dikey iç destek bölmeleri
     ayr.ayar('#16181b', M.SIYAH);
     for (const xx of [-0.23, 0, 0.23]) ayr.kutu(xx - 0.012, xx + 0.012, 0.825, 1.105, zOn + 0.028, zOn + 0.044);
 
-    // Yuvarlak LED farlar (derin siyah yuva + tam halka DRL + çift mercekli LED projektör) + kehribar sinyal
     for (const s of [1, -1]) {
       const fx = s * 0.575, fy = 0.975, fz = zOn + 0.038;
+      farNoktalari.push(nokta3(fx, fy, fz + 0.03));
       ayr.ayar('#090a0c', M.PARLAK_SIYAH);
       ayr.geo(new THREE.CylinderGeometry(0.118, 0.112, 0.036, az ? 14 : 24).rotateX(Math.PI / 2).translate(fx, fy, fz));
       ayr.ayar('#cfd6de', M.REFLEKTOR);
       ayr.geo(new THREE.CylinderGeometry(0.096, 0.088, 0.018, az ? 14 : 24).rotateX(Math.PI / 2).translate(fx, fy, fz + 0.012));
-      // Yuvarlak LED gündüz halkası (DRL)
       ayr.ayar('#f4f7ff', M.LED, K.GUNDUZ);
       ayr.geo(new THREE.TorusGeometry(0.102, 0.009, 6, az ? 16 : 28).translate(fx, fy, fz + 0.022));
-      // Ana LED far merceği (üst ve alt projektör)
       ayr.ayar('#fff9eb', M.LED, K.FAR);
       ayr.geo(new THREE.CylinderGeometry(0.056, 0.056, 0.016, az ? 12 : 20).rotateX(Math.PI / 2).translate(fx, fy + 0.012, fz + 0.018));
       ayr.yKutu(fx, fy - 0.036, fz + 0.020, 0.095, 0.022, 0.012, 0.005, 1);
-      // Dış yan sinyal lambası (kehribar LED)
       ayr.ayar('#ff981a', M.LED, s > 0 ? K.SOL : K.SAG);
       ayr.yKutu(s * 0.745, 0.855, fz + 0.016, 0.075, 0.028, 0.02, 0.006, 1);
     }
 
-    // Çelik vinçli ön tampon + alçak A-koruma barı + vinç + kanca + kırmızı çeki halkaları + karter koruması
     const zTam = 2.29;
     ayr.ayar(CELIK_R, M.SATEN);
-    ayr.yKutu(0, 0.62, zTam, 1.32, 0.24, 0.26, 0.025, az ? 1 : 2); // orta vinç beşigi
+    ayr.yKutu(0, 0.62, zTam, 1.32, 0.24, 0.26, 0.025, az ? 1 : 2);
     for (const s of [1, -1]) {
-      // Yaklaşma açısı yüksek yan çelik tampon kanatları
       const mK = new THREE.Matrix4().makeRotationY(-s * 0.22).setPosition(s * 0.78, 0.65, zTam - 0.07);
       ayr.ayar(CELIK_R, M.SATEN);
       ayr.yKutu(0, 0, 0, 0.42, 0.21, 0.22, 0.022, 1, mK);
-      // Gömme sis farı
       ayr.ayar('#fff3d6', M.LED, K.FAR);
       ayr.geo(new THREE.CylinderGeometry(0.038, 0.038, 0.02, 12).rotateX(Math.PI / 2), mK.clone().multiply(new THREE.Matrix4().makeTranslation(0.02 * s, 0, 0.105)));
-      // Kırmızı dövme çelik çeki halkaları (D-shackle)
       ayr.ayar(KOYU_CELIK, M.SATEN);
       ayr.yKutu(s * 0.46, 0.58, zTam + 0.13, 0.055, 0.075, 0.06, 0.01, 1);
       ayr.ayar(KIRMIZI_HALKA, M.SATEN);
       ayr.geo(new THREE.TorusGeometry(0.044, 0.013, 6, 14).rotateY(Math.PI / 2).translate(s * 0.46, 0.545, zTam + 0.165));
     }
-    // Tampon üstü alçak çelik koruma barı (farları kapatmaz)
     ayr.ayar(KOYU_CELIK, M.SATEN);
     for (const s of [1, -1]) ayr.boru([s * 0.42, 0.73, zTam + 0.04], [s * 0.36, 0.94, zTam + 0.02], 0.026, 8);
     ayr.boru([0.36, 0.94, zTam + 0.02], [-0.36, 0.94, zTam + 0.02], 0.026, 8);
 
-    // Elektrikli vinç tamburu + çelik halat + makaralı kılavuz + çelik kanca
     ayr.ayar('#2e3238', M.ALU_MAT);
     ayr.geo(new THREE.CylinderGeometry(0.068, 0.068, 0.36, 12).rotateZ(Math.PI / 2).translate(0, 0.67, zTam + 0.04));
-    ayr.ayar('#6f757d', M.ALU); // sarılı çelik halat dokusu
+    ayr.ayar('#6f757d', M.ALU);
     ayr.geo(new THREE.CylinderGeometry(0.073, 0.073, 0.24, 14).rotateZ(Math.PI / 2).translate(0, 0.67, zTam + 0.04));
-    ayr.ayar(ALU_KORUMA, M.ALU); // alüminyum kılavuz (hawse fairlead)
+    ayr.ayar(ALU_KORUMA, M.ALU);
     ayr.yKutu(0, 0.64, zTam + 0.138, 0.24, 0.07, 0.026, 0.01, 1);
     ayr.ayar('#111214', M.SIYAH);
     ayr.kutu(-0.08, 0.08, 0.628, 0.652, zTam + 0.13, zTam + 0.154);
-    // Çelik vinç kancası + turuncu çekme şeridi
     ayr.ayar('#d2d6dc', M.ALU);
     ayr.geo(new THREE.TorusGeometry(0.032, 0.010, 6, 12, Math.PI * 1.45).translate(0.02, 0.625, zTam + 0.175));
     ayr.ayar(KIRMIZI_HALKA, M.KUMAS);
     ayr.kutu(0.01, 0.055, 0.54, 0.61, zTam + 0.172, zTam + 0.182);
 
-    // Alüminyum nervürlü ön karter koruması (skid plate)
     ayr.ayar(ALU_KORUMA, M.ALU_MAT);
     const skA = [-0.52, 0.50, zTam + 0.09], skB = [0.52, 0.50, zTam + 0.09], skC = [0.48, 0.30, 1.72], skD = [-0.48, 0.30, 1.72];
     ayr.dortgen(skA, skD, skC, skB);
@@ -896,50 +1017,42 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
   }
 
   // ============================ 5) SAĞ ŞNORKEL + PLATFORM TAVAN BAGAJI ============================
-  // Sağ ön direkte (-X = sağ yolcu tarafı) yüksek hava emiş şnorkeli
   {
     ayr.ayar(PLASTIK_SIYAH, M.DOKULU);
-    ayr.yKutu(-0.885, 1.19, 1.24, 0.08, 0.10, 0.34, 0.02, 1); // çamurluk yan emiş gövdesi
+    ayr.yKutu(-0.885, 1.19, 1.24, 0.08, 0.10, 0.34, 0.02, 1);
     ayr.boru([-0.905, 1.21, 1.09], [-0.885, 1.32, 0.94], 0.042, 8);
-    ayr.boru([-0.885, 1.32, 0.94], [-0.795, 1.93, 0.38], 0.040, 8); // sağ A direği boyunca yükselen boru
-    ayr.yKutu(-0.79, 1.985, 0.39, 0.11, 0.11, 0.17, 0.022, 1);       // ram hava emiş başlığı
+    ayr.boru([-0.885, 1.32, 0.94], [-0.795, 1.93, 0.38], 0.040, 8);
+    ayr.yKutu(-0.79, 1.985, 0.39, 0.11, 0.11, 0.17, 0.022, 1);
     ayr.ayar('#070809', M.SIYAH);
-    ayr.kutu(-0.835, -0.745, 1.945, 2.02, 0.47, 0.482);              // ön emiş ızgarası
+    ayr.kutu(-0.835, -0.745, 1.945, 2.02, 0.47, 0.482);
   }
 
-  // Tavanda alçak profilli platform bagaj: LED bar, 2 bidon (jerrycan), 2 turuncu kurtarma tahtası
   {
     const yR = 1.995, zR0 = 0.32, zR1 = -1.84, xR = 0.68;
     ayr.ayar(KOYU_CELIK, M.SATEN);
-    // 6 bağlantı ayağı (her yanda 3 ayak)
     for (const s of [1, -1]) {
       for (const zf of [0.20, -0.76, -1.72]) {
         const yT = PR.ycl(zf) - 0.02;
         ayr.kutu(s * (xR - 0.03), s * (xR + 0.025), yT, yR, zf - 0.04, zf + 0.04);
       }
-      // Yan platform rayları + üst korkuluk borusu
       ayr.yKutu(s * xR, yR, (zR0 + zR1) * 0.5, 0.045, 0.042, zR0 - zR1, 0.008, 1);
       ayr.boru([s * xR, yR + 0.055, zR0 - 0.08], [s * xR, yR + 0.055, zR1 + 0.06], 0.014, 6);
     }
-    // Enine platform slat profilleri
     const slatSay = az ? 5 : 9;
     for (let i = 0; i < slatSay; i++) {
       const zs = zR1 + 0.08 + (zR0 - zR1 - 0.16) * (i / (slatSay - 1));
       ayr.yKutu(0, yR - 0.004, zs, xR * 2, 0.024, 0.065, 0.004, 1);
     }
-    // Ön rüzgâr deflektörü + çok mercekli ince LED ışık barı
     ayr.dortgen([-xR, yR - 0.03, zR0 + 0.05], [xR, yR - 0.03, zR0 + 0.05], [xR - 0.04, yR + 0.045, zR0 - 0.03], [-xR + 0.04, yR + 0.045, zR0 - 0.03]);
     ayr.ayar('#0d0f12', M.PARLAK_SIYAH);
     ayr.yKutu(0, yR + 0.038, zR0 + 0.035, 1.08, 0.062, 0.065, 0.012, 1);
     ayr.ayar('#fffaf0', M.LED, K.FAR);
     ayr.kutu(-0.50, 0.50, yR + 0.020, yR + 0.056, zR0 + 0.064, zR0 + 0.072);
 
-    // 2 adet keşif yakıt bidonu (jerrycan — sağ arka platform üstünde yatık/dik sabitlenmiş)
     for (let b = 0; b < 2; b++) {
       const bz = -1.12 - b * 0.40, bx = -0.36;
       ayr.ayar(BIDON_RENK, M.SATEN);
       ayr.yKutu(bx, yR + 0.11, bz, 0.34, 0.19, 0.32, 0.028, az ? 1 : 2);
-      // Bidon X-kabartması + kırmızı kapak + siyah bağlama kayışı
       ayr.ayar('#2e3828', M.DOKULU);
       ayr.kutu(bx - 0.11, bx + 0.11, yR + 0.202, yR + 0.208, bz - 0.10, bz + 0.10);
       ayr.ayar(KIRMIZI_HALKA, M.PLASTIK);
@@ -948,7 +1061,6 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
       ayr.kutu(bx - 0.18, bx + 0.18, yR + 0.01, yR + 0.212, bz - 0.022, bz + 0.022);
     }
 
-    // 2 adet üst üste istifli turuncu kurtarma paleti (traction / recovery boards — sol platform üstünde)
     for (let k = 0; k < 2; k++) {
       const ky = yR + 0.028 + k * 0.034, kx = 0.34, kz = -0.82;
       ayr.ayar(TURUNCU_KURTARMA, M.PLASTIK);
@@ -963,23 +1075,21 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
   }
 
   // ============================ 6) ARKA KAPI, KILIFLI STEPNE, MERDİVEN, ANTEN, ŞASİ ============================
+  const stopNoktalari = [];
   {
     const zAr = arkaYuz.z(0, 0.95);
-    // Dik arka bagaj kapısı derzi, sağ menteşeler, sol kapı kolu ve üçüncü stop lambası
     ayr.ayar('#07080a', M.SIYAH);
     ayr.kutu(-0.74, 0.74, 0.62, 0.63, zAr - 0.006, zAr + 0.004);
     for (const sx of [-0.74, 0.74]) ayr.kutu(sx - 0.004, sx + 0.004, 0.62, 1.25, zAr - 0.006, zAr + 0.004);
-    // Ağır hizmet dış arka kapı menteşeleri (sağda) ve çekme kolu (solda)
     ayr.ayar(PLASTIK_SIYAH, M.DOKULU);
     for (const hy of [0.76, 1.14]) ayr.yKutu(-0.70, hy, zAr - 0.02, 0.12, 0.055, 0.04, 0.008, 1);
     ayr.yKutu(0.62, 1.06, zAr - 0.022, 0.15, 0.042, 0.042, 0.008, 1);
-    // Tavan üstü üçüncü stop lambası
     ayr.ayar('#ff1e24', M.LED, K.STOP);
     ayr.yKutu(0, 1.905, Z_ARKA_CAM_UST - 0.05, 0.34, 0.026, 0.03, 0.006, 1);
 
-    // Dik köşe LED stop kuleleri (stop + kehribar sinyal + beyaz geri vites + siyah koruma kafesi)
     for (const s of [1, -1]) {
       const lx = s * 0.825, lz = zAr - 0.012;
+      stopNoktalari.push(nokta3(lx, 1.07, lz - 0.035));
       ayr.ayar(PLASTIK_SIYAH, M.DOKULU);
       ayr.yKutu(lx, 0.96, lz, 0.12, 0.42, 0.045, 0.014, 1);
       ayr.ayar('#e61c24', M.LED, K.STOP);
@@ -990,11 +1100,9 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
       ayr.yKutu(lx, 0.83, lz - 0.018, 0.088, 0.068, 0.02, 0.006, 1);
     }
 
-    // Arka kapıda çelik yedek lastik taşıyıcısı + kılıflı tam boy yedek lastik (R = 0.40, x = -0.10)
     const sx = -0.10, sy = 1.04, sz = zAr - 0.165;
     ayr.ayar(KOYU_CELIK, M.SATEN);
     ayr.yKutu(sx, sy - 0.04, zAr - 0.025, 0.28, 0.24, 0.06, 0.012, 1);
-    // Kılıflı yedek lastik: kapalı düz dış yüzlü (-Z yönünde) gergin mat antrasit vinil kılıf
     const kProf = [
       [0.0, -0.140], [0.355, -0.140], [0.392, -0.112], [0.404, -0.02],
       [0.404, 0.05], [0.390, 0.115], [0.335, 0.138], [0.14, 0.138],
@@ -1004,7 +1112,6 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
     stepneG.computeVertexNormals();
     stepneG.translate(sx, sy, sz);
     ayr.geo(stepneG);
-    // Dış yüz düz kapak diski (-Z normaliyle tam kapalı) + kılıf dikiş fitili + amblemsiz orta rozet
     ayr.ayar('#1d2025', M.DERI);
     ayr.geo(new THREE.CircleGeometry(0.358, az ? 20 : 32).rotateY(Math.PI).translate(sx, sy, sz - 0.141));
     ayr.ayar('#2e333a', M.KUMAS);
@@ -1012,7 +1119,6 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
     ayr.ayar(CELIK_R, M.SATEN);
     ayr.geo(new THREE.CylinderGeometry(0.105, 0.115, 0.016, az ? 14 : 22).rotateX(Math.PI / 2).translate(sx, sy, sz - 0.145));
 
-    // Sol arkada tavana çıkan çelik keşif merdiveni (x = +0.54)
     const mx0 = 0.43, mx1 = 0.65, mz = zAr - 0.065;
     ayr.ayar(KOYU_CELIK, M.SATEN);
     for (const mx of [mx0, mx1]) {
@@ -1025,14 +1131,12 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
       ayr.boru([mx0, ry, rz], [mx1, ry, rz], 0.011, 6);
     }
 
-    // Sol arka köşede esnek yaylı keşif telsiz/CB anteni
     ayr.ayar(CELIK_R, M.ALU);
     ayr.yKutu(0.84, 1.24, zAr - 0.03, 0.05, 0.05, 0.06, 0.008, 1);
-    ayr.geo(new THREE.CylinderGeometry(0.014, 0.014, 0.065, 8).translate(0.85, 1.28, zAr - 0.045)); // yay
+    ayr.geo(new THREE.CylinderGeometry(0.014, 0.014, 0.065, 8).translate(0.85, 1.28, zAr - 0.045));
     ayr.ayar('#111214', M.SATEN);
     ayr.boru([0.85, 1.31, zAr - 0.045], [0.83, 2.26, zAr - 0.09], 0.0045, 5, 0.002);
 
-    // Çelik arka tampon + kaymaz basamak + çeki demiri + kırmızı arka çeki halkaları + egzoz
     const zAT = -2.30;
     ayr.ayar(CELIK_R, M.SATEN);
     ayr.yKutu(0, 0.54, zAT, 1.88, 0.20, 0.20, 0.024, az ? 1 : 2);
@@ -1049,7 +1153,6 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
     ayr.ayar('#55595e', M.ALU_MAT);
     ayr.boru([-0.64, 0.37, -2.05], [-0.66, 0.35, zAT - 0.06], 0.032, 8);
 
-    // Şasi altı: merdiven şasi kirişleri, sabit ön/arka aks boruları, diferansiyel karpuzları ve kardan mili
     ayr.ayar('#16181a', M.DOKULU);
     for (const s of [1, -1]) ayr.kutu(s * 0.42, s * 0.51, 0.34, 0.48, -2.18, 2.16);
     ayr.ayar('#1f2124', M.SATEN);
@@ -1060,7 +1163,7 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
     ayr.boru([0, 0.38, -AKS + 0.12], [0, 0.38, AKS - 0.12], 0.034, 6);
   }
 
-  // ============================ 7) PLAKALAR (ÖN VE SOL ARKA TAMPON) ============================
+  // ============================ 7) PLAKALAR ============================
   const plakaYerleri = [
     { x: 0.0, y: 0.525, z: 2.425, arka: false },
     { x: 0.54, y: 0.555, z: -2.406, arka: true },
@@ -1090,7 +1193,7 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
     return g;
   })();
 
-  // ============================ 8) İÇ MEKÂN (arac-kokpit.js + arac-ic.js + arka sıra ve bagaj) ============================
+  // ============================ 8) İÇ MEKÂN (Ayrı temiz malzeme + disMi = 0 köşe işareti, kir/kar sıfır!) ============================
   const yTaban = 0.54;
   const korunan = new Set();
   const icAg = new Ag(), lamAg = new Ag();
@@ -1127,16 +1230,16 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
       },
     },
   });
-  const icSon = aracIciKur(grup, korunan, icAg, lamAg, ayrM, lamba.mat, {
+  // ÖNEMLİ (#111.3): aracIciKur'a kir gölgelendiricili ayrM yerine temizIcM veriyoruz → direksiyon, eller, kollar ve sürücü hiç kirlenmez!
+  const icSon = aracIciKur(grup, korunan, icAg, lamAg, temizIcM, lamba.mat, {
     tur: 'suv', goz: GOZ, en: 1.62, yTaban, yCamAlt: 1.22, yTavan: 1.90, zOnCamAlt: Z_CAM_ON, zOnCamUst: Z_CAM_UST,
     direksiyonR: 0.19, direksiyonIleri: 0.56, direksiyonAsagi: 0.36, kolonEgim: 0.34, maxKmh: 180, maxRpm: 5000,
     yalnizSurucu: true, ibreler: kok?.ibreler, icGorunum: kok?.icGorunum, koltuklarDisarda: true, tavansiz: true,
   }, { mobil });
   kok.direksiyonuGiydir(icSon.direksiyon);
   ic.agAktar(icAg);
-  ayr.agAktar(lamAg, { lamba: true, malzeme: M.LENS });
+  ic.agAktar(lamAg, { lamba: true, malzeme: M.LENS }); // kabin içi tavan/gösterge lambaları da disMi = 0 (ic) içinde!
 
-  // Arka koltuk sırası, bagaj tabanı ve keşif iç kaplamaları (mobilde daha sade)
   {
     const zR = -0.68, yR = yTaban + 0.07, sg = az ? 1 : 2;
     ic.ayar(KOLTUK_YAN, M.DERI);
@@ -1145,7 +1248,6 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
     const mS = (dx, dy, dz) => new THREE.Matrix4().makeTranslation(dx, yR + 0.21, zR - 0.21).multiply(egim).multiply(new THREE.Matrix4().makeTranslation(0, dy, dz));
     ic.yKutu(0, 0, 0, 1.38, 0.56, 0.11, 0.04, sg, mS(0, 0.27, 0));
     for (const xh of [0.44, 0, -0.44]) ic.yKutu(0, 0, 0, 0.24, 0.13, 0.09, 0.03, sg, new THREE.Matrix4().makeTranslation(xh, 0, 0).multiply(mS(0, 0.64, -0.01)));
-    // Arka bagaj kauçuk havuz paspası ve yan iç duvarlar
     ic.ayar(HALI_R, M.HALI);
     ic.kutu(-0.76, 0.76, yTaban + 0.08, yTaban + 0.11, Z_CAM_ARKA + 0.04, -0.92);
     for (const s of [1, -1]) {
@@ -1154,7 +1256,35 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
     }
   }
 
-  // ============================ 9) 4 TEKERLEK VE BİRLEŞİK ÇİZİM AĞLARI ============================
+  // ============================ 9) HAREKETLİ ÇİFT SİLECEK AĞI (#113.7) ============================
+  // Ön cam düzlemi tabanı B = (0, PR.ycl(Z_CAM_ON), Z_CAM_ON), yukarı birim vektör eS (s ekseni), dışa birim normal eN
+  const camY0 = PR.ycl(Z_CAM_ON), camY1 = PR.ycl(0.54);
+  const silEs = new THREE.Vector3(0, camY1 - camY0, 0.54 - Z_CAM_ON).normalize(); // cam boyunca yukarı (+s)
+  const silEx = new THREE.Vector3(1, 0, 0);                                       // cam düzleminde +x
+  const silEn = new THREE.Vector3().crossVectors(silEx, silEs).normalize();       // camdan dışa dik normal (+0.63 Y, +0.78 Z)
+  const silecekIM = new THREE.InstancedMesh(silecekGeometrisi(az), temizIcM, 2);
+  silecekIM.name = 'kesif_silecekler';
+  silecekIM.frustumCulled = false;
+  silecekIM.castShadow = !mobil;
+  const _silBx = new THREE.Vector3(), _silBy = new THREE.Vector3(), _silP = new THREE.Vector3(), _silM = new THREE.Matrix4();
+  function silecekAyarla(a = 0) {
+    const aa = Math.max(0, Math.min(1, Number(a) || 0));
+    const th = Math.PI - aa * SILECEK_ACI; // a = 0 → π (−x'e yatık), a = 1 → π − 1.95 (yukarı ve biraz +x'e)
+    const ct = Math.cos(th), st = Math.sin(th);
+    // Bıçak ekseni (+X_yerel) = cos(θ)·eX + sin(θ)·eS; düzlem içi dik (+Y_yerel) = −sin(θ)·eX + cos(θ)·eS; dış normal (+Z_yerel) = eN
+    _silBx.copy(silEx).multiplyScalar(ct).addScaledVector(silEs, st);
+    _silBy.copy(silEx).multiplyScalar(-st).addScaledVector(silEs, ct);
+    for (let i = 0; i < 2; i++) {
+      // Pivot: x = 0.60 ve x = -0.06, tabandan s = 0.03 m yukarıda, camın 7 mm (6–8 mm) önünde!
+      _silP.set(SILECEK_PIVOT[i], camY0, Z_CAM_ON).addScaledVector(silEs, SILECEK_S0).addScaledVector(silEn, 0.007);
+      _silM.makeBasis(_silBx, _silBy, silEn).setPosition(_silP);
+      silecekIM.setMatrixAt(i, _silM);
+    }
+    silecekIM.instanceMatrix.needsUpdate = true;
+  }
+  silecekAyarla(0);
+
+  // ============================ 10) 4 TEKERLEK VE BİRLEŞİK ÇİZİM AĞLARI ============================
   const uTek = {
     value: [
       new THREE.Vector4(0, 0, 1, 1),
@@ -1175,9 +1305,16 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
   const govde = new THREE.Mesh(boya.geometri(), boyaM);
   govde.name = 'kesif_govde'; govde.castShadow = true; govde.receiveShadow = true;
 
+  // Dış ayrıntı (ayr -> disMi = 1.0) ve iç kabin (ic -> disMi = 0.0) köşe işaretiyle birleşir (#111.3)
+  const nDis = ayr.P.length / 3, nIc = ic.P.length / 3;
   const birlesik = new Yigin();
   birlesik.ekle(ayr); birlesik.ekle(ic);
-  const ayrMesh = new THREE.Mesh(birlesik.geometri(), ayrM);
+  const ayrGeo = birlesik.geometri();
+  const disDizi = new Float32Array(nDis + nIc);
+  disDizi.fill(1.0, 0, nDis);
+  disDizi.fill(0.0, nDis, nDis + nIc);
+  ayrGeo.setAttribute('disMi', new THREE.BufferAttribute(disDizi, 1));
+  const ayrMesh = new THREE.Mesh(ayrGeo, ayrM);
   ayrMesh.name = 'kesif_ayrinti'; ayrMesh.castShadow = !mobil; ayrMesh.receiveShadow = true;
 
   const camGeo = (() => {
@@ -1196,8 +1333,8 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
   const plakaMesh = new THREE.Mesh(plakaGeo, plakaMalz(plaka));
   plakaMesh.name = 'kesif_plaka';
 
-  grup.add(govde, ayrMesh, camMesh, plakaMesh, tekerIM);
-  ortamBagla(govde, [[boyaM, 1.0], [ayrM, 1.0], [camM, 2.1], [tekerM, 0.9]]);
+  grup.add(govde, ayrMesh, camMesh, plakaMesh, tekerIM, silecekIM);
+  ortamBagla(govde, [[boyaM, 0.72], [ayrM, 1.0], [temizIcM, 0.9], [camM, 2.0], [tekerM, 0.85]]);
 
   lamba.guncelle({});
   const donusAci = [0, 0, 0, 0];
@@ -1206,6 +1343,8 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
     grup,
     govde,
     R,
+    farNoktalari,
+    stopNoktalari,
     direksiyon: icSon.direksiyon,
     ibreler: icSon.ibreler,
     kollariGuncelle: icSon.kollariGuncelle,
@@ -1229,6 +1368,10 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
       U.uKir.value = Math.max(0, Math.min(1, Number(c) || 0));
       U.uToz.value = Math.max(0, Math.min(1, Number(t) || 0));
     },
+    karAyarla(k = 0) {
+      U.uKar.value = Math.max(0, Math.min(1, Number(k) || 0));
+    },
+    silecekAyarla,
     farlar(acik, guc = 1) {
       const a = !!acik;
       lamba.guncelle({ far: a ? guc : 0, stop: a, plaka: a, ic: a });

@@ -1,6 +1,9 @@
 // Keşif 4x4 aracı (ornek/arac-kesif.js) doğrulama ve ekran görüntüsü betiği.
 // Boş sahnede yönlü ışıkla çizer ve ciktilar/kesif/ altına kaydeder:
-//   on-34.png, arka-34.png, yan.png, ust.png, kabin.png, camur-0.png, camur-05.png, camur-1.png
+//   on-34, arka-34, yan, ust, kabin, kabin-camur1,
+//   camur-0, camur-05, camur-1,
+//   kar-0, kar-05, kar-1, kar-arka-1, kar-camur-1,
+//   silecek-0, silecek-05, silecek-1
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -69,6 +72,17 @@ m.tekerlerAyarla([m.R, m.R, m.R, m.R], [0, 0, 0, 0], 0.18, -0.45);
 sahne.add(m.grup);
 window.__m = m;
 
+window.__sozlesme = () => ({
+  farOk: Array.isArray(m.farNoktalari) && m.farNoktalari.length === 2
+    && m.farNoktalari.every((p) => Array.isArray(p) && p.length === 3 && Number.isFinite(p.x) && Number.isFinite(p[0])),
+  stopOk: Array.isArray(m.stopNoktalari) && m.stopNoktalari.length === 2
+    && m.stopNoktalari.every((p) => Array.isArray(p) && p.length === 3 && Number.isFinite(p.x) && Number.isFinite(p[0])),
+  karOk: typeof m.karAyarla === 'function',
+  silecekOk: typeof m.silecekAyarla === 'function',
+  farNoktalari: m.farNoktalari,
+  stopNoktalari: m.stopNoktalari,
+});
+
 window.__say = () => {
   let ucgen = 0, cizim = 0;
   const parca = {};
@@ -104,12 +118,16 @@ window.__ciz = (x, y, z, bx, by, bz, fov = 42) => {
 };
 
 window.__kir = (c, t = 0) => { m.kirAyarla(c, t); };
+window.__kar = (k = 0) => { m.karAyarla(k); };
+window.__silecek = (a = 0) => { m.silecekAyarla(a); };
 window.__kabin = (acik) => {
   m.icGorunum(acik);
   m.grup.updateMatrixWorld(true);
   if (acik) {
     m.ibreler?.vites?.(2); m.ibreler?.devir?.(2400); m.ibreler?.hiz?.(42);
     m.tekerlerAyarla([m.R, m.R, m.R, m.R], [0, 0, 0, 0], 0.14, -0.35);
+  } else {
+    m.tekerlerAyarla([m.R, m.R, m.R, m.R], [0, 0, 0, 0], 0.18, -0.45);
   }
   const g = m.kabinGoz(new THREE.Vector3());
   const b = m.kabinBak(new THREE.Vector3(), 0, -0.04);
@@ -132,16 +150,23 @@ try {
     await s.route(`http://localhost:${PORT}/__kesif.html*`, (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: STUDYO }));
     await s.goto(`http://localhost:${PORT}/__kesif.html?${sorgu}`);
     await s.waitForFunction(() => window.__hazir, null, { timeout: 60000 });
-    await bekle(700); // varlik.js CC0 dokularının (lastik_dis, camur_renk, camur_sicrama, boya_pul_normal) yüklenmesini bekle
+    await bekle(750); // varlik.js CC0 dokularının yüklenmesini bekle
     await s.evaluate(() => window.__ciz(4.8, 1.85, 6.2, 0, 0.95, 0.1));
     const sy = await s.evaluate(() => window.__say());
+    const soz = await s.evaluate(() => window.__sozlesme());
     console.log(`${etiket.padEnd(10)} -> ${sy.cizim} çizim, ${sy.ucgen} üçgen, boyut(en,yük,boy)=${JSON.stringify(sy.boyut)} · ${JSON.stringify(sy.parca)}`);
+    if (!soz.farOk || !soz.stopOk || !soz.karOk || !soz.silecekOk) {
+      hata++;
+      console.log('HATA: sözleşme alanı eksik:', JSON.stringify(soz));
+    }
     if (etiket === 'masaustu' && sy.cizim > 12) {
       hata++;
       console.log(`HATA: masaüstü çizim sayısı 12 sınırını aştı (${sy.cizim})!`);
     }
 
     if (etiket === 'masaustu') {
+      console.log(`ışık çapa  -> far=${JSON.stringify(soz.farNoktalari)} stop=${JSON.stringify(soz.stopNoktalari)}`);
+
       const bakislar = [
         ['on-34', [4.7, 1.85, 6.1, 0, 0.98, 0.10, 40]],
         ['arka-34', [-4.8, 1.95, -6.1, 0, 1.02, -0.15, 40]],
@@ -153,20 +178,46 @@ try {
         await s.screenshot({ path: dosya(ad) });
       }
 
-      // Kabin içi görünümü
+      // Kabin içi görünümü (temiz + c=1 çamurlu iken iç temizliği ve kaput yansıma kontrolü)
       const kb = await s.evaluate(() => window.__kabin(true));
       const syKabin = await s.evaluate(() => window.__say());
       console.log(`kabin içi  -> ${syKabin.cizim} çizim, ${syKabin.ucgen} üçgen`);
       await s.evaluate(({ g, b }) => window.__ciz(g[0], g[1], g[2], b[0], b[1], b[2], 74), kb);
       await s.screenshot({ path: dosya('kabin') });
-      await s.evaluate(() => window.__kabin(false));
 
-      // Çamur 0 / 0,5 / 1 (ön-yan ¾ açısından kapı altları, çamurluk lekeleri ve lastikler net görünsün)
-      for (const [ad, cVal, tVal] of [['camur-0', 0.0, 0.0], ['camur-05', 0.5, 0.18], ['camur-1', 1.0, 0.32]]) {
+      await s.evaluate(() => { window.__kir(1.0, 0.35); window.__kar(0.0); });
+      await s.evaluate(({ g, b }) => window.__ciz(g[0], g[1], g[2], b[0], b[1], b[2], 74), kb);
+      await s.screenshot({ path: dosya('kabin-camur1') });
+      await s.evaluate(() => { window.__kir(0, 0); window.__kabin(false); });
+
+      // Çamur 0 / 0,5 / 1 (koyu ıslak kahverengi, camların altında biter, lastik diş araları ve yanaklar çamur dolar)
+      for (const [ad, cVal, tVal] of [['camur-0', 0.0, 0.0], ['camur-05', 0.5, 0.05], ['camur-1', 1.0, 0.10]]) {
         await s.evaluate(([c, t]) => window.__kir(c, t), [cVal, tVal]);
         await s.evaluate(() => window.__ciz(4.5, 1.55, 5.4, 0, 0.88, -0.05, 40));
         await s.screenshot({ path: dosya(ad) });
       }
+      await s.evaluate(() => window.__kir(0, 0));
+
+      // Kar 0 / 0,5 / 1 (#112) + arka stepne kılıfı kontrolü + çamur üstü kar birikmesi
+      for (const [ad, kVal] of [['kar-0', 0.0], ['kar-05', 0.5], ['kar-1', 1.0]]) {
+        await s.evaluate((k) => window.__kar(k), kVal);
+        await s.evaluate(() => window.__ciz(4.5, 2.05, 5.4, 0, 1.02, -0.05, 40));
+        await s.screenshot({ path: dosya(ad) });
+      }
+      await s.evaluate(() => window.__ciz(-4.6, 2.05, -5.8, 0, 1.05, -0.15, 40));
+      await s.screenshot({ path: dosya('kar-arka-1') });
+      await s.evaluate(() => { window.__kir(0.85, 0.0); window.__kar(0.85); });
+      await s.evaluate(() => window.__ciz(4.5, 1.95, 5.4, 0, 0.98, -0.05, 40));
+      await s.screenshot({ path: dosya('kar-camur-1') });
+      await s.evaluate(() => { window.__kir(0, 0); window.__kar(0); });
+
+      // Hareketli ön silecekler 0 / 0,5 / 1 (#113.7)
+      for (const [ad, aVal] of [['silecek-0', 0.0], ['silecek-05', 0.5], ['silecek-1', 1.0]]) {
+        await s.evaluate((a) => window.__silecek(a), aVal);
+        await s.evaluate(() => window.__ciz(0.55, 1.68, 2.35, 0.10, 1.46, 0.72, 38));
+        await s.screenshot({ path: dosya(ad) });
+      }
+      await s.evaluate(() => window.__silecek(0));
     }
     await s.close();
   }

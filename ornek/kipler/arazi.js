@@ -383,7 +383,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
       izGuncelle(dt);
       kirGuncelle(dt);
       const gece = c.o?.zaman?.gece ?? 0;
-      if (c.isiklar) c.isiklar.surus(dt, { s, model, grup: model.grup, tur: 'arazi', farNoktalari: [[0.66, 1.0, 2.42], [-0.66, 1.0, 2.42]] });
+      if (c.isiklar) c.isiklar.surus(dt, { s, model, grup: model.grup, tur: 'arazi', farNoktalari: model.farNoktalari ?? [[0.66, 1.0, 2.42], [-0.66, 1.0, 2.42]], stopNoktalari: model.stopNoktalari });
       else model.farlar(gece > 0.2, gece);
       if (s.vitesOlay) { c.ses.vitesSesi?.(s.vitesOlay, s.oz.agirlik ?? 2100); s.vitesOlay = 0; }
       c.ses.elFreniGuncelle?.(!!g.basili.elFreni && Math.abs(s.hiz) < 40);
