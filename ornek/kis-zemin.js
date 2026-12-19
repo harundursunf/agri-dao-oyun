@@ -55,16 +55,16 @@ float kisIslak = 0.0, kisBirik = 0.0;`)
   // iki teker izi (eksenin ±0,82 m'si), yol boyunca hafif kıvrılır, kenarı düzensiz
   float kiv = (dkN(vec2(kS * 0.04, 2.7)) - 0.5) * 0.5;
   float izU = abs(abs(kO - kiv) - 0.82);
-  float iz = 1.0 - smoothstep(0.10, 0.30, izU + (kn2 - 0.5) * 0.14);
+  float iz = 1.0 - smoothstep(0.20, 0.50, izU + (kn2 - 0.5) * 0.22 + (kn3 - 0.5) * 0.16); // geniş, kenarı düzensiz çamur şeridi (lastik + savrulan sulu kar)
   // kenara doğru kesintisiz kar (düzensiz sınır); izlerin arasındaki tümsekte ince, delik deşik kar; yer yer kirli kar lekeleri.
   // Teker izleri karı açar (kaplamanın içinde): araçların geçtiği iki şerit hep çamurlu kalır.
   float kenar = smoothstep(kW - 0.45, kW + 0.5, abs(kO) + (kn1 - 0.5) * 0.9);
-  float orta = (1.0 - iz) * (1.0 - smoothstep(0.25, 0.75, abs(kO - kiv))) * smoothstep(0.35, 0.7, kn2 * 0.6 + kn1 * 0.6);
+  float orta = (1.0 - iz) * (1.0 - smoothstep(0.25, 0.75, abs(kO - kiv))) * smoothstep(0.42, 0.74, kn2 * 0.6 + kn1 * 0.6);
   float leke = smoothstep(0.68, 0.86, kn1 * 0.7 + kn3 * 0.5 + (uHavaKar - 0.6) * 0.25) * (1.0 - iz);
   float izAc = iz * (1.0 - smoothstep(kW - 0.1, kW + 0.5, abs(kO)));
   float karKap = clamp(max(max(kenar, leke), orta * 0.85) - izAc * 0.9, 0.0, 1.0) * kar;
-  vec3 islak = kisTaban * vec3(0.36, 0.32, 0.28);                          // karı erimiş ıslak toprak
-  vec3 camur = texture2D(tKisCamur, vDk.xz / 1.9).rgb * vec3(0.30, 0.27, 0.24); // izde koyu ıslak çamur
+  vec3 islak = kisTaban * vec3(0.34, 0.30, 0.26);                          // karı erimiş ıslak toprak
+  vec3 camur = texture2D(tKisCamur, vDk.xz / 1.9).rgb * vec3(0.27, 0.235, 0.20); // izde koyu ıslak çamur
   vec3 zem = mix(islak, camur, iz * 0.95);
   float birik = smoothstep(0.55, 0.67, kn3 + (kn2 - 0.5) * 0.1) * smoothstep(0.2, 0.8, iz + 0.25); // izde sulu kar birikintisi
   zem = mix(zem, vec3(0.16, 0.18, 0.21), birik * 0.75);
@@ -79,7 +79,7 @@ float kisIslak = 0.0, kisBirik = 0.0;`)
 roughnessFactor = mix(roughnessFactor, 0.66, kisIslak); // ıslak toprak yarı mat (parlak kapalı gök yüzeyi soldurmasın)
 roughnessFactor = mix(roughnessFactor, 0.04, kisBirik);`);
   };
-  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'kisYol1';
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'kisYol4';
   return m;
 }
 
@@ -131,7 +131,7 @@ if (uKarFotoVar > 0.5) {
   normal = normalize(kT * kn.x + kB * kn.y + normal * max(0.25, kn.z));
 }`);
   };
-  m.customProgramCacheKey = () => 'karSeti2' + (mobil ? 'm' : '');
+  m.customProgramCacheKey = () => 'karSeti3' + (mobil ? 'm' : '');
   const bos = new THREE.BufferGeometry();
   bos.setAttribute('position', new THREE.Float32BufferAttribute([0, -1e4, 0, 1, -1e4, 0, 0, -1e4, 1], 3));
   bos.setAttribute('aYuk', new THREE.Float32BufferAttribute([0, 0, 0], 1));

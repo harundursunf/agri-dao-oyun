@@ -240,6 +240,18 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
       if (++sayac % 1500 === 0) await nefes();
     }
   }
+  // yol kenarı: çalı öbekleri (kaplamanın 2–8,5 m dışında). Ağaçlar yoldan 4 m uzakta başlar; yol ile orman arası bomboş
+  // kalıyordu (örnek oyunda yol kenarında kardan çıkan çalılar ve kuru otlar var)
+  const yolKenari = [];
+  for (let z = DIS.z0; z <= DIS.z1; z += 9) for (let x = DIS.x0; x <= DIS.x1; x += 9) {
+    const jx = x + (H(x, z, 51) - 0.5) * 8, jz = z + (H(x, z, 52) - 0.5) * 8;
+    if (kenarUzak(jx, jz) < 0) continue;
+    const r = yolBul(jx, jz, 9); if (!r || r.d < 2.0 || r.d > 8.5) continue;
+    if (acikMi(jx, jz) < 0.5 || zemin.bitkiYok?.(jx, jz) || binaUzak(jx, jz) < 60) continue;
+    const h = H(jx, jz, 53);
+    if (h < 0.3) caliYer.push([jx, jz]);
+    else if (h > 0.955 && r.d > 3.5) yolKenari.push([jx, jz]); // tek tük kaya (aşağıda kayalara eklenir)
+  }
   // 100 m'lik parçalara göre sırala: ayrıntı düzeyi yalnız yakın ve bakılan parçaları dolaşır
   const PB = 100, parcaAnah = (x, z) => Math.floor(z / PB) * 10000 + Math.floor(x / PB);
   tAgac.sort((a, b) => parcaAnah(a[0], a[1]) - parcaAnah(b[0], b[1]));
@@ -337,6 +349,7 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
     for (let q = 0; q < n; q++) { const a = H(x + q, z, 48) * 6.28, d = q ? 1.5 + H(z, x + q, 49) * 5 : 0, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (yolYakin(px, pz, 4)) continue; kayalar.push([px, pz, H(px, pz, 41) * 6.28, (0.5 + H(px, pz, 42) * (e > 0.4 ? 1.7 : 1.2)) * (q ? 0.8 : 1.15), -0.2]); }
   }
   for (const [x, z] of rastIc(mobil ? 20 : 40)) kayalar.push([x, z, H(x, z, 41) * 6.28, 0.5 + H(x, z, 42) * 1.1, -0.15]);
+  for (const [x, z] of yolKenari) if (!engelYakin(x, z, 2)) kayalar.push([x, z, H(x, z, 41) * 6.28, 0.32 + H(x, z, 42) * 0.5, -0.12]); // yol kenarında küçük kayalar
   const kutukler = rastIc(mobil ? 40 : 80, (x, z) => ormanP(x, z) > 0.4).map(([x, z]) => [x, z, H(x, z, 43) * 6.28, 0.8 + H(x, z, 44) * 0.5, -0.05]);
   const devrikler = rastIc(mobil ? 25 : 50, (x, z) => ormanP(x, z) > 0.45).map(([x, z]) => [x, z, H(x, z, 45) * 6.28, 0.8 + H(x, z, 46) * 0.4, -0.05]);
   const donatiAg = { kaya: donati(AG.kayaGeometrisi(), kabukM, kayalar, 'av_kaya'), kutuk: donati(AG.kutukGeometrisi(), kabukM, kutukler, 'av_kutuk'), devrik: donati(AG.devrikGeometrisi(), kabukM, devrikler, 'av_devrik') };

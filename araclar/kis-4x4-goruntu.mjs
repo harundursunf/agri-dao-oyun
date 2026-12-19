@@ -59,6 +59,10 @@ const SAHNELER = {
   'orman-ic-yan': { av: true, konum: [12025, 11130, 0.3], kam: [6.5, 1.6, -2.0, 0, 1.2, 1.5], bekle: 1500 },
   'orman-ic2': { av: true, konum: [11265, 11320, 1.2], kam: [-3.0, 2.2, -8.5, 0, 1.6, 6], bekle: 5000 },
   'orman-dal': { av: true, konum: [10735, 11290, 0.6], kam: [-9, 2.4, 13, -14, 5.5, 25], bekle: 1500 }, // açıklığın kenarındaki çam, yakından
+  'orman-yol': { av: true, konum: [10617.7, 11112.6, -0.33], kam: [-4.6, 3.1, -6.8, 0.3, 0.9, 2.0], bekle: 5000 },  // orman içi toprak yol (2157 m), örnekteki kadraj
+  'orman-yol-takip': { av: true, konum: [10617.7, 11112.6, -0.33], takip: true, bekle: 1500 },
+  'orman-yol-surus': { av: true, konum: [10617.7, 11112.6, -0.33], sur: 3500, kam: [-4.6, 3.1, -6.8, 0.3, 0.9, 2.0] },
+  'orman-yol2': { av: true, konum: [10591.5, 12355.0, 1.05], kam: [-4.6, 3.1, -6.8, 0.3, 0.9, 2.0], bekle: 5000 },
   'genis': { konum: DENEME, kam: [-9, 4.5, -16, 0, 1.5, 6] },
   'gece-arka': { konum: DENEME, takip: true },                                   // gece: MEVSIM= HAVA=kar SAAT=22
   'gece-on': { konum: DENEME, kam: [3.6, 1.6, 7.5, 0, 0.9, 0.5] },
@@ -125,6 +129,14 @@ try {
       a.kamera = window.__takip;
     }, { S, koy });
     await bekle(400);
+    if (S.av) { // ışınlanınca köy yolu verisi kar katmanından sonra gelebilir (katman yolu karla örter): yol verisi gelince
+      // biraz öteye gidip dönülür, katman yeniden doldurulur
+      await bekle(3500);
+      await s.evaluate(({ S }) => { const a = window.__arazi, k = S.konum; a.konumla(k[0] + 300, k[1] + 300, k[2]); }, { S });
+      await bekle(700);
+      await s.evaluate(({ S }) => { const a = window.__arazi, k = S.konum; a.konumla(k[0], k[1], k[2]); }, { S });
+      await bekle(900);
+    }
     if (S.kabin) for (let i = 0; i < 3; i++) { await s.keyboard.press('KeyC'); await bekle(120); }
     if (S.tus) { await s.keyboard.press(S.tus); await bekle(300); }
     if (S.sur) { await s.keyboard.down('KeyW'); await bekle(S.sur); }

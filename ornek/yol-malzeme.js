@@ -259,14 +259,19 @@ if (yTur >= 1) {
       yolIz = exp(-(dIz * dIz) / 0.06) * step(yAo, yW);
       vec4 mk = texture2D(uYolMakro, vec2(fract(vDk.x / 11.0), vDk.z / 87.0));
       yolSuT = clamp((mk.r * (0.35 + 0.85 * yolIz) - 0.3) * 2.6, 0.0, 1.0) * (yTur == 5 ? 1.0 : 0.6);
-      if (uHavaKar > 0.005 && yW > 0.5) { // karda toprak/stabilize yol: iki çamurlu teker izi, gerisi çiğnenmiş kar, kenarda kar
-        float kn1 = dkF(vDk.xz * 0.7 + 1.7), kn2 = dkN(vDk.xz * 3.1 + 5.2);
-        float izAc = (1.0 - smoothstep(0.20, 0.50, dIz + (kn2 - 0.5) * 0.22)) * step(yAo, yW);
-        float kenarK = smoothstep(yW - 1.0, yW - 0.2, yAo + (kn1 - 0.5) * 0.7);
-        float ortaK = (0.85 - 0.45 * smoothstep(0.52, 0.80, kn1 + (kn2 - 0.5) * 0.12)) * (0.45 + 0.55 * uHavaKar);
-        yolKarKap = clamp(max(kenarK, ortaK) * (1.0 - izAc * 0.97), 0.0, 1.0);
-        yolKarTon = mix(vec3(0.80, 0.77, 0.73), vec3(1.0), kenarK);
+      if (uHavaKar > 0.005 && yW > 0.5) {
+        // Karda toprak/stabilize yol: araçların çiğnediği geniş, koyu, ıslak çamur şeridi (iki teker izi birbirine yakın,
+        // kenarları düzensiz; izlerde su tutar), ortada yer yer kirli kar sırtı, kenarlarda kar. Çamur sıcak kahverengi.
+        float kn1 = dkF(vDk.xz * 0.7 + 1.7), kn2 = dkN(vDk.xz * 3.1 + 5.2), kn3 = dkN(vDk.xz * 0.23 + 8.3);
+        float izAc = (1.0 - smoothstep(0.34, 0.74, dIz + (kn2 - 0.5) * 0.26 + (kn3 - 0.5) * 0.3)) * step(yAo, yW);
+        float kenarK = smoothstep(yW - 0.75, yW - 0.1, yAo + (kn1 - 0.5) * 0.7);
+        float ortaK = (0.80 - 0.55 * smoothstep(0.42, 0.74, kn1 + (kn2 - 0.5) * 0.12)) * (0.45 + 0.55 * uHavaKar);
+        yolKarKap = clamp(max(kenarK, ortaK) * (1.0 - izAc * 0.98), 0.0, 1.0);
+        yolKarTon = mix(vec3(0.74, 0.70, 0.64), vec3(1.0), kenarK); // çiğnenmiş kar çamurlu, kirli
         yolKisIslak = (1.0 - yolKarKap) * smoothstep(0.0, 0.3, uHavaKar);
+        float camurM = (1.0 - yolKarKap) * smoothstep(0.0, 0.3, uHavaKar);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.165, 0.135) * (0.75 + 0.5 * g.g) * (0.8 + 0.4 * kn2), camurM * 0.72);
+        yolSuT = clamp((mk.r * (0.45 + 0.75 * yolIz) - 0.52) * 3.2, 0.0, 1.0) * izAc; // izlerin çukurunda yer yer su (her yer ayna olmasın)
       }
     }
   } else if (yTur == 7) { yolMetal = 1.0; yolPuruz = 0.5; diffuseColor.rgb *= 0.78 + 0.34 * dkN(vec2(dot(vDk.xz, vec2(0.7, 0.7)) * 0.9, vDk.y * 6.0)); } // galvaniz: lekeli, yarı mat
@@ -348,7 +353,7 @@ material.clearcoatRoughness = mix(0.12, 0.025, clamp(yolSu + yolIz * yolIslak * 
 #endif`);
   };
   const eskiAnahtar = m.customProgramCacheKey?.bind(m);
-  m.customProgramCacheKey = () => (eskiAnahtar ? eskiAnahtar() : '') + '|yol4';
+  m.customProgramCacheKey = () => (eskiAnahtar ? eskiAnahtar() : '') + '|yol7';
   return m;
 }
 
