@@ -235,6 +235,8 @@ try {
       await s.screenshot({ path: dosya('kar-teker-arka') });
       await s.evaluate(() => { window.__kar(0.8); window.__ciz(-1.9, 1.75, -4.6, 0, 1.15, -2.3, 36); });
       await s.screenshot({ path: dosya('kar-stepne') });
+      await s.evaluate(() => window.__ciz(-0.9, 1.75, -3.5, 0.25, 1.55, -2.2, 30));
+      await s.screenshot({ path: dosya('kar-arka-yakin') });
       await s.evaluate(() => { window.__kar(0); window.__karSurus(0, 0); window.__kir(0.9, 0); window.__ciz(-1.9, 1.45, -4.6, 0, 1.1, -2.3, 36); });
       await s.screenshot({ path: dosya('camur-stepne') });
       await s.evaluate(() => window.__kir(0, 0));

@@ -174,8 +174,11 @@ function disOrtuFragKodu(kosul) {
 float kirOran = 0.0;
 float tozOran = 0.0;
 float karOran = 0.0;
+float karYuk = 0.0; // yapışık karın kalınlığı (m): normal kabartması için
 if (${kosul}) {
-  float n1 = kNoise(vKP * 3.1), n2 = kNoise(vKP * 12.0 + 4.1), n3 = kNoise(vKP * 31.0 + 7.3);
+  // ölçekler arasında eksen döndürülür: değer gürültüsünün ızgarası (eksene dizili kareler) belli olmasın
+  const mat3 kDon = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64);
+  float n1 = kNoise(vKP * 3.1), n2 = kNoise(kDon * vKP * 12.0 + 4.1), n3 = kNoise(kDon * kDon * vKP * 31.0 + 7.3);
 
   // --- A) Koyu ıslak kahverengi çamur ve sıçrama (c = 1'de bile camların altında biter!) ---
   if (uKir > 0.001) {
@@ -219,34 +222,50 @@ if (${kosul}) {
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18, 0.14, 0.10), tozOran);
   }
 
-  // --- C) Kar birikmesi (#112.6): yukarı bakan dış yüzeyler, çamurun üstüne biner, alt gövde beyazlamaz ---
+  // --- C) Kar birikmesi: yukarı bakan dış yüzeyler, çamurun üstüne biner, alt gövde beyazlamaz. Düz krema değil: dört ölçekli
+  //     gürültüyle kenarı düzensiz (keskin sınırlı, girintili çıkıntılı), yuvarlak köşelerde ve rüzgâr alan kenarlarda ince,
+  //     içeride kalın; kalınlık karYuk'a yazılır (normal kabartması: kenarda basamak, üstte tümsekler) ---
   if (uKar > 0.001) {
     vec3 nY = normalize(vKN);
-    float yukari = smoothstep(0.35, 0.80, nY.y);
+    float yukari = smoothstep(0.30, 0.78, nY.y);
     float ustGovde = smoothstep(0.55, 0.63, vKP.y); // alt gövde, marşpiyel ve şasi hiç beyazlamasın
-    float gur = n1 * 0.44 + n2 * 0.34 + n3 * 0.22;
+    float n4 = kNoise(vKP * 1.25 + 9.0);
+    float gur = n4 * 0.32 + n1 * 0.30 + n2 * 0.23 + n3 * 0.15;
+    float duz = smoothstep(0.78, 0.985, nY.y);     // köşe pahlarında (eğik normal) kar tutunmaz
     // k küçükken kaput-cam oluğu, kenar derzleri ve tavan bagajı oyuklarında serpinti başlar, k = 1'de tam örtü olur
     float oyuk = 0.30 * exp(-pow((vKP.z - 0.93) * 5.2, 2.0)) + 0.18 * smoothstep(0.64, 0.86, abs(vKP.x)) + 0.18 * step(1.94, vKP.y);
     float kEtk = pow(uKar, 1.15);
     float alan = yukari * ustGovde;
-    float alanSkor = alan * (0.44 + 0.58 * gur) + alan * oyuk * (1.15 - kEtk * 0.55);
-    float esik = mix(1.06, 0.14, kEtk);
-    float serpinti = smoothstep(esik - 0.09, esik + 0.13, alanSkor);
-    karOran = clamp(serpinti * smoothstep(0.0, 0.07, uKar) * smoothstep(0.15, 0.46, alan + kEtk * 0.22), 0.0, 0.98);
-    // #eef2f6 doğrusal RGB = (0.855, 0.888, 0.922)
-    vec3 karRenk = vec3(0.855, 0.888, 0.922) * (0.96 + 0.06 * n3);
+    float skor = alan * (0.26 + 0.78 * gur) * (0.50 + 0.50 * duz) + alan * oyuk * (1.15 - kEtk * 0.55);
+    float esik = mix(1.02, 0.15, kEtk);
+    float ortu = smoothstep(esik - 0.035, esik + 0.045, skor);
+    karOran = clamp(ortu * smoothstep(0.0, 0.07, uKar) * smoothstep(0.15, 0.46, alan + kEtk * 0.22), 0.0, 0.98);
+    float ic = smoothstep(esik, esik + 0.30, skor); // örtünün içi (kenardan uzak): kalın
+    karYuk = karOran * (0.30 + 0.70 * ic) * (0.55 + 0.90 * (n4 * 0.36 + n1 * 0.36 + n2 * 0.28)) * 0.030;
+    vec3 karRenk = mix(vec3(0.72, 0.77, 0.85), vec3(0.93, 0.95, 0.97), smoothstep(0.22, 0.72, gur + (n3 - 0.5) * 0.3));
     diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, karOran);
   }
 
-  // --- D) Karda sürüş: tekerin savurduğu kar alt gövdeye, kemerlere, tampon ve marşpiyele yapışır (topak topak) ---
+  // --- D) Karda sürüş: tekerin savurduğu kar yapışır, sürdükçe artar. Kemerlerin içi ve çevresi, alt gövde (alttan yukarı),
+  //     tampon/marşpiyel/boru üstleri (savrulan kar oturur), arka yüz (araç arkasındaki kar girdabı), tavan bagajının arkası.
+  //     Keskin sınırlı topaklar (yapışık kar; boya lekesi gibi yarı saydam değil), kalınlığı karYuk'ta ---
   if (uKarSicrama > 0.001) {
-    float kOn = 1.0 - smoothstep(0.25, 0.80, abs(vKP.z - ${AKS.toFixed(2)})), kAr = 1.0 - smoothstep(0.25, 0.80, abs(vKP.z + ${AKS.toFixed(2)}));
-    float kemerK = max(kOn, kAr) * (1.0 - smoothstep(0.55, 1.05, vKP.y));             // teker yuvası çevresi
-    float sinirK = 0.42 + uKarSicrama * 0.30 + kemerK * 0.22;
-    float altK = 1.0 - smoothstep(sinirK - 0.10, sinirK + 0.10, vKP.y + (n1 - 0.5) * 0.30); // alttan yukarı
-    float topak = smoothstep(0.42, 0.70, n2 * 0.55 + n3 * 0.45 + uKarSicrama * 0.25);      // yapışık topaklar
-    float ks = clamp(max(altK * (0.45 + 0.55 * topak), kemerK * topak * 0.9) * smoothstep(0.02, 0.45, uKarSicrama), 0.0, 0.93);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.84, 0.88) * (0.92 + 0.12 * n3), ks);
+    vec3 nS = normalize(vKN);
+    float sc = uKarSicrama;
+    float kOn = 1.0 - smoothstep(0.30, 0.90, abs(vKP.z - ${AKS.toFixed(2)})), kAr = 1.0 - smoothstep(0.30, 0.90, abs(vKP.z + ${AKS.toFixed(2)}));
+    float kemerK = max(kOn, kAr) * (1.0 - smoothstep(0.62, 1.24, vKP.y));
+    float altB = 1.0 - smoothstep(0.40, 0.46 + 0.50 * sc + 0.22 * kemerK, vKP.y + (n1 - 0.5) * 0.24);
+    float arkaB = smoothstep(0.30, 0.80, -nS.z) * (1.0 - 0.55 * smoothstep(0.9, 1.9, vKP.y));
+    float ustB = smoothstep(0.40, 0.80, nS.y) * (1.0 - smoothstep(0.74, 1.00, vKP.y));
+    float bagajB = step(1.93, vKP.y) * smoothstep(0.30, 0.80, nS.y) * smoothstep(0.7, -1.9, vKP.z) * 0.72;
+    float alan = max(max(altB * (0.80 + 0.20 * kemerK), kemerK), max(max(arkaB * 0.90, ustB), bagajB));
+    float gurS = n1 * 0.40 + n2 * 0.46 + n3 * 0.14;
+    float esikS = mix(1.15, 0.28, sc);
+    float skorS = alan * (0.40 + 0.76 * gurS);
+    float ks = smoothstep(esikS - 0.03, esikS + 0.04, skorS) * smoothstep(0.02, 0.20, sc) * 0.96;
+    vec3 topakR = mix(vec3(0.68, 0.72, 0.78), vec3(0.88, 0.90, 0.93), smoothstep(0.25, 0.75, gurS));
+    diffuseColor.rgb = mix(diffuseColor.rgb, topakR, ks);
+    karYuk = max(karYuk, ks * (0.35 + 0.65 * smoothstep(esikS, esikS + 0.25, skorS)) * (0.62 + 0.26 * n1 + 0.50 * n2) * 0.015);
     karOran = max(karOran, ks);
   }
 }
@@ -279,9 +298,11 @@ function boyaMalzemeBagla(mat, U) {
       material.clearcoatRoughness = mix(material.clearcoatRoughness, 0.30, kirOran);
       material.clearcoat *= (1.0 - tozOran * 0.75);
       material.clearcoat *= (1.0 - karOran);
-      #endif`);
+      #endif`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (uKar > 0.001 || uKarSicrama > 0.001) normal = kKabart(-vViewPosition, normal, karYuk, faceDirection);`);
   };
-  mat.customProgramCacheKey = () => 'agrida-kesif-boya-v4';
+  mat.customProgramCacheKey = () => 'agrida-kesif-boya-v5';
 }
 
 function kesifAyrintiMalzemesi(uL, uSabit, U) {
@@ -311,9 +332,11 @@ function kesifAyrintiMalzemesi(uL, uSabit, U) {
         float guc = 0.0;
         if (li >= 0) guc = li == 0 ? uL[0] : li == 1 ? uL[1] : li == 2 ? uL[2] : li == 3 ? uL[3] : li == 4 ? uL[4] : li == 5 ? uL[5] : li == 6 ? uL[6] : li == 7 ? uSabit.x : uSabit.y;
         totalEmissiveRadiance += diffuseColor.rgb * guc * (1.0 - kirOran * 0.30 - karOran * 0.40);
-      }`);
+      }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (uKar > 0.001 || uKarSicrama > 0.001) normal = kKabart(-vViewPosition, normal, karYuk, faceDirection);`);
   };
-  mat.customProgramCacheKey = () => 'agrida-kesif-ayrinti-v3';
+  mat.customProgramCacheKey = () => 'agrida-kesif-ayrinti-v4';
   return mat;
 }
 
