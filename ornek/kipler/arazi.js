@@ -9,6 +9,7 @@ import { AYAR } from '../sahne.js';
 import { araziAraciOlustur } from '../arazi-araci.js';
 import { surusKamerasiKur } from '../kabin.js';
 import { aracKaynagiEkle } from '../arac-engel.js'; // inip yürürken yaya arazi aracının içinden geçmesin
+import { ayakIziKur } from '../av-ayakizi.js'; // teker izleri (çamurda oluk, karda iz, toprakta hafif; çamurlu teker asfalta iz taşır)
 
 const KAMERALAR = [
   { ad: 'Yakın', geri: 9.4, yuk: 3.5, bakIleri: 4.5, bakYuk: 1.6 },
@@ -99,6 +100,8 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
   aracKaynagiEkle((cb) => { if (model.grup.visible) cb(model.grup); });
   const camurP = katmanKur(mobil ? 70 : 170, '#3b2a1b', mobil ? 0.15 : 0.12, 9.8, false);
   const tozP = katmanKur(mobil ? 36 : 90, '#b9a585', mobil ? 2.1 : 1.7, -0.25, true);
+  const tekerIz = ayakIziKur(sahne, zemin, { mobil, turler: ['teker'], ad: 'arazi_teker_izleri' });
+  const sonIz = [null, null, null, null], camurYuk = [0, 0, 0, 0];
   const parcaciklar = new THREE.Group(); parcaciklar.name = 'arazi_parcacik';
   parcaciklar.add(camurP.pts, tozP.pts);
   sahne.add(parcaciklar);
@@ -121,6 +124,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
   }
 
   function konumla(x, z, yon = 0) {
+    sonIz.fill(null);
     s.bas = { x, z, yon };
     s.sifirla();
     guvenli.length = 0;
@@ -179,6 +183,39 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
       if ((fx * nx + fz * nz) * A.hiz < 0) { if (Math.abs(A.hiz) > 4.8 && A === s) s.darbe = Math.max(s.darbe, Math.min(1, Math.abs(A.hiz) / 12)); A.hiz *= -0.25; }
       return;
     }
+  }
+
+  // teker izleri: her teker yere değdiği yerden 0,5 m'de bir şerit bırakır. Çamurda koyu oluk (patinajda geniş), karda belirgin,
+  // toprak ve stabilizede hafif, çayırda ezik ot; asfaltta ve kayada iz yok, ama çamurdan yeni çıkan teker çamur taşır: bir süre
+  // (mesafeyle azalarak) çamurlu iz bırakır
+  const IZ_RENK_CAMUR = [0.17, 0.12, 0.08];
+  const IZ_TUR = { kar: { renk: [0.56, 0.6, 0.68], guc: 0.72 }, camur: { renk: [0.13, 0.095, 0.065], guc: 0.92 }, cakil: { renk: [0.3, 0.25, 0.2], guc: 0.42 }, cim: { renk: [0.19, 0.23, 0.11], guc: 0.32 } };
+  function izGuncelle(dt) {
+    const kar = (zemin.hava?.kar ?? 0) > 0.3;
+    for (let i = 0; i < 4; i++) {
+      const t = s.tk[i];
+      if (!t.temas) { sonIz[i] = null; continue; }
+      model.tekerDunya(i, _v, ytler);
+      if (t.camur > 0.25) camurYuk[i] = Math.min(1, camurYuk[i] + dt * 2 * t.camur);
+      if (!sonIz[i]) { sonIz[i] = [_v.x, _v.z]; continue; }
+      const dx = _v.x - sonIz[i][0], dz = _v.z - sonIz[i][1], d = Math.hypot(dx, dz);
+      if (d < 0.5) continue;
+      const mx = (_v.x + sonIz[i][0]) / 2, mz = (_v.z + sonIz[i][1]) / 2, yon = Math.atan2(dx, dz);
+      sonIz[i] = [_v.x, _v.z];
+      if (d > 4) continue; // ışınlanma ya da sıçrama
+      const sert = t.tur === 'asfalt' || t.tur === 'kaya';
+      let zt = t.camur > 0.25 ? 'camur' : kar && !sert ? 'kar' : t.tur === 'cayir' ? 'cim' : t.tur === 'toprak' || t.tur === 'stabilize' ? 'cakil' : null;
+      let ek = zt ? IZ_TUR[zt] : null;
+      if (!zt || (zt !== 'camur' && zt !== 'kar' && camurYuk[i] > 0.08)) { // çamur taşıyan teker
+        if (camurYuk[i] > 0.08) { zt = 'camur'; ek = { guc: camurYuk[i] * 0.85, renk: IZ_RENK_CAMUR, omur: 300 }; }
+      }
+      if (t.camur <= 0.25) camurYuk[i] *= Math.exp(-d / 22); // çamur mesafeyle dökülür
+      if (!zt) continue;
+      const en = 0.36 * (zt === 'camur' ? 1 + s.patinaj * 0.4 : 1);
+      tekerIz.birak('teker', mx, mz, yon, en, d + 0.06, zt, ek);
+    }
+    tekerIz.karYagiyor((zemin.hava?.kar ?? 0) > 0.05 && ctx?.hava?.durum?.().tur === 'kar' ? 1 : 0);
+    tekerIz.guncelle(dt);
   }
 
   function parcacikGuncelle(dt) {
@@ -278,6 +315,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
       }
       modelGuncelle(dt);
       parcacikGuncelle(dt);
+      izGuncelle(dt);
       kirGuncelle(dt);
       const gece = c.o?.zaman?.gece ?? 0;
       if (c.isiklar) c.isiklar.surus(dt, { s, model, grup: model.grup, tur: 'arazi', farNoktalari: [[0.72, 0.99, 2.7], [-0.72, 0.99, 2.7]] });
