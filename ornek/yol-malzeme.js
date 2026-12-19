@@ -208,6 +208,8 @@ float yolK21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453
       .replace('#include <color_fragment>', `#include <color_fragment>
 int yTur = int(vYolTur + 0.5);
 float yolIz = 0.0, yolSuT = 0.0, yolCizgi = 0.0, yolKatran = 0.0, yolPuruz = -1.0, yolMetal = 0.0, yolRefl = 0.0, yolDnK = 0.0;
+float yolKarKap = -1.0, yolKisIslak = 0.0; // kışın asfalt: kar örtüsü oranı (−1: bilinmiyor, düz örtü), karı erimiş ıslaklık
+vec3 yolKarTon = vec3(1.0);
 vec2 yolDn = vec2(0.0);
 if (yTur >= 1) {
   float yO = vYolOS.x, ySs = vYolOS.y, yW = vYolW, yAo = abs(yO);
@@ -232,6 +234,18 @@ if (yTur >= 1) {
       if (yTur >= 2) yolCizgi = (1.0 - smoothstep(0.06 - fo, 0.06 + fo, yAo)) * step(fract(ySs / 12.0), 0.3333);
       if (yTur == 3) yolCizgi = max(yolCizgi, 1.0 - smoothstep(0.075 - fo, 0.075 + fo, abs(yAo - (yW - 0.35))));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.83, 0.79) * (0.88 + 0.24 * a.g), yolCizgi * 0.93);
+      // Karda asfalt bembeyaz kalmaz: araçların geçtiği teker izlerinde kar erir (ıslak koyu asfalt, kenarı düzensiz),
+      // izlerin arasında ve şerit ortasında yer yer çiğnenmiş kirli kar, kenarlarda kar (düzensiz sınır)
+      if (uHavaKar > 0.005) {
+        float kn1 = dkF(vDk.xz * 0.7 + 1.7), kn2 = dkN(vDk.xz * 3.1 + 5.2);
+        float izAc = 1.0 - smoothstep(0.20, 0.50, dIz + (kn2 - 0.5) * 0.22);
+        float kenarK = smoothstep(yW - 1.2, yW - 0.3, yAo + (kn1 - 0.5) * 0.8);
+        // izlerin dışı: çiğnenmiş sıkı kar (yer yer incelir, asfalt seçilir); izler karı keser
+        float ortaK = (0.80 - 0.55 * smoothstep(0.50, 0.78, kn1 * 0.7 + kn2 * 0.4)) * (0.45 + 0.55 * uHavaKar);
+        yolKarKap = clamp(max(kenarK, ortaK) * (1.0 - izAc * 0.97), 0.0, 1.0);
+        yolKarTon = mix(vec3(0.80, 0.78, 0.76), vec3(1.0), kenarK);
+        yolKisIslak = (1.0 - yolKarKap) * smoothstep(0.0, 0.3, uHavaKar);
+      }
     }
   } else if (yTur <= 6) { // stabilize, toprak, banket: çakıl/toprak
     vec2 u3 = vDk.xz / 1.1;
@@ -257,8 +271,8 @@ if (yTur >= 1) {
   roughnessFactor = mix(roughnessFactor, 0.5, yolCizgi);
   roughnessFactor = mix(roughnessFactor, 0.55, yolKatran) - 0.08 * yolIz;
   metalnessFactor = max(metalnessFactor, yolMetal * 0.4);
-  if (uHavaIslak > 0.005) {
-    float isM = uHavaIslak * (1.0 - dkKarM);
+  if (uHavaIslak > 0.005 || yolKisIslak > 0.005) {
+    float isM = max(uHavaIslak * (1.0 - dkKarM), yolKisIslak * 0.62); // yağmur ya da karı erimiş asfalt
     yolIslak = isM * (0.82 + 0.18 * yolIz) * (yTur >= 4 && yTur <= 6 ? 0.75 : 1.0);
     yolSu = yolSuT * isM;
     diffuseColor.rgb *= mix(1.0, yTur <= 3 ? 0.48 : (yTur <= 6 ? 0.62 : 0.85), yolIslak);
@@ -325,7 +339,7 @@ material.clearcoatRoughness = mix(0.12, 0.025, clamp(yolSu + yolIz * yolIslak * 
 #endif`);
   };
   const eskiAnahtar = m.customProgramCacheKey?.bind(m);
-  m.customProgramCacheKey = () => (eskiAnahtar ? eskiAnahtar() : '') + '|yol2';
+  m.customProgramCacheKey = () => (eskiAnahtar ? eskiAnahtar() : '') + '|yol3';
   return m;
 }
 

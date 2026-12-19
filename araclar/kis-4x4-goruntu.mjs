@@ -35,6 +35,10 @@ const SAHNELER = {
   'surus-yan': { konum: DENEME, sur: 3500, kam: [5.5, 1.3, -1.5, 0, 0.9, 0.5] },
   'koy-yol': { sur: 2500, takip: true },
   'koy-on': { kam: [3.4, 1.6, 6.5, 0, 0.9, 0] },
+  'asfalt': { koy: 'Dostali', kam: [-2.5, 2.6, -9, 0, 0.8, 8] },   // Dostali durağı asfalt erişim yolunda
+  'asfalt-on': { koy: 'Dostali', kam: [3.2, 1.5, 7, 0, 0.9, 0] },
+  'kasaba': { konum: [-4061, -3051, 0], kam: [-2.5, 3.2, -10, 0, 1.0, 10] },   // kasaba içi (başlangıç park yeri)
+  'kasaba-yuksek': { konum: [-4061, -3051, 0], kam: [-6, 14, -22, 0, 1.0, 14] },
   'kabin': { konum: DENEME, kabin: true },
   'genis': { konum: DENEME, kam: [-9, 4.5, -16, 0, 1.5, 6] },
   'gok': { konum: DENEME, kam: [-4, 1.4, -9, 0, 4.2, 6] },
@@ -75,6 +79,7 @@ try {
       a.kirAyarla(S.durum?.kir ?? 0, S.durum?.toz ?? 0);
       a.karAyarla(S.durum?.kar ?? 0);
       let k = S.konum ?? [koy.x, koy.z, koy.yon ?? a.surus.yon];
+      if (S.koy) { const p = window.__oyun.koyGit(S.koy, 'arazi'); if (p) k = [p.x, p.z, p.yon ?? 0]; }
       if (S.agac) { // en yakın söğüde (yoksa herhangi bir kartlı ağaca) 16 m kala, ona dönük
         let en = null, enD = 1e9;
         window.__arazi.model.grup.parent.traverse((o) => {
