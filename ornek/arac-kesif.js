@@ -317,7 +317,7 @@ function kesifAyrintiMalzemesi(uL, uSabit, U) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKanal = kanal;\nvPbr = pbr;\nvDis = disMi;\nvKP = position;\nvKN = normalize(normal);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uL[7];\nuniform vec2 uSabit;\nvarying float vKanal;\nvarying vec2 vPbr;\nvarying float vDis;\n' + DIS_ORTU_PARS)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + disOrtuFragKodu('vDis > 0.5'))
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + disOrtuFragKodu('vDis > 0.5 && gl_FrontFacing'))
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
       if (vPbr.x > 0.001) { roughnessFactor = vPbr.x; metalnessFactor = vPbr.y; }
       if (vDis > 0.5) {
@@ -336,7 +336,7 @@ function kesifAyrintiMalzemesi(uL, uSabit, U) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (uKar > 0.001 || uKarSicrama > 0.001) normal = kKabart(-vViewPosition, normal, karYuk, faceDirection);`);
   };
-  mat.customProgramCacheKey = () => 'agrida-kesif-ayrinti-v4';
+  mat.customProgramCacheKey = () => 'agrida-kesif-ayrinti-v5';
   return mat;
 }
 

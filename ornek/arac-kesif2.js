@@ -96,7 +96,9 @@ export function kesif2AraciOlustur({ mobil = false, renk = '#b5541c', plaka = '0
     const eski = boyaM.onBeforeCompile;
     boyaM.onBeforeCompile = (sh, r) => {
       eski(sh, r);
-      sh.fragmentShader = sh.fragmentShader.replace('float kirOran = 0.0;', `{
+      sh.fragmentShader = sh.fragmentShader.replace('float kirOran = 0.0;', `// kabinin altında gövdenin üst yüzü yok (gövde dolu blok: içerisi, torpido ve koltuklar görünsün)
+if (vKP.y > 1.26 && normalize(vKN).y > 0.6 && vKP.z < 0.905 && vKP.z > -2.105 && abs(vKP.x) < 0.835) discard;
+{
   float aa = max(fwidth(vKP.z), fwidth(vKP.y)), sonum = 1.0 - smoothstep(0.004, 0.018, aa);
   float cizgi(float d) { return 0.0; }
   float g = 0.0, ys = step(0.585, vKP.y) * step(vKP.y, ${(BEL - 0.004).toFixed(3)});
@@ -132,9 +134,36 @@ material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar b
   normal = normalize(normal + (vec3(kHash(hc), kHash(hc + 17.3), kHash(hc + 41.7)) * 2.0 - 1.0) * 0.17 * pg);
 }`);
     };
-    boyaM.customProgramCacheKey = () => 'agrida-kesif2-boya-v4';
+    boyaM.customProgramCacheKey = () => 'agrida-kesif2-boya-v5';
   }
+  // Ayrıntı malzemesi çift yüzlü: kabin (dolu blok) cam yerlerinde çizilmez (disMi = 2 köşeler), içeriden direkler ve arka
+  // duvar görünür; dışarıdan camın arkasında iç mekân (koltuklar, direksiyon, sürücü) seçilir
   const ayrM = kesifAyrintiMalzemesi(lamba.uL, uSabit, U);
+  ayrM.side = THREE.DoubleSide;
+  {
+    const eski = ayrM.onBeforeCompile, f = (v) => v.toFixed(4);
+    const ustC = camNokta(CAM_BOY, -BS), aEgim = (ustC[0] - 0.945) / (ustC[1] - BEL);
+    ayrM.onBeforeCompile = (sh, r) => {
+      eski(sh, r);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+if (vDis > 1.5) {
+  vec3 nK = normalize(vKN); float y = vKP.y, z = vKP.z, ax = abs(vKP.x);
+  bool camYeri = false;
+  if (abs(nK.x) > 0.6) { // yan camlar (ön kapı, arka kapı, arka yan)
+    float aOn = ${f(0.945 - 0.075)} + ${f(aEgim)} * (y - ${f(BEL)}), arka = mix(-2.05, -2.0, clamp((y - 1.38) / 0.42, 0.0, 1.0));
+    camYeri = y > 1.36 && y < 1.80 && ((z < aOn && z > 0.02) || (z < -0.11 && z > -0.975) || (z < -1.115 && z > arka));
+  } else if (nK.z > 0.35) { // ön cam
+    float sC = dot(vec2(z - ${f(CAM_TABAN.x)}, y - ${f(CAM_TABAN.y)}), vec2(${f(CAM_YON.x)}, ${f(CAM_YON.y)}));
+    float xs = mix(0.79, 0.74, clamp((sC - 0.04) / ${f(CAM_BOY - 0.085)}, 0.0, 1.0)) * (1.0 - 0.055 * clamp((y - ${f(BEL)}) / 0.6, 0.0, 1.0));
+    camYeri = sC > 0.04 && sC < ${f(CAM_BOY - 0.045)} && ax < xs;
+  } else if (nK.z < -0.6) { // arka cam
+    camYeri = y > 1.37 && y < 1.80 && ax < mix(0.74, 0.70, clamp((y - 1.37) / 0.43, 0.0, 1.0));
+  }
+  if (camYeri) discard;
+}`);
+    };
+    ayrM.customProgramCacheKey = () => 'agrida-kesif2-ayrinti-v1';
+  }
   const temizIcM = ayrintiMalzemesi(lamba.uL, uSabit);
   const uCamIc = { value: 1.0 };
   const camM = new THREE.MeshPhysicalMaterial({ vertexColors: true, transparent: true, opacity: 1.0, roughness: 0.02, metalness: 0.0, depthWrite: false, side: THREE.DoubleSide });
@@ -161,6 +190,7 @@ material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar b
 
   // ============================ 1) ALT GÖVDE: düz yan paneller, kaput, kare kemerler ============================
   let kaputY = () => 1.25; // kaput yüzeyi yüksekliği (x, z): aşağıda kurulur
+  const kabinAralik = [0, 0];  // kabin kabuğunun ayrıntı yığınındaki köşe aralığı (cam yerleri gölgelendiricide açılır)
   {
     const yk = 0.58, rx = 0.59, ry = 0.63; // kemer: çıkış yüksekliği ve yay (pah 3 cm içeri: açıklık ~0.60)
     const hat = [
@@ -208,7 +238,9 @@ material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar b
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * kabinDaral(p.getY(i)));
     ayr.ayar(BOYA_SIYAH, [0.28, 0.25]);
+    kabinAralik[0] = ayr.P.length / 3;
     ayr.geo(kirik(g));
+    kabinAralik[1] = ayr.P.length / 3;
     // camlar: koyu füme, yansımalı; kenarı siyah çerçeve (kabin)
     const camR = [0.10, 0.12, 0.14, 0.62];
     const yanCam = (s, nok) => { // nok: (z, y) dörtgen, x kabin yüzeyinde
@@ -625,7 +657,7 @@ material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar b
   const nDis = ayr.P.length / 3, nIc = ic.P.length / 3;
   const birlesik = new Yigin(); birlesik.ekle(ayr); birlesik.ekle(ic);
   const ayrGeo = birlesik.geometri();
-  const disDizi = new Float32Array(nDis + nIc); disDizi.fill(1.0, 0, nDis);
+  const disDizi = new Float32Array(nDis + nIc); disDizi.fill(1.0, 0, nDis); disDizi.fill(2.0, kabinAralik[0], kabinAralik[1]);
   ayrGeo.setAttribute('disMi', new THREE.BufferAttribute(disDizi, 1));
   const ayrMesh = new THREE.Mesh(ayrGeo, ayrM);
   ayrMesh.name = 'kesif_ayrinti'; ayrMesh.castShadow = !mobil; ayrMesh.receiveShadow = true;

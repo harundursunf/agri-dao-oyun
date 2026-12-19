@@ -196,6 +196,11 @@ try {
       console.log(`kabin içi  -> ${syKabin.cizim} çizim, ${syKabin.ucgen} üçgen`);
       await s.evaluate(({ g, b }) => window.__ciz(g[0], g[1], g[2], b[0], b[1], b[2], 74), kb);
       await s.screenshot({ path: dosya('kabin') });
+      for (const [ad, aci, egim] of [['kabin-sol', 1.15, -0.05], ['kabin-sag', -1.0, -0.06], ['kabin-arka', 2.5, -0.02], ['kabin-asagi', 0.0, -0.45], ['kabin-yukari', -0.3, 0.35]]) {
+        const p = await s.evaluate(([aci, egim]) => { const g = window.__m.kabinGoz(new (window.__m.grup.position.constructor)()); const b = window.__m.kabinBak(new (window.__m.grup.position.constructor)(), aci, egim); return { g: [g.x, g.y, g.z], b: [b.x, b.y, b.z] }; }, [aci, egim]);
+        await s.evaluate(({ g, b }) => window.__ciz(g[0], g[1], g[2], b[0], b[1], b[2], 74), p);
+        await s.screenshot({ path: dosya(ad) });
+      }
 
       await s.evaluate(() => { window.__kir(1.0, 0.35); window.__kar(0.0); });
       await s.evaluate(({ g, b }) => window.__ciz(g[0], g[1], g[2], b[0], b[1], b[2], 74), kb);
