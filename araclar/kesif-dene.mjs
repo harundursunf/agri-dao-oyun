@@ -177,6 +177,8 @@ try {
         ['ust', [0.02, 9.2, 0.0, 0, 0.4, 0.0, 40]],
         ['kaput', [2.3, 2.15, 4.3, 0.1, 1.15, 1.45, 36]],
         ['kaput-yan', [3.4, 1.55, 2.2, 0, 1.2, 1.6, 34]],
+        ['stepne', [-1.9, 1.45, -4.6, 0, 1.1, -2.3, 36]],
+        ['stepne-yan', [-3.3, 1.3, -2.9, 0, 1.15, -2.3, 30]],
       ];
       for (const [ad, prm] of bakislar) {
         await s.evaluate((q) => window.__ciz(...q), prm);
@@ -226,6 +228,11 @@ try {
       await s.screenshot({ path: dosya('kar-teker-uzak') });
       await s.evaluate(() => window.__ciz(-2.4, 1.1, -4.4, -0.3, 0.8, -1.6, 40));
       await s.screenshot({ path: dosya('kar-teker-arka') });
+      await s.evaluate(() => { window.__kar(0.8); window.__ciz(-1.9, 1.75, -4.6, 0, 1.15, -2.3, 36); });
+      await s.screenshot({ path: dosya('kar-stepne') });
+      await s.evaluate(() => { window.__kar(0); window.__karSurus(0, 0); window.__kir(0.9, 0); window.__ciz(-1.9, 1.45, -4.6, 0, 1.1, -2.3, 36); });
+      await s.screenshot({ path: dosya('camur-stepne') });
+      await s.evaluate(() => window.__kir(0, 0));
       await s.evaluate(() => window.__karSurus(0, 0));
 
       // Hareketli ön silecekler 0 / 0,5 / 1 (#113.7)

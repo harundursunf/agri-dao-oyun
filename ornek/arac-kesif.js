@@ -312,8 +312,9 @@ function kesifAyrintiMalzemesi(uL, uSabit, U) {
 // ---------------------------------------------------------------------------------------------
 // Tekerlek malzemesi: dönme + direksiyon + lastik_dis_* dokusu + diş aralarını dolduran koyu ıslak çamur (#113.8)
 // Lastik yanakları ve iç parçalarda kar beyazlaması YOKTUR (#112.6).
+// adet = 5 ise 5. örnek stepnedir (dönmez; fren diski ve kaliperi çizilmez; üstünde kar birikir, arkasına kar/çamur sıçrar).
 // ---------------------------------------------------------------------------------------------
-function kesifTekerMalzemesi(uTek, U) {
+function kesifTekerMalzemesi(uTek, U, { adet = 4 } = {}) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0.0 });
   mat.userData.outlineParameters = { visible: false };
   mat.onBeforeCompile = (sh) => {
@@ -324,11 +325,12 @@ function kesifTekerMalzemesi(uTek, U) {
       .replace('#include <common>', `#include <common>
 attribute vec2 pbr;
 attribute float sabit;
-uniform vec4 uTek[4];
+uniform vec4 uTek[${adet}];
 varying vec2 vPbr;
 varying vec3 vLP;
 varying vec3 vLN;
 varying float vSabit;
+varying float vYedek;
 vec3 tekerDon(vec3 v, vec4 tk, bool nrm) {
   if (nrm) v.x /= tk.z; else v.x *= tk.z;
   if (sabit < 0.5) { float c = cos(tk.y), s = sin(tk.y); v = vec3(v.x, c * v.y - s * v.z, s * v.y + c * v.z); }
@@ -337,15 +339,22 @@ vec3 tekerDon(vec3 v, vec4 tk, bool nrm) {
   return vec3(c2 * v.x + s2 * v.z, v.y, -s2 * v.x + c2 * v.z);
 }`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(tekerDon(objectNormal, uTek[gl_InstanceID], true));')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position;\nvLN = normal;\nvSabit = sabit;\ntransformed = tekerDon(transformed, uTek[gl_InstanceID], false);\nvPbr = pbr;');
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vLP = position; vLN = normal; vSabit = sabit; vPbr = pbr;
+vYedek = gl_InstanceID >= 4 ? 1.0 : 0.0;
+if (vYedek > 0.5 && sabit > 0.5) transformed = vec3(0.0); // stepnede fren diski ve kaliper yok
+else transformed = tekerDon(transformed, uTek[gl_InstanceID], false);`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec2 vPbr;
 varying vec3 vLP;
 varying vec3 vLN;
 varying float vSabit;
+varying float vYedek;
 uniform float uKir;
 uniform float uToz;
+uniform float uKar;
+uniform float uKarSicrama;
 uniform float uKarTeker;
 uniform sampler2D uCamurDoku;
 uniform sampler2D uLastikRenk;
@@ -369,6 +378,8 @@ vec3 tKabart(vec3 sp, vec3 n, float h, float fd) {
       {
         float rYZ = length(vLP.yz);
         float ang = atan(vLP.z, vLP.y);
+        float kirU = vYedek > 0.5 ? 0.0 : uKir, karT = vYedek > 0.5 ? 0.0 : uKarTeker; // stepne dönmez: dişe çamur/kar dolmaz
+        float ince = 1.0 - smoothstep(0.25, 0.9, length(fwidth(vLP)) * 55.0);
         // Lastik sırtında lastik_dis_renk + normal mikro gölgelemesi (koyu kauçuk taban rengini bozmadan modüle eder!)
         if (vPbr.x > 0.88 && rYZ > 0.355) {
           vec2 tuv = vec2(fract(ang * (3.0 / 6.2831853)), clamp(vLP.x / 0.28 + 0.5, 0.02, 0.98));
@@ -387,10 +398,10 @@ vec3 tKabart(vec3 sp, vec3 n, float h, float fd) {
           float sirtUst = lastikMi ? smoothstep(0.374, 0.396, rYZ) : 0.0;
           float yanak = lastikMi ? smoothstep(0.220, 0.265, rYZ) * (1.0 - smoothstep(0.375, 0.396, rYZ)) : 0.0;
 
-          float kOluk = smoothstep(0.05, 0.42, uKir) * oluk;
-          float kSirt = smoothstep(0.16, 0.78, uKir + (n - 0.5) * 0.22) * sirtUst;
-          float kYanak = smoothstep(0.14, 0.76, uKir + (n - 0.5) * 0.24) * yanak;
-          float kJant = (!lastikMi && vSabit < 0.5) ? smoothstep(0.20, 0.85, uKir + (n - 0.5) * 0.28) * 0.88 : 0.0;
+          float kOluk = smoothstep(0.05, 0.42, kirU) * oluk;
+          float kSirt = smoothstep(0.16, 0.78, kirU + (n - 0.5) * 0.22) * sirtUst;
+          float kYanak = smoothstep(0.14, 0.76, kirU + (n - 0.5) * 0.24) * yanak;
+          float kJant = (!lastikMi && vSabit < 0.5) ? smoothstep(0.20, 0.85, kirU + (n - 0.5) * 0.28) * 0.88 : 0.0;
 
           tKir = clamp(max(max(kOluk, kSirt), max(kYanak, kJant)), 0.0, 0.97);
           vec3 mTex = texture2D(uCamurDoku, vec2(ang * 0.55, vLP.x * 2.4)).rgb;
@@ -409,18 +420,17 @@ vec3 tKabart(vec3 sp, vec3 n, float h, float fd) {
         // yanakta omuzdan janta doğru seyrelen düzensiz lekeler, jant girintilerinde serpinti. Pürüzsüz gürültü, üç ölçek
         // (8 / 21 / 55 1/m: ~12 cm, ~5 cm, ~2 cm); en ince ölçek uzakta söner (kırpışmaz).
         if (uKarTeker > 0.001) {
-          float k = uKarTeker;
+          float k = karT;
           bool lastikMi = vPbr.x > 0.86;
           float rd = dot(normalize(vLN).yz, vLP.yz / max(rYZ, 1e-4)); // 1: çevreye bakan yüz (blok üstü, oluk tabanı), 0: yan yüz
           float nA = tN(vLP * 8.0 + 3.1), nB = tN(vLP * 21.0 + 11.7);
-          float ince = 1.0 - smoothstep(0.25, 0.9, length(fwidth(vLP)) * 55.0);
           float nC = mix(0.5, tN(vLP * 55.0 + 5.3), ince);
           float gur = nA * 0.48 + nB * 0.34 + nC * 0.18;
           float ust = lastikMi ? smoothstep(0.387, 0.395, rYZ) * smoothstep(0.5, 0.85, rd) : 0.0; // blok üstü
           float sirtB = lastikMi ? smoothstep(0.364, 0.377, rYZ) : 0.0;                           // sırt bölgesi (oluk + blok)
           float oluk = sirtB * (1.0 - ust);
           float yanak = lastikMi ? smoothstep(0.235, 0.262, rYZ) * (1.0 - sirtB) : 0.0;
-          float kO = oluk * smoothstep(0.03, 0.34, k + (nA - 0.5) * 0.22);
+          float kO = oluk * smoothstep(0.03, 0.34, k + (nA - 0.5) * 0.22) * smoothstep(0.0, 0.05, k);
           float eS = mix(0.86, 0.40, smoothstep(0.15, 1.0, k));
           float kS = ust * smoothstep(eS, eS + 0.09, gur);
           float rN = clamp((rYZ - 0.24) / 0.13, 0.0, 1.0);
@@ -434,6 +444,38 @@ vec3 tKabart(vec3 sp, vec3 n, float h, float fd) {
           karR *= 1.0 - 0.10 * oluk; // oluğa sıkışmış kar biraz daha koyu
           diffuseColor.rgb = mix(diffuseColor.rgb, karR, tKar);
         }
+        // Stepne (arka kapıda, dış yüzü arkaya bakar): alttan sıçrayan çamur lekeleri, üstte biriken kar (yukarı bakan yüzler:
+        // lastiğin üst yayı, blok üstleri, jantın iç alt kenarı), arkaya savrulan kar tozu (alttan yukarı seyrelen topaklar)
+        if (vYedek > 0.5 && (uKir > 0.001 || uKar > 0.001 || uKarSicrama > 0.001)) {
+          vec3 nL = normalize(vLN);
+          float nA = tN(vLP * 7.0 + 9.2), nB = tN(vLP * 19.0 + 4.4);
+          float nC = mix(0.5, tN(vLP * 50.0 + 1.3), ince);
+          float gur = nA * 0.48 + nB * 0.34 + nC * 0.18;
+          if (uKir > 0.001) {
+            float alt = 1.0 - smoothstep(-0.42, 0.10, vLP.y + (nA - 0.5) * 0.30);
+            float eC = 0.70 - uKir * 0.26 - alt * 0.16;
+            tKir = alt * smoothstep(eC, eC + 0.10, gur) * smoothstep(0.08, 0.55, uKir) * 0.94;
+            vec3 mTex = texture2D(uCamurDoku, vLP.zy * 1.6).rgb;
+            vec3 kahve = mix(vec3(0.032, 0.016, 0.007), vec3(0.094, 0.049, 0.022), clamp(dot(mTex, vec3(0.333)) * 3.4 + nB * 0.35, 0.0, 1.0));
+            diffuseColor.rgb = mix(diffuseColor.rgb, kahve, tKir);
+          }
+          float kUst = 0.0, kArka = 0.0;
+          if (uKar > 0.001) {
+            float yuk = smoothstep(0.30, 0.80, nL.y);
+            float eU = mix(1.02, 0.24, pow(uKar, 1.1));
+            kUst = yuk * smoothstep(eU - 0.08, eU + 0.12, 0.38 + 0.62 * gur + 0.22 * yuk) * smoothstep(0.0, 0.07, uKar);
+          }
+          if (uKarSicrama > 0.001) {
+            float arka = smoothstep(0.15, 0.70, nL.x);
+            float alt = 1.0 - smoothstep(-0.34, 0.36, vLP.y + (nA - 0.5) * 0.25);
+            float eA = mix(0.98, 0.50, uKarSicrama) - alt * 0.20;
+            kArka = (0.30 + 0.70 * arka) * smoothstep(eA, eA + 0.11, gur) * smoothstep(0.02, 0.40, uKarSicrama) * 0.92;
+          }
+          tKar = clamp(max(kUst, kArka), 0.0, 0.97);
+          tKarYuk = tKar * (0.5 + gur) + kUst * 1.2;
+          vec3 karR = mix(vec3(0.72, 0.75, 0.80), vec3(0.92, 0.94, 0.96), clamp(nB * 0.65 + nC * 0.5, 0.0, 1.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, karR, tKar);
+        }
       }`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
       if (vPbr.x > 0.001) { roughnessFactor = vPbr.x; metalnessFactor = vPbr.y; }
@@ -441,9 +483,9 @@ vec3 tKabart(vec3 sp, vec3 n, float h, float fd) {
       roughnessFactor = mix(roughnessFactor, 0.88, tKar);
       metalnessFactor *= (1.0 - max(tKir * 0.92, tKar));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      if (uKarTeker > 0.001) normal = tKabart(-vViewPosition, normal, tKarYuk * 0.016, faceDirection);`);
+      if (uKarTeker > 0.001 || uKar > 0.001 || uKarSicrama > 0.001) normal = tKabart(-vViewPosition, normal, tKarYuk * 0.016, faceDirection);`);
   };
-  mat.customProgramCacheKey = () => 'agrida-kesif-teker-v4';
+  mat.customProgramCacheKey = () => 'agrida-kesif-teker-v5-' + adet;
   return mat;
 }
 
@@ -537,9 +579,9 @@ function kesifTekerYigini(L) {
     const a = (i / 6) * Math.PI * 2;
     y.geo(new THREE.CylinderGeometry(0.0085, 0.0085, 0.018, 6).rotateZ(Math.PI / 2).translate(W * 0.78, Math.cos(a) * 0.050, Math.sin(a) * 0.050));
   }
+  y.s = 1; // fren diski ve kaliper: sabit (disk dönel simetrik, dönmemesi görünmez); stepne örneğinde ikisi de gizlenir
   y.ayar('#6d7177', M.DISK);
   y.geo(new THREE.CylinderGeometry(0.165, 0.165, 0.022, L >= 2 ? 22 : 12).rotateZ(Math.PI / 2).translate(-0.02, 0, 0));
-  y.s = 1;
   y.ayar('#3c3f45', M.KALIPER);
   y.yKutu(-0.018, 0.125, -0.085, 0.055, 0.072, 0.15, 0.016, 1);
   y.s = 0;

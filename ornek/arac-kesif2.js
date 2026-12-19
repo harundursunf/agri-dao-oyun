@@ -37,6 +37,7 @@ const Z_CAM_ON = CAM_TABAN.x, Z_CAM_UST = camNokta(CAM_BOY)[0];
 const kabinDaral = (y) => 1 - 0.055 * Math.min(1, Math.max(0, (y - BEL) / 0.6)); // tavana doğru içe eğim
 const kabinX = (y) => KX * kabinDaral(y);
 
+const STEPNE = [0, 1.17, Z_ARKA - 0.225]; // arka kapıdaki stepnenin merkezi (dış yüzü arkaya bakar)
 const SILECEK_PIVOT = [0.60, -0.06], SILECEK_S0 = 0.03, SILECEK_ACI = 1.95;
 // hem [x, y, z] dizisi hem {x, y, z} olarak okunan nokta (ışıklar ikisini de kullanır)
 const nokta = (x, y, z) => Object.assign([x, y, z], { x, y, z });
@@ -323,14 +324,21 @@ float kirOran = 0.0;`).replace('float cizgi(float d) { return 0.0; }', '');
     }
     ayr.ayar('#c41a14', M.LENS, K.STOP);
     ayr.yKutu(0, 1.905, -2.12, 0.30, 0.025, 0.03, 0.008, 1);
-    // kılıflı stepne (arka kapıda) ve taşıyıcı
-    ayr.ayar('#121315', [0.55, 0.05]);
-    ayr.geo(new THREE.CylinderGeometry(0.39, 0.39, 0.25, 32, 1).rotateX(Math.PI / 2).translate(0, 1.09, Z_ARKA - 0.18));
-    ayr.geo(new THREE.TorusGeometry(0.37, 0.035, 8, 32).translate(0, 1.09, Z_ARKA - 0.305));
-    ayr.ayar('#1b1d20', M.DOKULU);
-    ayr.geo(new THREE.CircleGeometry(0.33, 32).rotateY(Math.PI).translate(0, 1.09, Z_ARKA - 0.306));
-    ayr.ayar(CELIK, M.SATEN);
-    ayr.yKutu(0, 1.09, Z_ARKA - 0.03, 0.22, 0.22, 0.06, 0.02, 1);
+    // stepne taşıyıcısı (stepnenin kendisi tekerleklerin 5. örneği: açık jantlı gerçek lastik, bkz. 11): kapıya cıvatalı
+    // çelik taban sacı, jantın arkasına oturan flanş, aradaki boru göbek ve iki çapraz destek
+    {
+      const [, yT, zT] = STEPNE, zKapi = Z_ARKA - 0.004, zFlans = zT - 0.0624 * TEKER_OLCEK; // jant yüzünün arkası (kapıya bakan yanı)
+      ayr.ayar(CELIK, [0.45, 0.6]);
+      ayr.yKutu(0, yT, zKapi - 0.014, 0.36, 0.32, 0.03, 0.012, 1);
+      ayr.geo(new THREE.CylinderGeometry(0.058, 0.066, zKapi - 0.028 - zFlans, az ? 8 : 14).rotateX(Math.PI / 2).translate(0, yT, (zKapi - 0.028 + zFlans) / 2));
+      ayr.geo(new THREE.CylinderGeometry(0.135, 0.135, 0.018, az ? 10 : 18).rotateX(Math.PI / 2).translate(0, yT, zFlans + 0.009));
+      for (const s of [1, -1]) {
+        ayr.boru([s * 0.045, yT - 0.03, zFlans + 0.03], [s * 0.15, yT - 0.13, zKapi - 0.026], 0.016, 6);
+        ayr.boru([s * 0.045, yT + 0.03, zFlans + 0.03], [s * 0.15, yT + 0.13, zKapi - 0.026], 0.016, 6);
+      }
+      ayr.ayar('#b9bec4', M.ALU);
+      for (const sx of [1, -1]) for (const sy of [1, -1]) ayr.geo(new THREE.CylinderGeometry(0.014, 0.014, 0.012, 6).rotateX(Math.PI / 2).translate(sx * 0.145, yT + sy * 0.125, zKapi - 0.034));
+    }
   }
 
   // ============================ 6) TAVAN BAGAJI: platform, LED bar, bidonlar, kurtarma tahtaları ============================
@@ -463,13 +471,15 @@ float kirOran = 0.0;`).replace('float cizgi(float d) { return 0.0; }', '');
   silecekAyarla(0);
 
   // ============================ 11) TEKERLER VE BİRLEŞİK AĞLAR ============================
-  const uTek = { value: [new THREE.Vector4(0, 0, 1, 1), new THREE.Vector4(0, 0, 1, -1), new THREE.Vector4(0, 0, 1, 1), new THREE.Vector4(0, 0, 1, -1)] };
-  const tekerM = kesifTekerMalzemesi(uTek, U);
-  const tekerIM = new THREE.InstancedMesh(kesifTekerYigini(L).geometri({ sabit: true }), tekerM, 4);
+  // 5. örnek stepne: aynı lastik ve jant (dönmez, fren diski/kaliperi gölgelendiricide gizlenir), dış yüzü arkaya bakar
+  const uTek = { value: [new THREE.Vector4(0, 0, 1, 1), new THREE.Vector4(0, 0, 1, -1), new THREE.Vector4(0, 0, 1, 1), new THREE.Vector4(0, 0, 1, -1), new THREE.Vector4(0, 0, 1, 1)] };
+  const tekerM = kesifTekerMalzemesi(uTek, U, { adet: 5 });
+  const tekerIM = new THREE.InstancedMesh(kesifTekerYigini(L).geometri({ sabit: true }), tekerM, 5);
   tekerIM.name = 'kesif_tekerler';
   const _m = new THREE.Matrix4();
   const _olc = new THREE.Matrix4().makeScale(TEKER_OLCEK, TEKER_OLCEK, TEKER_OLCEK);
   TEK.forEach(([x, z], i) => tekerIM.setMatrixAt(i, _m.makeTranslation(x, R, z).multiply(_olc)));
+  tekerIM.setMatrixAt(4, _m.makeTranslation(...STEPNE).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)).multiply(_olc));
   tekerIM.instanceMatrix.needsUpdate = true; tekerIM.frustumCulled = false; tekerIM.castShadow = true; tekerIM.receiveShadow = true;
 
   const govde = new THREE.Mesh(boya.geometri(), boyaM);
