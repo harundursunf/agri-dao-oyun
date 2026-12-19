@@ -7,6 +7,8 @@
 import * as THREE from './lib/three.module.js';
 
 const H = (x, z, t) => { let h = Math.imul((Math.floor(x * 1.31) | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((Math.floor(z * 1.77) | 0) + t * 613, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+// yerdeki kar (stiller/ortak.js HAVA_U.kar; içe aktarmadan ortak nesneden): kışın yeşil çim ve çiçek yok, kuru ot saman renginde yarı gömülü
+const yerKar = () => globalThis.__agridaHavaU?.kar.value ?? 0;
 const smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // yeşil çim lekeleri (şantiye dışı): düşük frekanslı dalgalar, alanın ~%25'i
 const yesilLeke = (x, z) => Math.sin(x * 0.043 + z * 0.017) * 0.5 + Math.sin(x * 0.013 - z * 0.051) * 0.5 + Math.sin(x * 0.17 + z * 0.13) * 0.22;
@@ -121,8 +123,9 @@ export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez =
     grup.add(m);
   }
   function diz(T, kx, kz) {
-    const { n, m, adim, yaricap } = T, ti = turler.indexOf(T);
+    const { n, m, adim, yaricap } = T, ti = turler.indexOf(T), kar = yerKar();
     let say = 0;
+    if (kar > 0.3 && (T.ad === 'cim' || T.ad === 'cicek')) { m.count = 0; return; } // karın altında
     const gx0 = Math.floor((kx - yaricap) / adim), gz0 = Math.floor((kz - yaricap) / adim);
     for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
       const gx = gx0 + a, gz = gz0 + b, x = (gx + H(gx, gz, 1 + ti * 10)) * adim, z = (gz + H(gz, gx, 2 + ti * 10)) * adim;
@@ -136,11 +139,11 @@ export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez =
       const s = yr.s * (0.6 + H(x, z, 4 + ti * 10) * 0.8) * kenar;
       if (s < 0.05) continue;
       o.position.set(x, zemin.y(x, z) - 0.03, z); o.rotation.set(0, H(z, x, 5 + ti * 10) * 6.28, 0);
-      o.scale.set(s, s * (0.75 + H(x, z, 6 + ti * 10) * 0.5), s);
+      o.scale.set(s, s * (0.75 + H(x, z, 6 + ti * 10) * 0.5) * (1 - kar * (T.ad === 'ot' ? 0.4 : 0.6)), s); // karda gömülü
       o.updateMatrix(); m.setMatrixAt(say, o.matrix);
       const v = H(z, x, 8 + ti * 10);
       if (T.ad === 'cicek') c.copy(CICEK[Math.floor(H(x, z, 9) * CICEK.length)]);
-      else if (T.ad === 'ot') c.setHSL(0.12 + H(x, z, 7) * 0.05, 0.25, 0.8 + v * 0.35); // kuru sarıdan zeytine
+      else if (T.ad === 'ot') c.setHSL(0.12 + H(x, z, 7) * 0.05 * (1 - kar), 0.25 + kar * 0.12, 0.8 + v * 0.35 - kar * 0.12); // kuru sarıdan zeytine; karda saman
       else if (T.ad === 'cim') c.setRGB(0.88 + v * 0.22, 0.92 + v * 0.18, 0.85 + v * 0.15);
       else c.setRGB(0.9 + v * 0.2, 0.92 + v * 0.16, 0.9 + v * 0.14);
       m.setColorAt(say, c);
@@ -151,10 +154,11 @@ export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez =
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
   // kamera 15 m kayınca ya da şantiyede örtü değişince türler karede bir sırayla yeniden dizilir
-  let sonX = Infinity, sonZ = Infinity, sonSurum = -1, sonKaziDiz = 0;
+  let sonX = Infinity, sonZ = Infinity, sonSurum = -1, sonKaziDiz = 0, sonKar = yerKar();
   const bekleyen = [];
   turler[0].m.onBeforeRender = (r, s, kamera) => {
-    const kx = kamera.position.x, kz = kamera.position.z;
+    const kx = kamera.position.x, kz = kamera.position.z, kar = yerKar();
+    if (Math.abs(kar - sonKar) > 0.12) { sonKar = kar; sonX = Infinity; } // kar yağıp eriyince yeniden diz
     if (Math.hypot(kx - sonX, kz - sonZ) >= 15) { sonX = kx; sonZ = kz; bekleyen.length = 0; bekleyen.push(...turler); }
     else if (kazi && kazi.cimSurum !== sonSurum && !bekleyen.length && performance.now() - sonKaziDiz > (kazi.mobil ? 1200 : 350)
       && kx > kazi.x0 - 100 && kx < kazi.x1 + 100 && kz > kazi.z0 - 100 && kz < kazi.z1 + 100) {

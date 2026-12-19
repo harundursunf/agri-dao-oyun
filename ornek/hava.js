@@ -190,8 +190,10 @@ export function havaKur(ctx = {}, sec = {}) {
       sahne.background.copy(_cGok);
     }
 
-    // Güneş, ortam ışığı ve pozlama (karda aydınlık beyaz kış ışığı, yağmurda kapalı dramatik gök)
-    const gunesCarp = Math.max(0.32, 1.0 - bulut * 0.32 - yagmurY * 0.36 - sisY * 0.24 + karY * 0.16);
+    // Güneş, ortam ışığı ve pozlama (yağmurda kapalı dramatik gök). Yerde kar varken kamera karı patlatmasın: gerçek bir fotoğraf
+    // makinesi gibi pozlama kısılır (kar açık gri-beyaz, gölge ve doku seçilir; eskiden karda ışık artırılıyordu, her yer bembeyazdı)
+    const yerKar = HAVA_U.kar.value;
+    const gunesCarp = Math.max(0.32, 1.0 - bulut * 0.32 - yagmurY * 0.36 - sisY * 0.24 + karY * 0.04);
     if (gunes) {
       const taban = o?.zaman?.hiz !== undefined && gece > 0.02
         ? bazGunes * (0.2 + 0.8 * (1 - gece)) // gece ay ışığı: kırda yol ve arazi seçilsin (simsiyah olmasın)
@@ -199,10 +201,10 @@ export function havaKur(ctx = {}, sec = {}) {
       gunes.intensity = Math.min(bazGunes * 1.4, taban * gunesCarp + simsek * 2.8);
     }
     if (renderer) {
-      const pozCarp = 1.0 - yagmurY * 0.16 - bulut * 0.05 - sisY * 0.06 + karY * 0.08 + simsek * 0.22;
+      const pozCarp = 1.0 - yagmurY * 0.16 - bulut * 0.05 - sisY * 0.06 - yerKar * 0.16 + simsek * 0.22;
       renderer.toneMappingExposure = bazPoz * pozCarp * (0.86 + 0.14 * (1 - gece));
     }
-    sahne.environmentIntensity = bazOrtam * (1.0 - yagmurY * 0.20 + karY * 0.35);
+    sahne.environmentIntensity = bazOrtam * (1.0 - yagmurY * 0.20 + karY * 0.08);
   }
 
   function ayarla(tur, secenek = {}) {

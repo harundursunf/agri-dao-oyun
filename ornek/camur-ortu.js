@@ -4,6 +4,7 @@
 // su birikintili. Teker izleri (renderOrder 1) üstüne çizilir. Dokular yoksa ya da zemin.camur tanımsızsa hiçbir şey yapmaz.
 import * as THREE from './lib/three.module.js';
 import { doku } from './varlik.js';
+import { HAVA_U } from './stiller/ortak.js'; // kışın: çamur karın altında, yalnız en ıslak orta kısım sulu kar
 
 export async function camurOrtuKur(sahne, zemin, { mobil = false } = {}) {
   const [renk, normal] = await Promise.all([doku('camur_renk'), mobil ? Promise.resolve(null) : doku('camur_normal', { renk: false })]);
@@ -15,18 +16,23 @@ export async function camurOrtuKur(sahne, zemin, { mobil = false } = {}) {
   g.setIndex(I);
   const m = new THREE.MeshStandardMaterial({ map: renk, normalMap: normal, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.55, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
   m.onBeforeCompile = (s) => {
+    s.uniforms.uHavaKar = HAVA_U.kar;
     const gurultu = `float cmH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float cmN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(cmH(i), cmH(i + vec2(1.0, 0.0)), f.x), mix(cmH(i + vec2(0.0, 1.0)), cmH(i + vec2(1.0, 1.0)), f.x), f.y); }`;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCmW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCmW = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCmW;\n' + gurultu)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCmW;\nuniform float uHavaKar;\nfloat cmKar = 0.0;\n' + gurultu)
       .replace('#include <map_fragment>', `vec4 cmT = texture2D(map, vCmW / 3.2) * 0.65 + texture2D(map, vCmW / 11.0 + 0.4) * 0.35;
       cmT.rgb = mix(vec3(dot(cmT.rgb, vec3(0.3, 0.59, 0.11))), cmT.rgb, 0.5) * vec3(0.98, 0.88, 0.74); // fotoğraf fazla kırmızı: toprak kahvesine
       float cmG = cmN(vCmW * 0.55) * 0.65 + cmN(vCmW * 1.7 + 3.1) * 0.35; // kenar düzensizliği
       float cmYog = vColor.a; // çamur yoğunluğu (kenar saydam)
-      diffuseColor.rgb = cmT.rgb * mix(vec3(0.85), vec3(0.55, 0.5, 0.46), smoothstep(0.6, 1.0, cmYog)); // çok çamurda koyu, ıslak`)
-      .replace('#include <color_fragment>', 'diffuseColor.a = smoothstep(0.04, 0.3, cmYog + (cmG - 0.5) * 0.24); // köyün düz çamur lekesini kenarına dek örter')
+      diffuseColor.rgb = cmT.rgb * mix(vec3(0.85), vec3(0.55, 0.5, 0.46), smoothstep(0.6, 1.0, cmYog)); // çok çamurda koyu, ıslak
+      if (uHavaKar > 0.005) { // kış: çamur karın altında (örtü saydamlaşır: alttaki karlı zemin ya da kış yolu görünür); yalnız en ıslak orta koyu sulu kar
+        cmKar = smoothstep(0.0, 0.4, uHavaKar) * (1.0 - smoothstep(0.78, 0.96, cmYog + (cmG - 0.5) * 0.25));
+        diffuseColor.rgb *= mix(1.0, 0.7, uHavaKar);
+      }`)
+      .replace('#include <color_fragment>', 'diffuseColor.a = smoothstep(0.04, 0.3, cmYog + (cmG - 0.5) * 0.24) * (1.0 - cmKar); // köyün düz çamur lekesini kenarına dek örter')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.6, 0.16, smoothstep(0.75, 1.0, cmYog)); // su birikintisi parlar')
       .replace('#include <normal_fragment_maps>', `#ifdef USE_NORMALMAP
       { vec3 cn = texture2D(normalMap, vCmW / 3.2).xyz * 2.0 - 1.0; cn.xy *= 0.9 * (1.0 - smoothstep(0.85, 1.0, cmYog));
@@ -34,7 +40,7 @@ export async function camurOrtuKur(sahne, zemin, { mobil = false } = {}) {
         normal = normalize(cT * cn.x + cB * cn.y + normal * max(0.25, cn.z)); }
       #endif`);
   };
-  m.customProgramCacheKey = () => 'camurOrtu';
+  m.customProgramCacheKey = () => 'camurOrtu2';
   const mesh = new THREE.Mesh(g, m); mesh.name = 'camur_ortusu'; mesh.frustumCulled = false; mesh.renderOrder = 0.5; mesh.receiveShadow = true;
   sahne.add(mesh);
   const yuzey = (x, z) => Math.max(zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z), zemin.gorunurY?.(x, z) ?? -1e9); // görünen arazi (köy karosunun ağı)

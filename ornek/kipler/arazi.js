@@ -227,8 +227,10 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
       sonIz[i] = [_v.x, _v.z];
       if (d > 4) continue; // ışınlanma ya da sıçrama
       const sert = t.tur === 'asfalt' || t.tur === 'kaya';
-      let zt = t.camur > 0.25 ? 'camur' : kar && !sert ? 'kar' : t.tur === 'cayir' ? 'cim' : t.tur === 'toprak' || t.tur === 'stabilize' ? 'cakil' : null;
+      const yolda = t.tur === 'toprak' || t.tur === 'stabilize'; // kışın köy yolunda kar erimiş: iz koyu sulu çamur (karda gri oluk değil)
+      let zt = t.camur > 0.25 ? 'camur' : kar && yolda ? 'camur' : kar && !sert ? 'kar' : t.tur === 'cayir' ? 'cim' : yolda ? 'cakil' : null;
       let ek = zt ? IZ_TUR[zt] : null;
+      if (kar && yolda && t.camur <= 0.25) ek = { guc: 0.5, renk: IZ_RENK_CAMUR, omur: 240 };
       if (!zt || (zt !== 'camur' && zt !== 'kar' && camurYuk[i] > 0.08)) { // çamur taşıyan teker
         if (camurYuk[i] > 0.08) { zt = 'camur'; ek = { guc: camurYuk[i] * 0.85, renk: IZ_RENK_CAMUR, omur: 300 }; }
       }
