@@ -10,6 +10,7 @@ import { araziAraciOlustur } from '../arazi-araci.js';
 import { surusKamerasiKur } from '../kabin.js';
 import { aracKaynagiEkle } from '../arac-engel.js'; // inip yürürken yaya arazi aracının içinden geçmesin
 import { araziSesKur } from '../arazi-ses.js'; // kayıtlı dizel, çakıl, çamur, kapı sesleri (CC0)
+import { camurOrtuKur } from '../camur-ortu.js'; // çamurlu yerlerde fotoğraf dokulu ıslak çamur
 import { ayakIziKur } from '../av-ayakizi.js'; // teker izleri (çamurda oluk, karda iz, toprakta hafif; çamurlu teker asfalta iz taşır)
 
 const KAMERALAR = [
@@ -102,6 +103,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
   const camurP = katmanKur(mobil ? 70 : 170, '#3b2a1b', mobil ? 0.15 : 0.12, 9.8, false);
   const tozP = katmanKur(mobil ? 36 : 90, '#b9a585', mobil ? 2.1 : 1.7, -0.25, true);
   const aSes = araziSesKur(ctx.ses);
+  camurOrtuKur(sahne, zemin, { mobil }).catch((h) => console.warn('çamur örtüsü kurulamadı', h));
   const tekerIz = ayakIziKur(sahne, zemin, { mobil, turler: ['teker'], ad: 'arazi_teker_izleri' });
   const sonIz = [null, null, null, null], camurYuk = [0, 0, 0, 0];
   const parcaciklar = new THREE.Group(); parcaciklar.name = 'arazi_parcacik';
