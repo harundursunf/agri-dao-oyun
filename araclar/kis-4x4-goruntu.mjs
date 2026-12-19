@@ -32,6 +32,8 @@ const SAHNELER = {
   'kar-arka': { konum: DENEME, kam: [-3.2, 1.9, -5.0, 0, 1.1, -0.4], durum: { kar: 0.8, karSurus: [0.9, 0.9] } },
   'camurlu': { konum: DENEME, kam: [3.6, 1.5, 5.2, 0, 0.85, 0.1], durum: { kir: 0.9, toz: 0.1 } },
   'surus': { konum: DENEME, sur: 3500, takip: true },
+  'takip-duran': { konum: DENEME, takip: true },
+  'takip-hizli': { konum: DENEME, sur: 9000, takip: true },
   'surus-yan': { konum: DENEME, sur: 3500, kam: [5.5, 1.3, -1.5, 0, 0.9, 0.5] },
   'koy-yol': { sur: 2500, takip: true },
   'koy-on': { kam: [3.4, 1.6, 6.5, 0, 0.9, 0] },

@@ -17,9 +17,12 @@ import { camCamurKur } from '../cam-camur.js'; // ön cama çarpan çamur, silec
 import { ezilenZeminKur } from '../ezilen-zemin.js'; // tekerin gömüldüğü ezilen kar/çamur katmanı (oluk, yanlarda kabarma)
 import { ayakIziKur } from '../av-ayakizi.js'; // teker izleri (çamurda oluk, karda iz, toprakta hafif; çamurlu teker asfalta iz taşır)
 
+// Takip kameraları alçak ve yakın (araç ekranı doldurur, ufuk görünür): zeminden en az yerPay yükseklikte, hızlanınca geri
+// çekilir (hizCek + yay gecikmesi: 70 km/sa'te ~3 m), araca enYakin'dan fazla yaklaşmaz, aradaki sırt aracı örtmez. Fare
+// tekeri mesafeyi ayarlar (×0,55–2,2).
 const KAMERALAR = [
-  { ad: 'Yakın', geri: 9.4, yuk: 3.5, bakIleri: 4.5, bakYuk: 1.6 },
-  { ad: 'Geniş', geri: 17, yuk: 6.8, bakIleri: 6.5, bakYuk: 2.0 },
+  { ad: 'Yakın', geri: 7.4, yuk: 2.35, bakIleri: 3.2, bakYuk: 1.25, yerPay: 0.75, hizCek: 0.1, yay: 1.8, enYakin: 4.3, araziGor: true },
+  { ad: 'Geniş', geri: 12.5, yuk: 4.0, bakIleri: 5.0, bakYuk: 1.5, yerPay: 0.9, hizCek: 0.1, yay: 1.6, enYakin: 4.6, araziGor: true },
   { ad: 'Yüksek', geri: 46, yuk: 32, bakIleri: 8, bakYuk: 2.0 },
   { ad: 'Kabin', kabin: true },
 ];
@@ -117,7 +120,8 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
   parcaciklar.add(tozP.pts, karP.pts);
   sahne.add(parcaciklar);
 
-  let kameraKipi = 0;
+  let kameraKipi = 0, kamUzak = 1; // kamUzak: fare tekeriyle ayarlanan mesafe çarpanı
+  const _K = {};
   const kam = surusKamerasiKur(); // ortak sürüş kamerası (kabin.js): yaylı takip, sarsıntı, kabin baş hareketleri
   let kir = 0, toz = 0, darbeBekle = 0, kurtarBekle = 0, guvenliSure = 0, karArac = 0, suBekle = 0, oncekiSu = false;
   let karTeker = 0, karSicrama = 0, kardaTeker = 0; // karda sürüş: dişe dolan ve alt gövdeye sıçrayan kar; kalın kara basan teker oranı
@@ -359,7 +363,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
       kam.sifirla();
       c.hud.ipucuAyarla(
         '<kbd>W</kbd><kbd>S</kbd> gaz/fren · <kbd>A</kbd><kbd>D</kbd> yön · <kbd>Boşluk</kbd> el freni · <kbd>L</kbd> 4L / 4H · <kbd>J</kbd> far · <kbd>Q</kbd><kbd>E</kbd> sinyal<br>' +
-        '<kbd>F</kbd> in · <kbd>C</kbd> kamera (kabin) · <kbd>R</kbd> çamurdan kurtar · <kbd>V</kbd> silecek · <kbd>M</kbd> ses',
+        '<kbd>F</kbd> in · <kbd>C</kbd> kamera (kabin) · fare tekeri: kamera mesafesi · <kbd>R</kbd> çamurdan kurtar · <kbd>V</kbd> silecek · <kbd>M</kbd> ses',
       );
       farlariTasi(true);
     },
@@ -441,7 +445,11 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
       if (K.kabin) { kam.kabin(c, dt, { s, model, grup: model.grup, tur: 'arazi' }); return; } // sürücü gözünden: gövdeyle sallanır
       if (kam.kabinde) kam.birak(c, model);
       model.icGorunum(false);
-      kam.takip(c, dt, { s, K, dizin: d.dizin, yuzey });
+      // fare tekeri: mesafe (yaklaş / uzaklaş); yükseklik mesafeyle birlikte ölçeklenir, bakış noktası araçta kalır
+      const tk = c.girdi.fare?.tekerlek ?? 0;
+      if (tk) kamUzak = Math.max(0.55, Math.min(2.2, kamUzak * (tk > 0 ? 1.12 : 1 / 1.12)));
+      Object.assign(_K, K); _K.geri = K.geri * kamUzak; _K.yuk = K.yuk * (0.45 + 0.55 * kamUzak);
+      kam.takip(c, dt, { s, K: _K, dizin: d.dizin, yuzey });
     },
 
     konum() {
