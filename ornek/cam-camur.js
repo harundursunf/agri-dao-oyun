@@ -19,7 +19,7 @@ export function camCamurKur(model, { mobil = false } = {}) {
   const NX = mobil ? 16 : 26, NY = mobil ? 10 : 16;
   const P = new Float32Array(NX * NY * 3), UV = new Float32Array(NX * NY * 2), gecerli = new Uint8Array(NX * NY);
   const ray = new THREE.Raycaster(), ters = new THREE.Matrix4().copy(grup.matrixWorld).invert(), nM = new THREE.Matrix3();
-  const o = new THREE.Vector3(), d = new THREE.Vector3(), hn = new THREE.Vector3();
+  const o = new THREE.Vector3(), d = new THREE.Vector3(), hn = new THREE.Vector3(), _yy = new THREE.Vector3();
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
     const u = i / (NX - 1), v = j / (NY - 1), x = X0 + (X1 - X0) * u, sv = S0 + (S1 - S0) * v, k = j * NX + i;
     o.copy(B).addScaledVector(T, sv); o.x = x; o.addScaledVector(Nd, 0.6).applyMatrix4(grup.matrixWorld);
@@ -32,6 +32,7 @@ export function camCamurKur(model, { mobil = false } = {}) {
     if (hn.dot(Nd) < 0) hn.negate();
     const p = h.point.clone().applyMatrix4(ters);
     if (hn.dot(Nd) < 0.55 || p.z < 0.2 || p.z > 1.05) continue; // yan cam ya da başka yüz
+    if (Math.abs(_yy.copy(p).sub(B).dot(Nd)) > 0.15) continue; // ön camı ıskalayıp kabin içindeki bir cama (gösterge camı) çarpan ışın
     p.addScaledVector(hn, 0.005); // camın 5 mm dışı
     P[k * 3] = p.x; P[k * 3 + 1] = p.y; P[k * 3 + 2] = p.z; gecerli[k] = 1;
   }

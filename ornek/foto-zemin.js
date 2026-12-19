@@ -1,7 +1,7 @@
-// Fotoğraf dokulu yol ve kaldırım (deneme; CC0 ambientCG: Asphalt031, PavingStones071, Concrete034 — KAYNAKLAR.md):
+// Fotoğraf dokulu yol ve kaldırım (ornek.js açılışta bağlar; CC0 ambientCG: Asphalt031, PavingStones071, Concrete034 — KAYNAKLAR.md):
 //  - Asfalt: yol gölgelendiricisinin (yol-malzeme.js) kodla üretilen asfalt dokuları (d1: tane rengi + pürüz, d2.rg: normal)
 //    yerine aynı biçimde fotoğraftan doldurulur. Çizgiler, yamalar, katranlı derz, teker izi, ıslaklık olduğu gibi kalır.
-//  - Kaldırım (sokak.js 'kaldirim_yaya', düz köşe rengi): üstü kilit taşı fotoğrafı, bordür yanları beton (dünya koordinatında
+//  - Kaldırım (sokak.js 'kaldirim_yaya', düz köşe rengi): üstü kilit taşı fotoğrafı, bordür yanları beton, 1 m'de bir derz (dünya koordinatında
 //    üç yönlü izdüşüm; uv gerekmez). Malzeme kopyalanır, asıl zincir (stil, hava) korunur.
 import * as THREE from './lib/three.module.js';
 import { doku } from './varlik.js';
@@ -28,6 +28,7 @@ export async function yolAsfaltFoto({ mobil = false } = {}) {
 
 export async function kaldirimFoto(sahne) {
   const mesh = sahne.getObjectByName('kaldirim_yaya'); if (!mesh) return false;
+  if (mesh.userData.kaldirimFoto) return true; // bir kez
   const [kr, kn, br, bn] = await Promise.all([doku('kilit_tasi_renk'), doku('kilit_tasi_normal', { renk: false }), doku('bina_beton_renk'), doku('bina_beton_normal', { renk: false })]);
   if (!kr || !br) return false;
   const asil = mesh.material, m = asil.clone(), eski = asil.onBeforeCompile;
@@ -43,7 +44,9 @@ export async function kaldirimFoto(sahne) {
       vec3 kfW = pow(abs(normalize(vKfN)), vec3(4.0)); kfW /= kfW.x + kfW.y + kfW.z;
       vec3 kfK = texture2D(kfR, vKfW.xz / 1.25).rgb * vec3(1.06, 1.03, 0.97);
       vec3 kfB = texture2D(kfBR, vKfW.zy / 1.6).rgb * kfW.x + texture2D(kfBR, vKfW.xz / 1.6).rgb * kfW.y + texture2D(kfBR, vKfW.xy / 1.6).rgb * kfW.z;
-      diffuseColor.rgb = mix(kfB * vec3(0.86, 0.84, 0.8), kfK, kfUst);
+      vec2 kfT = normalize(vec2(-vKfN.z, vKfN.x) + 1e-5); float kfS = dot(vKfW.xz, kfT); // bordür boyunca (m)
+      float kfDerz = (1.0 - smoothstep(0.004, 0.012, abs(fract(kfS + 0.5) - 0.5))) * (1.0 - kfUst); // 1 m'de bir bordür derzi
+      diffuseColor.rgb = mix(kfB * vec3(0.86, 0.84, 0.8) * (1.0 - 0.5 * kfDerz), kfK, kfUst);
       #include <alphamap_fragment>`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 nW = normalize(vKfN), w = pow(abs(nW), vec3(4.0)); w /= w.x + w.y + w.z;
@@ -54,6 +57,6 @@ export async function kaldirimFoto(sahne) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = max(roughnessFactor, 0.82);');
   };
   m.customProgramCacheKey = () => (asil.customProgramCacheKey?.() ?? '') + '|kaldirimFoto';
-  mesh.material = m;
+  mesh.material = m; mesh.userData.kaldirimFoto = true;
   return true;
 }

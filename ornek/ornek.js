@@ -633,6 +633,8 @@ async function basla() {
 
   // hata ayıklama: görünen çizilebilir nesneleri sahnenin üst gruplarına göre say (performans incelemesi)
   window.__sahne = sahne; window.__zemin = zemin; // deneme betikleri (sahne ve zemin sorgusu)
+  // fotoğraf dokulu asfalt ve kaldırım (foto-zemin.js, CC0): yol dokuları üretilince asfalt, kaldırım kilit taşı + bordür
+  import('./foto-zemin.js').then(async (fz) => { await fz.yolAsfaltFoto({ mobil: AYAR.mobil }); await fz.kaldirimFoto(sahne); }).catch((h) => console.warn('fotoğraf dokulu yol kurulamadı', h));
   window.__cizimRaporu = () => {
     const r = {};
     for (const ust of sahne.children) {

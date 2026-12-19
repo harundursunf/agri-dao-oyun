@@ -133,11 +133,14 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
   const birikim = { camur: [0, 0, 0, 0], dalga: [0, 0, 0, 0], toz: [0, 0, 0, 0], cam: 0 };
   const ytler = [model.R, model.R, model.R, model.R], aci = [0, 0, 0, 0];
 
+  let simit = 0, simitHiz = 0; // direksiyon simidi açısı (rad): teker açısı × 15 (gerçek oran), ±450°, kısa ataletle
   function modelGuncelle(dt) {
     model.grup.position.set(s.x, s.y, s.z);
     model.grup.rotation.set(-s.egim, s.yon, s.yatis);
     for (let i = 0; i < 4; i++) { ytler[i] = s.tk[i].yt; aci[i] = (s.tekerHizi * dt) / model.R; }
-    model.tekerlerAyarla(ytler, aci, Math.max(-0.62, Math.min(0.62, s.dir * 1.5)), -s.dir * 8.5);
+    const tekerAci = Math.max(-0.62, Math.min(0.62, s.dir * 1.5)), hedefSimit = Math.max(-7.85, Math.min(7.85, -tekerAci * 15));
+    const sdt = Math.min(dt, 0.05); simitHiz += ((hedefSimit - simit) * 256 - 32 * simitHiz) * sdt; simit += simitHiz * sdt;
+    model.tekerlerAyarla(ytler, aci, tekerAci, simit);
     model.grup.updateMatrixWorld();
   }
 

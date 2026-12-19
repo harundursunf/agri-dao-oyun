@@ -18,7 +18,7 @@ export function surusKamerasiKur() {
   const d = {
     pos: new THREE.Vector3(), hiz: new THREE.Vector3(), ilk: true, fov: 60, kamYon: 0, sarsinti: 0, near: null,
     fareAci: 0, fareEgim: 0, fareBekleme: 0, bas: new THREE.Vector3(), basHiz: new THREE.Vector3(), t: 0, kabinde: false,
-    oncekiEgim: 0, oncekiYatis: 0,
+    oncekiEgim: 0, oncekiYatis: 0, dirGorsel: 0, dirHiz: 0, dirT: 0, basYaw: 0,
   };
   function fareIsle(girdi, dt, hizMs, kabin) {
     if (girdi.fare.surukle) {
@@ -37,14 +37,18 @@ export function surusKamerasiKur() {
     if (d.near !== null) { kamera.near = d.near; kamera.updateProjectionMatrix(); d.near = null; }
   }
   return {
-    sifirla() { d.ilk = true; d.fareAci = 0; d.fareEgim = 0; d.fareBekleme = 0; d.sarsinti = 0; },
+    sifirla() { d.ilk = true; d.fareAci = 0; d.fareEgim = 0; d.fareBekleme = 0; d.sarsinti = 0; d.basYaw = 0; },
     darbe(siddet) { d.sarsinti = Math.min(1.2, d.sarsinti + Math.max(0, siddet) * 0.45); },
     get kabinde() { return d.kabinde; },
 
     // araç içi göstergeler ve direksiyon (her karede; kabinde olmasa da dışarıdan görünebilir)
     icGuncelle(model, s) {
       if (!model) return;
-      if (model.direksiyon) model.direksiyon.rotation.z = Math.max(-7.85, Math.min(7.85, (s.dir ?? 0) * 15));
+      // direksiyon simidi: teker açısı × 15 (gerçek oran), ±450°; anlık sıçramaz, ellerin çevirdiği gibi kısa bir ataletle izler
+      const simdi = performance.now() / 1000, dt = Math.min(0.05, Math.max(0, simdi - (d.dirT || simdi))); d.dirT = simdi;
+      const hedef = Math.max(-7.85, Math.min(7.85, (s.dir ?? 0) * 15)), w = 16;
+      d.dirHiz += ((hedef - d.dirGorsel) * w * w - 2 * w * d.dirHiz) * dt; d.dirGorsel += d.dirHiz * dt;
+      if (model.direksiyon) model.direksiyon.rotation.z = d.dirGorsel;
       model.ibreler?.hiz?.(Math.abs(s.hiz ?? 0) * 3.6);
       model.ibreler?.devir?.(s.rpm ?? 800);
       model.ibreler?.vites?.(s.vites); // dijital göstergeli araçlar (arac-kokpit.js): R, N ya da vites numarası
@@ -99,7 +103,7 @@ export function surusKamerasiKur() {
       if (!d.kabinde) { d.kabinde = true; d.bas.set(0, 0, 0); d.basHiz.set(0, 0, 0); d.oncekiEgim = s.egim ?? 0; d.oncekiYatis = s.yatis ?? 0; }
       if (d.near === null) { d.near = kamera.near; kamera.near = 0.05; kamera.updateProjectionMatrix(); }
       fareIsle(girdi, dt, s.hiz, true);
-      fovAyarla(kamera, 74 + Math.min(4, Math.abs(s.hiz) * 0.12), dt); // geniş sürücü görüşü (direksiyon altta, torpido ortada, yol üstte)
+      fovAyarla(kamera, 70 + Math.min(4, Math.abs(s.hiz) * 0.12), dt); // sürücü görüşü (direksiyon altta, torpido ortada, yol üstte); daha genişi direksiyonu balık gözü gibi büyütür
       model?.icGorunum?.(true);
       grup.updateMatrixWorld();
       // göz: modelin kabinGoz'ü ya da araca göre varsayılan
@@ -120,7 +124,10 @@ export function surusKamerasiKur() {
       _v.y += Math.sin(d.t * 33) * tit;
       kamera.position.copy(_v);
       // bakış: aracın ilerisi + fare/parmak (yaw ±135°, eğim); gövdeyle birlikte yatar
-      _e.set(0.155 - d.fareEgim * 0.9, d.fareAci, 0, 'YXZ'); // +x: aşağı (~9°: gösterge ve torpido görünsün), y: sola
+      // viraja bakış: sürücü direksiyonu kırınca başını dönüş yönüne biraz çevirir (en çok ~8°; yavaşta daha çok)
+      const yawHedef = Math.max(-0.14, Math.min(0.14, (s.dir ?? 0) * (0.45 - Math.min(0.25, v * 0.012)) + (s.yawHiz ?? 0) * 0.12));
+      d.basYaw += (yawHedef - d.basYaw) * Math.min(1, dt * 3.5);
+      _e.set(0.155 - d.fareEgim * 0.9, d.fareAci + d.basYaw, 0, 'YXZ'); // +x: aşağı (~9°: gösterge ve torpido görünsün), y: sola
       _q.multiply(_q2.setFromEuler(_e));
       kamera.quaternion.copy(_q);
       // three.js kamerası -z'ye bakar; aracın ilerisi +z: 180° çevir
