@@ -445,8 +445,11 @@ export const ARAZI = {
   sarkma: 0.16,     // tekerin dinlenme konumundan en fazla aşağı inişi
   sikisma: 0.13,    // en fazla yukarı sıkışma (sonra tampon lastiği)
   yay: 19.4,        // teker başına yay (1/s²; ~1,4 Hz gövde)
-  sonum: 1.75,      // teker başına sönüm (1/s)
-  tampon: 650,      // tampon lastiği sertliği
+  sonum: 2.1,       // teker başına sönüm (1/s; sönüm oranı ~0,48)
+  sonumSinir: 3.4,  // amortisör kuvveti sınırı (m/s², teker başına): hızlı vuruşta valf açılır (kuvvet hızla sınırsız büyümez)
+  tampon: 420,      // tampon lastiği sertliği (yumuşak, sönümlü: vurunca fırlatmaz)
+  viraj: 7.5,       // viraj demiri (1/s²): aynı dingildeki iki tekerin sıkışma farkına karşı koyar (yatış azalır)
+  lastikSure: 0.03, // lastik + yaysız kütle süzgeci (sn): yüksek hızda küçük tümsekler tekere olduğu gibi geçmez
   Ip: 1.75, Ir: 0.42, hAgirlik: 0.62, // eğim/yatış eylemsizliği (m²) ve ağırlık merkezi yüksekliği
   batma: 0.12,      // tam çamurda batma (m)
 };
@@ -466,7 +469,8 @@ export class AraziSurus extends Surus {
     const o = this.oz;
     this.vy = 0; this.egimHiz = 0; this.yatisHiz = 0;
     this.darbe = 0; // tampon lastiğine vuruş şiddeti (ses için; kip okur ve sıfırlar)
-    this.tk = o.tekerler.map(([wx, wz]) => ({ wx, wz, yt: o.R, c: 0, zY: 0, zYOnce: null, temas: true, bat: 0, camur: 0, tur: 'asfalt' }));
+    this.tk = o.tekerler.map(([wx, wz]) => ({ wx, wz, yt: o.R, c: 0, zY: 0, zYOnce: null, zSuz: null, temas: true, bat: 0, camur: 0, tur: 'asfalt' }));
+    this.havaSure = 0; // dört teker de havadayken geçen süre (sn)
     // yerine otur: zemine göre eğim/yatış ve yükseklik, sonra yaylar dengeye gelsin
     const yuzey = (px, pz) => (this.zemin.yuzeyY ? this.zemin.yuzeyY(px, pz) : this.zemin.yolY(px, pz));
     const gx = Math.sin(this.yon), gz = Math.cos(this.yon);
@@ -491,7 +495,12 @@ export class AraziSurus extends Surus {
       t.tur = tur; t.camur = cam;
       const dm = camurDerinlik(cam); // çamur katmanı: teker onun içine batar, altındaki zemine inmez
       t.bat += (Math.min(dm, o.batma * cam * (1 + this.patinaj * 0.6)) - t.bat) * Math.min(1, dt * 3); // yavaşça batar, çıkınca kalkar
-      const yeni = yuzey(px, pz) + puruz(px, pz, (ZEMIN[tur] ?? ZEMIN.asfalt).puruz) + dm - t.bat;
+      const ham = yuzey(px, pz) + puruz(px, pz, (ZEMIN[tur] ?? ZEMIN.asfalt).puruz) + dm - t.bat;
+      // lastik ve yaysız kütle alçak geçiren süzgeç gibi davranır: yavaşken zemini olduğu gibi izler, hızlıyken küçük (kısa)
+      // tümseklerin üstünden geçer. Bu olmadan yüksek hızda pürüz amortisörü hep sıkışma yönünde zorluyor (yer tekeri
+      // aşağı çekemez), gövde yukarı pompalanıp havalanıyordu.
+      const yeni = t.zSuz === null || Math.abs(ham - t.zSuz) > 3 || !(o.lastikSure > 0) ? ham : t.zSuz + (ham - t.zSuz) * (1 - Math.exp(-dt / o.lastikSure));
+      t.zSuz = yeni;
       t.zYOnce = t.zYOnce === null || Math.abs(yeni - t.zYOnce) > 3 ? yeni : t.zY;
       t.zY = yeni;
     }
@@ -502,7 +511,8 @@ export class AraziSurus extends Surus {
     for (let s = 0; s < n; s++) {
       const oran = (s + 1) / n, se = Math.sin(this.egim), sy = Math.sin(this.yatis);
       let F = 0, tp = 0, tr = 0, temas = 0, minY = -Infinity;
-      for (const t of this.tk) {
+      for (let ti = 0; ti < 4; ti++) {
+        const t = this.tk[ti], es = this.tk[ti ^ 1]; // es: aynı dingildeki öteki teker (viraj demiri)
         const zY = t.zYOnce + (t.zY - t.zYOnce) * oran;
         const bag = this.y + t.wz * se + t.wx * sy; // tekerin gövdeye bağlandığı yerin (kök yüksekliği) dünya yüksekliği
         const ytGerek = zY + R - bag;             // tekerin yere değmesi için gövdeye göre gereken yükseklik
@@ -513,25 +523,38 @@ export class AraziSurus extends Surus {
           t.c = ytGerek - R; t.temas = true; temas++;
           t.yt = Math.min(ytGerek, R + o.sikisma);
           const cHiz = (t.c - cOnce) / h;
-          let f = o.yay * (t.c + G / 4 / o.yay) + o.sonum * cHiz;
+          const fSonum = Math.max(-(o.sonumSinir ?? 99), Math.min(o.sonumSinir ?? 99, o.sonum * cHiz));
+          let f = o.yay * (t.c + G / 4 / o.yay) + fSonum;
+          if (o.viraj && es.temas) f += o.viraj * (t.c - es.c); // viraj demiri: çok sıkışan tekerde ek kuvvet, ötekinde azalır
           const asim = ytGerek - (R + o.sikisma);
-          if (asim > 0) { f += o.tampon * asim + 18 * Math.max(0, cHiz); if (cHiz > 0.6) enDarbe = Math.max(enDarbe, cHiz); }
+          if (asim > 0) { f += o.tampon * asim + 30 * Math.max(0, cHiz); if (cHiz > 0.6) enDarbe = Math.max(enDarbe, cHiz); }
           f = Math.max(0, f);
           F += f; tp += f * t.wz; tr += f * t.wx;
         }
         // gövde zemine gömülmesin (tampon lastiğinin de ötesi: sert sınır)
         minY = Math.max(minY, zY + R - (R + o.sikisma + 0.06) - t.wz * se - t.wx * sy);
       }
-      this.vy += (F - G) * h;
+      // uzun uçuşta (0,2 sn'den sonra) gövde biraz daha hızlı iner: yamaç sırtından atlayınca metrelerce yükselip saniyelerce
+      // havada kalmaz (kaba arazi ağının keskin sırtları gerçekte bu kadar fırlatmaz)
+      const gK = 1 + 0.5 * Math.min(1, Math.max(0, (this.havaSure - 0.2) / 0.5));
+      this.vy += (F - G * gK) * h;
       this.y += this.vy * h;
       if (this.y < minY) { this.y = minY; if (this.vy < 0) { enDarbe = Math.max(enDarbe, -this.vy); this.vy *= -0.1; } }
       this.egimHiz += ((tp + aBoy * o.hAgirlik * (temas / 4)) / o.Ip) * h;
       this.yatisHiz += ((tr + aYan * o.hAgirlik * (temas / 4)) / o.Ir) * h;
       this.egimHiz *= Math.exp(-0.6 * h); this.yatisHiz *= Math.exp(-0.8 * h); // gövde iç sönümü (havada da yavaşça durulsun)
+      // havadayken (ya da tek tekerle) gövde savrulmaya devam etmesin: dönme hızla sönümlenir ve gövde düze doğru toplanır
+      // (uçuş kısa; yan yatmış ya da burnu dikilmiş inmez, tekerlerine iner). Yerdeyken etkisi yok.
+      if (temas <= 1) {
+        const kH = temas === 0 ? 1 : 0.5;
+        this.egimHiz += (-this.egim * 9 - this.egimHiz * 5) * kH * h;
+        this.yatisHiz += (-this.yatis * 14 - this.yatisHiz * 7) * kH * h;
+      }
       this.egim = Math.max(-0.75, Math.min(0.75, this.egim + this.egimHiz * h));
       this.yatis = Math.max(-0.7, Math.min(0.7, this.yatis + this.yatisHiz * h));
       this.temas = temas / 4;
     }
+    this.havaSure = this.temas === 0 ? this.havaSure + dt : 0;
     if (enDarbe > 1.2) this.darbe = Math.max(this.darbe, Math.min(1, (enDarbe - 1.2) / 3));
     this.tekerY = this.tk.map((t) => t.zY);
   }
