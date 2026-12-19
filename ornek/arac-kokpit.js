@@ -457,12 +457,14 @@ export function kokpitKur({ ic, grup, korunan, mobil = false, az = false, cfg })
 
   // ============================ DİJİTAL GÖSTERGE VE ORTA EKRAN ============================
   const ekr = ekranlarKur({ mobil, tema, maxKmh: cfg.maxKmh ?? 240, maxRpm: cfg.maxRpm ?? 7000 });
-  const gC = new THREE.Vector3(sx, yD - 0.036, zL - 0.02);
+  // cfg.ekran (isteğe bağlı; 4x4'ün geniş panoramik ekranı): { gW, gH, gY, oW, oH, oX, oY, oZ, oDon, siperlikYok }; verilmezse eskisi
+  const E = cfg.ekran ?? {};
+  const gC = new THREE.Vector3(sx, yD + (E.gY ?? -0.036), zL - 0.02);
   const gTab = ekranTabani(gC, goz, 0, 1);
-  const gW = 0.285, gH = 0.105;
-  const oC = new THREE.Vector3(-0.004, yD - 0.022, zL - 0.040);
-  const oTab = ekranTabani(oC, goz, 0.45, 0.8);
-  const oW = 0.27, oH = 0.152;
+  const gW = E.gW ?? 0.285, gH = E.gH ?? 0.105;
+  const oC = new THREE.Vector3(E.oX ?? -0.004, yD + (E.oY ?? -0.022), zL + (E.oZ ?? -0.040));
+  const oTab = ekranTabani(oC, goz, E.oDon ?? 0.45, 0.8);
+  const oW = E.oW ?? 0.27, oH = E.oH ?? 0.152;
   for (const [c, t, w, h] of [[gC, gTab, gW, gH], [oC, oTab, oW, oH]]) {
     // çerçeve (parlak siyah) + ince gümüş kenar + arkadan torpidoya inen ayak
     ic.ayar('#0b0c0e', M.PARLAK_SIYAH);
@@ -478,9 +480,11 @@ export function kokpitKur({ ic, grup, korunan, mobil = false, az = false, cfg })
     ic.dortgen(a.toArray(), b.toArray(), cc.toArray(), d.toArray(), t.n.toArray());
   }
   // gösterge siperliği (ekranın üstünde ince kaş, torpidoya oturur)
-  ic.ayar(TORP, M.YUMUSAK);
-  ic.yKutu(sx, yD + 0.036, zL + 0.0, 0.36, 0.022, 0.11, 0.01, az ? 1 : 2);
-  ic.yKutu(sx, yD + 0.006, zL + 0.05, 0.38, 0.03, 0.12, 0.012, 1);
+  if (!E.siperlikYok) {
+    ic.ayar(TORP, M.YUMUSAK);
+    ic.yKutu(sx, yD + 0.036, zL + 0.0, 0.36, 0.022, 0.11, 0.01, az ? 1 : 2);
+    ic.yKutu(sx, yD + 0.006, zL + 0.05, 0.38, 0.03, 0.12, 0.012, 1);
+  }
   let ekranMesh = null;
   if (ekr) {
     const ileri = (c, t) => c.clone().addScaledVector(t.n, 0.0016);
@@ -725,15 +729,17 @@ export function kokpitKur({ ic, grup, korunan, mobil = false, az = false, cfg })
   // ============================ TAVAN: dikiz aynası, güneşlikler, konsol ============================
   if (cfg.yTavan) {
     const yTv = cfg.yTavan, zU = cfg.zOnCamUst;
-    // ayna gövdesi (sensör yuvası) + çerçevesiz ayna, sürücüye dönük
-    ic.ayar('#111214', M.PLASTIK);
-    ic.yKutu(0, yTv - 0.03, zU - 0.035, 0.085, 0.055, 0.06, 0.015, az ? 1 : 2);
-    ic.boru([0, yTv - 0.05, zU - 0.045], [0, yTv - 0.09, zU - 0.055], 0.007, 6);
-    const am = new THREE.Matrix4().makeRotationY(-0.16).setPosition(0, yTv - 0.115, zU - 0.06);
-    ic.ayar('#0d0e10', M.PARLAK_SIYAH);
-    ic.yKutu(0, 0, 0, 0.255, 0.072, 0.022, 0.02, az ? 1 : 2, am);
-    ic.ayar('#8fa1b2', M.KROM);
-    ic.yKutu(0, 0, -0.0105, 0.245, 0.062, 0.003, 0.018, 1, am);
+    // ayna gövdesi (sensör yuvası) + çerçevesiz ayna, sürücüye dönük (cfg.aynaYok: araç kendi aynasını kurar)
+    if (!cfg.aynaYok) {
+      ic.ayar('#111214', M.PLASTIK);
+      ic.yKutu(0, yTv - 0.03, zU - 0.035, 0.085, 0.055, 0.06, 0.015, az ? 1 : 2);
+      ic.boru([0, yTv - 0.05, zU - 0.045], [0, yTv - 0.09, zU - 0.055], 0.007, 6);
+      const am = new THREE.Matrix4().makeRotationY(-0.16).setPosition(0, yTv - 0.115, zU - 0.06);
+      ic.ayar('#0d0e10', M.PARLAK_SIYAH);
+      ic.yKutu(0, 0, 0, 0.255, 0.072, 0.022, 0.02, az ? 1 : 2, am);
+      ic.ayar('#8fa1b2', M.KROM);
+      ic.yKutu(0, 0, -0.0105, 0.245, 0.062, 0.003, 0.018, 1, am);
+    }
     // güneşlikler (koyu tavan döşemesi rengi)
     ic.ayar(tema.tavan ?? '#2c2d30', M.KUMAS);
     for (const s of [1, -1]) {
@@ -782,5 +788,6 @@ export function kokpitKur({ ic, grup, korunan, mobil = false, az = false, cfg })
     },
     ekranMesh,
     olcu: { zL, yD, sz, sy },
+    ekranYer: { g: { c: gC, t: gTab, w: gW, h: gH }, o: { c: oC, t: oTab, w: oW, h: oH } }, // ekranların yeri (araç ek cam/ışık kurabilsin)
   };
 }

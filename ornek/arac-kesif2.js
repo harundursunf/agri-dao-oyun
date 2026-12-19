@@ -76,6 +76,23 @@ function kemerYay(zc, yc, rx, ry, yKes, p = 0.55, n = 22) {
   return r;
 }
 
+// xy düzleminde yuvarlak köşeli dikdörtgen plaka (z ∈ [0, d]; ön yüzü +z): ayna camları
+function yuvarlakPlaka(w, h, r, d, seg = 5) {
+  const s = new THREE.Shape(), x = w / 2, y = h / 2;
+  s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false);
+  s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2, false);
+  s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false);
+  s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false);
+  return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: seg });
+}
+// Ayna yönü: merkezdeki c noktasından göze ve arkaya (bakilan) giden yönlerin açıortayı cam normalidir: sürücü aynada arkayı
+// görür (yansıma ortam haritasında ufku, yeri ve göğü gösterir). Dönen: taban matrisi (yerel +z = cam normali)
+function aynaMatrisi(c, goz, bakilan) {
+  const n = new THREE.Vector3().subVectors(goz, c).normalize().add(bakilan.clone().normalize()).normalize();
+  const u = new THREE.Vector3(0, 1, 0).cross(n).normalize(), v = new THREE.Vector3().crossVectors(n, u);
+  return new THREE.Matrix4().makeBasis(u, v, n).setPosition(c);
+}
+
 export function kesif2AraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04 AG 404', plakaMalzemesi = null } = {}) {
   const L = mobil ? 1 : 2, az = L < 2;
   const plakaMalz = typeof plakaMalzemesi === 'function' ? plakaMalzemesi : plakaYedekMalzeme;
@@ -151,7 +168,7 @@ material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar b
     const ustC = camNokta(CAM_BOY, -BS), aEgim = (ustC[0] - 0.945) / (ustC[1] - BEL);
     ayrM.onBeforeCompile = (sh, r) => {
       eski(sh, r);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      sh.fragmentShader = sh.fragmentShader.replace(AYNA_ESKI, AYNA_YENI).replace('#include <color_fragment>', `#include <color_fragment>
 if (vDis > 1.5) {
   vec3 nK = normalize(vKN); float y = vKP.y, z = vKP.z, ax = abs(vKP.x);
   bool camYeri = false;
@@ -171,9 +188,18 @@ if (vDis > 1.5) {
   if (camYeri) discard;
 }`);
     };
-    ayrM.customProgramCacheKey = () => 'agrida-kesif2-ayrinti-v2';
+    ayrM.customProgramCacheKey = () => 'agrida-kesif2-ayrinti-v3';
   }
+  // Ayna gibi yüzeylerde (krom, pürüz < 0,1) ortam yansıması yer kısmasına uğramaz: aynalar arkadaki ufku, yeri ve göğü
+  // olduğu gibi gösterir (öbür yüzeylerde yer yansıması kısık kalır)
+  const AYNA_ESKI = 'envMapColor.rgb * envMapIntensity * yerOrtu( reflectVec )';
+  const AYNA_YENI = 'envMapColor.rgb * envMapIntensity * mix( 1.0, yerOrtu( reflectVec ), smoothstep( 0.06, 0.2, roughness ) )';
   const temizIcM = ayrintiMalzemesi(lamba.uL, uSabit);
+  {
+    const eski = temizIcM.onBeforeCompile;
+    temizIcM.onBeforeCompile = (sh, r) => { eski(sh, r); sh.fragmentShader = sh.fragmentShader.replace(AYNA_ESKI, AYNA_YENI); };
+    temizIcM.customProgramCacheKey = () => 'agrida-kesif2-ic-v1';
+  }
   const uCamIc = { value: 1.0 };
   const camM = new THREE.MeshPhysicalMaterial({ vertexColors: true, transparent: true, opacity: 1.0, roughness: 0.02, metalness: 0.0, depthWrite: false, side: THREE.DoubleSide });
   camM.userData.outlineParameters = { visible: false };
@@ -308,11 +334,19 @@ if (vDis > 1.5) {
       // kapı kolları (siyah)
       ayr.ayar(PLASTIK, M.SIYAH);
       for (const z of [0.62, -0.40]) ayr.yKutu(s * (GX + 0.01), 1.185, z, 0.022, 0.028, 0.15, 0.01, 1);
-      // ayna (büyük, dik; A direği dibine)
-      ayr.yKutu(s * 0.99, 1.42, 0.84, 0.07, 0.20, 0.16, 0.025, 2);
-      ayr.boru([s * 0.90, 1.33, 0.86], [s * 0.985, 1.36, 0.84], 0.018, 6);
-      ayr.ayar('#9fb2c2', M.KROM);
-      ayr.kutu(s * 0.958, s * 1.02, 1.335, 1.505, 0.758, 0.762);
+      // yan ayna: yuvarlak hatlı gövde, sürücüye dönük cam (arkayı gösterecek açıda), ön yüzünde LED sinyal şeridi, kapıya
+      // oturan ayak. Cam ortamı yansıtır: kabinden bakınca arkadaki ufuk görünür
+      {
+        const aC = new THREE.Vector3(s * 1.045, 1.415, 0.80), aM = aynaMatrisi(aC, new THREE.Vector3(...GOZ), new THREE.Vector3(s * 0.05, 0, -1));
+        ayr.ayar('#111315', [0.38, 0.1]);
+        ayr.yKutu(0, 0, -0.052, 0.225, 0.168, 0.10, 0.04, az ? 1 : 3, aM);
+        ayr.yKutu(s * (GX + 0.008), 1.34, 0.85, 0.022, 0.075, 0.12, 0.008, 1);
+        ayr.boru([s * 0.895, 1.338, 0.845], [s * 0.985, 1.37, 0.79], 0.024, az ? 5 : 8);
+        ayr.ayar('#a9b8c6', M.KROM);
+        ayr.geo(yuvarlakPlaka(0.198, 0.14, 0.03, 0.004, az ? 3 : 6).translate(0, 0, -0.001), aM);
+        ayr.ayar('#ffa31a', M.LENS, s > 0 ? K.SOL : K.SAG);
+        ayr.yKutu(0, -0.035, -0.1035, 0.15, 0.012, 0.006, 0.003, 1, aM);
+      }
       ayr.ayar(PLASTIK, M.DOKULU);
       // çamurluk lastikleri (paçalık)
       for (const z of [AKS - 0.62, -AKS - 0.62]) ayr.kutu(s * (IZ - 0.17), s * (IZ + 0.17), 0.22, 0.52, z - 0.012, z + 0.012);
@@ -597,6 +631,9 @@ if (vDis > 1.5) {
       direksiyonR: 0.19, direksiyonIleri: 0.56, direksiyonAsagi: 0.36, kolonEgim: 0.34,
       maxKmh: 180, maxRpm: 5000, torpidoAsagi: 0.28, torpidoDerin: 0.16,
       onCamY: (z) => camYuksek(z) - 0.014,
+      aynaYok: true, // iç dikiz aynası aşağıda (9b): arkayı gösterecek açıda, çerçevesiz
+      // geniş panoramik ekran: 12,3" gösterge + 14,6" orta ekran tek cam panelde (siperliksiz), orta ekran sürücüye dönük
+      ekran: { gW: 0.31, gH: 0.116, gY: -0.022, oW: 0.37, oH: 0.208, oX: -0.002, oY: 0.014, oZ: -0.05, oDon: 0.5, siperlikYok: true },
       tema: {
         vurgu: '#c85a1e', ortam: '#ff9e44', dikis: '#c85a1e', koltukYan: '#2b2825', koltukOrta: '#3b352f', desen: '#2f2a25',
         tavan: '#bdb8ae', torpido: '#212224', kumas: '#2d2a27', duzTaban: false, surusKipi: '4x4 ARAZI', ekranVurgu: '#e07828',
@@ -622,7 +659,7 @@ if (vDis > 1.5) {
     ic.ayar('#201f1d', M.HALI);
     ic.kutu(-0.78, 0.78, yTaban + 0.08, yTaban + 0.11, -2.08, -0.92);
     ic.ayar('#1f2022', M.PLASTIK);
-    for (const s of [1, -1]) ic.kutu(s * 0.80, s * 0.855, yTaban + 0.08, BEL - 0.02, -2.08, 0.90); // kapı içleri
+    for (const s of [1, -1]) ic.kutu(s * 0.80, s * 0.855, yTaban + 0.08, BEL - 0.02, -2.08, -0.10); // arka kapı ve bagaj yan panelleri (ön kapı döşemesi kokpitten: kolçak, kol, hoparlör, ortam ışığı)
     ic.ayar('#bdb8ae', M.KUMAS);
     ic.kutu(-0.80, 0.80, 1.835, 1.85, -2.05, 0.62); // tavan döşemesi
     // A direğinde tutamaklar (iki yanda)
@@ -631,6 +668,92 @@ if (vDis > 1.5) {
       const a = [s * 0.775, 1.45, 0.80], b = [s * 0.745, 1.68, 0.685];
       ic.boru(a, b, 0.011, az ? 5 : 8);
       ic.boru([s * 0.81, 1.43, 0.83], a, 0.011, 5); ic.boru([s * 0.78, 1.70, 0.70], b, 0.011, 5);
+    }
+  }
+
+  // ============================ 9b) SON MODEL DONANIM (4x4'e özel) ============================
+  // Panoramik cam ekran (gösterge + orta ekran arası cam köprü, altında ortam ışığı), yolcu ekranı, arazi düğme paneli,
+  // yolcu tutamağı, tavan tutamakları, arka kapı kolçağı/kolu/ortam ışığı, ayak boşluğu ışığı, çerçevesiz iç dikiz aynası.
+  // Ekran içerikleri köşe renkli dörtgenlerden (doku yok); ışıyan parçalar ekran kanalında (hep yanık) ya da iç ışık kanalında.
+  if (kok?.olcu) {
+    const { zL, yD } = kok.olcu, EY = kok.ekranYer, ORTAM = '#ff9e44';
+    const onQ = (xa, xb, y0, y1, z) => ic.dortgen([xa, y0, z], [xb, y0, z], [xb, y1, z], [xa, y1, z], [0, 0, -1]); // sürücüye bakan dörtgen (xa > xb)
+    const dQ = (a, b, c, d) => ic.dortgen(a.toArray(), b.toArray(), c.toArray(), d.toArray());
+    if (EY) { // 1) panoramik ekran
+      const kose = (e, su, sv, geri) => e.c.clone().addScaledVector(e.t.u, su * e.w / 2).addScaledVector(e.t.v, sv * e.h / 2).addScaledVector(e.t.n, -geri);
+      const g = EY.g, o = EY.o;
+      ic.ayar('#07080a', M.PARLAK_SIYAH); // cam köprü: iki ekran tek panel gibi
+      dQ(kose(g, 1.03, -1.1, 0.004), kose(o, -1.02, -1.03, 0.004), kose(o, -1.02, 1.03, 0.004), kose(g, 1.03, 1.1, 0.004));
+      ic.ayar(ORTAM, M.LED, K.IC);         // panelin altında ince ortam ışığı
+      dQ(kose(g, -1.04, -1.2, 0.002), kose(g, 1.04, -1.2, 0.002), kose(g, 1.04, -1.13, 0.002), kose(g, -1.04, -1.13, 0.002));
+      dQ(kose(o, -1.03, -1.075, 0.002), kose(o, 1.03, -1.075, 0.002), kose(o, 1.03, -1.045, 0.002), kose(o, -1.03, -1.045, 0.002));
+    }
+    { // 2) yolcu ekranı: ince geniş panel (müzik kartı + arazi bilgisi: eğim, yatış, rakım)
+      const zs = zL - 0.016, y0 = yD - 0.079, y1 = yD - 0.019;
+      ic.ayar('#090a0c', M.PARLAK_SIYAH);
+      ic.yKutu(-0.42, (y0 + y1) / 2, zL - 0.005, 0.37, y1 - y0 + 0.012, 0.022, 0.006, 1);
+      ic.ayar('#0a1522', M.EKRAN, K.EKRAN); onQ(-0.245, -0.595, y0, y1, zs);
+      const z2 = zs - 0.0007;
+      ic.ayar('#e07828', M.EKRAN, K.EKRAN); onQ(-0.256, -0.298, y0 + 0.009, y1 - 0.009, z2);
+      if (!az) {
+        ic.ayar('#ffb469', M.EKRAN, K.EKRAN); onQ(-0.262, -0.280, y1 - 0.027, y1 - 0.013, z2 - 0.0005);
+        ic.ayar('#d6dee7', M.EKRAN, K.EKRAN); onQ(-0.310, -0.412, y1 - 0.019, y1 - 0.012, z2);
+        ic.ayar('#7a8592', M.EKRAN, K.EKRAN); onQ(-0.310, -0.378, y1 - 0.031, y1 - 0.026, z2);
+        ic.ayar('#2b3543', M.EKRAN, K.EKRAN); onQ(-0.310, -0.445, y0 + 0.012, y0 + 0.015, z2);
+        ic.ayar(ORTAM, M.EKRAN, K.EKRAN); onQ(-0.310, -0.368, y0 + 0.012, y0 + 0.015, z2 - 0.0004);
+        // arazi bilgisi: üç kutucuk (eğim, yatış, rakım), her birinde renkli gösterge çubuğu
+        [['#58e070', 0.6], ['#4aa8ff', 0.35], [ORTAM, 0.8]].forEach(([renk, oran], i) => {
+          const xa = -0.470 - i * 0.042, xb = xa - 0.036;
+          ic.ayar('#132131', M.EKRAN, K.EKRAN); onQ(xa, xb, y0 + 0.009, y1 - 0.009, z2);
+          ic.ayar('#93a0ae', M.EKRAN, K.EKRAN); onQ(xa - 0.006, xb + 0.006, y1 - 0.019, y1 - 0.015, z2 - 0.0004);
+          ic.ayar(renk, M.EKRAN, K.EKRAN); onQ(xa - 0.006, xa - 0.006 - 0.024 * oran, y0 + 0.014, y0 + 0.02, z2 - 0.0004);
+        });
+      }
+    }
+    { // 3) arazi düğme paneli (klima şeridinin altında, sonradan takılmış): altı ışıklı düğme
+      const yP = yD - 0.24, zP = zL + 0.032;
+      ic.ayar('#0d0e10', M.DOKULU); ic.yKutu(0, yP, zP, 0.245, 0.054, 0.03, 0.008, 1);
+      ic.ayar('#3a3e44', M.SATEN); ic.yKutu(0, yP, zP - 0.013, 0.252, 0.06, 0.004, 0.004, 1);
+      const LED = ['#ffb030', '#58e070', '#4aa8ff', '#ff4a3a', '#ffb030', '#e8eef4'];
+      if (!az) LED.forEach((renk, i) => {
+        const x = 0.0875 - i * 0.035;
+        ic.ayar('#191b1e', M.PLASTIK); ic.yKutu(x, yP, zP - 0.0165, 0.028, 0.038, 0.008, 0.003, 1);
+        ic.ayar(renk, M.EKRAN, K.EKRAN); onQ(x + 0.009, x - 0.009, yP + 0.007, yP + 0.012, zP - 0.0212);
+        ic.ayar('#7d848c', M.PLASTIK); onQ(x + 0.006, x - 0.006, yP - 0.011, yP - 0.004, zP - 0.0212);
+      });
+    }
+    // 4) yolcu tutamağı (torpidonun üstünde yatay bar)
+    ic.ayar('#1c1d20', M.SATEN);
+    ic.boru([-0.235, yD + 0.014, zL - 0.048], [-0.605, yD + 0.014, zL - 0.048], 0.0125, az ? 5 : 10);
+    for (const x of [-0.255, -0.585]) ic.boru([x, yD + 0.014, zL - 0.048], [x, yD - 0.012, zL - 0.004], 0.0095, 5);
+    // 5) arka kapılar: kolçak, krom kol, cam düğmesi, ortam ışığı çizgisi; ayak boşluğu ışığı; tavan tutamakları
+    for (const s of [1, -1]) {
+      ic.ayar('#18191c', M.DERI); ic.yKutu(s * 0.772, 1.045, -0.56, 0.075, 0.046, 0.44, 0.018, az ? 1 : 2);
+      ic.ayar('#c9cdd2', M.KROM); ic.yKutu(s * 0.794, 1.165, -0.30, 0.008, 0.016, 0.09, 0.005, 1);
+      ic.ayar(ORTAM, M.LED, K.IC); ic.kutu(s * 0.794, s * 0.8005, 1.212, 1.217, -0.98, -0.16);
+      if (!az) {
+        ic.ayar('#9da2a8', M.SATEN); ic.yKutu(s * 0.772, 1.072, -0.42, 0.016, 0.008, 0.014, 0.003, 1);
+        ic.ayar(ORTAM, M.LED, K.IC); onQ(s > 0 ? 0.72 : -0.10, s > 0 ? 0.10 : -0.72, yTaban + 0.115, yTaban + 0.121, zL + 0.325); // ayak boşluğu
+        ic.ayar('#26272a', M.PLASTIK);
+        for (const z of [0.30, -0.62]) { // tavan tutamağı
+          const x = s * (kabinX(1.79) - 0.045);
+          ic.boru([x, 1.782, z - 0.075], [x, 1.782, z + 0.075], 0.0095, 6);
+          for (const d of [-0.075, 0.075]) ic.boru([x, 1.782, z + d], [x + s * 0.03, 1.81, z + d], 0.0095, 5);
+        }
+      }
+    }
+    { // 6) iç dikiz aynası: çerçevesiz, yuvarlak köşeli; cam ön camın tepesindeki yuvaya küresel mafsalla bağlı
+      const yTv = 1.84, zU = Z_CAM_UST, aC = new THREE.Vector3(0.0, yTv - 0.118, zU - 0.085);
+      const aM = aynaMatrisi(aC, new THREE.Vector3(...GOZ), new THREE.Vector3(0, -0.05, -1));
+      ic.ayar('#111214', M.PLASTIK);
+      ic.yKutu(0, yTv - 0.03, zU - 0.035, 0.075, 0.05, 0.06, 0.014, 1);
+      ic.boru([0, yTv - 0.05, zU - 0.045], [0, yTv - 0.105, zU - 0.068], 0.008, 6);
+      ic.geo(new THREE.SphereGeometry(0.013, 8, 6).translate(0, yTv - 0.105, zU - 0.068));
+      ic.ayar('#0b0c0e', M.PARLAK_SIYAH);
+      ic.geo(yuvarlakPlaka(0.278, 0.082, 0.026, 0.016, az ? 3 : 6).translate(0, 0, -0.0165), aM);
+      ic.ayar('#a7b6c4', M.KROM);
+      ic.geo(yuvarlakPlaka(0.270, 0.074, 0.023, 0.002, az ? 3 : 6).translate(0, 0, -0.0005), aM);
+      ic.ayar('#58e070', M.LED, K.EKRAN); ic.yKutu(0.118, -0.03, 0.002, 0.004, 0.004, 0.001, 0.0004, 1, aM); // durum ışığı
     }
   }
 

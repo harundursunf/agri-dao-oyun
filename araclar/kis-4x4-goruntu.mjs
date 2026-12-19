@@ -43,7 +43,7 @@ const SAHNELER = {
   'asfalt-on': { koy: 'Dostali', kam: [3.2, 1.5, 7, 0, 0.9, 0] },
   'kasaba': { konum: [-4061, -3051, 0], kam: [-2.5, 3.2, -10, 0, 1.0, 10] },   // kasaba içi (başlangıç park yeri)
   'kasaba-yuksek': { konum: [-4061, -3051, 0], kam: [-6, 14, -22, 0, 1.0, 14] },
-  'kabin': { konum: DENEME, kabin: true },
+  'kabin': { konum: DENEME, kabin: true, bekle: 3500 }, // ilk sahneyse gölgelendiriciler derlenirken dış dünya birkaç kare çizilmeyebilir: bekle
   'genis': { konum: DENEME, kam: [-9, 4.5, -16, 0, 1.5, 6] },
   'gece-arka': { konum: DENEME, takip: true },                                   // gece: MEVSIM= HAVA=kar SAAT=22
   'gece-on': { konum: DENEME, kam: [3.6, 1.6, 7.5, 0, 0.9, 0.5] },
@@ -122,7 +122,7 @@ try {
         };
       }
     }, { S });
-    await bekle(S.sur ? 250 : 900);
+    await bekle(S.sur ? 250 : S.bekle ?? 900);
     await s.screenshot({ path: path.join(CIKTI, `${ON}-${ad}.png`) });
     if (S.sur) { await s.keyboard.up('KeyW'); await s.keyboard.down('KeyS'); await bekle(1500); await s.keyboard.up('KeyS'); }
     if (S.kabin) await s.keyboard.press('KeyC');
