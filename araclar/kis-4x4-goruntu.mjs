@@ -43,7 +43,13 @@ const SAHNELER = {
   'asfalt-on': { koy: 'Dostali', kam: [3.2, 1.5, 7, 0, 0.9, 0] },
   'kasaba': { konum: [-4061, -3051, 0], kam: [-2.5, 3.2, -10, 0, 1.0, 10] },   // kasaba içi (başlangıç park yeri)
   'kasaba-yuksek': { konum: [-4061, -3051, 0], kam: [-6, 14, -22, 0, 1.0, 14] },
-  'kabin': { konum: DENEME, kabin: true, bekle: 3500 }, // ilk sahneyse gölgelendiriciler derlenirken dış dünya birkaç kare çizilmeyebilir: bekle
+  'kabin': { konum: DENEME, kabin: true, bekle: 3500 },
+  'kabin-asagi': { konum: DENEME, kabin: true, bekle: 1500, bak: [0, 150] },        // ayak boşluğu (sürücü)
+  'kabin-sag-asagi': { konum: DENEME, kabin: true, bekle: 1500, bak: [170, 150] },  // yolcu ayak boşluğu
+  'kabin-sol-asagi': { konum: DENEME, kabin: true, bekle: 1500, bak: [-150, 150] }, // ilk sahneyse gölgelendiriciler derlenirken dış dünya birkaç kare çizilmeyebilir: bekle
+  'kabin-surus-asagi': { konum: DENEME, kabin: true, sur: 4000, bak: [0, 150] },   // sürerken ayak boşluğu
+  'kabin-surus-sag': { konum: DENEME, kabin: true, sur: 4000, tut: 'KeyD', bak: [170, 150] },
+  'kabin-surus-sol': { konum: DENEME, kabin: true, sur: 4000, tut: 'KeyA', bak: [-150, 150] },
   'genis': { konum: DENEME, kam: [-9, 4.5, -16, 0, 1.5, 6] },
   'gece-arka': { konum: DENEME, takip: true },                                   // gece: MEVSIM= HAVA=kar SAAT=22
   'gece-on': { konum: DENEME, kam: [3.6, 1.6, 7.5, 0, 0.9, 0.5] },
@@ -106,6 +112,7 @@ try {
     if (S.kabin) for (let i = 0; i < 3; i++) { await s.keyboard.press('KeyC'); await bekle(120); }
     if (S.tus) { await s.keyboard.press(S.tus); await bekle(300); }
     if (S.sur) { await s.keyboard.down('KeyW'); await bekle(S.sur); }
+    if (S.tut) { await s.keyboard.down(S.tut); await bekle(900); }
     await s.evaluate(({ S }) => {
       const a = window.__arazi;
       if (S.durum?.karSurus) { window.__ks = S.durum.karSurus; a.model.karSurusAyarla(...S.durum.karSurus); }
@@ -122,8 +129,14 @@ try {
         };
       }
     }, { S });
+    if (S.bak) { // fareyle bakış (basılı tutulur: bırakınca kamera öne döner)
+      await s.mouse.move(640, 300); await s.mouse.down();
+      for (let i = 1; i <= 12; i++) { await s.mouse.move(640 + (S.bak[0] * i) / 12, 300 + (S.bak[1] * i) / 12); await bekle(20); }
+    }
     await bekle(S.sur ? 250 : S.bekle ?? 900);
     await s.screenshot({ path: path.join(CIKTI, `${ON}-${ad}.png`) });
+    if (S.bak) await s.mouse.up();
+    if (S.tut) await s.keyboard.up(S.tut);
     if (S.sur) { await s.keyboard.up('KeyW'); await s.keyboard.down('KeyS'); await bekle(1500); await s.keyboard.up('KeyS'); }
     if (S.kabin) await s.keyboard.press('KeyC');
     if (S.tus) { await s.keyboard.press(S.tus); await bekle(150); }

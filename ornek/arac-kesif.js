@@ -346,13 +346,17 @@ function kesifAyrintiMalzemesi(uL, uSabit, U) {
 // Lastik yanakları ve iç parçalarda kar beyazlaması YOKTUR (#112.6).
 // adet = 5 ise 5. örnek stepnedir (dönmez; fren diski ve kaliperi çizilmez; üstünde kar birikir, arkasına kar/çamur sıçrar).
 // ---------------------------------------------------------------------------------------------
-function kesifTekerMalzemesi(uTek, U, { adet = 4 } = {}) {
+// kabin (isteğe bağlı): { u: { value }, x, y, z0, z1 }: kabin kamerasında (u = 1) tekerin kabin hacmine giren parçası çizilmez.
+// İri lastik ayak boşluğunun ve bagaj yanının içine uzanır (gerçek araçta orada davlumbaz kabartması olur): kabinden bakınca
+// karlı lastik ayakların dibinde "dışarısı" gibi görünüyordu. Dış görünümde lastik aynen (u = 0).
+function kesifTekerMalzemesi(uTek, U, { adet = 4, kabin = null } = {}) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0.0 });
   mat.userData.outlineParameters = { visible: false };
   mat.onBeforeCompile = (sh) => {
     yerYansimasi(sh);
     sh.uniforms.uTek = uTek;
     Object.assign(sh.uniforms, U);
+    if (kabin) sh.uniforms.uKabinIc = kabin.u;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec2 pbr;
@@ -363,6 +367,7 @@ varying vec3 vLP;
 varying vec3 vLN;
 varying float vSabit;
 varying float vYedek;
+${kabin ? 'varying vec3 vAracP;' : ''}
 vec3 tekerDon(vec3 v, vec4 tk, bool nrm) {
   if (nrm) v.x /= tk.z; else v.x *= tk.z;
   if (sabit < 0.5) { float c = cos(tk.y), s = sin(tk.y); v = vec3(v.x, c * v.y - s * v.z, s * v.y + c * v.z); }
@@ -375,7 +380,12 @@ vec3 tekerDon(vec3 v, vec4 tk, bool nrm) {
 vLP = position; vLN = normal; vSabit = sabit; vPbr = pbr;
 vYedek = gl_InstanceID >= 4 ? 1.0 : 0.0;
 if (vYedek > 0.5 && sabit > 0.5) transformed = vec3(0.0); // stepnede fren diski ve kaliper yok
-else transformed = tekerDon(transformed, uTek[gl_InstanceID], false);`);
+else transformed = tekerDon(transformed, uTek[gl_InstanceID], false);${kabin ? `
+#ifdef USE_INSTANCING
+vAracP = (instanceMatrix * vec4(transformed, 1.0)).xyz;
+#else
+vAracP = transformed;
+#endif` : ''}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec2 vPbr;
@@ -383,6 +393,7 @@ varying vec3 vLP;
 varying vec3 vLN;
 varying float vSabit;
 varying float vYedek;
+${kabin ? 'varying vec3 vAracP;\nuniform float uKabinIc;' : ''}
 uniform float uKir;
 uniform float uToz;
 uniform float uKar;
@@ -406,6 +417,7 @@ vec3 tKabart(vec3 sp, vec3 n, float h, float fd) {
   return normalize(abs(det) * n - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2));
 }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+      ${kabin ? `if (uKabinIc > 0.5 && abs(vAracP.x) < ${kabin.x.toFixed(4)} && vAracP.y > ${kabin.y.toFixed(4)} && vAracP.z > ${kabin.z0.toFixed(4)} && vAracP.z < ${kabin.z1.toFixed(4)}) discard;` : ''}
       float tKir = 0.0, tKar = 0.0, tKarYuk = 0.0;
       {
         float rYZ = length(vLP.yz);
@@ -517,7 +529,7 @@ vec3 tKabart(vec3 sp, vec3 n, float h, float fd) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (uKarTeker > 0.001 || uKar > 0.001 || uKarSicrama > 0.001) normal = tKabart(-vViewPosition, normal, tKarYuk * 0.016, faceDirection);`);
   };
-  mat.customProgramCacheKey = () => 'agrida-kesif-teker-v5-' + adet;
+  mat.customProgramCacheKey = () => 'agrida-kesif-teker-v6-' + adet + (kabin ? `k${kabin.x}|${kabin.y}|${kabin.z0}|${kabin.z1}` : '');
   return mat;
 }
 

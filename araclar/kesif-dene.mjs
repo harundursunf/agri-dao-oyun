@@ -136,6 +136,64 @@ window.__kabin = (acik) => {
   const b = m.kabinBak(new THREE.Vector3(), 0, -0.04);
   return { g: [g.x, g.y, g.z], b: [b.x, b.y, b.z] };
 };
+// Kabin sızıntı denetimi: gözden altı yöne (küp yüzleri, 90°) bakılır. Zemin, gök ve aracın dış parçaları (gövde boyası, dış
+// ayrıntılar, tekerler, silecekler, plaka) macenta, camlar opak siyah çizilir: macenta piksel = camdan başka bir yerden dışarısı
+// görünüyor (gövde tek yüzlü çizilir: kapatılmamış her açıklıktan yer, karlı basamak ya da karlı lastik görünür).
+// Dış parçalar gerçek malzemeleriyle çizilir (atılan yüzler, kabin kırpması aynen), yalnız son renk macentaya çevrilir.
+const zemM = zem.material, macM = new THREE.MeshBasicMaterial({ color: '#ff00ff', toneMapped: false });
+const agBul = (ad) => m.grup.getObjectByName(ad);
+const camAg = agBul('kesif_cam'), camM0 = camAg?.material, karaM = new THREE.MeshBasicMaterial({ color: '#000000', side: THREE.DoubleSide });
+const uSiz = { value: 0 };
+// (bel üstündeki dış parçalar sayılmaz: cam fitilleri ve kapı üstündeki boyalı omuz kabinden görünür, sızıntı değildir)
+for (const [ad, kosul] of [['kesif_govde', 'vSizY < 1.25'], ['kesif_ayrinti', 'vDis > 0.5 && vDis < 1.5 && vSizY < 1.25'], ['kesif_tekerler', 'true'], ['kesif_silecekler', 'true'], ['kesif_plaka', 'true']]) {
+  const mt = agBul(ad)?.material; if (!mt) continue;
+  const eski = mt.onBeforeCompile, anahtar = mt.customProgramCacheKey;
+  mt.onBeforeCompile = function (sh, rr) {
+    eski?.call(this, sh, rr); sh.uniforms.uSizinti = uSiz;
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying float vSizY; void main() { vSizY = position.y;');
+    const f = sh.fragmentShader.replace('void main() {', 'uniform float uSizinti; varying float vSizY; void main() {'), i = f.lastIndexOf('}');
+    sh.fragmentShader = f.slice(0, i) + 'if (uSizinti > 0.5 && (' + kosul + ')) gl_FragColor = vec4(1.0, 0.0, 1.0, 1.0); }';
+  };
+  mt.customProgramCacheKey = function () { return (anahtar ? anahtar.call(this) : '') + '|sizinti'; };
+  mt.needsUpdate = true;
+}
+window.__sizinti = (acik) => {
+  zem.material = acik ? macM : zemM; gok.visible = !acik; sahne.background = acik ? new THREE.Color('#ff00ff') : null;
+  if (camAg) camAg.material = acik ? karaM : camM0;
+  uSiz.value = acik ? 1 : 0;
+};
+const KUP = 512, kupRT = new THREE.WebGLRenderTarget(KUP, KUP), kupKam = new THREE.PerspectiveCamera(90, 1, 0.02, 500);
+const YUZ = { on: [0, 0, 1], arka: [0, 0, -1], sol: [1, 0, 0], sag: [-1, 0, 0], alt: [0, -1, 0.001], ust: [0, 1, 0.001] };
+// g: göz [x, y, z]; dir: direksiyon açısı; sikis: süspansiyon sıkışması (m). Dönen: { yüz: [kalın, ince] } (yalnız sızan yüzler).
+// kalın: dört komşusu da macenta olan pikseller (gerçek açıklık); ince: 1-2 piksellik çizgiler (cam, yuvasının 4 mm dışında
+// durduğundan yandan bakınca cam kenarında kalan kıl payı aralık: camın parçası gibi görünür, hata sayılmaz)
+window.__kabinTara = (g, dir = 0, sikis = 0) => {
+  const yt = m.R + sikis; m.tekerlerAyarla([yt, yt, yt, yt], [0, 0, 0, 0], dir, 0); m.grup.updateMatrixWorld(true);
+  const son = {}, p = new Uint8Array(KUP * KUP * 4);
+  for (const [ad, y] of Object.entries(YUZ)) {
+    kupKam.position.set(g[0], g[1], g[2]); kupKam.lookAt(g[0] + y[0], g[1] + y[1], g[2] + y[2]);
+    r.setRenderTarget(kupRT); r.render(sahne, kupKam); r.render(sahne, kupKam); // iki kez: __ciz gibi (kameraya bağlı değerler bir kare geriden gelir)
+    r.readRenderTargetPixels(kupRT, 0, 0, KUP, KUP, p); r.setRenderTarget(null);
+    const mk = (i) => p[i * 4] > 200 && p[i * 4 + 1] < 70 && p[i * 4 + 2] > 200;
+    let mac = 0, kalin = 0;
+    for (let yy = 1; yy < KUP - 1; yy++) for (let xx = 1; xx < KUP - 1; xx++) {
+      const i = yy * KUP + xx; if (!mk(i)) continue;
+      mac++; if (mk(i - 1) && mk(i + 1) && mk(i - KUP) && mk(i + KUP)) kalin++;
+    }
+    if (mac) son[ad] = [kalin, mac - kalin];
+  }
+  return son;
+};
+// tanı: g noktasından h noktasına doğru ışın; yol üstündeki ilk yüzeyler (ağ adı, uzaklık, nokta, normal, disMi)
+window.__isin = (g, h, adet = 9) => {
+  const o = new THREE.Vector3(...g), d = new THREE.Vector3(...h).sub(o).normalize();
+  const rc = new THREE.Raycaster(o, d, 0.01, 30);
+  return rc.intersectObject(m.grup, true).slice(0, adet).map((k) => {
+    const dm = k.object.geometry.attributes.disMi, i = k.face?.a ?? 0;
+    return (k.object.name || k.object.type) + ' u=' + k.distance.toFixed(3) + ' p=[' + k.point.toArray().map((v) => v.toFixed(3)) + '] n=[' + (k.face ? k.face.normal.toArray().map((v) => v.toFixed(2)) : '') + '] dis=' + (dm ? dm.getX(i) : '-');
+  });
+};
+window.__yuzCiz = (g, ad) => { const y = YUZ[ad]; return window.__ciz(g[0], g[1], g[2], g[0] + y[0], g[1] + y[1], g[2] + y[2], 90); };
 window.__hazir = true;
 </script></body></html>`;
 
@@ -211,6 +269,31 @@ try {
         await s.evaluate(({ g, b }) => window.__ciz(g[0], g[1], g[2], b[0], b[1], b[2], 74), p);
         await s.screenshot({ path: dosya(ad) });
       }
+
+      // Kabinden camlar dışında hiçbir yerden dışarısı (yer, gövdenin dışı, teker) görünmemeli: düz + direksiyon kırık ve
+      // süspansiyon sıkışmış; göz yerinde ve baş hareketi payıyla biraz aşağıda / önde, bir de yolcu koltuğundan
+      await s.evaluate(() => window.__sizinti(true));
+      const [gx, gy, gz] = kb.g;
+      if (process.env.ISIN) for (const h of process.env.ISIN.split(';')) { // tanı: ISIN="x,y,z;x,y,z" gözden bu noktalara ışın
+        console.log(`ışın -> ${h}:\n  ` + (await s.evaluate(([g, h]) => window.__isin(g, h), [kb.g, h.split(',').map(Number)])).join('\n  '));
+      }
+      for (const [ad, goz, dir, sikis] of [
+        ['duz', [gx, gy, gz], 0, 0], ['sol', [gx, gy, gz], 0.6, 0.12], ['sag', [gx, gy, gz], -0.6, 0.12],
+        ['alcak', [gx, gy - 0.07, gz + 0.06], 0.6, 0.12], ['yolcu', [-gx, gy - 0.05, gz], -0.6, 0.12],
+      ]) {
+        const son = await s.evaluate(([g, d, k]) => window.__kabinTara(g, d, k), [goz, dir, sikis]);
+        let ince = 0, kalinT = 0;
+        for (const [yuz, [kalin, inc]] of Object.entries(son)) {
+          if (kalin <= 20) { ince += inc + kalin; continue; } // birkaç piksel: cam kenarı aralığının kalınlaştığı nokta (gerçek açıklık yüzlerce piksel)
+          ince += inc; kalinT += kalin;
+          hata++;
+          console.log(`HATA: kabin sızıntısı (${ad}, ${yuz} yüzü): dışarısı ${kalin} piksel`);
+          await s.evaluate(([g, y]) => window.__yuzCiz(g, y), [goz, yuz]);
+          await s.screenshot({ path: dosya(`sizinti-${ad}-${yuz}`) });
+        }
+        if (!kalinT) console.log(`kabin sızıntı (${ad.padEnd(5)}) -> yok${ince ? ` (cam kenarı kıl payı: ${ince} piksel)` : ''}`);
+      }
+      await s.evaluate(() => { window.__sizinti(false); window.__kabin(true); });
 
       await s.evaluate(() => { window.__kir(1.0, 0.35); window.__kar(0.0); });
       await s.evaluate(({ g, b }) => window.__ciz(g[0], g[1], g[2], b[0], b[1], b[2], 74), kb);

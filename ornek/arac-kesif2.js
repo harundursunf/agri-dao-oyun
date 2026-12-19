@@ -163,6 +163,11 @@ material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar b
   // duvar görünür; dışarıdan camın arkasında iç mekân (koltuklar, direksiyon, sürücü) seçilir
   const ayrM = kesifAyrintiMalzemesi(lamba.uL, uSabit, U);
   ayrM.side = THREE.DoubleSide;
+  // Kabin kamerasında (uKabinIc = 1) kabin hacminin içine uzanan dış parçalar çizilmez: iri lastik ve çamurluk astarının arka ucu
+  // ayak boşluğunun, arkadakiler bagaj yanının içinde kalır (gerçek araçta orada davlumbaz kabartması olur). Sürerken üstleri
+  // karla kaplanınca kabinden bakan "ayaklarımın dibinden dışarısı, kar görünüyor" diyordu. Dış görünümde hepsi aynen çizilir.
+  // Kutu: iç duvarın içi, taban ile bel arası, arka duvar ile ön taban perdesi arası (z1 kokpit kurulunca kesinleşir)
+  const uKabinIc = { value: 0 }, kabinKutu = { x: GX - 0.045, y0: 0.51, y1: BEL - 0.04, z0: -2.12, z1: 1.17 };
   {
     const eski = ayrM.onBeforeCompile, f = (v) => v.toFixed(4);
     const ustC = camNokta(CAM_BOY, -BS), aEgim = (ustC[0] - 0.945) / (ustC[1] - BEL);
@@ -186,9 +191,11 @@ if (vDis > 1.5) {
   // koltukları, direksiyonun alt yarısını ve torpidonun altını kesiyordu
   if (nK.y < -0.5 && y < ${f(BEL + 0.02)}) camYeri = true;
   if (camYeri) discard;
-}`);
+} else if (vDis > 0.5 && uKabinIc > 0.5 && abs(vKP.x) < ${f(kabinKutu.x)} && vKP.y > ${f(kabinKutu.y0)} && vKP.y < ${f(kabinKutu.y1)} && vKP.z > ${f(kabinKutu.z0)} && vKP.z < ${f(kabinKutu.z1)}) discard;`)
+        .replace('#include <common>', '#include <common>\nuniform float uKabinIc;');
+      sh.uniforms.uKabinIc = uKabinIc;
     };
-    ayrM.customProgramCacheKey = () => 'agrida-kesif2-ayrinti-v3';
+    ayrM.customProgramCacheKey = () => 'agrida-kesif2-ayrinti-v4|' + kabinKutu.z1.toFixed(4);
   }
   // Ayna gibi yüzeylerde (krom, pürüz < 0,1) ortam yansıması yer kısmasına uğramaz: aynalar arkadaki ufku, yeri ve göğü
   // olduğu gibi gösterir (öbür yüzeylerde yer yansıması kısık kalır)
@@ -327,7 +334,7 @@ if (vDis > 1.5) {
     }
     // marşpiyel altı siyah koruma + boru kaya koruması
     for (const s of [1, -1]) {
-      ayr.kutu(s * (GX - 0.06), s * (GX + 0.012), 0.47, 0.66, -0.965, 0.965); // alt koruma bandı (dokulu siyah)
+      ayr.kutu(s * (GX - 0.03), s * (GX + 0.012), 0.47, 0.66, -0.965, 0.965); // alt koruma bandı (dokulu siyah); iç yüzü kabin iç duvarının (GX - 0,05) dışında kalır
       ayr.ayar(CELIK, M.SATEN);
       ayr.boru([s * 0.955, 0.50, -0.92], [s * 0.955, 0.50, 0.92], 0.032, 10);
       for (const z of [-0.8, 0, 0.8]) ayr.boru([s * 0.955, 0.50, z], [s * 0.78, 0.47, z], 0.02, 6);
@@ -640,6 +647,8 @@ if (vDis > 1.5) {
       },
     },
   });
+  if (kok?.olcu) kabinKutu.z1 = kok.olcu.zL + 0.35; // ön taban perdesinin (zL + 0,345) hemen önü
+  kabinKutu.y0 = yTaban - 0.03;
   const icSon = aracIciKur(grup, korunan, icAg, lamAg, temizIcM, lamba.mat, {
     tur: 'suv', goz: GOZ, en: 1.62, yTaban, yCamAlt: BEL, yTavan: 1.84, zOnCamAlt: Z_CAM_ON, zOnCamUst: Z_CAM_UST,
     direksiyonR: 0.19, direksiyonIleri: 0.56, direksiyonAsagi: 0.36, kolonEgim: 0.34, maxKmh: 180, maxRpm: 5000,
@@ -657,9 +666,13 @@ if (vDis > 1.5) {
     ic.yKutu(0, 0, 0, 1.38, 0.56, 0.11, 0.04, sg, mS(0, 0.27, 0));
     for (const xh of [0.44, 0, -0.44]) ic.yKutu(0, 0, 0, 0.24, 0.13, 0.09, 0.03, sg, new THREE.Matrix4().makeTranslation(xh, 0, 0).multiply(mS(0, 0.64, -0.01)));
     ic.ayar('#201f1d', M.HALI);
-    ic.kutu(-0.78, 0.78, yTaban + 0.08, yTaban + 0.11, -2.08, -0.92);
+    ic.kutu(-0.81, 0.81, yTaban + 0.08, yTaban + 0.11, -2.09, -0.92); // bagaj tabanı yan panellerin altına kadar (arada yer görünmesin)
     ic.ayar('#1f2022', M.PLASTIK);
-    for (const s of [1, -1]) ic.kutu(s * 0.80, s * 0.855, yTaban + 0.08, BEL - 0.02, -2.08, -0.10); // arka kapı ve bagaj yan panelleri (ön kapı döşemesi kokpitten: kolçak, kol, hoparlör, ortam ışığı)
+    for (const s of [1, -1]) {
+      ic.kutu(s * 0.80, s * 0.855, yTaban + 0.04, BEL - 0.02, -2.09, -0.10); // arka kapı ve bagaj yan panelleri (ön kapı döşemesi kokpitten: kolçak, kol, hoparlör, ortam ışığı)
+      ic.kutu(s * 0.835, s * 0.892, yTaban - 0.005, BEL - 0.02, -0.112, -0.082); // B direği dibi: ön kapı döşemesinin arka ucu ile arka panel arasındaki dikey yarığı kapatır
+    }
+    ic.kutu(-0.81, 0.81, yTaban + 0.04, BEL + 0.012, -2.152, -2.088); // bagaj kapağının iç döşemesi (arka camın altı açıktı: stepne ve yer görünüyordu)
     ic.ayar('#bdb8ae', M.KUMAS);
     ic.kutu(-0.80, 0.80, 1.835, 1.85, -2.05, 0.62); // tavan döşemesi
     // A direğinde tutamaklar (iki yanda)
@@ -782,7 +795,8 @@ if (vDis > 1.5) {
   // ============================ 11) TEKERLER VE BİRLEŞİK AĞLAR ============================
   // 5. örnek stepne: aynı lastik ve jant (dönmez, fren diski/kaliperi gölgelendiricide gizlenir), dış yüzü arkaya bakar
   const uTek = { value: [new THREE.Vector4(0, 0, 1, 1), new THREE.Vector4(0, 0, 1, -1), new THREE.Vector4(0, 0, 1, 1), new THREE.Vector4(0, 0, 1, -1), new THREE.Vector4(0, 0, 1, 1)] };
-  const tekerM = kesifTekerMalzemesi(uTek, U, { adet: 5 });
+  // kabin kamerasında tekerin kabin hacmine (ayak boşluğu, bagaj yanı) giren parçası çizilmez; stepne (z < -2,2) kutunun dışında
+  const tekerM = kesifTekerMalzemesi(uTek, U, { adet: 5, kabin: { u: uKabinIc, x: kabinKutu.x, y: kabinKutu.y0, z0: kabinKutu.z0, z1: kabinKutu.z1 } });
   const tekerIM = new THREE.InstancedMesh(kesifTekerYigini(L).geometri({ sabit: true }), tekerM, 5);
   tekerIM.name = 'kesif_tekerler';
   const _m = new THREE.Matrix4();
@@ -843,7 +857,7 @@ if (vDis > 1.5) {
     karSurusAyarla(teker = 0, sicrama = 0) { U.uKarTeker.value = Math.max(0, Math.min(1, teker)); U.uKarSicrama.value = Math.max(0, Math.min(1, sicrama)); },
     silecekAyarla,
     farlar(acik, guc = 1) { const a = !!acik; lamba.guncelle({ far: a ? guc : 0, stop: a, plaka: a, ic: a }); uSabit.value.x = a ? 1.8 + 0.4 * guc : 1.3; },
-    icGorunum(acik) { uCamIc.value = acik ? 0.24 : 1.0; icSon.icGorunum(!!acik); },
+    icGorunum(acik) { uCamIc.value = acik ? 0.24 : 1.0; uKabinIc.value = acik ? 1 : 0; icSon.icGorunum(!!acik); },
     kabinGoz(v) { return v.set(GOZ[0], GOZ[1], GOZ[2]).applyMatrix4(grup.matrixWorld); },
     kabinBak(v, aci = 0, egim = 0) { return v.set(GOZ[0] + Math.sin(aci) * 10, GOZ[1] - 0.12 + egim * 10, GOZ[2] + Math.cos(aci) * 10).applyMatrix4(grup.matrixWorld); },
     tekerDunya(i, v, ytler) { const [x, z] = TEK[i]; return v.set(x, (ytler?.[i] ?? R) - R + 0.05, z).applyMatrix4(grup.matrixWorld); },
