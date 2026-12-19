@@ -129,5 +129,44 @@ for (const tur of ['cayir', 'toprak']) {
   console.log(`   %32 iniş, pedalsız (12 sn)  karda 4H: ${(iH * 3.6).toFixed(0)} km/sa · karda 4L: ${(iL * 3.6).toFixed(0)} km/sa · buzda 4L: ${(iB * 3.6).toFixed(0)} km/sa`);
   kontrol('4L kontrollü iniş: karda 4–10 km/sa (durmaz), 4H hızlanır, buzda tutamaz', iL * 3.6 >= 4 && iL * 3.6 <= 10 && iH > iL * 2 && iB > iL * 1.5, `4L ${(iL * 3.6).toFixed(0)} · 4H ${(iH * 3.6).toFixed(0)} · buzda ${(iB * 3.6).toFixed(0)} km/sa`);
 }
+// 10) Keskin basamak (kasaba: bordür 0,15 m; yol kenarı ~0,42 m; kaldırımın dış kenarı ~0,61 m). Araç kenara çarpınca havaya
+//     fırlamamalı: gövde kenarın üst düzeyinden en çok bir karış yükselir, yüksek kenarda hız keser; alçak bordürde hız kaybı yok.
+{
+  const basamak = (h, kmh, aci = 0) => { // sürücü gazı bırakmaz: kenara sabit hızla gelir, çıktıktan sonra da aynı hızı arar
+    const y = (x, z) => (z >= 20 ? h : 0);
+    const s = new AraziSurus(zeminKur({ y, tur: 'asfalt' }), dizin, { x: 0, z: 0, yon: aci });
+    s.oz.R = 0.47; s.sifirla(); s.hiz = kmh / 3.6;
+    let enYuk = 0, hava = 0, enDusuk = 1e9;
+    for (let t = 0; t < 9; t += DT) {
+      s.guncelle(DT, { gaz: s.hiz < kmh / 3.6 });
+      if (s.z > 14) { enYuk = Math.max(enYuk, s.y - h); if (s.temas === 0) hava += DT; }
+      if (s.z > 17 && s.z < 27) enDusuk = Math.min(enDusuk, s.hiz * 3.6);
+    }
+    return { enYuk, hava, enDusuk, cikti: s.z > 27 };
+  };
+  for (const [h, kmh, aci, enYukSinir, hizAlt, hizUst] of [
+    [0.15, 40, 0, 0.05, 36, 40], [0.15, 70, 0.5, 0.05, 63, 70],          // bordür: hız kaybı yok denecek kadar
+    [0.42, 40, 0, 0.16, 14, 36], [0.42, 70, 0.5, 0.36, 25, 66],          // yol kenarı: sarsar, hız keser
+    [0.61, 20, 0, 0.10, 1, 12], [0.61, 40, 0, 0.10, 1, 22], [0.61, 70, 0, 0.12, 2, 38], [0.61, 70, 0.6, 0.16, 2, 45], // kaldırımın dış kenarı: çarpma (ama çıkar)
+  ]) {
+    const o = basamak(h, kmh, aci);
+    const ad = `basamak ${(h * 100).toFixed(0)} cm · ${kmh} km/sa${aci ? ' çapraz' : ''}: fırlamaz, çıkar`;
+    kontrol(ad, o.cikti && o.enYuk <= enYukSinir && o.hava <= 0.35 && o.enDusuk >= hizAlt && o.enDusuk <= hizUst,
+      `gövde +${(o.enYuk * 100).toFixed(0)} cm (≤ ${(enYukSinir * 100).toFixed(0)}) · havada ${(o.hava * 1000).toFixed(0)} ms · en düşük hız ${o.enDusuk.toFixed(0)} km/sa${o.cikti ? '' : ' · ÇIKAMADI'}`);
+  }
+  // kenardan aşağı düşüş (0,61 m): yere oturur, geri sekmez
+  {
+    const y = (x, z) => (z >= 20 ? -0.61 : 0);
+    const s = new AraziSurus(zeminKur({ y, tur: 'asfalt' }), dizin, { x: 0, z: 0, yon: 0 });
+    s.oz.R = 0.47; s.sifirla(); s.hiz = 40 / 3.6;
+    let indi = false, sekme = 0;
+    for (let t = 0; t < 6; t += DT) {
+      s.guncelle(DT, {});
+      if (s.z > 24 && s.temas > 0) indi = true;
+      if (indi) sekme = Math.max(sekme, s.y + 0.61);
+    }
+    kontrol('0,61 m kenardan iniş: yere oturur (sekme ≤ 8 cm)', indi && sekme <= 0.08, `sekme ${(sekme * 100).toFixed(0)} cm · hız ${(s.hiz * 3.6).toFixed(0)} km/sa`);
+  }
+}
 console.log(hata ? `TOPLAM: ${hata} hata` : 'TOPLAM: hata yok');
 process.exit(hata ? 1 : 0);

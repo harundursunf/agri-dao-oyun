@@ -460,6 +460,8 @@ export const ARAZI = {
   tampon: 420,      // tampon lastiği sertliği (yumuşak, sönümlü: vurunca fırlatmaz)
   viraj: 7.5,       // viraj demiri (1/s²): aynı dingildeki iki tekerin sıkışma farkına karşı koyar (yatış azalır)
   lastikSure: 0.03, // lastik + yaysız kütle süzgeci (sn): yüksek hızda küçük tümsekler tekere olduğu gibi geçmez
+  basEsik: 0.2,     // keskin basamak eşiği (m): bundan yüksek dik kenar (kaldırımın dış kenarı, yol kenarı, set) çarpma sayılır
+  basCikis: 1.5,    // basamağa çarpan tekerin üstüne tırmanma hızı (m/s; hızla biraz artar): gövde yukarı fırlamaz
   Ip: 1.75, Ir: 0.42, hAgirlik: 0.62, // eğim/yatış eylemsizliği (m²) ve ağırlık merkezi yüksekliği
   batma: 0.12,      // tam çamurda batma (m)
 };
@@ -479,7 +481,7 @@ export class AraziSurus extends Surus {
     const o = this.oz;
     this.vy = 0; this.egimHiz = 0; this.yatisHiz = 0;
     this.darbe = 0; // tampon lastiğine vuruş şiddeti (ses için; kip okur ve sıfırlar)
-    this.tk = o.tekerler.map(([wx, wz]) => ({ wx, wz, yt: o.R, c: 0, zY: 0, zYOnce: null, zSuz: null, temas: true, bat: 0, camur: 0, tur: 'asfalt' }));
+    this.tk = o.tekerler.map(([wx, wz]) => ({ wx, wz, yt: o.R, c: 0, zY: 0, zYOnce: null, zSuz: null, temas: true, bat: 0, camur: 0, tur: 'asfalt', px: null, pz: 0, yHam: 0, bas: 0 }));
     this.havaSure = 0; // dört teker de havadayken geçen süre (sn)
     // yerine otur: zemine göre eğim/yatış ve yükseklik, sonra yaylar dengeye gelsin
     const yuzey = (px, pz) => (this.zemin.yuzeyY ? this.zemin.yuzeyY(px, pz) : this.zemin.yolY(px, pz));
@@ -505,7 +507,36 @@ export class AraziSurus extends Surus {
       t.tur = tur; t.camur = cam;
       const dm = camurDerinlik(cam); // çamur katmanı: teker onun içine batar, altındaki zemine inmez
       t.bat += (Math.min(dm, o.batma * cam * (1 + this.patinaj * 0.6)) - t.bat) * Math.min(1, dt * 3); // yavaşça batar, çıkınca kalkar
-      const ham = yuzey(px, pz) + puruz(px, pz, (ZEMIN[tur] ?? ZEMIN.asfalt).puruz) + dm - t.bat;
+      // Keskin basamak (kasabada kaldırımın dış kenarı ~0,6 m, yol kenarı ~0,4 m: yükseklik bir anda değişir). Teker bunu
+      // olduğu gibi görürse yay ve tampon lastiği bir karede yarım metre sıkışmış sayılır, gövde metrelerce havaya fırlar
+      // (40 km/sa'te 0,6 m'lik kenarda 2,3 m, 70 km/sa'te 7 m ölçüldü). Gerçekte bu bir çarpmadır: araç hız keser, teker
+      // kenara tırmanır. Kare içindeki yükselişin basamak mı yokuş mu olduğu ikiye bölerek aranır (yalnız yükseliş büyükse:
+      // dört ek örnek); basamaksa fazlası tekere zamanla verilir (bas: tekerin henüz tırmanmadığı pay) ve araç hız keser.
+      // 0,2 m'den alçak kenarlar (bordür 0,15 m) eskisi gibi: yay karşılar.
+      const yHam = yuzey(px, pz);
+      if (t.px !== null && o.basEsik > 0) {
+        const artis = yHam - t.yHam, yol = Math.hypot(px - t.px, pz - t.pz);
+        if (artis > o.basEsik && artis < 3 && yol < 2.5 && yol > 1e-5) {
+          let ax = t.px, az = t.pz, ay = t.yHam, bx = px, bz = pz, by = yHam;
+          for (let i = 0; i < 4; i++) {
+            const mx = (ax + bx) / 2, mz = (az + bz) / 2, my = yuzey(mx, mz);
+            if (by - my >= my - ay) { ax = mx; az = mz; ay = my; } else { bx = mx; bz = mz; by = my; }
+          }
+          // havadaysa: teker kenarın üstünden geçtiyse çarpma yok; altında kaldıysa yalnız altta kalan pay
+          const alt = t.temas ? ay : Math.max(ay, this.y + t.wz * Math.sin(this.egim) + t.wx * Math.sin(this.yatis) - o.sarkma);
+          const bas = by - alt;
+          if (bas > o.basEsik) {
+            t.bas += bas - 0.1; // ilk 10 cm'yi yay hemen karşılar (bordür gibi), kalanına tırmanır
+            const v = Math.hypot(this.hiz, this.yanalHiz);
+            const sert = Math.min(0.7, ((bas - 0.18) / 0.5) ** 2) * Math.min(1, v / 6); // 0,3 m: hafif, 0,6 m: duvara çarpar gibi
+            this.hiz *= 1 - 0.5 * sert; this.yanalHiz *= 1 - 0.5 * sert; // teker başına (ön iki teker birlikte vurur)
+            if (sert * v > 0.5) { this.darbe = Math.max(this.darbe, Math.min(1, 0.35 + sert)); this.sonDarbe = Math.max(this.sonDarbe, Math.min(3, sert * v / 3)); }
+          }
+        }
+      }
+      t.px = px; t.pz = pz; t.yHam = yHam;
+      if (t.bas > 0) t.bas = Math.max(0, t.bas - (o.basCikis + 0.04 * Math.abs(this.hiz)) * dt);
+      const ham = yHam - t.bas + puruz(px, pz, (ZEMIN[tur] ?? ZEMIN.asfalt).puruz) + dm - t.bat;
       // lastik ve yaysız kütle alçak geçiren süzgeç gibi davranır: yavaşken zemini olduğu gibi izler, hızlıyken küçük (kısa)
       // tümseklerin üstünden geçer. Bu olmadan yüksek hızda pürüz amortisörü hep sıkışma yönünde zorluyor (yer tekeri
       // aşağı çekemez), gövde yukarı pompalanıp havalanıyordu.
