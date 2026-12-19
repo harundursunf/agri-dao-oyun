@@ -55,6 +55,10 @@ const SAHNELER = {
   'orman-yan': { av: true, konum: [10735, 11290, 0.6], kam: [6.5, 1.5, 1.0, 0, 1.1, 0], bekle: 1500 },
   'orman-agac': { av: true, konum: [10735, 11290, 0.6], kam: [-3.5, 1.7, -7, 0, 3.5, 12], bekle: 1500 },
   'orman-genis': { av: true, konum: [10735, 11290, 0.6], kam: [-8, 5, -16, 0, 2.5, 10], bekle: 1500 },
+  'orman-ic': { av: true, konum: [12025, 11130, 0.3], takip: true, bekle: 5000 },          // orman içi (eğimli, ağaçlı)
+  'orman-ic-yan': { av: true, konum: [12025, 11130, 0.3], kam: [6.5, 1.6, -2.0, 0, 1.2, 1.5], bekle: 1500 },
+  'orman-ic2': { av: true, konum: [11265, 11320, 1.2], kam: [-3.0, 2.2, -8.5, 0, 1.6, 6], bekle: 5000 },
+  'orman-dal': { av: true, konum: [10735, 11290, 0.6], kam: [-9, 2.4, 13, -14, 5.5, 25], bekle: 1500 }, // açıklığın kenarındaki çam, yakından
   'genis': { konum: DENEME, kam: [-9, 4.5, -16, 0, 1.5, 6] },
   'gece-arka': { konum: DENEME, takip: true },                                   // gece: MEVSIM= HAVA=kar SAAT=22
   'gece-on': { konum: DENEME, kam: [3.6, 1.6, 7.5, 0, 0.9, 0.5] },

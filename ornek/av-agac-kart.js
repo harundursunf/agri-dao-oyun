@@ -62,14 +62,16 @@ export function camKartGeometrisi(n = 3, ayrinti = 1) {
   return g;
 }
 
-// uzak: iki çapraz dik kart (yarıçap R, boy H), uv tüm dokuyu kaplar; normaller yarıküre (taç gibi aydınlanır)
-export function camUzakKartGeometrisi(R = CAM_BOY * 0.32, H = CAM_BOY * 1.08) {
+// uzak: iki çapraz dik kart (yarıçap R, boy H), uv tüm dokuyu kaplar; normaller yarıküre (taç gibi aydınlanır).
+// yatik: normaller yataya yakın (yüzey normaline bakan kar örtüsü tutmaz): kar, ağacın karlı dokusundan gelir (çam; yoksa
+// dokudaki dal karının üstüne bir kat daha biner, uzaktaki ağaç bembeyaz kesilir)
+export function camUzakKartGeometrisi(R = CAM_BOY * 0.32, H = CAM_BOY * 1.08, yatik = false) {
   const P = [], N = [], U = [], C = [], I = [];
   for (const [ax, az] of [[1, 0], [0, 1]]) {
     const b = P.length / 3;
     for (const [s, y, u, v] of [[-1, 0, 0, 0], [1, 0, 1, 0], [1, H, 1, 1], [-1, H, 0, 1]]) {
       P.push(ax * R * s, y, az * R * s); U.push(u, v); C.push(1, 1, 1);
-      const n = new THREE.Vector3(ax * s, 0.5 + (y / H) * 0.5, az * s).normalize(); N.push(n.x, n.y, n.z);
+      const n = new THREE.Vector3(ax * s, yatik ? 0.22 + (y / H) * 0.12 : 0.5 + (y / H) * 0.5, az * s).normalize(); N.push(n.x, n.y, n.z);
     }
     I.push(b, b + 1, b + 2, b, b + 2, b + 3);
   }

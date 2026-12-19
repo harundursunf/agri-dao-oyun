@@ -13,7 +13,7 @@
 import * as THREE from './lib/three.module.js';
 import { dokuEkle } from './stiller/ortak.js';
 import * as AG from './av-agac.js';
-import { ortamIsigi, AV_ORTAM, karLekesiEkle, AV_KAR } from './av-agac.js';
+import { ortamIsigi, AV_ORTAM, karLekesiEkle, AV_KAR, dalKariEkle } from './av-agac.js';
 import { hayvanlarKur } from './av-hayvan.js';
 import { kekliklerKur } from './av-kus.js';
 import { ayakIziKur } from './av-ayakizi.js';
@@ -41,7 +41,7 @@ export const AV_SAHASI = {
   x: ACIKLIK_M.x, z: ACIKLIK_M.z, sinir: IC,
 };
 
-const KIS_CIPLAK = 0.85; // kışın meşelerin bu oranı yapraksız (kalanında kuru kahve yaprak)
+const KIS_CIPLAK = 1.01; // kışın meşelerin bu oranı yapraksız (hepsi: karlı ormanda yapraklı taç yaz ağacı gibi duruyordu)
 const H = (x, z, t) => { let h = Math.imul((Math.floor(x * 3.1) | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((Math.floor(z * 2.7) | 0) + t * 7919, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 const sn = (x, z, o) => { const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, a = H(i, j, o), b = H(i + 1, j, o), c = H(i, j + 1, o), d = H(i + 1, j + 1, o), su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v); return a + (b - a) * su + (c - a) * sv + (a - b - c + d) * su * sv; };
 const fbm = (x, z, o = 0) => sn(x / 150, z / 150, o) * 0.55 + sn(x / 55, z / 55, o + 3) * 0.3 + sn(x / 20, z / 20, o + 7) * 0.15;
@@ -399,6 +399,7 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
   let mevsim = null, kis = false, sonLod = { x: 1e9, z: 1e9, yon: 0, fov: 0, t: 0 };
   const tonRenk = { kavak: new THREE.Color(), mese: new THREE.Color(), cali: new THREE.Color() };
   let yaprakKart = null; // { m: malzeme, yaz, guz } (fotoğraf yaprak kartları kurulunca)
+  let camUzak = null; // { m: uzak çam malzemesi, yaz, kar: karsız / karlı ağaç dokusu, karli }
   let caliHucre = null; // çalı kartı atlas hücresi (örnek başına; fotoğraf çalı kartları kurulunca)
   function mevsimUygula(m) {
     mevsim = m; kis = m === 'kis';
@@ -686,11 +687,15 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
   // ---------- fotoğraf dal kartlı çamlar (CC0, av-agac-kart.js): dal dokuları gelince düşük çokgenli çamın yerine geçer ----------
   (async () => {
     const atlas = await dalAtlasi(); if (!atlas) return;
-    const kartM = karLekesiEkle(ortamIsigi(sallaEkle(kartAlfa(dokuEkle(std({ map: atlas.tex, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.92 }), [[3, 0.05]], { havaTur: 'genel' }), atlas.n, 512 * atlas.n, 512), 0.0011, 5), 1.25));
+    const kartM = dalKariEkle(karLekesiEkle(ortamIsigi(sallaEkle(kartAlfa(dokuEkle(std({ map: atlas.tex, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.92 }), [[3, 0.05]], { havaTur: 'genel' }), atlas.n, 512 * atlas.n, 512), 0.0011, 5), 1.25)), 512 * atlas.n, 512); // kışın dallarda kar öbekleri
     kartM.alphaToCoverage = !mobil;
     // çekirdek: eski düşük çokgenli çamın tacı, %78'e daraltılmış (kartların arası dolu ve koyu görünür); gövde kabuk dokulu
     const cekirdekGeo = AG.camGeometrisi(ayr, false).scale(0.6, 1, 0.6), kartGeo = camKartGeometrisi(atlas.n, ayr);
     { const c = cekirdekGeo.attributes.color; for (let i = 0; i < c.array.length; i++) c.array[i] *= 0.32; } // çekirdek gölgeli iç gibi koyu
+    { // normaller aşağı-dışa: çekirdek üstten ışık ve kar almaz (dalların arasından yeşil-beyaz düz yüzeyler görünmesin)
+      const nr = cekirdekGeo.attributes.normal;
+      for (let i = 0; i < nr.count; i++) { const x = nr.getX(i), z = nr.getZ(i), L = Math.hypot(x, z) || 1; nr.setXYZ(i, (x / L) * 0.8, -0.6, (z / L) * 0.8); }
+    }
     const [cR, cN, mR, mN] = await Promise.all([doku('cam_kabuk_renk'), doku('cam_kabuk_normal', { renk: false }), doku('mese_kabuk_renk'), doku('mese_kabuk_normal', { renk: false })]);
     const kabukDoku = (map, nm) => (map ? karLekesiEkle(ortamIsigi(dokuEkle(std({ map, normalMap: mobil ? null : nm, roughness: 0.95 }), [[3, 0.04]], { havaTur: 'genel' }), 1.2)) : kabukM);
     const camKabukM = kabukDoku(cR, cN), meseKabukM = kabukDoku(mR, mN);
@@ -700,11 +705,16 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
     const HU = globalThis.__agridaHavaU, k0 = HU?.kar.value ?? 0, i0 = HU?.islaklik.value ?? 0;
     if (HU) { HU.kar.value = 0; HU.islaklik.value = 0; }
     const uzakTex = uzakDokuCiz(ctx.renderer, [[govdeGeo, camKabukM], [cekirdekGeo, ignelikM], [kartGeo, kartM]]);
+    // karlı sürümü: dallardaki kar öbekleriyle (uzak ağaç yakındakiyle aynı görünür); kar kalınlığına göre seçilir (kare)
+    if (HU) HU.kar.value = 1;
+    const uzakTexKar = HU ? uzakDokuCiz(ctx.renderer, [[govdeGeo, camKabukM], [cekirdekGeo, ignelikM], [kartGeo, kartM]]) : uzakTex;
     if (HU) { HU.kar.value = k0; HU.islaklik.value = i0; }
+    camUzak = { yaz: uzakTex, kar: uzakTexKar, karli: false };
     const uzakM = karLekesiEkle(ortamIsigi(kartAlfa(dokuEkle(std({ map: uzakTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95 }), [[3, 0.04]], { havaTur: 'genel' }), 0, 256, 512), 1.25));
     const T0 = TURLER[0], eski = [...T0.yakin, T0.uzak];
     T0.yakin = [ornekli(govdeGeo, camKabukM, YKAP(0), 'av_cam', true), ornekli(cekirdekGeo, ignelikM, YKAP(0), 'av_cam_tac', true), ornekli(kartGeo, kartM, YKAP(0), 'av_cam_kart', true)];
-    T0.uzak = ornekli(camUzakKartGeometrisi(), uzakM, sayTur[0], 'av_cam_uzak');
+    T0.uzak = ornekli(camUzakKartGeometrisi(undefined, undefined, true), uzakM, sayTur[0], 'av_cam_uzak');
+    camUzak.m = uzakM;
     for (const m of eski) { grup.remove(m); m.geometry.dispose(); }
     // yapraklı ağaçlar (kavak, meşe): taç çekirdeği + yaprak demeti kartları; uzakta aynı ağacın dokusu; sonbaharda güz dokusu
     const [yYaz, yGuz] = await Promise.all([doku('yaprak_mese_yaz.png', { tekrar: false }), doku('yaprak_mese_guz.png', { tekrar: false })]);
@@ -755,6 +765,7 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
         lodYaz(kamera); sonLod = { x: kamera.position.x, z: kamera.position.z, yon, fov: kamera.fov, t: sim };
       }
       AV_KAR.value = { kis: 1850, ilkbahar: 2210, sonbahar: 2260, yaz: 2310 }[mevsim] ?? 2310;
+      if (camUzak?.m) { const karli = (globalThis.__agridaHavaU?.kar.value ?? hd?.karKalinlik ?? 0) > (camUzak.karli ? 0.3 : 0.45); if (karli !== camUzak.karli) { camUzak.karli = karli; camUzak.m.map = karli ? camUzak.kar : camUzak.yaz; } }
       ayakIzi.karYagiyor(hd?.tur === 'kar' ? 1 : 0); ayakIzi.guncelle(dt); // izler solar; kar yağarken çabuk kapanır
       if (dM > 2300) { ses.ortam(false); return; }
       const arac = kipAd !== 'av' && kipAd !== 'yaya' && kipAd !== 'kayak';

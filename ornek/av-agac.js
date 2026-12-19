@@ -43,6 +43,48 @@ export function karLekesiEkle(m, taban = false) {
   m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'karL' + (taban ? 't' : '');
   return m;
 }
+// Kışın çam dallarına oturan kar (fotoğraf dal kartları): gerçek ladinde kar her dalın üstünde öbek öbek durur, iğne uçları
+// kenarlardan çıkar; ağaç koyu, mavimsi yeşile döner. Dalın dolu ortası dokunun bulanık (üst kat) saydamlığından bulunur:
+// orası karla dolar (iğne aralarını da kapatır), kenarlar yeşil kalır. Dünya konumlu gürültü öbekleri düzensizleştirir;
+// dal dibi (gölgede, üst dalın altında) az, ucu çok kar tutar (köşe rengi: av-agac-kart.js ton). Kar miktarı hava karıyla.
+// Uzaklaştıkça doku küçük katlardan okunur, bulanık saydamlık her yerde aynılaşır: öbek maskesi yerini düzgün bir kar
+// oranına bırakır (uzaktaki ağaç da karlı görünür, yeşile dönmez). en, boy: dokunun piksel ölçüsü (kat hesabı için)
+export function dalKariEkle(m, en = 1536, boy = 512) {
+  const eski = m.onBeforeCompile, anahtar = m.customProgramCacheKey?.bind(m);
+  m.onBeforeCompile = (s, r) => {
+    eski?.(s, r);
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      float dalKar = 0.0;
+      #ifdef USE_MAP
+      { float ka = smoothstep(0.08, 0.6, uHavaKar);
+        if (ka > 0.01) {
+          float dolu = texture2D(map, vMapUv, 3.2).a;
+          float gn = dkN(vDk.xz * 1.3 + vDk.y * 0.7 + 3.1), gn2 = dkN(vDk.xz * 5.0 - vDk.y * 2.0);
+          dalKar = smoothstep(0.34, 0.60, dolu * (0.58 + 0.7 * gn) + (gn2 - 0.5) * 0.16) * ka;
+          diffuseColor.a = max(diffuseColor.a, dalKar * smoothstep(0.28, 0.5, dolu));
+          vec2 dtx = vMapUv * vec2(${en.toFixed(1)}, ${boy.toFixed(1)}), dx = dFdx(dtx), dy = dFdy(dtx);
+          float uzakO = smoothstep(1.2, 3.2, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) + 1e-6));
+          dalKar = mix(dalKar, ka * (0.42 + 0.4 * gn), uzakO);
+        } }
+      #endif`)
+      .replace('#include <roughnessmap_fragment>', `{
+        float ka = smoothstep(0.08, 0.6, uHavaKar);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.50, 0.60, 0.60), ka);          // kışın iğneler koyu, mavimsi
+        #ifdef USE_COLOR
+        float dk = dalKar * (0.4 + 0.6 * smoothstep(0.4, 0.95, vColor.r));
+        vec3 dkR = vec3(0.90, 0.93, 0.98) * (0.72 + 0.28 * vColor.r);
+        #else
+        float dk = dalKar; vec3 dkR = vec3(0.90, 0.93, 0.98);
+        #endif
+        diffuseColor.rgb = mix(diffuseColor.rgb, dkR, dk);
+        dkKarM = max(dkKarM, dk);
+      }
+      #include <roughnessmap_fragment>`);
+  };
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'dalKar2' + en;
+  return m;
+}
 export function rastgele(tohum) { let s = tohum >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const R = (h) => new THREE.Color(h);
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
