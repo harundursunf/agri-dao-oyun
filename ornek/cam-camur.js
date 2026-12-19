@@ -55,6 +55,7 @@ export function camCamurKur(model, { mobil = false } = {}) {
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace;
   const px = (x) => ((x - X0) / (X1 - X0)) * W, py = (s) => (1 - (s - S0) / (S1 - S0)) * H, mPx = W / (X1 - X0);
   const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.2, 0.14, 0.09), roughness: 0.45, metalness: 0, alphaMap: tex, transparent: true, depthWrite: true, alphaTest: 0.12, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  m.forceSinglePass = true; // saydam + çift yüzlü: three.js iki geçişte çizip her karede program denetler (telefonda boşa işlemci); tek düzlemde tek geçiş yeter
   m.onBeforeCompile = (s) => { // kalın çamur koyu ve mat, ince sıvanma açık ve ıslak
     s.fragmentShader = s.fragmentShader.replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
       vec2 ccP = vAlphaMapUv * vec2(90.0, 50.0), ccI = floor(ccP), ccF = fract(ccP); ccF = ccF * ccF * (3.0 - 2.0 * ccF);

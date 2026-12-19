@@ -92,6 +92,8 @@ roughnessFactor = mix(roughnessFactor, 0.04, kisBirik);`);
 const SUTUN = [-0.12, 0.12, 0.42, 0.80, 1.25, 1.85, 2.6];   // kaplama kenarından dışa (m)
 const PROFIL_Y = [0.0, 0.0, 0.58, 0.95, 1.0, 0.60, 0.0];     // kesit (en yüksek noktaya göre); 1. sütun: sürülmüş ince şerit
 const KIR_S = [0.9, 1.0, 0.95, 0.62, 0.30, 0.08, 0.0];       // yol tarafı kirli
+// telefon: 5 sütunlu sade kesit (sürülmüş şerit yok; yeniden kurulum ~%30 hafif)
+const SUTUN_M = [0.05, 0.45, 1.0, 1.65, 2.4], PROFIL_M = [0.0, 0.78, 1.0, 0.45, 0.0], KIR_M = [0.95, 0.85, 0.45, 0.1, 0.0];
 const gur = (a) => { const s = Math.sin(a * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
 const yumNoise = (t) => { const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f); return gur(i) * (1 - u) + gur(i + 1) * u; };
 const yumusak = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -140,6 +142,7 @@ if (uKarFotoVar > 0.5) {
 
   // kurma: bas() → her yol için yol(nk, kapW, yol) → bitir()
   let P = [], Y = [], Kr = [], I = [];
+  const SUT = mobil ? SUTUN_M : SUTUN, PRO = mobil ? PROFIL_M : PROFIL_Y, KIR = mobil ? KIR_M : KIR_S, ICS = mobil ? 0 : 1; // ICS: yol tarafındaki sabit sütun sayısı − 1
   return {
     mesh,
     bas() { P = []; Y = []; Kr = []; I = []; },
@@ -178,13 +181,13 @@ if (uKarFotoVar > 0.5) {
         for (let k = 0; k < n; k++) {
           const q = S[k], satir = P.length / 3, kay = (yumNoise(q.s / 3.1 + tohum + yan * 13) - 0.5) * 0.36; // sütunlar düz çizgi olmasın
           const genis = 0.78 + 0.5 * Math.min(1, h[k] / 0.6); // büyük yığın daha geniş
-          for (let c = 0; c < SUTUN.length; c++) {
-            const o = yan * (kapW + SUTUN[c] * (c > 1 ? genis : 1) + kay * (c > 1 ? 1 : 0.25)), px = q.x - q.tz * o, pz = q.z + q.tx * o;
+          for (let c = 0; c < SUT.length; c++) {
+            const o = yan * (kapW + SUT[c] * (c > ICS ? genis : 1) + kay * (c > ICS ? 1 : 0.25)), px = q.x - q.tz * o, pz = q.z + q.tx * o;
             const oyna = 0.78 + 0.44 * yumNoise(q.s / 2.7 + c * 13.7 + tohum + yan * 5); // sütun başına oynama (yuvarlak tümsekler)
-            const y = c === 1 ? Math.min(0.065, h[k] * 0.4) : PROFIL_Y[c] * h[k] * oyna;
-            P.push(px, yerY(px, pz) - 0.03 + y, pz); Y.push(y); Kr.push(KIR_S[c]);
+            const y = !mobil && c === 1 ? Math.min(0.065, h[k] * 0.4) : PRO[c] * h[k] * oyna;
+            P.push(px, yerY(px, pz) - 0.03 + y, pz); Y.push(y); Kr.push(KIR[c]);
           }
-          if (onceki >= 0 && (h[k] > 0 || h[k - 1] > 0)) for (let c = 0; c < SUTUN.length - 1; c++) {
+          if (onceki >= 0 && (h[k] > 0 || h[k - 1] > 0)) for (let c = 0; c < SUT.length - 1; c++) {
             const a0 = onceki + c, b0 = satir + c;
             if (yan > 0) I.push(a0, a0 + 1, b0, a0 + 1, b0 + 1, b0); else I.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1); // yüzler yukarı
           }

@@ -160,7 +160,7 @@ if (uKarFotoVar > 0.5 && ezKarM > 0.05) {
   function kabaDoldur(ci, cj) {
     const x = ci * KH, z = cj * KH, k = (mod(cj, K) * K + mod(ci, K)) * 4;
     const y = yuzey(x, z), c0 = zemin.camur?.(x, z) ?? 0;
-    if (!Number.isFinite(y) || !Number.isFinite(c0)) { kb[k + 3] = 0; uy[k >> 2] = 0; kr[k >> 2] = 0; eksik.set(k, [ci, cj]); return; } // boş: çizilmez
+    if (!Number.isFinite(y) || !Number.isFinite(c0)) { kb[k + 3] = 0; uy[k >> 2] = 0; kr[k >> 2] = 0; eksik.set(k, [ci, cj]); return false; } // boş: çizilmez
     eksik.delete(k);
     let kar = 1, cam = Math.max(0, Math.min(1, c0));
     if (dizin?.icinde(x, z) || zemin.engelMi?.(x, z) || zemin.yayaMi?.(x, z)) { kar = 0; cam = 0; }
@@ -173,6 +173,7 @@ if (uKarFotoVar > 0.5 && ezKarM > 0.05) {
     if (!Number.isFinite(kar)) kar = 0;
     uy[k >> 2] = kar > 0 ? 1 : 0; kr[k >> 2] = kar;
     kb[k] = y; kb[k + 1] = kar; kb[k + 2] = cam; kb[k + 3] = 1; // w: dolu (doldurulmamış nokta çizilmez); g: karYumusat yeniden yazar
+    return true;
   }
   function kabaMerkezle(x, z) {
     const yi = Math.round(x / KH) - K / 2, yj = Math.round(z / KH) - K / 2;
@@ -279,9 +280,9 @@ if (uKarFotoVar > 0.5 && ezKarM > 0.05) {
     // her karede (arazi kipi): pencere aracı izler
     guncelle(x, z) {
       if (!kabaMerkezle(x, z) && eksik.size) { // boş kalan noktaları karede en çok 64 tane yeniden dene
-        let n = 0; for (const [, [ci, cj]] of eksik) { kabaDoldur(ci, cj); if (++n >= 64) break; }
-        karYumusat();
-        kbT.needsUpdate = true;
+        // yalnız bir nokta gerçekten dolduysa yumuşat ve dokuyu gönder (veri hiç gelmeyen noktalar her karede iş çıkarmasın)
+        let n = 0, doldu = false; for (const [, [ci, cj]] of eksik) { if (kabaDoldur(ci, cj)) doldu = true; if (++n >= 64) break; }
+        if (doldu) { karYumusat(); kbT.needsUpdate = true; }
       }
       inceMerkezle(x, z);
       gonder();

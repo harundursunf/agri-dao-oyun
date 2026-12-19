@@ -67,13 +67,21 @@ export async function yolOrtuKur(sahne, zemin, { mobil = false, yolBul, R = mobi
   // görünen yüzey: köyde gorunurY yol kesitini (pay, banket inişi) zaten içerir; yoksa arazi + pay
   const ustY = (x, z, pay, ban) => (zemin.gorunurY ? Math.max(zemin.gorunurY(x, z), zemin.y(x, z)) : zemin.y(x, z) + pay * (1 - ban));
   let mx = 1e9, mz = 1e9, kuruluyor = false;
-  function kur(cx, cz) {
+  // Kurulum karelere bölünür: tek seferde yapılınca (yol tarama + doku ağı + kar yığınları) telefonda 150–250 ms'lik takılma
+  // oluyordu. Her birkaç ms'de bir araya girilir (çizim devam eder); ağ en sonda bir kerede değişir.
+  const DILIM = mobil ? 5 : 8, ara = () => new Promise((c) => setTimeout(c, 0));
+  async function kur(cx, cz) {
     mx = cx; mz = cz;
     const yollar = new Set();
-    for (let x = cx - R; x <= cx + R; x += 12) for (let z = cz - R; z <= cz + R; z += 12) { const r = yolBul(x, z, 6); if (r && r.yol.yuzey !== 'asfalt') yollar.add(r.yol); }
+    let t0 = performance.now();
+    for (let x = cx - R; x <= cx + R; x += 12) {
+      for (let z = cz - R; z <= cz + R; z += 12) { const r = yolBul(x, z, 6); if (r && r.yol.yuzey !== 'asfalt') yollar.add(r.yol); }
+      if (performance.now() - t0 > DILIM) { await ara(); t0 = performance.now(); }
+    }
     const P = [], U = [], C = [], K = [], I = [], SUT = [-1, -0.62, 0, 0.62, 1];
     seti.bas();
     for (const y of yollar) {
+      if (performance.now() - t0 > DILIM) { await ara(); t0 = performance.now(); }
       const nk = [];
       for (let i = 1; i < y.n.length; i++) { const [ax, az] = y.n[i - 1], [bx, bz] = y.n[i], L = Math.hypot(bx - ax, bz - az), k = Math.max(1, Math.ceil(L / 2)); for (let j = i === 1 ? 0 : 1; j <= k; j++) nk.push([ax + (bx - ax) * (j / k), az + (bz - az) * (j / k)]); }
       if (nk.length < 2) continue;
@@ -114,7 +122,7 @@ export async function yolOrtuKur(sahne, zemin, { mobil = false, yolBul, R = mobi
     const simdi = performance.now(), uzak = Math.hypot(kamera.position.x - mx, kamera.position.z - mz) >= 120;
     if (!uzak && !(mesh.geometry === bos && simdi - sonDeneme > 3000)) return;
     sonDeneme = simdi; kuruluyor = true; const x = kamera.position.x, z = kamera.position.z;
-    setTimeout(() => { try { kur(x, z); } finally { kuruluyor = false; } }, 0);
+    setTimeout(() => { kur(x, z).catch((h) => console.warn('yol dokusu kurulamadı', h)).finally(() => { kuruluyor = false; }); }, 0);
   };
   return { mesh, kur, seti };
 }

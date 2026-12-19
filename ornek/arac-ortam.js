@@ -91,7 +91,9 @@ export function havaOrtamIste(renderer, scene, mobil = false) {
   const hv = scene?.userData?.hava;
   if (!hv || !scene.fog?.color) return null;
   let d = DURUM.get(renderer);
-  if (!d) { d = { ...kubbeKur(), pmrem: new THREE.PMREMGenerator(renderer), hedef: null, anahtar: '', bekliyor: false, son: -1e9 }; DURUM.set(renderer, d); }
+  if (!d) { d = { ...kubbeKur(), pmrem: new THREE.PMREMGenerator(renderer), hedef: null, anahtar: '', bekliyor: false, son: -1e9, sayac: 0 }; DURUM.set(renderer, d); }
+  // durum (hava, ışık) 30 karede bir denetlenir: her karede anahtar dizgisi ve vektör hesabı yok (telefonda çöp birikmesin)
+  if (d.hedef && (d.sayac = (d.sayac + 1) % 30) !== 0) return d.hedef.texture;
   const g = hv.gunes;
   let yon = '';
   if (g) { g.getWorldPosition(_v); g.target.getWorldPosition(_w); _v.sub(_w).normalize(); yon = `${Math.round(Math.atan2(_v.x, _v.z) * 8 / Math.PI)},${Math.round(_v.y * 12)}`; }

@@ -174,6 +174,7 @@ if (vDis > 1.5) {
   const uCamIc = { value: 1.0 };
   const camM = new THREE.MeshPhysicalMaterial({ vertexColors: true, transparent: true, opacity: 1.0, roughness: 0.02, metalness: 0.0, depthWrite: false, side: THREE.DoubleSide });
   camM.userData.outlineParameters = { visible: false };
+  camM.forceSinglePass = true; // saydam + çift yüzlü malzemeyi three.js iki geçişte çizer ve her karede iki kez program denetler; düz camlarda tek geçiş yeter
   camM.onBeforeCompile = (sh) => {
     yerYansimasi(sh);
     sh.uniforms.uCamIc = uCamIc;
@@ -633,7 +634,10 @@ if (vDis > 1.5) {
   // ============================ 10) SİLECEKLER (ön cam düzleminde) ============================
   const silEs = new THREE.Vector3(0, CAM_YON.y, CAM_YON.x), silEx = new THREE.Vector3(1, 0, 0);
   const silEn = new THREE.Vector3().crossVectors(silEx, silEs).normalize();
-  const silecekIM = new THREE.InstancedMesh(silecekGeometrisi(az), temizIcM, 2);
+  // sileceklerin kendi malzeme nesnesi (aynı program): iç mekân ağıyla (örneksiz) paylaşılırsa her çizimde örnekli/örneksiz
+  // program değişimi denetlenir (telefonda boşa işlemci)
+  const silecekM = ayrintiMalzemesi(lamba.uL, uSabit);
+  const silecekIM = new THREE.InstancedMesh(silecekGeometrisi(az), silecekM, 2);
   silecekIM.name = 'kesif_silecekler'; silecekIM.frustumCulled = false; silecekIM.castShadow = !mobil;
   const _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _sp = new THREE.Vector3(), _sm = new THREE.Matrix4();
   function silecekAyarla(a = 0) {
@@ -684,7 +688,7 @@ if (vDis > 1.5) {
   const plakaMesh = new THREE.Mesh(plakaGeo, plakaMalz(plaka)); plakaMesh.name = 'kesif_plaka';
   grup.add(govde, ayrMesh, camMesh, plakaMesh, tekerIM, silecekIM);
   // ortam: [malzeme, güç (stüdyo/garaj: sahnenin ortamı), güç (oyunda: açık hava ortamı, gerçek parlaklıkta)]
-  havaOrtamBagla(govde, [[boyaM, 0.95, 1.0], [ayrM, 1.0, 2.2], [temizIcM, 0.9, 1.0], [camM, 2.2, 2.4], [tekerM, 0.85, 2.4]], { mobil, uHava: U.uOrtamHava });
+  havaOrtamBagla(govde, [[boyaM, 0.95, 1.0], [ayrM, 1.0, 2.2], [temizIcM, 0.9, 1.0], [silecekM, 0.9, 1.0], [camM, 2.2, 2.4], [tekerM, 0.85, 2.4]], { mobil, uHava: U.uOrtamHava });
 
   lamba.guncelle({});
   const donusAci = [0, 0, 0, 0];
