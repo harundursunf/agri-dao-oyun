@@ -43,7 +43,7 @@ const HAVA_HEDEF = {
   acik:    { bulut: 0.00, yagmur: 0.00, kar: 0.00, sis: 0.00, ruzgar: 0.22, gunesCarp: 1.00, ortamCarp: 1.00, pozCarp: 1.00, sisYogun: 2.6e-5, gokRenk: '#b8cde0', sisRenk: '#c6d3de' },
   bulutlu: { bulut: 0.72, yagmur: 0.00, kar: 0.00, sis: 0.15, ruzgar: 0.46, gunesCarp: 0.48, ortamCarp: 0.85, pozCarp: 0.88, sisYogun: 4.8e-5, gokRenk: '#9ba5b0', sisRenk: '#9fa9b4' },
   yagmur:  { bulut: 0.96, yagmur: 1.00, kar: 0.00, sis: 0.35, ruzgar: 0.88, gunesCarp: 0.26, ortamCarp: 0.72, pozCarp: 0.76, sisYogun: 9.5e-5, gokRenk: '#6f7b88', sisRenk: '#7c8692' },
-  kar:     { bulut: 0.78, yagmur: 0.00, kar: 1.00, sis: 0.28, ruzgar: 0.72, gunesCarp: 0.68, ortamCarp: 1.25, pozCarp: 0.96, sisYogun: 1.4e-4, gokRenk: '#cfd7e0', sisRenk: '#d4dce4' },
+  kar:     { bulut: 0.78, yagmur: 0.00, kar: 1.00, sis: 0.12, ruzgar: 0.72, gunesCarp: 0.68, ortamCarp: 1.25, pozCarp: 0.96, sisYogun: 1.4e-4, gokRenk: '#cfd7e0', sisRenk: '#d4dce4' },
   sis:     { bulut: 0.65, yagmur: 0.00, kar: 0.00, sis: 1.00, ruzgar: 0.14, gunesCarp: 0.52, ortamCarp: 0.92, pozCarp: 0.92, sisYogun: 1.15e-2, gokRenk: '#d3dbe2', sisRenk: '#d5dde4' },
 };
 
@@ -155,7 +155,7 @@ export function havaKur(ctx = {}, sec = {}) {
     let hedefSis = 2.6e-5;
     hedefSis += bulut * 2.4e-5;
     hedefSis += yagmurY * 6.5e-4;
-    hedefSis += karY * 8.5e-4;
+    hedefSis += karY * 2.4e-4; // kar yağışı: yakın çevre puslu, tepeler seçilir (dağlar ayrıca sisin üstüne çıkar: stiller/ortak.js arazi sisi)
     hedefSis += sisY * sisY * 1.15e-2; // yoğun sabah sisi (görüş ~85–140 m!)
     sisYogunluk = hedefSis;
 

@@ -144,6 +144,19 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         if (dkKarM > 0.01) roughnessFactor = mix(roughnessFactor, 0.90, dkKarM);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if (dkKarM > 0.01) totalEmissiveRadiance += vec3(0.14, 0.16, 0.19) * dkKarM${karFoto ? ' * (uKarFotoVar > 0.5 ? 0.3 : 1.0)' : ''};`); // fotoğraf karda ışık gölgeyi göstersin (düz parlama yok)
+    // Arazide yükseklik sisi: kameradan 200–2200 m yüksekteki yamaçlarda sis 12 kat seyrek. Karda, yağmurda ova puslu kalır,
+    // Ağrı Dağı ve çevre dağların yüksek kısımları sisin üstünde görünür (alçak yamaçlar ve ova sisin içinde).
+    if (havaTur === 'arazi') s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
+        {
+          float dkSisK = mix(1.0, 0.08, smoothstep(cameraPosition.y + 200.0, cameraPosition.y + 2200.0, vDk.y));
+          #ifdef FOG_EXP2
+            float fogFactor = 1.0 - exp(- fogDensity * fogDensity * dkSisK * dkSisK * vFogDepth * vFogDepth);
+          #else
+            float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
+          #endif
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+        }
+        #endif`);
     if (karNormal) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (dkKarM > 0.01 && uKarFotoVar > 0.5) { // kar dokusunun normali (zemin neredeyse yatay: teğet dünya x, ikiteğet dünya z)
           vec3 kn = texture2D(tKarFotoN, vDk.xz / 2.7).xyz * 2.0 - 1.0;
@@ -161,7 +174,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         if (dkTumsekK > 0.001) normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
     };
   }
-  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '') + havaTur + 'hv2' + (yolYeni ? 'y' : '') + (karFoto ? 'kf' : '') + (karNormal ? 'n' : '');
+  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '') + havaTur + 'hv2' + (yolYeni ? 'y' : '') + (karFoto ? 'kf' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's1' : '');
   return m;
 }
 
