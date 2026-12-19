@@ -19,7 +19,7 @@ try {
   const hatalar = [];
   s.on('pageerror', (e) => hatalar.push('pageerror: ' + e.message));
   s.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) hatalar.push('console: ' + m.text().slice(0, 200)); });
-  await s.goto(`http://localhost:${PORT}/?saat=12&gercekpara`); // sınırsız para kapalı (ekonomi.js)
+  await s.goto(`http://localhost:${PORT}/?saat=12`);
   await s.waitForFunction(() => /FPS/.test(document.getElementById('olcum')?.textContent ?? ''), null, { timeout: 120000 });
   const bt = s.locator('button', { hasText: /Başla|Oyna|Devam/ }).first(); if (await bt.count()) await bt.click({ force: true }).catch(() => {});
   await bekle(1000);

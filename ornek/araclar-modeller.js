@@ -76,9 +76,9 @@ export const GARAJ_RENKLERI = [
 export const ARAC_TURLERI = [
   {
     tur: 'sedan',
-    ad: 'Eski Tip Sedan',
-    etiket: 'Klasik',
-    aciklama: 'Doğubayazıt sokaklarının tanıdık 3 kutulu klasiği. Dengeli sürüş ve sağlam gövde.',
+    ad: 'Eski Taksi',
+    etiket: 'Taksi · eski',
+    aciklama: 'Doğubayazıt sokaklarının tanıdık 3 kutulu klasiği; başlangıç aracın. Taksicilik onunla yapılır; yeni taksi daha çok kazandırır.',
     varsayilanRenk: '#c44d2d',
     varsayilanPlaka: '04 AGR 04',
     surusAyar: { maxHiz: 29.5, ivme: 8.6, fren: 16.0, donus: 1.0, agirlik: 1080, yerdenYukseklik: 0.21, tekerYaricap: 0.34, aks: 2.58 },

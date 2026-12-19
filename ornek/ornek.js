@@ -949,7 +949,7 @@ async function basla() {
     const sehirKayit = kayitli?.tur === 'kesif' ? (yerelOku(SEHIR_ANAHTAR) ?? { tur: 'sedan' }) : kayitli;
     const ilkTur = sehirKayit?.tur !== 'kesif' && ctx.ekonomi.sahipMi(sehirKayit?.tur) ? sehirKayit.tur : 'sedan'; // sahip olunmayan araçla açılmaz
     aracUygula(ilkTur ?? 'sedan', sehirKayit?.renk, sehirKayit?.plaka); // garajda seçim yoksa varsayılan: iç mekânlı sedan (garajKayitOku)
-    if (kayitli?.tur === 'kesif' && ctx.arazi) ctx.kip.gec('arazi'); // son seçilen 4x4: oyun onun içinde açılır (başlangıç arabasının arkasındaki park yeri)
+    if (kayitli?.tur === 'kesif' && ctx.arazi && ctx.ekonomi.sahipMi('kesif')) ctx.kip.gec('arazi'); // son seçilen 4x4: oyun onun içinde açılır (başlangıç arabasının arkasındaki park yeri)
     garaj = garajKur(ctx, {
       // sahip olunmayan araç: seçilince satın alınır (bakiye yetmezse seçilmez; garajın kendi "Satın al" düğmesi de ctx.ekonomi'yi kullanır)
       sec: (tur, renk, plaka, ek) => {

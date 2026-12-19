@@ -1,4 +1,4 @@
-// Taksicilik: garajdaki taksiyle (ctx.d.araba.tur === 'taksi', 'arac' kipi) kasabada kaldırımda el kaldıran müşterileri al,
+// Taksicilik: eski taksiyle (sedan, baştan oyuncunun) ya da yeni taksiyle (ctx.d.araba.tur === 'taksi'; 'arac' kipi) kasabada kaldırımda el kaldıran müşterileri al,
 // istedikleri yere götür. Hedefler gerçek veriden: yerler.json'daki adlı yerler (otel, eczane, market, lokanta, resmî daireler…;
 // adı yoksa türü: "Cami", "Eczane") ya da yakın bir köy (koyler.js). Taksimetre: açılış + km; varınca ücret ve bahşiş
 // (sürüş memnuniyeti). Serbestken tepe lambası yanar. Rota mini haritada (ctx.yolAgi; oyunUi.etkinRota üzerinden).
@@ -7,7 +7,11 @@ import { AYAR } from './sahne.js';
 import { karakterOlustur } from './karakter.js';
 import { TL, KM, yonAdi, kartKur, dugme, isaretKur, rotaTakipKur, memnuniyetKur, odeme } from './meslek-ortak.js';
 
-const ACILIS = 45, KM_UCRET = 40; // ₺ (oyun içi)
+// Taksi işi iki araçla yapılır: başlangıçtaki eski taksi (sedan) ve sonradan alınan yeni taksi ('taksi'): yeni olan daha çok kazandırır
+const TAKSI_ARACLARI = {
+  sedan: { ad: 'Eski taksi', acilis: 30, kmUcret: 26 }, // yeni taksinin ~%65'i
+  taksi: { ad: 'Taksi', acilis: 45, kmUcret: 40 }, // ₺ (oyun içi)
+};
 const TUR_AD = {
   'hizmet:place_of_worship': 'Cami', 'hizmet:pharmacy': 'Eczane', 'hizmet:bus_station': 'Otobüs durağı', 'hizmet:fuel': 'Akaryakıt istasyonu',
   'hizmet:restaurant': 'Lokanta', 'hizmet:cafe': 'Kafe', 'hizmet:school': 'Okul', 'hizmet:post_office': 'PTT', 'hizmet:townhall': 'Belediye',
@@ -83,7 +87,8 @@ export function taksiKur(ctx, { sehir, yerler = [], bildir = () => {} } = {}) {
     rota.temizle();
     bildir(`Yolcu bindi · Hedef: ${h.ad}`);
   }
-  const taksimetre = () => ACILIS + KM_UCRET * (sefer?.mesafe ?? 0) / 1000;
+  const tarife = () => TAKSI_ARACLARI[d.araba?.tur] ?? TAKSI_ARACLARI.taksi;
+  const taksimetre = () => { const t = tarife(); return t.acilis + t.kmUcret * (sefer?.mesafe ?? 0) / 1000; };
   function birak(neden) {
     if (sefer) { const m = sefer.musteri; musteriSil(m); }
     sefer = null; rota.temizle(); isaret.gizle(); kart.gizle();
@@ -111,10 +116,10 @@ export function taksiKur(ctx, { sehir, yerler = [], bildir = () => {} } = {}) {
   }
 
   function guncelle(dt) {
-    const araba = d.araba, taksideyim = araba?.tur === 'taksi', surulen = ctx.kip.aktifAd === 'arac';
+    const araba = d.araba, taksideyim = !!TAKSI_ARACLARI[araba?.tur], surulen = ctx.kip.aktifAd === 'arac';
     if (taksideyim) lambaSar(araba.model);
     const aktif = taksideyim && surulen;
-    if (aktif !== aktifti) { aktifti = aktif; if (aktif) bildir('Taksi: SERBEST · kaldırımda el kaldıran müşterileri al (sarı halka)'); }
+    if (aktif !== aktifti) { aktifti = aktif; if (aktif) bildir(`${tarife().ad}: SERBEST · kaldırımda el kaldıran müşterileri al (sarı halka)`); }
     // taksi değişti ya da uzun süre araç dışı: sefer biter
     if (sefer && !taksideyim) birak('Yolcu indi (taksi değişti)');
     if (!taksideyim && ozetSure > 0) { ozetSure = 0; ozet = null; kart.gizle(); } // başka araca geçildi: özet kartı öbür mesleğin kartını örtmesin
