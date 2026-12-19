@@ -113,7 +113,8 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
   const karToz = karTozuKur(sahne, { mobil }); // karda tekerden yükselen kar tozu bulutu (hız ve patinajla artar)
   const aSes = araziSesKur(ctx.ses);
   camurOrtuKur(sahne, zemin, { mobil }).catch((h) => console.warn('çamur örtüsü kurulamadı', h));
-  yolOrtuKur(sahne, zemin, { mobil, yolBul: (x, z, p) => ctx.koyler?.yolBul?.(x, z, p) ?? null }).catch((h) => console.warn('yol dokusu kurulamadı', h)); // köy toprak yolları her yerde fotoğraf dokulu
+  let yolOrtu = null; // köy toprak yolu örtüsü + kar yığınları (araç yığını ezer: seti.ezik)
+  yolOrtuKur(sahne, zemin, { mobil, yolBul: (x, z, p) => ctx.koyler?.yolBul?.(x, z, p) ?? null }).then((y) => { yolOrtu = y; }).catch((h) => console.warn('yol dokusu kurulamadı', h)); // köy toprak yolları her yerde fotoğraf dokulu
   const tekerIz = ayakIziKur(sahne, zemin, { mobil, turler: ['teker'], ad: 'arazi_teker_izleri' });
   let ez = null; try { ez = ezilenZeminKur(ctx, { mobil, yolBul: (x, z, p) => ctx.koyler?.yolBul?.(x, z, p) ?? null }); } catch (h) { console.warn('ezilen zemin kurulamadı', h); }
   const sonIz = [null, null, null, null], camurYuk = [0, 0, 0, 0];
@@ -414,6 +415,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
       }
 
       s.guncelle(dt, g.basili);
+      yolOrtu?.seti.ezik(s.x, s.z);
       if (s.sonDarbe > 0) kam.darbe(s.sonDarbe);
       if (s.darbe > 0.3) kam.darbe(s.darbe * 0.8);
       // çamura saplanmadan önceki sağlam konumlar

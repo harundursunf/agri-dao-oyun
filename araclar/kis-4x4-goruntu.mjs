@@ -63,6 +63,9 @@ const SAHNELER = {
   'orman-yol-takip': { av: true, konum: [10617.7, 11112.6, -0.33], takip: true, bekle: 1500 },
   'orman-yol-surus': { av: true, konum: [10617.7, 11112.6, -0.33], sur: 3500, kam: [-4.6, 3.1, -6.8, 0.3, 0.9, 2.0] },
   'orman-yol2': { av: true, konum: [10591.5, 12355.0, 1.05], kam: [-4.6, 3.1, -6.8, 0.3, 0.9, 2.0], bekle: 5000 },
+  // yol kenarındaki kar yığınına çıkmış araç (yığın yalnız görüntü: araç içine gömülmüş görünmemeli)
+  'set-a': { av: true, konum: [10592.9, 12352.6, 0.85], kam: [3.6, 1.7, -6.5, 0, 0.8, 1.0], bekle: 2500 },
+  'set-b': { av: true, konum: [10590.1, 12357.4, 1.25], kam: [-3.6, 1.7, -6.5, 0, 0.8, 1.0], bekle: 2500 },
   'genis': { konum: DENEME, kam: [-9, 4.5, -16, 0, 1.5, 6] },
   'gece-arka': { konum: DENEME, takip: true },                                   // gece: MEVSIM= HAVA=kar SAAT=22
   'gece-on': { konum: DENEME, kam: [3.6, 1.6, 7.5, 0, 0.9, 0.5] },

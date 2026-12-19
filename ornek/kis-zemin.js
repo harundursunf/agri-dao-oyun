@@ -92,8 +92,10 @@ roughnessFactor = mix(roughnessFactor, 0.04, kisBirik);`);
 const SUTUN = [-0.12, 0.12, 0.42, 0.80, 1.25, 1.85, 2.6];   // kaplama kenarından dışa (m)
 const PROFIL_Y = [0.0, 0.0, 0.58, 0.95, 1.0, 0.60, 0.0];     // kesit (en yüksek noktaya göre); 1. sütun: sürülmüş ince şerit
 const KIR_S = [0.9, 1.0, 0.95, 0.62, 0.30, 0.08, 0.0];       // yol tarafı kirli
-// telefon: 5 sütunlu sade kesit (sürülmüş şerit yok; yeniden kurulum ~%30 hafif)
-const SUTUN_M = [0.05, 0.45, 1.0, 1.65, 2.4], PROFIL_M = [0.0, 0.78, 1.0, 0.45, 0.0], KIR_M = [0.95, 0.85, 0.45, 0.1, 0.0];
+// telefon: 5 sütunlu sade kesit (sürülmüş şerit yok; yeniden kurulum ~%30 hafif). Yuvarlak ve alçak: dik yüzlü, geniş kesit
+// 2 m'lik satırlarla düz gri bir levha gibi duruyordu (kullanıcı: "burası neden böyle")
+const SUTUN_M = [0.0, 0.5, 1.05, 1.7, 2.35], PROFIL_M = [0.0, 0.6, 1.0, 0.55, 0.0], KIR_M = [0.8, 0.42, 0.1, 0.0, 0.0];
+const EZIK_N = 28; // aracın yığını ezdiği son noktalar (halka; yığın oralarda yatık kalır)
 const gur = (a) => { const s = Math.sin(a * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
 const yumNoise = (t) => { const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f); return gur(i) * (1 - u) + gur(i + 1) * u; };
 const yumusak = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -101,13 +103,21 @@ const yumusak = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - 
 export function karSetiKur(sahne, { mobil = false } = {}) {
   karFotoYukle();
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 });
+  const uEzik = { value: Array.from({ length: EZIK_N }, () => new THREE.Vector3(0, 1e9, 0.001)) }; // x, z, yarıçap
+  let ezikI = 0, ezikX = 1e9, ezikZ = 1e9;
   m.onBeforeCompile = (s) => {
     s.uniforms.uHavaKar = HAVA_U.kar;
+    s.uniforms.uEzik = uEzik;
     s.uniforms.tKarFoto = KAR_FOTO.renk; s.uniforms.uKarFotoVar = KAR_FOTO.var;
     if (!mobil) s.uniforms.tKarFotoN = KAR_FOTO.normal;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aYuk;\nattribute float aKir;\nuniform float uHavaKar;\nvarying vec3 vKsW;\nvarying float vKir;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKir = aKir;\ntransformed.y -= aYuk * (1.0 - smoothstep(0.12, 0.75, uHavaKar)); // kar azken yığın alçak')
+      .replace('#include <common>', `#include <common>\nattribute float aYuk;\nattribute float aKir;\nuniform float uHavaKar;\nuniform vec3 uEzik[${EZIK_N}];\nvarying vec3 vKsW;\nvarying float vKir;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vKir = aKir;
+float ksEz = 0.0; // aracın geçtiği yerde yığın ezilir (yığın yalnız görüntü: araç içine gömülmüş görünmesin)
+for (int i = 0; i < ${EZIK_N}; i++) ksEz = max(ksEz, 1.0 - smoothstep(uEzik[i].z * 0.5, uEzik[i].z, distance(position.xz, uEzik[i].xy)));
+vKir = max(vKir, ksEz * 0.55);
+transformed.y -= aYuk * max(1.0 - smoothstep(0.12, 0.75, uHavaKar), ksEz * 0.94); // kar azken yığın alçak`)
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvKsW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -121,7 +131,7 @@ ${KAR_GLSL}`)
 diffuseColor.rgb = kisKarRengi(vKsW.xz);
 { // yoldan sıçrayan çamurlu su ve sürülmüş kar: yol tarafı gri-kahve lekeli, dışa doğru temiz
   float kn = ksN(vKsW.xz * 2.3) * 0.6 + ksN(vKsW.xz * 7.1 + 3.7) * 0.4;
-  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.50, 0.46, 0.42), clamp(vKir * (0.30 + 0.95 * kn), 0.0, 0.9));
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.56, 0.52, 0.48), clamp(vKir * (0.20 + 0.95 * kn), 0.0, 0.8));
 }`)
       .replace('#include <normal_fragment_maps>', mobil ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>
 if (uKarFotoVar > 0.5) {
@@ -131,7 +141,7 @@ if (uKarFotoVar > 0.5) {
   normal = normalize(kT * kn.x + kB * kn.y + normal * max(0.25, kn.z));
 }`);
   };
-  m.customProgramCacheKey = () => 'karSeti3' + (mobil ? 'm' : '');
+  m.customProgramCacheKey = () => 'karSeti4' + (mobil ? 'm' : '');
   const bos = new THREE.BufferGeometry();
   bos.setAttribute('position', new THREE.Float32BufferAttribute([0, -1e4, 0, 1, -1e4, 0, 0, -1e4, 1], 3));
   bos.setAttribute('aYuk', new THREE.Float32BufferAttribute([0, 0, 0], 1));
@@ -172,7 +182,11 @@ if (uKarFotoVar > 0.5) {
           if (!ici(q.i) || kes(px, pz)) continue;
           const n1 = yumNoise(q.s / 6.5 + tohum + yan * 31), n2 = yumNoise(q.s / 2.6 + tohum * 3 + yan * 7);
           const kesik = yumusak(0.20, 0.33, yumNoise(q.s / 15 + tohum * 5 + yan * 3)); // yer yer birkaç metrelik kesik
-          h[k] = (0.16 + 0.46 * n1 + 0.28 * n2) * kesik;
+          h[k] = (0.16 + 0.46 * n1 + 0.28 * n2) * kesik * (mobil ? 0.8 : 1);
+          // yol yamaca oyulmuşsa (dış taraf yükseliyor) kar yamaca yaslanır: ayrı bir set olmaz (yoksa yamaçta geniş, yatık bir
+          // levha gibi duruyordu); aşağı inen yanda da alçak
+          const dx = yan * (kapW + 2.4), dy = yerY(q.x - q.tz * dx, q.z + q.tx * dx) - yerY(q.x - q.tz * yan * kapW, q.z + q.tx * yan * kapW);
+          h[k] *= 1 - 0.75 * yumusak(0.35, 1.1, Math.abs(dy));
         }
         // engelle kesilen yerin iki yanı yumuşakça alçalsın (iki geçiş)
         for (let g = 0; g < 2; g++) for (let k = 1; k < n - 1; k++) if (h[k] > 0) h[k] = Math.min(h[k], (h[k - 1] + h[k + 1]) * 0.5 + 0.06);
@@ -180,7 +194,7 @@ if (uKarFotoVar > 0.5) {
         let onceki = -1;
         for (let k = 0; k < n; k++) {
           const q = S[k], satir = P.length / 3, kay = (yumNoise(q.s / 3.1 + tohum + yan * 13) - 0.5) * 0.36; // sütunlar düz çizgi olmasın
-          const genis = 0.78 + 0.5 * Math.min(1, h[k] / 0.6); // büyük yığın daha geniş
+          const genis = 0.45 + 0.83 * Math.min(1, h[k] / 0.6); // büyük yığın daha geniş (alçak yığın dar: yerde geniş gri bir örtü gibi durmasın)
           for (let c = 0; c < SUT.length; c++) {
             const o = yan * (kapW + SUT[c] * (c > ICS ? genis : 1) + kay * (c > ICS ? 1 : 0.25)), px = q.x - q.tz * o, pz = q.z + q.tx * o;
             const oyna = 0.78 + 0.44 * yumNoise(q.s / 2.7 + c * 13.7 + tohum + yan * 5); // sütun başına oynama (yuvarlak tümsekler)
@@ -215,5 +229,10 @@ if (uKarFotoVar > 0.5) {
       mesh.geometry = g;
     },
     guncelle() { mesh.visible = HAVA_U.kar.value > 0.05; },
+    // araç (x, z)'den geçti: yığın orada ezilir (r m yarıçap); son EZIK_N nokta tutulur (≈ 36 m'lik iz), eskisi geri kabarır
+    ezik(x, z, r = 1.7) { // yarıçap araç genişliği kadar: yolun ortasından giden araç kenardaki yığına dokunmaz
+      if (Math.hypot(x - ezikX, z - ezikZ) < 1.2) return;
+      ezikX = x; ezikZ = z; uEzik.value[ezikI].set(x, z, r); ezikI = (ezikI + 1) % EZIK_N;
+    },
   };
 }
