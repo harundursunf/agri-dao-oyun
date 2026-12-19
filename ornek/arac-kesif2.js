@@ -9,7 +9,7 @@
 import * as THREE from './lib/three.module.js';
 import { toCreasedNormals } from './lib/jsm/utils/BufferGeometryUtils.js';
 import { C, aracIciKur, lambaMalzemesiKur, Ag } from './arac-ic.js';
-import { M, K, Yigin, ayrintiMalzemesi, ortamBagla, plakaYedekMalzeme, yerYansimasi } from './arac-ortak.js';
+import { M, K, Yigin, ayrintiMalzemesi, ortamBagla, plakaYedekMalzeme, yerYansimasi, yumusak } from './arac-ortak.js';
 import { kokpitKur } from './arac-kokpit.js';
 import { doku } from './varlik.js';
 import {
@@ -104,13 +104,14 @@ export function kesif2AraciOlustur({ mobil = false, renk = '#b5541c', plaka = '0
   g = max(g, DERZ(vKP.y - 0.598) * step(-1.045, vKP.z) * step(vKP.z, 0.985) * yan);
   g = max(g, DERZ(abs(vKP.x) - 0.845) * step(1.10, vKP.z) * ust);
   g = max(g, DERZ(vKP.z - 1.085) * step(abs(vKP.x), 0.845) * ust);
+  g = max(g, DERZ(vKP.z - 2.197) * step(abs(vKP.x), 0.845) * ust);
   g = max(g, DERZ(abs(vKP.x) - 0.835) * step(0.62, vKP.y) * step(vKP.y, 1.27) * arka);
   g = max(g, DERZ(length(vec2(vKP.z + 1.62, vKP.y - 1.13)) - 0.075) * step(vKP.x, 0.0) * yan);
   diffuseColor.rgb *= 1.0 - g * sonum * 0.85;
 }
 float kirOran = 0.0;`).replace('float cizgi(float d) { return 0.0; }', '');
     };
-    boyaM.customProgramCacheKey = () => 'agrida-kesif2-boya-v1';
+    boyaM.customProgramCacheKey = () => 'agrida-kesif2-boya-v2';
   }
   const ayrM = kesifAyrintiMalzemesi(lamba.uL, uSabit, U);
   const temizIcM = ayrintiMalzemesi(lamba.uL, uSabit);
@@ -139,6 +140,7 @@ float kirOran = 0.0;`).replace('float cizgi(float d) { return 0.0; }', '');
   const SEG = az ? 2 : 4;
 
   // ============================ 1) ALT GÖVDE: düz yan paneller, kaput, kare kemerler ============================
+  let kaputY = () => 1.25; // kaput yüzeyi yüksekliği (x, z): aşağıda kurulur
   {
     const yk = 0.58, rx = 0.59, ry = 0.63; // kemer: çıkış yüksekliği ve yay (pah 3 cm içeri: açıklık ~0.60)
     const hat = [
@@ -147,12 +149,35 @@ float kirOran = 0.0;`).replace('float cizgi(float d) { return 0.0; }', '');
       ...kemerYay(-AKS, R, rx, ry, yk), [-0.93, 0.53], [0.93, 0.53], ...kemerYay(AKS, R, rx, ry, yk), [2.19, 0.60],
     ];
     boya.geo(kirik(cek(hat, 2 * GX, { egim: 0.04, pah: BS, seg: SEG })));
-    // kaput ortası hafif kabarık (eğimli kaputa oturur) ve iki yanında havalandırma çıtaları
+    // kaput: tek parça yüzey (ayrı kutu değil). Derz çizgilerinin içindeki ızgara ağ kaputun eğimine oturur: enine hafif bombe +
+    // ortada yumuşak omuzlu, öne doğru daralan güç kabartısı; kenarlarda ve uçlarda sıfıra iner (düz gövdeyle dikişsiz birleşir)
     const kEgim = Math.atan2(1.255 - 1.175, 2.22 - 1.10);
+    const Z_K0 = 1.10, Z_K1 = 2.195, X_K = 0.845;
+    const kaputDuz = (z) => 1.175 + (2.22 - z) * Math.tan(kEgim) + BS / Math.cos(kEgim);
+    const kaputEk = (x, z) => {
+      const uc = yumusak(Z_K0, Z_K0 + 0.10, z) * (1 - yumusak(Z_K1 - 0.14, Z_K1, z));
+      const bombe = 0.010 * (1 - (x / X_K) ** 2) * uc;
+      const w = 0.43 - 0.11 * (z - Z_K0) / (Z_K1 - Z_K0);
+      const kabarti = 0.021 * (1 - yumusak(w - 0.11, w + 0.11, Math.abs(x))) * yumusak(Z_K0 + 0.02, Z_K0 + 0.26, z) * (1 - yumusak(Z_K1 - 0.40, Z_K1 - 0.03, z));
+      return 0.0015 + bombe + kabarti;
+    };
+    kaputY = (x, z) => kaputDuz(z) + kaputEk(x, z);
+    {
+      const nx = az ? 12 : 28, nz = az ? 8 : 18, e = 0.004;
+      const P = (i, j) => { const x = -X_K + (2 * X_K * i) / nx, z = Z_K0 + ((Z_K1 - Z_K0) * j) / nz; return [x, kaputY(x, z), z]; };
+      const N = (i, j) => { // çözümsel normal (merkezî fark)
+        const [x, , z] = P(i, j), dx = (kaputY(x + e, z) - kaputY(x - e, z)) / (2 * e), dz = (kaputY(x, z + e) - kaputY(x, z - e)) / (2 * e), L = Math.hypot(dx, 1, dz);
+        return [-dx / L, 1 / L, -dz / L];
+      };
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1), na = N(i, j), nb = N(i + 1, j), nc = N(i + 1, j + 1), nd = N(i, j + 1);
+        boya.ucgen(a, c, b, na, nc, nb); boya.ucgen(a, d, c, na, nd, nc);
+      }
+    }
+    // kaputun iki yanında havalandırma çıtaları (yüzeye oturur)
     const kM = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationX(kEgim));
-    boya.yKutu(0, 0, 0, 0.90, 0.034, 0.96, 0.016, SEG, kM(0, 1.226, 1.68));
     ayr.ayar(PLASTIK, M.DOKULU);
-    for (const s of [1, -1]) for (let i = 0; i < 4; i++) ayr.yKutu(0, 0, 0, 0.22, 0.012, 0.016, 0.004, 1, kM(s * 0.62, 1.234, 1.24 + i * 0.045));
+    for (const s of [1, -1]) for (let i = 0; i < 4; i++) { const z = 1.24 + i * 0.045; ayr.yKutu(0, 0, 0, 0.22, 0.012, 0.016, 0.004, 1, kM(s * 0.63, kaputY(s * 0.63, z) + 0.001, z)); }
   }
 
   // ============================ 2) KABİN: siyah sert tavan ve direkler, camlar ============================
