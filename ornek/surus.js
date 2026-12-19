@@ -138,7 +138,7 @@ export class Surus {
       this.camurYog = camur;
     }
     this.mu = T.mu + (this.oz.camurMu - T.mu) * camur;
-    if (H) this.mu *= (1 - 0.18 * (H.islaklik || 0)) * (1 - 0.45 * (H.kar || 0));
+    if (H) this.mu *= (1 - 0.18 * (H.islaklik || 0)) * (1 - (this.oz.karKayip ?? 0.45) * (H.kar || 0)); // karKayip: karda tutunma kaybı (4x4 çamur lastiği: daha az)
     return T;
   }
 
@@ -243,7 +243,7 @@ export class Surus {
     // hızlandıkça açı, tutunmanın taşıyabildiği dönüşün biraz üstüyle sınırlanır (tam basışta hafif önden kayma hissi);
     // el freninde tam açı (arka kaydırarak dönüş)
     const v2 = Math.max(1, this.hiz * this.hiz), gripAci = Math.atan((9.81 * (o.tutunmaG ?? 0.9) * Math.min(1.05, this.mu) * o.aks) / v2) * 1.2;
-    const geoAci = (0.56 * (o.donus ?? 1)) / (1 + Math.abs(this.hiz) / 12.5);
+    const geoAci = (0.56 * (o.donus ?? 1)) / (1 + Math.abs(this.hiz) / (o.dirDaralma ?? 12.5)); // dirDaralma: açının hızla daralma ölçeği (m/s)
     const maxAci = g.elFreni ? geoAci : Math.min(geoAci, Math.max(0.045, gripAci));
     const hedefDir = direksiyonGirdi * maxAci;
     const donmeHizi = (g.direksiyon ? 4.2 : 2.6 - Math.min(1.1, Math.abs(this.hiz) * 0.045)) * agirlikOran;
@@ -433,7 +433,8 @@ export class Surus {
 // virajda dışa yatar, çukurda teker sarkar, tepede havalanır. Çamurda tekerler batar; toprakta pürüz tümsekleri hissedilir.
 export const ARAZI = {
   max: 33.0, maxGeri: 7.0, torkTaban: 4.3, torkEk: 2.7,
-  guc: 62, ilkIvme: 4.0, agirlik: 2100, tutunmaG: 0.82, vitesGecis: 0.3, yatisKat: 1.2,
+  guc: 62, ilkIvme: 4.0, agirlik: 2100, tutunmaG: 0.9, vitesGecis: 0.3, yatisKat: 1.2,
+  donus: 1.1, dirDaralma: 20, karKayip: 0.3, // tam kırınca daha dar döner (35°, hızla yavaş daralır); çamur lastiği karda daha iyi tutar
   cekis: 11.0, fren: 9.8,
   camurMu: 0.33, camurDirenc: 0.78, kazmaCeza: 0.55,
   l4Max: 9.7, l4Tork: 2.4, l4Tutunma: 1.1,

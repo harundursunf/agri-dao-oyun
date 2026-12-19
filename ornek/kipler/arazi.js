@@ -138,7 +138,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
     model.grup.position.set(s.x, s.y, s.z);
     model.grup.rotation.set(-s.egim, s.yon, s.yatis);
     for (let i = 0; i < 4; i++) { ytler[i] = s.tk[i].yt; aci[i] = (s.tekerHizi * dt) / model.R; }
-    const tekerAci = Math.max(-0.62, Math.min(0.62, s.dir * 1.5)), hedefSimit = Math.max(-7.85, Math.min(7.85, -tekerAci * 15));
+    const tekerAci = Math.max(-0.68, Math.min(0.68, s.dir * 1.7)), hedefSimit = Math.max(-7.85, Math.min(7.85, -tekerAci * 15));
     // kritik sönümlü yay, kapalı çözüm: adım adım tümlemede düşük FPS'te merkezde karede bir yön değiştirip titriyordu
     { const sdt = Math.min(dt, 0.1), e = simit - hedefSimit, a = simitHiz + 16 * e, u = Math.exp(-16 * sdt);
       simit = hedefSimit + (e + a * sdt) * u; simitHiz = (simitHiz - 16 * a * sdt) * u; }
