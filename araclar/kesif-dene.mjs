@@ -162,11 +162,21 @@ try {
       hata++;
       console.log('HATA: sözleşme alanı eksik:', JSON.stringify(soz));
     }
-    if (etiket === 'masaustu' && sy.cizim > 12) {
+    if (sy.cizim > 12) {
       hata++;
-      console.log(`HATA: masaüstü çizim sayısı 12 sınırını aştı (${sy.cizim})!`);
+      console.log(`HATA: ${etiket} çizim sayısı 12 sınırını aştı (${sy.cizim})!`);
+    }
+    if (etiket === 'mobil' && sy.ucgen > 40000) {
+      hata++;
+      console.log(`HATA: telefon üçgen sayısı 40 bin sınırını aştı (${sy.ucgen})!`);
     }
 
+    if (etiket === 'mobil') { // telefon ayrıntı düzeyi (LOD) görüntüsü
+      await s.evaluate(() => window.__ciz(4.7, 1.85, 6.1, 0, 0.98, 0.10, 40));
+      await s.screenshot({ path: dosya('mobil-on-34') });
+      await s.evaluate(() => window.__ciz(-4.8, 1.95, -6.1, 0, 1.02, -0.15, 40));
+      await s.screenshot({ path: dosya('mobil-arka-34') });
+    }
     if (etiket === 'masaustu') {
       console.log(`ışık çapa  -> far=${JSON.stringify(soz.farNoktalari)} stop=${JSON.stringify(soz.stopNoktalari)}`);
 

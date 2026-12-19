@@ -1,10 +1,15 @@
 // Keşif 4x4, yeni gövde (2026-12-19; özgün, markasız, logo ve yazı yok). Hedef: Whitepass kalitesinde gerçekçi arazi aracı.
-// Kutu gibi dik hatlı 5 kapılı arazi aracı: düz yan paneller, 3–4 cm yuvarlatılmış kenarlar, yüksek bel çizgisi, dik ön cam,
-// siyah sert tavan ve direkler (iki renk), kare kesimli iri çamurluk kemerleri (dokulu siyah plastik, cıvatalı), yatay çıtalı
-// ızgara ve krom çerçeveli yuvarlak LED farlar, vinçli çelik tampon, kaya korumaları, büyük ayna, platform tavan bagajı (LED
-// bar, bidonlar, kurtarma tahtaları), arka kapıda kılıflı stepne, dikey LED stoplar; kapı/kaput/bagaj derzleri gölgelendiricide.
-// Lastik, jant, iç mekân, silecek ve lamba kanalları arac-kesif.js ile ortak (aynı sözleşme, aynı fizik ölçüleri: R 0,40,
-// iz 0,80, dingil 1,55). Kir, çamur, kar (üst yüzey), karda sürüş (dişte kar, alt gövdede kar) aynı gölgelendiricilerle.
+// Kutu gibi dik hatlı 5 kapılı arazi aracı: düz yan paneller (omuz çizgili), 3–4 cm yuvarlatılmış kenarlar, yüksek bel çizgisi,
+// dik ön cam, siyah sert tavan ve direkler (iki renk), kare kesimli iri çamurluk kemerleri (dokulu siyah plastik, cıvatalı),
+// yatay çıtalı ızgara (arkasında radyatör) ve krom çerçeveli yuvarlak LED farlar, vinçli çelik tampon (sis farlı), kaya
+// korumaları, büyük ayna, platform tavan bagajı (LED bar, bidonlar, kurtarma tahtaları, çanta, kürek, kriko), arka kapıda açık
+// jantlı gerçek stepne (tekerleklerin 5. örneği), dikey LED stoplar, görünür menteşeler ve süspansiyon; kapı/kaput/bagaj
+// derzleri ve karakter çizgileri gölgelendiricide. Kaput tek parça ızgara yüzey (bombe + güç kabartısı).
+// Gövde ve kabin dolu bloklardır ama içi görünür: gövdenin üst yüzü kabinin altında çizilmez, kabin kabuğu cam yerlerinde
+// açılır (ayrıntı malzemesi çift yüzlü). Boya: pullu metalik alt katman + vernik, açık hava yansıma ortamı (arac-ortam.js).
+// Lastik, jant, iç mekân, silecek ve lamba kanalları arac-kesif.js ile ortak (lastik ağı R 0,40 için kurulu, burada ×1,175:
+// R 0,47; iz 0,80, dingil 1,55). Kir, çamur, kar (üst yüzey), karda sürüş (dişte kar, gövdede yapışık kar) ortak gölgelendirici.
+// Bütçe: masaüstü ≤ 12 çizim çağrısı; telefon (mobil) ≤ 40 bin üçgen, ≤ 12 çizim (ince ayrıntılar kurulmaz; kesif-dene denetler).
 // Sözleşme: kesifAraciOlustur ile aynı + onCam (ön cam düzlemi: cam-camur.js bunu okur), karSurusAyarla(teker, sicrama).
 import * as THREE from './lib/three.module.js';
 import { toCreasedNormals } from './lib/jsm/utils/BufferGeometryUtils.js';
@@ -187,6 +192,7 @@ if (vDis > 1.5) {
   boya.ayar('#ffffff', [0, 0]);
   const camDortgen = (a, b, c, d, n, rgba) => { for (const p of [a, b, c, a, c, d]) cam.push({ p, n, c: rgba }); };
   const SEG = az ? 2 : 4;
+  const KN = az ? 12 : 22; // kemer yayının nokta sayısı (telefonda yarısı: kemer kaplaması ve astarı ~2 bin üçgen hafifler)
 
   // ============================ 1) ALT GÖVDE: düz yan paneller, kaput, kare kemerler ============================
   let kaputY = () => 1.25; // kaput yüzeyi yüksekliği (x, z): aşağıda kurulur
@@ -196,7 +202,7 @@ if (vDis > 1.5) {
     const hat = [
       [Z_ON - BS - 0.02, 0.62], [Z_ON - BS, 0.80], [Z_ON - BS, 1.14], [Z_ON - BS - 0.02, 1.175],
       [1.10, 1.255], [1.00, BEL - BS], [-2.14, BEL - BS], [Z_ARKA + BS, BEL - BS - 0.03], [Z_ARKA + BS, 0.62], [-2.165, 0.60],
-      ...kemerYay(-AKS, R, rx, ry, yk), [-0.93, 0.53], [0.93, 0.53], ...kemerYay(AKS, R, rx, ry, yk), [2.19, 0.60],
+      ...kemerYay(-AKS, R, rx, ry, yk, 0.55, KN), [-0.93, 0.53], [0.93, 0.53], ...kemerYay(AKS, R, rx, ry, yk, 0.55, KN), [2.19, 0.60],
     ];
     boya.geo(kirik(cek(hat, 2 * GX, { egim: 0.04, pah: BS, seg: SEG })));
     // kaput: tek parça yüzey (ayrı kutu değil). Derz çizgilerinin içindeki ızgara ağ kaputun eğimine oturur: enine hafif bombe +
@@ -267,7 +273,7 @@ if (vDis > 1.5) {
   {
     ayr.ayar(PLASTIK, M.DOKULU);
     for (const zc of [AKS, -AKS]) {
-      const dis = kemerYay(zc, R, 0.68, 0.72, 0.52), icY = kemerYay(zc, R, 0.57, 0.605, 0.54).reverse();
+      const dis = kemerYay(zc, R, 0.68, 0.72, 0.52, 0.55, KN), icY = kemerYay(zc, R, 0.57, 0.605, 0.54, 0.55, KN).reverse();
       const hat = [...dis, ...icY];
       for (const s of [1, -1]) {
         const g = cek(hat, 0.105, { egim: 0.018, pah: 0.012, seg: 2 });
@@ -276,11 +282,11 @@ if (vDis > 1.5) {
       }
       // çamurluk astarı (kemerin içi siyah): turuncu iç duvarı örter
       ayr.ayar('#0f1012', M.DOKULU);
-      { const g = cek([...kemerYay(zc, R, 0.575, 0.612, 0.55), ...kemerYay(zc, R, 0.55, 0.585, 0.55).reverse()], 0.36, { egim: 0.004, pah: 0.002, seg: 1 });
+      { const g = cek([...kemerYay(zc, R, 0.575, 0.612, 0.55, 0.55, KN), ...kemerYay(zc, R, 0.55, 0.585, 0.55, 0.55, KN).reverse()], 0.36, { egim: 0.004, pah: 0.002, seg: 1 });
         for (const s of [1, -1]) ayr.geo(g.clone().translate(s * 0.72, 0, 0)); g.dispose(); }
-      // cıvatalar
+      // cıvatalar (telefonda yok)
       ayr.ayar('#3a3e44', M.SATEN);
-      for (const s of [1, -1]) for (let i = 1; i < 9; i++) {
+      if (!az) for (const s of [1, -1]) for (let i = 1; i < 9; i++) {
         const t = Math.PI - (Math.PI * i) / 9, c = Math.cos(t), sn = Math.sin(t);
         const z = zc + 0.625 * Math.sign(c) * Math.pow(Math.abs(c), 0.55), y = R + 0.66 * Math.pow(sn, 0.55);
         if (y < 0.56) continue;
@@ -314,14 +320,14 @@ if (vDis > 1.5) {
   {
     // kapı menteşeleri (görünür, siyah): ön ve arka kapının ön kenarında ikişer; arka kapı (sağdan menteşeli) ve kolu
     ayr.ayar('#15171a', M.SATEN);
-    const mSeg = az ? 6 : 10;
-    for (const s of [1, -1]) for (const zs of [0.985, -0.065]) for (const y of [0.80, 1.115]) {
+    const mSeg = 10;
+    if (!az) for (const s of [1, -1]) for (const zs of [0.985, -0.065]) for (const y of [0.80, 1.115]) {
       ayr.geo(new THREE.CylinderGeometry(0.0125, 0.0125, 0.085, mSeg).translate(s * (GX + 0.011), y, zs));
-      if (!az) for (const d of [0.028, -0.028]) ayr.kutu(s * (GX - 0.002), s * (GX + 0.007), y - 0.034, y + 0.034, zs + d - 0.022, zs + d + 0.022);
+      for (const d of [0.028, -0.028]) ayr.kutu(s * (GX - 0.002), s * (GX + 0.007), y - 0.034, y + 0.034, zs + d - 0.022, zs + d + 0.022);
     }
-    for (const y of [0.80, 1.17]) {
+    if (!az) for (const y of [0.80, 1.17]) {
       ayr.geo(new THREE.CylinderGeometry(0.014, 0.014, 0.10, mSeg).translate(-0.835, y, Z_ARKA - 0.012));
-      if (!az) for (const d of [0.03, -0.03]) ayr.kutu(-0.835 + d - 0.024, -0.835 + d + 0.024, y - 0.04, y + 0.04, Z_ARKA - 0.008, Z_ARKA + 0.002);
+      for (const d of [0.03, -0.03]) ayr.kutu(-0.835 + d - 0.024, -0.835 + d + 0.024, y - 0.04, y + 0.04, Z_ARKA - 0.008, Z_ARKA + 0.002);
     }
     ayr.ayar('#0e0f11', M.SIYAH);
     ayr.yKutu(0.625, 1.02, Z_ARKA - 0.006, 0.15, 0.065, 0.014, 0.006, 1); // arka kapı kolu yuvası
@@ -521,9 +527,9 @@ if (vDis > 1.5) {
       ayr.boru([s * 0.585, R - 0.03, zA], [s * 0.545, R + 0.27, zA], 0.030, az ? 6 : 10); // amortisör gövdesi
       ayr.ayar('#c9ced4', M.KROM);
       ayr.boru([s * 0.545, R + 0.27, zA], [s * 0.515, R + 0.50, zA], 0.013, 6);            // mil
-      ayr.ayar('#1f2124', M.SATEN);
-      ayr.boru([s * 0.46, 0.44, zc + yon * 0.82], [s * 0.54, R - 0.03, zc + yon * 0.03], 0.024, 6); // salıncak kolu
       if (!az) {
+        ayr.ayar('#1f2124', M.SATEN);
+        ayr.boru([s * 0.46, 0.44, zc + yon * 0.82], [s * 0.54, R - 0.03, zc + yon * 0.03], 0.024, 6); // salıncak kolu
         ayr.boru([s * 0.40, 0.50, zc + yon * 0.62], [s * 0.30, R + 0.09, zc + yon * 0.04], 0.018, 5); // üst kol
         // helezon yay (aks ile şasi arasında)
         const N = 5.2, yay = new THREE.Curve();
