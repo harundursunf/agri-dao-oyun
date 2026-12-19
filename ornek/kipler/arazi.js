@@ -115,7 +115,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
 
   let kameraKipi = 0;
   const kam = surusKamerasiKur(); // ortak sürüş kamerası (kabin.js): yaylı takip, sarsıntı, kabin baş hareketleri
-  let kir = 0, toz = 0, darbeBekle = 0, kurtarBekle = 0, guvenliSure = 0;
+  let kir = 0, toz = 0, darbeBekle = 0, kurtarBekle = 0, guvenliSure = 0, karArac = 0, suBekle = 0, oncekiSu = false;
   const guvenli = []; // çamurda değilken her saniye kaydedilen konumlar (R ile kurtarma)
   const yuzey = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
   const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _kam = new THREE.Vector3();
@@ -274,6 +274,10 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
     if (kuruToprak > 0 && v > 2) toz = Math.min(0.85, toz + dt * kuruToprak * v * 0.0016);
     else toz = Math.max(0, toz - dt * (s.zeminTur === 'asfalt' ? 0.004 : 0.001));
     model.kirAyarla(kir, toz * (1 - kir * 0.6));
+    // kar: yağarken üst yüzeylerde birikir (dururken daha çabuk), hızla giderken rüzgâr süpürür; yağış yoksa yavaşça erir
+    const hd = ctx?.hava?.durum?.(), yagar = hd && hd.tur === 'kar' ? hd.yogunluk : 0;
+    karArac = Math.min(1, Math.max(0, karArac + dt * (yagar * (v < 1 ? 0.02 : 0.008) - Math.max(0, v - 8) * 0.0015 - (yagar > 0.05 ? 0 : 0.0015))));
+    model.karAyarla?.(karArac);
   }
 
   return {
@@ -287,6 +291,8 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
     get kir() { return kir; },
     get sesHazir() { return aSes.hazir; }, // kayıtlı dizel sesleri yüklendi mi (deneme)
     kirAyarla(c, t = 0) { kir = c; toz = t; model.kirAyarla(kir, toz); },
+    get kar() { return karArac; },
+    karAyarla(k) { karArac = k; model.karAyarla?.(k); },
 
     gir(c, veri) {
       if (veri && Number.isFinite(veri.x)) konumla(veri.x, veri.z, veri.yon ?? 0);
@@ -349,6 +355,11 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
       c.ses.motorGuncelle(s.rpm * 0.8, s.gazOrani, !aSes.hazir); // kayıtlı dizel varsa kodla üretilen motor susar
       c.ses.kaymaGuncelle(s.kayma);
       c.ses.araziGuncelle?.(dt, { ...sesD, etkin: !aSes.hazir });
+      // su birikintisine girerken (ve içinde hızla giderken) su sıçrama sesi
+      suBekle = Math.max(0, suBekle - dt);
+      const suda = s.camurYog > 0.7, sv = Math.abs(s.hiz);
+      if (aSes.hazir && suda && sv > 2.5 && suBekle === 0 && (!oncekiSu || sv > 4)) { aSes.su(Math.min(1, 0.35 + sv * 0.05)); suBekle = oncekiSu ? 1.1 : 0.8; }
+      oncekiSu = suda;
       darbeBekle = Math.max(0, darbeBekle - dt);
       if (s.darbe > 0.05 && darbeBekle === 0) { c.ses.suspansiyonDarbe?.(s.darbe); darbeBekle = 0.22; }
       s.darbe = 0;
