@@ -127,7 +127,7 @@ for (const tur of ['cayir', 'toprak']) {
   const in_ = (l4, zemin) => { const s = arac(zemin, 2, l4); sur(s, 12, () => ({})); return Math.abs(s.hiz); };
   const iH = in_(false, zeminKur({ y: inis, tur: 'toprak', kar: 1 })), iL = in_(true, zeminKur({ y: inis, tur: 'toprak', kar: 1 })), iB = in_(true, zeminKur({ y: inis, tur: 'buz', kar: 1 }));
   console.log(`   %32 iniş, pedalsız (12 sn)  karda 4H: ${(iH * 3.6).toFixed(0)} km/sa · karda 4L: ${(iL * 3.6).toFixed(0)} km/sa · buzda 4L: ${(iB * 3.6).toFixed(0)} km/sa`);
-  kontrol('4L kontrollü iniş: karda ≤ 12 km/sa, 4H hızlanır, buzda tutamaz', iL * 3.6 <= 12 && iH > iL * 2 && iB > iL * 2, `4L ${(iL * 3.6).toFixed(0)} · 4H ${(iH * 3.6).toFixed(0)} · buzda ${(iB * 3.6).toFixed(0)} km/sa`);
+  kontrol('4L kontrollü iniş: karda 4–10 km/sa (durmaz), 4H hızlanır, buzda tutamaz', iL * 3.6 >= 4 && iL * 3.6 <= 10 && iH > iL * 2 && iB > iL * 1.5, `4L ${(iL * 3.6).toFixed(0)} · 4H ${(iH * 3.6).toFixed(0)} · buzda ${(iB * 3.6).toFixed(0)} km/sa`);
 }
 console.log(hata ? `TOPLAM: ${hata} hata` : 'TOPLAM: hata yok');
 process.exit(hata ? 1 : 0);

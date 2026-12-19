@@ -231,12 +231,15 @@ export class Surus {
     const hava = Math.max(0.0006, (((o.guc ?? 56) / Math.max(5, o.max)) * 0.98 - (o.yuvarlanma ?? 0.13)) / (o.max * o.max));
     const vA = Math.abs(this.hiz);
     let motorFreni = bos ? (vA < 0.9 ? 6.5 : (0.55 + 0.018 * vA) * (this.l4 ? 2.6 : 1) * (this.vitesNo <= 2 ? 1.5 : 1)) : 0.12;
-    // 4L kontrollü iniş: pedallara basılmadan yokuş aşağı inerken kısa vites aracı ~7 km/sa'te tutar (hız aştıkça motor freni
-    // artar); tutabileceği kuvvet zeminin tutunmasıyla sınırlı: karda ve buzda araç yine de hızlanıp kayar
-    if (bos && this.l4 && o.l4Inis && vA >= 0.9 && this.hiz * tan < 0) motorFreni = Math.max(motorFreni, Math.min((vA - o.l4Inis) * 3.2 + 9.81 * Math.abs(tan) * 0.85, 8.6 * mu * temas));
     // derin kar (yol dışı): tekerler karı yarar, hızla artan direnç (4x4 kar tarlasında ~70 km/sa'i geçemez); köy yolunda az
     const karDirenc = (o.karDirenc ?? 0) * (Z.hava?.kar ?? 0) * (this.zeminTur === 'cayir' || this.zeminTur === 'kaya' ? 1 : this.zeminTur === 'toprak' || this.zeminTur === 'stabilize' ? 0.25 : 0) * (1 + 0.035 * vA);
     const zeminDirenc = (T.direnc + karDirenc) * (1 - camur) + o.camurDirenc * camur * (1.25 + 0.9 * vA);
+    // 4L kontrollü iniş: pedallara basılmadan yokuş aşağı inerken kısa vites aracı ~7 km/sa'te tutar (hız aşınca motor freni
+    // artar, altındaysa azalır: araç durmaz, sürünerek iner); tutabileceği kuvvet zeminin tutunmasıyla sınırlı: buzda kayar
+    if (bos && this.l4 && o.l4Inis && vA >= 0.9 && this.hiz * tan < 0) {
+      const diger = (o.yuvarlanma ?? 0.13) + hava * this.hiz * this.hiz + zeminDirenc;
+      motorFreni = Math.min(Math.max(0, 9.81 * Math.abs(tan) * 0.85 + (vA - o.l4Inis) * 3.2 - diger), 8.6 * mu * temas);
+    }
     const surt = motorFreni + (o.yuvarlanma ?? 0.13) + hava * this.hiz * this.hiz + (elFreni ? Math.min(5.2, 4.8 * mu + 0.4) : 0) + zeminDirenc;
     this.hiz = Math.sign(this.hiz) * Math.max(0, Math.abs(this.hiz) - surt * dt);
     this.hiz = Math.min(MAX, Math.max(-MAX_GERI, this.hiz));
