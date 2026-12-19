@@ -9,9 +9,10 @@
 import * as THREE from './lib/three.module.js';
 import { toCreasedNormals } from './lib/jsm/utils/BufferGeometryUtils.js';
 import { C, aracIciKur, lambaMalzemesiKur, Ag } from './arac-ic.js';
-import { M, K, Yigin, ayrintiMalzemesi, ortamBagla, plakaYedekMalzeme, yerYansimasi, yumusak } from './arac-ortak.js';
+import { M, K, Yigin, ayrintiMalzemesi, plakaYedekMalzeme, yerYansimasi, yumusak } from './arac-ortak.js';
 import { kokpitKur } from './arac-kokpit.js';
 import { doku } from './varlik.js';
+import { havaOrtamBagla } from './arac-ortam.js';
 import {
   boyaMalzemeBagla, kesifAyrintiMalzemesi, kesifTekerMalzemesi, kesifTekerYigini, silecekGeometrisi,
   YEDEK_CAMUR, YEDEK_SICRAMA, YEDEK_LASTIK_R, YEDEK_NORMAL,
@@ -81,13 +82,15 @@ export function kesif2AraciOlustur({ mobil = false, renk = '#b5541c', plaka = '0
     uKir: { value: 0 }, uToz: { value: 0 }, uKar: { value: 0 }, uKarSicrama: { value: 0 }, uKarTeker: { value: 0 },
     uCamurDoku: { value: YEDEK_CAMUR }, uSicramaDoku: { value: YEDEK_SICRAMA },
     uLastikRenk: { value: YEDEK_LASTIK_R }, uLastikNormal: { value: YEDEK_NORMAL },
+    uOrtamHava: { value: 0 }, // 1: açık hava yansıma ortamı bağlı (arac-ortam.js)
   };
   const lamba = lambaMalzemesiKur();
   const uSabit = { value: new THREE.Vector2(1.4, 1.0) };
 
   // ---- malzemeler ----
-  // metalik vernikli boya: ortam yansıması güçlü (gök, ağaç, kar), pul normali; kir/çamur/kar gölgelendiricisi ortak
-  const boyaM = new THREE.MeshPhysicalMaterial({ color: C(renk), metalness: 0.38, roughness: 0.32, clearcoat: 1.0, clearcoatRoughness: 0.06, normalScale: new THREE.Vector2(0.12, 0.12) });
+  // metalik vernikli boya: alt katman pullu metalik (orta pürüzlü, boya renginde yansır), üstünde keskin yansıyan vernik;
+  // ortam yansıması güçlü (gök, kar, ufuk: arac-ortam.js). Kir/çamur/kar gölgelendiricisi ortak; kirde ve karda vernik söner
+  const boyaM = new THREE.MeshPhysicalMaterial({ color: C(renk), metalness: 0.42, roughness: 0.44, clearcoat: 1.0, clearcoatRoughness: 0.035 });
   boyaMalzemeBagla(boyaM, U);
   { // derzler: kapı, kaput, bagaj kapağı ve depo kapağı (ince koyu çizgi; uzakta söner); kirden önce
     const eski = boyaM.onBeforeCompile;
@@ -110,9 +113,20 @@ export function kesif2AraciOlustur({ mobil = false, renk = '#b5541c', plaka = '0
   g = max(g, DERZ(length(vec2(vKP.z + 1.62, vKP.y - 1.13)) - 0.075) * step(vKP.x, 0.0) * yan);
   diffuseColor.rgb *= 1.0 - g * sonum * 0.85;
 }
-float kirOran = 0.0;`).replace('float cizgi(float d) { return 0.0; }', '');
+float kirOran = 0.0;`).replace('float cizgi(float d) { return 0.0; }', '')
+        // metalik pul: nesne uzayında ~1,3 mm hücreler, her biri rastgele eğik küçük ayna (yalnız alt katman; vernik düz kalır).
+        // Yakında ışıldar; hücre piksel altına inince söner (uzakta kırpışmaz), kirli ve karlı yerde yok
+        .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar biraz daha belirgin`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{
+  vec3 pp = vKP * 760.0;
+  float pg = (1.0 - smoothstep(0.35, 1.3, length(fwidth(pp)))) * (1.0 - max(max(kirOran, karOran), tozOran * 2.0));
+  vec3 hc = floor(pp);
+  normal = normalize(normal + (vec3(kHash(hc), kHash(hc + 17.3), kHash(hc + 41.7)) * 2.0 - 1.0) * 0.17 * pg);
+}`);
     };
-    boyaM.customProgramCacheKey = () => 'agrida-kesif2-boya-v2';
+    boyaM.customProgramCacheKey = () => 'agrida-kesif2-boya-v3';
   }
   const ayrM = kesifAyrintiMalzemesi(lamba.uL, uSabit, U);
   const temizIcM = ayrintiMalzemesi(lamba.uL, uSabit);
@@ -132,7 +146,6 @@ float kirOran = 0.0;`).replace('float cizgi(float d) { return 0.0; }', '');
   doku('camur_sicrama.png', { tekrar: false }).then((t) => { if (t) U.uSicramaDoku.value = t; });
   doku('lastik_dis_renk').then((t) => { if (t) U.uLastikRenk.value = t; });
   doku('lastik_dis_normal', { renk: false }).then((t) => { if (t) U.uLastikNormal.value = t; });
-  if (!mobil) doku('boya_pul_normal', { renk: false }).then((t) => { if (t) { t.repeat.set(14, 14); boyaM.normalMap = t; boyaM.needsUpdate = true; } });
 
   const boya = new Yigin(), ayr = new Yigin(), ic = new Yigin(), cam = [];
   ayr.ince = ic.ince = !az;
@@ -504,7 +517,8 @@ float kirOran = 0.0;`).replace('float cizgi(float d) { return 0.0; }', '');
   const camMesh = new THREE.Mesh(camGeo, camM); camMesh.name = 'kesif_cam'; camMesh.renderOrder = 2;
   const plakaMesh = new THREE.Mesh(plakaGeo, plakaMalz(plaka)); plakaMesh.name = 'kesif_plaka';
   grup.add(govde, ayrMesh, camMesh, plakaMesh, tekerIM, silecekIM);
-  ortamBagla(govde, [[boyaM, 0.95], [ayrM, 1.0], [temizIcM, 0.9], [camM, 2.2], [tekerM, 0.85]]);
+  // ortam: [malzeme, güç (stüdyo/garaj: sahnenin ortamı), güç (oyunda: açık hava ortamı, gerçek parlaklıkta)]
+  havaOrtamBagla(govde, [[boyaM, 0.95, 1.0], [ayrM, 1.0, 2.2], [temizIcM, 0.9, 1.0], [camM, 2.2, 2.4], [tekerM, 0.85, 2.4]], { mobil, uHava: U.uOrtamHava });
 
   lamba.guncelle({});
   const donusAci = [0, 0, 0, 0];

@@ -150,6 +150,10 @@ export function havaKur(ctx = {}, sec = {}) {
     if (!sahne) return;
     const gece = Math.max(0, Math.min(1, o?.zaman?.gece ?? 0));
     const kapali = Math.max(bulut, sisY * 0.85, yagmurY, karY);
+    { // araç boyasının yansıma ortamı (arac-ortam.js) bu durumu okur: gök kapalılığı, gece, yerdeki kar, güneş ışığı
+      const hv = (sahne.userData.hava ??= {});
+      hv.kapali = kapali; hv.gece = gece; hv.kar = HAVA_U.kar.value; hv.gunes = gunes;
+    }
 
     // Hedef sis yoğunluğu ve rengi (açık → bulutlu → yağmur/kar → yoğun sabah sisi ~110 m görüş)
     let hedefSis = 2.6e-5;

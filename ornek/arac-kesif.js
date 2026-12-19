@@ -128,7 +128,8 @@ function ustNokta(z, x) {
 // ---------------------------------------------------------------------------------------------
 // Boya ortam yansıması: yatay/yukarı bakan kaput ve tavan yüzlerinde gökyüzü parlamasını sönümle (#111.4)
 // ---------------------------------------------------------------------------------------------
-const BOYA_YER_ORTU = 'float boyaOrtu( vec3 v, float ustYuz ) { float g = mix( 0.10, 0.72, smoothstep( -0.2, 0.45, v.y ) ); return g * ( 1.0 - 0.58 * ustYuz ); }\n';
+// uOrtamHava = 1 (arac-ortam.js: yeri, ufku ve göğü olan açık hava ortamı bağlı): kısma yok, yansıma olduğu gibi
+const BOYA_YER_ORTU = 'uniform float uOrtamHava;\nfloat boyaOrtu( vec3 v, float ustYuz ) { float g = mix( 0.10, 0.72, smoothstep( -0.2, 0.45, v.y ) ); return mix( g * ( 1.0 - 0.58 * ustYuz ), 1.0, uOrtamHava ); }\n';
 function boyaYansimasi(sh) {
   const parca = THREE.ShaderChunk.envmap_physical_pars_fragment
     .replace('return envMapColor.rgb * envMapIntensity;', 'return envMapColor.rgb * envMapIntensity * boyaOrtu( reflectVec, smoothstep( 0.45, 0.88, vKN.y ) );')
@@ -249,6 +250,7 @@ if (${kosul}) {
 function boyaMalzemeBagla(mat, U) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
+    sh.uniforms.uOrtamHava = U.uOrtamHava ?? { value: 0 };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vKP;\nvarying vec3 vKN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKP = position;\nvKN = normalize(normal);');
@@ -265,7 +267,7 @@ function boyaMalzemeBagla(mat, U) {
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
       #ifdef USE_CLEARCOAT
       // Yukarı bakan kaput/tavan yüzlerinde vernik gökyüzü parlamasını azalt (#111.4), karda verniği sıfırla (#112.6), ıslak çamurda hafif ıslak parlaklık bırak
-      float ustAzalt = smoothstep(0.45, 0.88, normalize(vKN).y) * 0.65;
+      float ustAzalt = smoothstep(0.45, 0.88, normalize(vKN).y) * 0.65 * (1.0 - 0.3 * uOrtamHava);
       material.clearcoat *= (1.0 - ustAzalt);
       material.clearcoat = mix(material.clearcoat, 0.18, kirOran);
       material.clearcoatRoughness = mix(material.clearcoatRoughness, 0.30, kirOran);
@@ -273,7 +275,7 @@ function boyaMalzemeBagla(mat, U) {
       material.clearcoat *= (1.0 - karOran);
       #endif`);
   };
-  mat.customProgramCacheKey = () => 'agrida-kesif-boya-v3';
+  mat.customProgramCacheKey = () => 'agrida-kesif-boya-v4';
 }
 
 function kesifAyrintiMalzemesi(uL, uSabit, U) {

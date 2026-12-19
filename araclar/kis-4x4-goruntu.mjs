@@ -19,6 +19,11 @@ const bekle = (ms) => new Promise((c) => setTimeout(c, ms));
 const DENEME = [-5876, -16974, 0], CAMUR = [-6931, -16871, 0];
 const SAHNELER = {
   'on-34': { konum: DENEME, kam: [3.6, 1.7, 5.4, 0, 0.95, 0.2] },
+  'yakin': { konum: DENEME, kam: [2.5, 1.55, 3.7, 0.2, 1.0, 0.9] },
+  'yakin-arka': { konum: DENEME, kam: [-2.6, 1.6, -4.0, -0.1, 1.05, -1.0] },
+  'kaput': { konum: DENEME, kam: [1.3, 2.3, 4.6, 0, 1.2, 1.4] },
+  'yakin-kirli': { konum: DENEME, kam: [2.5, 1.55, 3.7, 0.2, 1.0, 0.9], durum: { kir: 0.7, toz: 0.5 } },
+  'yakin-karli': { konum: DENEME, kam: [2.5, 1.55, 3.7, 0.2, 1.0, 0.9], durum: { kar: 0.6, karSurus: [0.6, 0.6] } },
   'arka-34': { konum: DENEME, kam: [-3.8, 1.9, -5.6, 0, 1.0, -0.2] },
   'yan': { konum: DENEME, kam: [6.4, 1.2, 0.2, 0, 1.0, 0] },
   'teker': { konum: DENEME, kam: [2.3, 0.75, 3.1, 0.8, 0.5, 1.5], durum: { karSurus: [0.8, 0.6] } },
