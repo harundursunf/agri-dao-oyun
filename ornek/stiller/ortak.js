@@ -119,11 +119,11 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           float ortu = smoothstep(0.08, 0.88, uHavaKar + (kN2 - 0.5) * 0.32);
           dkKarM = yukari * ortu * ${yolMu ? '0.72 * mix(1.0, 0.12, uHavaIslak)' : '0.96'}; // yolda yağmur karı eritir (tarla ve damlar karlı kalır)
           ${yolYeni ? 'if (yolKarKap >= 0.0) dkKarM = yukari * ortu * yolKarKap * 0.95 * mix(1.0, 0.12, uHavaIslak); // asfalt: sürülmüş yol (yol-malzeme.js)' : ''}
-          vec3 karRenk = vec3(0.95, 0.97, 1.00) * (0.94 + 0.06 * kN2);
+          vec3 karRenk = vec3(0.965, 0.965, 0.975) * (0.94 + 0.06 * kN2);
           ${yolYeni ? 'karRenk *= yolKarTon;' : ''}
           ${karFoto ? `if (uKarFotoVar > 0.5) { // fotoğraf kar: iki ölçek (tekrar belli olmasın) + geniş ölçekte rüzgâr savruntusu tonu
             vec3 kf = texture2D(tKarFoto, vDk.xz / 2.7).rgb * 0.6 + texture2D(tKarFoto, vDk.xz / 9.3 + vec2(0.37, 0.71)).rgb * 0.4;
-            karRenk = clamp(kf * 1.42, 0.0, 1.0) * vec3(1.0, 0.995, 0.985) * (0.92 + 0.1 * kN2); // nötr beyaz (gök ışığı zaten mavimsi)
+            karRenk = clamp(kf * 1.42, 0.0, 1.0) * vec3(1.0, 0.995, 0.985) * (0.92 + 0.1 * kN2); // nötr beyaz
           }` : ''}
           diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);
         }
@@ -176,7 +176,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         if (dkTumsekK > 0.001) normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
     };
   }
-  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '') + havaTur + 'hv2' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's1' : '');
+  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's1' : '');
   return m;
 }
 
@@ -203,6 +203,21 @@ export function gokKur(o, a) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const ortam = new THREE.Scene();
   ortam.add(gok);
+  // Kapalı hava (a.ortamKapali): ortam ışığı açık gökten (masmavi) değil, bulut örtüsünden gelir: nötr gri. Açık gök ortamıyla
+  // kapalı kış sahnesinde kar camgöbeğine dönüyordu (ölçüm: kırmızı / mavi 0,82; örnek oyunda 0,96). CIE kapalı gök dağılımı
+  // (tepe ufkun üç katı parlak), ufkun altı yerden yansıyan ışık (karlı zemin açık). { tepe, yer }: ışıma (doğrusal)
+  if (a.ortamKapali) {
+    ortam.remove(gok);
+    const [tr, tg, tb] = a.ortamKapali.tepe, [yr, yg, yb] = a.ortamKapali.yer;
+    ortam.add(new THREE.Mesh(new THREE.SphereGeometry(100, 24, 16), new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false,
+      vertexShader: 'varying vec3 vY; void main() { vY = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec3 vY; void main() { float s = normalize(vY).y;
+        vec3 gk = vec3(${tr.toFixed(3)}, ${tg.toFixed(3)}, ${tb.toFixed(3)}) * (1.0 + 2.0 * max(s, 0.0)) / 3.0;
+        vec3 yer = vec3(${yr.toFixed(3)}, ${yg.toFixed(3)}, ${yb.toFixed(3)});
+        gl_FragColor = vec4(mix(yer, gk, smoothstep(-0.06, 0.04, s)), 1.0); }`,
+    })));
+  }
   sahne.environment = pmrem.fromScene(ortam).texture;
   sahne.environmentIntensity = a.ortamGucu ?? 1;
   pmrem.dispose();

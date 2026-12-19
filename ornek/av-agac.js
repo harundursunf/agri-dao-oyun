@@ -61,11 +61,11 @@ export function dalKariEkle(m, en = 1536, boy = 512) {
         if (ka > 0.01) {
           float dolu = texture2D(map, vMapUv, 3.2).a;
           float gn = dkN(vDk.xz * 1.3 + vDk.y * 0.7 + 3.1), gn2 = dkN(vDk.xz * 5.0 - vDk.y * 2.0);
-          dalKar = smoothstep(0.34, 0.60, dolu * (0.58 + 0.7 * gn) + (gn2 - 0.5) * 0.16) * ka;
+          dalKar = smoothstep(0.40, 0.66, dolu * (0.52 + 0.7 * gn) + (gn2 - 0.5) * 0.16) * ka;
           diffuseColor.a = max(diffuseColor.a, dalKar * smoothstep(0.28, 0.5, dolu));
           vec2 dtx = vMapUv * vec2(${en.toFixed(1)}, ${boy.toFixed(1)}), dx = dFdx(dtx), dy = dFdy(dtx);
           float uzakO = smoothstep(1.2, 3.2, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) + 1e-6));
-          dalKar = mix(dalKar, ka * (0.42 + 0.4 * gn), uzakO);
+          dalKar = mix(dalKar, ka * (0.22 + 0.36 * gn), uzakO);
         } }
       #endif`)
       .replace('#include <roughnessmap_fragment>', `{
@@ -73,16 +73,16 @@ export function dalKariEkle(m, en = 1536, boy = 512) {
         diffuseColor.rgb *= mix(vec3(1.0), vec3(0.50, 0.60, 0.60), ka);          // kışın iğneler koyu, mavimsi
         #ifdef USE_COLOR
         float dk = dalKar * (0.4 + 0.6 * smoothstep(0.4, 0.95, vColor.r));
-        vec3 dkR = vec3(0.90, 0.93, 0.98) * (0.72 + 0.28 * vColor.r);
+        vec3 dkR = vec3(0.93, 0.94, 0.96) * (0.72 + 0.28 * vColor.r);
         #else
-        float dk = dalKar; vec3 dkR = vec3(0.90, 0.93, 0.98);
+        float dk = dalKar; vec3 dkR = vec3(0.93, 0.94, 0.96);
         #endif
         diffuseColor.rgb = mix(diffuseColor.rgb, dkR, dk);
         dkKarM = max(dkKarM, dk);
       }
       #include <roughnessmap_fragment>`);
   };
-  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'dalKar2' + en;
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'dalKar4' + en;
   return m;
 }
 export function rastgele(tohum) { let s = tohum >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
