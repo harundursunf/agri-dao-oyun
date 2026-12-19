@@ -6,7 +6,7 @@
 import * as THREE from '../lib/three.module.js';
 import { AraziSurus } from '../surus.js';
 import { AYAR } from '../sahne.js';
-import { araziAraciOlustur } from '../arazi-araci.js';
+import { kesifAraciOlustur } from '../arac-kesif.js'; // yeni keşif 4x4'ü (Gemini; eski pikap: arazi-araci.js, aynı sözleşme)
 import { surusKamerasiKur } from '../kabin.js';
 import { aracKaynagiEkle } from '../arac-engel.js'; // inip yürürken yaya arazi aracının içinden geçmesin
 import { araziSesKur } from '../arazi-ses.js'; // kayıtlı dizel, çakıl, çamur, kapı sesleri (CC0)
@@ -97,17 +97,18 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
   const mobil = !!AYAR.mobil;
   const bas = park ?? araziParkYeri(zemin, d.dizin, d.surus.bas);
   const s = new AraziSurus(zemin, d.dizin, bas);
-  const model = araziAraciOlustur({ mobil });
+  const model = kesifAraciOlustur({ mobil });
   sahne.add(model.grup);
   aracKaynagiEkle((cb) => { if (model.grup.visible) cb(model.grup); });
   const camurP = katmanKur(mobil ? 70 : 170, '#3b2a1b', mobil ? 0.15 : 0.12, 9.8, false);
   const tozP = katmanKur(mobil ? 36 : 90, '#b9a585', mobil ? 2.1 : 1.7, -0.25, true);
+  const karP = katmanKur(mobil ? 40 : 110, '#eef3fa', mobil ? 1.3 : 1.0, 1.2, true); // karda tekerden savrulan kar tozu
   const aSes = araziSesKur(ctx.ses);
   camurOrtuKur(sahne, zemin, { mobil }).catch((h) => console.warn('çamur örtüsü kurulamadı', h));
   const tekerIz = ayakIziKur(sahne, zemin, { mobil, turler: ['teker'], ad: 'arazi_teker_izleri' });
   const sonIz = [null, null, null, null], camurYuk = [0, 0, 0, 0];
   const parcaciklar = new THREE.Group(); parcaciklar.name = 'arazi_parcacik';
-  parcaciklar.add(camurP.pts, tozP.pts);
+  parcaciklar.add(camurP.pts, tozP.pts, karP.pts);
   sahne.add(parcaciklar);
 
   let kameraKipi = 0;
@@ -248,7 +249,18 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
         }
       }
     }
-    camurP.guncelle(dt, yuzey); tozP.guncelle(dt, yuzey);
+    // kar: karlı zeminde hızlanınca ya da patinajda arka tekerlerden kar tozu
+    if ((zemin.hava?.kar ?? 0) > 0.3) for (let i = 2; i < 4; i++) {
+      const t = s.tk[i]; if (!t.temas || t.tur === 'asfalt' || t.camur > 0.25) continue;
+      birikim.kar ??= [0, 0, 0, 0];
+      birikim.kar[i] += dt * (Math.max(0, v - 2.5) * 0.6 + s.patinaj * 6) * oran;
+      if (birikim.kar[i] >= 1) {
+        const n = Math.min(4, Math.floor(birikim.kar[i])); birikim.kar[i] -= n;
+        model.tekerDunya(i, _v, ytler);
+        karP.yay(_v.x - fx * 0.5, _v.y + 0.15, _v.z - fz * 0.5, -fx * (1 + s.patinaj * 3) + fx * s.hiz * 0.3, 1.2 + s.patinaj * 1.5, -fz * (1 + s.patinaj * 3) + fz * s.hiz * 0.3, n);
+      }
+    }
+    camurP.guncelle(dt, yuzey); tozP.guncelle(dt, yuzey); karP.guncelle(dt, yuzey);
   }
 
   function kirGuncelle(dt) {
@@ -324,7 +336,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
       izGuncelle(dt);
       kirGuncelle(dt);
       const gece = c.o?.zaman?.gece ?? 0;
-      if (c.isiklar) c.isiklar.surus(dt, { s, model, grup: model.grup, tur: 'arazi', farNoktalari: [[0.72, 0.99, 2.7], [-0.72, 0.99, 2.7]] });
+      if (c.isiklar) c.isiklar.surus(dt, { s, model, grup: model.grup, tur: 'arazi', farNoktalari: [[0.66, 1.0, 2.42], [-0.66, 1.0, 2.42]] });
       else model.farlar(gece > 0.2, gece);
       if (s.vitesOlay) { c.ses.vitesSesi?.(s.vitesOlay, s.oz.agirlik ?? 2100); s.vitesOlay = 0; }
       c.ses.elFreniGuncelle?.(!!g.basili.elFreni && Math.abs(s.hiz) < 40);
