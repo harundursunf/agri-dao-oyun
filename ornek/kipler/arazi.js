@@ -364,6 +364,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
     get l4() { return s.l4; },
     get kir() { return kir; },
     get sesHazir() { return aSes.hazir; }, // kayıtlı dizel sesleri yüklendi mi (deneme)
+    get sesSayac() { return aSes.sayac; }, // kar gıcırtısı tanesi, egzoz patlaması, fren şiddeti, ABS süresi (deneme)
     get ezilen() { return ez; }, // ezilen kar/çamur katmanı (deneme)
     kirAyarla(c, t = 0) { kir = c; toz = t; model.kirAyarla(kir, toz); },
     get kar() { return karArac; },
@@ -433,11 +434,16 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
       const gece = c.o?.zaman?.gece ?? 0;
       if (c.isiklar) c.isiklar.surus(dt, { s, model, grup: model.grup, tur: 'arazi', farNoktalari: model.farNoktalari ?? [[0.66, 1.0, 2.42], [-0.66, 1.0, 2.42]], stopNoktalari: model.stopNoktalari });
       else model.farlar(gece > 0.2, gece);
-      if (s.vitesOlay) { c.ses.vitesSesi?.(s.vitesOlay, s.oz.agirlik ?? 2100); s.vitesOlay = 0; }
+      if (s.vitesOlay) { // vites büyütürken yüksek devirde bazen egzoz patlar
+        c.ses.vitesSesi?.(s.vitesOlay, s.oz.agirlik ?? 2100);
+        if (s.vitesOlay > 0 && s.rpm > 3200 && s.gazOrani > 0.7 && Math.random() < 0.45) aSes.patla?.(0.35, 1);
+        s.vitesOlay = 0;
+      }
       c.ses.elFreniGuncelle?.(!!g.basili.elFreni && Math.abs(s.hiz) < 40);
 
       // ses: kalın motor + 4x4 katmanı (çakıl, çamur, patinaj), tampon gümlemesi
-      const toprakOran = s.zeminTur === 'asfalt' ? 0 : s.zeminTur === 'buz' ? 0.08 : s.zeminTur === 'cayir' ? 0.45 : 1, sesD = { rpm: s.rpm, gaz: s.gazOrani, etkin: true, camur: s.camurYog, patinaj: s.patinaj, hiz: s.hiz, toprak: toprakOran };
+      const toprakOran = s.zeminTur === 'asfalt' ? 0 : s.zeminTur === 'buz' ? 0.08 : s.zeminTur === 'cayir' ? 0.45 : 1, sesD = { rpm: s.rpm, gaz: s.gazOrani, etkin: true, camur: s.camurYog, patinaj: s.patinaj, hiz: s.hiz, toprak: toprakOran,
+        kar: (zemin.hava?.kar ?? 0) > 0.3 ? Math.max(kardaTeker, s.zeminTur === 'asfalt' || s.zeminTur === 'buz' ? 0 : 0.5) * s.temas : 0, fren: s.stop && s.hiz > 0.5 ? 1 : 0, abs: !!s.abs };
       aSes.guncelle(dt, sesD);
       c.ses.motorGuncelle(s.rpm * 0.8, s.gazOrani, !aSes.hazir); // kayıtlı dizel varsa kodla üretilen motor susar
       c.ses.kaymaGuncelle(s.kayma);

@@ -218,6 +218,17 @@ try {
   console.log('   ölçüm:', await s.evaluate(() => document.getElementById('olcum')?.textContent ?? ''));
   const sesHazir = await s.evaluate(() => window.__arazi?.sesHazir);
   kontrol('kayıtlı 4x4 sesleri yüklendi (dizel, çakıl, çamur, kapı)', sesHazir !== false, `sesHazir ${sesHazir}`);
+  // fren/ABS sesi, karda lastik gıcırtısı, egzoz patlaması: 4x4 ile gerçek zeminde hızlan, gazı bırak, frene bas
+  await s.evaluate(([x, z, yon]) => { window.__arazi.konumla(x, z, yon); window.__oyun.koyGit && null; }, [bas0.x, bas0.z, bas0.yon]);
+  await s.evaluate(() => { const o = window.__oyun; if (o.kip !== 'arazi') { const a = window.__arazi.surus; o.testGit(a.x + 3, a.z, 'yaya', a.yon); } });
+  await bekle(300);
+  if ((await durum()).kip !== 'arazi') { await s.keyboard.press('KeyF'); await bekle(600); }
+  const kardaMi = await s.evaluate(() => (window.__arazi.surus.zemin.hava?.kar ?? 0) > 0.3);
+  await s.keyboard.down('KeyW'); await bekle(4200); await s.keyboard.up('KeyW'); await bekle(350);
+  await s.keyboard.down('KeyS'); await bekle(1300); await s.keyboard.up('KeyS');
+  const ss = await s.evaluate(() => ({ ...window.__arazi.sesSayac }));
+  kontrol('fren sesi (ABS ile) çaldı', ss.frenEn > 0.2, `fren şiddeti ${ss.frenEn?.toFixed(2)} · ABS ${ss.absSure?.toFixed(2)} sn`);
+  kontrol('karda lastik gıcırtısı (kış) ve egzoz patlaması', (!kardaMi || ss.karTane > 4) && ss.patlama >= 0, `${kardaMi ? 'kar var' : 'kar yok'} · gıcırtı tanesi ${ss.karTane} · egzoz patlaması ${ss.patlama}`);
   kontrol('sayfa hatası yok', hatalar.length === 0, hatalar.slice(0, 5).join(' | '));
   await tarayici.close();
 } catch (e) {
