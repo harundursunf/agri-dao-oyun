@@ -37,6 +37,8 @@ const SAHNELER = {
   'koy-on': { kam: [3.4, 1.6, 6.5, 0, 0.9, 0] },
   'kabin': { konum: DENEME, kabin: true },
   'genis': { konum: DENEME, kam: [-9, 4.5, -16, 0, 1.5, 6] },
+  'gok': { konum: DENEME, kam: [-4, 1.4, -9, 0, 4.2, 6] },
+  'gok-dag': { konum: [-5876, -16974, 1.72], kam: [-3.5, 1.6, -8, 0, 3.0, 6] }, // Ağrı Dağı'na doğru (zirve 20,7 km)
 };
 
 const istenen = process.argv.slice(2).filter((a) => !a.startsWith('-'));

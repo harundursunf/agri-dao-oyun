@@ -10,6 +10,7 @@ import * as THREE from './lib/three.module.js';
 import { yagmurYagdir } from './yagmur.js';
 import { karYagdir } from './kar.js';
 import { koyIslaklikAyarla, koyKarAyarla } from './koy-yapilari.js';
+import { bulutGokKur } from './bulut-gok.js';
 
 export const HAVA_TURLERI = ['acik', 'bulutlu', 'yagmur', 'kar', 'sis'];
 export const MEVSIMLER = ['ilkbahar', 'yaz', 'sonbahar', 'kis'];
@@ -51,6 +52,7 @@ const _cA = new THREE.Color();
 const _cB = new THREE.Color();
 const _cGok = new THREE.Color();
 const _cGece = new THREE.Color('#131b2b');
+const _gunesYon = new THREE.Vector3();
 
 function urlOku(ad) {
   if (typeof location === 'undefined') return null;
@@ -136,6 +138,10 @@ export function havaKur(ctx = {}, sec = {}) {
     ruzgar,
   });
 
+  // Kapalı havada bulutlu gök kubbesi (düz renkli arka plan yerine; bulut-gok.js)
+  const bulutGok = sahne ? bulutGokKur({ mobil }) : null;
+  if (bulutGok) sahne.add(bulutGok.mesh);
+
   function uniformlariYaz(dt) {
     HAVA_U.islaklik.value = islaklik;
     HAVA_U.kar.value = karKalinlik;
@@ -192,6 +198,14 @@ export function havaKur(ctx = {}, sec = {}) {
       }
     } else if (sahne.background?.isColor) {
       sahne.background.copy(_cGok);
+    }
+    if (bulutGok) { // kapalı gök: bulut örtüsü (kapalılık arttıkça belirir; yoğun siste düz renk kalır)
+      const gokKapali = kapali >= 0.55;
+      if (gokKapali && gunes) _gunesYon.copy(gunes.position).sub(gunes.target.position).normalize();
+      bulutGok.ayarla(gokKapali, {
+        sis: _cGok, gunes: gunes ? _gunesYon : null,
+        kontrast: Math.min(1, (kapali - 0.55) / 0.15) * Math.max(0, 1 - sisY * 1.3), parlak: 1 - gece,
+      });
     }
 
     // Güneş, ortam ışığı ve pozlama (yağmurda kapalı dramatik gök). Yerde kar varken kamera karı patlatmasın: gerçek bir fotoğraf
@@ -315,6 +329,7 @@ export function havaKur(ctx = {}, sec = {}) {
 
     uniformlariYaz(dtC);
     atmosferUygula();
+    bulutGok?.guncelle(dtC, sonKamera, ruzgar);
   }
 
   function durum() {
@@ -343,6 +358,7 @@ export function havaKur(ctx = {}, sec = {}) {
       karMesh.geometry?.dispose();
       karMesh.material?.dispose();
     }
+    bulutGok?.dispose();
     HAVA_U.islaklik.value = 0;
     HAVA_U.kar.value = 0;
     koyKarAyarla(0);
