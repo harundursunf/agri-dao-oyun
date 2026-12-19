@@ -12,6 +12,8 @@ import { aracKaynagiEkle } from '../arac-engel.js'; // inip yürürken yaya araz
 import { araziSesKur } from '../arazi-ses.js'; // kayıtlı dizel, çakıl, çamur, kapı sesleri (CC0)
 import { camurOrtuKur } from '../camur-ortu.js'; // çamurlu yerlerde fotoğraf dokulu ıslak çamur
 import { yolOrtuKur } from '../av-yol.js';
+import { camurSicramaKur } from '../camur-sicrama.js'; // tekerden fırlayan ıslak çamur topakları, su damlaları, çamur perdesi
+import { camCamurKur } from '../cam-camur.js'; // ön cama çarpan çamur, silecek (V)
 import { ayakIziKur } from '../av-ayakizi.js'; // teker izleri (çamurda oluk, karda iz, toprakta hafif; çamurlu teker asfalta iz taşır)
 
 const KAMERALAR = [
@@ -101,7 +103,6 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
   const model = kesifAraciOlustur({ mobil });
   sahne.add(model.grup);
   aracKaynagiEkle((cb) => { if (model.grup.visible) cb(model.grup); });
-  const camurP = katmanKur(mobil ? 70 : 170, '#3b2a1b', mobil ? 0.15 : 0.12, 9.8, false);
   const tozP = katmanKur(mobil ? 36 : 90, '#b9a585', mobil ? 2.1 : 1.7, -0.25, true);
   const karP = katmanKur(mobil ? 40 : 110, '#eef3fa', mobil ? 1.3 : 1.0, 1.2, true); // karda tekerden savrulan kar tozu
   const aSes = araziSesKur(ctx.ses);
@@ -110,7 +111,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
   const tekerIz = ayakIziKur(sahne, zemin, { mobil, turler: ['teker'], ad: 'arazi_teker_izleri' });
   const sonIz = [null, null, null, null], camurYuk = [0, 0, 0, 0];
   const parcaciklar = new THREE.Group(); parcaciklar.name = 'arazi_parcacik';
-  parcaciklar.add(camurP.pts, tozP.pts, karP.pts);
+  parcaciklar.add(tozP.pts, karP.pts);
   sahne.add(parcaciklar);
 
   let kameraKipi = 0;
@@ -118,8 +119,18 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
   let kir = 0, toz = 0, darbeBekle = 0, kurtarBekle = 0, guvenliSure = 0, karArac = 0, suBekle = 0, oncekiSu = false;
   const guvenli = []; // çamurda değilken her saniye kaydedilen konumlar (R ile kurtarma)
   const yuzey = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
+  const sicrama = camurSicramaKur(sahne, { mobil, yerY: (x, z) => yuzey(x, z) + 0.12 }); // çamur örtüsünün hizasında yere düşer
+  let camCamur = null; try { camCamur = camCamurKur(model, { mobil }); } catch (h) { console.warn('ön cam çamuru kurulamadı', h); }
+  const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _m = new THREE.Vector3(), _yp = new THREE.Vector3(), _ters = new THREE.Matrix4();
+  // fırlayan parça aracın üst gövdesine/kabine girerse yok olur; ön camın üstüne düştüyse orada leke bırakır
+  const govdeCarpar = (x, y, z, tur, boy) => {
+    _yp.set(x, y, z).applyMatrix4(_ters);
+    if (Math.abs(_yp.x) > 0.98 || _yp.y < 0.8 || _yp.y > 2.05 || Math.abs(_yp.z) > 2.4) return false;
+    const c = camCamur?.camda(_yp); if (c) camCamur.sicrat(Math.min(1, boy * 9), tur === 1 || tur === 3, c.x, c.s);
+    return true;
+  };
   const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _kam = new THREE.Vector3();
-  const birikim = { camur: [0, 0, 0, 0], toz: [0, 0, 0, 0] };
+  const birikim = { camur: [0, 0, 0, 0], dalga: [0, 0, 0, 0], toz: [0, 0, 0, 0], cam: 0 };
   const ytler = [model.R, model.R, model.R, model.R], aci = [0, 0, 0, 0];
 
   function modelGuncelle(dt) {
@@ -231,14 +242,33 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
       const t = s.tk[i];
       if (!t.temas) continue;
       const wheelV = Math.abs(s.tekerHizi);
-      // çamur topakları: tekerin arkasına ve yukarı (patinajda çok)
-      if (t.camur > 0.08 && wheelV > 0.6) {
-        birikim.camur[i] += dt * t.camur * (v * 1.3 + s.patinaj * 16 + 1) * oran * 1.6;
-        if (birikim.camur[i] >= 1) {
-          const n = Math.min(8, Math.floor(birikim.camur[i])); birikim.camur[i] -= n;
-          model.tekerDunya(i, _v, ytler);
-          const geri = Math.sign(s.tekerHizi || 1) * (1.2 + wheelV * 0.35);
-          camurP.yay(_v.x - fx * 0.45 * Math.sign(s.tekerHizi || 1), _v.y + 0.1, _v.z - fz * 0.45 * Math.sign(s.tekerHizi || 1), -fx * geri + fx * s.hiz * 0.5, 2.2 + s.patinaj * 2.8, -fz * geri + fz * s.hiz * 0.5, n);
+      // çamur: dönen tekerin arka yüzünden teğet doğrultuda fırlayan topaklar (kayma hızıyla çok ve hızlı; patinajda
+      // geniş perde), hızla giderken ön tekerlerin iki yana ittiği dalga; su birikintisinde damlalar ve sulu çamur
+      if (t.camur > 0.08 && (wheelV > 0.6 || v > 1)) {
+        const kay = Math.abs(s.tekerHizi - s.hiz), sulu = t.camur > 0.8, R = model.R;
+        birikim.camur[i] = Math.min(16, birikim.camur[i] + dt * t.camur * (kay * 22 + wheelV * 3) * oran);
+        if (i < 2 && v > 2.5) birikim.dalga[i] = Math.min(12, birikim.dalga[i] + dt * t.camur * (v - 2) * (sulu ? 11 : 6) * oran);
+        if (birikim.camur[i] >= 1 || birikim.dalga[i] >= 1) {
+          const e = model.grup.matrixWorld.elements;
+          _r.set(e[0], e[1], e[2]).normalize(); _u.set(e[4], e[5], e[6]).normalize(); _f.set(e[8], e[9], e[10]).normalize();
+          model.tekerDunya(i, _m, ytler); _m.addScaledVector(_u, R - 0.05); // teker merkezi
+        }
+        const yt = Math.sign(s.tekerHizi || s.hiz || 1), yanS = i % 2 === 0 ? 1 : -1;
+        while (birikim.camur[i] >= 1) {
+          birikim.camur[i]--;
+          const tur = sulu && Math.random() < 0.55 ? (Math.random() < 0.5 ? 1 : 3) : kay > 3 && Math.random() < 0.15 ? 2 : 0;
+          const el = 0.2 + Math.random() * 0.85, ce = Math.cos(el), se = Math.sin(el), yan = (Math.random() - 0.5) * 0.7;
+          const hz = Math.min(14, 1.2 + kay * 0.6 + wheelV * 0.22) * (0.55 + Math.random() * 0.7) * (tur === 2 ? 0.6 : 1);
+          _v.copy(_m).addScaledVector(_f, -yt * R * 0.8).addScaledVector(_u, R * (-0.35 + Math.random() * 0.6)).addScaledVector(_r, (Math.random() - 0.5) * 0.28);
+          _v2.copy(_f).multiplyScalar(-yt * ce * hz + s.hiz).addScaledVector(_u, se * hz).addScaledVector(_r, yan * hz);
+          sicrama.yay(_v.x, _v.y, _v.z, _v2.x, _v2.y, _v2.z, tur, tur === 2 ? 0.3 + Math.random() * 0.3 : tur === 1 ? 0.03 + Math.random() * 0.035 : 0.04 + Math.random() ** 2 * 0.12, tur === 2 ? 0.5 : 1.6);
+        }
+        while (birikim.dalga[i] >= 1) {
+          birikim.dalga[i]--;
+          const tur = sulu ? (Math.random() < 0.7 ? 1 : 3) : 0, hz = v * (0.25 + Math.random() * 0.3);
+          _v.copy(_m).addScaledVector(_r, yanS * 0.22).addScaledVector(_f, R * 0.5).addScaledVector(_u, -R * 0.6);
+          _v2.copy(_r).multiplyScalar(yanS * (0.8 + Math.random() * 0.9) * hz).addScaledVector(_u, (1 + Math.random() * 1.3) * hz).addScaledVector(_f, (0.2 + Math.random() * 0.5) * hz + s.hiz * 0.6);
+          sicrama.yay(_v.x, _v.y, _v.z, _v2.x, _v2.y, _v2.z, tur, tur === 1 ? 0.025 + Math.random() * 0.035 : 0.03 + Math.random() ** 2 * 0.07, 1.4);
         }
       }
       // toz: kuru toprak, stabilize ve çayırda hızla giderken (arka tekerler)
@@ -262,7 +292,14 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
         karP.yay(_v.x - fx * 0.5, _v.y + 0.15, _v.z - fz * 0.5, -fx * (1 + s.patinaj * 3) + fx * s.hiz * 0.3, 1.2 + s.patinaj * 1.5, -fz * (1 + s.patinaj * 3) + fz * s.hiz * 0.3, n);
       }
     }
-    camurP.guncelle(dt, yuzey); tozP.guncelle(dt, yuzey); karP.guncelle(dt, yuzey);
+    _ters.copy(model.grup.matrixWorld).invert();
+    sicrama.guncelle(dt, govdeCarpar); tozP.guncelle(dt, yuzey); karP.guncelle(dt, yuzey);
+    // ön cam: önden fırlayan çamura araç hızla girer (hızla ve su birikintisinde çok), patinajda biraz
+    if (camCamur) {
+      const on = (s.tk[0].camur + s.tk[1].camur) / 2, kay = Math.abs(s.tekerHizi - s.hiz), sulu = on > 0.8;
+      if (on > 0.08) birikim.cam = Math.min(8, birikim.cam + dt * on * (Math.max(0, v - 1.5) * 2.0 + kay * 0.3) * (sulu ? 1.6 : 1));
+      while (birikim.cam >= 1) { birikim.cam--; camCamur.sicrat(Math.min(1, 0.25 + v / 14 + Math.random() * 0.3), sulu && Math.random() < 0.6); }
+    }
   }
 
   function kirGuncelle(dt) {
@@ -299,7 +336,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
       kam.sifirla();
       c.hud.ipucuAyarla(
         '<kbd>W</kbd><kbd>S</kbd> gaz/fren · <kbd>A</kbd><kbd>D</kbd> yön · <kbd>Boşluk</kbd> el freni · <kbd>L</kbd> 4L / 4H · <kbd>J</kbd> far · <kbd>Q</kbd><kbd>E</kbd> sinyal<br>' +
-        '<kbd>F</kbd> in · <kbd>C</kbd> kamera (kabin) · <kbd>R</kbd> çamurdan kurtar · <kbd>M</kbd> ses',
+        '<kbd>F</kbd> in · <kbd>C</kbd> kamera (kabin) · <kbd>R</kbd> çamurdan kurtar · <kbd>V</kbd> silecek · <kbd>M</kbd> ses',
       );
       farlariTasi(true);
     },
@@ -317,6 +354,8 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
     guncelle(c, dt) {
       const g = c.girdi;
       if (g.tusuAldi('KeyC')) kameraKipi = (kameraKipi + 1) % KAMERALAR.length;
+      if (g.tusuAldi('KeyV')) camCamur?.silecek();
+      { const hd = ctx?.hava?.durum?.(); camCamur?.guncelle(dt, { yagmur: hd && hd.tur === 'yagmur' ? hd.yogunluk : 0 }); }
       if (g.tusuAldi('KeyL')) {
         if (Math.abs(s.hiz) < 8) { s.l4 = !s.l4; bildir?.(s.l4 ? '4L: düşük vites (güçlü, yavaş)' : '4H: yüksek vites'); }
         else bildir?.('4L için yavaşla (30 km/sa altı)');
