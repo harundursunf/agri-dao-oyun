@@ -225,15 +225,20 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
   const duraklar = () => { const sd = soforDuragi(); return sd ? [sd, ...tumDuraklar()] : tumDuraklar(); };
   const koyDuragi = (k) => ({ id: 'koy:' + k.id, ad: k.ad, koy: true, arac: true, ...k.durak() });
 
+  const araziVar = () => !!ctx.arazi && (!ctx.ekonomi || ctx.ekonomi.sahipMi('kesif')); // 4x4 satın alınmadıysa yolculuk 4x4 ile yapılamaz
   function git(durak) { // ışınlanma (şimdiki gibi): köy, durak, minibüs durağı
-    if (durak.sofor && ctx.sofor) { ctx.sofor.minibuseBin(); kapat(); return; }
+    if (durak.sofor && ctx.sofor) {
+      if (ctx.ekonomi?.kilitBildir('yolcu') === false) isinlan(durak, 'yaya'); // minibüs satın alınmadan binilmez: durağa yürüyerek git (fiyat bildirilir)
+      else ctx.sofor.minibuseBin();
+      kapat(); return;
+    }
     if (durak.av) { kapat(); isinlan(durak, 'av'); return; } // av sahası: tüfekle, yürüyerek
     let kip;
     if (!durak.arac || seciliYontem === 'yaya') kip = 'yaya';
-    else if (seciliYontem === 'arazi') kip = ctx.arazi ? 'arazi' : 'arac';
+    else if (seciliYontem === 'arazi') kip = araziVar() ? 'arazi' : 'arac';
     else if (seciliYontem === 'arac') kip = 'arac';
-    else if (durak.koy) kip = ctx.arazi ? 'arazi' : 'arac';
-    else kip = ctx.kip.aktifAd === 'arac' || ctx.kip.aktifAd === 'arazi' ? (ctx.kip.aktifAd === 'arazi' && ctx.arazi ? 'arazi' : 'arac') : 'yaya';
+    else if (durak.koy) kip = araziVar() ? 'arazi' : 'arac';
+    else kip = ctx.kip.aktifAd === 'arac' || ctx.kip.aktifAd === 'arazi' ? (ctx.kip.aktifAd === 'arazi' && araziVar() ? 'arazi' : 'arac') : 'yaya';
     isinlan(durak, kip);
     kapat();
   }
@@ -387,7 +392,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     if (katman.araclar) {
       const arac = (x, z, simge, ad) => { const [px, py] = cevir(x, z); g.font = '15px system-ui, "Segoe UI Emoji", sans-serif'; g.textAlign = 'center'; g.fillText(simge, px, py + 5); g.textAlign = 'left'; if (mpp < 6) yaziKoy(ad, px + 10, py + 4, '600 10px Barlow SC, system-ui, sans-serif', '#d8ecff'); };
       if (ctx.kip.aktifAd !== 'arac' && ctx.d?.surus) arac(ctx.d.surus.x, ctx.d.surus.z, '🚗', 'Araban');
-      if (ctx.kip.aktifAd !== 'arazi' && ctx.arazi?.surus) arac(ctx.arazi.surus.x, ctx.arazi.surus.z, '🚙', '4x4');
+      if (ctx.kip.aktifAd !== 'arazi' && ctx.arazi?.surus && araziVar()) arac(ctx.arazi.surus.x, ctx.arazi.surus.z, '🚙', '4x4');
     }
     { // oyuncu: yön oku
       const [px, py] = cevir(k.x, k.z), a = Math.PI - (k.yon ?? 0);
@@ -475,7 +480,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
   }
   let ilkAcilis = true;
   function ac() {
-    if (kipSecEl && ctx.arazi && ![...kipSecEl.options].some((o) => o.value === 'arazi')) kipSecEl.add(new Option('4x4 ile git', 'arazi'));
+    if (kipSecEl && araziVar() && ![...kipSecEl.options].some((o) => o.value === 'arazi')) kipSecEl.add(new Option('4x4 ile git', 'arazi'));
     const _t0 = performance.now();
     acik = true; kok.style.display = 'flex';
     boyutla(); tabanIlerle(MOB ? 20 : 40);

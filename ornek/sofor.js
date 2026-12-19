@@ -65,8 +65,10 @@ function minibusKipiKur(ctx, { bildir, park }) {
   konumla(park.x, park.z, park.yon);
 
   ctx.etkilesim.ekle({
-    id: 'minibus-bin', x: () => s.x, z: () => s.z, r: 5.2, yazi: 'F · Minibüse bin',
-    kosul: (c) => c.kip.aktifAd === 'yaya', eylem: (c) => { c.ses.kapiSesi(false); c.kip.gec('minibus'); },
+    id: 'minibus-bin', x: () => s.x, z: () => s.z, r: 5.2,
+    yazi: (c) => (c.ekonomi && !c.ekonomi.isAcikMi('yolcu') ? `F · Köy minibüsü (${TL(c.ekonomi.fiyat('minibus'))})` : 'F · Minibüse bin'),
+    kosul: (c) => c.kip.aktifAd === 'yaya',
+    eylem: (c) => { if (c.ekonomi && !c.ekonomi.kilitBildir('yolcu')) return; c.ses.kapiSesi(false); c.kip.gec('minibus'); }, // minibüs satın alınmadan sürülmez
   });
   ctx.etkilesim.ekle({
     id: 'minibus-in', x: () => s.x, z: () => s.z, r: 7, yazi: 'F · Minibüsten in',

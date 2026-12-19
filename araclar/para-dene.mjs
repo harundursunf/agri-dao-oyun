@@ -92,6 +92,81 @@ try {
   adim(eski3.kayit.sahip.includes('taksi'), 'sahiplik kaydı yazıldı', JSON.stringify(eski3.kayit.sahip));
   await s.__ctx.close();
 
+  // ---------- 3b. işler araca bağlı (yeni oyun, 0 ₺) ----------
+  console.log('--- 3b. iş kilitleri (yeni oyun) ---');
+  s = await sayfaAc(tar);
+  const tablo = await s.evaluate(() => Object.fromEntries(window.__meslek.ekonomi.isTablosu().map((t) => [t.id, t])));
+  adim(tablo.taksi.acik && !tablo.tasima.acik && !tablo.tarla.acik && !tablo.hasat.acik && !tablo.yolcu.acik && !tablo.kis.acik && !tablo.av.acik, 'yalnız taksi açık; taşıma, tarla, hasat, yolcu, kış, av kilitli',
+    Object.values(tablo).map((t) => `${t.id}:${t.acik ? 'açık' : 'kilit'}`).join(' '));
+  const msg = await s.evaluate(() => { const E = window.__meslek.ekonomi; return { yolcu: E.kilitMesaji('yolcu'), av: E.kilitMesaji('av'), kis: E.kilitMesaji('kis'), tasima: E.kilitMesaji('tasima'), taksi: E.kilitMesaji('taksi') }; });
+  adim(/Minibüs/.test(msg.yolcu) && /18\.000/.test(msg.yolcu) && /eksik 18\.000/.test(msg.yolcu), 'kilit mesajı: araç adı, fiyat, eksik para', msg.yolcu);
+  adim(/tüfe/i.test(msg.av) && /8\.000/.test(msg.av) && /Av Bayii/.test(msg.av), 'av mesajı: tüfek 8.000 ₺, Av Bayii', msg.av);
+  adim(/50\.000/.test(msg.kis) && /kamyonet/i.test(msg.tasima) && msg.taksi === null, '4x4 50.000 ₺; taşıma kamyonet ister; taksi kilitsiz', msg.kis + ' | ' + msg.tasima);
+  const kz = await s.evaluate(() => { const E = window.__meslek.ekonomi; E.kazan(1500, 'deneme'); return E.kilitMesaji('yolcu'); });
+  adim(/eksik 16\.500/.test(kz), 'eksik para bakiyeye göre değişir (1.500 ₺ varken 16.500 ₺ eksik)', kz);
+  const sonBildirim = async (re) => (await s.evaluate(() => window.__bildirimler)).filter((b) => re.test(b)).at(-1) ?? '';
+  const etk = () => s.evaluate(() => window.__oyun.etkilesim);
+
+  // minibüs durağı: yaya, sahipsiz
+  const dur = await s.evaluate(() => window.__sofor.durak());
+  await s.evaluate((p) => window.__oyun.testGit(p.x + 3, p.z + 3, 'yaya', p.yon), dur); await bekle(1500);
+  adim(/Köy minibüsü/.test(await etk()) && /18\.000/.test(await etk()), 'durakta ipucu: minibüs fiyatı yazar', await etk());
+  await s.keyboard.press('KeyF'); await bekle(600);
+  adim((await s.evaluate(() => window.__oyun.kip)) === 'yaya' && /Köy yolcu hattı/.test(await sonBildirim(/yolcu hattı/)), 'minibüse binilmez (sahipsiz): bildirim geldi', await sonBildirim(/yolcu hattı/));
+  await s.evaluate(() => { const E = window.__meslek.ekonomi; E.kazan(20000, 'deneme'); E.satinAl('minibus'); });
+  await bekle(300); await s.keyboard.press('KeyF'); await bekle(800);
+  adim((await s.evaluate(() => window.__oyun.kip)) === 'minibus', 'minibüs alınınca binilir', await s.evaluate(() => window.__oyun.kip));
+
+  // 4x4: park yerindeki araç
+  await s.evaluate(() => window.__oyun.testGit(0, 0, 'yaya', 0)); // ortadan çık
+  const ar = await s.evaluate(() => ({ x: window.__arazi.surus.x, z: window.__arazi.surus.z }));
+  await s.evaluate((p) => window.__oyun.testGit(p.x + 2.5, p.z, 'yaya', 0), ar); await bekle(1500);
+  adim(/4x4/.test(await etk()) && /50\.000/.test(await etk()), '4x4 yanında ipucu: fiyat yazar', await etk());
+  await s.keyboard.press('KeyF'); await bekle(600);
+  adim((await s.evaluate(() => window.__oyun.kip)) === 'yaya' && /Kış işleri/.test(await sonBildirim(/Kış işleri/)), '4x4 alınmadan binilmez', await sonBildirim(/Kış işleri/));
+  await s.evaluate(() => { const E = window.__meslek.ekonomi; E.kazan(60000, 'deneme'); E.satinAl('kesif'); });
+  await bekle(300); await s.keyboard.press('KeyF'); await bekle(800);
+  adim((await s.evaluate(() => window.__oyun.kip)) === 'arazi', '4x4 alınınca binilir');
+
+  // av: tüfeksiz açılmaz (kullanıcı yolu), tüfekle açılır
+  const av0 = await s.evaluate(() => { const E = window.__meslek.ekonomi; return { once: E.sahipMi('tufek'), ok: window.__avaCikKontrollu() }; });
+  adim(!av0.once && av0.ok === false && /Avlanma için/.test(await sonBildirim(/tüfe/i)), '"Ava çık" tüfeksiz açılmaz, bildirim fiyatı söyler', await sonBildirim(/tüfe/i));
+  const tuf = await s.evaluate(() => { const E = window.__meslek.ekonomi, once = E.para(); const ok = E.satinAl('tufek'); return { ok, fark: once - E.para(), sahip: E.sahipMi('tufek'), acik: E.isAcikMi('av') }; });
+  adim(tuf.ok && tuf.fark === 8000 && tuf.sahip && tuf.acik, 'tüfek 8.000 ₺ karşılığı alındı, av açıldı', JSON.stringify(tuf));
+  await s.__ctx.close();
+
+  // tarla: çiftçi işi traktörsüz verilmez
+  console.log('--- 3c. tarla çiftçisi (yeni oyun) ---');
+  s = await sayfaAc(tar);
+  const kb = await s.evaluate(() => window.__oyun.koyGit('Karabulak', 'yaya')); await bekle(4000);
+  let td = await s.evaluate(() => window.__tarla?.durum?.());
+  for (let i = 0; i < 20 && !td?.ciftciYer; i++) { await bekle(1000); td = await s.evaluate(() => window.__tarla?.durum?.()); }
+  adim(!!td?.ciftciYer, 'Karabulak tarlası yüklendi (çiftçi noktası var)', JSON.stringify(td?.ciftciYer));
+  if (td?.ciftciYer) {
+    await s.evaluate((p) => window.__oyun.testGit(p.x + 1.5, p.z + 1.5, 'yaya', 0), td.ciftciYer); await bekle(1500);
+    adim(/F/.test(await s.evaluate(() => window.__oyun.etkilesim)), 'çiftçi yanında etkileşim ipucu var', await s.evaluate(() => window.__oyun.etkilesim));
+    await s.keyboard.press('KeyF'); await bekle(500);
+    const t1 = await s.evaluate(() => window.__tarla.durum()), b1 = (await s.evaluate(() => window.__bildirimler)).filter((b) => /Tarla işi|Hasat/.test(b)).at(-1) ?? '';
+    adim(!t1.aktifIs && /Traktör|Biçerdöver/.test(b1) && /eksik/.test(b1), 'traktör yokken iş alınmaz, fiyat ve eksik para yazar', b1);
+    await s.evaluate(() => { const E = window.__meslek.ekonomi; E.kazan(40000, 'deneme'); E.satinAl('traktor'); E.satinAl('bicerdover'); });
+    await bekle(300); await s.keyboard.press('KeyF'); await bekle(500);
+    const t2 = await s.evaluate(() => window.__tarla.durum());
+    adim(!!t2.aktifIs, 'araç alınınca çiftçiden iş alınır', JSON.stringify(t2.aktifIs));
+  }
+  // harita: 4x4 ile git seçeneği yalnız 4x4 alınmışsa (bu sayfada traktör ve biçerdöver alındı, 4x4 alınmadı)
+  await s.evaluate(() => window.__oyun.testGit(0, 0, 'yaya', 0));
+  await s.keyboard.press('KeyH'); await bekle(1500);
+  let sec = await s.evaluate(() => [...(document.getElementById('haritaKip')?.options ?? [])].map((o) => o.value).join(','));
+  adim(!/arazi/.test(sec) && sec.length > 0, 'haritada 4x4 seçeneği 4x4 alınmadan yok', sec);
+  await s.keyboard.press('Escape'); await bekle(500);
+  await s.evaluate(() => { const E = window.__meslek.ekonomi; E.kazan(60000, 'deneme'); E.satinAl('kesif'); });
+  await s.keyboard.press('KeyH'); await bekle(1500);
+  sec = await s.evaluate(() => [...(document.getElementById('haritaKip')?.options ?? [])].map((o) => o.value).join(','));
+  adim(/arazi/.test(sec), 'haritada 4x4 seçeneği alınca çıkar', sec);
+  await s.keyboard.press('Escape'); await bekle(300);
+  for (const h of s.__hatalar) { console.log('   ', h); hataSay++; }
+  await s.__ctx.close();
+
   // ---------- 4. eski kayıt (sınırsız para dönemi) ----------
   console.log('--- 4. eski kayıt: 10 milyon ₺, 4x4 ve taksi elinde ---');
   const eskiKayitlar = {
@@ -116,6 +191,16 @@ try {
   s = await sayfaAc(tar, { agrida_araclar_v1: { sahip: ['sedan', 'kesif'], kazanc: {} }, agrida_kayit_v1: { para: 3000, gecmis: [], damgalar: [], basarimlar: [], gorevler: [], saat: 12, ayarlar: {}, garaj: {} } });
   d = await durum(s);
   adim(d.para === 3000 && d.kesif, 'bakiye 3.000 ₺ aynen kalır, 4x4 elde', `para ${d.para}`);
+  await s.__ctx.close();
+
+  console.log('--- 5b. eski kayıt: avlanmış oyuncunun tüfeği elinden alınmaz ---');
+  s = await sayfaAc(tar, { agrida_araclar_v1: { sahip: ['sedan'], kazanc: { av: 640 } }, agrida_av_torba_v1: [], agrida_kayit_v1: { para: 4000, gecmis: [], damgalar: ['dogubayazit'], basarimlar: ['avci'], gorevler: [], saat: 12, ayarlar: {}, garaj: {} } });
+  d = await s.evaluate(() => { const E = window.__meslek.ekonomi; return { tufek: E.sahipMi('tufek'), minibus: E.sahipMi('minibus'), av: E.isAcikMi('av') }; });
+  adim(d.tufek && d.av && !d.minibus, 'avlanmış eski oyuncuda tüfek kalır; minibüs (kanıtsız) kalmaz', JSON.stringify(d));
+  await s.__ctx.close();
+  s = await sayfaAc(tar, { agrida_araclar_v1: { sahip: ['sedan'], kazanc: { taksi: 100 } }, agrida_kayit_v1: { para: 4000, gecmis: [], damgalar: ['dogubayazit'], basarimlar: [], gorevler: [], saat: 12, ayarlar: {}, garaj: {} } });
+  d = await s.evaluate(() => window.__meslek.ekonomi.sahipMi('tufek'));
+  adim(d === false, 'hiç avlanmamış eski oyuncuda tüfek yok', String(d));
   await s.__ctx.close();
 
   console.log('--- 6. araclar kaydı yok, ama oyun kaydında iz var (en eski sürüm) ---');

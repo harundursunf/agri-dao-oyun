@@ -151,6 +151,7 @@ export function avBayiKur(ctx, { sahne, zemin, mobil = false, bildir = () => {} 
     p.innerHTML = `<h3>Av Bayii</h3><div class="alt">${l.length ? 'Torbadaki avlar · birine dokun: vuruş raporu' : 'Torban boş · Yiğityatağı dağında avlan, getir sat'}</div>` +
       (l.length ? `<div class="icerik"><canvas width="400" height="260"></canvas><div class="liste">${satirlar}<div class="toplam"><span>Toplam</span><b>${tl(s.deger)}</b></div></div></div>` : '') +
       `<div class="fiyat">Alış fiyatları: ${FIYAT_YAZI}. Temiz vuruş tam fiyat; karından ya da çok yakından saçmayla vurulan av ucuza gider. Ayı, kurt ve dağ keçisi alınmaz (korunan tür).</div>` +
+      (ctx.ekonomi && !ctx.ekonomi.sahipMi('tufek') ? `<div class="fisek"><h5>Silah</h5><div class="s"><span>${ctx.ekonomi.ad('tufek')} <small>(avlanmak için gerekli · ${tl(ctx.ekonomi.fiyat('tufek'))})</small></span><button type="button" data-e="tufek">Al · ${tl(ctx.ekonomi.fiyat('tufek'))}</button></div></div>` : '') +
       `<div class="fisek"><h5>Fişek</h5>${Object.entries(FISEK).map(([k, F]) => `<div class="s"><span>${F.ad} · ${F.kutu}'li kutu <small>(${tl(F.fiyat)})</small></span><button type="button" data-e="fisek" data-t="${k}">Al · ${tl(F.fiyat)}</button></div>`).join('')}<small>Arabanda: ${fisekOku().stok.tufek} tüfek, ${fisekOku().stok.cifte} saçma fişeği · avda arabanın arkasından fişekliğine al</small></div>` +
       `<div class="dug"><button type="button" data-e="kapat">Kapat</button><button type="button" class="ana" data-e="sat"${l.length ? '' : ' disabled'}>Hepsini sat · ${tl(s.deger)}</button></div>`;
     if (l.length) raporCiz(p.querySelector('canvas'), l[secili]);
@@ -159,6 +160,9 @@ export function avBayiKur(ctx, { sahne, zemin, mobil = false, bildir = () => {} 
     const sat = e.target.closest('.sat'); if (sat) { secili = +sat.dataset.i; ciz(); return; }
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.e === 'kapat') kapat();
+    else if (b.dataset.e === 'tufek') { // av tüfeği: satın alınmadan "Ava çık" açılmaz (ekonomi.js, iş: av)
+      if (ctx.ekonomi?.satinAl('tufek')) { kasaSesi(); ciz(); }
+    }
     else if (b.dataset.e === 'fisek') { // kutu fişek: arabadaki stoka girer
       const F = FISEK[b.dataset.t]; if (!F) return;
       if (ctx.ekonomi?.harca && !ctx.ekonomi.harca(F.fiyat)) { bildir('Paran yetmiyor'); return; }
@@ -182,7 +186,7 @@ export function avBayiKur(ctx, { sahne, zemin, mobil = false, bildir = () => {} 
   const E = ctx.etkilesim;
   const yayada = (c) => c.kip.aktifAd === 'yaya' || c.kip.aktifAd === 'av';
   E?.ekle({ id: 'av-bayi-sat', x: kapi.x, z: kapi.z, r: 4.2, yazi: 'F · Av Bayii · avını sat', kosul: (c) => yayada(c) && torbaVar, eylem: ac });
-  E?.ekle({ id: 'av-bayi', x: kapi.x, z: kapi.z, r: 4.2, yazi: 'F · Av Bayii · fişek al', kosul: (c) => yayada(c) && !torbaVar, eylem: ac });
+  E?.ekle({ id: 'av-bayi', x: kapi.x, z: kapi.z, r: 4.2, yazi: 'F · Av Bayii · tüfek, fişek', kosul: (c) => yayada(c) && !torbaVar, eylem: ac });
 
   window.__avBayiTest = { kapi, yon }; // deneme (araclar/av-keklik-dene.mjs)
   return {

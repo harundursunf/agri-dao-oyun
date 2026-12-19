@@ -184,9 +184,10 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
 
   // etkileşimler: yayayken bin, 4x4'teyken (yavaşken) in
   ctx.etkilesim.ekle({
-    id: 'arazi-bin', x: () => s.x, z: () => s.z, r: 4.6, yazi: "F · 4x4'e bin",
+    id: 'arazi-bin', x: () => s.x, z: () => s.z, r: 4.6,
+    yazi: (c) => (c.ekonomi && !c.ekonomi.isAcikMi('kis') ? `F · 4x4 (${(c.ekonomi.fiyat('kesif')).toLocaleString('tr-TR')} ₺)` : "F · 4x4'e bin"),
     kosul: (c) => c.kip.aktifAd === 'yaya',
-    eylem: (c) => { aSes.baslat(); if (aSes.hazir) aSes.kapi(false); else c.ses.kapiSesi(false); c.kip.gec('arazi'); },
+    eylem: (c) => { if (c.ekonomi && !c.ekonomi.kilitBildir('kis')) return; aSes.baslat(); if (aSes.hazir) aSes.kapi(false); else c.ses.kapiSesi(false); c.kip.gec('arazi'); },
   });
   ctx.etkilesim.ekle({
     id: 'arazi-in', x: () => s.x, z: () => s.z, r: 6, yazi: "F · 4x4'ten in",

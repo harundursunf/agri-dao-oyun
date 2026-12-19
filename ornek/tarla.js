@@ -733,6 +733,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
         eylem: (c) => {
           const p = parseller[aktifIs?.koyId === koy.id ? (aktifIs.parselIdx ?? 0) : 0] ?? p0;
           const a = asamaMetin(p);
+          if (a.kod !== 'buyuyor' && c?.ekonomi && !c.ekonomi.kilitBildir(a.kod === 'hasat' ? 'hasat' : 'tarla')) return; // traktör / biçerdöver satın alınmadan iş alınmaz (fiyat ve eksik para yazılır)
           isiBaslat(kayit, p.index);
           const tur = c?.d?.araba?.tur;
           if (a.kod === 'hasat') {
@@ -1371,6 +1372,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
     grup.traverseVisible((o) => { if (o.isMesh || o.isPoints) cizim++; });
     return {
       koyAd: aktifKoy?.koy?.ad ?? null,
+      ciftciYer: aktifKoy?.ciftciYer ? { x: aktifKoy.ciftciYer.x, z: aktifKoy.ciftciYer.z } : null, // deneme: iş noktası
       parselSayisi: aktifKoy?.parseller?.length ?? 0,
       alet: takiliAlet?.tur ?? null,
       inik: !!takiliAlet?.inik,

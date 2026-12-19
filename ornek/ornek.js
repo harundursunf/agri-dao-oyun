@@ -693,7 +693,7 @@ async function basla() {
   const harita = haritaSistemiKur(ctx, {
     yerler, sehir,
     isinlan(durak, hedefKip) {
-      if (hedefKip === 'av') { avaCik(); return; } // av sahası: ilk seferde kurulur (kendi yükleme ekranı)
+      if (hedefKip === 'av') { avaCikKontrollu(); return; } // av sahası: ilk seferde kurulur (kendi yükleme ekranı)
       // ağır kurulum (bölge, kip) öncesi "yükleniyor" ekranı bir kez çizilsin: donmuş gibi görünmesin
       durum.style.display = 'flex'; yukle(100, `${durak.ad ?? 'Hedef'} yükleniyor…`);
       requestAnimationFrame(() => setTimeout(() => { try { isinlanHemen(durak, hedefKip); } finally { durum.style.display = 'none'; } }, 0));
@@ -756,7 +756,10 @@ async function basla() {
     } catch (h) { console.error('av sahası kurulamadı', h); oyunUi.bildir('Av sahası yüklenemedi'); }
     finally { durum.style.display = 'none'; }
   }
+  // kullanıcı yolu (menü, harita): av tüfeği satın alınmadan saha açılmaz; fiyat ve eksik para söylenir. __avaCik (deneme) denetimsiz
+  function avaCikKontrollu() { if (ctx.ekonomi && !ctx.ekonomi.kilitBildir('av')) return false; avaCik(); return true; }
   window.__avaCik = avaCik; // deneme
+  window.__avaCikKontrollu = avaCikKontrollu; // deneme (araclar/para-dene.mjs)
   $('haritaBtn')?.addEventListener('click', () => {
     if (acikBilgiId) bilgiKapat();
     if (oyunUi.telAcik) oyunUi.telefonKapat();
@@ -850,7 +853,7 @@ async function basla() {
   const isler = new IsYoneticisi(d, { yollar: sehir.yollar });
   const oyunUi = oyunUiKur(ctx, {
     isler, stiller: STILLER, aktifStil: STIL, zaman, mevsim: MEVSIM, hava: HAVA, kalite: KALITE, meta, ses, kayit, yollar: sehir.yollar,
-    onBasla: (secim) => { baslangicUygula(secim); ses.baslat(); AYAR.arkaBekle = performance.now() + 1500; if (secim?.av) avaCik(); }, // Başla'dan sonraki 1,5 sn arka plan işleri bekler (geçiş akıcı); menüde "Ava çık" seçildiyse av sahası
+    onBasla: (secim) => { baslangicUygula(secim); ses.baslat(); AYAR.arkaBekle = performance.now() + 1500; if (secim?.av) avaCikKontrollu(); }, // Başla'dan sonraki 1,5 sn arka plan işleri bekler (geçiş akıcı); menüde "Ava çık" seçildiyse av sahası
   });
   const gorevler = gorevYoneticisiKur(ctx, {
     isler, zaman,
@@ -1539,7 +1542,8 @@ async function basla() {
       // Etkileşim ipucu ve F tuşu
       const yakinEtk = etkilesim.enYakin(ctx, k.x, k.z);
       if (yakinEtk) {
-        if (_hudSon.etkYazi !== yakinEtk.yazi) { _hudSon.etkYazi = yakinEtk.yazi; etkilesimEl.textContent = yakinEtk.yazi; }
+        const etkYazi = typeof yakinEtk.yazi === 'function' ? yakinEtk.yazi(ctx) : yakinEtk.yazi; // yazı durumdan gelebilir (kilitli araç: fiyat)
+        if (_hudSon.etkYazi !== etkYazi) { _hudSon.etkYazi = etkYazi; etkilesimEl.textContent = etkYazi; }
         if (_hudSon.etkDisp !== 'block') { _hudSon.etkDisp = 'block'; etkilesimEl.style.display = 'block'; }
         if (girdi.tusuAldi('KeyF')) yakinEtk.eylem(ctx);
       } else if (_hudSon.etkDisp !== 'none') {
