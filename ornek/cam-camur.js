@@ -15,7 +15,10 @@ export function camCamurKur(model, { mobil = false } = {}) {
   if (!camlar.length) return null;
   grup.updateMatrixWorld(true);
   // ön cam düzlemi (yaklaşık): taban (y 1.27, z 0.92), üst (y 1.90, z 0.36); ışınlar dışarıdan normal boyunca içeri
-  const B = new THREE.Vector3(0, 1.27, 0.92), T = new THREE.Vector3(0, 0.63, -0.56).normalize(), Nd = new THREE.Vector3(0, 0.66, 0.75).normalize();
+  const oc = model.onCam; // yeni gövde (arac-kesif2.js) ön cam düzlemini kendisi verir: taban (y, z), yukarı (dy, dz), normal (ny, nz)
+  const B = oc ? new THREE.Vector3(0, oc.taban[0], oc.taban[1]) : new THREE.Vector3(0, 1.27, 0.92);
+  const T = (oc ? new THREE.Vector3(0, oc.yukari[0], oc.yukari[1]) : new THREE.Vector3(0, 0.63, -0.56)).normalize();
+  const Nd = (oc ? new THREE.Vector3(0, oc.normal[0], oc.normal[1]) : new THREE.Vector3(0, 0.66, 0.75)).normalize();
   const NX = mobil ? 16 : 26, NY = mobil ? 10 : 16;
   const P = new Float32Array(NX * NY * 3), UV = new Float32Array(NX * NY * 2), gecerli = new Uint8Array(NX * NY);
   const ray = new THREE.Raycaster(), ters = new THREE.Matrix4().copy(grup.matrixWorld).invert(), nM = new THREE.Matrix3();

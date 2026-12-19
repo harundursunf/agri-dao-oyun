@@ -102,6 +102,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
   const bas = park ?? araziParkYeri(zemin, d.dizin, d.surus.bas);
   const s = new AraziSurus(zemin, d.dizin, bas);
   const model = aracModeliOlustur('kesif', { mobil, ...(renk ? { renk } : {}), ...(plaka ? { plaka } : {}) });
+  s.oz.R = model.R ?? s.oz.R; // fizikte teker yarıçapı modelinkiyle aynı (yeni gövde 0,43; eski 0,40)
   sahne.add(model.grup);
   aracKaynagiEkle((cb) => { if (model.grup.visible) cb(model.grup); });
   const tozP = katmanKur(mobil ? 36 : 90, '#b9a585', mobil ? 2.1 : 1.7, -0.25, true);
@@ -119,6 +120,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
   let kameraKipi = 0;
   const kam = surusKamerasiKur(); // ortak sürüş kamerası (kabin.js): yaylı takip, sarsıntı, kabin baş hareketleri
   let kir = 0, toz = 0, darbeBekle = 0, kurtarBekle = 0, guvenliSure = 0, karArac = 0, suBekle = 0, oncekiSu = false;
+  let karTeker = 0, karSicrama = 0, kardaTeker = 0; // karda sürüş: dişe dolan ve alt gövdeye sıçrayan kar; kalın kara basan teker oranı
   const guvenli = []; // çamurda değilken her saniye kaydedilen konumlar (R ile kurtarma)
   const yuzey = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
   const sicrama = camurSicramaKur(sahne, { mobil, yerY: (x, z) => yuzey(x, z) + 0.12 }); // çamur örtüsünün hizasında yere düşer
@@ -325,6 +327,15 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
     const hd = ctx?.hava?.durum?.(), yagar = hd && hd.tur === 'kar' ? hd.yogunluk : 0;
     karArac = Math.min(1, Math.max(0, karArac + dt * (yagar * (v < 1 ? 0.02 : 0.008) - Math.max(0, v - 8) * 0.0015 - (yagar > 0.05 ? 0 : 0.0015))));
     model.karAyarla?.(karArac);
+    // karda sürüş: kalın kara basan teker dişini kar doldurur, savrulan kar alt gövdeye yapışır; yolda/asfaltta dökülür, yavaşça erir
+    if (kardaTeker > 0 && v > 0.5) {
+      karTeker = Math.min(1, karTeker + dt * kardaTeker * (0.12 + v * 0.02));
+      karSicrama = Math.min(1, karSicrama + dt * kardaTeker * v * 0.005);
+    } else {
+      karTeker = Math.max(0, karTeker - dt * (v > 2 ? (s.zeminTur === 'asfalt' ? 0.05 : 0.02) : 0.003));
+      karSicrama = Math.max(0, karSicrama - dt * (s.zeminTur === 'asfalt' && v > 8 ? 0.004 : 0.0012));
+    }
+    model.karSurusAyarla?.(karTeker, karSicrama);
   }
 
   return {
@@ -340,6 +351,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
     get ezilen() { return ez; }, // ezilen kar/çamur katmanı (deneme)
     kirAyarla(c, t = 0) { kir = c; toz = t; model.kirAyarla(kir, toz); },
     get kar() { return karArac; },
+    get karSurus() { return [karTeker, karSicrama]; }, // deneme
     karAyarla(k) { karArac = k; model.karAyarla?.(k); },
 
     gir(c, veri) {
@@ -392,7 +404,12 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
       modelGuncelle(dt);
       if (ez) { // ezilen kar/çamur: pencere aracı izler, yere değen teker altını kazar
         ez.guncelle(s.x, s.z);
-        for (let i = 0; i < 4; i++) { if (!s.tk[i].temas) { ez.birak(i); continue; } model.tekerDunya(i, _v, ytler); ez.bas(i, _v.x, _v.z, _v.y - 0.05); }
+        kardaTeker = 0;
+        for (let i = 0; i < 4; i++) {
+          if (!s.tk[i].temas) { ez.birak(i); continue; }
+          model.tekerDunya(i, _v, ytler); ez.bas(i, _v.x, _v.z, _v.y - 0.05);
+          if (s.tk[i].camur < 0.25 && ez.katman(_v.x, _v.z).D > 0.08) kardaTeker += 0.25;
+        }
       }
       parcacikGuncelle(dt);
       izGuncelle(dt);

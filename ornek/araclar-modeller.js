@@ -30,6 +30,7 @@ import { bicerdoverOlustur } from './arac-bicerdover.js';
 import { tirOlustur } from './arac-tir.js';
 import { otobusOlustur } from './arac-otobus.js';
 import { kesifAraciOlustur } from './arac-kesif.js';
+import { kesif2AraciOlustur } from './arac-kesif2.js'; // yeni gövde (?kesif=eski: eski gövde)
 
 const PLAKA_ONBELLEK = new Map();
 const HARFLER = 'ABCDEFGHKLMNPRSTUVYZ';
@@ -2204,7 +2205,11 @@ const KURUCULAR = {
   suv: (b, s) => suvOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   // 4x4 garajda (vitrin) ve arazi kipinde aynı model; sürüşü kasaba arabası değil arazi kipi yapar (ornek.js)
   kesif: (b, s = {}) => {
-    const m = kesifAraciOlustur({ mobil: !!s?.mobil, renk: s?.renk ?? b.varsayilanRenk, plaka: s?.plaka ?? b.varsayilanPlaka, plakaMalzemesi });
+    const sec = { mobil: !!s?.mobil, renk: s?.renk ?? b.varsayilanRenk, plaka: s?.plaka ?? b.varsayilanPlaka, plakaMalzemesi };
+    const eski = typeof location !== 'undefined' && new URLSearchParams(location.search).get('kesif') === 'eski';
+    let m = null;
+    if (!eski) { try { m = kesif2AraciOlustur(sec); } catch (h) { console.warn('yeni 4x4 gövdesi kurulamadı, eskisi kullanılıyor', h); } }
+    m ??= kesifAraciOlustur(sec);
     const plakaMesh = m.grup.getObjectByName('kesif_plaka');
     m.plakaAyarla = (yazi) => { if (!plakaMesh || !yazi) return; const eski = plakaMesh.material; plakaMesh.material = plakaMalzemesi(yazi); if (eski && eski !== plakaMesh.material) eski.dispose(); };
     m.surusAyar = { ...b.surusAyar };

@@ -146,6 +146,7 @@ varying vec3 vKN;
 uniform float uKir;
 uniform float uToz;
 uniform float uKar;
+uniform float uKarSicrama;
 uniform sampler2D uCamurDoku;
 uniform sampler2D uSicramaDoku;
 float kHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -229,6 +230,18 @@ if (${kosul}) {
     vec3 karRenk = vec3(0.855, 0.888, 0.922) * (0.96 + 0.06 * n3);
     diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, karOran);
   }
+
+  // --- D) Karda sürüş: tekerin savurduğu kar alt gövdeye, kemerlere, tampon ve marşpiyele yapışır (topak topak) ---
+  if (uKarSicrama > 0.001) {
+    float kOn = 1.0 - smoothstep(0.25, 0.80, abs(vKP.z - ${AKS.toFixed(2)})), kAr = 1.0 - smoothstep(0.25, 0.80, abs(vKP.z + ${AKS.toFixed(2)}));
+    float kemerK = max(kOn, kAr) * (1.0 - smoothstep(0.55, 1.05, vKP.y));             // teker yuvası çevresi
+    float sinirK = 0.42 + uKarSicrama * 0.30 + kemerK * 0.22;
+    float altK = 1.0 - smoothstep(sinirK - 0.10, sinirK + 0.10, vKP.y + (n1 - 0.5) * 0.30); // alttan yukarı
+    float topak = smoothstep(0.42, 0.70, n2 * 0.55 + n3 * 0.45 + uKarSicrama * 0.25);      // yapışık topaklar
+    float ks = clamp(max(altK * (0.45 + 0.55 * topak), kemerK * topak * 0.9) * smoothstep(0.02, 0.45, uKarSicrama), 0.0, 0.93);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.84, 0.88) * (0.92 + 0.12 * n3), ks);
+    karOran = max(karOran, ks);
+  }
 }
 `;
 }
@@ -260,7 +273,7 @@ function boyaMalzemeBagla(mat, U) {
       material.clearcoat *= (1.0 - karOran);
       #endif`);
   };
-  mat.customProgramCacheKey = () => 'agrida-kesif-boya-v2';
+  mat.customProgramCacheKey = () => 'agrida-kesif-boya-v3';
 }
 
 function kesifAyrintiMalzemesi(uL, uSabit, U) {
@@ -292,7 +305,7 @@ function kesifAyrintiMalzemesi(uL, uSabit, U) {
         totalEmissiveRadiance += diffuseColor.rgb * guc * (1.0 - kirOran * 0.30 - karOran * 0.40);
       }`);
   };
-  mat.customProgramCacheKey = () => 'agrida-kesif-ayrinti-v2';
+  mat.customProgramCacheKey = () => 'agrida-kesif-ayrinti-v3';
   return mat;
 }
 
@@ -331,12 +344,13 @@ varying vec3 vLP;
 varying float vSabit;
 uniform float uKir;
 uniform float uToz;
+uniform float uKarTeker;
 uniform sampler2D uCamurDoku;
 uniform sampler2D uLastikRenk;
 uniform sampler2D uLastikNormal;
 float tHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      float tKir = 0.0;
+      float tKir = 0.0, tKar = 0.0;
       {
         float rYZ = length(vLP.yz);
         float ang = atan(vLP.z, vLP.y);
@@ -376,13 +390,28 @@ float tHash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return 
           float tz = clamp(uToz * 0.24 * (0.55 + 0.45 * nT) * (1.0 - tKir * 0.92), 0.0, 0.24);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.13, 0.095), tz);
         }
+        // Karda sürüş: diş araları önce kar dolar, sonra sırt ve yanakta yapışık kar topakları, jantta serpinti
+        if (uKarTeker > 0.001) {
+          float n = tHash(floor(vLP * 40.0)) * 0.6 + tHash(floor(vLP * 13.0) + 5.1) * 0.4;
+          bool lastikMi = vPbr.x > 0.86;
+          float oluk = lastikMi ? (1.0 - smoothstep(0.381, 0.396, rYZ)) * smoothstep(0.345, 0.370, rYZ) : 0.0;
+          float sirt = lastikMi ? smoothstep(0.374, 0.396, rYZ) : 0.0;
+          float yanak = lastikMi ? smoothstep(0.24, 0.30, rYZ) * (1.0 - smoothstep(0.375, 0.396, rYZ)) : 0.0;
+          float kO = smoothstep(0.04, 0.40, uKarTeker) * oluk;
+          float kS = smoothstep(0.30, 0.95, uKarTeker + (n - 0.5) * 0.45) * sirt * 0.88;
+          float kY = smoothstep(0.20, 0.90, uKarTeker + (n - 0.5) * 0.55) * yanak * smoothstep(0.40, 0.75, n + uKarTeker * 0.25);
+          float kJ = (!lastikMi && vSabit < 0.5) ? smoothstep(0.35, 0.95, uKarTeker + (n - 0.5) * 0.5) * 0.55 * step(0.55, n) : 0.0;
+          tKar = clamp(max(max(kO, kS), max(kY, kJ)), 0.0, 0.95);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.84, 0.88) * (0.90 + 0.15 * n), tKar);
+        }
       }`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
       if (vPbr.x > 0.001) { roughnessFactor = vPbr.x; metalnessFactor = vPbr.y; }
       roughnessFactor = mix(roughnessFactor, 0.58, tKir);
-      metalnessFactor *= (1.0 - tKir * 0.92);`);
+      roughnessFactor = mix(roughnessFactor, 0.88, tKar);
+      metalnessFactor *= (1.0 - max(tKir * 0.92, tKar));`);
   };
-  mat.customProgramCacheKey = () => 'agrida-kesif-teker-v2';
+  mat.customProgramCacheKey = () => 'agrida-kesif-teker-v3';
   return mat;
 }
 
@@ -527,6 +556,8 @@ export function kesifAraciOlustur({ mobil = false, renk = '#b5541c', plaka = '04
     uKir: { value: 0 },
     uToz: { value: 0 },
     uKar: { value: 0 },
+    uKarSicrama: { value: 0 },
+    uKarTeker: { value: 0 },
     uCamurDoku: { value: YEDEK_CAMUR },
     uSicramaDoku: { value: YEDEK_SICRAMA },
     uLastikRenk: { value: YEDEK_LASTIK_R },
@@ -1372,6 +1403,8 @@ float cNoise(vec2 p) {
     karAyarla(k = 0) {
       U.uKar.value = Math.max(0, Math.min(1, Number(k) || 0));
     },
+    // karda sürüş: tekerin dişine dolan kar ve alt gövdeye sıçrayan kar (0..1)
+    karSurusAyarla(teker = 0, sicrama = 0) { U.uKarTeker.value = Math.max(0, Math.min(1, teker)); U.uKarSicrama.value = Math.max(0, Math.min(1, sicrama)); },
     silecekAyarla,
     farlar(acik, guc = 1) {
       const a = !!acik;
@@ -1395,3 +1428,6 @@ float cNoise(vec2 p) {
     },
   };
 }
+
+// arac-kesif2.js (yeni gövde) bu malzeme ve parçaları kullanır
+export { boyaMalzemeBagla, kesifAyrintiMalzemesi, kesifTekerMalzemesi, kesifTekerYigini, silecekGeometrisi, YEDEK_CAMUR, YEDEK_SICRAMA, YEDEK_LASTIK_R, YEDEK_NORMAL };

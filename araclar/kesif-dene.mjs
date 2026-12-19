@@ -11,7 +11,8 @@ import path from 'node:path';
 const KOK = 'C:/agridaoyun', PORT = 8169;
 const CIK = path.join(KOK, 'ciktilar', 'kesif');
 fs.mkdirSync(CIK, { recursive: true });
-const dosya = (ad) => path.join(CIK, `${ad}.png`);
+const SURUM = process.env.SURUM ?? ''; // SURUM=2: yeni gövde (arac-kesif2.js), görüntüler v2- önekiyle
+const dosya = (ad) => path.join(CIK, `${SURUM ? 'v' + SURUM + '-' : ''}${ad}.png`);
 const bekle = (ms) => new Promise((c) => setTimeout(c, ms));
 
 const { chromium } = await import(new URL('file:///' + (process.env.AGRI_ESKI ?? 'C:/agrioyun') + '/node_modules/playwright-core/index.mjs').href);
@@ -25,6 +26,7 @@ const STUDYO = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><titl
 import * as THREE from 'three';
 import { Sky } from '/lib/jsm/objects/Sky.js';
 import { kesifAraciOlustur } from '/arac-kesif.js';
+import { kesif2AraciOlustur } from '/arac-kesif2.js';
 
 const q = new URLSearchParams(location.search);
 const mobil = q.has('mobil');
@@ -67,7 +69,7 @@ zem.rotation.x = -Math.PI / 2;
 zem.receiveShadow = true;
 sahne.add(zem);
 
-const m = kesifAraciOlustur({ mobil, renk: q.get('renk') || '#b5541c' });
+const m = (q.get('surum') === '2' ? kesif2AraciOlustur : kesifAraciOlustur)({ mobil, renk: q.get('renk') || '#b5541c' });
 m.tekerlerAyarla([m.R, m.R, m.R, m.R], [0, 0, 0, 0], 0.18, -0.45);
 sahne.add(m.grup);
 window.__m = m;
@@ -119,6 +121,7 @@ window.__ciz = (x, y, z, bx, by, bz, fov = 42) => {
 
 window.__kir = (c, t = 0) => { m.kirAyarla(c, t); };
 window.__kar = (k = 0) => { m.karAyarla(k); };
+window.__karSurus = (t = 0, s = 0) => { m.karSurusAyarla?.(t, s); };
 window.__silecek = (a = 0) => { m.silecekAyarla(a); };
 window.__kabin = (acik) => {
   m.icGorunum(acik);
@@ -148,7 +151,7 @@ try {
     s.on('pageerror', (e) => { hata++; console.log('pageerror:', e.message); });
     s.on('console', (m) => { if (m.type() === 'error') { hata++; console.log('console error:', m.text().slice(0, 300)); } });
     await s.route(`http://localhost:${PORT}/__kesif.html*`, (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: STUDYO }));
-    await s.goto(`http://localhost:${PORT}/__kesif.html?${sorgu}`);
+    await s.goto(`http://localhost:${PORT}/__kesif.html?${sorgu}${SURUM ? '&surum=' + SURUM : ''}`);
     await s.waitForFunction(() => window.__hazir, null, { timeout: 60000 });
     await bekle(750); // varlik.js CC0 dokularının yüklenmesini bekle
     await s.evaluate(() => window.__ciz(4.8, 1.85, 6.2, 0, 0.95, 0.1));
