@@ -27,6 +27,12 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 | `doku/cali_kuru_1.png` | https://polyhaven.com/a/wild_rooibos_bush | James Ray Cock, Jenelle van Heerden (Poly Haven) | CC0 1.0 |
 | `doku/cicek_1.png` | https://polyhaven.com/a/dandelion_01 | Rob Tuytel, Rico Cilliers (Poly Haven) | CC0 1.0 |
 | `doku/cicek_2.png` | https://polyhaven.com/a/leipoldtia_schultzei | Jenelle van Heerden (Poly Haven) | CC0 1.0 |
+| `doku/lastik_dis_renk.jpg`, `doku/lastik_dis_normal.jpg` | https://ambientcg.com/view?id=TireTracks001 , https://ambientcg.com/view?id=Rubber004 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/camur_renk.jpg`, `doku/camur_normal.jpg` | https://polyhaven.com/a/muddy_tracks | Amal Kumar (Poly Haven) | CC0 1.0 |
+| `doku/camur_sicrama.png` | https://ambientcg.com/view?id=AsphaltDamageSet002 , https://ambientcg.com/view?id=Leaking006 , https://polyhaven.com/a/muddy_tracks | Lennart Demes (ambientCG), Amal Kumar (Poly Haven) | CC0 1.0 |
+| `doku/boya_pul_normal.jpg` | https://ambientcg.com/view?id=Plastic012A , https://ambientcg.com/view?id=Rubber004 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/plastik_dokulu_renk.jpg` | https://ambientcg.com/view?id=Plastic012A , https://ambientcg.com/view?id=Rubber004 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/kaucuk_renk.jpg` | https://ambientcg.com/view?id=Rubber004 | Lennart Demes (ambientCG) | CC0 1.0 |
 
 ## B. Sesler (`ornek/varlik/ses/`)
 
@@ -54,3 +60,13 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 | `ses/kurt_ulu.mp3` | https://freesound.org/people/betchkal/sounds/500646/ | betchkal (Freesound) | CC0 1.0 |
 | `ses/isabet_agac.mp3` | https://freesound.org/people/super8ude/sounds/442536/ | super8ude (Freesound) | CC0 1.0 |
 | `ses/isabet_toprak.mp3` | https://freesound.org/people/worthahep88/sounds/319222/ | worthahep88 (Freesound) | CC0 1.0 |
+| `ses/dizel_rolanti.mp3` | https://freesound.org/people/C-V/sounds/565598/ | C-V (Freesound) | CC0 1.0 |
+| `ses/dizel_yuksek.mp3` | https://freesound.org/people/kyles/sounds/637914/ | kyles (Freesound) | CC0 1.0 |
+| `ses/camur_vicik_1.mp3`, `ses/camur_vicik_2.mp3` | https://freesound.org/people/LucasDuff/sounds/516643/ | LucasDuff (Freesound) | CC0 1.0 |
+| `ses/camur_vicik_3.mp3` | https://freesound.org/people/tiddles451/sounds/547446/ | tiddles451 (Freesound) | CC0 1.0 |
+| `ses/cakil_teker.mp3` | https://freesound.org/people/OBXJohn/sounds/251661/ | OBXJohn (Freesound) | CC0 1.0 |
+| `ses/vinc_motor.mp3` | https://freesound.org/people/mpuffenbarger/sounds/683806/ | mpuffenbarger (Freesound) | CC0 1.0 |
+| `ses/vinc_halat_gerilme.mp3` | https://freesound.org/people/jaegrover/sounds/262875/ | jaegrover (Freesound) | CC0 1.0 |
+| `ses/su_sicrama_1.mp3` | https://freesound.org/people/cookies+policy/sounds/563021/ | cookies+policy (Freesound) | CC0 1.0 |
+| `ses/su_sicrama_2.mp3` | https://freesound.org/people/bengomori/sounds/381698/ | bengomori (Freesound) | CC0 1.0 |
+| `ses/kapi_ac.mp3`, `ses/kapi_kapa.mp3` | https://freesound.org/people/Nox_Sound/sounds/558146/ | Nox_Sound (Freesound) | CC0 1.0 |

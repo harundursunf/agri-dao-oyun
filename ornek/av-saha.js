@@ -25,7 +25,6 @@ import { dalAtlasi, camKartGeometrisi, camUzakKartGeometrisi, uzakDokuCiz, silin
 import { doku, varlikAyarla } from './varlik.js';
 import { gokKur } from './av-gok.js';
 import { cimenKur } from './av-cimen.js';
-import { yolDokula } from './av-yol.js';
 
 // Bölgeler: köyün güneyindeki yamaçlar (vadiye iner) ve batıdaki yüksek yamaç (yaylaya çıkar); üst üste binerler (dikiş olmasın)
 const BOLGELER = [{ x0: 10100, x1: 12450, z0: 11040, z1: 11960 }, { x0: 10100, x1: 10950, z0: 11800, z1: 13100 }];
@@ -682,11 +681,7 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
     mobil, yogunluk: cimenYog, yerY: (x, z) => zemin.yuzeyY?.(x, z) ?? yerY(x, z),
     malzemeYap: (map) => { const m = ortamIsigi(sallaEkle(dokuEkle(std({ map, vertexColors: false, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95 }), [[2, 0.04]], { havaTur: 'genel' }), 0.12, 0), 1.2); m.alphaToCoverage = !mobil; return m; },
   }).then((c) => { cimen = c; if (c) console.log('av sahası: ot kartları'); }).catch((h) => console.warn('çimen kurulamadı', h));
-  // toprak yollar (av-yol.js): köy yolunun üstüne fotoğraf dokulu şerit
-  yolDokula(grup, {
-    mobil, yolBul, sinir: DIS, kenarUzak, tabanY: (x, z) => Math.max(yerY(x, z), zemin.gorunurY?.(x, z) ?? -1e9),
-    malzemeYap: (map, normalMap) => ortamIsigi(dokuEkle(std({ map, normalMap, color: new THREE.Color(0.86, 0.82, 0.74), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, roughness: 0.95 }), [[3, 0.04]], { havaTur: 'genel' }), 1.3),
-  }).then((y) => { if (y) console.log(`av sahası: dokulu yol (${y.yolSayisi} yol)`); }).catch((h) => console.warn('yol dokulanamadı', h));
+  // toprak yollar: her yerde çalışan fotoğraf dokulu yol şeridi kipler/arazi.js'te (av-yol.js yolOrtuKur)
   let avGok = null; if (!mobil) gokKur(sahne, { mobil }).then((g) => { avGok = g; }).catch((h) => console.warn('av göğü kurulamadı', h)); // gök fotoğrafı (av-gok.js)
   // ---------- fotoğraf dal kartlı çamlar (CC0, av-agac-kart.js): dal dokuları gelince düşük çokgenli çamın yerine geçer ----------
   (async () => {

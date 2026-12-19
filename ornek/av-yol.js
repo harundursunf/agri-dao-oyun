@@ -51,3 +51,61 @@ export async function yolDokula(sahne, { mobil = false, yolBul, tabanY, sinir, k
   sahne.add(mesh);
   return { mesh, yolSayisi: yollar.size };
 }
+
+// Her yerde: kameranın çevresindeki (R m) köy toprak/stabilize yolları; kamera 120 m kayınca yeniden kurulur (kendi
+// onBeforeRender'ı; kipten bağımsız). Pencere kenarında saydamlaşır. Malzeme: fotoğraf doku + hava (ıslaklık, kar).
+import { dokuEkle } from './stiller/ortak.js';
+export async function yolOrtuKur(sahne, zemin, { mobil = false, yolBul, R = mobil ? 240 : 360 } = {}) {
+  const [renk, normal] = await Promise.all([doku('toprak_yol_renk'), mobil ? Promise.resolve(null) : doku('toprak_yol_normal', { renk: false })]);
+  if (!renk || !yolBul) return null;
+  const m = dokuEkle(new THREE.MeshStandardMaterial({ map: renk, normalMap: normal, color: new THREE.Color(0.86, 0.82, 0.74), vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, roughness: 0.95, metalness: 0 }), [[3, 0.04]], { havaTur: 'genel' });
+  const bos = new THREE.BufferGeometry(); bos.setAttribute('position', new THREE.Float32BufferAttribute([0, -1e4, 0, 1, -1e4, 0, 0, -1e4, 1], 3)); bos.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0], 4));
+  const mesh = new THREE.Mesh(bos, m); mesh.name = 'yol_dokusu'; mesh.frustumCulled = false; mesh.renderOrder = 0; mesh.receiveShadow = true;
+  sahne.add(mesh);
+  // görünen yüzey: köyde gorunurY yol kesitini (pay, banket inişi) zaten içerir; yoksa arazi + pay
+  const ustY = (x, z, pay, ban) => (zemin.gorunurY ? Math.max(zemin.gorunurY(x, z), zemin.y(x, z)) : zemin.y(x, z) + pay * (1 - ban));
+  let mx = 1e9, mz = 1e9, kuruluyor = false;
+  function kur(cx, cz) {
+    mx = cx; mz = cz;
+    const yollar = new Set();
+    for (let x = cx - R; x <= cx + R; x += 12) for (let z = cz - R; z <= cz + R; z += 12) { const r = yolBul(x, z, 6); if (r && r.yol.yuzey !== 'asfalt') yollar.add(r.yol); }
+    const P = [], U = [], C = [], I = [], SUT = [-1, -0.62, 0, 0.62, 1];
+    for (const y of yollar) {
+      const nk = [];
+      for (let i = 1; i < y.n.length; i++) { const [ax, az] = y.n[i - 1], [bx, bz] = y.n[i], L = Math.hypot(bx - ax, bz - az), k = Math.max(1, Math.ceil(L / 2)); for (let j = i === 1 ? 0 : 1; j <= k; j++) nk.push([ax + (bx - ax) * (j / k), az + (bz - az) * (j / k)]); }
+      if (nk.length < 2) continue;
+      const yarim = y.gen / 2 + 1.1, kapW = y.gen / 2, pay = PAY[y.yuzey] ?? 0.14;
+      let s = 0, onceki = null;
+      for (let i = 0; i < nk.length; i++) {
+        const [x, z] = nk[i], a = nk[Math.max(0, i - 1)], b = nk[Math.min(nk.length - 1, i + 1)];
+        let tx = b[0] - a[0], tz = b[1] - a[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+        if (i) s += Math.hypot(x - nk[i - 1][0], z - nk[i - 1][1]);
+        const dm = Math.hypot(x - cx, z - cz), ici = dm < R + 40, sonum = Math.max(0, Math.min(1, (R + 20 - dm) / 60));
+        const satir = P.length / 3;
+        for (const f of SUT) {
+          const o = f * yarim, px = x - tz * o, pz = z + tx * o, ban = Math.max(0, Math.min(1, (Math.abs(o) - kapW) / 1.3));
+          P.push(px, ici ? ustY(px, pz, pay, ban) + 0.08 - ban * 0.02 : -1e4, pz);
+          U.push(o / 4 + 0.5, s / 4);
+          C.push(1, 1, 1, (Math.abs(o) <= kapW ? 1 : Math.max(0, 1 - (Math.abs(o) - kapW) / (yarim - kapW))) * sonum);
+        }
+        if (onceki !== null && ici) for (let c = 0; c < SUT.length - 1; c++) { const a0 = onceki + c, b0 = satir + c; I.push(a0, a0 + 1, b0, a0 + 1, b0 + 1, b0); }
+        onceki = satir;
+      }
+    }
+    if (!I.length) { if (mesh.geometry !== bos) { mesh.geometry.dispose(); mesh.geometry = bos; } return; } // yol yok: görünmez üçgen (çizim kancası çalışmaya devam etsin)
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
+    if (mesh.geometry !== bos) mesh.geometry.dispose(); mesh.geometry = g;
+  }
+  // kamera 120 m kayınca bir sonraki boş anda yeniden kur (çizim sırasında takılma olmasın)
+  let sonDeneme = 0; // yol bulunamadıysa (köy verisi daha yüklenmemiş olabilir) 3 sn'de bir yeniden dene
+  mesh.onBeforeRender = (r, s, kamera) => {
+    if (kuruluyor) return;
+    const simdi = performance.now(), uzak = Math.hypot(kamera.position.x - mx, kamera.position.z - mz) >= 120;
+    if (!uzak && !(mesh.geometry === bos && simdi - sonDeneme > 3000)) return;
+    sonDeneme = simdi; kuruluyor = true; const x = kamera.position.x, z = kamera.position.z;
+    setTimeout(() => { try { kur(x, z); } finally { kuruluyor = false; } }, 0);
+  };
+  return { mesh, kur };
+}
