@@ -19,6 +19,7 @@ export const ZEMIN = {
   cayir:     { mu: 0.6,  direnc: 0.7,  puruz: 0.05 },
   kaya:      { mu: 0.82, direnc: 0.5,  puruz: 0.11 },
   camur:     { mu: 0.62, direnc: 0.45, puruz: 0.07 }, // taban; çamurun kendisi ayrıca (yoğunluk 0..1, oz.camurMu / camurDirenc)
+  buz:       { mu: 0.24, direnc: 0.02, puruz: 0.01 }, // donmuş dere/gölet (kışın): fren ve viraj neredeyse yok, kalkışta patinaj
 };
 
 // Kasaba arabası: önden çekişli eski tip sedan (~1.080 kg, ~55 kW): 0-50 ~4,5 sn, 0-80 ~10 sn, tepe ~106 km/sa
@@ -138,7 +139,7 @@ export class Surus {
       this.camurYog = camur;
     }
     this.mu = T.mu + (this.oz.camurMu - T.mu) * camur;
-    if (H) this.mu *= (1 - 0.18 * (H.islaklik || 0)) * (1 - (this.oz.karKayip ?? 0.45) * (H.kar || 0)); // karKayip: karda tutunma kaybı (4x4 çamur lastiği: daha az)
+    if (H) this.mu *= (1 - 0.18 * (H.islaklik || 0)) * (tur === 'buz' ? 1 : 1 - (this.oz.karKayip ?? 0.45) * (H.kar || 0)); // karKayip: karda tutunma kaybı (4x4 çamur lastiği: daha az); buz zaten kaygan
     return T;
   }
 
@@ -229,8 +230,13 @@ export class Surus {
     // hava direnci katsayısı tepe hızda güçle dengelenecek biçimde (araç değişince kendiliğinden)
     const hava = Math.max(0.0006, (((o.guc ?? 56) / Math.max(5, o.max)) * 0.98 - (o.yuvarlanma ?? 0.13)) / (o.max * o.max));
     const vA = Math.abs(this.hiz);
-    const motorFreni = bos ? (vA < 0.9 ? 6.5 : (0.55 + 0.018 * vA) * (this.l4 ? 2.6 : 1) * (this.vitesNo <= 2 ? 1.5 : 1)) : 0.12;
-    const zeminDirenc = T.direnc * (1 - camur) + o.camurDirenc * camur * (1.25 + 0.9 * vA);
+    let motorFreni = bos ? (vA < 0.9 ? 6.5 : (0.55 + 0.018 * vA) * (this.l4 ? 2.6 : 1) * (this.vitesNo <= 2 ? 1.5 : 1)) : 0.12;
+    // 4L kontrollü iniş: pedallara basılmadan yokuş aşağı inerken kısa vites aracı ~7 km/sa'te tutar (hız aştıkça motor freni
+    // artar); tutabileceği kuvvet zeminin tutunmasıyla sınırlı: karda ve buzda araç yine de hızlanıp kayar
+    if (bos && this.l4 && o.l4Inis && vA >= 0.9 && this.hiz * tan < 0) motorFreni = Math.max(motorFreni, Math.min((vA - o.l4Inis) * 3.2 + 9.81 * Math.abs(tan) * 0.85, 8.6 * mu * temas));
+    // derin kar (yol dışı): tekerler karı yarar, hızla artan direnç (4x4 kar tarlasında ~70 km/sa'i geçemez); köy yolunda az
+    const karDirenc = (o.karDirenc ?? 0) * (Z.hava?.kar ?? 0) * (this.zeminTur === 'cayir' || this.zeminTur === 'kaya' ? 1 : this.zeminTur === 'toprak' || this.zeminTur === 'stabilize' ? 0.25 : 0) * (1 + 0.035 * vA);
+    const zeminDirenc = (T.direnc + karDirenc) * (1 - camur) + o.camurDirenc * camur * (1.25 + 0.9 * vA);
     const surt = motorFreni + (o.yuvarlanma ?? 0.13) + hava * this.hiz * this.hiz + (elFreni ? Math.min(5.2, 4.8 * mu + 0.4) : 0) + zeminDirenc;
     this.hiz = Math.sign(this.hiz) * Math.max(0, Math.abs(this.hiz) - surt * dt);
     this.hiz = Math.min(MAX, Math.max(-MAX_GERI, this.hiz));
@@ -435,9 +441,10 @@ export const ARAZI = {
   max: 33.0, maxGeri: 7.0, torkTaban: 4.3, torkEk: 2.7,
   guc: 62, ilkIvme: 4.0, agirlik: 2100, tutunmaG: 0.9, vitesGecis: 0.3, yatisKat: 1.2,
   donus: 1.1, dirDaralma: 20, karKayip: 0.3, // tam kırınca daha dar döner (35°, hızla yavaş daralır); çamur lastiği karda daha iyi tutar
+  karDirenc: 0.9,   // derin karda (yol dışı) yuvarlanma direnci (m/s², hızla artar)
   cekis: 11.0, fren: 9.8,
   camurMu: 0.33, camurDirenc: 0.78, kazmaCeza: 0.55,
-  l4Max: 9.7, l4Tork: 2.4, l4Tutunma: 1.1,
+  l4Max: 9.7, l4Tork: 2.4, l4Tutunma: 1.1, l4Inis: 1.9, // l4Inis: 4L'de pedalsız inişte tutulan hız (m/s, ~7 km/sa)
   burun: 2.72, yariEn: 0.96, aks: 3.1, dikEsik: 0.78,
   // süspansiyon
   tekerler: [[0.80, 1.55], [-0.80, 1.55], [0.80, -1.55], [-0.80, -1.55]], // [sol(+)/sağ(-) x, ön(+)/arka(-) z]: SolÖn, SağÖn, SolArka, SağArka

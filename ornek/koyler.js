@@ -547,12 +547,13 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     if (!r) return y;
     return y + (r.d < 0 ? r.yol.pay + kesitDy(r.yol, r.yol.gen / 2 + r.d) : Math.max(0, r.yol.pay + (-0.06 - r.yol.pay) * Math.min(1, r.d / BANKET))); // bankette şerit araziye iner
   };
-  zemin.camur = (x, z) => { const c = camur(x, z); if (c > 0.9) return c; const r = yolBul(x, z, 0.5); return r && r.d < 0 ? c : Math.max(c, suIslak(x, z)); }; // köprü yok: yol suyun üstünden geçer
+  const donmus = () => (zemin.hava?.kar ?? 0) > 0.5; // kışın dereler ve göletler buz tutar: çamur gibi batırmaz, kaydırır (zemin türü 'buz')
+  zemin.camur = (x, z) => { const c = camur(x, z); if (c > 0.9) return c; const r = yolBul(x, z, 0.5); return (r && r.d < 0) || donmus() ? c : Math.max(c, suIslak(x, z)); }; // köprü yok: yol suyun üstünden geçer
   zemin.zeminTuru = (x, z) => {
     if (kasabada(x, z)) { const s = zemin.yolUstunde?.(x, z); return s ? (s === 'toprak' ? 'toprak' : 'asfalt') : 'cayir'; }
     if (camur(x, z) > 0.3) return 'camur';
     const r = yolBul(x, z, 0.2); if (r) return r.yol.yuzey;
-    if (suIslak(x, z) > 0.3) return 'camur';
+    if (suIslak(x, z) > 0.3) return donmus() ? (suIslak(x, z) > 0.55 ? 'buz' : 'cayir') : 'camur';
     const iz = zemin.izgara(x, z);
     if (iz.ortu) { const i = Math.round((x - iz.x0) / iz.dx), j = Math.round((z - iz.z0) / iz.dz), o = iz.ortu[Math.min(iz.nz - 1, Math.max(0, j)) * iz.nx + Math.min(iz.nx - 1, Math.max(0, i))]; if (o === 60) return 'toprak'; }
     const ex = zemin.y(x + 1.5, z) - zemin.y(x - 1.5, z), ez = zemin.y(x, z + 1.5) - zemin.y(x, z - 1.5);

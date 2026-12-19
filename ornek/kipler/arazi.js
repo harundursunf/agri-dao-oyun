@@ -299,7 +299,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
     }
     // kar: karlı zeminde hızlanınca ya da patinajda arka tekerlerden kar tozu
     if ((zemin.hava?.kar ?? 0) > 0.3) for (let i = 2; i < 4; i++) {
-      const t = s.tk[i]; if (!t.temas || t.tur === 'asfalt' || t.camur > 0.25) continue;
+      const t = s.tk[i]; if (!t.temas || t.tur === 'asfalt' || t.tur === 'buz' || t.camur > 0.25) continue;
       birikim.kar ??= [0, 0, 0, 0];
       birikim.kar[i] += dt * (Math.max(0, v - 2.5) * 0.6 + s.patinaj * 6) * oran;
       if (birikim.kar[i] >= 1) {
@@ -425,7 +425,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
       c.ses.elFreniGuncelle?.(!!g.basili.elFreni && Math.abs(s.hiz) < 40);
 
       // ses: kalın motor + 4x4 katmanı (çakıl, çamur, patinaj), tampon gümlemesi
-      const toprakOran = s.zeminTur === 'asfalt' ? 0 : s.zeminTur === 'cayir' ? 0.45 : 1, sesD = { rpm: s.rpm, gaz: s.gazOrani, etkin: true, camur: s.camurYog, patinaj: s.patinaj, hiz: s.hiz, toprak: toprakOran };
+      const toprakOran = s.zeminTur === 'asfalt' ? 0 : s.zeminTur === 'buz' ? 0.08 : s.zeminTur === 'cayir' ? 0.45 : 1, sesD = { rpm: s.rpm, gaz: s.gazOrani, etkin: true, camur: s.camurYog, patinaj: s.patinaj, hiz: s.hiz, toprak: toprakOran };
       aSes.guncelle(dt, sesD);
       c.ses.motorGuncelle(s.rpm * 0.8, s.gazOrani, !aSes.hazir); // kayıtlı dizel varsa kodla üretilen motor susar
       c.ses.kaymaGuncelle(s.kayma);
