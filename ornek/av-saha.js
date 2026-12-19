@@ -21,9 +21,11 @@ import { avSesiKur } from './av-ses.js';
 import { aracModeliOlustur } from './araclar-modeller.js';
 import { aracKutusuOlc, sabitAracEkle } from './arac-engel.js';
 import { zeminDokula, kayaDokula } from './av-zemin.js';
-import { dalAtlasi, camKartGeometrisi, camUzakKartGeometrisi, uzakDokuCiz, silindirUV, yaprakKartGeometrisi } from './av-agac-kart.js';
+import { dalAtlasi, camKartGeometrisi, camUzakKartGeometrisi, uzakDokuCiz, silindirUV, yaprakKartGeometrisi, kartAtlasi, caliKartGeometrisi } from './av-agac-kart.js';
 import { doku, varlikAyarla } from './varlik.js';
 import { gokKur } from './av-gok.js';
+import { cimenKur } from './av-cimen.js';
+import { yolDokula } from './av-yol.js';
 
 // Bölgeler: köyün güneyindeki yamaçlar (vadiye iner) ve batıdaki yüksek yamaç (yaylaya çıkar); üst üste binerler (dikiş olmasın)
 const BOLGELER = [{ x0: 10100, x1: 12450, z0: 11040, z1: 11960 }, { x0: 10100, x1: 10950, z0: 11800, z1: 13100 }];
@@ -283,15 +285,15 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
       P[k * 3] = x; P[k * 3 + 1] = yerY(x, z) + 0.04; P[k * 3 + 2] = z;
       c.copy(CIM).lerp(H(x, z, 61) < 0.5 ? DOK : IGNE, smo(0.15, 0.7, d)).multiplyScalar(0.9 + H(x, z, 62) * 0.2);
       const kenar = kenarUzak(x, z);
-      const sonum = smo(-10, 90, kenar) * (yolYakin(x, z, 1.5) ? 0 : 1) * smo(60, 140, binaUzak(x, z)) * (ortu(x, z) === 80 ? 0 : 1);
+      const sonum0 = smo(-10, 90, kenar) * smo(60, 140, binaUzak(x, z)) * (ortu(x, z) === 80 ? 0 : 1), sonum = sonum0 * (yolYakin(x, z, 1.5) ? 0 : 1);
       C[k * 4] = c.r; C[k * 4 + 1] = c.g; C[k * 4 + 2] = c.b; C[k * 4 + 3] = (0.42 + 0.48 * smo(0.1, 0.6, d)) * sonum;
-      K[k * 3] = d; K[k * 3 + 1] = 0.86 + H(x, z, 62) * 0.24; K[k * 3 + 2] = sonum;
+      K[k * 3] = d; K[k * 3 + 1] = 0.86 + H(x, z, 62) * 0.24; K[k * 3 + 2] = sonum0; // dokulu sürüm yolun altına da uzanır (üstüne dokulu yol)
     }
     for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) {
       const x = (i0 + i) * A, z = (j0 + j) * A;
       if (!koyMu(x + 1, z + 1) || !koyMu(x + A - 1, z + A - 1)) continue; // yalnız köy karosu üstünde (kaba arazide köşegen başka)
       const a = j * NX + i, b = a + 1, cc = a + NX, dd = cc + 1;
-      if (C[a * 4 + 3] + C[b * 4 + 3] + C[cc * 4 + 3] + C[dd * 4 + 3] < 0.01) continue; // görünmez hücre çizilmez
+      if (C[a * 4 + 3] + C[b * 4 + 3] + C[cc * 4 + 3] + C[dd * 4 + 3] + K[a * 3 + 2] + K[b * 3 + 2] + K[cc * 3 + 2] + K[dd * 3 + 2] < 0.01) continue; // görünmez hücre çizilmez
       I.push(a, cc, b, dd, b, cc); // köşegen b–c (Izgara.yukseklik ile aynı), yüzler yukarı
     }
     const g = new THREE.BufferGeometry();
@@ -398,6 +400,7 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
   let mevsim = null, kis = false, sonLod = { x: 1e9, z: 1e9, yon: 0, fov: 0, t: 0 };
   const tonRenk = { kavak: new THREE.Color(), mese: new THREE.Color(), cali: new THREE.Color() };
   let yaprakKart = null; // { m: malzeme, yaz, guz } (fotoğraf yaprak kartları kurulunca)
+  let caliHucre = null; // çalı kartı atlas hücresi (örnek başına; fotoğraf çalı kartları kurulunca)
   function mevsimUygula(m) {
     mevsim = m; kis = m === 'kis';
     if (yaprakKart) yaprakKart.m.map = m === 'sonbahar' ? yaprakKart.guz : yaprakKart.yaz;
@@ -463,10 +466,15 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
       if (d2 > CR2) continue;
       if (d2 > 400) { const d = Math.sqrt(d2); if (dx * bx + dz * bz < cosLim * d) continue; }
       caliMesh.instanceMatrix.array.set(cM.subarray(i * 16, i * 16 + 16), sc * 16);
+      if (caliHucre) { // 0–1 ardıç (her mevsim yeşil), 2–3 kuşburnu (kışın 4: yapraksız)
+        const ardic = cVar[i] < 0.38, h = ardic ? (cVar[i] < 0.19 ? 0 : 1) : kis ? 4 : (cVar[i] < 0.69 ? 2 : 3);
+        caliHucre.array[sc] = h;
+      }
       const vv = 0.8 + cVar[i] * 0.35; caliMesh.instanceColor.array[sc * 3] = c.r * vv; caliMesh.instanceColor.array[sc * 3 + 1] = c.g * vv; caliMesh.instanceColor.array[sc * 3 + 2] = c.b * vv;
       sc++;
     } }
     caliMesh.count = sc; caliMesh.instanceMatrix.needsUpdate = true; caliMesh.instanceColor.needsUpdate = true;
+    if (caliHucre) caliHucre.needsUpdate = true;
   }
   const tabanYogunlugu = (x, z) => { if (!tabanYog) return 0; const i = Math.round(x / tabanYog.A) - tabanYog.i0, j = Math.round(z / tabanYog.A) - tabanYog.j0; return i >= 0 && j >= 0 && i < tabanYog.NX && j < tabanYog.NZ ? tabanYog.yog2[j * tabanYog.NX + i] : 0; };
   const _dir = new THREE.Vector3(), _isin = new THREE.Raycaster(), _mm = new THREE.Matrix4(), _nv = new THREE.Vector3();
@@ -635,23 +643,54 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
 
   // oyuncu durumu: av kipi her kare yazar; başka kiplerde kip adına göre (araç gürültülü)
   let avOyuncu = null, doldurT = 0, ortamT = 3;
+  // kart saydamlığı: atlas hücresi kenarındaki komşu dal artıklarını sil (n > 0); uzakta küçük doku katlarında incelen
+  // saydamlığı katla orantılı güçlendir (dallar uzakta kaybolmasın)
+  const kartAlfa = (m, n, en, boy) => {
+    const eski = m.onBeforeCompile, anahtar = m.customProgramCacheKey?.bind(m);
+    m.onBeforeCompile = (s, r) => { eski?.(s, r); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { ${n ? `float hu = fract(vMapUv.x * ${n.toFixed(1)}); diffuseColor.a *= smoothstep(0.0, 0.07, hu) * smoothstep(1.0, 0.93, hu) * smoothstep(1.0, 0.95, vMapUv.y);` : ''}
+        vec2 tx = vMapUv * vec2(${en.toFixed(1)}, ${boy.toFixed(1)}), ddx = dFdx(tx), ddy = dFdy(tx);
+        float kat = max(0.0, 0.5 * log2(max(dot(ddx, ddx), dot(ddy, ddy))));
+        diffuseColor.a *= 1.0 + kat * 0.28; }`); };
+    m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'kartA' + n;
+    return m;
+  };
   kayaDokula(donatiAg.kaya).catch(() => {}); // kaya fotoğraf dokusu (üç yönlü)
+  // çalılar: CC0 çalı kartları (ardıç, kuşburnu, kuru çalı) tek atlasta, üç çapraz kart; ardıç hep yeşil, kuşburnu kışın yapraksız
+  kartAtlasi(['cali_ardic_1', 'cali_ardic_2', 'cali_gul_1', 'cali_gul_2', 'cali_kuru_1']).then((at) => {
+    if (!at) return;
+    const geo = caliKartGeometrisi(1.8, 1.45), KAPc = caliMesh.instanceMatrix.count;
+    caliHucre = new THREE.InstancedBufferAttribute(new Float32Array(KAPc), 1); caliHucre.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iHucre', caliHucre);
+    const m = karLekesiEkle(ortamIsigi(sallaEkle(kartAlfa(dokuEkle(std({ map: at.tex, vertexColors: false, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.9 }), [[2, 0.04]], { havaTur: 'genel' }), at.n, 512 * at.n, 512), 0.03, 0.2), 1.2));
+    const eski = m.onBeforeCompile, anahtar = m.customProgramCacheKey?.bind(m);
+    m.onBeforeCompile = (s, r) => { eski?.(s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float iHucre;').replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv.x = (vMapUv.x + iHucre) / ${at.n.toFixed(1)};`); };
+    m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'caliH';
+    m.alphaToCoverage = !mobil;
+    caliMesh.geometry.dispose(); caliMesh.geometry = geo; caliMesh.material = m; sonLod.t = -1;
+    console.log('av sahası: çalı kartları');
+  }).catch((h) => console.warn('çalı kartları kurulamadı', h));
+  // çimen (av-cimen.js): oyuncunun çevresinde ot kartı tutamları; çayırda sık, orman tabanında seyrek, yolda/suda/dikte yok
+  let cimen = null;
+  const cimenYog = (x, z) => {
+    if (kenarUzak(x, z) < 0) return 0;
+    const o = ortu(x, z); if (o === 80 || o === 50 || o === 60) return 0;
+    if (yolBul(x, z, 1.2)) return 0;
+    const e = egimAl(x, z); if (e > 0.7) return 0;
+    return (1 - 0.8 * tabanYogunlugu(x, z)) * (1 - smo(0.4, 0.7, e)) * smo(60, 140, binaUzak(x, z));
+  };
+  cimenKur(grup, {
+    mobil, yogunluk: cimenYog, yerY: (x, z) => zemin.yuzeyY?.(x, z) ?? yerY(x, z),
+    malzemeYap: (map) => { const m = ortamIsigi(sallaEkle(dokuEkle(std({ map, vertexColors: false, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95 }), [[2, 0.04]], { havaTur: 'genel' }), 0.12, 0), 1.2); m.alphaToCoverage = !mobil; return m; },
+  }).then((c) => { cimen = c; if (c) console.log('av sahası: ot kartları'); }).catch((h) => console.warn('çimen kurulamadı', h));
+  // toprak yollar (av-yol.js): köy yolunun üstüne fotoğraf dokulu şerit
+  yolDokula(grup, {
+    mobil, yolBul, sinir: DIS, kenarUzak, tabanY: (x, z) => Math.max(yerY(x, z), zemin.gorunurY?.(x, z) ?? -1e9),
+    malzemeYap: (map, normalMap) => ortamIsigi(dokuEkle(std({ map, normalMap, color: new THREE.Color(0.86, 0.82, 0.74), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, roughness: 0.95 }), [[3, 0.04]], { havaTur: 'genel' }), 1.3),
+  }).then((y) => { if (y) console.log(`av sahası: dokulu yol (${y.yolSayisi} yol)`); }).catch((h) => console.warn('yol dokulanamadı', h));
   let avGok = null; if (!mobil) gokKur(sahne, { mobil }).then((g) => { avGok = g; }).catch((h) => console.warn('av göğü kurulamadı', h)); // gök fotoğrafı (av-gok.js)
   // ---------- fotoğraf dal kartlı çamlar (CC0, av-agac-kart.js): dal dokuları gelince düşük çokgenli çamın yerine geçer ----------
   (async () => {
     const atlas = await dalAtlasi(); if (!atlas) return;
-    // kart saydamlığı: atlas hücresi kenarındaki komşu dal artıklarını sil (n > 0); uzakta küçük doku katlarında incelen
-    // saydamlığı katla orantılı güçlendir (dallar uzakta kaybolmasın)
-    const kartAlfa = (m, n, en, boy) => {
-      const eski = m.onBeforeCompile, anahtar = m.customProgramCacheKey?.bind(m);
-      m.onBeforeCompile = (s, r) => { eski?.(s, r); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        { ${n ? `float hu = fract(vMapUv.x * ${n.toFixed(1)}); diffuseColor.a *= smoothstep(0.0, 0.07, hu) * smoothstep(1.0, 0.93, hu) * smoothstep(1.0, 0.95, vMapUv.y);` : ''}
-          vec2 tx = vMapUv * vec2(${en.toFixed(1)}, ${boy.toFixed(1)}), ddx = dFdx(tx), ddy = dFdy(tx);
-          float kat = max(0.0, 0.5 * log2(max(dot(ddx, ddx), dot(ddy, ddy))));
-          diffuseColor.a *= 1.0 + kat * 0.28; }`); };
-      m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'kartA' + n;
-      return m;
-    };
     const kartM = karLekesiEkle(ortamIsigi(sallaEkle(kartAlfa(dokuEkle(std({ map: atlas.tex, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.92 }), [[3, 0.05]], { havaTur: 'genel' }), atlas.n, 512 * atlas.n, 512), 0.0011, 5), 1.25));
     kartM.alphaToCoverage = !mobil;
     // çekirdek: eski düşük çokgenli çamın tacı, %78'e daraltılmış (kartların arası dolu ve koyu görünür); gövde kabuk dokulu
@@ -711,6 +750,7 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
       { // gök ışığı: gündüz mavimsi, karda daha çok (kar yansıtır), bulutta biraz az, gece çok az
         const yk = ctx.o?.zaman?.yukseklik ?? 40, gun = Math.min(1, Math.max(0, (yk + 4) / 12)), kar = hd?.karKalinlik ?? 0, bulut = hd?.bulutluluk ?? 0;
         avGok?.guncelle(kamera, { gorunur: dM < 3000, yk, bulut, gunes: ctx.o?.gunes });
+        cimen?.guncelle(kamera.position.x, kamera.position.z, mevsim, dM < 2600);
         const g = (0.035 + 0.26 * gun * (1 + 0.45 * kar) * (1 - 0.25 * bulut));
         AV_ORTAM.value.setRGB(0.55 * g, 0.62 * g, 0.74 * g);
       }

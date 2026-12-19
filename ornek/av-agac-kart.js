@@ -118,6 +118,33 @@ export function yaprakKartGeometrisi(tac, { n = 90, boy = 1.1, dar = 0.76, tohum
   return g;
 }
 
+// çalı atlası: verilen kartlar yan yana (her biri 512×512 hücrede, kökü alt kenarın ortasında) → { tex, n } ya da null
+export async function kartAtlasi(adlar) {
+  const l = await Promise.all(adlar.map((a) => doku(`${a}.png`, { tekrar: false })));
+  if (l.some((t) => !t)) return null;
+  const W = 512, cv = document.createElement('canvas'); cv.width = W * l.length; cv.height = W;
+  const g = cv.getContext('2d');
+  l.forEach((t, i) => { const im = t.image, s = Math.min(W / im.width, W / im.height), w = im.width * s, h = im.height * s; g.drawImage(im, i * W + (W - w) / 2, W - h, w, h); });
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  return { tex, n: l.length };
+}
+// çalı: üç çapraz dik kart (60° arayla), en W, boy H; normaller çalının ortasından dışarı (yumuşak hacim)
+export function caliKartGeometrisi(W = 1.8, H = 1.5) {
+  const P = [], N = [], U = [], I = [], v = new THREE.Vector3();
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI, cx = Math.cos(a) * W / 2, cz = Math.sin(a) * W / 2, b = P.length / 3;
+    for (const [s, y, u, vv] of [[-1, -0.05, 0, 0], [1, -0.05, 1, 0], [1, H, 1, 1], [-1, H, 0, 1]]) {
+      P.push(cx * s, y, cz * s); U.push(u, vv);
+      v.set(cx * s, (y - H * 0.35) * 0.8, cz * s).normalize(); v.y += 0.45; v.normalize(); N.push(v.x, v.y, v.z);
+    }
+    I.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeBoundingSphere();
+  return g;
+}
+
 // gövdeye silindirik uv (kabuk dokusu için): çevrede tur sayısı, boyda m başına; üçgen başına dikiş düzeltmesi
 export function silindirUV(geo, tur = 2, boy = 1.7) {
   const p = geo.attributes.position, n = p.count, uv = new Float32Array(n * 2);

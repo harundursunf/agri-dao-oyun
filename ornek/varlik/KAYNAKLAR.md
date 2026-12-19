@@ -21,6 +21,12 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 | `doku/ot_yesil_1.png`, `doku/ot_yesil_2.png`, `doku/ot_kuru_1.png`, `doku/ot_kuru_2.png` | https://polyhaven.com/a/grass_medium_01 | Rob Tuytel, Rico Cilliers (Poly Haven) | CC0 1.0 |
 | `doku/gok_gunduz.jpg` | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Greg Zaal, Jarod Guest (Poly Haven) | CC0 1.0 |
 | `doku/gok_aksam.jpg` | https://polyhaven.com/a/belfast_sunset_puresky | Greg Zaal, Dimitrios Savva, Jarod Guest (Poly Haven) | CC0 1.0 |
+| `doku/cali_ardic_1.png`, `doku/cali_ardic_2.png` | https://polyhaven.com/a/fir_sapling | Rob Tuytel, Rico Cilliers (Poly Haven) | CC0 1.0 |
+| `doku/cali_gul_1.png` | https://polyhaven.com/a/searsia_lucida | James Ray Cock, Jenelle van Heerden (Poly Haven) | CC0 1.0 |
+| `doku/cali_gul_2.png` | https://polyhaven.com/a/didelta_spinosa | Jenelle van Heerden (Poly Haven) | CC0 1.0 |
+| `doku/cali_kuru_1.png` | https://polyhaven.com/a/wild_rooibos_bush | James Ray Cock, Jenelle van Heerden (Poly Haven) | CC0 1.0 |
+| `doku/cicek_1.png` | https://polyhaven.com/a/dandelion_01 | Rob Tuytel, Rico Cilliers (Poly Haven) | CC0 1.0 |
+| `doku/cicek_2.png` | https://polyhaven.com/a/leipoldtia_schultzei | Jenelle van Heerden (Poly Haven) | CC0 1.0 |
 
 ## B. Sesler (`ornek/varlik/ses/`)
 
