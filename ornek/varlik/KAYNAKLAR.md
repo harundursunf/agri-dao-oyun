@@ -33,6 +33,14 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 | `doku/boya_pul_normal.jpg` | https://ambientcg.com/view?id=Plastic012A , https://ambientcg.com/view?id=Rubber004 | Lennart Demes (ambientCG) | CC0 1.0 |
 | `doku/plastik_dokulu_renk.jpg` | https://ambientcg.com/view?id=Plastic012A , https://ambientcg.com/view?id=Rubber004 | Lennart Demes (ambientCG) | CC0 1.0 |
 | `doku/kaucuk_renk.jpg` | https://ambientcg.com/view?id=Rubber004 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/bina_siva_renk.jpg`, `doku/bina_siva_normal.jpg` | https://ambientcg.com/view?id=Plaster003 | ambientCG (Lennart Demes) | CC0 1.0 |
+| `doku/bina_sac_renk.jpg`, `doku/bina_sac_normal.jpg` | https://ambientcg.com/view?id=CorrugatedSteel007A | ambientCG (Lennart Demes) | CC0 1.0 |
+| `doku/bina_beton_renk.jpg`, `doku/bina_beton_normal.jpg` | https://ambientcg.com/view?id=Concrete034 | ambientCG (Lennart Demes) | CC0 1.0 |
+| `doku/kilit_tasi_renk.jpg`, `doku/kilit_tasi_normal.jpg` | https://ambientcg.com/view?id=PavingStones071 | ambientCG (Lennart Demes) | CC0 1.0 |
+| `doku/tas_kaplama_renk.jpg`, `doku/tas_kaplama_normal.jpg` | https://ambientcg.com/view?id=Bricks108A | ambientCG (Lennart Demes) | CC0 1.0 |
+| `doku/asfalt_renk.jpg`, `doku/asfalt_normal.jpg` | https://ambientcg.com/view?id=Asphalt031 | ambientCG (Lennart Demes) | CC0 1.0 |
+| `doku/cakil_renk.jpg`, `doku/cakil_normal.jpg` | https://ambientcg.com/view?id=Gravel023 | ambientCG (Lennart Demes) | CC0 1.0 |
+| `doku/arsa_toprak_renk.jpg`, `doku/arsa_toprak_normal.jpg` | https://ambientcg.com/view?id=Ground081 | ambientCG (Lennart Demes) | CC0 1.0 |
 
 ## B. Sesler (`ornek/varlik/ses/`)
 

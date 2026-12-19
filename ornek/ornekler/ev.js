@@ -93,6 +93,61 @@ function cepheTuvali(ad, W, H, renk, delikler, { isler = [], rnd }) {
   });
 }
 
+// ---- fotoğraf dokulu kip (?foto): aynı ev, kodla üretilen dokular yerine CC0 fotoğraf dokular (ambientCG; ornek/varlik/doku,
+// kaynaklar KAYNAKLAR.md). Dokular dünya koordinatında üç yönlü izdüşümle (uv'den bağımsız) uygulanır. 'detay': mevcut renk
+// (cephe lekeleri, akıntılar, köşe renkleri) korunur, fotoğrafın tanesi üstüne biner; 'tam': renk fotoğraftan (tonla).
+const FOTO = new URLSearchParams(location.search).has('foto');
+const fotoYukle = (ad, renk) => new Promise((ok) => new THREE.TextureLoader().load(`/varlik/doku/${ad}.jpg`, (t) => {
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = renk ? THREE.SRGBColorSpace : THREE.NoColorSpace; ok(t);
+}, undefined, () => ok(null)));
+const ortalama = (t) => { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(t.image, 0, 0, 8, 8); const d = g.getImageData(0, 0, 8, 8).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; } const s2l = (v) => Math.pow(v / 64 / 255, 2.2); return new THREE.Vector3(s2l(r), s2l(gg), s2l(b)); };
+function ucYonlu(mat, { renk, normal = null, olcek = 1, ton = '#ffffff', kip = 'tam', guc = 1, nGuc = 1, kay = [0, 0] }) {
+  const ort = ortalama(renk);
+  if (normal) mat.normalMap = null;
+  mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { fR: { value: renk }, fN: { value: normal }, fOlcek: { value: olcek }, fTon: { value: new THREE.Color(ton) }, fOrt: { value: ort }, fGuc: { value: guc }, fNGuc: { value: nGuc }, fKay: { value: new THREE.Vector2(...kay) } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFw; varying vec3 vFn;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFw = (modelMatrix * vec4(transformed, 1.0)).xyz; vFn = normalize(mat3(modelMatrix) * objectNormal);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vFw; varying vec3 vFn; uniform sampler2D fR; uniform sampler2D fN; uniform float fOlcek, fGuc, fNGuc; uniform vec3 fTon, fOrt; uniform vec2 fKay;
+      vec3 fAg() { vec3 w = pow(abs(normalize(vFn)), vec3(4.0)); return w / (w.x + w.y + w.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 w = fAg(); vec2 uX = vFw.zy / fOlcek, uY = vFw.xz / fOlcek + fKay, uZ = vFw.xy / fOlcek;
+        vec3 fc = texture2D(fR, uX).rgb * w.x + texture2D(fR, uY).rgb * w.y + texture2D(fR, uZ).rgb * w.z;
+        ${kip === 'detay' ? 'diffuseColor.rgb *= mix(vec3(1.0), fc / max(fOrt, vec3(0.02)), fGuc);' : 'diffuseColor.rgb = mix(diffuseColor.rgb, fc * fTon, fGuc);'} }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      ${normal ? `{ vec3 w = fAg(), nW = normalize(vFn); vec2 uX = vFw.zy / fOlcek, uY = vFw.xz / fOlcek + fKay, uZ = vFw.xy / fOlcek;
+        vec3 tX = texture2D(fN, uX).xyz * 2.0 - 1.0, tY = texture2D(fN, uY).xyz * 2.0 - 1.0, tZ = texture2D(fN, uZ).xyz * 2.0 - 1.0;
+        tX.xy *= fNGuc; tY.xy *= fNGuc; tZ.xy *= fNGuc;
+        tX = vec3(tX.xy + nW.zy, abs(tX.z) * nW.x); tY = vec3(tY.xy + nW.xz, abs(tY.z) * nW.y); tZ = vec3(tZ.xy + nW.xy, abs(tZ.z) * nW.z);
+        vec3 nP = normalize(tX.zyx * w.x + tY.xzy * w.y + tZ.xyz * w.z);
+        normal = normalize((viewMatrix * vec4(nP, 0.0)).xyz); }` : ''}`);
+  };
+  mat.customProgramCacheKey = () => 'foto-' + kip + (normal ? 'n' : '');
+  mat.needsUpdate = true;
+}
+async function fotoKipi(sahne, malz) {
+  const ad = ['bina_siva', 'bina_sac', 'bina_beton', 'kilit_tasi', 'tas_kaplama', 'asfalt', 'cakil', 'arsa_toprak'];
+  const D = {}; await Promise.all(ad.map(async (a) => { D[a] = { r: await fotoYukle(a + '_renk', true), n: await fotoYukle(a + '_normal', false) }; }));
+  if (!D.bina_siva.r) { console.warn('fotoğraf dokular yok'); return; }
+  for (const [k, m] of Object.entries(malz)) {
+    if (k.startsWith('cephe_')) ucYonlu(m, { renk: D.bina_siva.r, normal: D.bina_siva.n, olcek: 1.3, kip: 'detay', guc: 0.85, nGuc: 1.2 });
+  }
+  const u = (m, o) => { if (m) ucYonlu(m, o); };
+  u(malz.bant, { renk: D.bina_siva.r, normal: D.bina_siva.n, olcek: 1.3, kip: 'detay', guc: 0.7 });
+  u(malz.duvar, { renk: D.bina_siva.r, normal: D.bina_siva.n, olcek: 1.3, ton: '#e8dcc8', guc: 1 });
+  u(malz.tas, { renk: D.tas_kaplama.r, normal: D.tas_kaplama.n, olcek: 1.1, ton: '#8a8580', nGuc: 1.3 });
+  u(malz.beton, { renk: D.bina_beton.r, normal: D.bina_beton.n, olcek: 1.6, ton: '#d6d0c6' });
+  u(malz.sac, { renk: D.bina_sac.r, olcek: 2.0, kip: 'detay', guc: 0.9, kay: [-0.05, 0] }); // vidalar nervür tepesinde (25 cm aralık)
+  sahne.traverse((o) => {
+    const f = o.userData?.foto; if (!f || !o.material) return;
+    if (f === 'cakil') ucYonlu(o.material, { renk: D.cakil.r, normal: D.cakil.n, olcek: 1.4, ton: '#e6dccb' });
+    if (f === 'toprak') ucYonlu(o.material, { renk: D.arsa_toprak.r, normal: D.arsa_toprak.n, olcek: 3.5, ton: '#d8cbb4' });
+    if (f === 'kilit') ucYonlu(o.material, { renk: D.kilit_tasi.r, normal: D.kilit_tasi.n, olcek: 1.2, ton: '#cfc8bd', nGuc: 1.2 });
+    if (f === 'asfalt') ucYonlu(o.material, { renk: D.asfalt.r, normal: D.asfalt.n, olcek: 3, ton: '#8a8a88' });
+  });
+}
+
 export async function kur(o, { hal = 'gunduz' } = {}) {
   const { sahne, renderer, kamera } = o, GECE = hal === 'gece';
   const rnd = rastgele(7);
@@ -287,9 +342,9 @@ export async function kur(o, { hal = 'gunduz' } = {}) {
     // bahçe zemini (beton yol + toprak)
     top.ekle('beton', kutu(1.5, 0.06, BAHCE - 0.3), T(-GEN / 2 + 1.6, 0.03, BAHCE / 2 - 0.2));
     const cak = cakilDokulari(512); for (const t of Object.values(cak)) t.repeat.set(16 / 0.9, (BAHCE + DER + 2) / 0.9);
-    const bz = new THREE.Mesh(new THREE.PlaneGeometry(16, BAHCE + DER + 2).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ ...cak, color: '#e0cfb2', roughness: 1 }));
+    const bz = new THREE.Mesh(new THREE.PlaneGeometry(16, BAHCE + DER + 2).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ ...cak, color: '#e0cfb2', roughness: 1 })); bz.userData.foto = 'cakil';
     bz.position.set(0, 0.005, (BAHCE - DER - 2) / 2); bz.receiveShadow = true; sahne.add(bz);
-    const dis = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#a8977a', roughness: 1 }));
+    const dis = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#a8977a', roughness: 1 })); dis.userData.foto = 'toprak';
     dis.position.set(0, -0.04, -150); dis.receiveShadow = true; sahne.add(dis);
     // bahçe duvarı (sıvalı briket, beton harpuşta) — kapı açıklığı solda
     const duvarRenk = new THREE.MeshStandardMaterial({ color: '#e3d8c6', roughness: 0.95 });
@@ -306,12 +361,12 @@ export async function kur(o, { hal = 'gunduz' } = {}) {
     }
     // kaldırım (kilit taşı) ve bordür
     const pk = parkeDokulari(1024, 2); for (const t of Object.values(pk)) t.repeat.set(30 / 2, 2.2 / 2);
-    const kal = new THREE.Mesh(kutu(30, 0.15, 2.2), new THREE.MeshStandardMaterial({ ...pk, roughness: 1 }));
+    const kal = new THREE.Mesh(kutu(30, 0.15, 2.2), new THREE.MeshStandardMaterial({ ...pk, roughness: 1 })); kal.userData.foto = 'kilit';
     kal.position.set(0, 0.075, BAHCE + 0.1 + 1.1); kal.receiveShadow = true; sahne.add(kal);
     top.ekle('beton', kutu(30, 0.2, 0.15), T(0, 0.06, KALD + 0.075));
     // sokak asfaltı (yamalı)
     const asf = asfaltDokulari(1024, 3); for (const t of Object.values(asf)) t.repeat.set(30 / 3, 9 / 3);
-    const sok = new THREE.Mesh(new THREE.PlaneGeometry(30, 9).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ ...asf, roughness: 1, color: '#d8d8d8' }));
+    const sok = new THREE.Mesh(new THREE.PlaneGeometry(30, 9).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ ...asf, roughness: 1, color: '#d8d8d8' })); sok.userData.foto = 'asfalt';
     sok.position.set(0, -0.02, KALD + 0.15 + 4.5); sok.receiveShadow = true; sahne.add(sok);
     // karşı kaldırım
     const kal2 = kal.clone(); kal2.position.z = KALD + 0.15 + 9 + 1.1; sahne.add(kal2);
@@ -346,6 +401,7 @@ export async function kur(o, { hal = 'gunduz' } = {}) {
   }
 
   top.meshler(malz, sahne);
+  if (FOTO) await fotoKipi(sahne, malz);
 
   const G = {
     ana: () => { kamera.position.set(7.6, 1.7, 14.6); kamera.lookAt(-1.0, 4.7, -2.2); kamera.fov = 55; },

@@ -22,7 +22,7 @@ try {
     s.on('pageerror', (e) => { hata++; console.log('pageerror', e.message); });
     s.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(m.type(), m.text().slice(0, 300)); });
     const t0 = Date.now();
-    await s.goto(`http://localhost:${PORT}/ornek-sahne.html?sahne=${sahne}&hal=${hal}&en=${en}&boy=${boy}`);
+    await s.goto(`http://localhost:${PORT}/ornek-sahne.html?sahne=${sahne}&hal=${hal}&en=${en}&boy=${boy}${process.env.EK ? '&' + process.env.EK : ''}`); // EK: ek sayfa parametresi (ör. foto)
     await s.waitForFunction(() => window.__hazir, null, { timeout: 180000 });
     console.log(`${sahne}/${hal} kurulum ${((Date.now() - t0) / 1000).toFixed(1)} sn`);
     for (const g of gorunusler) {
