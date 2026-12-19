@@ -110,7 +110,8 @@ export function kesif2AraciOlustur({ mobil = false, renk = '#b5541c', plaka = '0
   g = max(g, DERZ(vKP.z - 1.085) * step(abs(vKP.x), 0.845) * ust);
   g = max(g, DERZ(vKP.z - 2.197) * step(abs(vKP.x), 0.845) * ust);
   g = max(g, DERZ(abs(vKP.x) - 0.835) * step(0.62, vKP.y) * step(vKP.y, 1.27) * arka);
-  g = max(g, DERZ(length(vec2(vKP.z + 1.62, vKP.y - 1.13)) - 0.075) * step(vKP.x, 0.0) * yan);
+  { vec2 q = abs(vec2(vKP.z + 1.40, vKP.y - 1.231)) - vec2(0.058, 0.019); // yakıt kapağı (sağ arka, kemerin üstünde)
+    g = max(g, DERZ(length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.012) * step(vKP.x, 0.0) * yan); }
   diffuseColor.rgb *= 1.0 - g * sonum * 0.85;
 }
 float kirOran = 0.0;`).replace('float cizgi(float d) { return 0.0; }', '')
@@ -119,6 +120,11 @@ float kirOran = 0.0;`).replace('float cizgi(float d) { return 0.0; }', '')
         .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar biraz daha belirgin`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ // yan panelde karakter çizgileri: cam altında omuz çizgisi (üstü hafif içe çekik) ve marşpiyel üstünde ince kabartı
+  float yanK = smoothstep(0.85, 0.97, abs(normalize(vKN).x));
+  float hK = -0.0045 * smoothstep(-0.011, 0.011, vKP.y - 1.228) + 0.0030 * exp(-pow((vKP.y - 0.735) / 0.014, 2.0));
+  normal = kKabart(-vViewPosition, normal, hK * yanK, faceDirection);
+}
 {
   vec3 pp = vKP * 760.0;
   float pg = (1.0 - smoothstep(0.35, 1.3, length(fwidth(pp)))) * (1.0 - max(max(kirOran, karOran), tozOran * 2.0));
@@ -126,7 +132,7 @@ material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar b
   normal = normalize(normal + (vec3(kHash(hc), kHash(hc + 17.3), kHash(hc + 41.7)) * 2.0 - 1.0) * 0.17 * pg);
 }`);
     };
-    boyaM.customProgramCacheKey = () => 'agrida-kesif2-boya-v3';
+    boyaM.customProgramCacheKey = () => 'agrida-kesif2-boya-v4';
   }
   const ayrM = kesifAyrintiMalzemesi(lamba.uL, uSabit, U);
   const temizIcM = ayrintiMalzemesi(lamba.uL, uSabit);
@@ -252,7 +258,7 @@ material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar b
     }
     // marşpiyel altı siyah koruma + boru kaya koruması
     for (const s of [1, -1]) {
-      ayr.kutu(s * (GX - 0.06), s * (GX + 0.012), 0.47, 0.66, -0.93, 0.93); // alt koruma bandı (dokulu siyah)
+      ayr.kutu(s * (GX - 0.06), s * (GX + 0.012), 0.47, 0.66, -0.965, 0.965); // alt koruma bandı (dokulu siyah)
       ayr.ayar(CELIK, M.SATEN);
       ayr.boru([s * 0.955, 0.50, -0.92], [s * 0.955, 0.50, 0.92], 0.032, 10);
       for (const z of [-0.8, 0, 0.8]) ayr.boru([s * 0.955, 0.50, z], [s * 0.78, 0.47, z], 0.02, 6);
@@ -272,12 +278,65 @@ material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar b
     }
   }
 
+  // ============================ 3b) GÖVDE AYRINTILARI (özgün, markasız) ============================
+  {
+    // kapı menteşeleri (görünür, siyah): ön ve arka kapının ön kenarında ikişer; arka kapı (sağdan menteşeli) ve kolu
+    ayr.ayar('#15171a', M.SATEN);
+    const mSeg = az ? 6 : 10;
+    for (const s of [1, -1]) for (const zs of [0.985, -0.065]) for (const y of [0.80, 1.115]) {
+      ayr.geo(new THREE.CylinderGeometry(0.0125, 0.0125, 0.085, mSeg).translate(s * (GX + 0.011), y, zs));
+      if (!az) for (const d of [0.028, -0.028]) ayr.kutu(s * (GX - 0.002), s * (GX + 0.007), y - 0.034, y + 0.034, zs + d - 0.022, zs + d + 0.022);
+    }
+    for (const y of [0.80, 1.17]) {
+      ayr.geo(new THREE.CylinderGeometry(0.014, 0.014, 0.10, mSeg).translate(-0.835, y, Z_ARKA - 0.012));
+      if (!az) for (const d of [0.03, -0.03]) ayr.kutu(-0.835 + d - 0.024, -0.835 + d + 0.024, y - 0.04, y + 0.04, Z_ARKA - 0.008, Z_ARKA + 0.002);
+    }
+    ayr.ayar('#0e0f11', M.SIYAH);
+    ayr.yKutu(0.625, 1.02, Z_ARKA - 0.006, 0.15, 0.065, 0.014, 0.006, 1); // arka kapı kolu yuvası
+    ayr.ayar(PLASTIK, M.SATEN);
+    ayr.yKutu(0.625, 1.025, Z_ARKA - 0.022, 0.125, 0.026, 0.022, 0.008, 1); // kol
+    // ön çamurluk havalandırması: kemerin üstünde, omuz çizgisinin altında yatay siyah yuva ve üç çıta
+    for (const s of [1, -1]) {
+      ayr.ayar('#0d0e10', M.SIYAH);
+      ayr.yKutu(s * (GX + 0.001), 1.207, 1.165, 0.012, 0.034, 0.25, 0.005, 1);
+      if (!az) { ayr.ayar('#3a3e44', M.SATEN); for (let i = 0; i < 3; i++) ayr.kutu(s * (GX + 0.004), s * (GX + 0.011), 1.196 + i * 0.0105, 1.200 + i * 0.0105, 1.05, 1.28); }
+    }
+    if (!az) {
+      // cam altı çıtası (saten) ve yan cam fitilleri (kauçuk): camların çevresinde ince siyah çerçeve
+      const fitil = (s, a, b) => ayr.boru([s * (kabinX(a[1]) + 0.005), a[1], a[0]], [s * (kabinX(b[1]) + 0.005), b[1], b[0]], 0.0075, 4);
+      const ustCam = camNokta(CAM_BOY, -BS), aOn = (y) => 0.945 + (ustCam[0] - 0.945) * ((y - BEL) / (ustCam[1] - BEL)) - 0.075;
+      for (const s of [1, -1]) {
+        ayr.ayar('#7d838a', M.SATEN);
+        ayr.kutu(s * (kabinX(1.325) + 0.001), s * (kabinX(1.325) + 0.009), 1.312, 1.338, -2.06, aOn(1.325) + 0.03);
+        ayr.ayar('#08090a', M.LASTIK);
+        for (const c of [[[aOn(1.36), 1.36], [aOn(1.80), 1.80], [0.02, 1.80], [0.02, 1.36]], [[-0.11, 1.36], [-0.11, 1.80], [-0.975, 1.80], [-0.975, 1.36]], [[-1.115, 1.36], [-1.115, 1.80], [-2.0, 1.80], [-2.05, 1.38]]]) {
+          for (let i = 0; i < 4; i++) fitil(s, c[i], c[(i + 1) % 4]);
+        }
+      }
+      // ön ve arka cam fitili
+      const cP = (sc, x, o = 0.006) => { const [z, y] = camNokta(sc, o); return [x * kabinDaral(y), y, z]; };
+      const on = [cP(0.04, 0.79), cP(0.04, -0.79), cP(CAM_BOY - 0.045, -0.74), cP(CAM_BOY - 0.045, 0.74)];
+      for (let i = 0; i < 4; i++) ayr.boru(on[i], on[(i + 1) % 4], 0.009, 4);
+      const aY = (y) => -2.145 - BS - 0.006 + (y - BEL) * 0.12;
+      const ar = [[0.74, 1.37, aY(1.37)], [-0.74, 1.37, aY(1.37)], [-0.70, 1.80, aY(1.80) + 0.04], [0.70, 1.80, aY(1.80) + 0.04]];
+      for (let i = 0; i < 4; i++) ayr.boru(ar[i], ar[(i + 1) % 4], 0.009, 4);
+    }
+  }
+
   // ============================ 4) ÖN YÜZ: ızgara, yuvarlak LED farlar, sinyaller ============================
   const farNoktalari = [], stopNoktalari = [];
   {
     const zY = Z_ON + 0.002;
     ayr.ayar('#0d0e10', M.SIYAH);
     ayr.yKutu(0, 1.0, zY, 1.20, 0.32, 0.03, 0.012, 1); // ızgara yuvası
+    { // radyatör peteği (çıtaların arkasında): açıklı koyulu ince dikey kanatlar
+      const n = az ? 14 : 44, w = 1.06 / n, zR = zY + 0.0165;
+      for (let i = 0; i < n; i++) {
+        ayr.ayar(i % 2 ? '#3b4046' : '#16181b', M.ALU_MAT);
+        const x0 = -0.53 + i * w;
+        ayr.dortgen([x0, 0.865, zR], [x0 + w, 0.865, zR], [x0 + w, 1.135, zR], [x0, 1.135, zR], [0, 0, 1]);
+      }
+    }
     ayr.ayar('#1c1e21', [0.4, 0.3]);
     for (let i = 0; i < 5; i++) ayr.yKutu(0, 0.885 + i * 0.058, zY + 0.02, 1.08, 0.022, 0.03, 0.008, 1); // yatay çıtalar
     for (const s of [1, -1]) {
@@ -287,12 +346,15 @@ material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar b
       ayr.geo(new THREE.CylinderGeometry(0.128, 0.128, 0.05, 24).rotateX(Math.PI / 2).translate(fx, fy, Z_ON + 0.012));
       ayr.ayar('#cfd6dd', M.KROM);
       ayr.geo(new THREE.TorusGeometry(0.115, 0.013, 8, 28).translate(fx, fy, Z_ON + 0.04));
-      ayr.ayar('#e8eef4', M.LENS, K.FAR);
+      ayr.ayar('#59636d', M.REFLEKTOR);                                 // yansıtıcı çanak (koyu krom)
       ayr.geo(new THREE.CircleGeometry(0.102, 28).translate(fx, fy, Z_ON + 0.034));
-      ayr.ayar('#f4f8ff', M.LED, K.GUNDUZ);
-      ayr.geo(new THREE.TorusGeometry(0.082, 0.007, 6, 28).translate(fx, fy, Z_ON + 0.042));
-      ayr.ayar('#ffffff', M.LED, K.FAR);
-      ayr.geo(new THREE.CircleGeometry(0.03, 16).translate(fx, fy, Z_ON + 0.045));
+      ayr.ayar('#f4f8ff', M.LED, K.GUNDUZ);                             // gündüz halkası
+      ayr.geo(new THREE.TorusGeometry(0.088, 0.006, 6, 28).translate(fx, fy, Z_ON + 0.042));
+      ayr.ayar('#16181b', M.SIYAH);                                     // yatay bölme çubuğu
+      ayr.yKutu(fx, fy, Z_ON + 0.043, 0.165, 0.016, 0.012, 0.004, 1);
+      ayr.ayar('#e6edf5', M.LENS, K.FAR);                               // mercekler (kısa/uzun)
+      for (const dy of [0.038, -0.038]) ayr.geo(new THREE.CircleGeometry(0.026, 14).translate(fx, fy + dy, Z_ON + 0.046));
+      if (!az) { ayr.ayar('#aab2ba', M.KROM); for (const dy of [0.038, -0.038]) ayr.geo(new THREE.TorusGeometry(0.029, 0.004, 5, 16).translate(fx, fy + dy, Z_ON + 0.046)); }
       // sinyal (yanda, kehribar)
       ayr.ayar('#ffa31a', M.LENS, s > 0 ? K.SOL : K.SAG);
       ayr.yKutu(s * 0.895, 1.0, Z_ON - 0.03, 0.03, 0.10, 0.06, 0.01, 1);
@@ -311,7 +373,18 @@ material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar b
     ayr.ayar('#1a1c1f', M.SATEN);
     ayr.geo(new THREE.CylinderGeometry(0.075, 0.075, 0.46, 16).rotateZ(Math.PI / 2).translate(0, 0.62, Z_ON + 0.12));
     ayr.ayar('#9aa0a6', M.ALU);
-    ayr.yKutu(0, 0.60, Z_ON + 0.205, 0.26, 0.09, 0.03, 0.008, 1);
+    ayr.yKutu(0, 0.655, Z_ON + 0.205, 0.26, 0.085, 0.03, 0.008, 1); // halat kılavuzu (plakanın üstünde)
+    ayr.ayar('#0a0b0c', M.SIYAH);
+    ayr.yKutu(0, 0.655, Z_ON + 0.2195, 0.19, 0.03, 0.006, 0.002, 1); // kılavuz yarığı
+    if (!az) { ayr.ayar('#b3261e', M.SATEN); ayr.yKutu(0.05, 0.655, Z_ON + 0.232, 0.05, 0.045, 0.03, 0.01, 1); } // kanca
+    // sis farları (tamponun içinde gömme, farlarla birlikte yanar)
+    for (const s of [1, -1]) {
+      ayr.ayar('#0c0d0f', M.SIYAH);
+      ayr.geo(new THREE.CylinderGeometry(0.058, 0.058, 0.02, az ? 10 : 18).rotateX(Math.PI / 2).translate(s * 0.60, 0.615, Z_ON + 0.193));
+      ayr.ayar('#f1ecd8', M.LENS, K.FAR);
+      ayr.geo(new THREE.CircleGeometry(0.046, az ? 10 : 18).translate(s * 0.60, 0.615, Z_ON + 0.2045));
+      if (!az) { ayr.ayar('#b9bfc6', M.KROM); ayr.geo(new THREE.TorusGeometry(0.049, 0.005, 5, 18).translate(s * 0.60, 0.615, Z_ON + 0.204)); }
+    }
     ayr.ayar('#c92622', M.SATEN);
     for (const s of [1, -1]) ayr.geo(new THREE.TorusGeometry(0.042, 0.013, 6, 14).rotateY(Math.PI / 2).translate(s * 0.52, 0.50, Z_ON + 0.21));
     ayr.ayar(ALU, M.ALU_MAT);
@@ -375,6 +448,28 @@ material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar b
     for (const x of [0.45, 0.13]) ayr.yKutu(x, yR + 0.17, -1.62, 0.17, 0.32, 0.34, 0.02, 2);
     ayr.ayar('#202226', M.SIYAH);
     for (const x of [0.45, 0.13]) ayr.boru([x, yR + 0.33, -1.55], [x, yR + 0.36, -1.62], 0.014, 6);
+    // yük: yumuşak çanta (kayışlı), kürek, yüksek kriko (bagajın sol kenarında)
+    ayr.ayar('#4b4f47', [0.86, 0]);
+    ayr.yKutu(-0.36, yR + 0.145, -1.50, 0.50, 0.27, 0.66, 0.10, az ? 2 : 3);
+    if (!az) {
+      ayr.ayar('#17181a', M.KUMAS);
+      for (const z of [-1.68, -1.32]) ayr.yKutu(-0.36, yR + 0.147, z, 0.515, 0.285, 0.035, 0.012, 2);
+      ayr.yKutu(-0.36, yR + 0.29, -1.50, 0.16, 0.02, 0.05, 0.008, 1); // tutma sapı
+    }
+    ayr.ayar('#8a6a45', [0.7, 0]);
+    ayr.boru([-0.64, yR + 0.045, -1.12], [-0.64, yR + 0.045, -0.26], 0.017, 6); // kürek sapı (ahşap)
+    ayr.ayar('#3d4147', M.SATEN);
+    ayr.yKutu(-0.64, yR + 0.04, -0.12, 0.20, 0.016, 0.27, 0.007, 1);          // kürek ağzı
+    if (!az) ayr.geo(new THREE.TorusGeometry(0.045, 0.011, 5, 10, Math.PI).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(-0.64, yR + 0.045, -1.12));
+    if (!az) {
+      ayr.ayar('#30343a', M.SATEN);
+      ayr.kutu(0.655, 0.695, yR + 0.03, yR + 0.085, -1.15, 0.10);              // kriko kirişi
+      ayr.ayar('#b3261e', [0.5, 0.2]);
+      ayr.yKutu(0.675, yR + 0.075, -0.62, 0.075, 0.13, 0.15, 0.012, 1);        // kriko mekanizması
+      ayr.ayar('#30343a', M.SATEN);
+      ayr.kutu(0.63, 0.72, yR + 0.02, yR + 0.035, 0.02, 0.16);                 // taban
+      ayr.boru([0.725, yR + 0.07, -0.60], [0.725, yR + 0.07, 0.05], 0.011, 6); // kol
+    }
   }
 
   // ============================ 7) ALT TAKIM: şasi, akslar, diferansiyel, egzoz ============================
@@ -387,12 +482,35 @@ material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar b
       ayr.geo(new THREE.SphereGeometry(0.135, 10, 8).translate(zc > 0 ? -0.16 : 0.0, R, zc + (zc > 0 ? -0.04 : 0.04)));
     }
     ayr.boru([0, 0.40, -AKS + 0.12], [0, 0.40, AKS - 0.12], 0.034, 6);
+    // görünür süspansiyon: amortisörler, helezon yaylar, salıncak kolları, ön rot (kemerin içinden görünür)
+    for (const zc of [AKS, -AKS]) for (const s of [1, -1]) {
+      const yon = zc > 0 ? -1 : 1, zA = zc + yon * 0.17;
+      ayr.ayar('#c49a24', [0.45, 0.35]);
+      ayr.boru([s * 0.585, R - 0.03, zA], [s * 0.545, R + 0.27, zA], 0.030, az ? 6 : 10); // amortisör gövdesi
+      ayr.ayar('#c9ced4', M.KROM);
+      ayr.boru([s * 0.545, R + 0.27, zA], [s * 0.515, R + 0.50, zA], 0.013, 6);            // mil
+      ayr.ayar('#1f2124', M.SATEN);
+      ayr.boru([s * 0.46, 0.44, zc + yon * 0.82], [s * 0.54, R - 0.03, zc + yon * 0.03], 0.024, 6); // salıncak kolu
+      if (!az) {
+        ayr.boru([s * 0.40, 0.50, zc + yon * 0.62], [s * 0.30, R + 0.09, zc + yon * 0.04], 0.018, 5); // üst kol
+        // helezon yay (aks ile şasi arasında)
+        const N = 5.2, yay = new THREE.Curve();
+        yay.getPoint = (t, v = new THREE.Vector3()) => v.set(s * 0.50 + Math.cos(t * N * Math.PI * 2) * 0.062, R + 0.05 + t * 0.40, zc - yon * 0.01 + Math.sin(t * N * Math.PI * 2) * 0.062);
+        ayr.ayar('#23262b', [0.5, 0.5]);
+        ayr.geo(new THREE.TubeGeometry(yay, 44, 0.0115, 5, false));
+      }
+    }
+    if (!az) {
+      ayr.ayar('#2a2d31', M.SATEN);
+      ayr.boru([-0.62, R - 0.05, AKS - 0.17], [0.62, R - 0.05, AKS - 0.17], 0.013, 5);   // rot
+      for (const zc of [AKS, -AKS]) ayr.boru([0.47, R + 0.13, zc + 0.11], [-0.56, R - 0.01, zc + 0.11], 0.016, 5); // yanal çubuk
+    }
     ayr.ayar('#55595e', M.ALU_MAT);
     ayr.boru([-0.62, 0.38, -1.9], [-0.66, 0.36, Z_ARKA - 0.05], 0.032, 8);
   }
 
   // ============================ 8) PLAKALAR ============================
-  const plakaYerleri = [{ x: 0, y: 0.585, z: Z_ON + 0.205, arka: false }, { x: 0, y: 0.585, z: Z_ARKA - 0.168, arka: true }];
+  const plakaYerleri = [{ x: 0, y: 0.538, z: Z_ON + 0.205, arka: false }, { x: 0, y: 0.585, z: Z_ARKA - 0.168, arka: true }];
   ayr.ayar('#0b0c0e', M.SIYAH);
   for (const pl of plakaYerleri) { const dz = pl.arka ? -1 : 1; ayr.kutu(pl.x - 0.26, pl.x + 0.26, pl.y - 0.06, pl.y + 0.06, Math.min(pl.z - dz * 0.02, pl.z), Math.max(pl.z - dz * 0.02, pl.z)); }
   ayr.ayar('#fff6e0', M.LED, K.PLAKA);
@@ -462,6 +580,13 @@ material.clearcoatF0 = vec3(0.05); // kalın vernik (0,04 yerine): yansımalar b
     for (const s of [1, -1]) ic.kutu(s * 0.80, s * 0.855, yTaban + 0.08, BEL - 0.02, -2.08, 0.90); // kapı içleri
     ic.ayar('#bdb8ae', M.KUMAS);
     ic.kutu(-0.80, 0.80, 1.835, 1.85, -2.05, 0.62); // tavan döşemesi
+    // A direğinde tutamaklar (iki yanda)
+    ic.ayar('#1b1c1e', M.PLASTIK);
+    for (const s of [1, -1]) {
+      const a = [s * 0.775, 1.45, 0.80], b = [s * 0.745, 1.68, 0.685];
+      ic.boru(a, b, 0.011, az ? 5 : 8);
+      ic.boru([s * 0.81, 1.43, 0.83], a, 0.011, 5); ic.boru([s * 0.78, 1.70, 0.70], b, 0.011, 5);
+    }
   }
 
   // ============================ 10) SİLECEKLER (ön cam düzleminde) ============================

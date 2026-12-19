@@ -157,6 +157,12 @@ float kNoise(vec3 p) {
     mix(mix(kHash(i), kHash(i + vec3(1,0,0)), f.x), mix(kHash(i + vec3(0,1,0)), kHash(i + vec3(1,1,0)), f.x), f.y),
     mix(mix(kHash(i + vec3(0,0,1)), kHash(i + vec3(1,0,1)), f.x), mix(kHash(i + vec3(0,1,1)), kHash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
+// yükseklikten (m) normal kabartması (ekran türevleri; uzaklıktan bağımsız): gövde çizgileri, kalınlıklı kar
+vec3 kKabart(vec3 sp, vec3 n, float h, float fd) {
+  vec3 sx = dFdx(sp), sy = dFdy(sp), r1 = cross(sy, n), r2 = cross(n, sx);
+  float det = dot(sx, r1) * fd;
+  return normalize(abs(det) * n - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2));
+}
 vec4 sicramaOku(vec2 yerelUV, float col, float row) {
   if (yerelUV.x < 0.02 || yerelUV.x > 0.98 || yerelUV.y < 0.02 || yerelUV.y > 0.98) return vec4(0.0);
   return texture2D(uSicramaDoku, vec2((col + yerelUV.x) * 0.25, (row + yerelUV.y) * 0.5));
