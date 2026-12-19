@@ -451,6 +451,11 @@ export const ARAZI = {
   batma: 0.12,      // tam çamurda batma (m)
 };
 
+// Ezilen kar/çamur katmanı (ezilen-zemin.js) ile ortak ölçüler: tekerin bastığı yüzey çamurda zemin + çamur katmanı;
+// batma bu katmanın içinde kalır (teker görünen zeminin altına inmez). Karda teker zemine (karın altına) basar.
+export const KAR_KATMAN = 0.22; // taze kar kalınlığı (m)
+export function camurDerinlik(c) { if (!(c > 0.2)) return 0; const t = Math.min(1, (c - 0.2) / 0.5); return 0.2 * t * t * (3 - 2 * t); } // NaN/undefined → 0
+
 export class AraziSurus extends Surus {
   constructor(zemin, dizin, bas, oz = {}) {
     super(zemin, dizin, bas, { ...ARAZI, ...oz });
@@ -465,7 +470,7 @@ export class AraziSurus extends Surus {
     // yerine otur: zemine göre eğim/yatış ve yükseklik, sonra yaylar dengeye gelsin
     const yuzey = (px, pz) => (this.zemin.yuzeyY ? this.zemin.yuzeyY(px, pz) : this.zemin.yolY(px, pz));
     const gx = Math.sin(this.yon), gz = Math.cos(this.yon);
-    const zy = this.tk.map((t) => yuzey(this.x + gx * t.wz + gz * t.wx, this.z + gz * t.wz - gx * t.wx));
+    const zy = this.tk.map((t) => { const px = this.x + gx * t.wz + gz * t.wx, pz = this.z + gz * t.wz - gx * t.wx; return yuzey(px, pz) + camurDerinlik(this.zemin.camur?.(px, pz) ?? 0); }); // çamur katmanının üstüne (yaylar fırlatmasın)
     this.y = (zy[0] + zy[1] + zy[2] + zy[3]) / 4;
     this.egim = Math.atan2((zy[0] + zy[1] - zy[2] - zy[3]) / 2, 2 * o.tekerler[0][1]);
     this.yatis = Math.atan2((zy[0] + zy[2] - zy[1] - zy[3]) / 2, 2 * o.tekerler[0][0]);
@@ -484,8 +489,9 @@ export class AraziSurus extends Surus {
       if (cam === undefined || cam === null) cam = tur === 'camur' ? 1 : 0;
       cam = Math.max(0, Math.min(1, cam || 0));
       t.tur = tur; t.camur = cam;
-      t.bat += (o.batma * cam * (1 + this.patinaj * 0.6) - t.bat) * Math.min(1, dt * 3); // yavaşça batar, çıkınca kalkar
-      const yeni = yuzey(px, pz) + puruz(px, pz, (ZEMIN[tur] ?? ZEMIN.asfalt).puruz) - t.bat;
+      const dm = camurDerinlik(cam); // çamur katmanı: teker onun içine batar, altındaki zemine inmez
+      t.bat += (Math.min(dm, o.batma * cam * (1 + this.patinaj * 0.6)) - t.bat) * Math.min(1, dt * 3); // yavaşça batar, çıkınca kalkar
+      const yeni = yuzey(px, pz) + puruz(px, pz, (ZEMIN[tur] ?? ZEMIN.asfalt).puruz) + dm - t.bat;
       t.zYOnce = t.zYOnce === null || Math.abs(yeni - t.zYOnce) > 3 ? yeni : t.zY;
       t.zY = yeni;
     }

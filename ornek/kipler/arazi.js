@@ -14,6 +14,7 @@ import { camurOrtuKur } from '../camur-ortu.js'; // çamurlu yerlerde fotoğraf 
 import { yolOrtuKur } from '../av-yol.js';
 import { camurSicramaKur } from '../camur-sicrama.js'; // tekerden fırlayan ıslak çamur topakları, su damlaları, çamur perdesi
 import { camCamurKur } from '../cam-camur.js'; // ön cama çarpan çamur, silecek (V)
+import { ezilenZeminKur } from '../ezilen-zemin.js'; // tekerin gömüldüğü ezilen kar/çamur katmanı (oluk, yanlarda kabarma)
 import { ayakIziKur } from '../av-ayakizi.js'; // teker izleri (çamurda oluk, karda iz, toprakta hafif; çamurlu teker asfalta iz taşır)
 
 const KAMERALAR = [
@@ -109,6 +110,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
   camurOrtuKur(sahne, zemin, { mobil }).catch((h) => console.warn('çamur örtüsü kurulamadı', h));
   yolOrtuKur(sahne, zemin, { mobil, yolBul: (x, z, p) => ctx.koyler?.yolBul?.(x, z, p) ?? null }).catch((h) => console.warn('yol dokusu kurulamadı', h)); // köy toprak yolları her yerde fotoğraf dokulu
   const tekerIz = ayakIziKur(sahne, zemin, { mobil, turler: ['teker'], ad: 'arazi_teker_izleri' });
+  let ez = null; try { ez = ezilenZeminKur(ctx, { mobil, yolBul: (x, z, p) => ctx.koyler?.yolBul?.(x, z, p) ?? null }); } catch (h) { console.warn('ezilen zemin kurulamadı', h); }
   const sonIz = [null, null, null, null], camurYuk = [0, 0, 0, 0];
   const parcaciklar = new THREE.Group(); parcaciklar.name = 'arazi_parcacik';
   parcaciklar.add(tozP.pts, karP.pts);
@@ -148,6 +150,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
 
   function konumla(x, z, yon = 0) {
     sonIz.fill(null);
+    for (let i = 0; i < 4; i++) ez?.birak(i);
     s.bas = { x, z, yon };
     s.sifirla();
     guvenli.length = 0;
@@ -334,6 +337,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
     get l4() { return s.l4; },
     get kir() { return kir; },
     get sesHazir() { return aSes.hazir; }, // kayıtlı dizel sesleri yüklendi mi (deneme)
+    get ezilen() { return ez; }, // ezilen kar/çamur katmanı (deneme)
     kirAyarla(c, t = 0) { kir = c; toz = t; model.kirAyarla(kir, toz); },
     get kar() { return karArac; },
     karAyarla(k) { karArac = k; model.karAyarla?.(k); },
@@ -386,6 +390,10 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
         if (!son || Math.hypot(son.x - s.x, son.z - s.z) > 4) { guvenli.push({ x: s.x, z: s.z, yon: s.yon }); if (guvenli.length > 12) guvenli.shift(); }
       }
       modelGuncelle(dt);
+      if (ez) { // ezilen kar/çamur: pencere aracı izler, yere değen teker altını kazar
+        ez.guncelle(s.x, s.z);
+        for (let i = 0; i < 4; i++) { if (!s.tk[i].temas) { ez.birak(i); continue; } model.tekerDunya(i, _v, ytler); ez.bas(i, _v.x, _v.z, _v.y - 0.05); }
+      }
       parcacikGuncelle(dt);
       izGuncelle(dt);
       kirGuncelle(dt);
