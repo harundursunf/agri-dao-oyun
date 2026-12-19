@@ -61,10 +61,22 @@ export function araziSesKur(anaSes = null) {
     Promise.all(ADLAR.map(async (ad) => { const x = await sesDosyasi(ac, ad); if (x) b[ad] = x; })).then(() => { hazir = !!(b.dizel_rolanti && b.dizel_yuksek); });
     return ac;
   }
-  const donguAl = (ad) => {
+  const donguAl = (ad, hedef = ana) => {
     if (dongu[ad] || !b[ad]) return dongu[ad] ?? null;
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b[ad]; s.loop = true; g.gain.value = 0;
-    s.connect(g); g.connect(ana); s.start(); return (dongu[ad] = { s, g });
+    s.connect(g); g.connect(hedef); s.start(); return (dongu[ad] = { s, g });
+  };
+  // motor yolu: iki dizel kaydı ortak bir alçak geçiren süzgeçten geçer (yükte açılır: gazda parlak ve dolgun, gaz kesince
+  // boğuk) + ateşleme frekansında alçak gövde tınısı (dört silindir: devir / 30 Hz; kulaklıkta derinlik verir)
+  let motor = null;
+  const motorAl = () => {
+    if (motor) return motor;
+    const suz = ac.createBiquadFilter(); suz.type = 'lowpass'; suz.frequency.value = 1200; suz.Q.value = 0.5; suz.connect(ana);
+    const alt = ac.createOscillator(); alt.type = 'sawtooth'; alt.frequency.value = 27;
+    const altSuz = ac.createBiquadFilter(); altSuz.type = 'lowpass'; altSuz.frequency.value = 80; altSuz.Q.value = 0.7;
+    const altK = ac.createGain(); altK.gain.value = 0;
+    alt.connect(altSuz); altSuz.connect(altK); altK.connect(ana); alt.start();
+    return (motor = { suz, alt, altSuz, altK });
   };
   function tek(ad, g = 1, hiz = 1) {
     if (!ac || !b[ad] || anaSes?.sessiz) return;
@@ -82,15 +94,22 @@ export function araziSesKur(anaSes = null) {
       if (!ac) baslat(); if (!ac || !hazir) return;
       if (ac.state === 'suspended') ac.resume().catch(() => {});
       const t = ac.currentTime, a = etkin && !anaSes?.sessiz ? 1 : 0, r = Math.max(0, Math.min(1, (rpm - 800) / 3200)), v = Math.abs(hiz);
-      const rl = donguAl('dizel_rolanti'), yk = donguAl('dizel_yuksek');
-      rl.g.gain.setTargetAtTime(a * (1 - smo(0.3, 0.75, r)) * (0.55 + gaz * 0.3), t, 0.08);
-      yk.g.gain.setTargetAtTime(a * smo(0.12, 0.7, r) * (0.4 + gaz * 0.45), t, 0.08);
-      rl.s.playbackRate.setTargetAtTime(0.85 + r * 0.8, t, 0.08); yk.s.playbackRate.setTargetAtTime(0.72 + r * 0.55, t, 0.08);
+      // Motor: rölanti ve yüksek devir kayıtları eş güçlü geçişle karışır (arada ses çukuru olmaz); perde aralığı dar
+      // (kayıt aşırı hızlandırılınca incelip oyuncak gibi duyuluyordu), devir değişimi yumuşak
+      const mt = motorAl(), rl = donguAl('dizel_rolanti', mt.suz), yk = donguAl('dizel_yuksek', mt.suz);
+      const gec = smo(0.15, 0.7, r) * Math.PI * 0.5;
+      rl.g.gain.setTargetAtTime(a * Math.cos(gec) * (0.5 + gaz * 0.25), t, 0.1);
+      yk.g.gain.setTargetAtTime(a * Math.sin(gec) * (0.38 + gaz * 0.42), t, 0.1);
+      rl.s.playbackRate.setTargetAtTime(0.92 + r * 0.5, t, 0.12); yk.s.playbackRate.setTargetAtTime(0.78 + r * 0.42, t, 0.12);
+      mt.suz.frequency.setTargetAtTime(900 + 1400 * r + 4200 * gaz * (0.4 + 0.6 * r), t, 0.12);
+      const f0 = Math.max(18, rpm / 30);
+      mt.alt.frequency.setTargetAtTime(f0, t, 0.06); mt.altSuz.frequency.setTargetAtTime(f0 * 2.4, t, 0.1);
+      mt.altK.gain.setTargetAtTime(a * (0.04 + 0.08 * gaz) * (1 - 0.5 * r), t, 0.1);
       const ck = donguAl('cakil_teker');
       if (ck) { ck.g.gain.setTargetAtTime(a * toprak * (1 - camur) * Math.min(1, v / 9) * 0.55, t, 0.12); ck.s.playbackRate.setTargetAtTime(0.75 + Math.min(1, v / 20) * 0.5, t, 0.12); }
-      if (a && camur > 0.15 && (v > 0.4 || patinaj > 0.2)) { // çamur vıcıklaması: hız ve patinajla sıklaşır
-        vicikB += dt * camur * (v * 0.5 + patinaj * 3.5);
-        if (vicikB > 1) { vicikB = Math.random() * 0.3; tek(rastgele('camur_vicik', 3), 0.35 + camur * 0.45, 0.85 + Math.random() * 0.3); }
+      if (a && camur > 0.15 && (v > 0.4 || patinaj > 0.2)) { // çamur: çok kısık ve seyrek (kullanıcı vıcık vıcık ses istemedi)
+        vicikB += dt * camur * (v * 0.12 + patinaj * 0.8);
+        if (vicikB > 1) { vicikB = Math.random() * 0.3; tek(rastgele('camur_vicik', 3), 0.04 + camur * 0.04, 0.8 + Math.random() * 0.2); }
       }
       // karda lastik gıcırtısı: tekerin ezdiği kar (taneli; yavaşken tek tek gıcırtı, hızlanınca sürekli hışırtı, patinajda ince)
       if (a && kar > 0.08 && camur < 0.4 && (v > 0.25 || patinaj > 0.15)) {
@@ -112,11 +131,12 @@ export function araziSesKur(anaSes = null) {
     },
     patla, // (şiddet 0..1, kaç kez): vites büyütürken kipler/arazi.js çağırır
     kapi(acilma) { if (!ac) baslat(); tek(acilma ? 'kapi_ac' : 'kapi_kapa', 0.8); },
-    su(g = 0.8) { tek(rastgele('su_sicrama', 2), g); },
+    su(g = 0.8) { tek(rastgele('su_sicrama', 2), g * 0.3); }, // su sıçraması da kısık
     durdur() {
       if (!ac) return; const t = ac.currentTime;
       for (const d of Object.values(dongu)) d.g.gain.setTargetAtTime(0, t, 0.1);
       if (frenD) { frenD.kz.gain.setTargetAtTime(0, t, 0.05); frenD.tikK.gain.setTargetAtTime(0, t, 0.05); }
+      if (motor) motor.altK.gain.setTargetAtTime(0, t, 0.05);
     },
   };
 }
