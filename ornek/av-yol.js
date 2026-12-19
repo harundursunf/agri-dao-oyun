@@ -80,7 +80,8 @@ export async function yolOrtuKur(sahne, zemin, { mobil = false, yolBul, R = mobi
       const yarim = y.gen / 2 + 1.1, kapW = y.gen / 2, pay = PAY[y.yuzey] ?? 0.14;
       // kar yığınları: kaplamanın iki yanında; başka bir yolun girdiği yerde ve engelde kesilir
       seti.yol(nk, kapW, (x, z) => ustY(x, z, 0, 1), (x, z) => { const q = yolBul(x, z, 0.4); return (q && q.yol !== y) || !!zemin.engelMi?.(x, z); },
-        (i) => Math.hypot(nk[i][0] - cx, nk[i][1] - cz) < R, (nk[0][0] * 0.013 + nk[0][1] * 0.007) % 97);
+        (i) => Math.hypot(nk[i][0] - cx, nk[i][1] - cz) < R, (nk[0][0] * 0.013 + nk[0][1] * 0.007) % 97,
+        (i) => Math.hypot(nk[i][0] - cx, nk[i][1] - cz) < 170); // yakında ince ayrıntı (1 m satır, kar topakları)
       let s = 0, onceki = null;
       for (let i = 0; i < nk.length; i++) {
         const [x, z] = nk[i], a = nk[Math.max(0, i - 1)], b = nk[Math.min(nk.length - 1, i + 1)];
