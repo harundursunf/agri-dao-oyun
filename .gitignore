@@ -14,3 +14,6 @@ uygulama/ios/
 uygulama/package-lock.json
 uygulama/capacitor.config.json
 ornek/indir/
+
+# Tanıtım çıktıları (videolar, kapaklar; betiklerle yeniden üretilir, 100 MB üstü dosya var)
+tanitim/**/cikti/

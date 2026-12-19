@@ -1,0 +1,57 @@
+[
+ {
+  "n": 1,
+  "metin": "Bu oyunda sadece araba sürmüyorsun.",
+  "sure": 2.08
+ },
+ {
+  "n": 2,
+  "metin": "Ağrı'dan başladık.",
+  "sure": 1.08
+ },
+ {
+  "n": 3,
+  "metin": "Doğubayazıt, Ağrı merkez, Patnos ve daha niceleri.",
+  "sure": 3.52
+ },
+ {
+  "n": 4,
+  "metin": "Mahalle mahalle, köy köy, ev ev oyuna koyduk.",
+  "sure": 3.26
+ },
+ {
+  "n": 5,
+  "metin": "İster arabanı al, köyüne git.",
+  "sure": 1.57
+ },
+ {
+  "n": 6,
+  "metin": "İster Apo'dan nasihat dinle.",
+  "sure": 1.52
+ },
+ {
+  "n": 7,
+  "metin": "İstersen son model arabanla AVM'nin önünde piyasa yap.",
+  "sure": 3.24
+ },
+ {
+  "n": 8,
+  "metin": "Biraz aksiyon mu istiyorsun? Ava çık!",
+  "sure": 2.07
+ },
+ {
+  "n": 9,
+  "metin": "Avını sat, para kazan.",
+  "sure": 1.47
+ },
+ {
+  "n": 10,
+  "metin": "Çünkü bu arabaları sürmek lazım!",
+  "sure": 1.74
+ },
+ {
+  "n": 11,
+  "metin": "Rota Ağrı. Çok yakında.",
+  "sure": 2.22
+ }
+]
