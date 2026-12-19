@@ -29,6 +29,7 @@ import { traktorOlustur } from './arac-traktor.js';
 import { bicerdoverOlustur } from './arac-bicerdover.js';
 import { tirOlustur } from './arac-tir.js';
 import { otobusOlustur } from './arac-otobus.js';
+import { kesifAraciOlustur } from './arac-kesif.js';
 
 const PLAKA_ONBELLEK = new Map();
 const HARFLER = 'ABCDEFGHKLMNPRSTUVYZ';
@@ -188,6 +189,16 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#a8836c',
     varsayilanPlaka: '04 LS 404',
     surusAyar: { ...SUV_SURUS },
+  },
+  {
+    tur: 'kesif',
+    ad: 'Keşif 4x4',
+    etiket: 'Arazi 4x4',
+    aciklama: 'Köy yolları, çamur ve kar için 5 kapılı keşif aracı: 34 bloklu çamur lastikleri, vinçli çelik tampon, şnorkel, tavan bagajı ve LED bar. Dört teker ayrı süspansiyon, 4H / 4L, çamurda patinaj ve batma. Asfalt dışı için yapıldı.',
+    varsayilanRenk: '#b5541c',
+    varsayilanPlaka: '04 AG 404',
+    // garajdaki değerler için (sürüşü kipler/arazi.js'teki AraziSurus yapar: surus.js ARAZI)
+    surusAyar: { maxHiz: 33.0, ivme: 7.0, fren: 13.5, donus: 0.86, agirlik: 2100, yerdenYukseklik: 0.28, tekerYaricap: 0.40, aks: 3.10 },
   },
   {
     tur: 'enduro',
@@ -2191,6 +2202,15 @@ const KURUCULAR = {
   luks: (b, s) => luksArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   sportif: (b, s) => sportifOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   suv: (b, s) => suvOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  // 4x4 garajda (vitrin) ve arazi kipinde aynı model; sürüşü kasaba arabası değil arazi kipi yapar (ornek.js)
+  kesif: (b, s = {}) => {
+    const m = kesifAraciOlustur({ mobil: !!s?.mobil, renk: s?.renk ?? b.varsayilanRenk, plaka: s?.plaka ?? b.varsayilanPlaka, plakaMalzemesi });
+    const plakaMesh = m.grup.getObjectByName('kesif_plaka');
+    m.plakaAyarla = (yazi) => { if (!plakaMesh || !yazi) return; const eski = plakaMesh.material; plakaMesh.material = plakaMalzemesi(yazi); if (eski && eski !== plakaMesh.material) eski.dispose(); };
+    m.surusAyar = { ...b.surusAyar };
+    m.tekerler = []; m.onlar = [];
+    return m;
+  },
   motor: (b, s) => motorOlustur(s ?? {}, b),
   enduro: (b, s) => enduroOlustur(s ?? {}, b),
   hiper: (b, s) => hiperOlustur(s ?? {}, b),

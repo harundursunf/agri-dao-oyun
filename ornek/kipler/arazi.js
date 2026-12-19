@@ -6,7 +6,7 @@
 import * as THREE from '../lib/three.module.js';
 import { AraziSurus } from '../surus.js';
 import { AYAR } from '../sahne.js';
-import { kesifAraciOlustur } from '../arac-kesif.js'; // yeni keşif 4x4'ü (Gemini; eski pikap: arazi-araci.js, aynı sözleşme)
+import { aracModeliOlustur } from '../araclar-modeller.js'; // keşif 4x4'ü (arac-kesif.js; garajdakiyle aynı model, Türk plakası, plakaAyarla)
 import { surusKamerasiKur } from '../kabin.js';
 import { aracKaynagiEkle } from '../arac-engel.js'; // inip yürürken yaya arazi aracının içinden geçmesin
 import { araziSesKur } from '../arazi-ses.js'; // kayıtlı dizel, çakıl, çamur, kapı sesleri (CC0)
@@ -95,12 +95,12 @@ export function araziParkYeri(zemin, dizin, bas) {
   return { x: bas.x - fx * 18 + sagX * 3, z: bas.z - fz * 18 + sagZ * 3, yon: bas.yon };
 }
 
-export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
+export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, plaka = null } = {}) {
   const { sahne, zemin, d } = ctx;
   const mobil = !!AYAR.mobil;
   const bas = park ?? araziParkYeri(zemin, d.dizin, d.surus.bas);
   const s = new AraziSurus(zemin, d.dizin, bas);
-  const model = kesifAraciOlustur({ mobil });
+  const model = aracModeliOlustur('kesif', { mobil, ...(renk ? { renk } : {}), ...(plaka ? { plaka } : {}) });
   sahne.add(model.grup);
   aracKaynagiEkle((cb) => { if (model.grup.visible) cb(model.grup); });
   const tozP = katmanKur(mobil ? 36 : 90, '#b9a585', mobil ? 2.1 : 1.7, -0.25, true);

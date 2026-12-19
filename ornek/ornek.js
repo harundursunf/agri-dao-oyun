@@ -867,8 +867,13 @@ async function basla() {
   oyunUi.baglaGorevler(gorevler);
   // ---- 4x4 arazi aracı (kipler/arazi.js): başlangıç arabasının arkasında park, F ile bin; gece farları 4x4'e taşınır;
   //      kasaba arabasıyla çarpışma (iki araç birbirinin içinden geçmez). Işınlanma: ctx.arazi.konumla(x, z, yon) + kip.gec('arazi')
+  // Garajda 4x4 seçilince renk ve plaka burada saklanır (kasaba arabasının kaydı ayrı: son seçilen otomobil açılışta ona döner)
+  const KESIF_ANAHTAR = 'agrida_kesif_v1', SEHIR_ANAHTAR = 'agrida_sehir_araci_v1';
+  const yerelOku = (k) => { try { const v = JSON.parse(localStorage.getItem(k) ?? 'null'); return v && typeof v === 'object' ? v : null; } catch { return null; } };
+  const yerelYaz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   {
-    const araziKip = araziKipiKur(ctx, { bildir: oyunUi.bildir });
+    const kk = yerelOku(KESIF_ANAHTAR);
+    const araziKip = araziKipiKur(ctx, { bildir: oyunUi.bildir, renk: kk?.renk, plaka: kk?.plaka });
     araziKip.farlariAl(farIsiklari);
     ctx.kip.kaydet('arazi', araziKip);
     ctx.arazi = araziKip;
@@ -920,14 +925,46 @@ async function basla() {
       araba.grup.rotation.set(0, surus.yon, 0);
       ctx.kip.gec('arac');
     };
+    // garajda 4x4 seçilince: 4x4 oyuncunun (ya da kasaba arabasının) yanına gelir ve binilir; kasaba arabası olduğu yerde park kalır.
+    // Minibüs, at, balon, şantiye gibi işlerdeyken yalnız rengi/plakası değişir (4x4 park yerinde bekler).
+    const araziYanaGetir = () => {
+      const kip = ctx.kip.aktifAd;
+      if (kip === 'arazi' || !ctx.arazi) return true;
+      if (kip !== 'arac' && kip !== 'yaya') return false;
+      const k = ctx.kip.konum(), yon = k.yon ?? 0, fx = Math.sin(yon), fz = Math.cos(yon), sx = -fz, sz = fx; // sağ yön
+      const bos = (x, z) => [[2.5, 1.1], [2.5, -1.1], [-2.5, 1.1], [-2.5, -1.1], [0, 1.1], [0, -1.1], [0, 0]].every(([u, w]) => {
+        const px = x + fx * u + sx * w, pz = z + fz * u + sz * w;
+        return !d.dizin.icinde(px, pz) && !zemin.engelMi?.(px, pz);
+      });
+      const adaylar = kip === 'arac' ? [[0, 3.4], [0, -3.4], [-7.5, 0], [7.5, 0], [-7.5, 3.4]] : [[0, 2.8], [0, -2.8], [3.8, 0], [-4.8, 0], [0, 5]];
+      let yer = null;
+      for (const [u, w] of adaylar) { const x = k.x + fx * u + sx * w, z = k.z + fz * u + sz * w; if (bos(x, z)) { yer = [x, z]; break; } }
+      if (!yer) { const [u, w] = adaylar[0]; yer = [k.x + fx * u + sx * w, k.z + fz * u + sz * w]; }
+      if (kip === 'arac') Object.assign(surus, { hiz: 0, yanalHiz: 0, kayma: 0, yawHiz: 0 }); // kasaba arabası olduğu yerde kalır
+      ctx.kip.gec('arazi', { x: yer[0], z: yer[1], yon });
+      return true;
+    };
     const kayitli = garajKayitOku();
-    const ilkTur = ctx.ekonomi.sahipMi(kayitli?.tur) ? kayitli.tur : 'sedan'; // sahip olunmayan araçla açılmaz
-    aracUygula(ilkTur ?? 'sedan', kayitli?.renk, kayitli?.plaka); // garajda seçim yoksa varsayılan: iç mekânlı sedan (garajKayitOku)
+    // 4x4 son seçimse kasaba arabası, son seçilen otomobil olur (ayrı kayıt); yoksa sedan
+    const sehirKayit = kayitli?.tur === 'kesif' ? (yerelOku(SEHIR_ANAHTAR) ?? { tur: 'sedan' }) : kayitli;
+    const ilkTur = sehirKayit?.tur !== 'kesif' && ctx.ekonomi.sahipMi(sehirKayit?.tur) ? sehirKayit.tur : 'sedan'; // sahip olunmayan araçla açılmaz
+    aracUygula(ilkTur ?? 'sedan', sehirKayit?.renk, sehirKayit?.plaka); // garajda seçim yoksa varsayılan: iç mekânlı sedan (garajKayitOku)
+    if (kayitli?.tur === 'kesif' && ctx.arazi) ctx.kip.gec('arazi'); // son seçilen 4x4: oyun onun içinde açılır (başlangıç arabasının arkasındaki park yeri)
     garaj = garajKur(ctx, {
       // sahip olunmayan araç: seçilince satın alınır (bakiye yetmezse seçilmez; garajın kendi "Satın al" düğmesi de ctx.ekonomi'yi kullanır)
       sec: (tur, renk, plaka, ek) => {
         if (!ctx.ekonomi.sahipMi(tur) && !ctx.ekonomi.satinAl(tur)) return;
+        if (tur === 'kesif') {
+          const m = ctx.arazi?.model;
+          if (!m) return;
+          if (renk) m.renkAyarla?.(renk);
+          if (plaka) m.plakaAyarla?.(plaka);
+          yerelYaz(KESIF_ANAHTAR, { renk, plaka });
+          oyunUi.bildir(araziYanaGetir() ? 'Garaj: Keşif 4x4 yanında, sürüyorsun' : 'Garaj: Keşif 4x4 seçildi (işin bitince 4x4 park yerinde)');
+          return;
+        }
         if (!aracUygula(tur, renk, plaka, ek)) return;
+        yerelYaz(SEHIR_ANAHTAR, { tur, renk, plaka });
         oyunUi.bildir(`Garaj: ${aracBilgiAl(tur)?.ad ?? tur} seçildi`);
         aracYanaGetir();
       },
