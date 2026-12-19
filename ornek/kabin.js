@@ -45,9 +45,11 @@ export function surusKamerasiKur() {
     icGuncelle(model, s) {
       if (!model) return;
       // direksiyon simidi: teker açısı × 15 (gerçek oran), ±450°; anlık sıçramaz, ellerin çevirdiği gibi kısa bir ataletle izler
-      const simdi = performance.now() / 1000, dt = Math.min(0.05, Math.max(0, simdi - (d.dirT || simdi))); d.dirT = simdi;
+      const simdi = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, simdi - (d.dirT || simdi))); d.dirT = simdi;
       const hedef = Math.max(-7.85, Math.min(7.85, (s.dir ?? 0) * 15)), w = 16;
-      d.dirHiz += ((hedef - d.dirGorsel) * w * w - 2 * w * d.dirHiz) * dt; d.dirGorsel += d.dirHiz * dt;
+      // kritik sönümlü yay, kapalı çözüm (her FPS'te kararlı; adım adım tümleme düşük FPS'te merkezde titriyordu)
+      const e = d.dirGorsel - hedef, a = d.dirHiz + w * e, u = Math.exp(-w * dt);
+      d.dirGorsel = hedef + (e + a * dt) * u; d.dirHiz = (d.dirHiz - w * a * dt) * u;
       if (model.direksiyon) model.direksiyon.rotation.z = d.dirGorsel;
       model.ibreler?.hiz?.(Math.abs(s.hiz ?? 0) * 3.6);
       model.ibreler?.devir?.(s.rpm ?? 800);

@@ -152,7 +152,9 @@ function tekerYigini(L) {
   const lp = L === 2
     ? [[RJ + 0.002, -W * 0.92], [0.274, -W * 0.99], [0.318, -W * 1.03], [0.350, -W * 0.98], [0.364, -W * 0.85], [RD, -W * 0.45], [RD, W * 0.45], [0.364, W * 0.85], [0.350, W * 0.98], [0.318, W * 1.03], [0.274, W * 0.99], [RJ + 0.002, W * 0.92]]
     : [[RJ + 0.002, -W * 0.92], [0.318, -W * 1.03], [RD, -W * 0.6], [RD, W * 0.6], [0.318, W * 1.03], [RJ + 0.002, W * 0.92]];
-  torna(lp, LASTIK_R, M.LASTIK);
+  // profil ters sırada döndürülür: torna x eksenini çevirdiği için düz sırada lastik içten dışa dönük çiziliyor (yanak
+  // arka yüz sayılıp atılıyor, lastiğin içi görünüyordu)
+  torna(lp.slice().reverse(), LASTIK_R, M.LASTIK);
   // jant dudağı (işlenmiş parlak) + jant içi (koyu) + arka disk
   torna(L === 2 ? [[RJ - 0.012, W * 0.92], [RJ - 0.001, W * 0.96], [RJ + 0.004, W * 0.88], [RJ - 0.004, W * 0.80]] : [[RJ - 0.012, W * 0.92], [RJ + 0.004, W * 0.9], [RJ - 0.004, W * 0.8]], JANT_YUZ, M.JANT);
   torna([[RJ - 0.006, -W * 0.95], [RJ - 0.006, W * 0.80]], '#1e2024', M.JANT_KOYU, [8, 12, 28][L]);

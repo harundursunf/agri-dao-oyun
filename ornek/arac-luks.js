@@ -485,7 +485,9 @@ function tekerGeometrisi(mobil) {
     ? [[0.272, -W * 0.9], [0.335, -W], [0.365, -W * 0.7], [0.365, W * 0.7], [0.335, W], [0.272, W * 0.9]]
     : [[0.271, -W * 0.9], [0.300, -W * 0.99], [0.336, -W * 1.02], [0.356, -W * 0.95], [0.364, -W * 0.82], [0.365, -W * 0.4], [0.365, W * 0.4], [0.364, W * 0.82], [0.356, W * 0.95], [0.336, W * 1.02], [0.300, W * 0.99], [0.271, W * 0.9]];
   // lastik normalleri dışa: LatheGeometry profil sırasına göre (alt→üst), x→-x dönüşümü yönü korur
-  torna(lp, LASTIK_R, M.LASTIK);
+  // profil ters sırada döndürülür: torna x eksenini çevirdiği için düz sırada lastik içten dışa dönük çiziliyor (yanak
+  // arka yüz sayılıp atılıyor, lastiğin içi görünüyordu)
+  torna(lp.slice().reverse(), LASTIK_R, M.LASTIK);
   // Jant dudağı (parlak) + jant içi (koyu işlenmiş) + arka disk (oyuk kollar arası koyu)
   torna(mobil ? [[0.250, W * 0.92], [0.276, W * 0.9], [0.268, W * 0.80]] : [[0.250, W * 0.92], [0.272, W * 0.95], [0.276, W * 0.86], [0.268, W * 0.80]], KROM_R, M.JANT);
   torna([[0.247, -W * 0.95], [0.247, W * 0.80]], '#4a4d52', M.JANT_KOYU, mobil ? 14 : 28);
