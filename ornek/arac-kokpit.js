@@ -24,6 +24,7 @@
 // Yerel eksenler: +Z ileri, +X sol (sürücü), +Y yukarı.
 import * as THREE from './lib/three.module.js';
 import { M, K, Yigin, izgaraNormal, hucreYaz } from './arac-ortak.js';
+import { gercekciDireksiyonGeometrisi } from './arac-ic.js';
 
 const smax = (a, b, k) => k * Math.log(Math.exp(a / k) + Math.exp(b / k));
 
@@ -332,7 +333,7 @@ export function kokpitKur({ ic, grup, korunan, mobil = false, az = false, cfg })
   const KUMAS = tema.kumas ?? '#38393d', GUMUS = '#aeb3b9';
   const R = cfg.direksiyonR ?? 0.185, kolon = cfg.kolonEgim ?? 0.40;
   const sx = ex, sy = ey - (cfg.direksiyonAsagi ?? 0.32), sz = ez + (cfg.direksiyonIleri ?? 0.60);
-  const zL = sz + 0.25;              // torpido dudağı (sürücüye en yakın üst kenar)
+  const zL = sz + (cfg.torpidoDerin ?? 0.25); // torpido dudağı (sürücüye en yakın üst kenar); dik ön camlı araçta daha yakın
   const yD = ey - (cfg.torpidoAsagi ?? 0.135); // dudak yüksekliği (SUV'da göz torpidodan daha yüksekte)
   const zW = cfg.zCamAlt - 0.03;     // ön cam tabanının hemen altı
   const duvar = (z, y) => Math.max(0.3, cfg.duvarX(z, y));
@@ -769,7 +770,11 @@ export function kokpitKur({ ic, grup, korunan, mobil = false, az = false, cfg })
     // arac-ic.js simidinin geometrisini spor direksiyonla değiştir (eller, dönme ve kollar aynı kalır)
     direksiyonuGiydir(simit) {
       if (!simit?.geometry) return;
-      const g = direksiyonYigini(R, mobil ? 1 : 2, tema).geometri();
+      // fotoğraf dokulu simit (arac-ic.js fotoIcMalzemesi): deri, delikli kavrama bölgeleri, dikiş ve saten metal köşe başına
+      // aMalz ister; o malzeme yoksa eski yığın
+      const g = simit.userData.fotoMalz && simit.material === simit.userData.fotoMalz
+        ? gercekciDireksiyonGeometrisi(R, mobil ? 1 : 2, { ...tema, duzTaban: tema.duzTaban !== false })
+        : direksiyonYigini(R, mobil ? 1 : 2, tema).geometri();
       simit.geometry.dispose();
       simit.geometry = g;
       // düz taban: ellerin tuttuğu kenar (glb-surucu.js), simit ekseninde açıya göre yarıçap (direksiyonYigini ile aynı eğri)

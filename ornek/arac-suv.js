@@ -13,7 +13,7 @@
 // Sözleşme (araclar-modeller.js ile aynı): suvOlustur({ mobil, renk, plaka, ic, plakaMalzemesi }, bilgi?) → sportifOlustur ile aynı.
 // Yerel eksenler: +Z ileri, +X sol (sürücü), +Y yukarı; lastiklerin altı tam y = 0.
 import * as THREE from './lib/three.module.js';
-import { C, aracIciKur, lambaMalzemesiKur, Ag } from './arac-ic.js';
+import { C, aracIciKur, lambaMalzemesiKur, Ag, fotoIcMalzemesi, yiginMalzDestekle, MALZ } from './arac-ic.js';
 import {
   egri, kuvvet, yumusak, yumusakMin, bez, M, K, Yigin, yerYansimasi, ayrintiMalzemesi, tekerMalzemesi, ortamBagla,
   plakaYedekMalzeme, izgaraNormal, hucreYaz, yuzHaritasi,
@@ -48,6 +48,24 @@ const GOZ = [0.38, 1.40, -0.30];
 const KROM_R = '#dfe2e6', SIYAH_R = '#0c0d0f', LASTIK_R = '#0f1012', JANT_R = '#131416', JANT_YUZ = '#26282c', KALIPER_R = '#3a3c40';
 const BRONZ = '#9a7b62', SATEN = '#b9bcc0';
 const TAVAN_R = '#cfc9bf', DIREK_R = '#3a3631', HALI_R = '#2a2622', KUMAS_R = '#cfc2ac', KUMAS_DESEN = '#b9aa90', PLASTIK_R = '#24221f', TORP = '#2a2826';
+const KOLTUK_ORTA = '#c7b89e', CEVIZ = '#6e4a32';
+
+// Lüks SUV iç mekânı fotoğraf dokulu (arac-ic.js fotoIcMalzemesi): her köşeye aMalz yazılır. Varsayılan eşleme pürüzlülükten
+// (deri, saten metal, halı, dokulu plastik); bu araçta ek olarak koltuk ortaları krem delikli deri, tavan ve direkler
+// alcantara, torpidonun parlak siyah süs bandı ceviz kaplama
+function suvIcMalzemesiBagla(ic) {
+  yiginMalzDestekle(ic);
+  const ayar = ic.ayar;
+  ic.ayar = (renk, m = ic.m, k = K.YOK) => {
+    if (m === M.KUMAS) {
+      if (renk === KOLTUK_ORTA || renk === KUMAS_DESEN || renk === KUMAS_R) return ayar(renk, M.DERI, k, MALZ.DELIKLI_DERI);
+      return ayar(renk, m, k, MALZ.ALCANTARA);
+    }
+    if (m === M.PARLAK_SIYAH && renk === '#0a0b0d') return ayar(CEVIZ, [0.32, 0], k, MALZ.AHSAP);
+    return ayar(renk, m, k);
+  };
+  return ic;
+}
 
 // ---------------------------------------------------------------------------------------------
 // Gövde profilleri (z → değer; z artan sırada)
@@ -241,6 +259,7 @@ export function suvOlustur(sec = {}, bilgi = null) {
 
   const boya = new Yigin(), ayr = new Yigin(), cam = [], ic = new Yigin();
   ayr.ince = ic.ince = !az;
+  if (!sade) suvIcMalzemesiBagla(ic);
   boya.ayar('#ffffff', [0, 0]);
   // sade sürümde camlar koyu, parlak ve opak (ayrıntı çiziminde; içerisi görünmez)
   const camEkle = (p, n, rgba) => cam.push({ p, n, c: rgba });
@@ -1073,7 +1092,7 @@ export function suvOlustur(sec = {}, bilgi = null) {
         zZeminArka: zm(-1.36), yTavan: PR.ycl(Z_CAM_UST - 0.12) - 0.03, zOnCamUst: Z_CAM_UST,
         direksiyonR: 0.185, direksiyonIleri: 0.60, direksiyonAsagi: 0.38, kolonEgim: 0.36, maxKmh: 240, maxRpm: 6500,
         torpidoAsagi: 0.22, onCamY: (z) => PR.ycl(Math.max(Z_CAM_UST, Math.min(Z_CAM_ON, z))) - 0.012,
-        tema: { vurgu: BRONZ, ortam: '#ffd39a', dikis: '#8c7a60', koltukYan: '#d4c6ae', koltukOrta: '#c7b89e', desen: KUMAS_DESEN, tavan: TAVAN_R, torpido: TORP, kumas: KUMAS_R, duzTaban: false, surusKipi: 'KONFOR', ekranVurgu: '#e2a56c' },
+        tema: { vurgu: BRONZ, ortam: '#ffd39a', dikis: '#8c7a60', koltukYan: '#d4c6ae', koltukOrta: KOLTUK_ORTA, desen: KUMAS_DESEN, tavan: TAVAN_R, torpido: TORP, kumas: KUMAS_R, duzTaban: false, surusKipi: 'KONFOR', ekranVurgu: '#e2a56c' },
       },
     });
   }
@@ -1233,12 +1252,21 @@ export function suvOlustur(sec = {}, bilgi = null) {
   const boyaMesh = new THREE.Mesh(boya.geometri(), boyaM);
   boyaMesh.name = 'suv_boya'; boyaMesh.castShadow = true; boyaMesh.receiveShadow = true;
   const birlesik = new Yigin();
-  birlesik.ekle(ayr); birlesik.ekle(ic);
+  birlesik.ekle(ayr);
+  // iç mekân ayrı çizim: fotoğraf dokulu malzeme yalnız kabine (dış ayrıntıların görünüşü aynı kalır)
+  let icMesh = null, icFotoM = null;
+  if (!sade && !ic.bos) {
+    icFotoM = fotoIcMalzemesi(lamba.uL, uSabit);
+    icMesh = new THREE.Mesh(ic.geometri(), icFotoM);
+    icMesh.name = 'suv_ic'; icMesh.castShadow = !mobil; icMesh.receiveShadow = true;
+  } else birlesik.ekle(ic);
   const ayrMesh = new THREE.Mesh(birlesik.geometri(), ayrM);
   ayrMesh.name = 'suv_ayrinti'; ayrMesh.castShadow = !mobil; ayrMesh.receiveShadow = true;
   grup.add(boyaMesh, ayrMesh);
+  if (icMesh) grup.add(icMesh);
   let plakaMesh = null;
   const ortamListe = [[boyaM, 1.0], [ayrM, 1.0]];
+  if (icFotoM) ortamListe.push([icFotoM, 1.0]);
   if (!sade) {
     const camGeo = (() => {
       const P = new Float32Array(cam.length * 3), N = new Float32Array(cam.length * 3), Cc = new Float32Array(cam.length * 4);

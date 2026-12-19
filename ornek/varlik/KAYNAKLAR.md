@@ -41,6 +41,13 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 | `doku/asfalt_renk.jpg`, `doku/asfalt_normal.jpg` | https://ambientcg.com/view?id=Asphalt031 | ambientCG (Lennart Demes) | CC0 1.0 |
 | `doku/cakil_renk.jpg`, `doku/cakil_normal.jpg` | https://ambientcg.com/view?id=Gravel023 | ambientCG (Lennart Demes) | CC0 1.0 |
 | `doku/arsa_toprak_renk.jpg`, `doku/arsa_toprak_normal.jpg` | https://ambientcg.com/view?id=Ground081 | ambientCG (Lennart Demes) | CC0 1.0 |
+| `doku/ic_deri_renk.jpg`, `doku/ic_deri_normal.jpg` | https://ambientcg.com/view?id=Leather035D | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/ic_delikli_deri_renk.jpg`, `doku/ic_delikli_deri_normal.jpg` | https://ambientcg.com/view?id=Leather018 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/ic_alcantara_renk.jpg`, `doku/ic_alcantara_normal.jpg` | https://ambientcg.com/view?id=Leather039 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/ic_ahsap_renk.jpg`, `doku/ic_ahsap_normal.jpg` | https://polyhaven.com/a/american_walnut_veneer | Jenelle van Heerden (Poly Haven) | CC0 1.0 |
+| `doku/ic_metal_renk.jpg`, `doku/ic_metal_normal.jpg` | https://ambientcg.com/view?id=Metal009 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/ic_plastik_renk.jpg`, `doku/ic_plastik_normal.jpg` | https://ambientcg.com/view?id=Plastic013A | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/ic_hali_renk.jpg`, `doku/ic_hali_normal.jpg` | https://ambientcg.com/view?id=Carpet016 | Lennart Demes (ambientCG) | CC0 1.0 |
 
 ## B. Sesler (`ornek/varlik/ses/`)
 

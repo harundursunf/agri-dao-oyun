@@ -1221,6 +1221,7 @@ float cNoise(vec2 p) {
       zOnCamUst: Z_CAM_UST,
       direksiyonR: 0.19, direksiyonIleri: 0.56, direksiyonAsagi: 0.36, kolonEgim: 0.34,
       maxKmh: 180, maxRpm: 5000, torpidoAsagi: 0.28,
+      torpidoDerin: 0.16, // dik ön cam tabanı göze yakın (z 0.92): ekranlar camın en az 6 cm gerisinde kalsın (#117)
       onCamY: (z) => PR.ycl(Math.max(Z_CAM_UST, Math.min(Z_CAM_ON, z))) - 0.014,
       tema: {
         vurgu: '#c85a1e', ortam: '#ff9e44', dikis: '#c85a1e',
