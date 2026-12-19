@@ -88,6 +88,7 @@ export function kesif2AraciOlustur({ mobil = false, renk = '#b5541c', plaka = '0
     uCamurDoku: { value: YEDEK_CAMUR }, uSicramaDoku: { value: YEDEK_SICRAMA },
     uLastikRenk: { value: YEDEK_LASTIK_R }, uLastikNormal: { value: YEDEK_NORMAL },
     uOrtamHava: { value: 0 }, // 1: açık hava yansıma ortamı bağlı (arac-ortam.js)
+    uLedBar: { value: 0 },    // tavan LED barının ışıması (lamba kanalı 9; ledBarAyarla)
   };
   const lamba = lambaMalzemesiKur();
   const uSabit = { value: new THREE.Vector2(1.4, 1.0) };
@@ -363,6 +364,7 @@ if (vDis > 1.5) {
 
   // ============================ 4) ÖN YÜZ: ızgara, yuvarlak LED farlar, sinyaller ============================
   const farNoktalari = [], stopNoktalari = [];
+  let ledBarNokta = nokta(0, 2.03, 0.58); // tavan LED barının yeri (ışık oradan çıkar)
   {
     const zY = Z_ON + 0.002;
     ayr.ayar('#0d0e10', M.SIYAH);
@@ -477,8 +479,9 @@ if (vDis > 1.5) {
     // LED bar (önde)
     ayr.ayar('#111214', M.SIYAH);
     ayr.yKutu(0, yR + 0.04, z0 + 0.02, 1.10, 0.07, 0.07, 0.012, 1);
-    ayr.ayar('#e4ecf4', M.LENS);
+    ayr.ayar('#e4ecf4', M.LENS, 9); // lamba kanalı 9: LED bar (uLedBar)
     ayr.kutu(-0.52, 0.52, yR + 0.015, yR + 0.065, z0 + 0.054, z0 + 0.058);
+    ledBarNokta = nokta(0, yR + 0.04, z0 + 0.06);
     // kurtarma tahtaları (turuncu) ve bidonlar
     ayr.ayar('#e8631c', [0.6, 0]);
     for (const x of [0.30, -0.30]) ayr.yKutu(x, yR + 0.03, -0.70, 0.30, 0.04, 1.05, 0.015, 1);
@@ -687,6 +690,7 @@ if (vDis > 1.5) {
   const donusAci = [0, 0, 0, 0];
   return {
     grup, govde, R, farNoktalari, stopNoktalari,
+    ledBarNokta, ledBarAyarla(acik, guc = 1) { U.uLedBar.value = acik ? 2.6 * guc : 0; }, // tavan LED barı (ayrı tuş: kipler/arazi.js)
     // ön cam düzlemi (cam-camur.js): taban noktası (y, z), cam boyunca yukarı (dy, dz), dış normal (ny, nz)
     onCam: { taban: [CAM_TABAN.y, CAM_TABAN.x], yukari: [CAM_YON.y, CAM_YON.x], normal: [CAM_N.y, CAM_N.x], boy: CAM_BOY },
     direksiyon: icSon.direksiyon, ibreler: icSon.ibreler, kollariGuncelle: icSon.kollariGuncelle,

@@ -45,6 +45,11 @@ const SAHNELER = {
   'kasaba-yuksek': { konum: [-4061, -3051, 0], kam: [-6, 14, -22, 0, 1.0, 14] },
   'kabin': { konum: DENEME, kabin: true },
   'genis': { konum: DENEME, kam: [-9, 4.5, -16, 0, 1.5, 6] },
+  'gece-arka': { konum: DENEME, takip: true },                                   // gece: MEVSIM= HAVA=kar SAAT=22
+  'gece-on': { konum: DENEME, kam: [3.6, 1.6, 7.5, 0, 0.9, 0.5] },
+  'gece-led': { konum: DENEME, takip: true, tus: 'KeyN' },
+  'gece-led-yan': { konum: DENEME, kam: [8, 2.4, 2, 0, 0.6, 8], tus: 'KeyN' },
+  'gece-koy': { takip: true, tus: 'KeyN' },
   'gok': { konum: DENEME, kam: [-4, 1.4, -9, 0, 4.2, 6] },
   'agac': { agac: true, kam: [-3.5, 2.0, -8, 0, 4.0, 14] },
   'agac-uzak': { agac: true, kam: [-12, 9, -45, 0, 4, 20] },
@@ -63,7 +68,7 @@ try {
   s.on('pageerror', (e) => { hata++; console.log('pageerror:', e.message); });
   s.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) { hata++; console.log('console:', m.text().slice(0, 300)); } });
   const t0 = Date.now();
-  await s.goto(`http://localhost:${PORT}/?mevsim=${MEVSIM}&saat=${SAAT}${HAVA ? '&hava=' + HAVA : ''}${EK ? '&' + EK.replace(/^\?/, '') : ''}`);
+  await s.goto(`http://localhost:${PORT}/?${MEVSIM ? 'mevsim=' + MEVSIM + '&' : ''}saat=${SAAT}${HAVA ? '&hava=' + HAVA : ''}${EK ? '&' + EK.replace(/^\?/, '') : ''}`);
   await s.waitForFunction(() => window.__oyun && window.__arazi, null, { timeout: 180000 });
   await bekle(800);
   const b = s.locator('button', { hasText: /Başla|Oyna|Devam/ }).first();
@@ -99,6 +104,7 @@ try {
     }, { S, koy });
     await bekle(400);
     if (S.kabin) for (let i = 0; i < 3; i++) { await s.keyboard.press('KeyC'); await bekle(120); }
+    if (S.tus) { await s.keyboard.press(S.tus); await bekle(300); }
     if (S.sur) { await s.keyboard.down('KeyW'); await bekle(S.sur); }
     await s.evaluate(({ S }) => {
       const a = window.__arazi;
@@ -120,6 +126,7 @@ try {
     await s.screenshot({ path: path.join(CIKTI, `${ON}-${ad}.png`) });
     if (S.sur) { await s.keyboard.up('KeyW'); await s.keyboard.down('KeyS'); await bekle(1500); await s.keyboard.up('KeyS'); }
     if (S.kabin) await s.keyboard.press('KeyC');
+    if (S.tus) { await s.keyboard.press(S.tus); await bekle(150); }
     const olcum = await s.evaluate(() => `${document.getElementById('olcum')?.textContent ?? ''} · ${window.__cizimRaporu?.().split(' · ').filter((p) => /kesif|arazi/.test(p)).join(' · ') ?? ''}`);
     console.log(`${ad.padEnd(12)} ${olcum}`);
   }

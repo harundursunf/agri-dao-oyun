@@ -122,6 +122,8 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
   sahne.add(parcaciklar);
 
   let kameraKipi = 0, kamUzak = 1; // kamUzak: fare tekeriyle ayarlanan mesafe çarpanı
+  let ledBar = false; // tavan LED barı (N)
+  const SPOT = { sonum: 1.0, kisa: 60, uzun: 95, led: 110 }; // far gücü: ışık uzaklıkla yavaş söner (arac-isiklari.js)
   const _K = {};
   const kam = surusKamerasiKur(); // ortak sürüş kamerası (kabin.js): yaylı takip, sarsıntı, kabin baş hareketleri
   let kir = 0, toz = 0, darbeBekle = 0, kurtarBekle = 0, guvenliSure = 0, karArac = 0, suBekle = 0, oncekiSu = false;
@@ -362,6 +364,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
     engelCoz,
     farlariAl(liste) { farlar = liste; },
     get l4() { return s.l4; },
+    get ledBar() { return ledBar; },
     get kir() { return kir; },
     get sesHazir() { return aSes.hazir; }, // kayıtlı dizel sesleri yüklendi mi (deneme)
     get sesSayac() { return aSes.sayac; }, // kar gıcırtısı tanesi, egzoz patlaması, fren şiddeti, ABS süresi (deneme)
@@ -375,7 +378,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
       if (veri && Number.isFinite(veri.x)) konumla(veri.x, veri.z, veri.yon ?? 0);
       kam.sifirla();
       c.hud.ipucuAyarla(
-        '<kbd>W</kbd><kbd>S</kbd> gaz/fren · <kbd>A</kbd><kbd>D</kbd> yön · <kbd>Boşluk</kbd> el freni · <kbd>L</kbd> 4L / 4H · <kbd>J</kbd> far · <kbd>Q</kbd><kbd>E</kbd> sinyal<br>' +
+        '<kbd>W</kbd><kbd>S</kbd> gaz/fren · <kbd>A</kbd><kbd>D</kbd> yön · <kbd>Boşluk</kbd> el freni · <kbd>L</kbd> 4L / 4H · <kbd>J</kbd> far · <kbd>N</kbd> LED bar · <kbd>Q</kbd><kbd>E</kbd> sinyal<br>' +
         '<kbd>F</kbd> in · <kbd>C</kbd> kamera (kabin) · fare tekeri: kamera mesafesi · <kbd>R</kbd> çamurdan kurtar · <kbd>V</kbd> silecek · <kbd>M</kbd> ses',
       );
       farlariTasi(true);
@@ -388,6 +391,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
       aSes.durdur();
       kam.birak(c, model);
       c.isiklar?.birak?.(model);
+      if (ledBar) { ledBar = false; model.ledBarAyarla?.(false); }
       farlariTasi(false);
     },
 
@@ -395,6 +399,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
       const g = c.girdi;
       if (g.tusuAldi('KeyC')) kameraKipi = (kameraKipi + 1) % KAMERALAR.length;
       if (g.tusuAldi('KeyV')) camCamur?.silecek();
+      if (g.tusuAldi('KeyN') && model.ledBarAyarla) { ledBar = !ledBar; model.ledBarAyarla(ledBar); bildir?.(ledBar ? 'LED bar açık' : 'LED bar kapalı'); }
       { const hd = ctx?.hava?.durum?.(); camCamur?.guncelle(dt, { yagmur: hd && hd.tur === 'yagmur' ? hd.yogunluk : 0 }); }
       if (g.tusuAldi('KeyL')) {
         if (Math.abs(s.hiz) < 8) { s.l4 = !s.l4; bildir?.(s.l4 ? '4L: düşük vites (güçlü, yavaş)' : '4H: yüksek vites'); }
@@ -432,7 +437,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
       izGuncelle(dt);
       kirGuncelle(dt);
       const gece = c.o?.zaman?.gece ?? 0;
-      if (c.isiklar) c.isiklar.surus(dt, { s, model, grup: model.grup, tur: 'arazi', farNoktalari: model.farNoktalari ?? [[0.66, 1.0, 2.42], [-0.66, 1.0, 2.42]], stopNoktalari: model.stopNoktalari });
+      if (c.isiklar) c.isiklar.surus(dt, { s, model, grup: model.grup, tur: 'arazi', farNoktalari: model.farNoktalari ?? [[0.66, 1.0, 2.42], [-0.66, 1.0, 2.42]], stopNoktalari: model.stopNoktalari, ledBar, spot: SPOT });
       else model.farlar(gece > 0.2, gece);
       if (s.vitesOlay) { // vites büyütürken yüksek devirde bazen egzoz patlar
         c.ses.vitesSesi?.(s.vitesOlay, s.oz.agirlik ?? 2100);

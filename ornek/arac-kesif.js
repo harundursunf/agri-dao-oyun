@@ -312,11 +312,12 @@ function kesifAyrintiMalzemesi(uL, uSabit, U) {
     yerYansimasi(sh);
     sh.uniforms.uL = uL; sh.uniforms.uSabit = uSabit;
     Object.assign(sh.uniforms, U);
+    sh.uniforms.uLedBar = U.uLedBar ?? { value: 0 }; // lamba kanalı 9: tavan LED barı (ayrı tuşla; arac-kesif2.js)
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float kanal;\nattribute vec2 pbr;\nattribute float disMi;\nvarying float vKanal;\nvarying vec2 vPbr;\nvarying float vDis;\nvarying vec3 vKP;\nvarying vec3 vKN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKanal = kanal;\nvPbr = pbr;\nvDis = disMi;\nvKP = position;\nvKN = normalize(normal);');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uL[7];\nuniform vec2 uSabit;\nvarying float vKanal;\nvarying vec2 vPbr;\nvarying float vDis;\n' + DIS_ORTU_PARS)
+      .replace('#include <common>', '#include <common>\nuniform float uL[7];\nuniform vec2 uSabit;\nuniform float uLedBar;\nvarying float vKanal;\nvarying vec2 vPbr;\nvarying float vDis;\n' + DIS_ORTU_PARS)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + disOrtuFragKodu('vDis > 0.5 && gl_FrontFacing'))
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
       if (vPbr.x > 0.001) { roughnessFactor = vPbr.x; metalnessFactor = vPbr.y; }
@@ -330,13 +331,13 @@ function kesifAyrintiMalzemesi(uL, uSabit, U) {
       {
         int li = int(floor(vKanal + 0.5)) - 1;
         float guc = 0.0;
-        if (li >= 0) guc = li == 0 ? uL[0] : li == 1 ? uL[1] : li == 2 ? uL[2] : li == 3 ? uL[3] : li == 4 ? uL[4] : li == 5 ? uL[5] : li == 6 ? uL[6] : li == 7 ? uSabit.x : uSabit.y;
+        if (li >= 0) guc = li == 0 ? uL[0] : li == 1 ? uL[1] : li == 2 ? uL[2] : li == 3 ? uL[3] : li == 4 ? uL[4] : li == 5 ? uL[5] : li == 6 ? uL[6] : li == 7 ? uSabit.x : li == 8 ? uSabit.y : uLedBar;
         totalEmissiveRadiance += diffuseColor.rgb * guc * (1.0 - kirOran * 0.30 - karOran * 0.40);
       }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (uKar > 0.001 || uKarSicrama > 0.001) normal = kKabart(-vViewPosition, normal, karYuk, faceDirection);`);
   };
-  mat.customProgramCacheKey = () => 'agrida-kesif-ayrinti-v5';
+  mat.customProgramCacheKey = () => 'agrida-kesif-ayrinti-v6';
   return mat;
 }
 
