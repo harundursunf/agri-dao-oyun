@@ -216,6 +216,8 @@ try {
   const aracCizim = cizim.split(' · ').filter((p) => /arazi/.test(p)).join(' · ');
   console.log('   çizim (arazi):', aracCizim || '(görüş dışında)');
   console.log('   ölçüm:', await s.evaluate(() => document.getElementById('olcum')?.textContent ?? ''));
+  const sesHazir = await s.evaluate(() => window.__arazi?.sesHazir);
+  kontrol('kayıtlı 4x4 sesleri yüklendi (dizel, çakıl, çamur, kapı)', sesHazir !== false, `sesHazir ${sesHazir}`);
   kontrol('sayfa hatası yok', hatalar.length === 0, hatalar.slice(0, 5).join(' | '));
   await tarayici.close();
 } catch (e) {

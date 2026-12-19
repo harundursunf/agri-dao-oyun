@@ -9,6 +9,7 @@ import { AYAR } from '../sahne.js';
 import { araziAraciOlustur } from '../arazi-araci.js';
 import { surusKamerasiKur } from '../kabin.js';
 import { aracKaynagiEkle } from '../arac-engel.js'; // inip yürürken yaya arazi aracının içinden geçmesin
+import { araziSesKur } from '../arazi-ses.js'; // kayıtlı dizel, çakıl, çamur, kapı sesleri (CC0)
 import { ayakIziKur } from '../av-ayakizi.js'; // teker izleri (çamurda oluk, karda iz, toprakta hafif; çamurlu teker asfalta iz taşır)
 
 const KAMERALAR = [
@@ -100,6 +101,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
   aracKaynagiEkle((cb) => { if (model.grup.visible) cb(model.grup); });
   const camurP = katmanKur(mobil ? 70 : 170, '#3b2a1b', mobil ? 0.15 : 0.12, 9.8, false);
   const tozP = katmanKur(mobil ? 36 : 90, '#b9a585', mobil ? 2.1 : 1.7, -0.25, true);
+  const aSes = araziSesKur(ctx.ses);
   const tekerIz = ayakIziKur(sahne, zemin, { mobil, turler: ['teker'], ad: 'arazi_teker_izleri' });
   const sonIz = [null, null, null, null], camurYuk = [0, 0, 0, 0];
   const parcaciklar = new THREE.Group(); parcaciklar.name = 'arazi_parcacik';
@@ -150,14 +152,14 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
   ctx.etkilesim.ekle({
     id: 'arazi-bin', x: () => s.x, z: () => s.z, r: 4.6, yazi: "F · 4x4'e bin",
     kosul: (c) => c.kip.aktifAd === 'yaya',
-    eylem: (c) => { c.ses.kapiSesi(false); c.kip.gec('arazi'); },
+    eylem: (c) => { aSes.baslat(); if (aSes.hazir) aSes.kapi(false); else c.ses.kapiSesi(false); c.kip.gec('arazi'); },
   });
   ctx.etkilesim.ekle({
     id: 'arazi-in', x: () => s.x, z: () => s.z, r: 6, yazi: "F · 4x4'ten in",
     kosul: (c) => c.kip.aktifAd === 'arazi' && Math.abs(s.hiz) < 5.5,
     eylem: (c) => {
       s.hiz = 0; s.yanalHiz = 0; s.kayma = 0;
-      c.ses.kapiSesi(true);
+      if (aSes.hazir) aSes.kapi(true); else c.ses.kapiSesi(true);
       const fx = Math.sin(s.yon), fz = Math.cos(s.yon), lx = fz, lz = -fx;
       let px = s.x + lx * 2.2 + fx * 0.3, pz = s.z + lz * 2.2 + fz * 0.3;
       if (c.d.dizin.icinde(px, pz)) { px = s.x - lx * 2.2; pz = s.z - lz * 2.2; }
@@ -267,6 +269,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
     farlariAl(liste) { farlar = liste; },
     get l4() { return s.l4; },
     get kir() { return kir; },
+    get sesHazir() { return aSes.hazir; }, // kayıtlı dizel sesleri yüklendi mi (deneme)
     kirAyarla(c, t = 0) { kir = c; toz = t; model.kirAyarla(kir, toz); },
 
     gir(c, veri) {
@@ -283,6 +286,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
       c.ses.motorGuncelle(850, 0, false);
       c.ses.kaymaGuncelle(0);
       c.ses.araziGuncelle?.(0, { etkin: false });
+      aSes.durdur();
       kam.birak(c, model);
       c.isiklar?.birak?.(model);
       farlariTasi(false);
@@ -324,10 +328,11 @@ export function araziKipiKur(ctx, { park = null, bildir = null } = {}) {
       c.ses.elFreniGuncelle?.(!!g.basili.elFreni && Math.abs(s.hiz) < 40);
 
       // ses: kalın motor + 4x4 katmanı (çakıl, çamur, patinaj), tampon gümlemesi
-      c.ses.motorGuncelle(s.rpm * 0.8, s.gazOrani, true);
+      const toprakOran = s.zeminTur === 'asfalt' ? 0 : s.zeminTur === 'cayir' ? 0.45 : 1, sesD = { rpm: s.rpm, gaz: s.gazOrani, etkin: true, camur: s.camurYog, patinaj: s.patinaj, hiz: s.hiz, toprak: toprakOran };
+      aSes.guncelle(dt, sesD);
+      c.ses.motorGuncelle(s.rpm * 0.8, s.gazOrani, !aSes.hazir); // kayıtlı dizel varsa kodla üretilen motor susar
       c.ses.kaymaGuncelle(s.kayma);
-      const toprakOran = s.zeminTur === 'asfalt' ? 0 : s.zeminTur === 'cayir' ? 0.45 : 1;
-      c.ses.araziGuncelle?.(dt, { rpm: s.rpm, gaz: s.gazOrani, etkin: true, camur: s.camurYog, patinaj: s.patinaj, hiz: s.hiz, toprak: toprakOran });
+      c.ses.araziGuncelle?.(dt, { ...sesD, etkin: !aSes.hazir });
       darbeBekle = Math.max(0, darbeBekle - dt);
       if (s.darbe > 0.05 && darbeBekle === 0) { c.ses.suspansiyonDarbe?.(s.darbe); darbeBekle = 0.22; }
       s.darbe = 0;
