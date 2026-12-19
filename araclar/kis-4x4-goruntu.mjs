@@ -38,6 +38,8 @@ const SAHNELER = {
   'kabin': { konum: DENEME, kabin: true },
   'genis': { konum: DENEME, kam: [-9, 4.5, -16, 0, 1.5, 6] },
   'gok': { konum: DENEME, kam: [-4, 1.4, -9, 0, 4.2, 6] },
+  'agac': { agac: true, kam: [-3.5, 2.0, -8, 0, 4.0, 14] },
+  'agac-uzak': { agac: true, kam: [-12, 9, -45, 0, 4, 20] },
   'gok-dag': { konum: [-5876, -16974, 1.72], kam: [-3.5, 1.6, -8, 0, 3.0, 6] }, // Ağrı Dağı'na doğru (zirve 20,7 km)
 };
 
@@ -72,7 +74,17 @@ try {
       const a = window.__arazi;
       a.kirAyarla(S.durum?.kir ?? 0, S.durum?.toz ?? 0);
       a.karAyarla(S.durum?.kar ?? 0);
-      const k = S.konum ?? [koy.x, koy.z, koy.yon ?? a.surus.yon];
+      let k = S.konum ?? [koy.x, koy.z, koy.yon ?? a.surus.yon];
+      if (S.agac) { // en yakın söğüde (yoksa herhangi bir kartlı ağaca) 16 m kala, ona dönük
+        let en = null, enD = 1e9;
+        window.__arazi.model.grup.parent.traverse((o) => {
+          if (o.name !== 'koy_agac_kart') return;
+          const m = new o.instanceMatrix.constructor(new Float32Array(16), 16), e = o.instanceMatrix.array, ek = o.geometry.attributes.aAgac.array;
+          for (let i = 0; i < o.count; i++) { const x = e[i * 16 + 12], z = e[i * 16 + 14], d = Math.hypot(x - koy.x, z - koy.z) + (ek[i * 2] > 0.5 ? 0 : 400); if (d < enD) { enD = d; en = [x, z]; } }
+        });
+        window.__agacSay = [en, enD];
+        if (en) { const dx = en[0] - koy.x, dz = en[1] - koy.z, L = Math.hypot(dx, dz) || 1; k = [en[0] + (dx / L) * 20, en[1] + (dz / L) * 20, Math.atan2(-dx, -dz)]; } // ağacın köy dışı yanından, köye doğru
+      }
       a.konumla(k[0], k[1], k[2]);
       a.kamera = window.__takip;
     }, { S, koy });

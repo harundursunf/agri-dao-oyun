@@ -9,6 +9,7 @@ import { Izgara, araziOlustur, binaDizini, PALET, karistir, AYAR } from './sahne
 import { SANTIYE_MERKEZ } from './santiye.js';
 import { DOGAL_NOKTALAR } from './dogal.js';
 import { YOL_TUR, koyYolTur } from './yol-malzeme.js';
+import { koyAgacKur } from './koy-agac.js'; // alfa kartlı kavak ve söğüt (kışın yapraksız ve karlı)
 
 const smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const PAY = { asfalt: 0.3, stabilize: 0.22, toprak: 0.14 }; // yol kaplamasının araziden yüksekliği (banketle iner)
@@ -833,19 +834,54 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     yapi ??= sadeKoyYapilari(girdi, zemin, { mobil, malzeme: binaM, yolMu: (x, z) => !!yolBul(x, z, 0.8), binaMi: (x, z) => k.dizin.icinde(x, z) });
     g.add(yapi.grup);
     const agac = koyAgaclari(k); if (agac) g.add(agac);
+    let kartAgac = null; try { kartAgac = koyKartAgaclari(k, agac?.userData.yerler ?? []); if (kartAgac) g.add(kartAgac); } catch (h) { console.warn('köy ağaçları kurulamadı', k.ad, h); }
     const elk = koyElektrigi(k, Rk); if (elk) g.add(elk);
     // çarpışma: avlu duvarları, tezek ve ot yığınları, makineler (koy-yapilari engeller), direkler ve kavaklar (araç ve yaya)
     const engel = [...(yapi.engeller ?? [])];
     const kare = (x, z, r) => engel.push([x - r, z - r, x + r, z - r, x + r, z + r, x - r, z + r]);
     for (const p of elk?.userData.direkler ?? []) kare(p[0], p[1], 0.3);
     for (const p of agac?.userData.yerler ?? []) kare(p[0], p[1], 0.45);
+    for (const p of kartAgac?.userData.yerler ?? []) kare(p[0], p[1], p[2] ? 0.55 : 0.35); // söğüt gövdesi kalın
     if (engel.length) { k.engelDizin = binaDizini(engel.map((p) => ({ p }))); aktifDizin.add(k.engelDizin); }
     k.engeller = engel;
     let hayat = null;
     if (hayatMod?.koyHayatiKur) { try { hayat = hayatMod.koyHayatiKur(girdi, zemin, THREE, { mobil, yolMu: (x, z) => !!yolBul(x, z, 0.8), binaMi: (x, z) => k.dizin.icinde(x, z) }); if (hayat?.grup) g.add(hayat.grup); } catch (h) { console.warn('köy hayatı kurulamadı', k.ad, h); hayat = null; } }
     for (const t of tabelaKoy.get(k.id) ?? []) g.add(tabelaKur(t, zemin, tabelaM));
     grup.add(g);
-    k.nesne = { grup: g, yapi, hayat };
+    k.nesne = { grup: g, yapi, hayat, eskiAgac: agac };
+  }
+  // Kartlı ağaçlar (koy-agac.js): (a) eski kavak yerlerinde yalnız kışın yapraksız karlı kavak (yazın oradaki eski kavak durur),
+  // (b) köyün 750 m'sindeki dere boylarında iki kıyıda söğüt ve kavak, (c) evlerin yanında kavak sıraları. Yola, eve, çamura
+  // ve suya girmez; birbirine 3 m'den yakın olmaz; köy merkezine yakın olanlar önce (telefonda 70, bilgisayarda 260 ağaç).
+  function koyKartAgaclari(k, eski) {
+    const yeni = [], R = 750, SINIR = mobil ? 70 : 260;
+    const uygun = (x, z) => !zemin.bitkiYok(x, z) && !kasabada(x, z) && suIslak(x, z) < 0.3 && !yeni.some((q) => Math.abs(q[0] - x) < 3 && Math.abs(q[1] - z) < 3);
+    for (const r of dereler) for (let i = 1; i < r.n.length; i++) {
+      const [ax, az] = r.n[i - 1], [bx, bz] = r.n[i];
+      if (Math.hypot((ax + bx) / 2 - k.x, (az + bz) / 2 - k.z) > R) continue;
+      const ex = bx - ax, ez = bz - az, Ls = Math.hypot(ex, ez) || 1, nx = -ez / Ls, nz = ex / Ls;
+      for (let sU = karistir(ax, az, 63) * 10; sU < Ls; sU += 11 + karistir(ax + sU, az, 64) * 13) for (const yan of [1, -1]) {
+        if (karistir(ax + sU * yan, bz, 65) < 0.28) continue;
+        const o = yan * (r.gen / 2 + 2.2 + karistir(az + sU, ax * yan, 66) * 4.5), x = ax + ex * (sU / Ls) + nx * o, z = az + ez * (sU / Ls) + nz * o;
+        if (uygun(x, z)) yeni.push([x, z, karistir(x, z, 67) < 0.68 ? 1 : 0]);
+      }
+    }
+    for (const b of k.binalar) {
+      const [x0, z0] = b.p[0]; if (karistir(x0, z0, 68) > 0.42) continue;
+      let cx = 0, cz = 0; for (const [x, z] of b.p) { cx += x; cz += z; } cx /= b.p.length; cz /= b.p.length;
+      const sogut = karistir(cx, cz, 71) < 0.24; // avluda tek söğüt ya da 1-3 kavaklık sıra
+      const a0 = karistir(cx, cz, 69) * 6.283, n = sogut ? 1 : 1 + Math.floor(karistir(cz, cx, 70) * 3), ux = Math.cos(a0), uz = Math.sin(a0), uzak = sogut ? 13 : 11;
+      for (let q = 0; q < n; q++) { const x = cx + ux * uzak - uz * (q - (n - 1) / 2) * 3.6, z = cz + uz * uzak + ux * (q - (n - 1) / 2) * 3.6; if (uygun(x, z)) yeni.push([x, z, sogut ? 1 : 0]); }
+    }
+    yeni.sort((a, b) => Math.hypot(a[0] - k.x, a[1] - k.z) - Math.hypot(b[0] - k.x, b[1] - k.z));
+    yeni.length = Math.min(yeni.length, Math.max(0, SINIR - Math.min(eski.length, SINIR >> 1)));
+    const liste = [];
+    const ekle = (x, z, tur, kis) => liste.push({ x, y: zemin.y(x, z), z, tur, boy: tur === 0 ? 10.5 + karistir(x, z, 61) * 6.5 : 6 + karistir(x, z, 61) * 3, yon: karistir(z, x, 62) * 6.283, kis });
+    for (const [x, z] of eski.slice(0, SINIR >> 1)) ekle(x, z, 0, true);
+    for (const [x, z, tur] of yeni) ekle(x, z, tur, false);
+    const m = koyAgacKur(liste, { mobil });
+    if (m) m.userData.yerler = yeni;
+    return m;
   }
   // kavaklar: köy çevresinde uydu örtüsünün ağaçlık (10) dediği 20 m hücrelere 2-4 kavak (yol, bina ve çamura girmez)
   const agacKaynak = d.gruplar.agac;
@@ -935,6 +971,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     try { k.nesne.yapi.dispose?.(); } catch {}
     try { k.nesne.hayat?.dispose?.(); } catch {}
     for (const c of k.nesne.grup.children) if (c !== k.nesne.yapi.grup && c !== k.nesne.hayat?.grup) c.traverse((o) => { // hayat: kendi dispose'u (ortak malzeme silinmez)
+      if (o.isInstancedMesh && o.userData.agacKart) { o.geometry.dispose(); o.dispose(); return; } // kartlı ağaçlar: malzeme ortak
       if (o.isInstancedMesh && o.userData.paylasimli) { o.dispose(); return; }
       if (o.name === 'koy_elektrik' || o.name === 'tel') { o.geometry.dispose(); return; }
       if (o.isMesh && o.material !== tabelaM.gri) o.material.dispose();
@@ -1011,7 +1048,8 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     grup, liste, koyler, guncelle, yolBul, camur, kaynak: veri.kaynak, miniHaritaCiz,
     hazirla(x, z) { guncelle(x, z, true); guncelle(x, z, true); },
     kare(dt, kamera, gece = 0) { // her kare: bayrak dalgası, çeşme suyu; gece: pencere ışıkları, teller karanlıkta koyulaşır
-      for (const k of koyler) if (k.nesne) { k.nesne.yapi.guncelle?.(dt, kamera); k.nesne.hayat?.guncelle?.(dt, kamera, gece); }
+      const kis = (globalThis.__agridaHavaU?.kar.value ?? 0) > 0.35; // kışın eski (yapraklı) kavaklar gizlenir, yerlerinde karlı kartlı kavak
+      for (const k of koyler) if (k.nesne) { k.nesne.yapi.guncelle?.(dt, kamera); k.nesne.hayat?.guncelle?.(dt, kamera, gece); if (k.nesne.eskiAgac) k.nesne.eskiAgac.visible = !kis; }
       if (Math.abs(gece - sonGece) > 0.01) { sonGece = gece; yapiMod?.koyGeceAyarla?.(gece); hayatMod?.koyHayatiGeceAyarla?.(gece); _telM?.color.set('#3d3b38').lerp(_telGece, gece); }
     },
     durak: (id) => { const k = koyler.find((q) => q.id === id); return k ? koyDuragi(k) : null; },
