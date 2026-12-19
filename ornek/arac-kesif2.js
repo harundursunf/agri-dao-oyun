@@ -165,10 +165,13 @@ if (vDis > 1.5) {
   } else if (nK.z < -0.6) { // arka cam
     camYeri = y > 1.37 && y < 1.80 && ax < mix(0.74, 0.70, clamp((y - 1.37) / 0.43, 0.0, 1.0));
   }
+  // kabin bloğunun alt yüzü (bel hizasında, aşağı bakan): çift yüzlü çizimde kabinin içinde yatay bir tabla gibi görünüp
+  // koltukları, direksiyonun alt yarısını ve torpidonun altını kesiyordu
+  if (nK.y < -0.5 && y < ${f(BEL + 0.02)}) camYeri = true;
   if (camYeri) discard;
 }`);
     };
-    ayrM.customProgramCacheKey = () => 'agrida-kesif2-ayrinti-v1';
+    ayrM.customProgramCacheKey = () => 'agrida-kesif2-ayrinti-v2';
   }
   const temizIcM = ayrintiMalzemesi(lamba.uL, uSabit);
   const uCamIc = { value: 1.0 };
