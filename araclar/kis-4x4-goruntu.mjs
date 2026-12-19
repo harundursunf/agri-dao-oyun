@@ -35,6 +35,8 @@ const SAHNELER = {
   'takip-duran': { konum: DENEME, takip: true },
   'takip-hizli': { konum: DENEME, sur: 9000, takip: true },
   'surus-yan': { konum: DENEME, sur: 3500, kam: [5.5, 1.3, -1.5, 0, 0.9, 0.5] },
+  'toz-yan': { konum: DENEME, sur: 5000, kam: [7.5, 1.6, -3.5, 0, 0.8, -3] },
+  'toz-arka': { konum: DENEME, sur: 5000, kam: [-3.5, 2.0, -10, 0, 0.9, 0] },
   'koy-yol': { sur: 2500, takip: true },
   'koy-on': { kam: [3.4, 1.6, 6.5, 0, 0.9, 0] },
   'asfalt': { koy: 'Dostali', kam: [-2.5, 2.6, -9, 0, 0.8, 8] },   // Dostali durağı asfalt erişim yolunda
