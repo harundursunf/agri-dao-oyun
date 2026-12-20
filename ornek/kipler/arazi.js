@@ -162,6 +162,8 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
     { const sdt = Math.min(dt, 0.1), e = simit - hedefSimit, a = simitHiz + 16 * e, u = Math.exp(-16 * sdt);
       simit = hedefSimit + (e + a * sdt) * u; simitHiz = (simitHiz - 16 * a * sdt) * u; }
     model.tekerlerAyarla(ytler, aci, tekerAci, simit);
+    // dijital gösterge (arac-kokpit.js): hız, devir, vites; kasaba arabalarında kabin.js icGuncelle yapar, 4x4'te hep 0 ve P kalıyordu
+    model.ibreler?.hiz?.(Math.abs(s.hiz) * 3.6); model.ibreler?.devir?.(s.rpm ?? 800); model.ibreler?.vites?.(s.vites);
     model.grup.updateMatrixWorld();
   }
 
