@@ -66,6 +66,7 @@ export function taksiKur(ctx, { sehir, yerler = [], bildir = () => {} } = {}) {
   const rota = rotaTakipKur(ctx, { mobil });
   const mem = memnuniyetKur();
   let sefer = null, ozet = null, ozetSure = 0, yeniMusteriBekle = 1.5, aktifti = false, kipDisiSure = 0, uyariSure = 0;
+  let vardiya = false; // taksi durağındaki iş tahtasından (is-noktasi.js) "Başla" ile açılır; taksiden inip başka araca geçince kapanır
 
   const kapiNoktasi = () => { const fx = Math.sin(s.yon), fz = Math.cos(s.yon), rx = -fz, rz = fx; return { x: s.x + rx * 1.25 - fx * 0.3, z: s.z + rz * 1.25 - fz * 0.3 }; }; // sağ arka kapı (Türkiye: yolcu sağdan)
   function hedefSec(px, pz) {
@@ -118,7 +119,8 @@ export function taksiKur(ctx, { sehir, yerler = [], bildir = () => {} } = {}) {
   function guncelle(dt) {
     const araba = d.araba, taksideyim = !!TAKSI_ARACLARI[araba?.tur], surulen = ctx.kip.aktifAd === 'arac';
     if (taksideyim) lambaSar(araba.model);
-    const aktif = taksideyim && surulen;
+    if (surulen && !taksideyim) vardiya = false; // taksiden başka bir aracı sürmeye başlayınca vardiya biter
+    const aktif = taksideyim && surulen && vardiya;
     if (aktif !== aktifti) { aktifti = aktif; if (aktif) bildir(`${tarife().ad}: SERBEST · kaldırımda el kaldıran müşterileri al (sarı halka)`); }
     // taksi değişti ya da uzun süre araç dışı: sefer biter
     if (sefer && !taksideyim) birak('Yolcu indi (taksi değişti)');
@@ -183,8 +185,10 @@ export function taksiKur(ctx, { sehir, yerler = [], bildir = () => {} } = {}) {
     guncelle,
     rota: () => (aktifti || sefer ? rota.noktalar : null),
     birak: () => birak(null),
+    vardiyaAc() { vardiya = true; yeniMusteriBekle = 1.5; },
+    vardiyaKapat() { vardiya = false; },
     // deneme kancaları (araclar/meslek-dene.mjs)
-    durum: () => ({ aktif: aktifti, sefer: sefer ? { hedef: sefer.hedef, mesafe: Math.round(sefer.mesafe), taksimetre: Math.round(taksimetre()), memnuniyet: Math.round(sefer.memnuniyet) } : null, musteri: musteriler.map((m) => ({ x: m.x, z: m.z, dur: m.dur, durum: m.durum })), ozet }),
+    durum: () => ({ vardiya, aktif: aktifti, sefer: sefer ? { hedef: sefer.hedef, mesafe: Math.round(sefer.mesafe), taksimetre: Math.round(taksimetre()), memnuniyet: Math.round(sefer.memnuniyet) } : null, musteri: musteriler.map((m) => ({ x: m.x, z: m.z, dur: m.dur, durum: m.durum })), ozet }),
     musteriYanina() { // aracın 6 m yakınına bekleyen bir müşteri koy (deneme)
       const fx = Math.sin(s.yon), fz = Math.cos(s.yon), rx = -fz, rz = fx;
       return musteriYarat({ x: s.x + rx * 4.5 + fx * 3, z: s.z + rz * 4.5 + fz * 3, dur: { x: s.x, z: s.z }, yon: s.yon }) && true;

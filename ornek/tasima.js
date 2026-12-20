@@ -40,12 +40,13 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
     const yol = ctx.yolAgi?.enYakinYol?.(y.x, y.z, 150);
     return { x: yol?.x ?? y.x, z: yol?.z ?? y.z, yerX: y.x, yerZ: y.z, ad: y.ad };
   }
-  function teklifUret(px, pz, adet = 3) {
+  function teklifUret(px, pz, adet = 3, oncelik = null) {
     const K = ctx.koyler; if (!K?.koyler) return [];
     const koyler = K.koyler.filter((k) => k.ad && k.binalar.length >= 20 && Math.hypot(k.x - px, k.z - pz) < 15000 && Math.hypot(k.x - px, k.z - pz) > 1200);
     const sonuc = [];
     for (let deneme = 0; sonuc.length < adet && deneme < 40; deneme++) {
-      const k = koyler[Math.floor(Math.random() * koyler.length)]; if (!k || sonuc.some((t) => t.koy.id === k.id)) continue;
+      const k = deneme === 0 && oncelik ? K.koyler.find((q) => q.id === oncelik && q.binalar.length >= 3) ?? koyler[Math.floor(Math.random() * koyler.length)] : koyler[Math.floor(Math.random() * koyler.length)]; // iş tahtasının köyü ilk teklif
+      if (!k || sonuc.some((t) => t.koy.id === k.id)) continue;
       const evler = k.binalar.map((b, i) => ({ b, i })).filter(({ b }) => b.tur === 'ev' && b.p.length >= 3);
       let ev = null;
       for (let j = 0; j < 12 && !ev; j++) { const e = evler[Math.floor(Math.random() * evler.length)]; const n = e && evNoktasi(e.b); if (n) ev = { ...n, no: e.i + 1 }; }
@@ -88,6 +89,7 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
   const isaret = isaretKur(sahne, { renk: '#7fd46b', ad: 'tasima_hedef' });
   const rota = rotaTakipKur(ctx, { mobil });
   let teklifler = null, is = null, ozet = null, ozetSure = 0, aktifti = false;
+  let isAcik = false, oncelikKoy = null; // hal ya da köy iş tahtasından (is-noktasi.js) "Başla" ile açılır; taşıma aracından inip başka araca geçince kapanır
   const dusenGrup = new THREE.Group(); dusenGrup.name = 'tasima_dusen'; sahne.add(dusenGrup);
 
   function teklifKabul(i) {
@@ -146,7 +148,9 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
   // sarsıntı ölçümü: dikey ivme (toprak ve çamurda sert tümsek) ya da darbe
   let yOnce = null, vyOnce = 0, dusBekle = 0;
   function guncelle(dt) {
-    const araba = d.araba, uygun = ARACLAR.has(araba?.tur), surulen = ctx.kip.aktifAd === 'arac', aktif = uygun && surulen;
+    const araba = d.araba, uygun = ARACLAR.has(araba?.tur), surulen = ctx.kip.aktifAd === 'arac';
+    if (surulen && !uygun && !is) { isAcik = false; oncelikKoy = null; } // taşıma aracından başka bir aracı sürmeye başlayınca iş kapanır (tahtadan sonra araca yürünebilir)
+    const aktif = uygun && surulen && isAcik;
     if (aktif !== aktifti) { aktifti = aktif; if (aktif && !is) bildir(`${araba.tur === 'kamyonet' ? 'Kamyonet' : 'Panelvan'}: köyden kasabaya ürün taşıma işleri üst kartta`); }
     if (is && araba.model !== is.model) { birak('Araç değişti: taşıma işi bırakıldı'); }
     if (!uygun && ozetSure > 0) { ozetSure = 0; ozet = null; kart.gizle(); }
@@ -158,7 +162,7 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
     }
     if (!aktif && !is) { kart.gizle(); return; }
     if (!is) {
-      teklifler ??= teklifUret(s.x, s.z);
+      teklifler ??= teklifUret(s.x, s.z, 3, oncelikKoy);
       if (!teklifler.length) { teklifler = null; kart.yaz(`<b style="color:#ffe7a8">Ürün taşıma</b><br>${ctx.koyler ? 'Uygun iş yok' : 'Köy verisi yükleniyor…'}`); return; }
       for (let i = 0; i < 3; i++) if (girdi.tusuAldi?.('Digit' + (i + 1))) { teklifKabul(i); return; }
       kart.yaz(`<b style="color:#ffe7a8">Ürün taşıma · iş seç</b> <small>(1/2/3)</small><br>` + teklifler.map((t, i) => dugme('teklif' + i, `${i + 1}) ${t.koy.ad}: ${t.say} ${t.urun.kisa} → ${t.teslim.ad} · ~${TL(t.ucret)}`)).join('<br>') + `<br>${dugme('yenile', 'Başka işler')}`);
@@ -186,8 +190,10 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
     guncelle,
     rota: () => (is ? rota.noktalar : null),
     birak: () => birak(null),
+    isAc(koyId = null) { isAcik = true; oncelikKoy = koyId; teklifler = null; }, // hal / köy iş tahtasından
+    isKapat() { isAcik = false; oncelikKoy = null; },
     // deneme kancaları (araclar/meslek-dene.mjs)
-    durum: () => ({ aktif: aktifti, teklif: teklifler?.map((t) => ({ koy: t.koy.ad, urun: t.urun.kisa, say: t.say, teslim: t.teslim.ad, ucret: t.ucret })) ?? null, is: is ? { asama: is.asama, koy: is.koy.ad, ev: is.ev, teslim: is.teslim, kalan: is.kalan, say: is.say, ucret: is.ucret, agirlik: Math.round(s.oz.agirlik) } : null, ozet }),
+    durum: () => ({ isAcik, aktif: aktifti, teklif: teklifler?.map((t) => ({ koy: t.koy.ad, urun: t.urun.kisa, say: t.say, teslim: t.teslim.ad, ucret: t.ucret })) ?? null, is: is ? { asama: is.asama, koy: is.koy.ad, ev: is.ev, teslim: is.teslim, kalan: is.kalan, say: is.say, ucret: is.ucret, agirlik: Math.round(s.oz.agirlik) } : null, ozet }),
     teklifSec: (i) => teklifKabul(i),
     sarsinti: () => dusur(),
   };

@@ -307,7 +307,9 @@ function tabelaKur(tab, zemin, M) {
 const BINA_ALANLARI = ['kat', 'cati', 'catiRenk', 'duvar', 'duvarRenk', 'anten', 'avlu', 'minare', 'minareBant', 'altRenk'];
 
 // ---------------- kurulum ----------------
-export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
+export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx = null }) {
+  let apiRef = null; // dönen nesne (tarlaHucreleri gibi yöntemlere iç işlevlerden erişim)
+  const isN = ctx?.isNoktalari ?? null; // iş tahtaları (is-noktasi.js): kayıt defteri her köy için, ağ yalnız yüklü köyde
   const url = (f) => new URL('./veri/' + f, import.meta.url);
   const [veri, binH, binO] = await Promise.all([
     fetch(url('koyler.json')).then((r) => r.json()),
@@ -850,6 +852,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     for (const t of tabelaKoy.get(k.id) ?? []) g.add(tabelaKur(t, zemin, tabelaM));
     grup.add(g);
     k.nesne = { grup: g, yapi, hayat, eskiAgac: agac };
+    try { isTahtasiKur(k); } catch (h) { console.warn('iş tahtası kurulamadı', k.ad, h); }
   }
   // Kartlı ağaçlar (koy-agac.js): (a) eski kavak yerlerinde yalnız kışın yapraksız karlı kavak (yazın oradaki eski kavak durur),
   // (b) köyün 750 m'sindeki dere boylarında iki kıyıda söğüt ve kavak, (c) evlerin yanında kavak sıraları. Yola, eve, çamura
@@ -964,8 +967,27 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     if (tel.length) m.add(telCizgi(tel));
     return m;
   }
+  // iş tahtası (is-noktasi.js): caminin yanı; cami yoksa çeşme, o da yoksa köy merkezi. Yolun hemen kenarında (bankette), binaya ve engele girmez; levha yola bakar
+  function isTahtasiKur(k) {
+    const n = isN?.bul('koy:' + k.id); if (!n) return;
+    const [ox, oz] = k.cami?.[0] ?? koyCesmeleri(k)[0] ?? [k.x, k.z];
+    const bos = (x, z) => ![[0, 0], [2.6, 0], [-2.6, 0], [0, 2.6], [0, -2.6]].some(([a, b]) => k.dizin?.icinde(x + a, z + b) || k.engelDizin?.icinde(x + a, z + b)) && suIslak(x, z) < 0.3;
+    let en = null, yedek = null;
+    for (let r = 5; r <= 50 && !en; r += 2.5) for (let i = 0; i < 16 && !en; i++) {
+      const a = (i / 16) * Math.PI * 2 + r * 0.41, x = ox + Math.cos(a) * r, z = oz + Math.sin(a) * r;
+      if (!bos(x, z)) continue;
+      const q = yolBul(x, z, 8);
+      if (q && q.d >= 1.6) en = { x, z, q }; else if (!q && !yedek) yedek = { x, z, q: null };
+    }
+    en ??= yedek ?? { x: ox + 7, z: oz + 7, q: null };
+    let yon = Math.atan2(k.x - en.x, k.z - en.z); // yol yoksa köy merkezine bakar
+    if (en.q) { const s = en.q.s, px = s.ax + (s.bx - s.ax) * en.q.t, pz = s.az + (s.bz - s.az) * en.q.t; yon = Math.atan2(px - en.x, pz - en.z); }
+    isN.yerGuncelle(n.id, Math.round(en.x * 10) / 10, Math.round(en.z * 10) / 10, yon);
+    isN.yapiKur(n.id);
+  }
   function koyBirak(k) {
     if (!k.nesne) return;
+    isN?.yapiKaldir('koy:' + k.id);
     aktifDizin.delete(k.dizin); k.dizin = null;
     if (k.engelDizin) { aktifDizin.delete(k.engelDizin); k.engelDizin = null; }
     grup.remove(k.nesne.grup);
@@ -1019,6 +1041,28 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
     if (en) { const p = yolaOtur(en[0], en[1], 5) ?? { x: en[0], z: en[1], s: { ax: en[0], az: en[1], bx: k.x, bz: k.z } }; const ex = p.s.bx - p.s.ax, ez = p.s.bz - p.s.az; return { x: p.x, z: p.z, yon: Math.atan2(ex, ez) }; }
     return { x: k.x + 12, z: k.z + 12, yon: 0 };
   }
+  // iş noktaları kayıt defteri: adlı her köy bir tahta; hangi köyde hangi iş geçici kurala göre (köylere iş dağıtımı sonraki işte elle düzeltilecek)
+  if (isN) {
+    const AV = { x: 10735, z: 11290 }; // haritadaki av sahası girişi (harita.js); en yakın köy av işi alır
+    const adli = koyler.filter((k) => k.ad && k.ad.toLocaleLowerCase('tr-TR') !== 'mezra');
+    let avKoy = null, avD = 9000;
+    for (const k of adli) { const dd = Math.hypot(k.x - AV.x, k.z - AV.z); if (dd < avD) { avD = dd; avKoy = k; } }
+    for (const k of adli) {
+      const [ox, oz] = k.cami?.[0] ?? k.cesme?.[0] ?? [k.x, k.z]; // yerleşim koyKur'da kesinleşir
+      const isler = ['yolcu']; if (k.binalar.length >= 20) isler.push('tasima'); if (k === avKoy) isler.push('av');
+      let yuk = 0; try { yuk = zemin.y(k.x, k.z); } catch {}
+      if (yuk >= 1950) isler.push('kis');
+      isN.ekle({ id: 'koy:' + k.id, tur: 'koy', koyId: k.id, ad: k.ad, alt: k.tur === 'village' ? 'Köy iş tahtası' : 'Mezra iş tahtası', x: ox + 6, z: oz + 6, yon: 0, isler });
+    }
+    // tarla ve hasat: çevresinde uydu örtüsünün ekili alanı olan köyler (tarla.js ile aynı ölçüt: 650 m); yükü dağıtmak için sırayla, bir köy bir karede
+    let sira = 0;
+    const tarlaSor = () => {
+      const k = adli[sira++]; if (!k) return;
+      try { if (apiRef.tarlaHucreleri(k.x, k.z, 650).length >= 30) { isN.isEkle('koy:' + k.id, 'tarla'); isN.isEkle('koy:' + k.id, 'hasat'); } } catch {}
+      setTimeout(tarlaSor, 30);
+    };
+    setTimeout(tarlaSor, 4000);
+  }
   const liste = koyler.filter((k) => k.ad && k.ad.toLocaleLowerCase('tr-TR') !== 'mezra').map((k) => ({ id: k.id, ad: k.ad, tur: k.tur, x: k.x, z: k.z, bina: k.binalar.length, durak: () => koyDuragi(k) })).sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
 
   // mini harita: oyuncunun çevresindeki ilçe yolları ve köy adları (çağıran dönüşümü kurmuştur; dünya → harita: (v - kök) * S)
@@ -1045,7 +1089,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false }) {
   try { const t = tabelaKur({ ad: 'Köy', x: kamera.position.x, z: kamera.position.z - 30, yon: 0 }, zemin, tabelaM); grup.add(t); await renderer.compileAsync(sahne, kamera); grup.remove(t); t.traverse((o) => { if (o.isMesh && o.material !== tabelaM.gri) o.material.dispose(); }); } catch {}
 
   console.info(`köyler: ${koyler.length} yerleşim, ${karolar.size} karo, ${yollar.length} yol, ${camurlar.length} çamur, ${veri.tabelalar.length} tabela, yapılar: ${yapiKur ? 'koy-yapilari.js' : 'sade'}`);
-  return {
+  return apiRef = {
     grup, liste, koyler, guncelle, yolBul, camur, kaynak: veri.kaynak, miniHaritaCiz,
     hazirla(x, z) { guncelle(x, z, true); guncelle(x, z, true); },
     kare(dt, kamera, gece = 0) { // her kare: bayrak dalgası, çeşme suyu; gece: pencere ışıkları, teller karanlıkta koyulaşır

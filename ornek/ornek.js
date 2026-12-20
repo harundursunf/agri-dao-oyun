@@ -38,7 +38,7 @@ import { oyunUiKur, kayitOku } from './oyun-ui.js';
 import { gorevYoneticisiKur } from './gorevler.js';
 import { zamanKur } from './zaman.js';
 import { koylerKur } from './koyler.js';
-import { cayOcagiKur, cayOcagiGorevKur, CAY_OCAGI } from './cay-ocagi.js';
+import { cayOcagiKur, cayOcagiGorevKur, CAY_OCAGI, CAY_ISTAHTASI } from './cay-ocagi.js';
 import { avmVeriHazirla, avmKur, AVM } from './avm.js';
 import { mahalleleriYukle, mahalleVeriHazirla } from './mahalle.js';
 import { sarayCevreVeriHazirla, sarayCevreKur, SARAY_CEVRE } from './saray-cevre.js';
@@ -50,8 +50,9 @@ import { garajKur, garajKayitOku } from './garaj.js';
 import { ekonomiKur } from './ekonomi.js';
 import { taksiKur } from './taksi.js';
 import { tasimaKur } from './tasima.js';
+import { isNoktalariKur, bosNokta } from './is-noktasi.js';
 import { aracModeliOlustur, aracBilgiAl } from './araclar-modeller.js';
-import { galeriKur } from './galeri.js';
+import { galeriKur, TAKSI_DURAGI } from './galeri.js';
 import { tarlaKur } from './tarla.js';
 import { kirTrafikKur } from './kir-trafik.js';
 import { havaKur, varsayilanMevsim } from './hava.js';
@@ -554,6 +555,7 @@ async function basla() {
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
   const ctx = { THREE, renderer, sahne, kamera, d, zemin, girdi, hud, ses, etkilesim, o, kip: null, yaya: null, pasaj: null, zindan: null };
+  ctx.isNoktalari = isNoktalariKur(ctx, { sahne, zemin, mobil: MOBIL, bildir: (y) => oyunUi.bildir(y) }); // iş tahtaları: kasabada dört nokta, her köyde bir tahta (köyler.js ve aşağıdaki kasaba noktaları ekler)
   ctx.kip = kipYoneticisiKur(ctx);
   ctx.yolAgi = yolAgiKur(ctx, { sehir }); // ortak yol ağı + A* (yol tarifi, harita, şoförlük, taksi)
   window.__yolAgi = ctx.yolAgi; // deneme
@@ -583,7 +585,7 @@ async function basla() {
   let yayalar = null, trafik = null, hayat = null;
   // Köyler (koyler.js): açılıştan sonra arka planda yüklenir; ızgara, yol, çamur, tabela ve yapılar kameraya göre gelir/gider
   let koyDunya = null, koyZaman = 0, koyYukleniyor = null;
-  const koyleriYukle = () => (koyYukleniyor ??= koylerKur({ d, sahne, renderer, kamera, mobil: MOBIL })
+  const koyleriYukle = () => (koyYukleniyor ??= koylerKur({ d, sahne, renderer, kamera, mobil: MOBIL, ctx })
     .then((k) => { koyDunya = k; ctx.koyler = k; window.__koyEngel = k.engelBul; window.__koyler = k; /* deneme betikleri: yolBul */ k.guncelle(kamera.position.x, kamera.position.z); setTimeout(() => tersIsikDerle(sahne), 300); return k; }) // köy malzemelerinin far açık/kapalı öbür türevleri
     .catch((h) => { console.error('köyler yüklenemedi', h); koyYukleniyor = null; return null; }));
   // Uzaklık sınırı: dağ donatısı ve binekler (yüzlerce küçük parça) uzaktayken çizilmez; saniyede iki kez denetlenir.
@@ -690,7 +692,7 @@ async function basla() {
 
   // ---- Hızlı yolculuk haritası (H tuşu ve köşe düğmesi) ----
   const evDuzen = evDuzenleKur(ctx, { bildir: (y) => oyunUi.bildir(y) }); // köyde G: evini düzenle (koyler.js)
-  const harita = haritaSistemiKur(ctx, {
+  const harita = ctx.harita = haritaSistemiKur(ctx, {
     yerler, sehir,
     isinlan(durak, hedefKip) {
       if (hedefKip === 'av') { avaCikKontrollu(); return; } // av sahası: ilk seferde kurulur (kendi yükleme ekranı)
@@ -759,6 +761,7 @@ async function basla() {
   // kullanıcı yolu (menü, harita): av tüfeği satın alınmadan saha açılmaz; fiyat ve eksik para söylenir. __avaCik (deneme) denetimsiz
   function avaCikKontrollu() { if (ctx.ekonomi && !ctx.ekonomi.kilitBildir('av')) return false; avaCik(); return true; }
   window.__avaCik = avaCik; // deneme
+  ctx.avaCik = avaCikKontrollu; // iş tahtası (köy av işi)
   window.__avaCikKontrollu = avaCikKontrollu; // deneme (araclar/para-dene.mjs)
   $('haritaBtn')?.addEventListener('click', () => {
     if (acikBilgiId) bilgiKapat();
@@ -868,6 +871,8 @@ async function basla() {
     },
   });
   oyunUi.baglaGorevler(gorevler);
+  ctx.gorevler = gorevler; // iş noktaları çay servisini buradan başlatır
+  window.__isNoktalari = ctx.isNoktalari; // deneme (araclar/is-noktasi-dene.mjs)
   // ---- 4x4 arazi aracı (kipler/arazi.js): başlangıç arabasının arkasında park, F ile bin; gece farları 4x4'e taşınır;
   //      kasaba arabasıyla çarpışma (iki araç birbirinin içinden geçmez). Işınlanma: ctx.arazi.konumla(x, z, yon) + kip.gec('arazi')
   // Garajda 4x4 seçilince renk ve plaka burada saklanır (kasaba arabasının kaydı ayrı: son seçilen otomobil açılışta ona döner)
@@ -1026,7 +1031,20 @@ async function basla() {
     const taksi = taksiKur(ctx, { sehir, yerler, bildir: (y) => oyunUi.bildir(y) });
     const tasima = tasimaKur(ctx, { yerler, bildir: (y) => oyunUi.bildir(y) });
     ctx.taksi = taksi; ctx.tasima = tasima;
-    window.__meslek = { ekonomi: ctx.ekonomi, taksi, tasima }; // deneme (araclar/meslek-dene.mjs)
+    window.__meslek = { ekonomi: ctx.ekonomi, taksi, tasima };
+    // ---- kasabada dört iş noktası: taksi durağı, çay ocağı, minibüs garajı, hal (bina ve yol dışında boş nokta; tahtalar hemen kurulur) ----
+    {
+      const IN = ctx.isNoktalari, boz = { dizin: d.dizin, zemin };
+      const kas = (id, ad, alt, yer, isler, yonHedef) => {
+        const p = yer.kesin ? yer : bosNokta(yer.x, yer.z, { ...boz, uzak: yer.uzak ?? 5 });
+        IN.ekle({ id: 'kasaba:' + id, tur: 'kasaba', ad, alt, x: p.x, z: p.z, yon: yer.kesin ? yer.yon : Math.atan2((yonHedef?.x ?? yer.x) - p.x, (yonHedef?.z ?? yer.z) - p.z), isler });
+        IN.yapiKur('kasaba:' + id);
+      };
+      kas('taksi', 'Taksi durağı', 'Kasaba · taksi işi', TAKSI_DURAGI, ['taksi'], TAKSI_DURAGI);
+      kas('cay', 'Çay ocağı', 'Iğdır yolu · çay servisi', CAY_ISTAHTASI, ['cay']);
+      const md = ctx.sofor?.durak?.(); if (md) kas('minibus', 'Minibüs garajı', 'Kasaba · yolcu seferi', { ...md, uzak: 11 }, ['yolcu'], md);
+      kas('hal', 'Hal', 'Çarşı · ürün taşıma', { x: -3950, z: -2880, uzak: 12 }, ['tasima'], { x: -3950, z: -2880 });
+    } // deneme (araclar/meslek-dene.mjs)
     const eskiRotaM = oyunUi.etkinRota;
     oyunUi.etkinRota = () => taksi.rota() ?? tasima.rota() ?? eskiRotaM();
     const kipGuncelleM = ctx.kip.guncelle.bind(ctx.kip);

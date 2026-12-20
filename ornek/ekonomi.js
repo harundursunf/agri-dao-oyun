@@ -155,6 +155,13 @@ export function ekonomiKur({ isler, kaydet = () => {}, bildir = () => {}, mevcut
       return `${t.ad} için ${api.ad(t.oner)} lazım · ${TL(f)} · ${eksik > 0 ? `eksik ${TL(eksik)}` : 'paran yetiyor'} · ${nereden} al`;
     },
     kilitBildir(is) { const m = api.kilitMesaji(is); if (m) bildir(m); return !m; }, // açıksa true; kilitliyse mesajı gösterir ve false
+    // iş noktalarının (is-noktasi.js) kilit cümlesi: "Bu iş için kamyonet lazım. Fiyatı 9.000 ₺, 3.400 ₺ daha biriktirmen gerek." Açıksa null
+    isMesaji(is) {
+      if (api.isAcikMi(is)) return null;
+      const t = IS_ARAC[is], f = api.fiyat(t.oner), eksik = Math.max(0, f - api.para());
+      const arac = api.ad(t.oner).split(' / ')[0].replace(/\s*\(.*\)/, '').toLocaleLowerCase('tr-TR');
+      return `Bu iş için ${arac} lazım. Fiyatı ${TL(f)}, ${eksik > 0 ? `${TL(eksik)} daha biriktirmen gerek.` : `paran yetiyor: ${ESYA[t.oner]?.nereden ?? "Garaj'dan (K)"} al.`}`;
+    },
     // telefon mağazası: araç dışı, mağazadan alınan eşyalar
     magaza: () => Object.entries(ESYA).filter(([, e]) => e.mag).map(([id, e]) => ({ id, ad: e.ad, fiyat: e.fiyat, sahip: api.sahipMi(id) })),
     isTablosu: () => Object.entries(IS_ARAC).map(([id, t]) => ({ id, ad: t.ad, gerekli: api.ad(t.oner), fiyat: api.fiyat(t.oner), acik: api.isAcikMi(id) })),

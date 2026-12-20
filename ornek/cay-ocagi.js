@@ -29,6 +29,9 @@ const YD = [(YOL_B[0] - YOL_A[0]) / _yl, (YOL_B[1] - YOL_A[1]) / _yl];       // 
 const DOGU = [-YD[1], YD[0]];                                                  // yolun doğu yanı
 const _t = (KOMOOT[0] - YOL_A[0]) * YD[0] + (KOMOOT[1] - YOL_A[1]) * YD[1];
 const YOL_P = [YOL_A[0] + YD[0] * _t, YOL_A[1] + YD[1] * _t];                 // Komoot'a en yakın yol noktası
+// iş tahtası (is-noktasi.js): ocağın güney (kasaba) yanında, yol kenarında; levha kasabadan gelen sürücüye ve yola dönük
+const _tf = Math.hypot(-DOGU[0] * 0.6 - YD[0] * 0.8, -DOGU[1] * 0.6 - YD[1] * 0.8);
+export const CAY_ISTAHTASI = { x: YOL_P[0] + DOGU[0] * 8.5 - YD[0] * 16, z: YOL_P[1] + DOGU[1] * 8.5 - YD[1] * 16, yon: Math.atan2((-DOGU[0] * 0.6 - YD[0] * 0.8) / _tf, (-DOGU[1] * 0.6 - YD[1] * 0.8) / _tf), kesin: true };
 export const CAY_OCAGI = {
   ad: 'Starbucks Doğubayazıt (04 Büfe)',
   x: YOL_P[0] + DOGU[0] * YOLDAN,

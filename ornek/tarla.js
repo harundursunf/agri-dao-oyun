@@ -730,9 +730,14 @@ export function tarlaKur(ctx = {}, sec = {}) {
           return `F · ${asamaMetin(p).yazi}`;
         },
         kosul: (c) => !c?.kip || c.kip.aktifAd === 'yaya' || c.kip.aktifAd === 'arac',
-        eylem: (c) => {
+        eylem: (c) => kayit.ciftciEylem(c),
+      }));
+      // çiftçiyle konuşma ve köy iş tahtası (is-noktasi.js) aynı işi başlatır; hedefIs verilirse tahtadaki satırla (tarla/hasat) aşama uyuşmalı
+      kayit.ciftciEylem = (c, hedefIs = null) => {
           const p = parseller[aktifIs?.koyId === koy.id ? (aktifIs.parselIdx ?? 0) : 0] ?? p0;
           const a = asamaMetin(p);
+          if (hedefIs === 'tarla' && a.kod === 'hasat') { bildir(`${koy.ad}: tarla olgun, şimdi hasat işi var (biçerdöver)`); return; }
+          if (hedefIs === 'hasat' && a.kod !== 'hasat') { bildir(`${koy.ad}: hasat için tarla henüz olgun değil`); return; }
           if (a.kod !== 'buyuyor' && c?.ekonomi && !c.ekonomi.kilitBildir(a.kod === 'hasat' ? 'hasat' : 'tarla')) return; // traktör / biçerdöver satın alınmadan iş alınmaz (fiyat ve eksik para yazılır)
           isiBaslat(kayit, p.index);
           const tur = c?.d?.araba?.tur;
@@ -749,8 +754,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
             else if (!takiliAlet) bildir(`"${koy.ad}: Tarlamı sürer misin?" — Yandaki Pulluk'u F ile tak, V ile indir!`);
             else bildir(`${koy.ad} tarlası (${p.donum} dönüm): V ile aleti indirip sür!`);
           }
-        },
-      }));
+      };
 
       // Park edilmiş römorkta biçerdöver tahıl boşaltma etkileşimi
       etkIds.push(ctx.etkilesim.ekle({
@@ -1418,5 +1422,14 @@ export function tarlaKur(ctx = {}, sec = {}) {
     tahilBosalt,
     parselOlgunlastir,
     koyYukle,
+    // köy iş tahtasından (is-noktasi.js) tarla / hasat işi: köyün tarlası yüklü değilse yüklenir, çiftçiyle konuşmayla aynı iş başlar
+    koyIsiBaslat(koyId, hedefIs = null) {
+      const koy = ctx?.koyler?.koyler?.find((q) => q.id === koyId);
+      if (!koy) return false;
+      const k = koyYukle(koy);
+      if (!k?.ciftciEylem) { bildir(`${koy.ad}: çevrede işlenecek tarla yok`); return false; }
+      k.ciftciEylem(ctx, hedefIs);
+      return true;
+    },
   };
 }
