@@ -21,7 +21,7 @@ try {
   const hatalar = [];
   s.on('pageerror', (e) => hatalar.push(`pageerror: ${e.message}`));
   s.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) hatalar.push(`console: ${m.text().slice(0, 240)}`); });
-  await s.goto(`http://localhost:${PORT}/?saat=13${EK ? '&' + EK.replace(/^\?/, '') : ''}`);
+  await s.goto(`http://localhost:${PORT}/?saat=13&hepsiacik${EK ? '&' + EK.replace(/^\?/, '') : ''}`); // hepsiacik: 4x4 artık paralı; deneme sürüşü sınar, satın almayı değil
   await s.waitForFunction(() => window.__oyun && window.__arazi, null, { timeout: 150000 });
   await bekle(800);
   const b = s.locator('button', { hasText: /Başla|Oyna|Devam/ }).first();
@@ -180,7 +180,7 @@ try {
 
   // 9) kabin kamerası (C üç kez → Kabin), toprakta sürerken; gövdenin yatışı makul olmalı
   await basla('toprak', 0);
-  for (let i = 0; i < 3; i++) { await s.keyboard.press('KeyC'); await bekle(120); }
+  for (let i = 0; i < 4; i++) { await s.keyboard.press('KeyC'); await bekle(120); } // Çapraz → Yakın → Geniş → Yüksek → Kabin
   await s.keyboard.down('KeyW'); await bekle(1800);
   const kab = await durum();
   await foto('5-kabin.png');

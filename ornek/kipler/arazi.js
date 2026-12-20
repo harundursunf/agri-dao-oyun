@@ -1,6 +1,6 @@
 // Arazi kipi (4x4): AraziSurus (dört teker ayrı yaylı süspansiyon, zemine göre tutunma, çamurda patinaj ve batma, 4H/4L),
 // kodla pikap modeli, çamur fışkırması ve toprak yolda toz bulutu, gövdede biriken (kuru zeminde yavaşça kuruyup azalan) çamur,
-// kalın dizel motor + çakıl/çamur sesleri, süspansiyon tampon gümlemesi, dört kamera (Yakın, Geniş, Yüksek, Kabin).
+// kalın dizel motor + çakıl/çamur sesleri, süspansiyon tampon gümlemesi, beş kamera (Çapraz, Yakın, Geniş, Yüksek, Kabin).
 // Tuşlar: WASD, Boşluk el freni, L 4L/4H (yavaşken), F in, C kamera, R çamurdan kurtar (son sağlam yere geri al).
 // Dışa açık: konumla(x, z, yon) (ışınlanma ve park), engelCoz(surus) (kasaba arabasıyla çarpışma), farlariAl(spotlar).
 import * as THREE from '../lib/three.module.js';
@@ -22,7 +22,10 @@ import { yukDefteri } from '../kis-fizik.js'; // kış işlerinin yükü (erzak,
 // Takip kameraları alçak ve yakın (araç ekranı doldurur, ufuk görünür): zeminden en az yerPay yükseklikte, hızlanınca geri
 // çekilir (hizCek + yay gecikmesi: 70 km/sa'te ~3 m), araca enYakin'dan fazla yaklaşmaz, aradaki sırt aracı örtmez. Fare
 // tekeri mesafeyi ayarlar (×0,55–2,2).
+// Çapraz (varsayılan; kullanıcı isteği: örnek oyundaki açı): sağ arkadan, yüksekten; aracın arkası, yanı ve tavanı görünür,
+// yol önde sağa doğru uzanır, araç ekranın ortasının biraz sağında ve altında durur. C ile öbür kameralara geçilir.
 const KAMERALAR = [
+  { ad: 'Çapraz', geri: 7.8, yuk: 3.8, aci: 0.6, bakIleri: 4.0, bakYuk: 1.4, bakYan: 1.2, yerPay: 1.2, hizCek: 0.1, yay: 1.8, enYakin: 4.6, araziGor: true },
   { ad: 'Yakın', geri: 7.4, yuk: 2.35, bakIleri: 3.2, bakYuk: 1.25, yerPay: 0.75, hizCek: 0.1, yay: 1.8, enYakin: 4.3, araziGor: true },
   { ad: 'Geniş', geri: 12.5, yuk: 4.0, bakIleri: 5.0, bakYuk: 1.5, yerPay: 0.9, hizCek: 0.1, yay: 1.6, enYakin: 4.6, araziGor: true },
   { ad: 'Yüksek', geri: 46, yuk: 32, bakIleri: 8, bakYuk: 2.0 },
