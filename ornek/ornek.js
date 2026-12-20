@@ -50,6 +50,7 @@ import { garajKur, garajKayitOku } from './garaj.js';
 import { ekonomiKur } from './ekonomi.js';
 import { taksiKur } from './taksi.js';
 import { tasimaKur } from './tasima.js';
+import { erzakKur } from './erzak.js';
 import { isNoktalariKur, bosNokta } from './is-noktasi.js';
 import { aracModeliOlustur, aracBilgiAl } from './araclar-modeller.js';
 import { galeriKur, TAKSI_DURAGI } from './galeri.js';
@@ -1036,7 +1037,7 @@ async function basla() {
     {
       const IN = ctx.isNoktalari, boz = { dizin: d.dizin, zemin };
       const kas = (id, ad, alt, yer, isler, yonHedef) => {
-        const p = yer.kesin ? yer : bosNokta(yer.x, yer.z, { ...boz, uzak: yer.uzak ?? 5 });
+        const p = yer.kesin ? yer : bosNokta(yer.x, yer.z, { ...boz, uzak: yer.uzak ?? 5, enCok: yer.enCok ?? 40, yolaYakin: yer.yolaYakin ?? 0 });
         IN.ekle({ id: 'kasaba:' + id, tur: 'kasaba', ad, alt, x: p.x, z: p.z, yon: yer.kesin ? yer.yon : Math.atan2((yonHedef?.x ?? yer.x) - p.x, (yonHedef?.z ?? yer.z) - p.z), isler });
         IN.yapiKur('kasaba:' + id);
       };
@@ -1044,11 +1045,16 @@ async function basla() {
       kas('cay', 'Çay ocağı', 'Iğdır yolu · çay servisi', CAY_ISTAHTASI, ['cay']);
       const md = ctx.sofor?.durak?.(); if (md) kas('minibus', 'Minibüs garajı', 'Kasaba · yolcu seferi', { ...md, uzak: 11 }, ['yolcu'], md);
       kas('hal', 'Hal', 'Çarşı · ürün taşıma', { x: -3950, z: -2880, uzak: 12 }, ['tasima'], { x: -3950, z: -2880 });
+      kas('kis', 'Kış deposu', 'Çarşı · kış erzağı (4x4, yalnız kışın)', { x: -3950, z: -2880, uzak: 24, enCok: 90, yolaYakin: 7 }, ['kis'], { x: -3950, z: -2880 }); // erzak.js: 4x4 tahtanın yanında durabilsin diye yola en çok 7 m
     } // deneme (araclar/meslek-dene.mjs)
+    // kış erzağı (erzak.js, 4x4): depodan dağ köyüne erzak, odun, ilaç
+    const erzak = erzakKur(ctx, { bildir: (y) => oyunUi.bildir(y) });
+    ctx.erzak = erzak; erzak.depoKur();
+    window.__erzak = erzak; // deneme (araclar/erzak-dene.mjs)
     const eskiRotaM = oyunUi.etkinRota;
-    oyunUi.etkinRota = () => taksi.rota() ?? tasima.rota() ?? eskiRotaM();
+    oyunUi.etkinRota = () => taksi.rota() ?? tasima.rota() ?? erzak.rota() ?? eskiRotaM();
     const kipGuncelleM = ctx.kip.guncelle.bind(ctx.kip);
-    ctx.kip.guncelle = (dt) => { kipGuncelleM(dt); taksi.guncelle(dt); tasima.guncelle(dt); };
+    ctx.kip.guncelle = (dt) => { kipGuncelleM(dt); taksi.guncelle(dt); tasima.guncelle(dt); erzak.guncelle(dt); };
   }
   console.timeEnd('arayuz');
   acilisIsaret('arayuz');

@@ -17,6 +17,7 @@ import { camCamurKur } from '../cam-camur.js'; // ön cama çarpan çamur, silec
 import { ezilenZeminKur } from '../ezilen-zemin.js'; // tekerin gömüldüğü ezilen kar/çamur katmanı (oluk, yanlarda kabarma)
 import { ayakIziKur } from '../av-ayakizi.js'; // teker izleri (çamurda oluk, karda iz, toprakta hafif; çamurlu teker asfalta iz taşır)
 import { karTozuKur } from '../kar-tozu.js'; // karda tekerlerin kaldırdığı yumuşak, ışık alan kar bulutu
+import { yukDefteri } from '../kis-fizik.js'; // kış işlerinin yükü (erzak, çekilen araba): kütle/güç ayarı, fizik kodu değişmez
 
 // Takip kameraları alçak ve yakın (araç ekranı doldurur, ufuk görünür): zeminden en az yerPay yükseklikte, hızlanınca geri
 // çekilir (hizCek + yay gecikmesi: 70 km/sa'te ~3 m), araca enYakin'dan fazla yaklaşmaz, aradaki sırt aracı örtmez. Fare
@@ -107,6 +108,8 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
   const s = new AraziSurus(zemin, d.dizin, bas);
   const model = aracModeliOlustur('kesif', { mobil, ...(renk ? { renk } : {}), ...(plaka ? { plaka } : {}) });
   s.oz.R = model.R ?? s.oz.R; // fizikte teker yarıçapı modelinkiyle aynı (yeni gövde 0,43; eski 0,40)
+  const yuk = yukDefteri(s.oz); // erzak.js, kurtarma.js: yukAyarla(kaynak, kg)
+  const fOzel = []; // F'yi geçici olarak üstlenen işler (teslim, yükleme): f(c) → { yazi, eylem } | null; ilk dolu olan geçer, yoksa F inmek
   sahne.add(model.grup);
   aracKaynagiEkle((cb) => { if (model.grup.visible) cb(model.grup); });
   const tozP = katmanKur(mobil ? 36 : 90, '#b9a585', mobil ? 2.1 : 1.7, -0.25, true);
@@ -127,6 +130,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
   const SPOT = { sonum: 1.0, kisa: 60, uzun: 95, led: 110 }; // far gücü: ışık uzaklıkla yavaş söner (arac-isiklari.js)
   const _K = {};
   const kam = surusKamerasiKur(); // ortak sürüş kamerası (kabin.js): yaylı takip, sarsıntı, kabin baş hareketleri
+  let sonTampon = 0; // bu karede süspansiyonun tampona vuruşu (0–1)
   let kir = 0, toz = 0, darbeBekle = 0, kurtarBekle = 0, guvenliSure = 0, karArac = 0, suBekle = 0, oncekiSu = false;
   let karTeker = 0, karSicrama = 0, kardaTeker = 0; // karda sürüş: dişe dolan ve alt gövdeye sıçrayan kar; kalın kara basan teker oranı
   const guvenli = []; // çamurda değilken her saniye kaydedilen konumlar (R ile kurtarma)
@@ -182,6 +186,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
     }
   };
 
+  const fOzelBul = (c) => { for (const f of fOzel) { const o = f(c); if (o) return o; } return null; };
   // etkileşimler: yayayken bin, 4x4'teyken (yavaşken) in
   ctx.etkilesim.ekle({
     id: 'arazi-bin', x: () => s.x, z: () => s.z, r: 4.6,
@@ -190,9 +195,11 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
     eylem: (c) => { if (c.ekonomi && !c.ekonomi.kilitBildir('kis')) return; aSes.baslat(); if (aSes.hazir) aSes.kapi(false); else c.ses.kapiSesi(false); c.kip.gec('arazi'); },
   });
   ctx.etkilesim.ekle({
-    id: 'arazi-in', x: () => s.x, z: () => s.z, r: 6, yazi: "F · 4x4'ten in",
+    id: 'arazi-in', x: () => s.x, z: () => s.z, r: 6,
+    yazi: (c) => fOzelBul(c)?.yazi ?? "F · 4x4'ten in",
     kosul: (c) => c.kip.aktifAd === 'arazi' && Math.abs(s.hiz) < 5.5,
     eylem: (c) => {
+      const oz = fOzelBul(c); if (oz) { oz.eylem(c); return; }
       s.hiz = 0; s.yanalHiz = 0; s.kayma = 0;
       if (aSes.hazir) aSes.kapi(true); else c.ses.kapiSesi(true);
       const fx = Math.sin(s.yon), fz = Math.cos(s.yon), lx = fz, lz = -fx;
@@ -365,6 +372,10 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
     konumla,
     engelCoz,
     farlariAl(liste) { farlar = liste; },
+    yukAyarla: (kaynak, kg) => yuk.ayarla(kaynak, kg), // kış işleri: yük kaynağı → kg (toplam kütle; 0 kaldırır)
+    get yuk() { return yuk.toplam(); },
+    get tampon() { return ctx.kip.aktifAd === 'arazi' ? sonTampon : 0; }, // bu karenin tampon vuruşu (yük düşürme)
+    fOzelEkle(f) { fOzel.push(f); }, // F'yi geçici olarak üstlenen iş (yük boşaltma gibi)
     get l4() { return s.l4; },
     get ledBar() { return ledBar; },
     get kir() { return kir; },
@@ -463,6 +474,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
       oncekiSu = suda;
       darbeBekle = Math.max(0, darbeBekle - dt);
       if (s.darbe > 0.05 && darbeBekle === 0) { c.ses.suspansiyonDarbe?.(s.darbe); darbeBekle = 0.22; }
+      sonTampon = s.darbe; // erzak.js yük düşürme ölçüsü okur (kis-fizik.js sarsintiOlcer)
       s.darbe = 0;
     },
 

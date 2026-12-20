@@ -9,6 +9,7 @@ import * as THREE from './lib/three.module.js';
 import { IS_ARAC } from './ekonomi.js';
 import { GOREV_LISTE } from './gorevler.js';
 import { TL } from './meslek-ortak.js';
+import { yolKm, erzakUcret, ILAC_PRIM } from './kis-fizik.js';
 
 const CARSI = { x: -3950, z: -2880 }; // tasima.js ile aynı: çarşı (teslim noktası)
 const GEREKEN_YAKINLIK = 16; // pano açıkken bu kadar uzaklaşınca kapanır (m)
@@ -21,6 +22,11 @@ const tasimaUcret = (n) => {
   const t = (kg) => Math.round((150 + 42 * km + kg * 0.12) / 5) * 5;
   return km == null ? 'sefer başı ~400–900 ₺' : `sefer başı ~${TL(t(500))}–${TL(t(900))}`;
 };
+const kisUcret = (n) => { // erzak.js: (500 ₺ + 80 ₺ × yol km) × tür; depo çarşıda (hal yanı)
+  if (n?.tur !== 'koy') return 'köye göre ~1.300–4.500 ₺ (500 ₺ + 80 ₺/km)';
+  const km = yolKm(CARSI.x, CARSI.z, n.x, n.z);
+  return `~${TL(erzakUcret(km, 'erzak'))}–${TL(erzakUcret(km, 'ilac') * ILAC_PRIM)}`;
+};
 export const IS_BILGI = {
   taksi: { ad: 'Taksi', ikon: '🚕', ucret: () => 'açılış 30 ₺ + 26 ₺/km (yeni taksiyle 45 ₺ + 40 ₺/km)', gerekli: () => 'Taksi ya da eski taksi (sedan)', nasil: 'Taksiye bin; kaldırımda el kaldıranı al' },
   cay: { ad: 'Çay ocağı servisi', ikon: '🍵', ucret: () => `${TL(caySonuc())} (tepsiyle 3 dükkân)`, gerekli: () => 'araç gerekmez, yürüyerek', nasil: 'Yürüyerek tepsiyle çay götür; koşarsan dökülür' },
@@ -29,7 +35,8 @@ export const IS_BILGI = {
   hasat: { ad: 'Hasat', ikon: '🌾', ucret: () => 'hasat primi 180–540 ₺ + tahıl satışı', nasil: 'Biçerdöverle olgun tarlayı biç, römorka boşalt' },
   yolcu: { ad: 'Köy yolcu seferi', ikon: '🚐', ucret: () => 'yolcu başı 30 ₺ + 9 ₺/km', nasil: 'Minibüsle durakta yolcu al, köylere bırak' },
   av: { ad: 'Av', ikon: '🎯', ucret: () => 'avı Av Bayii’ne satarsın', nasil: 'Tüfekle Yiğityatağı av sahasına çık' },
-  kis: { ad: 'Kış erzağı', ikon: '❄️', ucret: () => 'yakında', yakinda: true, nasil: 'Kışın yolu kapanan köye erzak, odun, ilaç (4x4)' },
+  kis: { ad: 'Kış erzağı', ikon: '❄️', mevsim: 'kis', ucret: kisUcret,
+    nasil: (n) => (n?.tur === 'koy' ? 'Erzak, odun ya da ilaç kasabadaki Kış deposunda 4x4’e yüklenir, bu tahtaya teslim edilir' : '4x4’e erzak, odun ya da ilaç yükle; karla kapanan dağ köyünün tahtasına götür') },
 };
 
 // ---- ortak geometri ve malzeme ----
@@ -80,12 +87,14 @@ function levhaDokusu(ad) {
   _doku.set(anahtar, t); return t;
 }
 
-// bina ve yol dışında boş bir nokta (kasaba noktaları için): (x,z) çevresinde halkalar
-export function bosNokta(x, z, { dizin, zemin, uzak = 5, enCok = 40 } = {}) {
+// bina ve yol dışında boş bir nokta (kasaba noktaları için): (x,z) çevresinde halkalar. yolaYakin (m): araçla gelinen iş
+// (kış deposu) için yol en çok bu kadar uzakta olmalı (araç tahtanın yanında durabilsin)
+export function bosNokta(x, z, { dizin, zemin, uzak = 5, enCok = 40, yolaYakin = 0 } = {}) {
   const bos = (px, pz) => ![[0, 0], [2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]].some(([a, b]) => dizin?.icinde?.(px + a, pz + b) || zemin?.yolUstunde?.(px + a, pz + b));
+  const yolVar = (px, pz) => { for (let r = 3; r <= yolaYakin; r += 1.5) for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; if (zemin?.yolUstunde?.(px + Math.cos(a) * r, pz + Math.sin(a) * r)) return true; } return false; };
   for (let r = uzak; r <= enCok; r += 2.5) for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2 + r * 0.41, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-    if (bos(px, pz)) return { x: px, z: pz };
+    if (bos(px, pz) && (!yolaYakin || yolVar(px, pz))) return { x: px, z: pz };
   }
   return { x, z };
 }
@@ -100,12 +109,13 @@ export function isNoktalariKur(ctx, { sahne, zemin, mobil = false, bildir = () =
   function satir(n, is) {
     const b = IS_BILGI[is]; if (!b) return null;
     const e = E(), t = IS_ARAC[is];
-    const acik = !b.yakinda && (!e || e.isAcikMi(is));
+    const aracVar = !e || e.isAcikMi(is), mevsimDisi = !!b.mevsim && (ctx.hava?.durum?.()?.mevsim ?? b.mevsim) !== b.mevsim; // kış erzağı yalnız kışın
+    const acik = !b.yakinda && aracVar && !mevsimDisi;
     return {
-      is, ad: b.ad, ikon: b.ikon, ucret: b.ucret(n), nasil: b.nasil, yakinda: !!b.yakinda, acik,
+      is, ad: b.ad, ikon: b.ikon, ucret: b.ucret(n), nasil: typeof b.nasil === 'function' ? b.nasil(n) : b.nasil, yakinda: !!b.yakinda, acik,
       gerekli: b.gerekli ? b.gerekli() : t && e ? e.ad(t.oner) : null,
       fiyat: t && e ? e.fiyat(t.oner) : null,
-      mesaj: acik || b.yakinda ? null : e?.isMesaji?.(is) ?? null,
+      mesaj: acik || b.yakinda ? null : [mevsimDisi ? 'Yalnız kışın açılır (yollar karla kapanınca; başlangıçta mevsimi Kış seçebilirsin).' : null, aracVar ? null : e?.isMesaji?.(is) ?? null].filter(Boolean).join(' ') || null,
     };
   }
   const satirlar = (n) => n.isler.map((is) => satir(n, is)).filter(Boolean);
@@ -130,6 +140,7 @@ export function isNoktalariKur(ctx, { sahne, zemin, mobil = false, bildir = () =
     hasat: (n) => ctx.tarla?.koyIsiBaslat?.(n.koyId, 'hasat'),
     av: () => ctx.avaCik?.(),
     cay: () => ctx.gorevler?.baslat?.('cay'),
+    kis: (n) => ctx.erzak?.isAc?.(n), // erzak.js: depo siparişleri açar; köy tahtası depoya yön verir
   };
   function baslat(n, is) {
     const s = satir(n, is); if (!s) return false;
