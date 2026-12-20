@@ -561,6 +561,12 @@ async function basla() {
   ctx.kip = kipYoneticisiKur(ctx);
   ctx.yolAgi = yolAgiKur(ctx, { sehir }); // ortak yol ağı + A* (yol tarifi, harita, şoförlük, taksi)
   window.__yolAgi = ctx.yolAgi; // deneme
+  // ilçenin girişi (giris.js) bitince: ilk iş için taksi durağına yol tarifi
+  const ilkIsYonlendir = () => {
+    const n = ctx.isNoktalari?.noktalar().find((q) => q.tur === 'kasaba' && q.isler.includes('taksi'));
+    if (n) ctx.nav?.hedefAyarla({ x: n.x, z: n.z, ad: n.ad });
+    oyunUi.bildir('İlk iş: taksi durağı. Yol tarifini izle; öbür işler telefonda (İşler).');
+  };
   ctx.nav = navigasyonKur(ctx, { bildir: (y) => oyunUi.bildir(y) }); // yol tarifi: haritadan hedef, rota, yön kartı, 3B ok şeridi
   window.__nav = ctx.nav;
   // telefon günlüğü (bilgisayardaki sunucuya ölçüm/donma/hata) ve ?canli ile kod değişince kendiliğinden yenileme
@@ -858,7 +864,7 @@ async function basla() {
   const isler = new IsYoneticisi(d, { yollar: sehir.yollar });
   const oyunUi = oyunUiKur(ctx, {
     isler, stiller: STILLER, aktifStil: STIL, zaman, mevsim: MEVSIM, hava: HAVA, kalite: KALITE, meta, ses, kayit, yollar: sehir.yollar,
-    onBasla: (secim) => { baslangicUygula(secim); ses.baslat(); AYAR.arkaBekle = performance.now() + 1500; if (secim?.av) avaCikKontrollu(); }, // Başla'dan sonraki 1,5 sn arka plan işleri bekler (geçiş akıcı); menüde "Ava çık" seçildiyse av sahası
+    onBasla: (secim) => { baslangicUygula(secim); ses.baslat(); AYAR.arkaBekle = performance.now() + 1500; if (secim?.av) avaCikKontrollu(); if (secim?.ilkGiris) ilkIsYonlendir(); }, // Başla'dan sonraki 1,5 sn arka plan işleri bekler (geçiş akıcı); menüde "Ava çık" seçildiyse av sahası
   });
   const gorevler = gorevYoneticisiKur(ctx, {
     isler, zaman,
