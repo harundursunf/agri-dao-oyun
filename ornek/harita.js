@@ -39,8 +39,8 @@ const YER_TUR = {
   'turizm:viewpoint': ['👁', 'yer', 'Seyir noktası'], 'turizm:attraction': ['★', 'yer', 'Gezi yeri'], 'tarihi:castle': ['♜', 'yer', 'Kale'], 'tarihi:tomb': ['◆', 'yer', 'Türbe'], 'tarihi:ruins': ['◆', 'yer', 'Kalıntı'],
 };
 const yerTur = (t) => YER_TUR[t] ?? (t?.startsWith('dukkan:') ? ['🛒', 'yer', 'Dükkân'] : t?.startsWith('bos:') ? ['🌳', 'yer', 'Park / alan'] : t?.startsWith('turizm:') ? ['★', 'yer', 'Gezi'] : t?.startsWith('hizmet:') ? ['•', 'yer', 'Hizmet'] : null);
-const KATMAN_VARSAYILAN = { yollar: true, binalar: true, koyler: true, duraklar: true, tarla: true, yerler: true, benzin: true, araclar: true };
-const KATMAN_AD = { yollar: 'Yollar', binalar: 'Binalar', koyler: 'Köyler', duraklar: 'Duraklar', tarla: 'Tarla işleri', yerler: 'Dükkân, hizmet, gezi', benzin: 'Benzinlik', araclar: 'Araçlar' };
+const KATMAN_VARSAYILAN = { yollar: true, binalar: true, koyler: true, duraklar: true, tarla: true, isler: true, yerler: true, benzin: true, araclar: true };
+const KATMAN_AD = { yollar: 'Yollar', binalar: 'Binalar', koyler: 'Köyler', duraklar: 'Duraklar', tarla: 'Tarla işleri', isler: 'İş yerleri', yerler: 'Dükkân, hizmet, gezi', benzin: 'Benzinlik', araclar: 'Araçlar' };
 const TL = (v) => `${Math.round(v || 0).toLocaleString('tr-TR')} ₺`;
 const MESAFE = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(m)} m`);
 const kucuk = (s) => String(s ?? '').toLocaleLowerCase('tr-TR');
@@ -228,7 +228,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
   const araziVar = () => !!ctx.arazi && (!ctx.ekonomi || ctx.ekonomi.sahipMi('kesif')); // 4x4 satın alınmadıysa yolculuk 4x4 ile yapılamaz
   function git(durak) { // ışınlanma (şimdiki gibi): köy, durak, minibüs durağı
     if (durak.sofor && ctx.sofor) {
-      if (ctx.ekonomi?.kilitBildir('yolcu') === false) isinlan(durak, 'yaya'); // minibüs satın alınmadan binilmez: durağa yürüyerek git (fiyat bildirilir)
+      if (ctx.ekonomi?.isBildir('yolcu') === false) isinlan(durak, 'yaya'); // minibüs satın alınmadan binilmez: durağa yürüyerek git (fiyat bildirilir)
       else ctx.sofor.minibuseBin();
       kapat(); return;
     }
@@ -264,6 +264,11 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     kapat();
   }
   const durakSecim = (d) => ({ tur: 'durak', ad: d.ad, alt: d.not, x: d.x, z: d.z, av: !!d.av, isinla: () => git(d) });
+  const isSecim = (n) => { // iş noktası: ücret ve gereken araç özeti; ışınlan → tahtanın önüne yaya
+    const y = n.yon ?? 0, ox = n.x + Math.sin(y) * 3.6, oz = n.z + Math.cos(y) * 3.6;
+    const alt = ctx.isNoktalari.satirlar(n).map((s) => `${s.ikon} ${s.ad}${s.acik ? '' : s.yakinda ? ' (yakında)' : ' 🔒'}`).join(' · ');
+    return { tur: 'is', ad: `📋 ${n.ad}`, alt, x: n.x, z: n.z, hedef: { x: ox, z: oz }, isinla: () => git({ id: 'is:' + n.id, ad: n.ad, x: ox, z: oz, yon: y + Math.PI }) };
+  };
   const koySecim = (k) => { const dur = k.durak(); return { tur: 'koy', ad: k.ad, alt: `${k.tur === 'village' ? 'Köy' : 'Mezra'} · ${k.bina} yapı`, x: k.x, z: k.z, hedef: { x: dur.x, z: dur.z }, isinla: () => git(koyDuragi(k)) }; };
   const yerSecim = (y) => ({ tur: 'yer', ad: y.ad, alt: y.s[2], x: y.x, z: y.z });
   // tarla işleri (Gemini'nin tarla modülü: ctx.tarla.isler() → yüklü köylerdeki işler)
@@ -367,6 +372,15 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
       g.fillStyle = d.av ? '#3f7a32' : d.sofor ? '#2f8fd6' : d.tesis ? '#7ec850' : d.arac ? '#e2b74a' : '#e05c22'; g.strokeStyle = '#2b211a'; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 6, 0, Math.PI * 2); g.fill(); g.stroke();
       yaziKoy((d.sofor ? '🚐 ' : d.av ? '🎯 ' : d.id === 'galeri' ? '🚗 ' : d.id === 'taksi' ? '🚕 ' : d.id === 'avbayi' ? '🦌 ' : '') + d.ad.replace('Ağrı Dağı ', ''), px + 9, py + 4, '600 11px Barlow SC, system-ui, sans-serif', '#fff9ec', !!d.sofor); // çakışan durak adı gizlenir (nokta kalır)
     }
+    // iş yerleri (is-noktasi.js): kasabada dört nokta her zaman, köy tahtaları yakınlaşınca; işi açık olmayan soluk
+    if (katman.isler && ctx.isNoktalari) for (const n of ctx.isNoktalari.noktalar()) {
+      if (n.tur === 'koy' && mpp > 60) continue;
+      const [px, py] = cevir(n.x, n.z); if (px < -20 || py < -20 || px > Wc + 20 || py > Hc + 20) continue;
+      g.globalAlpha = ctx.isNoktalari.acikMi(n) ? 1 : 0.45;
+      g.fillStyle = '#f2c230'; g.strokeStyle = '#2b211a'; g.lineWidth = 2; g.beginPath(); g.rect(px - 5, py - 5, 10, 10); g.fill(); g.stroke();
+      if (n.tur === 'kasaba' || mpp < 14) yaziKoy('📋 ' + n.ad, px + 9, py + 4, '600 11px Barlow SC, system-ui, sans-serif', '#fff9ec', n.tur === 'kasaba');
+      g.globalAlpha = 1;
+    }
     // at yeri (Eli at çiftliği) simgesi
     if (katman.duraklar) { const [px, py] = cevir(AT_YERI.eliYemlik.x, AT_YERI.eliYemlik.z); if (mpp < 30) yaziKoy('🐎 At çiftliği', px + 8, py + 18, '600 11px Barlow SC, system-ui, sans-serif', '#fff9ec'); }
     // köyler
@@ -421,6 +435,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     let en = null, enD = 16;
     const dene = (x, z, s, r = 16) => { const [px, py] = cevir(x, z), d = Math.hypot(px - mx, py - my); if (d < Math.min(enD, r)) { enD = d; en = s; } };
     if (katman.duraklar) for (const d of duraklar()) dene(d.x, d.z, () => durakSecim(d));
+    if (katman.isler && ctx.isNoktalari) for (const n of ctx.isNoktalari.noktalar()) if (n.tur === 'kasaba' || mpp < 60) dene(n.x, n.z, () => isSecim(n), 12);
     if (katman.koyler) for (const k of ctx.koyler?.liste ?? []) dene(k.x, k.z, () => koySecim(k), 12);
     if (katman.tarla && mpp < 80) for (const t of tarlaIsleri()) dene(t.x, t.z, () => tarlaSecim(t), 13);
     if (katman.benzin && mpp < 45) for (const y of benzinlikler) dene(y.x, y.z, () => yerSecim(y), 12);
@@ -502,5 +517,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     ara: (q) => { ara.value = q; listeKur(); return [...listeEl.querySelectorAll('.durakBtn b')].map((b) => b.textContent); },
     ayrintiHazir: () => !!ayrinti && !ayrintiIs,
   };
-  return { acikMi: () => acik, ac, kapat, acKapa };
+  // telefon İşler ekranından: haritayı iş noktasına getirip seçer
+  function noktaGoster(id) { const n = ctx.isNoktalari?.bul(id); if (!n) return false; if (!acik) ac(); sec(isSecim(n), true); return true; }
+  return { acikMi: () => acik, ac, kapat, acKapa, noktaGoster };
 }

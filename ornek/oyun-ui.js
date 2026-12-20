@@ -330,6 +330,22 @@ export function oyunUiKur(ctx, {
   let telAcik = false;
   let aktifSekme = 'isler';
   let mevcutTeklifler = [];
+  // ---- İş yerleri (is-noktasi.js): hangi köyde / kasabada hangi iş, ücreti, gereken araç. İş burada alınmaz; iş yerinde (F) alınır ----
+  let isTumu = false;
+  const mesafeMetin = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(m)} m`);
+  function isYerleriHtml(k) {
+    const IN = ctx.isNoktalari; if (!IN) return '';
+    const liste = IN.liste(k.x, k.z), kasaba = liste.filter((n) => n.tur === 'kasaba'), koy = liste.filter((n) => n.tur === 'koy');
+    const goster = [...kasaba, ...(isTumu ? koy : koy.slice(0, 5))];
+    const kart = (n) => `
+      <div class="telKart">
+        <div class="telSatir"><b>📋 ${n.ad}</b><span>${mesafeMetin(n.uzaklik)}</span></div>
+        ${n.satirlar.map((s) => `<small style="display:block;margin-top:3px">${s.ikon} <b>${s.ad}</b> · ${s.ucret}${s.gerekli ? ` · ${s.gerekli}` : ''}${s.yakinda ? ' · <i>yakında</i>' : s.acik ? ' · <span style="color:#8fd18a">açık</span>' : `<br><span style="color:#ff9d8a">🔒 ${s.mesaj ?? ''}</span>`}</small>`).join('')}
+        <button type="button" class="telBtnAltin" data-harita="${n.id}" style="min-height:28px;padding:3px 12px;font-size:12px;margin-top:6px;width:auto">Haritada göster</button>
+      </div>`;
+    return `<div class="telUstBar"><span>İş yerleri · işi iş yerinde alırsın</span><button type="button" id="isTumBtn">${isTumu ? 'Yakındakiler' : `Hepsi (${koy.length} köy)`}</button></div>` + goster.map(kart).join('');
+  }
+  ctx.isNoktalari?.degisince(() => { if (telAcik && aktifSekme === 'isler' && !isler.etkin) sekmeCiz(); });
 
   function telefonKapat() {
     telAcik = false;
@@ -415,9 +431,11 @@ export function oyunUiKur(ctx, {
             <small>${t.yuk.ad} · ${t.mesafe} m · ~${t.dakikaBasi} ₺/dk · sana ${t.sanaUzaklik} m</small>
             <button type="button" class="telBtnAltin" data-al="${idx}">İşi al</button>
           </div>`).join('');
-        telIcerik.innerHTML =
-          `<div class="telUstBar"><span>Yakındaki işler</span><button type="button" id="teklifYenile">Yenile</button></div>` +
+        telIcerik.innerHTML = isYerleriHtml(ctx.kip.konum()) +
+          `<div class="telUstBar"><span>Kasaba kuryesi</span><button type="button" id="teklifYenile">Yenile</button></div>` +
           (kartlar || '<div class="telBos">Yakında uygun kurye işi bulunamadı. Çarşıya yaklaş!</div>');
+        $('isTumBtn')?.addEventListener('click', () => { isTumu = !isTumu; sekmeCiz(); });
+        for (const b of telIcerik.querySelectorAll('[data-harita]')) b.addEventListener('click', () => { telefonKapat(); ctx.harita?.noktaGoster?.(b.dataset.harita); });
         $('teklifYenile')?.addEventListener('click', () => {
           const k = ctx.kip.konum();
           mevcutTeklifler = isler.teklifler(k.x, k.z, 5);

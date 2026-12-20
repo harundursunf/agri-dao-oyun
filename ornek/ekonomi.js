@@ -155,6 +155,7 @@ export function ekonomiKur({ isler, kaydet = () => {}, bildir = () => {}, mevcut
       return `${t.ad} için ${api.ad(t.oner)} lazım · ${TL(f)} · ${eksik > 0 ? `eksik ${TL(eksik)}` : 'paran yetiyor'} · ${nereden} al`;
     },
     kilitBildir(is) { const m = api.kilitMesaji(is); if (m) bildir(m); return !m; }, // açıksa true; kilitliyse mesajı gösterir ve false
+    isBildir(is) { const m = api.isMesaji(is); if (m) bildir(m); return !m; }, // iş noktası cümlesiyle: açıksa true; kilitliyse cümleyi gösterir ve false
     // iş noktalarının (is-noktasi.js) kilit cümlesi: "Bu iş için kamyonet lazım. Fiyatı 9.000 ₺, 3.400 ₺ daha biriktirmen gerek." Açıksa null
     isMesaji(is) {
       if (api.isAcikMi(is)) return null;

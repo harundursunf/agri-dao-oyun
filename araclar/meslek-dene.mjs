@@ -38,6 +38,7 @@ try {
 
   // ---- taksi ----
   await s.evaluate(() => window.__garaj.aracUygula('taksi'));
+  await s.evaluate(() => window.__meslek.taksi.vardiyaAc()); // taksi durağındaki iş tahtasından Başla (is-noktasi.js)
   await s.evaluate((b) => window.__oyun.testGit(b.x, b.z, 'arac', b.yon), bas); await bekle(1500);
   let t = await s.evaluate(() => window.__meslek.taksi.durum());
   adim(t.aktif, 'taksi kipi açık (SERBEST)', `müşteri ${t.musteri.length}`);
@@ -62,6 +63,7 @@ try {
   const k0 = await s.evaluate(() => { const E = window.__meslek.ekonomi; const ok = E.satinAl('kamyonet'); return { ok, para: E.para() }; });
   adim(k0.ok, 'kamyonet satın alındı (9.000 ₺)', `bakiye ${k0.para}`);
   await s.evaluate(() => window.__garaj.aracUygula('kamyonet'));
+  await s.evaluate(() => window.__meslek.tasima.isAc()); // hal / köy iş tahtasından Başla (is-noktasi.js)
   await s.evaluate((b) => window.__oyun.testGit(b.x, b.z, 'arac', b.yon), bas); await bekle(2000);
   let q = await s.evaluate(() => window.__meslek.tasima.durum());
   adim(q.aktif && q.teklif?.length > 0, 'taşıma teklifleri', (q.teklif ?? []).map((x) => `${x.koy}: ${x.say} ${x.urun} → ${x.teslim} ~${x.ucret}`).join(' | '));

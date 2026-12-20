@@ -60,6 +60,7 @@ try {
   console.log('--- 2. eski taksi (sedan) ile taksi işi ---');
   const tur = await s.evaluate(() => window.__araba.tur);
   adim(tur === 'sedan', 'başlangıç aracı sedan', tur);
+  await s.evaluate(() => window.__meslek.taksi.vardiyaAc()); // taksi durağındaki iş tahtasından Başla (is-noktasi.js)
   await s.evaluate((b) => window.__oyun.testGit(b.x, b.z, 'arac', b.yon), bas); await bekle(1500);
   let t = await s.evaluate(() => window.__meslek.taksi.durum());
   adim(t.aktif, 'sedanla taksi işi açık (SERBEST)', `müşteri ${t.musteri.length}`);
@@ -146,8 +147,8 @@ try {
     await s.evaluate((p) => window.__oyun.testGit(p.x + 1.5, p.z + 1.5, 'yaya', 0), td.ciftciYer); await bekle(1500);
     adim(/F/.test(await s.evaluate(() => window.__oyun.etkilesim)), 'çiftçi yanında etkileşim ipucu var', await s.evaluate(() => window.__oyun.etkilesim));
     await s.keyboard.press('KeyF'); await bekle(500);
-    const t1 = await s.evaluate(() => window.__tarla.durum()), b1 = (await s.evaluate(() => window.__bildirimler)).filter((b) => /Tarla işi|Hasat/.test(b)).at(-1) ?? '';
-    adim(!t1.aktifIs && /Traktör|Biçerdöver/.test(b1) && /eksik/.test(b1), 'traktör yokken iş alınmaz, fiyat ve eksik para yazar', b1);
+    const t1 = await s.evaluate(() => window.__tarla.durum()), b1 = (await s.evaluate(() => window.__bildirimler)).filter((b) => /Bu iş için (traktör|biçerdöver)/.test(b)).at(-1) ?? '';
+    adim(!t1.aktifIs && /Bu iş için (traktör|biçerdöver) lazım\. Fiyatı/.test(b1) && /daha biriktirmen gerek/.test(b1), 'traktör yokken iş alınmaz, fiyat ve eksik para yazar', b1);
     await s.evaluate(() => { const E = window.__meslek.ekonomi; E.kazan(40000, 'deneme'); E.satinAl('traktor'); E.satinAl('bicerdover'); });
     await bekle(300); await s.keyboard.press('KeyF'); await bekle(500);
     const t2 = await s.evaluate(() => window.__tarla.durum());

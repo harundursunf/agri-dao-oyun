@@ -738,7 +738,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
           const a = asamaMetin(p);
           if (hedefIs === 'tarla' && a.kod === 'hasat') { bildir(`${koy.ad}: tarla olgun, şimdi hasat işi var (biçerdöver)`); return; }
           if (hedefIs === 'hasat' && a.kod !== 'hasat') { bildir(`${koy.ad}: hasat için tarla henüz olgun değil`); return; }
-          if (a.kod !== 'buyuyor' && c?.ekonomi && !c.ekonomi.kilitBildir(a.kod === 'hasat' ? 'hasat' : 'tarla')) return; // traktör / biçerdöver satın alınmadan iş alınmaz (fiyat ve eksik para yazılır)
+          if (a.kod !== 'buyuyor' && c?.ekonomi && !c.ekonomi.isBildir(a.kod === 'hasat' ? 'hasat' : 'tarla')) return; // traktör / biçerdöver satın alınmadan iş alınmaz (fiyat ve eksik para yazılır)
           isiBaslat(kayit, p.index);
           const tur = c?.d?.araba?.tur;
           if (a.kod === 'hasat') {
