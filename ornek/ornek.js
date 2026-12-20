@@ -896,6 +896,14 @@ async function basla() {
   let garaj = null;
   // ---- Ekonomi (ekonomi.js): para (isler.para), araç sahipliği ve fiyatlar; garaj, taksi ve taşıma kullanır ----
   ctx.ekonomi = ekonomiKur({ isler, kaydet: () => oyunUi.kaydet(), bildir: (y) => oyunUi.bildir(y), mevcutTur: garajKayitOku()?.tur });
+  // GEÇİCİ DENEME PARASI (2026-12-20, kullanıcı istedi; sonra kaldırılacak: bellek notu "gecici-deneme-parasi").
+  // Yalnız bu bilgisayarda ve ev ağında (localhost, 192.168.*, 10.*, 172.16–31.*): her açılışta bakiye 1.000.000 ₺'ye tamamlanır
+  // (kazanç türü 'deneme'; kaldırırken kayıttan bu kadar düşülebilir). ?denemeparasiz ile kapalı açılır (denemeler 0 ₺ ister).
+  {
+    const h = location.hostname, yerel = h === 'localhost' || h === '127.0.0.1' || /^(192\.168|10)\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+    const DENEME_PARA = 1_000_000, eksik = DENEME_PARA - ctx.ekonomi.para();
+    if (yerel && !P.has('denemeparasiz') && !navigator.webdriver && eksik > 0) ctx.ekonomi.kazan(eksik, 'deneme');
+  }
   {
     const farHedef = new Set(farIsiklari.map((f) => f.target));
     const aracUygula = (tur, renk, plaka, ek = {}) => {
