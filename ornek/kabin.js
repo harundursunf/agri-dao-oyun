@@ -59,8 +59,7 @@ export function surusKamerasiKur() {
     // takip kamerası. K: { geri, yuk, bakIleri, bakYuk }, dizin: bina kesişimi (kamera duvar içine girmesin)
     // İsteğe bağlı (4x4): K.yerPay kameranın zeminden en az yüksekliği (m; yoksa 1,45), K.hizCek hızlanınca geri çekilme oranı
     // (yoksa 0,1), K.enYakin araca en az uzaklık (m; kamera gövdenin içine girmesin), K.araziGor aradaki arazi aracı
-    // örtmesin (kamera sırtın üstüne çıkar), K.aci kameranın aracın çevresinde yana dönüşü (radyan; − sol arka, + sağ arka:
-    // araç çaprazdan görünür), K.bakYan bakış noktasının kameraya göre sola kayması (m; araç ekranda sağa oturur)
+    // örtmesin (kamera sırtın üstüne çıkar)
     takip(c, dt, { s, K, dizin = null, yuzey }) {
       const { kamera, girdi } = c;
       _sonKamera = K.ad ?? '';
@@ -75,7 +74,7 @@ export function surusKamerasiKur() {
       if (d.ilk) d.kamYon = s.yon;
       let fark = s.yon - d.kamYon; fark = Math.atan2(Math.sin(fark), Math.cos(fark));
       d.kamYon += fark * Math.min(1, dt * (1.0 + v * 0.03)); // yavaş izler: virajda önce araç döner, kamera arkadan yetişir
-      const yon = d.kamYon + d.fareAci + (K.aci ?? 0), fx = Math.sin(yon), fz = Math.cos(yon);
+      const yon = d.kamYon + d.fareAci, fx = Math.sin(yon), fz = Math.cos(yon);
       const geri = K.geri * (1 + hizOran * (K.hizCek ?? 0.1)), yuk = K.yuk + d.fareEgim * geri * 0.65;
       const yerPay = K.yerPay ?? 1.45;
       let hx = s.x - fx * geri, hz = s.z - fz * geri, hy = s.y + yuk;
@@ -107,8 +106,7 @@ export function surusKamerasiKur() {
       const a = d.sarsinti * 0.22 + titresim;
       kamera.position.set(d.pos.x + (Math.sin(d.t * 31) + Math.sin(d.t * 17.3)) * a * 0.5, d.pos.y + Math.sin(d.t * 27.1) * a, d.pos.z + Math.cos(d.t * 23.7) * a * 0.5);
       // bakış: kameranın kendi yönünde (aracın burnu değil; direksiyon kırınca görüntü araçla birlikte dönmez, yalnız araç döner)
-      const bYan = K.bakYan ?? 0; // kameranın solu: (fz, -fx)
-      kamera.lookAt(s.x + fx * K.bakIleri + fz * bYan, s.y + K.bakYuk, s.z + fz * K.bakIleri - fx * bYan);
+      kamera.lookAt(s.x + fx * K.bakIleri, s.y + K.bakYuk, s.z + fz * K.bakIleri);
     },
 
     // kabin kamerası: model (kabinGoz, icGorunum, grup), tur (varsayılan göz için), s (sürüş durumu)

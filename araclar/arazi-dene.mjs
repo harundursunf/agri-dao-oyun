@@ -180,7 +180,7 @@ try {
 
   // 9) kabin kamerası (C üç kez → Kabin), toprakta sürerken; gövdenin yatışı makul olmalı
   await basla('toprak', 0);
-  for (let i = 0; i < 4; i++) { await s.keyboard.press('KeyC'); await bekle(120); } // Çapraz → Yakın → Geniş → Yüksek → Kabin
+  for (let i = 0; i < 4; i++) { await s.keyboard.press('KeyC'); await bekle(120); } // Arka → Yakın → Geniş → Yüksek → Kabin
   await s.keyboard.down('KeyW'); await bekle(1800);
   const kab = await durum();
   await foto('5-kabin.png');

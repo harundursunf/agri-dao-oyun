@@ -140,7 +140,7 @@ try {
       await s.evaluate(({ S }) => { const a = window.__arazi, k = S.konum; a.konumla(k[0], k[1], k[2]); }, { S });
       await bekle(900);
     }
-    if (S.kabin) for (let i = 0; i < 4; i++) { await s.keyboard.press('KeyC'); await bekle(120); } // Çapraz → Yakın → Geniş → Yüksek → Kabin
+    if (S.kabin) for (let i = 0; i < 4; i++) { await s.keyboard.press('KeyC'); await bekle(120); } // Arka → Yakın → Geniş → Yüksek → Kabin
     if (S.tus) { await s.keyboard.press(S.tus); await bekle(300); }
     if (S.sur) { await s.keyboard.down('KeyW'); await bekle(S.sur); }
     if (S.tut) { await s.keyboard.down(S.tut); await bekle(900); }
