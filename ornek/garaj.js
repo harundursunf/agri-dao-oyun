@@ -261,6 +261,18 @@ export function garajKur(ctx = {}, secenek = {}) {
   const ekoAl = () => secenek?.ekonomi ?? ctx?.ekonomi ?? null;
   const sahipMi = (tur) => { const e = ekoAl(); return !e || typeof e.sahipMi !== 'function' ? true : !!e.sahipMi(tur); };
   const fiyatAl = (tur) => { const e = ekoAl(); return !e || typeof e.fiyat !== 'function' ? 0 : Math.max(0, Number(e.fiyat(tur)) || 0); };
+  // Boya paketi ve özel plaka satın alınmış mı: fabrika rengi ve plakası (ya da zaten kayıtlı olan) bedava; başkası ek paket ister.
+  // Dönen: satın alınması gereken ilk hak ('boya' | 'plaka') ya da null
+  const ekGerek = (bilgi) => {
+    const e = ekoAl(); if (!e || typeof e.sahipMi !== 'function') return null;
+    const renk = String(aktifRenk).toLowerCase(), ayni = aktifTur === kayit.tur;
+    const renkBedava = renk === String(bilgi.varsayilanRenk ?? '').toLowerCase() || (ayni && renk === String(kayit.renk).toLowerCase());
+    if (!renkBedava && !e.sahipMi('boya')) return 'boya';
+    const plakaBedava = aktifPlaka === bilgi.varsayilanPlaka || (aktifTur === 'taksi' && String(aktifPlaka).startsWith('04 T ')) || (ayni && aktifPlaka === kayit.plaka);
+    if (!plakaBedava && !e.sahipMi('plaka')) return 'plaka';
+    return null;
+  };
+  const EK_ETIKET = { boya: 'BOYA PAKETİ', plaka: 'ÖZEL PLAKA' };
   const paraAl = () => { const e = ekoAl(); return e && typeof e.para === 'function' ? Number(e.para()) || 0 : 0; };
 
   // ---- DOM (ilk ac() çağrısında kurulur) ----
@@ -480,7 +492,9 @@ export function garajKur(ctx = {}, secenek = {}) {
 
     // eylem düğmesi: Satın al · fiyat / Eksik · tutar / Bu aracı sür
     const cta = el.cta;
-    if (!eko || sahip) { cta.disabled = false; cta.innerHTML = '<span>BU ARACI SÜR</span>'; }
+    const ek = sahip ? ekGerek(bilgi) : null;
+    if (ek) { const ef = fiyatAl(ek); if (para >= ef) { cta.disabled = false; cta.innerHTML = `<span>${EK_ETIKET[ek]}</span><i></i><b>${tlBicim(ef)}</b>`; } else { cta.disabled = true; cta.innerHTML = `<span>EKSİK · ${EK_ETIKET[ek]}</span><i></i><b>${tlBicim(ef - para)}</b>`; } }
+    else if (!eko || sahip) { cta.disabled = false; cta.innerHTML = '<span>BU ARACI SÜR</span>'; }
     else if (para >= fiyat) { cta.disabled = false; cta.innerHTML = `<span>SATIN AL</span><i></i><b>${tlBicim(fiyat)}</b>`; }
     else { cta.disabled = true; cta.innerHTML = `<span>EKSİK</span><i></i><b>${tlBicim(fiyat - para)}</b>`; }
 
@@ -596,6 +610,7 @@ export function garajKur(ctx = {}, secenek = {}) {
       if (el.plakaIn.value !== ham) el.plakaIn.value = ham;
       aktifPlaka = plakaBicimle(ham, aracBilgiAl(aktifTur).varsayilanPlaka);
       aktifModel?.plakaAyarla?.(aktifPlaka);
+      arayuzGuncelle(); // düğme: özel plaka hakkı gerekiyorsa fiyatı yazar
     });
     el.plakaIn.addEventListener('blur', () => { el.plakaIn.value = aktifPlaka; });
     el.plakaIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.plakaIn.blur(); });
@@ -603,6 +618,7 @@ export function garajKur(ctx = {}, secenek = {}) {
       aktifPlaka = rastgelePlaka(aktifTur === 'taksi' ? 'T' : '');
       el.plakaIn.value = aktifPlaka;
       aktifModel?.plakaAyarla?.(aktifPlaka);
+      arayuzGuncelle();
     });
 
     // araca özel önizleme düğmesi
@@ -629,6 +645,8 @@ export function garajKur(ctx = {}, secenek = {}) {
         return;
       }
       aktifPlaka = plakaBicimle(el.plakaIn.value, bilgi.varsayilanPlaka);
+      const ek = ekGerek(bilgi); // özel renk / plaka için paket gerekir: önce satın alınır, sonra seçilir
+      if (ek) { if (eko?.satinAl?.(ek)) { el.bakiye.classList.add('dus'); setTimeout(() => el.bakiye?.classList.remove('dus'), 900); } arayuzGuncelle(); return; }
       const secim = { tur: aktifTur, renk: aktifRenk, plaka: aktifPlaka };
       garajKayitYaz(secim);
       kayit = secim;

@@ -85,9 +85,9 @@ export function balonKipiKur(ctx) {
     x: () => x,
     z: () => z,
     r: 5.5,
-    yazi: 'F · Balona bin',
+    yazi: (c) => (c.ekonomi && !c.ekonomi.isAcikMi('balon') ? `F · Balon bileti (${c.ekonomi.fiyat('balon').toLocaleString('tr-TR')} ₺)` : 'F · Balona bin'),
     kosul: (c) => c.kip.aktifAd === 'yaya',
-    eylem: (c) => c.kip.gec('balon'),
+    eylem: (c) => { if (c.ekonomi && !c.ekonomi.kilitBildir('balon')) return; c.kip.gec('balon'); }, // bilet alınmadan binilmez
   });
 
   etkilesim.ekle({

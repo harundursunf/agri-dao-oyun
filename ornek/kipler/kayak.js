@@ -155,9 +155,10 @@ export function kayakKipiKur(ctx) {
     x: (c) => c.kip.konum().x,
     z: (c) => c.kip.konum().z,
     r: 10,
-    yazi: 'F · Kayak tak',
+    yazi: (c) => (c.ekonomi && !c.ekonomi.isAcikMi('kayak') ? `F · Kayak takımı (${c.ekonomi.fiyat('kayak').toLocaleString('tr-TR')} ₺)` : 'F · Kayak tak'),
     kosul: (c) => c.kip.aktifAd === 'yaya' && c.kip.konum().y >= KAR_SINIR_Y && c.zemin.izgara(c.kip.konum().x, c.kip.konum().z).ad === 'dag',
     eylem: (c) => {
+      if (c.ekonomi && !c.ekonomi.kilitBildir('kayak')) return; // kayak takımı satın alınmadan takılmaz
       const k = c.kip.konum();
       c.kip.gec('kayak', { x: k.x, z: k.z, yon: k.yon });
     },

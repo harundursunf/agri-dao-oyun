@@ -369,6 +369,17 @@ export function oyunUiKur(ctx, {
     location.search = '?' + p.toString();
   }
 
+  // Mağaza: araç dışı eşya ve haklar (ekonomi.js ESYA, mag: true); alınan "Alındı" olur
+  function magazaHtml() {
+    const e = ctx.ekonomi; if (!e?.magaza) return '';
+    const para = e.para();
+    return '<div class="telAltBaslik">Mağaza</div>' + e.magaza().map((m) => `
+        <div class="telKart ${m.sahip ? 'basarimAcik' : ''}">
+          <div class="telSatir"><b>${m.sahip ? '✓ ' : ''}${m.ad}</b><span class="ucret">${m.fiyat.toLocaleString('tr-TR')} ₺</span></div>
+          ${m.sahip ? '<small>Alındı</small>' : `<button type="button" class="telBtnAltin" data-magaza="${m.id}" ${para >= m.fiyat ? '' : 'disabled'}>${para >= m.fiyat ? 'Satın al' : `Eksik ${(m.fiyat - para).toLocaleString('tr-TR')} ₺`}</button>`}
+        </div>`).join('');
+  }
+
   function sekmeCiz() {
     for (const btn of document.querySelectorAll('#telSekmeler button')) {
       btn.classList.toggle('etkin', btn.dataset.sekme === aktifSekme);
@@ -480,7 +491,11 @@ export function oyunUiKur(ctx, {
         </div>`).join('');
       telIcerik.innerHTML =
         `<div class="telBakiyeKutu"><small>Toplam Bakiye</small><b>${isler.para.toLocaleString('tr-TR')} ₺</b><small>${isler.gecmis.length} tamamlanan teslimat</small></div>` +
-        (gecmisHtml || '<div class="telBos">Henüz teslimat yok. İşler sekmesinden ilk işini al!</div>');
+        (gecmisHtml || '<div class="telBos">Henüz teslimat yok. İşler sekmesinden ilk işini al!</div>') +
+        magazaHtml();
+      for (const b of telIcerik.querySelectorAll('[data-magaza]')) {
+        b.addEventListener('click', () => { ctx.ekonomi?.satinAl(b.dataset.magaza); sekmeCiz(); });
+      }
     } else if (aktifSekme === 'damga') {
       const damgaHtml = DAMGA_YERLERI.map((d) => {
         const varMi = damgaSet.has(d.id);
@@ -526,6 +541,7 @@ export function oyunUiKur(ctx, {
         </div>`;
       for (const b of telIcerik.querySelectorAll('[data-grenk]')) {
         b.addEventListener('click', () => {
+          if (ctx.ekonomi && !ctx.ekonomi.kilitBildir('boya')) return; // boya paketi satın alınmadan renk değişmez
           garaj.renk = b.dataset.grenk;
           ctx.d?.araba?.renkAyarla?.(garaj.renk);
           kaydet();
@@ -533,6 +549,7 @@ export function oyunUiKur(ctx, {
         });
       }
       $('garajPlakaBtn')?.addEventListener('click', () => {
+        if (ctx.ekonomi && !ctx.ekonomi.kilitBildir('plaka')) return; // özel plaka satın alınmadan yazılamaz
         let p = ($('garajPlakaGirdi')?.value ?? '').toUpperCase().replace(/[^0-9A-Z ]/g, '').trim();
         if (!p.startsWith('04')) p = '04 ' + p.replace(/^04\s*/, '');
         garaj.plaka = p.slice(0, 12);

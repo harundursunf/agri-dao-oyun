@@ -14,6 +14,8 @@ const KAMERALAR = [
   { geri: 10.2, yuk: 4.4, bakYuk: 1.95 },
 ];
 
+// binek türü → satın alınacak hak (at: 'at'; eşek ve katır: 'esek')
+const binekIs = (b) => (b.tur === 'at' ? 'at' : 'esek');
 const AT_ADLARI = ['Rüzgâr', 'Doru', 'Kırat', 'Ağrı', 'Şahbaz', 'Yıldız', 'Poyraz', 'Bozkır', 'Alaca', 'Karayel'];
 const KAYIT_AD = 'agrida_binek_v1';
 
@@ -138,12 +140,12 @@ export function binekKipiKur(ctx) {
       x: () => veri.x,
       z: () => veri.z,
       r: 4.0,
-      yazi: ekYazi(),
+      yazi: (c) => (c.ekonomi && !c.ekonomi.isAcikMi(binekIs(veri)) ? `F · ${veri.ozelAd} (${c.ekonomi.fiyat(binekIs(veri)).toLocaleString('tr-TR')} ₺)` : ekYazi()),
       kosul: (c) => c.kip.aktifAd === 'yaya',
-      eylem: (c) => c.kip.gec('binek', { binek: veri }),
+      eylem: (c) => { if (c.ekonomi && !c.ekonomi.kilitBildir(binekIs(veri))) return; c.kip.gec('binek', { binek: veri }); }, // at / eşek satın alınmadan binilmez
     };
     veri._etk = etk;
-    veri._yaziYenile = () => { etk.yazi = ekYazi(); };
+    veri._yaziYenile = () => {}; // yazı etkileşimde işlevden okunur (ad değişince kendiliğinden güncel)
     etkilesim.ekle(etk);
     return veri;
   });
@@ -302,6 +304,7 @@ export function binekKipiKur(ctx) {
         return;
       }
       if (c.kip.aktifAd !== 'binek') {
+        if (c.ekonomi && !c.ekonomi.kilitBildir('at')) return; // at yarışı için at lazım
         c.kip.gec('binek', { binek: binekler[0] });
       }
       yaris = { kapi: 0, sure: 0 };
@@ -342,6 +345,7 @@ export function binekKipiKur(ctx) {
         hudGuncelle();
         return;
       }
+      if (c.ekonomi && !c.ekonomi.kilitBildir('esek')) return; // katır ikmali için eşek/katır lazım
       eliKatir.yuklu = true;
       eliKatir.model.yukAyarla(true);
       ikmal = { binek: eliKatir };

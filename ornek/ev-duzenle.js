@@ -90,6 +90,7 @@ html.foto-mod #evDuzenIpucu,html.foto-mod #evDuzenPanel{display:none!important}
     panel.appendChild(alt);
   }
   function ac(b) {
+    if (!(yerel && !new URLSearchParams(location.search).has('evucretli')) && ctx.ekonomi && !ctx.ekonomi.kilitBildir('ev')) return; // ev düzenleme izni satın alınmadan açılmaz (localhost serbest; ?evucretli ile ücretli denenir)
     hedef = b; acik = true;
     const eski = ctx.koyler.duzenAl(b.id) ?? {};
     ayar = { duvar: eski.duvar ?? null, duvarRenk: eski.duvarRenk ?? null, cati: eski.cati ?? null, catiRenk: eski.catiRenk ?? null, kat: eski.kat ?? null, anten: eski.anten ?? null, avlu: eski.avlu ?? null };

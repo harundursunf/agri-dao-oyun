@@ -147,6 +147,8 @@ export function gorevYoneticisiKur(ctx, {
     temizle();
     const tanim = GOREV_LISTE.find((g) => g.id === id);
     if (!tanim) return false;
+    // kayak takımı ve balon bileti satın alınmadan bu görevler başlamaz (fiyat ve eksik para söylenir)
+    if ((id === 'slalom' || id === 'balonTur') && ctx.ekonomi && !ctx.ekonomi.kilitBildir(id === 'slalom' ? 'kayak' : 'balon')) return false;
     if (isler?.etkin) isler.etkin = null;
 
     if (id === 'taksi') {

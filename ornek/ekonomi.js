@@ -15,9 +15,20 @@ export const ESKI_BAKIYE_SINIRI = 5000; // sınırsız paradan kalan bakiye, esk
 const ANA_KAYIT = 'agrida_kayit_v1'; // oyun-ui.js kaydı: varsa oyuncu daha önce oynamıştır
 export const ARAC_FIYAT = { sedan: 0, hatchback: 6000, kamyonet: 9000, panelvan: 11000, taksi: 12000, traktor: 15000, minibus: 18000, bicerdover: 25000, spor: 40000, luks: 60000, sportif: 30000, motor: 35000, suv: 45000, enduro: 22000, hiper: 55000, kesif: 50000 }; // sedan: baştan oyuncunun (eski taksi); kesif (4x4): artık bedava değil, en üst basamak
 
-// oyun kaydında (agrida_kayit_v1) oynanmış iz var mı: yeni oyuncu ile eski oyuncuyu ayırır
 // Araç dışı satın alınanlar (kayıtta aynı 'sahip' listesinde durur). Fiyatlar oyun içi.
-export const ESYA = { tufek: { ad: 'Av tüfeği', fiyat: 8000, nereden: "Av Bayii'nden" } };
+const MAGAZA = "Telefon › Cüzdan'dan"; // mağaza: telefonun Cüzdan sekmesi (mag: true olanlar orada satılır)
+export const ESYA = {
+  tufek: { ad: 'Av tüfeği', fiyat: 8000, nereden: "Av Bayii'nden" },
+  kayak: { ad: 'Kayak takımı', fiyat: 3500, nereden: MAGAZA, mag: true },
+  balon: { ad: 'Sıcak hava balonu (bilet)', fiyat: 10000, nereden: MAGAZA, mag: true },
+  esek: { ad: 'Eşek ve katır', fiyat: 2000, nereden: MAGAZA, mag: true },
+  at: { ad: 'At', fiyat: 7500, nereden: MAGAZA, mag: true },
+  boya: { ad: 'Boya paketi (10 renk + özel renk)', fiyat: 2500, nereden: MAGAZA, mag: true },
+  plaka: { ad: 'Özel plaka hakkı', fiyat: 3000, nereden: MAGAZA, mag: true },
+  ev: { ad: 'Ev düzenleme izni', fiyat: 12000, nereden: MAGAZA, mag: true },
+  santiye: { ad: 'Şantiye makinesi ehliyeti', fiyat: 20000, nereden: MAGAZA, mag: true },
+  ledbar: { ad: '4x4 LED bar', fiyat: 2500, nereden: MAGAZA, mag: true },
+};
 // İş → ona yarayan araç/eşya (sahip: bunlardan biri yeter; oner: kilit mesajında önerilen). Köy işleri araca bağlı (omurga kararı 2026-12-20).
 // 'kis': kış işleri sonraki sohbette gelecek; tablo hazır, iş noktaları bu kimlikle çağırır.
 export const IS_ARAC = {
@@ -28,15 +39,40 @@ export const IS_ARAC = {
   kis: { ad: 'Kış işleri', sahip: ['kesif'], oner: 'kesif' },
   av: { ad: 'Avlanma', sahip: ['tufek'], oner: 'tufek' },
   taksi: { ad: 'Taksi', sahip: ['sedan', 'taksi'], oner: 'taksi' },
+  // keyif ve iş açan özellikler (eşya olarak satın alınır)
+  kayak: { ad: 'Kayak', sahip: ['kayak'], oner: 'kayak' },
+  balon: { ad: 'Balon uçuşu', sahip: ['balon'], oner: 'balon' },
+  esek: { ad: 'Eşek / katır binme', sahip: ['esek'], oner: 'esek' },
+  at: { ad: 'At binme', sahip: ['at'], oner: 'at' },
+  boya: { ad: 'Özel araç rengi', sahip: ['boya'], oner: 'boya' },
+  plaka: { ad: 'Özel plaka yazısı', sahip: ['plaka'], oner: 'plaka' },
+  ev: { ad: 'Evini düzenle', sahip: ['ev'], oner: 'ev' },
+  santiye: { ad: 'Şantiye makineleri', sahip: ['santiye'], oner: 'santiye' },
+  ledbar: { ad: 'Ek aydınlatma', sahip: ['ledbar'], oner: 'ledbar' },
 };
 // Eski kayıtta (sınırsız para dönemi, her şey bedavaydı) kullanıldığı kanıtlanan eşyalar elden alınmaz.
 function eskiKullanim(kazanc) {
-  const var_ = (k) => { try { return localStorage.getItem(k) !== null; } catch { return false; } };
-  const hak = [];
-  if (var_('agrida_av_torba_v1') || var_('agrida_av_fisek_v1') || var_('agrida_av_baslangic_v1') || (kazanc?.av ?? 0) > 0) hak.push('tufek'); // avlanmış
+  const oku_ = (k) => { try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; } };
+  const ana = oku_(ANA_KAYIT) ?? {}, hak = [];
+  const tamam = (g, b) => (ana.gorevler ?? []).includes(g) || (ana.basarimlar ?? []).includes(b);
+  if (oku_('agrida_av_torba_v1') !== null || oku_('agrida_av_fisek_v1') !== null || oku_('agrida_av_baslangic_v1') !== null || (kazanc?.av ?? 0) > 0) hak.push('tufek'); // avlanmış
+  if (tamam('slalom', 'slalom-sampiyonu')) hak.push('kayak');
+  if (tamam('balonTur', 'balon-kaptani')) hak.push('balon');
+  const binek = oku_('agrida_binek_v1') ?? {}; // beslenen / binilen hayvanlar kaydı
+  if (Object.keys(binek).some((id) => /esek|katir/.test(id))) hak.push('esek');
+  if (Object.keys(binek).some((id) => !/esek|katir/.test(id))) hak.push('at');
+  if (Object.keys(oku_('agrida_koy_duzen_v1') ?? {}).length) hak.push('ev'); // bu cihazda evini düzenlemiş
+  { // araç boyası ve plakası fabrikadan farklıysa kullanılmıştır
+    const g = oku_('agrida_garaj_v2'), bilgi = g && ARAC_TURLERI.find((a) => a.tur === g.tur);
+    const kg = ana.garaj ?? {};
+    if ((bilgi && g.renk && String(g.renk).toLowerCase() !== String(bilgi.varsayilanRenk).toLowerCase()) || (kg.renk && String(kg.renk).toLowerCase() !== '#d9842b')) hak.push('boya');
+    if ((bilgi && g.plaka && g.plaka !== bilgi.varsayilanPlaka && !(g.tur === 'taksi' && String(g.plaka).startsWith('04 T '))) || (kg.plaka && kg.plaka !== '04 AGR 04')) hak.push('plaka');
+  }
+  // kanıtı olmayanlar (şantiye ehliyeti, LED bar) verilmez: kullanıldığı hiçbir yere yazılmıyordu
   return hak;
 }
 
+// oyun kaydında (agrida_kayit_v1) oynanmış iz var mı: yeni oyuncu ile eski oyuncuyu ayırır
 function oynanmisKayit() {
   try {
     const v = JSON.parse(localStorage.getItem(ANA_KAYIT) ?? 'null');
@@ -119,6 +155,8 @@ export function ekonomiKur({ isler, kaydet = () => {}, bildir = () => {}, mevcut
       return `${t.ad} için ${api.ad(t.oner)} lazım · ${TL(f)} · ${eksik > 0 ? `eksik ${TL(eksik)}` : 'paran yetiyor'} · ${nereden} al`;
     },
     kilitBildir(is) { const m = api.kilitMesaji(is); if (m) bildir(m); return !m; }, // açıksa true; kilitliyse mesajı gösterir ve false
+    // telefon mağazası: araç dışı, mağazadan alınan eşyalar
+    magaza: () => Object.entries(ESYA).filter(([, e]) => e.mag).map(([id, e]) => ({ id, ad: e.ad, fiyat: e.fiyat, sahip: api.sahipMi(id) })),
     isTablosu: () => Object.entries(IS_ARAC).map(([id, t]) => ({ id, ad: t.ad, gerekli: api.ad(t.oner), fiyat: api.fiyat(t.oner), acik: api.isAcikMi(id) })),
     degisince(fn) { dinleyiciler.add(fn); return () => dinleyiciler.delete(fn); },
   };

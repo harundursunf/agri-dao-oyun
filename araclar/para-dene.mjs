@@ -167,6 +167,130 @@ try {
   for (const h of s.__hatalar) { console.log('   ', h); hataSay++; }
   await s.__ctx.close();
 
+  // ---------- 3d. keyif özellikleri paralı (yeni oyun) ----------
+  console.log('--- 3d. keyif özellikleri (yeni oyun, 0 ₺) ---');
+  s = await sayfaAc(tar);
+  const KEYIF = ['kayak', 'balon', 'esek', 'at', 'boya', 'plaka', 'ev', 'santiye', 'ledbar'];
+  const k0 = await s.evaluate((l) => { const E = window.__meslek.ekonomi, T = Object.fromEntries(E.isTablosu().map((t) => [t.id, t])); return l.map((i) => `${i}:${T[i]?.acik ? 'açık' : 'kilit'}:${T[i]?.fiyat}`); }, KEYIF);
+  adim(k0.every((x) => /:kilit:/.test(x)), 'yeni oyunda hepsi kilitli', k0.join(' '));
+  adim(k0.join(' ') === 'kayak:kilit:3500 balon:kilit:10000 esek:kilit:2000 at:kilit:7500 boya:kilit:2500 plaka:kilit:3000 ev:kilit:12000 santiye:kilit:20000 ledbar:kilit:2500', 'fiyatlar onaylanan tabloyla aynı');
+  const sonB = async (re) => (await s.evaluate(() => window.__bildirimler)).filter((b) => re.test(b)).at(-1) ?? '';
+  const etk2 = () => s.evaluate(() => window.__oyun.etkilesim);
+  const kipi = () => s.evaluate(() => window.__oyun.kip);
+  const para2 = (tl) => s.evaluate((t) => window.__meslek.ekonomi.kazan(t, 'deneme'), tl);
+  const al = (id) => s.evaluate((i) => window.__meslek.ekonomi.satinAl(i), id);
+
+  // kayak: Ağrı Dağı kayak yamacı
+  const dag = await s.evaluate(async () => (await import('/dag.js')).DAG_NOKTALAR);
+  await s.evaluate((p) => window.__oyun.testGit(p.x, p.z, 'yaya', 0), dag.kayak); await bekle(2500);
+  adim(/Kayak takımı/.test(await etk2()) && /3\.500/.test(await etk2()), 'kayak yamacında ipucu fiyat yazar', await etk2());
+  await s.keyboard.press('KeyF'); await bekle(500);
+  adim((await kipi()) === 'yaya' && /Kayak için/.test(await sonB(/Kayak için/)), 'kayak takılmaz (satın alınmadan)', await sonB(/Kayak için/));
+  await para2(4000); await al('kayak'); await bekle(300); await s.keyboard.press('KeyF'); await bekle(800);
+  adim((await kipi()) === 'kayak', 'kayak alınınca takılır', await kipi());
+  await s.__ctx.close();
+
+  // at ve eşek: Eli Köyü yakınındaki hayvanlar; araç yok, yaya
+  s = await sayfaAc(tar);
+  await s.evaluate((p) => window.__oyun.testGit(p.x + 6.2 + 1.5, p.z + 6.5, 'yaya', 0), dag.eli); await bekle(3000);
+  adim(/7\.500/.test(await etk2()), 'ata yakın: ipucu at fiyatını yazar', await etk2());
+  await s.keyboard.press('KeyF'); await bekle(500);
+  adim((await kipi()) === 'yaya' && /At binme için At/.test(await sonB(/At binme/)), 'ata binilmez (satın alınmadan)', await sonB(/At binme/));
+  await s.evaluate((p) => window.__oyun.testGit(p.x + 15.2 + 1.5, p.z + 9.4, 'yaya', 0), dag.eli); await bekle(2500);
+  adim(/2\.000/.test(await etk2()), 'eşeğe yakın: ipucu eşek fiyatını yazar', await etk2());
+  await para2(10000); await al('esek'); await bekle(300); await s.keyboard.press('KeyF'); await bekle(800);
+  adim((await kipi()) === 'binek', 'eşek alınınca binilir', await kipi());
+  await s.__ctx.close();
+
+  // şantiye: kepçe
+  s = await sayfaAc(tar);
+  const sm = await s.evaluate(async () => (await import('/santiye.js')).SANTIYE_MERKEZ);
+  await s.evaluate((p) => window.__oyun.testGit(p.x, p.z, 'yaya', 0), sm); await bekle(5000); // kip yüklenir
+  const kepce = await s.evaluate(() => window.__oyun.santiye.makineler.kepce);
+  await s.evaluate((p) => window.__oyun.testGit(p.x + 1.5, p.z, 'yaya', 0), kepce); await bekle(2000);
+  adim(/ehliyet/.test(await etk2()) && /20\.000/.test(await etk2()), 'şantiyede ipucu ehliyet fiyatını yazar', await etk2());
+  await s.keyboard.press('KeyF'); await bekle(500);
+  adim((await kipi()) === 'yaya' && /Şantiye makineleri için/.test(await sonB(/Şantiye makineleri/)), 'makine ehliyetsiz kullanılmaz', await sonB(/Şantiye makineleri/));
+  await para2(25000); await al('santiye'); await bekle(300); await s.keyboard.press('KeyF'); await bekle(800);
+  adim((await kipi()) === 'santiye', 'ehliyet alınınca makine kullanılır', await kipi());
+  await s.__ctx.close();
+
+  // garaj: boya ve plaka
+  s = await sayfaAc(tar);
+  await s.evaluate(() => window.__garaj.garaj.ac({ kip: 'garaj', tur: 'sedan' })); await bekle(2500);
+  const cta = () => s.evaluate(() => document.querySelector('.ag-g-cta')?.textContent?.replace(/\s+/g, ' ').trim() ?? '');
+  adim(/BU ARACI SÜR/.test(await cta()), 'garajda fabrika rengi ve plakası: bedava', await cta());
+  await s.evaluate(() => { const b = [...document.querySelectorAll('.ag-g-rk[data-hex]:not(.fabrika)')].find((x) => x.dataset.hex.toLowerCase() !== '#c44d2d'); b.click(); }); await bekle(400);
+  adim(/EKSİK · BOYA PAKETİ/.test(await cta()) && /2\.500/.test(await cta()), 'başka renk: boya paketi ister (0 ₺: eksik)', await cta());
+  await para2(2500); await bekle(400);
+  adim(/^BOYA PAKETİ/.test(await cta()), 'parası yeterse "Boya paketi" düğmesi çıkar', await cta());
+  await s.evaluate(() => document.querySelector('.ag-g-cta').click()); await bekle(500);
+  adim(await s.evaluate(() => window.__meslek.ekonomi.sahipMi('boya')) && /BU ARACI SÜR/.test(await cta()), 'boya paketi alındı, renk serbest', await cta());
+  await s.evaluate(() => { const i = document.querySelector('.ag-g-plaka input'); i.focus(); i.value = '04 ABC 123'; i.dispatchEvent(new Event('input')); }); await bekle(300);
+  adim(/EKSİK · ÖZEL PLAKA/.test(await cta()), 'özel plaka yazınca plaka hakkı ister', await cta());
+  await s.__ctx.close();
+
+  // telefon: mağaza, kayak görevi, ayarlardaki boya
+  s = await sayfaAc(tar);
+  await s.evaluate(() => document.getElementById('telBtn').click()); await bekle(500);
+  await s.evaluate(() => document.querySelector('#telSekmeler [data-sekme="cuzdan"]').click()); await bekle(300);
+  const mg = await s.evaluate(() => [...document.querySelectorAll('[data-magaza]')].map((b) => b.dataset.magaza + (b.disabled ? ':kapalı' : ':açık')));
+  adim(mg.length === 9 && mg.every((x) => /:kapalı$/.test(x)), 'mağazada 9 ürün, parasız hepsi kapalı', mg.join(' '));
+  await para2(5000); await s.evaluate(() => document.querySelector('#telSekmeler [data-sekme="isler"]').click()); await s.evaluate(() => document.querySelector('#telSekmeler [data-sekme="cuzdan"]').click()); await bekle(300);
+  await s.evaluate(() => document.querySelector('[data-magaza="kayak"]').click()); await bekle(400);
+  const mg2 = await s.evaluate(() => ({ sahip: window.__meslek.ekonomi.sahipMi('kayak'), para: window.__meslek.ekonomi.para(), yazi: document.getElementById('telIcerik').textContent.includes('Alındı') }));
+  adim(mg2.sahip && mg2.para === 1500 && mg2.yazi, 'mağazadan kayak takımı alındı (5.000 → 1.500 ₺)', JSON.stringify(mg2));
+  await s.evaluate(() => document.querySelector('#telSekmeler [data-sekme="gorev"]').click()); await bekle(300);
+  await s.evaluate(() => document.querySelector('[data-gor="balonTur"]')?.click()); await bekle(500);
+  adim(/Balon uçuşu için/.test(await sonB(/Balon uçuşu/)) && /10\.000/.test(await sonB(/Balon uçuşu/)), 'balon turu görevi bilet alınmadan başlamaz', await sonB(/Balon uçuşu/));
+  await s.evaluate(() => document.querySelector('#telSekmeler [data-sekme="ayarlar"]').click()); await bekle(300);
+  await s.evaluate(() => document.querySelector('.garajRenk')?.click()); await bekle(300);
+  adim(/Özel araç rengi için/.test(await sonB(/Özel araç rengi/)), 'telefon ayarlarından boya da kilitli', await sonB(/Özel araç rengi/));
+  await s.__ctx.close();
+
+  // 4x4 LED bar
+  s = await sayfaAc(tar);
+  await para2(60000); await al('kesif');
+  const ar2 = await s.evaluate(() => ({ x: window.__arazi.surus.x, z: window.__arazi.surus.z }));
+  await s.evaluate((p) => window.__oyun.testGit(p.x + 2.5, p.z, 'yaya', 0), ar2); await bekle(1500);
+  await s.keyboard.press('KeyF'); await bekle(1500);
+  await s.keyboard.press('KeyN'); await bekle(500);
+  adim((await kipi()) === 'arazi' && !(await s.evaluate(() => window.__arazi.ledBar)) && /Ek aydınlatma için/.test(await sonB(/Ek aydınlatma/)), 'LED bar satın alınmadan yanmaz', await sonB(/Ek aydınlatma/));
+  await al('ledbar'); await s.keyboard.press('KeyN'); await bekle(500);
+  adim(await s.evaluate(() => window.__arazi.ledBar), 'LED bar alınınca yanar');
+  await s.__ctx.close();
+
+  // evini düzenle (localhost serbest; ?evucretli ile ücretli denenir)
+  s = await sayfaAc(tar);
+  await s.goto(`http://localhost:${PORT}/?saat=12&evucretli`); await s.waitForFunction(() => /FPS/.test(document.getElementById('olcum')?.textContent ?? ''), null, { timeout: 120000 });
+  { const bt = s.locator('button', { hasText: /Başla|Oyna|Devam/ }).first(); if (await bt.count()) await bt.click({ force: true }).catch(() => {}); }
+  await bekle(1000); await s.evaluate(() => window.__oyun.koyYukle());
+  const kd = await s.evaluate(() => window.__oyun.koyGit('Karabulak', 'yaya')); await bekle(4000);
+  const ev = await s.evaluate((p) => window.__evBul?.(p.x, p.z), kd);
+  adim(!!ev, 'köyde ev bulundu', JSON.stringify(ev));
+  if (ev) {
+    await s.evaluate((p) => window.__oyun.testGit(p.x, p.z, 'yaya', p.yon), ev); await bekle(2500);
+    await s.keyboard.press('KeyG'); await bekle(600);
+    const acik1 = await s.evaluate(() => document.getElementById('evDuzenPanel')?.style.display === 'block');
+    adim(!acik1 && /Evini düzenle için Ev düzenleme izni/.test(await sonB(/Evini düzenle/)), 'ev düzenleme izinsiz açılmaz', await sonB(/Evini düzenle/));
+    await para2(15000); await al('ev'); await bekle(300); await s.keyboard.press('KeyG'); await bekle(600);
+    adim(await s.evaluate(() => document.getElementById('evDuzenPanel')?.style.display === 'block'), 'izin alınınca panel açılır');
+  }
+  await s.__ctx.close();
+
+  // eski kayıtta kullanılmış özellikler elden alınmaz
+  console.log('--- 3e. eski kayıt: kullandığı özellikler kalır ---');
+  s = await sayfaAc(tar, {
+    agrida_araclar_v1: { sahip: ['sedan', 'kesif'], kazanc: {} },
+    agrida_kayit_v1: { para: 4000, gecmis: [], damgalar: ['dogubayazit'], basarimlar: ['slalom-sampiyonu'], gorevler: ['slalom'], saat: 12, ayarlar: {}, garaj: { renk: '#d9842b', plaka: '04 AGR 04' } },
+    agrida_binek_v1: { 'eli-esek': { ad: 'Boz Eşek', sevgi: 60 } },
+    agrida_koy_duzen_v1: { k1: { duvar: 'tas' } },
+    agrida_garaj_v2: { tur: 'sedan', renk: '#2b6396', plaka: '04 AGR 04' },
+  });
+  d = await s.evaluate(() => { const E = window.__meslek.ekonomi; return Object.fromEntries(['kayak', 'balon', 'esek', 'at', 'boya', 'plaka', 'ev', 'santiye', 'ledbar', 'tufek'].map((i) => [i, E.sahipMi(i)])); });
+  adim(d.kayak && d.esek && d.ev && d.boya && !d.at && !d.balon && !d.plaka && !d.santiye && !d.ledbar && !d.tufek, 'kullanılanlar kalır (kayak, eşek, ev, boya); kullanılmayanlar yok', JSON.stringify(d));
+  await s.__ctx.close();
+
   // ---------- 4. eski kayıt (sınırsız para dönemi) ----------
   console.log('--- 4. eski kayıt: 10 milyon ₺, 4x4 ve taksi elinde ---');
   const eskiKayitlar = {

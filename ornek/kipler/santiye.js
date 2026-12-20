@@ -236,9 +236,9 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       x: () => m.x,
       z: () => m.z,
       r: 5.5,
-      yazi: `F · ${m.ad} kullan`,
+      yazi: (c) => (c.ekonomi && !c.ekonomi.isAcikMi('santiye') ? `F · ${m.ad} (ehliyet ${c.ekonomi.fiyat('santiye').toLocaleString('tr-TR')} ₺)` : `F · ${m.ad} kullan`),
       kosul: (c) => c.kip.aktifAd === 'yaya',
-      eylem: (c) => c.kip.gec('santiye', { makine: m }),
+      eylem: (c) => { if (c.ekonomi && !c.ekonomi.kilitBildir('santiye')) return; c.kip.gec('santiye', { makine: m }); }, // ehliyet alınmadan makine kullanılmaz
     });
   }
 

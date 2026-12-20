@@ -401,7 +401,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
       const g = c.girdi;
       if (g.tusuAldi('KeyC')) kameraKipi = (kameraKipi + 1) % KAMERALAR.length;
       if (g.tusuAldi('KeyV')) camCamur?.silecek();
-      if (g.tusuAldi('KeyN') && model.ledBarAyarla) { ledBar = !ledBar; model.ledBarAyarla(ledBar); bildir?.(ledBar ? 'LED bar açık' : 'LED bar kapalı'); }
+      if (g.tusuAldi('KeyN') && model.ledBarAyarla && (!c.ekonomi || c.ekonomi.kilitBildir('ledbar'))) { ledBar = !ledBar; model.ledBarAyarla(ledBar); bildir?.(ledBar ? 'LED bar açık' : 'LED bar kapalı'); }
       { const hd = ctx?.hava?.durum?.(); camCamur?.guncelle(dt, { yagmur: hd && hd.tur === 'yagmur' ? hd.yogunluk : 0 }); }
       if (g.tusuAldi('KeyL')) {
         if (Math.abs(s.hiz) < 8) { s.l4 = !s.l4; bildir?.(s.l4 ? '4L: düşük vites (güçlü, yavaş)' : '4H: yüksek vites'); }
