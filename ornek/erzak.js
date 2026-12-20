@@ -138,6 +138,7 @@ export function erzakKur(ctx, { bildir = () => {} } = {}) {
 
   function teklifKabul(i) {
     const t = teklifler?.[i]; if (!t || is) return;
+    if (ctx.kurtarma?.mesgul?.()) { bildir('Önce elindeki kurtarma işini bitir'); return; }
     is = { ...t, asama: 'yukleme', islem: -1, kalan: t.tur === 'odun' ? 14 : 1, say: t.tur === 'odun' ? 14 : 1, gecen: 0, mesh: null, parca: null };
     teklifler = null; rota.temizle();
     bildir(`Sipariş alındı: ${YUKLER[t.tur].uzun} → ${t.koy.ad}. Kış deposunda dur, F ile yükle`);
@@ -203,7 +204,7 @@ export function erzakKur(ctx, { bildir = () => {} } = {}) {
     }
     if (!is) {
       if (isAcik && !kisMi()) { isAcik = false; teklifler = null; bildir('Kış bitti: Kış deposu kapandı'); }
-      if (!isAcik || !surulen || !s) { kart.gizle(); return; }
+      if (!isAcik || !surulen || !s || ctx.kurtarma?.mesgul?.()) { kart.gizle(); return; }
       teklifler ??= teklifUret();
       if (!teklifler.length) { teklifler = null; kart.yaz(`<b style="color:#ffe7a8">Kış erzağı</b><br>${ctx.koyler ? 'Kış deposu bulunamadı' : 'Köy verisi yükleniyor…'}`); return; }
       for (let i = 0; i < 3; i++) if (ctx.girdi?.tusuAldi?.('Digit' + (i + 1))) { teklifKabul(i); return; }
@@ -270,7 +271,7 @@ export function erzakKur(ctx, { bildir = () => {} } = {}) {
     isAc(n) {
       if (is) { bildir('Önce elindeki kış erzağı işini bitir (ya da üst karttan bırak)'); return false; }
       if (!kisMi()) { bildir('Kış erzağı yalnız kışın: yollar karla kapanınca açılır'); return false; }
-      isAcik = true; teklifler = null; oncelik = n?.tur === 'koy' ? n.id : null;
+      isAcik = true; teklifler = null; oncelik = n?.tur === 'koy' ? n.id : null; ctx.kurtarma?.isKapat?.(); // kurtarma çağrıları kapanır (iki kart üst üste binmesin)
       const d = depo();
       if (n?.tur === 'koy') {
         if (d) ctx.nav?.hedefAyarla?.({ x: d.x, z: d.z, ad: 'Kış deposu (kasaba)' });
@@ -279,6 +280,8 @@ export function erzakKur(ctx, { bildir = () => {} } = {}) {
       return true;
     },
     birak: () => birak(null),
+    isKapat() { isAcik = false; teklifler = null; },
+    mesgul: () => !!is,
     // deneme kancaları (araclar/erzak-dene.mjs)
     durum: () => ({
       isAcik, kis: kisMi(), teklif: teklifler?.map((t) => ({ koy: t.koy.ad, id: t.koy.id, tur: t.tur, km: Math.round(t.km * 10) / 10, ucret: t.ucret, limit: t.limit })) ?? null,

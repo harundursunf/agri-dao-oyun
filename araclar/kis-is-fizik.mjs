@@ -1,9 +1,10 @@
-// Kış işlerinin fiziği (tarayıcısız, yapay arazi, sabit adım): 4x4 yükü (erzak.js) ve sarsıntıda kütük düşmesi.
+// Kış işlerinin fiziği (tarayıcısız, yapay arazi, sabit adım): 4x4 yükü (erzak.js), sarsıntıda kütük düşmesi, vinçle
+// kurtarma ve çeki halatıyla çekme (kurtarma.js).
 // Kasaba arabalarına (Surus) dokunulmadığını da denetler. Kullanım: node araclar/kis-is-fizik.mjs
 import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { AraziSurus } from '../ornek/surus.js';
-import { yukDefteri, sarsintiOlcer, YUKLER } from '../ornek/kis-fizik.js';
+import { yukDefteri, sarsintiOlcer, YUKLER, VINC, vincAdim, cekiAdim, tutmaKuvveti, vincDirenc } from '../ornek/kis-fizik.js';
 
 const KOK = path.join(import.meta.dirname, '..');
 const DT = 1 / 60;
@@ -106,7 +107,79 @@ console.log('--- 2) sarsıntıda kütük düşmesi (erzak.js eşikleri; 30 ve 60
   }
 }
 
-console.log('--- 3) kasaba arabaları ---');
+console.log('--- 3) vinç (kurtarma.js) ---');
+{ // 4x4 sabit, araba 15 m önünde, halat eksen doğrultusunda
+  const dene = (durum, { elFreni, zeminTur = 'kar', aci = 0, sn = 25 }) => {
+    const W = [0, 0], H = [Math.sin(aci) * 15, Math.cos(aci) * 15], v = { durum, ilerleme: 0, L: 15.3, H: [...H], eksen: [0, -1] };
+    let dort = 0, t = 0, son = null; const durumlar = new Set();
+    for (; t < sn; t += DT) {
+      const r = vincAdim(v, W, DT, { sar: true, elFreni, m: 2100, zeminTur });
+      durumlar.add(r.durum); son = r;
+      if (r.araba) { const dx = W[0] - v.H[0], dz = W[1] - v.H[1], d = Math.hypot(dx, dz); v.H[0] += dx / d * r.araba; v.H[1] += dz / d * r.araba; }
+      if (r.dort) { const dx = v.H[0] - W[0], dz = v.H[1] - W[1], d = Math.hypot(dx, dz); W[0] += dx / d * r.dort; W[1] += dz / d * r.dort; dort += r.dort; }
+      if (r.durum === 'bitti') break;
+    }
+    return { t, dort, ilerleme: v.ilerleme, durumlar: [...durumlar], son: son.durum };
+  };
+  const a = dene('kar', { elFreni: true });
+  console.log(`  karda, el freniyle: ${a.t.toFixed(1)} sn'de ${a.ilerleme.toFixed(1)} m çıktı · 4x4 kaydı ${a.dort.toFixed(2)} m · ${a.durumlar.join('→')}`);
+  kontrol('kar + el freni: araba 6–14 sn’de yola çıkar, 4x4 kaymaz', a.son === 'bitti' && a.t > 6 && a.t < 14 && a.dort === 0, `${a.t.toFixed(1)} sn`);
+  const b = dene('kar', { elFreni: false, sn: 8 });
+  kontrol('el freni yok: 4x4 arabaya doğru kayar, araba yerinde', b.ilerleme === 0 && b.dort > 2.5, `kayma ${b.dort.toFixed(1)} m`);
+  const c = dene('camur', { elFreni: true, zeminTur: 'toprak', aci: 50 * Math.PI / 180, sn: 8 });
+  kontrol('halat 50° yandan: araba çıkmaz ("açı")', c.ilerleme === 0 && c.son === 'aci', c.durumlar.join('→'));
+  const c2 = dene('camur', { elFreni: true, zeminTur: 'toprak', aci: 40 * Math.PI / 180 });
+  kontrol('halat 40° açıyla: araba çıkar', c2.son === 'bitti', `${c2.t.toFixed(1)} sn`);
+  const d = dene('sarampol', { elFreni: true, zeminTur: 'buz', sn: 8 });
+  kontrol('buzda el freni bile tutmaz (şarampol): 4x4 kayar', d.ilerleme === 0 && d.dort > 2, `tutma ${(tutmaKuvveti(2100, true, 'buz') / 1000).toFixed(1)} kN < gereken ${(vincDirenc('sarampol', 0) / 1000).toFixed(1)} kN`);
+  { const e = dene('camur', { elFreni: true, zeminTur: 'camur', sn: 8 }); kontrol('çamura saplanan, 4x4 çamurdayken: 4x4 kayar (sağlam zemine geç)', e.ilerleme === 0 && e.dort > 2, `tutma ${(tutmaKuvveti(2100, true, 'camur') / 1000).toFixed(1)} kN`); }
+  { // 4x4 arabaya 5 m'den başlar, el freni yok: 3 m'de durur (dayanmaz)
+    const W = [0, 0], v = { durum: 'kar', ilerleme: 0, L: 5, H: [0, 5], eksen: [0, -1] }; let son = null;
+    for (let t = 0; t < 10; t += DT) { const r = vincAdim(v, W, DT, { sar: true, elFreni: false }); son = r; if (r.dort) W[1] += r.dort; }
+    kontrol('4x4 arabaya en çok 3 m yaklaşır ("yakın")', son.durum === 'yakin' && Math.abs(5 - W[1] - VINC.enYakin) < 0.05, `uzaklık ${(5 - W[1]).toFixed(2)} m`);
+  }
+  for (const [du, z] of [['kar', 'kar'], ['kar', 'camur'], ['camur', 'toprak'], ['sarampol', 'toprak'], ['sarampol', 'cayir'], ['sarampol', 'asfalt']]) {
+    const e = dene(du, { elFreni: true, zeminTur: z });
+    kontrol(`${du} (4x4 ${z} üstünde, el freni): çıkar`, e.son === 'bitti', `${e.t.toFixed(1)} sn · tutma ${(tutmaKuvveti(2100, true, z) / 1000).toFixed(1)} kN ≥ ${(vincDirenc(du, 0) / 1000).toFixed(1)} kN`);
+  }
+}
+{ // kipteki gibi: vinç 4x4'ü (AraziSurus) karede bir arabaya doğru kaydırır; gövde sakin kalır
+  const s = arac(zeminKur({ tur: 'kar', kar: 1 }));
+  let enY = 0, enYatis = 0, nan = false;
+  for (let t = 0; t < 8; t += DT) {
+    s.guncelle(DT, {}); s.x += 0; s.z += VINC.sarHiz * DT; // arabaya doğru (ileri) kayma
+    enY = Math.max(enY, Math.abs(s.y)); enYatis = Math.max(enYatis, Math.abs(s.yatis), Math.abs(s.egim)); if (!Number.isFinite(s.x + s.y + s.z)) nan = true;
+  }
+  kontrol('vinçle kayan 4x4: gövde sakin (sıçramaz, yatmaz)', !nan && enY < 0.3 && enYatis < 0.05, `en yükseklik ${(enY * 100).toFixed(0)} cm · en açı ${derece(enYatis)} · ${(s.z).toFixed(1)} m kaydı`);
+}
+
+console.log('--- 4) çeki halatı (çekilen araba) ---');
+{
+  const s = arac(zeminKur({ tur: 'toprak' }), { yuk: 1200 * 0.7 }), L = 4.5, A = 2.9;
+  const P = () => [s.x - Math.sin(s.yon) * 2.45, s.z - Math.cos(s.yon) * 2.45];
+  const p0 = P(), c = { Fx: p0[0], Fz: p0[1] - 3.0, Rx: p0[0], Rz: p0[1] - 3.0 - A, A, v: 0 };
+  let enHalat = 0, enAks = 0, enAz = 99, nan = false, gerginSure = 0;
+  const adimla = (girdi, sn) => { for (let t = 0; t < sn; t += DT) {
+    s.guncelle(DT, girdi(t)); const r = cekiAdim(c, P(), DT, L); if (r.gergin) gerginSure += DT;
+    const p = P(), h = Math.hypot(c.Fx - p[0], c.Fz - p[1]); enHalat = Math.max(enHalat, h); enAz = Math.min(enAz, h);
+    enAks = Math.max(enAks, Math.abs(Math.hypot(c.Fx - c.Rx, c.Fz - c.Rz) - A)); if (!Number.isFinite(c.Fx + c.Rz)) nan = true;
+  } };
+  adimla(() => ({ gaz: s.hiz < 8.3 }), 6);                           // 30 km/sa düz
+  adimla(() => ({ gaz: s.hiz < 8.3, sol: true }), 3.5);              // sola dön
+  adimla(() => ({ gaz: s.hiz < 8.3 }), 8);                           // düz
+  const fark = Math.abs(((Math.atan2(c.Fx - c.Rx, c.Fz - c.Rz) - s.yon + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+  console.log(`  dönüşten sonra yön farkı ${derece(fark)} · halat en ${enHalat.toFixed(3)} m · aks sapması ${enAks.toExponential(1)} · gergin ${gerginSure.toFixed(0)} sn`);
+  kontrol('halat boyu aşılmaz, aks boyu korunur', enHalat <= L + 1e-6 && enAks < 1e-6 && !nan, `en ${enHalat.toFixed(3)} m`);
+  kontrol('düzlükte çekilen araba 4x4’ün ardına dizilir (≤ 5°)', fark < 0.087, derece(fark));
+  adimla(() => ({ fren: s.hiz > 0.3 }), 4);                          // sert fren: araba yuvarlanır, çarpmaz
+  kontrol('sert frende araba 4x4’e çarpmaz (≥ 1,2 m)', enAz >= 1.2 - 1e-6, `en yakın ${enAz.toFixed(2)} m`);
+  adimla((t) => ({ gaz: s.hiz < 4, sag: true }), 12);                 // sıkı daire (U dönüşü ve fazlası)
+  kontrol('sıkı dairede de kararlı (NaN yok, halat aşılmaz)', !nan && enHalat <= L + 1e-6, `halat en ${enHalat.toFixed(3)} m`);
+  const t0 = sure50(0, 'toprak'), t1 = sure50(1200 * 0.7, 'toprak');
+  kontrol('çekerken 4x4 ağırlaşır (0→50 daha yavaş)', t1 > t0 * 1.1, `${t0.toFixed(1)} → ${t1.toFixed(1)} sn`);
+}
+
+console.log('--- 5) kasaba arabaları ---');
 {
   const d = execSync('git diff --name-only HEAD -- ornek/surus.js', { cwd: KOK }).toString().trim();
   kontrol('surus.js (Surus, AraziSurus) değişmedi', d === '', d || 'değişiklik yok');

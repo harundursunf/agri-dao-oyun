@@ -37,7 +37,7 @@ try {
     console.log('--- sayım ---');
     const L = await IN('liste', -3950, -2880);
     const kasaba = L.filter((n) => n.tur === 'kasaba'), koy = L.filter((n) => n.tur === 'koy');
-    adim(kasaba.length === 5, 'kasabada beş iş noktası (kış deposu dahil)', kasaba.map((n) => n.ad).join(', '));
+    adim(kasaba.length === 6, 'kasabada altı iş noktası (kış deposu, oto kurtarma dahil)', kasaba.map((n) => n.ad).join(', '));
     adim(koy.length >= 80, 'her köyde tahta kaydı', `${koy.length} köy`);
     const say = {}; for (const n of koy) for (const r of n.satirlar) say[r.is] = (say[r.is] ?? 0) + 1;
     console.log('  iş dağılımı', JSON.stringify(say));
@@ -77,7 +77,7 @@ try {
     await kam(5, 1.7); await foto('koy-yakin');
     await s.evaluate(() => window.__oyun.fotoKamera && 0);
   }
-  // ---- kasaba noktaları (taksi, çay, minibüs, hal, kış deposu) ----
+  // ---- kasaba noktaları (taksi, çay, minibüs, hal, kış deposu, oto kurtarma) ----
   const kamDon = async (n, m, y, yanal = 0) => {
     const fx = Math.sin(n.yon), fz = Math.cos(n.yon);
     const cx = n.x + fx * m + fz * yanal, cz = n.z + fz * m - fx * yanal;
@@ -87,7 +87,7 @@ try {
   };
   if (ister('kasaba')) {
     console.log('--- kasaba noktaları ---');
-    for (const id of ['taksi', 'cay', 'minibus', 'hal', 'kis']) {
+    for (const id of ['taksi', 'cay', 'minibus', 'hal', 'kis', 'kurtarma']) {
       const n = await s.evaluate((id) => { const q = window.__isNoktalari.bul('kasaba:' + id); return q ? { x: q.x, z: q.z, yon: q.yon, nesne: !!q.nesne } : null; }, id);
       adim(n?.nesne, id + ' tahtası kurulu', JSON.stringify(n));
       if (!n) continue;
@@ -146,7 +146,7 @@ try {
     await git(-3950, -2880); await bekle(1500);
     await s.evaluate(() => (document.getElementById('telBtn') ?? [...document.querySelectorAll('button')].find((b) => /Telefon/.test(b.textContent)))?.click()); await bekle(800);
     const tel = await s.evaluate(() => { const e = document.getElementById('telIcerik'); return e?.innerText ?? null; });
-    adim(/İş yerleri/.test(tel ?? '') && /Taksi durağı/.test(tel ?? '') && /Hal/.test(tel ?? '') && /Çay ocağı/.test(tel ?? '') && /Minibüs garajı/.test(tel ?? '') && /Kış deposu/.test(tel ?? ''), 'telefon İşler: beş kasaba noktası listeli');
+    adim(/İş yerleri/.test(tel ?? '') && /Taksi durağı/.test(tel ?? '') && /Hal/.test(tel ?? '') && /Çay ocağı/.test(tel ?? '') && /Minibüs garajı/.test(tel ?? '') && /Kış deposu/.test(tel ?? '') && /Oto kurtarma/.test(tel ?? ''), 'telefon İşler: altı kasaba noktası listeli');
     adim(/Bu iş için/.test(tel ?? '') && /gereken|Taksi ya da eski taksi/.test(tel ?? ''), 'ücret, gereken araç ve kilit cümlesi telefonda');
     adim(!/İşi al/.test((tel ?? '').split('Kasaba kuryesi')[0]), 'iş yerleri bölümünde "İşi al" düğmesi yok (iş iş yerinde alınır)');
     console.log('  ', (tel ?? '').split('\n').slice(0, 16).join(' | '));

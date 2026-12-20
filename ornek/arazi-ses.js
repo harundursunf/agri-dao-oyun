@@ -132,6 +132,13 @@ export function araziSesKur(anaSes = null) {
     patla, // (şiddet 0..1, kaç kez): vites büyütürken kipler/arazi.js çağırır
     kapi(acilma) { if (!ac) baslat(); tek(acilma ? 'kapi_ac' : 'kapi_kapa', 0.8); },
     su(g = 0.8) { tek(rastgele('su_sicrama', 2), g * 0.3); }, // su sıçraması da kısık
+    // vinç (kurtarma.js): sararken motor döngüsü (yük altında perdesi düşer) ve halat gerilme sesi
+    vinc(sariyor, yuk = 0) {
+      if (!ac || !b.vinc_motor) return; const d = donguAl('vinc_motor'); if (!d) return; const t = ac.currentTime;
+      d.g.gain.setTargetAtTime(sariyor && !anaSes?.sessiz ? 0.32 : 0, t, 0.06);
+      d.s.playbackRate.setTargetAtTime(1.05 - 0.22 * yuk, t, 0.12);
+    },
+    halat(g = 0.7) { tek('vinc_halat_gerilme', g * 0.5); },
     durdur() {
       if (!ac) return; const t = ac.currentTime;
       for (const d of Object.values(dongu)) d.g.gain.setTargetAtTime(0, t, 0.1);

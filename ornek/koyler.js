@@ -1091,6 +1091,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
   console.info(`köyler: ${koyler.length} yerleşim, ${karolar.size} karo, ${yollar.length} yol, ${camurlar.length} çamur, ${veri.tabelalar.length} tabela, yapılar: ${yapiKur ? 'koy-yapilari.js' : 'sade'}`);
   return apiRef = {
     grup, liste, koyler, guncelle, yolBul, camur, kaynak: veri.kaynak, miniHaritaCiz,
+    yollar, // ilçe yolları (salt okunur: n düğümler, yuzey, gen, tur); kurtarma.js toprak yolda kalan araba yeri seçer
     hazirla(x, z) { guncelle(x, z, true); guncelle(x, z, true); },
     kare(dt, kamera, gece = 0) { // her kare: bayrak dalgası, çeşme suyu; gece: pencere ışıkları, teller karanlıkta koyulaşır
       const kis = (globalThis.__agridaHavaU?.kar.value ?? 0) > 0.35; // kışın eski (yapraklı) kavaklar gizlenir, yerlerinde karlı kartlı kavak

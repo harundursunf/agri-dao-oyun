@@ -392,7 +392,7 @@ export function oyunUiKur(ctx, {
     return '<div class="telAltBaslik">Mağaza</div>' + e.magaza().map((m) => `
         <div class="telKart ${m.sahip ? 'basarimAcik' : ''}">
           <div class="telSatir"><b>${m.sahip ? '✓ ' : ''}${m.ad}</b><span class="ucret">${m.fiyat.toLocaleString('tr-TR')} ₺</span></div>
-          ${m.sahip ? '<small>Alındı</small>' : `<button type="button" class="telBtnAltin" data-magaza="${m.id}" ${para >= m.fiyat ? '' : 'disabled'}>${para >= m.fiyat ? 'Satın al' : `Eksik ${(m.fiyat - para).toLocaleString('tr-TR')} ₺`}</button>`}
+          ${m.sahip ? '<small>Alındı</small>' : m.gerek ? `<button type="button" class="telBtnAltin" disabled>Önce ${m.gerek}</button>` : `<button type="button" class="telBtnAltin" data-magaza="${m.id}" ${para >= m.fiyat ? '' : 'disabled'}>${para >= m.fiyat ? 'Satın al' : `Eksik ${(m.fiyat - para).toLocaleString('tr-TR')} ₺`}</button>`}
         </div>`).join('');
   }
 

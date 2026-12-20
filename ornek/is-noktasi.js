@@ -37,6 +37,8 @@ export const IS_BILGI = {
   av: { ad: 'Av', ikon: '🎯', ucret: () => 'avı Av Bayii’ne satarsın', nasil: 'Tüfekle Yiğityatağı av sahasına çık' },
   kis: { ad: 'Kış erzağı', ikon: '❄️', mevsim: 'kis', ucret: kisUcret,
     nasil: (n) => (n?.tur === 'koy' ? 'Erzak, odun ya da ilaç kasabadaki Kış deposunda 4x4’e yüklenir, bu tahtaya teslim edilir' : '4x4’e erzak, odun ya da ilaç yükle; karla kapanan dağ köyünün tahtasına götür') },
+  cekme: { ad: 'Araç kurtarma (vinç)', ikon: '🪝', ucret: () => '700–1.500 ₺, çekmede + 40 ₺/km', gerekli: () => 'Keşif 4x4 + 4x4 vinci',
+    nasil: 'Köy yolunda kara, çamura saplanan ya da şarampole kayan arabayı vinçle çıkar; arızalıysa buraya çek' },
 };
 
 // ---- ortak geometri ve malzeme ----
@@ -141,6 +143,7 @@ export function isNoktalariKur(ctx, { sahne, zemin, mobil = false, bildir = () =
     av: () => ctx.avaCik?.(),
     cay: () => ctx.gorevler?.baslat?.('cay'),
     kis: (n) => ctx.erzak?.isAc?.(n), // erzak.js: depo siparişleri açar; köy tahtası depoya yön verir
+    cekme: () => ctx.kurtarma?.isAc?.(), // kurtarma.js: çağrılar üst kartta
   };
   function baslat(n, is) {
     const s = satir(n, is); if (!s) return false;

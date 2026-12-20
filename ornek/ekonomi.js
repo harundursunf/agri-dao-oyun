@@ -28,15 +28,17 @@ export const ESYA = {
   ev: { ad: 'Ev düzenleme izni', fiyat: 12000, nereden: MAGAZA, mag: true },
   santiye: { ad: 'Şantiye makinesi ehliyeti', fiyat: 20000, nereden: MAGAZA, mag: true },
   ledbar: { ad: '4x4 LED bar', fiyat: 2500, nereden: MAGAZA, mag: true },
+  vinc: { ad: '4x4 vinci', fiyat: 6000, nereden: MAGAZA, mag: true, gerek: 'kesif' }, // araç kurtarma işini açar (kurtarma.js); önce 4x4 alınır
 };
 // İş → ona yarayan araç/eşya (sahip: bunlardan biri yeter; oner: kilit mesajında önerilen). Köy işleri araca bağlı (omurga kararı 2026-12-20).
-// 'kis': kış işleri sonraki sohbette gelecek; tablo hazır, iş noktaları bu kimlikle çağırır.
+// once: bu da gerekir (vinç 4x4'e takılır: kilit cümlesi ikisini birlikte söyler).
 export const IS_ARAC = {
   tasima: { ad: 'Köyden ürün taşıma', sahip: ['kamyonet', 'panelvan'], oner: 'kamyonet' },
   tarla: { ad: 'Tarla işi', sahip: ['traktor'], oner: 'traktor' },
   hasat: { ad: 'Hasat', sahip: ['bicerdover'], oner: 'bicerdover' },
   yolcu: { ad: 'Köy yolcu hattı', sahip: ['minibus'], oner: 'minibus' },
   kis: { ad: 'Kış işleri', sahip: ['kesif'], oner: 'kesif' },
+  cekme: { ad: 'Araç kurtarma', sahip: ['vinc'], oner: 'vinc', once: 'kesif' },
   av: { ad: 'Avlanma', sahip: ['tufek'], oner: 'tufek' },
   taksi: { ad: 'Taksi', sahip: ['sedan', 'taksi'], oner: 'taksi' },
   // keyif ve iş açan özellikler (eşya olarak satın alınır)
@@ -137,6 +139,8 @@ export function ekonomiKur({ isler, kaydet = () => {}, bildir = () => {}, mevcut
     ad: (tur) => ARAC_TURLERI.find((a) => a.tur === tur)?.ad ?? ESYA[tur]?.ad ?? tur,
     satinAl(tur) {
       if (api.sahipMi(tur)) return true;
+      const gerek = ESYA[tur]?.gerek;
+      if (gerek && !api.sahipMi(gerek)) { bildir(`${api.ad(tur)} için önce ${api.ad(gerek)} lazım (${TL(api.fiyat(gerek))})`); return false; }
       const f = api.fiyat(tur);
       if (!api.harca(f)) { bildir(`Yetersiz bakiye: ${TL(f)} gerekli (bakiye ${TL(api.para())})`); return false; }
       kayit.sahip.push(tur); yaz(); haber();
@@ -146,25 +150,28 @@ export function ekonomiKur({ isler, kaydet = () => {}, bildir = () => {}, mevcut
     aracListesi: () => ARAC_TURLERI.map((a) => ({ tur: a.tur, ad: a.ad, fiyat: api.fiyat(a.tur), sahip: api.sahipMi(a.tur) })),
     kazancOzeti: () => ({ ...kayit.kazanc }),
     // ---- iş kilidi: iş noktaları (tarla çiftçisi, minibüs durağı, ava çık…) işi başlatmadan önce sorar ----
-    isAcikMi: (is) => { const t = IS_ARAC[is]; return !t || t.sahip.some((x) => api.sahipMi(x)); },
+    isAcikMi: (is) => { const t = IS_ARAC[is]; return !t || (t.sahip.some((x) => api.sahipMi(x)) && (!t.once || api.sahipMi(t.once))); },
+    // kilitli işin eksikleri: önce gereken (4x4) + önerilen (vinç); fiyat toplamı
+    _eksik(is) { const t = IS_ARAC[is], L = [t.once && !api.sahipMi(t.once) ? t.once : null, t.sahip.some((x) => api.sahipMi(x)) ? null : t.oner].filter(Boolean); return { L, f: L.reduce((a, x) => a + api.fiyat(x), 0) }; },
     // kilitliyse "Köy yolcu hattı için Köy Minibüsü lazım · 18.000 ₺ · eksik 17.000 ₺ · Garaj'dan (K) al", açıksa null
     kilitMesaji(is) {
       if (api.isAcikMi(is)) return null;
-      const t = IS_ARAC[is], f = api.fiyat(t.oner), eksik = Math.max(0, f - api.para());
-      const nereden = ESYA[t.oner]?.nereden ?? "Garaj'dan (K)";
-      return `${t.ad} için ${api.ad(t.oner)} lazım · ${TL(f)} · ${eksik > 0 ? `eksik ${TL(eksik)}` : 'paran yetiyor'} · ${nereden} al`;
+      const t = IS_ARAC[is], { L, f } = api._eksik(is), eksik = Math.max(0, f - api.para());
+      const nereden = ESYA[L[0]]?.nereden ?? "Garaj'dan (K)";
+      return `${t.ad} için ${L.map((x) => api.ad(x)).join(' ve ')} lazım · ${TL(f)} · ${eksik > 0 ? `eksik ${TL(eksik)}` : 'paran yetiyor'} · ${nereden} al`;
     },
     kilitBildir(is) { const m = api.kilitMesaji(is); if (m) bildir(m); return !m; }, // açıksa true; kilitliyse mesajı gösterir ve false
     isBildir(is) { const m = api.isMesaji(is); if (m) bildir(m); return !m; }, // iş noktası cümlesiyle: açıksa true; kilitliyse cümleyi gösterir ve false
     // iş noktalarının (is-noktasi.js) kilit cümlesi: "Bu iş için kamyonet lazım. Fiyatı 9.000 ₺, 3.400 ₺ daha biriktirmen gerek." Açıksa null
     isMesaji(is) {
       if (api.isAcikMi(is)) return null;
-      const t = IS_ARAC[is], f = api.fiyat(t.oner), eksik = Math.max(0, f - api.para());
-      const arac = api.ad(t.oner).split(' / ')[0].replace(/\s*\(.*\)/, '').toLocaleLowerCase('tr-TR');
-      return `Bu iş için ${arac} lazım. Fiyatı ${TL(f)}, ${eksik > 0 ? `${TL(eksik)} daha biriktirmen gerek.` : `paran yetiyor: ${ESYA[t.oner]?.nereden ?? "Garaj'dan (K)"} al.`}`;
+      const { L, f } = api._eksik(is), eksik = Math.max(0, f - api.para());
+      const kisa = (x) => api.ad(x).split(' / ')[0].replace(/\s*\(.*\)/, '').toLocaleLowerCase('tr-TR');
+      const arac = L.length > 1 ? `${kisa(L[0])} ve ${kisa(L[1])}` : kisa(L[0]);
+      return `Bu iş için ${arac} lazım. ${L.length > 1 ? 'Toplam fiyatı' : 'Fiyatı'} ${TL(f)}, ${eksik > 0 ? `${TL(eksik)} daha biriktirmen gerek.` : `paran yetiyor: ${ESYA[L[0]]?.nereden ?? "Garaj'dan (K)"} al.`}`;
     },
     // telefon mağazası: araç dışı, mağazadan alınan eşyalar
-    magaza: () => Object.entries(ESYA).filter(([, e]) => e.mag).map(([id, e]) => ({ id, ad: e.ad, fiyat: e.fiyat, sahip: api.sahipMi(id) })),
+    magaza: () => Object.entries(ESYA).filter(([, e]) => e.mag).map(([id, e]) => ({ id, ad: e.ad, fiyat: e.fiyat, sahip: api.sahipMi(id), gerek: e.gerek && !api.sahipMi(e.gerek) ? api.ad(e.gerek) : null })),
     isTablosu: () => Object.entries(IS_ARAC).map(([id, t]) => ({ id, ad: t.ad, gerekli: api.ad(t.oner), fiyat: api.fiyat(t.oner), acik: api.isAcikMi(id) })),
     degisince(fn) { dinleyiciler.add(fn); return () => dinleyiciler.delete(fn); },
   };

@@ -376,6 +376,8 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
     get yuk() { return yuk.toplam(); },
     get tampon() { return ctx.kip.aktifAd === 'arazi' ? sonTampon : 0; }, // bu karenin tampon vuruşu (yük düşürme)
     fOzelEkle(f) { fOzel.push(f); }, // F'yi geçici olarak üstlenen iş (yük boşaltma gibi)
+    vincSes: (sariyor, yuk) => aSes.vinc?.(sariyor, yuk), // kurtarma.js: vinç motoru
+    halatSes: (g) => aSes.halat?.(g),
     get l4() { return s.l4; },
     get ledBar() { return ledBar; },
     get kir() { return kir; },
