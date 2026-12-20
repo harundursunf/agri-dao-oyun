@@ -223,7 +223,7 @@ export function isNoktalariKur(ctx, { sahne, zemin, mobil = false, bildir = () =
     noktalar: () => [...kayit.values()], // harita: hafif liste (satır hesabı yok)
     acikMi: (n) => n.isler.some((is) => !IS_BILGI[is]?.yakinda && (!E() || E().isAcikMi(is))), // en az bir işi açık mı (haritada soluk/canlı)
     yapiKur, yapiKaldir, ac, kapat, satirlar, baslat,
-    acikMi: () => !!acikNokta,
+    panoAcikMi: () => !!acikNokta, // (eskiden acikMi adıyla üstteki acikMi(n)'yi eziyordu: haritada bütün iş yerleri soluk görünüyordu)
     // uzaklığa göre sıralı liste (telefon, harita): { ...nokta, uzaklik, satirlar }
     liste(x, z) {
       return [...kayit.values()].map((n) => ({ id: n.id, tur: n.tur, ad: n.ad, alt: n.alt, x: n.x, z: n.z, koyId: n.koyId, uzaklik: Math.hypot(n.x - x, n.z - z), satirlar: satirlar(n) }))
