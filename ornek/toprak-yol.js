@@ -1,39 +1,46 @@
-﻿import * as T from './lib/three.module.js';
+// Köy toprak yollarının ayrıntısı (av-yol.js yolOrtuKur kullanır): hafif kabartılı kesit, iki teker izi, kenarda ota
+// karışan toprak, yola serpilmiş taş ve ot öbekleri. Önce yalnız Esnemez merkezinde denendi, şimdi yüzeyi 'toprak'
+// olan bütün köy yollarında. Yalnız görüntü: fizik ve çarpışma değişmez. Karda kapanır (kış görünümü kis-zemin.js'te).
+import * as T from './lib/three.module.js';
 
-// Yalnız Esnemez merkezinde, kenarda yumuşak geçiş.
-export const esnemezPay = (x,z) => 1 - T.MathUtils.smoothstep(Math.hypot(x+19215,z-6160), 415, 510);
-const kesit = [-1,-.83,-.62,-.45,-.29,-.16,0,.16,.29,.45,.62,.83,1];
+// Kesit sütunları (yarı genişliğe oran, 13 sütun): iz (0,84 m) ve sırt yol ekseninden metreyle ölçülür, kaplama kenarı
+// ve banket yolun genişliğine göre. 3,6 m'lik yolda ilk denemedeki kesitle aynı; dar yolda iç sütunlar sıkışır.
+function kesit(kapW, yarim) {
+  const s = Math.min(1, kapW / 1.8);
+  const sag = [.46*s, .84*s, 1.3*s, kapW, kapW+.6, yarim].map(o => o/yarim);
+  return [...sag.map(o => -o).reverse(), 0, ...sag];
+}
 function kabarti(x,z,o) {
   const d = Math.abs(o);
   return .026*Math.sin(x*1.58+z*.93)*Math.cos(z*2.1-x*.43)
     + .038*Math.exp(-d*d*5) - .024*Math.exp(-22*(d-.84)**2);
 }
 
-export function esnemezYolu(mesh,mobil,kar) {
+export function toprakYolu(mesh,mobil,kar) {
   const m = mesh.material, derle = m.onBeforeCompile, anahtar = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (s,r) => {
     derle.call(m,s,r);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float esPay; varying float vEs;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEs = esPay;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vEs;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aToprakYol; varying float vToprakYol;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvToprakYol = aToprakYol;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vToprakYol;')
       .replace('#include <map_fragment>', `#include <map_fragment>
-      if (vEs > 0.0 && uHavaKar < 0.1) {
+      if (vToprakYol > 0.0 && uHavaKar < 0.1) {
         vec2 p = vDk.xz;
         float f = dkN(p*.55)-.5, n = dkN(p*3.7)-.5;
         float d = abs(vKis.x + f*.19 + n*.075);
         float iz = 1.-smoothstep(.09,.42,abs(d-.84)+n*.12);
-        float kenar = smoothstep(1.38,2.36,d+f*.65+n*.3);
+        float kenar = smoothstep(vKis.y-.42,vKis.y+.56,d+f*.65+n*.3); // vKis.y: kaplamanın yarı genişliği
         vec3 toprak = texture2D(tKisCamur,p*.26).rgb;
         vec3 tas = diffuseColor.rgb;
         vec3 yol = mix(tas*vec3(.83,.78,.72),toprak*vec3(1.35,1.16,.98),clamp(.32+.54*iz+f*.52+n*.26,.05,.96));
         yol *= (1.+f*.36+n*.21)*(1.-iz*(.27+.18*sin(vKis.z*.83)));
         yol = mix(yol,tas*vec3(.63,.64,.36),kenar*.72);
-        diffuseColor.rgb = mix(tas,yol,vEs*(1.-smoothstep(0.,.1,uHavaKar)));
+        diffuseColor.rgb = mix(tas,yol,vToprakYol*(1.-smoothstep(0.,.1,uHavaKar)));
       }`);
   };
-  m.customProgramCacheKey = () => anahtar()+'|es-yol-1';
+  m.customProgramCacheKey = () => anahtar()+'|toprak-yol-2';
   const grup = new T.Mesh(new T.BufferGeometry(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
-  grup.name = 'esnemez_cakil_ot';
+  grup.name = 'toprak_yol_cakil_ot';
   // Yol 120 m aralıkla yenilense de ot ve taşlar görüşün dışında eklenir.
   const menzil = mobil ? 100 : 162;
   grup.material.onBeforeCompile = s => {
@@ -47,13 +54,30 @@ export function esnemezYolu(mesh,mobil,kar) {
   };
   grup.material.customProgramCacheKey = () => 'es-ot-2-' + menzil;
   grup.receiveShadow = true;
+  grup.frustumCulled = false; // kameranın çevresine serpilir: hep görüşte (sınır küresi hesabı gereksiz)
   mesh.add(grup);
-  let P,C,K,kok;
+  // Üçgenler doğrudan tipli dizilere yazılır, normal yüzeyden hesaplanır (JS dizisi + dönüştürme + computeVertexNormals
+  // yoğun köyde kurulumu tek karede 100 ms'ye çıkarıyordu). Her kurulum kendi dizilerini açar, ağa kopyasız verilir.
+  let P,N,C,K,kok,adet=0,kap=0,onceki=0;
   const renk = new T.Color();
+  function buyut(yeni) {
+    const tasi = (eski,b) => { const d = new Float32Array(yeni*b); if (eski) d.set(eski.subarray(0,adet*b)); return d; };
+    P = tasi(P,3); N = tasi(N,3); C = tasi(C,3); K = tasi(K,4); kap = yeni;
+  }
   function uc(a,b,c,k) {
-    P.push(...a,...b,...c);
-    K.push(...kok,...kok,...kok);
-    for(let i=0;i<3;i++) C.push(renk.r*k,renk.g*k,renk.b*k);
+    if (adet+3 > kap) buyut(kap*2);
+    const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2], vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2];
+    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const boy=Math.hypot(nx,ny,nz)||1, r=renk.r*k, g=renk.g*k, m=renk.b*k;
+    nx/=boy; ny/=boy; nz/=boy;
+    for (const p of [a,b,c]) {
+      const i=adet*3, j=adet*4;
+      P[i]=p[0]; P[i+1]=p[1]; P[i+2]=p[2];
+      N[i]=nx; N[i+1]=ny; N[i+2]=nz;
+      C[i]=r; C[i+1]=g; C[i+2]=m;
+      K[j]=kok[0]; K[j+1]=kok[1]; K[j+2]=kok[2]; K[j+3]=kok[3];
+      adet++;
+    }
   }
   function serp(p,a,b,oran,yolBul) {
     let durum = (Math.round(p[a*3]*101)*73856093 ^ Math.round(p[a*3+2]*101)*19349663)>>>0;
@@ -85,15 +109,20 @@ export function esnemezYolu(mesh,mobil,kar) {
       }
     }
   }
+  function bas() {
+    P=N=C=K=null; adet=0;
+    buyut(Math.max(6000,Math.ceil(onceki*1.15))); // bir önceki kurulum kadar yer: çoğu kez büyütmeden biter
+  }
   function bitir() {
     const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(P,3));
-    g.setAttribute('color',new T.Float32BufferAttribute(C,3));
-    g.setAttribute('kok',new T.Float32BufferAttribute(K,4));
-    g.computeVertexNormals();
+    g.setAttribute('position',new T.BufferAttribute(P.subarray(0,adet*3),3));
+    g.setAttribute('normal',new T.BufferAttribute(N.subarray(0,adet*3),3));
+    g.setAttribute('color',new T.BufferAttribute(C.subarray(0,adet*3),3));
+    g.setAttribute('kok',new T.BufferAttribute(K.subarray(0,adet*4),4));
     grup.geometry.dispose();
     grup.geometry=g;
-    P=C=K=null;
+    onceki=adet;
+    P=N=C=K=null;
   }
-  return {grup,menzil,kesit,kabarti,serp,bas(){P=[];C=[];K=[];},bitir};
+  return {grup,menzil,kesit,kabarti,serp,bas,bitir};
 }

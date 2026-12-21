@@ -55,7 +55,7 @@ export async function yolDokula(sahne, { mobil = false, yolBul, tabanY, sinir, k
 // Her yerde: kameranın çevresindeki (R m) köy toprak/stabilize yolları; kamera 120 m kayınca yeniden kurulur (kendi
 // onBeforeRender'ı; kipten bağımsız). Pencere kenarında saydamlaşır. Malzeme: fotoğraf doku + hava (ıslaklık, kar).
 import { dokuEkle, HAVA_U } from './stiller/ortak.js';
-import { esnemezYolu, esnemezPay } from './esnemez-yol.js';
+import { toprakYolu } from './toprak-yol.js'; // toprak yolda kabartılı kesit, teker izi, serpilmiş taş ve ot
 import { kisYolBagla, karSetiKur } from './kis-zemin.js'; // kışın: karda çamurlu teker izleri, yol kenarında kar yığınları
 export async function yolOrtuKur(sahne, zemin, { mobil = false, yolBul, R = mobil ? 240 : 360 } = {}) {
   const [renk, normal] = await Promise.all([doku('toprak_yol_renk'), mobil ? Promise.resolve(null) : doku('toprak_yol_normal', { renk: false })]);
@@ -64,8 +64,8 @@ export async function yolOrtuKur(sahne, zemin, { mobil = false, yolBul, R = mobi
   const bos = new THREE.BufferGeometry(); bos.setAttribute('position', new THREE.Float32BufferAttribute([0, -1e4, 0, 1, -1e4, 0, 0, -1e4, 1], 3)); bos.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0], 4)); bos.setAttribute('aKis', new THREE.Float32BufferAttribute([0, 9, 0, 0, 9, 0, 0, 9, 0], 3));
   const mesh = new THREE.Mesh(bos, m); mesh.name = 'yol_dokusu'; mesh.frustumCulled = false; mesh.renderOrder = 0; mesh.receiveShadow = true;
   sahne.add(mesh);
-  const ornek = esnemezYolu(mesh, mobil, HAVA_U.kar);
-  bos.setAttribute('esPay', new THREE.Float32BufferAttribute([0,0,0],1));
+  const ornek = toprakYolu(mesh, mobil, HAVA_U.kar);
+  bos.setAttribute('aToprakYol', new THREE.Float32BufferAttribute([0,0,0],1));
   const seti = karSetiKur(sahne, { mobil }); // kar yığınları (yalnız karda görünür)
   // görünen yüzey: köyde gorunurY yol kesitini (pay, banket inişi) zaten içerir; yoksa arazi + pay
   const ustY = (x, z, pay, ban) => (zemin.gorunurY ? Math.max(zemin.gorunurY(x, z), zemin.y(x, z)) : zemin.y(x, z) + pay * (1 - ban));
@@ -87,12 +87,12 @@ export async function yolOrtuKur(sahne, zemin, { mobil = false, yolBul, R = mobi
     ornek.bas();
     for (const y of yollar) {
       if (performance.now() - t0 > DILIM) { await ara(); t0 = performance.now(); }
-      const dene = y.yuzey === 'toprak' && y.n.some(([x,z]) => esnemezPay(x,z) > 0);
-      const sutun = dene ? ornek.kesit : SUT;
+      const dene = y.yuzey === 'toprak'; // stabilize yol eski düz kesitte kalır
       const nk = [];
       for (let i = 1; i < y.n.length; i++) { const [ax, az] = y.n[i - 1], [bx, bz] = y.n[i], L = Math.hypot(bx - ax, bz - az), k = Math.max(1, Math.ceil(L / 2)); for (let j = i === 1 ? 0 : 1; j <= k; j++) nk.push([ax + (bx - ax) * (j / k), az + (bz - az) * (j / k)]); }
       if (nk.length < 2) continue;
       const yarim = y.gen / 2 + 1.1, kapW = y.gen / 2, pay = PAY[y.yuzey] ?? 0.14;
+      const sutun = dene ? ornek.kesit(kapW, yarim) : SUT;
       // kar yığınları: kaplamanın iki yanında; başka bir yolun girdiği yerde ve engelde kesilir
       seti.yol(nk, kapW, (x, z) => ustY(x, z, 0, 1), (x, z) => { const q = yolBul(x, z, 0.4); return (q && q.yol !== y) || !!zemin.engelMi?.(x, z); },
         (i) => Math.hypot(nk[i][0] - cx, nk[i][1] - cz) < R, (nk[0][0] * 0.013 + nk[0][1] * 0.007) % 97,
@@ -103,8 +103,11 @@ export async function yolOrtuKur(sahne, zemin, { mobil = false, yolBul, R = mobi
         let tx = b[0] - a[0], tz = b[1] - a[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
         if (i) s += Math.hypot(x - nk[i - 1][0], z - nk[i - 1][1]);
         const dm = Math.hypot(x - cx, z - cz), ici = dm < R + 40, sonum = Math.max(0, Math.min(1, (R + 20 - dm) / 60));
+        // Pencerenin dışındaki satır hiç yazılmaz: uzun bir yolun kilometrelerce süren kalanı köşe üretmesin.
+        if (!ici) { onceki = null; continue; }
+        if ((i & 15) === 15 && performance.now() - t0 > DILIM) { await ara(); t0 = performance.now(); } // uzun yolda da araya gir
         const satir = P.length / 3;
-        const oran = dene && ici ? esnemezPay(x,z) : 0;
+        const oran = dene && ici ? 1 : 0;
         for (const f of sutun) {
           paylar.push(oran);
           const o = f * yarim, px = x - tz * o, pz = z + tx * o, ban = Math.max(0, Math.min(1, (Math.abs(o) - kapW) / 1.3));
@@ -120,11 +123,14 @@ export async function yolOrtuKur(sahne, zemin, { mobil = false, yolBul, R = mobi
         onceki = satir;
       }
     }
+    // Üç ağ ayrı karelerde değişir (kar yığını, taş ve ot, yol): hepsi aynı karede ekran kartına yüklenince takılıyordu.
     seti.bitir();
+    await ara();
     ornek.bitir();
+    await ara();
     if (!I.length) { if (mesh.geometry !== bos) { mesh.geometry.dispose(); mesh.geometry = bos; } return; } // yol yok: görünmez üçgen (çizim kancası çalışmaya devam etsin)
     const g = new THREE.BufferGeometry();
-    g.setAttribute('esPay', new THREE.Float32BufferAttribute(paylar,1));
+    g.setAttribute('aToprakYol', new THREE.Float32BufferAttribute(paylar,1));
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setAttribute('aKis', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
     if (mesh.geometry !== bos) mesh.geometry.dispose(); mesh.geometry = g;
