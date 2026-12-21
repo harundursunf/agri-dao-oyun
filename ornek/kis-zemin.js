@@ -10,7 +10,7 @@
 // Hepsi tek malzeme / tek çizim; yük yalnız kar varken (gölgelendiricide uHavaKar dalı).
 import * as THREE from './lib/three.module.js';
 import { doku, varlikAyarla } from './varlik.js';
-import { KAR_FOTO, HAVA_U, PROFIL } from './stiller/ortak.js';
+import { KAR_FOTO, HAVA_U, PROFIL, KAR_RENK_GLSL } from './stiller/ortak.js';
 
 const CAMUR_U = { value: null };
 let yuklendi = null;
@@ -24,12 +24,6 @@ export function karFotoYukle() {
   return yuklendi;
 }
 
-// fotoğraf kar rengi (ortak.js ile aynı ölçek ve ton: yol kenarı araziyle dikişsiz birleşsin)
-const KAR_GLSL = `vec3 kisKarRengi(vec2 p) {
-  if (uKarFotoVar < 0.5) return vec3(0.93, 0.95, 0.98);
-  vec3 kf = texture2D(tKarFoto, p / 2.7).rgb * 0.6 + texture2D(tKarFoto, p / 9.3 + vec2(0.37, 0.71)).rgb * 0.4;
-  return clamp(kf * 1.42, 0.0, 1.0) * vec3(1.0, 0.995, 0.985);
-}`;
 
 // m: dokuEkle(…, { havaTur: 'genel', karFoto: true }) ile kurulmuş köy yolu örtüsü malzemesi (map: toprak yol fotoğrafı)
 export function kisYolBagla(m) {
@@ -46,7 +40,6 @@ export function kisYolBagla(m) {
 varying vec3 vKis;
 uniform sampler2D tKisCamur;
 float kisIslak = 0.0, kisBirik = 0.0;`)
-      .replace('float dkH(vec2 p)', `${KAR_GLSL}\nfloat dkH(vec2 p)`) // kar rengi işlevi: dokuEkle'nin kar dokusu bildirimlerinden hemen sonra
       .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 kisTaban = diffuseColor.rgb;') // dokuEkle'nin gürültü/kar adımından önceki toprak rengi
       .replace('#include <roughnessmap_fragment>', `if (uHavaKar > 0.005) {
   float kO = vKis.x, kW = max(vKis.y, 1.0), kS = vKis.z;
@@ -69,17 +62,33 @@ float kisIslak = 0.0, kisBirik = 0.0;`)
   float birik = smoothstep(0.55, 0.67, kn3 + (kn2 - 0.5) * 0.1) * smoothstep(0.2, 0.8, iz + 0.25); // izde sulu kar birikintisi
   zem = mix(zem, vec3(0.16, 0.18, 0.21), birik * 0.75);
   vec3 kirli = mix(kisKarRengi(vDk.xz) * vec3(0.90, 0.88, 0.86), islak * 1.3, 0.3 * (1.0 - kenar)); // ortada çiğnenmiş kirli kar
-  diffuseColor.rgb = mix(zem, kirli, karKap);
+  // Dağ Hattı'ndaki soğuk kar tonu, sıkışan iki şeritte yer yer ortaya çıkan toprak.
+  float sikisik = smoothstep(.2,.86,iz + (kn3-.5)*.52);
+  vec3 taze = kisKarRengi(vDk.xz) * vec3(.75,.84,.96);
+  taze *= mix(vec3(1.),vec3(.55,.64,.73),sikisik);
+  float kapali = smoothstep(.26,.72,kn1*.55 + kn3*.45 + .12 - iz*.28);
+  karKap = max(karKap,kar*max(kapali,.67*(1.-sikisik)));
+  diffuseColor.rgb = mix(zem, mix(kirli,taze,.84), karKap);
   dkKarM = karKap * 0.96;
+  // İzden çıkınca temiz yol karı çevredeki karla aynı tona döner.
+  diffuseColor.rgb = mix(diffuseColor.rgb, kisKarRengi(vDk.xz), (1.0 - sikisik) * smoothstep(.35, .75, karKap));
   kisIslak = (1.0 - karKap) * kar;
   kisBirik = birik * (1.0 - karKap) * kar;
+} else if (uHavaIslak > .015) {
+  float iz = exp(-4.0*pow(abs(abs(vKis.x)-.97),2.));
+  float nem = smoothstep(.05,.8,uHavaIslak);
+  float su = smoothstep(.52,.84,dkF(vDk.xz*.36)+iz*.23);
+  vec3 kil = texture2D(tKisCamur,vDk.xz*.26).rgb*vec3(.92,.69,.54);
+  diffuseColor.rgb = mix(diffuseColor.rgb,kil*(1.-.32*iz),nem*.9);
+  kisIslak=nem;
+  kisBirik=su*nem;
 }
 #include <roughnessmap_fragment>`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 roughnessFactor = mix(roughnessFactor, 0.66, kisIslak); // ıslak toprak yarı mat (parlak kapalı gök yüzeyi soldurmasın)
 roughnessFactor = mix(roughnessFactor, 0.04, kisBirik);`);
   };
-  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'kisYol4';
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'kisYol6';
   return m;
 }
 
@@ -126,7 +135,7 @@ ${mobil ? '' : 'uniform sampler2D tKarFotoN;'}
 float ksH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float ksN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(ksH(i), ksH(i + vec2(1.0, 0.0)), f.x), mix(ksH(i + vec2(0.0, 1.0)), ksH(i + vec2(1.0, 1.0)), f.x), f.y); }
-${KAR_GLSL}`)
+${KAR_RENK_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 diffuseColor.rgb = kisKarRengi(vKsW.xz);
 { // yoldan sıçrayan çamurlu su ve sürülmüş kar: yol tarafı gri-kahve lekeli, dışa doğru temiz
@@ -141,7 +150,7 @@ if (uKarFotoVar > 0.5) {
   normal = normalize(kT * kn.x + kB * kn.y + normal * max(0.25, kn.z));
 }`);
   };
-  m.customProgramCacheKey = () => 'karSeti4' + (mobil ? 'm' : '');
+  m.customProgramCacheKey = () => 'karSeti5' + (mobil ? 'm' : '');
   const bos = new THREE.BufferGeometry();
   bos.setAttribute('position', new THREE.Float32BufferAttribute([0, -1e4, 0, 1, -1e4, 0, 0, -1e4, 1], 3));
   bos.setAttribute('aYuk', new THREE.Float32BufferAttribute([0, 0, 0], 1));
