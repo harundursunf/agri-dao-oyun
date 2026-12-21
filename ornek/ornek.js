@@ -38,6 +38,7 @@ import { oyunUiKur, kayitOku } from './oyun-ui.js';
 import { gorevYoneticisiKur } from './gorevler.js';
 import { zamanKur } from './zaman.js';
 import { koylerKur } from './koyler.js';
+import { yolKenariGuncelle } from './yol-kenari.js';
 import { cayOcagiKur, cayOcagiGorevKur, CAY_OCAGI, CAY_ISTAHTASI } from './cay-ocagi.js';
 import { avmVeriHazirla, avmKur, AVM } from './avm.js';
 import { mahalleleriYukle, mahalleVeriHazirla } from './mahalle.js';
@@ -1549,6 +1550,7 @@ async function basla() {
     ctx.nav.guncelle(dt);
     it = isOlc('ui', it); // arayüz, görevler, ev düzeni, yol tarifi
     koyDunya?.kare(dt, kamera, zaman?.gece ?? 0);
+    if (koyDunya) yolKenariGuncelle(ctx, k.x, k.z, MOBIL);
     ctx.av?.kare(dt, kamera, k, ctx.kip.aktifAd); // av sahası (kurulduysa): ağaç ayrıntı düzeyi, hayvanlar, ortam sesi
     ctx.galeri?.guncelle?.(dt, kamera);
     ctx.avBayi?.guncelle?.(dt, kamera);

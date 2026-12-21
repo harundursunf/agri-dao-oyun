@@ -18,6 +18,7 @@
 // köşe başına desen numarası). Köy başına 1 ana ağ + okul varsa bayrak. Rastgelelik konumdan: her açılışta aynı köy.
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
+import { duvariBol } from './koy-duvar-yol.js';
 import { D, PEN_CER, PEN_STIL, KAPI_TUR, penOlcuKodu, kapiOlcuKodu, yerelRenk, koyMalzemesiKur } from './koy-cephe.js';
 
 const H = (x, z, s = 0) => { // konuma bağlı 0..1 sayı
@@ -259,6 +260,9 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
   // köyün kendi üslubu (ayrıntılı köy dosyası "uslup"): ör. Esnemez'de avlu duvarları koyu bazalt
   const AVLU = girdi.uslup?.avlu ? R(girdi.uslup.avlu) : C.avlu;
   const kuruDuvar = (ax, az, bx, bz, yuk, kal, c = AVLU) => {
+    duvariBol(ax, az, bx, bz, yolMu, (x, z, u, v) => duvarParcasi(x, z, u, v, yuk, kal, c));
+  };
+  const duvarParcasi = (ax, az, bx, bz, yuk, kal, c) => {
     const L = Math.hypot(bx - ax, bz - az); if (L < 0.6) return;
     const tx = (bx - ax) / L, tz = (bz - az) / L, nx = -tz * kal / 2, nz = tx * kal / 2, cc = T(c, 0.9 + 0.2 * H(ax, az, 72));
     engelDikdortgen((ax + bx) / 2, (az + bz) / 2, tx, tz, L / 2, Math.max(0.4, kal / 2)); // çarpışma: hızlı araç içinden geçmesin diye biraz kalın
@@ -291,10 +295,17 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
   };
   const cerKod = (cer) => (cer === C.cerMavi ? PEN_CER.mavi : cer === C.cerAhsap ? PEN_CER.ahsap : cer === C.kepenkYesil ? PEN_CER.yesil : PEN_CER.beyaz);
   const pencereKur = (ax, az, tx, tz, s, y0, w, h, cer, kepenk, denizlik = true, stil = PEN_STIL.eski) => {
-    if (!mobil) duvarUstu(ax, az, tx, tz, s - w / 2 - 0.07, s + w / 2 + 0.07, y0 - 0.07, y0 + h + 0.07, 0.025, cer);
+    if (!mobil) duvarUstu(ax, az, tx, tz, s - w / 2 - 0.07, s + w / 2 + 0.07, y0 - 0.07, y0 + h + 0.07, 0.025, T(cer, .82));
     duvarUstu(ax, az, tx, tz, s - w / 2, s + w / 2, y0, y0 + h, 0.04, yerelRenk(penOlcuKodu(w, h)), D.PEN + cerKod(cer) + 4 * stil);
+    if (mobil && denizlik) duvarUstu(ax, az, tx, tz, s-w/2-.09, s+w/2+.09, y0-.1, y0, .055, C.beton);
     if (!mobil) {
-      // denizlik
+      // Denizlik alnı, duvara düşen gölge ve üst söve.
+      if (denizlik) {
+        const a = s-w/2-.1, b = s+w/2+.1;
+        duvarUstu(ax, az, tx, tz, a, b, y0-.19, y0-.08, .014, T(C.beton, .48));
+        duvarUstu(ax, az, tx, tz, a, b, y0-.15, y0-.07, .14, C.beton, D_BETON);
+        duvarUstu(ax, az, tx, tz, a, b, y0+h+.06, y0+h+.15, .046, C.beton, D_BETON);
+      }
       const nx = -tz, nz = tx, P = (ss, y, o) => [ax + tx * ss + nx * o, y, az + tz * ss + nz * o];
       if (denizlik) B.yuz([P(s - w / 2 - 0.1, y0 - 0.07, 0.14), P(s + w / 2 + 0.1, y0 - 0.07, 0.14), P(s + w / 2 + 0.1, y0 - 0.07, 0.0), P(s - w / 2 - 0.1, y0 - 0.07, 0.0)], T(cer, 0.92), D_DUZ, [ax + tx * s, y0 - 5, az + tz * s]);
       if (kepenk) { duvarUstu(ax, az, tx, tz, s - w / 2 - 0.07 - w / 2, s - w / 2 - 0.07, y0, y0 + h, 0.035, kepenk, D_KEPENK); duvarUstu(ax, az, tx, tz, s + w / 2 + 0.07, s + w / 2 + 0.07 + w / 2, y0, y0 + h, 0.035, kepenk, D_KEPENK); }
@@ -388,6 +399,13 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
     const rc = enKucukDikdortgen(p), dik = rc && alan / rc.A > 0.8 && rc.a < 26;
     const tur = b.tur, kapiK = yolaYakinKenar(p, cx, cz);
     const temelUst = yMax + 0.2, alt = yMin - 0.35;
+    // Yalnız çatısı doğrulanan ek yapıya avlu, baca veya tarım eşyası yerleştirme.
+    if (tur === 'ek' && rc) {
+      duvarlar(p, alt, temelUst, C.temel, D_TAS);
+      duvarlar(p, temelUst, temelUst + 3, C.beton, D_SIVA);
+      kirmaCati(rc, temelUst + 3, 1.4, b.catiRenk ? R(b.catiRenk) : C.galvaniz, .22);
+      continue;
+    }
     say(tur === 'cami' || tur === 'okul' ? tur : 'duvar');
 
     if (tur === 'cami') {
@@ -507,7 +525,14 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
       const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length], L = Math.hypot(bx - ax, bz - az); if (L < 2.2) continue;
       const tx = (bx - ax) / L, tz = (bz - az) / L;
       const kapida = i === kapiK, hk = H(cx + i * 1.7, cz, 14);
-      const n = kapida ? (ahir ? 1 + Math.floor(L / 4.5) : Math.max(1, Math.floor((L - 0.6) / 2.9))) : mobil ? 0 : ahir ? (hk < 0.4 && L > 5 ? 1 : 0) : L > 3.4 && hk < (ikiKat ? 0.75 : 0.45) ? (L > 8 ? 2 : 1) : 0;
+      const onCephe = !ahir && L >= 5 && (kapida || [2, 5, 8, 11].some(d => yolMu((ax+bx)/2-tz*d, (az+bz)/2+tx*d)));
+      if (onCephe) {
+        // Saçak altı ve temel başlığı, bina tabanı değişmeden cepheye oturur.
+        duvarUstu(ax, az, tx, tz, 0, L, ust-.16, ust, .025, T(duvarC, .48), duvarD);
+        duvarUstu(ax, az, tx, tz, 0, L, temelUst, temelUst+.11, .025, T(C.beton, .86), D_BETON);
+      }
+      const n = onCephe ? Math.min(6, Math.max(2, Math.floor(L / 2.7))) :
+        kapida ? (ahir ? 1 + Math.floor(L / 4.5) : 1) : mobil ? 0 : ahir ? (hk < 0.4 && L > 5 ? 1 : 0) : L > 3.4 && hk < (ikiKat ? 0.75 : 0.45) ? (L > 8 ? 2 : 1) : 0;
       for (let k = 0; k < n; k++) {
         const s = (L * (k + 0.5)) / n;
         if (kapida && k === Math.floor(n / 2)) {
@@ -531,7 +556,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
           continue;
         }
         if (ahir) pencereKur(ax, az, tx, tz, s, temelUst + 1.55, 0.55, 0.38, C.cerAhsap, null, true, PEN_STIL.ahir);
-        else for (let kk = 0; kk < kat; kk++) pencereKur(ax, az, tx, tz, s, temelUst + 0.95 + kk * (katY + 0.25), ikiKat ? 1.0 : 0.72, ikiKat ? 1.15 : 0.85, cerC, kapida && !ikiKat && H(cx + i, cz, 13) < 0.3 ? (r6 < 0.5 ? C.kepenkYesil : C.kepenkAhsap) : null, kapida && ikiKat, ikiKat ? PEN_STIL.yeni : PEN_STIL.eski);
+        else for (let kk = 0; kk < kat; kk++) pencereKur(ax, az, tx, tz, s, temelUst + 0.95 + kk * (katY + 0.25), ikiKat ? 1.0 : onCephe ? .94 : .72, ikiKat ? 1.15 : onCephe ? 1.08 : .85, cerC, onCephe && !ikiKat && H(cx + i, cz, 13) < 0.3 ? (r6 < 0.5 ? C.kepenkYesil : C.kepenkAhsap) : null, onCephe || (kapida && ikiKat), ikiKat ? PEN_STIL.yeni : PEN_STIL.eski);
       }
     }
 

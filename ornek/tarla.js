@@ -1421,6 +1421,11 @@ export function tarlaKur(ctx = {}, sec = {}) {
     aletIndir,
     tahilBosalt,
     parselOlgunlastir,
+    // Yol kenarı bitkileri ekili alanın ve aletlerin dönüş payının dışında kalır.
+    parseldeMi(x, z, pay = 0) {
+      return aktifKoy?.parseller.some(p => x >= p.x0-pay && x <= p.x1+pay && z >= p.z0-pay && z <= p.z1+pay) ?? false;
+    },
+    get parselMerkezi() { return aktifKoy?.koy.id; },
     koyYukle,
     // köy iş tahtasından (is-noktasi.js) tarla / hasat işi: köyün tarlası yüklü değilse yüklenir, çiftçiyle konuşmayla aynı iş başlar
     koyIsiBaslat(koyId, hedefIs = null) {

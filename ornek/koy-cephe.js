@@ -108,7 +108,7 @@ vec3 kGokYansi(vec3 V, vec3 N, float gece) {
 // kaba moloz taş (p metre): yatay eğilimli düzensiz taşlar (ızgara içinde kaydırılmış merkezlerden Voronoi; F2 − F1 ≈ derze
 // uzaklık); döner: x = derz (0..1), y = kabarıklık, z = ton, w = kimlik karması
 vec4 kTas(vec2 p, float aa) {
-  vec2 sz = vec2(0.42, 0.25);
+  vec2 sz = vec2(0.32, 0.17);
   vec2 q = p / sz, ip = floor(q), fp = fract(q);
   float d1 = 9.0, d2 = 9.0; vec2 id = ip;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
@@ -119,7 +119,7 @@ vec4 kTas(vec2 p, float aa) {
     if (d < d1) { d2 = d1; d1 = d; id = c; } else if (d < d2) d2 = d;
   }
   float e = (sqrt(d2) - sqrt(d1)) * 0.5 + (kdG(p * 13.0) - 0.5) * 0.016;
-  float derz = (1.0 - smoothstep(0.004, 0.02, e)) * aa;
+  float derz = (1.0 - smoothstep(0.002, 0.014, e)) * aa;
   float hh = kdH(id + 3.1);
   float kubbe = 1.0 - smoothstep(0.0, 0.24, sqrt(d1));               // taşın ortası kabarık
   float kab = smoothstep(0.0, 0.035, e) * (0.35 + 0.65 * kubbe) * (0.75 + 0.25 * hh) + (kdG(p * 7.0 + id) - 0.5) * 0.12;
@@ -300,7 +300,7 @@ if (kD > 15.5 && kD < 31.5) {
     vec4 t = kTas(kP, kAA);
     vec3 ton = mix(vec3(0.95, 0.97, 1.02), vec3(1.06, 1.0, 0.92), t.w) * (0.78 + 0.4 * t.z);
     kR *= mix(vec3(1.0), ton, kSol) * (0.93 + 0.12 * grain) * (0.88 + 0.22 * blot);
-    kR *= 1.0 - 0.5 * t.x * kSol;                                   // kuru derz: gölge
+    kR *= 1.0 - 0.38 * t.x * kSol;                                  // kuru derz: gölge
     kR = mix(kR, kR * vec3(0.86, 0.9, 0.78), smoothstep(0.88, 0.97, t.w) * 0.4 * kSol); // liken
     kYuk = t.y * 0.5 + grain * 0.05; kBumpK = 0.16 * kYakin; kRough = 0.95;
   } else if (kD < 2.5) { // briket 40 × 20
@@ -462,6 +462,6 @@ export function koyMalzemesiKur({ mobil = false } = {}) {
         totalEmissiveRadiance += kEmis;
         if (kdKarM > 0.01) totalEmissiveRadiance += vec3(0.14, 0.16, 0.19) * kdKarM;`);
   };
-  m.customProgramCacheKey = () => 'koy-yapilari-6' + (KOY.mobil ? 'm' : '');
+  m.customProgramCacheKey = () => 'koy-yapilari-7' + (KOY.mobil ? 'm' : '');
   return m;
 }

@@ -1,0 +1,12 @@
+{
+  "id": "k2790848814",
+  "ad": "Karabulak",
+  "kaynak": "Bing Aerial z19, araclar/koy-uydu.mjs Karabulak 450 bing, ciktilar/koy-uydu/Karabulak/oyun-bing.png. Kırmızı çatı yaklaşık (2195,2324)–(2309,2381) piksel. Bitişik yapı ile çakışmaması için ortak kenar içeride tutuldu. Kullanım ve kat sayısı bilinmiyor.",
+  "ekBinalar": [
+    {
+      "tur": "ek",
+      "p": [[-6744.4,-16500.7],[-6719.1,-16503.3],[-6718.3,-16488.5],[-6743.8,-16487.8]],
+      "catiRenk": "#ad413e"
+    }
+  ]
+}
