@@ -25,3 +25,14 @@ Blender 5.2.5 ve MPFB 2.0.18 ile üretildi (iş akışı 50141335309); dosya de�
 (≈64), ten `old_caucasian_male`, saç `short04`, giysi `male_casualsuit02` + `shoes02`. Oyunda giysi siyah kazak ve koyu pantolona
 boyanır (göğüsteki MakeHuman logosu ve kol şeritleri görünmez); kasket, kır pala bıyık ve kır saç kodla eklenir (`ornek/apo-aksesuar.js`).
 Lisans: CC0 1.0 (MakeHuman sistem varlıkları ve MPFB verisi); klipler Quaternius UAL1 (CC0).
+
+## Ana Karakter (Tripo, ücretli plan)
+
+`ana-erkek.glb` ve `ana-erkek-mobil.glb`: kullanıcının Tripo'da (tripo3d.ai) ücretli planla ürettiği model (2026-12-21;
+kaynak dosya `ana-karakter.glb`, depoda değil: `ciktilar/karakter/tripo/`). Ücretli planda üretilen modelin ticari kullanım
+hakkı kullanıcıdadır (Tripo'nun fiyat sayfası: ücretli planlar "Private Models · Commercial Use"). Dosyanın içinde Tripo'nun
+yapay zekâ üretim etiketi (asset.extras.AIGC) çevrilen dosyalarda da duruyor.
+`araclar/tripo-donustur.mjs` ile üretildi (Blender'sız): gövde Mixamo iskeletinden oyunun iskeletine bağlandı (kemik adları ve
+dinlenme dönüşleri `makehuman-erkek.glb`'den, eklem yerleri modelden), boy 1,762 m'ye ölçeklendi, dokular 1024 WebP'ye indi.
+Telefon sürümü meshoptimizer ile 23,8 bin üçgene seyreltildi (renk dokusu 1024, normal ve pürüzlülük 512).
+Klipler `makehuman-erkek.glb`'den (Quaternius UAL1, CC0).

@@ -17,7 +17,7 @@
 //   secimliKarakterKur(cizim) → aynı arayüz + sec(kod), onYukle(ctx): çizim karakterin (oyuncu-karakter.js) grubuna
 //     GLB'yi ekler, seçime göre birini gösterir. onYukle açılıştan sonra boşta modeli indirir, gölgelendiricilerini
 //     derler ve dokularını yükler; yaya kipine ilk geçişteki donma (~650 ms) bunu önler.
-//   Seçim: ?karakter=cizim|makehuman > localStorage 'oyuncuKarakter' > 'makehuman'. Yüklenemezse çizim.
+//   Seçim: ?karakter=cizim|makehuman|ana > localStorage 'oyuncuKarakter' > 'ana'. Yüklenemezse çizim.
 //   secimDurumu.kod: anlık seçim (sürücü her karede okur; menüden değişince güncellenir).
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
@@ -26,12 +26,14 @@ import { dunyaKonum, dunyadaDondur, dunyadaOtele, yonelt, ikiKemikIK } from './i
 export const KARAKTER_SECENEKLERI = [
   { kod: 'cizim', ad: 'Çizim' },
   { kod: 'makehuman', ad: 'MakeHuman' },
+  { kod: 'ana', ad: 'Ana Karakter' }, // varsayılan (2026-12-21): Tripo modeli, oyunun iskeletine bağlı (araclar/tripo-donustur.mjs)
 ];
 const GLB = {
   makehuman: { dosya: 'makehuman-erkek', mobilAyri: false },
+  ana: { dosya: 'ana-erkek', mobilAyri: true }, // telefonda ana-erkek-mobil.glb (23,8 bin üçgen; renk dokusu 1024, öbürleri 512)
   apo: { dosya: 'apo', mobilAyri: false }, // çay ocağındaki Apo (oturan-oyuncu.js karakter: 'apo'); oyuncu seçeneği değil
 };
-const ANAHTAR = 'oyuncuKarakter', VARSAYILAN = 'makehuman', OLAY = 'oyuncukarakter';
+const ANAHTAR = 'oyuncuKarakter', VARSAYILAN = 'ana', OLAY = 'oyuncukarakter';
 const gecerli = (k) => KARAKTER_SECENEKLERI.some((s) => s.kod === k);
 
 export function karakterSecimi() {
@@ -254,6 +256,8 @@ export function glbKarakterOlustur({ ad, mobil = AYAR.mobil } = {}) {
 // Hız → klip ağırlıkları ve ortak faz; ardından rahat duruş, gevşek eller, nefes/bakınma ve ayak kilidi.
 // bilgi: { adim_hizi_m_sn{yuru,kos,hizli_kos}, basan_kare_oran{klip:[sol,sag]} }
 function hareketMotoru(model, mixer, { klipler, bilgi, kemik }) {
+  // bilgi.diz_ileri: dururken diz ileri bükülür, kalça az iner (Ana Karakter; durma klibinde sol diz yana kaçıyordu)
+  const doruk = bilgi.ad === 'doruk-erkek' || bilgi.ad === 'dorukyaz-erkek' || bilgi.diz_ileri === true;
   const K = Object.fromEntries(klipler.map((c) => [c.name, c]));
   const eylem = (klip) => { const a = mixer.clipAction(klip); a.play(); a.setEffectiveWeight(0); return a; };
   const faz = (ad) => bilgi.basan_kare_oran?.[ad] ?? [0, 0.5];
@@ -418,7 +422,7 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }) {
       const nefes = Math.sin(zt * (Math.PI * 2 / 4.3));
       const agirlik = Math.sin(zt * (Math.PI * 2 / 8.5)) * 0.8 + Math.sin(zt * 0.9) * 0.2;
       if (B('pelvis') && wDur > 0.01) {
-        dunyadaOtele(B('pelvis'), _ofs.copy(_ex).multiplyScalar(0.014 * agirlik * wDur).addScaledVector(_ey, -0.012 * wDur));
+        dunyadaOtele(B('pelvis'), _ofs.copy(_ex).multiplyScalar(0.014 * agirlik * wDur).addScaledVector(_ey, (doruk ? -0.004 : -0.012) * wDur));
         dunyadaDondur(B('pelvis'), _q.setFromAxisAngle(_ez, 0.022 * agirlik * wDur));
         if (B('spine_02')) dunyadaDondur(B('spine_02'), _q.setFromAxisAngle(_ez, -0.03 * agirlik * wDur));
       }
@@ -484,7 +488,8 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }) {
         }
         if (_h.distanceToSquared(_an) < 1e-6) continue;
         ay.uc.getWorldQuaternion(_fq); // ayak tabanı animasyondaki yönünü korusun
-        ikiKemikIK(ay.ust, ay.alt, ay.uc, _h);
+        // Düz bacağa yakın duruşta küçük kalça kaymaları dizi yana çevirmesin.
+        ikiKemikIK(ay.ust, ay.alt, ay.uc, _h, doruk && durus ? _ez : null);
         ay.uc.parent.getWorldQuaternion(_pq);
         ay.uc.quaternion.copy(_pq.invert().multiply(_fq));
         ay.uc.updateMatrixWorld(true);

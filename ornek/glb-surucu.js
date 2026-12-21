@@ -77,7 +77,9 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimP
     // iskeletli ağın sınır kutusu iskelet uygulanarak hesaplanır (geometri nicemlenmiş olabilir: ham kutu yanıltır)
     for (const g of gozAg) { if (g.isSkinnedMesh) g.computeBoundingBox(); else g.geometry.computeBoundingBox(); kutu.union((g.isSkinnedMesh ? g.boundingBox : g.geometry.boundingBox).clone().applyMatrix4(g.matrixWorld)); }
     bas = B('head');
-    const gozYerel = bas.worldToLocal(kutu.isEmpty() ? dunyaKonum(bas).add(eksen(0, 0.09, 0.09)) : kutu.getCenter(new THREE.Vector3()));
+    // göz ağı yoksa (tek ağlı model, ör. Ana Karakter): göz baş ekleminin ~4 cm üstünde, ~9 cm önünde. eksen() birim vektör
+    // verir; önceden eksen(0, 0.09, 0.09) 70 cm yukarı ve ileri gidiyordu, sürücü koltuğa yarım metre gömülüyordu
+    const gozYerel = bas.worldToLocal(kutu.isEmpty() ? dunyaKonum(bas).add(eksen(0, 0.04, 0.09).multiplyScalar(Math.hypot(0.04, 0.09))) : kutu.getCenter(new THREE.Vector3()));
 
     // gövde: kalçadan ~14° arkaya, boyun ve baş toplam ~16° öne (bakış yatay kalsın)
     const yaslan = 0.24;
