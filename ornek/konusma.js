@@ -3,7 +3,7 @@
 //   k.baslat({ ad, veri: { KISILER, CUMLELER, AKIS }, durum, sahne, eylemler, bitince })
 //     sahne.cekim(ad) → { poz, bak, fov, kayma }   dünya uzayında kamera çekimi ('apo' = Apo konuşuyor, 'oyuncu', 'genis'…)
 //     sahne.konum   → { x, y, z, yon }            konuşma sürerken oyuncunun konumu (harita, bölge yükleme)
-//     sahne.konusuyor(kim, seviye, dt)             her kare: konuşanın ses şiddeti 0–1 (baş sallama, bakış)
+//     sahne.konusuyor(kim, seviye, dt, { suruyor, kalan }) her kare: konuşanın ses şiddeti 0–1 (ağız, baş sallama, bakış)
 //     eylemler[ad](durum)                          akıştaki 'eylem' adları (görev, ipucu, yol tarifi…)
 //     bitince(durum)                               konuşma bitti ya da geçildi (oyuncuyu kaldır, kipi geri ver)
 //   k.seslen({ ad, veri }, id, { konum: () => Vector3 }) → konuşma dışında tek cümle + baş üstü balon (ör. "Lawo, were…")
@@ -247,7 +247,7 @@ export function konusmaSistemi(ctx) {
     }
     return tamponlar.get(k);
   }
-  let caliyor = null;
+  let caliyor = null, seslenen = null; // sohbetteki satırın, seslenmenin (konuşma dışı) sesi
   function cal(buf, sesSeviye = 1) {
     if (!buf || !sesHazir()) return null;
     const kaynak = ac.createBufferSource(); kaynak.buffer = buf;
@@ -256,11 +256,13 @@ export function konusmaSistemi(ctx) {
     return kaynak;
   }
   function sesSiddeti() {
-    if (!analiz || !caliyor) return 0;
+    if (!analiz || !(caliyor || seslenen)) return 0;
     analiz.getByteTimeDomainData(analizVeri);
     let t = 0; for (let i = 0; i < analizVeri.length; i++) { const v = (analizVeri[i] - 128) / 128; t += v * v; }
     return Math.min(1, Math.sqrt(t / analizVeri.length) * 5);
   }
+  // ses kapalıyken ya da dosyası yokken ağız yine oynasın: hece hızında açılıp kapanan sahte şiddet
+  const yapaySiddet = (t) => Math.max(0, Math.sin(t * 15) * 0.5 + Math.sin(t * 9.1 + 1) * 0.35) * (Math.sin(t * 2.3) > -0.8 ? 0.7 : 0.1);
 
   // ---- durum ----
   let aktif = null;          // { tanim, durum, iptal, oncekiKip }
@@ -305,7 +307,8 @@ export function konusmaSistemi(ctx) {
         bekle: Math.min(1.1, 0.45 + c.tr.length * 0.006), kaynak: null, kelimeler: null }; // cümle sonu kısa bekleme (kullanıcı: uzun beklemesin)
       satirYazisiKur(); balonYerlestir();
       satir.kaynak = cal(buf); caliyor = satir.kaynak;
-      if (satir.kaynak) satir.kaynak.onended = () => { if (caliyor === satir?.kaynak) caliyor = null; };
+      const k = satir.kaynak; // atlanan satırın geç gelen 'bitti' olayı yeni satırın sesini kapatmasın
+      if (k) k.onended = () => { if (caliyor === k) caliyor = null; };
     });
   }
 
@@ -401,7 +404,8 @@ export function konusmaSistemi(ctx) {
     guncelle(c, dt) {
       if (!aktif) return;
       if (kazanc) kazanc.gain.value = ctx.ses?.sessiz ? 0 : 1;
-      siddet += (sesSiddeti() - siddet) * Math.min(1, dt * 18);
+      const suruyor = !!satir && satir.t < satir.sure, sessiz = suruyor && (!satir.kaynak || !!ctx.ses?.sessiz);
+      siddet += ((sessiz ? yapaySiddet(satir.t) : sesSiddeti()) - siddet) * Math.min(1, dt * 18);
       if (satir) {
         if (!api.dondur) satir.t += dt;
         const u = satir.kelimeler ? (satir.t / Math.max(0.3, satir.sure * 0.96)) * satir.toplam : 0;
@@ -415,7 +419,7 @@ export function konusmaSistemi(ctx) {
         balonYerlestir();
         if (!api.dondur && satir.t >= satir.sure + satir.bekle) satirBitir();
       }
-      aktif?.tanim.sahne.konusuyor?.(satir?.kim ?? null, satir ? siddet : 0, dt);
+      aktif?.tanim.sahne.konusuyor?.(satir?.kim ?? null, satir ? siddet : 0, dt, { suruyor, kalan: satir ? Math.max(0, satir.sure - satir.t) : 0 });
     },
     kamera(c, dt) {
       if (!aktif) return;
@@ -435,15 +439,22 @@ export function konusmaSistemi(ctx) {
 
   // ---- konuşma dışı tek cümle + baş üstü balon ----
   const _v = new THREE.Vector3();
-  function seslen(tanim, id, { konum, sesSeviye = 1 } = {}) {
+  // konusuyor(seviye, kalan): seslenirken her kare (ağız ve el hareketi); bitince (0, 0)
+  function seslen(tanim, id, { konum, sesSeviye = 1, konusuyor = null } = {}) {
     const c = tanim.veri.CUMLELER[id]; if (!c) return;
     const balon = document.createElement('div'); balon.className = 'kz-balon';
     balon.innerHTML = '<span></span><i></i>'; balon.querySelector('span').textContent = c.ku; balon.querySelector('i').textContent = c.tr;
     document.body.appendChild(balon);
-    let bitis = performance.now() + 4000;
-    tampon(tanim.ad, id).then((buf) => { if (buf) { cal(buf, sesSeviye); bitis = performance.now() + buf.duration * 1000 + 1800; } });
+    let bitis = performance.now() + 4000, bas = 0, sus = 0;
+    tampon(tanim.ad, id).then((buf) => {
+      const sure = buf ? buf.duration : Math.max(1.2, Array.from(c.ku).length * 0.065);
+      if (buf) { const k = seslenen = cal(buf, sesSeviye); if (k) k.onended = () => { if (seslenen === k) seslenen = null; }; bitis = performance.now() + buf.duration * 1000 + 1800; }
+      bas = performance.now(); sus = bas + sure * 1000;
+    });
     const dongu = () => {
-      if (performance.now() > bitis || aktif) { balon.remove(); return; }
+      const n = performance.now();
+      if (n > bitis || aktif) { balon.remove(); konusuyor?.(0, 0); return; }
+      if (konusuyor && bas) konusuyor(n < sus ? (seslenen && !ctx.ses?.sessiz ? sesSiddeti() : yapaySiddet((n - bas) / 1000)) : 0, Math.max(0, (sus - n) / 1000));
       const p = konum?.();
       if (p) {
         _v.copy(p).project(kamera);

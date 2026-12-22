@@ -9,6 +9,7 @@ import { AYAR } from './sahne.js';
 import { glbKopya, secimDurumu } from './glb-karakter.js';
 import { oyuncuKarakteriOlustur } from './oyuncu-karakter.js';
 import { dunyaKonum, dunyadaDondur, ikiKemikIK, yonelt } from './iskelet-ik.js';
+import { canliKur } from './oturan-canli.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
 const _gq = new THREE.Quaternion();
@@ -41,11 +42,55 @@ function oturusOlcu(P, oturakUst, oturakEn, arkaY0, arkaY1) {
   return { ayak, arka, kalca };
 }
 
+// Canlı oturan (Apo): kalça eklemi oturağın hemen üstüne, sırt arkalığın önüne. Sırt yalnız gövde kemiklerine bağlı köşelerden
+// ölçülür (oturusOlcu dirseği sırt, pantolonun sarkmasını oturak teması sayabiliyor: Tripo Apo 20 cm yukarıda duruyordu).
+const KALCA_UST = 0.09;
+function sirtOlc(model, ust, y0, y1) {
+  const ters = new THREE.Matrix4().copy(ust.matrixWorld).invert(), z = [];
+  model.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    const { position, skinIndex, skinWeight } = o.geometry.attributes, govde = o.skeleton.bones.map((b) => /^(pelvis|spine_)/.test(b.name));
+    for (let i = 0; i < position.count; i += 2) {
+      let w = 0; for (let k = 0; k < 4; k++) if (govde[skinIndex.getComponent(i, k)]) w += skinWeight.getComponent(i, k);
+      if (w < 0.9) continue;
+      o.getVertexPosition(i, _v).applyMatrix4(o.matrixWorld).applyMatrix4(ters);
+      if (_v.y > y0 && _v.y < y1) z.push(_v.z);
+    }
+  });
+  return z.length ? Math.min(...z) : Infinity;
+}
+// Oturak tahtasının içine giren kumaş tahtanın üstüne yatırılır (kalça ve uyluk bu karakterde hiç kıpırdamaz, bir kez yeter);
+// ön kenarın önünde yumuşakça bırakılır. Geometri kopyalanır: aynı GLB'nin başka kopyası değişmez.
+function oturagaYatir(model, ust, oturakUst, oturakEn) {
+  const ters = new THREE.Matrix4().copy(ust.matrixWorld).invert(), don = new THREE.Matrix4(), t = new THREE.Matrix4(), p = new THREE.Vector3(), yari = oturakEn / 2;
+  model.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    const g = o.geometry.attributes, kalca = o.skeleton.bones.map((b) => /^(pelvis|thigh_)/.test(b.name));
+    let yeni = null;
+    for (let i = 0; i < g.position.count; i++) {
+      let w = 0; for (let k = 0; k < 4; k++) if (kalca[g.skinIndex.getComponent(i, k)]) w += g.skinWeight.getComponent(i, k);
+      if (w < 0.5) continue;
+      p.fromBufferAttribute(g.position, i); o.applyBoneTransform(i, _v.copy(p)); _v.applyMatrix4(o.matrixWorld).applyMatrix4(ters);
+      const disari = Math.max(0, _v.z - yari, Math.abs(_v.x) - yari, -yari - _v.z), alt = oturakUst + 0.003 - disari * 1.6;
+      if (disari > 0.12 || _v.y >= alt) continue;
+      // köşenin deri matrisi: temel vektörlerden
+      const s0 = o.applyBoneTransform(i, new THREE.Vector3(0, 0, 0)), e = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((v) => o.applyBoneTransform(i, new THREE.Vector3(...v)).sub(s0));
+      don.makeBasis(...e).setPosition(s0); t.multiplyMatrices(ters, o.matrixWorld).multiply(don).invert();
+      _v.y = alt; _v.applyMatrix4(t);
+      if (!yeni) { yeni = new Float32Array(g.position.count * 3); for (let k = 0; k < g.position.count; k++) { yeni[k * 3] = g.position.getX(k); yeni[k * 3 + 1] = g.position.getY(k); yeni[k * 3 + 2] = g.position.getZ(k); } }
+      _v.toArray(yeni, i * 3);
+    }
+    if (yeni) { o.geometry = o.geometry.clone(); o.geometry.setAttribute('position', new THREE.BufferAttribute(yeni, 3)); }
+  });
+}
+
 // karakter: oyuncunun seçimi yerine belli bir GLB (ör. 'apo'); cizimYok: GLB yüklenemezse çizim oyuncuya düşmez (tur null kalır);
+// canli: kayıtlı oturma/konuşma hareketleri ve ağız (oturan-canli.js; yüklenemezse kıpırtısız oturuş sürer)
 // aksesuar({ THREE, model, bas, mobil }): GLB kopyası dinlenme duruşunda, sandalyeye oturtulmadan önce çağrılır (kasket, bıyık…)
-export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYAR.mobil, karakter = null, cizimYok = false, aksesuar = null } = {}) {
+export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYAR.mobil, karakter = null, cizimYok = false, aksesuar = null, canli = false } = {}) {
   const grup = new THREE.Group(); grup.name = 'oturan_oyuncu'; grup.visible = false;
   let tur = null, model = null, kemik = null, temel = null, cizim = null, soz = null, t = 0;
+  let can = null, bakYaw = 0, bakEgim = 0; // canlı karakter: hareket motoru, yumuşak bakış
   const B = (a) => kemik?.[a];
 
   async function hazirla() {
@@ -60,6 +105,7 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
           grup.add(model);
           oturtGlb(k);
           tur = 'glb';
+          if (canli) canliKur({ model, grup, kemik, temel }).then((c) => { can = grup.userData.canli = c; }).catch((e) => console.warn('[oturan oyuncu] hareketler yok, kıpırtısız oturuyor:', e?.message ?? e));
           return true;
         } catch (e) { console.warn('[oturan oyuncu] GLB yok, çizim kullanılıyor:', e?.message ?? e); model?.removeFromParent(); model = null; kemik = null; }
       }
@@ -108,7 +154,7 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
         const ust = B(`thigh_${y}`), alt = B(`calf_${y}`), uc = B(`foot_${y}`), parmak = B(`ball_${y}`);
         if (!ust || !alt || !uc) continue;
         const u = yerel(ust), uyluk = u.distanceTo(yerel(alt));
-        ikiKemikIK(ust, alt, uc, dunya(u.x * 1.25, 0.09, u.z + uyluk * 1.22), eksen(0, 0.8, 0.6)); // ayak dizin biraz önünde: diz kalçadan çok yükselmez
+        ikiKemikIK(ust, alt, uc, dunya(u.x * 1.25, 0.09, u.z + uyluk * (canli ? 1.06 : 1.22)), eksen(0, 0.8, 0.6)); // ayak dizin biraz önünde: diz kalçadan çok yükselmez
         if (parmak) yonelt(uc, parmak, dunyaKonum(uc).add(eksen(0, -0.22, 1).multiplyScalar(0.12)));
       }
       model.updateMatrixWorld(true);
@@ -116,6 +162,7 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
     bacaklar();
     // gövde ağının köşelerine göre oturağa oturt, bacakları yeniden yere indir
     yerlestirGovde(); bacaklar(); yerlestirGovde(); bacaklar();
+    if (canli) oturagaYatir(model, grup, oturakUst, oturakEn);
     // eller: avuç uyluğun üstüne yatık; bilek düz, parmaklar dize doğru ve hafif içe, gevşek. Bilek uyluk yüzeyinin ~3 cm üstünde:
     // yüzey ağdan ölçülür (kollar henüz aşağıda, uyluğun üstünde kol köşesi yok), el uyluğa gömülmez, havada da kalmaz.
     const P = koseDizisi(model, grup);
@@ -179,6 +226,15 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
     temel = new Map(Object.values(kemik).map((b) => [b, b.quaternion.clone()]));
   }
   function yerlestirGovde() {
+    if (canli) {
+      const y = (o) => grup.worldToLocal(dunyaKonum(o, new THREE.Vector3())).y;
+      model.position.y += oturakUst + KALCA_UST - (y(B('thigh_l')) + y(B('thigh_r'))) / 2;
+      model.updateMatrixWorld(true);
+      const arka = sirtOlc(model, grup, oturakUst + 0.05, oturakUst + 0.6);
+      if (Number.isFinite(arka)) model.position.z += -oturakEn / 2 + 0.05 - arka;
+      model.updateMatrixWorld(true);
+      return;
+    }
     // bütün ağlar: MakeHuman'da 'govde' yalnız açıktaki deri (kollar, boyun); kalça ve uyluk 'giysi' ağında
     const { arka, kalca } = oturusOlcu(koseDizisi(model, grup), oturakUst, oturakEn, oturakUst + 0.05, oturakUst + 0.6);
     if (Number.isFinite(kalca)) model.position.y += oturakUst + 0.008 - kalca;
@@ -187,13 +243,14 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
   }
 
   // her kare: baş ve boyun bakılan noktaya (sınırlı), konuşurken baş sallama
-  function guncelle(dt, bak, seviye = 0) {
+  // durum (yalnız canlı): { konusuyor, kalan (sn), dinliyor, sohbet }
+  function guncelle(dt, bak, seviye = 0, durum = null) {
     if (!grup.visible || !tur) return;
     t += dt;
     if (tur === 'cizim') { cizim.animasyon(dt, { oturuyor: true }); return; }
     const bas = B('head'), boyun = B('neck_01');
     if (!bas || !temel) return;
-    for (const b of [boyun, bas]) if (b) b.quaternion.copy(temel.get(b));
+    if (can) can.guncelle(dt, { ...durum, seviye }); else for (const b of [boyun, bas]) if (b) b.quaternion.copy(temel.get(b));
     model.updateMatrixWorld(true);
     let yaw = 0, egim = 0;
     if (bak) {
@@ -202,7 +259,11 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
       yaw = Math.max(-1.0, Math.min(1.0, Math.atan2(dx, dz)));
       egim = Math.max(-0.35, Math.min(0.35, -Math.atan2(dy, Math.hypot(dx, dz))));
     }
-    egim += Math.sin(t * 8.5) * 0.05 * seviye + Math.sin(t * 0.7) * 0.015;
+    if (can) { // baş bir anda dönmez; sallanma kayıtlardan gelir, sesle yalnız hafif bir vurgu
+      const h = Math.min(1, dt * 5); if (can.yuzeEl) yaw *= 0.25;
+      yaw = bakYaw += (yaw - bakYaw) * h; egim = bakEgim += (egim - bakEgim) * h;
+      egim += Math.sin(t * 6.5) * 0.02 * seviye;
+    } else egim += Math.sin(t * 8.5) * 0.05 * seviye + Math.sin(t * 0.7) * 0.015;
     grup.matrixWorld.decompose(_w, _gq, _v);
     const yukari = _ax.set(0, 1, 0).applyQuaternion(_gq).normalize();
     if (boyun) { dunyadaDondur(boyun, _q.setFromAxisAngle(yukari, yaw * 0.45)); model.updateMatrixWorld(true); }
@@ -214,6 +275,7 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
   return {
     grup, hazirla, guncelle,
     get tur() { return tur; },
+    get canli() { return can; },
     goster(a) { grup.visible = !!a; },
     // baş konumu (kamera çekimleri için), dünya
     basKonum(v = new THREE.Vector3()) {

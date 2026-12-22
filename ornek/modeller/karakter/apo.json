@@ -44,12 +44,12 @@
     }
   ],
   "ucgen": {
-    "pc": 48370,
-    "mobil": 24182
+    "pc": 48780,
+    "mobil": 24580
   },
   "cizim": {
-    "pc": 1,
-    "mobil": 1
+    "pc": 2,
+    "mobil": 2
   },
   "lisans": "Gövde ve dokular Tripo (ücretli plan, ticari kullanım hakkı kullanıcıda); animasyonlar Quaternius Universal Animation Library CC0 (LISANSLAR.md)",
   "yuruyus": {
@@ -72,5 +72,9 @@
       }
     }
   },
-  "diz_ileri": true
+  "diz_ileri": true,
+  "agiz": {
+    "kemik": "cene",
+    "not": "araclar/agiz-ekle.mjs: x ekseninde + açı ağzı açar (konuşurken en çok ~9°)"
+  }
 }
