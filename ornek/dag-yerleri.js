@@ -310,6 +310,12 @@ function kayak({ P, L, I, Y, r, ek }) {
   [x, z] = ta(1, -5.6); bayrakDirek(P, L, Y, r, x, z, 5.8, 1.6, 0.35, BAZALT); [x, z] = ta(T - 24, 7.4); bayrakDirek(P, L, Y, r, x, z, 5.8, 1.6, 0.35, BAZALT); for (const [m, yan, a] of [[T - 14, 4, 0.2], [T - 13.2, 1.4, -0.1], [T - 13, -1.4, 0.1], [T - 13.8, -4, -0.2]]) { const q = at(m, yan); balya(P, q.x, Y(q.x, q.z) - 0.05, q.z, q.ry + a, r); P.kutu(q.x, Y(q.x, q.z) + 0.44, q.z, 0.96, 0.07, 0.46, KAR, GOZ.kar, { ry: q.ry + a, pah: 0.03 }); }
   for (const [m, yan, k] of [[3, 5.4, '#2a5f96'], [2.6, 6, '#3d7a4e']]) { const q = at(m, yan); sirtCantasi(P, q.x, Y(q.x, q.z) + 0.03, q.z, q.ry + 0.5, k, r); }
 }
+// otun, gevenin, taşın serpilmediği yerler: ağıl ve ev, etekteki oturma yeri, balon alanının daireleri (sahne.js) · merkezler: DAG_NOKTALAR.eli ve kucukAgriEtek, BALON_ALANI
+export function geziBos(x, z) {
+  let a = x - 11183, b = z + 11810; if (a > -15 && a < 20.6 && b > -12.5 && b < 12.6) return true; // Eli çiftliği
+  a = x - 22401; b = z + 11395; if (Math.hypot(a - 1, b + 1) < 9) return true;
+  a = x + 2400; b = z + 2200; return Math.abs(a) < 60 && Math.abs(b) < 60 && (Math.hypot(a, b) < 9 || Math.hypot(a - 27, b + 13) < 14 || Math.hypot(a - 5, b + 30) < 8.5 || Math.hypot(a - 14, b + 21) < 4);
+}
 const YERLER = { eli: ciftlik, kamp1, kamp2, zirve, kucukAgriEtek: etek, kayak };
 
 // bir yeri kurar: eşya + levha + iz (+ çiçek); grup dünya konumunda

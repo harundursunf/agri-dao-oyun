@@ -603,8 +603,8 @@ export function tarlaKur(ctx = {}, sec = {}) {
 
     const hucreFn = ctx?.koyler?.tarlaHucreleri ?? sec.tarlaHucreleri;
     if (typeof hucreFn !== 'function') return null;
-    const ham = hucreFn(koy.x, koy.z, 650);
-    const parsellerHam = parselleriGrupla(ham, koy.x, koy.z);
+    let parsellerHam = parselleriGrupla(hucreFn(koy.x, koy.z, 650, { evsiz: true }), koy.x, koy.z); // evlerin arasındaki dar yerlere iş tarlası kurulmaz
+    if (parsellerHam.length < 3) parsellerHam = parselleriGrupla(hucreFn(koy.x, koy.z, 650), koy.x, koy.z);
     if (!parsellerHam.length) return null;
 
     const zemin = ctx?.zemin ?? ctx?.d?.zemin;

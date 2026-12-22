@@ -42,7 +42,7 @@ function zarfDoku(idx) {
   kut('#2a2624', 0, vy(0.022), G, Y); // ağızdaki yanmaz kumaş kuşak
   // kumaş: yatay panel dikişi, dilim bandı, hafif solma
   for (let y = 0; y < Y; y += 42) kut('rgba(10,10,20,0.16)', 0, y, G, 1.6); for (let i = 0; i <= DILIM; i++) { kut('rgba(12,10,16,0.34)', i * D - 2, 0, 4, Y); kut('rgba(255,255,255,0.12)', i * D + 2, 0, 1.6, Y); } const r = rastgele(idx + 3); for (let i = 0; i < 260; i++) { const x = r() * G, w = 6 + r() * 26, y = r() * Y, h = 40 + r() * 220; kut(`rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${r() * 0.035})`, x, y, w, h); }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; if (desen === 'dag') t.offset.x = 1.5 / DILIM - 0.25; t.anisotropy = AYAR.mobil ? 2 : 8; zarfDokulari.set(idx, t); return t;
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; if (desen === 'dag') t.offset.x = 2 / DILIM - 0.25; /* tam dilim: harfler ve şeritler kumaş dikişine gelmesin */ t.anisotropy = AYAR.mobil ? 2 : 8; zarfDokulari.set(idx, t); return t;
 }
 function zarfMalzemesi(idx) { // kumaş: iki yüzlü, güneşi biraz geçirir (kendi renginden yayım); brülörle artar
   const d = zarfDoku(idx), oz = { map: d, side: THREE.DoubleSide, vertexColors: true }, m = AYAR.malzeme?.('araba', oz, THREE) ?? new THREE.MeshLambertMaterial(oz); if (m.isMeshStandardMaterial) { m.roughness = 0.58; m.metalness = 0; } m.emissive = new THREE.Color('#ffffff'); m.emissiveMap = d; m.emissiveIntensity = 0.1; return m;

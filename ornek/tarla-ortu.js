@@ -61,17 +61,17 @@ export function tarlaOrtuBagla(m) {
   const eski = m.onBeforeCompile, eskiK = m.customProgramCacheKey, CAPA = 'float dkKarM = 0.0;', KAR = 'diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);';
   m.onBeforeCompile = function (s, r) {
     eski?.call(this, s, r); if (!s.fragmentShader.includes(CAPA) || !s.vertexShader.includes('vDk = ')) return; // dokuEkle'siz üslup: dokunma
-    s.uniforms.uMevsimT = TARLA_U.mevsim;
+    s.uniforms.uMevsimT = TARLA_U.mevsim; const sehir = /float sehirM\b/.test(s.fragmentShader) ? ' * (1.0 - sehirM)' : ''; // kasaba içi zeminde (sehir-zemin.js) tarla olmaz
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float ekiliM;\nvarying float vEkili;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEkili = ekiliM;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vEkili;\n${TARLA_GLSL}\n${BOYA_GLSL}`)
       .replace(CAPA, `float tarlaCikan = 0.0, tPx = length(fwidth(vDk.xz));
         if (vEkili > 0.08) {
-          float tm = smoothstep(0.40, 0.60, vEkili + (dkN(vDk.xz * 0.07 + 2.0) - 0.5) * 0.36) * smoothstep(0.80, 0.93, vDkN.y);
+          float tm = smoothstep(0.40, 0.60, vEkili + (dkN(vDk.xz * 0.07 + 2.0) - 0.5) * 0.36) * smoothstep(0.80, 0.93, vDkN.y)${sehir};
           if (tm > 0.004) diffuseColor.rgb = tarlaBoya(diffuseColor.rgb, vDk.xz, tm, tPx, uHavaZaman, tarlaCikan);
         }
         ${CAPA}`)
       .replace(KAR, `dkKarM *= 1.0 - tarlaCikan;\n          ${KAR}`);
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'tarlaova3'; };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'tarlaova4'; };
   return m;
 }

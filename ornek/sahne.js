@@ -20,6 +20,7 @@ import { binaYap, binaGeometrisi, varsayilanTanim, Toplayici as BinaToplayici } 
 import { cepheMalzemesi, cepheDerinlik } from './bina-cephe.js';
 import { normalHesap, kureHesap } from './hizli-geo.js';
 import { tarlaOrtuBagla } from './tarla-ortu.js';
+import { geziBos } from './dag-yerleri.js';
 
 export const PARCA = 256; // m. Yol ve binalar bu boyda parçalara bölünür: görünmeyen parça çizilmez
 export const YOL_UST = 0.45; // m: araç yüksekliği için yol kaplamasının zeminden ortalama payı
@@ -1018,7 +1019,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
   const elektrik = elektrikKur(sehir.yollar, zemin, malzeme, { dizin, yd });
   const kayalik = kayalikKur(yakin, zemin, malzeme, { dizin, yd, sinir: AYAR.mobil ? 1000 : 2800 });
   const N = DAG_NOKTALAR, dagKaya = dagI ? dagKayaAlaniKur(zemin, malzeme, { kutu: [dagI.x0, dagI.z0, dagI.x0 + (dagI.nx - 1) * dagI.dx, dagI.z0 + (dagI.nz - 1) * dagI.dz], noktalar: Object.values(N), rota: [N.eli, N.kamp1, N.kamp2, N.kayak, N.zirveYakin, N.zirve], yaricap: AYAR.mobil ? 90 : 200 }) : null; // Ağrı Dağı bazalt blokları
-  const bitki = bitkiKur(yakin, zemin, malzeme, { dizin, yd, kazi, bos: [[DOGAL_NOKTALAR.meteor.x, DOGAL_NOKTALAR.meteor.z, 24]] }); // şantiyede bitki kazi.cim'e göre (kazınca kalkar)
+  const bitki = bitkiKur(yakin, zemin, malzeme, { dizin: Object.assign(Object.create(dizin), { icinde: (x, z, ...r) => dizin.icinde(x, z, ...r) || geziBos(x, z) }), yd, kazi, bos: [[DOGAL_NOKTALAR.meteor.x, DOGAL_NOKTALAR.meteor.z, 24]] }); // şantiyede bitki kazi.cim'e göre (kazınca kalkar)
   if (AYAR.bitkiOran < 1) bitki.oran(AYAR.bitkiOran); // telefonda bitki alanı küçük (kaliteye göre)
   const sokak = sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin, binaTanim, yd);
   _sure('sokak');
