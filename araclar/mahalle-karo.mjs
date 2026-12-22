@@ -1,0 +1,6 @@
+// Yeni mahalleye başlarken 1. adım. node araclar/mahalle-karo.mjs x0 z0 x1 z1 : Bing z19 karolarını 6 koldan indirir (uydu-ortak.mjs ile aynı önbellek)
+import fs from 'node:fs';import path from 'node:path';const {KOK,latlon}=await import('./uydu-ortak.mjs');
+const [x0,z0,x1,z1]=process.argv.slice(2).map(Number),Z=19,n=256*2**Z,mer=(la,lo)=>{const s=Math.sin(la*Math.PI/180);return[(lo+180)/360*n,(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n]};
+const [ax,ay]=mer(...latlon(x0,z0)),[bx,by]=mer(...latlon(x1,z1)),K=path.join(KOK,'ciktilar/mahalle/karo/bing');const qk=(x,y,z)=>{let q='';for(let i=z;i>0;i--){let d=0;const m=1<<(i-1);if(x&m)d++;if(y&m)d+=2;q+=d}return q};
+const L=[];for(let y=Math.floor(ay/256);y<=Math.floor(by/256);y++)for(let x=Math.floor(ax/256);x<=Math.floor(bx/256);x++){const f=path.join(K,`${Z}-${x}-${y}.jpg`);if(!fs.existsSync(f))L.push([x,y,f])}
+console.log('eksik karo',L.length);let h=0;await Promise.all(Array.from({length:6},async()=>{for(let q;q=L.pop();){const [x,y,f]=q;let ok=false;for(let d=0;d<3&&!ok;d++)try{const r=await fetch(`https://ecn.t${(x+y)%4}.tiles.virtualearth.net/tiles/a${qk(x,y,Z)}.jpeg?g=14000`,{headers:{'user-agent':'Mozilla/5.0'},signal:AbortSignal.timeout(20000)});if(r.ok){fs.writeFileSync(f,Buffer.from(await r.arrayBuffer()));ok=true}}catch{}if(!ok)h++}}));console.log('inmeyen',h);

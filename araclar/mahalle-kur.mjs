@@ -102,9 +102,10 @@ P.duvarlar = ara('duvar.json').flatMap((p) => { // yol ağzında kes: kaplamaya 
 { // duvara ya da kapıya yapışan ağaç bahçenin içine (sokaktan uzağa) alınır; yer yoksa atılır
   const T = P.binalar.map((b) => { const z = M.binaZemini(J, P, b, D); return [z, kutu(z)]; }), ic = (x, z) => T.some(([p, k]) => x > k[0] && x < k[2] && z > k[1] && z < k[3] && M.icindeMi(x, z, p));
   const duvarA = (x, z) => { let en = 9; for (const p of P.duvarlar) for (let i = 2; i < p.length; i += 2) { const ax = p[i - 2], az = p[i - 1], dx = p[i] - ax, dz = p[i + 1] - az; if (Math.min(ax, p[i]) > x + 3 || Math.max(ax, p[i]) < x - 3 || Math.min(az, p[i + 1]) > z + 3 || Math.max(az, p[i + 1]) < z - 3) continue; const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); en = Math.min(en, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return en; };
+  const yolda = (x, z) => yakin.some((y) => uzak(y, x, z, 8)[0] < y.g / 2 + 0.4); // komşu sokağa taşınmasın
   let cekilen = 0; const n0 = P.agaclar.length;
-  P.agaclar = P.agaclar.filter((a) => { if (duvarA(a[0], a[1]) >= 1.6) return true; let en = [Infinity]; for (const y of yakin) { const u = uzak(y, a[0], a[1], 12); if (u[0] < en[0]) en = u; } if (en[0] === Infinity) return false;
-    for (let s = 0.6; s <= 4.2; s += 0.6) { const x = r1(a[0] - en[1] * s), z = r1(a[1] - en[2] * s); if (duvarA(x, z) >= 1.6 && !ic(x, z)) { a[0] = x; a[1] = z; cekilen++; return true; } } return false; });
+  P.agaclar = P.agaclar.filter((a) => { if (duvarA(a[0], a[1]) >= 1.6) return !yolda(a[0], a[1]); let en = [Infinity]; for (const y of yakin) { const u = uzak(y, a[0], a[1], 12); if (u[0] < en[0]) en = u; } if (en[0] === Infinity) return false;
+    for (let s = 0.6; s <= 4.2; s += 0.6) { const x = r1(a[0] - en[1] * s), z = r1(a[1] - en[2] * s); if (duvarA(x, z) >= 1.6 && !ic(x, z) && !yolda(x, z)) { a[0] = x; a[1] = z; cekilen++; return true; } } return false; });
   console.log(`duvardan çekilen ağaç ${cekilen}, atılan ${n0 - P.agaclar.length}`);
 }
 J.parcalar.push(P);
