@@ -47,6 +47,7 @@ import { mahalleleriYukle, mahalleVeriHazirla } from './mahalle.js';
 import { sarayCevreVeriHazirla, sarayCevreKur, SARAY_CEVRE } from './saray-cevre.js';
 import { yolAgiKur } from './yol-agi.js';
 import { navigasyonKur } from './navigasyon.js';
+import { aracEkranBagla } from './arac-ekran.js';
 import { soforKur } from './sofor.js';
 import { evDuzenleKur } from './ev-duzenle.js';
 import { garajKur, garajKayitOku } from './garaj.js';
@@ -574,6 +575,7 @@ async function basla() {
   };
   ctx.nav = navigasyonKur(ctx, { bildir: (y) => oyunUi.bildir(y) }); // yol tarifi: haritadan hedef, rota, yön kartı, 3B ok şeridi
   window.__nav = ctx.nav;
+  aracEkranBagla(ctx, { sehir, rota: () => oyunUi.etkinRota?.() }); // araç içi orta ekran: gerçek konum, harita ve etkin rota
   // telefon günlüğü (bilgisayardaki sunucuya ölçüm/donma/hata) ve ?canli ile kod değişince kendiliğinden yenileme
   // disKare: günlük kendi kare döngüsünü kurmaz, ana döngü çizilen her karede çağırır (kare sınırında doğru FPS)
   // kare içi iş dağılımı (ms/kare, ~5 sn ortalaması) günlüğün 'is' alanında: gerçek telefonda hangi işin yorduğu görülür

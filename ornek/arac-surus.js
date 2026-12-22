@@ -1,0 +1,160 @@
+// Kasaba araçlarının yol tutuşu: Surus sınıfına dokunmadan, seçili aracın sürüş nesnesine takılan dört ayrı yay.
+// Her teker kendi altındaki görünen zemine basar; lastiğin yuvarlaklığı hesaba katılır (kaldırım kenarına gelince teker
+// kenara dayanır, üstüne yuvarlanarak çıkar, inerken önce burun sonra kuyruk iner). Araç türüne göre yay sertliği, sönüm,
+// viraj demiri ve ağırlık merkezi ayrıdır: minibüs yaylanır ve yatar, spor araba sert ve alçaktır.
+// Karda ve çamurda: arkadan itişli araç gazda arkasını savurur, alçak araç derin karda daha çok zorlanır.
+// Olaylar (ses ve sarsıntı için): 'cik' (kaldırıma çıkış), 'in' (iniş), 'vur' (yay sonuna dayanma); siddet 0..1.
+import { AraziSurus } from './surus.js';
+
+// f: gövde yaylanması (Hz), z: sönüm oranı, v: viraj demiri (yay sertliğine oran), h: ağırlık merkezi (m), it: itiş, kar: derin kar direnci, cm / cd: çamurda tutunma ve direnç
+const TUR = {
+  sedan:     { f: 1.50, z: 0.42, v: 0.38, h: 0.50, it: 'on', kar: 0.55, cm: 0.30, cd: 0.42 },
+  taksi:     { f: 1.45, z: 0.40, v: 0.36, h: 0.50, it: 'on', kar: 0.55, cm: 0.30, cd: 0.42 },
+  hatchback: { f: 1.62, z: 0.44, v: 0.42, h: 0.50, it: 'on', kar: 0.58, cm: 0.30, cd: 0.43 },
+  sportif:   { f: 1.85, z: 0.50, v: 0.62, h: 0.47, it: 'on', kar: 0.70, cm: 0.27, cd: 0.50 },
+  suv:       { f: 1.48, z: 0.43, v: 0.48, h: 0.60, it: 'dort', kar: 0.45, cm: 0.37, cd: 0.34 },
+  luks:      { f: 1.90, z: 0.52, v: 0.70, h: 0.44, it: 'arka', kar: 0.75, cm: 0.24, cd: 0.56 },
+  spor:      { f: 2.05, z: 0.52, v: 0.75, h: 0.42, it: 'arka', kar: 0.85, cm: 0.22, cd: 0.62 },
+  kamyonet:  { f: 1.78, z: 0.34, v: 0.30, h: 0.62, it: 'arka', kar: 0.48, cm: 0.33, cd: 0.38 },
+  panelvan:  { f: 1.50, z: 0.38, v: 0.34, h: 0.90, it: 'on', kar: 0.55, cm: 0.28, cd: 0.44 },
+  minibus:   { f: 1.38, z: 0.38, v: 0.34, h: 1.00, it: 'arka', kar: 0.50, cm: 0.30, cd: 0.40 },
+};
+export const yayliMi = (tur) => !!TUR[tur];
+
+
+// tekerlerin yeri [[x, z] ×4: sol ön, sağ ön, sol arka, sağ arka]; model vermiyorsa ön miller ve dingil aralığından
+function noktalar(m) {
+  if (m?.tekerNoktalari?.length === 4) return m.tekerNoktalari.map(([x, z]) => [x, z]);
+  const o = (m?.onlar ?? []).map((k) => [k.position.x, k.position.z]).sort((a, b) => b[0] - a[0]), aks = m?.surusAyar?.aks ?? 2.6;
+  return o.length === 2 ? [o[0], o[1], [o[0][0], o[0][1] - aks], [o[1][0], o[1][1] - aks]] : null;
+}
+
+export function aracSurusKur() {
+  let bag = null; // { s, model, T, oz, R }
+  const olaylar = [];
+
+  function coz() {
+    if (!bag) return;
+    Object.assign(bag.s.oz, bag.esas); delete bag.s._suspansiyon; bag.s.tk = null; bag = null;
+  }
+
+  function bagla(s, model, tur) {
+    coz();
+    const T = TUR[tur], N = T && noktalar(model); if (!N) return false;
+    const w = 2 * Math.PI * T.f, yay = w * w / 4, sonum = 2 * T.z * w / 4, R = model.tekerYaricap ?? model.surusAyar?.tekerYaricap ?? 0.33;
+    const zc = (N[0][1] + N[2][1]) / 2; // ağırlık merkezi: iki dingilin ortası
+    const aks = Math.abs(N[0][1] - N[2][1]), iz = Math.abs(N[0][0]) + Math.abs(N[1][0]);
+    const oz = {
+      tekerler: N.map(([x, z]) => [x, z - zc]), R, yay, sonum, sonumSinir: 2.8, viraj: yay * T.v, sarkma: Math.min(0.13, 9.81 / (4 * yay) + 0.012), sikisma: 0.12, tampon: 230,
+      lastikSure: 0.022, basEsik: 0.2, basCikis: 1.2, Ip: Math.max(1.2, aks * aks * 0.26), Ir: Math.max(0.34, iz * iz * 0.165), hAgirlik: T.h, batma: 0.34,
+    };
+    const esas = { cekis: s.oz.cekis, camurMu: s.oz.camurMu, camurDirenc: s.oz.camurDirenc, kazmaCeza: s.oz.kazmaCeza, karDirenc: s.oz.karDirenc, karKayip: s.oz.karKayip };
+    bag = { s, model, T, oz, R, zc, esas, x: Infinity, z: Infinity, yon: 0, izler: N.map(() => ({ y: null, tirman: 0, in: 0, havada: false })), sonOlay: 0 };
+    // karda: yol dışında derin karın direnci ve lastiğin tutunma kaybı (surus.js bu ayarları okur)
+    s.oz.karDirenc = T.kar; s.oz.karKayip = T.it === 'dort' ? 0.37 : 0.45; s.oz.camurMu = T.cm; s.oz.camurDirenc = T.cd; s.oz.kazmaCeza = 0.28;
+    // çekiş sınırı: motorun çekişi yalnız itilen tekerlerden geçer; kuru yolda yeter, karda ve çamurda patinaj başlar
+    bag.cekis = Math.max(T.it === 'dort' ? 9 : 7.2, (s.oz.ilkIvme ?? 4.3) * (T.it === 'dort' ? 1.75 : T.it === 'arka' ? 1.22 : 1.34));
+    s._suspansiyon = (dt, ivme, yanalIvme) => yayla(dt, ivme, yanalIvme);
+    otur();
+    return true;
+  }
+
+  const ham = (x, z) => { const Z = bag.s.zemin; return Z.gorunurY ? Z.gorunurY(x, z) : Z.yuzeyY ? Z.yuzeyY(x, z) : Z.yolY(x, z); };
+  // lastiğin değdiği yükseklik: tekerin altındaki değil, yuvarlak lastiğe en önce dokunan nokta
+  let _fx = 0, _fz = 1;
+  function zarf(x, z) {
+    const h0 = ham(x, z), R = bag.R, u9 = 0.9 * R; let en = h0;
+    for (const y of [1, -1]) {
+      const h = ham(x + _fx * u9 * y, z + _fz * u9 * y), d = h - h0;
+      if (d < 0.03 || d > 0.30) continue; // düz, iniş ya da duvar gibi dik kenar (onu surus.js'teki basamak hesabı karşılar)
+      for (let k = 0.75; k > 0.1; k -= 0.15) { const e = ham(x + _fx * k * R * y, z + _fz * k * R * y) + R * (Math.sqrt(1 - k * k) - 1); if (e > en) en = e; }
+      const e = h + R * (Math.sqrt(0.19) - 1); if (e > en) en = e;
+    }
+    return en;
+  }
+
+  // araç bir yere konduğunda (garaj, ışınlanma) yaylar dengede başlar
+  function otur() {
+    const { s, oz, zc } = bag, sn = Math.sin(s.yon), cs = Math.cos(s.yon), X = s.x + sn * zc, Zm = s.z + cs * zc; _fx = sn; _fz = cs;
+    s.vy = 0; s.egimHiz = 0; s.yatisHiz = 0; s.darbe = 0; s.havaSure = 0;
+    s.tk = oz.tekerler.map(([wx, wz]) => ({ wx, wz, yt: oz.R, c: 0, zY: 0, zYOnce: null, zSuz: null, temas: true, bat: 0, camur: 0, tur: 'asfalt', px: null, pz: 0, yHam: 0, bas: 0 }));
+    const y = s.tk.map((t) => zarf(X + sn * t.wz + cs * t.wx, Zm + cs * t.wz - sn * t.wx)), n = oz.tekerler;
+    const aci = (d, l) => Math.asin(Math.max(-0.85, Math.min(0.85, d / l))); // yay hesabı teker yüksekliğini sin(açı) ile bulur
+    s.egim = aci((y[0] + y[1] - y[2] - y[3]) / 2, n[0][1] - n[2][1]); s.yatis = aci((y[0] + y[2] - y[1] - y[3]) / 2, n[0][0] - n[1][0]);
+    // engebede dört teker aynı düzlemde değildir: gövde, en çok sıkışan yay da payının içinde kalacak kadar yukarıdan başlar;
+    // yayların ilk sıkışması da yazılır (0 sanılırsa ilk karede dev bir sönüm darbesi arabayı metrelerce fırlatıyordu, kanal #175)
+    const orta = (y[0] + y[1] + y[2] + y[3]) / 4, bagY = (t) => orta + t.wz * Math.sin(s.egim) + t.wx * Math.sin(s.yatis);
+    const kalk = Math.max(0, Math.max(...s.tk.map((t, i) => y[i] - bagY(t))) - 0.05);
+    s.tk.forEach((t, i) => { t.c = Math.max(-oz.sarkma, y[i] - bagY(t) - kalk); });
+    s.y = orta + kalk - zc * Math.sin(s.egim); bag.yerV = bag.tos = 0; bag.hiz = s.hiz;
+    for (const i of bag.izler) { i.y = null; i.tirman = i.in = 0; i.havada = false; }
+    bag.x = s.x; bag.z = s.z; bag.yon = s.yon;
+  }
+
+  function yayla(dt, ivme, yanalIvme) {
+    const { s, oz, zc } = bag, v = Math.hypot(s.hiz, s.yanalHiz);
+    if (!s.tk || Math.hypot(s.x - bag.x, s.z - bag.z) > 3 + v * dt * 2) otur();
+    // AraziSurus'un yay hesabı bu aracın ölçüleriyle ve ağırlık merkezinden çalışır; sürüş ayarları (güç, fren) yerinde kalır.
+    // Kare uzunsa (düşük FPS) yol ikiye üçe bölünür: teker kaldırımı tek karede atlamış sayılmaz, gövde fırlamaz.
+    const esas = s.oz, x = s.x, z = s.z, yon = s.yon, n = Math.min(3, Math.max(1, Math.round(dt * 55))); let dy = yon - bag.yon; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI;
+    s.oz = oz; s.y += zc * Math.sin(s.egim);
+    try {
+      for (let i = 1; i <= n; i++) {
+        const t = i / n; s.yon = yon - dy * (1 - t); _fx = Math.sin(s.yon); _fz = Math.cos(s.yon);
+        s.x = bag.x + (x - bag.x) * t + _fx * zc; s.z = bag.z + (z - bag.z) * t + _fz * zc;
+        AraziSurus.prototype._suspansiyon.call(s, dt / n, ivme, yanalIvme, zarf);
+        // gövde, altındaki yokuşun kaldırdığından en çok bu kadar hızlı yükselir (dik şevde ve kaya engebede yay fırlatmasın)
+        const k = s.tk, eg = (k[0].zY + k[1].zY - k[2].zY - k[3].zY) / 2 / (k[0].wz - k[2].wz), yv = s.temas ? Math.max(0, s.hiz * eg) : 0;
+        bag.yerV += (yv - bag.yerV) * (yv > bag.yerV ? 1 : 1 - Math.exp(-dt / n / 0.12));
+        s.vy = Math.min(s.vy, Math.min(bag.yerV, Math.abs(s.hiz) * 0.45) + 1.5); s.egimHiz = Math.max(-3, Math.min(3, s.egimHiz)); s.yatisHiz = Math.max(-3, Math.min(3, s.yatisHiz));
+      }
+    } finally { s.oz = esas; s.x = x; s.z = z; s.yon = yon; s.y -= zc * Math.sin(s.egim); }
+    // duvara ya da şeve toslayıp bir karede durduysa (surus.js çarpma hesabı) gövde de durur: burnu kalkıp havalanmaz
+    if (Math.abs(bag.hiz) - Math.abs(s.hiz) > 3.5) { s.vy = Math.min(s.vy, 0.3); s.egimHiz *= 0.25; s.yatisHiz *= 0.25; bag.yerV = 0; bag.tos = 0.35; }
+    if (bag.tos > 0) { bag.tos -= dt; s.vy = Math.min(s.vy, 0.5); s.egimHiz = Math.max(-0.6, Math.min(0.6, s.egimHiz)); }
+    bag.hiz = s.hiz;
+    bag.x = x; bag.z = z; bag.yon = yon;
+    s.zeminEgim = s.egim; s.zeminYatis = s.yatis; s.suspEgim = s.suspYatis = 0;
+    // kaldırım, tümsek ve çukur kenarı: tekerin kısa yolda aldığı yükseklik
+    bag.sonOlay = Math.max(0, bag.sonOlay - dt);
+    const yol = Math.max(0.004, v * dt);
+    for (let i = 0; i < 4; i++) {
+      const t = s.tk[i], k = bag.izler[i], y = t.yHam, dy = k.y === null ? 0 : y - k.y, eg = dy / yol; k.y = y;
+      // burnun önüne dik şev geldi (kaldırım değil, gövdenin eğiminden de çok daha dik): tampon toprağa dayanır, araba hız keser
+      const dik = eg - Math.tan(s.egim) * Math.sign(s.hiz) - 0.4;
+      if (dik > 0 && k.tirman > 0.2 && (i < 2) === (s.hiz > 0) && v > 3) { const q = Math.exp(-dt * 9 * Math.min(1.2, dik + 0.3)); s.hiz *= q; bag.yerV *= q; if (s.vy > 0) s.vy *= q; s.sonDarbe = Math.max(s.sonDarbe, Math.min(1, dik)); }
+      if (eg > 0.22 && dy < 0.5) k.tirman += dy;
+      else if (k.tirman > 0) {
+        if (k.tirman > 0.05) {
+          const g = Math.min(1, k.tirman / 0.16), sid = g * Math.min(1, 0.18 + v / 9);
+          s.hiz -= Math.sign(s.hiz) * Math.min(Math.abs(s.hiz) * 0.05, 0.4) * g; // lastik kenara çarpar: küçük hız kaybı
+          olaylar.push({ tur: 'cik', siddet: sid, teker: i }); if (sid > 0.5 && v > 5) s.sonDarbe = Math.max(s.sonDarbe, sid * 0.75);
+        }
+        k.tirman = 0;
+      }
+      if (eg < -0.22 && dy > -0.6) k.in -= dy;
+      else if (k.in > 0) { if (k.in > 0.05) olaylar.push({ tur: 'in', siddet: Math.min(1, k.in / 0.18) * Math.min(1, 0.2 + v / 10), teker: i }); k.in = 0; }
+    }
+    if (s.darbe > 0.05 && bag.sonOlay === 0) { olaylar.push({ tur: 'vur', siddet: s.darbe }); bag.sonOlay = 0.18; }
+    s.darbe = 0;
+  }
+
+  return {
+    get bagli() { return !!bag; }, get ayar() { return bag; },
+    coz,
+    // s: Surus, model: araç modeli. Sürüşü ilerletir; bu karedeki olayları döndürür (dizi bir sonraki çağrıda boşalır)
+    guncelle(dt, s, model, tur, girdi) {
+      olaylar.length = 0;
+      if (!bag || bag.s !== s || bag.model !== model) { if (!yayliMi(tur) || !bagla(s, model, tur)) { coz(); s.guncelle(dt, girdi); return olaylar; } }
+      s.oz.cekis = bag.cekis * (s.zeminTur === 'asfalt' ? 1 - 0.32 * (s.zemin.hava?.kar ?? 0) : 1); // karlı asfaltta kalkış ağırdır, teker boşa döner
+      s.guncelle(dt, girdi);
+      // kaygan zeminde itiş: arkadan itişte patinaj arkayı dışarı atar (gaz kesince toplar), dört çeker düzgün çeker
+      const v = Math.abs(s.hiz), kaygan = Math.max(0, 0.86 - s.mu);
+      if (bag.T.it === 'arka' && s.patinaj > 0.08 && v > 1.2 && kaygan > 0 && Math.abs(s.dir) > 0.03) {
+        const k = Math.sign(s.dir) * s.patinaj * Math.min(1, kaygan * 2.2) * Math.min(1, Math.abs(s.dir) * 6) * Math.min(1, v / 4);
+        s.yawHiz += k * 2.6 * dt; s.yanalHiz -= k * 5.5 * dt;
+      }
+      return olaylar;
+    },
+  };
+}

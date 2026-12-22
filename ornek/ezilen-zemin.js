@@ -47,7 +47,7 @@ export function ezilenZeminKur(ctx, { mobil = false, yolBul = null } = {}) {
     tEzKaba: { value: kbT }, tEzIz: { value: izT },
     uEzIO: { value: new THREE.Vector2() }, // ince pencere başlangıcı (hücre no)
     uEzMerkez: { value: new THREE.Vector2() }, // ızgaraya yuvarlanmamış araç konumu
-    uEzKar: HAVA_U.kar, uEzIslak: HAVA_U.islaklik, uEzSaat: HAVA_U.zaman, uEzTemas: {value:temas},
+    uEzKar: HAVA_U.kar, uEzIslak: HAVA_U.islaklik, uEzSaat: HAVA_U.zaman, uEzTemas: {value:temas}, uEzInce: { value: 0 }, // 1: binek araç lastiği (ince desenli iz)
   };
 
   // ---- ağ: N×N hücre (köşeler tam sayı konumlu: hücre no farkı) ----
@@ -104,7 +104,7 @@ vEzW = vec3(ezCi.x * ${f(H)}, ezV.x, ezCi.y * ${f(H)}); vEzV = ezV; vEzCam = ezC
       .replace('#include <common>', `#include <common>
 varying vec3 vEzW; varying vec4 vEzV; varying float vEzCam; varying float vEzYol;
 uniform sampler2D tEzIz; uniform vec4 uEzTemas[4]; uniform float uEzSaat;
-uniform float uEzKar; uniform sampler2D tKarFoto; uniform float uKarFotoVar; uniform sampler2D tEzCamur;
+uniform float uEzKar, uEzInce; uniform sampler2D tKarFoto; uniform float uKarFotoVar; uniform sampler2D tEzCamur;
 uniform vec2 uEzMerkez;
 ${KAR_RENK_GLSL}
 ${mobil ? '' : 'uniform sampler2D tKarFotoN; uniform sampler2D tEzCamurN;'}
@@ -122,7 +122,7 @@ if ((vEzV.y < 0.006 && vEzV.w < 0.004) || vEzCam < -0.001) discard; // katman yo
   float camG = mix(1.,smoothstep(0.7, 0.92, vEzCam),smoothstep(0.3, 0.8, uEzKar));
   vec3 c = mix(kar * mix(1.0, 0.78, sikis) * mix(vec3(1.0), vec3(0.92, 0.95, 1.0), sikis), cam * mix(1.0, 0.72, sikis), camG);
   c = mix(c, vec3(0.085, 0.066, 0.05), dibe * (1.0 - camG) * 0.85);                // karın altındaki ıslak toprak
-  if (camG>.5) {
+  if (camG>.5 || uEzInce>.5) {
   // Tek hücreye sıkışan dişler için enine konum ve diş fazını pikselde tamamla.
   vec2 hucre = floor(vEzW.xz / ${f(H)} + .5);
   vec4 iz = texelFetch(tEzIz,ivec2(mod(hucre,${f(N)})),0);
@@ -134,6 +134,14 @@ if ((vEzV.y < 0.006 && vEzV.w < 0.004) || vEzCam < -0.001) discard; // katman yo
   float adim = .319;
   float faz = mod(paket,16.)/16. + (dot(ofset,ileri)+abs(enine)*.55)/adim;
   float dis = (1.-smoothstep(.10,.17,abs(fract(faz)-.5))) * smoothstep(.015,.065,vEzV.z)*step(.001,iz.r);
+  if (uEzInce>.5) { // binek lastiği: boyuna iki kanal ve sık enine kılcallar; uzakta düz görünür
+    float yakin = 1.-smoothstep(5.,15.,distance(cameraPosition,vEzW));
+    float kanal = 1.-smoothstep(.006,.016,abs(abs(enine)-.036));
+    float kilcal = smoothstep(.27,.36,abs(fract(faz*5.-abs(enine)*2.6)-.5))*(1.-smoothstep(.07,.105,abs(enine)));
+    dis = max(kanal,kilcal*.75)*smoothstep(.03,.08,vEzV.z)*step(.001,iz.r)*yakin;
+    c *= 1.-.17*dis*(1.-camG);
+  }
+  if (camG>.5) {
   float ezik = smoothstep(.02,.13,vEzV.z);
   c *= (1.-.43*dis)*(1.-.24*ezik);
   // Su düzensiz çukurlarda birikir. Her lastik ilk temasından sonra büyüyen halkalar bırakır.
@@ -153,6 +161,7 @@ if ((vEzV.y < 0.006 && vEzV.w < 0.004) || vEzCam < -0.001) discard; // katman yo
     c=mix(c,vec3(.055,.043,.035),ezSu*.46);
   }
   diffuseColor.a *= mix(1.,smoothstep(.015,.105,vEzV.y)*(.62+.38*ezik),vEzYol);
+  }
   }
   // Kare pencerenin son 3 metresinde yüzey zemine eğiliyor. Bu eğim
   // görünmeden önce alttaki sabit zemine geç. Olukları daha uzun tut.
@@ -191,7 +200,7 @@ if(ezSu>.015){
 #endif
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'ezilenZemin7' + (mobil ? 'm' : '');
+  m.customProgramCacheKey = () => 'ezilenZemin8' + (mobil ? 'm' : '');
   const mesh = new THREE.Mesh(g, m);
   mesh.name = 'ezilen_zemin'; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.visible = false;
   mesh.renderOrder = 1.1; // Düz teker izi (1) yakın olukları örtmesin. Uzakta yalnız düz iz kalır.
@@ -320,7 +329,8 @@ if(ezSu>.015){
   function bas(id, x, z, yAlt, ayar = null) {
     if (!ince || !kaba) return;
     const { y, D, nem } = katman(x, z);
-    const W2 = (ayar?.en ?? .32)*.5;
+    const W2 = (ayar?.en ?? .32)*.5, yumusak = ayar?.yumusak ?? .05; // yumusak: oluk yanağının eni; ince lastikte hücreden geniş olmazsa kenar tırtıklı çıkar
+    U.uEzInce.value = ayar?.yumusak ? 1 : 0;
     const oran = ayar ? Math.min(.87,ayar.baski+.17*ayar.kayma) : .8;
     const kazi = D < .01 ? 0 : ayar ? D*oran : Math.max(Math.min(D + 0.01, y + D - yAlt), D*.8);
     let o = son.get(id);
@@ -354,7 +364,7 @@ if(ezSu>.015){
           const eski=iz[k]*KAZI_EN/255;
           const sinir=Math.max(kazT,Math.min(D,kazT/Math.max(.1,oran))*.96);
           const baski=ayar && !tekrar && eski>.008 ? Math.max(kazT,eski+(sinir-eski)*.46) : kazT;
-          const kz = baski * (1 - smo(W2 - 0.05, W2, d));
+          const kz = baski * (1 - smo(W2 - yumusak, W2, d));
           const v = Math.min(255, Math.round((kz / KAZI_EN) * 255));
           if (v > iz[k]) { iz[k] = v; degisti = true; }
           if (!tekrar && v>0) {

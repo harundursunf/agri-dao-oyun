@@ -4,6 +4,8 @@
 import { surusKamerasiKur } from '../kabin.js';
 import { tekerTemasKur } from '../teker-temas.js';
 import { yolTemasiKur } from '../yol-temasi.js';
+import { aracSurusKur } from '../arac-surus.js'; // dört ayrı yay, kaldırım, kar ve çamur tutuşu
+import { aracSesKur } from '../arac-ses.js'; // türe göre motor, yol, kar, kaldırım sesleri
 
 const KAMERALAR = [
   { ad: 'Yakın', geri: 8.6, yuk: 3.1, bakIleri: 4.5, bakYuk: 1.35 },
@@ -21,7 +23,11 @@ export function aracKipiKur() {
   let etkId = null;
   const kam = surusKamerasiKur();
   const temas = yolTemasiKur();
+  const yayli = aracSurusKur();
+  let aSes = null;
   let tanitim = 0, sonModel;
+
+  if (typeof window !== 'undefined') window.__aracKip = { yayli, get ses() { return aSes; } }; // deneme (araclar/arac-yol-dene.mjs)
 
   return {
     ad: 'arac',
@@ -58,6 +64,7 @@ export function aracKipiKur() {
 
     cik(ctx) {
       temas.birak(ctx);
+      aSes?.dur();
       sonModel = null;
       ctx.ses.motorGuncelle(850, 0, false);
       ctx.ses.motosikletGuncelle?.(null);
@@ -78,8 +85,9 @@ export function aracKipiKur() {
         ctx.hud.varisSifirla();
       }
 
-      if (araba.tur === 'traktor') temas.traktorSur(ctx,dt,g.basili);
-      else surus.guncelle(dt, g.basili);
+      let olaylar = null;
+      if (araba.tur === 'traktor') { yayli.coz(); temas.traktorSur(ctx,dt,g.basili); }
+      else olaylar = yayli.guncelle(dt, surus, araba.model, araba.tur, g.basili);
       if (surus.sonDarbe > 0) kam.darbe(surus.sonDarbe);
 
       // Araba mesh, tekerlekler, direksiyon ve ibreler
@@ -96,16 +104,22 @@ export function aracKipiKur() {
 
       // Ses: motor (RPM + gaz), kayma, vites geçişi, yol/lastik, el freni; lambalar
       const sesP = m?.sesProfili;
+      let yeniSes = false;
       if (sesP && ctx.ses.motosikletGuncelle) { // motosiklet: kendi motor sesi ve sanal şanzımanı (motor-ses.js)
         ctx.ses.motorGuncelle(850, 0, false);
         const mo = ctx.ses.motosikletGuncelle(sesP, dt, surus);
         if (mo) { surus.motoRpm = mo.rpm; surus.motoVites = mo.vites; }
       } else {
         ctx.ses.motosikletGuncelle?.(null);
-        ctx.ses.motorGuncelle(surus.rpm, surus.gazOrani, true);
+        aSes ??= aracSesKur(ctx.ses);
+        const kar = ctx.zemin.hava?.kar ?? 0, zt = surus.zeminTur, topr = zt === 'toprak' || zt === 'stabilize' || zt === 'cayir' ? 1 : 0;
+        yeniSes = aSes.guncelle(dt, surus, araba.tur, { kabin: !!KAMERALAR[kameraKipi].kabin, toprak: topr * (1 - Math.min(1, kar)), kar: kar > 0.25 ? kar * (topr ? 1 : 0.45) : 0, islak: ctx.zemin.hava?.islaklik ?? 0, camur: surus.camurYog });
+        if (yeniSes) for (const o of olaylar ?? []) aSes.kaldirim(o);
+        ctx.ses.motorGuncelle(surus.rpm, surus.gazOrani, !yeniSes);
       }
+      if (sesP) aSes?.dur();
       ctx.ses.kaymaGuncelle(surus.kayma);
-      ctx.ses.yolGuncelle?.(Math.abs(surus.hiz), surus.zeminTur, true);
+      ctx.ses.yolGuncelle?.(Math.abs(surus.hiz), surus.zeminTur, !yeniSes);
       if (surus.vitesOlay) { if (!sesP) ctx.ses.vitesSesi?.(surus.vitesOlay, surus.oz.agirlik ?? 1080); surus.vitesOlay = 0; }
       ctx.ses.elFreniGuncelle?.(!!g.basili.elFreni && Math.abs(surus.hiz) < 40);
       ctx.isiklar?.surus(dt, { s: surus, model: araba.model ?? araba, grup: araba.grup, tur: araba.tur });

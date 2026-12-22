@@ -155,6 +155,9 @@ export default {
           dSayac = 0; dToplam = 0;
         }
       }
+      // kabin kamerasında köşe gölgesi atlanır: kabinin kendi ışık hesabı var (kabin-isik.js); AO geçişi, gölgelendiricide
+      // gizlenen sürücü kollarını ve normalsiz ayna ağını da görüp siyaha boyuyordu. Zincir aynı kalır (yeniden derleme yok)
+      ao.enabled = !r.kabinde; r.dogrusalCizim = aoAcik; // dogrusalCizim: arac-ayna.js dokusunu ana çizimin renk yoluna uydurur
       if (aoAcik) comp.render(); else r.render(s, k);
     };
     o.boyut = (w, h) => { comp.setSize(w, h); ao.setSize(Math.round(w / 2), Math.round(h / 2)); };

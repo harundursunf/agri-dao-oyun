@@ -5,6 +5,7 @@
 // Yerel eksenler: +Z ileri, +X sol (sürücü), +Y yukarı.
 import { glbSurucuKur, glbSurucuSecili } from './glb-surucu.js';
 import * as THREE from './lib/three.module.js';
+import { KABIN_ISIK_TANIM, KABIN_ISIK_CARP, KABIN_TON } from './kabin-isik.js';
 import { doku } from './varlik.js';
 
 export const LAMBA = {
@@ -35,6 +36,7 @@ export const MALZ = {
   AHSAP: 4,
   METAL: 5,
   HALI: 6,
+  KUMAS: 7, // dokuma koltuk kumaşı (dokusuz: gölgelendiricide örgü)
 };
 
 export const C = (h) => (h instanceof THREE.Color ? h : new THREE.Color(h));
@@ -271,7 +273,8 @@ function icDokulariHazirla() {
   return u;
 }
 
-export function fotoIcMalzemesi(uL, uSabit = { value: new THREE.Vector2(1.4, 1.0) }, { direksiyonMu = false } = {}) {
+// kabin: kabin-isik.js uniformları (kabinIsikUniform) + uKabinM (ağ → araç yerel) + uKabinTers (dünya → araç yerel)
+export function fotoIcMalzemesi(uL, uSabit = { value: new THREE.Vector2(1.4, 1.0) }, { direksiyonMu = false, kabin = null } = {}) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.0 });
   mat.userData.outlineParameters = { visible: false };
   const dokular = icDokulariHazirla();
@@ -283,6 +286,11 @@ export function fotoIcMalzemesi(uL, uSabit = { value: new THREE.Vector2(1.4, 1.0
     sh.uniforms.uSabit = uSabit;
     sh.uniforms.uDirOlcek = uDirOlcek;
     Object.assign(sh.uniforms, dokular);
+    if (kabin) {
+      Object.assign(sh.uniforms, kabin);
+      sh.vertexShader = 'uniform mat4 uKabinM;\nvarying vec3 vKabP;\nvarying vec3 vKabN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvKabP = (uKabinM * vec4(position, 1.0)).xyz;\nvKabN = mat3(uKabinM) * normal;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform mat4 uKabinTers;' + KABIN_ISIK_TANIM).replace('#include <lights_fragment_end>', KABIN_ISIK_CARP).replace('#include <tonemapping_fragment>', KABIN_TON);
+    }
 
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -351,7 +359,7 @@ vec3 triNormal(sampler2D tx, vec3 p, vec3 w) {
         if (mz == 0 && uVar[0] > 0.5 && vKanal < 0.5 && (vPbr.x < 0.001 || (vPbr.x > 0.42 && vPbr.y < 0.25))) {
           // 0: Yumuşak dokulu plastik (torpido üstü, alt paneller, kolon kılıfı)
           vec3 dN = triNormal(uPlastikN, vObjP * (7.2 * kO), tw);
-          icNormalD = dN * 0.34;
+          icNormalD = dN * ${kabin ? '0.62' : '0.34'};
           float mikro = clamp(1.0 - dot(dN, dN) * 0.22, 0.86, 1.06);
           diffuseColor.rgb *= mikro;
           icPuruzEk = dot(dN, dN) * 0.05;
@@ -364,8 +372,8 @@ vec3 triNormal(sampler2D tx, vec3 p, vec3 w) {
           float parlak = dot(oran, vec3(0.333));
           // Hem açık krem deride hem koyu antrasit direksiyon derisinde gözenek kontrastı net okunsun
           diffuseColor.rgb *= mix(vec3(1.0), vec3(parlak), 0.82) * (0.94 + 0.10 * (1.0 - dot(dN, dN)));
-          icNormalD = dN * 0.52;
-          icPuruzEk = (1.0 - parlak) * 0.08;
+          icNormalD = dN * ${kabin ? '0.95' : '0.52'};
+          icPuruzEk = (1.0 - parlak) * 0.08${kabin ? ' + max(0.0, 0.60 - vPbr.x)' : ''};
         } else if (mz == 2 && uVar[2] > 0.5) {
           // 2: Delikli deri (koltuk ortaları, direksiyon saat 9-3 kavrama bölgeleri)
           vec3 p = vObjP * ${direksiyonMu ? '8.2' : '4.8'};
@@ -374,8 +382,8 @@ vec3 triNormal(sampler2D tx, vec3 p, vec3 w) {
           vec3 oran = clamp(tx / vec3(0.749, 0.745, 0.638), 0.14, 1.22);
           float delik = dot(oran, vec3(0.333));
           diffuseColor.rgb *= mix(1.0, delik, 0.92);
-          icNormalD = dN * 0.68;
-          icPuruzEk = (1.0 - delik) * 0.18;
+          icNormalD = dN * ${kabin ? '1.0' : '0.68'};
+          icPuruzEk = (1.0 - delik) * 0.18${kabin ? ' + max(0.0, 0.60 - vPbr.x)' : ''};
         } else if (mz == 3 && uVar[3] > 0.5) {
           // 3: Alcantara / süet (tavan döşemesi, A/B/C direkleri, güneşlikler)
           vec3 p = vObjP * 3.8;
@@ -412,6 +420,16 @@ vec3 triNormal(sampler2D tx, vec3 p, vec3 w) {
           diffuseColor.rgb *= mix(1.0, hav, 0.88);
           icNormalD = vec3(dFdx(hav), dFdy(hav), 0.0) * 1.8;
           icPuruzEk = 0.04;
+        } else if (mz == 7) {
+          // 7: Dokuma kumaş: üstten alttan geçen iplikler (2,6 mm); uzakta örgü yerine hafif benek kalır
+          vec2 q = (tw.x > tw.y && tw.x > tw.z ? vObjP.zy : tw.y > tw.z ? vObjP.xz : vObjP.xy) * 385.0;
+          float yakin = 1.0 - smoothstep(0.35, 1.1, max(fwidth(q.x), fwidth(q.y)));
+          vec2 h = floor(q), f = fract(q) - 0.5; float cift = mod(h.x + h.y, 2.0); if (cift > 0.5) f = f.yx;
+          float iplik = (1.0 - f.y * f.y * 3.2) * (0.72 + 0.28 * cos(f.x * 3.14159));
+          float benek = fract(sin(dot(h, vec2(12.9898, 78.233))) * 43758.5453);
+          float iri = sin(vObjP.x * 61.0 + vObjP.z * 23.0) * sin(vObjP.y * 57.0 - vObjP.z * 31.0);
+          diffuseColor.rgb *= mix(0.86, (0.55 + 0.52 * iplik) * (0.88 + 0.24 * benek), yakin) * (1.0 + 0.05 * iri);
+          icPuruzEk = 0.10;
         }
       }`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
@@ -430,7 +448,7 @@ vec3 triNormal(sampler2D tx, vec3 p, vec3 w) {
         totalEmissiveRadiance += diffuseColor.rgb * guc;
       }`);
   };
-  mat.customProgramCacheKey = () => (direksiyonMu ? 'agrida-foto-direksiyon-v1' : 'agrida-foto-ic-v1');
+  mat.customProgramCacheKey = () => (direksiyonMu ? 'agrida-foto-direksiyon-v2' : 'agrida-foto-ic-v2') + (kabin ? '-kabin6' : '');
   return mat;
 }
 
@@ -663,6 +681,7 @@ export function gercekciDireksiyonGeometrisi(R, L = 2, tema = {}) {
       }
       yKutu(-s * wKol * 0.24, 0.0075, 0.0160, 0.0016, 0.0065, 0.001, 0.0004, 1, mKol); // '+' işareti
 
+      if (tema.kulakcik === false) continue; // düz vites
       // 4) Arkada fırçalanmış alüminyum vites kulakçıkları (- sol, + sağ; simitle döner)
       const px = s * (R - 0.048);
       const mPad = new THREE.Matrix4().makeTranslation(px, 0.014, -0.030).multiply(new THREE.Matrix4().makeRotationY(s * 0.14));
@@ -777,13 +796,13 @@ function kadranCiz(icAg, lamAg, { cx, cy, z, r, cizgiSay = 9, kirmiziSon = 0, eg
 
 const OYUNCU = { ceket: '#17171a', manset: '#101012', ten: '#cd9068', ten2: '#b8805c', tisort: '#3b3b3e', kot: '#26344f', ayakkabi: '#3a3b3f', sac: '#241b17', sakal: '#2a201a' };
 
-function direksiyonVeEllerKur({ R, mobil, icM, uL, dirTema = {}, koltukRenk = OYUNCU.ceket, tenRenk = OYUNCU.ten }) {
+function direksiyonVeEllerKur({ R, mobil, icM, uL, kabin = null, dirTema = {}, koltukRenk = OYUNCU.ceket, tenRenk = OYUNCU.ten }) {
   const elAg = new Ag(), bilekler = [];
   const TEN = tenRenk, TEN2 = OYUNCU.ten2, KOL = koltukRenk, MANS = OYUNCU.manset;
 
   // 1) Fotoğraf dokulu (deri + delikli deri + kontrast dikiş + saten metal düğme kümeleri + kulakçıklar) gerçekçi direksiyon
   const dirGeo = gercekciDireksiyonGeometrisi(R, mobil ? 1 : 2, dirTema);
-  const dirMat = uL ? fotoIcMalzemesi(uL, undefined, { direksiyonMu: true }) : icM;
+  const dirMat = uL ? fotoIcMalzemesi(uL, undefined, { direksiyonMu: true, kabin }) : icM;
   const simit = new THREE.Mesh(dirGeo, dirMat);
   simit.castShadow = false; simit.receiveShadow = true; simit.name = 'direksiyon';
   simit.userData.fotoMalz = dirMat;
@@ -1101,13 +1120,13 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
     };
   }
 
-  // ---- 5) DİREKSİYON + ELLER (kabin kamerasında eller, ön kollar, omuzlar ve GLB kolları tamamen gizlenir! #116.1) ----
+  // ---- 5) DİREKSİYON + ELLER (kabinde GLB sürücünün kolları görünür, çizim sürücününkiler gizli; #116.1'deki gizleme ?eller=0 ile) ----
   const dirKok = new THREE.Group();
   dirKok.position.set(sx, sy, sz);
   dirKok.rotation.set(-kolonEgim, Math.PI, 0, 'YXZ');
   const uL = lambaM?.userData?.uL ?? null;
   const { simit: direksiyon, eller, bilekler, kolRenk } = direksiyonVeEllerKur({
-    R, mobil, icM, uL, dirTema: cfg.direksiyonTema ?? {}, koltukRenk: OYUNCU.ceket,
+    R, mobil, icM, uL, kabin: cfg.kabinIsik ?? null, dirTema: cfg.direksiyonTema ?? {}, koltukRenk: OYUNCU.ceket,
   });
   dirKok.add(direksiyon);
   grup.add(dirKok);
@@ -1129,8 +1148,10 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
   let surucu = null;
   let kabinde = false;
 
-  // GLB sürücünün kol/omuz kemiklerini bulup kabinde (icGorunum(true)) göz küresi merkezine (kd < 0.33 discard bölgesi) çökertir,
+  // ?eller=0: GLB sürücünün kol/omuz kemiklerini bulup kabinde (icGorunum(true)) göz küresi merkezine (kd < 0.33 discard bölgesi) çökertir,
   // dış kamerada (icGorunum(false)) dinlenme konumuna ve ölçek=1'e geri yükler (#116.1).
+  // 2026-12-22 (kullanıcı isteği): eller kabinde yeniden görünür, avuçla çevirir (glb-surucu.js); ?eller=0 eski hâli açar.
+  const ELLER_KABINDE = typeof location === 'undefined' || new URLSearchParams(location.search).get('eller') !== '0';
   let glbKolKemikleri = null;
   function glbKolKemikleriniBul() {
     if (glbKolKemikleri) return glbKolKemikleri;
@@ -1156,7 +1177,7 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
       kollar[1].visible = false;
       if (kafa) kafa.visible = false;
       if (surucuGovde) surucuGovde.visible = false;
-      const kemikler = glbKolKemikleriniBul();
+      const kemikler = ELLER_KABINDE ? null : glbKolKemikleriniBul();
       if (kemikler) {
         grup.updateWorldMatrix(true, false);
         grup.localToWorld(_gozD.set(ex, ey, ez));
@@ -1171,7 +1192,7 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
         }
       }
     } else {
-      const kemikler = glbKolKemikleriniBul();
+      const kemikler = ELLER_KABINDE ? null : glbKolKemikleriniBul();
       if (kemikler) {
         for (const b of kemikler) {
           if (b.userData.__ilkKonum) b.position.copy(b.userData.__ilkKonum);

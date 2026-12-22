@@ -103,7 +103,7 @@ export function navigasyonKur(ctx, { bildir = () => {} } = {}) {
     const a = Math.abs(d.aci), sag = d.aci > 0;
     const ok = a > 2.3 ? '↶' : a > 1.05 ? (sag ? '↱' : '↰') : (sag ? '↗' : '↖');
     const ne = a > 2.3 ? 'geri dön' : a > 1.05 ? (sag ? 'sağa dön' : 'sola dön') : (sag ? 'hafif sağa' : 'hafif sola');
-    return { ok, yazi: d.mesafe < 30 ? `Şimdi ${ne}` : `${KM(d.mesafe)} sonra ${ne}` };
+    return { ok, ne, mesafe: d.mesafe, yazi: d.mesafe < 30 ? `Şimdi ${ne}` : `${KM(d.mesafe)} sonra ${ne}` };
   };
 
   function seritKur() {
@@ -137,7 +137,7 @@ export function navigasyonKur(ctx, { bildir = () => {} } = {}) {
   return {
     hedefAyarla, iptal,
     aktif: () => !!hedef,
-    durum: () => (hedef ? { hedef: { ...hedef }, kalan: rota ? Math.max(0, kum[kum.length - 1] - ilerS) : null, nokta: rota?.noktalar.length ?? 0, ilerS } : null),
+    durum: () => (hedef ? { hedef: { ...hedef }, kalan: rota ? Math.max(0, kum[kum.length - 1] - ilerS) : null, nokta: rota?.noktalar.length ?? 0, ilerS, donus: rota ? yonYazi(siradakiDonus()) : null } : null), // donus: araç içi ekran (arac-ekran.js)
     rotaNoktalari: () => (rota ? rota.noktalar : null),
     guncelle(dt) {
       zaman += dt;

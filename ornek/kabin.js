@@ -3,7 +3,7 @@
 //    darbede sarsıntı, yüksek hızda ve bozuk zeminde hafif titreşim, bina içine girmeme
 //  · kabin: sürücü gözü (model.kabinGoz; yoksa araca göre varsayılan göz noktası), baş hareketleri (ivmede geri/ileri,
 //    virajda yana, tümsekte sarsıntı), fareyle ya da parmakla etrafa bakma (bırakınca öne döner), near 0,05
-//  · araç içi: model.direksiyon (rotation.z; + sola, gerçek oran ~15:1, en çok ±450°), model.ibreler.hiz/devir, model.icGorunum
+//  · araç içi: model.direksiyon (rotation.z; + sola, tekerin görünen açısının ~19 katı, en çok ±540°), model.ibreler.hiz/devir, model.icGorunum
 import * as THREE from './lib/three.module.js';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -13,6 +13,9 @@ const smo = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
 
 // Varsayılan sürücü gözü (araç yerel: +x sol/sürücü, +y yukarı, +z ileri) — modelde kabinGoz yoksa
 const GOZ = { varsayilan: [0.36, 1.16, 0.1], minibus: [0.52, 1.84, 1.62], arazi: [0.42, 1.78, 0.35], traktor: [0, 2.15, -0.35], kamyonet: [0.4, 1.5, 0.75], panelvan: [0.45, 1.72, 1.25] };
+
+// direksiyon: tekerin görünen açısı dir × 1,5 (kipler/arac.js); simit onun ~19 katı döner, kilitte bir buçuk tur (±540°)
+export const SIMIT_ORAN = 28.5, SIMIT_EN = 9.42, SIMIT_HIZ = 12.5;
 
 export function surusKamerasiKur() {
   const d = {
@@ -44,9 +47,11 @@ export function surusKamerasiKur() {
     // araç içi göstergeler ve direksiyon (her karede; kabinde olmasa da dışarıdan görünebilir)
     icGuncelle(model, s) {
       if (!model) return;
-      // direksiyon simidi: teker açısı × 15 (gerçek oran), ±450°; anlık sıçramaz, ellerin çevirdiği gibi kısa bir ataletle izler
+      // direksiyon simidi: görünen teker açısı × 19, en çok ±540° (bir buçuk tur); ellerin çevirdiği gibi kısa ataletle izler
       const simdi = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, simdi - (d.dirT || simdi))); d.dirT = simdi;
-      const hedef = Math.max(-7.85, Math.min(7.85, (s.dir ?? 0) * 15)), w = 16;
+      // simit bir insan elinin çevirebileceği hızdan hızlı dönmez (~2 tur/sn): avucuyla çeviren el (glb-surucu.js) inandırıcı kalır
+      const son = Math.max(-SIMIT_EN, Math.min(SIMIT_EN, (s.dir ?? 0) * SIMIT_ORAN)), w = 13;
+      const hedef = d.dirHedef = (d.dirHedef ?? son) + Math.max(-SIMIT_HIZ * dt, Math.min(SIMIT_HIZ * dt, son - (d.dirHedef ?? son)));
       // kritik sönümlü yay, kapalı çözüm (her FPS'te kararlı; adım adım tümleme düşük FPS'te merkezde titriyordu)
       const e = d.dirGorsel - hedef, a = d.dirHiz + w * e, u = Math.exp(-w * dt);
       d.dirGorsel = hedef + (e + a * dt) * u; d.dirHiz = (d.dirHiz - w * a * dt) * u;
@@ -117,7 +122,7 @@ export function surusKamerasiKur() {
       if (!d.kabinde) { d.kabinde = true; d.bas.set(0, 0, 0); d.basHiz.set(0, 0, 0); d.oncekiEgim = s.egim ?? 0; d.oncekiYatis = s.yatis ?? 0; }
       if (d.near === null) { d.near = kamera.near; kamera.near = 0.05; kamera.updateProjectionMatrix(); }
       fareIsle(girdi, dt, s.hiz, true);
-      fovAyarla(kamera, 70 + Math.min(4, Math.abs(s.hiz) * 0.12), dt); // sürücü görüşü (direksiyon altta, torpido ortada, yol üstte); daha genişi direksiyonu balık gözü gibi büyütür
+      fovAyarla(kamera, 66 + Math.min(4, Math.abs(s.hiz) * 0.12), dt); // sürücü görüşü (direksiyon altta, torpido ortada, yol üstte); daha genişi direksiyonu balık gözü gibi büyütür
       model?.icGorunum?.(true);
       grup.updateMatrixWorld();
       // göz: modelin kabinGoz'ü ya da araca göre varsayılan
@@ -147,11 +152,13 @@ export function surusKamerasiKur() {
       // three.js kamerası -z'ye bakar; aracın ilerisi +z: 180° çevir
       kamera.rotateY(Math.PI);
       kamera.up.set(0, 1, 0);
+      c.renderer.kabinde = true; // köşe gölgesi (stiller/canli.js) kabinde kapalı
+      model?.aynalar?.ciz(c.renderer, c.sahne, kamera); // gerçek aynalar (arac-ayna.js): her karede sırayla biri tazelenir
     },
 
     // kabinden çık (kip değişince ya da dış kameraya geçince)
     birak(c, model) {
-      nearBirak(c.kamera);
+      nearBirak(c.kamera); if (c.renderer) c.renderer.kabinde = false;
       model?.icGorunum?.(false);
       c.kamera.up.set(0, 1, 0);
       d.kabinde = false; d.ilk = true;

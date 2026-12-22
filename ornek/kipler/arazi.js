@@ -154,12 +154,12 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
   const birikim = { camur: [0, 0, 0, 0], dalga: [0, 0, 0, 0], toz: [0, 0, 0, 0], cam: 0 };
   const ytler = [model.R, model.R, model.R, model.R], aci = [0, 0, 0, 0];
 
-  let simit = 0, simitHiz = 0; // direksiyon simidi açısı (rad): teker açısı × 15 (gerçek oran), ±450°, kısa ataletle
+  let simit = 0, simitHiz = 0, simitHedef = 0; // direksiyon simidi açısı (rad): teker açısı × 19, ±540° (bir buçuk tur), kısa ataletle
   function modelGuncelle(dt) {
     model.grup.position.set(s.x, s.y, s.z);
     model.grup.rotation.set(-s.egim, s.yon, s.yatis);
     for (let i = 0; i < 4; i++) { ytler[i] = s.tk[i].yt; aci[i] = (s.tekerHizi * dt) / model.R; }
-    const tekerAci = Math.max(-0.68, Math.min(0.68, s.dir * 1.7)), hedefSimit = Math.max(-7.85, Math.min(7.85, -tekerAci * 15));
+    const tekerAci = Math.max(-0.68, Math.min(0.68, s.dir * 1.7)), sonSimit = Math.max(-9.42, Math.min(9.42, -tekerAci * 19)), hedefSimit = simitHedef += Math.max(-12.5 * dt, Math.min(12.5 * dt, sonSimit - simitHedef)); // elin çevirebileceği hız (kabin.js SIMIT_HIZ)
     // kritik sönümlü yay, kapalı çözüm: adım adım tümlemede düşük FPS'te merkezde karede bir yön değiştirip titriyordu
     { const sdt = Math.min(dt, 0.1), e = simit - hedefSimit, a = simitHiz + 16 * e, u = Math.exp(-16 * sdt);
       simit = hedefSimit + (e + a * sdt) * u; simitHiz = (simitHiz - 16 * a * sdt) * u; }

@@ -19,7 +19,9 @@
 //     kabinGoz(v), direksiyon, ibreler, icGorunum, surusAyar }
 // Yerel eksenler: +Z ileri, +X sol (sürücü), +Y yukarı; lastiklerin altı tam y = 0.
 import * as THREE from './lib/three.module.js';
-import { Ag, C, LAMBA, lambaMalzemesiKur, aracIciKur } from './arac-ic.js';
+import { C, LAMBA, lambaMalzemesiKur, MALZ } from './arac-ic.js';
+import { Yigin as IcYigin } from './arac-ortak.js';
+import { icMekanKur, icYiginHazirla, yanAynaKur, arkaBolumKur, camDudagi, aynaZ } from './arac-ic-kur.js';
 
 // Ağır (1.900 kg), çok güçlü, ~300 km/sa tepe hız, yumuşak süspansiyon
 export const LUKS_SURUS = { maxHiz: 83, ivme: 20, fren: 21, donus: 0.96, agirlik: 1900, yerdenYukseklik: 0.13, tekerYaricap: 0.365, aks: 2.9 };
@@ -580,7 +582,7 @@ export function luksArabaOlustur(sec = {}, bilgi = null) {
   camM.onBeforeCompile = yerYansimasi;
   camM.customProgramCacheKey = () => 'agrida-luks-cam-v1';
 
-  const boya = new Yigin(), ayr = new Yigin(), cam = [], ic = new Yigin();
+  const boya = new Yigin(), ayr = new Yigin(), cam = [], ic = sade ? new Yigin() : icYiginHazirla(new IcYigin()), yanAynalar = [];
   ayr.ince = ic.ince = !az;
   boya.ayar('#ffffff', [0, 0]);
   const camEkle = (p, n, rgba) => cam.push({ p, n, c: rgba });
@@ -754,7 +756,6 @@ export function luksArabaOlustur(sec = {}, bilgi = null) {
     const zf = Z_CAM_ON + 0.02, kf = kesit(zf);
     const xf = kf.xb - 0.02, yf = kf.yb - 0.01;
     ayr.dortgen([-xf, 0.17, zf], [xf, 0.17, zf], [xf, yf, zf], [-xf, yf, zf], [0, 0, 1]);
-    ayr.dortgen([-xf, 0.17, zf], [-xf, yf, zf], [xf, yf, zf], [xf, 0.17, zf], [0, 0, -1]);
     const zr = Z_CAM_ARKA - 0.02, kr = kesit(zr);
     const xr = kr.xb - 0.02, yr = kr.yb - 0.01;
     ayr.dortgen([-xr, 0.2, zr], [-xr, yr, zr], [xr, yr, zr], [xr, 0.2, zr], [0, 0, -1]);
@@ -798,7 +799,7 @@ export function luksArabaOlustur(sec = {}, bilgi = null) {
       const tY = (yh0) => { let lo = 0, hi = 1; if (f(1)[1] <= yh0) return 1; for (let q = 0; q < 24; q++) { const m = (lo + hi) / 2; if (f(m)[1] < yh0) lo = m; else hi = m; } return (lo + hi) / 2; };
       const tX = (xh) => { let lo = 0, hi = 1; if (f(0)[0] <= xh) return 0; for (let q = 0; q < 24; q++) { const m = (lo + hi) / 2; if (f(m)[0] > xh) lo = m; else hi = m; } return (lo + hi) / 2; };
       const xt3 = PR.xt3(z);
-      const yA = f(tX(xt3 + 0.068))[1];
+      const yA = f(tX(xt3 + 0.068 - 0.024 * yumusak(Z_CAM_UST, Z_CAM_UST + 0.45, z)))[1]; // ön direk incelir: kabinden görüş açılır
       const yTav = ycl - 0.10;
       const yC = k.yb + (z - (-1.30)) * 1.1;
       let yW = yumusakMin(yumusakMin(yA, yTav, 0.018), yC, 0.022);
@@ -839,6 +840,7 @@ export function luksArabaOlustur(sec = {}, bilgi = null) {
       const tri = kters ? [[0, 3, 2], [0, 1, 3]] : [[0, 2, 3], [0, 3, 1]];
       for (const t of tri) for (const q of t) camEkle(P[q], N[q], rgba);
     };
+    const turH = [];
     for (const [i, j] of kh) {
       const b = bantOf(j), zm = (zs[i] + zs[i + 1]) * 0.5;
       const sinA = bantSinir[i], sinB = bantSinir[i + 1];
@@ -862,8 +864,10 @@ export function luksArabaOlustur(sec = {}, bilgi = null) {
       else if (tur === 'krom') { ayr.ayar(KROM_R, M.KROM); hucreYaz(ayr, kp, kn, ks, i, j, kters, 0.0015); }
       else { ayr.ayar('#101114', M.PARLAK_SIYAH); hucreYaz(ayr, kp, kn, ks, i, j, kters, 0.001); }
       // iç döşeme (direk ve raylar içeriden; camlar hariç)
-      if (!tur.startsWith('cam') && !sade) { ic.ayar(ALKANTARA, M.KUMAS); hucreYaz(ic, kp, kn, ks, i, j, kters, -0.012, true); }
+      turH[i * ks + j] = tur;
+      if (!tur.startsWith('cam') && !sade) { if (b === 0) ic.ayar('#17181a', M.PARLAK_SIYAH); else ic.ayar(ALKANTARA, M.KUMAS); hucreYaz(ic, kp, kn, ks, i, j, kters, -0.012, true); }
     }
+    if (!sade) camDudagi(ic, kp, kn, ks, R, (i, j) => turH[i * ks + j]?.startsWith('cam'));
     // ön cam tabanı kaporta ızgarası (koyu) + silecekler
     {
       const P = [], N = [];
@@ -952,6 +956,11 @@ export function luksArabaOlustur(sec = {}, bilgi = null) {
   }
   // Yan aynalar: kapıya oturan ince ayak, gövde renginde aerodinamik kapak, arkada ayna camı, ön alt kenarda sinyal şeridi
   for (const s of [1, -1]) {
+    if (!sade) { // gerçek ayna: sürücüye ayarlı cam (arac-ayna.js)
+      const zC = aynaZ(GOZ, kesit(0.1).xb + 0.12, 42), zA = zC + 0.12, k = kesit(zA), bx = k.xb, by = k.yb;
+      yanAynalar.push(yanAynaKur({ boya, ayr, s, c: [s * (bx + 0.12), by + 0.090, zC], kok: [s * (bx + 0.008), by + 0.026, zA + 0.01], goz: GOZ, w: 0.172, h: 0.094, kose: 0.55, derin: 0.105, az }));
+      continue;
+    }
     const zA = 0.27, k = kesit(zA), bx = k.xb, by = k.yb;
     const m = new THREE.Matrix4().compose(new THREE.Vector3(s * (bx + 0.15), by + 0.105, zA), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, s * 0.08, 0)), new THREE.Vector3(1, 1, 1));
     boya.yKutu(0, 0, 0, 0.21, 0.092, 0.095, 0.042, az ? 1 : 3, m);
@@ -1172,256 +1181,43 @@ export function luksArabaOlustur(sec = {}, bilgi = null) {
 
   // ============================ 7) İÇ MEKÂN ============================
   const [ex, ey, ez] = GOZ;
-  const yTaban = 0.24;
+  const yTaban = 0.24, zSirt = ez - 0.16;
   const korunan = new Set();
-  const icAg = new Ag(), lamAg = new Ag();
-  const icSon = aracIciKur(grup, korunan, icAg, lamAg, ayrM, lamba.mat, {
-    tur: 'luks', goz: GOZ, en: 1.66, yTaban, yCamAlt: 0.875, yTavan: 1.285, zOnCamAlt: 0.46, zOnCamUst: -0.30, zArka: -0.98,
-    arkaKoltukZ: null, direksiyonR: 0.182, direksiyonIleri: 0.58, direksiyonAsagi: 0.32, kadranAsagi: 0.25, kolonEgim: 0.40,
-    maxKmh: 320, maxRpm: 7500, ceketRenk: '#25272c', koltukRenk: KONYAK, koltuklarDisarda: true, tavansiz: true,
-  }, sec);
-  // direksiyon: deri simit, alüminyum kollar, espresso göbek (arac-ic.js simidinin köşe renkleri)
-  {
-    const g = icSon.direksiyon?.geometry, col = g?.attributes?.color;
-    if (col) {
-      const esle = [[C('#2d3139'), C('#7d8288')], [C('#23262d'), C(ESPRESSO)], [C('#8d939d'), C('#d9dce0')]];
-      for (let i = 0; i < col.count; i++) {
-        for (const [a, b] of esle) if (Math.abs(col.getX(i) - a.r) < 1e-4 && Math.abs(col.getY(i) - a.g) < 1e-4 && Math.abs(col.getZ(i) - a.b) < 1e-4) { col.setXYZ(i, b.r, b.g, b.b); break; }
-      }
-      col.needsUpdate = true;
-    }
-  }
-  const sz = ez + 0.58, gz = sz + 0.16, gy = ey - 0.25, sy = ey - 0.32;
-  const zTorpArka = gz + 0.032, yTorpUst = gy + 0.082, yTunel = yTaban + 0.14, zVites = sz - 0.06, zSirt = ez - 0.16;
-  // ekonomi araç parçalarını ayıkla: düz vites kolu ve el freni (yerine lüks konsol)
-  if (!sade) {
-    const ayikla = (ag, kutular) => {
-      const P = [], N = [], Cc = [], U = [];
-      for (let t = 0; t < ag.P.length / 9; t++) {
-        let cx = 0, cy = 0, cz = 0;
-        for (let v = 0; v < 3; v++) { cx += ag.P[t * 9 + v * 3]; cy += ag.P[t * 9 + v * 3 + 1]; cz += ag.P[t * 9 + v * 3 + 2]; }
-        cx /= 3; cy /= 3; cz /= 3;
-        if (kutular.some((b) => cx > b[0] && cx < b[1] && cy > b[2] && cy < b[3] && cz > b[4] && cz < b[5])) continue;
-        for (let v = 0; v < 3; v++) { const i = t * 3 + v; P.push(ag.P[i * 3], ag.P[i * 3 + 1], ag.P[i * 3 + 2]); N.push(ag.N[i * 3], ag.N[i * 3 + 1], ag.N[i * 3 + 2]); Cc.push(ag.C[i * 3], ag.C[i * 3 + 1], ag.C[i * 3 + 2]); U.push(ag.U[i * 2], ag.U[i * 2 + 1]); }
-      }
-      ag.P = P; ag.N = N; ag.C = Cc; ag.U = U;
-    };
-    ayikla(icAg, [
-      [-0.08, 0.08, yTunel + 0.005, yTunel + 0.36, zVites - 0.08, zVites + 0.09],   // vites kolu
-      [-0.07, 0.01, yTunel - 0.01, yTunel + 0.14, zSirt + 0.08, zSirt + 0.36],       // el freni
-      [-0.13, 0.13, yTaban + 0.02, yTunel + 0.01, zSirt - 0.06, zTorpArka + 0.15],   // eski tünel (yeni konsol kaplar)
-    ]);
-  }
-  // iç mekân paleti: espresso deri üst torpido, konyak deri alt yüzeyler ve kapılar, piyano siyahı konsol, alüminyum
-  const ESLE = [
-    ['#23262c', [ESPRESSO, M.DERI]], ['#32363f', [KONYAK_KOYU, M.DERI]], ['#1d2026', ['#0c0d0f', M.PARLAK_SIYAH]],
-    ['#2f333c', [ESPRESSO, M.DERI]], ['#181a1f', [HALI_R, M.HALI]], ['#20232a', [ESPRESSO, M.DERI]], ['#282c34', [ESPRESSO, M.DERI]],
-    ['#3a3f4a', [ALU_R, M.ALU]], ['#6c727c', [ALU_R, M.ALU]], ['#22252c', [KONYAK, M.DERI]], ['#0e1015', ['#040506', M.EKRAN]],
-    ['#14161b', ['#0c0d0f', M.PARLAK_SIYAH]], ['#a9a295', [ALKANTARA, M.KUMAS]], ['#1b1d22', ['#141416', M.DERI]],
-    ['#111317', ['#0a0b0c', M.SIYAH]], ['#121418', ['#0a0b0c', M.SIYAH]], ['#2f343d', [ALU_R, M.ALU_MAT]], ['#191b20', ['#141416', M.SIYAH]],
-    ['#101318', ['#030405', M.EKRAN]], ['#6d7480', ['#9aa0a8', M.ALU]], ['#2e333c', ['#26282c', M.ALU_MAT]],
-  ];
-  if (az && !sade) { // telefonda küçük yakıt/hararet göstergelerinin ışıklı çizgileri (üçgen bütçesi)
-    const k = C('#d8e6f4'), P = [], N = [], Cc = [], U = [];
-    for (let t = 0; t < lamAg.P.length / 9; t++) {
-      const i0 = t * 3;
-      if (Math.abs(lamAg.C[i0 * 3] - k.r) < 1e-4 && Math.abs(lamAg.C[i0 * 3 + 1] - k.g) < 1e-4 && Math.abs(lamAg.C[i0 * 3 + 2] - k.b) < 1e-4) continue;
-      for (let v = 0; v < 3; v++) { const i = i0 + v; P.push(lamAg.P[i * 3], lamAg.P[i * 3 + 1], lamAg.P[i * 3 + 2]); N.push(lamAg.N[i * 3], lamAg.N[i * 3 + 1], lamAg.N[i * 3 + 2]); Cc.push(lamAg.C[i * 3], lamAg.C[i * 3 + 1], lamAg.C[i * 3 + 2]); U.push(lamAg.U[i * 2], lamAg.U[i * 2 + 1]); }
-    }
-    lamAg.P = P; lamAg.N = N; lamAg.C = Cc; lamAg.U = U;
-  }
-  ic.agAktar(icAg, { esle: ESLE });
-  ayr.agAktar(lamAg, { lamba: true, malzeme: M.LENS, esle: [['#4ce0a8', ['#8cc2ff', M.EKRAN]]] });
-
-  if (!sade) {
-    // --- Lüks koltuklar (konyak deri, krem dikişler, yanak destekleri, tümleşik başlık) ---
-    const koltuk = (cx, { zS, yT, olcek = 1, arka = false }) => {
-      const sg = az ? 1 : 3;
-      ic.ayar(KONYAK, M.DERI);
-      // oturak
-      ic.yKutu(cx, yT + 0.09, zS + 0.25, 0.46 * olcek, 0.13, 0.50, 0.05, sg);
-      for (const s of [-1, 1]) ic.yKutu(cx + s * 0.20 * olcek, yT + 0.15, zS + 0.25, 0.08, 0.10, 0.48, 0.035, sg);
-      // sırtlık (geriye 14°) + yanak destekleri + başlık
-      const egim = new THREE.Matrix4().makeRotationX(-0.24);
-      const kok = new THREE.Matrix4().makeTranslation(cx, yT + 0.14, zS + 0.02);
-      const m = (dx, dy, dz) => kok.clone().multiply(egim).multiply(new THREE.Matrix4().makeTranslation(dx, dy, dz));
-      const sh = arka ? 0.50 : 0.62;
-      ic.yKutu(0, sh / 2, -0.03, 0.44 * olcek, sh, 0.10, 0.045, sg, m(0, 0, 0));
-      for (const s of [-1, 1]) ic.yKutu(0, 0, 0, 0.075, sh - 0.12, 0.15, 0.035, sg, m(s * 0.195 * olcek, sh / 2 - 0.04, 0.0));
-      if (!arka) ic.yKutu(0, 0, 0, 0.27, 0.19, 0.10, 0.045, sg, m(0, 0.72, -0.04));
-      if (!az) {
-        // orta panel kapitone dikişleri (yatay krem çizgiler) + kenar dikişi
-        ic.ayar(DIKIS, M.DERI_MAT);
-        for (let q = 0; q < (arka ? 4 : 5); q++) { const yy = 0.10 + q * 0.085; ic.geo(new THREE.BoxGeometry(0.25 * olcek, 0.004, 0.004), m(0, yy, 0.022)); }
-        for (const s of [-1, 1]) ic.geo(new THREE.BoxGeometry(0.004, sh - 0.10, 0.004), m(s * 0.135 * olcek, sh / 2, 0.022));
-        for (let q = 0; q < 4; q++) ic.kutu(cx - 0.12 * olcek, cx + 0.12 * olcek, yT + 0.157, yT + 0.159, zS + 0.07 + q * 0.11, zS + 0.074 + q * 0.11);
-        // koyu konyak orta panel
-        ic.ayar(KONYAK_KOYU, M.DERI);
-        ic.geo(new THREE.BoxGeometry(0.26 * olcek, sh - 0.16, 0.006), m(0, sh / 2 - 0.02, 0.019));
-        ic.kutu(cx - 0.125 * olcek, cx + 0.125 * olcek, yT + 0.152, yT + 0.157, zS + 0.05, zS + 0.46);
-      }
-    };
-    for (const cx of [ex, -ex]) koltuk(cx, { zS: zSirt - 0.04, yT: yTaban + 0.06 });
-    // 2+2 arka koltuklar (alçak, iki ayrı kova) + aralarında konsol
-    for (const cx of [0.35, -0.35]) koltuk(cx, { zS: -1.36, yT: yTaban + 0.0, olcek: 0.86, arka: true });
-    ic.ayar(ESPRESSO, M.DERI);
-    ic.yKutu(0, yTaban + 0.17, -1.18, 0.16, 0.30, 0.46, 0.04, az ? 1 : 2);
-    // arka taban (iki tekerlek havuzu arası) + tekerlek havuzu kapakları
-    ic.ayar(HALI_R, M.HALI);
-    ic.kutu(-0.60, 0.60, yTaban, yTaban + 0.03, -1.50, -0.96);
-    // arka raf + arka koltuk arkası paneli (arka camdan görünür)
-    ic.ayar(ESPRESSO, M.DERI_MAT);
-    {
-      const zr0 = -1.50, zr1 = Z_CAM_ARKA + 0.02;
-      const yr = 0.905;
-      const k0 = kesit(zr0), k1 = kesit(zr1);
-      ic.dortgen([k0.xb - 0.05, yr, zr0], [-(k0.xb - 0.05), yr, zr0], [-(k1.xb - 0.05), yr + 0.03, zr1], [k1.xb - 0.05, yr + 0.03, zr1], [0, 1, 0]);
-      // koltuk arkası paneli: havuz yüksekliğine kadar iki havuz arası, üstünde tam genişlik (tekerlek havuzuna girmez)
-      const yHv = R_TEKER + KEMER[1].r + 0.03;
-      ic.kutu(-0.58, 0.58, yTaban, yHv, zr0 - 0.02, zr0);
-      ic.kutu(-(k0.xb - 0.05), k0.xb - 0.05, yHv, yr, zr0 - 0.02, zr0);
-    }
-    // --- Orta konsol: geniş deri konsol, ceviz üst panel, alüminyum çerçeve, otomatik vites seçici, döner kumanda, kolçak ---
-    {
-      const zk0 = zSirt - 0.05, zk1 = zTorpArka + 0.06, yk = yTaban + 0.30;
-      ic.ayar(ESPRESSO, M.DERI);
-      ic.yKutu(0, (yTaban + yk) / 2, (zk0 + zk1) / 2, 0.24, yk - yTaban, zk1 - zk0, 0.03, az ? 1 : 2);
-      ic.ayar(CEVIZ, M.AHSAP);
-      ic.kutu(-0.10, 0.10, yk, yk + 0.006, zSirt + 0.24, zk1 - 0.02);
-      if (!az) {
-        ic.ayar(CEVIZ_ACIK, M.AHSAP);
-        for (let q = 0; q < 6; q++) { const x = -0.085 + q * 0.034; ic.kutu(x, x + 0.004, yk + 0.0062, yk + 0.0066, zSirt + 0.26, zk1 - 0.04); }
-      }
-      ic.ayar(ALU_R, M.ALU);
-      ic.kutu(-0.122, -0.112, yk - 0.01, yk + 0.008, zk0 + 0.04, zk1);
-      ic.kutu(0.112, 0.122, yk - 0.01, yk + 0.008, zk0 + 0.04, zk1);
-      // vites seçici (kısa alüminyum + deri)
-      ic.ayar(ALU_R, M.ALU);
-      ic.yKutu(0, yk + 0.03, zVites + 0.02, 0.05, 0.05, 0.09, 0.018, az ? 1 : 2);
-      ic.ayar(ESPRESSO, M.DERI);
-      ic.yKutu(0, yk + 0.068, zVites + 0.015, 0.046, 0.03, 0.08, 0.014, az ? 1 : 2);
-      // döner kumanda + düğmeler
-      ic.ayar(ALU_R, M.ALU);
-      ic.geo(new THREE.CylinderGeometry(0.03, 0.032, 0.022, az ? 10 : 20).translate(0, yk + 0.017, zVites - 0.12));
-      if (!az) for (let q = 0; q < 4; q++) ic.yKutu(-0.06 + q * 0.04, yk + 0.01, zVites + 0.13, 0.026, 0.008, 0.02, 0.003, 1);
-      // kolçak (ön koltuklar arası)
-      ic.ayar(KONYAK, M.DERI);
-      ic.yKutu(0, yk + 0.04, zSirt + 0.10, 0.20, 0.07, 0.30, 0.03, az ? 1 : 2);
-      // ortam aydınlatması: konsol yanlarında ince amber çizgi
-      if (!az) { ayr.ayar('#8a5528', M.LED, K.IC); for (const s of [-1, 1]) ayr.kutu(s * 0.121, s * 0.123, yk - 0.03, yk - 0.024, zk0 + 0.05, zk1 - 0.02); }
-    }
-    // --- Torpido yüzü: ceviz şerit (yolcu tarafı ve orta), alüminyum çıta, ortam ışığı ---
-    {
-      const yw0 = yTorpUst - 0.074, yw1 = yTorpUst - 0.046, zf = zTorpArka + 0.002;
-      ic.ayar(CEVIZ, M.AHSAP);
-      ic.kutu(-0.83, ex - 0.235, yw0, yw1, zf - 0.012, zf + 0.004);
-      if (!az) {
-        ic.ayar(CEVIZ_ACIK, M.AHSAP);
-        for (let q = 0; q < 3; q++) ic.kutu(-0.83, ex - 0.235, yw0 + 0.007 + q * 0.007, yw0 + 0.008 + q * 0.007, zf - 0.0125, zf - 0.012);
-      }
-      ic.ayar(ALU_R, M.ALU);
-      ic.kutu(-0.83, ex - 0.235, yw1, yw1 + 0.004, zf - 0.013, zf + 0.004);
-      ayr.ayar('#8a5528', M.LED, K.IC);
-      ayr.kutu(-0.83, ex - 0.235, yw0 - 0.006, yw0 - 0.002, zf - 0.010, zf - 0.004);
-      // geniş dijital ekran: gösterge yuvasından ortaya uzanan tek cam yüzey (kadranlar sanal göstergeler gibi gömülü)
-      const xs0 = ex + 0.205, xs1 = -0.21, ys0 = gy - 0.085, ys1 = gy + 0.075, zs_ = zTorpArka - 0.006;
-      ic.ayar('#030405', M.EKRAN);
-      ic.kutu(xs1, xs0, ys0, ys1, zs_ - 0.004, zs_ + 0.02);
-      ic.ayar(ALU_R, M.ALU);
-      ic.kutu(xs1 - 0.006, xs0 + 0.006, ys0 - 0.006, ys0, zs_ - 0.005, zs_ + 0.02);
-      // orta bölüm: harita / medya arayüzü (her zaman yanık ekran kanalı)
-      const zE = zs_ - 0.0055;
-      const kare = (x0, x1, y0, y1, renkE) => { ayr.ayar(renkE, M.EKRAN, K.EKRAN); ayr.dortgen([x0, y0, zE], [x1, y0, zE], [x1, y1, zE], [x0, y1, zE], [0, 0, -1]); };
-      const xa = ex - 0.215, xb = xs1 + 0.012; // orta ekran x aralığı (xa > xb)
-      kare(xa, xb, ys0 + 0.012, ys1 - 0.012, '#0b1a2c');
-      if (!az) {
-        const kz = zE - 0.0006;
-        const yol = (x0, y0, x1, y1, g, renkE) => {
-          ayr.ayar(renkE, M.EKRAN, K.EKRAN);
-          const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L * g / 2, ny = dx / L * g / 2;
-          ayr.dortgen([x0 - nx, y0 - ny, kz], [x1 - nx, y1 - ny, kz], [x1 + nx, y1 + ny, kz], [x0 + nx, y0 + ny, kz], [0, 0, -1]);
-        };
-        const X = (u) => xa + (xb - xa) * u, Y = (v) => ys0 + 0.012 + (ys1 - ys0 - 0.024) * v;
-        yol(X(0.05), Y(0.2), X(0.95), Y(0.35), 0.004, '#3a5878');
-        yol(X(0.3), Y(0.0), X(0.42), Y(1.0), 0.004, '#3a5878');
-        yol(X(0.62), Y(0.05), X(0.75), Y(0.95), 0.003, '#2c4560');
-        yol(X(0.05), Y(0.72), X(0.95), Y(0.62), 0.003, '#2c4560');
-        yol(X(0.36), Y(0.28), X(0.68), Y(0.66), 0.006, '#46a8ff');
-        yol(X(0.68), Y(0.66), X(0.86), Y(0.64), 0.006, '#46a8ff');
-        // üst durum çubuğu ve sağda medya karoları
-        kare(X(0.0) - 0.0, X(1.0), Y(0.9), Y(1.0), '#14283e');
-        for (let q = 0; q < 3; q++) kare(X(0.78), X(0.97), Y(0.08 + q * 0.26), Y(0.28 + q * 0.26), q === 0 ? '#c88a3c' : '#25476a');
-      }
-      // gösterge tarafı: kadranların çevresinde ince mavi halka çizgisi (dijital görünüm)
-      ayr.ayar('#2a6ab0', M.EKRAN, K.EKRAN);
-      ayr.dortgen([ex + 0.19, ys0 + 0.006, zE], [ex - 0.19, ys0 + 0.006, zE], [ex - 0.19, ys0 + 0.009, zE], [ex + 0.19, ys0 + 0.009, zE], [0, 0, -1]);
-      // ekran altı: ince alüminyum dokunmatik düğme sırası
-      if (!az) { ic.ayar(ALU_R, M.ALU); for (let q = 0; q < 7; q++) { const x = -0.19 + q * 0.055; ic.yKutu(x, ys0 - 0.022, zs_ + 0.004, 0.036, 0.012, 0.012, 0.004, 1); } }
-    }
-    // --- Kapı iç panelleri + kabin iç duvarları (pencere altından tabana; arka camdan da görünür) ---
-    {
-      const n = az ? 6 : 14;
-      const z0 = Z_CAM_ON - 0.04, z1 = Z_CAM_ARKA + 0.04;
-      // arka tekerlek havuzu bölgesi (duvar havuzun üstünde biter; bölge sınırları tam dilim sınırı)
-      const hvOn = KEMER[1].zw + KEMER[1].r + 0.07, hvArka = Math.max(z1, KEMER[1].zw - KEMER[1].r - 0.07), hvY = R_TEKER + KEMER[1].r + 0.03;
-      const zler = [];
-      for (let q = 0; q <= n; q++) zler.push(z0 + (z1 - z0) * q / n);
-      zler.push(hvOn, hvArka);
-      zler.sort((a, b) => b - a);
-      for (let q = zler.length - 1; q > 0; q--) if (zler[q - 1] - zler[q] < 0.02) zler.splice(q, 1);
-      for (const s of [1, -1]) {
-        for (let q = 0; q < zler.length - 1; q++) {
-          const za = zler[q], zb = zler[q + 1];
-          const ka = kesit(za), kb = kesit(zb);
-          const xa = s * (ka.xb - 0.035), xbb = s * (kb.xb - 0.035);
-          const nn = [-s, 0, 0];
-          const quad = (p0, p1, p2, p3, renkQ, m) => { ic.ayar(renkQ, m); if (s > 0) ic.dortgen(p0, p1, p2, p3, nn); else ic.dortgen(p0, p3, p2, p1, nn); };
-          const ya0 = ka.yb - 0.012, yb0 = kb.yb - 0.012;
-          // arka tekerlek havuzu: duvar havuzun üstünde biter, havuz kapağı içe doğru
-          const icinde = (za + zb) / 2 < hvOn && (za + zb) / 2 > hvArka;
-          const altA = icinde ? hvY : yTaban, altB = altA;
-          // bel kapağı (dıştan içe)
-          ic.ayar(ESPRESSO, M.DERI);
-          const ust = [s * ka.xb, ka.yb - 0.002, za], ust2 = [s * kb.xb, kb.yb - 0.002, zb];
-          if (s > 0) ic.dortgen(ust, ust2, [xbb, yb0, zb], [xa, ya0, za], [0, 1, 0]); else ic.dortgen(ust, [xa, ya0, za], [xbb, yb0, zb], ust2, [0, 1, 0]);
-          // espresso üst bant, ceviz şerit, konyak alt panel
-          quad([xa, ya0, za], [xbb, yb0, zb], [xbb, yb0 - 0.09, zb], [xa, ya0 - 0.09, za], ESPRESSO, M.DERI);
-          quad([xa, ya0 - 0.09, za], [xbb, yb0 - 0.09, zb], [xbb, yb0 - 0.125, zb], [xa, ya0 - 0.125, za], CEVIZ, M.AHSAP);
-          const yk0 = Math.max(altA, ya0 - 0.36), yk1 = Math.max(altB, yb0 - 0.36);
-          quad([xa, ya0 - 0.125, za], [xbb, yb0 - 0.125, zb], [xbb, Math.max(yk1, yb0 - 0.16), zb], [xa, Math.max(yk0, ya0 - 0.16), za], ESPRESSO, M.DERI);
-          if (yk0 < ya0 - 0.16 || yk1 < yb0 - 0.16) quad([xa, ya0 - 0.16, za], [xbb, yb0 - 0.16, zb], [xbb, yk1, zb], [xa, yk0, za], KONYAK, M.DERI);
-          quad([xa, yk0, za], [xbb, yk1, zb], [xbb, altB, zb], [xa, altA, za], ESPRESSO, M.DERI_MAT);
-          if (altA > yTaban + 0.01 || altB > yTaban + 0.01) {
-            const xi = s * 0.585;
-            ic.ayar(KONYAK_KOYU, M.DERI);
-            if (s > 0) ic.dortgen([xi, altA, za], [xi, altB, zb], [xbb, altB, zb], [xa, altA, za], [0, 1, 0]); else ic.dortgen([xi, altA, za], [xa, altA, za], [xbb, altB, zb], [xi, altB, zb], [0, 1, 0]);
-            quad([xi + 0, altA, za], [xi, altB, zb], [xi, yTaban, zb], [xi, yTaban, za], KONYAK_KOYU, M.DERI);
-            // havuz uç kapakları (kabine bakan)
-            for (const [zz, xw, yon] of [[za, xa, 1], [zb, xbb, -1]]) {
-              if (Math.abs(zz - hvOn) > 1e-6 && Math.abs(zz - hvArka) > 1e-6) continue;
-              const P = [[xi, yTaban, zz], [xw, yTaban, zz], [xw, hvY, zz], [xi, hvY, zz]], nz = [0, 0, -yon];
-              ic.ayar(KONYAK_KOYU, M.DERI);
-              if ((s > 0) === (yon > 0)) ic.dortgen(P[0], P[3], P[2], P[1], nz); else ic.dortgen(P[0], P[1], P[2], P[3], nz);
-            }
-          }
-          if (!az) {
-            ayr.ayar('#8a5528', M.LED, K.IC);
-            const o = -s * 0.002;
-            if (s > 0) ayr.dortgen([xa + o, ya0 - 0.127, za], [xbb + o, yb0 - 0.127, zb], [xbb + o, yb0 - 0.131, zb], [xa + o, ya0 - 0.131, za], nn);
-            else ayr.dortgen([xa + o, ya0 - 0.127, za], [xa + o, ya0 - 0.131, za], [xbb + o, yb0 - 0.131, zb], [xbb + o, yb0 - 0.127, zb], nn);
-          }
-        }
-      }
-      // ön cam altı kaporta tavası (torpido önü ile cam tabanı arası): torpidonun ön kenarından (y 0,924) kaputun cam
-      // tabanındaki arka kenarına (y ~0,95) yükselir. Eskiden 0,874'te düz ve yüzü aşağı dönüktü (köşe sırası): gözden
-      // bakınca çizilmiyordu, torpido ile kaput arasındaki aralıktan kaputun altı (arka yüzler) ve yol görünüyordu
-      ic.ayar('#121212', M.SIYAH);
-      ic.dortgen([-0.82, 0.924, 0.36], [-0.82, 0.952, Z_CAM_ON + 0.03], [0.82, 0.952, Z_CAM_ON + 0.03], [0.82, 0.924, 0.36], [0, 0.984, -0.177]);
-      // tavanın arka kenarından aşağı ön duvar (kabine bakar): torpidonun alçak ön kısmının (y 0,85) üstünden ve tavanın
-      // altından geçen bakış (iki yanda, direk diplerine doğru) kaputun altına girmesin
-      ic.dortgen([-0.80, 0.60, 0.36], [-0.80, 0.925, 0.36], [0.80, 0.925, 0.36], [0.80, 0.60, 0.36], [0, 0, -1]);
-    }
-  } else {
+  // cam evi yüzeyinde y yüksekliğindeki x (belin üstü) ve kabin iç duvarı (belin altında gövde yanı, üstünde cam)
+  const camX = (z, y) => {
+    const k = kesit(z), ycl = PR.ycl(z), ag = PR.ag(z), beta = kabinBeta(z);
+    if (kabinN(k, ycl, ag, beta, 1)[1] <= y) return 0.3;
+    let lo = 0, hi = 1;
+    for (let q = 0; q < 22; q++) { const m = (lo + hi) / 2; if (kabinN(k, ycl, ag, beta, m)[1] < y) lo = m; else hi = m; }
+    return kabinN(k, ycl, ag, beta, (lo + hi) / 2)[0];
+  };
+  const duvarX = (z, y) => {
+    const zz = Math.max(Z_CAM_ARKA + 0.05, Math.min(Z_CAM_ON - 0.01, z)), yb = PR.yb(zz);
+    return y <= yb - 0.004 ? yanNokta(zz, Math.max(y, PR.ybot(zz) + 0.03)) - 0.04 : camX(zz, y) - 0.03;
+  };
+  // büyük gezi kupesinin iç mekânı (arac-ic-kur.js): konyak deri, ceviz, krom; 2+2 arka koltuk
+  const CEVIZ_S = [CEVIZ, [0.26, 0], MALZ.AHSAP], DELIKLI = [M.DERI, MALZ.DELIKLI_DERI];
+  const icm = icMekanKur({
+    sec, sade, mobil, az, grup, korunan, ic, ayr, ayrM, lamba, uSabit, ad: 'luks', yanAynalar,
+    cfg: {
+      goz: GOZ, yTaban, zCamAlt: Z_CAM_ON,
+      camTabanY: (x) => { const zc = Z_CAM_ON + 0.012, k = kesit(zc); return ustNokta(zc, Math.min(Math.abs(x), k.xb - 0.004)); },
+      duvarX, yBel: (z) => PR.yb(Math.max(Z_CAM_ARKA, Math.min(Z_CAM_ON, z))), zKapiArka: Z_BOLME - 0.012,
+      zZeminArka: -1.40, yTavan: PR.ycl(Z_CAM_UST - 0.12) - 0.03, zOnCamUst: Z_CAM_UST, onCamY: (z) => PR.ycl(Math.max(Z_CAM_UST, Math.min(Z_CAM_ON, z))) - 0.012,
+      direksiyonR: 0.182, direksiyonIleri: 0.58, direksiyonAsagi: 0.32, kolonEgim: 0.40, maxKmh: 320, maxRpm: 7500,
+      tema: {
+        vurgu: '#dfe2e6', ortam: '#ffc78a', dikis: DIKIS, koltukYan: KONYAK, koltukOrta: KONYAK_KOYU, koltukOrtaMalz: DELIKLI, tavan: ALKANTARA, torpido: ESPRESSO, torpidoOrta: '#211814', torpidoAlt: '#1f1814', sert: '#1a1512', hali: HALI_R, torpidoDeri: true,
+        kumas: KONYAK, kapiPanelMalz: M.DERI, kolcak: KONYAK, sus: CEVIZ_S, konsolUst: CEVIZ_S, duzTaban: false, surusKipi: 'KONFOR', ekranVurgu: '#e0b070', izgaraCerceve: '#c9ccd0',
+      },
+    },
+    arka: () => {
+      const hv = KEMER[1];
+      arkaBolumKur(ic, { kesit, zB: Z_BOLME - 0.012, z1: -1.44, yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: 0.605 }, camArka: Z_CAM_ARKA, camX, zSira: -1.15, oturak: 0.06, hw: 0.56, hwSirt: 0.60, sirtBoy: 0.50, ayna: [Z_CAM_ON - 0.03, 0.20], bagajY: 0.52, rafBel: true },
+        { ana: ESPRESSO, panel: KONYAK, panelMalz: [M.DERI], sus: CEVIZ_S, ortam: '#ffc78a', alt: HALI_R, kolcak: KONYAK, deri: true, koltuk: KONYAK, orta: KONYAK_KOYU, ortaMalz: DELIKLI, dikis: DIKIS, hali: HALI_R, basliklar: [0.36, -0.36] }, az);
+    },
+  });
+  const icSon = icm;
+  if (sade) {
     // sade iç: koyu koltuk blokları + iç duvar
     ic.ayar(KONYAK, M.DERI);
     for (const cx of [ex, -ex]) { ic.kutu(cx - 0.22, cx + 0.22, yTaban + 0.05, yTaban + 0.24, zSirt, zSirt + 0.45); ic.kutu(cx - 0.21, cx + 0.21, yTaban + 0.2, ey - 0.05, zSirt - 0.08, zSirt + 0.02); }
@@ -1466,7 +1262,7 @@ export function luksArabaOlustur(sec = {}, bilgi = null) {
   boyaMesh.name = 'luks_boya'; boyaMesh.castShadow = true; boyaMesh.receiveShadow = true;
   // tek ayrıntı çizimi: dış ayrıntılar + lambalar + iç mekân
   const birlesik = new Yigin();
-  for (const y of [ayr, ic]) {
+  for (const y of sade ? [ayr, ic] : [ayr]) {
     birlesik.P.push(...y.P); birlesik.N.push(...y.N); birlesik.C.push(...y.C); birlesik.K.push(...y.K); birlesik.R.push(...y.R); birlesik.S.push(...y.S);
   }
   const ayrMesh = new THREE.Mesh(birlesik.geometri(), ayrM);
@@ -1486,7 +1282,8 @@ export function luksArabaOlustur(sec = {}, bilgi = null) {
   const plakaMesh = new THREE.Mesh(plakaGeo, plakaMalz(plakaYazi));
   plakaMesh.name = 'luks_plaka'; plakaMesh.castShadow = false;
   grup.add(boyaMesh, ayrMesh, camMesh, plakaMesh);
-  ortamBagla(boyaMesh, [[boyaM, 1.0], [ayrM, 1.0], [camM, 2.2], [tekerM, 1.0]]);
+  icm.bitir([boya.P, ayr.P]);
+  ortamBagla(boyaMesh, [[boyaM, 1.0], [ayrM, 1.0], [camM, 2.2], [tekerM, 1.0], ...(icm.malzeme ? [[icm.malzeme, 1.0]] : [])]);
 
   const farlar = (gece) => lamba.guncelle({ far: gece ? 1 : 0, ic: !!gece });
   lamba.guncelle({});
@@ -1506,6 +1303,7 @@ export function luksArabaOlustur(sec = {}, bilgi = null) {
     ibreler: icSon.ibreler,
     kabinGoz: icSon.kabinGoz,
     icGorunum: icSon.icGorunum,
+    aynalar: icm.aynalar,
     farNoktalari,
     stopNoktalari,
     surusAyar: { ...(bilgi?.surusAyar ?? LUKS_SURUS) },
