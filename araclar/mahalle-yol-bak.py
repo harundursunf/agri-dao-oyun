@@ -1,7 +1,12 @@
 # Kurulan sokakları uydunun üstünde gösterir (yalnız bakmak için). python araclar/mahalle-yol-bak.py <klasör> <çıktı.jpg> x0 z0 x1 z1 k [1: binalar da; yeşil taban, turuncu dam, beyaz komşu ada]
 import sys,json,numpy as np
 from PIL import Image,ImageDraw,ImageFont
-K=sys.argv[1].rstrip('/')+'/';x0,z0,x1,z1,k=map(float,sys.argv[3:8]);X0,Z0,_,_,PS=json.load(open(K+'kutu.json'));f=ImageFont.truetype('arialbd.ttf',13)
+def yazi(ad,b):
+    for q in (ad+'.ttf','DejaVuSans-Bold.ttf' if ad.endswith('bd') else 'DejaVuSans.ttf'):
+        try: return ImageFont.truetype(q,b)
+        except OSError: pass
+    return ImageFont.load_default(b)
+K=sys.argv[1].rstrip('/')+'/';x0,z0,x1,z1,k=map(float,sys.argv[3:8]);X0,Z0,_,_,PS=json.load(open(K+'kutu.json'));f=yazi('arialbd',13)
 a=np.load(K+'moz.npy',mmap_mode='r')[int((z0-Z0)*PS):int((z1-Z0)*PS),int((x0-X0)*PS):int((x1-X0)*PS)];im=Image.fromarray(np.asarray(a)).resize((int((x1-x0)*k),int((z1-z0)*k)),Image.LANCZOS);d=ImageDraw.Draw(im)
 for x in range(int(x0//20+1)*20,int(x1),20): d.text(((x-x0)*k,0),str(x),fill='yellow',font=f)
 for z in range(int(z0//20+1)*20,int(z1),20): d.text((0,(z-z0)*k-7),str(z),fill='yellow',font=f)

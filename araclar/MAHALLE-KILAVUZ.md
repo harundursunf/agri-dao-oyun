@@ -1,0 +1,82 @@
+# Mahalle yapma kılavuzu
+
+Doğubayazıt'ın mahalleleri oyunda gerçeğin aynısı olacak: yolun yeri, genişliği ve eğimi, binaların tabanı ve katı. Bu dosya, işi yeni bir oturumda (bu bilgisayarda ya da bulutta) aynı düzeyde sürdürmek içindir. Genel kurallar `AGENTS.md`'de; ikisi çelişirse orası geçerlidir.
+
+## Durum
+
+| Mahalle | Durum |
+|---|---|
+| Çiftepınar, Ağrı Caddesi, Uluyol, Koçkıran, Abdigör, İshakpaşa | bitti |
+| **Vatan** | sırada; yollarının %76'sı oyunda, x −6300'ün batısı haritada yok |
+| Ahmedi Hani (%64), Sarıgül (%95) | sonra; (−3875, −1485) çevresindeki evler ve doğu yamacı Sarıgül'ün |
+| Barış (%27), Büyük Ağrı (%4), Sanayi (%7), Yeni Mahalle, Hasankeyf, Hürriyet (%0) | önce harita kuzeye ve batıya uzatılacak (yükselti + yol verisi); ağır iş, başlamadan kullanıcıya sor |
+
+Mahalleler **sırayla** yapılır. `mahalle-kur.mjs` önceki mahallelerin sonucuna dayanır; iki oturum aynı anda komşu mahalle yaparsa sınır yolları ve `ornek/mahalle.js` çakışır.
+
+## Koordinat
+
+Dünya: x = (boylam − 44.1291) × 86011, z = −(enlem − 39.52038) × 111025. Kuzey −z, doğu +x, birim metre. İnce arazi ve yol verisi x ≥ −6300, z ≥ −3900 (`ornek/veri/meta.json` → `yakin`). Sınırlar: `ornek/veri/mahalle/sinirlar.json`.
+
+## Sıra
+
+`U=ciktilar/mahalle/<ad>` (git'e girmez). Kutu, mahalle sınırından her yana ~80 m geniş olsun; ölçek 4 piksel/m.
+
+1. `node araclar/mahalle-karo.mjs x0 z0 x1 z1`: uydu karoları (z19).
+2. `python araclar/mahalle-mozaik.py $U/moz.npy x0 z0 x1 z1 4`: mozaik ve `kutu.json`.
+3. `node araclar/mahalle-yol-dok.mjs "<sınırdaki ad>" $U/yollar.json` ve `node araclar/mahalle-bina-dok.mjs "<sınırdaki ad>" $U/ms.json`.
+4. `python araclar/mahalle-yol-olc.py $U/moz.npy x0 z0 4 $U/yollar.json $U/olculen.json $U/ayar.json`. `ayar.json`: `{"asfalt":[yol no],"serbest":[no],"sinir":{"no":[-9,9]}}`; `sinir` değeri mutlaka [en az, en çok] dizisi.
+5. Koyu asfalt caddeler için ayrıca `python araclar/mahalle-asfalt-olc.py $U <no no …> --yaz`. Bu, `yol-son.json`'ı okur: önce 4, sonra `node araclar/mahalle-kur.mjs <ad> --yol`, sonra 4 ve 5 yeniden.
+6. `araclar/mahalle-el/<ad>.mjs` (sokak, sınır, zemin) ve `<ad>.py` (bina) düzeltme dosyalarını aç. Örnek: `ishakpasa.*`, mezarlıklı mahalle için `abdigor.*`.
+7. `ornek/mahalle.js` → `MAHALLELER` dizisine adı ekle, `'yollar'`dan önce.
+8. `sh araclar/mahalle-hepsi.sh <ad>`: zincirin tamamı (~20 sn). Elle düzeltme değiştikçe yalnız bunu koş.
+
+`ornek/veri/mahalle/<ad>.json` üretilen dosyadır, elle değiştirme.
+
+## Kaliteyi belirleyen adım: kare kare bakmak
+
+Otomatik ölçüm tek başına yetmez. Mahalleyi 270 × 220 m'lik karelere böl ve **hepsine** tek tek bak:
+
+- `python araclar/mahalle-yakin.py $U $U/k00.jpg 5 -n -y a=x0,z0,x1,z1` → ızgaralı kare; `-n` bina numarası ve katı, `-y` yol eksenleri. Piksel → dünya: x = x0 + px/k, z = z0 + py/k. Karışık yerde k = 9.
+- `python araclar/mahalle-yol-kare.py $U <önek> k ad=x0,z0,x1,z1`: yalnız yollar.
+- Kurduktan sonra `python araclar/mahalle-yol-bak.py $U $U/v1.jpg x0 z0 x1 z1 2.9 1`: sonuç uydunun üstünde. Eksenler asfaltın ortasında, tabanlar evlerin üstünde olmalı.
+
+Bakarken: yolun üstünde, arabada, gölgede, boş toprakta sayılmış "bina"yı `SIL`'e yaz (1000+ numaralar renkten bulunur, çoğu yanlıştır); eksik binayı `e(kat, çatı, köşeler)` ile ekle; tek taban sayılmış bitişik blokları ayır.
+
+### Kat sayısı
+Kat ≈ kuzeye düşen gölgenin boyu / 4,26 m (±1). Otomatik ölçüm 4 katta keser. 90 m²'den büyük ve gölgesi 14 m'yi geçen her binaya ayrıca bak, `KAT={no:kat}` yaz. Koyu asfalt ve ağaç gölgeyi uzun gösterir.
+
+### Eğik çekim
+Uydu tam tepeden bakmaz: dam, tabanından kat başına ~0,8 m güneye kaymıştır (`egiklik {aci:0, k:0.26}`), yüksek yapının kuzey duvarı görünür. Kod damı kendisi geri kaydırır. Hazır taban kuzey duvarını da içine alıyorsa `EKLE={no:{'zeminde':1}}`. Yüksek blokların arasında yol damın altında kalır; ekseni görünen boşluğa göre değil bina tabanlarının ortasına göre koy. Dar sokakta yol evin üstünden geçiyorsa çoğu kez ev değil yol yanlıştır.
+
+### Sokak düzeltme alanları (`<ad>.mjs`)
+`SINIR` (zorunlu, işlenecek çokgen) · `GENIS {no:g}` · `YUZEY {no:'toprak'}` · `TAM {no:[x,z,…]}` ölçülen eksenin yerine · `SON {no:{sil,p}}` sondan köşe at, ekle · `UC {no:['bas'|'son',x,z]}` · `ARAYA {no:[x,z]}` · `SIRA`, `SONA`, `EK` (başka dosyada sabitlenmiş yol) · `YENI [{s,g,p}]` haritada olmayan sokak · `ZEMIN [['yamac'|'otopark'|'bahce',[…]]]` · `CARSI` (Ağrı Caddesi'ne bu kadar metreden yakın sokakta dükkân; yoksa 0) · `MEZARLIK`, `KORU`, `AGAC`, `CIPLAK`, `DUVAR_EV`.
+
+Ortak köşe iki yolda **kuruşu kuruşuna aynı** yazılır; 0,04 m fark yol ağını koparır.
+
+## Denetim (hepsi temiz olmadan bitti sayılmaz)
+
+- `mahalle-kur` çıktısında "kopan 0".
+- `node araclar/mahalle-yol-acik.mjs <ad>`: kaplamada duvar ve ağaç 0.
+- `node araclar/mahalle-denetle.mjs <ad>`: 0,5–0,7 m'lik "YOLDA" satırları kabul (kaldırım payı); 1 m'den büyük olan düzeltilir, 3,8–5,8 m yolun binanın içinden geçtiğini gösterir.
+- `node araclar/bina-cakisma.mjs`: çakışma yok.
+- `cadde-dene`, `carsi-dene`, `yaya-dene` (tarayıcısız, yan yana koşulabilir): "sorun yok". `cadde-surus.mjs trafik`: refüj 0, ters 0.
+- Oyun içi görüntü: `GIT=1 YAYA=1 MEVSIM=yaz SAAT=11 node araclar/cadde-goruntu.mjs <etiket> "u<x>,<z>,<yükseklik>,<bakılan x>,<bakılan z>"`; önceki hâl için `CIKAR=<ad>`. Bir kuşbakışı, iki üç sokak karesi yeter. Görüntüyü açıp bak.
+
+## Windows dışında
+
+- `PLAYWRIGHT=playwright-core TARAYICI=chromium` ortam değişkenleri tarayıcılı betikleri Edge'siz çalıştırır (`npm i --no-save playwright-core`, paket dosyasını değiştirme). Python'da numpy ve Pillow gerekir.
+- Ekran kartı yoksa kare hızı ölçülmez; akıcılık için sayı verme.
+
+## Kurallar
+
+- Bulut oturumu yalnız kendi dalında çalışır; `main`'e göndermez, birleştirmez. Her mahalle ayrı commit, ileti Türkçe. Yalnız o mahallenin dosyalarını adlarıyla ekle.
+- Uydu görüntüsü ve videolar yalnız bakmak ve ölçmek içindir: oyuna konmaz, commit edilmez.
+- Uydu karosu ya da başka bir servis erişimi reddederse (403, ağ kuralı) engeli dolanma; dur ve bildir. Tapu servisi bunu yapıyor, kullanılmaz.
+- Gerçek işletme ve marka adı yazılmaz. Bilinmeyen (minare, renk, yapının türü) tahminse raporda açıkça söylenir.
+- Yürüyüş çarşısı (`ornek/carsi.js`) çizgisine dokunulmaz, orada araba olmaz.
+
+## Vatan için hazır notlar
+
+- Doğu sınırı Iğdır yolu; o yolun iki kolu (165/441 ve 464/440) yerinde, İshakpaşa tarafı bitmiş. 447–451 numaralı sokaklar İshakpaşa ölçümünde de sayıldı ve `ishakpasa.json`'da sabit: burada `EK` ile değiştirilir.
+- (−5333, −3208) dolayında yeşilimsi kubbeli cami; Iğdır yolunun batı kıyısında kırmızı çatılı iki büyük blok (−5310, −3125 ve −5305, −3090) ve gölgesi ~36 m olan yüksek blok (−5327, −3285).
+- x −6300'ün batısı haritada yok: `SINIR`'ı orada kes, raporda söyle.

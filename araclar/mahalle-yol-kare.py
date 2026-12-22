@@ -1,7 +1,12 @@
 # python araclar/mahalle-yol-kare.py <mahalle klasörü> <önek> <k> ad=x0,z0,x1,z1 … : sokak ekseni + uydu; yeşil: başka dosyada sabit, kırmızı: güveni düşük, mavi: ölçülen, beyaz: dokunulmayan
 import sys,json,numpy as np
 from PIL import Image,ImageDraw,ImageFont
-K=sys.argv[1].rstrip('/')+'/';on=sys.argv[2];k=float(sys.argv[3]);X0,Z0,X1,Z1,PS=json.load(open(K+'kutu.json'));m=np.load(K+'moz.npy',mmap_mode='r');Y=json.load(open(K+'yol-son.json'))['yollar'];f=ImageFont.truetype('arialbd.ttf',15)
+def yazi(ad,b):
+    for q in (ad+'.ttf','DejaVuSans-Bold.ttf' if ad.endswith('bd') else 'DejaVuSans.ttf'):
+        try: return ImageFont.truetype(q,b)
+        except OSError: pass
+    return ImageFont.load_default(b)
+K=sys.argv[1].rstrip('/')+'/';on=sys.argv[2];k=float(sys.argv[3]);X0,Z0,X1,Z1,PS=json.load(open(K+'kutu.json'));m=np.load(K+'moz.npy',mmap_mode='r');Y=json.load(open(K+'yol-son.json'))['yollar'];f=yazi('arialbd',15)
 G={o['i']:o['guven'] for o in json.load(open(K+'olculen.json',encoding='utf8'))};sb={y['i'] for y in json.load(open(K+'yollar.json',encoding='utf8'))['yollar'] if y['sabit']}
 for s in sys.argv[4:]:
     ad,b=s.split('=');x0,z0,x1,z1=map(float,b.split(','));a=np.asarray(m[int((z0-Z0)*PS):int((z1-Z0)*PS),int((x0-X0)*PS):int((x1-X0)*PS)]);im=Image.fromarray(a).resize((int((x1-x0)*k),int((z1-z0)*k)),Image.LANCZOS);d=ImageDraw.Draw(im)

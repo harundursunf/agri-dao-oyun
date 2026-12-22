@@ -41,6 +41,7 @@ Bu depo ROTA AĞRI: Ağrı'nın ilçelerinde geçen, gerçek yol ve yükselti ve
 ## Nereye bakılır
 
 - Hangi dosyanın neyi çizdiği, deneme betiklerinin kullanımı ve bilinen tuzaklar: `.claude/skills/rota-agri/SKILL.md` (bu bilgisayarda durur, git'e girmez; işe başlamadan önce oku).
+- Mahalle yapımı (sıra, betikler, denetim, sıradaki mahalle): `araclar/MAHALLE-KILAVUZ.md`.
 - Deneme tarayıcısı: Edge + `C:/agrioyun/node_modules/playwright-core`. Yeni betik yazmadan önce `araclar/` içine bak; çoğu konunun betiği var (`arazi-fizik.mjs` tarayıcısız ve saniyeler sürer, fizik değişince ilk o).
 - Mantık ve fizik işini önce sayı veren betikle doğrula; görüntüye yalnız görsel işte bak. `araclar/kis-4x4-goruntu.mjs` betiğini sahne adı vermeden çağırma (bütün sahneleri çekip dosyaların üstüne yazar).
 - Büyük dosyayı baştan sona okuma; önce ara, sonra o aralığı oku. Sahnenin tamamına Raycaster atma (1,8 milyon üçgen).

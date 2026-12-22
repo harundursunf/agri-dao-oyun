@@ -2,11 +2,16 @@
 # Birden çok parça alt alta/yan yana dizilir; -n ölçülmüş binaları (turuncu: bitmiş komşu mahallenin), -y sokak eksenlerini numarasıyla çizer. Gölgede kalan yerler açılır.
 import sys,json,numpy as np
 from PIL import Image,ImageDraw,ImageFont
+def yazi(ad,b):
+    for q in (ad+'.ttf','DejaVuSans-Bold.ttf' if ad.endswith('bd') else 'DejaVuSans.ttf'):
+        try: return ImageFont.truetype(q,b)
+        except OSError: pass
+    return ImageFont.load_default(b)
 K=sys.argv[1].rstrip('/')+'/';k=float(sys.argv[3]);A=sys.argv[4:];no='-n' in A;yo='-y' in A;A=[a for a in A if a[0]!='-']
 X0,Z0,_,_,PS=json.load(open(K+'kutu.json'));M=np.load(K+'moz.npy',mmap_mode='r');J=json.load(open(K+'bina-son.json',encoding='utf8'))['binalar'] if no else []
 KO=json.load(open(K+'ms.json',encoding='utf8')).get('komsu',[]) if no else []
 Y=json.load(open(K+'yol-son.json',encoding='utf8'))['yollar'] if yo else []
-f=ImageFont.truetype('arial.ttf',12);P=[]
+f=yazi('arial',12);P=[]
 for a in A:
     ad,r=a.split('=');x0,z0,x1,z1=map(float,r.split(','))
     m=np.asarray(M[int((z0-Z0)*PS):int((z1-Z0)*PS),int((x0-X0)*PS):int((x1-X0)*PS)],float);m=np.clip(255*(m/255)**.78,0,255).astype('uint8')

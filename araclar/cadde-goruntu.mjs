@@ -13,12 +13,12 @@ const nokta = (m) => { let t = 0; for (let i = 2; i < E.length; i += 2) { const 
 const CIK = path.join(KOK, 'ciktilar/mahalle/cadde'); fs.mkdirSync(CIK, { recursive: true });
 const CIFTE = (u, v) => { const a = (37 * Math.PI) / 180, C = Math.cos(a), S = Math.sin(a); return [-4000 + u * C - v * S, -2750 + u * S + v * C]; };
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
-const { chromium } = await import(new URL('file:///' + (process.env.AGRI_ESKI ?? 'C:/agrioyun') + '/node_modules/playwright-core/index.mjs').href);
+const { chromium } = await import(process.env.PLAYWRIGHT ?? new URL('file:///' + (process.env.AGRI_ESKI ?? 'C:/agrioyun') + '/node_modules/playwright-core/index.mjs').href);
 const sunucu = spawn(process.execPath, [path.join(KOK, 'ornek', 'sunucu.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
 let hata = 0, tarayici;
 try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await bekle(150); }
-  tarayici = await chromium.launch({ channel: 'msedge', args: ['--ignore-gpu-blocklist'] });
+  tarayici = await chromium.launch({ ...(process.env.TARAYICI === 'chromium' ? {} : { channel: process.env.TARAYICI ?? 'msedge' }), args: ['--ignore-gpu-blocklist'] });
   const s = await (await tarayici.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   s.on('pageerror', (e) => { hata++; console.log('pageerror', e.message); });
   s.on('console', (m) => { const t = m.text(); if ((m.type() === 'error' && !/favicon|404/.test(t)) || /cadde kurulamadı/.test(t)) { hata++; console.log('console', t.slice(0, 300)); } });

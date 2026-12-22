@@ -13,7 +13,7 @@ const parca = JSON.parse(fs.readFileSync(path.join(KOK, 'ornek/veri/mahalle', MA
 if (!parca) { console.error('parça yok'); process.exit(1); }
 const CIK = path.join(KOK, 'ciktilar/mahalle', MAH); fs.mkdirSync(CIK, { recursive: true });
 const bekle = (ms) => new Promise((c) => setTimeout(c, ms));
-const { chromium } = await import(new URL('file:///' + (process.env.AGRI_ESKI ?? 'C:/agrioyun') + '/node_modules/playwright-core/index.mjs').href);
+const { chromium } = await import(process.env.PLAYWRIGHT ?? new URL('file:///' + (process.env.AGRI_ESKI ?? 'C:/agrioyun') + '/node_modules/playwright-core/index.mjs').href);
 const a = (parca.aci * Math.PI) / 180, [cx, cz] = parca.merkez;
 const dunya = (u, v) => [cx + u * Math.cos(a) - v * Math.sin(a), cz + u * Math.sin(a) + v * Math.cos(a)];
 const [u0, v0, u1, v1] = parca.alan, um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
@@ -21,7 +21,7 @@ const sunucu = spawn(process.execPath, [path.join(KOK, 'ornek', 'sunucu.mjs')], 
 let hata = 0;
 try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await bekle(150); }
-  const tarayici = await chromium.launch({ channel: 'msedge', args: ['--ignore-gpu-blocklist'] });
+  const tarayici = await chromium.launch({ ...(process.env.TARAYICI === 'chromium' ? {} : { channel: process.env.TARAYICI ?? 'msedge' }), args: ['--ignore-gpu-blocklist'] });
   const s = await (await tarayici.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   s.on('pageerror', (e) => { hata++; console.log('pageerror', e.message); });
   s.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/favicon|404/.test(t)) { hata++; console.log('console', t.slice(0, 240)); } if (/mahalle çizimi/.test(t)) console.log(t); });

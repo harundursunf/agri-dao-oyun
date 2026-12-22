@@ -1,7 +1,12 @@
 # Numarası verilen binaların yakın kareleri tek panoda. python araclar/mahalle-pano.py <klasör> <çıktı.jpg> no no …  (yeşil taban, turuncu dam, camgöbeği yol)
 import sys,json,numpy as np
 from PIL import Image,ImageDraw,ImageFont
-K=sys.argv[1].rstrip('/')+'/';X0,Z0,_,_,PS=json.load(open(K+'kutu.json'));M=np.load(K+'moz.npy',mmap_mode='r');T=json.load(open(K+'taban.json'));Y=json.load(open(K+'yol-son.json'))['yollar'];f=ImageFont.truetype('arialbd.ttf',12);R=26;k=7.5;S=int(2*R*k);N=sys.argv[3:];C=4;P=Image.new('RGB',(C*(S+4),((len(N)+C-1)//C)*(S+4)))
+def yazi(ad,b):
+    for q in (ad+'.ttf','DejaVuSans-Bold.ttf' if ad.endswith('bd') else 'DejaVuSans.ttf'):
+        try: return ImageFont.truetype(q,b)
+        except OSError: pass
+    return ImageFont.load_default(b)
+K=sys.argv[1].rstrip('/')+'/';X0,Z0,_,_,PS=json.load(open(K+'kutu.json'));M=np.load(K+'moz.npy',mmap_mode='r');T=json.load(open(K+'taban.json'));Y=json.load(open(K+'yol-son.json'))['yollar'];f=yazi('arialbd',12);R=26;k=7.5;S=int(2*R*k);N=sys.argv[3:];C=4;P=Image.new('RGB',(C*(S+4),((len(N)+C-1)//C)*(S+4)))
 for m,no in enumerate(N):
     if ',' in no: cx,cz=map(float,no.split(','))
     else:

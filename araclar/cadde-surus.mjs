@@ -40,7 +40,7 @@ if (NE === 'trafik') {
   console.log(`caddede park ${park.length} · ${JSON.stringify(R)}`); console.log([...yer].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => `${k} ×${n}`).join(' · ')); process.exit(R.refuj + R.ters || R.park > R.ornek * 0.001 ? 1 : 0);
 }
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
-const { chromium } = await import(new URL('file:///' + (process.env.AGRI_ESKI ?? 'C:/agrioyun') + '/node_modules/playwright-core/index.mjs').href);
+const { chromium } = await import(process.env.PLAYWRIGHT ?? new URL('file:///' + (process.env.AGRI_ESKI ?? 'C:/agrioyun') + '/node_modules/playwright-core/index.mjs').href);
 const sunucu = spawn(process.execPath, [path.join(KOK, 'ornek', 'sunucu.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
 let hata = 0, tar;
 const ac = async (ek, telefon) => {
@@ -55,7 +55,7 @@ const ac = async (ek, telefon) => {
 };
 try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await bekle(150); }
-  tar = await chromium.launch({ channel: 'msedge', args: ['--ignore-gpu-blocklist'] });
+  tar = await chromium.launch({ ...(process.env.TARAYICI === 'chromium' ? {} : { channel: process.env.TARAYICI ?? 'msedge' }), args: ['--ignore-gpu-blocklist'] });
   if (NE === 'surus') {
     const { s } = await ac(process.env.EK ?? '', false);
     for (const [ad, yon] of [['doğuya', 1], ['batıya', -1]]) {
