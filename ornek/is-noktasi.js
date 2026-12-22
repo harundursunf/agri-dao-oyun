@@ -62,6 +62,8 @@ const RESIM = {
   basak(g) { for (const [x, e] of [[0.3, -0.12], [0.5, 0], [0.7, 0.12]]) { g.lineWidth = 0.03; g.beginPath(); g.moveTo(0.5, 0.95); g.quadraticCurveTo(x, 0.6, x + e, 0.2); g.stroke(); for (let i = 0; i < 5; i++) for (const s of [1, -1]) { g.beginPath(); g.ellipse(x + e * (1 - i * 0.16) + s * 0.045, 0.16 + i * 0.09, 0.028, 0.055, s * 0.5, 0, 7); g.fill(); } } },
   minibus(g) { g.beginPath(); g.moveTo(0.04, 0.66); g.lineTo(0.04, 0.3); g.quadraticCurveTo(0.05, 0.24, 0.12, 0.24); g.lineTo(0.72, 0.24); g.lineTo(0.9, 0.46); g.lineTo(0.94, 0.66); g.closePath(); g.fill(); for (const x of [0.12, 0.3, 0.48]) g.clearRect(x, 0.32, 0.13, 0.13); teker(g, 0.24, 0.68, 0.1); teker(g, 0.74, 0.68, 0.1); },
   koli(g) { g.fillRect(0.12, 0.44, 0.36, 0.36); g.fillRect(0.52, 0.44, 0.36, 0.36); g.fillRect(0.32, 0.1, 0.36, 0.31); g.clearRect(0.28, 0.44, 0.04, 0.14); g.clearRect(0.68, 0.44, 0.04, 0.14); g.clearRect(0.48, 0.1, 0.04, 0.12); },
+  kar(g) { g.lineWidth = 0.055; for (let i = 0; i < 6; i++) { g.save(); g.translate(0.5, 0.5); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 0.44); g.moveTo(-0.11, 0.38); g.lineTo(0, 0.27); g.lineTo(0.11, 0.38); g.stroke(); g.restore(); } },
+  bardak(g) { g.beginPath(); g.moveTo(0.3, 0.14); g.quadraticCurveTo(0.42, 0.42, 0.33, 0.6); g.quadraticCurveTo(0.34, 0.76, 0.42, 0.78); g.lineTo(0.58, 0.78); g.quadraticCurveTo(0.66, 0.76, 0.67, 0.6); g.quadraticCurveTo(0.58, 0.42, 0.7, 0.14); g.closePath(); g.fill(); g.beginPath(); g.ellipse(0.5, 0.86, 0.34, 0.06, 0, 0, 7); g.fill(); },
   kanca(g) { g.lineWidth = 0.09; g.beginPath(); g.moveTo(0.5, 0.05); g.lineTo(0.5, 0.42); g.arc(0.5, 0.62, 0.2, -Math.PI / 2, Math.PI * 0.85); g.stroke(); g.beginPath(); g.arc(0.5, 0.12, 0.09, 0, 7); g.fill(); },
 };
 function teker(g, x, y, r) { g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(x, y, r * 1.35, 0, 7); g.fill(); g.restore(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(x, y, r * 0.42, 0, 7); g.fill(); g.restore(); }
@@ -75,6 +77,8 @@ const ILAN = [
   [0.808, 0.06, 0.158, 1.36, -0.03, '#f1dcae', '#6b3a12', ['HASAT', 'BAŞLADI'], 'biçerdöver lazım', 'basak', 'bant'],
   [0.085, 0.655, 0.15, 0.62, 0.05, '#e8e2d2', '#7a1d16', ['YOLDA KALANA', 'YARDIM'], '', null, 'igne'],
   [0.455, 0.60, 0.13, 0.74, 0.03, '#ece3c8', '#4a4038', ['ARANIYOR'], 'çekici', 'kanca', 'bant'],
+  [0.268, 0.665, 0.135, 0.70, -0.04, '#dfe8ee', '#1d3f63', ['KIŞ ERZAĞI'], '4x4 lazım', 'kar', 'igne'],
+  [0.655, 0.655, 0.165, 0.60, -0.022, '#f3ead2', '#3a3128', ['ÇAY SERVİSİ'], 'yürüyerek', 'bardak', 'bant'],
 ];
 function atlasDokusu(mobil) {
   const T = mobil ? 1024 : 2048, k = T / 2048, c = document.createElement('canvas'); c.width = c.height = T;
@@ -93,11 +97,11 @@ function atlasDokusu(mobil) {
     g.fillStyle = 'rgba(120,90,50,0.13)'; g.fillRect(0, h * 0.5, w, 2 * k); // kat izi
     g.fillStyle = murekkep; g.textAlign = 'center'; g.textBaseline = 'middle'; let p = w * 0.17; const yazT = (m, boy, kal) => `${kal} ${boy}px "Barlow C", "Arial Narrow", system-ui, "Segoe UI", sans-serif`;
     g.font = yazT(0, p, 800); const eg = Math.max(...baslik.map((b) => g.measureText(b).width)); if (eg > w * 0.88) p *= w * 0.88 / eg; g.font = yazT(0, p, 800);
-    const y0 = resim ? w * 0.17 : h * 0.34; baslik.forEach((b, i) => g.fillText(b, w / 2, y0 + i * p * 1.02));
+    const y0 = resim ? w * (tut === 'igne' ? 0.215 : 0.17) : h * 0.4; baslik.forEach((b, i) => g.fillText(b, w / 2, y0 + i * p * 1.02));
     const yB = y0 + (baslik.length - 0.4) * p * 1.02, yA = h - (alt ? w * 0.2 : w * 0.06), rb = Math.min(yA - yB, w * 0.62);
     if (resim && rb > 10 * k) g.drawImage(resimTuvali(resim, Math.ceil(rb), murekkep), w / 2 - rb / 2, yB + (yA - yB - rb) / 2);
     if (alt) { let q = w * 0.094; g.font = yazT(0, q, 600); const gen = g.measureText(alt).width; if (gen > w * 0.86) { q *= w * 0.86 / gen; g.font = yazT(0, q, 600); } g.fillText(alt, w / 2, h - w * 0.13); }
-    if (tut === 'igne') { g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.arc(w / 2 + 4 * k, w * 0.05 + 7 * k, 11 * k, 0, 7); g.fill(); g.fillStyle = r() > 0.5 ? '#b3261c' : '#1f5a8a'; g.beginPath(); g.arc(w / 2, w * 0.05, 11 * k, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.arc(w / 2 - 4 * k, w * 0.05 - 4 * k, 3.4 * k, 0, 7); g.fill(); }
+    if (tut === 'igne') { g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.arc(w / 2 + 4 * k, w * 0.045 + 6 * k, 10 * k, 0, 7); g.fill(); g.fillStyle = r() > 0.5 ? '#b3261c' : '#1f5a8a'; g.beginPath(); g.arc(w / 2, w * 0.045, 10 * k, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.arc(w / 2 - 4 * k, w * 0.045 - 4 * k, 3 * k, 0, 7); g.fill(); }
     else { g.fillStyle = 'rgba(206,190,140,0.72)'; for (const q of [0.06, 0.94]) { g.save(); g.translate(w * q, 0); g.rotate(q < 0.5 ? -0.7 : 0.7); g.fillRect(-26 * k, -9 * k, 52 * k, 18 * k); g.restore(); } }
     g.restore();
   }
@@ -107,7 +111,7 @@ function atlasDokusu(mobil) {
   g.fillStyle = '#8d8a84'; g.fillRect(0, H * 1.86, W / 2, H * 0.14); for (let i = 0; i < 900; i++) { g.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(20,18,16,0.16)'; g.fillRect(r() * W / 2, H * 1.86 + r() * H * 0.14, 6 * k + r() * 14 * k, 5 * k + r() * 10 * k); }
   // --- oluklu sac (çatı): dikey oluklar, pas akıntısı, çiviler ---
   { const n = 16, w = W / 2 / n; for (let i = 0; i < n; i++) { const q = g.createLinearGradient(W / 2 + i * w, 0, W / 2 + (i + 1) * w, 0); q.addColorStop(0, '#5d6668'); q.addColorStop(0.35, '#a9b1b0'); q.addColorStop(0.6, '#8b9493'); q.addColorStop(1, '#4b5355'); g.fillStyle = q; g.fillRect(W / 2 + i * w, H, w + 1, H); }
-    for (let i = 0; i < 70; i++) { const x = W / 2 + r() * W / 2, y = H + r() * H * 0.8, h = H * (0.06 + r() * 0.3), q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, `rgba(122,62,26,${0.16 + r() * 0.3})`); q.addColorStop(1, 'rgba(122,62,26,0)'); g.fillStyle = q; g.fillRect(x, y, (5 + r() * 24) * k, h); }
+    for (let i = 0; i < 70; i++) { const x = W / 2 + r() * W / 2, y = H + r() * H * 0.8, h = H * (0.06 + r() * 0.3), q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, `rgba(122,62,26,${0.16 + r() * 0.3})`); q.addColorStop(1, 'rgba(122,62,26,0)'); g.fillStyle = q; const pw = (6 + r() * 26) * k; g.beginPath(); g.moveTo(x - pw / 2, y); g.quadraticCurveTo(x - pw * 0.42, y + h * 0.6, x, y + h); g.quadraticCurveTo(x + pw * 0.42, y + h * 0.6, x + pw / 2, y); g.quadraticCurveTo(x, y - pw * 0.7, x - pw / 2, y); g.fill(); }
     for (let i = 0; i < n; i += 2) for (const y of [0.08, 0.92]) { g.fillStyle = '#33383a'; g.beginPath(); g.arc(W / 2 + (i + 0.45) * w, H + H * y, 6 * k, 0, 7); g.fill(); } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
