@@ -522,16 +522,20 @@ export function makamOlustur(sec = {}, bilgi = null) {
       }
     }
   }
-  // Ön ve arka bölme (gövde boşluğundan kabin içi görünmesin): torpido önü ve bagaj kapağı iç yüzü
+  // Ön ve arka bölme (gövde boşluğundan kabin içi görünmesin): torpido önü ve bagaj kapağı iç yüzü.
+  // Gövde kesitine uyar: altta köşesi eşikten sarkmaz, üstte bombeli bagaj kapağıyla arasında yarık kalmaz.
   {
-    ayr.ayar('#08090a', M.SIYAH);
-    const zf = Z_CAM_ON + 0.02, kf = kesit(zf);
-    const xf = kf.xb - 0.02, yf = kf.yb - 0.01;
-    ayr.dortgen([-xf, 0.17, zf], [xf, 0.17, zf], [xf, yf, zf], [-xf, yf, zf], [0, 0, 1]);
-    const zr = Z_CAM_ARKA - 0.025, kr = kesit(zr);
-    const xr = kr.xb - 0.02, yr = kr.yb - 0.01;
-    ayr.ayar('#2a2c2f', M.PLASTIK);
-    ayr.dortgen([-xr, 0.20, zr], [xr, 0.20, zr], [xr, yr, zr], [-xr, yr, zr], [0, 0, 1]);
+    const bolme = (z, y0, renk, malz, bombe) => {
+      const k = kesit(z), ys = k.yb - 0.01, n = [3, 5, 10][L], alt = Math.max(y0, PR.ybot(z) + 0.012), Y = [], X = [];
+      for (let i = 0; i <= n; i++) { const y = alt + (ys - alt) * (i / n) ** 1.8; Y.push(y); X.push(Math.min(k.xb + 0.02, yanNokta(z, y) - 0.014)); } // alt köşede sık
+      ayr.ayar(renk, malz);
+      for (let i = 0; i < n; i++) ayr.dortgen([-X[i], Y[i], z], [X[i], Y[i], z], [X[i + 1], Y[i + 1], z], [-X[i + 1], Y[i + 1], z], [0, 0, 1]);
+      if (!bombe) return;
+      const m = [6, 10, 24][L], xk = k.xb - 0.004, ust = (x) => ustNokta(z, Math.abs(x)) - (az ? 0.003 : 0.0015);
+      for (let i = 0; i < m; i++) { const a = -xk + 2 * xk * i / m, c = -xk + 2 * xk * (i + 1) / m; ayr.dortgen([a, ys - 0.002, z], [c, ys - 0.002, z], [c, ust(c), z], [a, ust(a), z], [0, 0, 1]); }
+    };
+    bolme(Z_CAM_ON + 0.02, 0.17, '#08090a', M.SIYAH, false);
+    bolme(Z_CAM_ARKA - 0.025, 0.20, '#2a2c2f', M.PLASTIK, true);
   }
   // Jant havuzu iç duvarı
   for (const km of KEMER) {
