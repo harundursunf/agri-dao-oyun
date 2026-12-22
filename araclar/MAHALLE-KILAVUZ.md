@@ -12,7 +12,8 @@ Doğubayazıt'ın mahalleleri oyunda gerçeğin aynısı olacak: yolun yeri, gen
 | Sarıgül (%95) | güneyi bitti (z −2700'ün güneyi, x −3385 ile −1620 arası). Kalan: kuzey kenarı (12 yolu Ahmedi Hani ile ortak) ve (−3875, −1485) çevresindeki evler. İshak Paşa yolunun kuzeydoğusundaki çitli alanın ayrıntısı çıkarılmaz |
 | Barış | bitti: `baris` ve `baris-bati` |
 | Sanayi | bitti: `sanayi`, `sanayi-orta`, `sanayi-bati` (doğudan batıya) |
-| Büyük Ağrı, Hürriyet, Yeni Mahalle, Hasankeyf | harita var; sırayla, ~1 km'lik parçalar hâlinde |
+| Büyük Ağrı | bitti: `buyuk-agri`, `buyuk-agri-orta`, `buyuk-agri-bati` (doğudan batıya), `buyuk-agri-kuzey`, `buyuk-agri-kb` (seyrek kuzey) |
+| Hürriyet, Yeni Mahalle, Hasankeyf | harita var; sırayla, ~1 km'lik parçalar hâlinde |
 
 Mahalleler **sırayla** yapılır. `mahalle-kur.mjs` önceki mahallelerin sonucuna dayanır; iki oturum aynı anda komşu mahalle yaparsa sınır yolları ve `ornek/mahalle.js` çakışır.
 
