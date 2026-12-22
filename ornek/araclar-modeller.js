@@ -18,6 +18,7 @@ import { sporArabaOlustur, SPOR_SURUS } from './arac-gercekci.js';
 import { luksArabaOlustur, LUKS_SURUS } from './arac-luks.js';
 import { sportifOlustur, SPORTIF_SURUS } from './arac-sportif.js';
 import { suvOlustur, SUV_SURUS } from './arac-suv.js';
+import { makamOlustur, MAKAM_SURUS } from './arac-makam.js';
 import { motorOlustur, MOTOR_SURUS } from './arac-motor.js';
 import { enduroOlustur, ENDURO_SURUS } from './arac-enduro.js';
 import { hiperOlustur, HIPER_SURUS } from './arac-hiper.js';
@@ -190,6 +191,15 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#a8836c',
     varsayilanPlaka: '04 LS 404',
     surusAyar: { ...SUV_SURUS },
+  },
+  {
+    tur: 'makam',
+    ad: 'Makam Sedan',
+    etiket: 'Makam',
+    aciklama: 'Büyük, rahat dört kapılı sedan: geniş krom çıtalı ızgara, iki projektörlü LED farlar, krom cam çerçevesi, cam tavan, 18" jantlar. İçeride kestane deri, dijital gösterge ve büyük orta ekran. Otomatik, 210 km/sa.',
+    varsayilanRenk: '#0f3322',
+    varsayilanPlaka: '04 MS 004',
+    surusAyar: { ...MAKAM_SURUS },
   },
   {
     tur: 'kesif',
@@ -2208,6 +2218,7 @@ const KURUCULAR = {
   luks: (b, s) => luksArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   sportif: (b, s) => sportifOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   suv: (b, s) => suvOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  makam: (b, s) => makamOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   // 4x4 garajda (vitrin) ve arazi kipinde aynı model; sürüşü kasaba arabası değil arazi kipi yapar (ornek.js)
   kesif: (b, s = {}) => {
     const sec = { mobil: !!s?.mobil, renk: s?.renk ?? b.varsayilanRenk, plaka: s?.plaka ?? b.varsayilanPlaka, plakaMalzemesi };

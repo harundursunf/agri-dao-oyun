@@ -11,6 +11,7 @@ const MOTOR = {
   sedan:     { sira: DORT, rol: 820, max: 5600, rez: [[104, 1, 0.022], [265, 0.42, 0.012], [610, 0.16, 0.006]], sert: 1.0, parlak: [380, 2100], emme: 0.5, ses: 0.92 },
   hatchback: { sira: DORT, rol: 860, max: 6300, rez: [[122, 1, 0.019], [330, 0.5, 0.010], [780, 0.2, 0.005]], sert: 1.15, parlak: [430, 2700], emme: 0.65, ses: 0.95 },
   sportif:   { sira: DORT, rol: 880, max: 6800, rez: [[96, 1, 0.024], [290, 0.62, 0.012], [900, 0.24, 0.005]], sert: 1.55, parlak: [460, 3600], emme: 0.8, ses: 1.05, turbo: 1, pat: 0.7 },
+  makam:     { sira: DORT, rol: 760, max: 6400, rez: [[90, 1, 0.024], [250, 0.40, 0.012], [640, 0.13, 0.006]], sert: 0.95, parlak: [340, 2300], emme: 0.5, ses: 0.84, turbo: 0.5 },
   suv:       { sira: ALTI, rol: 720, max: 5900, rez: [[88, 1, 0.026], [230, 0.4, 0.012], [560, 0.14, 0.006]], sert: 1.0, parlak: [340, 2200], emme: 0.5, ses: 0.88, turbo: 0.35 },
   luks:      { sira: V8, rol: 640, max: 6400, rez: [[74, 1, 0.034], [168, 0.62, 0.018], [430, 0.24, 0.008]], sert: 1.6, parlak: [400, 3200], emme: 0.6, ses: 1.1, pat: 0.45 },
   spor:      { sira: ALTI, rol: 900, max: 7900, rez: [[118, 1, 0.020], [372, 0.72, 0.010], [1080, 0.34, 0.005]], sert: 1.9, parlak: [560, 5200], emme: 1.0, ses: 1.12, pat: 1 },

@@ -5,6 +5,7 @@ import { aracSurusKur } from '../ornek/arac-surus.js';
 
 const AYAR = { // surusAyar (araclar-modeller.js ile aynı) ve teker yerleri
   sedan: [{ maxHiz: 29.5, ivme: 8.6, fren: 16, donus: 1, agirlik: 1080, tekerYaricap: 0.305, aks: 2.58 }, 0.72, 1.36], suv: [{ maxHiz: 63, ivme: 11, fren: 18, donus: 0.95, agirlik: 1850, tekerYaricap: 0.37, aks: 2.68 }, 0.81, 1.40],
+  makam: [{ maxHiz: 58, ivme: 10.2, fren: 18, donus: 0.97, agirlik: 1520, tekerYaricap: 0.335, aks: 2.805 }, 0.79, 1.42],
   spor: [{ maxHiz: 69, ivme: 14, fren: 22, donus: 1.1, agirlik: 1450, tekerYaricap: 0.345, aks: 2.64 }, 0.82, 1.36], minibus: [{ maxHiz: 26, ivme: 6.2, fren: 13, donus: 0.82, agirlik: 2850, tekerYaricap: 0.36, aks: 3.4 }, 0.86, 1.95],
   kamyonet: [{ maxHiz: 27, ivme: 6.8, fren: 14, donus: 0.88, agirlik: 1950, tekerYaricap: 0.39, aks: 3.2 }, 0.84, 1.62],
 };

@@ -12,6 +12,7 @@ const TUR = {
   taksi:     { f: 1.45, z: 0.40, v: 0.36, h: 0.50, it: 'on', kar: 0.55, cm: 0.30, cd: 0.42 },
   hatchback: { f: 1.62, z: 0.44, v: 0.42, h: 0.50, it: 'on', kar: 0.58, cm: 0.30, cd: 0.43 },
   sportif:   { f: 1.85, z: 0.50, v: 0.62, h: 0.47, it: 'on', kar: 0.70, cm: 0.27, cd: 0.50 },
+  makam:     { f: 1.42, z: 0.46, v: 0.46, h: 0.50, it: 'on', kar: 0.60, cm: 0.29, cd: 0.44 },
   suv:       { f: 1.48, z: 0.43, v: 0.48, h: 0.60, it: 'dort', kar: 0.45, cm: 0.37, cd: 0.34 },
   luks:      { f: 1.90, z: 0.52, v: 0.70, h: 0.44, it: 'arka', kar: 0.75, cm: 0.24, cd: 0.56 },
   spor:      { f: 2.05, z: 0.52, v: 0.75, h: 0.42, it: 'arka', kar: 0.85, cm: 0.22, cd: 0.62 },

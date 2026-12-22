@@ -10,7 +10,7 @@ import path from 'node:path';
 const KOK = path.join(import.meta.dirname, '..'), PORT = Number(process.env.PORT_STUDYO ?? 8187);
 const CIK = path.join(KOK, 'ciktilar', 'arac'); fs.mkdirSync(CIK, { recursive: true });
 const arg = process.argv.slice(2), bayrak = Object.fromEntries(arg.filter((a) => a.startsWith('--')).map((a) => { const [k, v] = a.slice(2).split('='); return [k, v ?? true]; }));
-const [etiket = 'bak', turler = 'sedan,taksi,hatchback,sportif,suv,luks,spor,kamyonet,minibus,panelvan,kesif'] = arg.filter((a) => !a.startsWith('--'));
+const [etiket = 'bak', turler = 'sedan,taksi,hatchback,sportif,makam,suv,luks,spor,kamyonet,minibus,panelvan,kesif'] = arg.filter((a) => !a.startsWith('--'));
 const SAHNE = String(bayrak.sahne ?? 'dis,kabin,sizinti').split(','), mobil = !!bayrak.mobil;
 const bekle = (ms) => new Promise((c) => setTimeout(c, ms));
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'file:///C:/agrioyun/node_modules/playwright-core/index.mjs'); // GitHub'da: PLAYWRIGHT=playwright-core TARAYICI=chrome
