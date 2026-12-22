@@ -18,30 +18,17 @@ const _p = new THREE.Vector3(), _gq = new THREE.Quaternion(), _s = new THREE.Vec
 // bilek hedefi simidin saat 9/3 noktasına göre (elKok yerelinde: dışa, yukarı, sürücüye doğru, m)
 const BILEK = [0.075, -0.03, 0.075];
 
-// Kabinde yalnız kollar çizilir (KESME); glb-karakter.js'in kolTut özniteliği deri ağırlığına göre keser, aşağı bakınca kolun ucu
-// yırtık görünüyordu. Sürücünün kopyasında kesik, üst kola dik düz bir halkadır: omuzdan dirseğe yolun KOL_KES'i kadar aşağıda.
-// Öteki öznitelikler ortak kalır (bellek artmaz).
-const omuzluGeo = new WeakMap(), KOL_KES = 0.34;
-function omuzTut(o) {
-  const g = o.geometry, { position: po, skinIndex: si, skinWeight: sw, kolTut } = g.attributes; if (!o.isSkinnedMesh || !si || !sw || !kolTut) return;
-  let y = omuzluGeo.get(g);
+// Kabinde sürücünün gövdesi de kendi yerinde çizilir: aşağı bakınca kollar omza, omuzlar cekete bağlanır (kesik uç görünmez).
+// Baş ve boyun kemik ölçeğiyle boynun köküne toplanır (basGizle): yaka içe kapanır, delik kalmaz. glb-karakter.js'in kolTut
+// özniteliği (KESME: 0,5'ten küçükse çizilmez) sürücünün kopyasında her yerde 1'dir; öteki öznitelikler ortak kalır.
+const govdeliGeo = new WeakMap();
+function govdeTut(o) {
+  const g = o.geometry; if (!o.isSkinnedMesh || !g.attributes.kolTut) return;
+  let y = govdeliGeo.get(g);
   if (!y) {
-    const kem = o.skeleton.bones, d = new Float32Array(si.count).fill(-2), kol = new Float32Array(si.count), ters = new THREE.Matrix4(), p = new THREE.Vector3();
-    const yer = (ad) => { const k = kem.findIndex((b) => b.name === ad); return k < 0 ? null : new THREE.Vector3().setFromMatrixPosition(ters.copy(o.skeleton.boneInverses[k]).invert().premultiply(o.bindMatrixInverse)); };
-    for (const yn of ['l', 'r']) {
-      const a = yer('upperarm_' + yn), b = yer('lowerarm_' + yn); if (!a || !b) return;
-      const tut = kem.map((k) => new RegExp('^(upperarm|lowerarm|hand|(index|middle|ring|pinky|thumb)_0[123])_' + yn + '$').test(k.name)), yon = b.sub(a), boy2 = yon.lengthSq();
-      for (let i = 0; i < si.count; i++) {
-        let t = 0; for (const e of ['getX', 'getY', 'getZ', 'getW']) if (tut[si[e](i)]) t += sw[e](i);
-        kol[i] = Math.max(kol[i], t);
-        if (t > 0.3) d[i] = Math.max(-2, Math.min(2, 0.5 + (p.fromBufferAttribute(po, i).sub(a).dot(yon) / boy2 - KOL_KES) * 3, 0.5 + (t - 0.94) * 12));
-      }
-    }
-    // bir köşesi gövdede kalan üçgenler gerilip tel tel görünür: hiç çizilmesin
-    const ix = g.index; for (let i = 0; ix && i < ix.count; i += 3) { const k = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; if (k.some((v) => kol[v] < 0.94) && k.some((v) => d[v] > 0.4)) for (const v of k) d[v] = Math.min(d[v], 0.1); }
     y = new THREE.BufferGeometry(); y.index = g.index; y.groups = g.groups; y.boundingBox = g.boundingBox; y.boundingSphere = g.boundingSphere; y.morphAttributes = g.morphAttributes; y.morphTargetsRelative = g.morphTargetsRelative;
-    for (const [ad, a] of Object.entries(g.attributes)) y.setAttribute(ad, ad === 'kolTut' ? new THREE.BufferAttribute(d, 1) : a);
-    omuzluGeo.set(g, y); omuzluGeo.set(y, y);
+    for (const [ad, x] of Object.entries(g.attributes)) y.setAttribute(ad, ad === 'kolTut' ? new THREE.BufferAttribute(new Uint8Array(x.count).fill(1), 1) : x);
+    govdeliGeo.set(g, y); govdeliGeo.set(y, y);
   }
   o.geometry = y;
 }
@@ -65,7 +52,7 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimP
       model.visible = false;
       model.traverse((o) => {
         if (!o.isMesh) return;
-        omuzTut(o);
+        govdeTut(o);
         if (/^kirpikler$/i.test(o.name)) o.visible = false; // camın ardından seçilmez: bir çizim çağrısı az
         else if (/^(sac|gozler)$/i.test(o.name)) basAglar.push(o); // kabinde gizlenir
       });
@@ -177,8 +164,8 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimP
     if (typeof window !== 'undefined') window.__surucuDiz = { ek: bacakEk, diz: +dizUst().toFixed(3), sinir: +dizSiniri.toFixed(3) }; // deneme
     // parmaklar: dinlenme duruşu açık avuç, bekleme klibi yumruk; kollar() her karede arada seçer
     const yumruk = gevsekEl(kemik, k.klipler, 1), acik = new Map([...yumruk.keys()].map((b) => [b, b.quaternion.clone()]));
-    ustKemik = Object.entries(kemik).filter(([ad]) => /^(spine_0[23]|neck_01|clavicle_|upperarm_|lowerarm_|hand_)/.test(ad)).map(([, b]) => [b, b.quaternion.clone(), b.position.clone()]);
-    omurga = B('spine_03') ?? B('spine_02') ?? null;
+    ustKemik = Object.entries(kemik).filter(([ad]) => /^(spine_0[123]|neck_01|clavicle_|upperarm_|lowerarm_|hand_)/.test(ad)).map(([, b]) => [b, b.quaternion.clone(), b.position.clone()]);
+    omurga = B('spine_03') ?? B('spine_02') ?? null; bel = [B('spine_01'), B('spine_02'), B('spine_03')].filter(Boolean);
     kolZincir = ['l', 'r'].map((y) => ({
       y, ust: B(`upperarm_${y}`), alt: B(`lowerarm_${y}`), uc: B(`hand_${y}`), orta: B(`middle_01_${y}`), kol: B(`clavicle_${y}`),
     })).filter((z) => z.ust && z.alt && z.uc);
@@ -191,11 +178,11 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimP
       z.L = F.length(); F.normalize(); S.addScaledVector(F, -S.dot(F)).normalize(); z.avucYon = z.y === 'l' ? 1 : -1;
       const q = new THREE.Quaternion(); z.uc.matrixWorld.decompose(_v, q, _w);
       z.elTers = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(F, S, F.clone().cross(S))).invert().multiply(q);
-      z.la = dunyaKonum(z.ust).distanceTo(dunyaKonum(z.alt)); z.lb = dunyaKonum(z.alt).distanceTo(w);
+      z.la0 = z.la = dunyaKonum(z.ust).distanceTo(dunyaKonum(z.alt)); z.lb0 = z.lb = dunyaKonum(z.alt).distanceTo(w); z.a = z.alt.position.clone().normalize(); z.b = z.uc.position.clone().normalize();
       // boştaki elin yeri: uyluğun üstü (araç yerelinde), avuç aşağıda, parmaklar ileri ve hafif içe
       const u = yerel(B(`thigh_${z.y}`) ?? z.ust), d = yerel(B(`calf_${z.y}`) ?? z.alt), n = d.clone().sub(u).normalize();
       const Fd = n.clone().add(new THREE.Vector3(-z.sx * 0.35, -0.05, 0)).normalize(), Pd = new THREE.Vector3(0, -1, 0); Pd.addScaledVector(Fd, -Pd.dot(Fd)).normalize();
-      z.diz = u.lerp(d, 0.60).addScaledVector(Fd, -z.L * 0.6).addScaledVector(Pd, -(0.085 * olcek + 0.02));
+      z.diz = u.lerp(d, 0.46).addScaledVector(Fd, -z.L * 0.6).addScaledVector(Pd, -(0.10 * olcek + 0.035));
       const Nd = Pd.clone().multiplyScalar(z.avucYon), Sd = Nd.clone().cross(Fd);
       z.dizDonus = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(Fd, Sd, Nd)).multiply(z.elTers);
     }
@@ -207,7 +194,7 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimP
   const plan = elPlaniKur(), TUP = 0.0185; // simidin yarı kalınlığı (m)
   const _t = new THREE.Vector3(), _k = new THREE.Vector3(), _m = new THREE.Matrix4(), _X = new THREE.Vector3(), _Y = new THREE.Vector3(), _Z = new THREE.Vector3(), _O = new THREE.Vector3();
   const _r = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Vector3(), _F = new THREE.Vector3(), _P = new THREE.Vector3(), _S = new THREE.Vector3(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
-  let onceki = 0, omurga = null;
+  let onceki = 0, omurga = null, bel = [];
   // F: bilekten parmak köküne, P: avucun baktığı yön (dik değilse düzeltilir) → el kemiğinin dünya dönüşü
   function elDonus(z, F, P, q) {
     P.addScaledVector(F, -P.dot(F)).normalize(); _S.copy(P).multiplyScalar(z.avucYon); // el çerçevesi F, S (serçe → işaret), F × S
@@ -216,7 +203,8 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimP
   const _c2 = new THREE.Vector3(), _A = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, _B = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   function kollar() {
     const simdi = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, simdi - (onceki || simdi))); onceki = simdi;
-    for (const [b, q, p] of ustKemik) { b.quaternion.copy(q); b.position.copy(p); }
+    for (const [b, q, p] of ustKemik) { b.quaternion.copy(q); b.position.copy(p); b.matrixAutoUpdate = true; }
+    for (const z of kolZincir) { z.la = z.la0; z.lb = z.lb0; z.kA = z.kB = 1; }
     // araç bu karede ilerledi ama dünya matrisleri çizimde tazelenir: hedef (direksiyon) ve kemikler aynı karede olsun
     // (yoksa eller bir karelik yol kadar, 45 km/sa'te ~20 cm, direksiyonun gerisinde kalır)
     grup.updateWorldMatrix(true, false);
@@ -262,31 +250,52 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimP
       dunyadaDondur(z.alt, _q.setFromAxisAngle(_w, bur * 0.55));
       z.uc.matrixWorld.decompose(_w, _q2, _s); dunyadaDondur(z.uc, _q3.copy(_A.q).multiply(_q2.invert()));
       // parmaklar: kavrama ↔ açık avuç ↔ dizde gevşek
-      const sik = (0.80 * (1 - avuc) + 0.14 * avuc) * (1 - bosta) + 0.28 * bosta;
-      for (const p of z.parmak) p.b.quaternion.copy(p.acik).slerp(p.yumruk, p.bas ? sik * 0.9 : sik);
-      z.uc.updateMatrixWorld(true);
+      const sik = (0.80 * (1 - avuc) + 0.14 * avuc) * (1 - bosta) + 0.16 * bosta;
+      for (const p of z.parmak) p.b.quaternion.copy(p.acik).slerp(p.yumruk, p.bas ? sik * (0.9 - 0.9 * bosta) : sik);
+      if (z.kA > 1) uzat(z); else z.uc.updateMatrixWorld(true);
       if (typeof window !== 'undefined' && window.__elOlc) window.__elOlc[z.y] = { aci: z.aci, avuc, birak: bosta, acik, uzak: dunyaKonum(z.uc, new THREE.Vector3()).distanceTo(_A.p), bur, yer: dunyaKonum(z.orta ?? z.uc, new THREE.Vector3()) }; // deneme
     }
   }
 
   // Uzak noktaya (simidin öbür yanı) gövde de uzanır: uzanan omuz öne döner, gövde hafif eğilir; kalanı kol köküne düşer.
-  // Kabin bakışında omuzlar gözün altına alınır (gövde kollar yetişsin diye öne kurulmuştu: omuz görüş alanına giriyordu).
+  // Kabin bakışında gövde gerçekteki yerine, gözün altına ve arkasına alınır (kollar yetişsin diye öne kurulmuştu: aşağı bakınca
+  // omuzlar ve boyun deliği görünüyordu); aradaki uzaklığı kol boyu kapatır (KOL_UZAT kadar), yetmezse gövde öne gelir.
   const eksik = (z) => z.p.distanceTo(dunyaKonum(z.ust, _w)) - (z.la + z.lb) * 0.965;
+  const KOL_UZAT = 0.17, OMUZ = [-0.29, -0.05]; // m: kolların en çok uzaması; omuzların göze göre yeri (yukarı, ileri)
+  const belOtele = (v) => { _bv.copy(v).multiplyScalar(1 / bel.length); for (const b of bel) dunyadaOtele(b, _bv); }; // kayma bele yayılır
+  const _bv = new THREE.Vector3();
   function uzan() {
     if (!omurga || kolZincir.length < 2) return;
-    const [a, b] = kolZincir;
+    const [a, b] = kolZincir, pay = icte ? KOL_UZAT * 0.965 : 0;
     if (icte) {
       _t.copy(dunyaKonum(a.ust, _v)).add(dunyaKonum(b.ust, _w)).multiplyScalar(-0.5);
-      dunyadaOtele(omurga, _t.add(_w.set(ex, ey - 0.32, ez + 0.01).applyMatrix4(grup.matrixWorld)));
-      const ortak = Math.min(eksik(a), eksik(b));
-      if (ortak > 0) dunyadaOtele(omurga, _t.set(0, 0, ortak * 1.05).applyQuaternion(_gq));
+      if (typeof window !== 'undefined' && window.__elOlc) window.__elOlc.omuz = grup.worldToLocal(_t.clone().negate()).sub(new THREE.Vector3(ex, ey, ez)).toArray().map((v) => +v.toFixed(3)); // deneme
+      belOtele(_t.add(_w.set(ex, ey + OMUZ[0], ez + OMUZ[1]).applyMatrix4(grup.matrixWorld)));
+      const ortak = Math.min(eksik(a), eksik(b)) - pay;
+      if (ortak > 0) belOtele(_t.set(0, 0, ortak * 1.05).applyQuaternion(_gq));
     }
-    const z = eksik(a) > eksik(b) ? a : b; let e = eksik(z);
-    if (e <= 0) return;
-    dunyadaDondur(omurga, _q.setFromAxisAngle(_ax.set(0, 1, 0).applyQuaternion(_gq), -z.sx * Math.min(0.42, e / 0.17)));
-    dunyadaDondur(omurga, _q.setFromAxisAngle(_ax.set(1, 0, 0).applyQuaternion(_gq), Math.min(0.12, e * 0.8)));
-    e = eksik(z);
-    if (e > 0 && icte) dunyadaOtele(omurga, _t.subVectors(z.p, dunyaKonum(z.ust, _w)).normalize().multiplyScalar(e));
+    const z = eksik(a) > eksik(b) ? a : b; let e = eksik(z) - pay * 0.6;
+    if (e > 0) {
+      dunyadaDondur(omurga, _q.setFromAxisAngle(_ax.set(0, 1, 0).applyQuaternion(_gq), -z.sx * Math.min(0.42, e / 0.17)));
+      dunyadaDondur(omurga, _q.setFromAxisAngle(_ax.set(1, 0, 0).applyQuaternion(_gq), Math.min(0.12, e * 0.8)));
+      e = eksik(z) - pay;
+      if (e > 0 && icte) belOtele(_t.subVectors(z.p, dunyaKonum(z.ust, _w)).normalize().multiplyScalar(e));
+    }
+    if (icte) for (const y of kolZincir) { // kol boyu: dörtte üçü üst kolda (görüş alanının dışında kalan parça)
+      const u = Math.max(0, eksik(y) / 0.965); if (u <= 0) continue;
+      y.kA = 1 + u * 0.75 / y.la0; y.kB = 1 + u * 0.25 / y.lb0; y.la = y.la0 * y.kA; y.lb = y.lb0 * y.kB;
+      y.alt.position.multiplyScalar(y.kA); y.uc.position.multiplyScalar(y.kB); y.ust.updateMatrixWorld(true);
+    }
+  }
+  // kolun uzaması derinin tamamına yayılır: kemikler kendi doğrultularında esner (kalınlık ve el değişmez)
+  const _M = new THREE.Matrix4(), _M2 = new THREE.Matrix4();
+  const esne = (m, v, k) => { const c = k - 1, { x, y, z } = v; return m.set(1 + c * x * x, c * x * y, c * x * z, 0, c * x * y, 1 + c * y * y, c * y * z, 0, c * x * z, c * y * z, 1 + c * z * z, 0, 0, 0, 0, 1); };
+  function uzat(z) {
+    for (const b of [z.ust, z.alt, z.uc]) { b.updateMatrix(); b.matrixAutoUpdate = false; }
+    z.ust.matrix.multiply(esne(_M, z.a, z.kA));
+    z.alt.matrix.premultiply(esne(_M, z.a, 1 / z.kA)).multiply(esne(_M2, z.b, z.kB));
+    z.uc.matrix.premultiply(esne(_M, z.b, 1 / z.kB));
+    z.ust.updateMatrixWorld(true);
   }
 
   let guncellemesizKare = 0;
@@ -313,6 +322,7 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimP
   // kabin kamerası başın gerisinde: baş kemiği küçülür (yüz), saç/göz/kirpik ağları gizlenir (boyuna da bağlılar)
   function basGizle() {
     if (bas) bas.scale.setScalar(icte ? 1e-4 : 1);
+    if (kemik?.neck_01) kemik.neck_01.scale.setScalar(icte ? 0.03 : 1);
     for (const m of basAglar) m.visible = !icte;
     // kabinde kameranın çevresi (ense, omuzlar) çizilmez: kesme küresi kabin gözünde (sahibi bu araç)
     if (icte && model?.visible) {

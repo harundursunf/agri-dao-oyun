@@ -51,7 +51,8 @@ window.__tur = async (tur, acilar, bakis, kod) => {
     kam.updateMatrixWorld(true); r.render(s, kam); r.render(s, kam); ekle((a < once ? '↓ ' : '') + a + '°'); once = a;
     const yz = (o) => [o.aci * 180 / Math.PI, o.avuc, o.birak, o.acik * 100, o.uzak * 100, o.bur * 180 / Math.PI].map((v, i) => +v.toFixed(i === 1 || i === 2 ? 2 : 1)).join(' '); son.push(a + '°  sol[' + yz(window.__elOlc.l) + ']  sağ[' + yz(window.__elOlc.r) + ']  en uzak ' + (en * 100).toFixed(1) + ' cm');
   }
-  m.icGorunum?.(false); kg(); return son;
+  { const t = Date.now(); for (let i = 0; i < 400; i++) { saat += 16.7; m.direksiyon.rotation.z = Math.sin(i / 20) * 8; kg(); } son.push('kare başına sürücü hesabı: ' + ((Date.now() - t) / 400).toFixed(3) + ' ms'); }
+  if (!dis) son.push('omuzlar (kurulu yer, göze göre): ' + window.__elOlc.omuz); m.icGorunum?.(false); kg(); return son;
 };
 window.__hazir = true;
 </script></body></html>`;
