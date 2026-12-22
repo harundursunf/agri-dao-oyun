@@ -76,7 +76,8 @@ try {
   await s.screenshot({ path: path.join(CIK, '6-rota-surus.png') });
   // 6) rotadan sap: 400 m yana ışınlan → yeniden hesap
   const once = await s.evaluate(() => JSON.stringify(window.__nav.rotaNoktalari()[0]));
-  await s.evaluate((q) => window.__oyun.testGit(q.x + 380, q.z - 260, 'arac', 0), p); await bekle(4200);
+  await s.evaluate((q) => window.__oyun.testGit(q.x + 380, q.z - 260, 'arac', 0), p); // yavaş makinede oyun saati geri kalır (kare en çok 0,05 sn): sabit süre değil, olana kadar bekle
+  await s.waitForFunction((o) => JSON.stringify(window.__nav.rotaNoktalari()?.[0]) !== o, once, { timeout: 20000 }).catch(() => {});
   const sonra = await s.evaluate(() => JSON.stringify(window.__nav.rotaNoktalari()?.[0]));
   tamam('rotadan sapınca yeniden hesap', once !== sonra, `${once} → ${sonra}`);
   // 7) haritada rota ve iptal

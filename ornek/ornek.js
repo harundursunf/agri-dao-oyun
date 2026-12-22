@@ -29,6 +29,7 @@ import { dogalYerlerKur, DOGAL_NOKTALAR } from './dogal.js';
 import { hayatKur } from './hayat.js';
 import { binekOlustur } from './binek.js';
 import { haritaSistemiKur } from './harita.js';
+import { miniHaritaKur, yerAdiKur } from './harita-tema.js';
 import { pasajSistemiKur, IC_Y } from './pasaj.js';
 import { zindanSistemiKur } from './zindan.js';
 import { DAG_NOKTALAR } from './dag.js';
@@ -1144,23 +1145,9 @@ async function basla() {
     o.boyut?.(innerWidth, innerHeight);
   });
 
-  // ---- mini harita (hafif 0.16 ölçek, ilk kareden hemen sonra çizilir — açılış donmaz) ----
-  const Y = meta.yakin, S = 0.16, ZOOM = 2.6;
-  const hc = document.createElement('canvas');
-  hc.width = Math.ceil((Y.nx - 1) * Y.dx * S); hc.height = Math.ceil((Y.nz - 1) * Y.dz * S);
-  const h = hc.getContext('2d');
-  h.fillStyle = '#d3c6a3'; h.fillRect(0, 0, hc.width, hc.height);
-  const miniHaritaHazirla = () => {
-    const yolCiz = (p) => { h.beginPath(); h.moveTo((p[0] - Y.x0) * S, (p[1] - Y.z0) * S); for (let i = 2; i < p.length; i += 2) h.lineTo((p[i] - Y.x0) * S, (p[i + 1] - Y.z0) * S); };
-    h.lineCap = h.lineJoin = 'round';
-    h.strokeStyle = '#7fa3a8';
-    for (const r of sehir.dereler) { h.lineWidth = Math.max(1, r.g * S * 1.5); yolCiz(r.p); h.stroke(); }
-    h.fillStyle = '#b3a487';
-    for (const b of sehir.binalar) { yolCiz(b.p); h.closePath(); h.fill(); }
-    const SIRA = ['toprak', 'servis', 'sokak', 'tas', 'ara', 'ana', 'yaya'], YRENK = { ana: '#f4dc8e', ara: '#fbf7ee', sokak: '#fbf7ee', tas: '#efe4cf', servis: '#f3eee2', toprak: '#e6d7b8', yaya: '#e2c588' };
-    for (const s of SIRA) for (const r of sehir.yollar) if (r.s === s) { h.strokeStyle = YRENK[s]; h.lineWidth = Math.max(1.2, r.g * S * 1.7); yolCiz(r.p); h.stroke(); }
-    if (sehir.saray) { h.fillStyle = '#9b2d20'; yolCiz(sehir.saray.dis[0]); h.closePath(); h.fill(); }
-  };
+  // ---- küçük harita ve bulunulan mahallenin adı: harita-tema.js (ilk kareden sonra kurulur, açılış donmaz) ----
+  let miniHarita = null, yerAdi = null;
+  const miniHaritaHazirla = () => { miniHarita = miniHaritaKur(ctx, { canvas: $('harita'), sehir, mobil: MOBIL }); yerAdi = yerAdiKur(ctx, { sehir }); window.__yerAdi = yerAdi; };
 
   // ertelenen uzak bina parçaları: ilk kareden sonra her adımda birkaç ms (kameraya en yakından), kare hızını bozmadan
   // Telefonda bütün bina parçaları kurulunca uzak binalar 1 km'lik kümelerde tek çizime toplanır (sahne.js binaKumesiOlustur;
@@ -1265,58 +1252,18 @@ async function basla() {
   sonra('koyler', () => { if (!FOTO && !P.has('koysuz')) koyleriYukle(); }); // ?koysuz: köyler yüklenmez (ölçüm için)
   sonra('binalar', binaDevam); // ertelenen uzak binalar (kendi zamanlayıcısıyla dilim dilim), sonra bina kümeleri
 
-  const mc = $('harita'), m = mc.getContext('2d'), R = mc.width / 2;
+  const mc = $('harita');
   // mini harita: dokununca araç yönü ↔ kuzey yukarı (kayıtlı)
   let miniKuzey = localStorage.getItem('agrida_mini_kuzey') === '1';
   mc.style.cursor = 'pointer'; mc.title = 'Dokun: kuzey yukarı / araç yönü';
   mc.addEventListener('click', () => { miniKuzey = !miniKuzey; try { localStorage.setItem('agrida_mini_kuzey', miniKuzey ? '1' : '0'); } catch {} oyunUi.bildir(miniKuzey ? 'Mini harita: kuzey yukarı' : 'Mini harita: araç yönü'); });
   function haritaCiz(k) {
-    m.save();
-    m.clearRect(0, 0, mc.width, mc.height);
-    m.beginPath(); m.arc(R, R, R, 0, Math.PI * 2); m.clip();
-    m.fillStyle = '#d3c6a3'; m.fillRect(0, 0, mc.width, mc.height);
-    const rot = miniKuzey ? 0 : k.yon - Math.PI;
-    m.translate(R, R); m.rotate(rot); m.scale(ZOOM, ZOOM);
-    m.translate(-(k.x - Y.x0) * S, -(k.z - Y.z0) * S);
-    m.drawImage(hc, 0, 0);
-    if (koyDunya && !zemin.yakin.icinde(k.x, k.z, 320)) koyDunya.miniHaritaCiz(m, Y, S, k.x, k.z, ZOOM);
-    // Etkin kurye işinin rotası mini haritada altın çizgi olarak çizilir
-    const rotaN = oyunUi.etkinRota();
-    if (rotaN && rotaN.length > 1) {
-      m.strokeStyle = '#f2c14e';
-      m.lineWidth = 3 / ZOOM;
-      m.beginPath();
-      rotaN.forEach(([rx2, rz2], idx) => {
-        const px = (rx2 - Y.x0) * S, pz = (rz2 - Y.z0) * S;
-        if (idx === 0) m.moveTo(px, pz);
-        else m.lineTo(px, pz);
-      });
-      m.stroke();
-    }
-    ctx.nav.miniCiz(m, Y, S, ZOOM); // yol tarifi rotası
-    m.restore();
-    // Yaya iken arabanın konumunu küçük mavi nokta olarak göster
-    const a = rot;
-    if (ctx.kip.aktifAd !== 'arac') {
-      const adx = surus.x - k.x, adz = surus.z - k.z;
-      const ax = (adx * Math.cos(a) - adz * Math.sin(a)) * S * ZOOM;
-      const az = (adx * Math.sin(a) + adz * Math.cos(a)) * S * ZOOM;
-      if (Math.hypot(ax, az) < R - 8) {
-        m.fillStyle = '#2458a6'; m.beginPath(); m.arc(R + ax, R + az, 4.5, 0, Math.PI * 2); m.fill();
-      }
-    }
-    const dx = hedef.x - k.x, dz = hedef.z - k.z;
-    let rx = (dx * Math.cos(a) - dz * Math.sin(a)) * S * ZOOM, rz = (dx * Math.sin(a) + dz * Math.cos(a)) * S * ZOOM;
-    const L = Math.hypot(rx, rz);
-    if (L > R - 10) { rx *= (R - 10) / L; rz *= (R - 10) / L; }
-    m.fillStyle = '#9b2d20'; m.beginPath(); m.arc(R + rx, R + rz, 6, 0, Math.PI * 2); m.fill();
-    const nd = ctx.nav.durum(); // yol tarifi hedefi: kenarda mavi işaret
-    if (nd) { const ex = nd.hedef.x - k.x, ez = nd.hedef.z - k.z; let qx = (ex * Math.cos(a) - ez * Math.sin(a)) * S * ZOOM, qz = (ex * Math.sin(a) + ez * Math.cos(a)) * S * ZOOM; const Lq = Math.hypot(qx, qz); if (Lq > R - 10) { qx *= (R - 10) / Lq; qz *= (R - 10) / Lq; } m.fillStyle = '#32c5ff'; m.strokeStyle = '#fff'; m.lineWidth = 2; m.beginPath(); m.arc(R + qx, R + qz, 6, 0, Math.PI * 2); m.fill(); m.stroke(); }
-    m.save(); m.translate(R, R); if (miniKuzey) m.rotate(Math.PI - k.yon); // oyuncu oku (kuzey yukarıda yönünü gösterir)
-    m.fillStyle = '#2b211a'; m.beginPath(); m.moveTo(0, -9); m.lineTo(6, 7); m.lineTo(0, 3); m.lineTo(-6, 7); m.closePath(); m.fill();
-    m.restore();
-    m.font = '700 11px system-ui, sans-serif'; m.textAlign = 'center'; m.fillStyle = '#c0392b'; // kuzey işareti (çerçevede)
-    m.fillText('K', R + Math.sin(rot) * (R - 9), R - Math.cos(rot) * (R - 9) + 4); m.textAlign = 'left';
+    if (!miniHarita) return;
+    const isaretler = [{ x: hedef.x, z: hedef.z, renk: '#e5383b', kenarda: true }]; // saray / görev hedefi
+    if (ctx.kip.aktifAd !== 'arac') isaretler.push({ x: surus.x, z: surus.z, renk: '#2458a6', r: 4.5 }); // yayayken arabanın yeri
+    const nd = ctx.nav.durum(); if (nd) isaretler.push({ x: nd.hedef.x, z: nd.hedef.z, renk: '#32c5ff', kenarda: true }); // yol tarifi hedefi
+    miniHarita.ciz(k, { kuzey: miniKuzey, rota: oyunUi.etkinRota(), isaretler }); // rota: etkin kurye işi (turuncu)
+    yerAdi.guncelle(k);
   }
 
   // ---- Düşük donanım koruması: 3 sn otomatik kalite önayarı + FPS'e göre yaya/trafik azaltma ----
