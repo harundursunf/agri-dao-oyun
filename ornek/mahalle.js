@@ -119,6 +119,8 @@ function yoldakileriSil(sehir, yollar) {
 // mahalleler: [{ ad, parcalar, yollar }] (veri/mahalle/*.json). Döner: { silinen, eklenen, yolKayan, yolGenislik }.
 export function mahalleVeriHazirla(sehir, duzen, mahalleler) {
   if (!Array.isArray(sehir?.binalar) || !mahalleler?.length) return { silinen: 0, eklenen: 0 };
+  const sinirlar = mahalleler.find(m => Array.isArray(m?.sinirlar))?.sinirlar;
+  if (sinirlar) sehir.mahalleSinirlari = sinirlar;
   const yolSonuc = yollariDuzelt(sehir, mahalleler);
   const alanlar = [], yeni = [];
   for (const m of mahalleler) for (const parca of m?.parcalar ?? []) {
@@ -157,8 +159,15 @@ export function mahalleVeriHazirla(sehir, duzen, mahalleler) {
   return { silinen: silinen + yoldaSilinen, eklenen: yeni.length, yolKayan: yolSonuc.kaydirilan, yolGenislik: yolSonuc.genislik };
 }
 
+// Çarşı çevresindeki veri boşluklarında da şehir dokusunu sürdür.
+export function merkezdeMi(p, sinirlar, kutu) {
+  const [x, z] = merkez(p);
+  return (kutu && x >= kutu[0] - 300 && x <= kutu[2] + 300 && z >= kutu[1] - 300 && z <= kutu[3] + 300) ||
+    !!sinirlar?.some(s => s.p?.length >= 6 && icindeMi(x, z, s.p));
+}
+
 // veri/mahalle/<ad>.json dosyalarını getirir (olmayan atlanır)
 export async function mahalleleriYukle(getir) {
-  const d = await Promise.all(MAHALLELER.map((ad) => getir(`veri/mahalle/${ad}.json`, true)));
-  return d.filter((m) => m && Array.isArray(m.parcalar));
+  const d = await Promise.all([...MAHALLELER, 'sinirlar'].map((ad) => getir(`veri/mahalle/${ad}.json`, true)));
+  return d.filter((m) => m && (Array.isArray(m.parcalar) || Array.isArray(m.sinirlar)));
 }

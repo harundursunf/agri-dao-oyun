@@ -7,7 +7,7 @@
 //  · Mevsim uniform'la seçilir (yerde kar varsa kış satırı); gölgelendirici yeniden derlenmez.
 // Telefonda atlas 1024 (hücre 512), gölge yok; ağaç sayısını çağıran sınırlar.
 import * as THREE from './lib/three.module.js';
-import { HAVA_U } from './stiller/ortak.js';
+// Hava değerini çizim anında oku. Tarayıcısız sahne denemelerinde stil modülü yüklenmez.
 
 function rastgele(tohum) { let a = tohum >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -109,18 +109,25 @@ function ortakKur(mobil) {
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = mobil ? 2 : 8; tex.generateMipmaps = true;
   const uKis = { value: 1 };
   const m = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.28, side: THREE.DoubleSide });
-  m.onBeforeCompile = (s) => {
+  const kartUv = (s) => {
     s.uniforms.uKisAgac = uKis;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 aAgac;\nuniform float uKisAgac;\nvarying float vKart;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vec2((aAgac.x + uv.x) * 0.5, uv.y * 0.5 + uKisAgac * 0.5);\nvKart = step(0.038, uv.x);')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (aAgac.y > 0.5 && uKisAgac < 0.5) transformed *= 0.0; // yalnız kışın çizilen ağaç (yazın yerinde eski kavak durur)');
+  };
+  m.onBeforeCompile = (s) => {
+    kartUv(s);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vKart;')
       // kartların iki yüzü de aynı ışığı alsın: normal yukarıya çevrilir (taç yumuşak, düz ışıklı; arkası kararmaz)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (vKart > 0.5) normal = normalize(mix(normal * faceDirection, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.8));');
   };
-  m.customProgramCacheKey = () => 'agrida-koy-agac-v1';
+  m.customProgramCacheKey = () => 'agrida-koy-agac-v2';
+  // Gölge geçişinde de aynı mevsimin ve türün saydam dal siluetini kullan.
+  const derinlik = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: m.alphaTest, side: THREE.DoubleSide });
+  derinlik.onBeforeCompile = kartUv;
+  derinlik.customProgramCacheKey = () => 'agrida-agac-golge-v1';
   // birim ağaç: üç kart (x ∈ ±0,5, y ∈ 0..1) + gövde
   const P = [], N = [], U = [], I = [];
   for (let k = 0; k < 3; k++) {
@@ -138,23 +145,33 @@ function ortakKur(mobil) {
   }
   const b0 = 12;
   for (let i = 0; i < KS; i++) { const a = b0 + i * 2; I.push(a, a + 1, a + 3, a, a + 3, a + 2); }
-  const taban = { P: new Float32Array(P), N: new Float32Array(N), U: new Float32Array(U), I };
-  return (ORTAK = { malzeme: m, uKis, taban });
+  const taban = { govdeBas: b0, P: new Float32Array(P), N: new Float32Array(N), U: new Float32Array(U), I };
+  return (ORTAK = { malzeme: m, uKis, taban, derinlik });
 }
 
-// liste: [{ x, y, z, tur (0 kavak, 1 söğüt), boy (m), yon (rad), kis (true: yalnız kışın) }] → InstancedMesh (tek çizim) ya da null
-export function koyAgacKur(liste, { mobil = false } = {}) {
+// liste: [{ x, y, z, tur (0 kavak, 1 söğüt), boy (m), en (isteğe bağlı, m), yon (rad), kis (true: yalnız kışın) }] → InstancedMesh (tek çizim) ya da null
+export function koyAgacKur(liste, { mobil = false, tacAlti = 0 } = {}) {
   if (!liste?.length || typeof document === 'undefined') return null;
   const o = ortakKur(mobil);
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(o.taban.P, 3));
+  // Budanmış şehir ağacında tacı yukarı al, silindirin altını yerde tut.
+  // Köylerin ve dere boyunun ortak konum tamponunu değiştirme.
+  const konum = tacAlti ? o.taban.P.slice() : o.taban.P;
+  if (tacAlti) {
+    for (let i = 0; i < konum.length / 3; i++) {
+      const y = i * 3 + 1;
+      if (i < o.taban.govdeBas || konum[y] > 0)
+        konum[y] = tacAlti + konum[y] * (1 - tacAlti);
+    }
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(konum, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(o.taban.N, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(o.taban.U, 2));
   geo.setIndex(o.taban.I);
   const ek = new Float32Array(liste.length * 2);
   const mesh = new THREE.InstancedMesh(geo, o.malzeme, liste.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), yUp = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
   liste.forEach((a, i) => {
-    const en = a.tur === 0 ? a.boy * 0.26 : a.boy * 1.2;
+    const en = a.en ?? (a.tur === 0 ? a.boy * 0.26 : a.boy * 1.2);
     mesh.setMatrixAt(i, m4.compose(p.set(a.x, a.y - 0.12, a.z), q.setFromAxisAngle(yUp, a.yon ?? 0), s.set(en, a.boy, en)));
     ek[i * 2] = a.tur; ek[i * 2 + 1] = a.kis ? 1 : 0;
   });
@@ -163,7 +180,8 @@ export function koyAgacKur(liste, { mobil = false } = {}) {
   mesh.computeBoundingSphere();
   mesh.name = 'koy_agac_kart'; mesh.castShadow = !mobil; mesh.receiveShadow = false;
   mesh.userData.agacKart = true;
-  mesh.onBeforeRender = () => { o.uKis.value = HAVA_U.kar.value > 0.35 ? 1 : 0; };
+  mesh.customDepthMaterial = o.derinlik;
+  mesh.onBeforeShadow = mesh.onBeforeRender = () => { o.uKis.value = globalThis.__agridaHavaU?.kar.value > 0.35 ? 1 : 0; };
   return mesh;
 }
 

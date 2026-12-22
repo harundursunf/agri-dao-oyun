@@ -221,7 +221,25 @@
      "cati": "kirma",
      "catiRenk": "#b85a44",
      "dukkan": true,
-     "tapu": "7 Katlı 1 Depo 4 Dükkan 11 Daireli Apartman "
+     "tapu": "7 Katlı 1 Depo 4 Dükkan 11 Daireli Apartman ",
+     "cephe": "#e6d8bc",
+     "zemin": "#8f877b",
+     "sove": "#8a4c3b",
+     "cerceve": "#efece6",
+     "pAralik": 3.38,
+     "pEn": 1.7,
+     "pBoy": 1.58,
+     "pAlt": 0.82,
+     "balkon": true,
+     "bAralik": 2,
+     "bDer": 1.3,
+     "korkuluk": "#5b4a3a",
+     "silme": true,
+     "silmeRenk": "#cbbd9c",
+     "yarim": false,
+     "tente": true,
+     "tenteRenk": "#7d3029",
+     "giris": true
     },
     {
      "k": [
@@ -2521,7 +2539,23 @@
      ],
      "kat": 4,
      "cati": "kirma",
-     "catiRenk": "#c85a50"
+     "catiRenk": "#c85a50",
+     "cephe": "#e6d6bb",
+     "zemin": "#e6d6bb",
+     "sove": "#764e3e",
+     "cerceve": "#efece6",
+     "pAralik": 3.7,
+     "pEn": 1.84,
+     "pBoy": 1.56,
+     "pAlt": 0.83,
+     "balkon": true,
+     "bAralik": 3,
+     "korkuluk": "#3d3f42",
+     "silme": false,
+     "yarim": false,
+     "onYuz": [
+      0
+     ]
     },
     {
      "k": [
@@ -2533,7 +2567,23 @@
      "kat": 2,
      "cati": "kirma",
      "catiRenk": "#b9554c",
-     "dukkan": true
+     "dukkan": true,
+     "cephe": "#e0b487",
+     "zemin": "#e0b487",
+     "sove": "#68473d",
+     "cerceve": "#efece6",
+     "pAralik": 3.2,
+     "pEn": 1.52,
+     "pBoy": 1.48,
+     "pAlt": 0.83,
+     "balkon": false,
+     "bAralik": 2,
+     "korkuluk": "#5b4a3a",
+     "silme": false,
+     "yarim": false,
+     "onYuz": [
+      0
+     ]
     },
     {
      "k": [
@@ -2544,7 +2594,23 @@
      ],
      "kat": 2,
      "cati": "kirma",
-     "catiRenk": "#b8504a"
+     "catiRenk": "#b8504a",
+     "cephe": "#d4cfbe",
+     "zemin": "#d4cfbe",
+     "sove": "#706f63",
+     "cerceve": "#efece6",
+     "pAralik": 3.6,
+     "pEn": 1.45,
+     "pBoy": 1.52,
+     "pAlt": 0.83,
+     "balkon": true,
+     "bAralik": 3,
+     "korkuluk": "#e9e6df",
+     "silme": false,
+     "yarim": false,
+     "onYuz": [
+      0
+     ]
     },
     {
      "k": [
@@ -2556,7 +2622,23 @@
      "kat": 5,
      "cati": "duz",
      "catiRenk": "#e2d6d0",
-     "dukkan": true
+     "dukkan": true,
+     "cephe": "#dedbd1",
+     "zemin": "#dedbd1",
+     "sove": "#414d57",
+     "cerceve": "#343c40",
+     "pAralik": 3.12,
+     "pEn": 1.67,
+     "pBoy": 1.78,
+     "pAlt": 0.83,
+     "balkon": true,
+     "bAralik": 2,
+     "korkuluk": "#3d3f42",
+     "silme": false,
+     "yarim": false,
+     "onYuz": [
+      0
+     ]
     },
     {
      "k": [
@@ -2568,7 +2650,23 @@
      "kat": 3,
      "cati": "duz",
      "catiRenk": "#dcdad6",
-     "dukkan": true
+     "dukkan": true,
+     "cephe": "#c88060",
+     "zemin": "#c88060",
+     "sove": "#674739",
+     "cerceve": "#343c40",
+     "pAralik": 3.75,
+     "pEn": 1.92,
+     "pBoy": 1.65,
+     "pAlt": 0.83,
+     "balkon": true,
+     "bAralik": 3,
+     "korkuluk": "#e9e6df",
+     "silme": false,
+     "yarim": false,
+     "onYuz": [
+      0
+     ]
     },
     {
      "k": [
@@ -2579,7 +2677,23 @@
      ],
      "kat": 5,
      "cati": "duz",
-     "catiRenk": "#3b3c3f"
+     "catiRenk": "#3b3c3f",
+     "cephe": "#d4c2a7",
+     "zemin": "#d4c2a7",
+     "sove": "#705743",
+     "cerceve": "#efece6",
+     "pAralik": 3.94,
+     "pEn": 2.04,
+     "pBoy": 1.65,
+     "pAlt": 0.83,
+     "balkon": true,
+     "bAralik": 2,
+     "korkuluk": "#e2daca",
+     "silme": false,
+     "yarim": false,
+     "onYuz": [
+      0
+     ]
     },
     {
      "p": [
@@ -2594,7 +2708,23 @@
      ],
      "kat": 3,
      "cati": "kirma",
-     "catiRenk": "#b5574e"
+     "catiRenk": "#b5574e",
+     "cephe": "#ddd9cb",
+     "zemin": "#ddd9cb",
+     "sove": "#526360",
+     "cerceve": "#efece6",
+     "pAralik": 3.64,
+     "pEn": 1.74,
+     "pBoy": 1.54,
+     "pAlt": 0.83,
+     "balkon": true,
+     "bAralik": 3,
+     "korkuluk": "#3d3f42",
+     "silme": false,
+     "yarim": false,
+     "onYuz": [
+      1
+     ]
     },
     {
      "k": [
@@ -2606,7 +2736,23 @@
      "kat": 2,
      "cati": "kirma",
      "catiRenk": "#c0584e",
-     "dukkan": true
+     "dukkan": true,
+     "cephe": "#f0dfc4",
+     "zemin": "#f0dfc4",
+     "sove": "#714036",
+     "cerceve": "#efece6",
+     "pAralik": 3.85,
+     "pEn": 2.08,
+     "pBoy": 1.6,
+     "pAlt": 0.83,
+     "balkon": false,
+     "bAralik": 2,
+     "korkuluk": "#5b4a3a",
+     "silme": false,
+     "yarim": false,
+     "onYuz": [
+      0
+     ]
     }
    ]
   }

@@ -311,8 +311,9 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
   const duvarTip = tarihi ? TIP.TAS : briketEv ? TIP.BRIKET : TIP.SIVA;
   const stil = cami ? 2 : T.tur === 'resmi' ? 1 : (T.tur === 'depo' || tarihi) ? 3 : 0;
   const konut = stil === 0;
+  const sove = konut && T.sove ? rk(T.sove) : null;
   const yarimKat = T.yarim && kat >= 2 && !cami && !tarihi, yarimY = govde - T.katYuk;
-  let kapiKondu = dukkan;
+  let kapiKondu = dukkan, girisKondu = false;
   const onBellek = new Map(), onAl = (kapi, dukK, balK, penYok) => {
     const fl = (kapi ? 1 : 0) + (dukK ? 2 : 0) + (balK ? 4 : 0) + (penYok ? 8 : 0);
     let K = onBellek.get(fl);
@@ -343,6 +344,19 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
     if (yarimKat) { duvar(e, kot + zYuk, yarimY, cephe, duvarTip, K, nB, pay); duvar(e, yarimY, ust, rk('#9b968e'), TIP.BOS, K, nB, pay); }
     else duvar(e, kot + zYuk, ust, cephe, duvarTip, K, nB, pay);
     if (!detay) continue;
+    if (sove && e.L > 2) {
+      const bas = dukK ? kot + zYuk : kot;
+      const bit = duz ? ust : govde;
+      kutu(t, e, -0.09, e.L + 0.09, 0, 0.19, bit - 0.29, bit, sove, true, TIP.SIVA, kot);
+      for (const a of [0, e.L - 0.24])
+        kutu(t, e, a, a + 0.24, 0, 0.085, bas, bit - 0.29, sove, false, TIP.SIVA, kot);
+      if (onYuz) {
+        const a = e.L - 0.13;
+        kutu(t, e, a - 0.05, a + 0.05, 0.09, 0.2, taban, bit, rk('#515354'), true, TIP.METAL, kot);
+        for (let y = bas + 0.6; y < bit; y += T.katYuk)
+          kutu(t, e, a - 0.065, a + 0.065, 0.08, 0.216, y, y + 0.06, rk('#969799'), true, TIP.METAL, kot);
+      }
+    }
     if (T.silme) for (let f = 1; f < kat; f++) { const y = kot + zYuk + (f - 1) * T.katYuk; kutu(t, e, 0, e.L, 0, 0.06, y - 0.12, y + 0.08, rk(T.silmeRenk, '#bbb'), true, TIP.SIVA, kot); }
     // düz dam: korkuluk duvarının iç yüzü ve üst kapağı
     if (duz && !cami) {
@@ -352,17 +366,21 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
 
     // dükkân cephesi: vitrin (içi gölgelendiricide), kepenk kutusu, yarı inik kepenk, tabela, çizgili tente
     if (dukK) {
-      const parca = Math.max(1, Math.round((e.L - 0.6) / 4)), w = (e.L - 0.6) / parca, vy0 = kot + 0.15, vy1 = kot + zYuk - 0.95;
+      const parca = Math.max(1, Math.round((e.L - 0.6) / 4)), vy0 = kot + 0.15, vy1 = kot + zYuk - 0.95;
+      // apartman girişi (tanımda giris: true ya da önündeki dükkân sayısı): dükkânların arasında 2,4 m'lik kapı bölmesi; binada bir kez
+      const gir = !girisKondu && T.giris != null && T.giris !== false && e.L >= 9 ? Math.min(parca, T.giris === true ? Math.ceil(parca / 2) : Math.max(0, Math.round(T.giris))) : -1;
+      const gEn = gir >= 0 ? 2.4 : 0, w = (e.L - 0.6 - gEn) / parca;
+      if (gir >= 0) { girisKondu = true; apartmanGirisi(t, e, 0.3 + gir * w, gEn, kot, zYuk, zemin, sove ?? rk(T.cerceve, '#efece6')); }
       const Q = (o) => (a, b) => [e.ax + e.ex * a + e.nx * o, b, e.az + e.ez * a + e.nz * o, a];
       for (let i = 0; i < parca; i++) {
-        const a0 = 0.3 + i * w + 0.15, a1 = 0.3 + (i + 1) * w - 0.15;
+        const gKay = gir >= 0 && i >= gir ? gEn : 0, a0 = 0.3 + i * w + gKay + 0.15, a1 = 0.3 + (i + 1) * w + gKay - 0.15;
         yerelYuz(t, Q(0.05), a0, a1, vy0, vy1, rk(T.vitrin, '#3a4a55'), TIP.VITRIN, kot);
         if (karistir(cx0 + i, cz0, 71) < 0.3) { const k = 0.25 + 0.6 * karistir(cz0, cx0 + i, 72); yerelYuz(t, Q(0.08), a0 - 0.05, a1 + 0.05, vy1 - (vy1 - vy0) * k, vy1, rk(T.kepenk, '#9aa3a8'), TIP.KEPENK, kot); }
       }
       kutu(t, e, 0.3, e.L - 0.3, 0, 0.12, kot + zYuk - 0.95, kot + zYuk - 0.75, rk(T.kepenk, '#9aa3a8'), true, TIP.METAL, kot);
       kutu(t, e, 0.4, e.L - 0.4, 0, 0.16, kot + zYuk - 0.72, kot + zYuk - 0.12, rk(T.tabelaRenk, '#9b2d20'));
       if (!T.tabela && T.levha != null && T.levha >= 0) { // yazılı levha yüzü (atlas hücresi), en çok 4,6 m
-        const [u0, v0, u1, v1] = levhaUV(T.levha % LEVHALAR.length, T.levhaDuzen ?? 0), gen = Math.min(e.L - 1.0, 4.6), s0 = (e.L - gen) / 2, B = rk('#ffffff');
+        const [u0, v0, u1, v1] = levhaUV(T.levha % LEVHALAR.length, T.levhaDuzen ?? 0), gen = Math.min(e.L - 1.0, 4.6), s0 = gir > 0 && gir * w >= gen ? 0.3 + (gir * w - gen) / 2 : (e.L - gen) / 2, B = rk('#ffffff'); // giriş varsa levha kapının değil dükkânın üstünde
         const P = (q, y, u, v) => t.nokta(e.ax + e.ex * q + e.nx * 0.165, y, e.az + e.ez * q + e.nz * 0.165, B, u, v);
         const a = P(s0, kot + zYuk - 0.69, u0, v0), b = P(s0 + gen, kot + zYuk - 0.69, u1, v0), c = P(s0 + gen, kot + zYuk - 0.15, u1, v1), d = P(s0, kot + zYuk - 0.15, u0, v1);
         t.ucgen(a, b, c); t.ucgen(a, c, d);
@@ -392,6 +410,19 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
         const s = pay + (i + 0.5) * T.pAralik;
         if (f === 0 && kapiBu && i === Math.floor(nB / 2)) { // kapı saçağı
           const ky = yT + Math.min(2.2, fH - 0.3);
+          if (sove) {
+            for (const a of [s - 0.83, s + 0.68])
+              kutu(t, e, a, a + 0.15, 0, 0.19, kot, ky + 0.2, sove, false, TIP.SIVA, kot);
+            kutu(t, e, s - 0.91, s + 0.91, 0, 0.93, ky + 0.12, ky + 0.21, sove, true, TIP.METAL, kot);
+            kutu(t, e, s + 0.7, s + 0.8, 0.19, 0.22, kot + 1.25, kot + 1.5, rk('#b4b2ab'), true, TIP.METAL, kot);
+            // Eğimli arsada sahanlıktan zemine kadar in.
+            for (let j = 0; j < 16; j++) {
+              const d = 0.94 + j * 0.31, y = kot - j * 0.17;
+              const yer = zemin.y(e.ax + e.ex * s + e.nx * d, e.az + e.ez * s + e.nz * d);
+              if (yer >= y) break;
+              kutu(t, e, s - 1, s + 1, j ? d - 0.31 : 0, d, yer - 0.36, y, rk('#b2aaa0'), false, TIP.BETON, kot);
+            }
+          }
           kutu(t, e, s - 0.85, s + 0.85, 0, 0.85, ky + 0.2, ky + 0.32, rk(BETON_R), true, TIP.BETON, kot);
           continue;
         }
@@ -400,6 +431,13 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
         const y0 = yT + T.pAlt, y1 = Math.min(yT + T.pAlt + T.pBoy, yT + fH - 0.2), w = T.pEn / 2;
         if (balkon) {
           const s0 = Math.max(0.1, s - T.pAralik * 0.45), s1 = Math.min(e.L - 0.1, s + T.pAralik * 0.45), d = T.bDer, kc = rk(T.korkuluk, '#4a4a4a');
+          if (sove) {
+            const sol = i < nB / 2, a = sol ? s0 : s1 - 0.16;
+            kutu(t, e, a, a + 0.16, 0, d + 0.06, yT - 0.16, yT + fH - 0.16, sove, true, TIP.SIVA, kot);
+            kutu(t, e, s0, s1, d, d + 0.055, yT - 0.17, yT + 0.03, sove, true, TIP.SIVA, kot);
+            if (f === kat - 1)
+              kutu(t, e, s0, s1, 0, d + 0.1, govde - 0.16, govde, sove, true, TIP.BETON, kot);
+          }
           kutu(t, e, s0, s1, 0, d, yT - 0.15, yT + 0.02, rk(BETON_R).clone().lerp(cephe, 0.4), true, TIP.BETON, kot); // döşeme
           if (DEMIR.has(String(T.korkuluk).toLowerCase())) { // demir korkuluk: çubuklar gölgelendiricide (çift yüz)
             yerelYuz(t, (a, b) => [e.ax + e.ex * a + e.nx * (d - 0.03), b, e.az + e.ez * a + e.nz * (d - 0.03), a], s0, s1, yT + 0.02, yT + 1.0, kc, TIP.KORKULUK, kot, true, e.nx, e.nz);
@@ -416,7 +454,13 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
           }
           continue;
         }
-        if (!mobil && !bosKat) {
+        if (sove && !bosKat && (onYuz || !mobil)) {
+          const renk = onYuz && i % 2 === 0 ? sove : rk('#eae4d9');
+          for (const a of [s - w - 0.115, s + w])
+            kutu(t, e, a, a + 0.115, 0, 0.115, y0 - 0.07, y1, renk, true, TIP.SIVA, kot);
+          kutu(t, e, s - w - 0.14, s + w + 0.14, 0, 0.146, y1, y1 + 0.19, renk, true, TIP.SIVA, kot);
+          kutu(t, e, s - w - 0.16, s + w + 0.16, 0, 0.18, y0 - 0.09, y0, rk(MERMER_R), true, TIP.MERMER, kot);
+        } else if (!mobil && !bosKat) {
           kutu(t, e, s - w - 0.1, s + w + 0.1, 0, 0.09, y0 - 0.055, y0, rk(MERMER_R), false, TIP.MERMER, kot); // denizlik
           if (konut) kutu(t, e, s - w - 0.03, s + w + 0.03, 0, 0.1, y1, y1 + 0.2, rk(T.cerceve, '#efece6'), true, TIP.PVC, kot); // panjur kutusu
         }
@@ -530,6 +574,35 @@ function sekil(tur, ...a) {
 function geometriMatris(t, g, x, y, z, rx, ry, rz, c) {
   g.applyMatrix4(_m.compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), _o));
   geometriEkle(t, g, 0, 0, 0, c);
+}
+// Dükkânlı apartmanın sokak kapısı (e kenarında s0'dan başlayan en genişliğinde bölme): söveli boşluk, iki kanatlı camlı
+// demir kapı, üstünde vasistas, beton saçak, zil paneli ve mermer eşik (eğimli yerde basamaklarla zemine iner).
+function apartmanGirisi(t, e, s0, en, kot, zYuk, zemin, cRenk) {
+  const c = s0 + en / 2, ust = kot + Math.min(2.15, zYuk - 1.65); // kapı kanadının üstü
+  const KAPI = rk('#3b2a22'), CAM = rk('#27343f'), KOL = rk('#b9a25a'), MER = rk(MERMER_R), SAC = rk(BETON_R);
+  for (const a of [c - 1.0, c + 0.84]) kutu(t, e, a, a + 0.16, 0, 0.16, kot, ust + 0.44, cRenk, false, TIP.SIVA, kot); // söve yanları
+  kutu(t, e, c - 1.0, c + 1.0, 0, 0.18, ust + 0.44, ust + 0.59, cRenk, true, TIP.SIVA, kot);                            // söve başlığı
+  for (const yon of [-1, 1]) {
+    const a0 = yon < 0 ? c - 0.82 : c + 0.02, a1 = a0 + 0.8;
+    kutu(t, e, a0, a1, 0, 0.05, kot + 0.04, kot + 0.85, KAPI, false, TIP.METAL, kot);                 // alt dolu tabla
+    kutu(t, e, a0, a0 + 0.08, 0, 0.05, kot + 0.85, ust, KAPI, false, TIP.METAL, kot);                 // kanat çerçevesi
+    kutu(t, e, a1 - 0.08, a1, 0, 0.05, kot + 0.85, ust, KAPI, false, TIP.METAL, kot);
+    kutu(t, e, a0 + 0.08, a1 - 0.08, 0, 0.05, ust - 0.08, ust, KAPI, false, TIP.METAL, kot);
+    kutu(t, e, a0 + 0.08, a1 - 0.08, 0, 0.025, kot + 0.85, ust - 0.08, CAM, false, TIP.METAL, kot);  // cam
+    kutu(t, e, c + yon * 0.12 - 0.015, c + yon * 0.12 + 0.015, 0.05, 0.09, kot + 0.95, kot + 1.25, KOL, true, TIP.METAL, kot); // kol
+  }
+  kutu(t, e, c - 0.84, c + 0.84, 0, 0.05, ust, ust + 0.05, KAPI, false, TIP.METAL, kot);              // üst kayıt
+  kutu(t, e, c - 0.84, c + 0.84, 0, 0.025, ust + 0.05, ust + 0.4, CAM, false, TIP.METAL, kot);        // vasistas
+  kutu(t, e, c - 0.84, c + 0.84, 0, 0.05, ust + 0.4, ust + 0.44, KAPI, false, TIP.METAL, kot);
+  kutu(t, e, c - 1.25, c + 1.25, 0, 1.0, ust + 0.59, ust + 0.69, SAC, true, TIP.BETON, kot);           // saçak
+  kutu(t, e, c - 1.27, c + 1.27, 0.96, 1.02, ust + 0.55, ust + 0.7, cRenk, true, TIP.SIVA, kot);       // saçak alnı
+  kutu(t, e, c + 1.05, c + 1.17, 0, 0.03, kot + 1.25, kot + 1.52, rk('#b4b2ab'), true, TIP.METAL, kot); // zil paneli
+  for (let j = 0; j < 12; j++) { // eşik ve basamaklar
+    const d = 0.35 + j * 0.3, y = kot + 0.04 - j * 0.17;
+    const yer = zemin.y(e.ax + e.ex * c + e.nx * d, e.az + e.ez * c + e.nz * d);
+    kutu(t, e, c - 1.0, c + 1.0, j ? d - 0.3 : 0, d, Math.min(yer, y - 0.17) - 0.05, y, MER, false, TIP.MERMER, kot);
+    if (yer >= y - 0.17) break;
+  }
 }
 function aksesuar(t, T, p, E, on, damY, kot, zYuk, kat, cephe, O, mobil) {
   let cx = 0, cz = 0; for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; } cx /= p.length / 2; cz /= p.length / 2;
