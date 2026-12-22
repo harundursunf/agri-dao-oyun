@@ -139,6 +139,8 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
   const guvenli = []; // çamurda değilken her saniye kaydedilen konumlar (R ile kurtarma)
   const yuzey = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
   const sicrama = camurSicramaKur(sahne, { mobil, yerY: (x, z) => yuzey(x, z) + 0.12 }); // çamur örtüsünün hizasında yere düşer
+  // İki sürüş kipi aynı anda etkin olmaz. Ortak izler ve kar, araç değişince de yerde kalır.
+  ctx.yerEtkileri = { ez, tekerIz, sicrama, karToz, mobil, get seti() { return yolOrtu?.seti; } };
   let camCamur = null; try { camCamur = camCamurKur(model, { mobil }); } catch (h) { console.warn('ön cam çamuru kurulamadı', h); }
   const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _m = new THREE.Vector3(), _yp = new THREE.Vector3(), _ters = new THREE.Matrix4();
   // fırlayan parça aracın üst gövdesine/kabine girerse yok olur; ön camın üstüne düştüyse orada leke bırakır

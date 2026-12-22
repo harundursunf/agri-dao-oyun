@@ -69,12 +69,12 @@ export function surusKamerasiKur() {
       kamera.up.set(0, 1, 0);
       fareIsle(girdi, dt, s.hiz, false);
       const v = Math.abs(s.hiz), hizOran = Math.min(1, v / 28);
-      fovAyarla(kamera, 60 + 13 * hizOran + d.sarsinti * 2, dt);
+      fovAyarla(kamera, (K.fov ?? 60) + (K.hizFov ?? 13) * hizOran + d.sarsinti * 2, dt);
       // yön gecikmesi: kamera aracın yönünü yavaşça izler (virajda aracın dışına doğru görünür), geri giderken dönmez
       if (d.ilk) d.kamYon = s.yon;
       let fark = s.yon - d.kamYon; fark = Math.atan2(Math.sin(fark), Math.cos(fark));
       d.kamYon += fark * Math.min(1, dt * (1.0 + v * 0.03)); // yavaş izler: virajda önce araç döner, kamera arkadan yetişir
-      const yon = d.kamYon + d.fareAci, fx = Math.sin(yon), fz = Math.cos(yon);
+      const yon = d.kamYon + d.fareAci + (K.aci ?? 0), fx = Math.sin(yon), fz = Math.cos(yon);
       const geri = K.geri * (1 + hizOran * (K.hizCek ?? 0.1)), yuk = K.yuk + d.fareEgim * geri * 0.65;
       const yerPay = K.yerPay ?? 1.45;
       let hx = s.x - fx * geri, hz = s.z - fz * geri, hy = s.y + yuk;

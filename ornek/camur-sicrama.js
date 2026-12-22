@@ -31,7 +31,7 @@ function atlasCiz() {
 }
 
 // TUR: 0 çamur topağı (koyu, ıslak), 1 su damlası (açık, çok parlak), 2 çamur perdesi (geniş, kısa ömürlü), 3 sulu çamur
-const RENK = [[0.075, 0.052, 0.034], [0.34, 0.32, 0.29], [0.085, 0.06, 0.04], [0.2, 0.16, 0.12]];
+const RENK = [[0.075, 0.052, 0.034], [0.34, 0.32, 0.29], [0.085, 0.06, 0.04], [0.2, 0.16, 0.12], [0.72, 0.81, 0.94]]; // 4: dişten kopan kar
 const PUR = [0.3, 0.06, 0.34, 0.14];
 
 export function camurSicramaKur(sahne, { mobil = false, kap = mobil ? 320 : 1100, yerY = null, yereDustu = null } = {}) {

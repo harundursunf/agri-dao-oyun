@@ -3,6 +3,7 @@
 // motor/kayma/vites sesleri, lambalar (ctx.isiklar: far, stop, geri, sinyal), F ile inme. C ile kamera.
 import { surusKamerasiKur } from '../kabin.js';
 import { tekerTemasKur } from '../teker-temas.js';
+import { yolTemasiKur } from '../yol-temasi.js';
 
 const KAMERALAR = [
   { ad: 'Yakın', geri: 8.6, yuk: 3.1, bakIleri: 4.5, bakYuk: 1.35 },
@@ -19,6 +20,8 @@ export function aracKipiKur() {
   let kameraKipi = 0;
   let etkId = null;
   const kam = surusKamerasiKur();
+  const temas = yolTemasiKur();
+  let tanitim = 0, sonModel;
 
   return {
     ad: 'arac',
@@ -54,6 +57,8 @@ export function aracKipiKur() {
     },
 
     cik(ctx) {
+      temas.birak(ctx);
+      sonModel = null;
       ctx.ses.motorGuncelle(850, 0, false);
       ctx.ses.motosikletGuncelle?.(null);
       ctx.ses.kaymaGuncelle(0);
@@ -73,7 +78,8 @@ export function aracKipiKur() {
         ctx.hud.varisSifirla();
       }
 
-      surus.guncelle(dt, g.basili);
+      if (araba.tur === 'traktor') temas.traktorSur(ctx,dt,g.basili);
+      else surus.guncelle(dt, g.basili);
       if (surus.sonDarbe > 0) kam.darbe(surus.sonDarbe);
 
       // Araba mesh, tekerlekler, direksiyon ve ibreler
@@ -82,10 +88,11 @@ export function aracKipiKur() {
       // her teker kendi altındaki zemine oturur (gövde yaylanıp eğilirken teker gömülmez; teker-temas.js)
       const m = araba.model;
       if (m) { m._temas ??= tekerTemasKur(m); m._temas.guncelle(araba.grup, gorunur(ctx.zemin), surus); }
-      for (const t of araba.tekerler) t.rotation.x += ((surus.tekerHizi ?? surus.hiz) * dt) / (araba.tekerYaricap ?? 0.34);
+      for (const t of araba.tekerler) t.rotation.x += ((surus.tekerHizi ?? surus.hiz) * dt) / (t.userData?.yaricap ?? araba.tekerYaricap ?? 0.34);
       for (const o of araba.onlar) o.rotation.y = Math.max(-0.62, Math.min(0.62, surus.dir * 1.5)); // görünen teker açısı (en çok ~35°)
       m?.guncelle?.(dt, surus); // modelin kendi hareketi (motosiklet: viraja yatış, ön takım, süspansiyon, sürücü)
       kam.icGuncelle(araba.model, surus);
+      temas.guncelle(ctx, dt);
 
       // Ses: motor (RPM + gaz), kayma, vites geçişi, yol/lastik, el freni; lambalar
       const sesP = m?.sesProfili;
@@ -109,6 +116,23 @@ export function aracKipiKur() {
       const s = d.surus, K = KAMERALAR[kameraKipi], tur = d.araba.tur ?? 'varsayilan';
       if (K.kabin) { kam.kabin(ctx, dt, { s, model: d.araba.model, grup: d.araba.grup, tur }); return; }
       if (kam.kabinde) kam.birak(ctx, d.araba.model);
+      if (sonModel !== d.araba.model) {
+        sonModel = d.araba.model;
+        tanitim = Math.abs(s.hiz) > .4 ? 1 : 0;
+      }
+      if (tur === 'traktor' && kameraKipi === 0) {
+        if (Math.abs(s.hiz) > .35 || tanitim > 0) tanitim = Math.min(1, tanitim + dt * .56);
+        const t = tanitim * tanitim * (3 - 2 * tanitim);
+        const cek = d.araba.model.romorkAcikMi?.() ? 3.6 : 0;
+        const mesafe = (7.5 + 2.15*t + cek) * Math.max(1, .86 / ctx.kamera.aspect);
+        const egim = .155 + .22*t;
+        kam.takip(ctx, dt, { s, dizin:d.dizin, yuzey:gorunur(zemin), K:{
+          ad: K.ad, fov:ctx.kamera.aspect<1?60:44, hizFov:4, araziGor:true,
+          aci: (.85-Math.PI)*(1-t), geri:mesafe*Math.cos(egim), yuk:1.45+mesafe*Math.sin(egim),
+          bakIleri:0, bakYuk:1.45, yerPay:.7,
+        } });
+        return;
+      }
       const o = OLCEK[tur] ?? 1;
       kam.takip(ctx, dt, { s, K: o === 1 || K.geri > 30 ? K : { ...K, geri: K.geri * o, yuk: K.yuk * o, bakYuk: K.bakYuk * o }, dizin: d.dizin, yuzey: (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z)) });
     },
