@@ -1,0 +1,58 @@
+// Oyunu açmadan küçük eşyaların görüntüsü: iş tahtası (is-noktasi.js) ve taşınan yük (yuk.js). Sunucu başlatmaz, dosyaları doğrudan verir.
+//   node araclar/esya-studyo.mjs tahta|yuk|ev [--mobil]      → ciktilar/esya/<sahne>[-mobil].jpg
+//   Bilgisayarı yormadan: node araclar/uzak.mjs "npm i --no-save playwright-core >/dev/null && PLAYWRIGHT=playwright-core TARAYICI=chrome node araclar/esya-studyo.mjs tahta" --dal deneme-arac
+import fs from 'node:fs';
+import path from 'node:path';
+const KOK = path.join(import.meta.dirname, '..'), ORNEK = path.join(KOK, 'ornek'), CIK = path.join(KOK, 'ciktilar', 'esya'), mobil = process.argv.includes('--mobil'), sahneler = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const { chromium } = await import(process.env.PLAYWRIGHT ?? 'file:///C:/agrioyun/node_modules/playwright-core/index.mjs');
+const TUR = { js: 'text/javascript', ttf: 'font/ttf', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', css: 'text/css' };
+const SAYFA = `<!doctype html><meta charset="utf-8"><style>@font-face{font-family:'Barlow C';font-weight:700 800;src:url(/yazi/BarlowCondensed-Bold.ttf) format('truetype')}body{margin:0;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"/lib/three.module.js","three/addons/":"/lib/jsm/"}}</script><script type="module">
+import * as THREE from 'three';
+import { Sky } from '/lib/jsm/objects/Sky.js';
+import { HAVA_U, dokuEkle } from '/stiller/ortak.js';
+await document.fonts.load('700 40px "Barlow C"').catch(() => 0);
+const G = 1280, Y = 720, mobil = ${mobil}, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(G, Y); r.shadowMap.enabled = !mobil; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.NeutralToneMapping; document.body.append(r.domElement);
+const s = new THREE.Scene(), kam = new THREE.PerspectiveCamera(40, G / Y, 0.05, 50000), gok = new Sky(); gok.scale.setScalar(20000);
+const u = gok.material.uniforms; u.turbidity.value = 2.2; u.rayleigh.value = 1.2; u.mieCoefficient.value = 0.004;
+const yon = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(50), THREE.MathUtils.degToRad(35)); u.sunPosition.value.copy(yon);
+const os = new THREE.Scene(); os.add(gok); s.environment = new THREE.PMREMGenerator(r).fromScene(os).texture; s.environmentIntensity = 0.11; s.add(gok);
+const g = new THREE.DirectionalLight('#fff2dc', 3.6); g.position.copy(yon).multiplyScalar(28); g.castShadow = true; g.shadow.mapSize.set(2048, 2048); Object.assign(g.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 70 }); g.shadow.bias = -0.0004; s.add(g, g.target);
+const h = new THREE.HemisphereLight('#bfd4ec', '#5a5248', 0.45); s.add(h);
+const zem = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), dokuEkle(new THREE.MeshStandardMaterial({ color: '#7d6f56', roughness: 0.95 }), [[0.9, 0.05]], { havaTur: 'genel' })); zem.rotation.x = -Math.PI / 2; zem.receiveShadow = true; s.add(zem);
+const isik = (ek) => { const gece = ek === 'gece'; HAVA_U.kar.value = ek === 'kar' ? 1 : 0; g.intensity = gece ? 0.12 : 3.6; g.color.set(gece ? '#9fb4ff' : '#fff2dc'); h.intensity = gece ? 0.05 : 0.45; s.environmentIntensity = gece ? 0.012 : 0.11; gok.visible = !gece; s.background = new THREE.Color('#0a1020'); r.toneMappingExposure = gece ? 1.6 : 1.05; };
+const say = (o) => { let c = 0, t = 0; o.traverse((q) => { if (!q.isMesh || !q.visible) return; const k = q.geometry; c++; t += (k.index?.count ?? k.attributes.position.count) / 3 * (q.isInstancedMesh ? q.count : 1); }); return c + ' çizim, ' + Math.round(t) + ' üçgen'; };
+// kareler yan yana tek resme: [ad, x, y, z, bakx, baky, bakz, fov, ek, hazirla]
+function kareler(L, sutun = 2) { const w = 960, b = 540, c = document.createElement('canvas'); c.width = w * sutun; c.height = b * Math.ceil(L.length / sutun); const q = c.getContext('2d');
+  L.forEach(([ad, x, y, z, bx, by, bz, fov, ek, hazirla], i) => { hazirla?.(); isik(ek); kam.fov = fov; kam.updateProjectionMatrix(); kam.position.set(x, y, z); kam.lookAt(bx, by, bz); r.render(s, kam); r.render(s, kam); const X = (i % sutun) * w, Z = Math.floor(i / sutun) * b; q.drawImage(r.domElement, X, Z, w, b); q.fillStyle = 'rgba(0,0,0,0.6)'; q.font = '700 24px "Barlow C", sans-serif'; q.fillRect(X, Z, q.measureText(ad).width + 20, 34); q.fillStyle = '#fff'; q.fillText(ad, X + 10, Z + 25); });
+  return c.toDataURL('image/jpeg', 0.9); }
+const adam = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 1.3, 4, 12), new THREE.MeshStandardMaterial({ color: '#3a4a5c' })); adam.castShadow = true; // boy ölçüsü: 1,74 m
+window.__sahne = {
+  async tahta() {
+    const { isNoktalariKur } = await import('/is-noktasi.js'), t0 = performance.now(), N = isNoktalariKur({ etkilesim: { ekle: () => ({}), sil() {} } }, { sahne: s, zemin: { y: () => 0 }, mobil });
+    N.ekle({ id: 'a', tur: 'koy', ad: 'Yiğityatağı', x: 0, z: 0, yon: 0, isler: ['tasima', 'tarla'] }); N.yapiKur('a'); const ms = Math.round(performance.now() - t0); adam.position.set(2.1, 0.87, 0.5); s.add(adam);
+    return { bilgi: 'tahta: ' + say(s.getObjectByName('is_tahtasi_a')) + ', kuruluş ' + ms + ' ms', resim: kareler([['yakın', 0.5, 1.7, 3.6, 0, 1.75, 0, 42], ['ilanlar', -0.35, 1.6, 1.75, -0.35, 1.52, 0, 42], ['uzak', 5.5, 2, 11, 0, 1.6, 0, 40], ['arka', -2.6, 1.7, -3.8, 0, 1.7, 0, 42], ['saçak altı', 1.5, 0.9, 1.9, 0.9, 2.7, 0, 50], ['çatı', 2.2, 4.2, 3.2, 0, 2.7, 0, 42], ['kar', 1.8, 1.9, 4.2, 0, 1.7, 0, 42, 'kar'], ['gece', 0.5, 1.7, 3.6, 0, 1.75, 0, 42, 'gece']]) };
+  },
+  async yuk() {
+    const { URUNLER, yukKur } = await import('/yuk.js'), { aracModeliOlustur } = await import('/araclar-modeller.js'), K = yukKur({ mobil }), A = {}; let m = null;
+    for (const t of ['pikap', 'kamyonet']) { A[t] = aracModeliOlustur(t, { mobil }); A[t].tekerlerAyarla?.([A[t].R, A[t].R, A[t].R, A[t].R], [0, 0, 0, 0], 0, 0); }
+    const koy = (t, i, n) => () => { for (const a in A) A[a].grup.removeFromParent(); s.add(A[t].grup); m?.removeFromParent(); m = K.yigin(URUNLER[i], n); K.kasayaDiz(m, URUNLER[i], n, t); A[t].grup.add(m); s.updateMatrixWorld(true); }, P = [-3.4, 2.7, -5.2, 0, 1.2, -1.7, 40], B = [], L = [];
+    for (const t of ['pikap', 'kamyonet']) for (const [i, n] of [[0, 18], [1, 12], [2, 15], [3, 18]]) L.push([t + ': ' + n + ' ' + URUNLER[i].ad, ...P, '', koy(t, i, n)]);
+    const resim = kareler(L); for (const i of [0, 2, 3]) { const y = K.yigin(URUNLER[i], 18); B.push(URUNLER[i].kisa + ' ' + say(y)); } return { bilgi: 'yük: ' + B.join(' · '), resim };
+  },
+  async ev() { // evin önündeki yığın + tek tek yakın
+    const { URUNLER, yukKur } = await import('/yuk.js'), K = yukKur({ mobil });
+    [0, 1, 2, 3].forEach((i) => { const q = URUNLER[i], m = K.yigin(q, 14); K.yiginDiz(m, q, 14, (k) => { const kat = Math.floor(k / 8), j = k % 8; return [(i - 1.5) * 3 + (j % 4 - 1.5) * 0.62, kat * K.katBoyu(q), Math.floor(j / 4) * -0.8, ((k * 7) % 5) * 0.06]; }); s.add(m); });
+    return { bilgi: 'ev önü', resim: kareler([['hepsi', 0, 2.2, 8, 0, 0.4, 0, 44], ['patates, buğday', -3, 1.3, 2.6, -3, 0.4, -0.3, 60], ['süt', 1.5, 1.2, 2.0, 1.5, 0.5, -0.3, 50], ['saman', 4.5, 1.2, 2.2, 4.5, 0.4, -0.3, 50]]) };
+  },
+}; window.__hazir = true;
+</script>`;
+fs.mkdirSync(CIK, { recursive: true }); let hata = 0;
+const b = await chromium.launch({ channel: process.env.TARAYICI ?? 'msedge', args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+for (const ad of sahneler) {
+  const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', (e) => { hata++; console.log('HATA', e.message); }); p.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.text())) { hata++; console.log('konsol', m.text().slice(0, 300)); } });
+  await p.route('http://esya.test/**', (y) => { const u = decodeURIComponent(new URL(y.request().url()).pathname); if (u === '/') return y.fulfill({ contentType: 'text/html; charset=utf-8', body: SAYFA }); if (u === '/favicon.ico') return y.fulfill({ status: 204 }); const f = path.join(ORNEK, u); return fs.existsSync(f) ? y.fulfill({ contentType: TUR[u.split('.').pop()] ?? 'application/octet-stream', body: fs.readFileSync(f) }) : y.fulfill({ status: 404, body: '' }); });
+  try { await p.goto('http://esya.test/'); await p.waitForFunction(() => window.__hazir, null, { timeout: 90000 }); const c = await p.evaluate((a) => window.__sahne[a](), ad); console.log(c.bilgi); const f = path.join(CIK, ad + (mobil ? '-mobil' : '') + '.jpg'); fs.writeFileSync(f, Buffer.from(c.resim.split(',')[1], 'base64')); console.log(path.relative(KOK, f)); } catch (e) { hata++; console.log('HATA', e.message.slice(0, 400)); }
+  await p.close();
+}
+await b.close(); console.log(hata ? `TOPLAM ${hata} sorun` : 'TOPLAM: sorun yok'); process.exit(hata ? 1 : 0);
