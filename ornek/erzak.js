@@ -7,10 +7,11 @@
 //   erzak: un çuvalı + koli, 350 kg · odun: 14 kütük, 600 kg; sert sarsıntıda üstten kütük düşer, ücret kalan yüke göre
 //   ilaç: tavanda iki soğutucu kutu, 20 kg; süreli (ortalama 30 km/sa + 5 dk): vaktinde ×1,5, geç kalınca ×0,5
 // Ücret: (500 ₺ + 80 ₺ × yol km) × tür çarpanı (odun 1,2); yol km = düz uzaklık × 1,3 (tasima.js ile aynı ölçek).
-// Çizim: yük tek InstancedMesh (kutu ya da kütük, ≤ 18 örnek, ≤ 500 üçgen); depodaki yığın iki InstancedMesh.
+// Çizim: yük ve depodaki yığın tek ağ (yuk.js karisikYuk: un çuvalı, koli, kütük, soğutucu; masaüstünde ≤ 2.500, telefonda ≤ 1.000 üçgen).
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { TL, KM, kartKur, dugme, isaretKur, rotaTakipKur } from './meslek-ortak.js';
+import { karisikYuk } from './yuk.js';
 import { sarsintiOlcer, YUKLER, yolKm, erzakUcret, ilacSuresi, ILAC_PRIM, ILAC_GEC } from './kis-fizik.js';
 
 export { YUKLER, yolKm, erzakUcret, ilacSuresi, ILAC_PRIM, ILAC_GEC }; // veri kis-fizik.js'te (tarayıcısız denenir)
@@ -32,68 +33,46 @@ function parcalar(tur) {
       const [n, z0] = sira[k];
       for (let j = 0; j < n; j++, i++) {
         const cap = 0.19 + R(i) * 0.05;
-        L.push({ x: R(i + 3) * 0.08, y: y + cap / 2, z: z0 + j * 0.24, sx: 1.02 + R(i + 5) * 0.12, sy: cap, sz: cap, ry: R(i + 9) * 0.12, renk: 0.86 + R(i + 11) * 0.28 });
+        L.push({ bicim: 'kutuk', x: R(i + 3) * 0.08, y: y + cap / 2, z: z0 + j * 0.24, sx: 1.02 + R(i + 5) * 0.12, sy: cap, sz: cap, ry: R(i + 9) * 0.12, rx: i * 1.7, ton: 0.86 + R(i + 11) * 0.28 });
       }
       y += 0.175;
     }
-    return { geo: 'kutuk', L };
+    return { L };
   }
   if (tur === 'ilac') { // tavanda iki soğutucu kutu (beyaz gövde, mavi kapak, kırmızı şerit), turuncu spanzetle bağlı
     const L = [];
     for (const x of [0.27, -0.27]) {
-      L.push({ x, y: Y0 + 0.17, z: -0.45, sx: 0.5, sy: 0.34, sz: 0.62, ry: 0, renk: '#eef1f2' });
+      L.push({ bicim: 'soguk', x, y: Y0 + 0.17, z: -0.45, sx: 0.5, sy: 0.34, sz: 0.62 });
       L.push({ x, y: Y0 + 0.365, z: -0.45, sx: 0.52, sy: 0.05, sz: 0.64, ry: 0, renk: '#2f6fb3' });
-      L.push({ x, y: Y0 + 0.24, z: -0.45, sx: 0.505, sy: 0.05, sz: 0.625, ry: 0, renk: '#c8322b' });
+      L.push({ x, y: Y0 + 0.40, z: -0.45, sx: 0.05, sy: 0.022, sz: 0.24, renk: '#1b2b3c' }); // kulp
     }
     for (const z of [-0.62, -0.28]) {
       L.push({ x: 0, y: Y0 + 0.396, z, sx: 1.06, sy: 0.012, sz: 0.05, ry: 0, renk: '#d0611c' });
       for (const s of [1, -1]) L.push({ x: s * 0.528, y: Y0 + 0.2, z, sx: 0.012, sy: 0.4, sz: 0.05, ry: 0, renk: '#d0611c' });
     }
-    return { geo: 'kutu', L };
+    return { L };
   }
   const L = [];
-  for (const z of [-0.72, -0.02]) for (const x of [0.27, -0.27]) { const i = L.length; L.push({ x: x + R(i) * 0.03, y: Y0 + 0.11 + R(i + 1) * 0.02, z, sx: 0.46, sy: 0.22 + R(i + 2) * 0.03, sz: 0.64, ry: R(i) * 0.14, rz: R(i + 3) * 0.08, renk: '#d8cbb0', ton: 0.86 + (i % 3) * 0.07 }); } // un çuvalı
-  for (const z of [-0.62, -0.12]) for (const x of [0.24, -0.24]) { const i = L.length; L.push({ x, y: Y0 + 0.37, z, sx: 0.4, sy: 0.3, sz: 0.4, ry: R(i + 4) * 0.1, renk: '#a77b4f', ton: 0.9 + (i % 2) * 0.12 }); } // koli
+  for (const z of [-0.72, -0.02]) for (const x of [0.27, -0.27]) { const i = L.length; L.push({ bicim: 'un', x: x + R(i) * 0.03, y: Y0 + 0.11 + R(i + 1) * 0.02, z, sx: 0.46, sy: 0.22 + R(i + 2) * 0.03, sz: 0.64, ry: R(i) * 0.14, rz: R(i + 3) * 0.08, ton: 0.9 + (i % 3) * 0.07 }); } // un çuvalı
+  for (const z of [-0.62, -0.12]) for (const x of [0.24, -0.24]) { const i = L.length; L.push({ bicim: 'koli', x, y: Y0 + 0.37, z, sx: 0.4, sy: 0.3, sz: 0.4, ry: R(i + 4) * 0.1, ton: 0.9 + (i % 2) * 0.12 }); } // koli
   for (const z of [-0.62, -0.12]) { // turuncu spanzet: üstten ve iki yandan
     L.push({ x: 0, y: Y0 + 0.526, z, sx: 1.08, sy: 0.012, sz: 0.05, ry: 0, renk: '#d0611c' });
     for (const s of [1, -1]) L.push({ x: s * 0.54, y: Y0 + 0.26, z, sx: 0.012, sy: 0.53, sz: 0.05, ry: 0, renk: '#d0611c' });
   }
-  return { geo: 'kutu', L };
+  return { L };
 }
 
-// ---- ortak geometri: renk özniteliği (kütükte uç kesitleri açık, kabuk koyu) × örnek rengi ----
-const _geo = {};
-function geometri(tur, mobil) {
-  const k = tur + (mobil ? 'm' : '');
-  if (_geo[k]) return _geo[k];
-  let g;
-  if (tur === 'kutuk') {
-    g = new THREE.CylinderGeometry(0.5, 0.5, 1, mobil ? 7 : 9, 1).rotateZ(Math.PI / 2);
-    const n = g.attributes.normal, c = new Float32Array(n.count * 3), kabuk = new THREE.Color('#6b4a2e'), uc = new THREE.Color('#d8b57e');
-    for (let i = 0; i < n.count; i++) { const r = Math.abs(n.getX(i)) > 0.9 ? uc : kabuk; c.set([r.r, r.g, r.b], i * 3); }
-    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  } else {
-    g = new THREE.BoxGeometry(1, 1, 1);
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
-  }
-  return (_geo[k] = g);
+// depodaki yığın: iki palet (un çuvalları, koliler) ve kütük istifi
+function depoParcalari() {
+  const K = [{ x: 0, y: 0.07, z: 0, sx: 1.25, sy: 0.14, sz: 1.05, renk: '#8a6a45' }, { x: 1.45, y: 0.07, z: 0.1, sx: 1.25, sy: 0.14, sz: 1.05, renk: '#7c5e3d' }];
+  for (let k = 0; k < 2; k++) for (const x of [-0.3, 0.3]) for (const z of [-0.26, 0.26]) K.push({ bicim: 'un', x: x * 1.02, y: 0.14 + 0.12 + k * 0.215, z, sx: 0.48, sy: 0.24, sz: 0.60, ry: Math.PI / 2 + (x + z + k) * 0.1, ton: 0.94 + (k ? 0.06 : 0) });
+  for (const x of [1.25, 1.65]) for (const z of [-0.2, 0.3]) K.push({ bicim: 'koli', x, y: 0.14 + 0.166, z, sx: 0.44, sy: 0.33, sz: 0.42, ry: (x - 1.45) * 0.3 + z * 0.2, ton: 0.94 + z * 0.2 });
+  K.push({ bicim: 'koli', x: 1.42, y: 0.14 + 0.166 + 0.33, z: 0.02, sx: 0.44, sy: 0.33, sz: 0.42, ry: 0.35 });
+  const L = [];
+  for (let r = 0; r < 3; r++) for (let j = 0; j < 6 - r; j++) L.push({ bicim: 'kutuk', x: -1.4 + ((j * 7 + r * 3) % 5 - 2) * 0.02, y: 0.11 + r * 0.19, z: -0.6 + j * 0.23 + r * 0.115, sx: 1.05, sy: 0.21, sz: 0.21, ry: Math.PI / 2 + (j - r) * 0.03, ton: 0.85 + ((j * 3 + r) % 5) * 0.06 });
+  return [...K, ...L];
 }
-let _mat = null;
-const malzeme = () => (_mat ??= new THREE.MeshLambertMaterial({ vertexColors: true }));
-const _o = new THREE.Object3D(), _c = new THREE.Color();
-function orneklerKur(tur, L, mobil, ad) {
-  const m = new THREE.InstancedMesh(geometri(tur, mobil), malzeme(), L.length);
-  m.name = ad; m.castShadow = !mobil; m.receiveShadow = true; m.frustumCulled = false;
-  L.forEach((p, i) => {
-    _o.position.set(p.x, p.y, p.z); _o.rotation.set(p.rx ?? 0, p.ry ?? 0, p.rz ?? 0); _o.scale.set(p.sx, p.sy, p.sz); _o.updateMatrix();
-    m.setMatrixAt(i, _o.matrix);
-    if (typeof p.renk === 'number') _c.setScalar(p.renk); else _c.set(p.renk ?? '#ffffff');
-    if (p.ton) _c.multiplyScalar(p.ton);
-    m.setColorAt(i, _c);
-  });
-  m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
-  return m;
-}
+export { parcalar as erzakParcalari, depoParcalari }; // esya-studyo.mjs
 
 export function erzakKur(ctx, { bildir = () => {} } = {}) {
   const { sahne, zemin } = ctx, mobil = !!AYAR.mobil;
@@ -129,7 +108,7 @@ export function erzakKur(ctx, { bildir = () => {} } = {}) {
   function yukGoster(sayi) {
     if (!is) return;
     const m = A()?.model; if (!m) return;
-    if (!is.mesh) { const P = parcalar(is.tur); is.mesh = orneklerKur(P.geo, P.L, mobil, 'erzak_yuk'); is.parca = P; m.grup.add(is.mesh); }
+    if (!is.mesh) { const P = parcalar(is.tur); is.mesh = karisikYuk(P.L, { mobil, ad: 'erzak_yuk' }); is.parca = P; m.grup.add(is.mesh); }
     is.mesh.count = Math.max(0, Math.min(is.parca.L.length, sayi));
   }
   // kaç parça görünür: odunda kalan kütük; erzakta yükleme/boşaltma oranı (spanzet en son)
@@ -163,7 +142,7 @@ export function erzakKur(ctx, { bildir = () => {} } = {}) {
     yukGoster(is.kalan);
     A()?.yukAyarla?.('erzak', YUKLER.odun.kg * (is.kalan / is.say));
     const s = A().surus, fx = Math.sin(s.yon), fz = Math.cos(s.yon), x = s.x - fx * 3.4 + (Math.random() - 0.5) * 1.6, z = s.z - fz * 3.4 + (Math.random() - 0.5) * 1.6;
-    const m = orneklerKur('kutuk', [{ ...p, x: 0, y: p.sy / 2 - 0.03, z: 0, ry: Math.random() * 3 }], mobil, 'erzak_dusen_kutuk');
+    const m = karisikYuk([{ ...p, x: 0, y: p.sy / 2 - 0.03, z: 0, ry: Math.random() * 3 }], { mobil, ad: 'erzak_dusen_kutuk' });
     m.position.set(x, yuzey(x, z), z); dusenGrup.add(m);
     while (dusenGrup.children.length > 10) { const c = dusenGrup.children[0]; c.removeFromParent(); c.dispose?.(); }
     bildir(`Bir kütük düştü! (${is.kalan}/${is.say}) Toprak yolda yavaş git`);
@@ -240,12 +219,7 @@ export function erzakKur(ctx, { bildir = () => {} } = {}) {
   function depoKur() {
     const d = depo(); if (!d || depoYigin) return;
     const g = new THREE.Group(); g.name = 'kis_deposu_yigin';
-    const K = [{ x: 0, y: 0.07, z: 0, sx: 1.25, sy: 0.14, sz: 1.05, renk: '#8a6a45' }, { x: 1.45, y: 0.07, z: 0.1, sx: 1.25, sy: 0.14, sz: 1.05, renk: '#7c5e3d' }];
-    for (let k = 0; k < 2; k++) for (const x of [-0.3, 0.3]) for (const z of [-0.26, 0.26]) K.push({ x, y: 0.14 + 0.12 + k * 0.24, z, sx: 0.55, sy: 0.23, sz: 0.48, ry: (x + z + k) * 0.1, renk: '#d8cbb0' });
-    for (const x of [1.25, 1.65]) for (const z of [-0.2, 0.3]) K.push({ x, y: 0.14 + 0.17, z, sx: 0.4, sy: 0.33, sz: 0.42, ry: x * 0.2, renk: '#a77b4f' });
-    const L = [];
-    for (let r = 0; r < 3; r++) for (let j = 0; j < 6 - r; j++) L.push({ x: -1.4 - r * 0.0, y: 0.11 + r * 0.19, z: -0.6 + j * 0.23 + r * 0.115, sx: 1.05, sy: 0.21, sz: 0.21, ry: Math.PI / 2 + (j - r) * 0.03, renk: 0.85 + ((j * 3 + r) % 5) * 0.06 });
-    g.add(orneklerKur('kutu', K, mobil, 'kis_deposu_kutu'), orneklerKur('kutuk', L, mobil, 'kis_deposu_kutuk'));
+    g.add(karisikYuk(depoParcalari(), { mobil, ad: 'kis_deposu_yuk' }));
     // yer: tahtanın çevresinde (3,5–7 m) yoldan, kaldırımdan (bank, direk) ve binadan uzak, düz bir yer (yığın ~3,6 × 1,6 m;
     // 1,5 m payla). Önce tahtanın arkası (yüzü yola/meydana bakar), sonra yanları.
     const yon = d.yon ?? 0, dz = ctx.d?.dizin;

@@ -76,9 +76,9 @@ const ILAN = [
   [0.602, 0.10, 0.185, 1.08, 0.04, '#dfe6d6', '#25472c', ['ÜRÜN', 'TAŞINACAK'], 'köyden hale', 'koli', 'igne'],
   [0.808, 0.06, 0.158, 1.36, -0.03, '#f1dcae', '#6b3a12', ['HASAT', 'BAŞLADI'], 'biçerdöver lazım', 'basak', 'bant'],
   [0.085, 0.655, 0.15, 0.62, 0.05, '#e8e2d2', '#7a1d16', ['YOLDA KALANA', 'YARDIM'], '', null, 'igne'],
-  [0.455, 0.60, 0.13, 0.74, 0.03, '#ece3c8', '#4a4038', ['ARANIYOR'], 'çekici', 'kanca', 'bant'],
+  [0.455, 0.60, 0.13, 0.92, 0.03, '#ece3c8', '#4a4038', ['ÇEKİCİ', 'ARANIYOR'], '', 'kanca', 'bant'],
   [0.268, 0.665, 0.135, 0.70, -0.04, '#dfe8ee', '#1d3f63', ['KIŞ ERZAĞI'], '4x4 lazım', 'kar', 'igne'],
-  [0.655, 0.655, 0.165, 0.60, -0.022, '#f3ead2', '#3a3128', ['ÇAY SERVİSİ'], 'yürüyerek', 'bardak', 'bant'],
+  [0.655, 0.63, 0.155, 0.92, -0.022, '#f3ead2', '#3a3128', ['ÇAY SERVİSİ'], 'yürüyerek', 'bardak', 'bant'],
 ];
 function atlasDokusu(mobil) {
   const T = mobil ? 1024 : 2048, k = T / 2048, c = document.createElement('canvas'); c.width = c.height = T;

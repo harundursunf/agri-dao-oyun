@@ -1,5 +1,5 @@
 // Oyunu açmadan küçük eşyaların görüntüsü: iş tahtası (is-noktasi.js) ve taşınan yük (yuk.js). Sunucu başlatmaz, dosyaları doğrudan verir.
-//   node araclar/esya-studyo.mjs tahta|yuk|ev [--mobil]      → ciktilar/esya/<sahne>[-mobil].jpg
+//   node araclar/esya-studyo.mjs tahta|yuk|ev|erzak [--mobil]      → ciktilar/esya/<sahne>[-mobil].jpg
 //   Bilgisayarı yormadan: node araclar/uzak.mjs "npm i --no-save playwright-core >/dev/null && PLAYWRIGHT=playwright-core TARAYICI=chrome node araclar/esya-studyo.mjs tahta" --dal deneme-arac
 import fs from 'node:fs';
 import path from 'node:path';
@@ -44,6 +44,12 @@ window.__sahne = {
     const { URUNLER, yukKur } = await import('/yuk.js'), K = yukKur({ mobil });
     [0, 1, 2, 3].forEach((i) => { const q = URUNLER[i], m = K.yigin(q, 14); K.yiginDiz(m, q, 14, (k) => { const kat = Math.floor(k / 8), j = k % 8; return [(i - 1.5) * 3 + (j % 4 - 1.5) * 0.62, kat * K.katBoyu(q), Math.floor(j / 4) * -0.8, ((k * 7) % 5) * 0.06]; }); s.add(m); });
     return { bilgi: 'ev önü', resim: kareler([['hepsi', 0, 2.2, 8, 0, 0.4, 0, 44], ['patates, buğday', -3, 1.3, 2.6, -3, 0.4, -0.3, 60], ['süt', 1.5, 1.2, 2.0, 1.5, 0.5, -0.3, 50], ['saman', 4.5, 1.2, 2.2, 4.5, 0.4, -0.3, 50]]) };
+  },
+  async erzak() { // kış yükü: 4x4'ün tavanında ve depodaki yığın
+    const { karisikYuk } = await import('/yuk.js'), { erzakParcalari, depoParcalari } = await import('/erzak.js'), { kesif2AraciOlustur } = await import('/arac-kesif2.js'), a = kesif2AraciOlustur({ mobil }), B = []; s.add(a.grup); a.tekerlerAyarla?.([a.R, a.R, a.R, a.R], [0, 0, 0, 0], 0, 0); let y = null;
+    const tak = (tur, n = 99) => () => { y?.removeFromParent(); y = karisikYuk(erzakParcalari(tur).L, { mobil, ad: 'erzak_yuk' }); y.count = n; a.grup.add(y); s.updateMatrixWorld(true); }; for (const t of ['erzak', 'odun', 'ilac']) { tak(t)(); B.push(t + ' ' + say(y)); }
+    const depo = karisikYuk(depoParcalari(), { mobil, ad: 'depo' }); depo.position.set(8, 0, 0); s.add(depo); B.push('depo ' + say(depo));
+    return { bilgi: 'kış yükü: ' + B.join(' · '), resim: kareler([['erzak', 3.0, 3.2, 3.0, 0, 2.0, -0.3, 34, '', tak('erzak')], ['erzak yakın', 1.7, 2.9, 1.0, 0, 2.25, -0.35, 40, '', tak('erzak')], ['odun', 2.6, 3.0, 1.8, 0, 2.15, -0.3, 34, '', tak('odun')], ['odun, 6 kütük kaldı', -2.6, 2.9, -2.8, 0, 2.1, -0.4, 34, '', tak('odun', 6)], ['ilaç', 2.0, 2.9, 1.3, 0, 2.2, -0.45, 36, '', tak('ilac')], ['uzaktan', 7, 2.4, 7, 0, 1.2, 0, 30, 'kar', tak('erzak')], ['depo', 8.6, 1.7, 3.4, 8, 0.35, 0, 46], ['depo, kar', 6.0, 1.4, 2.6, 7.6, 0.35, 0, 46, 'kar']]) };
   },
 }; window.__hazir = true;
 </script>`;
