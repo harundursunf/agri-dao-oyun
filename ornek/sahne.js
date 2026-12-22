@@ -1041,7 +1041,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
   const B = binalarOlustur(binaTanim, zemin, binaM, baglam, ayri, AYAR.binaErtele && meta.baslangic ? { x: meta.baslangic.x, z: meta.baslangic.z, r: AYAR.binaErtele } : null);
   _sure('binalar(tanım+sade)');
   const binalar = [...B.meshler, ...B.tek.values()];
-  const yerlerGrup = yerlerKur(yerler, zemin, malzeme, PALET, { dizin, yd, saray });
+  const yerlerGrup = yerlerKur(yerler, zemin, malzeme, PALET, { dizin, yd, saray, mobil: AYAR.mobil });
   _sure('yerler');
   const dagDonati = dagKur(zemin, malzeme, PALET);
   _sure('dag');

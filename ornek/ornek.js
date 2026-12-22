@@ -1242,10 +1242,9 @@ async function basla() {
     });
   });
   sonra('yayalar', () => {
-    yayalar = yayaNpcKur(sahne, sehir, zemin, bolgeler, MOBIL ? 16 : KALITE === 'dusuk' ? 32 : 64, { kademeli: MOBIL, derle });
+    yayalar = yayaNpcKur(sahne, sehir, zemin, bolgeler, MOBIL ? 40 : KALITE === 'dusuk' ? 56 : 96, { mobil: MOBIL, derle, dizin: d.dizin, geceAl: () => zaman?.gece ?? 0, araclar: () => trafik?.araclar ?? [] });
+    window.__yayalar = yayalar; // deneme
     if (kalabalikOran < 1) yayalar.sinirla(kalabalikOran);
-    const yayaHazirla = () => { if (yayalar?.hazirla?.()) sonra('yayaKarakter', yayaHazirla); }; // telefonda kalan karakterler ikişer
-    if (MOBIL) sonra('yayaKarakter', yayaHazirla);
   });
   sonra('balon', () => {
     if (!balonKip) {

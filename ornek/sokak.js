@@ -1,13 +1,13 @@
 // Çarşı ve 300 m çevresi sokak donatısı (v2, kodla):
 //   - Kaldırım + bordür ve yaya çarşısı döşeme deseni (iki ayrı ağ)
 //   - Aydınlatma direkleri; yürüme çarşısının direği, babası, askısı ve tabelası carsi.js'ten (InstancedMesh)
-//   - Park etmiş araçlar (araba.js sade siluet, çok renkli InstancedMesh, kavşak/bina korumalı)
+//   - Park etmiş araçlar (arac-kalabalik.js; kavşak/bina korumalı)
 //   - Çöp konteynerleri (tekerlekli, kapaklı, ~60 m arayla)
 //   - Bahçe duvarı (0,6 m) + demir parmaklık (1,0 m, dikey çubuklar InstancedMesh)
 //   - Kaldırım ve saksı ağaçları ortak mevsimlik kavak ve söğüt dokusunda
 import * as THREE from './lib/three.module.js';
 import { koyAgacKur } from './koy-agac.js';
-import { arabaSadeGeometri } from './araba.js';
+import { aracKalabalikKur, parkAraci } from './arac-kalabalik.js';
 import { refujParcalari, refujYakin, refujKur, refujDirekParcalari, refujLambaParcalari, refujLaleParcalari } from './refuj.js';
 import { caddeTabelalari } from './cadde-tabela.js';
 import { icindeMi } from './mahalle.js';
@@ -17,15 +17,6 @@ import { girisDirekleri, girisYoluAgi } from './giris-yolu.js';
 import { CADDE, askiParcalari, carsiBabaParcalari, carsiDirekParcalari, carsiDosemeDokusu, carsiEsyaParcalari, carsiLambaBasi, carsiTabelaAgi, carsiYerlesim, mankenParcalari } from './carsi.js';
 
 const YOL_PAY = { ana: 0.5, ara: 0.46, sokak: 0.42, servis: 0.4, toprak: 0.36, tas: 0.44, yaya: 0.48 };
-const PARK_RENKLERI = [
-  '#f0eee9', '#e7e5df', '#e2dfd8', // beyaz ağırlıklı
-  '#b8bec4', '#868d94', '#50565e', // gri tonları
-  '#b33628', '#962c22',            // kırmızı
-  '#233a5c', '#2c4870',            // lacivert
-  '#d7c7a9', '#c4b292',            // bej
-  '#2e4d41',                       // koyu yeşil
-];
-
 function karistir(x, z, tohum = 0) {
   let h = Math.imul((Math.floor(x * 7.31) | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((Math.floor(z * 3.17) | 0) + tohum * 1013, 0xc2b2ae35);
   h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 13;
@@ -244,8 +235,7 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   const direkYer = [];
   const carsi = { direk: [], baba: [], aski: [], manken: [], agac: [], esya: [], tabela: [] }; // yürüme çarşısı donatısı (carsi.js)
   let carsiEn = 13.6;
-  const parkYer = [];
-  const parkRenkler = [];
+  const parkArac = []; // park etmiş araçlar (arac-kalabalik.js)
   const konteynerYer = [];
   const parmaklikYer = [];
   const agacYer = [];
@@ -438,9 +428,7 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
           parkKova.ekle(px, pz);
           const yonX = yan > 0 ? P.tx : -P.tx, yonZ = yan > 0 ? P.tz : -P.tz;
           const rot = Math.atan2(yonX, yonZ);
-          const rC = karistir(pz, px, 47);
-          const renk = new THREE.Color(PARK_RENKLERI[Math.floor(rC * PARK_RENKLERI.length)]);
-          parkAday.push({ yer: [px, zemin.y(px, pz) + pay, pz, rot], renk, sira: karistir(px, pz, 53) - (cadde ? 1 : 0) });
+          parkAday.push({ yer: [px, zemin.y(px, pz) + pay, pz, rot], sira: karistir(px, pz, 53) - (cadde ? 1 : 0) });
         }
       }
     }
@@ -450,15 +438,12 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   const secilenPark = parkAday.length <= MAX_PARK
     ? parkAday
     : parkAday.sort((a, b) => a.sira - b.sira).slice(0, MAX_PARK);
-  for (const a of secilenPark) {
-    parkYer.push(a.yer);
-    parkRenkler.push(a.renk);
-  }
+  for (const { yer } of secilenPark) parkArac.push(parkAraci(yer, (t) => karistir(yer[0], yer[2], t), zemin));
 
   // çizilmiş otoparklar (veri/mahalle/*.json "araclar"): uyduda araçların durduğu sıralar; telefonda yarısı
   (sehir.otoparkArac ?? []).forEach(([x, z, yon], i) => {
     if ((mobil && i % 2) || binaIcinde(x, z)) return; const r = karistir(x, z, 61); if (r < 0.12) return; // boş yer
-    parkYer.push([x, zemin.y(x, z) + 0.02, z, yon + (r - 0.5) * 0.12 + (karistir(z, x, 62) < 0.4 ? Math.PI : 0)]); parkRenkler.push(new THREE.Color(PARK_RENKLERI[Math.floor(karistir(z, x, 47) * PARK_RENKLERI.length)]));
+    parkArac.push(parkAraci([x, zemin.y(x, z) + 0.02, z, yon + (r - 0.5) * 0.08 + (karistir(z, x, 62) < 0.4 ? Math.PI : 0)], (t) => karistir(x, z, t), zemin, true));
   });
 
   // ---- 6) Bahçe duvarı (0,6 m) + demir parmaklık (1,0 m dikey çubuklar InstancedMesh) ----
@@ -531,10 +516,6 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   const lambaM = malzeme('bina', { color: '#fff1c4' });
   lambaM.userData.outlineParameters = { visible: false };
   const duvarM = malzeme('bina', { vertexColors: true });
-  const parkGovdeM = malzeme('araba', { color: '#ffffff' });
-  parkGovdeM.userData.outlineParameters = { visible: false };
-  const parkAyrintiM = malzeme('araba', { vertexColors: true });
-  parkAyrintiM.userData.outlineParameters = { visible: false };
   const parmaklikM = malzeme('bina', { color: '#2a2e33' });
   parmaklikM.userData.outlineParameters = { visible: false };
   for (const [x, y, z, yon] of carsi.agac) agacYer.push({ x, y, z, yon, tur: 2, boy: 8.2, en: 5.8 });
@@ -591,7 +572,7 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   if (giris) grup.add(giris);
 
   // 3–11) InstancedMesh donatılar (toplam <= 11 çizim çağrısı)
-  const { govde: parkGGeo, ayrinti: parkAGeo } = arabaSadeGeometri();
+  const park = aracKalabalikKur(parkArac, { mobil }); if (park) grup.add(park.grup);
   const parmaklikCubukGeo = new THREE.CylinderGeometry(0.024, 0.024, 1.0, 3, 1, true);
 
   for (const m of [
@@ -605,8 +586,6 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
     instancedKur(parcalariBirlestir(carsiBabaParcalari()), donatiM, carsi.baba, 'babalar'),
     instancedKur(parcalariBirlestir(askiParcalari()), donatiM, carsi.aski, 'carsi_aski'),
     instancedKur(parcalariBirlestir(mankenParcalari()), donatiM, carsi.manken, 'carsi_manken'),
-    instancedKur(parkGGeo, parkGovdeM, parkYer, 'park_govde', parkRenkler),
-    instancedKur(parkAGeo, parkAyrintiM, parkYer, 'park_ayrinti'),
     instancedKur(konteynerGeometrisi(), donatiM, konteynerYer, 'konteynerler'),
     instancedKur(parmaklikCubukGeo, parmaklikM, parmaklikYer, 'parmaklik_cubuk'),
   ]) {

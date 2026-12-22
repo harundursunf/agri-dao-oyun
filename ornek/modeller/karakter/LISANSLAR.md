@@ -93,3 +93,16 @@ Karakter GLB'lerinin içindeki Quaternius klipleri durur: sürücü, motor, otur
 `m_sit_chair_idle_dust`, `m_sit_chair_gestic_thoughtful`.
 
 - Lisans: MIT. Copyright (c) 2020 Microsoft. Tam metin yukarıda, "Rocketbox 2" bölümünde.
+
+## Şehir yayaları: Microsoft Rocketbox (MIT)
+
+`../yaya/yaya.json`, `yaya.bin`, `yaya.webp` ve `512/yaya.webp` (2026-12-22): sokaktaki kalabalık (yaya-kalabalik.js).
+https://github.com/microsoft/Microsoft-Rocketbox `Assets/Avatars/Adults`: `Male_Adult_02`, `Male_Adult_03`, `Male_Adult_05`,
+`Male_Adult_07`, `Male_Adult_14`, `Male_Adult_20`, `Female_Adult_06`, `Female_Adult_09`; `Assets/Animations`:
+`m_walk_neutral_01`, `m_walk_stroll_01`, `f_walk_neutral_01`, `f_walk_slow_01`, `m_idle_neutral_06`, `f_idle_neutral_02`,
+`m_gestic_talk_neutral_01`, `f_gestic_talk_neutral_01`, `m_gestic_listen_relaxed_01`, `f_gestic_listen_neutral_02`,
+`m_cell_phone_textmessage`, `f_cell_phone_textmessage`.
+`araclar/yaya-uret.mjs` ile üretildi: kemik 80'den 22'ye, üçgen kişi başına 7 binden 2.200 ve 620'ye indirildi, dokular tek
+resimde toplandı; giysi renkleri oyunda değişir, eldeki telefon kodla eklendi.
+
+- Lisans: MIT. Copyright (c) 2020 Microsoft. Tam metin yukarıda, "Rocketbox 2" bölümünde.

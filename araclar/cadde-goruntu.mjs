@@ -37,9 +37,10 @@ try {
     }
     if (ilk || k[0] === 'u' || k[0] === 'c') { const N = k[0] === 'c' ? { x: hx * 0.5 + x * 0.5, z: hz * 0.5 + z * 0.5 } : nokta(k[0] === 'u' ? 420 : +k.slice(1).split(':')[0]); await s.evaluate(([a, b]) => window.__oyun.testGit(a, b, 'yaya', 0), [N.x, N.z]); await bekle(ilk ? 4500 : 1500); ilk = false; }
     await s.evaluate(([x, y, z, hx, hy, hz]) => { const Z = window.__zemin, y0 = (Z.yuzeyY ?? Z.y)(x, z) + y, hY = Z.y(hx, hz) + 0.5 + (hy ?? 2), dx = hx - x, dy = hY - y0, dz = hz - z, L = Math.hypot(dx, dy, dz); window.__oyun.fotoKamera(x, y0, z, Math.atan2(dx, dz), Math.asin(dy / L)); }, [x, y, z, hx, hy, hz]);
-    await bekle(1600);
+    if (process.env.YAYA) { await s.waitForFunction(() => window.__yayalar?.grup.children[0]?.children.length, null, { timeout: 60000 }).catch(() => {}); await s.evaluate(() => window.__yayalar?.sinirla(1)); } // YAYA=1: yayalar yüklensin, sayısı kısılmasın
+    await bekle(process.env.YAYA ? 3500 : 1600);
     const ad = `${ETIKET}-${k.replace(/[^\w.-]+/g, '_')}.jpg`; await s.screenshot({ path: path.join(CIK, ad), type: 'jpeg', quality: 84 });
-    console.log(ad, (await s.evaluate(() => document.getElementById('olcum')?.textContent ?? '')).slice(0, 120));
+    console.log(ad, (await s.evaluate(() => document.getElementById('olcum')?.textContent ?? '')).slice(0, 120), await s.evaluate(() => `yaya ${window.__yayalar?.yayalar.filter((w) => !w.gizli).length ?? 0}`));
   }
 } catch (e) { hata++; console.log('HATA', e.message); } finally { await tarayici?.close(); sunucu.kill(); }
 console.log(hata ? `bitti, ${hata} hata` : 'bitti, hata yok'); process.exit(hata ? 1 : 0);
