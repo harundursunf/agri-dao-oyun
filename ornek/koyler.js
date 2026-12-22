@@ -429,15 +429,15 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
       t.sadeAralik = [nk, g.attributes.position.count];
       parcalar.push(g); nk += g.attributes.position.count; ni += g.index.count;
     }
-    const P = new Float32Array(nk * 3), C = new Float32Array(nk * 3), Nn = new Float32Array(nk * 3), I = new Uint32Array(ni);
+    const P = new Float32Array(nk * 3), C = new Float32Array(nk * 3), Nn = new Float32Array(nk * 3), E = new Float32Array(nk), I = new Uint32Array(ni);
     let ok = 0, oi = 0;
     for (const g of parcalar) {
-      P.set(g.attributes.position.array, ok * 3); C.set(g.attributes.color.array, ok * 3); Nn.set(g.attributes.normal.array, ok * 3);
+      P.set(g.attributes.position.array, ok * 3); C.set(g.attributes.color.array, ok * 3); Nn.set(g.attributes.normal.array, ok * 3); if (g.attributes.ekiliM) E.set(g.attributes.ekiliM.array, ok);
       const gi = g.index.array; for (let q = 0; q < gi.length; q++) I[oi + q] = gi[q] + ok;
       ok += g.attributes.position.count; oi += gi.length; g.dispose();
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('ekiliM', new THREE.BufferAttribute(E, 1)); g.setIndex(new THREE.BufferAttribute(I, 1));
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, araziM); m.name = 'koy_arazi_sade'; m.receiveShadow = true;
     grup.add(m);
@@ -1128,6 +1128,12 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
         }
       }
       return sonuc;
+    },
+    // (x,z) ekili arazinin içinde mi (ekin.js, 3B ekin): kıyıya, yola ve köyün evlerine taşmasın diye dört köşenin ağırlığı aranır
+    ekiliMi(x, z) {
+      const t = karoAl(x, z); if (!t?.ortu || !t.ince) return false;
+      const fx = (x - t.x0) / KA, fz = (z - t.z0) / KA, i = Math.min(KN - 2, Math.floor(fx)), j = Math.min(KN - 2, Math.floor(fz)), u = fx - i, v = fz - j, o = (a, b) => (t.ortu[(j + b) * KN + i + a] === 40 ? 1 : 0);
+      return (o(0, 0) * (1 - u) + o(1, 0) * u) * (1 - v) + (o(0, 1) * (1 - u) + o(1, 1) * u) * v > 0.64;
     },
     // deneme: (x,z)'ye en yakın engel çokgeni (avlu duvarı, tezek, direk...) — düz [x,z,...]
     engelBul(x, z, r = 120) { let en = null, enD = r; for (const k of koyler) for (const p of k.engeller ?? []) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < enD && p.length === 8 && Math.hypot(p[0] - p[4], p[1] - p[5]) > 4) { enD = d; en = p; } } return en; },

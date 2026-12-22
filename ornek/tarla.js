@@ -5,10 +5,14 @@
 //     { grup, guncelle(dt, kamera), dispose(), isler(), durum(), aletTak(tur), aletIndir(inik?),
 //       tahilBosalt(), koyYukle(koy), parselOlgunlastir(idx?) }
 // Performans: köy başına tek parsel yüzeyi ağı + tek sınır/ekipman/balya ağı; telefonda her durumda ≤ 4 çizim, kurulum ≤ 40 ms.
+// Mevsim: dokunulmamış parseller mevsime uygun başlar (BASLANGIC), sınır otu, balya ve gelincik de ona göre; masaüstünde kameranın çevresinde 3B ekin (ekin.js, +1 çizim).
 // Gerçek tarlalar: yalnız ctx.koyler.tarlaHucreleri(x, z, r) (20 m ESA WorldCover hücreleri) birleştirilerek kurulur.
 import * as THREE from './lib/three.module.js';
+import { HAVA_U, KAR_FOTO, KAR_RENK_GLSL } from './stiller/ortak.js';
 import { Ag } from './arac-ic.js';
 import { karakterOlustur } from './karakter.js';
+import { ekinKur } from './ekin.js';
+import { MEVSIM_NO, TARLA_U } from './tarla-ortu.js';
 import { ALET_BILGI, ALET_TURLERI, tarimAletiAgaEkle, tarimAletiOlustur } from './tarim-aletleri.js';
 
 export const TARLA_KAYIT_ANAHTAR = 'agrida_tarla_v1';
@@ -24,7 +28,17 @@ const BIRAK_R = 1120;        // Köy tarlası boşaltma yarıçapı (m)
 const DURUM_ANIZ = 0;        // Sürülmemiş (anız / nadas / biçilmiş sap)
 const DURUM_SURULMUS = 85;   // Sürülmüş (koyu kahve, pulluk izli)
 const DURUM_EKILI = 170;     // Ekili (ince yeşil filiz sıraları)
+const DURUM_YESIL = 213;     // Boy atmış yeşil ekin (yalnız ilkbaharda dokunulmamış parselde durur; ekilen parsel büyürken buradan geçer)
 const DURUM_OLGUN = 255;     // Olgun (rüzgârda dalgalanan altın buğday/arpa)
+const BICILIYOR = -1;        // hasadı süren parsel: bir yanı biçilmiş (taze sap ve balya), öbür yanı olgun
+// Oyuncunun hiç işlemediği parsellerin mevsime göre hâli (Ağrı ovası: ekim eylül-ekim, ekin nisan-mayısta yeşerir, hasat temmuz-ağustos). 0. parsel hep anız: çiftçinin işi oradan başlar.
+const BASLANGIC = {
+  ilkbahar: [DURUM_ANIZ, DURUM_YESIL, DURUM_YESIL, DURUM_SURULMUS],
+  yaz: [DURUM_ANIZ, DURUM_OLGUN, DURUM_OLGUN, BICILIYOR],
+  sonbahar: [DURUM_ANIZ, DURUM_SURULMUS, BICILIYOR, DURUM_EKILI],
+  kis: [DURUM_ANIZ, DURUM_EKILI, DURUM_SURULMUS, DURUM_ANIZ],
+};
+const SINIR_RENK = { ilkbahar: ['#75804a', '#687340'], yaz: ['#a38c58', '#8f7a4b'], sonbahar: ['#8d7554', '#7e684a'], kis: ['#85735a', '#75654e'] };
 
 function kayitOku() {
   try {
@@ -70,6 +84,25 @@ html.dok-acik #dokTarlaBtn.gorunur{display:inline-flex;align-items:center;justif
   document.head.appendChild(s);
 }
 
+// kış: tarlanın da üstünü kar örter; renk ve ışıma arazinin karıyla aynı (stiller/ortak.js)
+const KAR_ISIMA = `#include <emissivemap_fragment>
+totalEmissiveRadiance += vec3(0.14, 0.16, 0.19) * trKar * (uKarFotoVar > 0.5 ? 0.3 : 1.0);`;
+const KAR_BAS = 'uniform float uHavaKar; uniform sampler2D tKarFoto; uniform float uKarFotoVar;\n' + KAR_RENK_GLSL;
+// parsel kenarındaki toprak set, tabela ve park hâlindeki aletler: yukarı bakan yüzler karlı
+function sinirKarBagla(m) {
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uHavaKar: HAVA_U.kar, tKarFoto: KAR_FOTO.renk, uKarFotoVar: KAR_FOTO.var });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vTrUst;\nvarying vec2 vTrDunya;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvTrUst = objectNormal.y;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTrDunya = (modelMatrix * vec4(position, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTrUst;\nvarying vec2 vTrDunya;\n' + KAR_BAS)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float trKar = smoothstep(0.08, 0.7, uHavaKar) * 0.95 * smoothstep(0.3, 0.58, abs(vTrUst)); // aynı ağdaki alet ve tabelanın yalnız üstü
+diffuseColor.rgb = mix(diffuseColor.rgb, kisKarRengi(vTrDunya), trKar);`)
+      .replace('#include <emissivemap_fragment>', KAR_ISIMA);
+  };
+  m.customProgramCacheKey = () => 'tarla-sinir-kar-2';
+  return m;
+}
 // ---------------- 4 durumlu dünya koordinatlı tarla gölgelendiricisi ----------------
 function tarlaMalzemesiKur(veriDoku, zamanRef, merkez, mobil) {
   const mat = new THREE.MeshStandardMaterial({
@@ -84,7 +117,11 @@ function tarlaMalzemesiKur(veriDoku, zamanRef, merkez, mobil) {
     uDurum: { value: veriDoku },
     uZaman: zamanRef,
     uRuzgar: { value: 1.0 },
+    uHavaKar: HAVA_U.kar,
+    tKarFoto: KAR_FOTO.renk,
+    uKarFotoVar: KAR_FOTO.var,
     uMerkez: { value: new THREE.Vector2(merkez.x, merkez.z) },
+    uMevsimT: TARLA_U.mevsim, // 0 ilkbahar, 1 yaz, 2 sonbahar, 3 kış
   };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
@@ -93,20 +130,21 @@ function tarlaMalzemesiKur(veriDoku, zamanRef, merkez, mobil) {
 uniform sampler2D uDurum;
 uniform float uZaman;
 uniform float uRuzgar;
+uniform float uHavaKar;
 uniform vec2 uMerkez;
 varying vec2 vTrYerel;
 varying vec2 vTrUv;
 varying vec3 vTrNorm;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vec4 trD = texture2D(uDurum, uv);
-float trOlgun = smoothstep(0.68, 0.98, trD.r);
-float trEkili = smoothstep(0.45, 0.67, trD.r) * (1.0 - trOlgun);
+float trBuyume = smoothstep(0.68, 0.84, trD.r), trOlgun = smoothstep(0.80, 0.98, trD.r); // filiz → yeşil ekin → başak
+float trEkili = smoothstep(0.45, 0.67, trD.r);
 vec3 trWp = (modelMatrix * vec4(transformed, 1.0)).xyz;
 vec2 trL = trWp.xz - uMerkez;
 // Olgun buğday/arpa yüksekliği ve rüzgârda dalgalanma
 float trDalga = sin(trL.x * 0.28 + trL.y * 0.19 + uZaman * 2.4) * 0.11
               + sin(trL.x * 0.62 - trL.y * 0.44 + uZaman * 3.6) * 0.045;
-transformed.y += (0.09 * trEkili + (0.44 + trDalga * uRuzgar) * trOlgun) * trD.a;
+transformed.y += (0.05 * trEkili + (0.27 + trDalga * uRuzgar * 0.6) * trBuyume + (0.13 + trDalga * uRuzgar * 0.4) * trOlgun) * trD.a * (1.0 - 0.8 * smoothstep(0.08, 0.7, uHavaKar)); // karda ekin yatar
 vTrYerel = trL;
 vTrUv = uv;
 vTrNorm = normalize(mat3(modelMatrix) * objectNormal);`);
@@ -116,6 +154,9 @@ vTrNorm = normalize(mat3(modelMatrix) * objectNormal);`);
 uniform sampler2D uDurum;
 uniform float uZaman;
 uniform float uRuzgar;
+uniform float uMevsimT;
+uniform vec2 uMerkez;
+${KAR_BAS}
 varying vec2 vTrYerel;
 varying vec2 vTrUv;
 varying vec3 vTrNorm;
@@ -151,6 +192,11 @@ vec3 cAniz = mix(vec3(0.42, 0.34, 0.21), vec3(0.62, 0.52, 0.31), 0.35 + 0.45 * n
 vec3 cSap = mix(vec3(0.56, 0.45, 0.24), vec3(0.74, 0.62, 0.32), 0.35 + 0.45 * (karik * 0.5 + 0.5) + 0.20 * n3);
 cAniz = mix(cAniz, cSap, smoothstep(0.45, 0.85, tirmik));
 cAniz *= 0.90 + 0.14 * anizIz;
+float trPx = length(fwidth(pL)), trYakin = 1.0 - smoothstep(0.07, 0.28, trPx); // ince desen uzakta söner
+float anizSira = smoothstep(0.55, 0.95, siraDalga * 0.5 + 0.5) * trYakin; // sap sıraları
+cAniz = mix(cAniz, cAniz * 1.32, anizSira * 0.5);
+if (uMevsimT < 0.5) cAniz = mix(cAniz, mix(vec3(0.20, 0.27, 0.085), vec3(0.31, 0.36, 0.13), n2), smoothstep(0.30, 0.62, n1 * 0.65 + n2 * 0.35) * 0.72); // ilkbaharda ot bürür
+else if (uMevsimT > 1.5) cAniz *= uMevsimT > 2.5 ? vec3(0.70, 0.71, 0.76) : vec3(0.84, 0.84, 0.87); // güzün solar
 
 // 1) Sürülmüş: koyu nemli kahve toprak + keskin pulluk karıkları (tırmıkla yumuşar)
 float karik01 = karik * 0.5 + 0.5;
@@ -164,6 +210,10 @@ float filiz = sira * smoothstep(0.22, 0.68, n2 * 0.7 + n3 * 0.3);
 vec3 cToprak = mix(vec3(0.18, 0.125, 0.08), vec3(0.26, 0.19, 0.125), 0.5 + 0.3 * n1);
 vec3 cFiliz = mix(vec3(0.16, 0.34, 0.09), vec3(0.29, 0.52, 0.14), n2);
 vec3 cEkili = mix(cToprak, cFiliz, filiz * 0.88);
+// boy atan ekin: sıralar kapanır, tarla yeşile döner; ilkbaharda öbek öbek gelincik
+vec3 cYesil = mix(vec3(0.085, 0.175, 0.036), vec3(0.20, 0.33, 0.078), 0.2 + 0.4 * n1 + 0.25 * n2 + 0.15 * (sin(pL.x * 0.28 + pL.y * 0.19 + uZaman * 2.4) * 0.5 + 0.5)) * (0.88 + 0.12 * siraDalga * trYakin);
+if (uMevsimT < 0.5) { vec2 gp = pL * 2.6; float gl = step(0.965, trH(floor(gp))) * step(length(fract(gp) - 0.5), 0.33) * smoothstep(0.46, 0.7, trN(pL * 0.06 + 11.0)) * (1.0 - smoothstep(0.12, 0.34, trPx)); cYesil = mix(cYesil, vec3(0.60, 0.030, 0.014), gl); }
+cEkili = mix(cEkili, cYesil, smoothstep(0.68, 0.80, s));
 
 // 3) Olgun: rüzgârda dalgalanan altın sarısı buğday / arpa tarlası
 float ruzDalga = sin(pL.x * 0.28 + pL.y * 0.19 + uZaman * 2.4) * 0.5 + 0.5;
@@ -174,20 +224,26 @@ cOlgun *= 0.90 + 0.18 * n1;
 // 4 durum arası temiz geçiş (hasat kesim kenarında taze sap ↔ olgun buğday doğrudan geçer, kahve/yeşil şerit oluşmaz!)
 float w1 = smoothstep(0.10, 0.30, s);
 float w2 = smoothstep(0.45, 0.64, s);
-float w3 = smoothstep(0.74, 0.98, s);
+float w3 = smoothstep(0.855, 0.985, s);
 vec3 colNormal = mix(mix(mix(cAniz, cSurulmus, w1), cEkili, w2), cOlgun, w3);
 float hasatKenar = smoothstep(0.32, 0.72, tirmik) * (1.0 - smoothstep(0.88, 0.99, s));
 vec3 colHasat = mix(cAniz, cOlgun, smoothstep(0.28, 0.72, s));
 vec3 col = mix(colNormal, colHasat, hasatKenar);
 diffuseColor.rgb = col;
-float trKarikEgim = karikTurev * w1 * (1.0 - w2 * 0.65) * (1.0 - tirmik * 0.5) * (1.0 - hasatKenar);`)
+float trKarikEgim = karikTurev * w1 * (1.0 - w2 * 0.65) * (1.0 - tirmik * 0.5) * (1.0 - hasatKenar);
+// kar: anızı neredeyse örter; sürülmüş yerde karık sırtları, ekilide filiz uçları, olgunda başaklar seyrek görünür (iş izlenebilsin)
+float trCikan = w1 * (1.0 - w2) * smoothstep(0.62, 0.95, karik01) * 0.6 + w2 * (1.0 - w3) * filiz * smoothstep(0.55, 0.8, n3) * 0.35 + w3 * smoothstep(0.66, 0.86, basak) * 0.45;
+float trKar = smoothstep(0.08, 0.88, uHavaKar + (n1 - 0.5) * 0.32) * 0.96 * (1.0 - trCikan);
+diffuseColor.rgb = mix(diffuseColor.rgb, kisKarRengi(vTrYerel + uMerkez), trKar);
+trKarikEgim *= 1.0 - 0.6 * trKar;`)
+      .replace('#include <emissivemap_fragment>', KAR_ISIMA)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {
   vec3 trN = normalize(vTrNorm + vec3(trPerp.x, 0.0, trPerp.y) * trKarikEgim * 0.55);
   normal = normalize(mat3(viewMatrix) * trN);
 }`);
   };
-  mat.customProgramCacheKey = () => 'tarla-v3' + (mobil ? 'm' : '');
+  mat.customProgramCacheKey = () => 'tarla-v6' + (mobil ? 'm' : '');
   return mat;
 }
 
@@ -258,6 +314,23 @@ function parselleriGrupla(hucreler, koyX, koyZ) {
   return ozet.slice(0, 4);
 }
 
+// Saman balyası: preslenmiş saman katları, iki ip, uçlarından taşan saplar (0,95 × 0,46 × 0,5 m)
+function balyaEkle(ag, x, y, z, yon, mobil) {
+  const c = Math.cos(yon), s = Math.sin(yon), rnd = (k) => { const v = Math.sin(x * 12.9 + z * 78.2 + k * 37.7) * 43758.5; return v - Math.floor(v); };
+  const n = (u, h, v) => [x + u * c + v * s, y + h, z - u * s + v * c], kut = (u0, u1, h0, h1, v0, v1, renk) => { const A = n(u0, h0, v0), B = n(u1, h0, v0), C = n(u1, h0, v1), D = n(u0, h0, v1), E = n(u0, h1, v0), F = n(u1, h1, v0), G = n(u1, h1, v1), H = n(u0, h1, v1); ag.dortgen(E, H, G, F, renk, true); ag.dortgen(D, C, G, H, renk, true); ag.dortgen(B, A, E, F, renk, true); ag.dortgen(C, B, F, G, renk, true); ag.dortgen(A, D, H, E, renk, true); };
+  const K = ['#cdb064', '#c2a457', '#d6bb72', '#b99a4e'], kat = mobil ? 1 : 3; for (let i = 0; i < kat; i++) { const u0 = -0.475 + (0.95 * i) / kat, u1 = -0.475 + (0.95 * (i + 1)) / kat, e = mobil ? 0 : 0.012 * rnd(i); kut(u0, u1, 0.0, 0.46 - e, -0.25 + e, 0.25 - e, K[Math.floor(rnd(i + 9) * 4)]); }
+  for (const u of [-0.24, 0.24]) kut(u - 0.011, u + 0.011, 0.0, 0.468, -0.256, 0.256, '#7b5a2c');
+  if (!mobil) for (let i = 0; i < 10; i++) { const u = -0.45 + 0.9 * rnd(i + 20), h = 0.05 + 0.4 * rnd(i + 40), v = i % 2 ? 0.25 : -0.25, d = (0.05 + 0.09 * rnd(i + 60)) * Math.sign(v); ag.dortgen(n(u, h, v), n(u + 0.012, h, v), n(u + 0.014, h - 0.05, v + d), n(u + 0.002, h - 0.05, v + d), '#e0cc8e', true); }
+}
+// Korkuluk: çatılmış iki sırık, saman dolu eski ceket, hasır şapka
+function korkulukEkle(ag, x, y, z, yon, mobil) {
+  const c = Math.cos(yon), s = Math.sin(yon), n = (u, h, v) => [x + u * c + v * s, y + h, z - u * s + v * c], sg = mobil ? 5 : 8;
+  ag.boru(n(0, -0.2, 0), n(0, 1.72, 0), 0.03, '#6b4e30', 5); ag.boru(n(-0.78, 1.33, 0), n(0.78, 1.37, 0), 0.024, '#765636', 5);
+  ag.boru(n(0, 0.78, 0), n(0, 1.42, 0), 0.19, '#4d5a6b', sg, 0.15); ag.boru(n(0.1, 1.36, 0), n(0.6, 1.33, 0.02), 0.085, '#4d5a6b', sg, 0.07); ag.boru(n(-0.1, 1.36, 0), n(-0.6, 1.33, 0.02), 0.085, '#46536a', sg, 0.07);
+  for (const k of [1, -1]) for (let i = 0; i < (mobil ? 2 : 5); i++) ag.boru(n(k * 0.58, 1.33, 0.02), n(k * (0.72 + 0.03 * i), 1.24 + 0.05 * i, 0.06 - 0.03 * i), 0.008, '#d9c27a', 3);
+  ag.boru(n(0, 1.44, 0), n(0, 1.68, 0), 0.105, '#cdb78a', sg, 0.115); ag.boru(n(0, 1.66, 0), n(0, 1.685, 0), 0.27, '#b8994f', sg + 2, 0.26); ag.boru(n(0, 1.68, 0), n(0, 1.84, 0), 0.135, '#c4a659', sg, 0.1); ag.boru(n(0, 1.685, 0), n(0, 1.72, 0), 0.14, '#8c2f26', sg, 0.137);
+}
+
 // ---------------- Ana kurucu ----------------
 export function tarlaKur(ctx = {}, sec = {}) {
   const sahne = sec.sahne ?? ctx?.sahne ?? null;
@@ -276,9 +349,9 @@ export function tarlaKur(ctx = {}, sec = {}) {
   if (sahne) sahne.add(grup);
 
   const zamanRef = { value: 0 };
-  const sinirMat = mobil
+  const sinirMat = sinirKarBagla(mobil
     ? new THREE.MeshLambertMaterial({ vertexColors: true })
-    : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.90, metalness: 0.08 });
+    : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.90, metalness: 0.08 }));
 
   // Toprak / saman / tahıl parçacıkları (tek Points = 1 çizim; yalnız aktif çalışmada görünür)
   const TOZ_EN = mobil ? 48 : 96;
@@ -373,6 +446,10 @@ export function tarlaKur(ctx = {}, sec = {}) {
 
   // Aktif durum
   let aktifKoy = null;
+  let ekin = null; // 3B ekin (yalnız masaüstü; ilk köyle kurulur)
+  const mevsimAl = () => { try { const m = ctx?.hava?.durum?.().mevsim; if (m in MEVSIM_NO) return m; } catch {} return sec.mevsim in MEVSIM_NO ? sec.mevsim : 'yaz'; };
+  const bosDoku = new THREE.DataTexture(new Uint8Array(4), 1, 1); bosDoku.needsUpdate = true;
+  const ekinDoku = { value: bosDoku };
   let takiliAlet = null;
   let hidrolikSure = 0;
   let dizelCalisiyor = false;
@@ -409,7 +486,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
     const zY = (x, z) => (zemin?.y ? zemin.y(x, z) : 0);
     const ag = new Ag();
 
-    const TAS = '#8c8578', TAS2 = '#787166', SET = '#8d7554';
+    const TAS = '#8c8578', TAS2 = '#787166', [SET, SET2] = SINIR_RENK[kayit.mevsim] ?? SINIR_RENK.sonbahar;
     for (const p of kayit.parseller) {
       const setH = new Set(p.hucreler.map((h) => `${h.gx},${h.gz}`));
       const kenarlar = [
@@ -428,7 +505,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
           const p1t = [x1, y1 + ht, z1], p2t = [x2, y2 + ht, z2];
           const p1o = [x1 + nx * w, y1 - 0.04, z1 + nz * w], p2o = [x2 + nx * w, y2 - 0.04, z2 + nz * w];
           ag.dortgen(p1i, p2i, p2t, p1t, SET, true);
-          ag.dortgen(p1t, p2t, p2o, p1o, '#7e684a', true);
+          ag.dortgen(p1t, p2t, p2o, p1o, SET2, true);
           const s = Math.abs(h.gx * 13 + h.gz * 7 + dx * 3 + dz) % 3;
           if (!mobil && s === 0) {
             const mx = (x1 + x2) * 0.5, mz = (z1 + z2) * 0.5, ym = (y1 + y2) * 0.5;
@@ -468,12 +545,8 @@ export function tarlaKur(ctx = {}, sec = {}) {
     }
 
     // Hasat sonrası tarlada kalan altın sarısı saman balyaları (ek çizim çağrısı yok!)
-    for (const b of kayit.balyalar) {
-      const by = zY(b.x, b.z);
-      ag.kutu(b.x - 0.42, b.x + 0.42, by + 0.02, by + 0.46, b.z - 0.26, b.z + 0.26, '#d9b552');
-      ag.kutu(b.x - 0.22, b.x - 0.18, by + 0.01, by + 0.47, b.z - 0.27, b.z + 0.27, '#3c3222');
-      ag.kutu(b.x + 0.18, b.x + 0.22, by + 0.01, by + 0.47, b.z - 0.27, b.z + 0.27, '#3c3222');
-    }
+    for (const b of kayit.balyalar) balyaEkle(ag, b.x, zY(b.x, b.z), b.z, b.yon ?? 0, mobil);
+    if (kayit.korkuluk) korkulukEkle(ag, kayit.korkuluk.x, zY(kayit.korkuluk.x, kayit.korkuluk.z), kayit.korkuluk.z, kayit.korkuluk.yon, mobil);
 
     if (kayit.sinirMesh) {
       kayit.koyGrup.remove(kayit.sinirMesh);
@@ -498,6 +571,19 @@ export function tarlaKur(ctx = {}, sec = {}) {
     aktifKoy.doku?.dispose();
     aktifKoy.sinirMesh?.geometry?.dispose();
     aktifKoy = null;
+    ekinDoku.value = bosDoku; ekin?.sifirla();
+  }
+
+  // 3B ekinin yeri: iş parselindeyse durum dokusundaki nokta; değilse köy ovasının ekili yeri (yolda, evde, engelde yok)
+  function ekinKaynak(x, z) {
+    const zemin = ctx?.zemin ?? ctx?.d?.zemin, zY = zemin?.y ? zemin.y(x, z) : 0;
+    if (aktifKoy?.hucreSet?.has(Math.round(x / HUCRE) * 100000 + Math.round(z / HUCRE))) {
+      const gx = Math.round(x / HUCRE), gz = Math.round(z / HUCRE), p = aktifKoy.parseller.find((q) => q.hucreler.some((h) => h.gx === gx && h.gz === gz)); if (!p) return null;
+      return { y: zY + 0.08, u: (p.qx + KENAR_PAY + (x - p.x0) / p.texelM) / DOKU_BOY, v: (p.qy + KENAR_PAY + (z - p.z0) / p.texelM) / DOKU_BOY, tur: 1 };
+    }
+    const K = ctx?.koyler; if (!K?.ekiliMi?.(x, z)) return null;
+    const yol = K.yolBul?.(x, z, 1.6); if (yol || zemin?.engelMi?.(x, z) || zemin?.yayaMi?.(x, z) || ctx?.d?.dizin?.icinde?.(x, z)) return null;
+    return { y: zY, u: 0, v: 0, tur: 2 };
   }
 
   // Bir köyün gerçek ESA WorldCover tarlalarını kur (≤ 40 ms!)
@@ -514,7 +600,8 @@ export function tarlaKur(ctx = {}, sec = {}) {
 
     const zemin = ctx?.zemin ?? ctx?.d?.zemin;
     const zY = (x, z) => (zemin?.y ? zemin.y(x, z) : 0);
-    const kayitli = kayitOku();
+    const kayitli = kayitOku(), mevsim = mevsimAl(), balyalar = [];
+    TARLA_U.mevsim.value = MEVSIM_NO[mevsim];
 
     const veri = new Uint8Array(DOKU_BOY * DOKU_BOY * 4);
     const doku = new THREE.DataTexture(veri, DOKU_BOY, DOKU_BOY, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -527,7 +614,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
     const P = [], N = [], UV = [], IND = [];
     let vSay = 0;
     const parseller = [];
-    const altBol = 2;
+    const altBol = mobil ? 2 : 4;
 
     parsellerHam.forEach((ph, q) => {
       const qx = (q & 1) * KADRAN;
@@ -543,7 +630,9 @@ export function tarlaKur(ctx = {}, sec = {}) {
 
       // localStorage'daki durumu geri yükle (ekili bırakıldıysa 35 sn sonra olgunlaşmış olsun!)
       const kay = kayitli[`${koy.id}:${q}`];
-      let basDurum = q === 0 ? DURUM_ANIZ : (q === 1 ? DURUM_EKILI : (q === 2 ? DURUM_OLGUN : DURUM_ANIZ));
+      let basDurum = BASLANGIC[mevsim][q] ?? DURUM_ANIZ, taze = 0; // taze: yeni biçilmiş sap (b kanalı)
+      const biciliyor = basDurum === BICILIYOR && !kay?.durum, bicSinir = 0.42 + 0.2 * (((koy.id?.length ?? 3) * 7 + q * 3) % 5) / 4; // biçilen yan: parselin batısı
+      if (basDurum === BICILIYOR) basDurum = DURUM_OLGUN;
       if (kay?.durum === 'surulmus') basDurum = DURUM_SURULMUS;
       else if (kay?.durum === 'olgun') basDurum = DURUM_OLGUN;
       else if (kay?.durum === 'ekili') {
@@ -553,6 +642,8 @@ export function tarlaKur(ctx = {}, sec = {}) {
 
       const basYon = 0;
       let toplamAktif = 0, surulmusSay = 0, ekiliSay = 0, olgunSay = 0;
+      if (!kay?.durum && basDurum === DURUM_ANIZ && (mevsim === 'yaz' || mevsim === 'sonbahar')) taze = mevsim === 'yaz' ? 200 : 120;
+      const olgunMu = basDurum;
       for (let j = 0; j < gh; j++) {
         const wz = ph.z0 + (j + 0.5) * texelM;
         const gz = Math.round(wz / HUCRE);
@@ -564,24 +655,32 @@ export function tarlaKur(ctx = {}, sec = {}) {
           const px = qx + KENAR_PAY + i;
           const py = qy + KENAR_PAY + j;
           const o4 = (py * DOKU_BOY + px) * 4;
+          const bicildi = biciliyor && i / gw < bicSinir + 0.012 * Math.sin(j * 0.21), basDurum = bicildi ? DURUM_ANIZ : olgunMu;
           if (icinde) {
             aktifMaske[idxM] = 1;
             hucreDurum[idxM] = basDurum;
             veri[o4] = basDurum;
             veri[o4 + 1] = basYon;
-            veri[o4 + 2] = 0;
+            veri[o4 + 2] = bicildi ? 220 : taze;
             veri[o4 + 3] = 255;
             toplamAktif++;
             if (basDurum >= DURUM_SURULMUS) surulmusSay++;
             if (basDurum >= DURUM_EKILI) ekiliSay++;
             if (basDurum >= DURUM_OLGUN - 15) olgunSay++;
           } else {
-            veri[o4] = DURUM_ANIZ;
+            veri[o4] = basDurum;
             veri[o4 + 1] = basYon;
-            veri[o4 + 2] = 0;
+            veri[o4 + 2] = bicildi ? 220 : taze;
             veri[o4 + 3] = 0;
           }
         }
+      }
+
+      // hasattan kalan balyalar: biçilmiş yerde seyrek sıralar (yaz ve sonbahar)
+      if (biciliyor || taze) for (let bz = ph.z0 + 7, k = 0; bz < ph.z1 - 3; bz += mobil ? 19 : 12.5) for (let bx = ph.x0 + 6; bx < ph.x1 - 3; bx += mobil ? 17 : 13, k++) {
+        const x = bx + Math.sin(k * 7.3 + q) * 2.6, z = bz + Math.sin(k * 4.1 + q * 2) * 2.2, i = Math.floor((x - ph.x0) / texelM), j = Math.floor((z - ph.z0) / texelM);
+        if (i < 2 || j < 2 || i > gw - 3 || j > gh - 3 || !aktifMaske[j * gw + i] || hucreDurum[j * gw + i] !== DURUM_ANIZ || !aktifMaske[j * gw + i + 2] || hucreDurum[j * gw + i + 2] !== DURUM_ANIZ || !aktifMaske[j * gw + i - 2]) continue;
+        if (Math.sin(k * 12.9 + q * 5 + koy.x) > 0.55 || balyalar.length >= (mobil ? 12 : 34)) continue; balyalar.push({ x, z, yon: Math.sin(k * 3.7) * 0.5 + (k % 3 === 0 ? 1.57 : 0), sus: true });
       }
 
       const adim = HUCRE / altBol;
@@ -638,6 +737,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
         hasatHedef: olgunSay,
         hasatPrim: false,
         basDurum,
+        dokunulmamis: !kay?.durum, // oyuncu işleyene kadar mevsimin hâli değişmez (kendiliğinden olgunlaşmaz)
       });
     });
 
@@ -692,8 +792,16 @@ export function tarlaKur(ctx = {}, sec = {}) {
     const kayit = {
       koy, koyGrup, parseller, veri, doku, yuzeyMat, yuzeyMesh,
       sinirMesh: null, ciftci, ciftciYer, aletSlotlar, romorkSlot,
-      balyalar: [], romorkTahil: 0, etkIds,
+      balyalar, romorkTahil: 0, etkIds, mevsim, korkuluk: null,
     };
+    { // korkuluk: ekinli bir parselin içinde (kışın yok)
+      const p = mevsim === 'kis' ? null : parseller.find((q) => q.index > 0 && q.basDurum >= DURUM_EKILI); let en = null, enD = Infinity;
+      if (p) for (const h of p.hucreler) { const dd = Math.hypot(h.cx - p.mx, h.cz - p.mz); if (dd < enD) { enD = dd; en = h; } }
+      if (en) kayit.korkuluk = { x: en.cx + 1.3, z: en.cz + 0.8, yon: Math.atan2(koy.x - en.cx, koy.z - en.cz) };
+    }
+    ekinDoku.value = doku;
+    if (!mobil && !ekin) { ekin = ekinKur({ durumU: ekinDoku, zamanU: zamanRef, kaynak: ekinKaynak }); grup.add(ekin.mesh); }
+    ekin?.sifirla();
     sinirVeAletAgiKur(kayit);
     grup.add(koyGrup);
     aktifKoy = kayit;
@@ -841,6 +949,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
   function parselOlgunlastir(idx = 0) {
     const p = aktifKoy?.parseller?.[idx];
     if (!p) return false;
+    p.dokunulmamis = false;
     p.surulmusSay = p.toplamAktif;
     p.ekiliSay = p.toplamAktif;
     p.olgunSay = p.toplamAktif;
@@ -933,6 +1042,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
           if (!p.aktifMaske[idxM]) continue;
           if (p.hucreDurum[idxM] < 225) continue;
 
+          p.dokunulmamis = false;
           if (p.hasatHedef < p.olgunSay) p.hasatHedef = p.olgunSay;
           p.hucreDurum[idxM] = DURUM_ANIZ;
           p.olgunSay = Math.max(0, p.olgunSay - 1);
@@ -953,10 +1063,10 @@ export function tarlaKur(ctx = {}, sec = {}) {
         aktifKoy.doku.needsUpdate = true;
         tank = Math.min(100, tank + bicilen * 0.12);
         balyaSayac += bicilen;
-        if (balyaSayac >= 90 && aktifKoy.balyalar.length < (mobil ? 10 : 18)) {
+        if (balyaSayac >= 90 && aktifKoy.balyalar.filter((b) => !b.sus).length < (mobil ? 10 : 18)) {
           balyaSayac = 0;
           const fx = Math.sin(yon), fz = Math.cos(yon);
-          aktifKoy.balyalar.push({ x: wx - fx * 4.6, z: wz - fz * 4.6 });
+          aktifKoy.balyalar.push({ x: wx - fx * 4.6, z: wz - fz * 4.6, yon: yon + 1.57 });
           sinirVeAletAgiKur(aktifKoy);
         }
         if (tank >= 100 && !tankDoluUyari) {
@@ -1042,6 +1152,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
       }
 
       if (degisen > 0) {
+        p.dokunulmamis = false;
         aktifKoy.doku.needsUpdate = true;
         if (!aktifIs || aktifIs.koyId !== aktifKoy.koy.id || aktifIs.parselIdx !== p.index) {
           isiBaslat(aktifKoy, p.index);
@@ -1112,7 +1223,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
     olgunZaman = 0;
     let degisti = false;
     for (const p of aktifKoy.parseller) {
-      if (p.ekiliSay <= p.olgunSay) continue;
+      if (p.dokunulmamis || p.ekiliSay <= p.olgunSay) continue;
       const onceYuzde = parselYuzde(p, 'olgun');
       for (let j = 0; j < p.gh; j++) {
         for (let i = 0; i < p.gw; i++) {
@@ -1197,6 +1308,9 @@ export function tarlaKur(ctx = {}, sec = {}) {
     const kamPos = kamera?.position ?? kamera ?? (ctx?.d?.surus ? { x: ctx.d.surus.x, z: ctx.d.surus.z } : null);
     if (kamPos && Number.isFinite(kamPos.x) && kontrolZaman >= 0.4) {
       kontrolZaman = 0;
+      const mevsim = mevsimAl(); // mevsim değişince ova hemen, oyuncunun işlemediği parseller köy yeniden kurularak değişir
+      if (MEVSIM_NO[mevsim] !== TARLA_U.mevsim.value) TARLA_U.mevsim.value = MEVSIM_NO[mevsim];
+      if (aktifKoy && aktifKoy.mevsim !== mevsim && aktifIs?.koyId !== aktifKoy.koy.id && !aktifKoy.balyalar.some((b) => !b.sus)) { const k = aktifKoy.koy; koyBosalt(); koyYukle(k); }
       const koyListe = ctx?.koyler?.liste;
       if (Array.isArray(koyListe) && koyListe.length) {
         let en = null, enD = Infinity;
@@ -1340,6 +1454,10 @@ export function tarlaKur(ctx = {}, sec = {}) {
       }
     }
     olgunlasmaGuncelle(dtC);
+    if (ekin && kamPos && aktifKoy) {
+      const yayaMi = ctx?.kip?.aktifAd === 'yaya', k = ctx?.kip?.konum?.() ?? surus;
+      ekin.guncelle(kamPos.x, kamPos.z, k && Number.isFinite(k.x) ? { x: k.x, z: k.z, yon: k.yon ?? 0, en: yayaMi ? 0.4 : bicerAktif ? 1.7 : 1.15, boy: yayaMi ? 0.4 : bicerAktif ? 3.2 : 2.4 } : null);
+    } else if (ekin) ekin.mesh.visible = false;
   }
 
   function isler() {
@@ -1387,7 +1505,8 @@ export function tarlaKur(ctx = {}, sec = {}) {
       bicilmisYuzde: p ? Math.round(parselYuzde(p, 'hasat') * 10) / 10 : 0,
       tank: Math.round(tank * 10) / 10,
       boruAcik: Math.round(boruAnim * 100) / 100,
-      balyaSayisi: aktifKoy?.balyalar?.length ?? 0,
+      balyaSayisi: aktifKoy?.balyalar?.filter((b) => !b.sus).length ?? 0,
+      mevsim: aktifKoy?.mevsim ?? null,
       kazanilan: kazanilanToplam,
       hasatKazanc,
       cizim,
@@ -1406,6 +1525,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
     tozMat.dispose();
     tozMap?.dispose();
     sinirMat.dispose();
+    ekin?.dispose(); bosDoku.dispose();
     if (grup.parent) grup.parent.remove(grup);
     hudEl?.remove();
     dokBtnEl?.remove();
@@ -1421,6 +1541,11 @@ export function tarlaKur(ctx = {}, sec = {}) {
     aletIndir,
     tahilBosalt,
     parselOlgunlastir,
+    // Yol kenarı bitkileri ekili alanın ve aletlerin dönüş payının dışında kalır.
+    parseldeMi(x, z, pay = 0) {
+      return aktifKoy?.parseller.some(p => x >= p.x0-pay && x <= p.x1+pay && z >= p.z0-pay && z <= p.z1+pay) ?? false;
+    },
+    get parselMerkezi() { return aktifKoy?.koy.id; },
     koyYukle,
     // köy iş tahtasından (is-noktasi.js) tarla / hasat işi: köyün tarlası yüklü değilse yüklenir, çiftçiyle konuşmayla aynı iş başlar
     koyIsiBaslat(koyId, hedefIs = null) {
