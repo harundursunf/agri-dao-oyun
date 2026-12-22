@@ -9,6 +9,7 @@ import { yolAyrintiKur } from './yolayrinti.js';
 import { YolParcalar, YOL_TUR, kasabaYolTur } from './yol-malzeme.js';
 import { KaziAlani } from './kazi.js';
 import { elektrikKur } from './elektrik.js';
+import { sehirZeminKur } from './sehir-zemin.js';
 import { levhaAtlasi } from './levha.js';
 import { kayalikKur, dagKayaAlaniKur } from './kayalik.js';
 import { bitkiKur } from './bitki.js';
@@ -928,6 +929,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
     ...(iz2 ? [araziIsi(iz2, { duvar: 40, ...(kazi ? { delik: [kazi.x0 - 90, kazi.z0 - 90, kazi.x1 + 90, kazi.z1 + 90] } : {}) })] : []),
   ] };
   _sure('arazi_baslat');
+  sehirZeminKur(sehir.sehirZemin, { mobil: AYAR.mobil }); // çizilmiş yapı adalarında çayır yerine toprak, otopark, bahçe
   const cizilen = sehir.yolDolgu ? [...sehir.yollar, ...sehir.yolDolgu] : sehir.yollar; // yolDolgu: refüjlü caddede refüjün kesildiği yerler (mahalle.js)
   const yollar = yollarOlustur(cizilen, sehir.dereler, zemin); // köprüleri zemine kaydeder: araçtan önce
   _sure('yollar');

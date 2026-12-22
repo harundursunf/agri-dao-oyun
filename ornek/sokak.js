@@ -453,6 +453,12 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
     parkRenkler.push(a.renk);
   }
 
+  // çizilmiş otoparklar (veri/mahalle/*.json "araclar"): uyduda araçların durduğu sıralar; telefonda yarısı
+  (sehir.otoparkArac ?? []).forEach(([x, z, yon], i) => {
+    if ((mobil && i % 2) || binaIcinde(x, z)) return; const r = karistir(x, z, 61); if (r < 0.12) return; // boş yer
+    parkYer.push([x, zemin.y(x, z) + 0.02, z, yon + (r - 0.5) * 0.12 + (karistir(z, x, 62) < 0.4 ? Math.PI : 0)]); parkRenkler.push(new THREE.Color(PARK_RENKLERI[Math.floor(karistir(z, x, 47) * PARK_RENKLERI.length)]));
+  });
+
   // ---- 6) Bahçe duvarı (0,6 m) + demir parmaklık (1,0 m dikey çubuklar InstancedMesh) ----
   // Yola bakan ama yoldan > 3 m geride duran binaların önüne, bina ön yüzüne paralel
   const yolMes = yolDiziniObj?.mesafe;
@@ -532,6 +538,7 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   for (const [x, y, z, yon] of carsi.agac) agacYer.push({ x, y, z, yon, tur: 1, boy: 8.2, en: 5.6 });
   const refuj = refujKur(refujler, zemin, { ag: yolAg, agacYer, direkYer: refujDirekYer, laleYer: refujLaleYer, bordurRenk, mobil, malzemeYap: (map) => { const m = malzeme('bina', { map, alphaTest: 0.35, side: THREE.DoubleSide }); m.userData.outlineParameters = { visible: false }; return m; } });
   if (refuj) grup.add(refuj);
+  for (const [x, z, tur, boy] of sehir.mahalleAgac ?? []) agacYer.push({ x, y: zemin.y(x, z) - 0.05, z, yon: karistir(x, z, 19) * 6.28, tur, boy, en: tur ? boy * 0.8 : boy * 0.3 }); // bahçe ağaçları (uydudan)
   const agaclar = koyAgacKur(agacYer, { mobil, tacAlti: 0.41 });
   if (agaclar) {
     agaclar.name = 'yuvarlak_agac';

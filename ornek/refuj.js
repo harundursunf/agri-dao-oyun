@@ -105,7 +105,7 @@ export function refujKur(liste, zemin, { ag, agacYer, direkYer, laleYer, bordurR
     for (let k = 0; k <= nD; k++) {
       const p = ara(O, 5 + ((O.boy - 10) * k) / nD), y = zemin.y(p.x, p.z) + YUK - 0.05; dY.push(p.s);
       const D = [p.x, y, p.z, Math.atan2(p.nx, p.nz)]; direkYer.push(D);
-      if (sayac++ % 2 === 0) laleYer.push(D);
+      if (O.c.lale !== 0 && sayac++ % 2 === 0) laleYer.push(D); // lale süsü yalnız Ağrı Cd.'de (lale: 0 → yok)
     }
     // genç ağaçlar
     for (let s = 5.5; s < O.boy - 5; s += AGAC_ARA) {

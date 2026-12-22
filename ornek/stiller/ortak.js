@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { doku } from '../varlik.js';
+import { SEHIR_U, SEHIR_GLSL, SEHIR_BOYA } from '../sehir-zemin.js';
 
 const cayirFoto = { value:null }, cayirHazir = { value:0 };
 let cayirIstek;
@@ -60,6 +61,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
     s.uniforms.uHavaZaman = HAVA_U.zaman;
     if (karFoto) { s.uniforms.tKarFoto = KAR_FOTO.renk; s.uniforms.uKarFotoVar = KAR_FOTO.var; }
     if (karNormal) s.uniforms.tKarFotoN = KAR_FOTO.normal;
+    if (cayir) Object.assign(s.uniforms, SEHIR_U); // kasaba içi zemin (sehir-zemin.js)
     if (cayir) { s.uniforms.tCayir = cayirFoto; s.uniforms.uCayir = cayirHazir; }
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vDk;\nvarying vec3 vDkN;')
@@ -77,6 +79,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         uniform float uHavaIslak;
         uniform float uHavaKar;
         uniform float uHavaZaman;
+        ${cayir ? SEHIR_GLSL : ''}
         ${cayir ? 'uniform sampler2D tCayir; uniform float uCayir;' : ''}
         ${karFoto ? 'uniform sampler2D tKarFoto; uniform float uKarFotoVar;' : ''}
         ${karNormal ? 'uniform sampler2D tKarFotoN;' : ''}
@@ -133,9 +136,11 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           dkTumsekK = 0.9 * (1.0 - smoothstep(0.3, 1.1, px)) * (1.0 - dikey);
         }` : ''}
         ${sari ? `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.10, 1.03, 0.80), ${f(sari)} * smoothstep(0.35, 0.65, dkF(vDk.xz / ${f(sariOlcek)} + 3.3)));` : ''}
+        ${cayir ? SEHIR_BOYA : ''}
         ${cayir ? `// Yakında fotoğraf ayrıntısı, uzakta özgün uydu örtüsü.
         float yakinOt = (1.-smoothstep(28.,106.,distance(cameraPosition,vDk))) * uCayir;
         yakinOt *= 1.0 - smoothstep(0.02, 0.30, uHavaKar);
+        yakinOt *= 1.0 - sehirM;
         if(yakinOt>.001 && uHavaKar<.93){
           vec3 ot = texture2D(tCayir,vDk.xz*.17).rgb * vec3(1.1,.94,.71);
           float oran = smoothstep(.71,.94,vDkN.y)*(1.-smoothstep(.38,.74,diffuseColor.g));

@@ -168,6 +168,21 @@ export function tabanAyarla(p, yeni) {
   return q;
 }
 
+// Çokgenin kenarlarını d metre içeri (eksi: dışarı) kaydırır; köşe sayısı aynı kalır
+export function halkaKay(p, d) {
+  const n = p.length / 2, s = alan(p) > 0 ? 1 : -1, o = [];
+  const N = (i) => { const j = (i + 1) % n, ex = p[j * 2] - p[i * 2], ez = p[j * 2 + 1] - p[i * 2 + 1], L = Math.hypot(ex, ez) || 1; return [(-ez * s) / L, (ex * s) / L]; };
+  for (let i = 0; i < n; i++) { const a = N((i + n - 1) % n), b = N(i), k = Math.max(0.25, 1 + a[0] * b[0] + a[1] * b[1]); o.push(p[i * 2] + (d * (a[0] + b[0])) / k, p[i * 2 + 1] + (d * (a[1] + b[1])) / k); }
+  return o;
+}
+// Kırma çatının üst halkası: kenarlar ters dönmeden ve birbirini kesmeden girilebilen en büyük pay. { p, d } ya da null (çok dar)
+export function cokgenCati(p, enCok) {
+  const n = p.length / 2, kes = (a, b, c, d) => { const f = (o, q, r) => (q[0] - o[0]) * (r[1] - o[1]) - (q[1] - o[1]) * (r[0] - o[0]); return f(a, b, c) * f(a, b, d) < 0 && f(c, d, a) * f(c, d, b) < 0; };
+  const olur = (Q) => { for (let i = 0; i < n; i++) { const j = (i + 1) % n; if ((Q[j * 2] - Q[i * 2]) * (p[j * 2] - p[i * 2]) + (Q[j * 2 + 1] - Q[i * 2 + 1]) * (p[j * 2 + 1] - p[i * 2 + 1]) <= 0) return false; for (let a = i + 2; a < n; a++) if ((a + 1) % n !== i && kes([Q[i * 2], Q[i * 2 + 1]], [Q[j * 2], Q[j * 2 + 1]], [Q[a * 2], Q[a * 2 + 1]], [Q[((a + 1) % n) * 2], Q[((a + 1) % n) * 2 + 1]])) return false; } return true; };
+  let lo = 0, hi = enCok; for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (olur(halkaKay(p, m))) lo = m; else hi = m; }
+  return lo < 0.5 ? null : { p: halkaKay(p, lo * 0.98), d: lo * 0.98 };
+}
+
 // ---------- varsayılan tanım (veriden tahmin; kullanıcı düzenledikçe üzerine yazılır) ----------
 export function varsayilanTanim(b, { PALET } = {}) {
   const p = b.p, A = Math.abs(alan(p));
@@ -487,7 +502,19 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
   const catiRenk = rk(T.catiRenk, '#8f8a84'), O = tabanOlcu(p);
   const dikdortgen = Math.abs(alan(p)) / Math.max(1e-6, O.en * O.boy) > 0.82;
   const r = (O.aci * Math.PI) / 180, ux = Math.cos(r), uz = Math.sin(r), vx = -uz, vz = ux;
-  if (duz || !dikdortgen) {
+  // elle çizilmiş köşeli taban: çatı dikdörtgen değil tabanın kendi köşelerinden yükselir (yoksa saçak duvardan metrelerce taşar)
+  const kirik = !duz && !cami && !tarihi && T.mahalle && (p.length !== 8 || Math.abs(alan(p)) / Math.max(1e-6, O.en * O.boy) < 0.965) ? cokgenCati(p, O.en / 2) : null;
+  if (kirik) {
+    const D = halkaKay(p, -T.tasma), I = kirik.p, yI = ust + kirik.d * Math.tan((T.egim * Math.PI) / 180), n = p.length / 2, alt = catiRenk.clone().multiplyScalar(0.6);
+    for (let i = 0; i < n; i++) { // her kenardan bir eğik yüz; sac olukları eğim yönünde
+      const j = (i + 1) % n, ex = p[j * 2] - p[i * 2], ez = p[j * 2 + 1] - p[i * 2 + 1], L = Math.hypot(ex, ez) || 1, k = (x, z) => ((x - p[i * 2]) * ex + (z - p[i * 2 + 1]) * ez) / L, y = (Q, m, yy) => { const [u, v] = kodUV(0, k(Q[m * 2], Q[m * 2 + 1]) + 100, TIP.SAC, 0, 0); return t.nokta(Q[m * 2], yy, Q[m * 2 + 1], catiRenk, u, v); };
+      const a = y(D, i, ust), b = y(D, j, ust), c = y(I, j, yI), d = y(I, i, yI); t.yonlu(a, b, c, 0, 1, 0); t.yonlu(a, c, d, 0, 1, 0);
+    }
+    for (const [Q, yy, ren, tip, yon] of [[I, yI, catiRenk, TIP.SAC, 1], [D, ust - 0.02, alt, TIP.BETON, -1]]) { // üst düzlük ve saçak altı
+      const v2 = [], bas = t.n; for (let i = 0; i < Q.length; i += 2) { v2.push(new THREE.Vector2(Q[i], Q[i + 1])); const [u, v] = kodUV(0, (Q[i] - cx0) * ux + (Q[i + 1] - cz0) * uz + 100, tip, 0, 0); t.nokta(Q[i], yy, Q[i + 1], ren, u, v); }
+      for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(v2, [])) t.yonlu(bas + a, bas + b, bas + c, 0, yon, 0);
+    }
+  } else if (duz || !dikdortgen) {
     const v2 = []; for (let i = 0; i < p.length; i += 2) v2.push(new THREE.Vector2(p[i], p[i + 1]));
     const yuzler = THREE.ShapeUtils.triangulateShape(v2, []), bas = t.n, yC = duz ? govde : ust;
     const damR = duz && !cami && !tarihi ? catiRenk.clone().lerp(rk('#8a857d'), 0.78) : catiRenk;

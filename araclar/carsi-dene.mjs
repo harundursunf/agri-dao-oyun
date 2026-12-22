@@ -2,7 +2,7 @@
 // giriyor mu, caddede araba var mı (park yeri, trafik ağı). Tarayıcısız, birkaç saniye. Döşeme ve görüntü denenmez.
 import fs from 'node:fs';
 import * as THREE from '../ornek/lib/three.module.js';
-import { mahalleVeriHazirla } from '../ornek/mahalle.js';
+import { MAHALLELER, mahalleVeriHazirla } from '../ornek/mahalle.js';
 import { varsayilanTanim } from '../ornek/bina.js';
 import { binaDizini, yolDizini } from '../ornek/sahne.js';
 import { sokakKur } from '../ornek/sokak.js';
@@ -11,7 +11,7 @@ import { Surus, AraziSurus } from '../ornek/surus.js';
 
 const oku = (f) => JSON.parse(fs.readFileSync(new URL('../ornek/veri/' + f, import.meta.url)));
 const sehir = oku('sehir.json'), zemin = { y: () => 0 }, sorun = [];
-mahalleVeriHazirla(sehir, {}, ['ciftepinar', 'agri-caddesi', 'yollar', 'sinirlar'].map((a) => oku(`mahalle/${a}.json`)));
+mahalleVeriHazirla(sehir, {}, [...MAHALLELER, 'sinirlar'].map((a) => oku(`mahalle/${a}.json`)));
 const dizin = binaDizini(sehir.binalar), yd = yolDizini(sehir.yollar);
 const tanim = new Map(sehir.binalar.map((b) => [b.id, Object.assign(varsayilanTanim(b), b.ek)]));
 const malzeme = (_, o = {}) => new THREE.MeshLambertMaterial({ color: o.color ?? '#fff', vertexColors: !!o.vertexColors });
