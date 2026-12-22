@@ -89,7 +89,7 @@ on([-82, 11.6, -70.6, 11.6, -73, 24, -85, 23.5], 3, '#dccdb8', '#a8463a', { ...S
 L.push({ p: [-70.5, 17, -58, 15.5, -55.5, 27, -60, 31.5, -69, 31.5, -72.5, 26], tur: 'cami', kat: 1, katYuk: 8, cati: 'duz', catiRenk: '#9aa2a4', cephe: '#cbb994', zemin: '#bfae8a', cerceve: '#efe9da', kubbe: 11, kubbeRenk: '#8b979c', minare: 2, minareYuk: 27, pEn: 1.3, pBoy: 2.8, zeminde: true, silme: true, silmeRenk: '#ddd0b2' });
 ark([-102, 23.5, -88, 28, -93, 37, -106, 35], 1, '#ece0d2'); ark([-109, 36.5, -96, 38, -96.5, 43, -110, 43], 1, '#e6d6c2', { cati: 'duz' });
 on([-51.5, 15.7, -40, 15.7, -37.4, 19.5, -39.6, 37.5, -49, 37.5, -54, 34, -53, 22], 5, '#8f9b80', '#e0d3b8', { ...APT, korkuluk: '#f1ede3', silme: true, silmeRenk: '#c8b48e' });
-ark([-49, 38.5, -42, 38.5, -42.5, 52, -48, 52], 2, '#e0948a');
+ark([-73.4, 33.3, -44, 37.1, -46.6, 52.4, -76.6, 49.7], 3, '#d9877c'); // caminin arkası: uyduda çoğu gölgede, yalnız doğu ucu güneşte
 on([-26.5, 14.7, -4.8, 14.7, -4.8, 34, -12.5, 32.5, -16, 30.5, -29.5, 26], 5, '#9b9080', '#8d8076', { ...APT, bAralik: 3, silme: true, silmeRenk: '#cfc6b8', korkuluk: '#6f655d' });
 ark([-30, 29, -12, 33.6, -17, 45, -17, 52, -36, 52], 3, '#cfe0e0');
 on([0, 17, 9, 19, 7, 38, -4.4, 36.5, -3, 26], 5, '#cf6f68', '#a3a5a6', { ...APT, ...KIR, korkuluk: '#e3e3e0', bDer: 1.4 });

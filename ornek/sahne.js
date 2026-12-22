@@ -4,8 +4,8 @@ import * as THREE from './lib/three.module.js';
 import { sarayKur } from './saray.js';
 import { sokakKur } from './sokak.js';
 import { koyAgacKur } from './koy-agac.js';
-import { merkezdeMi } from './mahalle.js';
-import { yolAyrintiKur } from './yolayrinti.js';
+import { merkezdeMi, icindeMi } from './mahalle.js';
+import { yolAyrintiKur, kasabaToprak } from './yolayrinti.js';
 import { YolParcalar, YOL_TUR, kasabaYolTur } from './yol-malzeme.js';
 import { KaziAlani } from './kazi.js';
 import { elektrikKur } from './elektrik.js';
@@ -443,7 +443,7 @@ export function yollarOlustur(yollar, dereler, zemin) {
   for (const y of yollar) {
     const pts = yenidenOrnekle(y.p, 3);
     const yb = yeni ? { tur: y.ty ? YOL_TUR.asfalt : kasabaYolTur(y.s, y.g), s0: Math.floor(karistir(y.p[0], y.p[1], 17) * 900) } : null;
-    const K = serit(ypar, zemin, pts, y.g, PALET.yol[y.s], YOL_PAY[y.s], !!y.k, !yb && !y.ty && (y.s === 'ana' || y.s === 'ara'), !yb && y.s === 'ana' && y.g >= 7, y.k ? null : dizin, yb);
+    const K = serit(ypar, zemin, pts, y.g, y.s === 'toprak' ? kasabaToprak(PALET.yol.toprak) : PALET.yol[y.s], YOL_PAY[y.s], !!y.k, !yb && !y.ty && (y.s === 'ana' || y.s === 'ara'), !yb && y.s === 'ana' && y.g >= 7, y.k ? null : dizin, yb);
     if (y.k) {
       const n = K.map((k) => ({ x: k.x, z: k.z, y: (k.yl + k.yr) / 2 }));
       const xs = n.map((v) => v.x), zs = n.map((v) => v.z), m = y.g;
@@ -817,6 +817,7 @@ export function agaclarOlustur(yollar, dereler, zemin, dizin, sinir = 7000, hari
   if (merkez && typeof document !== 'undefined') {
     let n = 0;
     for (const p of yerler) {
+      if (merkez.olculu?.some((q) => icindeMi(p[0], p[1], q))) continue; // buranın ağaçları uydudan (sokak.js, mahalleAgac)
       if (!merkezdeMi(p, merkez.sinirlar, merkez.kutu)) { yerler[n++] = p; continue; }
       const [x, z] = p, r = karistir(x, z, 9), s = 0.75 + r * 0.6;
       merkez.liste.push({ x, y: zemin.y(x, z) - 0.08, z, yon: r * 6.28, tur: 0,
@@ -934,7 +935,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
   const yollar = yollarOlustur(cizilen, sehir.dereler, zemin); // köprüleri zemine kaydeder: araçtan önce
   _sure('yollar');
   // çukur, yama, rögar, kasis, toprak yol izi (araç hisseder: yolAyrinti.duzensizlik)
-  const yolAyrinti = yolAyrintiKur(sehir.yollar, zemin, malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -6 }), { yolUst: YOL_UST, payi: YOL_PAY });
+  const yolAyrinti = yolAyrintiKur(sehir.yollar, zemin, malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -6 }), { yolUst: YOL_UST, payi: YOL_PAY, toprakRenk: kasabaToprak(PALET.yol.toprak) });
   _sure('yol_ayrinti');
   const yd = yolDizini(cizilen);
   const saray = sarayOlustur(sehir.saray, zemin);
@@ -1038,7 +1039,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
   const sokak = sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin, binaTanim, yd, AYAR.mobil);
   _sure('sokak');
   const carsiHaric = bolgeler?.carsi?.kutu ? [bolgeler.carsi.kutu[0] - 300, bolgeler.carsi.kutu[1] - 300, bolgeler.carsi.kutu[2] + 300, bolgeler.carsi.kutu[3] + 300] : null;
-  const merkez = { sinirlar: sehir.mahalleSinirlari, kutu: kk, liste: [] };
+  const merkez = { sinirlar: sehir.mahalleSinirlari, kutu: kk, liste: [], olculu: sehir.agacOlculu };
   const agaclar = agaclarOlustur(sehir.yollar, sehir.dereler, zemin, dizin, AYAR.mobil ? 2500 : 7000, carsiHaric, merkez);
   const kavaklar = koyAgacKur(merkez.liste, { mobil: AYAR.mobil });
   if (kavaklar) {

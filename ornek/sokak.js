@@ -11,6 +11,7 @@ import { arabaSadeGeometri } from './araba.js';
 import { refujParcalari, refujYakin, refujKur, refujDirekParcalari, refujLambaParcalari, refujLaleParcalari } from './refuj.js';
 import { caddeTabelalari } from './cadde-tabela.js';
 import { icindeMi } from './mahalle.js';
+import { bahceDuvarKur } from './bahce-duvar.js';
 import { girisDirekleri, girisYoluAgi } from './giris-yolu.js';
 import { CADDE, askiParcalari, carsiBabaParcalari, carsiDirekParcalari, carsiDosemeDokusu, carsiEsyaParcalari, carsiLambaBasi, carsiTabelaAgi, carsiYerlesim, mankenParcalari } from './carsi.js';
 
@@ -405,7 +406,7 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
       let aSira = 0;
       for (let mes = 9; mes < toplamL - 9; mes += 22, aSira++) {
         const P = K.find((q) => q.s >= mes);
-        if (!P || !icinde(P.x, P.z)) continue;
+        if (!P || !icinde(P.x, P.z) || sehir.agacOlculu?.some((q) => icindeMi(P.x, P.z, q))) continue;
         const yan = aSira % 2 === 0 ? 1 : -1;
         const px = P.x + P.nx * dAgac * yan, pz = P.z + P.nz * dAgac * yan;
         if (binaIcinde(px, pz) || yolUstu(px, pz, 0.95) || kavsakKova.yakinMi(px, pz, 9) || agacKova.yakinMi(px, pz, 16) || direkKova.yakinMi(px, pz, 3.2)) continue;
@@ -466,7 +467,7 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
     const MAX_CUBUK = 3200;
     for (const T of binaTanim.values()) {
       if (parmaklikYer.length >= MAX_CUBUK) break;
-      if (T.dukkan || T.tur === 'cami' || T.tur === 'tarihi') continue;
+      if (T.dukkan || T.tur === 'cami' || T.tur === 'tarihi' || T.parmaklik === false) continue; // parmaklik: false → duvarı uydudan ölçülmüş mahalle
       const p = T.taban;
       if (!p || p.length < 6) continue;
       const nK = p.length / 2;
@@ -538,7 +539,10 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   for (const [x, y, z, yon] of carsi.agac) agacYer.push({ x, y, z, yon, tur: 1, boy: 8.2, en: 5.6 });
   const refuj = refujKur(refujler, zemin, { ag: yolAg, agacYer, direkYer: refujDirekYer, laleYer: refujLaleYer, bordurRenk, mobil, malzemeYap: (map) => { const m = malzeme('bina', { map, alphaTest: 0.35, side: THREE.DoubleSide }); m.userData.outlineParameters = { visible: false }; return m; } });
   if (refuj) grup.add(refuj);
-  for (const [x, z, tur, boy] of sehir.mahalleAgac ?? []) agacYer.push({ x, y: zemin.y(x, z) - 0.05, z, yon: karistir(x, z, 19) * 6.28, tur, boy, en: tur ? boy * 0.8 : boy * 0.3 }); // bahçe ağaçları (uydudan)
+  const bahceYer = [], agacSeyrek = mobil && sehir.mahalleAgac?.length > 1500; // telefonda bahçe ağaçlarının yarısı
+  for (const [x, z, tur, boy] of sehir.mahalleAgac ?? []) if (!agacSeyrek || karistir(x, z, 23) < 0.5) bahceYer.push({ x, y: zemin.y(x, z) - 0.05, z, yon: karistir(x, z, 19) * 6.28, tur, boy, en: tur ? boy * 1.05 : boy * 0.28 }); // bahçe ağaçları (uydudan)
+  const bahceAgac = koyAgacKur(bahceYer, { mobil, tacAlti: 0.08 }); // budanmamış: taç alçakta
+  if (bahceAgac) { bahceAgac.name = 'bahce_agac'; grup.add(bahceAgac); }
   const agaclar = koyAgacKur(agacYer, { mobil, tacAlti: 0.41 });
   if (agaclar) {
     agaclar.name = 'yuvarlak_agac';
@@ -575,6 +579,9 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
     m.name = 'bahce_duvar'; m.castShadow = true; m.receiveShadow = true;
     grup.add(m);
   }
+
+  const mDuvar = bahceDuvarKur(sehir.mahalleDuvar, zemin, { mobil, binaIcinde, malzemeYap: (map) => malzeme('bina', { vertexColors: true, map }) }); // mahallelerin bahçe duvarları (uydudan)
+  if (mDuvar) { grup.add(mDuvar.ag); const eskiE = zemin.engelMi; zemin.engelMi = (x, z) => mDuvar.engelMi(x, z) || (eskiE ? eskiE(x, z) : false); }
 
   // Kasaba girişi (giris-yolu.js): bölünmüş yolların refüj direkleri direk ağına katılır; levha ve çit tek ağ
   const girisBos = (x, z, pay) => !binaIcinde(x, z) && !yolUstu(x, z, pay);
