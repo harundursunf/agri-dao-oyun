@@ -54,7 +54,24 @@ const REELS3 = [
   'Çünkü bu arabaları sürmek lazım!',
   'Rota Ağrı. Çok yakında.',
 ];
-export const CUMLELER = LISTE === 'starbucks' ? STARBUCKS : LISTE === 'reels3' ? REELS3 : ILK;
+// 4. Reels (2026-12-21, kullanıcı kare kare senaryoyu onayladı: ciktilar/reels-mevsim/senaryo.jpg): kış çamuru → yaz → sonbahar traktör.
+// "4L" Türkçede "dört el" diye söylenir: TTS "dört le" demesin diye okunuşuyla yazıldı (ekranda 4L).
+const REELS4 = [
+  "Ağrı'nın kışında köye çıkabilir misin?",
+  'Bir de oyunda dene!',
+  'Kar, çamur, buz. Yol senden güçlü.',
+  "Saplandın mı? Dört el'e al, yüklen!",
+  'Çamur camı kapattı mı? Sil, devam et.',
+  'Mevsim değişir, yol değişir.',
+  'Çamların arasından,',
+  'köy yollarından,',
+  'çimenlerin üstünden dağa!',
+  'Sonbahar gelince,',
+  'çamur bu kez traktörü sınıyor.',
+  'Çıkacak mı?',
+  'Rota Ağrı. Çok yakında.',
+];
+export const CUMLELER = LISTE === 'starbucks' ? STARBUCKS : LISTE === 'reels3' ? REELS3 : LISTE === 'reels4' ? REELS4 : ILK;
 const STILLER = {
   dogal: 'Doğal konuşan, 25-32 yaşlarında, Türkçe konuşan genç bir adam. Spiker gibi değil, metin okuyor gibi değil: '
     + 'yaptığı bir şeyi arkadaşına heyecanla gösterir gibi, içten konuşuyor. Vurgular doğal, abartısız. '
@@ -81,6 +98,20 @@ STILLER.reels3 = 'Türkçe konuşan profesyonel bir reklam ve oyun fragmanı ses
   + '"Biraz aksiyon mu istiyorsun? Ava çık!" önce kışkırtan bir soru, "Ava çık!" güçlü ve heyecanlı. '
   + '"Avını sat, para kazan." hızlı ve net. "Çünkü bu arabaları sürmek lazım!" esprili, göz kırpar gibi. '
   + 'Son cümle "Rota Ağrı. Çok yakında." derin, ağır ve iddialı, bir fragman kapanışı gibi. Cümleler arasında uzun duraksama yok.';
+STILLER.reels4 = 'Türkçe konuşan profesyonel bir reklam ve oyun fragmanı seslendirmeni. Enerjik, tempolu, heyecan veren; her cümle bir vuruş gibi. '
+  + 'İlk cümle "Ağrı\'nın kışında köye çıkabilir misin?" meydan okuyan, kışkırtan bir soru. "Bir de oyunda dene!" hemen ardından, kısa, güçlü, gülümseyerek. '
+  + '"Kar, çamur, buz." üç ayrı sert vuruş; "Yol senden güçlü." alçak ve tehditkâr. "Saplandın mı?" muzip; "Dört el\'e al, yüklen!" coşkulu ve güçlü (dört el: 4L, düşük vites). '
+  + '"Çamur camı kapattı mı? Sil, devam et." hızlı ve kendinden emin. "Mevsim değişir, yol değişir." yavaş, sakin, sinematik bir geçiş. '
+  + '"Çamların arasından," "köy yollarından," "çimenlerin üstünden dağa!" giderek yükselen tek bir coşkulu cümle gibi, sonu zirve. '
+  + '"Sonbahar gelince," alçak ve gizemli; "çamur bu kez traktörü sınıyor." gerilimli. "Çıkacak mı?" kısa, merak uyandıran, sonu askıda. '
+  + 'Son cümle "Rota Ağrı. Çok yakında." derin, ağır ve iddialı, bir fragman kapanışı gibi.';
+// kullanıcı (2026-12-21): reels4 okuması "çok kötü, daha heyecanlı ve daha hızlı" → fragman / spor reklamı temposu
+STILLER.reels4hizli = 'Türkçe konuşan, çok enerjik bir oyun fragmanı ve spor reklamı seslendirmeni. HIZLI konuş: normal konuşmadan belirgin biçimde hızlı, '
+  + 'tempolu, adrenalin dolu. Her cümle bir vuruş: heceleri uzatma, cümle sonlarını düşürme, cümle içinde duraksama yapma. Ses yüksek, coşkulu, gülümseyen ve kışkırtan. '
+  + '"Ağrı\'nın kışında köye çıkabilir misin?" meydan okuyan hızlı bir soru. "Bir de oyunda dene!" bağırır gibi coşkulu. "Kar, çamur, buz." üç hızlı sert vuruş, '
+  + '"Yol senden güçlü." hemen ardından. "Saplandın mı? Dört el\'e al, yüklen!" (dört el: 4L) çok güçlü, haykırır gibi. "Çamur camı kapattı mı? Sil, devam et." hızlı ve havalı. '
+  + '"Mevsim değişir, yol değişir." vurgulu. "Çamların arasından, köy yollarından, çimenlerin üstünden dağa!" bir solukta, giderek yükselen, sonu zirve. '
+  + '"Sonbahar gelince, çamur bu kez traktörü sınıyor." gerilimli ve hızlı. "Çıkacak mı?" heyecanla. Son cümle "Rota Ağrı. Çok yakında." güçlü ve iddialı.';
 const STIL_AD = arg('--stil', 'dogal'), STIL = STILLER[STIL_AD];
 
 // --ornek: yalnız bu sesle okunmuş deneme kaydı (ornek-<ses>.wav), bölme yapılmaz; seçilen ses sonra --ses ile asıl kayda okunur
@@ -105,7 +136,7 @@ const wavOku = (dosya) => {
 
 if (!process.argv.includes('--yalniz-bol')) {
   const anahtar = fs.readFileSync(path.join(REELS, arg('--anahtar', '.gemini-key')), 'utf8').trim();
-  const metin = CUMLELER.join(' <long pause> ');
+  const metin = CUMLELER.join(arg('--duraklama', 'uzun') === 'kisa' ? ' <short pause> ' : ' <long pause> '); // kısa: örnek dinletmek için akıcı
   const sesBul = (o) => { if (!o || typeof o !== 'object') return null; if (o.type === 'audio' && typeof o.data === 'string') return o.data;
     if (o.inlineData?.data) return o.inlineData.data; for (const v of Object.values(o)) { const s = sesBul(v); if (s) return s; } return null; };
   let veri = null;
