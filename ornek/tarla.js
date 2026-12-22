@@ -7,6 +7,7 @@
 // Performans: köy başına tek parsel yüzeyi ağı + tek sınır/ekipman/balya ağı; telefonda her durumda ≤ 4 çizim, kurulum ≤ 40 ms.
 // Gerçek tarlalar: yalnız ctx.koyler.tarlaHucreleri(x, z, r) (20 m ESA WorldCover hücreleri) birleştirilerek kurulur.
 import * as THREE from './lib/three.module.js';
+import { HAVA_U, KAR_FOTO, KAR_RENK_GLSL } from './stiller/ortak.js';
 import { Ag } from './arac-ic.js';
 import { karakterOlustur } from './karakter.js';
 import { ALET_BILGI, ALET_TURLERI, tarimAletiAgaEkle, tarimAletiOlustur } from './tarim-aletleri.js';
@@ -70,6 +71,25 @@ html.dok-acik #dokTarlaBtn.gorunur{display:inline-flex;align-items:center;justif
   document.head.appendChild(s);
 }
 
+// kış: tarlanın da üstünü kar örter; renk ve ışıma arazinin karıyla aynı (stiller/ortak.js)
+const KAR_ISIMA = `#include <emissivemap_fragment>
+totalEmissiveRadiance += vec3(0.14, 0.16, 0.19) * trKar * (uKarFotoVar > 0.5 ? 0.3 : 1.0);`;
+const KAR_BAS = 'uniform float uHavaKar; uniform sampler2D tKarFoto; uniform float uKarFotoVar;\n' + KAR_RENK_GLSL;
+// parsel kenarındaki toprak set, tabela ve park hâlindeki aletler: yukarı bakan yüzler karlı
+function sinirKarBagla(m) {
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uHavaKar: HAVA_U.kar, tKarFoto: KAR_FOTO.renk, uKarFotoVar: KAR_FOTO.var });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vTrUst;\nvarying vec2 vTrDunya;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvTrUst = objectNormal.y;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTrDunya = (modelMatrix * vec4(position, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTrUst;\nvarying vec2 vTrDunya;\n' + KAR_BAS)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float trKar = smoothstep(0.08, 0.7, uHavaKar) * 0.95 * smoothstep(0.3, 0.58, abs(vTrUst)); // aynı ağdaki alet ve tabelanın yalnız üstü
+diffuseColor.rgb = mix(diffuseColor.rgb, kisKarRengi(vTrDunya), trKar);`)
+      .replace('#include <emissivemap_fragment>', KAR_ISIMA);
+  };
+  m.customProgramCacheKey = () => 'tarla-sinir-kar-2';
+  return m;
+}
 // ---------------- 4 durumlu dünya koordinatlı tarla gölgelendiricisi ----------------
 function tarlaMalzemesiKur(veriDoku, zamanRef, merkez, mobil) {
   const mat = new THREE.MeshStandardMaterial({
@@ -84,6 +104,9 @@ function tarlaMalzemesiKur(veriDoku, zamanRef, merkez, mobil) {
     uDurum: { value: veriDoku },
     uZaman: zamanRef,
     uRuzgar: { value: 1.0 },
+    uHavaKar: HAVA_U.kar,
+    tKarFoto: KAR_FOTO.renk,
+    uKarFotoVar: KAR_FOTO.var,
     uMerkez: { value: new THREE.Vector2(merkez.x, merkez.z) },
   };
   mat.onBeforeCompile = (sh) => {
@@ -93,6 +116,7 @@ function tarlaMalzemesiKur(veriDoku, zamanRef, merkez, mobil) {
 uniform sampler2D uDurum;
 uniform float uZaman;
 uniform float uRuzgar;
+uniform float uHavaKar;
 uniform vec2 uMerkez;
 varying vec2 vTrYerel;
 varying vec2 vTrUv;
@@ -106,7 +130,7 @@ vec2 trL = trWp.xz - uMerkez;
 // Olgun buğday/arpa yüksekliği ve rüzgârda dalgalanma
 float trDalga = sin(trL.x * 0.28 + trL.y * 0.19 + uZaman * 2.4) * 0.11
               + sin(trL.x * 0.62 - trL.y * 0.44 + uZaman * 3.6) * 0.045;
-transformed.y += (0.09 * trEkili + (0.44 + trDalga * uRuzgar) * trOlgun) * trD.a;
+transformed.y += (0.09 * trEkili + (0.44 + trDalga * uRuzgar) * trOlgun) * trD.a * (1.0 - 0.8 * smoothstep(0.08, 0.7, uHavaKar)); // karda ekin yatar
 vTrYerel = trL;
 vTrUv = uv;
 vTrNorm = normalize(mat3(modelMatrix) * objectNormal);`);
@@ -116,6 +140,8 @@ vTrNorm = normalize(mat3(modelMatrix) * objectNormal);`);
 uniform sampler2D uDurum;
 uniform float uZaman;
 uniform float uRuzgar;
+uniform vec2 uMerkez;
+${KAR_BAS}
 varying vec2 vTrYerel;
 varying vec2 vTrUv;
 varying vec3 vTrNorm;
@@ -180,14 +206,20 @@ float hasatKenar = smoothstep(0.32, 0.72, tirmik) * (1.0 - smoothstep(0.88, 0.99
 vec3 colHasat = mix(cAniz, cOlgun, smoothstep(0.28, 0.72, s));
 vec3 col = mix(colNormal, colHasat, hasatKenar);
 diffuseColor.rgb = col;
-float trKarikEgim = karikTurev * w1 * (1.0 - w2 * 0.65) * (1.0 - tirmik * 0.5) * (1.0 - hasatKenar);`)
+float trKarikEgim = karikTurev * w1 * (1.0 - w2 * 0.65) * (1.0 - tirmik * 0.5) * (1.0 - hasatKenar);
+// kar: anızı neredeyse örter; sürülmüş yerde karık sırtları, ekilide filiz uçları, olgunda başaklar seyrek görünür (iş izlenebilsin)
+float trCikan = w1 * (1.0 - w2) * smoothstep(0.62, 0.95, karik01) * 0.6 + w2 * (1.0 - w3) * filiz * smoothstep(0.55, 0.8, n3) * 0.35 + w3 * smoothstep(0.66, 0.86, basak) * 0.45;
+float trKar = smoothstep(0.08, 0.88, uHavaKar + (n1 - 0.5) * 0.32) * 0.96 * (1.0 - trCikan);
+diffuseColor.rgb = mix(diffuseColor.rgb, kisKarRengi(vTrYerel + uMerkez), trKar);
+trKarikEgim *= 1.0 - 0.6 * trKar;`)
+      .replace('#include <emissivemap_fragment>', KAR_ISIMA)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {
   vec3 trN = normalize(vTrNorm + vec3(trPerp.x, 0.0, trPerp.y) * trKarikEgim * 0.55);
   normal = normalize(mat3(viewMatrix) * trN);
 }`);
   };
-  mat.customProgramCacheKey = () => 'tarla-v3' + (mobil ? 'm' : '');
+  mat.customProgramCacheKey = () => 'tarla-v5' + (mobil ? 'm' : '');
   return mat;
 }
 
@@ -276,9 +308,9 @@ export function tarlaKur(ctx = {}, sec = {}) {
   if (sahne) sahne.add(grup);
 
   const zamanRef = { value: 0 };
-  const sinirMat = mobil
+  const sinirMat = sinirKarBagla(mobil
     ? new THREE.MeshLambertMaterial({ vertexColors: true })
-    : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.90, metalness: 0.08 });
+    : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.90, metalness: 0.08 }));
 
   // Toprak / saman / tahıl parçacıkları (tek Points = 1 çizim; yalnız aktif çalışmada görünür)
   const TOZ_EN = mobil ? 48 : 96;
