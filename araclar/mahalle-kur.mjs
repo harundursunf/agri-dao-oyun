@@ -67,7 +67,7 @@ for (const b of ara('bina-son.json').binalar) {
       T.silme = kat >= 3 && h3 > 0.35; if (T.silme) T.silmeRenk = h1 < 0.5 ? ton(cephe, 1.15) : ton(cephe, 0.78);
       if (!T.balkon) Object.assign(T, { pEn: 1.5, pBoy: 1.4, pAralik: 2.9 });
     } else T.balkon = false;
-    const z = M.binaZemini(J, P, { p, kat, dukkan: true }, D); let al = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; al += z[i * 2] * z[j * 2 + 1] - z[j * 2] * z[i * 2 + 1]; }
+    const z = M.binaZemini(J, P, { p, kat, dukkan: true, zeminde: ek.zeminde }, D); let al = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; al += z[i * 2] * z[j * 2 + 1] - z[j * 2] * z[i * 2 + 1]; }
     const F = []; for (let i = 0, s = al > 0 ? 1 : -1; i < n; i++) { const j = (i + 1) % n, ax = z[i * 2], az = z[i * 2 + 1], bx = z[j * 2], bz = z[j * 2 + 1], L = Math.hypot(bx - ax, bz - az); if (L < 2.6) { F.push(null); continue; }
       const nx = (s * (bz - az)) / L, nz = (-s * (bx - ax)) / L, mx = (ax + bx) / 2, mz = (az + bz) / 2; let en = null; for (const y of yakin) { const [d, ex, ez] = uzak(y, mx, mz), a = d - y.g / 2; if (a < 14 && ex * nx + ez * nz > 0.72 && (!en || a < en.d)) en = { d: a, y, mx, mz, L }; } F.push(en); }
     const dk = kat >= 2 && ek.dukkan !== false && T.tur !== 'resmi' && !insaat && !kerpic ? F.map((f, i) => (f && f.d < 9.5 && f.L > 3.4 && carsida(f.y, f.mx, f.mz) ? i : -1)).filter((i) => i >= 0) : [];
@@ -75,7 +75,7 @@ for (const b of ara('bina-son.json').binalar) {
     if (kat >= 4 && n <= 6 && T.tur !== 'resmi' && !sagirsiz) { const sag = F.map((f, i) => { const j = (i + 1) % n; return !f && Math.hypot(p[j * 2] - p[i * 2], p[j * 2 + 1] - p[i * 2 + 1]) < 23 && hash(cu + i, cv, 7) < 0.42 ? i : -1; }).filter((i) => i >= 0).slice(0, 2); if (sag.length) { T.sagir = sag; T.sagirRenk = h2 < 0.5 ? '#a7a49c' : ton(cephe, 0.94); } }
   }
   // kaldırım: taban köşesi sokağın kaplamasına girmesin
-  for (let tur = 0; tur < 16; tur++) { const z = M.binaZemini(J, P, { p, kat, dukkan: !!T.dukkan }, D); let oldu = false;
+  for (let tur = 0; tur < 16; tur++) { const z = M.binaZemini(J, P, { p, kat, dukkan: !!T.dukkan, zeminde: ek.zeminde }, D); let oldu = false;
     for (let i = 0; i < z.length && !oldu; i += 2) for (const y of yakin) { const pay = y.g / 2 + (y.ty ? 2.25 : y.g < 5 ? 0.35 : 0.9), [d, ex, ez] = uzak(y, z[i], z[i + 1], 12); if (d > pay - 0.05 || d < 0.05) continue;
       const q = pay - d, t = q > 2.4 ? q - 1.2 : 0; for (let k = 0; k < (t ? p.length : 0); k += 2) { p[k] = r1(p[k] - ex * t); p[k + 1] = r1(p[k + 1] - ez * t); } if (!t) { // az taşan köşe sokağa göre kesilir (bina yerinde kalır); çok taşan bina kayar
         p[i] = r1(p[i] - ex * q); p[i + 1] = r1(p[i + 1] - ez * q); }

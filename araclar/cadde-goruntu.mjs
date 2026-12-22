@@ -1,7 +1,7 @@
 // node araclar/cadde-goruntu.mjs <etiket> <kare> [kare …] — refüjlü caddeden (veri/mahalle/*.json "caddeler") sürüş gözüyle görüntü.
 //   kare = <yön: d|b><metre>[:<yükseklik>[:<bakış açısı, + sağa °>]] → d120: refüj başından 120 m'de, doğuya giden kolda, 1,6 m yükseklikte
 //   ya da u<x>,<z>,<y>,<hx>,<hz>: dünya noktasından bakış; c<u>,<v>,<y>,<hu>,<hv>: aynısı Çiftepınar ölçü ağında (araclar/ciftepinar-yaz.mjs).
-//   Ortam: MEVSIM=yaz|kis…, SAAT=11, EK="mahalle=0&mobil", PORT.
+//   Ortam: MEVSIM=yaz|kis…, SAAT=11, EK="mahalle=0&mobil", PORT; GIT=1: u karesinde oyuncu da oraya gider; CIKAR=<mahalle>: o mahalle yokmuş gibi (önce/sonra kıyası).
 // Çıktı: ciktilar/mahalle/cadde/<etiket>-<kare>.jpg ve çizim sayısı/üçgen. Gerçek video kareleriyle yan yana bakmak için.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -22,6 +22,7 @@ try {
   const s = await (await tarayici.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   s.on('pageerror', (e) => { hata++; console.log('pageerror', e.message); });
   s.on('console', (m) => { const t = m.text(); if ((m.type() === 'error' && !/favicon|404/.test(t)) || /cadde kurulamadı/.test(t)) { hata++; console.log('console', t.slice(0, 300)); } });
+  if (process.env.CIKAR) await s.route(`**/mahalle/${process.env.CIKAR}.json`, (r) => r.fulfill({ status: 404 })); // önceki hâl: bu mahallenin dosyası yok sayılır
   const M = process.env.MEVSIM ?? 'yaz';
   await s.goto(`http://localhost:${PORT}/?saat=${process.env.SAAT ?? 11}&hava=${M === 'kis' ? 'kar' : 'acik'}&mevsim=${M}&${process.env.EK ?? ''}`);
   await s.waitForFunction(() => /FPS/.test(document.getElementById('olcum')?.textContent ?? ''), null, { timeout: 180000 });
@@ -35,7 +36,7 @@ try {
       const [m, yuk = '1.6', aci = '0'] = k.slice(1).split(':'), P = nokta(+m), yon = k[0] === 'd' ? 1 : -1, tx = P.tx * yon, tz = P.tz * yon, d = c.refuj / 2 + 2.1, t = (aci * Math.PI) / 180;
       x = P.x - tz * d; z = P.z + tx * d; y = +yuk; const bx = tx * Math.cos(t) - tz * Math.sin(t), bz = tz * Math.cos(t) + tx * Math.sin(t); hx = x + bx * 40; hz = z + bz * 40; hy = y > 4 ? 0 : y + 1.6;
     }
-    if (ilk || k[0] === 'u' || k[0] === 'c') { const N = k[0] === 'c' ? { x: hx * 0.5 + x * 0.5, z: hz * 0.5 + z * 0.5 } : nokta(k[0] === 'u' ? 420 : +k.slice(1).split(':')[0]); await s.evaluate(([a, b]) => window.__oyun.testGit(a, b, 'yaya', 0), [N.x, N.z]); await bekle(ilk ? 4500 : 1500); ilk = false; }
+    if (ilk || k[0] === 'u' || k[0] === 'c') { const N = k[0] === 'c' ? { x: hx * 0.5 + x * 0.5, z: hz * 0.5 + z * 0.5 } : process.env.GIT && k[0] === 'u' ? { x, z } : nokta(k[0] === 'u' ? 420 : +k.slice(1).split(':')[0]); await s.evaluate(([a, b]) => window.__oyun.testGit(a, b, 'yaya', 0), [N.x, N.z]); await bekle(ilk ? 4500 : 1500); ilk = false; }
     await s.evaluate(([x, y, z, hx, hy, hz]) => { const Z = window.__zemin, y0 = (Z.yuzeyY ?? Z.y)(x, z) + y, hY = Z.y(hx, hz) + 0.5 + (hy ?? 2), dx = hx - x, dy = hY - y0, dz = hz - z, L = Math.hypot(dx, dy, dz); window.__oyun.fotoKamera(x, y0, z, Math.atan2(dx, dz), Math.asin(dy / L)); }, [x, y, z, hx, hy, hz]);
     if (process.env.YAYA) { await s.waitForFunction(() => window.__yayalar?.grup.children[0]?.children.length, null, { timeout: 60000 }).catch(() => {}); await s.evaluate(() => window.__yayalar?.sinirla(1)); } // YAYA=1: yayalar yüklensin, sayısı kısılmasın
     await bekle(process.env.YAYA ? 3500 : 1600);

@@ -8,7 +8,7 @@ def orn(x,z):
     fx=(x-X0)*PS-.5;fz=(z-Z0)*PS-.5;i=np.clip(np.floor(fx).astype(int),0,W-2);j=np.clip(np.floor(fz).astype(int),0,H-2);tx=np.clip(fx-i,0,1)[...,None];tz=np.clip(fz-j,0,1)[...,None]
     return (moz[j,i]*(1-tx)+moz[j,i+1]*tx)*(1-tz)+(moz[j+1,i]*(1-tx)+moz[j+1,i+1]*tx)*tz
 def icerde(x,z,m=14): return X0+m<x<X0+W/PS-m and Z0+m<z<Z0+H/PS-m
-sec=[r for r in J['yollar'] if not r['ek'] and not r['ty'] and not r['sabit'] and r['ad']!='Ağrı Cd.' and r['s']!='ana' and (r['ic']>0.02)]
+sec=[r for r in J['yollar'] if not r['ek'] and not r['ty'] and (not r['sabit'] or r['i'] in AY.get('serbest',[])) and r['ad']!='Ağrı Cd.' and r['s']!='ana' and (r['ic']>0.02)]
 # ortak köşeler: başka bir yolla paylaşılan nokta düğümdür
 dug={}
 def anah(x,z): return (round(x*2),round(z*2))

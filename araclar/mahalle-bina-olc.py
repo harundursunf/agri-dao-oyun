@@ -135,7 +135,7 @@ if __name__=='__main__':
         else: b['cati']={'d':'duz','k':'kirma','b':'besik'}[b['cati']]
         if 'kat' not in b:
             v=max(1,round(b['golge']/4.26+.12)); b['kat']=E['KAT'].get(b['no']) or (1 if A<48 else min(v,(2 if b['golge']>=7 else 1) if dz and A<105 else 2 if A<115 else 3 if A<230 else 4))
-        b.setdefault('ek',{})
+        b.setdefault('ek',{});b['ek'].update(E.get('EKLE',{}).get(b['no'],{})) # EKLE: hazır tabana elle özellik (ör. zeminde: taban dam değil duvar dibi)
         if b['kat']==1 and (A<30 or dar<4.2) and not b['ek']: b['ek']={'tur':'depo'}
         elif b['kat']==1 and dz and .3*b['r'][0]+.59*b['r'][1]+.11*b['r'][2]<158: b['ek']={'kerpic':1}
     json.dump(dict(sinir=J['sinir'],alan=J['alan'],binalar=hepsi),open(K+'bina-son.json','w'));print(len(hepsi),'bina; kat',sorted(Counter(b['kat'] for b in hepsi).items()),Counter(b['cati'] for b in hepsi),'depo',sum(b['ek'].get('tur')=='depo' for b in hepsi),'kerpiç',sum('kerpic' in b['ek'] for b in hepsi),'çakışıp atılan',len(at))
