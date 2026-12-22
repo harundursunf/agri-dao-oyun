@@ -24,6 +24,11 @@ const SAHNE = {
   'zirve': { yer: ZIR, git: [3, 7], kam: [5.4, 2.6, 8.6], bak: [0, 1.4, 0] },
   'kayak': { yer: KAY, git: [2, 5], kam: [7, 4.4, -9], bak: [-4, -6, 40] },
   'slalom': { yer: KAY, git: [2, 5], slalom: true },
+  'kayma': { yer: KAY, git: [2, 5], sur: 'F', al: 'kayak', tus: ['KeyW'], kare: 70 }, // oyunun kendi kamerası: F ile kayak takılır, yokuş aşağı
+  'at-sur': { yer: ELI, git: [6.2, 9.0], sur: 'F', al: 'at', tus: ['KeyW'], kare: 60 }, // F ile ata binilir, yürünür
+  'at-dortnala': { yer: ELI, git: [6.2, 9.0], sur: 'F', al: 'at', tus: ['KeyW', 'ShiftLeft'], kare: 110 },
+  // köy tarlaları (tarla.js, tarla-ortu.js, ekin.js): yer oyunda bulunur (iş parselinin ortası)
+  'tarla': { koy: 'Karabulak', kam: [-70, 26, 75], bak: [10, 0, 0] }, 'tarla-ici': { koy: 'Karabulak', kam: [-14, 1.8, 6], bak: [20, 0.5, -4] }, 'tarla-ova': { koy: 'Karabulak', kam: [-240, 90, 260], bak: [120, 0, -120] },
 };
 if (!ISTEK.length || ISTEK.some((s) => !SAHNE[s])) { console.error('sahneler:', Object.keys(SAHNE).join(' ')); process.exit(1); }
 const CIK = path.join(KOK, 'ciktilar/dag'); fs.mkdirSync(CIK, { recursive: true });
@@ -47,9 +52,12 @@ try {
   const kare = (n) => s.evaluate((n) => new Promise((c) => { let k = 0; const f = () => (++k >= n ? c() : requestAnimationFrame(f)); f(); }), n); // yavaş sunucuda süre değil kare say
   let son = null;
   for (const ad of ISTEK) {
-    const S = SAHNE[ad], [x, z] = S.yer;
-    if (son !== S.yer) { await s.evaluate(([a, b]) => { window.__oyun.fotoKapat?.(); window.__oyun.testGit(a, b, 'yaya'); }, [x + S.git[0], z + S.git[1]]); son = S.yer; await bekle(4000); await kare(30); }
-    if (S.slalom) { await s.keyboard.press('KeyT'); await s.click('#telSekmeler button[data-sekme="gorev"]'); await s.click('[data-gor="slalom"]'); await bekle(1500); await kare(12); son = null; }
+    const S = SAHNE[ad]; if (S.koy) { if (son !== S.koy) { await s.evaluate((k) => window.__oyun.koyYukle().then(() => window.__oyun.koyGit(k, 'arac')), S.koy); son = S.koy; await bekle(6000); await kare(40); } const p = await s.evaluate(() => { const L = window.__tarla.isler(); return L[1] ?? L[0]; }); if (!p) { hata++; console.log('tarla yok'); continue; } S.yer = [p.x, p.z]; }
+    const [x, z] = S.yer;
+    if (!S.koy && (son !== S.yer || S.sur)) { await s.evaluate(([a, b]) => { window.__oyun.fotoKapat?.(); window.__oyun.testGit(a, b, 'yaya'); }, [x + S.git[0], z + S.git[1]]); son = S.yer; await bekle(4000); await kare(30); }
+    if (S.slalom) { await s.keyboard.press('KeyT'); await kare(8); const ok = await s.evaluate(() => { const E = window.__meslek.ekonomi; E.kazan(90000, 'deneme'); E.satinAl('kayak'); document.querySelector('#telSekmeler button[data-sekme="gorev"]')?.click(); const d = document.querySelector('[data-gor="slalom"]'); d?.click(); return !!d; }); if (!ok) { hata++; console.log('slalom düğmesi yok'); } await bekle(1500); await kare(12); son = null; }
+    else if (S.sur) { await s.evaluate((a) => { const E = window.__meslek.ekonomi; E.kazan(90000, 'deneme'); try { E.satinAl(a); } catch {} }, S.al); await kare(10); const yazi = await s.evaluate(() => window.__oyun.etkilesim); await s.keyboard.press('KeyF'); await bekle(2500); await kare(30); for (const t of S.tus) await s.keyboard.down(t); await kare(S.kare); console.log(ad, '·', yazi, '→', JSON.stringify(await s.evaluate(() => ({ kip: window.__oyun.kip, hiz: Math.round(window.__oyun.hiz) }))));
+      await s.screenshot({ path: path.join(CIK, `${ETIKET}-${ad}.jpg`), type: 'jpeg', quality: 86, timeout: 240000 }); for (const t of S.tus) await s.keyboard.up(t); son = null; continue; }
     else {
       await s.evaluate(([x, z, k, b]) => {
         const Z = window.__zemin, y = (Z.yuzeyY ?? Z.y)(x, z), kx = x + k[0], kz = z + k[2], ky = Math.max(y + k[1], Z.y(kx, kz) + 0.5), dx = x + b[0] - kx, dy = y + b[1] - ky, dz = z + b[2] - kz;
