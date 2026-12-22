@@ -10,7 +10,9 @@
 //     kabinGoz(v), direksiyon, ibreler, icGorunum, surusAyar }
 // Yerel eksenler: +Z ileri, +X sol (sürücü), +Y yukarı; lastiklerin altı tam y = 0.
 import * as THREE from './lib/three.module.js';
-import { Ag, C, LAMBA, lambaMalzemesiKur, aracIciKur } from './arac-ic.js';
+import { Ag, C, LAMBA, lambaMalzemesiKur, aracIciKur, MALZ } from './arac-ic.js';
+import { Yigin as IcYigin } from './arac-ortak.js';
+import { icMekanKur, icYiginHazirla, yanAynaKur, aynaZ } from './arac-ic-kur.js';
 
 // ~250 km/sa tepe hız, yüksek ivme ve fren, alçak gövde
 export const SPOR_SURUS = { maxHiz: 69, ivme: 14, fren: 22, donus: 1.1, agirlik: 1450, yerdenYukseklik: 0.12, tekerYaricap: 0.345, aks: 2.64 };
@@ -254,18 +256,21 @@ function boyaMalzemesi(renk) {
   return mat;
 }
 
-function detayMalzemesi() {
+// uL: lamba kanalları (uv.y < -1 olan üçgenler lambadır, kanal uv.x); lambalar ayrıntı ağının içinde, ek çizim yok
+function detayMalzemesi(uL) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.04, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uL = uL;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vPbr;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPbr = uv;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vPbr;')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (vPbr.y > 0.5) { roughnessFactor = vPbr.x; metalnessFactor = vPbr.y - 1.0; }')
+      .replace('#include <common>', '#include <common>\nvarying vec2 vPbr;\nuniform float uL[7];')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (vPbr.y > 0.5) { roughnessFactor = vPbr.x; metalnessFactor = vPbr.y - 1.0; } else if (vPbr.y < -1.0) { roughnessFactor = 0.22; metalnessFactor = 0.08; }')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (vPbr.y < -1.0) { int li = int(clamp(floor(vPbr.x + 0.5), 0.0, 6.0)); totalEmissiveRadiance += diffuseColor.rgb * (li == 0 ? uL[0] : li == 1 ? uL[1] : li == 2 ? uL[2] : li == 3 ? uL[3] : li == 4 ? uL[4] : li == 5 ? uL[5] : uL[6]); }')
       .replace('#include <lights_fragment_maps>', YER_GOLGESI);
   };
-  mat.customProgramCacheKey = () => 'agrida-spor-pbr-v1';
+  mat.customProgramCacheKey = () => 'agrida-spor-pbr-v2';
   return mat;
 }
 
@@ -495,23 +500,6 @@ function tekerEkle(ag, { cx = 0, r, en, sol, mobil, sade }) {
   }
 }
 
-// Spor kova koltuk (yan destekli oturak + geriye yatık sırt + tümleşik başlık)
-function sporKoltuk(ag, cx, { yTaban, zSirt }) {
-  const DERI = '#1c1c1f', ICK = '#3a1416';
-  ag.m(M.DERI);
-  ag.kutu(cx - 0.20, cx + 0.20, yTaban + 0.04, yTaban + 0.14, zSirt - 0.02, zSirt + 0.44, DERI);
-  ag.kutu(cx - 0.13, cx + 0.13, yTaban + 0.14, yTaban + 0.16, zSirt + 0.03, zSirt + 0.40, ICK);
-  for (const s of [-1, 1]) ag.kutu(cx + s * 0.14, cx + s * 0.215, yTaban + 0.10, yTaban + 0.23, zSirt, zSirt + 0.44, DERI);
-  const egik = (w, h, d, dx, y0, dz, renk) => {
-    const g = new THREE.BoxGeometry(w, h, d).translate(dx, y0 + h * 0.5, dz).rotateX(-0.2).translate(cx, yTaban + 0.12, zSirt - 0.04);
-    ag.ekle(g, renk);
-  };
-  egik(0.40, 0.62, 0.08, 0, 0, -0.04, DERI);
-  egik(0.26, 0.50, 0.02, 0, 0.04, 0.005, ICK);
-  for (const s of [-1, 1]) egik(0.07, 0.50, 0.15, s * 0.185, 0.02, 0.0, DERI);
-  egik(0.25, 0.20, 0.085, 0, 0.60, -0.045, DERI);
-}
-
 // ---------------------------------------------------------------------------------------------
 // Ana kurucu
 // ---------------------------------------------------------------------------------------------
@@ -530,12 +518,11 @@ export function sporArabaOlustur(sec = {}, bilgi = null) {
 
   // Malzemeler
   const boyaM = boyaMalzemesi(renk);
-  const detayM = detayMalzemesi();
+  const lamba = lambaMalzemesiKur(), detayM = detayMalzemesi(lamba.mat.userData.uL);
   const camM = new THREE.MeshStandardMaterial({
     color: '#0e161c', roughness: 0.04, metalness: 0.2, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide,
   });
   camM.userData.outlineParameters = { visible: false };
-  const lamba = lambaMalzemesiKur();
 
   const boya = new Ag();       // boya (tek çizim): gövde + kapaklar + kamburlar + ayna kabukları
   const ayr = new PbrAg();      // ayrıntı + iç mekân (tek çizim)
@@ -744,7 +731,23 @@ export function sporArabaOlustur(sec = {}, bilgi = null) {
   }
 
   // ---- 10) DIŞ AYNALAR (gövde renkli kabuk + koyu sap + ayna camı) ----
-  for (const s of [1, -1]) {
+  const yanAynalar = [], GOZ = [0.36, 1.04, -0.32];
+  // arac-ortak yığınını bu dosyanın ağlarına ekle: hedef boya (düz renk), ayrıntı (uv: pürüz, 1 + metallik) ve lambalar (uv: kanal)
+  const yiginAktar = (y, hedef) => {
+    for (let i = 0; i < y.K.length; i++) {
+      const lm = hedef !== boya && y.K[i] > 0, h = lm ? lam : hedef;
+      h.P.push(y.P[i * 3], y.P[i * 3 + 1], y.P[i * 3 + 2]); h.N.push(y.N[i * 3], y.N[i * 3 + 1], y.N[i * 3 + 2]); h.C.push(y.C[i * 3], y.C[i * 3 + 1], y.C[i * 3 + 2]);
+      if (lm) h.U.push(y.K[i] - 1, 0); else if (hedef === boya) { h.U.push(0, 0); h.M.push(0); } else h.U.push(y.R[i * 2], 1 + y.R[i * 2 + 1]);
+    }
+  };
+  if (!sade) { // gerçek aynalar: sürücüye ayarlı cam (arac-ayna.js), ince ayak
+    const yB = new IcYigin().ayar('#ffffff', [0, 0]), yA = new IcYigin();
+    for (const s of [1, -1]) {
+      const zC = aynaZ(GOZ, 0.955, 41), kx = kontrolNoktalari(zC + 0.13)[5];
+      yanAynalar.push(yanAynaKur({ boya: yB, ayr: yA, s, c: [s * 0.955, 0.985, zC], kok: [s * (kx[0] - 0.01), kx[1] - 0.006, zC + 0.13], goz: GOZ, w: 0.164, h: 0.090, kose: 0.72, derin: 0.10, az: mobil }));
+    }
+    yiginAktar(yB, boya); yiginAktar(yA, ayr);
+  } else for (const s of [1, -1]) {
     const hx = s * 0.975, hy = 0.965, hz = 0.55;
     const kabuk = new THREE.SphereGeometry(1, mobil || sade ? 10 : 18, mobil || sade ? 6 : 12, 0, Math.PI).scale(0.096, 0.05, 0.088).translate(hx, hy, hz);
     boya.ekle(kabuk, '#ffffff');
@@ -759,13 +762,7 @@ export function sporArabaOlustur(sec = {}, bilgi = null) {
     const nK = mobil ? 6 : 16;
     for (let i = 0; i <= nK; i++) zK.push(ZKA + (ZKO - ZKA) * (i / nK));
     ayr.m(M.DERI);
-    for (const s of [1, -1]) {
-      for (let i = 0; i < nK; i++) {
-        const A = kontrolNoktalari(zK[i])[6], B = kontrolNoktalari(zK[i + 1])[6];
-        const p = (k, z, dy, dx) => [s * (k[0] - dx), k[1] + dy, z];
-        ayr.dortgen(p(A, zK[i], 0, 0.002), p(B, zK[i + 1], 0, 0.002), p(B, zK[i + 1], -0.05, 0.016), p(A, zK[i], -0.05, 0.016), '#1a1a1c');
-        ayr.dortgen(p(A, zK[i], -0.05, 0.016), p(B, zK[i + 1], -0.05, 0.016), [s * (B[0] - 0.02), 0.22, zK[i + 1]], [s * (A[0] - 0.02), 0.22, zK[i]], '#1f2024');
-      }
+    for (const s of [1, -1]) { // kapı döşemesi arac-ic-kur.js'te
       // Kapı üstü deri kenar şeridi
       const kenar = zK.map((z) => { const k = kontrolNoktalari(z)[6]; return [s * (k[0] - 0.004), k[1] - 0.004, z]; });
       if (ince) for (let i = 0; i < kenar.length - 1; i++) ayr.boru(kenar[i], kenar[i + 1], 0.013, '#151517', 6);
@@ -783,8 +780,6 @@ export function sporArabaOlustur(sec = {}, bilgi = null) {
       ayr.dortgen([a[0], 0.2, a[2]], [b[0], 0.2, b[2]], b, a, '#18181a');
       if (ince) ayr.boru(a, b, 0.013, '#151517', 6);
     }
-    // Ön bölme (torpido altında; boya iç yüzü görünmez)
-    ayr.dortgen([0.66, 0.2, ZKO - 0.004], [-0.66, 0.2, ZKO - 0.004], [-0.66, ustY(ZKO, 0.66) - 0.01, ZKO - 0.004], [0.66, ustY(ZKO, 0.66) - 0.01, ZKO - 0.004], '#16171a', true);
   }
 
   // ---- 12) FREN KALİPERLERİ (dönmez; disk arkasında) ----
@@ -800,7 +795,31 @@ export function sporArabaOlustur(sec = {}, bilgi = null) {
 
   // ---- 13) İÇ MEKÂN (torpido, kadranlar, sürücü, direksiyon, eller; tavan yok) + spor koltuklar ----
   ayr.m(null);
-  const icSon = aracIciKur(grup, korunan, ayr, lam, detayM, lamba.mat, {
+  let icm = null;
+  if (!sade) {
+    const ic = icYiginHazirla(new IcYigin()), ek = new IcYigin(), kY = (z) => kontrolNoktalari(Math.max(ZKA, Math.min(ZKO, z)))[6];
+    const KIRMIZI = '#4c1518', DELIKLI = [M.DERI, MALZ.DELIKLI_DERI], FIRCA = ['#3b3b3d', [0.34, 0.85], MALZ.METAL];
+    icm = icMekanKur({
+      sec, mobil, az: mobil, grup, korunan, ic, ayr: ek, ayrM: detayM, lamba, ad: 'spor', yanAynalar,
+      cfg: {
+        goz: GOZ, yTaban: 0.20, zCamAlt: ZKO, camTabanY: (x) => ustY(ZKO + 0.012, Math.min(Math.abs(x), 0.66)) + 0.002,
+        duvarX: (z) => kY(z)[0] - 0.002, yBel: (z) => kY(z)[1] - 0.004, zKapiArka: ZKA + 0.012, zZeminArka: ZKA + 0.002,
+        yTavan: 1.14, zOnCamUst: 0.19, onCamY: (z) => 1.135 - (Math.max(0.20, Math.min(ZKO, z)) - 0.20) / (ZKO - 0.20) * 0.30, ustuAcik: true, kemerYok: true,
+        direksiyonR: 0.176, direksiyonIleri: 0.55, direksiyonAsagi: 0.32, kolonEgim: 0.42, maxKmh: 320, maxRpm: 9000, koltukGeri: 0.02, sirtBoy: 0.60,
+        tema: { vurgu: '#c8141e', ortam: '#ff3326', dikis: '#b3121b', koltukYan: '#1c1b1b', koltukOrta: KIRMIZI, koltukOrtaMalz: DELIKLI, desen: null, torpido: '#222222', torpidoDeri: true, kumas: KIRMIZI, kapiPanelMalz: M.DERI, sus: FIRCA, konsolUst: FIRCA, kadran: 'spor', kolcak: '#1c1b1b', surusKipi: 'SPOR' },
+      },
+      arka: () => { // koltuk arkası bölmesi: deri kaplı alın, dikişli üst kenar
+        const n = mobil ? 6 : 16, X = kY(ZKA)[0] - 0.002, z = ZKA + 0.006, yU = (x) => ustY(ZKA, Math.min(Math.abs(x), X)) - 0.006;
+        for (let i = 0; i < n; i++) {
+          const xa = X - 2 * X * i / n, xb = X - 2 * X * (i + 1) / n;
+          ic.ayar('#1f1f1f', M.DERI); ic.dortgen([xa, 0.20, z], [xa, yU(xa), z], [xb, yU(xb), z], [xb, 0.20, z], [0, 0, 1]);
+          ic.ayar('#b3121b', M.DERI); if (!mobil) for (let q = 0; q < 4; q++) { const u0 = xa + (xb - xa) * (q + 0.2) / 4, u1 = xa + (xb - xa) * (q + 0.8) / 4; ic.dortgen([u0, yU(u0) - 0.0385, z + 0.0015], [u0, yU(u0) - 0.0365, z + 0.0015], [u1, yU(u1) - 0.0365, z + 0.0015], [u1, yU(u1) - 0.0385, z + 0.0015], [0, 0, 1]); }
+        }
+      },
+    });
+    yiginAktar(ek, ayr);
+  }
+  const icSon = icm ?? aracIciKur(grup, korunan, ayr, lam, detayM, lamba.mat, {
     tur: 'spor',
     goz: [0.36, 1.04, -0.32],
     en: 1.33,
@@ -822,12 +841,6 @@ export function sporArabaOlustur(sec = {}, bilgi = null) {
     koltuklarDisarda: true,
     tavansiz: true,
   }, sec);
-  if (!sade) {
-    const zSirt = -0.32 - 0.16;
-    sporKoltuk(ayr, 0.36, { yTaban: 0.20, zSirt });
-    sporKoltuk(ayr, -0.36, { yTaban: 0.20, zSirt });
-    ayr.m(null);
-  }
 
   // ---- 14) PLAKALAR ----
   const plakaYerleri = [
@@ -851,19 +864,19 @@ export function sporArabaOlustur(sec = {}, bilgi = null) {
   const boyaMesh = new THREE.Mesh(boya.geometri(false, false), boyaM);
   boyaMesh.name = 'govde';
   boyaMesh.castShadow = true; boyaMesh.receiveShadow = true;
+  { const L = lam.P.length / 3; for (let i = 0; i < L; i++) ayr.U.push(lam.U[i * 2], -5); for (const k of ['P', 'N', 'C', 'M']) for (const v of lam[k]) ayr[k].push(v); } // lambalar ayrıntı ağına
   const ayrMesh = new THREE.Mesh(ayr.geometri(true, true), detayM);
   ayrMesh.name = 'ayrinti';
   ayrMesh.castShadow = !sade || !mobil; ayrMesh.receiveShadow = true;
-  const lamMesh = new THREE.Mesh(lam.geometri(true, true), lamba.mat);
-  lamMesh.name = 'lambalar';
-  grup.add(boyaMesh, ayrMesh, lamMesh);
+  grup.add(boyaMesh, ayrMesh);
   if (!sade) {
     const camMesh = new THREE.Mesh(cam.geometri(false, false), camM);
     camMesh.name = 'on_cam';
     camMesh.renderOrder = 2;
     grup.add(camMesh);
   }
-  ortamBagla(boyaMesh, [[boyaM, 0.55], [detayM, 0.6], [camM, 1.0]]);
+  icm?.bitir([boya.P, ayr.P]);
+  ortamBagla(boyaMesh, [[boyaM, 0.55], [detayM, 0.6], [camM, 1.0], ...(icm?.malzeme ? [[icm.malzeme, 1.0]] : [])]);
 
   // ---- 16) TEKERLER (ön ikisi direksiyon milinde, arka ikisi tek ağ) ----
   const tekerler = [], onlar = [];
@@ -916,6 +929,8 @@ export function sporArabaOlustur(sec = {}, bilgi = null) {
     ibreler: icSon.ibreler,
     kabinGoz: icSon.kabinGoz,
     icGorunum: icSon.icGorunum,
+    kollariGuncelle: icSon.kollariGuncelle,
+    aynalar: icm?.aynalar ?? null,
     farNoktalari,
     stopNoktalari,
     surusAyar: { ...(bilgi?.surusAyar ?? SPOR_SURUS) },

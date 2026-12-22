@@ -13,9 +13,10 @@
 // Sözleşme: kesifAraciOlustur ile aynı + onCam (ön cam düzlemi: cam-camur.js bunu okur), karSurusAyarla(teker, sicrama).
 import * as THREE from './lib/three.module.js';
 import { toCreasedNormals } from './lib/jsm/utils/BufferGeometryUtils.js';
-import { C, aracIciKur, lambaMalzemesiKur, Ag } from './arac-ic.js';
+import { C, lambaMalzemesiKur, MALZ } from './arac-ic.js';
 import { M, K, Yigin, ayrintiMalzemesi, plakaYedekMalzeme, yerYansimasi, yumusak } from './arac-ortak.js';
-import { kokpitKur } from './arac-kokpit.js';
+import { icMekanKur, icYiginHazirla, arkaSiraKur } from './arac-ic-kur.js';
+import { KABIN_TON } from './kabin-isik.js';
 import { doku } from './varlik.js';
 import { havaOrtamBagla } from './arac-ortam.js';
 import {
@@ -191,11 +192,13 @@ if (vDis > 1.5) {
   // koltukları, direksiyonun alt yarısını ve torpidonun altını kesiyordu
   if (nK.y < -0.5 && y < ${f(BEL + 0.02)}) camYeri = true;
   if (camYeri) discard;
+  if (uKabinIc > 0.5) diffuseColor.rgb = vec3(0.175, 0.166, 0.150); // kabinden: direk ve çerçeve döşemesi (kumaş)
 } else if (vDis > 0.5 && uKabinIc > 0.5 && abs(vKP.x) < ${f(kabinKutu.x)} && vKP.y > ${f(kabinKutu.y0)} && vKP.y < ${f(kabinKutu.y1)} && vKP.z > ${f(kabinKutu.z0)} && vKP.z < ${f(kabinKutu.z1)}) discard;`)
-        .replace('#include <common>', '#include <common>\nuniform float uKabinIc;');
-      sh.uniforms.uKabinIc = uKabinIc;
+        .replace('#include <common>', '#include <common>\nuniform float uKabinIc, uKNotr, uKPoz;')
+        .replace('#include <tonemapping_fragment>', KABIN_TON.replace('uKNotr', '( uKNotr * uKabinIc * step( 1.5, vDis ) )')); // kabin çerçevesi iç döşemeyle aynı tonda
+      sh.uniforms.uKabinIc = uKabinIc; sh.uniforms.uKNotr = icm.uIsik.uKNotr; sh.uniforms.uKPoz = icm.uIsik.uKPoz;
     };
-    ayrM.customProgramCacheKey = () => 'agrida-kesif2-ayrinti-v4|' + kabinKutu.z1.toFixed(4);
+    ayrM.customProgramCacheKey = () => 'agrida-kesif2-ayrinti-v5|' + kabinKutu.z1.toFixed(4);
   }
   // Ayna gibi yüzeylerde (krom, pürüz < 0,1) ortam yansıması yer kısmasına uğramaz: aynalar arkadaki ufku, yeri ve göğü
   // olduğu gibi gösterir (öbür yüzeylerde yer yansıması kısık kalır)
@@ -225,7 +228,7 @@ if (vDis > 1.5) {
   doku('lastik_dis_renk').then((t) => { if (t) U.uLastikRenk.value = t; });
   doku('lastik_dis_normal', { renk: false }).then((t) => { if (t) U.uLastikNormal.value = t; });
 
-  const boya = new Yigin(), ayr = new Yigin(), ic = new Yigin(), cam = [];
+  const boya = new Yigin(), ayr = new Yigin(), ic = icYiginHazirla(new Yigin()), cam = [], yanAynalar = [];
   ayr.ince = ic.ince = !az;
   boya.ayar('#ffffff', [0, 0]);
   const camDortgen = (a, b, c, d, n, rgba) => { for (const p of [a, b, c, a, c, d]) cam.push({ p, n, c: rgba }); };
@@ -349,6 +352,7 @@ if (vDis > 1.5) {
         ayr.yKutu(0, 0, -0.052, 0.225, 0.168, 0.10, 0.04, az ? 1 : 3, aM);
         ayr.yKutu(s * (GX + 0.008), 1.34, 0.85, 0.022, 0.075, 0.12, 0.008, 1);
         ayr.boru([s * 0.895, 1.338, 0.845], [s * 0.985, 1.37, 0.79], 0.024, az ? 5 : 8);
+        yanAynalar.push({ c: new THREE.Vector3(0, 0, 0.0042).applyMatrix4(aM), u: new THREE.Vector3().setFromMatrixColumn(aM, 0), v: new THREE.Vector3().setFromMatrixColumn(aM, 1), n: new THREE.Vector3().setFromMatrixColumn(aM, 2), w: 0.192, h: 0.134, kose: 0.36, disbukey: 1.7 }); // gerçek ayna (arac-ayna.js)
         ayr.ayar('#a9b8c6', M.KROM);
         ayr.geo(yuvarlakPlaka(0.198, 0.14, 0.03, 0.004, az ? 3 : 6).translate(0, 0, -0.001), aM);
         ayr.ayar('#ffa31a', M.LENS, s > 0 ? K.SOL : K.SAG);
@@ -622,12 +626,14 @@ if (vDis > 1.5) {
   // ============================ 9) İÇ MEKÂN (temiz malzeme, disMi = 0) ============================
   const yTaban = 0.54;
   const korunan = new Set();
-  const icAg = new Ag(), lamAg = new Ag();
   const camYuksek = (z) => { const s = (CAM_TABAN.x - z) / -CAM_YON.x; return CAM_TABAN.y + CAM_YON.y * Math.max(0, Math.min(CAM_BOY, s)); };
-  const kok = kokpitKur({
-    ic, grup, korunan, mobil, az,
+  // iç dikiz aynası: çerçevesiz, ön camın tepesinde (9b'de çizilir); gerçek görüntüsü arac-ayna.js'ten
+  const icAynaM = aynaMatrisi(new THREE.Vector3(0.0, 1.84 - 0.118, Z_CAM_UST - 0.085), new THREE.Vector3(...GOZ), new THREE.Vector3(0, -0.05, -1));
+  const icAynaTanim = { c: new THREE.Vector3(0, 0, 0.0022).applyMatrix4(icAynaM), u: new THREE.Vector3().setFromMatrixColumn(icAynaM, 0), v: new THREE.Vector3().setFromMatrixColumn(icAynaM, 1), n: new THREE.Vector3().setFromMatrixColumn(icAynaM, 2), w: 0.264, h: 0.068, kose: 0.36 };
+  const icm = icMekanKur({
+    sec: { mobil }, mobil, az, grup, korunan, ic, ayr: ic, ayrM: temizIcM, lamba, uSabit, ad: 'kesif', tur: 'suv', yanAynalar,
     cfg: {
-      goz: GOZ, yTaban, zCamAlt: Z_CAM_ON,
+      goz: GOZ, yTaban, zCamAlt: Z_CAM_ON, icAynaDisi: icAynaTanim,
       camTabanY: () => BEL,
       duvarX: (z, y) => (y <= BEL - 0.005 ? GX - 0.045 : kabinX(y) - 0.035),
       yBel: () => BEL,
@@ -638,33 +644,21 @@ if (vDis > 1.5) {
       direksiyonR: 0.19, direksiyonIleri: 0.56, direksiyonAsagi: 0.36, kolonEgim: 0.34,
       maxKmh: 180, maxRpm: 5000, torpidoAsagi: 0.28, torpidoDerin: 0.16,
       onCamY: (z) => camYuksek(z) - 0.014,
-      aynaYok: true, // iç dikiz aynası aşağıda (9b): arkayı gösterecek açıda, çerçevesiz
+      tutamakYok: true, aynaYok: true, // iç dikiz aynası aşağıda (9b): arkayı gösterecek açıda, çerçevesiz
       // geniş panoramik ekran: 12,3" gösterge + 14,6" orta ekran tek cam panelde (siperliksiz), orta ekran sürücüye dönük
       ekran: { gW: 0.31, gH: 0.116, gY: -0.022, oW: 0.37, oH: 0.208, oX: -0.002, oY: 0.014, oZ: -0.05, oDon: 0.5, siperlikYok: true },
       tema: {
-        vurgu: '#c85a1e', ortam: '#ff9e44', dikis: '#c85a1e', koltukYan: '#2b2825', koltukOrta: '#3b352f', desen: '#2f2a25',
-        tavan: '#bdb8ae', torpido: '#212224', kumas: '#2d2a27', duzTaban: false, surusKipi: '4x4 ARAZI', ekranVurgu: '#e07828',
+        vurgu: '#c85a1e', ortam: '#ff9e44', dikis: '#c85a1e', koltukYan: '#2b2825', koltukOrta: '#4a4036', koltukOrtaMalz: [M.DERI, MALZ.DELIKLI_DERI], desen: null,
+        tavan: '#b5b0a6', torpido: '#262524', torpidoOrta: '#242322', torpidoAlt: '#222120', torpidoDeri: true, kumas: '#4a4036', kapiPanelMalz: M.DERI, sus: ['#4a4b4d', [0.36, 0.85], MALZ.METAL], duzTaban: false, surusKipi: '4x4 ARAZI', ekranVurgu: '#e07828',
       },
     },
   });
+  const kok = icm.kok;
   if (kok?.olcu) kabinKutu.z1 = kok.olcu.zL + 0.35; // ön taban perdesinin (zL + 0,345) hemen önü
   kabinKutu.y0 = yTaban - 0.03;
-  const icSon = aracIciKur(grup, korunan, icAg, lamAg, temizIcM, lamba.mat, {
-    tur: 'suv', goz: GOZ, en: 1.62, yTaban, yCamAlt: BEL, yTavan: 1.84, zOnCamAlt: Z_CAM_ON, zOnCamUst: Z_CAM_UST,
-    direksiyonR: 0.19, direksiyonIleri: 0.56, direksiyonAsagi: 0.36, kolonEgim: 0.34, maxKmh: 180, maxRpm: 5000,
-    yalnizSurucu: true, ibreler: kok?.ibreler, icGorunum: kok?.icGorunum, koltuklarDisarda: true, tavansiz: true,
-  }, { mobil });
-  kok.direksiyonuGiydir(icSon.direksiyon);
-  ic.agAktar(icAg);
-  ic.agAktar(lamAg, { lamba: true, malzeme: M.LENS });
+  const icSon = icm;
   {
-    const zR = -0.68, yR = yTaban + 0.07, sg = az ? 1 : 2;
-    ic.ayar('#2b2825', M.DERI);
-    ic.yKutu(0, yR + 0.13, zR + 0.04, 1.38, 0.16, 0.50, 0.04, sg);
-    const egim = new THREE.Matrix4().makeRotationX(-0.20);
-    const mS = (dx, dy, dz) => new THREE.Matrix4().makeTranslation(dx, yR + 0.21, zR - 0.21).multiply(egim).multiply(new THREE.Matrix4().makeTranslation(0, dy, dz));
-    ic.yKutu(0, 0, 0, 1.38, 0.56, 0.11, 0.04, sg, mS(0, 0.27, 0));
-    for (const xh of [0.44, 0, -0.44]) ic.yKutu(0, 0, 0, 0.24, 0.13, 0.09, 0.03, sg, new THREE.Matrix4().makeTranslation(xh, 0, 0).multiply(mS(0, 0.64, -0.01)));
+    arkaSiraKur(ic, { y: yTaban + 0.10, z: -0.86, hw: 0.70, hwSirt: 0.70, sirtBoy: 0.60, egim: -0.22, az, renk: '#2b2825', orta: '#4a4036', dikis: '#c85a1e', ortaMalz: [M.DERI, MALZ.DELIKLI_DERI], basliklar: [0.44, 0, -0.44], x0: 0.42 });
     ic.ayar('#201f1d', M.HALI);
     ic.kutu(-0.81, 0.81, yTaban + 0.08, yTaban + 0.11, -2.09, -0.92); // bagaj tabanı yan panellerin altına kadar (arada yer görünmesin)
     ic.ayar('#1f2022', M.PLASTIK);
@@ -807,10 +801,10 @@ if (vDis > 1.5) {
 
   const govde = new THREE.Mesh(boya.geometri(), boyaM);
   govde.name = 'kesif_govde'; govde.castShadow = true; govde.receiveShadow = true;
-  const nDis = ayr.P.length / 3, nIc = ic.P.length / 3;
-  const birlesik = new Yigin(); birlesik.ekle(ayr); birlesik.ekle(ic);
+  const nDis = ayr.P.length / 3;
+  const birlesik = new Yigin(); birlesik.ekle(ayr); // iç mekân ayrı çizim (kesif_ic): fotoğraf malzemesi ve kabin ışığı
   const ayrGeo = birlesik.geometri();
-  const disDizi = new Float32Array(nDis + nIc); disDizi.fill(1.0, 0, nDis); disDizi.fill(2.0, kabinAralik[0], kabinAralik[1]);
+  const disDizi = new Float32Array(nDis); disDizi.fill(1.0, 0, nDis); disDizi.fill(2.0, kabinAralik[0], kabinAralik[1]);
   ayrGeo.setAttribute('disMi', new THREE.BufferAttribute(disDizi, 1));
   const ayrMesh = new THREE.Mesh(ayrGeo, ayrM);
   ayrMesh.name = 'kesif_ayrinti'; ayrMesh.castShadow = !mobil; ayrMesh.receiveShadow = true;
@@ -827,8 +821,9 @@ if (vDis > 1.5) {
   const camMesh = new THREE.Mesh(camGeo, camM); camMesh.name = 'kesif_cam'; camMesh.renderOrder = 2;
   const plakaMesh = new THREE.Mesh(plakaGeo, plakaMalz(plaka)); plakaMesh.name = 'kesif_plaka';
   grup.add(govde, ayrMesh, camMesh, plakaMesh, tekerIM, silecekIM);
+  icm.bitir([boya.P, ayr.P]);
   // ortam: [malzeme, güç (stüdyo/garaj: sahnenin ortamı), güç (oyunda: açık hava ortamı, gerçek parlaklıkta)]
-  havaOrtamBagla(govde, [[boyaM, 0.95, 1.0], [ayrM, 1.0, 2.2], [temizIcM, 0.9, 1.0], [silecekM, 0.9, 1.0], [camM, 2.2, 2.4], [tekerM, 0.85, 2.4]], { mobil, uHava: U.uOrtamHava });
+  havaOrtamBagla(govde, [[boyaM, 0.95, 1.0], [ayrM, 1.0, 2.2], [temizIcM, 0.9, 1.0], [icm.malzeme, 1.0, 1.0], [silecekM, 0.9, 1.0], [camM, 2.2, 2.4], [tekerM, 0.85, 2.4]], { mobil, uHava: U.uOrtamHava });
 
   lamba.guncelle({});
   const donusAci = [0, 0, 0, 0];
@@ -837,7 +832,7 @@ if (vDis > 1.5) {
     ledBarNokta, ledBarAyarla(acik, guc = 1) { U.uLedBar.value = acik ? 2.6 * guc : 0; }, // tavan LED barı (ayrı tuş: kipler/arazi.js)
     // ön cam düzlemi (cam-camur.js): taban noktası (y, z), cam boyunca yukarı (dy, dz), dış normal (ny, nz)
     onCam: { taban: [CAM_TABAN.y, CAM_TABAN.x], yukari: [CAM_YON.y, CAM_YON.x], normal: [CAM_N.y, CAM_N.x], boy: CAM_BOY },
-    direksiyon: icSon.direksiyon, ibreler: icSon.ibreler, kollariGuncelle: icSon.kollariGuncelle,
+    direksiyon: icSon.direksiyon, ibreler: icSon.ibreler, kollariGuncelle: icSon.kollariGuncelle, aynalar: icm.aynalar,
     lambalar(durum) { lamba.guncelle(durum); },
     renkAyarla(css) { if (css) boyaM.color.copy(C(css)); },
     tekerlerAyarla(ytler, dAci, dir = 0, dirSimit = 0) {
