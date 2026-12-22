@@ -34,7 +34,7 @@ const BOYA_GLSL = `vec3 tarlaBoya(vec3 taban, vec2 p, float m, float px, float z
   float iz = smoothstep(0.42, 0.16, abs(abs(fract(t.w / 13.0) - 0.5) * 13.0 - 0.9)) * (1.0 - smoothstep(0.25, 1.1, px)); // traktör izi
   float gecis = 1.0 + 0.07 * sin(t.w * 1.05) * orta;
   vec3 toprak = mix(vec3(0.098, 0.066, 0.043), vec3(0.205, 0.146, 0.098), sira * 0.62 + n3 * 0.2 * yakin + n1 * 0.3) * mix(vec3(1.0), vec3(1.22, 1.2, 1.16), step(uMevsimT, 1.5));
-  vec3 aniz = mix(vec3(0.34, 0.262, 0.135), vec3(0.56, 0.455, 0.255), 0.2 + 0.3 * n1 + 0.28 * sira + 0.22 * n2) * mix(vec3(1.0), vec3(0.8, 0.82, 0.88), soluk);
+  vec3 aniz = mix(vec3(0.31, 0.238, 0.12), vec3(0.52, 0.418, 0.228), 0.2 + 0.3 * n1 + 0.28 * sira + 0.22 * n2) * mix(vec3(1.0), vec3(0.8, 0.82, 0.88), soluk);
   vec3 r;
   if (t.x < 0.5) r = toprak;
   else if (t.x < 1.5) r = aniz;
@@ -45,10 +45,13 @@ const BOYA_GLSL = `vec3 tarlaBoya(vec3 taban, vec2 p, float m, float px, float z
   else r = mix(toprak, vec3(0.135, 0.235, 0.055), 0.32 + 0.4 * sira * yakin);
   if (t.x > 1.5 && t.x < 4.5) r = mix(r, toprak, iz * 0.7); else r *= 1.0 - 0.14 * iz;
   r *= ton * gecis;
-  if (uMevsimT < 0.5 && px < 0.3 && t.x > 1.5) { float g = step(0.978, tvH(floor(p * 2.3))) * smoothstep(0.52, 0.72, tvN(p * 0.05 + 11.0)) * (1.0 - smoothstep(0.1, 0.3, px)); r = mix(r, vec3(0.56, 0.028, 0.014), g * step(length(fract(p * 2.3) - 0.5), 0.3)); } // gelincik
+  if (px < 0.07) r *= 1.0 + (tvN(p * 10.0) + tvN(p * 27.0) - 1.0) * (t.x < 0.5 ? 0.62 : 0.5) * (1.0 - smoothstep(0.012, 0.07, px)); // yakında kesek, sap, yaprak kırıntısı
+  if (uMevsimT < 0.5 && px < 0.2 && t.x > 1.5) { float g = step(0.972, tvH(floor(p * 5.0))) * smoothstep(0.52, 0.72, tvN(p * 0.05 + 11.0)) * smoothstep(0.006, 0.016, px) * (1.0 - smoothstep(0.06, 0.2, px)); r = mix(r, vec3(0.56, 0.028, 0.014), g * step(length(fract(p * 5.0) - 0.5), 0.36)); } // uzaktaki gelincik (yakındaki 3B: ekin.js)
   float ic = smoothstep(0.3 - px * 0.5, 1.0 + px * 0.5, t.y); // sınırdaki otlu an
   r = mix(taban * (uMevsimT < 0.5 ? vec3(0.74, 0.92, 0.62) : vec3(0.86, 0.82, 0.72)), r, ic);
-  cikan = m * ic * (t.x < 0.5 ? 0.10 + 0.30 * smoothstep(0.6, 1.0, sira) * yakin : t.x < 1.5 ? 0.10 + 0.34 * smoothstep(0.45, 0.8, n3) * yakin : t.x < 5.5 && t.x > 4.5 ? 0.12 * n2 : 0.05);
+  // kışın karın altından: sürülmüş toprağın karık sırtları, anızın sapları, sınırdaki kuru ot
+  cikan = t.x < 0.5 ? 0.15 + 0.10 * t.z + 0.30 * smoothstep(0.6, 1.0, sira) * yakin : t.x < 1.5 ? 0.24 + 0.12 * t.z + 0.24 * smoothstep(0.45, 0.8, n3) * yakin : t.x > 5.5 ? 0.07 + 0.06 * sira : 0.05 + 0.10 * n2;
+  cikan = m * mix(0.32, cikan * (0.7 + 0.6 * n1), ic);
   return mix(taban, r, m);
 }`;
 
@@ -68,6 +71,6 @@ export function tarlaOrtuBagla(m) {
         ${CAPA}`)
       .replace(KAR, `dkKarM *= 1.0 - tarlaCikan;\n          ${KAR}`);
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'tarlaova1'; };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'tarlaova2'; };
   return m;
 }

@@ -6,12 +6,12 @@ import * as THREE from './lib/three.module.js';
 import { HAVA_U } from './stiller/ortak.js';
 import { TARLA_GLSL, TARLA_U } from './tarla-ortu.js';
 
-const N = 62, ADIM = 0.5, R = (N / 2 - 1) * ADIM, SAP = 10; // 62 × 62 demet, ~15 m yarıçap, demet başına 10 sap
+const N = 56, ADIM = 0.5, R = (N / 2 - 1) * ADIM, SAP = 15; // 56 × 56 demet, ~13,5 m yarıçap, demet başına 15 sap (141 bin üçgen)
 const karma = (i, j, k) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k, 2147483647 - 58); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 export function ekinKur({ durumU, zamanU, kaynak }) {
   const P = [], S = []; // P: x (−1..1 en), y (0..1 boy), z (0 sap, 1 başak) · S: demet içi yer, rastgele, sıra
-  for (let i = 0; i < SAP; i++) { const dx = ((i % 3) - 1) * 0.165 + (karma(i, 1, 7) - 0.5) * 0.05, dz = ((i + 0.5) / SAP - 0.5) * ADIM + (karma(i, 2, 7) - 0.5) * 0.08, r = karma(i, 3, 7); for (const [x, y, b] of [[-1, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0.86, 1], [1, 0.95, 1], [-1, 0.95, 1], [-1, 0.95, 1], [1, 0.95, 1], [0, 1.09, 1]]) { P.push(x, y, b); S.push(dx, dz, r, i / SAP); } }
+  for (let i = 0; i < SAP; i++) { const dx = ((i % 3) - 1) * 0.165 + (karma(i, 1, 7) - 0.5) * 0.05, dz = ((i + 0.5) / SAP - 0.5) * ADIM + (karma(i, 2, 7) - 0.5) * 0.08, r = karma(i, 3, 7); for (const [x, y, b] of [[-1, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0.84, 1], [1, 0.91, 1], [-1, 0.91, 1], [-1, 0.91, 1], [1, 0.91, 1], [0, 1.1, 1]]) { P.push(x, y, b); S.push(dx, dz, r, i / SAP); } }
   const g = new THREE.InstancedBufferGeometry(), M = N * N, yer = new Float32Array(M * 4), uv = new Float32Array(M * 3), WX = new Float64Array(M), WY = new Float64Array(M), WZ = new Float64Array(M), HI = new Int32Array(M).fill(1e9), HJ = new Int32Array(M).fill(1e9);
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aSap', new THREE.Float32BufferAttribute(S, 4)); const aY = new THREE.InstancedBufferAttribute(yer, 4).setUsage(THREE.DynamicDrawUsage), aU = new THREE.InstancedBufferAttribute(uv, 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iYer', aY); g.setAttribute('iUv', aU); g.instanceCount = M;
   const U = { uDurum: durumU, uZaman: zamanU, uHavaKar: HAVA_U.kar, uMevsimT: TARLA_U.mevsim, uArac: { value: new THREE.Vector4(1e6, 1e6, 0, 1) }, uAracB: { value: new THREE.Vector2(1, 1) } };
@@ -24,7 +24,7 @@ uniform sampler2D uDurum; uniform float uZaman; uniform float uHavaKar; uniform 
 varying vec3 vEk;
 ${TARLA_GLSL}`)
       .replace('#include <beginnormal_vertex>', `vec2 ekK = modelMatrix[3].xz, ekP = iYer.xz + aSap.xy, ekV = cameraPosition.xz - ekK - ekP; float ekD = length(ekV); ekV /= max(ekD, 0.001);
-vec3 objectNormal = normalize(vec3(ekV.x * 0.45, 1.0, ekV.y * 0.45));`)
+vec3 objectNormal = normalize(vec3(ekV.x * 0.08, 1.0, ekV.y * 0.08)); // zeminle aynı ışık: demet yandan bakınca kararmasın`)
       .replace('#include <begin_vertex>', `float r1 = aSap.z, r2 = iYer.w, r3 = fract(r1 * 7.31 + r2 * 13.7), h = position.y, bas = position.z, boy = 0.0, g01 = 0.0, tur = -1.0, en = 1.0, basE = 0.0;
 if (iUv.z > 1.5) { // ova
   vec4 t = tarlaParca(ekK + ekP); if (t.y > 0.75) { tur = t.x; boy = tur < 0.5 ? 0.0 : tur < 1.5 ? 0.15 : tur < 2.5 ? 0.56 : tur < 3.5 ? 0.80 : tur < 4.5 ? 0.30 : tur < 5.5 ? step(0.72, r3) * 0.26 : 0.10; g01 = tur < 1.5 ? 0.0 : tur < 2.5 ? 0.5 : tur < 3.5 ? 1.0 : 0.05; } else { tur = 5.0; boy = step(0.55, r3) * 0.24; }
@@ -35,19 +35,19 @@ float sari = tur > 0.5 && tur < 1.5 ? 1.0 : smoothstep(0.58, 0.92, g01), gelinci
 basE = tur > 1.5 && tur < 3.5 ? smoothstep(0.35, 0.55, g01) : 0.0; en = tur > 3.5 && tur < 4.5 ? 2.6 : tur > 5.5 ? 1.5 : tur > 4.5 ? 1.2 : 1.0;
 boy *= (0.78 + 0.4 * r1) * (0.92 + 0.16 * r2) * (1.0 - smoothstep(${(R * 0.7).toFixed(2)}, ${(R * 0.99).toFixed(2)}, ekD)) * smoothstep(0.25, 0.7, ekD);
 float ekKar = smoothstep(0.08, 0.7, uHavaKar); boy *= mix(1.0, tur > 0.5 && tur < 1.5 ? 0.85 : tur > 4.5 && tur < 5.5 ? 0.8 : tur > 5.5 ? 0.35 : 0.45, ekKar);
-if (gelincik > 0.5) { boy = max(boy * 1.08, 0.3); basE = 2.4; }
+if (gelincik > 0.5) { boy = max(boy * 1.08, 0.3); basE = 4.2; }
 vec2 ekA = ekK + ekP - uArac.xy; ekA = vec2(ekA.x * uArac.w - ekA.y * uArac.z, ekA.x * uArac.z + ekA.y * uArac.w); if (abs(ekA.x) < uAracB.x && abs(ekA.y) < uAracB.y) boy *= 0.16; // aracın, ayağın altında yatar
 float ekR = r3 * 6.2832; vec2 ekE = vec2(cos(ekR), sin(ekR)) * 0.17 * boy, ekW = vec2(0.83, 0.56) * (0.035 + 0.075 * (sin((ekK.x + ekP.x) * 0.28 + (ekK.y + ekP.y) * 0.19 + uZaman * 2.4) * 0.6 + sin(uZaman * 5.1 + r3 * 9.0) * 0.25)) * boy * 1.6;
-float ekG = bas > 0.5 ? 0.0105 * basE : 0.0052 * en; ekG *= (1.0 + 0.13 * ekD) * step(0.004, boy);
+float ekG = bas > 0.5 ? 0.0078 * basE : 0.0050 * en; ekG *= (1.0 + 0.10 * ekD) * step(0.004, boy);
 vec2 ekO = ekP + (ekE + ekW) * h * h + vec2(ekV.y, -ekV.x) * position.x * ekG;
 vec3 transformed = vec3(ekO.x, iYer.y + boy * (bas > 0.5 && basE < 0.01 ? 1.0 : h) * (1.0 - 0.06 * h * h) - 0.01, ekO.y);
-vec3 cY = mix(vec3(0.045, 0.10, 0.018), vec3(0.19, 0.32, 0.075), h), cS = mix(vec3(0.24, 0.155, 0.05), vec3(0.70, 0.505, 0.19), h), cA = mix(vec3(0.22, 0.155, 0.07), vec3(0.60, 0.48, 0.265), h) * (uMevsimT > 1.5 ? vec3(0.84, 0.85, 0.9) : vec3(1.0));
+vec3 cY = mix(vec3(0.075, 0.150, 0.030), vec3(0.20, 0.335, 0.08), h), cS = mix(vec3(0.40, 0.275, 0.09), vec3(0.71, 0.515, 0.195), h), cA = mix(vec3(0.33, 0.25, 0.125), vec3(0.62, 0.50, 0.28), h) * (uMevsimT > 1.5 ? vec3(0.84, 0.85, 0.9) : vec3(1.0));
 if (tur > 3.5 && tur < 4.5) cY *= vec3(0.62, 0.72, 0.68); if (tur > 4.5 && tur < 5.5) cY = uMevsimT < 0.5 ? cY : cA * 0.85;
 vEk = tur > 0.5 && tur < 1.5 ? cA : mix(cY, cS, sari); if (bas > 0.5) vEk = mix(vec3(0.27, 0.38, 0.12), vec3(0.80, 0.575, 0.215), sari); if (gelincik > 0.5 && bas > 0.5) vEk = vec3(0.68, 0.035, 0.016);
-vEk *= 0.8 + 0.4 * fract(r3 * 5.7); vEk = mix(vEk, vec3(0.78, 0.81, 0.86), ekKar * (bas > 0.5 ? 0.5 : 0.22));`);
+vEk *= 0.74 + 0.5 * fract(r3 * 5.7); vEk = mix(vEk, vec3(0.78, 0.81, 0.86), ekKar * (bas > 0.5 ? 0.5 : 0.22));`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEk;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vEk;');
   };
-  m.customProgramCacheKey = () => 'ekin1';
+  m.customProgramCacheKey = () => 'ekin2';
   const mesh = new THREE.Mesh(g, m); mesh.name = 'tarla_ekin'; mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = false; mesh.visible = false;
   let kx = NaN, kz = NaN, dolu = 0;
   const kok = (x, z) => { kx = Math.round(x / 64) * 64; kz = Math.round(z / 64) * 64; mesh.position.set(kx, 0, kz); for (let q = 0; q < M; q++) { yer[q * 4] = WX[q] - kx; yer[q * 4 + 2] = WZ[q] - kz; } aY.clearUpdateRanges(); aY.needsUpdate = true; };
