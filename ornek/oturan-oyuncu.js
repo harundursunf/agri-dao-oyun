@@ -42,8 +42,9 @@ function oturusOlcu(P, oturakUst, oturakEn, arkaY0, arkaY1) {
   return { ayak, arka, kalca };
 }
 
-// Canlı oturan (Apo): kalça eklemi oturağın hemen üstüne, sırt arkalığın önüne. Sırt yalnız gövde kemiklerine bağlı köşelerden
-// ölçülür (oturusOlcu dirseği sırt, pantolonun sarkmasını oturak teması sayabiliyor: Tripo Apo 20 cm yukarıda duruyordu).
+// GLB karakter: kalça eklemi oturağın hemen üstüne, sırt arkalığın önüne. Sırt yalnız gövde kemiklerine bağlı köşelerden
+// ölçülür (oturusOlcu dirseği sırt, pantolonun sarkmasını oturak teması sayabiliyor: Tripo modelleri 6–20 cm yukarıda duruyordu).
+// Deneme: araclar/oturus-dene.mjs
 const KALCA_UST = 0.09;
 function sirtOlc(model, ust, y0, y1) {
   const ters = new THREE.Matrix4().copy(ust.matrixWorld).invert(), z = [];
@@ -59,8 +60,26 @@ function sirtOlc(model, ust, y0, y1) {
   });
   return z.length ? Math.min(...z) : Infinity;
 }
+// ayakkabı tabanı (ust yerelinde): en alt yükseklik ve topuktan ayak ucuna eğim açısı (+: ayak ucu yukarıda)
+function tabanOlc(model, ust) {
+  const ters = new THREE.Matrix4().copy(ust.matrixWorld).invert(), P = [];
+  model.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    const { position, skinIndex, skinWeight } = o.geometry.attributes, ayak = o.skeleton.bones.map((b) => /^(foot|ball)_/.test(b.name));
+    for (let i = 0; i < position.count; i++) {
+      let w = 0; for (let k = 0; k < 4; k++) if (ayak[skinIndex.getComponent(i, k)]) w += skinWeight.getComponent(i, k);
+      if (w > 0.6) { o.getVertexPosition(i, _v).applyMatrix4(o.matrixWorld).applyMatrix4(ters); P.push([_v.y, _v.z]); }
+    }
+  });
+  if (!P.length) return null;
+  const alt = P.reduce((m, p) => Math.min(m, p[0]), Infinity), T = P.filter((p) => p[0] < alt + 0.06); // paça ve bilek ölçüyü şaşırtmasın
+  let z0 = Infinity, z1 = -Infinity; for (const [, z] of T) { z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  const dilim = (a, b) => { let en = [Infinity, 0]; for (const p of T) { const t = (p[1] - z0) / (z1 - z0 || 1); if (t >= a && t <= b && p[0] < en[0]) en = p; } return en; };
+  const topuk = dilim(0, 0.25), uc = dilim(0.65, 0.85);
+  return { y: alt, aci: Number.isFinite(topuk[0] + uc[0]) ? Math.atan2(uc[0] - topuk[0], Math.max(0.08, uc[1] - topuk[1])) : 0 };
+}
 // Oturak tahtasının içine giren kumaş tahtanın üstüne yatırılır (kalça ve uyluk bu karakterde hiç kıpırdamaz, bir kez yeter);
-// ön kenarın önünde yumuşakça bırakılır. Geometri kopyalanır: aynı GLB'nin başka kopyası değişmez.
+// ön kenarın önünde yumuşakça bırakılır. Yalnız konum dizisi yenilenir, öbürleri ortak kalır: aynı GLB'nin başka kopyası değişmez.
 function oturagaYatir(model, ust, oturakUst, oturakEn) {
   const ters = new THREE.Matrix4().copy(ust.matrixWorld).invert(), don = new THREE.Matrix4(), t = new THREE.Matrix4(), p = new THREE.Vector3(), yari = oturakEn / 2;
   model.traverse((o) => {
@@ -80,7 +99,11 @@ function oturagaYatir(model, ust, oturakUst, oturakEn) {
       if (!yeni) { yeni = new Float32Array(g.position.count * 3); for (let k = 0; k < g.position.count; k++) { yeni[k * 3] = g.position.getX(k); yeni[k * 3 + 1] = g.position.getY(k); yeni[k * 3 + 2] = g.position.getZ(k); } }
       _v.toArray(yeni, i * 3);
     }
-    if (yeni) { o.geometry = o.geometry.clone(); o.geometry.setAttribute('position', new THREE.BufferAttribute(yeni, 3)); }
+    if (!yeni) return;
+    const y = new THREE.BufferGeometry(); y.name = o.geometry.name; y.setIndex(o.geometry.index);
+    for (const [ad, a] of Object.entries(g)) y.setAttribute(ad, ad === 'position' ? new THREE.BufferAttribute(yeni, 3) : a);
+    for (const b of o.geometry.groups) y.addGroup(b.start, b.count, b.materialIndex);
+    o.geometry = y;
   });
 }
 
@@ -136,6 +159,10 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
     // parmakların düz hâli (modelin dinlenme duruşu): eller uyluğa yatınca parmaklar bekleme duruşunun kıvrımından buna doğru açılır
     const duzParmak = new Map();
     for (const [ad, b] of Object.entries(kemik)) if (/^(index|middle|ring|pinky|thumb)_0[123]_[lr]$/.test(ad)) duzParmak.set(b, b.quaternion.clone());
+    // ayak kemiğinin eğimi ayakta dururken: otururken de bundan başlanır, sonra taban ölçülüp düzlenir
+    model.updateMatrixWorld(true);
+    const ayakEgim = {};
+    for (const y of ['l', 'r']) if (B(`foot_${y}`) && B(`ball_${y}`)) { const a = yerel(B(`foot_${y}`)), b = yerel(B(`ball_${y}`)); ayakEgim[y] = (b.y - a.y) / (Math.hypot(b.x - a.x, b.z - a.z) || 1); }
     // bekleme duruşunun ilk karesi (kollar aşağıda)
     const bekle = k.klipler.find((c) => c.name === 'bekle') ?? k.klipler[0];
     for (const iz of bekle?.tracks ?? []) {
@@ -149,20 +176,28 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
     model.updateMatrixWorld(true);
     if (B('spine_01')) dunyadaDondur(B('spine_01'), _q.setFromAxisAngle(eksen(1, 0, 0), 0.06));
     model.updateMatrixWorld(true);
+    let ayakY = 0.09; // bileğin yüksekliği; taban yere değecek biçimde düzeltilir (ayakkabı kalınlığı modele göre değişir)
     const bacaklar = () => {
       for (const y of ['l', 'r']) {
         const ust = B(`thigh_${y}`), alt = B(`calf_${y}`), uc = B(`foot_${y}`), parmak = B(`ball_${y}`);
         if (!ust || !alt || !uc) continue;
         const u = yerel(ust), uyluk = u.distanceTo(yerel(alt));
-        ikiKemikIK(ust, alt, uc, dunya(u.x * 1.25, 0.09, u.z + uyluk * (canli ? 1.06 : 1.22)), eksen(0, 0.8, 0.6)); // ayak dizin biraz önünde: diz kalçadan çok yükselmez
-        if (parmak) yonelt(uc, parmak, dunyaKonum(uc).add(eksen(0, -0.22, 1).multiplyScalar(0.12)));
+        ikiKemikIK(ust, alt, uc, dunya(u.x * 1.25, ayakY, u.z + uyluk * 1.06), eksen(0, 0.8, 0.6)); // ayak dizin biraz önünde: diz kalçadan çok yükselmez
+        if (parmak) yonelt(uc, parmak, dunyaKonum(uc).add(eksen(0, ayakEgim[y] ?? -0.22, 1).multiplyScalar(0.12)));
       }
       model.updateMatrixWorld(true);
     };
     bacaklar();
     // gövde ağının köşelerine göre oturağa oturt, bacakları yeniden yere indir
     yerlestirGovde(); bacaklar(); yerlestirGovde(); bacaklar();
-    if (canli) oturagaYatir(model, grup, oturakUst, oturakEn);
+    // taban yere düz bassın: önce eğim, sonra yükseklik
+    let taban = tabanOlc(model, grup);
+    if (taban) {
+      for (const y in ayakEgim) ayakEgim[y] = Math.tan(Math.atan(ayakEgim[y]) - Math.max(-0.35, Math.min(0.35, taban.aci)));
+      bacaklar(); taban = tabanOlc(model, grup);
+      ayakY += Math.max(-0.06, Math.min(0.08, 0.002 - taban.y)); bacaklar();
+    }
+    oturagaYatir(model, grup, oturakUst, oturakEn);
     // eller: avuç uyluğun üstüne yatık; bilek düz, parmaklar dize doğru ve hafif içe, gevşek. Bilek uyluk yüzeyinin ~3 cm üstünde:
     // yüzey ağdan ölçülür (kollar henüz aşağıda, uyluğun üstünde kol köşesi yok), el uyluğa gömülmez, havada da kalmaz.
     const P = koseDizisi(model, grup);
@@ -226,19 +261,11 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
     temel = new Map(Object.values(kemik).map((b) => [b, b.quaternion.clone()]));
   }
   function yerlestirGovde() {
-    if (canli) {
-      const y = (o) => grup.worldToLocal(dunyaKonum(o, new THREE.Vector3())).y;
-      model.position.y += oturakUst + KALCA_UST - (y(B('thigh_l')) + y(B('thigh_r'))) / 2;
-      model.updateMatrixWorld(true);
-      const arka = sirtOlc(model, grup, oturakUst + 0.05, oturakUst + 0.6);
-      if (Number.isFinite(arka)) model.position.z += -oturakEn / 2 + 0.05 - arka;
-      model.updateMatrixWorld(true);
-      return;
-    }
-    // bütün ağlar: MakeHuman'da 'govde' yalnız açıktaki deri (kollar, boyun); kalça ve uyluk 'giysi' ağında
-    const { arka, kalca } = oturusOlcu(koseDizisi(model, grup), oturakUst, oturakEn, oturakUst + 0.05, oturakUst + 0.6);
-    if (Number.isFinite(kalca)) model.position.y += oturakUst + 0.008 - kalca;
-    if (Number.isFinite(arka)) model.position.z += -oturakEn / 2 + 0.035 - arka;
+    const y = (o) => grup.worldToLocal(dunyaKonum(o, new THREE.Vector3())).y;
+    model.position.y += oturakUst + KALCA_UST - (y(B('thigh_l')) + y(B('thigh_r'))) / 2;
+    model.updateMatrixWorld(true);
+    const arka = sirtOlc(model, grup, oturakUst + 0.05, oturakUst + 0.6);
+    if (Number.isFinite(arka)) model.position.z += -oturakEn / 2 + (canli ? 0.05 : 0.04) - arka; // canlı karakter arkaya da yaslanır: pay
     model.updateMatrixWorld(true);
   }
 
