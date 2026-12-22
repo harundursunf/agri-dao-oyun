@@ -12,7 +12,7 @@
 // Refüjlü çift yollar (dosyanın "caddeler" listesi): aşağıda caddeleriKur.
 // Yanlış yerdeki ya da eksik sokaklar ("sokaklar" listesi): aşağıda sokaklariDuzelt.
 // Araçlar: araclar/mahalle-iz.mjs (döndürülmüş uydu görünümü + çizim denetimi).
-export const MAHALLELER = ['ciftepinar', 'agri-caddesi', 'ciftepinar-guney', 'uluyol', 'kockiran', 'yollar']; // yollar.json: parçaya bağlı olmayan yol düzeltmeleri (x, z, dx, dz, g)
+export const MAHALLELER = ['ciftepinar', 'agri-caddesi', 'ciftepinar-guney', 'uluyol', 'kockiran', 'abdigor', 'yollar']; // yollar.json: parçaya bağlı olmayan yol düzeltmeleri (x, z, dx, dz, g)
 
 export function parcaDonusum(parca) {
   const [cx, cz] = parca.merkez, a = (parca.aci * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
@@ -110,7 +110,7 @@ function caddeleriKur(sehir, mahalleler) {
 }
 
 // "sokaklar": [{ eski: [x0, z0, x1, z1] (sehir.json'daki sokağın iki ucu), uc: 'bas' | 'son', sil: o uçtan atılan köşe, tut: önce korunan köşe,
-//   p: [x, z, …] (uçtan içeri yeni köşeler), kol: [caddeye bağlanan p sıraları], g (yalnız yeni kesimin genişliği) }] ya da { yeni: 1, s, g, p, kol }
+//   p: [x, z, …] (uçtan içeri yeni köşeler), kol: [caddeye bağlanan p sıraları], g ve s (yalnız yeni kesimin genişliği ve yüzeyi) }] ya da { yeni: 1, s, g, p, kol }
 //   (haritada hiç olmayan sokak). sabit: 1 → yeri uydudan tam ölçüldü, "yollar" kaydırması bu sokağa uygulanmaz. Uydudaki gerçek yerine taşır; iki sokağın ortak köşesine iki kayıtta da aynı sayı yazılır. caddeleriKur'dan önce.
 function sokaklariDuzelt(sehir, mahalleler) {
   const degisen = [], is = []; // önce bütün sokaklar bulunur (uçlar değişmeden), sonra taşınır
@@ -131,6 +131,7 @@ function sokaklariDuzelt(sehir, mahalleler) {
       } else if (e.g) y.g = e.g;
       if (e.uc === 'son') K.reverse(); y.p = K.flat();
     }
+    if (e.s) yol.s = e.s; // yüzeyi de düzeltilebilir (haritada sokak, gerçekte toprak patika)
     degisen.push(y ?? yol); if (e.sabit) { yol.sabit = 1; if (y) y.sabit = 1; }
     // caddeye bağlanan köşeler caddenin eski koluna da yazılır: caddeleriKur ikisini birlikte yeni kola oturtur
     for (const i of e.kol ?? []) {
@@ -220,7 +221,7 @@ export function mahalleVeriHazirla(sehir, duzen, mahalleler) {
   const sinirlar = mahalleler.find(m => Array.isArray(m?.sinirlar))?.sinirlar;
   if (sinirlar) sehir.mahalleSinirlari = sinirlar;
   const yolSonuc = yollariDuzelt(sehir, mahalleler);
-  const alanlar = [], yeni = [], zeminler = [], agac = [], arac = [], duvar = [], olculu = []; // zemin türü, uydudaki ağaçlar, otoparktaki araçlar (sehir-zemin.js, sokak.js)
+  const alanlar = [], yeni = [], zeminler = [], agac = [], arac = [], duvar = [], olculu = [], mezar = []; // zemin türü, uydudaki ağaçlar, otoparktaki araçlar (sehir-zemin.js, sokak.js)
   for (const m of mahalleler) for (const parca of m?.parcalar ?? []) {
     if (!parca?.merkez || !parca.alan || parca.durum === 'taslak') continue; // taslak: çizimi bitmemiş, oyuna girmez
     const D = parcaDonusum(parca), [u0, v0, u1, v1] = parca.alan;
@@ -230,6 +231,9 @@ export function mahalleVeriHazirla(sehir, duzen, mahalleler) {
     for (const [a0, b0, a1, b1, n, yon] of parca.araclar ?? []) for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : 0.5; arac.push([...D.dunya(a0 + (a1 - a0) * t, b0 + (b1 - b0) * t), ((90 - yon - parca.aci) * Math.PI) / 180]); } // yon: aracın baktığı yer, u ekseninden saat yönünde derece
     if (parca.duvarlar) olculu.push(binaTabani(parca, { p: parca.sinir }, D)); // ağacı uydudan ölçülmüş mahalle: yol boyuna rastgele ağaç dikilmez
     for (const q of parca.duvarlar ?? []) duvar.push(binaTabani(parca, { p: q }, D)); // sokak boyundaki bahçe duvarı (bahce-duvar.js)
+    for (const q of parca.mezarliklar ?? []) { const c = (p) => binaTabani(parca, { p }, D); // mezarlik.js; duvarı bahçe duvarlarıyla aynı ağda
+      for (const p of q.duvar) duvar.push({ p: c(p), tur: ['#b3a78f', '#c9c0ad', 1.65] });
+      mezar.push({ kapi: q.kapi.map(([x, z, dx, dz]) => { const [a, b] = D.dunya(x, z), [e, f] = D.dunya(x + dx, z + dz); return [a, b, e - a, f - b]; }), yapi: (q.yapi ?? []).map(([x, z, r]) => [...D.dunya(x, z), r]), yol: q.yol.map((y) => ({ g: y.g, p: c(y.p) })), bos: (q.bos ?? []).map(c), bolum: q.bolum.map((b) => ({ tur: b.tur, p: c(b.p) })) }); }
     (parca.binalar ?? []).forEach((b, i) => {
       const p = binaZemini(m, parca, b, D);
       if (p.length < 6) return;
@@ -252,7 +256,7 @@ export function mahalleVeriHazirla(sehir, duzen, mahalleler) {
     return false;
   };
   const kalkar = (p) => { if (!p || p.length < 6) return false; const [mx, mz] = merkez(p); return alanlar.some((a) => icindeMi(mx, mz, a)) || ortusur(p); };
-  Object.assign(sehir, { sehirZemin: zeminler, mahalleAgac: agac, otoparkArac: arac, mahalleDuvar: duvar, agacOlculu: olculu });
+  Object.assign(sehir, { sehirZemin: zeminler, mahalleAgac: agac, otoparkArac: arac, mahalleDuvar: duvar, agacOlculu: olculu, mezarliklar: mezar });
   const once = sehir.binalar.length;
   // tarihî kayıtlar (OSM cami, kale…) korunur; ancak çizilmiş bir binayla çakışıyorsa (aynı yapının eski çizimi) kalkar
   sehir.binalar = sehir.binalar.filter((b) => b.ozel || (b.tarihi && !ortusur(b.p)) || !kalkar(b.p));

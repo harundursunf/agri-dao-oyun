@@ -15,7 +15,7 @@ function doku() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
 
-// duvarlar: [[x, z, x, z, …], …]. Döner: { ag, engelMi(x, z), sayi } ya da null
+// duvarlar: [[x, z, x, z, …] ya da { p: [x, z, …], tur: [duvar, harpuşta, yükseklik] } (kapısız, tek tür: mezarlık), …]. Döner: { ag, engelMi(x, z), sayi } ya da null
 export function bahceDuvarKur(duvarlar, zemin, { mobil = false, malzemeYap, binaIcinde = () => false } = {}) {
   if (!duvarlar?.length || typeof document === 'undefined') return null;
   const P = [], N = [], C = [], U = [], I = [], kova = new Map(), H = 8, ADIM = mobil ? 14 : 8, renk = new THREE.Color(); let kapi = 0, boy = 0;
@@ -30,19 +30,19 @@ export function bahceDuvarKur(duvarlar, zemin, { mobil = false, malzemeYap, bina
   };
   const uc = (x, z, tx, tz, kal, y, h, r) => { const k = kal / 2; dort([x + tz * k, y - 0.35, z - tx * k], [x - tz * k, y - 0.35, z + tx * k], [x - tz * k, y + h, z + tx * k], [x + tz * k, y + h, z - tx * k], [-tx, 0, -tz], r, [0.02, 0.51, 0.03, 0.51, 0.03, 0.52, 0.02, 0.52]); };
   const engel = (ax, az, bx, bz) => { for (let i = Math.floor((Math.min(ax, bx) - 0.5) / H); i <= Math.floor((Math.max(ax, bx) + 0.5) / H); i++) for (let j = Math.floor((Math.min(az, bz) - 0.5) / H); j <= Math.floor((Math.max(az, bz) + 0.5) / H); j++) { const a = i * 65536 + j; let l = kova.get(a); if (!l) kova.set(a, (l = [])); l.push(ax, az, bx, bz); } };
-  for (const p of duvarlar) {
+  for (const q of duvarlar) { const p = q.p ?? q, ozel = q.p ? q.tur : null, KAL = ozel ? 0.32 : 0.2;
     const S = [0]; for (let i = 2; i < p.length; i += 2) S.push(S.at(-1) + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1])); const top = S.at(-1), yer = (s) => { let k = 1; while (k < S.length - 1 && S[k] < s) k++; const t = (s - S[k - 1]) / (S[k] - S[k - 1] || 1); return [p[k * 2 - 2] + (p[k * 2] - p[k * 2 - 2]) * t, p[k * 2 - 1] + (p[k * 2 + 1] - p[k * 2 - 1]) * t]; };
     // kapılar: ~28 m'de bir; araları duvar. Duvar türü parsel gibi kapıdan kapıya değişir
-    const kes = [0], kp = []; if (top > 9) for (let s = 4 + hash(p[0], p[1], 2) * Math.min(14, top - 9); s < top - KAPI_EN - 1.5; s += 20 + hash(p[0] + s, p[1], 4) * 18) { kp.push(s); kes.push(s, s + KAPI_EN); } kes.push(top);
+    const kes = [0], kp = []; if (top > 9 && !ozel) for (let s = 4 + hash(p[0], p[1], 2) * Math.min(14, top - 9); s < top - KAPI_EN - 1.5; s += 20 + hash(p[0] + s, p[1], 4) * 18) { kp.push(s); kes.push(s, s + KAPI_EN); } kes.push(top);
     for (let q = 0; q + 1 < kes.length; q++) {
       const s0 = kes[q], s1 = kes[q + 1], k = q % 2 === 1, [hx, hz] = yer((s0 + s1) / 2); if (s1 - s0 < 0.3) continue;
       if (k) { const [ax, az] = yer(s0), [bx, bz] = yer(s1), y = Math.min(zemin.y(ax, az), zemin.y(bx, bz)); renk.set(KAPI[Math.floor(hash(hx, hz, 6) * KAPI.length)]); levha(ax, az, bx, bz, 0.07, y, y, KAPI_BOY, renk, renk, 0, true); engel(ax, az, bx, bz); kapi++; continue; }
-      const h0 = hash(hx, hz, 7), T = TUR.find((t) => h0 < t[3]), r = new THREE.Color(T[0]).multiplyScalar(0.9 + hash(hx, hz, 8) * 0.18), ru = new THREE.Color(T[1]), h = T[2] + (hash(hx, hz, 9) - 0.5) * 0.3, duz = h0 > 0.72; // badana ve kerpiç derzsiz
+      const h0 = hash(hx, hz, 7), T = ozel ?? TUR.find((t) => h0 < t[3]), r = new THREE.Color(T[0]).multiplyScalar(ozel ? 1 : 0.9 + hash(hx, hz, 8) * 0.18), ru = new THREE.Color(T[1]), h = T[2] + (ozel ? 0 : (hash(hx, hz, 9) - 0.5) * 0.3), duz = !ozel && h0 > 0.72; // badana ve kerpiç derzsiz
       const nok = [s0, ...S.filter((s) => s > s0 + 0.4 && s < s1 - 0.4), s1]; boy += s1 - s0;
       for (let a = 1; a < nok.length; a++) { const n = Math.max(1, Math.ceil((nok[a] - nok[a - 1]) / ADIM)); for (let b = 0; b < n; b++) {
         const e0 = nok[a - 1] + ((nok[a] - nok[a - 1]) * b) / n, e1 = nok[a - 1] + ((nok[a] - nok[a - 1]) * (b + 1)) / n, [ax, az] = yer(e0), [bx, bz] = yer(e1); if (binaIcinde((ax + bx) / 2, (az + bz) / 2)) continue;
-        levha(ax, az, bx, bz, 0.2, zemin.y(ax, az), zemin.y(bx, bz), h, r, ru, e0, duz); engel(ax, az, bx, bz);
-        const L = e1 - e0 || 1; if (e0 === s0) uc(ax, az, (bx - ax) / L, (bz - az) / L, 0.2, zemin.y(ax, az), h, r); if (e1 === s1) uc(bx, bz, (ax - bx) / L, (az - bz) / L, 0.2, zemin.y(bx, bz), h, r); } }
+        levha(ax, az, bx, bz, KAL, zemin.y(ax, az), zemin.y(bx, bz), h, r, ru, e0, duz); engel(ax, az, bx, bz);
+        const L = e1 - e0 || 1; if (e0 === s0) uc(ax, az, (bx - ax) / L, (bz - az) / L, KAL, zemin.y(ax, az), h, r); if (e1 === s1) uc(bx, bz, (ax - bx) / L, (az - bz) / L, KAL, zemin.y(bx, bz), h, r); } }
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);

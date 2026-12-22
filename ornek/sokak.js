@@ -12,6 +12,7 @@ import { refujParcalari, refujYakin, refujKur, refujDirekParcalari, refujLambaPa
 import { caddeTabelalari } from './cadde-tabela.js';
 import { icindeMi } from './mahalle.js';
 import { bahceDuvarKur } from './bahce-duvar.js';
+import { mezarlikKur } from './mezarlik.js';
 import { girisDirekleri, girisYoluAgi } from './giris-yolu.js';
 import { CADDE, askiParcalari, carsiBabaParcalari, carsiDirekParcalari, carsiDosemeDokusu, carsiEsyaParcalari, carsiLambaBasi, carsiTabelaAgi, carsiYerlesim, mankenParcalari } from './carsi.js';
 
@@ -582,6 +583,9 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
 
   const mDuvar = bahceDuvarKur(sehir.mahalleDuvar, zemin, { mobil, binaIcinde, malzemeYap: (map) => malzeme('bina', { vertexColors: true, map }) }); // mahallelerin bahçe duvarları (uydudan)
   if (mDuvar) { grup.add(mDuvar.ag); const eskiE = zemin.engelMi; zemin.engelMi = (x, z) => mDuvar.engelMi(x, z) || (eskiE ? eskiE(x, z) : false); }
+
+  const mezarlik = mezarlikKur(sehir.mezarliklar, zemin, { mobil, malzeme, binaIcinde });
+  if (mezarlik) { grup.add(mezarlik.grup); const eskiE = zemin.engelMi; zemin.engelMi = (x, z) => mezarlik.engelMi(x, z) || (eskiE ? eskiE(x, z) : false); }
 
   // Kasaba girişi (giris-yolu.js): bölünmüş yolların refüj direkleri direk ağına katılır; levha ve çit tek ağ
   const girisBos = (x, z, pay) => !binaIcinde(x, z) && !yolUstu(x, z, pay);
