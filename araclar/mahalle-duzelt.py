@@ -6,12 +6,15 @@
 #   e kat d|k|b u,v u,v … [| #renk] [| {"tur":"depo"}]     eklenen dam     (esil u,v: o noktayı içine alan eklenmiş dam çıkar)
 #   dugum ad u,v            ortak köşe adı (iki yolda birebir aynı sayı)
 #   tam no : * u,v ad … *   yol ekseni; * = ölçülen/bugünkü uç; bN / sN = N numaralı yolun ölçülen ilk / son köşesi
+#   bagla no ad u,v        noktayı yolun eksenine indirir, orada ortak köşe açar
+#   oynat no : u,v>u2,v2 …  yolun o piksele en yakın köşesini taşır (öbür köşeler ölçülen yerinde)
+#   yoynat u,v>u2,v2 …     aynısı 'yeni' ile eklenmiş sokaklarda ('>-' köşeyi siler)
 #   gen no:g …              yuzey no:toprak …      araya no : u,v …      uc no bas|son u,v
 #   ek no bas|son sil g : u,v …    başka dosyada sabitlenmiş yol (g '-' ise değişmez)
 #   kaldir no …             gerçekte olmayan / iki kez kayıtlı yol
 #   yeni sokak|toprak|servis g : u,v ad …          zemin yamac|bahce|otopark : u,v …       agac u,v …      sinir : u,v …
 #   geri tam|yeni|zemin|ek|e …   (tam no / sıra no) kaydı çıkarır            goster: özet
-import sys,json,os,shlex
+import sys,json,os,math
 KOK=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));ad=sys.argv[1];U=f'{KOK}/ciktilar/mahalle/{ad}/';D=U+'duzelt.json'
 S=json.load(open(D,encoding='utf8')) if os.path.exists(D) else {}
 for a,v in dict(baslik=ad,mahalle='',sinir=[],sil=[],kat={},ozel={},e=[],dugum={},tam={},gen={},yuzey={},araya={},uc={},ek=[],yeni=[],zemin=[],agac=[],kaldir=[],carsi=0,agac_esik=None,mezarlik=None).items(): S.setdefault(a,v)
@@ -69,6 +72,33 @@ for no,satir in enumerate(sys.stdin.read().splitlines(),1):
             for i,c in enumerate(t): p+= [round(v,2) for v in (q[:2] if i==0 else q[-2:])] if c=='*' else nk(c)
             S['tam'][str(n)]=p
             if n not in ol(): print('UYARI: yol',n,'bu dosyada ölçülmüyor; ek kullan')
+        elif k=='yoynat': # yoynat u,v>u2,v2 …  eklenmiş (yeni) sokakların o piksele en yakın köşesini taşır; 'u,v>-' köşeyi siler
+            for q in g.split():
+                e,y=q.split('>');x,z=nk(e);d,m,i=min(((w['p'][i]-x)**2+(w['p'][i+1]-z)**2,m,i) for m,w in enumerate(S['yeni']) for i in range(0,len(w['p']),2))
+                if d>100: raise SystemExit(f'yoynat {q}: en yakın köşe {d**.5:.1f} m uzakta')
+                S['yeni'][m]['p'][i:i+2]=[] if y=='-' else nk(y)
+        elif k=='oynat': # oynat no : u,v>u2,v2 …  yolun o piksele en yakın köşesini taşır
+            n,_,r=g.partition(':');n=int(n);e0=next((w for w in S['ek'] if w['eski']==n and w['sil']>=len(yl()[n])//2),None);P=list(S['tam'].get(str(n)) or ol().get(n) or (e0 and e0['p']) or yl()[n])
+            for q in r.split():
+                e,y=q.split('>');x,z=nk(e);d,i=min(((P[i]-x)**2+(P[i+1]-z)**2,i) for i in range(0,len(P),2))
+                if d>100: raise SystemExit(f'oynat {n} {q}: en yakın köşe {d**.5:.1f} m uzakta')
+                P[i:i+2]=nk(y)
+            if n in ol() or str(n) in S['tam']: S['tam'][str(n)]=P
+            else: S['ek']=[w for w in S['ek'] if w is not e0]+[{'eski':n,'uc':'bas','sil':len(yl()[n])//2,'p':P,'sabit':1}]
+        elif k=='bagla': # bagla no ad u,v: noktayı yolun eksenine indirir, orada köşe açar, adını verir (yeni sokak bu ada bağlanır)
+            n,a,q=g.split();n=int(n);x,z=nk(q);e=next((w for w in S['ek'] if w['eski']==n and w['sil']>=len(yl()[n])//2),None)
+            P=S['tam'].get(str(n)) or ol().get(n) or (e and e['p']) or yl()[n];en=(9e9,)
+            for i in range(2,len(P),2):
+                ax,az,bx,bz=P[i-2:i+2];t=max(0,min(1,((x-ax)*(bx-ax)+(z-az)*(bz-az))/((bx-ax)**2+(bz-az)**2 or 1)));X,Z=ax+(bx-ax)*t,az+(bz-az)*t;en=min(en,(math.hypot(X-x,Z-z),i,X,Z))
+            d,i,X,Z=en;kose=min(((P[j]-X)**2+(P[j+1]-Z)**2,j) for j in range(0,len(P),2))
+            if d>8: raise SystemExit(f'bagla {n}: nokta eksene {d:.1f} m uzakta')
+            if kose[0]<4: S['dugum'][a]=[round(P[kose[1]],2),round(P[kose[1]+1],2)]
+            else:
+                S['dugum'][a]=v=[round(X,2),round(Z,2)]
+                if str(n) in S['tam']: S['tam'][str(n)]=P[:i]+v+P[i:]
+                elif n in ol(): S['araya'].setdefault(str(n),[]).extend(v)
+                else:
+                    S['ek']=[w for w in S['ek'] if w is not e]+[{'eski':n,'uc':'bas','sil':len(yl()[n])//2,'p':[*P[:i],*v,*P[i:]],'sabit':1}]
         elif k=='gen': S['gen'].update({q.split(':')[0]:float(q.split(':')[1]) for q in g.split()})
         elif k=='yuzey': S['yuzey'].update({q.split(':')[0]:q.split(':')[1] for q in g.split()})
         elif k=='araya': n,_,r=g.partition(':');S['araya'].setdefault(n.strip(),[]).extend(dizi(r.split()))
