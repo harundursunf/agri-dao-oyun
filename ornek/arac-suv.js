@@ -181,11 +181,11 @@ function tekerYigini(L) {
         const A1 = q(pa, ta, wa, 1, 0), A2 = q(pa, ta, wa, -1, 0), A3 = q(pa, ta, wa * 0.8, -1, -d), A4 = q(pa, ta, wa * 0.8, 1, -d);
         const B1 = q(pb, tb, wb, 1, 0), B2 = q(pb, tb, wb, -1, 0), B3 = q(pb, tb, wb * 0.8, -1, -d), B4 = q(pb, tb, wb * 0.8, 1, -d);
         y.ayar(JANT_YUZ, M.JANT);
-        y.dortgen(A1, B1, B2, A2);
+        y.dortgen(A2, B2, B1, A1); // yüzler dışarı baksın (ters örülüydü, jant ince görünüyordu)
         if (L > 0) {
           y.ayar(JANT_R, M.JANT_KOYU);
-          y.dortgen(A2, B2, B3, A3);
-          y.dortgen(A4, B4, B1, A1);
+          y.dortgen(A3, B3, B2, A2);
+          y.dortgen(A1, B1, B4, A4);
         }
       };
       const g = L === 0 ? 0.024 : 0.0125;
@@ -1062,7 +1062,7 @@ export function suvOlustur(sec = {}, bilgi = null) {
   const icm = icMekanKur({
     sec, sade, mobil, az, grup, korunan, ic, ayr, ayrM, lamba, uSabit, ad: 'suv', yanAynalar,
     cfg: {
-      goz: GOZ, yTaban, zCamAlt: Z_CAM_ON,
+      goz: GOZ, yTaban, zCamAlt: Z_CAM_ON, torpidoDerin: 0.222, surucuAlcalt: 0.09, // sürücü minderin 18 cm üstünde duruyor, saçı ön camdan taşıyordu
       camTabanY: (x) => { const zc = Z_CAM_ON + 0.012, k = kesit(zc); return ustNokta(zc, Math.min(Math.abs(x), k.xb - 0.004)); },
       duvarX, yBel: (z) => PR.yb(Math.max(Z_CAM_ARKA, Math.min(Z_CAM_ON, z))), zKapiArka: BOLMELER[0].z - BOLMELER[0].w / 2,
       zZeminArka: zm(-1.36), yTavan: PR.ycl(Z_CAM_UST - 0.12) - 0.03, zOnCamUst: Z_CAM_UST,
@@ -1075,7 +1075,7 @@ export function suvOlustur(sec = {}, bilgi = null) {
     },
     arka: () => {
       const hv = KEMER[1];
-      arkaBolumKur(ic, { kesit, zB: BOLMELER[0].z - BOLMELER[0].w / 2, z1: zm(-1.40), yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: 0.585 }, camArka: Z_CAM_ARKA, camX, zSira: zm(-1.12), hw: 0.575, hwSirt: 0.60, ayna: [Z_CAM_ON - 0.03, zm(0.58) - 0.06], bagajY: 0.64 },
+      arkaBolumKur(ic, { kesit, zB: BOLMELER[0].z - BOLMELER[0].w / 2, z1: zm(-1.40), yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: 0.585 }, camArka: Z_CAM_ARKA, camX, zSira: zm(-1.12), hw: 0.575, hwSirt: 0.60, ayna: [Z_CAM_ON - 0.15, zm(0.58) - 0.06], bagajY: 0.64 },
         { ana: TORP, panel: KUMAS_R, panelMalz: [M.DERI], sus: CEVIZ_S, ortam: '#ffd39a', alt: PLASTIK_R, kolcak: KREM, deri: true, koltuk: KREM, orta: KOLTUK_ORTA, ortaMalz: DELIKLI, dikis: '#c9b48f', hali: HALI_R }, az);
     },
   });

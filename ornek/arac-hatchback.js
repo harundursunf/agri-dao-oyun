@@ -548,11 +548,11 @@ function tekerYigini(L) {
         const A1 = q(pa, ta, wa, 1, 0), A2 = q(pa, ta, wa, -1, 0), A3 = q(pa, ta, wa * 0.8, -1, -d), A4 = q(pa, ta, wa * 0.8, 1, -d);
         const B1 = q(pb, tb, wb, 1, 0), B2 = q(pb, tb, wb, -1, 0), B3 = q(pb, tb, wb * 0.8, -1, -d), B4 = q(pb, tb, wb * 0.8, 1, -d);
         y.ayar(JANT_R, M.JANT);
-        y.dortgen(A1, B1, B2, A2);
+        y.dortgen(A2, B2, B1, A1); // yüz dışa (+X) bakar
         if (L > 0) {
           y.ayar('#5d6065', M.JANT_KOYU);
-          y.dortgen(A2, B2, B3, A3);
-          y.dortgen(A4, B4, B1, A1);
+          y.dortgen(A3, B3, B2, A2);
+          y.dortgen(A1, B1, B4, A4);
         }
       };
       const g = L === 0 ? 0.022 : 0.012;
@@ -1423,7 +1423,7 @@ export function hatchbackOlustur(sec = {}, bilgi = null) {
     },
     arka: () => {
       const hv = KEMER[1];
-      arkaBolumKur(ic, { kesit, zB: BOLMELER[0].z - BOLMELER[0].w / 2, z1: -1.40, yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: 0.565 }, camArka: Z_CAM_ARKA, camX, zSira: -1.12, hw: 0.54, hwSirt: 0.565, ayna: [Z_CAM_ON - 0.03, 0.46], bagajY: 0.40 },
+      arkaBolumKur(ic, { kesit, zB: BOLMELER[0].z - BOLMELER[0].w / 2, z1: -1.40, yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: 0.565 }, camArka: Z_CAM_ARKA, camX, zSira: -1.12, hw: 0.54, hwSirt: 0.565, ayna: [Z_CAM_ON - 0.15, 0.46], bagajY: 0.40 },
         { ana: TORP, panel: '#4a4c50', sus: SATEN_S, ortam: null, alt: PLASTIK_R, kolcak: '#303133', koltuk: '#2e2e2f', orta: '#57575a', ortaMalz: DOKUMA, dikis: '#7d8187', hali: HALI_R }, az);
     },
   });
