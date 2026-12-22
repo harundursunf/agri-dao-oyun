@@ -75,3 +75,19 @@ Aynı yolla ve aynı lisansla (kullanıcının Tripo ücretli planı, 2026-12-21
   'ana' seçiliyken yazın kendiliğinden giyilir. 49 bin üçgen, telefonda 24,5 bin.
 - `apo.glb` / `apo-mobil.glb`: çay ocağındaki Apo (kasket, kır bıyık, siyah kazak modelin kendisinde), kaynak `Apo.glb`;
   boy 1,724 m (eski Apo'nunki, `BOY=1.724`). 48,4 bin üçgen, telefonda 24,2 bin.
+  Ağzı 2026-12-22'de `araclar/agiz-ekle.mjs` ile açılır yapıldı (dudak çizgisi kesildi, çene kemiği, diş ve ağız içi kodla).
+
+## Yaya hareketleri: Microsoft Rocketbox (MIT)
+
+`hareket.json` + `hareket.bin`: bütün GLB oyuncu karakterlerinin yürüme, koşu ve durma hareketleri (2026-12-22). Kaynak:
+https://github.com/microsoft/Microsoft-Rocketbox `Assets/Animations`: `m_walk_slow_02`, `m_walk_fast_01`, `m_walk_fast_02`,
+`m_run_slow_01`, `m_run_neutral`, `m_run_fast_01`, `m_idle_neutral_01`, `m_idle_neutral_06`, `m_idle_neutral_09`.
+`araclar/hareket-donustur.mjs` ile oyunun iskeletine aktarıldı (yalnız kemik dönüşleri ve kalça yolu; ağ ya da doku yok).
+Karakter GLB'lerinin içindeki Quaternius klipleri durur: sürücü, motor, oturma ve zıplama onları kullanır.
+
+`hareket-otur.json` + `hareket-otur.bin`: oturan Apo'nun konuşma, dinleme ve bekleme hareketleri (omurga, baş, kollar, parmaklar;
+2026-12-22, aynı kaynak ve aynı betik): `m_gestic_talk_neutral_01/02`, `m_gestic_talk_relaxed_01/02`, `m_gestic_listen_accept_01/04`,
+`m_sit_chair_idle_relaxed_01`, `m_sit_chair_idle_neutral_01`, `m_sit_chair_idle_look_around`, `m_sit_chair_idle_touch_face`,
+`m_sit_chair_idle_dust`, `m_sit_chair_gestic_thoughtful`.
+
+- Lisans: MIT. Copyright (c) 2020 Microsoft. Tam metin yukarıda, "Rocketbox 2" bölümünde.
