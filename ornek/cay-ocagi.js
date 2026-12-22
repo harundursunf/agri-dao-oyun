@@ -15,7 +15,6 @@ import { sabitAracEkle } from './arac-engel.js';
 import { konusmaSistemi } from './konusma.js';
 import * as SOHBET from './konusmalar/cay-ocagi.js';
 import { oturanOyuncuKur } from './oturan-oyuncu.js';
-import { apoAksesuar } from './apo-aksesuar.js';
 import { DAMGA_YERLERI, BASARIMLAR } from './oyun-ui.js';
 import { DOGAL_NOKTALAR } from './dogal.js';
 
@@ -413,10 +412,10 @@ export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } =
   const arkalikOn = -(SANDALYE.en / 2 - SANDALYE.dikme / 2) + 0.012; // arkalık tahtasının ön yüzü (sandalye yereli)
   amca.grup.position.set(0, -ol.ayakAlt, arkalikOn + 0.01 - ol.arka);
   s1.add(amca.grup);
-  // Apo: gerçekçi GLB (MakeHuman yaşlı erkek; kasket, kır pala bıyık, kır saç, siyah kazak: apo-aksesuar.js) çizim amcanın yerine
-  // aynı sandalyeye oturur (oturan-oyuncu.js); yüklenene dek (ya da yüklenemezse) çizim amca görünür. Başı yaklaşan oyuncuya,
-  // sohbette konuşana döner; konuşurken sallanır (guncelle)
-  const apoGlb = oturanOyuncuKur({ oturakUst, oturakEn: SANDALYE.en, mobil, karakter: 'apo', cizimYok: true, aksesuar: apoAksesuar });
+  // Apo: gerçekçi GLB (Tripo modeli, 2026-12-21: kasket, kır bıyık, siyah kazak modelin kendisinde; eski MakeHuman Apo'ya
+  // bunları apo-aksesuar.js ekliyordu) çizim amcanın yerine aynı sandalyeye oturur (oturan-oyuncu.js); yüklenene dek (ya da
+  // yüklenemezse) çizim amca görünür. Başı yaklaşan oyuncuya, sohbette konuşana döner; konuşurken sallanır (guncelle)
+  const apoGlb = oturanOyuncuKur({ oturakUst, oturakEn: SANDALYE.en, mobil, karakter: 'apo', cizimYok: true });
   s1.add(apoGlb.grup);
   let apoHazir = false, apoSoz = null;
   const apoYukle = () => (apoSoz ??= apoGlb.hazirla().then((ok) => { if (ok) { apoHazir = true; apoGlb.goster(true); amca.grup.visible = false; } }).catch(() => {}));

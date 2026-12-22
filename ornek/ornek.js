@@ -16,6 +16,7 @@ import { sesSistemiKur } from './ses.js';
 import { etkilesimSistemiKur, girdiKur, kipYoneticisiKur } from './kip.js';
 import { aracKipiKur } from './kipler/arac.js';
 import { yayaKipiKur } from './kipler/yaya.js';
+import { karakterMevsimi } from './glb-karakter.js';
 import { binekKipiKur } from './kipler/binek.js';
 import { kayakKipiKur, kayakTakimiOlustur, karTozuOlustur } from './kipler/kayak.js';
 import { balonKipiKur } from './kipler/balon.js';
@@ -792,6 +793,7 @@ async function basla() {
   //      Fizik: zemin.hava = { islaklik, kar } → surus.js tutunma ve çamur. Sağ üstte "Hava" düğmesi: Oto → Açık → … → Sis
   try {
     ctx.hava = havaKur(ctx, { mobil: MOBIL });
+    karakterMevsimi(ctx.hava.durum().mevsim);
     zemin.hava = { islaklik: 0, kar: 0 };
     window.__hava = ctx.hava;
   } catch (h) { console.warn('hava kurulamadı', h); }
@@ -806,6 +808,7 @@ async function basla() {
     if (ctx.hava && !P.has('mevsim') && !P.has('hava')) {
       const m = sec.mevsim === 'takvim' ? varsayilanMevsim() : sec.mevsim, d0 = ctx.hava.durum();
       ctx.hava.mevsimAyarla(m, { aninda: true });
+      karakterMevsimi(m);
       if (m !== 'kis') ctx.hava.ayarla(d0.hedefTur === 'kar' ? 'acik' : d0.hedefTur, { aninda: true, mevsim: m }); // kış dışında kar örtüsü kalkar
     }
   };
@@ -1557,7 +1560,7 @@ async function basla() {
     ctx.tarla?.guncelle?.(dt, kamera);
     ctx.yolYansima?.guncelle(dt);
     it = isOlc('koy', it); // köyler, galeri, tarla
-    if (ctx.hava) { ctx.hava.guncelle(dt, kamera); const hd = ctx.hava.durum(); zemin.hava.islaklik = hd.islaklik ?? 0; zemin.hava.kar = hd.karKalinlik ?? 0; }
+    if (ctx.hava) { ctx.hava.guncelle(dt, kamera); const hd = ctx.hava.durum(); karakterMevsimi(hd.mevsim); zemin.hava.islaklik = hd.islaklik ?? 0; zemin.hava.kar = hd.karKalinlik ?? 0; }
     zindan?.guncelle(dt); // zindandayken dış ışıkları kısar (hava ve zamandan sonra)
     it = isOlc('hava', it);
     bolgeHazirla(k.x, k.z);

@@ -1,11 +1,11 @@
 {
   "ad": "apo",
-  "kaynak": "agri-oyun deposu, dal apo-karakter (72e74c6): karakter 'apo-gundelik' (MakeHuman/MPFB 2.0.18 + Blender 5.2.5, GitHub Actions iş akışı 50141335309). Giysi oyunda siyah kazak ve koyu pantolona boyanır; kasket, bıyık ve kır saç ornek/apo-aksesuar.js",
+  "kaynak": "Tripo ile üretildi (ücretli plan, apo.glb); araclar/tripo-donustur.mjs ile oyunun iskeletine bağlandı",
   "boy_m": 1.724,
   "adim_hizi_m_sn": {
-    "yuru": 1.116,
-    "kos": 6.016,
-    "hizli_kos": 9.059
+    "yuru": 0.934,
+    "kos": 5.037,
+    "hizli_kos": 7.584
   },
   "basan_kare_oran": {
     "yuru": [
@@ -44,13 +44,33 @@
     }
   ],
   "ucgen": {
-    "pc": 13688,
-    "mobil": 13688
+    "pc": 48370,
+    "mobil": 24182
   },
   "cizim": {
-    "pc": 6,
-    "mobil": 6
+    "pc": 1,
+    "mobil": 1
   },
-  "lisans": "MakeHuman sistem varlıkları ve MPFB verisi CC0; animasyonlar Quaternius Universal Animation Library CC0 (LISANSLAR.md)",
-  "not": "Çay ocağındaki Apo: yaşlı erkek (age 0.8, ten old_caucasian_male), oyuncunun seçebileceği karakterlerden değil"
+  "lisans": "Gövde ve dokular Tripo (ücretli plan, ticari kullanım hakkı kullanıcıda); animasyonlar Quaternius Universal Animation Library CC0 (LISANSLAR.md)",
+  "yuruyus": {
+    "not": "Koşu klibinin zaman bükmesi için ölçüler (glb-karakter.js hareketMotoru, 2026-12-18). temas: döngü oranı olarak sol ve sağ ayak basışı [başla, bit] (bilek en altın 3 cm, parmak eklemi 2 cm içinde). basis_boyu_m: basarken ayağın geri gittiği yol. kalca_*: pelvis kemiğinin model tabanından yüksekliği.",
+    "kalca_dinlenme_m": 0.883,
+    "klipler": {
+      "kos": {
+        "temas": [
+          [
+            0.008,
+            0.183
+          ],
+          [
+            0.508,
+            0.683
+          ]
+        ],
+        "basis_boyu_m": 0.74,
+        "kalca_ort_m": 0.836
+      }
+    }
+  },
+  "diz_ileri": true
 }

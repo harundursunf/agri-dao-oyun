@@ -18,13 +18,46 @@ Klipler, Quaternius Universal Animation Library (UAL1) kliplerinden MakeHuman is
 
 - Lisans: CC0 1.0. Kaynak: https://quaternius.com/
 
-## Apo (çay ocağı) — MakeHuman / MPFB (CC0)
+## Apo (çay ocağı) — eski sürüm, MakeHuman / MPFB (CC0)
 
-`apo.glb`: `C:/agrioyun` deposunun `apo-karakter` dalında (`araclar/veri/karakterler.json` → `apo-gundelik`) GitHub Actions'ta
+2026-12-21'den beri `apo.glb` Tripo modelidir (aşağıda "Ana Karakter" bölümü). Bu bölüm git geçmişindeki eski sürüm içindir.
+Eski `apo.glb`: `C:/agrioyun` deposunun `apo-karakter` dalında (`araclar/veri/karakterler.json` → `apo-gundelik`) GitHub Actions'ta
 Blender 5.2.5 ve MPFB 2.0.18 ile üretildi (iş akışı 50141335309); dosya değiştirilmeden kopyalandı. Vekil ağ `male1591`, yaş 0,8
 (≈64), ten `old_caucasian_male`, saç `short04`, giysi `male_casualsuit02` + `shoes02`. Oyunda giysi siyah kazak ve koyu pantolona
 boyanır (göğüsteki MakeHuman logosu ve kol şeritleri görünmez); kasket, kır pala bıyık ve kır saç kodla eklenir (`ornek/apo-aksesuar.js`).
 Lisans: CC0 1.0 (MakeHuman sistem varlıkları ve MPFB verisi); klipler Quaternius UAL1 (CC0).
+
+## Rocketbox 2 (deneme oyuncu seçeneği) — Microsoft Rocketbox (MIT)
+
+`rocketbox2-erkek.glb`: Microsoft Rocketbox avatar kütüphanesinden `Assets/Avatars/Adults/Male_Adult_02`
+(https://github.com/microsoft/Microsoft-Rocketbox). `araclar/rocketbox-donustur.mjs` ile üretildi (Blender'sız): gövde oyunun
+şimdiki iskeletine bağlandı (kemik adları ve dinlenme dönüşleri `makehuman-erkek.glb`'den, eklem yerleri avatardan), boy 1,762 m'ye
+ölçeklendi, yüz kemiklerinin ağırlıkları `head` kemiğine toplandı, dokular 1024 WebP'ye indirildi (specular dokular kullanılmadı).
+Klipler `makehuman-erkek.glb`'den (Quaternius UAL1, CC0): dönüşler aynen, pelvis ötelemesi bacak boyu oranıyla.
+
+- Lisans: MIT. Copyright (c) 2020 Microsoft.
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation
+  files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy,
+  modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software
+  is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be
+  included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+  IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+  DEALINGS IN THE SOFTWARE.
+
+## Baran (CC0)
+
+`doruk-erkek.glb` modeli, yukarıdaki MakeHuman/MPFB ve Quaternius kaynaklı
+`makehuman-erkek.glb` temel alınarak üretildi. Mont, kapüşon, bere ve sakal
+geometrisi bu proje için `araclar/doruk-uret.mjs` ile oluşturuldu.
+İki sürümün yüz ve iris dokuları `araclar/doruk-yuz.mjs` ile üretildi.
+Yüzün ek geometrisi MakeHuman baş ağından türetildi.
+Yeniden üretmek için depo kökünde `node araclar/doruk-uret.mjs` çalıştırılır.
+
+`dorukyaz-erkek.glb` aynı CC0 kaynaklarını kullanır. Yazlık sürümde
+male_casualsuit06 tişörtü renklendirildi. Üretim komutu `node araclar/doruk-uret.mjs --yaz`.
 
 ## Ana Karakter (Tripo, ücretli plan)
 
@@ -36,3 +69,9 @@ yapay zekâ üretim etiketi (asset.extras.AIGC) çevrilen dosyalarda da duruyor.
 dinlenme dönüşleri `makehuman-erkek.glb`'den, eklem yerleri modelden), boy 1,762 m'ye ölçeklendi, dokular 1024 WebP'ye indi.
 Telefon sürümü meshoptimizer ile 23,8 bin üçgene seyreltildi (renk dokusu 1024, normal ve pürüzlülük 512).
 Klipler `makehuman-erkek.glb`'den (Quaternius UAL1, CC0).
+
+Aynı yolla ve aynı lisansla (kullanıcının Tripo ücretli planı, 2026-12-21; kaynaklar `ciktilar/karakter/tripo/`):
+- `anayaz-erkek.glb` / `-mobil.glb`: aynı adamın yazlığı (siyah tişört, beyaz spor ayakkabı), kaynak `ana karakter yaz.glb`;
+  'ana' seçiliyken yazın kendiliğinden giyilir. 49 bin üçgen, telefonda 24,5 bin.
+- `apo.glb` / `apo-mobil.glb`: çay ocağındaki Apo (kasket, kır bıyık, siyah kazak modelin kendisinde), kaynak `Apo.glb`;
+  boy 1,724 m (eski Apo'nunki, `BOY=1.724`). 48,4 bin üçgen, telefonda 24,2 bin.

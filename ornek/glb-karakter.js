@@ -17,7 +17,7 @@
 //   secimliKarakterKur(cizim) → aynı arayüz + sec(kod), onYukle(ctx): çizim karakterin (oyuncu-karakter.js) grubuna
 //     GLB'yi ekler, seçime göre birini gösterir. onYukle açılıştan sonra boşta modeli indirir, gölgelendiricilerini
 //     derler ve dokularını yükler; yaya kipine ilk geçişteki donma (~650 ms) bunu önler.
-//   Seçim: ?karakter=cizim|makehuman|ana > localStorage 'oyuncuKarakter' > 'ana'. Yüklenemezse çizim.
+//   Seçim: ?karakter=cizim|makehuman|ana|anayaz|rocketbox2 > localStorage 'oyuncuKarakter' > 'ana'. Yüklenemezse çizim.
 //   secimDurumu.kod: anlık seçim (sürücü her karede okur; menüden değişince güncellenir).
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
@@ -26,12 +26,20 @@ import { dunyaKonum, dunyadaDondur, dunyadaOtele, yonelt, ikiKemikIK } from './i
 export const KARAKTER_SECENEKLERI = [
   { kod: 'cizim', ad: 'Çizim' },
   { kod: 'makehuman', ad: 'MakeHuman' },
+  { kod: 'doruk', ad: 'Baran' },
+  { kod: 'dorukyaz', ad: 'Baran (Yaz)' },
+  { kod: 'rocketbox2', ad: 'Rocketbox 2' }, // deneme (2026-12-20): Microsoft Rocketbox Male_Adult_02, oyunun iskeletine bağlı (araclar/rocketbox-donustur.mjs)
   { kod: 'ana', ad: 'Ana Karakter' }, // varsayılan (2026-12-21): Tripo modeli, oyunun iskeletine bağlı (araclar/tripo-donustur.mjs)
+  { kod: 'anayaz', ad: 'Ana Karakter (Yaz)' }, // aynı adam tişörtle; 'ana' seçiliyken yazın kendiliğinden giyilir (kiyafet)
 ];
 const GLB = {
   makehuman: { dosya: 'makehuman-erkek', mobilAyri: false },
+  doruk: { dosya: 'doruk-erkek', mobilAyri: false },
+  dorukyaz: { dosya: 'dorukyaz-erkek', mobilAyri: false },
+  rocketbox2: { dosya: 'rocketbox2-erkek', mobilAyri: false },
   ana: { dosya: 'ana-erkek', mobilAyri: true }, // telefonda ana-erkek-mobil.glb (23,8 bin üçgen; renk dokusu 1024, öbürleri 512)
-  apo: { dosya: 'apo', mobilAyri: false }, // çay ocağındaki Apo (oturan-oyuncu.js karakter: 'apo'); oyuncu seçeneği değil
+  anayaz: { dosya: 'anayaz-erkek', mobilAyri: true },
+  apo: { dosya: 'apo', mobilAyri: true }, // çay ocağındaki Apo (oturan-oyuncu.js karakter: 'apo'); oyuncu seçeneği değil. Tripo modeli (2026-12-21)
 };
 const ANAHTAR = 'oyuncuKarakter', VARSAYILAN = 'ana', OLAY = 'oyuncukarakter';
 const gecerli = (k) => KARAKTER_SECENEKLERI.some((s) => s.kod === k);
@@ -41,13 +49,21 @@ export function karakterSecimi() {
   try { const k = localStorage.getItem(ANAHTAR); if (gecerli(k)) return k; } catch { /* yok */ }
   return VARSAYILAN;
 }
-export const secimDurumu = { kod: karakterSecimi() };
+// Kayıtlı tercih aynı kalır. Sürücü, oturan oyuncu ve yaya aynı kıyafeti kullanır.
+let yazlik = new URLSearchParams(globalThis.location?.search).get('mevsim') === 'yaz';
+let tercih = karakterSecimi();
+const YAZLIK = { doruk: 'dorukyaz', ana: 'anayaz' };
+const kiyafet = kod => yazlik && YAZLIK[kod] ? YAZLIK[kod] : kod;
+export const secimDurumu = { get kod() { return kiyafet(tercih); } };
+export function karakterMevsimi(mevsim) {
+  yazlik = mevsim === 'yaz';
+}
 
 // Ayarlar menüsü çağırır: kaydeder ve açık karakteri (yaya ve sürücü) hemen değiştirir.
 export function karakterSecimiKaydet(kod) {
   if (!gecerli(kod)) return;
   try { localStorage.setItem(ANAHTAR, kod); } catch { /* gizli kip */ }
-  secimDurumu.kod = kod;
+  tercih = kod;
   dispatchEvent(new CustomEvent(OLAY, { detail: kod }));
 }
 
@@ -522,9 +538,11 @@ export function secimliKarakterKur(cizim, { mobil = AYAR.mobil } = {}) {
   const grup = cizim.grup;
   const cizimGovde = [...grup.children];
   let istenen = karakterSecimi(), glb = null, yuklenen = null, basladi = false;
-  let oncekiP = null, vOlc = 0;
+  let oncekiP = null, vOlc = 0, sonKiyafet = null;
 
   const yukle = (kod) => {
+    sonKiyafet = kiyafet(kod);
+    kod = sonKiyafet;
     if (glb && yuklenen === kod) return glb.hazir;
     if (glb) { grup.remove(glb.grup); glb.birak(); glb = null; yuklenen = null; }
     if (kod === 'cizim') return Promise.resolve(null);
@@ -533,6 +551,7 @@ export function secimliKarakterKur(cizim, { mobil = AYAR.mobil } = {}) {
     yeni.grup.visible = false;
     grup.add(yeni.grup);
     yeni.hazir.catch((e) => {
+      if (glb !== yeni) return;
       console.warn(`[karakter] ${kod} yüklenemedi, çizim karaktere dönülüyor:`, e?.message ?? e);
       if (glb === yeni) { grup.remove(yeni.grup); yeni.birak(); glb = null; yuklenen = null; }
     });
@@ -557,8 +576,8 @@ export function secimliKarakterKur(cizim, { mobil = AYAR.mobil } = {}) {
   }
 
   function animasyon(dt, opts = {}) {
-    if (!basladi) { basladi = true; yukle(istenen); }
-    const glbAktif = !!(glb && glb.ozellikler.yuklendi && yuklenen === istenen && !opts.binici && !opts.oturuyor);
+    if (!basladi || sonKiyafet !== kiyafet(istenen)) { basladi = true; yukle(istenen); }
+    const glbAktif = !!(glb && glb.ozellikler.yuklendi && yuklenen === kiyafet(istenen) && !opts.binici && !opts.oturuyor);
     for (const c of cizimGovde) c.visible = !glbAktif;
     if (glb) glb.grup.visible = glbAktif;
     // gerçekten alınan yol (duvara takılınca ayak yerinde saymasın; balon/kayakta hız 0 gelir)
@@ -580,9 +599,9 @@ export function secimliKarakterKur(cizim, { mobil = AYAR.mobil } = {}) {
     sec,
     onYukle,
     get secili() { return istenen; },
-    get gorunen() { return glb && glb.ozellikler.yuklendi && yuklenen === istenen ? yuklenen : 'cizim'; },
+    get gorunen() { return glb && glb.ozellikler.yuklendi && yuklenen === kiyafet(istenen) ? istenen : 'cizim'; },
     get hazir() { return glb ? glb.hazir : Promise.resolve(null); },
-    get ozellikler() { return glb?.ozellikler.yuklendi && yuklenen === istenen ? glb.ozellikler : cizim.ozellikler; },
+    get ozellikler() { return glb?.ozellikler.yuklendi && yuklenen === kiyafet(istenen) ? glb.ozellikler : cizim.ozellikler; },
     cizim,
   };
   if (typeof window !== 'undefined') window.__oyuncuKarakter = api; // deneme betikleri

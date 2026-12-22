@@ -3,6 +3,7 @@
 //   kip: olc (kliplerin basış fazı, adım hızı, zemin; json ile karşılaştırma) · studyo (durma / yürüme / koşma / zıplama
 //        görüntüleri, ayak kayması, zemine oturma) · oyun (oyunda bilgisayar ve telefon FPS / çizim / üçgen, görüntüler)
 //        · menu (ayarlar menüsünden seçim, oyun içinde değiştirme) · hepsi
+//        · mevsim (yalnız Baran için yaz/kış kıyafet geçişi, hepsi dışında)
 //   karakterler: virgüllü, varsayılan cizim,makehuman
 // Görüntüler: ciktilar/karakter/glb-<ad>-<görünüm>.png
 import { spawn } from 'node:child_process';
@@ -254,6 +255,35 @@ try {
         await c.close();
       }
     }
+  }
+
+  if (KIP === 'mevsim') {
+    const s = await tar.newPage({ viewport: { width: 1280, height: 720 } });
+    s.on('pageerror', e => sorun(e.message));
+    await s.goto(`http://localhost:${PORT}/?karakter=doruk&mevsim=yaz&saat=12&hava=acik`);
+    await s.locator('#menuBasla').click({ timeout: 120000 });
+    await s.waitForFunction(() => window.__surus?.bas && window.__oyun?.testGit && window.__hava);
+    await s.evaluate(() => {
+      const b = window.__surus.bas;
+      window.__oyun.testGit(b.x + Math.cos(b.yon) * 6, b.z - Math.sin(b.yon) * 6, 'yaya', b.yon);
+    });
+    for (const [i, m] of ['yaz', 'kis', 'yaz'].entries()) {
+      if (i) await s.evaluate(m => window.__hava.mevsimAyarla(m, { aninda: true }), m);
+      const kod = m === 'yaz' ? 'dorukyaz' : 'doruk';
+      await s.waitForFunction(kod => {
+        const k = window.__oyuncuKarakter;
+        return k?.secili === 'doruk' && k.ozellikler.glb === kod &&
+          k.grup.visible && k.grup.getObjectByName('oyuncu_glb_' + kod)?.visible;
+      }, kod, { timeout: 60000 });
+      const surucu = await s.evaluate(async () => (await import('/glb-karakter.js')).secimDurumu.kod);
+      if (surucu !== kod) sorun(`Sürücü ${surucu}, beklenen ${kod}`);
+      console.log(m, 'yaya', kod, 'sürücü seçimi', surucu);
+      if (i < 2) {
+        await bekle(1500);
+        await s.screenshot({ path: dosya('doruk', 'mevsim-' + m) });
+      }
+    }
+    await s.close();
   }
 
   if (KIP === 'menu' || KIP === 'hepsi') {
