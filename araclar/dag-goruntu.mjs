@@ -41,6 +41,7 @@ try {
   await s.goto(`http://localhost:${PORT}/?saat=${process.env.SAAT ?? 10}&hava=${M === 'kis' ? 'kar' : 'acik'}&mevsim=${M}&${process.env.EK ?? ''}`, { timeout: 240000 });
   await s.waitForFunction(() => /FPS/.test(document.getElementById('olcum')?.textContent ?? ''), null, { timeout: 600000 });
   const bt = s.locator('button', { hasText: /Başla|Oyna|Devam/ }).first(); if (await bt.count()) await bt.click({ force: true, timeout: 20000 }).catch(() => {});
+  await s.addStyleTag({ content: 'body > *:not(canvas):not(:has(canvas)) { display: none !important } #olcum { display: none !important }' }).catch(() => {});
   console.log('açıldı', ((Date.now() - t0) / 1000).toFixed(0), 'sn');
   const kare = (n) => s.evaluate((n) => new Promise((c) => { let k = 0; const f = () => (++k >= n ? c() : requestAnimationFrame(f)); f(); }), n); // yavaş sunucuda süre değil kare say
   let son = null;
