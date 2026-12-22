@@ -13,7 +13,7 @@ import { binaTabani, binaZemini, parcaDonusum, yollariDuzelt, alanHalka, MAHALLE
 const [MAH] = process.argv.slice(2), TASLAK = process.argv.includes('--taslak'), DUZELT = process.argv.includes('--duzelt');
 const dosya = JSON.parse(fs.readFileSync(path.join(KOK, 'ornek/veri/mahalle', MAH + '.json'), 'utf8'));
 const sehir = JSON.parse(fs.readFileSync(path.join(KOK, 'ornek/veri/sehir.json'), 'utf8'));
-yollariDuzelt(sehir, MAHALLELER.map((a) => (a === MAH ? dosya : JSON.parse(fs.readFileSync(path.join(KOK, 'ornek/veri/mahalle', a + '.json'), 'utf8'))))); // sokak düzeltmeleri dosyalar arasında birbirine dayanır
+yollariDuzelt(sehir, MAHALLELER.map((a) => (a === MAH ? dosya : JSON.parse(fs.readFileSync(path.join(KOK, 'ornek/veri/mahalle', a + '.json'), 'utf8'))))); sehir.yollar = sehir.yollar.filter((y) => !y.kaldir); // sokak düzeltmeleri dosyalar arasında birbirine dayanır
 const parcalar = dosya.parcalar.filter((p) => TASLAK || p.durum !== 'taslak');
 const icindeMi = (x, z, p) => { let ic = false; for (let i = 0, j = p.length / 2 - 1; i < p.length / 2; j = i++) { const xi = p[i * 2], zi = p[i * 2 + 1], xj = p[j * 2], zj = p[j * 2 + 1]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) ic = !ic; } return ic; };
 // çokgen içinden ~0,5 m aralıklı örnek noktalar (kenardan 0,3 m içeride: bitişik nizam binalar sorun sayılmaz)

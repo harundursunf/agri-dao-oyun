@@ -813,7 +813,7 @@ export function agaclarOlustur(yollar, dereler, zemin, dizin, sinir = 7000, hari
       }
     }
   };
-  for (const d of dereler) diz(d.p, 7, d.g / 2 + 3, 0.35, true, 8);
+  for (const d of dereler) if (!d.k) diz(d.p, 7, d.g / 2 + 3, 0.35, true, 8); // k: dağdan inen köy deresi, kıyısı çıplak bozkır
   for (const y of yollar) if (y.s === 'sokak' || y.s === 'ara') diz(y.p, 13, y.g / 2 + 2.4, 0.42, false, 7, haric);
   // Bütün noktalar seçildikten sonra ayır ki sayı sınırı ve dağılım değişmesin.
   if (merkez && typeof document !== 'undefined') {

@@ -57,13 +57,26 @@ for r in sec:
     if r['i'] in SIN: o=np.clip(o,*SIN[r['i']]);
     o=yumus(yumus(o,2),2);guven=np.array([kenar[min(len(sm)-1,int(v)),int(np.clip(round((c+11)/.25),0,K-1))] for v,c in zip(s,o)])
     # genişlik: eksenden dışarı, kalite yarıya düşene kadar
-    ge=[]
-    for v,c in zip(s,o):
-        qq=q[min(len(sm)-1,int(v))];j=int(np.clip(round((c+11)/.25),0,K-1));es=.55*qq[max(0,j-3):j+4].mean();a=j
-        while a>0 and qq[a]>es:a-=1
-        b=j
-        while b<K-1 and qq[b]>es:b+=1
-        ge.append((b-a)*.25)
+    # Ortalama: seçilen eksen yolun bir kenarına yaslanabiliyor (duvar dibi gölgesi, düz toprak). İki kenar kısa pencerede (±4 m) bulunur, eksen ortaya çekilir.
+    ql=np.exp(-np.sqrt(np.maximum(0,yumus(Lu*Lu,4)-yumus(Lu,4)**2))/15)*(1-yumus((G>R*1.02).astype(np.float32),4))*(1-yumus((R>G*1.35).astype(np.float32),4))*(1-.9*yumus((Lu<62).astype(np.float32),4));ql=yumus(ql,1,1)
+    def kenarlar(o):
+        ge=[];mk=[]
+        for v,c in zip(s,o):
+            qq=ql[min(len(sm)-1,int(v))];j=int(np.clip(round((c+11)/.25),0,K-1));es=.6*np.sort(qq[max(0,j-6):j+7])[-5:].mean();a=j
+            while a>0 and (qq[a]>es or abs(a-j)<3):a-=1
+            b=j
+            while b<K-1 and (qq[b]>es or abs(b-j)<3):b+=1
+            ge.append((b-a)*.25);mk.append((a+b)/2*.25-11-c)
+        return np.array(ge),np.array(mk)
+    if AY.get('ortalama',1) and n>4:
+        for _ in range(2):
+            ge,mk=kenarlar(o);iyi=(ge>3)&(ge<10.5)
+            if iyi.sum()<.4*n: break
+            e=np.where(iyi)[0];mk=np.interp(np.arange(n),e,np.clip(mk[e],-2.5,2.5));w=5
+            mk=np.array([np.median(mk[max(0,i-w):i+w+1]) for i in range(n)]);yeni=o+yumus(mk,2)
+            if r['i'] in SIN: yeni=np.clip(yeni,*SIN[r['i']])
+            o=yeni
+    ge,_=kenarlar(o)
     sonuc[r['i']]=dict(P=P,N=N,o=o,D=D,ic=ic,g=float(np.median(ge)),guven=float(np.median(guven)),r=r)
     bilgi.append((r['i'],r['s'],round(s[-1]),round(float(np.median(o)),1),round(float(o.min()),1),round(float(o.max()),1),round(float(np.median(ge)),1),round(float(np.median(guven)),2)))
 # düğümler: içinden geçen çizgilerin ortak noktası

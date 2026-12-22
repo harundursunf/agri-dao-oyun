@@ -14,4 +14,4 @@ for y in range(ty0,ty1+1):
         if os.path.exists(f): T.paste(Image.open(f).convert('RGB').resize((256,256)),((x-tx0)*256,(y-ty0)*256))
         else: yok+=1
 W,H=round((x1-x0)*s),round((z1-z0)*s);R=T.resize((W,H),Image.BICUBIC,box=(ax-tx0*256,ay-ty0*256,bx-tx0*256,by-ty0*256))
-np.save(c,np.asarray(R));print('mozaik',W,H,'eksik',yok)
+np.save(c,np.asarray(R));json.dump([x0,z0,x1,z1,s],open(os.path.join(os.path.dirname(c) or '.','kutu.json'),'w'));print('mozaik',W,H,'eksik',yok)

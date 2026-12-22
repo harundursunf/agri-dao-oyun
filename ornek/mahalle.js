@@ -12,7 +12,7 @@
 // Refüjlü çift yollar (dosyanın "caddeler" listesi): aşağıda caddeleriKur.
 // Yanlış yerdeki ya da eksik sokaklar ("sokaklar" listesi): aşağıda sokaklariDuzelt.
 // Araçlar: araclar/mahalle-iz.mjs (döndürülmüş uydu görünümü + çizim denetimi).
-export const MAHALLELER = ['ciftepinar', 'agri-caddesi', 'ciftepinar-guney', 'uluyol', 'kockiran', 'abdigor', 'ishakpasa', 'vatan', 'sarigul', 'ahmedi-hani', 'ahmedi-hani-dogu', 'yollar']; // yollar.json: parçaya bağlı olmayan yol düzeltmeleri (x, z, dx, dz, g)
+export const MAHALLELER = ['ciftepinar', 'agri-caddesi', 'ciftepinar-guney', 'uluyol', 'kockiran', 'abdigor', 'ishakpasa', 'vatan', 'sarigul', 'ahmedi-hani', 'ahmedi-hani-dogu', 'ahmedi-hani-kuzey', 'ahmedi-hani-kd', 'yollar']; // yollar.json: parçaya bağlı olmayan yol düzeltmeleri (x, z, dx, dz, g)
 
 export function parcaDonusum(parca) {
   const [cx, cz] = parca.merkez, a = (parca.aci * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
@@ -115,13 +115,14 @@ function caddeleriKur(sehir, mahalleler) {
 
 // "sokaklar": [{ eski: [x0, z0, x1, z1] (sehir.json'daki sokağın iki ucu), uc: 'bas' | 'son', sil: o uçtan atılan köşe, tut: önce korunan köşe,
 //   p: [x, z, …] (uçtan içeri yeni köşeler), kol: [caddeye bağlanan p sıraları], g ve s (yalnız yeni kesimin genişliği ve yüzeyi) }] ya da { yeni: 1, s, g, p, kol }
-//   (haritada hiç olmayan sokak). sabit: 1 → yeri uydudan tam ölçüldü, "yollar" kaydırması bu sokağa uygulanmaz. Uydudaki gerçek yerine taşır; iki sokağın ortak köşesine iki kayıtta da aynı sayı yazılır. caddeleriKur'dan önce.
+//   (haritada hiç olmayan sokak) ya da { eski, kaldir: 1 } (gerçekte yok). sabit: 1 → yeri uydudan tam ölçüldü, "yollar" kaydırması bu sokağa uygulanmaz. Uydudaki gerçek yerine taşır; iki sokağın ortak köşesine iki kayıtta da aynı sayı yazılır. caddeleriKur'dan önce.
 function sokaklariDuzelt(sehir, mahalleler) {
   const degisen = [], is = []; // önce bütün sokaklar bulunur (uçlar değişmeden), sonra taşınır
   for (const m of mahalleler) for (const e of m?.sokaklar ?? []) {
     if (e.yeni) { is.push([m, e, null]); continue; }
     const [ax, az, bx, bz] = e.eski, y = sehir.yollar.find((q) => Math.hypot(q.p[0] - ax, q.p[1] - az) < 0.5 && Math.hypot(q.p[q.p.length - 2] - bx, q.p[q.p.length - 1] - bz) < 0.5);
-    if (y) is.push([m, e, y]); else console.warn('sokak bulunamadı:', e.not ?? e.eski.join(','));
+    if (y && e.kaldir) y.kaldir = 1; // gerçekte olmayan ya da iki kez kayıtlı yol: mahalleVeriHazirla en sonda listeden çıkarır (sıra numaraları o ana dek değişmez)
+    else if (y) is.push([m, e, y]); else console.warn('sokak bulunamadı:', e.not ?? e.eski.join(','));
   }
   const cift = (p) => { const o = []; for (let i = 0; i < p.length; i += 2) o.push([p[i], p[i + 1]]); return o; };
   for (const [m, e, y] of is) {
@@ -272,6 +273,8 @@ export function mahalleVeriHazirla(sehir, duzen, mahalleler) {
   let silinen = once - sehir.binalar.length;
   for (const [id, b] of Object.entries(duzen?.binalar ?? {})) if (b?.taban?.length >= 6 && kalkar(b.taban)) { delete duzen.binalar[id]; silinen++; }
   sehir.binalar.push(...yeni);
+  sehir.kaldirilanYol = sehir.yollar.flatMap((y, i) => (y.kaldir ? [i] : [])); // deneme betikleri eski sırayı buradan kurar
+  sehir.yollar = sehir.yollar.filter((y) => !y.kaldir);
   const yoldaSilinen = yoldakileriSil(sehir, yolSonuc.etkilenen);
   return { silinen: silinen + yoldaSilinen, eklenen: yeni.length, yolKayan: yolSonuc.kaydirilan, yolGenislik: yolSonuc.genislik };
 }

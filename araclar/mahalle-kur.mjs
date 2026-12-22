@@ -25,6 +25,8 @@ for (const y of ara('olculen.json')) {
   sokaklar.push({ not: `yol ${y.i}`, eski: uc(y.i), uc: 'bas', sil: S0.yollar[y.i].p.length / 2, p: p.flat().map(r2), ...(g !== y.g ? { g } : {}), ...(EL.YUZEY?.[y.i] ? { s: EL.YUZEY[y.i] } : {}), sabit: 1 });
 }
 for (const e of EL.EK) sokaklar.push({ ...e, not: `yol ${e.eski}`, eski: uc(e.eski) });
+for (const n of EL.KALDIR ?? []) { const i = sokaklar.findIndex((e) => e.not === `yol ${n}`); if (i >= 0) sokaklar.splice(i, 1); }
+const kaldir = (EL.KALDIR ?? []).map((n) => ({ not: `yol ${n}`, eski: uc(n), kaldir: 1 })); // gerçekte olmayan yol: aşağıda köşe oturtma bittikten sonra eklenir
 for (const e of EL.YENI) sokaklar.push({ yeni: 1, not: 'haritada olmayan sokak', ...e, sabit: 1 });
 { // elle yazılan ortak köşe (0,1 m yuvarlak) bağlandığı yolun ucuyla birebir aynı sayı olsun; yoksa yol ağı kopar
   const uclar = sokaklar.filter((e) => !e.yeni).flatMap((e) => (e.eski && EL.EK.some((q) => uc(q.eski).join() === e.eski.join()) ? [e.p.slice(0, 2)] : [e.p.slice(0, 2), e.p.slice(-2)])), sabitK = S0.yollar.filter((_, i) => !sokaklar.some((e) => e.not === `yol ${i}`)).flatMap((y) => cift(y.p)); let oturan = 0;
@@ -32,14 +34,16 @@ for (const e of EL.YENI) sokaklar.push({ yeni: 1, not: 'haritada olmayan sokak',
   for (const e of sokaklar) for (let i = 0; i < e.p.length; i += 2) { const ucu = i === 0 || i === e.p.length - 2, q = yakinK(sabitK, e.p[i], e.p[i + 1]) ?? yakinK(uclar, e.p[i], e.p[i + 1]) ?? (e.yeni && ucu ? yakinK(sokaklar.filter((o) => o !== e).flatMap((o) => cift(o.p)), e.p[i], e.p[i + 1]) : null); if (q && (q[0] !== e.p[i] || q[1] !== e.p[i + 1])) { e.p[i] = q[0]; e.p[i + 1] = q[1]; oturan++; } }
   if (oturan) console.log('birebir oturtulan köşe', oturan);
 }
+sokaklar.push(...kaldir);
 const J = { ad: EL.MAHALLE, not: 'araclar/mahalle-kur.mjs üretir; elle değiştirme', egiklik: { aci: 0, k: 0.26 }, sokaklar, parcalar: [] };
-const sehir = { yollar: structuredClone(ham) }; M.yollariDuzelt(sehir, [...structuredClone(onceki), structuredClone(J), oku('mahalle/yollar.json')]);
+const sehir = { yollar: structuredClone(ham) }; M.yollariDuzelt(sehir, [...structuredClone(onceki), structuredClone(J), oku('mahalle/yollar.json')]); for (const y of sehir.yollar) if (y.kaldir) y.p = [];
 // kopuk uç: başka bir yolla ortak köşesi olan uç hâlâ ortak mı
 { const say = (Y) => { const m = new Map(); for (const y of Y) for (const [x, z] of cift(y.p)) { const k = Math.round(x * 5) + ',' + Math.round(z * 5); m.set(k, (m.get(k) ?? 0) + 1); } return (x, z) => { let n = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) n += m.get(Math.round(x * 5) + a + ',' + (Math.round(z * 5) + b)) ?? 0; return n; }; };
   const T0 = { yollar: structuredClone(ham) }; M.yollariDuzelt(T0, [...structuredClone(onceki), oku('mahalle/yollar.json')]); const n0 = say(T0.yollar), n1 = say(sehir.yollar); let bagli = 0; const kopan = [];
-  ham.forEach((_, i) => { for (const e of [0, 1]) { const a = T0.yollar[i].p, b = sehir.yollar[i].p, k = e ? a.length - 2 : 0, l = e ? b.length - 2 : 0; if (n0(a[k], a[k + 1]) > 1) { bagli++; if (n1(b[l], b[l + 1]) < 2) kopan.push(`${i}${e ? 'son' : 'baş'} (${b[l]}, ${b[l + 1]})`); } } });
+  for (const y of T0.yollar) if (y.kaldir) y.p = [];
+  ham.forEach((_, i) => { if (sehir.yollar[i].kaldir) return; for (const e of [0, 1]) { const a = T0.yollar[i].p, b = sehir.yollar[i].p, k = e ? a.length - 2 : 0, l = e ? b.length - 2 : 0; if (n0(a[k], a[k + 1]) > 1) { bagli++; if (n1(b[l], b[l + 1]) < 2) kopan.push(`${i}${e ? 'son' : 'baş'} (${b[l]}, ${b[l + 1]})`); } } });
   console.log(`sokak kaydı ${sokaklar.length}, bağlı uç ${bagli}, kopan ${kopan.length}`, kopan.join(' ')); }
-fs.writeFileSync(new URL('yol-son.json', K), JSON.stringify({ yollar: sehir.yollar.map((y, i) => ({ i, g: y.g, s: y.s, p: y.p })) }));
+fs.writeFileSync(new URL('yol-son.json', K), JSON.stringify({ yollar: sehir.yollar.map((y, i) => ({ i, g: y.g, s: y.s, p: y.p })).filter((y) => y.p.length) }));
 if (process.argv.includes('--yol')) process.exit(0);
 
 // ---------------- binalar ----------------

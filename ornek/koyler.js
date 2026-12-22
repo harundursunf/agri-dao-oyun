@@ -520,6 +520,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
   const dereKova = new Map();
   for (const r of dereler) for (let i = 1; i < r.n.length; i++) {
     if (DOLU()) await nefes();
+    if (Y.icinde(...r.n[i - 1], 2) && Y.icinde(...r.n[i], 2)) continue; // kasabanın içi: dere sehir.json'dan çizilir (araclar/kasaba-dere.mjs), sokak çamur sayılmaz
     const [ax, az] = r.n[i - 1], [bx, bz] = r.n[i], sg = { ax, az, bx, bz, r }, p = r.gen / 2 + 3;
     for (let a = Math.floor((Math.min(ax, bx) - p) / SH); a <= Math.floor((Math.max(ax, bx) + p) / SH); a++) for (let c = Math.floor((Math.min(az, bz) - p) / SH); c <= Math.floor((Math.max(az, bz) + p) / SH); c++) { const k = kovaAnah(a, c); let L = dereKova.get(k); if (!L) dereKova.set(k, (L = [])); L.push(sg); }
   }
@@ -608,10 +609,10 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
   for (const e of veri.elektrik ?? []) { // OSM hatları: düğümlerde direk/pilon, aralarında sarkık teller
     const n = e.n;
     for (let i = 0; i < n.length; i++) {
-      const [x, z] = n[i]; if (kasabada(x, z) || ozelde(x, z)) continue;
+      const [x, z] = n[i]; if (ozelde(x, z)) continue; // kasabanın içinden geçen hat da burada çizilir (şehir verisinde yok)
       const a = n[Math.max(0, i - 1)], b = n[Math.min(n.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       (hucreAl(x, z).direk ??= []).push({ x, z, tx: (b[0] - a[0]) / L, tz: (b[1] - a[1]) / L, tur: e.tur });
-      if (i < n.length - 1) { const [x2, z2] = n[i + 1]; if (!kasabada(x2, z2)) (hucreAl((x + x2) / 2, (z + z2) / 2).tel ??= []).push({ a: [x, z], b: [x2, z2], tur: e.tur }); }
+      if (i < n.length - 1) { const [x2, z2] = n[i + 1]; (hucreAl((x + x2) / 2, (z + z2) / 2).tel ??= []).push({ a: [x, z], b: [x2, z2], tur: e.tur }); }
     }
   }
   const yolM = d.gruplar.yol[0]?.material ?? new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 });

@@ -7,18 +7,22 @@ Doğubayazıt'ın mahalleleri oyunda gerçeğin aynısı olacak: yolun yeri, gen
 | Mahalle | Durum |
 |---|---|
 | Çiftepınar, Ağrı Caddesi, Uluyol, Koçkıran, Abdigör, İshakpaşa | bitti |
-| Vatan | bitti (x −6300'ün batısı haritada yok, orada kesildi) |
-| Ahmedi Hani | bitti, iki dosyada (`ahmedi-hani` batısı, `ahmedi-hani-dogu`); z −3885'in kuzeyi haritada yok, orada kesildi. `ahmedi-hani` yeniden kurulursa ardından `node araclar/mahalle-el/ahmedi-hani.mjs` (refüjlü caddeyi o yazar). Stat ve kortlar kodla: `ornek/stadyum.js`, denetimi `araclar/stadyum-dene.mjs` |
+| Vatan | x −6296'nın doğusu bitti; batısı (harita 2026-12-23'te uzadı) ayrı dosyada yapılacak |
+| Ahmedi Hani | bitti, dört dosyada: `ahmedi-hani` (batısı), `ahmedi-hani-dogu`, z −3885'in kuzeyi `ahmedi-hani-kuzey` ve `ahmedi-hani-kd` (İshakpaşa'nın kuzey ucu da burada). `ahmedi-hani` yeniden kurulursa ardından `node araclar/mahalle-el/ahmedi-hani.mjs` (refüjlü caddeyi o yazar). Stat ve kortlar kodla: `ornek/stadyum.js`, denetimi `araclar/stadyum-dene.mjs` |
 | Sarıgül (%95) | güneyi bitti (z −2700'ün güneyi, x −3385 ile −1620 arası). Kalan: kuzey kenarı (12 yolu Ahmedi Hani ile ortak) ve (−3875, −1485) çevresindeki evler. İshak Paşa yolunun kuzeydoğusundaki çitli alanın ayrıntısı çıkarılmaz |
-| Barış (%27), Büyük Ağrı (%4), Sanayi (%7), Yeni Mahalle, Hasankeyf, Hürriyet (%0) | önce harita kuzeye ve batıya uzatılacak (yükselti + yol verisi); ağır iş, başlamadan kullanıcıya sor |
+| Barış, Sanayi, Büyük Ağrı, Hürriyet, Yeni Mahalle, Hasankeyf | harita artık var; sırayla, ~1 km'lik parçalar hâlinde |
 
 Mahalleler **sırayla** yapılır. `mahalle-kur.mjs` önceki mahallelerin sonucuna dayanır; iki oturum aynı anda komşu mahalle yaparsa sınır yolları ve `ornek/mahalle.js` çakışır.
 
 ## Koordinat
 
-Dünya: x = (boylam − 44.1291) × 86011, z = −(enlem − 39.52038) × 111025. Kuzey −z, doğu +x, birim metre. İnce arazi ve yol verisi x ≥ −6300, z ≥ −3900 (`ornek/veri/meta.json` → `yakin`). Sınırlar: `ornek/veri/mahalle/sinirlar.json`.
+Dünya: x = (boylam − 44.1291) × 86011, z = −(enlem − 39.52038) × 111025. Kuzey −z, doğu +x, birim metre. İnce arazi ve yol verisi x −8797…2600, z −7102…2200 (`ornek/veri/meta.json` → `yakin`); en dıştaki 400 m kaba araziye karışır, orada mahalle yapılmaz. Sınırlar: `ornek/veri/mahalle/sinirlar.json`.
 
 ## Sıra
+
+**Kısa yol (2026-12-23):** el dosyalarını elle yazma; `araclar/mahalle-duzelt.py <ad>` komutla üretir (`baslik`, `mahalle`, `sinir`, sonra karedeki piksel koordinatıyla `kare`, `sil`, `kat`, `e`, `tam`, `kaldir`, `yeni`…; komutların listesi dosyanın başında). Dökümde sınır için mahalle adı yerine `@<ad>` verilirse `SINIR` çokgeni kullanılır. Otomatik ölçülen yol ekseni ±1 m doğrudur, gözle okuma 1-2 m şaşar: yalnız 3 m'den büyük hatayı, kırığı ve iki kez kayıtlı yolu düzelt.
+
+Haritayı yeniden uzatırsan sıra: `harita-uzat.mjs`, `ana-yol-kaydir.py --yaz`, `kasaba-dere.mjs --yaz`. Yeni mahalle bitince `kasaba-dere.mjs --yaz` bir kez daha koşulur (yapılaşmış yerde dere çizilmez).
 
 `U=ciktilar/mahalle/<ad>` (git'e girmez). Kutu, mahalle sınırından her yana ~80 m geniş olsun; ölçek 4 piksel/m.
 

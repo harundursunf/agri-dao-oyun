@@ -36,10 +36,12 @@ if (Ps.length > Po.length || Ps[0] < Po[0] * 0.98) sorun.push('yol ağı koptu')
 // 3b) haritada başka sokağa bağlı olan her sokak ucu düzeltmeden sonra da bağlı mı (sıra korunur: düzeltme sokağı yerinde değiştirir, yenileri sona ekler)
 { const tara = (yollar) => { const m = new Map(); yollar.forEach((y, n) => { for (let i = 0; i < y.p.length; i += 2) { const k = y.p[i].toFixed(1) + ',' + y.p[i + 1].toFixed(1); if (!m.has(k)) m.set(k, new Set()); m.get(k).add(n); } }); return m; };
   const E = tara(eski), Y = tara(sehir.yollar), uc = (y, j) => y.p[j].toFixed(1) + ',' + y.p[j + 1].toFixed(1); let bak = 0, kopuk = 0;
-  eski.forEach((y, n) => { const q = sehir.yollar[n]; for (const son of [0, 1]) { if (E.get(uc(y, son ? y.p.length - 2 : 0)).size < 2) continue; bak++;
+  const hiza = sehir.yollar.slice(); for (const i of sehir.kaldirilanYol ?? []) hiza.splice(i, 0, null); // kaldırılan yol eski sırada boş kalır
+  const yeniNo = new Map(sehir.yollar.map((y, i) => [y, i]));
+  eski.forEach((y, m) => { const q = hiza[m], n = yeniNo.get(q); if (!q) return; for (const son of [0, 1]) { if ([...E.get(uc(y, son ? y.p.length - 2 : 0))].filter((t) => hiza[t]).length < 2) continue; bak++;
     // ucu ayrı genişlikte yola bölünmüş olabilir: o zaman kalan parçanın ucu yeni yola bağlıdır
     const k = uc(q, son ? q.p.length - 2 : 0), [x, z] = k.split(',').map(Number), komsu = [-0.1, 0, 0.1].some((a) => [-0.1, 0, 0.1].some((b) => { const g = Y.get((x + a).toFixed(1) + ',' + (z + b).toFixed(1)); return g && [...g].some((t) => t !== n); }));
-    if (!komsu) { kopuk++; sorun.push(`bağı kopan sokak ucu: ${y.ad || y.s} #${n} ${k}`); } } });
+    if (!komsu) { kopuk++; sorun.push(`bağı kopan sokak ucu: ${y.ad || y.s} #${m} ${k}`); } } });
   console.log(`haritada bağlı sokak ucu ${bak}, kopan ${kopuk}`); }
 // 4) trafik ağı: caddedeki her düğümden 400 adım; hep ileri gidecek yol var mı, caddeye geri dönülebiliyor mu
 const ag = new YolAgi(sehir.yollar), kd = ag.dugum.map(([x, z], i) => (kose.has(x + ',' + z) ? i : -1)).filter((i) => i >= 0);
