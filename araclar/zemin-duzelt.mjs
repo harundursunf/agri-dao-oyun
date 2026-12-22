@@ -11,19 +11,20 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const KOK = path.join(import.meta.dirname, '..'), VERI = path.join(KOK, 'ornek', 'veri');
-const HAM = 'd657aba:ornek/veri/yakin.bin';
+const HAM = path.join(KOK, 'ciktilar/harita/yakin-ham.bin'); // araclar/harita-uzat.mjs yazar (2026-12-23'te kutu batıya ve kuzeye uzadı; önce git'teki d657aba:yakin.bin idi)
+const ESKI = '818ffd8:ornek/veri/yakin.bin', EK = { sol: 156, ust: 200, nx: 557, nz: 382 }; // uzatmadan önceki düzeltilmiş yükselti: kutunun içinde aynen kalır, yalnız eski kenarda yenisine karışır
 const arg = (ad, v) => { const i = process.argv.indexOf('--' + ad); return i > 0 ? Number(process.argv[i + 1]) : v; };
 const LAMBDA = arg('lambda', 30), PUST = arg('p', 0.12);
 const m = JSON.parse(fs.readFileSync(path.join(VERI, 'meta.json'), 'utf8')).yakin, { nx, nz } = m;
 const sehir = JSON.parse(fs.readFileSync(path.join(VERI, 'sehir.json'), 'utf8'));
-const tampon = execFileSync('git', ['show', HAM], { cwd: KOK, maxBuffer: 1 << 26 });
+const tampon = fs.readFileSync(HAM);
 const ham = new Float32Array(tampon.buffer.slice(tampon.byteOffset, tampon.byteOffset + tampon.length));
 if (ham.length !== nx * nz) throw new Error('ham dosya boyu meta.json ile uyuşmuyor');
 
 // ---- düzeltme maskesi: 70 m çevresindeki bina sayısı (tek ev zemini değiştirmesin; sık doku 1) ----
 const say = new Float32Array(nx * nz), R = 70, rx = Math.ceil(R / m.dx), rz = Math.ceil(R / m.dz);
 for (const b of sehir.binalar) {
-  if (b.tarihi || b.p[0] > -2300) continue; // saray ve çevresi hariç
+  if (b.tarihi || (b.p[0] > -2300 && b.p[1] > -3900)) continue; // saray ve çevresi hariç
   const i0 = Math.round((b.p[0] - m.x0) / m.dx), j0 = Math.round((b.p[1] - m.z0) / m.dz);
   for (let j = Math.max(0, j0 - rz); j <= Math.min(nz - 1, j0 + rz); j++) for (let i = Math.max(0, i0 - rx); i <= Math.min(nx - 1, i0 + rx); i++)
     if (Math.hypot((i - i0) * m.dx, (j - j0) * m.dz) <= R) say[j * nx + i]++;
@@ -85,6 +86,10 @@ for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i, q
   const dDik = SINIR * Math.tanh((dik[k] - ham[q]) / SINIR);
   yeni[q] = ham[q] + ((duz[k] - ham[q]) * (1 - s) + dDik * s) * mk[k];
 }
+
+// eski kutunun içi değişmez (yapılmış mahallelerin yolu o yükseltiye göre); batı ve kuzey kenarındaki 110–400 m'de yeniye geçer
+{ const b = execFileSync('git', ['show', ESKI], { cwd: KOK, maxBuffer: 1 << 26 }), o = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  for (let j = 0; j < EK.nz; j++) for (let i = 0; i < EK.nx; i++) { const w = yum(110, 400, Math.min(i * m.dx, j * m.dz)), q = (j + EK.ust) * nx + i + EK.sol; yeni[q] += (o[j * EK.nx + i] - yeni[q]) * w; } }
 
 // ---- ölçüm ----
 const y = (B, x, zz) => { // sahne.js Izgara.yukseklik ile aynı

@@ -46,7 +46,8 @@ export function bahceDuvarKur(duvarlar, zemin, { mobil = false, malzemeYap, bina
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+  const ucgen = I.length / 3; P.length = N.length = C.length = U.length = I.length = 0; // ham listeler bırakılır (engelMi kapanışı tutuyordu)
   const ag = new THREE.Mesh(g, malzemeYap(doku())); ag.name = 'mahalle_duvar'; ag.castShadow = !mobil; ag.receiveShadow = true;
   const engelMi = (x, z) => { const l = kova.get(Math.floor(x / H) * 65536 + Math.floor(z / H)); if (!l) return false; for (let i = 0; i < l.length; i += 4) { const dx = l[i + 2] - l[i], dz = l[i + 3] - l[i + 1], t = Math.max(0, Math.min(1, ((x - l[i]) * dx + (z - l[i + 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(l[i] + dx * t - x, l[i + 1] + dz * t - z) < 0.16) return true; } return false; };
-  return { ag, engelMi, sayi: { parca: duvarlar.length, metre: Math.round(boy), kapi, ucgen: I.length / 3 } };
+  return { ag, engelMi, sayi: { parca: duvarlar.length, metre: Math.round(boy), kapi, ucgen } };
 }

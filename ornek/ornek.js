@@ -609,8 +609,9 @@ async function basla() {
   // Uzaklık sınırı: dağ donatısı ve binekler (yüzlerce küçük parça) uzaktayken çizilmez; saniyede iki kez denetlenir.
   // Durağan parçalarda sınır küresi bir kez hesaplanır; hareketlilerde (binekler) anlık konum kullanılır.
   const UZAK_MENZIL = MOBIL ? 700 : 1500, _uzKure = new WeakMap(), _uzKutu = new THREE.Box3(), _uzS = new THREE.Sphere(), _uzV = new THREE.Vector3();
-  const BINA_UZAK = MOBIL ? 4000 : 9000;
+  const BINA_UZAK = MOBIL ? 3200 : 9000;
   const KOK_UZAK = MOBIL ? 3500 : 9000;
+  const YOL_AYRINTI_UZAK = MOBIL ? 1000 : 3000; // çatlak, yama, rögar, kasis, tekerlek izi (yolayrinti.js): daha uzakta bir pikselden küçük
   const KASABA_GRUP = new Set(['sokak', 'yerler', 'pasaj_girisleri', 'balon_alani', 'elektrik', 'gundelik_hayat', 'saray', 'avm', 'stadyum', 'saray_cevre']); // kökteki durağan ağlar bu uzaklıktan (küre yüzeyinden) sonra çizilmez // bina parçaları (LOD) bu uzaklıktan sonra çizilmez (ekranda nokta kadar, her biri bir çizim)
   const uzakGizleGuncelle = () => {
     const kx = kamera.position.x, kz = kamera.position.z;
@@ -627,7 +628,7 @@ async function basla() {
         k = { x: _uzS.center.x, z: _uzS.center.z, r: Number.isFinite(_uzS.radius) ? _uzS.radius : 1e9 };
         _uzKure.set(c, k);
       }
-      c.visible = Math.hypot(k.x - kx, k.z - kz) - k.r < KOK_UZAK;
+      c.visible = Math.hypot(k.x - kx, k.z - kz) - k.r < (c.name === 'yol_ayrinti' ? YOL_AYRINTI_UZAK : KOK_UZAK);
     }
     // kasabanın durağan grupları (adla): sınır küresi bir kez hesaplanır; binilen balon gibi hareketliler listede yok
     for (const c of sahne.children) {

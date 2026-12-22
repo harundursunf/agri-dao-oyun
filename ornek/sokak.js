@@ -83,6 +83,7 @@ class Ag {
     g.setIndex(this.n > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
     g.computeVertexNormals();
     g.computeBoundingSphere();
+    this.p = this.c = this.u = this.i = []; // ham listeler bırakılır (sokakta onlarca MB; kapanışlar Ag'ı bellekte tutuyor)
     return g;
   }
 }

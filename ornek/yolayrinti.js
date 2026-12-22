@@ -104,6 +104,7 @@ export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}
     g.setIndex(t.i); g.computeVertexNormals(); g.computeBoundingSphere();
     return Object.assign(new THREE.Mesh(g, malzeme), { receiveShadow: true, name: 'yol_ayrinti' });
   });
+  parcalar.clear(); // ham köşe listeleri bırakılır (duzensizlik kapanışı onları bellekte tutuyordu: telefonda ~35 MB)
   const duzensizlik = (x, z) => { let dy = 0; for (const f of duzen.get(Math.floor(x / D) + ',' + Math.floor(z / D)) ?? []) dy += f(x, z); return dy; };
   return { meshler, duzensizlik, sayi };
 }
