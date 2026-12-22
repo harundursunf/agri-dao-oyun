@@ -19,6 +19,7 @@ import { luksArabaOlustur, LUKS_SURUS } from './arac-luks.js';
 import { sportifOlustur, SPORTIF_SURUS } from './arac-sportif.js';
 import { suvOlustur, SUV_SURUS } from './arac-suv.js';
 import { makamOlustur, MAKAM_SURUS } from './arac-makam.js';
+import { pikapOlustur, PIKAP_SURUS } from './arac-pikap.js';
 import { motorOlustur, MOTOR_SURUS } from './arac-motor.js';
 import { enduroOlustur, ENDURO_SURUS } from './arac-enduro.js';
 import { hiperOlustur, HIPER_SURUS } from './arac-hiper.js';
@@ -200,6 +201,15 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#0f3322',
     varsayilanPlaka: '04 MS 004',
     surusAyar: { ...MAKAM_SURUS },
+  },
+  {
+    tur: 'pikap',
+    ad: 'Çift Kabin Pikap',
+    etiket: 'Pikap',
+    aciklama: 'Dört kapılı, dört çeker iş ve köy aracı: açık kasa, takla demiri, kalın plastik dodikler, bloklu arazi lastikleri, basamak boruları ve çelik arka tampon. Kasasına yük alır, taşıma işlerinde kullanılır. Dizel, 180 km/sa.',
+    varsayilanRenk: '#a5441b',
+    varsayilanPlaka: '04 PK 004',
+    surusAyar: { ...PIKAP_SURUS },
   },
   {
     tur: 'kesif',
@@ -2214,6 +2224,7 @@ const KURUCULAR = {
   sportif: (b, s) => sportifOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   suv: (b, s) => suvOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   makam: (b, s) => makamOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  pikap: (b, s) => pikapOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   // 4x4 garajda (vitrin) ve arazi kipinde aynı model; sürüşü kasaba arabası değil arazi kipi yapar (ornek.js)
   kesif: (b, s = {}) => {
     const sec = { mobil: !!s?.mobil, renk: s?.renk ?? b.varsayilanRenk, plaka: s?.plaka ?? b.varsayilanPlaka, plakaMalzemesi };
