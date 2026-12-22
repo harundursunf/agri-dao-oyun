@@ -184,7 +184,7 @@ export function binekOlustur(tur = 'at', renkHex = null, { yuklu = false, desen 
 
   const api = {
     grup, tur, hazir, ad: esek ? 'Eşek' : katir ? 'Katır' : 'At',
-    hizYuru: esek ? 3.2 : katir ? 3.8 : 4.2, hizTiris: esek ? 5.2 : katir ? 6.4 : 7.4, hizDortnala: esek ? 7.6 : katir ? 9.4 : 11.8, biniciY: 1.62 * olcek,
+    hizYuru: esek ? 3.2 : katir ? 3.8 : 4.2, hizTiris: esek ? 5.2 : katir ? 6.4 : 7.4, hizDortnala: esek ? 7.6 : katir ? 9.4 : 11.8, biniciY: 1.62 * olcek, olcek, faz: () => faz,
     yukAyarla(acik) { yukAcik = !!acik; if (yukMesh) yukMesh.visible = yukAcik; },
     kemikler: () => K,
     animasyon(dt, { hiz = 0, adimCb = null, mesafe = 0, otlan = true } = {}) {
