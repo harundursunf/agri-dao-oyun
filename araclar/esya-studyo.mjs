@@ -1,5 +1,5 @@
 // Oyunu açmadan küçük eşyaların görüntüsü: iş tahtası (is-noktasi.js) ve taşınan yük (yuk.js). Sunucu başlatmaz, dosyaları doğrudan verir.
-//   node araclar/esya-studyo.mjs tahta|yuk|ev|erzak [--mobil]      → ciktilar/esya/<sahne>[-mobil].jpg
+//   node araclar/esya-studyo.mjs tahta|yuk|ev|erzak|esya [--mobil]      → ciktilar/esya/<sahne>[-mobil].jpg
 //   Bilgisayarı yormadan: node araclar/uzak.mjs "npm i --no-save playwright-core >/dev/null && PLAYWRIGHT=playwright-core TARAYICI=chrome node araclar/esya-studyo.mjs tahta" --dal deneme-arac
 import fs from 'node:fs';
 import path from 'node:path';
@@ -50,6 +50,10 @@ window.__sahne = {
     const tak = (tur, n = 99) => () => { y?.removeFromParent(); y = karisikYuk(erzakParcalari(tur).L, { mobil, ad: 'erzak_yuk' }); y.count = n; a.grup.add(y); s.updateMatrixWorld(true); }; for (const t of ['erzak', 'odun', 'ilac']) { tak(t)(); B.push(t + ' ' + say(y)); }
     const depo = karisikYuk(depoParcalari(), { mobil, ad: 'depo' }); depo.position.set(8, 0, 0); s.add(depo); B.push('depo ' + say(depo));
     return { bilgi: 'kış yükü: ' + B.join(' · '), resim: kareler([['erzak', 3.0, 3.2, 3.0, 0, 2.0, -0.3, 34, '', tak('erzak')], ['erzak yakın', 1.7, 2.9, 1.0, 0, 2.25, -0.35, 40, '', tak('erzak')], ['odun', 2.6, 3.0, 1.8, 0, 2.15, -0.3, 34, '', tak('odun')], ['odun, 6 kütük kaldı', -2.6, 2.9, -2.8, 0, 2.1, -0.4, 34, '', tak('odun', 6)], ['ilaç', 2.0, 2.9, 1.3, 0, 2.2, -0.45, 36, '', tak('ilac')], ['uzaktan', 7, 2.4, 7, 0, 1.2, 0, 30, 'kar', tak('erzak')], ['depo', 8.6, 1.7, 3.4, 8, 0.35, 0, 46], ['depo, kar', 6.0, 1.4, 2.6, 7.6, 0.35, 0, 46, 'kar']]) };
+  },
+  async esya() { // çay tepsisi ve minibüs durağı tabelası
+    const { cayTepsisi, durakTabelasi } = await import('/is-esya.js'), t = cayTepsisi({ mobil }), d = durakTabelasi({ mobil }); t.position.set(0, 1.02, 0); d.position.set(5, 0, 0); s.add(t, d); adam.position.set(6.1, 0.87, 0.3); s.add(adam);
+    return { bilgi: 'tepsi: ' + say(t) + ' · durak: ' + say(d), resim: kareler([['tepsi', 0.42, 1.42, 0.46, 0, 1.08, 0, 38], ['tepsi, oyundaki uzaklık', 1.6, 1.7, 2.2, 0, 1.1, 0, 40], ['bardaklar', 0.30, 1.20, 0.22, 0.05, 1.06, 0.05, 40], ['durak', 5.7, 1.7, 3.6, 5.1, 1.75, 0, 46], ['levha', 5.2, 2.2, 1.7, 5, 2.4, 0, 40], ['sefer panosu', 5.1, 1.6, 1.0, 5, 1.52, 0, 42], ['arka', 3.6, 1.7, -3.4, 5, 1.6, 0, 44], ['gece', 5.7, 1.7, 3.6, 5.1, 1.75, 0, 46, 'gece']]) };
   },
 }; window.__hazir = true;
 </script>`;
