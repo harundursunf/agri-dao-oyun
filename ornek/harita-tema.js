@@ -4,7 +4,15 @@
 //     kullanılır (Google'ınki Yeni Mahalle ve Hürriyet'in üstüne biniyor).
 //   miniHaritaKur: oyuncunun çevresindeki 720 m, ekran çözünürlüğünde keskin çizilip saklanır; yalnız uzaklaşınca yeniden çizilir.
 //   yerAdiKur: küçük haritanın altında bulunulan mahalle (ve adı varsa cadde); yeni mahalleye girince ekranda kısa süre büyük yazı.
-import { icindeMi } from './mahalle.js';
+// nokta çokgenin içinde mi (p: [x, z, x, z, …])
+const icindeMi = (x, z, p) => {
+  let ic = false;
+  for (let i = 0, n = p.length / 2, j = n - 1; i < n; j = i++) {
+    const zi = p[i * 2 + 1], zj = p[j * 2 + 1];
+    if ((zi > z) !== (zj > z) && x < ((p[j * 2] - p[i * 2]) * (z - zi)) / (zj - zi) + p[i * 2]) ic = !ic;
+  }
+  return ic;
+};
 
 export const TEMALAR = {
   gunduz: {
