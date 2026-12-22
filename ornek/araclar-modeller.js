@@ -23,6 +23,7 @@ import { pikapOlustur, PIKAP_SURUS } from './arac-pikap.js';
 import { motorOlustur, MOTOR_SURUS } from './arac-motor.js';
 import { enduroOlustur, ENDURO_SURUS } from './arac-enduro.js';
 import { hiperOlustur, HIPER_SURUS } from './arac-hiper.js';
+import { nakedOlustur, NAKED_SURUS } from './arac-naked.js';
 import { sedanOlustur } from './arac-sedan.js';
 import { hatchbackOlustur } from './arac-hatchback.js';
 import { kamyonetOlustur, panelvanOlustur } from './arac-ticari.js';
@@ -238,6 +239,15 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#0b0b0d',
     varsayilanPlaka: '04 HS 1100',
     surusAyar: { ...HIPER_SURUS },
+  },
+  {
+    tur: 'naked',
+    ad: 'Çıplak Motosiklet',
+    etiket: 'Motosiklet',
+    aciklama: 'Kaportasız 900 cc cadde motosikleti: açıkta motor, bronz boru şasi, geniş gidon, gidonla dönen küçük LED far maskesi, omuzlu depo ve yan kanatlar, altın çatal, sağda kısa egzoz. Sürücü yarı dik oturur; şehirde rahat, virajda çevik. 235 km/sa.',
+    varsayilanRenk: '#1f5a70',
+    varsayilanPlaka: '04 NK 900',
+    surusAyar: { ...NAKED_SURUS },
   },
 ];
 
@@ -2241,6 +2251,7 @@ const KURUCULAR = {
   motor: (b, s) => motorOlustur(s ?? {}, b),
   enduro: (b, s) => enduroOlustur(s ?? {}, b),
   hiper: (b, s) => hiperOlustur(s ?? {}, b),
+  naked: (b, s) => nakedOlustur(s ?? {}, b),
 };
 
 export function aracBilgiAl(tur) {
