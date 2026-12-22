@@ -7,10 +7,12 @@ Doğubayazıt'ın mahalleleri oyunda gerçeğin aynısı olacak: yolun yeri, gen
 | Mahalle | Durum |
 |---|---|
 | Çiftepınar, Ağrı Caddesi, Uluyol, Koçkıran, Abdigör, İshakpaşa | bitti |
-| Vatan | x −6296'nın doğusu bitti; batısı (harita 2026-12-23'te uzadı) ayrı dosyada yapılacak |
+| Vatan | bitti: `vatan` (x −6296'nın doğusu) ve `vatan-bati` |
 | Ahmedi Hani | bitti, dört dosyada: `ahmedi-hani` (batısı), `ahmedi-hani-dogu`, z −3885'in kuzeyi `ahmedi-hani-kuzey` ve `ahmedi-hani-kd` (İshakpaşa'nın kuzey ucu da burada). `ahmedi-hani` yeniden kurulursa ardından `node araclar/mahalle-el/ahmedi-hani.mjs` (refüjlü caddeyi o yazar). Stat ve kortlar kodla: `ornek/stadyum.js`, denetimi `araclar/stadyum-dene.mjs` |
 | Sarıgül (%95) | güneyi bitti (z −2700'ün güneyi, x −3385 ile −1620 arası). Kalan: kuzey kenarı (12 yolu Ahmedi Hani ile ortak) ve (−3875, −1485) çevresindeki evler. İshak Paşa yolunun kuzeydoğusundaki çitli alanın ayrıntısı çıkarılmaz |
-| Barış, Sanayi, Büyük Ağrı, Hürriyet, Yeni Mahalle, Hasankeyf | harita artık var; sırayla, ~1 km'lik parçalar hâlinde |
+| Barış | bitti: `baris` ve `baris-bati` |
+| Sanayi | bitti: `sanayi`, `sanayi-orta`, `sanayi-bati` (doğudan batıya) |
+| Büyük Ağrı, Hürriyet, Yeni Mahalle, Hasankeyf | harita var; sırayla, ~1 km'lik parçalar hâlinde |
 
 Mahalleler **sırayla** yapılır. `mahalle-kur.mjs` önceki mahallelerin sonucuna dayanır; iki oturum aynı anda komşu mahalle yaparsa sınır yolları ve `ornek/mahalle.js` çakışır.
 
@@ -20,7 +22,7 @@ Dünya: x = (boylam − 44.1291) × 86011, z = −(enlem − 39.52038) × 111025
 
 ## Sıra
 
-**Kısa yol (2026-12-23):** el dosyalarını elle yazma; `araclar/mahalle-duzelt.py <ad>` komutla üretir (`baslik`, `mahalle`, `sinir`, sonra karedeki piksel koordinatıyla `kare`, `sil`, `kat`, `e`, `tam`, `kaldir`, `yeni`…; komutların listesi dosyanın başında). Dökümde sınır için mahalle adı yerine `@<ad>` verilirse `SINIR` çokgeni kullanılır. Otomatik ölçülen yol ekseni ±1 m doğrudur, gözle okuma 1-2 m şaşar: yalnız 3 m'den büyük hatayı, kırığı ve iki kez kayıtlı yolu düzelt.
+**Kısa yol (2026-12-23):** el dosyalarını elle yazma; `araclar/mahalle-duzelt.py <ad>` komutla üretir (`baslik`, `mahalle`, `sinir`, sonra karedeki piksel koordinatıyla `kare`, `sil`, `kat`, `e`, `tam`, `kaldir`, `yeni`…; komutların listesi dosyanın başında). Dökümde sınır için mahalle adı yerine `@<ad>` verilirse `SINIR` çokgeni kullanılır. Otomatik ölçülen yol ekseni ±1 m doğrudur, gözle okuma 1-2 m şaşar: yalnız 3 m'den büyük hatayı, kırığı ve iki kez kayıtlı yolu düzelt. En kısası: `python araclar/mahalle-baslat.py <ad> "<Mahalle>" x0 z0 x1 z1` (sınır, karolar, mozaik, `MAHALLELER` satırı), sonra yol ve bina dökümü (3 ve 4. adım), `mahalle-hepsi.sh`, ardından `python -B araclar/mahalle-kare.py <ad> 260 230 3`: bütün parçayı dörderli `t<no>.jpg` karelerine böler ve her karenin `mahalle-duzelt.py`'ye verilecek `kare` satırını yazar. Haritada olmayan sokağı var olan yola `bagla` ile bağla (ortak köşe açar); eğri ekseni `oynat` ile düzelt. Haritanın kenarındaki köylerin arazi karosu kasaba kutusunun içinde kasaba ağının altına iner (`koyler.js`).
 
 Haritayı yeniden uzatırsan sıra: `harita-uzat.mjs`, `ana-yol-kaydir.py --yaz`, `kasaba-dere.mjs --yaz`. Yeni mahalle bitince `kasaba-dere.mjs --yaz` bir kez daha koşulur (yapılaşmış yerde dere çizilmez).
 

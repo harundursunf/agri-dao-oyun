@@ -25,4 +25,5 @@ t=f'{KOK}/ornek/veri/mahalle/{ad}.json'
 if not os.path.exists(t): json.dump({'ad':mah,'parcalar':[]},open(t,'w',encoding='utf8'),ensure_ascii=False)
 m=KOK+'/ornek/mahalle.js';s=open(m,encoding='utf8',newline='').read()
 if f"'{ad}'" not in s: i=s.index("'yollar']");open(m,'w',encoding='utf8',newline='').write(s[:i]+f"'{ad}', "+s[i:])
+subprocess.run(['node',KOK+'/araclar/mahalle-karo.mjs',*map(str,K)],check=True)
 subprocess.run([sys.executable,'-B',KOK+'/araclar/mahalle-mozaik.py',U+'/moz.npy',*map(str,K),'4'],check=True)

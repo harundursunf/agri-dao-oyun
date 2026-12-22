@@ -386,6 +386,22 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
       t.h[k] = kaba + yy * (Math.max(t.h[k], kaba) - kaba);
     }
   }
+  // Kasaba kutusuna taşan karolar (Yanoba ve kuzeydeki mezralar): kutunun içinde kasaba ağının altına iner, dışındaki ilk 200 m'de kasabanın
+  // kenarı gibi kaba araziye karışır. Yoksa 100 m'lik sade karo ağı kasabanın sokaklarını örtüyordu.
+  const KIYI = mobil ? 200 : 100; // sade ağın köşe aralığı: sınıra komşu köşe kaba arazinin hizasında kalsın
+  for (const t of karolar.values()) {
+    if (t.x0 > Y.x1 + KUSAK || t.x1 < Y.x0 - KUSAK || t.z0 > Y.z1 + KUSAK || t.z1 < Y.z0 - KUSAK) continue;
+    if (DOLU()) await nefes();
+    for (let j = 0; j < KN; j++) for (let i = 0; i < KN; i++) {
+      const x = t.x0 + i * KA, z = t.z0 + j * KA, ax = Math.max(Y.x0 - x, x - Y.x1), az = Math.max(Y.z0 - z, z - Y.z1);
+      const dd = ax > 0 && az > 0 ? Math.hypot(ax, az) : Math.max(ax, az);
+      if (dd >= KUSAK) continue;
+      const k = j * KN + i, kaba = U.yukseklik(x, z) + 0.3;
+      if (dd < 0) { t.h[k] = kaba - (dd < -KIYI ? 30 : 1.3); continue; }
+      const u = dd / KUSAK, yy = u * u * (3 - 2 * u);
+      t.h[k] = kaba + yy * (Math.max(t.h[k], kaba) - kaba);
+    }
+  }
   // zemin: önce kasaba ve diğer ayrıntılı alanlar, sonra köy karosu, en son kaba arazi. Haritanın sınırı artık bütün ilçe.
   zemin.izgara = (x, z) => { if (Y.icinde(x, z)) return Y; for (const e of EK) if (e.icinde(x, z)) return e; return karoAl(x, z) ?? U; };
   zemin.icinde = (x, z, pay = 0) => U.icinde(x, z, pay + 600);
