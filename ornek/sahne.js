@@ -808,14 +808,13 @@ export function agaclarOlustur(yollar, dereler, zemin, dizin, sinir = 7000, hari
         const px = x - tz * pay * yan, pz = z + tx * pay * yan;
         if (!zemin.yakin.icinde(px, pz, 60) || dizin.icinde(px, pz)) continue;
         if (haricKutu && px >= haricKutu[0] && px <= haricKutu[2] && pz >= haricKutu[1] && pz <= haricKutu[3]) continue;
-        yerler.push([px, pz]);
+        yerler.push([px, pz, tohum === 8]);
       }
     }
   };
   for (const d of dereler) diz(d.p, 7, d.g / 2 + 3, 0.35, true, 8);
   for (const y of yollar) if (y.s === 'sokak' || y.s === 'ara') diz(y.p, 13, y.g / 2 + 2.4, 0.42, false, 7, haric);
   // Bütün noktalar seçildikten sonra ayır ki sayı sınırı ve dağılım değişmesin.
-  // Köyler eski kavak geometrisini kaynak olarak kullanmaya devam ediyor.
   if (merkez && typeof document !== 'undefined') {
     let n = 0;
     for (const p of yerler) {
@@ -827,6 +826,12 @@ export function agaclarOlustur(yollar, dereler, zemin, dizin, sinir = 7000, hari
     }
     yerler.length = n;
   }
+  const kart = koyAgacKur(yerler.map(([x, z, dere]) => { // dere boyunda söğüt de olur; yol boyu kavak
+    const r = karistir(x, z, 9), s = 0.75 + r * 0.6, tur = dere && karistir(z, x, 12) < 0.35 ? 1 : 0;
+    return { x, y: zemin.y(x, z) - 0.1, z, yon: r * 6.28, tur, boy: (tur ? 6.6 : 9.4) * s * (0.9 + r * 0.3) };
+  }), { mobil: AYAR.mobil, zemin });
+  if (kart) { kart.name = 'kir_agac'; kart.castShadow = false; return kart; } // çoğu şehir dışında: gölge geçişine girmesin
+  // tarayıcısız denemeler: doku yüklenmez, basit kavak
   const m = new THREE.InstancedMesh(kavakGeometrisi(), malzeme('agac', { vertexColors: true, flatShading: true }), yerler.length);
   const o = new THREE.Object3D(), c = new THREE.Color();
   yerler.forEach(([x, z], i) => {
@@ -1051,7 +1056,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
   const carsiHaric = bolgeler?.carsi?.kutu ? [bolgeler.carsi.kutu[0] - 300, bolgeler.carsi.kutu[1] - 300, bolgeler.carsi.kutu[2] + 300, bolgeler.carsi.kutu[3] + 300] : null;
   const merkez = { sinirlar: sehir.mahalleSinirlari, kutu: kk, liste: [], olculu: sehir.agacOlculu };
   const agaclar = agaclarOlustur(sehir.yollar, sehir.dereler, zemin, dizinBos, AYAR.mobil ? 2500 : 7000, carsiHaric, merkez);
-  const kavaklar = koyAgacKur(merkez.liste, { mobil: AYAR.mobil });
+  const kavaklar = koyAgacKur(merkez.liste, { mobil: AYAR.mobil, zemin });
   if (kavaklar) {
     kavaklar.name = 'merkez_kavak';
     kavaklar.castShadow = false;

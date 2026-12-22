@@ -73,7 +73,10 @@ export function refujKur(liste, zemin, { ag, agacYer, direkYer, laleYer, bordurR
   if (!liste.length) return null;
   const P = [], N = [], U = [], I = [], tarayici = typeof document !== 'undefined';
   const A = tarayici ? { yaz: atlas(false, mobil), kis: atlas(true, mobil) } : null, bos = [0, 0, 1, 1], R = A?.yaz.R ?? { ok: bos, serit: bos, beton: bos, demir: bos, arka: bos };
-  const yuz = (a, b, c, d, [u0, v0, u1, v1], n) => { const k = P.length / 3; P.push(...a, ...b, ...c, ...d); for (let i = 0; i < 4; i++) N.push(...n); U.push(u0, v0, u1, v0, u1, v1, u0, v1); I.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  const yuz = (a, b, c, d, [u0, v0, u1, v1], n) => { const k = P.length / 3; P.push(...a, ...b, ...c, ...d); for (let i = 0; i < 4; i++) N.push(...n); U.push(u0, v0, u1, v0, u1, v1, u0, v1);
+    // yüzün sırası normaline uysun: ters yüzü köşe gölgesi geçişi (GTAO) görmez, arkasını simsiyah boyar
+    const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], on = (e[1] * f[2] - e[2] * f[1]) * n[0] + (e[2] * f[0] - e[0] * f[2]) * n[1] + (e[0] * f[1] - e[1] * f[0]) * n[2] >= 0;
+    I.push(...(on ? [k, k + 1, k + 2, k, k + 2, k + 3] : [k, k + 2, k + 1, k, k + 3, k + 2])); };
   const kutu = (p, en, boy, y0, y1, uv) => { // p çevresinde, yola paralel; en: yana, boy: yol boyunca
     const q = (a, b, y) => [p.x + p.nx * a + p.tx * b, y, p.z + p.nz * a + p.tz * b], e = en / 2, l = boy / 2;
     yuz(q(e, l, y0), q(e, -l, y0), q(e, -l, y1), q(e, l, y1), uv, [p.nx, 0, p.nz]); yuz(q(-e, -l, y0), q(-e, l, y0), q(-e, l, y1), q(-e, -l, y1), uv, [-p.nx, 0, -p.nz]);
@@ -111,7 +114,7 @@ export function refujKur(liste, zemin, { ag, agacYer, direkYer, laleYer, bordurR
     for (let s = 5.5; s < O.boy - 5; s += AGAC_ARA) {
       const q = s + (rast(agac, 1) - 0.5) * 1.1; if (dY.some((d) => Math.abs(d - q) < 1.6)) continue;
       const p = ara(O, q), r = rast(agac++, 2); if (r > 0.94) continue; // yer yer kurumuş, eksik
-      agacYer.push({ x: p.x, y: zemin.y(p.x, p.z) + YUK, z: p.z, yon: r * 6.28, tur: 1, boy: 4.2 + r * 1.3, en: 2.1 + rast(agac, 4) * 0.8 });
+      agacYer.push({ x: p.x, y: zemin.y(p.x, p.z) + YUK, z: p.z, yon: r * 6.28, tur: 2, boy: 4.2 + r * 1.3, en: 2.1 + rast(agac, 4) * 0.8 });
     }
     // burunlar: beton blok, direğinde levha; gelen sürücüye bakar
     for (const uc of [0, 1]) {

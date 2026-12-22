@@ -18,6 +18,8 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 | `doku/dal_ladin_1.png`, `doku/dal_ladin_2.png`, `doku/dal_ladin_3.png` | https://polyhaven.com/a/fir_tree_01 | Rob Tuytel, Rico Cilliers (Poly Haven) | CC0 1.0 |
 | `doku/yaprak_mese_yaz.png` | https://ambientcg.com/view?id=LeafSet016 | Lennart Demes (ambientCG) | CC0 1.0 |
 | `doku/yaprak_mese_guz.png` | https://ambientcg.com/view?id=LeafSet012 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/agac_dal.webp` (dal kartları: kavak, söğüt, sokak ağacı, meyve; `araclar/agac-yaprak.py`) | https://ambientcg.com/view?id=LeafSet004 · https://ambientcg.com/view?id=LeafSet013 · https://ambientcg.com/view?id=LeafSet024 · https://ambientcg.com/view?id=LeafSet001 · https://ambientcg.com/view?id=Bark007 · https://ambientcg.com/view?id=Bark012 | Lennart Demes (ambientCG); dal ve kış dalı çizimi bizim | CC0 1.0 |
+| `doku/agac_uzak.webp` (uzak ağaç resimleri; `araclar/agac-uzak.mjs`, `agac-uzak.py`) | `agac_dal.webp` dokusu ve `ornek/agac-bicim.js` geometrisinden çekildi | aynı kaynaklar | CC0 1.0 |
 | `doku/ot_yesil_1.png`, `doku/ot_yesil_2.png`, `doku/ot_kuru_1.png`, `doku/ot_kuru_2.png` | https://polyhaven.com/a/grass_medium_01 | Rob Tuytel, Rico Cilliers (Poly Haven) | CC0 1.0 |
 | `doku/gok_gunduz.jpg` | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Greg Zaal, Jarod Guest (Poly Haven) | CC0 1.0 |
 | `doku/gok_aksam.jpg` | https://polyhaven.com/a/belfast_sunset_puresky | Greg Zaal, Dimitrios Savva, Jarod Guest (Poly Haven) | CC0 1.0 |

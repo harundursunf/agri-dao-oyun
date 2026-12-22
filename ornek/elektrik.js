@@ -70,7 +70,14 @@ export function elektrikKur(yollar, zemin, malzeme, { merkez = [-3950, -2860], y
     }
   }
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(T, 3)); tg.computeBoundingSphere();
-  const tel = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ color: '#262626' }));
+  // çizgi uzakta incelmez: uzaklıkla solar, 500 m'den sonra çizilmez (5 km'den bütün teller üst üste binip kasabayı siyah gösteriyordu)
+  const telM = new THREE.LineBasicMaterial({ color: '#262626', transparent: true, opacity: 0.8, depthWrite: false });
+  telM.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vTelU;').replace('#include <project_vertex>', '#include <project_vertex>\nvTelU = -mvPosition.z;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTelU;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= clamp(45.0 / max(vTelU, 1.0), 0.0, 1.0) * smoothstep(500.0, 260.0, vTelU);\nif (diffuseColor.a < 0.01) discard;');
+  };
+  telM.customProgramCacheKey = () => 'kasaba-tel-1';
+  const tel = new THREE.LineSegments(tg, telM);
   tel.name = 'elektrik_telleri';
   grup.add(tel);
   grup.userData.sayi = { direk: direkler.length, aciklik: teller.length };

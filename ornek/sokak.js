@@ -416,8 +416,8 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
         // Taç çapı ve cepheden çıkan tente veya balkon için açıklık bırak.
         if (dizin?.enYakinKenar?.(px, pz, 1.86 * s + 1.25)) continue;
         agacKova.ekle(px, pz);
-        // Önceki taç genişliğinin dışına çıkma. Dar kavak ve yayvan söğüt aynı noktaları kullanır.
-        const tur = karistir(pz, px, 23) < 0.28 ? 0 : 1;
+        // Önceki taç genişliğinin dışına çıkma. Dar kavak ve yuvarlak taçlı sokak ağacı aynı noktaları kullanır.
+        const tur = karistir(pz, px, 23) < 0.22 ? 0 : 2;
         agacYer.push({ x: px, y: zemin.y(px, pz) + pay + yuk + 0.04, z: pz, yon: r * 6.28,
           tur, boy: Math.max(5.1, (tur ? 5.25 : 6.0) * s), en: (tur ? 3.64 : 1.88) * s });
       }
@@ -537,18 +537,15 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   parkAyrintiM.userData.outlineParameters = { visible: false };
   const parmaklikM = malzeme('bina', { color: '#2a2e33' });
   parmaklikM.userData.outlineParameters = { visible: false };
-  for (const [x, y, z, yon] of carsi.agac) agacYer.push({ x, y, z, yon, tur: 1, boy: 8.2, en: 5.6 });
+  for (const [x, y, z, yon] of carsi.agac) agacYer.push({ x, y, z, yon, tur: 2, boy: 8.2, en: 5.8 });
   const refuj = refujKur(refujler, zemin, { ag: yolAg, agacYer, direkYer: refujDirekYer, laleYer: refujLaleYer, bordurRenk, mobil, malzemeYap: (map) => { const m = malzeme('bina', { map, alphaTest: 0.35, side: THREE.DoubleSide }); m.userData.outlineParameters = { visible: false }; return m; } });
   if (refuj) grup.add(refuj);
-  const bahceYer = [], agacSeyrek = mobil && sehir.mahalleAgac?.length > 1500; // telefonda bahçe ağaçlarının yarısı
-  for (const [x, z, tur, boy] of sehir.mahalleAgac ?? []) if (!agacSeyrek || karistir(x, z, 23) < 0.5) bahceYer.push({ x, y: zemin.y(x, z) - 0.05, z, yon: karistir(x, z, 19) * 6.28, tur, boy, en: tur ? boy * 1.05 : boy * 0.28 }); // bahçe ağaçları (uydudan)
-  const bahceAgac = koyAgacKur(bahceYer, { mobil, tacAlti: 0.08 }); // budanmamış: taç alçakta
-  if (bahceAgac) { bahceAgac.name = 'bahce_agac'; grup.add(bahceAgac); }
-  const agaclar = koyAgacKur(agacYer, { mobil, tacAlti: 0.41 });
-  if (agaclar) {
-    agaclar.name = 'yuvarlak_agac';
-    grup.add(agaclar);
+  for (const [x, z, t, boy] of sehir.mahalleAgac ?? []) { // bahçe ağaçları: yeri, boyu ve dar mı yayvan mı olduğu uydudan; yayvanların türü (meyve, sokak ağacı, söğüt) tahmin
+    const r = karistir(z, x, 23), tur = !t ? 0 : boy > 7 && r < 0.3 ? 1 : r < 0.66 ? 3 : 2;
+    agacYer.push({ x, y: zemin.y(x, z) - 0.05, z, yon: karistir(x, z, 19) * 6.28, tur, boy, en: boy * [0.29, 1.05, 0.86, 1.08][tur] });
   }
+  const agaclar = koyAgacKur(agacYer, { mobil, zemin });
+  if (agaclar) { agaclar.name = 'sehir_agac'; grup.add(agaclar); }
 
   // Yaya caddesinin yol boyunca ilerleyen ayrı taş dokusu var.
   const doseme = yayaAg.geometri();

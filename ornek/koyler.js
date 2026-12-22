@@ -859,8 +859,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
       try { yerEk = yield* zeminMod.koyZeminAdim({ x: k.x, z: k.z, R: zeminYaricap(k, Rk) - 20, zemin, mobil, binalar: k.binalar, yolMu: (x, z, p = 0.8) => !!yolBul(x, z, p), binaMi: (x, z) => k.dizin.icinde(x, z), engelMi: (x, z) => !!k.engelDizin?.icinde(x, z) }); g.add(yerEk.grup); } catch (h) { console.warn('köy zemini kurulamadı', h); }
     }
     yield 'ağaç';
-    const agac = koyAgaclari(k); if (agac) g.add(agac);
-    try { const kartAgac = koyKartAgaclari(agac?.userData.yerler ?? []); if (kartAgac) g.add(kartAgac); } catch (h) { console.warn('köy ağaçları kurulamadı', h); }
+    let agac = null; try { agac = koyAgaclari(k); if (agac) g.add(agac); } catch (h) { console.warn('köy ağaçları kurulamadı', h); }
     yield 'elektrik';
     const elk = yield* koyElektrigi(k, Rk); if (elk) g.add(elk);
     // çarpışma: avlu duvarları, tezek ve ot yığınları, makineler (koy-yapilari engeller), direkler ve kavaklar (araç ve yaya)
@@ -876,21 +875,13 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     yield 'tabela';
     for (const t of tabelaKoy.get(k.id) ?? []) g.add(tabelaKur(t, zemin, tabelaM));
     grup.add(g);
-    k.nesne = { grup: g, yapi, hayat, yerEk, eskiAgac: agac };
+    k.nesne = { grup: g, yapi, hayat, yerEk };
     try { isTahtasiKur(k); } catch (h) { console.warn('iş tahtası kurulamadı', k.ad, h); }
   }
-  // Kışın yalnız uydu örtüsüne göre yerleştirilen kavakların yerlerine karlı ağaç gelir.
-  function koyKartAgaclari(eski) {
-    if (!eski.length) return null;
-    return koyAgacKur(eski.map(([x, z]) => ({
-      x, y: zemin.y(x, z), z, tur: 0, boy: 10.5 + karistir(x, z, 61) * 6.5,
-      yon: karistir(z, x, 62) * 6.283, kis: true,
-    })), { mobil });
-  }
   // kavaklar: köy çevresinde uydu örtüsünün ağaçlık (10) dediği 20 m hücrelere 2-4 kavak (yol, bina ve çamura girmez)
-  const agacKaynak = d.gruplar.agac;
   function koyAgaclari(k) {
-    if (!agacKaynak?.geometry) return null;
+    // bitkiYok burada kullanılmaz: gerçekçi köyün bütün alanını kapatır (otu koy-zemin.js çizer), ağaçlar da kaybolurdu
+    const agacYok = (x, z) => kasabada(x, z) || !!yolBul(x, z, 1.4) || camur(x, z) > 0.45 || suIslak(x, z) > 0.6 || [[0, 0], [2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2]].some(([a, b]) => k.dizin.icinde(x + a, z + b));
     const yerler = [], R = 750, SINIR = mobil ? 160 : 450;
     for (let ti = Math.floor((k.x - R - K.x0) / KB); ti <= Math.floor((k.x + R - K.x0) / KB); ti++) for (let tj = Math.floor((k.z - R - K.z0) / KB); tj <= Math.floor((k.z + R - K.z0) / KB); tj++) {
       const t = karolar.get(ANAH(ti, tj)); if (!t?.ortu) continue;
@@ -898,19 +889,16 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
         if (t.ortu[j * KN + i] !== 10) continue;
         const cx = t.x0 + i * KA, cz = t.z0 + j * KA; if (Math.hypot(cx - k.x, cz - k.z) > R) continue;
         const n = 2 + Math.floor(karistir(cx, cz, 41) * 3);
-        for (let q = 0; q < n; q++) { const x = cx + (karistir(cx + q, cz, 42) - 0.5) * 18, z = cz + (karistir(cz, cx + q, 43) - 0.5) * 18; if (!zemin.bitkiYok(x, z)) yerler.push([x, z]); }
+        for (let q = 0; q < n; q++) { const x = cx + (karistir(cx + q, cz, 42) - 0.5) * 18, z = cz + (karistir(cz, cx + q, 43) - 0.5) * 18; if (!agacYok(x, z)) yerler.push([x, z]); }
       }
     }
     if (!yerler.length) return null;
     yerler.sort((a, b) => Math.hypot(a[0] - k.x, a[1] - k.z) - Math.hypot(b[0] - k.x, b[1] - k.z)); yerler.length = Math.min(yerler.length, SINIR);
-    const m = new THREE.InstancedMesh(agacKaynak.geometry, agacKaynak.material, yerler.length), o = new THREE.Object3D(), c = new THREE.Color();
-    yerler.forEach(([x, z], i) => {
-      const r = karistir(x, z, 9), sc = 0.9 + r * 0.8;
-      o.position.set(x, zemin.y(x, z) - 0.2, z); o.rotation.set(0, r * 6.28, 0); o.scale.set(sc, sc * (1.0 + r * 0.5), sc); o.updateMatrix();
-      m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.setScalar(0.8 + karistir(z, x, 4) * 0.3));
-    });
-    m.receiveShadow = true; m.castShadow = !mobil; m.name = 'koy_kavak'; m.computeBoundingSphere();
-    m.userData.paylasimli = true; // geometri ve malzeme kasabanın kavaklarıyla ortak: bırakırken silinmez
+    const m = koyAgacKur(yerler.map(([x, z]) => { // çoğu kavak; arada söğüt ve meyve ağacı
+      const r = karistir(x, z, 9), t = karistir(z, x, 62), tur = t < 0.12 ? 1 : t < 0.3 ? 3 : 0;
+      return { x, y: zemin.y(x, z), z, tur, yon: r * 6.283, boy: [10 + karistir(x, z, 61) * 6.5, 6.5 + r * 2.5, 0, 3.8 + r * 1.8][tur] };
+    }), { mobil, zemin });
+    if (!m) return null;
     m.userData.yerler = yerler; // çarpışma (koyKur)
     return m;
   }
@@ -1131,8 +1119,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     hazirla(x, z) { guncelle(x, z, true); guncelle(x, z, true); },
     kare(dt, kamera, gece = 0) {
       kurmayiSurdur(mobil ? 3 : 4); // köy kurulumu; her kare: bayrak dalgası, çeşme suyu; gece: pencere ışıkları, teller karanlıkta koyulaşır
-      const kis = (globalThis.__agridaHavaU?.kar.value ?? 0) > 0.35; // kışın eski (yapraklı) kavaklar gizlenir, yerlerinde karlı kartlı kavak
-      for (const k of koyler) if (k.nesne) { k.nesne.yapi.guncelle?.(dt, kamera); k.nesne.yerEk?.guncelle(kamera.position.x, kamera.position.z); k.nesne.hayat?.guncelle?.(dt, kamera, gece); if (k.nesne.eskiAgac) k.nesne.eskiAgac.visible = !kis; }
+      for (const k of koyler) if (k.nesne) { k.nesne.yapi.guncelle?.(dt, kamera); k.nesne.yerEk?.guncelle(kamera.position.x, kamera.position.z); k.nesne.hayat?.guncelle?.(dt, kamera, gece); }
       if (Math.abs(gece - sonGece) > 0.01) { sonGece = gece; yapiMod?.koyGeceAyarla?.(gece); hayatMod?.koyHayatiGeceAyarla?.(gece); _telM?.color.set('#3d3b38').lerp(_telGece, gece); }
     },
     durak: (id) => { const k = koyler.find((q) => q.id === id); return k ? koyDuragi(k) : null; },
