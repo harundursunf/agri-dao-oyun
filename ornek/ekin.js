@@ -13,7 +13,7 @@ export function ekinKur({ durumU, zamanU, kaynak }) {
   const P = [], S = []; // P: x (−1..1 en), y (0..1 boy), z (0 sap, 1 başak) · S: demet içi yer, rastgele, sıra
   for (let i = 0; i < SAP; i++) { const dx = ((i % 3) - 1) * 0.165 + (karma(i, 1, 7) - 0.5) * 0.05, dz = ((i + 0.5) / SAP - 0.5) * ADIM + (karma(i, 2, 7) - 0.5) * 0.08, r = karma(i, 3, 7); for (const [x, y, b] of [[-1, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0.84, 1], [1, 0.91, 1], [-1, 0.91, 1], [-1, 0.91, 1], [1, 0.91, 1], [0, 1.1, 1]]) { P.push(x, y, b); S.push(dx, dz, r, i / SAP); } }
   const g = new THREE.InstancedBufferGeometry(), M = N * N, yer = new Float32Array(M * 4), uv = new Float32Array(M * 3), WX = new Float64Array(M), WY = new Float64Array(M), WZ = new Float64Array(M), HI = new Int32Array(M).fill(1e9), HJ = new Int32Array(M).fill(1e9);
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aSap', new THREE.Float32BufferAttribute(S, 4)); const aY = new THREE.InstancedBufferAttribute(yer, 4).setUsage(THREE.DynamicDrawUsage), aU = new THREE.InstancedBufferAttribute(uv, 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iYer', aY); g.setAttribute('iUv', aU); g.instanceCount = M;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(P.length).map((_, q) => (q % 3 === 1 ? 1 : 0)), 3)); /* yoksa three düz gölgeleme açar, güneşe karşı saplar kararır */ g.setAttribute('aSap', new THREE.Float32BufferAttribute(S, 4)); const aY = new THREE.InstancedBufferAttribute(yer, 4).setUsage(THREE.DynamicDrawUsage), aU = new THREE.InstancedBufferAttribute(uv, 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iYer', aY); g.setAttribute('iUv', aU); g.instanceCount = M;
   const U = { uDurum: durumU, uZaman: zamanU, uHavaKar: HAVA_U.kar, uMevsimT: TARLA_U.mevsim, uArac: { value: new THREE.Vector4(1e6, 1e6, 0, 1) }, uAracB: { value: new THREE.Vector2(1, 1) } };
   const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 });
   m.onBeforeCompile = (s) => {
@@ -47,7 +47,7 @@ vEk = tur > 0.5 && tur < 1.5 ? cA : mix(cY, cS, sari); if (bas > 0.5) vEk = mix(
 vEk *= 0.74 + 0.5 * fract(r3 * 5.7); vEk = mix(vEk, vec3(0.78, 0.81, 0.86), ekKar * (bas > 0.5 ? 0.5 : 0.22));`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEk;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vEk;');
   };
-  m.customProgramCacheKey = () => 'ekin2';
+  m.customProgramCacheKey = () => 'ekin3';
   const mesh = new THREE.Mesh(g, m); mesh.name = 'tarla_ekin'; mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = false; mesh.visible = false;
   let kx = NaN, kz = NaN, dolu = 0;
   const kok = (x, z) => { kx = Math.round(x / 64) * 64; kz = Math.round(z / 64) * 64; mesh.position.set(kx, 0, kz); for (let q = 0; q < M; q++) { yer[q * 4] = WX[q] - kx; yer[q * 4 + 2] = WZ[q] - kz; } aY.clearUpdateRanges(); aY.needsUpdate = true; };

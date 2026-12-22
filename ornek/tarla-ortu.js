@@ -45,6 +45,7 @@ const BOYA_GLSL = `vec3 tarlaBoya(vec3 taban, vec2 p, float m, float px, float z
   else r = mix(toprak, vec3(0.135, 0.235, 0.055), 0.32 + 0.4 * sira * yakin);
   if (t.x > 1.5 && t.x < 4.5) r = mix(r, toprak, iz * 0.7); else r *= 1.0 - 0.14 * iz;
   r *= ton * gecis;
+${PROFIL.mobil ? '' : '  if (t.x > 1.5 && t.x < 3.5) r *= 1.0 - 0.34 * (1.0 - smoothstep(5.0, 13.0, distance(p, cameraPosition.xz))); // üç boyutlu sapların dibi gölgeli'}
   if (px < 0.07) r *= 1.0 + (tvN(p * 10.0) + tvN(p * 27.0) - 1.0) * (t.x < 0.5 ? 0.62 : 0.5) * (1.0 - smoothstep(0.012, 0.07, px)); // yakında kesek, sap, yaprak kırıntısı
   if (uMevsimT < 0.5 && px < 0.2 && t.x > 1.5) { float g = step(0.972, tvH(floor(p * 5.0))) * smoothstep(0.52, 0.72, tvN(p * 0.05 + 11.0)) * smoothstep(0.006, 0.016, px) * (1.0 - smoothstep(0.06, 0.2, px)); r = mix(r, vec3(0.56, 0.028, 0.014), g * step(length(fract(p * 5.0) - 0.5), 0.36)); } // uzaktaki gelincik (yakındaki 3B: ekin.js)
   float ic = smoothstep(0.3 - px * 0.5, 1.0 + px * 0.5, t.y); // sınırdaki otlu an
@@ -71,6 +72,6 @@ export function tarlaOrtuBagla(m) {
         ${CAPA}`)
       .replace(KAR, `dkKarM *= 1.0 - tarlaCikan;\n          ${KAR}`);
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'tarlaova2'; };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'tarlaova3'; };
   return m;
 }

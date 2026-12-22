@@ -231,6 +231,7 @@ float hasatKenar = smoothstep(0.32, 0.72, tirmik) * (1.0 - smoothstep(0.88, 0.99
 vec3 colHasat = mix(cAniz, cOlgun, smoothstep(0.28, 0.72, s));
 vec3 col = mix(colNormal, colHasat, hasatKenar);
 if (trPx < 0.07) col *= 1.0 + (trN(pL * 10.0) + trN(pL * 27.0) - 1.0) * 0.55 * (1.0 - smoothstep(0.012, 0.07, trPx)); // yakında kesek, sap, yaprak kırıntısı
+${mobil ? '' : 'col *= 1.0 - 0.34 * smoothstep(0.76, 0.86, s) * (1.0 - smoothstep(5.0, 13.0, distance(pL + uMerkez, cameraPosition.xz))); // üç boyutlu sapların dibi gölgeli'}
 diffuseColor.rgb = col;
 float trKarikEgim = karikTurev * w1 * (1.0 - w2 * 0.65) * (1.0 - tirmik * 0.5) * (1.0 - hasatKenar);
 // kar: anızı neredeyse örter; sürülmüş yerde karık sırtları, ekilide filiz uçları, olgunda başaklar seyrek görünür (iş izlenebilsin)
@@ -245,7 +246,7 @@ trKarikEgim *= 1.0 - 0.6 * trKar;`)
   normal = normalize(mat3(viewMatrix) * trN);
 }`);
   };
-  mat.customProgramCacheKey = () => 'tarla-v7' + (mobil ? 'm' : '');
+  mat.customProgramCacheKey = () => 'tarla-v8' + (mobil ? 'm' : '');
   return mat;
 }
 
