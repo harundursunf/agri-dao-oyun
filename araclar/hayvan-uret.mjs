@@ -163,15 +163,15 @@ function tutam(ag, yol, en, kal, wF, ras, yan, bolge = 3) {
 function sac(M, seyrek) { // yele, kâkül, kuyruk
   const { T, sdf, bas, b0, b1, b2, agirlik, S } = M, A = new Ag(), r = rastgele(T.tohum + (seyrek ? 9 : 0)), kat = seyrek ? 2.0 : 1;
   const tepe = (z, y) => { let v = y + 0.3; for (let i = 0; i < 60; i++) { const q = sdf(0, v, z); if (q < 0.002) break; v -= Math.max(0.002, q * 0.8); } return [0, v, z]; };
-  const z0 = T.yele === 'uzun' ? 0.4 : 0.46, z1 = b2[2] - 0.005, n = Math.round((T.yele === 'uzun' ? 74 : T.yele === 'kisa' ? 58 : 62) / (seyrek ? 2.9 : 1));
+  const z0 = T.yele === 'uzun' ? 0.4 : 0.46, z1 = b2[2] - 0.005, n = Math.round((T.yele === 'uzun' ? 104 : T.yele === 'kisa' ? 58 : 62) / (seyrek ? 2.9 : 1));
   for (let i = 0; i < n; i++) for (const kt of T.yele === 'uzun' && !seyrek ? [0, 1] : [0]) {
     const u = (i + 0.5 * r()) / n, z = z0 + (z1 - z0) * u, y = b0[1] + (b2[1] - b0[1]) * u, k = tepe(z, y), w = agirlik(k), tn = bir(ck(tepe(z + 0.03, y + 0.03), k)), dis = M.nor(k);
     if (T.yele === 'dik' || (T.yele === 'kisa' && r() < 0.65)) { // dik kısa yele
       const L = (T.yele === 'dik' ? 0.075 : 0.07) * (0.8 + r() * 0.4) * smo(-0.05, 0.25, u) * (1.15 - 0.4 * u), yan = (r() - 0.5) * 0.05; tutam(A, [ek(k, ol(dis, -0.012)), ek(k, ek(ol(dis, L * 0.5), [yan * 0.4, 0, 0])), ek(k, ek(ek(ol(dis, L), ol(tn, -0.02)), [yan, 0, 0]))], 0.017 * kat, 0.007, () => w, r(), tn); continue;
     }
-    const yan = r() < 0.07 ? 1 : -1, L = (T.yele === 'uzun' ? 0.25 : 0.11) * (0.72 + r() * 0.5) * (0.65 + 0.6 * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.12))), yol = [ek(k, ol(dis, -0.01))]; let p = ek(k, ek(ol(dis, 0.012 + 0.008 * kt), [yan * 0.012, 0, 0])), yn = bir([yan * 1.1, 0.35, (r() - 0.5) * 0.3]); // tepeden yana aşağı, boyna değerek iner
+    const yan = i % 5 < 2 ? 1 : -1, L = (yan > 0 ? 0.78 : 1) * (T.yele === 'uzun' ? 0.25 : 0.11) * (0.72 + r() * 0.5) * (0.65 + 0.6 * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.12))), yol = [ek(k, ol(dis, -0.01))]; let p = ek(k, ek(ol(dis, 0.012 + 0.008 * kt), [yan * 0.012, 0, 0])), yn = bir([yan * 1.1, 0.35, (r() - 0.5) * 0.3]); // tepeden yana aşağı, boyna değerek iner
     yol.push(p); for (let s = 0; s < 4; s++) { yn = bir(ek(yn, [yan * -0.12, -0.75, -0.12 + (r() - 0.5) * 0.25])); p = ek(p, ol(yn, L / 4)); const q = sdf(...p), pay = 0.008 + 0.01 * kt; if (q < pay) p = ek(p, ol(M.nor(p), pay - q)); yol.push(p); }
-    tutam(A, yol, (0.016 + r() * 0.012) * kat, 0.006, () => w, r(), tn);
+    tutam(A, yol, (0.013 + r() * 0.01) * kat, 0.0055, () => w, r(), tn);
   }
   if (T.yele !== 'dik') for (let i = 0; i < (seyrek ? 4 : 11); i++) { // alın kâkülü
     const x = (r() - 0.5) * 0.05, yol = [bas(x * 0.6, -0.015, 0.05)], L = T.yele === 'uzun' ? 0.2 : 0.09; for (let s = 1; s < 5; s++) { let p = bas(x * (0.8 + s * 0.28), -0.01 + (L * s) / 4, 0.092 - s * 0.004); const q = sdf(...p); p = ek(p, ol(M.nor(p), 0.008 - q)); yol.push(p); } tutam(A, yol, 0.013 * kat, 0.005, () => dort([[3, 1]]), r(), [1, 0, 0]);
@@ -181,10 +181,10 @@ function sac(M, seyrek) { // yele, kâkül, kuyruk
   if (T.yele === 'dik') {
     const sap = [[0, 1.38, -0.75], [0, 1.27, -0.845], [0, 1.1, -0.88], [0, 0.95, -0.885], [0, 0.82, -0.88]]; tutam(A, sap, 0.026, 0.024, (p) => kw(p), 0.5, [1, 0, 0], 0);
     for (let i = 0; i < (seyrek ? 7 : 22); i++) { const a = r() * 6.28, q = 0.022 + r() * 0.012, L = 0.2 + r() * 0.13, c = [Math.cos(a) * q, 0, Math.sin(a) * q]; const y0 = 0.98 - r() * 0.14; tutam(A, [[c[0] * 0.3, y0 + 0.02, -0.885], ek([0, y0 - L * 0.35, -0.885], ol(c, 1.3)), ek([0, y0 - L * 0.7, -0.882], ol(c, 1.25)), ek([0, y0 - L, -0.88], ol(c, 0.5))], 0.014 * kat, 0.008, (p) => kw(p), r(), [Math.sin(a), 0, -Math.cos(a)]); }
-  } else for (let i = 0; i < (seyrek ? 16 : 58); i++) {
+  } else for (let i = 0; i < (seyrek ? 18 : 84); i++) {
     const a = r() * Math.PI * 2, q = Math.sqrt(r()), bol = T.yele === 'uzun' ? 1 : 0.72, y0 = 1.415 - r() * 0.13, zk = -0.74 - (1.415 - y0) * 0.72, uc = 0.42 + r() * 0.26 + (1 - bol) * 0.15, yol = [];
     for (let s = 0; s <= 5; s++) { const t = s / 5, y = y0 + (uc - y0) * t, sis = (0.022 + 0.062 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.1))) * bol; yol.push([Math.cos(a) * q * sis, y + (t < 0.2 ? 0.012 : 0), zk - 0.155 * smo(0, 0.5, t) + 0.05 * smo(0.5, 1, t) + Math.sin(a) * q * sis]); }
-    tutam(A, yol, 0.02 * kat, 0.009, (p) => kw(p), r(), [Math.sin(a), 0, -Math.cos(a)]);
+    tutam(A, yol, 0.0145 * kat, 0.0075, (p) => kw(p), r(), [Math.sin(a), 0, -Math.cos(a)]);
   }
   return A;
 }
@@ -264,7 +264,6 @@ function takim(M, az) {
   kayis(bas(0, 0.35, -0.03), d, n, R0, { ...bb, en: 0.022 * H, seg: hhh(26) });
   { const a = bas(0, 0.045, 0.0), b = bas(0, 0.455, -0.045), y = bir(ck(b, a)), N = bir(vek([1, 0, 0], y)); kayis(ara(a, b, 0.5), N, ol(y, -1), 0.4 * H, { ...bb, en: 0.018 * H, seg: hhh(44) }); }
   kayis(bas(0, 0.092, -0.02), bir(ek(d, ol(n, 0.12))), n, R0, { ...bb, en: 0.02 * H, f0: -1.75, f1: 1.75, seg: hhh(18) });
-  kayis(bas(0, 0.12, -0.05), bir(ek(d, ol(n, 0.55))), n, R0, { ...bb, en: 0.014 * H, f0: 1.4, f1: Math.PI * 2 - 1.4, seg: hhh(20) });
   const al = isin(bas(0, 0.105, 0), n, 0.2 * H, 0.012); kure(al, 0.0135 * H, 5, bw);
   if (!az) for (let i = 0; i < 9; i++) { const x = (i / 8 - 0.5) * 0.105, p = isin(bas(x, 0.1, 0), n, 0.2 * H, 0.009), i0 = A.v.length; tutam(A, [p, ek(p, ol(d, 0.022 * H)), ek(p, ol(d, 0.045 * H))], 0.007 * H, 0.004, () => bw, r(), [1, 0, 0], 0); for (let q = i0; q < A.v.length; q++) A.v[q].uv = uvAl(RK.kilim, 0.03, 0.12 + (i % 3) * 0.3); }
   for (const s of [1, -1]) { // gem halkası ve dizgin (esekte yular ipi)

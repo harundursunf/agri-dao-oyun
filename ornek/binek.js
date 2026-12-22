@@ -98,7 +98,7 @@ function malzeme(tur, takim, benek = false, desen = null, E = null) {
         ${nis ? `if (uDesen.z > 0.5) { // kır: koyu ağ içinde açık yuvarlak benek
           vec3 q = vHp * 9.0 + 0.55 * vec3(hyN(vHp * 13.0), hyN(vHp * 13.0 + 7.0), hyN(vHp * 13.0 + 19.0)); vec3 qi = floor(q); float en = 9.0;
           for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) for (int k = -1; k <= 1; k++) { vec3 h = qi + vec3(i, j, k); h += 0.2 + 0.6 * vec3(hyH(h), hyH(h + 5.3), hyH(h + 11.7)); en = min(en, dot(h - q, h - q)); }
-          float gv = smoothstep(0.55, 0.85, vHp.y) * (1.0 - smoothstep(0.35, 0.95, vHp.z)); diffuseColor.rgb *= mix(1.0, mix(1.12, 0.74, smoothstep(0.1, 0.5, en)), post * gv * (0.45 + 0.55 * smoothstep(0.3, -0.6, vHp.z))); }
+          float gv = smoothstep(0.55, 0.85, vHp.y) * (1.0 - smoothstep(0.35, 0.95, vHp.z)); diffuseColor.rgb *= mix(1.0, mix(1.1, 0.56, smoothstep(0.08, 0.46, en)), post * gv * (0.45 + 0.55 * smoothstep(0.3, -0.6, vHp.z))); }
         { float kil = (t1 - 0.5) * 0.02 + (t2 - 0.5) * 0.035; vec2 bs = vHp.yz - vec2(${f(E.P[1])}, ${f(E.P[2])}); float s1 = dot(bs, vec2(${f(E.d[1])}, ${f(E.d[2])})) / ${f(E.H)}, t0 = dot(bs, vec2(${f(E.n[1])}, ${f(E.n[2])})) / ${f(E.H)}, ax = abs(vHp.x + 0.006 * sin(s1 * 21.0)) / ${f(E.H)};
           float en = 0.011 + 0.021 * exp(-(s1 - 0.15) * (s1 - 0.15) / 0.0016) + 0.007 * sin(s1 * 26.0 + 1.0) + 0.012 * smoothstep(0.34, 0.46, s1); // akıtma: alında yıldız, burna inen şerit
           float ak = uDesen.x * smoothstep(0.004, -0.004, ax - en + kil * 0.35) * smoothstep(0.085, 0.11, s1) * (1.0 - smoothstep(0.5, 0.515, s1)) * smoothstep(0.0, 0.02, t0) * step(1.3, vHp.y);
@@ -108,7 +108,7 @@ function malzeme(tur, takim, benek = false, desen = null, E = null) {
       ${takim ? 'roughnessFactor = vColor.a < 0.1 ? 0.12 : vColor.a < 0.4 ? 0.34 : roughnessFactor;' : 'roughnessFactor = vColor.a < 0.1 ? 0.06 : vColor.a > 0.9 ? 0.62 : vColor.a > 0.6 ? 0.55 : 0.5;'}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${takim ? 'if (vColor.a > 0.1 && vColor.a < 0.4) metalnessFactor = 0.75;' : ''}`);
   };
-  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'binek3' + (takim ? 't' : nis ? 'a' : 'p');
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'binek4' + (takim ? 't' : nis ? 'a' : 'p');
   malzemeler.set(ad, m); return m;
 }
 
@@ -117,15 +117,15 @@ let yukGeo = null;
 function yukGeometrisi() {
   if (yukGeo) return yukGeo; const P = [], N = [], K = [], m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), c = new THREE.Color();
   const ekle = (g0, renk, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, desen = null) => { const g = g0.index ? g0.toNonIndexed() : g0; g.applyMatrix4(m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), new THREE.Vector3(sx, sy, sz))); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); c.set(renk); if (desen) desen(c, p.getX(i), p.getY(i), p.getZ(i)); c.multiplyScalar(0.72 + 0.28 * smo(-0.6, 0.6, n.getY(i))); K.push(c.r, c.g, c.b); } };
-  for (const [s, r] of [[1, '#a8441c'], [-1, '#2a4f6e']]) {
-    ekle(new THREE.CapsuleGeometry(0.155, 0.42, 6, 18), r, s * 0.37, 1.47, -0.06, Math.PI / 2, 0, 0, 1, 1, 1.05, (c, x, y, z) => c.multiplyScalar(0.86 + 0.14 * Math.sin(z * 38 + x * 9) * Math.sin(y * 30)));
-    for (const z of [-0.22, 0.1]) ekle(new THREE.TorusGeometry(0.158, 0.009, 5, 22), '#1b1b1d', s * 0.37, 1.47, z, 0, 0, 0, 1, 0.93, 1.6);
-    ekle(new THREE.TorusGeometry(0.06, 0.01, 5, 10, Math.PI), '#1b1b1d', s * 0.37, 1.63, -0.06, 0, Math.PI / 2, 0);
+  for (const [s, r] of [[1, '#7a3a20'], [-1, '#2c4452']]) {
+    ekle(new THREE.CapsuleGeometry(0.155, 0.42, 6, 18), r, s * 0.335, 1.415, -0.06, Math.PI / 2, 0, 0, 0.88, 1, 1.12, (c, x, y, z) => c.multiplyScalar(0.86 + 0.14 * Math.sin(z * 38 + x * 9) * Math.sin(y * 30)));
+    for (const z of [-0.22, 0.1]) ekle(new THREE.TorusGeometry(0.158, 0.009, 5, 22), '#1b1b1d', s * 0.335, 1.415, z, 0, 0, 0, 0.89, 1.0, 1.6);
+    ekle(new THREE.TorusGeometry(0.06, 0.01, 5, 10, Math.PI), '#1b1b1d', s * 0.335, 1.585, -0.06, 0, Math.PI / 2, 0);
   }
-  ekle(new THREE.CylinderGeometry(0.105, 0.105, 0.66, 18), '#b8923a', 0, 1.8, -0.2, 0, 0, Math.PI / 2); ekle(new THREE.TorusGeometry(0.05, 0.012, 4, 14), '#8a6a1c', 0.332, 1.8, -0.2, 0, Math.PI / 2, 0); ekle(new THREE.TorusGeometry(0.05, 0.012, 4, 14), '#8a6a1c', -0.332, 1.8, -0.2, 0, Math.PI / 2, 0);
-  ekle(new THREE.CapsuleGeometry(0.12, 0.3, 5, 14), '#47593c', 0, 1.79, 0.06, 0, 0, Math.PI / 2, 1, 1, 1);
-  for (const x of [-0.2, 0.2]) { ekle(new THREE.TorusGeometry(0.13, 0.008, 4, 18), '#e9e2cf', x, 1.79, -0.07, 0, Math.PI / 2, 0, 1.9, 1.05, 1); }
-  ekle(new THREE.TorusKnotGeometry(0.075, 0.013, 50, 5, 1, 7), '#c9b88f', 0.12, 1.93, 0.04, Math.PI / 2 - 0.3, 0, 0);
+  ekle(new THREE.CylinderGeometry(0.105, 0.105, 0.66, 18), '#b8923a', 0, 1.735, -0.2, 0, 0, Math.PI / 2); ekle(new THREE.TorusGeometry(0.05, 0.012, 4, 14), '#8a6a1c', 0.332, 1.735, -0.2, 0, Math.PI / 2, 0); ekle(new THREE.TorusGeometry(0.05, 0.012, 4, 14), '#8a6a1c', -0.332, 1.735, -0.2, 0, Math.PI / 2, 0);
+  ekle(new THREE.CapsuleGeometry(0.12, 0.3, 5, 14), '#47593c', 0, 1.725, 0.06, 0, 0, Math.PI / 2, 1, 1, 1);
+  for (const x of [-0.2, 0.2]) { ekle(new THREE.TorusGeometry(0.13, 0.008, 4, 18), '#e9e2cf', x, 1.725, -0.07, 0, Math.PI / 2, 0, 1.9, 1.05, 1); }
+  ekle(new THREE.TorusKnotGeometry(0.075, 0.013, 50, 5, 1, 7), '#c9b88f', 0.12, 1.862, 0.04, Math.PI / 2 - 0.3, 0, 0);
   yukGeo = new THREE.BufferGeometry(); yukGeo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); yukGeo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); yukGeo.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); yukGeo.computeBoundingSphere(); return yukGeo;
 }
 
