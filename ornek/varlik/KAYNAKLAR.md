@@ -49,6 +49,11 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 | `doku/ic_plastik_renk.jpg`, `doku/ic_plastik_normal.jpg` | https://ambientcg.com/view?id=Plastic013A | Lennart Demes (ambientCG) | CC0 1.0 |
 | `doku/ic_hali_renk.jpg`, `doku/ic_hali_normal.jpg` | https://ambientcg.com/view?id=Carpet016 | Lennart Demes (ambientCG) | CC0 1.0 |
 | `doku/koy_yuzey_renk.jpg`, `doku/koy_yuzey_yukseklik.jpg` (tek dosyada dört yüzey, `araclar/koy-doku.py`) | https://polyhaven.com/a/broken_wall · https://polyhaven.com/a/old_stone_wall · https://polyhaven.com/a/grey_plaster_03 · https://polyhaven.com/a/dirt_floor | Rob Tuytel (broken_wall, grey_plaster_03), Charlotte Baglioni (old_stone_wall), eye-candy.xyz (dirt_floor) (Poly Haven); parlaklığı eşitlendi, küçültüldü | CC0 1.0 |
+| `doku/saray_kesme_renk.jpg`, `doku/saray_kesme_normal.jpg` | https://polyhaven.com/a/sandstone_blocks_08 | Rob Tuytel (Poly Haven); gölge haritası renge işlendi, küçültüldü | CC0 1.0 |
+| `doku/saray_moloz_renk.jpg`, `doku/saray_moloz_normal.jpg` | https://polyhaven.com/a/medieval_blocks_05 | Rob Tuytel (Poly Haven); gölge haritası renge işlendi, küçültüldü | CC0 1.0 |
+| `doku/saray_kaya_renk.jpg`, `doku/saray_kaya_normal.jpg` | https://polyhaven.com/a/rock_face_03 | Dario Barresi, Rico Cilliers (Poly Haven); gölge haritası renge işlendi, küçültüldü | CC0 1.0 |
+| `doku/saray_sur_renk.jpg`, `doku/saray_sur_normal.jpg` | https://polyhaven.com/a/old_stone_wall | Charlotte Baglioni (Poly Haven); gölge haritası renge işlendi, küçültüldü | CC0 1.0 |
+| `doku/saray_parke_renk.jpg`, `doku/saray_parke_normal.jpg` | https://polyhaven.com/a/cobblestone_pavement | Charlotte Baglioni (Poly Haven); gölge haritası renge işlendi, küçültüldü | CC0 1.0 |
 
 ## B. Sesler (`ornek/varlik/ses/`)
 

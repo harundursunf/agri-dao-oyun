@@ -187,6 +187,7 @@ async function basla() {
   sahne.add(gunes, gunes.target);
 
   const mahalleSoz = mahalleleriYukle(getirIstegeBagli); // gerçek mahalle çizimleri (veri/mahalle/*.json)
+  const sarayAraziSoz = P.get('sarayarazi') === '0' ? null : getirIstegeBagli('veri/saray-arazi.bin'); // saray bölgesinin ince arazisi (saray-arazi.js)
   const [meta, yakinB, uzakB, sehir, yakinOrtu, uzakOrtu, { bolgeler, duzen }, yerler, bilgiler, yolDuzen] = await Promise.all([
     getir('veri/meta.json', true), getir('veri/yakin.bin'), getir('veri/uzak.bin'), getir('veri/sehir.json', true),
     getirIstegeBagli('veri/yakin-ortu.bin'), getirIstegeBagli('veri/uzak-ortu.bin'), bolgeVeDuzenYukle(),
@@ -206,6 +207,7 @@ async function basla() {
   if (sehir) avmVeriHazirla(sehir, duzen);
   // İshak Paşa Sarayı çevresi (saray-cevre.js): kafenin yerindeki dolgu binalar silinir; köşk, büfe ve gişe tabanları dizine girer
   if (sehir) sarayCevreVeriHazirla(sehir, duzen);
+  { const b = await sarayAraziSoz; if (sehir && b) sehir.sarayArazi = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }
   meta.baslangic = { ...AVM.baslangic }; // oyun AVM'nin önünde başlar (kullanıcı isteği; veri hazırlığının başlangıcı İshak Paşa yolundaydı)
   const ekler = Object.fromEntries((await Promise.all(
     Object.entries(meta.ekler ?? {}).map(async ([k, b]) => {

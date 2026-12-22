@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const KOK = 'C:/agridaoyun', PORT = +(process.env.PORT ?? 8261), ETIKET = process.argv[2] ?? 'ilk', SAAT = process.argv[3] ?? '16';
-const SEC = process.argv[4]?.split(',') ?? null;
+// serbest açı: "ad:kx,ky,kz>bx,by,bz" (dünya x, KOT'a göre yükseklik, z)
+const SEC = process.argv[4]?.split(/,(?=[a-z][\w-]*(?::|,|$))/) ?? null, OZEL = (SEC ?? []).map((q) => q.match(/^([\w-]+):(.+)>(.+)$/)).filter(Boolean).map((m) => [m[1], ...m[2].split(',').map(Number), ...m[3].split(',').map(Number)]);
 const CIK = path.join(KOK, 'ciktilar', 'saray'); fs.mkdirSync(CIK, { recursive: true });
 const bekle = (ms) => new Promise((c) => setTimeout(c, ms));
 const { chromium } = await import(new URL('file:///' + (process.env.AGRI_ESKI ?? 'C:/agrioyun') + '/node_modules/playwright-core/index.mjs').href);
@@ -47,7 +48,9 @@ try {
   await s.evaluate(() => window.__oyun.testGit(60, 70, 'yaya', 0));
   await bekle(5000);
   const yAvlu = await s.evaluate(() => window.__sahne.getObjectByName('saray')?.position.y ?? window.__zemin.y(0, 0));
-  console.log('avlu kotu', yAvlu.toFixed(1));
+  console.log('avlu kotu', yAvlu.toFixed(1)); await s.waitForFunction(() => window.__sahne.getObjectByName('saray_turbe'), null, { timeout: 30000 }).catch(() => console.log('kale kurulmadı'));
+  if (process.env.JS) console.log(JSON.stringify(await s.evaluate(process.env.JS)));
+  for (const [ad, x, y, z, bx, by, bz] of OZEL) { await s.evaluate(([x, y, z, bx, by, bz]) => { const dx = bx - x, dy = by - y, dz = bz - z; window.__oyun.fotoKamera(x, y, z, Math.atan2(dx, dz), Math.asin(dy / Math.hypot(dx, dy, dz))); }, [x, y + yAvlu, z, bx, by + yAvlu, bz]); await bekle(1800); await s.screenshot({ path: path.join(CIK, `${ETIKET}-${ad}.png`) }); console.log(ad, await s.evaluate(() => document.getElementById('olcum')?.textContent)); }
   for (const [ad, x, h, z, bx, by, bz, yalnizAdla] of ACILAR) {
     if (SEC ? !SEC.includes(ad) : yalnizAdla) continue;
     const y = await s.evaluate(([x, z]) => (window.__zemin.yuzeyY?.(x, z) ?? window.__zemin.y(x, z)), [x, z]) + h;

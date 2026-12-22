@@ -8,6 +8,8 @@ import { merkezdeMi, icindeMi } from './mahalle.js';
 import { yolAyrintiKur, kasabaToprak } from './yolayrinti.js';
 import { YolParcalar, YOL_TUR, kasabaYolTur } from './yol-malzeme.js';
 import { KaziAlani } from './kazi.js';
+import { SarayArazi, sarayAraziMalzemesi } from './saray-arazi.js';
+import { cevreBos } from './saray-cevre-veri.js';
 import { elektrikKur } from './elektrik.js';
 import { sehirZeminKur } from './sehir-zemin.js';
 import { levhaAtlasi } from './levha.js';
@@ -228,7 +230,7 @@ function araziHesap(p) {
     G[k * 4 + 2] = tanv > 0.03 ? Math.max(-1, Math.min(1, gz / tanv)) * Math.min(1, tanv * 3) : 0;
     G[k * 4 + 3] = Math.max(0, Math.min(1, lap / (Math.max(dx, dz) * 0.5)));
     let y = hC;
-    if (alcalt) for (const a of alcalt) if (x >= a[0] + dx && x <= a[1] - dx && z >= a[2] + dx && z <= a[3] - dx) { y -= 30; break; } // ayrıntılı arazilerin altında kalsın (Izgara.icinde, pay dx)
+    if (alcalt) for (const a of alcalt) if (x >= a[0] + dx && x <= a[1] - dx && z >= a[2] + dx && z <= a[3] - dx) { y -= a[4] ?? 30; break; } // ayrıntılı arazilerin altında kalsın (Izgara.icinde, pay dx)
     if (etek && (i === 0 || j === 0 || i === nx - 1 || j === nz - 1)) y -= 1500; // ufukta kenar görünmesin
     P[k * 3] = x; P[k * 3 + 1] = y; P[k * 3 + 2] = z;
   }
@@ -268,7 +270,7 @@ function araziHesap(p) {
 // ızgara + seçenekler → araziHesap girdisi (işçiye gidebilir: yalnız sayılar ve diziler)
 function araziIsi(iz, { alcalt = null, etek = false, delik = null, duvar = 0 } = {}) {
   const alc = alcalt ? (Array.isArray(alcalt) ? alcalt : [alcalt]) : null;
-  return { nx: iz.nx, nz: iz.nz, dx: iz.dx, dz: iz.dz, x0: iz.x0, z0: iz.z0, h: iz.h, alcalt: alc ? alc.map((a) => [a.x0, a.x1, a.z0, a.z1]) : null, etek, delik, duvar };
+  return { nx: iz.nx, nz: iz.nz, dx: iz.dx, dz: iz.dz, x0: iz.x0, z0: iz.z0, h: iz.h, alcalt: alc ? alc.map((a) => [a.x0, a.x1, a.z0, a.z1, a.dus]) : null, etek, delik, duvar };
 }
 // renk (üslubun arazi rengi işlevi; ana iş parçacığında) ve BufferGeometry
 function araziGeometri(iz, s) {
@@ -910,6 +912,13 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
     const eskiY = zemin.y.bind(zemin);
     zemin.y = (x, z) => (kazi.icinde(x, z) ? kazi.y(x, z) : eskiY(x, z));
   }
+  // İshak Paşa Sarayı bölgesinin ince arazisi (saray-arazi.js): kutu içinde zemin.y bu ağdan okunur, kasaba ağı altında 30 m alçalır
+  const sarayA = SarayArazi.gecerli(sehir.sarayArazi) ? new SarayArazi(yakin, sehir.sarayArazi, { mobil: AYAR.mobil }) : null;
+  if (sarayA) {
+    const eskiY = zemin.y.bind(zemin);
+    zemin.y = (x, z) => (sarayA.icinde(x, z) ? sarayA.y(x, z) : eskiY(x, z));
+    zemin.sarayArazi = sarayA;
+  }
   _sure('kazi');
   // Meteor Çukuru: meteor ızgarasında çukurun üstü delik (hücre çizgilerine hizalı), yerine kenarı araziye oturan çukur ağı
   const metI = ekIzgaralar.find((e) => e.ad === 'meteor'), MT = DOGAL_NOKTALAR.meteor;
@@ -924,8 +933,8 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
   }
   // arazi ağlarının hesabı: senkron kurulumda hemen, oyunda işçide (sonuç aşağıda, sokak donatısından sonra alınır)
   yield { baslat: [
-    araziIsi(yakin, { duvar: 40 }),
-    araziIsi(uzak, { alcalt: [yakin, ...ekIzgaralar], etek: true }),
+    araziIsi(yakin, { duvar: 40, alcalt: sarayA ? [{ x0: sarayA.x0 - 0.5, x1: sarayA.x1 + 0.5, z0: sarayA.z0 - 0.5, z1: sarayA.z1 + 0.5 }] : null }),
+    araziIsi(uzak, { alcalt: [...(sarayA ? [{ x0: sarayA.x0 - 260, x1: sarayA.x1 + 260, z0: sarayA.z0 - 260, z1: sarayA.z1 + 260, dus: 130 }] : []), yakin, ...ekIzgaralar], etek: true }), // saray vadileri 200 m'lik kaba ağdan derin
     ...ekIzgaralar.map((e) => araziIsi(e, { duvar: 40, ...(e === dagI && kazi ? { delik: [kazi.x0, kazi.z0, kazi.x1, kazi.z1] } : e === metI ? { delik: metDelik } : {}) })),
     ...(iz2 ? [araziIsi(iz2, { duvar: 40, ...(kazi ? { delik: [kazi.x0 - 90, kazi.z0 - 90, kazi.x1 + 90, kazi.z1 + 90] } : {}) })] : []),
   ] };
@@ -1031,16 +1040,17 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
   _sure('yerler');
   const dagDonati = dagKur(zemin, malzeme, PALET);
   _sure('dag');
+  const dizinBos = Object.assign(Object.create(dizin), { icinde: (x, z, ...r) => dizin.icinde(x, z, ...r) || cevreBos(x, z) }); // saray meydanı, kafe terası, türbe bahçesi: ağaç, kaya, ot yok
   const elektrik = elektrikKur(sehir.yollar, zemin, malzeme, { dizin, yd });
-  const kayalik = kayalikKur(yakin, zemin, malzeme, { dizin, yd, sinir: AYAR.mobil ? 1000 : 2800 });
+  const kayalik = kayalikKur(yakin, zemin, malzeme, { dizin: dizinBos, yd, sinir: AYAR.mobil ? 1000 : 2800 });
   const N = DAG_NOKTALAR, dagKaya = dagI ? dagKayaAlaniKur(zemin, malzeme, { kutu: [dagI.x0, dagI.z0, dagI.x0 + (dagI.nx - 1) * dagI.dx, dagI.z0 + (dagI.nz - 1) * dagI.dz], noktalar: Object.values(N), rota: [N.eli, N.kamp1, N.kamp2, N.kayak, N.zirveYakin, N.zirve], yaricap: AYAR.mobil ? 90 : 200 }) : null; // Ağrı Dağı bazalt blokları
-  const bitki = bitkiKur(yakin, zemin, malzeme, { dizin, yd, kazi, bos: [[DOGAL_NOKTALAR.meteor.x, DOGAL_NOKTALAR.meteor.z, 24]] }); // şantiyede bitki kazi.cim'e göre (kazınca kalkar)
+  const bitki = bitkiKur(yakin, zemin, malzeme, { dizin: dizinBos, yd, kazi, bos: [[DOGAL_NOKTALAR.meteor.x, DOGAL_NOKTALAR.meteor.z, 24]] }); // şantiyede bitki kazi.cim'e göre (kazınca kalkar)
   if (AYAR.bitkiOran < 1) bitki.oran(AYAR.bitkiOran); // telefonda bitki alanı küçük (kaliteye göre)
   const sokak = sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin, binaTanim, yd, AYAR.mobil);
   _sure('sokak');
   const carsiHaric = bolgeler?.carsi?.kutu ? [bolgeler.carsi.kutu[0] - 300, bolgeler.carsi.kutu[1] - 300, bolgeler.carsi.kutu[2] + 300, bolgeler.carsi.kutu[3] + 300] : null;
   const merkez = { sinirlar: sehir.mahalleSinirlari, kutu: kk, liste: [], olculu: sehir.agacOlculu };
-  const agaclar = agaclarOlustur(sehir.yollar, sehir.dereler, zemin, dizin, AYAR.mobil ? 2500 : 7000, carsiHaric, merkez);
+  const agaclar = agaclarOlustur(sehir.yollar, sehir.dereler, zemin, dizinBos, AYAR.mobil ? 2500 : 7000, carsiHaric, merkez);
   const kavaklar = koyAgacKur(merkez.liste, { mobil: AYAR.mobil });
   if (kavaklar) {
     kavaklar.name = 'merkez_kavak';
@@ -1074,13 +1084,18 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
     dagUzak = Object.assign(new THREE.Mesh(araziGeometri(iz2, araziSonuc[2 + ekIzgaralar.length]), araziM), { name: 'arazi_dag_uzak', visible: false });
     ekArazi.push(dagUzak);
   }
+  let sarayArazi = null;
+  if (sarayA) {
+    const rF = AYAR.araziRengi ?? araziRengi, ek = { kuzey: 0, cukur: 0 };
+    sarayArazi = sarayA.kur(sarayAraziMalzemesi(malzeme('arazi', { vertexColors: true }), { mobil: AYAR.mobil }), (x, z, h, tan, c) => rF(h, tan, 0.5, c, yakin.ortu ? yakin.ortu[Math.round((z - yakin.z0) / yakin.dz) * yakin.nx + Math.round((x - yakin.x0) / yakin.dx)] : 0, ek));
+  }
   _sure('arazi_ag');
   const araziDag = ekArazi.find((m) => m.name === 'arazi_dag') ?? null;
   if (araziDag && dagUzak) { // biri görünürken öteki gizli (oyun araziDag.visible'ı değiştirir)
     let gorunur = true;
     Object.defineProperty(araziDag, 'visible', { get: () => gorunur, set: (v) => { gorunur = v; dagUzak.visible = !v; }, configurable: true });
   }
-  const nesneler = [yakinArazi, uzakArazi, ...ekArazi, ...yollar, ...yolAyrinti.meshler, elektrik, kayalik, ...(dagKaya ? [dagKaya] : []), bitki, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(yerlerGrup?.children.length ? [yerlerGrup] : []), ...(dagDonati?.children.length ? [dagDonati] : []), ...(sokak?.children.length ? [sokak] : [])];
+  const nesneler = [yakinArazi, uzakArazi, ...(sarayArazi ? [sarayArazi] : []), ...ekArazi, ...yollar, ...yolAyrinti.meshler, elektrik, kayalik, ...(dagKaya ? [dagKaya] : []), bitki, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(yerlerGrup?.children.length ? [yerlerGrup] : []), ...(dagDonati?.children.length ? [dagDonati] : []), ...(sokak?.children.length ? [sokak] : [])];
   const gruplar = { arazi: [yakinArazi, uzakArazi, ...ekArazi], araziDag, yol: yollar, bina: binalar, saray, yerler: yerlerGrup, dag: dagDonati, sokak, agac: agaclar, araba: araba.grup, isik };
   _sure('son');
   if (typeof console !== 'undefined') console.info('dünya kurulum süreleri (ms)', JSON.stringify(_sureler));
