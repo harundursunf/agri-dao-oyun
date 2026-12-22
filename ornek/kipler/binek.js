@@ -7,6 +7,7 @@
 import * as THREE from '../lib/three.module.js';
 import { binekOlustur } from '../binek.js';
 import { DAG_NOKTALAR, AT_YERI } from '../dag.js';
+import { parkurKapilari } from '../dag-yerleri.js';
 import { hayvanSesiKur } from '../ses-hayvan.js';
 
 const KAMERALAR = [
@@ -274,20 +275,7 @@ export function binekKipiKur(ctx) {
   const halkaM = new T.MeshBasicMaterial({ color: '#f4c03e', side: T.DoubleSide, transparent: true, opacity: 0.78 });
   const hedefHalka = new T.Mesh(new T.RingGeometry(2.8, 3.6, 24).rotateX(-Math.PI / 2), halkaM);
   parkurGrup.add(hedefHalka);
-  // 8 kapı için 2 direkli ahşap bayrak kapısı (tek birleşik grup)
-  const kapiDirekM = new T.MeshLambertMaterial({ color: '#c83226' });
-  const kapiG = new T.CylinderGeometry(0.08, 0.08, 3.4, 6);
-  const kapiBayrakG = new T.BoxGeometry(0.08, 0.55, 0.9);
-  for (const p of parkur) {
-    for (const s of [-3.2, 3.2]) {
-      const d = new T.Mesh(kapiG, kapiDirekM);
-      d.position.set(p.x + s, p.y + 1.6, p.z);
-      parkurGrup.add(d);
-    }
-    const f = new T.Mesh(kapiBayrakG, halkaM);
-    f.position.set(p.x + 3.2, p.y + 3.1, p.z + 0.45);
-    parkurGrup.add(f);
-  }
+  parkurGrup.add(parkurKapilari(parkur, zemin)); // 8 kapı: boyalı direk, kilim desenli bez (dag-yerleri.js), tek çizim
 
   let yaris = null; // { kapi: 0, sure: 0 }
   const yarisEtk = {

@@ -27,7 +27,7 @@ export class Parca {
     const B = [w / 2, h / 2, d / 2], b = Math.min(pah, w / 3, h / 3, d / 3), I = B.map((v) => v - b), ofs = ((x * 3.7 + z * 5.3) % 1 + 1) % 1;
     const yuz = (e, s) => { const a = (e + 1) % 3, c = (e + 2) % 3, La = B[a] * 2, Lc = B[c] * 2, uz = Lc >= La, u1 = Math.min(1, (uz ? La : Lc) / 0.5), u0 = (1 - u1) * ofs, k = (i, j) => { const p = [0, 0, 0]; p[e] = s * B[e]; p[a] = i * I[a]; p[c] = j * I[c]; return p; }, q = s > 0 ? [[-1, -1], [1, -1], [1, 1], [-1, 1]] : [[-1, -1], [-1, 1], [1, 1], [1, -1]], n = [0, 0, 0]; n[e] = s; for (const i of [0, 1, 2, 0, 2, 3]) { const [A, D] = q[i], ta = (A + 1) / 2, tc = (D + 1) / 2; this._k(k(A, D), n, r, u0 + (uz ? ta : tc) * u1, uz ? tc : ta, g); } };
     for (let e = 0; e < 3; e++) for (const s of [1, -1]) yuz(e, s);
-    if (b > 0) for (let e = 0; e < 3; e++) { const a = (e + 1) % 3, c = (e + 2) % 3; for (const sa of [1, -1]) for (const sc of [1, -1]) { const p = (t, ka) => { const o = [0, 0, 0]; o[e] = t * I[e]; o[a] = sa * (ka ? B[a] : I[a]); o[c] = sc * (ka ? I[c] : B[c]); return o; }, n = [0, 0, 0]; n[a] = sa * 0.707; n[c] = sc * 0.707; const L = sa * sc > 0 ? [p(-1, 1), p(1, 1), p(1, 0), p(-1, 0)] : [p(-1, 1), p(-1, 0), p(1, 0), p(1, 1)], r2 = r; for (const i of [0, 1, 2, 0, 2, 3]) { let nn = n; const q = L[i], y = q[a] * sa > I[a] + 1e-6 ? a : c, k = [0, 0, 0]; k[y] = y === a ? sa : sc; nn = bir([n[0] + k[0] * 0.8, n[1] + k[1] * 0.8, n[2] + k[2] * 0.8]); this._k(q, nn, r2, 0.5, i / 5, g); } } }
+    if (b > 0) for (let e = 0; e < 3; e++) { const a = (e + 1) % 3, c = (e + 2) % 3; for (const sa of [1, -1]) for (const sc of [1, -1]) { const p = (t, ka) => { const o = [0, 0, 0]; o[e] = t * I[e]; o[a] = sa * (ka ? B[a] : I[a]); o[c] = sc * (ka ? I[c] : B[c]); return o; }, n = [0, 0, 0]; n[a] = sa * 0.707; n[c] = sc * 0.707; const L = sa * sc < 0 ? [p(-1, 1), p(1, 1), p(1, 0), p(-1, 0)] : [p(-1, 1), p(-1, 0), p(1, 0), p(1, 1)], r2 = r; for (const i of [0, 1, 2, 0, 2, 3]) { let nn = n; const q = L[i], y = q[a] * sa > I[a] + 1e-6 ? a : c, k = [0, 0, 0]; k[y] = y === a ? sa : sc; nn = bir([n[0] + k[0] * 0.8, n[1] + k[1] * 0.8, n[2] + k[2] * 0.8]); this._k(q, nn, r2, 0.5, i / 5, g); } } }
     this.dn = eski; return this;
   }
   // yol boyunca boru; r: sayı ya da (t) => yarıçap; kapak: uçları kapat; bas: [en, boy] kesit basıklığı
@@ -49,8 +49,8 @@ export class Parca {
   }
   kure(x, y, z, r, renk, { seg = 10, g = GOZ.duz, olcek = [1, 1, 1], kes = 1 } = {}) { const s = Math.max(4, Math.round(seg * 0.6)); return this.yuzey(s + 1, seg + 1, (i, j, u, v) => { const f = v * Math.PI * kes, a = -u * Math.PI * 2; return [x + Math.cos(a) * Math.sin(f) * r * olcek[0], y + Math.cos(f) * r * olcek[1], z + Math.sin(a) * Math.sin(f) * r * olcek[2]]; }, { renk, g, kapali: true, ters: true }); }
   // düzensiz taş: basık, köşeli; kuru duvar, ocak, işaret taşı
-  tas(x, y, z, w, h, d, renk, r, ry = 0) {
-    const geo = new THREE.IcosahedronGeometry(0.5, 1), p = geo.attributes.position, a = r() * 9, b = r() * 9, c = r() * 9, k = this.renk(renk).clone().multiplyScalar(0.78 + r() * 0.42);
+  tas(x, y, z, w, h, d, renk, r, ry = 0, detay = 1) {
+    const geo = new THREE.IcosahedronGeometry(0.5, detay), p = geo.attributes.position, a = r() * 9, b = r() * 9, c = r() * 9, k = this.renk(renk).clone().multiplyScalar(0.78 + r() * 0.42);
     for (let i = 0; i < p.count; i++) { _v.fromBufferAttribute(p, i); const s = 1 + 0.16 * Math.sin(_v.x * 9 + a) * Math.cos(_v.y * 8 + b) + 0.12 * Math.sin(_v.z * 11 + c); const q = [_v.x, _v.y, _v.z].map((t) => Math.sign(t) * Math.pow(Math.abs(t) * 2, 0.62) * 0.5 * s); p.setXYZ(i, q[0] * w, q[1] * h, q[2] * d); }
     geo.computeVertexNormals(); return this.ekle(geo, k, _m.makeRotationY(ry).setPosition(x, y, z).clone(), GOZ.tas);
   }
