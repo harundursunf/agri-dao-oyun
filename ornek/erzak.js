@@ -64,12 +64,16 @@ function parcalar(tur) {
 
 // depodaki yığın: iki palet (un çuvalları, koliler) ve kütük istifi
 function depoParcalari() {
-  const K = [{ x: 0, y: 0.07, z: 0, sx: 1.25, sy: 0.14, sz: 1.05, renk: '#8a6a45' }, { x: 1.45, y: 0.07, z: 0.1, sx: 1.25, sy: 0.14, sz: 1.05, renk: '#7c5e3d' }];
+  const K = [];
+  for (const [px, pz, renk] of [[0, 0, '#a8845a'], [1.45, 0.1, '#987449']]) { // palet: üç kızak, üstte aralıklı beş tahta (üst yüzü y = 0,14)
+    for (const z of [-0.47, 0, 0.47]) K.push({ x: px, y: 0.055, z: pz + z, sx: 1.25, sy: 0.11, sz: 0.09, renk, ton: 0.75 });
+    for (let i = 0; i < 5; i++) K.push({ x: px - 0.54 + i * 0.27, y: 0.125, z: pz, sx: 0.17, sy: 0.03, sz: 1.05, renk, ton: 0.92 + ((i * 3) % 4) * 0.05 });
+  }
   for (let k = 0; k < 2; k++) for (const x of [-0.3, 0.3]) for (const z of [-0.26, 0.26]) K.push({ bicim: 'un', x: x * 1.02, y: 0.14 + 0.12 + k * 0.215, z, sx: 0.48, sy: 0.24, sz: 0.60, ry: Math.PI / 2 + (x + z + k) * 0.1, ton: 0.94 + (k ? 0.06 : 0) });
   for (const x of [1.25, 1.65]) for (const z of [-0.2, 0.3]) K.push({ bicim: 'koli', x, y: 0.14 + 0.166, z, sx: 0.44, sy: 0.33, sz: 0.42, ry: (x - 1.45) * 0.3 + z * 0.2, ton: 0.94 + z * 0.2 });
   K.push({ bicim: 'koli', x: 1.42, y: 0.14 + 0.166 + 0.33, z: 0.02, sx: 0.44, sy: 0.33, sz: 0.42, ry: 0.35 });
   const L = [];
-  for (let r = 0; r < 3; r++) for (let j = 0; j < 6 - r; j++) L.push({ bicim: 'kutuk', x: -1.4 + ((j * 7 + r * 3) % 5 - 2) * 0.02, y: 0.11 + r * 0.19, z: -0.6 + j * 0.23 + r * 0.115, sx: 1.05, sy: 0.21, sz: 0.21, ry: Math.PI / 2 + (j - r) * 0.03, ton: 0.85 + ((j * 3 + r) % 5) * 0.06 });
+  for (let r = 0; r < 3; r++) for (let j = 0; j < 6 - r; j++) L.push({ bicim: 'kutuk', x: -1.4 + ((j * 7 + r * 3) % 5 - 2) * 0.02, y: 0.11 + r * 0.19, z: -0.6 + j * 0.23 + r * 0.115, sx: 1.05, sy: 0.21, sz: 0.21, ry: (((j * 5 + r * 3) % 5) - 2) * 0.012, rx: j * 1.3 + r, ton: 0.85 + ((j * 3 + r) % 5) * 0.06 });
   return [...K, ...L];
 }
 export { parcalar as erzakParcalari, depoParcalari }; // esya-studyo.mjs

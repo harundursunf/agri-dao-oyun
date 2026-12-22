@@ -1,5 +1,5 @@
 // İşlerde görünen küçük eşya: çay ocağı servisinin askılı tepsisi (kipler/yaya.js) ve köy minibüsü durağının tabelası (sofor.js).
-// Kodla çizilir. Tepsi 2 çizim (gövde + cam), tabela durak başına 1 çizim. Bakmak için araclar/esya-studyo.mjs esya.
+// Kodla çizilir. Tepsi 3 çizim (bakır, porselen ve çay, cam), tabela durak başına 1 çizim. Bakmak için araclar/esya-studyo.mjs esya.
 import * as THREE from './lib/three.module.js';
 
 // köşe renkli parçaları tek geometride toplar
@@ -19,27 +19,28 @@ const torna = (L, n) => new THREE.LatheGeometry(L.map(([r, y]) => new THREE.Vect
 // Askılı çay tepsisi: kenarı kıvrık bakır tepsi, üç kollu askı ve halka, altı ince belli bardak (tabak, kaşık), şekerlik.
 // Merkez tepsinin ortası; askının tepesi y ≈ 0,215 (elin tuttuğu yer)
 export function cayTepsisi({ mobil = false } = {}) {
-  const n = mobil ? 14 : 28, y = yigin(), cam = yigin(), BAKIR = '#b9683a', KOYU = '#8d4c28';
-  y.ekle(torna([[0, -0.008], [0.205, -0.008], [0.226, 0.004], [0.236, 0.022], [0.243, 0.026], [0.243, 0.030], [0.234, 0.028], [0.222, 0.010], [0.203, 0], [0.12, 0], [0.118, 0.002], [0.112, 0.002], [0.11, 0], [0, 0]], n), BAKIR);
+  const n = mobil ? 14 : 28, y = yigin(), cam = yigin(), metal = yigin(), BAKIR = '#d9935f', KOYU = '#b9784c';
+  metal.ekle(torna([[0, -0.008], [0.205, -0.008], [0.226, 0.004], [0.236, 0.022], [0.243, 0.026], [0.243, 0.030], [0.234, 0.028], [0.222, 0.010], [0.203, 0], [0.12, 0], [0.118, 0.002], [0.112, 0.002], [0.11, 0], [0, 0]], n), BAKIR);
   for (let i = 0; i < 3; i++) { // askı kolları: kenardan tepedeki halkaya
-    const a = i / 3 * Math.PI * 2 + Math.PI / 2, e = new THREE.CatmullRomCurve3([[0.232, 0.024], [0.225, 0.10], [0.13, 0.168], [0.02, 0.184]].map(([r, h]) => new THREE.Vector3(Math.cos(a) * r, h, Math.sin(a) * r)));
-    y.ekle(new THREE.TubeGeometry(e, mobil ? 6 : 14, 0.0045, mobil ? 4 : 6), KOYU);
+    const a = i / 3 * Math.PI * 2 + Math.PI / 2, e = new THREE.CatmullRomCurve3([[0.232, 0.024], [0.225, 0.10], [0.13, 0.168], [0.004, 0.187]].map(([r, h]) => new THREE.Vector3(Math.cos(a) * r, h, Math.sin(a) * r)));
+    metal.ekle(new THREE.TubeGeometry(e, mobil ? 6 : 14, 0.0045, mobil ? 4 : 6), KOYU);
   }
-  y.ekle(new THREE.SphereGeometry(0.011, 8, 6).translate(0, 0.186, 0), KOYU).ekle(new THREE.TorusGeometry(0.017, 0.0038, mobil ? 4 : 6, mobil ? 8 : 16).translate(0, 0.206, 0), KOYU);
+  metal.ekle(new THREE.SphereGeometry(0.011, 8, 6).translate(0, 0.186, 0), KOYU).ekle(new THREE.TorusGeometry(0.017, 0.0038, mobil ? 4 : 6, mobil ? 8 : 16).translate(0, 0.206, 0), KOYU);
   const k = mobil ? 8 : 14, B = [[0.0185, 0], [0.0215, 0.004], [0.0225, 0.016], [0.0165, 0.036], [0.0175, 0.048], [0.0245, 0.074]];
   for (let i = 0; i < 6; i++) {
     const a = i / 6 * Math.PI * 2 + 0.3, x = Math.cos(a) * 0.145, z = Math.sin(a) * 0.145, tas = (g) => g.translate(x, 0, z);
     y.ekle(tas(torna([[0, 0.0045], [0.024, 0.0045], [0.044, 0.011], [0.0465, 0.0125], [0.044, 0.0095], [0.026, 0.001]], k)), '#f3f1ec').ekle(tas(torna([[0.0405, 0.0106], [0.0438, 0.0119], [0.0438, 0.0122], [0.0405, 0.0109]], k)), '#b3261c');
-    y.ekle(tas(torna([...B.slice(0, 5).map(([r, h]) => [r - 0.0022, h + 0.0075]), [0.0205, 0.067], [0, 0.067]], k)), '#8e1f0c'); // çay
-    if (!mobil) y.ekle(new THREE.BoxGeometry(0.004, 0.0016, 0.05).rotateX(0.08).rotateY(a).translate(x + Math.cos(a + 1.2) * 0.033, 0.0145, z + Math.sin(a + 1.2) * 0.033), '#d6dadc'); // kaşık
+    y.ekle(tas(torna([...B.slice(0, 5).map(([r, h]) => [r - 0.0022, h + 0.0075]), [0.0205, 0.067], [0, 0.067]], k)), '#7a1606'); // çay
+    if (!mobil) metal.ekle(new THREE.BoxGeometry(0.004, 0.0016, 0.05).rotateX(0.08).rotateY(a).translate(x + Math.cos(a + 1.2) * 0.033, 0.0145, z + Math.sin(a + 1.2) * 0.033), '#d6dadc'); // kaşık
     cam.ekle(tas(torna(B.map(([r, h]) => [r, h + 0.0055]), k)), '#ffffff');
   }
   y.ekle(torna([[0, 0.002], [0.03, 0.002], [0.040, 0.022], [0.037, 0.022], [0.028, 0.008], [0, 0.008]], k), '#d9dcdd'); // şekerlik
   for (let i = 0; i < (mobil ? 5 : 9); i++) y.ekle(new THREE.BoxGeometry(0.0125, 0.0125, 0.0125).rotateY(i * 1.3).rotateX(i * 0.5).translate(Math.cos(i * 2.4) * 0.016 * (i % 3) * 0.6, 0.015 + (i % 3) * 0.004 + (i > 5 ? 0.008 : 0), Math.sin(i * 2.4) * 0.016 * (i % 3) * 0.6), '#fbfaf6');
   const g = new THREE.Group(); g.name = 'cay_tepsisi';
-  const govde = new THREE.Mesh(y.bitir(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.25, side: THREE.DoubleSide })); govde.castShadow = !mobil;
-  const bardak = new THREE.Mesh(cam.bitir(), new THREE.MeshStandardMaterial({ color: '#eaf4f6', transparent: true, opacity: 0.26, roughness: 0.05, metalness: 0, depthWrite: false })); bardak.renderOrder = 2;
-  g.add(govde, bardak); return g;
+  const govde = new THREE.Mesh(y.bitir(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0, side: THREE.DoubleSide }));
+  const tepsi = new THREE.Mesh(metal.bitir(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.75, side: THREE.DoubleSide })); tepsi.castShadow = !mobil;
+  const bardak = new THREE.Mesh(cam.bitir(), new THREE.MeshStandardMaterial({ color: '#eaf4f6', transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0, depthWrite: false })); bardak.renderOrder = 2;
+  g.add(tepsi, govde, bardak); return g;
 }
 
 // Durak tabelası: beton ayaklı galvaniz direk, iki yüzlü yuvarlak köşeli mavi levha, göz hizasında sefer panosu. +z yüzü gelen araca bakar.
