@@ -33,11 +33,11 @@ function postBoya(V, tur, anaHex, desen) {
   const a = V.ag.deri, R = new Uint8Array(a.n * 4), { P, d, n: nn, H } = V.bas.basEksen, ana = C(anaHex), esek = tur === 'esek', katir = tur === 'katir', at = tur === 'at', hsl = ana.getHSL({});
   const kir = at && ana.r > 0.42 && ana.g > 0.4, al = at && !kir && hsl.s > 0.35 && ana.r > 0.2, yagiz = at && !kir && ana.r < 0.05;
   const kara = C(esek ? '#3a3431' : kir ? '#53555a' : '#15110f'), yele = C(esek ? '#3d3532' : kir ? '#8b8d90' : al ? '#7a3a1c' : '#17120f'), acik = C(esek ? '#d6cec0' : katir ? '#a98a6c' : kir ? '#d9d8d4' : yagiz ? '#2c2422' : '#8a5230'), burun = C(esek ? '#cfc7ba' : kir ? '#3d3f43' : katir ? '#8b6f57' : '#2a1d18'), beyaz = C('#eeebe4'), toynak = C('#2b2622'), acikToynak = C('#a08c74'), ten = C('#4a3a36');
-  const sakar = desen === 'sakar' || desen === 'sakar-seki', seki = desen === 'seki' || desen === 'sakar-seki', c = new THREE.Color(), K = a.ham, kucuk = (x, y, z) => Math.sin(x * 23 + z * 9) * Math.sin(y * 19 - z * 13) * Math.sin(z * 17 + x * 11);
+  const seki = desen === 'seki' || desen === 'sakar-seki', c = new THREE.Color(), K = a.ham, kucuk = (x, y, z) => Math.sin(x * 23 + z * 9) * Math.sin(y * 19 - z * 13) * Math.sin(z * 17 + x * 11);
   for (let i = 0; i < a.n; i++) {
     const x = K[i * 3], y = K[i * 3 + 1], z = K[i * 3 + 2], b = a.ek[i * 4], g = a.ek[i * 4 + 1] / 255, r = a.ek[i * 4 + 2] / 255, ny = a.nor[i * 4 + 1] / 127, sy = y - P[1], sz = z - P[2], s = (sy * d[1] + sz * d[2]) / H, t = (sy * nn[1] + sz * nn[2]) / H, ax = Math.abs(x) / H, basta = s > 0.02 && z > P[2] - 0.08 && y > 1.2; let al4 = 255;
     if (b === 2) { c.set('#1a0d06'); al4 = 0; } else if (b === 3) { c.copy(yele).multiplyScalar(0.7 + 0.65 * r); if (al && r > 0.6) kar3(c, C('#b9763f'), 0.35); if (kir && r > 0.45) kar3(c, beyaz, 0.45); al4 = 190; }
-    else if (b === 1) { c.copy(seki && r < 0.9 ? acikToynak : toynak).multiplyScalar(0.85 + 0.3 * smo(0, 0.08, y)); al4 = 128; } else if (b === 5) { c.set('#0d0908'); al4 = 128; }
+    else if (b === 1) { c.copy(seki && r < 0.9 ? acikToynak : toynak).multiplyScalar(0.85 + 0.3 * smo(0, 0.08, y)); al4 = 128; } else if (b === 5) { c.set('#0d0908'); al4 = 128; } else if (b === 6) { c.copy(ana).lerp(ten, 0.55).multiplyScalar(kir || esek ? 0.42 : 0.5); al4 = 128; }
     else if (b === 4) { c.copy(esek || katir ? acik : ana).lerp(ten, 0.45); }
     else {
       c.copy(ana); const but = Math.exp(-((z + 0.5) ** 2) / 0.05), kabur = Math.exp(-(z * z) / 0.12);
@@ -46,8 +46,6 @@ function postBoya(V, tur, anaHex, desen) {
       if (!al) kar3(c, kara, smo(0.66, 0.4, y) * (esek ? 0.25 : 0.94)); else c.multiplyScalar(1 - 0.25 * smo(0.6, 0.3, y)); // bacak ucu kara
       if (basta) { kar3(c, burun, smo(0.36, 0.47, s) * (esek ? 0.97 : al ? 0.6 : 0.9)); if (esek || katir) kar3(c, acik, Math.exp(-((s - 0.172) ** 2 / 0.0022 + (t - 0.035) ** 2 / 0.0016)) * (ax > 0.045 ? 0.9 : 0)); if (s > 0.5) kar3(c, ten, 0.35 * (esek ? 0.8 : 1)); }
       if (esek) { kar3(c, kara, Math.exp(-(x * x) / 0.0005) * smo(0.75, 0.95, ny) * 0.85); kar3(c, kara, Math.exp(-((z - 0.36) ** 2) / 0.0009) * smo(1.12, 1.3, y) * (z < 0.6 ? 0.75 : 0)); if (y < 0.75) kar3(c, kara, smo(0.35, 0.8, Math.sin(y * 62)) * 0.4 * smo(0.28, 0.36, y)); } // sırt çizgisi, omuz haçı, bacak halkaları
-      if (sakar && basta && t > 0.02) kar3(c, beyaz, smo(0.034, 0.022, ax + 0.012 * Math.sin(s * 38)) * smo(0.09, 0.13, s)); // akıtma
-      if (seki && y < 0.42) kar3(c, beyaz, smo(z > 0 ? 0.27 : 0.36, z > 0 ? 0.21 : 0.3, y + 0.03 * Math.sin(Math.atan2(x, z) * 9 + z * 30)));
     }
     if (b !== 2) c.multiplyScalar(0.35 + 0.65 * g);
     R[i * 4] = Math.min(255, Math.max(0, c.r) * 255); R[i * 4 + 1] = Math.min(255, Math.max(0, c.g) * 255); R[i * 4 + 2] = Math.min(255, Math.max(0, c.b) * 255); R[i * 4 + 3] = al4;
@@ -81,15 +79,15 @@ function kilim(tur) {
 
 // ---- malzeme: hava (kar, ıslaklık) AYAR.malzeme'den; üstüne tüy çizgisi, kır beneği, göz ve maden parlaklığı ----
 const malzemeler = new Map();
-function malzeme(tur, takim, benek) {
-  const ad = takim ? 't' + tur : benek ? 'b' : 'p'; if (malzemeler.has(ad)) return malzemeler.get(ad);
+function malzeme(tur, takim, benek = false, desen = null, E = null) {
+  const sakar = desen === 'sakar' || desen === 'sakar-seki', seki = desen === 'seki' || desen === 'sakar-seki', nis = tur === 'at', ad = takim ? 't' + tur : (nis ? 'a' : 'p') + (benek ? 'b' : '') + (sakar ? 's' : '') + (seki ? 'k' : ''), f = (v) => v.toFixed(4); if (malzemeler.has(ad)) return malzemeler.get(ad);
   const oz = { vertexColors: true, ...(takim ? { map: kilim(tur) } : {}) }, m = AYAR.malzeme?.('bina', oz, THREE) ?? new THREE.MeshStandardMaterial({ ...oz, roughness: 0.85 });
   const eski = m.onBeforeCompile, anahtar = m.customProgramCacheKey?.bind(m), std = !!m.isMeshStandardMaterial;
   m.onBeforeCompile = (s, r) => {
-    eski?.(s, r);
+    eski?.(s, r); s.uniforms.uDesen = { value: new THREE.Vector3(+sakar, +seki, +benek) };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHp = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vHp;
+      varying vec3 vHp; uniform vec3 uDesen;
       float hyH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float hyN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(mix(hyH(i), hyH(i + vec3(1, 0, 0)), f.x), mix(hyH(i + vec3(0, 1, 0)), hyH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hyH(i + vec3(0, 0, 1)), hyH(i + vec3(1, 0, 1)), f.x), mix(hyH(i + vec3(0, 1, 1)), hyH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`);
@@ -97,12 +95,20 @@ function malzeme(tur, takim, benek) {
       { float post = smoothstep(0.9, 1.0, vColor.a), ip = smoothstep(0.6, 0.72, vColor.a) * (1.0 - post);
         float t1 = hyN(vHp * vec3(210.0, 210.0, 46.0)), t2 = hyN(vHp * vec3(34.0, 40.0, 17.0) + 4.0);
         diffuseColor.rgb *= 1.0 + post * ((t1 - 0.5) * 0.2 + (t2 - 0.5) * 0.16) + ip * (hyN(vHp * vec3(260.0, 60.0, 200.0)) - 0.5) * 0.6;
-        ${benek ? `float gv = smoothstep(0.5, 0.75, vHp.y) * (1.0 - smoothstep(0.55, 0.95, vHp.z)); float bn = smoothstep(0.42, 0.72, hyN(vHp * 15.0 + 2.0)) ; diffuseColor.rgb *= mix(1.0, mix(0.66, 1.16, bn), post * gv);` : ''} }`);
+        ${nis ? `if (uDesen.z > 0.5) { // kır: koyu ağ içinde açık yuvarlak benek
+          vec3 q = vHp * 9.0 + 0.55 * vec3(hyN(vHp * 13.0), hyN(vHp * 13.0 + 7.0), hyN(vHp * 13.0 + 19.0)); vec3 qi = floor(q); float en = 9.0;
+          for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) for (int k = -1; k <= 1; k++) { vec3 h = qi + vec3(i, j, k); h += 0.2 + 0.6 * vec3(hyH(h), hyH(h + 5.3), hyH(h + 11.7)); en = min(en, dot(h - q, h - q)); }
+          float gv = smoothstep(0.55, 0.85, vHp.y) * (1.0 - smoothstep(0.35, 0.95, vHp.z)); diffuseColor.rgb *= mix(1.0, mix(1.12, 0.74, smoothstep(0.1, 0.5, en)), post * gv * (0.45 + 0.55 * smoothstep(0.3, -0.6, vHp.z))); }
+        { float kil = (t1 - 0.5) * 0.02 + (t2 - 0.5) * 0.035; vec2 bs = vHp.yz - vec2(${f(E.P[1])}, ${f(E.P[2])}); float s1 = dot(bs, vec2(${f(E.d[1])}, ${f(E.d[2])})) / ${f(E.H)}, t0 = dot(bs, vec2(${f(E.n[1])}, ${f(E.n[2])})) / ${f(E.H)}, ax = abs(vHp.x + 0.006 * sin(s1 * 21.0)) / ${f(E.H)};
+          float en = 0.011 + 0.021 * exp(-(s1 - 0.15) * (s1 - 0.15) / 0.0016) + 0.007 * sin(s1 * 26.0 + 1.0) + 0.012 * smoothstep(0.34, 0.46, s1); // akıtma: alında yıldız, burna inen şerit
+          float ak = uDesen.x * smoothstep(0.004, -0.004, ax - en + kil * 0.35) * smoothstep(0.085, 0.11, s1) * (1.0 - smoothstep(0.5, 0.515, s1)) * smoothstep(0.0, 0.02, t0) * step(1.3, vHp.y);
+          float sk = uDesen.y * smoothstep(0.008, -0.008, vHp.y - (vHp.z > 0.0 ? 0.25 : 0.34) + kil * 2.0 + 0.018 * sin(atan(vHp.x - sign(vHp.x) * 0.15, vHp.z - (vHp.z > 0.0 ? 0.49 : -0.76)) * 2.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.79, 0.73) * (0.9 + 0.2 * t1), post * max(ak, sk)); }` : ''} }`);
     if (std) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       ${takim ? 'roughnessFactor = vColor.a < 0.1 ? 0.12 : vColor.a < 0.4 ? 0.34 : roughnessFactor;' : 'roughnessFactor = vColor.a < 0.1 ? 0.06 : vColor.a > 0.9 ? 0.62 : vColor.a > 0.6 ? 0.55 : 0.5;'}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${takim ? 'if (vColor.a > 0.1 && vColor.a < 0.4) metalnessFactor = 0.75;' : ''}`);
   };
-  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'binek2' + (takim ? 't' : benek ? 'b' : 'p');
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'binek3' + (takim ? 't' : nis ? 'a' : 'p');
   malzemeler.set(ad, m); return m;
 }
 
@@ -111,13 +117,13 @@ let yukGeo = null;
 function yukGeometrisi() {
   if (yukGeo) return yukGeo; const P = [], N = [], K = [], m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), c = new THREE.Color();
   const ekle = (g0, renk, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, desen = null) => { const g = g0.index ? g0.toNonIndexed() : g0; g.applyMatrix4(m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), new THREE.Vector3(sx, sy, sz))); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); c.set(renk); if (desen) desen(c, p.getX(i), p.getY(i), p.getZ(i)); c.multiplyScalar(0.72 + 0.28 * smo(-0.6, 0.6, n.getY(i))); K.push(c.r, c.g, c.b); } };
-  for (const [s, r] of [[1, '#c8501e'], [-1, '#1f5c8c']]) {
-    ekle(new THREE.CapsuleGeometry(0.155, 0.44, 6, 16), r, s * 0.4, 1.5, -0.06, Math.PI / 2, 0, 0, 1, 1, 0.92);
-    for (const z of [-0.22, 0.1]) ekle(new THREE.TorusGeometry(0.158, 0.009, 5, 22), '#1b1b1d', s * 0.4, 1.5, z, 0, 0, 0, 1, 0.93, 1.6);
-    ekle(new THREE.TorusGeometry(0.06, 0.01, 5, 10, Math.PI), '#1b1b1d', s * 0.4, 1.63, -0.06, 0, Math.PI / 2, 0);
+  for (const [s, r] of [[1, '#a8441c'], [-1, '#2a4f6e']]) {
+    ekle(new THREE.CapsuleGeometry(0.155, 0.42, 6, 18), r, s * 0.37, 1.47, -0.06, Math.PI / 2, 0, 0, 1, 1, 1.05, (c, x, y, z) => c.multiplyScalar(0.86 + 0.14 * Math.sin(z * 38 + x * 9) * Math.sin(y * 30)));
+    for (const z of [-0.22, 0.1]) ekle(new THREE.TorusGeometry(0.158, 0.009, 5, 22), '#1b1b1d', s * 0.37, 1.47, z, 0, 0, 0, 1, 0.93, 1.6);
+    ekle(new THREE.TorusGeometry(0.06, 0.01, 5, 10, Math.PI), '#1b1b1d', s * 0.37, 1.63, -0.06, 0, Math.PI / 2, 0);
   }
-  ekle(new THREE.CylinderGeometry(0.105, 0.105, 0.66, 18), '#d9a92f', 0, 1.8, -0.2, 0, 0, Math.PI / 2); ekle(new THREE.TorusGeometry(0.05, 0.012, 4, 14), '#8a6a1c', 0.332, 1.8, -0.2, 0, Math.PI / 2, 0); ekle(new THREE.TorusGeometry(0.05, 0.012, 4, 14), '#8a6a1c', -0.332, 1.8, -0.2, 0, Math.PI / 2, 0);
-  ekle(new THREE.CapsuleGeometry(0.12, 0.3, 5, 14), '#3d6b45', 0, 1.79, 0.06, 0, 0, Math.PI / 2, 1, 1, 1);
+  ekle(new THREE.CylinderGeometry(0.105, 0.105, 0.66, 18), '#b8923a', 0, 1.8, -0.2, 0, 0, Math.PI / 2); ekle(new THREE.TorusGeometry(0.05, 0.012, 4, 14), '#8a6a1c', 0.332, 1.8, -0.2, 0, Math.PI / 2, 0); ekle(new THREE.TorusGeometry(0.05, 0.012, 4, 14), '#8a6a1c', -0.332, 1.8, -0.2, 0, Math.PI / 2, 0);
+  ekle(new THREE.CapsuleGeometry(0.12, 0.3, 5, 14), '#47593c', 0, 1.79, 0.06, 0, 0, Math.PI / 2, 1, 1, 1);
   for (const x of [-0.2, 0.2]) { ekle(new THREE.TorusGeometry(0.13, 0.008, 4, 18), '#e9e2cf', x, 1.79, -0.07, 0, Math.PI / 2, 0, 1.9, 1.05, 1); }
   ekle(new THREE.TorusKnotGeometry(0.075, 0.013, 50, 5, 1, 7), '#c9b88f', 0.12, 1.93, 0.04, Math.PI / 2 - 0.3, 0, 0);
   yukGeo = new THREE.BufferGeometry(); yukGeo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); yukGeo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); yukGeo.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); yukGeo.computeBoundingSphere(); return yukGeo;
@@ -157,7 +163,7 @@ export function binekOlustur(tur = 'at', renkHex = null, { yuklu = false, desen 
     const iskelet = new THREE.Skeleton(kemik, E.map((p) => new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2]))), kimlik = new THREE.Matrix4();
     const ag = (ad, renk, m) => { const a = V.ag[ad], g = new THREE.BufferGeometry(); for (const [k, o] of Object.entries(a.ozn)) g.setAttribute(k, o); g.setAttribute('color', renk); g.setIndex(a.dizin); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0.25), 1.75); const q = new THREE.SkinnedMesh(g, m); q.name = grup.name + '_' + ad; q.boundingSphere = g.boundingSphere.clone(); q.boundingBox = new THREE.Box3(new THREE.Vector3(-0.6, 0, -1.2), new THREE.Vector3(0.6, 2.3, 1.7)); q.bind(iskelet, kimlik); q.castShadow = !sade; q.receiveShadow = !mobilMi(); kok.add(q); return q; };
     const t = C(anaRenk), kir = tur === 'at' && t.r > 0.42 && t.g > 0.4;
-    deri = ag('deri', postBoya(V, tur, anaRenk, desen), malzeme(tur, false, kir)); takim = ag('takim', takimBoya(V, tur), malzeme(tur, true)); katmanlar = { deri: V.ag.deri.katman, takim: V.ag.takim.katman };
+    deri = ag('deri', postBoya(V, tur, anaRenk, desen), malzeme(tur, false, kir, desen, V.bas.basEksen)); takim = ag('takim', takimBoya(V, tur), malzeme(tur, true)); katmanlar = { deri: V.ag.deri.katman, takim: V.ag.takim.katman };
     B = { ol: bacakKur(E, 9, null, 10, 11), or: bacakKur(E, 12, null, 13, 14), al: bacakKur(E, 15, 16, 17, 18), ar: bacakKur(E, 19, 20, 21, 22) };
     // otlarken burnun yere değdiği boyun açısı
     const uc = V.bas.basEksen, m0 = [0, uc.P[1] + uc.d[1] * 0.53 * uc.H, uc.P[2] + uc.d[2] * 0.53 * uc.H], burunY = (a) => { let y = m0[1], z = m0[2]; for (const [i, r] of [[3, 0.75 - 1.5 * a], [2, 0.5 * a], [1, a]]) { const dy = y - E[i][1], dz = z - E[i][2]; y = E[i][1] + dy * Math.cos(r) - dz * Math.sin(r); z = E[i][2] + dy * Math.sin(r) + dz * Math.cos(r); } return y; };

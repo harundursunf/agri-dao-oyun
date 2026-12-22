@@ -47,18 +47,18 @@ function kur(tur) {
   const T = TUR[tur], bR = T.boyunR, S = T.sagri, B = T.bacak, L = []; // L: [ad, uzaklık, yumuşaklık, {kemik: ağırlık}] (yalnız sol yan; sağ yan ayna)
   const e = (ad, f, k, w) => L.push({ ad, f, k, w });
   // gövde
-  e('gogus', elips([0, 1.155, 0.38], [0.232, 0.335, 0.36]), 0.02, { 0: 1 });
+  e('gogus', elips([0, 1.16, 0.36], [0.228, 0.33, 0.335]), 0.02, { 0: 1 });
   e('fici', elips([0, 1.155 - (T.karin - 1) * 0.35, -0.04], [0.283 * T.karin, 0.322 * T.karin, 0.6]), 0.12, { 0: 1 });
   e('sirt', koni([0, 1.36, 0.25], [0, 1.365, -0.4], 0.125, 0.15), 0.1, { 0: 1 });
   e('cidago', elips([0, 1.33 + 0.075 * T.cidago, 0.36], [0.07, 0.14, 0.27]), 0.12, { 0: 1 });
   e('sagri', elips([0, 1.335, -0.44], [0.17 * S, 0.185, 0.3]), 0.1, { 0: 1 });
   e('but', elips([0.115 * S, 1.215, -0.5], [0.165 * S, 0.265, 0.275]), 0.08, { 0: 0.6, 15: 0.4 });
-  e('dos', elips([0.085, 1.09, 0.64], [0.105, 0.15, 0.125]), 0.07, { 0: 0.75, 9: 0.25 });
-  e('kurek', koni([0.13, 1.4, 0.34], [0.165, 1.12, 0.6], 0.07, 0.1, 0.75), 0.07, { 0: 0.5, 9: 0.5 });
+  e('dos', elips([0.08, 1.1, 0.585], [0.1, 0.165, 0.115]), 0.09, { 0: 0.75, 9: 0.25 });
+  e('kurek', koni([0.13, 1.4, 0.34], [0.16, 1.12, 0.565], 0.07, 0.095, 0.75), 0.07, { 0: 0.5, 9: 0.5 });
   // boyun: tabandan enseye
   const bb = T.boyunBoy, b0 = [0, 1.29, 0.5], b1 = [0, 1.29 + 0.33 * bb, 0.5 + 0.35 * bb], b2 = [0, 1.29 + 0.6 * bb, 0.5 + 0.55 * bb];
-  e('boyunAlt', koni(b0, b1, 0.205 * bR, 0.135 * bR, 0.62), 0.16, { 0: 0.35, 1: 0.65 });
-  e('boyunUst', koni(b1, b2, 0.135 * bR, 0.093 * bR, 0.62), 0.05, { 2: 1 });
+  e('boyunAlt', koni(b0, b1, 0.212 * bR, 0.146 * bR, 0.6), 0.17, { 0: 0.35, 1: 0.65 });
+  e('boyunUst', koni(b1, b2, 0.146 * bR, 0.1 * bR, 0.6), 0.05, { 2: 1 });
   // baş: enseden buruna yerel eksen (s: boyunca, t: alın yönü)
   const H = T.bas, P = ek(b2, [0, 0.045, 0.035]), d = bir([0, -0.77, 0.64]), n = [0, 0.64, 0.77], bas = (x, s, t) => [x * H, P[1] + (d[1] * s + n[1] * t) * H, P[2] + (d[2] * s + n[2] * t) * H];
   const g = (ad, f, k, w = { 3: 1 }) => e(ad, f, k * H, w);
@@ -73,7 +73,7 @@ function kur(tur) {
   g('elmacik', koni(bas(0.056, 0.2, -0.012), bas(0.046, 0.33, -0.004), 0.018 * H, 0.012 * H), 0.03);
   // ön bacak
   const k = (r) => r * B;
-  e('pazi', koni([0.165, 1.1, 0.6], [0.158, 0.94, 0.45], 0.1, k(0.086)), 0.07, { 9: 0.85, 0: 0.15 });
+  e('pazi', koni([0.162, 1.08, 0.57], [0.158, 0.94, 0.45], 0.092, k(0.09)), 0.07, { 9: 0.85, 0: 0.15 });
   e('onkol', koni([0.158, 0.93, 0.47], [0.152, 0.57, 0.5], k(0.082), k(0.043), 0.88), 0.05, { 9: 1 });
   e('diz', elips([0.152, 0.505, 0.507], [k(0.043), 0.064, k(0.046)]), 0.03, { 9: 0.5, 10: 0.5 });
   e('incik', koni([0.152, 0.46, 0.503], [0.152, 0.2, 0.497], k(0.031), k(0.03), 0.82), 0.025, { 10: 1 });
@@ -95,7 +95,7 @@ function kur(tur) {
   e('arkaToynak', koni([0.145 * S, 0.072, -0.697], [0.145 * S, 0.012, -0.672], k(0.046), k(0.059)), 0.008, { 18: 1 });
   e('kuyrukSap', koni([0, 1.42, -0.7], [0, 1.33, -0.815], 0.042, 0.028), 0.04, { 0: 0.4, 6: 0.6 });
   // çukurlar: burun deliği ve göz yuvası
-  const delik = elips(bas(0.046, 0.535, 0.022), [0.012 * H, 0.02 * H, 0.01 * H], d, n), goz = bas(0.0735, 0.172, 0.03), yuva = elips(goz, [0.016 * H, 0.026 * H, 0.017 * H], d, n);
+  const delik = elips(bas(0.046, 0.535, 0.022), [0.012 * H, 0.02 * H, 0.01 * H], d, n), goz = bas(0.0735, 0.172, 0.03), yuva = elips(goz, [0.01 * H, 0.03 * H, 0.02 * H], d, n);
   const sdf = (x, y, z) => { const ax = Math.abs(x); let v = L[0].f(ax, y, z); for (let i = 1; i < L.length; i++) v = smin(v, L[i].f(ax, y, z), L[i].k); v = -smin(-v, delik(ax, y, z), 0.008); v = -smin(-v, yuva(ax, y, z), 0.01); return Math.max(v, -y); };
   const nor = (p, h = 0.004) => bir([sdf(p[0] + h, p[1], p[2]) - sdf(p[0] - h, p[1], p[2]), sdf(p[0], p[1] + h, p[2]) - sdf(p[0], p[1] - h, p[2]), sdf(p[0], p[1], p[2] + h) - sdf(p[0], p[1], p[2] - h)]);
   const eklem = [[0, 1.15, 0], [0, 1.31, 0.52], b1, ek(b2, [0, 0.02, 0.0]), bas(0.05, 0.0, 0.0), bas(-0.05, 0.0, 0.0), [0, 1.4, -0.73], [0, 1.08, -0.9], [0, 0.78, -0.92],
@@ -136,16 +136,20 @@ function yuzeyAgi(sdf, x0, x1, h) {
 }
 
 // ---- köşe biriktirici: konum, normal, ağırlık, [bölge, gölge, rasgele, pay], uv ----
-// bölge: 0 post · 1 toynak · 2 göz · 3 yele/kuyruk · 4 kulak içi · 5 burun deliği · takımda: 0 kumaş, 1 deri, 2 maden, 3 ahşap, 4 ip, 5 boncuk
+// bölge: 0 post · 1 toynak · 2 göz · 3 yele/kuyruk · 4 kulak içi · 5 burun deliği · 6 göz kapağı · takımda: 0 kumaş, 1 deri, 2 maden, 3 ahşap, 4 ip, 5 boncuk
 class Ag {
   constructor() { this.v = []; this.f = []; }
   kose(p, n, w, bolge = 0, golge = 1, ras = 0.5, uv = [0, 0]) { this.v.push({ p, n, w, bolge, golge, ras, uv }); return this.v.length - 1; }
   dortgen(a, b, c, d) { this.f.push(a, b, c, a, c, d); }
   izgara(sat, sut, f, { kapali = false } = {}) { // f(i, j) → köşe; normaller yüzeyden
-    const i0 = this.v.length; for (let i = 0; i < sat; i++) for (let j = 0; j < sut; j++) this.v.push(f(i, j));
+    const i0 = this.v.length, f0 = this.f.length; for (let i = 0; i < sat; i++) for (let j = 0; j < sut; j++) this.v.push(f(i, j));
     const at = (i, j) => i0 + i * sut + (kapali ? j % (sut - 1) : j); const yer = (i, j) => this.v[i0 + i * sut + j].p;
     for (let i = 0; i < sat; i++) for (let j = 0; j < sut; j++) { const q = this.v[i0 + i * sut + j]; if (q.n) continue; const jm = kapali && j === 0 ? sut - 2 : Math.max(0, j - 1), jp = kapali && j === sut - 1 ? 1 : Math.min(sut - 1, j + 1); q.n = bir(vek(ck(yer(i, jp), yer(i, jm)), ck(yer(Math.min(sat - 1, i + 1), j), yer(Math.max(0, i - 1), j)))); }
     for (let i = 0; i < sat - 1; i++) for (let j = 0; j < sut - 1; j++) this.dortgen(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
+    // sarım denetimi: üçgenler, köşenin başvuru yönüne (yon ya da verilen normal) bakmalı; değilse çevrilir
+    let t = 0; for (let q = f0; q < this.f.length; q += 3) { const [a, b, c] = [0, 1, 2].map((o) => this.v[this.f[q + o]]), m = vek(ck(b.p, a.p), ck(c.p, a.p)), y = ek(ek(a.yon ?? a.n, b.yon ?? b.n), c.yon ?? c.n); t += nok(m, y); }
+    if (t < 0) for (let q = f0; q < this.f.length; q += 3) [this.f[q + 1], this.f[q + 2]] = [this.f[q + 2], this.f[q + 1]];
+    for (let q = i0; q < this.v.length; q++) { const o = this.v[q]; if (o.yon && nok(o.n, o.yon) < -0.15) o.n = ol(o.n, -1); }
   }
 }
 // yol boyunca yassı tutam (yele, kuyruk): 4 köşeli kesit, uca doğru incelir
@@ -159,7 +163,7 @@ function tutam(ag, yol, en, kal, wF, ras, yan, bolge = 3) {
 function sac(M, seyrek) { // yele, kâkül, kuyruk
   const { T, sdf, bas, b0, b1, b2, agirlik, S } = M, A = new Ag(), r = rastgele(T.tohum + (seyrek ? 9 : 0)), kat = seyrek ? 2.0 : 1;
   const tepe = (z, y) => { let v = y + 0.3; for (let i = 0; i < 60; i++) { const q = sdf(0, v, z); if (q < 0.002) break; v -= Math.max(0.002, q * 0.8); } return [0, v, z]; };
-  const z0 = T.yele === 'uzun' ? 0.4 : 0.46, z1 = b2[2] - 0.005, n = Math.round((T.yele === 'uzun' ? 54 : T.yele === 'kisa' ? 44 : 46) / (seyrek ? 2.6 : 1));
+  const z0 = T.yele === 'uzun' ? 0.4 : 0.46, z1 = b2[2] - 0.005, n = Math.round((T.yele === 'uzun' ? 74 : T.yele === 'kisa' ? 58 : 62) / (seyrek ? 2.9 : 1));
   for (let i = 0; i < n; i++) for (const kt of T.yele === 'uzun' && !seyrek ? [0, 1] : [0]) {
     const u = (i + 0.5 * r()) / n, z = z0 + (z1 - z0) * u, y = b0[1] + (b2[1] - b0[1]) * u, k = tepe(z, y), w = agirlik(k), tn = bir(ck(tepe(z + 0.03, y + 0.03), k)), dis = M.nor(k);
     if (T.yele === 'dik' || (T.yele === 'kisa' && r() < 0.65)) { // dik kısa yele
@@ -167,7 +171,7 @@ function sac(M, seyrek) { // yele, kâkül, kuyruk
     }
     const yan = r() < 0.07 ? 1 : -1, L = (T.yele === 'uzun' ? 0.25 : 0.11) * (0.72 + r() * 0.5) * (0.65 + 0.6 * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.12))), yol = [ek(k, ol(dis, -0.01))]; let p = ek(k, ek(ol(dis, 0.012 + 0.008 * kt), [yan * 0.012, 0, 0])), yn = bir([yan * 1.1, 0.35, (r() - 0.5) * 0.3]); // tepeden yana aşağı, boyna değerek iner
     yol.push(p); for (let s = 0; s < 4; s++) { yn = bir(ek(yn, [yan * -0.12, -0.75, -0.12 + (r() - 0.5) * 0.25])); p = ek(p, ol(yn, L / 4)); const q = sdf(...p), pay = 0.008 + 0.01 * kt; if (q < pay) p = ek(p, ol(M.nor(p), pay - q)); yol.push(p); }
-    tutam(A, yol, 0.02 * kat, 0.006, () => w, r(), tn);
+    tutam(A, yol, (0.016 + r() * 0.012) * kat, 0.006, () => w, r(), tn);
   }
   if (T.yele !== 'dik') for (let i = 0; i < (seyrek ? 4 : 11); i++) { // alın kâkülü
     const x = (r() - 0.5) * 0.05, yol = [bas(x * 0.6, -0.015, 0.05)], L = T.yele === 'uzun' ? 0.2 : 0.09; for (let s = 1; s < 5; s++) { let p = bas(x * (0.8 + s * 0.28), -0.01 + (L * s) / 4, 0.092 - s * 0.004); const q = sdf(...p); p = ek(p, ol(M.nor(p), 0.008 - q)); yol.push(p); } tutam(A, yol, 0.013 * kat, 0.005, () => dort([[3, 1]]), r(), [1, 0, 0]);
@@ -194,10 +198,9 @@ function kulakVeGoz(M, az) {
       const p = ek(c, ek(ol(Y, Math.sin(q) * g), ol(F, (1 - Math.cos(q)) * g * 0.8 + (ic ? 0.004 : 0)))); return { p, n: bir(ol(ek(ol(Y, Math.sin(q)), ol(F, -Math.cos(q))), ic ? -1 : 1)), w, bolge: ic ? 4 : 0, golge: ic ? 0.45 + 0.4 * t : 1, ras: 0.5, uv: [0, t] };
     });
     // göz: parlak küre + üst kapak
-    const gc = [s * goz[0], goz[1], goz[2]], gr = 0.0205 * H, bw = dort([[3, 1]]), se = az ? 6 : 10, su = az ? 8 : 14;
-    const kure = (c, R, bolge, kes) => A.izgara(se, su + 1, (i, j) => { const f = (i / (se - 1)) * Math.PI * kes, a = -(j / su) * Math.PI * 2, y = Math.cos(f), q = Math.sin(f), v = [Math.cos(a) * q, y, Math.sin(a) * q]; return { p: ek(c, ol(v, R)), n: v, w: bw, bolge, golge: 1, ras: 0.5, uv: [0, 0] }; }, { kapali: true });
-    kure([gc[0] - s * 0.004 * H, gc[1], gc[2]], gr, 2, 1);
-    kure([gc[0] - s * 0.006 * H, gc[1] + 0.0015, gc[2]], gr * 1.13, 0, 0.36);
+    let gx = 0.16 * H; while (M.sdf(gx, goz[1], goz[2]) > 0.0005) gx -= 0.0008; const yn = M.nor([gx, goz[1], goz[2]], 0.03), gr = 0.0245 * H, gc = [s * (gx - yn[0] * gr * 0.42), goz[1] - yn[1] * gr * 0.42, goz[2] - yn[2] * gr * 0.42], bw = dort([[3, 1]]), se = az ? 6 : 11, su = az ? 8 : 16;
+    const kure = (c, R, bolge, f0, f1, eks) => { const U = bir(eks), V = bir(vek(U, [0, 0, 1])), W = vek(U, V); A.izgara(se, su + 1, (i, j) => { const f = Math.PI * (f0 + ((f1 - f0) * i) / (se - 1)), a = (j / su) * Math.PI * 2, v = ek(ol(U, Math.cos(f)), ek(ol(V, Math.cos(a) * Math.sin(f)), ol(W, Math.sin(a) * Math.sin(f)))); return { p: ek(c, ol(v, R)), n: v, w: bw, bolge, golge: 1, ras: 0.5, uv: [0, 0] }; }, { kapali: true }); };
+    kure(gc, gr, 2, 0, 1, [0, 1, 0]); kure(gc, gr * 1.1, 6, 0, 0.36, [s * 0.25, 1, 0.1]); kure(gc, gr * 1.07, 6, 0, 0.24, [s * 0.3, -1, 0.15]); // göz, üst ve alt kapak
   }
   return A;
 }
@@ -218,11 +221,11 @@ function takim(M, az) {
       const v = Math.min(1, Math.max(0, (i - 1) / (sat - 1))), u0 = Math.min(1, Math.max(0, (j - 1) / (sut - 1))), kenar = i === 0 || j === 0 || i === nv - 1 || j === nu - 1; let u, L, s;
       if (tek) { const [a, b] = Y(v); s = tek; L = a + (b - a) * (tek > 0 ? 1 - u0 : u0); u = tek > 0 ? 1 - u0 : u0; } else { u = 1 - u0 * 2; s = u >= 0 ? 1 : -1; L = Math.abs(u) * Y(v); }
       const p0 = bul(tablo[i][s], L), nn = nor(p0, 0.02), p = ek(p0, ol(nn, kenar ? -0.004 : h(u, v)));
-      return { p, w: w === 'deri' ? agirlik(p0) : rijit, bolge, golge: kenar ? 0.55 : 1, ras: 0.5, uv: uvAl(R, tek ? u : u0, v) };
+      return { p, yon: nn, w: w === 'deri' ? agirlik(p0) : rijit, bolge, golge: kenar ? 0.55 : 1, ras: 0.5, uv: uvAl(R, tek ? u : u0, v) };
     });
   };
   const kayis = (c, N, U, R, { en = 0.03, kal = 0.006, f0 = -Math.PI, f1 = Math.PI, seg = 40, bolge = 1, w = null, pay = 0.004, uv = RK.deri } = {}) => { // gövdeyi ya da başı saran kayış
-    const S = vek(N, U); A.izgara(seg + 1, 4, (i, j) => { const f = f0 + ((f1 - f0) * i) / seg, y = ek(ol(U, Math.cos(f)), ol(S, Math.sin(f))), k = [-1, -1, 1, 1][j] * en * 0.5, q = isin(ek(c, ol(N, k)), y, R, j === 0 || j === 3 ? 0.0005 : pay + kal); return { p: q, w: w ?? agirlik(q), bolge, golge: 1, ras: 0.5, uv: uvAl(uv, j / 3, (i / seg) * 0.95) }; });
+    const S = vek(N, U); A.izgara(seg + 1, 4, (i, j) => { const f = f0 + ((f1 - f0) * i) / seg, y = ek(ol(U, Math.cos(f)), ol(S, Math.sin(f))), k = [-1, -1, 1, 1][j] * en * 0.5, q = isin(ek(c, ol(N, k)), y, R, j === 0 || j === 3 ? 0.0005 : pay + kal); return { p: q, yon: y, w: w ?? agirlik(q), bolge, golge: 1, ras: 0.5, uv: uvAl(uv, j / 3, (i / seg) * 0.95) }; });
   };
   const boru = (yol, R, bolge, wF, seg = az ? 4 : 6, uv = RK.duz) => { const nn = yol.length; A.izgara(nn, seg + 1, (i, j) => { const Tn = bir(ck(yol[Math.min(nn - 1, i + 1)], yol[Math.max(0, i - 1)])), Y = bir(vek(Math.abs(Tn[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0], Tn)), U = vek(Tn, Y), a = (j / seg) * Math.PI * 2, rr = typeof R === 'function' ? R(i / (nn - 1)) : R, v = ek(ol(Y, Math.cos(a)), ol(U, Math.sin(a))); return { p: ek(yol[i], ol(v, rr)), n: v, w: wF(yol[i], i / (nn - 1)), bolge, golge: 1, ras: 0.5, uv: uvAl(uv, j / seg, (i / (nn - 1)) * 0.95) }; }, { kapali: true }); };
   const kure = (c, R, bolge, w) => { const se = az ? 5 : 7, su = az ? 6 : 10; A.izgara(se, su + 1, (i, j) => { const f = (i / (se - 1)) * Math.PI, a = -(j / su) * Math.PI * 2, v = [Math.cos(a) * Math.sin(f), Math.cos(f), Math.sin(a) * Math.sin(f)]; return { p: ek(c, ol(v, R)), n: v, w, bolge, golge: 1, ras: 0.5, uv: uvAl(RK.duz, 0.5, 0.5) }; }, { kapali: true }); };
@@ -236,9 +239,9 @@ function takim(M, az) {
     kayis([0, 1.16, 0.2], [0, 0, 1], [0, 1, 0], 0.55, { en: 0.075, f0: 0.95, f1: Math.PI * 2 - 0.95, seg: hhh(30), pay: 0.016 }); // kolan
     for (const s of [1, -1]) { // üzengi kayışı ve üzengi
       const u0 = isin([0, 1.17, 0.07], bir([s * 0.93, 0.36, 0]), 0.55, 0.045), u1 = [s * (Math.abs(u0[0]) + 0.02), 0.95, 0.075], o = []; for (let i = 0; i <= 5; i++) o.push(ara(u0, u1, i / 5)); o.forEach((p) => { const k = sdf(...p); if (k < 0.043) { const nn = nor(p, 0.02); p[0] += nn[0] * (0.043 - k); } });
-      A.izgara(o.length, 4, (i, j) => ({ p: ek(o[i], [s * [0, 0.006, 0.006, 0][j], 0, [-1, -1, 1, 1][j] * 0.016 * -s]), w: rijit, bolge: 1, golge: 1, ras: 0.5, uv: uvAl(RK.deri, j / 3, i / 6) }));
+      A.izgara(o.length, 4, (i, j) => ({ p: ek(o[i], [s * [0, 0.006, 0.006, 0][j], 0, [-1, -1, 1, 1][j] * 0.016 * -s]), yon: [s, 0, 0], w: rijit, bolge: 1, golge: 1, ras: 0.5, uv: uvAl(RK.deri, j / 3, i / 6) }));
       const c = ek(o[5], [s * 0.004, -0.075, 0]), y = []; for (let i = 0; i <= (az ? 10 : 18); i++) { const a = (i / (az ? 10 : 18)) * Math.PI * 2; y.push([c[0], c[1] + Math.max(-0.045, Math.cos(a) * 0.075), c[2] + Math.sin(a) * 0.062]); } boru(y, 0.0075, 2, () => rijit, az ? 4 : 6);
-      A.izgara(3, 4, (i, j) => ({ p: [c[0] + (i - 1) * 0.026 * s, c[1] - 0.047 + (j === 1 || j === 2 ? 0.008 : 0), c[2] + (j / 3 - 0.5) * 0.11 * s], w: rijit, bolge: 2, golge: 1, ras: 0.5, uv: uvAl(RK.duz, 0.3, 0.3) }));
+      A.izgara(3, 4, (i, j) => ({ p: [c[0] + (i - 1) * 0.026 * s, c[1] - 0.047 + (j === 1 || j === 2 ? 0.008 : 0), c[2] + (j / 3 - 0.5) * 0.11 * s], yon: [0, 1, 0], w: rijit, bolge: 2, golge: 1, ras: 0.5, uv: uvAl(RK.duz, 0.3, 0.3) }));
     }
     kayis([0, 1.26, 0.42], bir([0, 0.86, 0.5]), bir([0, 0.5, -0.86]), 0.62, { en: 0.034, f0: 0.9, f1: Math.PI * 2 - 0.9, seg: hhh(36), pay: 0.006 }); // göğüslük
     const gp = isin([0, 1.2, 0.5], bir([0, -0.22, 1]), 0.6, 0.012); kure(gp, 0.02, 2, agirlik(gp));
@@ -267,7 +270,7 @@ function takim(M, az) {
   for (const s of [1, -1]) { // gem halkası ve dizgin (esekte yular ipi)
     const gx = isin(bas(0, 0.455, -0.045), [s, 0, 0], 0.2, 0.008), y = []; for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI * 2; y.push(ek(gx, ek(ol(d, Math.cos(a) * 0.024 * H), ol(n, Math.sin(a) * 0.024 * H)))); } boru(y, 0.0035 * H, 2, () => bw, 4);
     const son = tur === 'at' ? [s * 0.035, 1.575, 0.2] : [s * 0.06, 1.55, 0.18], o = [], m0 = [s * 0.17, (gx[1] + son[1]) / 2 - 0.13, (gx[2] + son[2]) / 2]; for (let i = 0; i <= 14; i++) { const t = i / 14; let p = ek(ek(ol(gx, (1 - t) ** 2), ol(m0, 2 * t * (1 - t))), ol(son, t * t)); const q = sdf(...p); if (q < 0.012 && t > 0.1) { const nn = nor(p, 0.02); p = ek(p, ol(nn, 0.012 - q)); } o.push(p); }
-    boru(o, ip ? 0.008 : 0.006, ip ? 4 : 1, (p, t) => dort([[3, smo(0.45, 0.05, t)], [2, smo(0.05, 0.4, t) * smo(0.75, 0.45, t)], [1, smo(0.45, 0.7, t) * smo(1, 0.75, t)], [0, smo(0.7, 1, t)]]), 5);
+    boru(o, ip ? 0.0065 : 0.0048, ip ? 4 : 1, (p, t) => dort([[3, smo(0.45, 0.05, t)], [2, smo(0.05, 0.4, t) * smo(0.75, 0.45, t)], [1, smo(0.45, 0.7, t) * smo(1, 0.75, t)], [0, smo(0.7, 1, t)]]), 5);
   }
   return A;
 }
