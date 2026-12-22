@@ -12,7 +12,7 @@
 // Refüjlü çift yollar (dosyanın "caddeler" listesi): aşağıda caddeleriKur.
 // Yanlış yerdeki ya da eksik sokaklar ("sokaklar" listesi): aşağıda sokaklariDuzelt.
 // Araçlar: araclar/mahalle-iz.mjs (döndürülmüş uydu görünümü + çizim denetimi).
-export const MAHALLELER = ['ciftepinar', 'agri-caddesi', 'ciftepinar-guney', 'uluyol', 'kockiran', 'abdigor', 'ishakpasa', 'yollar']; // yollar.json: parçaya bağlı olmayan yol düzeltmeleri (x, z, dx, dz, g)
+export const MAHALLELER = ['ciftepinar', 'agri-caddesi', 'ciftepinar-guney', 'uluyol', 'kockiran', 'abdigor', 'ishakpasa', 'vatan', 'yollar']; // yollar.json: parçaya bağlı olmayan yol düzeltmeleri (x, z, dx, dz, g)
 
 export function parcaDonusum(parca) {
   const [cx, cz] = parca.merkez, a = (parca.aci * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);

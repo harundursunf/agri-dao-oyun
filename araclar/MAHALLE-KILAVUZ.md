@@ -7,8 +7,9 @@ Doğubayazıt'ın mahalleleri oyunda gerçeğin aynısı olacak: yolun yeri, gen
 | Mahalle | Durum |
 |---|---|
 | Çiftepınar, Ağrı Caddesi, Uluyol, Koçkıran, Abdigör, İshakpaşa | bitti |
-| **Vatan** | sırada; yollarının %76'sı oyunda, x −6300'ün batısı haritada yok |
-| Ahmedi Hani (%64), Sarıgül (%95) | sonra; (−3875, −1485) çevresindeki evler ve doğu yamacı Sarıgül'ün |
+| Vatan | bitti (x −6300'ün batısı haritada yok, orada kesildi) |
+| **Ahmedi Hani** (%64) | sırada; iki parçada: önce x −3600'ün batısı |
+| Sarıgül (%95) | sonra; (−3875, −1485) çevresindeki evler ve doğu yamacı Sarıgül'ün |
 | Barış (%27), Büyük Ağrı (%4), Sanayi (%7), Yeni Mahalle, Hasankeyf, Hürriyet (%0) | önce harita kuzeye ve batıya uzatılacak (yükselti + yol verisi); ağır iş, başlamadan kullanıcıya sor |
 
 Mahalleler **sırayla** yapılır. `mahalle-kur.mjs` önceki mahallelerin sonucuna dayanır; iki oturum aynı anda komşu mahalle yaparsa sınır yolları ve `ornek/mahalle.js` çakışır.
@@ -75,8 +76,8 @@ Ortak köşe iki yolda **kuruşu kuruşuna aynı** yazılır; 0,04 m fark yol a�
 - Gerçek işletme ve marka adı yazılmaz. Bilinmeyen (minare, renk, yapının türü) tahminse raporda açıkça söylenir.
 - Yürüyüş çarşısı (`ornek/carsi.js`) çizgisine dokunulmaz, orada araba olmaz.
 
-## Vatan için hazır notlar
+## Vatan'dan öğrenilenler
 
-- Doğu sınırı Iğdır yolu; o yolun iki kolu (165/441 ve 464/440) yerinde, İshakpaşa tarafı bitmiş. 447–451 numaralı sokaklar İshakpaşa ölçümünde de sayıldı ve `ishakpasa.json`'da sabit: burada `EK` ile değiştirilir.
-- (−5333, −3208) dolayında yeşilimsi kubbeli cami; Iğdır yolunun batı kıyısında kırmızı çatılı iki büyük blok (−5310, −3125 ve −5305, −3090) ve gölgesi ~36 m olan yüksek blok (−5327, −3285).
-- x −6300'ün batısı haritada yok: `SINIR`'ı orada kes, raporda söyle.
+- Refüjlü çevre yolu ve caddede eksen, yeşil orta şeridin kenarından ölçülür (şerit kenarı + kol genişliğinin yarısı + 0,3 m); otomatik ölçüm bunlara dokunmaz, eski eksen 5–6 m kaymış olabilir. Yeni eksen `EK` ile yazılır, bağlanan bütün yolların ortak köşesi de birlikte taşınır.
+- Başka mahallede ölçülüp sabitlenmiş yol (447–451 gibi) yine `EK` ile değiştirilir: `{eski, uc:'bas', sil: bütün köşe sayısı, p, sabit:1}`.
+- Harita kenarındaki (x < −6297) tabanlar `SIL`'e yazılır; her silmeden sonra altından yenisi çıkabilir, liste boşalana dek yinele.
