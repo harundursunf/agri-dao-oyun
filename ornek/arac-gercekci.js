@@ -809,6 +809,13 @@ export function sporArabaOlustur(sec = {}, bilgi = null) {
         tema: { vurgu: '#c8141e', ortam: '#ff3326', dikis: '#b3121b', koltukYan: '#1c1b1b', koltukOrta: KIRMIZI, koltukOrtaMalz: DELIKLI, desen: null, torpido: '#222222', torpidoDeri: true, kumas: KIRMIZI, kapiPanelMalz: M.DERI, sus: FIRCA, konsolUst: FIRCA, kadran: 'spor', kolcak: '#1c1b1b', surusKipi: 'SPOR' },
       },
       arka: () => { // koltuk arkası bölmesi: deri kaplı alın, dikişli üst kenar
+        if (mobil) { // seyrek gövdede açıklığın kenarı kırık çizgidir: fitil aynı köşelerden geçer, kapı üstüyle gövde arasında aralık kalmaz
+          const Z = [ZKA, -0.45, -0.15, 0.15, 0.45, ZKO], iki = (a, b, c, e) => { ic.dortgen(a, b, c, e); ic.dortgen(e, c, b, a); };
+          ic.ayar('#121313', M.DOKULU);
+          for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const a = kY(Z[i]), b = kY(Z[i + 1]); iki([s * a[0], a[1] + 0.001, Z[i]], [s * b[0], b[1] + 0.001, Z[i + 1]], [s * (b[0] - 0.016), b[1] - 0.035, Z[i + 1]], [s * (a[0] - 0.016), a[1] - 0.035, Z[i]]); }
+          const K = kontrolNoktalari(ZKA), P = [0, 1, 2, 3].map((k) => (k === 3 ? K[7] : kesitNokta(ZKA, 6 + k / 3, K)));
+          for (const s of [1, -1]) for (let i = 0; i < 3; i++) { const a = P[i], b = P[i + 1]; iki([s * a[0], a[1] + 0.001, ZKA], [s * b[0], b[1] + 0.001, ZKA], [s * b[0], b[1] - 0.04, ZKA + 0.009], [s * a[0], a[1] - 0.04, ZKA + 0.009]); }
+        }
         const n = mobil ? 6 : 16, X = kY(ZKA)[0] - 0.002, z = ZKA + 0.006, yU = (x) => ustY(ZKA, Math.min(Math.abs(x), X)) - 0.006;
         for (let i = 0; i < n; i++) {
           const xa = X - 2 * X * i / n, xb = X - 2 * X * (i + 1) / n;

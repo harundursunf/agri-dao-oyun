@@ -196,7 +196,8 @@ export function kokpitKur({ ic, grup, korunan, mobil = false, az = false, cfg })
   ayar(SERT, M.DOKULU);
   for (let j = 0; j < nx; j++) {
     const a = j * 3, b = (j + 1) * 3, zO = cfg.zCamAlt + 0.012, u = (x) => [x, cfg.camTabanY(x) - 0.0008, zO], A = [pos[a], pos[a + 1], pos[a + 2]], B = [pos[b], pos[b + 1], pos[b + 2]];
-    ic.dortgen(A, u(A[0]), u(B[0]), B); ic.dortgen(B, u(B[0]), u(A[0]), A);
+    const nq = az ? 4 : 1, ara = (q) => [A[0] + (B[0] - A[0]) * q / nq, A[1] + (B[1] - A[1]) * q / nq, A[2] + (B[2] - A[2]) * q / nq]; // sade ağda sütun seyrek: kaputun kavisi ayrıca izlenir
+    for (let q = 0; q < nq; q++) { const p = ara(q), r = ara(q + 1); ic.dortgen(p, u(p[0]), u(r[0]), r); ic.dortgen(r, u(r[0]), u(p[0]), p); }
   }
   // uç kapaklar (kapıya oturan profil yüzü)
   for (const j of [0, nx]) {

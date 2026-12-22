@@ -131,7 +131,7 @@ try {
     const k = await s.evaluate((t) => window.__kur(t), tur); await s.evaluate(() => window.__ciz(5, 2, 6, 0, 0.8, 0)); await bekle(900);
     await s.evaluate(() => { if (window.__m.kabinGoz) window.__kabin(0, 0.155, 0); });
     if (bayrak.yap) await s.evaluate((k) => new Function('m', k)(window.__m), String(bayrak.yap)); // --yap="m.kapiAc(1)"
-    const isikMs = Date.now(); try { await s.waitForFunction(() => { if (!window.__m.aynalar || window.__m.grup.userData.kabinIsikHazir) return true; window.__kabin(0, 0.155, 0); return false; }, null, { timeout: 20000, polling: 100 }); } catch { hata++; console.log('  kabin ışığı bitmedi'); }
+    const isikMs = Date.now(); try { await s.waitForFunction(() => { if (!window.__m.aynalar || window.__m.grup.userData.kabinIsikHazir) return true; window.__kabin(0, 0.155, 0); return false; }, null, { timeout: process.env.TARAYICI ? 90000 : 20000, polling: 100 }); } catch { hata++; console.log('  kabin ışığı bitmedi'); }
     const isikSure = Date.now() - isikMs;
     const rp = await s.evaluate(() => window.__rapor());
     console.log(`\n== ${tur}: ${rp.cizim} çizim, ${rp.ucgen} üçgen (+ sürücü ${rp.sc} / ${rp.st}) · göz ${rp.goz?.map((v) => v.toFixed(2))} · kutu ${k.min.map((v) => v.toFixed(2))} .. ${k.max.map((v) => v.toFixed(2))}`);
