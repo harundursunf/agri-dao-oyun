@@ -6,9 +6,11 @@
 //        · mevsim (yalnız Baran için yaz/kış kıyafet geçişi, hepsi dışında)
 //        · hareket (tek resimde yürüme, hafif koşu, koşu ve durma şeritleri; ayak kayması, dururken ne kadar kıpırdadığı)
 //   karakterler: virgüllü, varsayılan cizim,makehuman
-// Ortam: EK (adres eki, örn. EK=hareket=eski önceki yürüyüş), ON (dosya adı öneki), PORT (iki deneme yan yana koşacaksa)
+// Ortam: EK (adres eki, örn. EK=hareket=eski önceki yürüyüş), ON (dosya adı öneki), PORT (iki deneme yan yana koşacaksa),
+//   ESKI=<commit> (glb-karakter.js ve yaya.js'in o commit'teki hâli; önce/sonra),
+//   EKRAN=bilgisayar|telefon (oyun kipinde yalnız biri)
 // Görüntüler: ciktilar/karakter/glb-<ad>-<görünüm>.png
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -133,10 +135,15 @@ window.__klipOlc = async (url) => {
 window.__hazir = true;
 </script></body></html>`;
 
+async function eskiKod(s) {
+  if (process.env.ESKI) for (const d of ['glb-karakter.js', 'kipler/yaya.js']) { const e = execFileSync('git', ['-C', KOK, 'show', `${process.env.ESKI}:ornek/${d}`]); await s.route(`**/${d}*`, (r) => r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: e })); }
+}
+
 async function studyoSayfa(tar, ad, mobil = false, [w, h] = [1280, 720]) {
   const s = await tar.newPage({ viewport: { width: w, height: h } });
   s.on('pageerror', (e) => sorun(`pageerror ${e.message}`));
   s.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) sorun(`console ${m.text().slice(0, 300)}`); });
+  await eskiKod(s);
   await s.route(`http://localhost:${PORT}/__glb.html*`, (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: STUDYO }));
   await s.goto(`http://localhost:${PORT}/__glb.html?karakter=${ad}&w=${w}&h=${h}${mobil ? '&mobil' : ''}${EK}`);
   await s.waitForFunction(() => window.__hazir, null, { timeout: 90000 });
@@ -322,13 +329,14 @@ try {
   }
 
   if (KIP === 'oyun' || KIP === 'hepsi') {
-    for (const mobil of [false, true]) {
+    for (const mobil of process.env.EKRAN ? [process.env.EKRAN === 'telefon'] : [false, true]) {
       for (const ad of ADLAR) {
         const c = await tar.newContext(mobil ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
         const s = await c.newPage();
         s.on('pageerror', (e) => sorun(`pageerror ${e.message}`));
         s.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) sorun(`console ${m.text().slice(0, 300)}`); });
         if (mobil) { const cdp = await c.newCDPSession(s); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); }
+        await eskiKod(s);
         await s.goto(`http://localhost:${PORT}/?karakter=${ad}&saat=12&hava=acik&mevsim=yaz${mobil ? '&mobil&fps=0' : ''}${EK}`);
         await s.waitForFunction(() => /FPS/.test(document.getElementById('olcum')?.textContent ?? ''), null, { timeout: 180000 });
         const bt = s.locator('button', { hasText: /Başla|Oyna|Devam/ }).first(); if (await bt.count()) await bt.click({ force: true }).catch(() => {});

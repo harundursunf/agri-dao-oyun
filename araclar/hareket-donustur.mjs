@@ -9,7 +9,9 @@
 //   3. Yürüme ve koşuda ilerleme çıkarılır (karakteri oyun yürütür), kalçanın salınımı kalır. Kalça konumu bacak boyuna bölünür:
 //      oyun her modelin kendi bacak boyuyla çarpar ve tabanı yere oturtur.
 //   4. Faz: sol ayağın kalçanın altından geçtiği an 0,25 sayılır (faz_kay); değişik hızdaki klipler böyle üst üste biner.
-//   5. Oturan kişi (Apo; ornek/oturan-canli.js) ayrı dosyada: hareket-otur.json + .bin. Yalnız omurga, baş ve kollar. Omurga ve baş:
+//   5. Geçişlerde (kalkış, duruş, dönüş) kökün yolu ayrı yazılır: ileri ve yana alınan yol (kökün kendi yönünde, bacak boyuna bölünmüş)
+//      ve dönme açısı. Kalça köke göredir; oyun kaydı kendi hızına göre ağırlaştırıp hızlandırır.
+//   6. Oturan kişi (Apo; ornek/oturan-canli.js) ayrı dosyada: hareket-otur.json + .bin. Yalnız omurga, baş ve kollar. Omurga ve baş:
 //      ortalamasından farkı (oyundaki oturuşun üstüne eklenir). Kollar: yerel dönüş + ağırlık; el aşağıdayken ağırlık 0'dır, oyunda el
 //      dizin üstünde kalır. Parmaklar: kayıt başına tek duruş (el havadayken ortalaması). Ayakta konuşma kayıtlarından ellerin kalkıp indiği yerler jest olarak kesilir.
 // Kullanım: node araclar/hareket-donustur.mjs [yaya|otur]        (kaynaklar: ciktilar/karakter/rocketbox/hareket/<ad>.fbx, yoksa indirir)
@@ -36,6 +38,18 @@ const KLIPLER = [
   { ad: 'bekle_2', kaynak: 'm_idle_neutral_09', tur: 'bekle', ks: 15 },
   { ad: 'bekle_3', kaynak: 'm_idle_neutral_06', tur: 'bekle', ks: 15 }, // ağırlığı bir ayaktan öbürüne verir
 ];
+// Geçişler (2026-12-22): durmadan yürümeye/koşuya kalkış, duruş, yerinde dönüp yürüme. ayna: sağ-sol çevrilmiş kopyası da yazılır (öbür ayak,
+// öbür yön; en akıcı kayıt seçildi). cins: kalk / dur / don · kosu: koşudan ya da koşuya ·
+// yumusak: kayıttaki titremeyi silen yumuşatma (kare)
+const GECISLER = [
+  { ad: 'kalk', kaynak: 'm_walk_start', cins: 'kalk', kosu: false },
+  { ad: 'kalk_kos', kaynak: 'm_run_start', cins: 'kalk', kosu: true, yumusak: 0.7 },
+  { ad: 'dur', kaynak: 'm_walk_stop', cins: 'dur', kosu: false, yumusak: 1 }, // 0,83. sn'de tek karelik titreme var
+  { ad: 'dur_kos', kaynak: 'm_run_stop', cins: 'dur', kosu: true, yumusak: 0.7 },
+  { ad: 'don_60', kaynak: 'm_turn_left_60_to_walk', cins: 'don', aci: 60 },
+  { ad: 'don_120', kaynak: 'm_turn_right_120_to_walk', cins: 'don', aci: -120 },
+  { ad: 'don_180', kaynak: 'm_turn_left_180_to_walk', cins: 'don', aci: 180 },
+];
 // tur: konus (jest; bas–son: kaynaktaki saniye) / dinle (baş sallama) / bekle (uzun, sırayla) / olay (beklerken arada bir)
 const OTUR = [
   { ad: 'konus_n1', kaynak: 'm_gestic_talk_neutral_01', tur: 'konus', ks: 15 },
@@ -52,7 +66,7 @@ const OTUR = [
   { ad: 'toz', kaynak: 'm_sit_chair_idle_dust', tur: 'olay', ks: 15 },
 ];
 const KUME = process.argv[2] ?? 'hepsi';
-const YON = { m_idle: 'static', m_walk: 'xy', m_run_: 'xy', m_sit_: 'static', m_gest: 'static' };
+const YON = { m_idle: 'static', m_walk: 'xy', m_run_: 'xy', m_sit_: 'static', m_gest: 'static', m_turn: 'xyz' };
 
 const iste = createRequire(pathToFileURL(`${PROJE}/package.json`));
 const THREE = await import(pathToFileURL(`${PROJE}/node_modules/three/build/three.module.js`).href);
@@ -119,7 +133,7 @@ const SABIT = new Map(TUM.map((ad) => [ad, aK(ad).getWorldQuaternion(new Q4()).i
 
 // ---------- 2. klipler ----------
 fs.mkdirSync(KAYNAK, { recursive: true });
-await Promise.all([...KLIPLER, ...OTUR].map(async ({ kaynak }) => {
+await Promise.all([...KLIPLER, ...GECISLER, ...OTUR].map(async ({ kaynak }) => {
   const yol = path.join(KAYNAK, `${kaynak}.fbx`);
   if (fs.existsSync(yol)) return;
   const y = await fetch(`${DEPO}${YON[kaynak.slice(0, 6)]}/${kaynak}.max.fbx`);
@@ -217,6 +231,71 @@ for (const tanim of KUME === 'otur' ? [] : KLIPLER) {
   }
   cikti.push(kayit);
   rapor.push(`${tanim.ad.padEnd(11)} ${tanim.kaynak.padEnd(18)} ${T.toFixed(2)} sn ${n + 1} kare · uzuv yönü sapması ${sapma.toFixed(2)}°` + (loko ? ` · hız ${hizV.z.toFixed(2)} m/s · basış ${kayit.basis} yerde ${kayit.yerde} sağ orta ${kayit.sag_gec}` : ''));
+}
+
+// ---------- 2b. geçişler ----------
+const yumusat = (d, s) => { const R = Math.ceil(s * 3); return d.map((_, i) => { let t = 0, a = 0; for (let k = -R; k <= R; k++) { const j = Math.min(d.length - 1, Math.max(0, i + k)), w = Math.exp(-0.5 * (k / s) ** 2); t += d[j] * w; a += w; } return t / a; }); };
+const dondurY = (x, z, a) => [x * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) - x * Math.sin(a)]; // [x, z] y ekseni çevresinde a kadar
+const esAd = (ad) => ad.replace(/_([lr])$/, (_, y) => (y === 'l' ? '_r' : '_l'));
+const yansit = (q) => new Q4(q.x, -q.y, -q.z, q.w); // x = 0 düzleminde ayna
+for (const tanim of KUME === 'otur' ? [] : GECISLER) {
+  const g = fbxOku(path.join(KAYNAK, `${tanim.kaynak}.fbx`)), klip = g.animations.sort((a, b) => b.tracks.length - a.tracks.length)[0];
+  g.scale.setScalar(0.01);
+  const kb = kemikleri(g), kK = (ad) => kb.get(ESLE[ad]), mk = new THREE.AnimationMixer(g); mk.clipAction(klip).play();
+  const T = klip.duration, ks = 30, n = Math.round(T * ks), kare = [];
+  for (let i = 0; i <= n; i++) {
+    mk.setTime(Math.min((T * i) / n, T * 0.999999)); g.updateMatrixWorld(true);
+    const P = (ad) => kK(ad).getWorldPosition(new V3());
+    kare.push({ dq: new Map(KEMIK.map((ad) => [ad, kK(ad).getWorldQuaternion(new Q4()).multiply(SABIT.get(ad))])), p: P('pelvis'), l: P('foot_l'), r: P('foot_r'), bl: P('ball_l'), br: P('ball_r'), hl: P('thigh_l'), hr: P('thigh_r'), cl: P('calf_l') });
+  }
+  const bacak = kare[0].hl.distanceTo(kare[0].cl) + kare[0].cl.distanceTo(kare[0].l);
+  // dönme: kalça çizgisinin yönü, yumuşatılmış ve hep aynı yöne (düz kayıtlarda 0)
+  let yaw = kare.map(() => 0);
+  if (tanim.cins === 'don') {
+    let u = 0, once = null; const yon = Math.sign(tanim.aci);
+    yaw = kare.map((k) => { const a = Math.atan2(-(k.hl.z - k.hr.z), k.hl.x - k.hr.x); if (once !== null) u += Math.atan2(Math.sin(a - once), Math.cos(a - once)); once = a; return u; });
+    yaw = yumusat(yaw, 0.09 * ks); const y0 = yaw[0]; let enc = 0;
+    yaw = yaw.map((a) => yon * (enc = Math.max(enc, yon * (a - y0))));
+  }
+  // kök yolu: kalçanın yolu (düz kayıtlarda yalnız ileri ve hep ileri); başta (duruşta sonda) iki bileğin ortası kökün altında
+  const uc = tanim.cins === 'dur' ? kare[n] : kare[0], ox = (uc.l.x + uc.r.x) / 2 - uc.p.x, oz = (uc.l.z + uc.r.z) / 2 - uc.p.z;
+  let X = kare.map((k, i) => { const [a] = dondurY(ox, oz, yaw[i]); return k.p.x + a; }), Z = kare.map((k, i) => { const [, b] = dondurY(ox, oz, yaw[i]); return k.p.z + b; });
+  if (tanim.cins === 'don') { X = yumusat(X, 0.05 * ks); Z = yumusat(Z, 0.05 * ks); }
+  else { X = X.map(() => (uc.l.x + uc.r.x) / 2); Z = yumusat(Z, 0.03 * ks); let enc = -Infinity; Z = Z.map((z) => (enc = Math.max(enc, z))); }
+  const ileri = [0], yan = [0];
+  for (let i = 1; i <= n; i++) { const [a, b] = dondurY(X[i] - X[i - 1], Z[i] - Z[i - 1], -(yaw[i] + yaw[i - 1]) / 2); yan.push(yan[i - 1] + a / bacak); ileri.push(ileri[i - 1] + b / bacak); }
+  // basan ayak: ucu ya da topuğu alçak ve yerinde duruyor (alçaktan savrulan ayak sayılmaz); tek karelik boşluk ve kıpırtı silinir
+  const basiyor = [['l', 'bl'], ['r', 'br']].map(([a, b]) => {
+    const ya = Math.min(...kare.map((k) => k[a].y)), yb = Math.min(...kare.map((k) => k[b].y));
+    const hiz = (nokta, i) => { const p = kare[Math.max(0, i - 1)][nokta], q = kare[Math.min(n, i + 1)][nokta]; return Math.hypot(q.x - p.x, q.z - p.z) * n / T / (Math.min(n, i + 1) - Math.max(0, i - 1)); };
+    const d = kare.map((k, i) => (k[b].y < yb + 0.025 && hiz(b, i) < 0.4) || (k[a].y < ya + 0.025 && hiz(a, i) < 0.4));
+    return d.map((x, i) => (i && i < n && d[i - 1] === d[i + 1] ? d[i - 1] : x));
+  });
+  for (const ayna of [false, true]) {
+    const s = ayna ? -1 : 1, kalca = new Float32Array((n + 1) * 3), kok = new Float32Array((n + 1) * 3), don = new Int16Array(KEMIK.length * (n + 1) * 4);
+    const W = kare.map((k, i) => {
+      const geri = new Q4().setFromAxisAngle(new V3(0, 1, 0), -yaw[i]), m = new Map(KEMIK.map((ad) => [ad, geri.clone().multiply(k.dq.get(ad))]));
+      return ayna ? new Map(KEMIK.map((ad) => [ad, yansit(m.get(esAd(ad)).clone().multiply(oQ(esAd(ad)).invert())).multiply(oQ(ad))])) : m;
+    });
+    for (let i = 0; i <= n; i++) {
+      const [a, b] = dondurY(kare[i].p.x - X[i], kare[i].p.z - Z[i], -yaw[i]);
+      kalca.set([(s * a) / bacak, kare[i].p.y / bacak, b / bacak], i * 3);
+      kok.set([ileri[i], s * yan[i], s * yaw[i]], i * 3);
+    }
+    KEMIK.forEach((ad, b) => {
+      let once = null;
+      const yerel = W.map((m) => {
+        const q = (m.get(oUst.get(ad)) ?? oQ('Root')).clone().invert().multiply(m.get(ad)).normalize();
+        if (once && once.dot(q) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+        return (once = q);
+      });
+      const bil = ['x', 'y', 'z', 'w'].map((e) => { const d = yerel.map((q) => q[e]); return tanim.yumusak ? yumusat(d, tanim.yumusak) : d; });
+      for (let i = 0; i <= n; i++) { const u = Math.hypot(...bil.map((d) => d[i])); don.set(bil.map((d) => Math.round((d[i] / u) * 32767)), (b * (n + 1) + i) * 4); }
+    });
+    cikti.push({ ad: tanim.ad + (ayna ? '_a' : ''), kaynak: tanim.kaynak, tur: 'gecis', cins: tanim.cins, kosu: !!tanim.kosu, sure_s: yuvarla(T), kare: n + 1, don: yaz(don), kalca: yaz(kalca), kok: yaz(kok), basan: kare.map((_, i) => (basiyor[ayna ? 1 : 0][i] ? 1 : 0) + (basiyor[ayna ? 0 : 1][i] ? 2 : 0)).join('') }); // basan: kare başına 1 sol, 2 sağ, 3 ikisi
+  }
+  const sat = (d, k) => d.filter((_, i) => i % 3 === 0).map((x) => String(Math.round(x * k)).padStart(4)).join('');
+  rapor.push(`${tanim.ad} ${tanim.kaynak} ${T.toFixed(2)} sn (sütun 0,1 sn)\n  dönme° ${sat(yaw, D)}\n  ileri  ${sat(ileri, bacak * 100)}\n  yana   ${sat(yan, bacak * 100)}\n  sol    ${basiyor[0].filter((_, i) => i % 3 === 0).map((b) => (b ? '   ▄' : '   .')).join('')}\n  sağ    ${basiyor[1].filter((_, i) => i % 3 === 0).map((b) => (b ? '   ▄' : '   .')).join('')}`);
 }
 
 if (KUME !== 'otur') {

@@ -81,7 +81,9 @@ Aynı yolla ve aynı lisansla (kullanıcının Tripo ücretli planı, 2026-12-21
 
 `hareket.json` + `hareket.bin`: bütün GLB oyuncu karakterlerinin yürüme, koşu ve durma hareketleri (2026-12-22). Kaynak:
 https://github.com/microsoft/Microsoft-Rocketbox `Assets/Animations`: `m_walk_slow_02`, `m_walk_fast_01`, `m_walk_fast_02`,
-`m_run_slow_01`, `m_run_neutral`, `m_run_fast_01`, `m_idle_neutral_01`, `m_idle_neutral_06`, `m_idle_neutral_09`.
+`m_run_slow_01`, `m_run_neutral`, `m_run_fast_01`, `m_idle_neutral_01`, `m_idle_neutral_06`, `m_idle_neutral_09`;
+kalkış, duruş ve dönüş: `m_walk_start`, `m_walk_stop`, `m_run_start`, `m_run_stop`, `m_turn_left_60_to_walk`,
+`m_turn_right_120_to_walk`, `m_turn_left_180_to_walk` (sağ-sol aynalı kopyalarıyla).
 `araclar/hareket-donustur.mjs` ile oyunun iskeletine aktarıldı (yalnız kemik dönüşleri ve kalça yolu; ağ ya da doku yok).
 Karakter GLB'lerinin içindeki Quaternius klipleri durur: sürücü, motor, oturma ve zıplama onları kullanır.
 

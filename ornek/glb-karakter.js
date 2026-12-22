@@ -17,6 +17,8 @@
 //     Yeni hareketler (2026-12-22): yürüme (3 hız), koşu (3 hız) ve durma (3 kayıt) hareket.json/.bin'den gelir; hıza komşu
 //     iki klip ortak fazla karışır, bükme ve kodla rahat duruş gerekmez. Yukarıdaki düzen yalnız dosya yoksa ya da
 //     ?hareket=eski ile çalışır. Zıplama hâlâ GLB'deki koşu klibinden.
+//     Kalkış, duruş ve dönüş (2026-12-22) gecis-hareket.js'te: animasyon'a girdi / hedef / fark / kalan verilirse çalışır
+//     (kipler/yaya.js); ?hareket=gecissiz kapatır.
 //   secimliKarakterKur(cizim) → aynı arayüz + sec(kod), onYukle(ctx): çizim karakterin (oyuncu-karakter.js) grubuna
 //     GLB'yi ekler, seçime göre birini gösterir. onYukle açılıştan sonra boşta modeli indirir, gölgelendiricilerini
 //     derler ve dokularını yükler; yaya kipine ilk geçişteki donma (~650 ms) bunu önler.
@@ -25,6 +27,7 @@
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { dunyaKonum, dunyadaDondur, dunyadaOtele, yonelt, ikiKemikIK } from './iskelet-ik.js';
+import { gecisKur } from './gecis-hareket.js'; // kalkış, duruş, dönüş
 
 export const KARAKTER_SECENEKLERI = [
   { kod: 'cizim', ad: 'Çizim' },
@@ -130,7 +133,7 @@ function kesmeEkle(m) {
 // GLB karakterlerin dinlenme dönüşleri aynı olduğundan tek dosya hepsine uyar. Karakter GLB'sindeki klipler durur: sürücü,
 // motor ve oturan oyuncu el tutuşunu onlardan alır. ?hareket=eski önceki yürüyüşü açar (karşılaştırma için).
 let hareketP = null;
-const ESKI_HAREKET = new URLSearchParams(globalThis.location?.search).get('hareket') === 'eski';
+const HAREKET = new URLSearchParams(globalThis.location?.search).get('hareket'), ESKI_HAREKET = HAREKET === 'eski', GECISSIZ = HAREKET === 'gecissiz';
 function hareketVeri() {
   if (ESKI_HAREKET) return Promise.resolve(null);
   hareketP ??= (async () => {
@@ -145,7 +148,7 @@ function hareketVeri() {
         for (let c = 0; c < 4; c++) don[i + c] = ham[i + c] * u;
       }
       const zaman = Float32Array.from({ length: k.kare }, (_, i) => (k.sure_s * i) / (k.kare - 1));
-      return { ...k, zaman, don, kalca: new Float32Array(tampon, k.kalca, k.kare * 3) };
+      return { ...k, zaman, don, kalca: new Float32Array(tampon, k.kalca, k.kare * 3), kok: k.kok === undefined ? null : new Float32Array(tampon, k.kok, k.kare * 3) };
     });
     return { kemikler: bilgi.kemikler, el: bilgi.el, klipler };
   })();
@@ -153,7 +156,7 @@ function hareketVeri() {
   return hareketP;
 }
 
-// Ortak hareketleri bu modelin bacak boyuna uydurur: [{ ad, tur, klip: AnimationClip, hiz (m/s, model ölçeğinde), ... }].
+// Ortak hareketleri bu modelin bacak boyuna uydurur: [{ ad, tur, klip: AnimationClip (geçişte yok), hiz (m/s, model ölçeğinde), ... }].
 // Model dinlenme duruşundayken çağrılır. Taban: topuk ve ayak ucu karelerin çoğunda tam yere değecek kadar kalça kaydırılır.
 function hareketKlipleri(veri, model, kemik) {
   const B = (ad) => kemik[ad];
@@ -173,7 +176,7 @@ function hareketKlipleri(veri, model, kemik) {
   return veri.klipler.map((k) => {
     const loko = k.tur === 'loko', ox = loko ? kalca0.x : bilek.x, oz = loko ? kalca0.z : bilek.z;
     const don = (ad, i, hedef) => hedef.fromArray(k.don, (sira[ad] * k.kare + i) * 4);
-    const alt = [];
+    const gecis = k.tur === 'gecis', alt = [];
     for (let i = 0; i < k.kare - 1; i += k.kare > 60 ? 8 : 1) {
       let enAlt = Infinity;
       for (const { y, nokta } of taban) {
@@ -184,12 +187,13 @@ function hareketKlipleri(veri, model, kemik) {
       alt.push(enAlt);
     }
     alt.sort((a, b) => a - b);
-    const dy = -alt[Math.floor(alt.length * (k.kosu ? 0.15 : 0.5))]; // koşuda karelerin çoğunda iki ayak da havada
+    const dy = -alt[Math.floor(alt.length * (k.kosu ? (gecis ? 0.3 : 0.15) : 0.5))]; // koşuda karelerin çoğunda iki ayak da havada
     const konum = new Float32Array(k.kare * 3);
     for (let i = 0; i < k.kare; i++) p.set(ox + k.kalca[i * 3] * bacak, k.kalca[i * 3 + 1] * bacak + dy, oz + k.kalca[i * 3 + 2] * bacak).applyMatrix4(kokTers).toArray(konum, i * 3);
+    if (gecis) return { ...k, bacak, konum, yerde: [...k.basan].flatMap((b) => [b & 1, b >> 1]) };
     const izler = veri.kemikler.map((ad, b) => new THREE.QuaternionKeyframeTrack(`${ad}.quaternion`, k.zaman, k.don.subarray(b * k.kare * 4, (b + 1) * k.kare * 4)));
     izler.push(new THREE.VectorKeyframeTrack('pelvis.position', k.zaman, konum));
-    return { ...k, klip: new THREE.AnimationClip(k.ad, k.sure_s, izler), hiz: loko ? k.hiz_bacak * bacak : 0 };
+    return { ...k, bacak, konum, klip: new THREE.AnimationClip(k.ad, k.sure_s, izler), hiz: loko ? k.hiz_bacak * bacak : 0 };
   });
 }
 
@@ -336,7 +340,7 @@ export function glbKarakterOlustur({ ad, mobil = AYAR.mobil } = {}) {
     model = mixer = motor = null;
   }
 
-  return { grup, animasyon, ozellikler, hazir, birak, get model() { return model; } };
+  return { grup, animasyon, ozellikler, hazir, birak, get model() { return model; }, get gecis() { return motor?.gecis ?? null; } };
 }
 
 // Hız → klip ağırlıkları ve ortak faz; ardından rahat duruş, gevşek eller, nefes/bakınma ve ayak kilidi.
@@ -400,6 +404,7 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
   // Durma: kayıtların hepsi aynı duruşla başlayıp biter, uç uca eklenir; durunca ilki başlar, sonra karışık sırayla
   const bekleme = (yeni ?? []).filter((k) => k.tur === 'bekle').map((k) => { const a = eylem(k.klip); a.timeScale = 0; return { a, T: k.sure_s }; });
   let bekI = 0, bekT = 0;
+  const gecis = yeni && !GECISSIZ ? gecisKur({ klipler: yeni, adlar: hareket.kemikler, kemik, olcek: olcekM }) : null;
 
   // Zıplama: varsa 'zipla' klibi, yoksa koşu klibinin uçuş anı (sol basıştan ~0,3 döngü sonra) dondurulur
   let zipla = null, ziplaZaman = 0;
@@ -431,8 +436,8 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
   // kadar kaydıysa o tersine eklenir: nokta yerinde kalır, topuk kalkarken bilek doğal ilerler. Ayak havadayken o söner. Değer hiç
   // atlamadığı için diz de sıçramaz. Eğimde ayak kendi altındaki zemine iner ya da çıkar, kalça alçaktaki ayağa göre iner, taban
   // eğime yatar. Dururken ayaklar yerinden uzaksa (dönüş, duruş) sırayla adım atar.
-  const izler = yeni ? bacaklar.map((b) => ({ ...b, o: new THREE.Vector2(), A: new THREE.Vector3(), C: new THREE.Vector3(), A0: null, C0: new THREE.Vector3(), simdi: new THREE.Vector3(), uzanma: 0, dz: 0, zem: 0, wT: 0, adimT: 0, yon: null })) : [];
-  const _ka = new THREE.Vector3();
+  const izler = yeni ? bacaklar.map((b) => ({ ...b, o: new THREE.Vector2(), ov: new THREE.Vector2(), A: new THREE.Vector3(), C: new THREE.Vector3(), A0: null, C0: new THREE.Vector3(), simdi: new THREE.Vector3(), uzanma: 0, dz: 0, zem: 0, wT: 0, adimT: 0, yon: null })) : [];
+  const _ka = new THREE.Vector3(), _kd = new THREE.Vector3();
   let kalcaDy = 0;
   function yeniAyaklar(adim, opts, v, havada, yon, kokY, olcek, durus) {
     const yk = (k) => 1 - Math.exp(-k * adim), hA = bilekY * olcek, hB = (parmakY ?? 0) * olcek;
@@ -444,18 +449,23 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
       ay.dz += (ay.zem - kokY - ay.dz) * yk(18);
       alcak = Math.min(alcak, ay.dz);
     }
-    kalcaDy += ((havada ? 0 : 0.8 * alcak) - kalcaDy) * yk(9);
+    kalcaDy += ((havada ? 0 : 0.8 * alcak) - kalcaDy) * yk(14);
     if (kalcaDy < -0.001) dunyadaOtele(B('pelvis'), _ofs.set(0, kalcaDy, 0));
-    for (const ay of izler) {
+    for (const [no, ay] of izler.entries()) {
       const { A, C, o } = ay;
       let basiyor = false;
       if (ay.A0 && A.distanceToSquared(ay.A0) < 0.6) {
         const uc = C.y - kokY < hB + 0.02, S = uc ? C : A, S0 = uc ? ay.C0 : ay.A0, dx = S.x - S0.x, dz = S.z - S0.z;
-        basiyor = !havada && ay.adimT === 0 && (uc || A.y - kokY < hA + 0.02) && Math.hypot(dx, dz) / adim < 0.25 + 0.45 * v;
-        if (basiyor) { o.x -= dx; o.y -= dz; }
-      } else { o.set(0, 0); ay.A0 ??= new THREE.Vector3(); ay.yon = yon; } // ilk kare ya da ışınlanma
+        basiyor = !havada && ay.adimT === 0 && (gecis?.aktif ? gecis.yerde(no) && (C.y - kokY < hB + 0.03 || A.y - kokY < hA + 0.03) && Math.hypot(dx, dz) < 0.1 : (uc || A.y - kokY < hA + 0.02) && Math.hypot(dx, dz) / adim < 0.25 + 0.45 * v);
+        ay.yerde = basiyor || (!havada && ay.adimT === 0 && A.y - kokY < hA + 0.045);
+        if (basiyor) { o.x -= dx; o.y -= dz; ay.ov.set(-dx / adim, -dz / adim); }
+      } else { o.set(0, 0); ay.ov.set(0, 0); ay.A0 ??= new THREE.Vector3(); ay.yon = yon; } // ilk kare ya da ışınlanma
       ay.A0.copy(A); ay.C0.copy(C);
-      if (!basiyor) { o.multiplyScalar(1 - yk(havada ? 20 : 12)); if (ay.adimT === 0) ay.yon = yon; }
+      if (!basiyor) { // yaylı söner: ayak bırakılırken hızı da korunur, diz sıçramaz
+        const w = havada ? 24 : 15, e = Math.exp(-w * adim), bx = ay.ov.x + w * o.x, bz = ay.ov.y + w * o.y;
+        ay.ov.set((ay.ov.x - w * bx * adim) * e, (ay.ov.y - w * bz * adim) * e); o.set((o.x + bx * adim) * e, (o.y + bz * adim) * e);
+        if (ay.adimT === 0) ay.yon = yon;
+      }
       const enCok = durus ? 0.3 : 0.2, u = o.length(); if (u > enCok) o.multiplyScalar(enCok / u);
       const don = Math.abs(Math.atan2(Math.sin(yon - ay.yon), Math.cos(yon - ay.yon)));
       if (durus && basiyor && (don > 0.35 || u > 0.1) && izler.every((b) => b.adimT === 0)) { ay.adimBas.copy(ay.simdi); ay.adimT = 1e-4; }
@@ -465,7 +475,7 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
         const t = Math.min(1, ay.adimT / ADIM_SURE), e = t * t * (3 - 2 * t);
         y += 0.06 * olcek * Math.sin(Math.PI * t);
         o.set((ay.adimBas.x - A.x) * (1 - e), (ay.adimBas.z - A.z) * (1 - e));
-        if (t >= 1 || havada) { ay.adimT = 0; ay.yon = yon; }
+        if (t >= 1 || havada) { ay.adimT = 0; ay.yon = yon; } ay.ov.set(0, 0);
       }
       _h.set(A.x + o.x, havada ? A.y : y, A.z + o.y);
       // bacağın rahat uzanamadığı yer: yatayda klipteki yerine çekilir (yoksa diz bir karede dümdüz olup geri atıyor)
@@ -476,11 +486,19 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
         for (let i = 0; i < 7; i++) { const m = (a + b) / 2; _h.x = A.x + o.x * m; _h.z = A.z + o.y * m; if (_h.distanceTo(_ka) > sn) b = m; else a = m; }
         o.multiplyScalar(a); _h.x = A.x + o.x; _h.z = A.z + o.y;
       }
+      { // yumuşak uzanma: bacak klipteki boyundan uzuna gerilirken dümdüz olmadan yavaşlar (yokuş aşağı basışta diz kilitlenmesin)
+        const d = _h.distanceTo(_ka), pay = Math.max(0.002, 0.998 * boy - ay.uzanma), fazla = d - ay.uzanma;
+        if (fazla > 0) _h.sub(_ka).multiplyScalar((ay.uzanma + pay * (1 - Math.exp(-fazla / pay))) / d).add(_ka);
+      }
       ay.simdi.copy(_h);
       ay.wT += ((basiyor ? 1 : 0) - ay.wT) * yk(14);
       ay.uc.getWorldQuaternion(_fq); // taban klipteki yönünü korur, basarken zeminin eğimine yatar
       if (Math.abs(egimSm) > 0.01) _fq.premultiply(_q.setFromAxisAngle(_ex, -Math.atan(sinir(egimSm, -0.5, 0.5)) * ay.wT));
-      if (_h.distanceToSquared(_an) > 1e-8) ikiKemikIK(ay.ust, ay.alt, ay.uc, _h);
+      if (_h.distanceToSquared(_an) > 1e-8) { // diz klipteki büküm yönünü korur (bacakla birlikte döner; hafif öne çekilir): ayak çok kayınca ters dönmesin
+        const e = _s.subVectors(_an, _ka).normalize(), diz = _pk.sub(_ka); // _pk: diz, _an: bilek, _ka: kalça eklemi
+        diz.addScaledVector(e, -diz.dot(e)).addScaledVector(_ez, 0.015).applyQuaternion(_q.setFromUnitVectors(e, _kd.subVectors(_h, _ka).normalize()));
+        ikiKemikIK(ay.ust, ay.alt, ay.uc, _h, diz);
+      }
       ay.uc.parent.getWorldQuaternion(_pq);
       ay.uc.quaternion.copy(_pq.invert().multiply(_fq));
       ay.uc.updateMatrixWorld(true);
@@ -488,14 +506,32 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
   }
 
   let f = 0, wLoko = 0, wHava = 0, havaT = 0, sonAdim = -1, zt = Math.random() * 100;
+  let gx = null, gz = 0, gYon = 0; // kökün önceki yeri ve yönü (geçişler)
   let sonYon = null, sonV = null, wDon = 0, aOn = 0, egimSm = 0; // dönüş hızı (rad/sn), ileri ivme, zemin eğimi (yumuşatılmış)
   return {
+    gecis, // deneme betikleri
     uygula(dt, opts = {}) {
       if (!(dt > 0)) dt = 0.0001;
       const adim = Math.min(0.1, dt);
       zt += adim;
       const v = Math.max(0, opts.hiz ?? 0), havada = !!opts.havada;
       const yk = (k) => 1 - Math.exp(-k * adim);
+
+      // kalkış, duruş, dönüş: hangi kaydın süreceğine karar verilir (olay: bu karede kaynak değişti)
+      let olay = null;
+      if (gecis) {
+        model.updateWorldMatrix(true, false);
+        const e = model.matrixWorld.elements, x = e[12], z = e[14], yn = Math.atan2(e[8], e[10]);
+        if (gx !== null && Math.hypot(x - gx, z - gz) > 1) { gecis.sifirla(); gx = null; } // ışınlanma
+        const d = { adim, v, girdi: opts.girdi, hedef: opts.hedef ?? v, fark: opts.fark ?? 0, kalan: opts.kalan, havada, wLoko, basan: izler.map((a) => a.yerde === true), yon: yn, dx: gx === null ? 0 : x - gx, dz: gx === null ? 0 : z - gz, dYon: gx === null ? 0 : Math.atan2(Math.sin(yn - gYon), Math.cos(yn - gYon)) };
+        gx = x; gz = z; gYon = yn;
+        olay = gecis.karar(d);
+        if (olay?.tip === 'loko') { f = olay.f; wLoko = 1; }
+        else if (olay?.tip === 'bekle') { wLoko = 0; bekI = 0; bekT = 0; }
+        else if (olay?.tip === 'gecis') gecis.kayitPoz(gecis.y1);
+        if (gecis.aktif) gecis.ilerlet(d);
+      }
+      const f0 = f, bekT0 = bekT;
 
       let D = 0.5, r = 0; // D: koşuda bir ayağın yerde kaldığı döngü oranı; r: koşu ağırlığı (yürüme 0 → koşu 1)
       if (yeniDuzen) {
@@ -514,7 +550,7 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
           for (let i = 0; i < loko.length - 1; i++) if (v < loko[i + 1].v) { i0 = i; i1 = i + 1; t = (v - loko[i].v) / (loko[i + 1].v - loko[i].v); break; }
         }
         const L = lerp(loko[i0].L, loko[i1].L, t);
-        if (yeni && wLoko < 0.03) f = 0.2; // kalkış: ayaklar yan yanayken başlar, önce sağ ayak öne gider
+        if (yeni && wLoko < 0.03 && !gecis?.aktif) f = 0.2; // kalkış: ayaklar yan yanayken başlar, önce sağ ayak öne gider
         if (v > 0.02) f = (f + adim * v / L) % 1;
         for (let i = 0; i < loko.length; i++) loko[i].hedef = i === i0 && i === i1 ? 1 : i === i0 ? 1 - t : i === i1 ? t : 0;
         if (yeni) for (const l of loko) if (l.kosu) r += l.hedef;
@@ -524,13 +560,12 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
       wLoko += (sat((v - 0.05) / 0.55) - wLoko) * yk(v > 0.1 ? 9 : 6);
       wHava += ((havada ? 1 : 0) - wHava) * yk(havada ? 14 : 16);
       havaT = havada ? havaT + adim : 0;
-      for (const l of loko) l.w += (l.hedef - l.w) * yk(10);
+      for (const l of loko) l.w += (l.hedef - l.w) * (olay?.tip === 'loko' ? 1 : yk(10));
       const lokoTop = loko.reduce((s, l) => s + l.w, 0) || 1;
       const yer = 1 - wHava;
-      for (const l of loko) {
-        l.a.time = (yeniDuzen && l.bukum ? bukulmus(l.bukum, f, D) : (f + l.sol) % 1) * l.T;
-        l.a.setEffectiveWeight(yer * wLoko * (l.w / lokoTop));
-      }
+      const lokoZaman = (faz) => { for (const l of loko) l.a.time = (yeniDuzen && l.bukum ? bukulmus(l.bukum, faz, D) : (faz + l.sol) % 1) * l.T; };
+      lokoZaman(f);
+      for (const l of loko) l.a.setEffectiveWeight(yer * wLoko * (l.w / lokoTop));
       if (zipla) {
         zipla.time = K.zipla ? Math.min(K.zipla.duration * 0.999, havaT) : ziplaZaman;
         zipla.setEffectiveWeight(wHava);
@@ -540,9 +575,19 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
         if (bekT >= bekleme[bekI].T) { bekT -= bekleme[bekI].T; bekI = (bekI + 1 + Math.floor(Math.random() * (bekleme.length - 1))) % bekleme.length; } // aynı kayıt üst üste gelmez
         bekleme.forEach((b, i) => { b.a.time = i === bekI ? bekT : 0; b.a.setEffectiveWeight(i === bekI ? yer * (1 - wLoko) : 0); });
       }
-      for (let i = 0; i < tumKemik.length; i++) { const b = tumKemik[i], s = temiz[i]; b.quaternion.copy(s.q); b.position.copy(s.p); b.scale.copy(s.s); }
-      mixer.update(adim);
-      for (let i = 0; i < tumKemik.length; i++) { const b = tumKemik[i], s = temiz[i]; s.q.copy(b.quaternion); s.p.copy(b.position); s.s.copy(b.scale); }
+      const temizle = () => { for (let i = 0; i < tumKemik.length; i++) { const b = tumKemik[i], s = temiz[i]; b.quaternion.copy(s.q); b.position.copy(s.p); b.scale.copy(s.s); } };
+      const karistir = () => { temizle(); mixer.update(adim); for (let i = 0; i < tumKemik.length; i++) { const b = tumKemik[i], s = temiz[i]; s.q.copy(b.quaternion); s.p.copy(b.position); s.s.copy(b.scale); } };
+      if (gecis?.aktif) { temizle(); gecis.kayitPoz(gecis.y0); } // geçiş kaydı bütün gövdeyi sürer
+      else {
+        if (olay) { // kaynak değişti: yeni kaynağın bir önceki karedeki duruşu da gerekir
+          lokoZaman(f0); if (bekleme.length) bekleme[bekI].a.time = bekT0;
+          karistir(); gecis.kemikPoz(gecis.y1);
+          lokoZaman(f); if (bekleme.length) bekleme[bekI].a.time = bekT;
+        }
+        karistir();
+        if (gecis) gecis.kemikPoz(gecis.y0);
+      }
+      if (gecis) { if (olay) gecis.sapmaKur(adim); gecis.uygula(adim, v); }
 
       // --- rahat duruş + gevşek eller (yerel dönüşler) ---
       const wDur = yer * (1 - wLoko);
@@ -558,6 +603,7 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
       model.matrixWorld.decompose(_p, _mq, _ms);
       _ex.set(1, 0, 0).applyQuaternion(_mq); _ez.set(0, 0, 1).applyQuaternion(_mq);
       const olcek = _ms.y || 1;
+      if (gecis && gecis.O.lengthSq() > 1e-8) dunyadaOtele(B('pelvis'), _ofs.set(gecis.O.x, 0, gecis.O.y)); // kayıtla oyunun yolu arasındaki küçük fark
 
       // --- koşu: kalçanın inip çıkması kısılır, ortalaması ayakta duruşa yaklaşır (daha dik, daha az çömelik koşu).
       //     Ayaklar aşağıda IK ile klipteki yüksekliklerinde tutulur (dyKalca geri çıkarılır) ---
@@ -628,7 +674,7 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
       //     sonra ayaklar duruş yerinden uzakta kaldıysa) ayaklar sırayla kalkıp yeni yerine basar ---
       const kokY = _p.y; // modelin tabanı (karakterin durduğu zemin)
       const hA = bilekY * olcek;
-      const durus = !havada && wLoko < 0.35;
+      const durus = !havada && wLoko < 0.35 && !gecis?.aktif;
       if (yeni) yeniAyaklar(adim, opts, v, havada, yon, kokY, olcek, durus);
       else for (const ay of bacaklar) {
         dunyaKonum(ay.uc, _an);
@@ -675,6 +721,7 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
         }
       }
 
+      if (gecis?.aktif) { if (gecis.basti && opts.adimCb) opts.adimCb(!!opts.kosuyor); sonAdim = -1; return; }
       // adım sesi: sol basış f = 0, sağ basış baskın klibin sagFaz'ında
       if (opts.adimCb && v > 0.3 && !havada) {
         const bask = loko.reduce((a, b) => (b.w > a.w ? b : a));
@@ -757,6 +804,7 @@ export function secimliKarakterKur(cizim, { mobil = AYAR.mobil } = {}) {
     get hazir() { return glb ? glb.hazir : Promise.resolve(null); },
     get ozellikler() { return glb?.ozellikler.yuklendi && yuklenen === kiyafet(istenen) ? glb.ozellikler : cizim.ozellikler; },
     cizim,
+    get gecis() { return glb?.gecis ?? null; },
   };
   if (typeof window !== 'undefined') window.__oyuncuKarakter = api; // deneme betikleri
   return api;
