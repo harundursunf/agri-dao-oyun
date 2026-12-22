@@ -9,8 +9,10 @@
 // Yol düzeltmeleri (dosyanın "yollar" listesi): { parca, u, v, du, dv, g?, s? } ya da dünya koordinatıyla { x, z, dx, dz, g?, s? }. (u, v) parçanın yerel çerçevesinde
 //   OSM yol ekseni üstünde bir nokta; (du, dv) eksenin uydudaki gerçek yerine kayması. Kayma çevreye yumuşakça yayılır
 //   (YOL_R metrede sıfıra iner); kavşaklar kopmaz. g / s verilirse noktaya en yakın yol parçasının genişliği / sınıfı.
+// Refüjlü çift yollar (dosyanın "caddeler" listesi): aşağıda caddeleriKur.
+// Yanlış yerdeki ya da eksik sokaklar ("sokaklar" listesi): aşağıda sokaklariDuzelt.
 // Araçlar: araclar/mahalle-iz.mjs (döndürülmüş uydu görünümü + çizim denetimi).
-export const MAHALLELER = ['ciftepinar', 'yollar']; // yollar.json: parçaya bağlı olmayan yol düzeltmeleri (x, z, dx, dz, g)
+export const MAHALLELER = ['ciftepinar', 'agri-caddesi', 'yollar']; // yollar.json: parçaya bağlı olmayan yol düzeltmeleri (x, z, dx, dz, g)
 
 export function parcaDonusum(parca) {
   const [cx, cz] = parca.merkez, a = (parca.aci * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
@@ -38,7 +40,7 @@ export function binaZemini(m, parca, b, D) {
   return p;
 }
 
-const icindeMi = (x, z, p) => {
+export const icindeMi = (x, z, p) => {
   let ic = false;
   for (let i = 0, j = p.length / 2 - 1; i < p.length / 2; j = i++) {
     const xi = p[i * 2], zi = p[i * 2 + 1], xj = p[j * 2], zj = p[j * 2 + 1];
@@ -48,8 +50,104 @@ const icindeMi = (x, z, p) => {
 };
 const merkez = (p) => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } return [x / (p.length / 2), z / (p.length / 2)]; };
 
+// ---- refüjlü çift yol ----
+// "caddeler": [{ ad, refuj (m), g (kol genişliği), kaldirim (m), eksen: [x, z, …] (refüjün ortası, batıdan doğuya), bosluk: [[s0, s1], …] (eksen
+//   boyunca refüjün kesildiği yerler: kavşak ya da refüjsüz kesim), kollar: [{ yon: 'dogu' | 'bati', eski: [x0, z0, x1, z1] (sehir.json'daki kolun
+//   uçları), bas, son: [x, z, …] (kolu eski uçlarına bağlayan ara noktalar) }] }]
+// Haritadaki iki kol eksenin iki yanına oturur (sağdan akış: doğuya giden güneyde); kola bağlanan sokakların ortak köşesi de kolla birlikte
+// taşınır, ağ kopmaz. Yeni kol: ty = 1 (tek yön), cadde = ad. Boşluklar sehir.yolDolgu'ya (yalnız çizim ve sürüş yüzeyi) asfalt parça olarak girer.
+export function kesit(p, s0, s1) { // çizginin s0..s1 arası
+  const o = []; let s = 0;
+  for (let i = 2; i < p.length; i += 2) {
+    const dx = p[i] - p[i - 2], dz = p[i + 1] - p[i - 1], L = Math.hypot(dx, dz), a = Math.max(s0, s), b = Math.min(s1, s + L);
+    if (b > a) { const q = (t) => [p[i - 2] + (dx * (t - s)) / L, p[i - 1] + (dz * (t - s)) / L]; if (!o.length) o.push(...q(a)); o.push(...q(b)); }
+    s += L;
+  }
+  return o;
+}
+export function yanaKay(p, d) { // çizginin sağına (gidiş yönünde) d metre
+  const o = [], n = p.length;
+  for (let i = 0; i < n; i += 2) {
+    const a = Math.max(0, i - 2), b = Math.min(n - 2, i + 2), tx = p[b] - p[a], tz = p[b + 1] - p[a + 1], L = Math.hypot(tx, tz) || 1;
+    o.push(p[i] - (tz / L) * d, p[i + 1] + (tx / L) * d);
+  }
+  return o;
+}
+function caddeleriKur(sehir, mahalleler) {
+  const yeniler = [], r2 = (v) => Math.round(v * 100) / 100;
+  for (const m of mahalleler) for (const c of m?.caddeler ?? []) {
+    const uzak = c.refuj / 2 + c.g / 2, ters = (p) => { const o = []; for (let i = p.length - 2; i >= 0; i -= 2) o.push(p[i], p[i + 1]); return o; };
+    let kurulan = 0;
+    for (const k of c.kollar) {
+      const [ax, az, bx, bz] = k.eski;
+      const y = sehir.yollar.find((q) => q.ad === c.ad && !q.ty && Math.hypot(q.p[0] - ax, q.p[1] - az) < 1 && Math.hypot(q.p[q.p.length - 2] - bx, q.p[q.p.length - 1] - bz) < 1);
+      if (!y) continue;
+      const eski = y.p, p = [eski[0], eski[1], ...k.bas, ...(k.yon === 'dogu' ? yanaKay(c.eksen, uzak) : yanaKay(ters(c.eksen), uzak)), ...k.son, eski[eski.length - 2], eski[eski.length - 1]].map(r2);
+      // kola bağlanan sokaklar: ortak köşe yeni kolun en yakın noktasına
+      for (let i = 2; i < eski.length - 2; i += 2) {
+        let yer = null;
+        for (const q of sehir.yollar) {
+          if (q === y) continue;
+          for (let j = 0; j < q.p.length; j += 2) {
+            if (Math.hypot(q.p[j] - eski[i], q.p[j + 1] - eski[i + 1]) > 0.05) continue;
+            if (!yer) {
+              let en = [Infinity];
+              for (let a = 2; a < p.length; a += 2) { const dx = p[a] - p[a - 2], dz = p[a + 1] - p[a - 1], t = Math.max(0, Math.min(1, ((eski[i] - p[a - 2]) * dx + (eski[i + 1] - p[a - 1]) * dz) / (dx * dx + dz * dz || 1))), X = p[a - 2] + dx * t, Z = p[a - 1] + dz * t, d = Math.hypot(X - eski[i], Z - eski[i + 1]); if (d < en[0]) en = [d, a, r2(X), r2(Z)]; }
+              const [, a, X, Z] = en, uc = [a - 2, a].find((e) => Math.hypot(p[e] - X, p[e + 1] - Z) < 1.5);
+              if (uc !== undefined) yer = [p[uc], p[uc + 1]]; else { p.splice(a, 0, X, Z); yer = [X, Z]; }
+            }
+            q.p[j] = yer[0]; q.p[j + 1] = yer[1];
+          }
+        }
+      }
+      Object.assign(y, { p, g: c.g, ty: 1, cadde: c.ad }); yeniler.push(y); kurulan++;
+    }
+    if (kurulan !== c.kollar.length) { console.warn('cadde kurulamadı (kollar bulunamadı):', c.ad); continue; }
+    (sehir.caddeler ??= []).push(c);
+    for (const [s0, s1] of c.bosluk) (sehir.yolDolgu ??= []).push({ s: 'ana', g: c.refuj + 0.4, p: kesit(c.eksen, s0 - 0.6, s1 + 0.6).map(r2), ty: 1, dolgu: 1 });
+  }
+  return yeniler;
+}
+
+// "sokaklar": [{ eski: [x0, z0, x1, z1] (sehir.json'daki sokağın iki ucu), uc: 'bas' | 'son', sil: o uçtan atılan köşe, tut: önce korunan köşe,
+//   p: [x, z, …] (uçtan içeri yeni köşeler), kol: [caddeye bağlanan p sıraları], g (yalnız yeni kesimin genişliği) }] ya da { yeni: 1, s, g, p, kol }
+//   (haritada hiç olmayan sokak). Uydudaki gerçek yerine taşır; iki sokağın ortak köşesine iki kayıtta da aynı sayı yazılır. caddeleriKur'dan önce.
+function sokaklariDuzelt(sehir, mahalleler) {
+  const degisen = [], is = []; // önce bütün sokaklar bulunur (uçlar değişmeden), sonra taşınır
+  for (const m of mahalleler) for (const e of m?.sokaklar ?? []) {
+    if (e.yeni) { is.push([m, e, null]); continue; }
+    const [ax, az, bx, bz] = e.eski, y = sehir.yollar.find((q) => Math.hypot(q.p[0] - ax, q.p[1] - az) < 0.5 && Math.hypot(q.p[q.p.length - 2] - bx, q.p[q.p.length - 1] - bz) < 0.5);
+    if (y) is.push([m, e, y]); else console.warn('sokak bulunamadı:', e.not ?? e.eski.join(','));
+  }
+  const cift = (p) => { const o = []; for (let i = 0; i < p.length; i += 2) o.push([p[i], p[i + 1]]); return o; };
+  for (const [m, e, y] of is) {
+    let yol = y;
+    if (!y) sehir.yollar.push((yol = { s: e.s ?? 'sokak', g: e.g, p: e.p.slice(), ...(e.ad ? { ad: e.ad } : {}) }));
+    else {
+      let K = cift(y.p); if (e.uc === 'son') K.reverse();
+      const tut = e.tut ?? 0; K = [...K.slice(0, tut), ...cift(e.p), ...K.slice(tut + e.sil)];
+      if (e.g && e.g !== y.g && K.length > tut + e.p.length / 2 + 1) { // yeni kesim kendi genişliğiyle ayrı yol; ortak köşeden bağlı
+        const n = tut + e.p.length / 2; sehir.yollar.push((yol = { ...y, g: e.g, p: K.slice(0, n + 1).flat() })); degisen.push(yol); K = K.slice(n);
+      } else if (e.g) y.g = e.g;
+      if (e.uc === 'son') K.reverse(); y.p = K.flat();
+    }
+    degisen.push(y ?? yol);
+    // caddeye bağlanan köşeler caddenin eski koluna da yazılır: caddeleriKur ikisini birlikte yeni kola oturtur
+    for (const i of e.kol ?? []) {
+      const x = e.p[i * 2], z = e.p[i * 2 + 1]; let en = [Infinity];
+      for (const c of m.caddeler ?? []) for (let k = 2; k < c.eksen.length; k += 2) { const E = c.eksen, dx = E[k] - E[k - 2], dz = E[k + 1] - E[k - 1], L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((x - E[k - 2]) * dx + (z - E[k - 1]) * dz) / (L * L))), d = Math.hypot(E[k - 2] + dx * t - x, E[k - 1] + dz * t - z); if (d < en[0]) en = [d, c, ((z - E[k - 1]) * dx - (x - E[k - 2]) * dz) / L]; }
+      if (!en[1]) continue;
+      const [ax, az, bx, bz] = en[1].kollar.find((k) => k.yon === (en[2] > 0 ? 'dogu' : 'bati')).eski;
+      const kol = sehir.yollar.find((q) => q.ad === en[1].ad && Math.hypot(q.p[0] - ax, q.p[1] - az) < 1 && Math.hypot(q.p[q.p.length - 2] - bx, q.p[q.p.length - 1] - bz) < 1);
+      kol?.p.splice(2, 0, x, z);
+    }
+  }
+  return degisen;
+}
+
 const YOL_R = 70;
 export function yollariDuzelt(sehir, mahalleler) {
+  const caddeler = sokaklariDuzelt(sehir, mahalleler); caddeler.push(...caddeleriKur(sehir, mahalleler));
   const kontrol = [];
   const parcalar = mahalleler.flatMap((m) => m?.parcalar ?? []);
   for (const m of mahalleler) for (const k of m?.yollar ?? []) {
@@ -59,7 +157,7 @@ export function yollariDuzelt(sehir, mahalleler) {
     const D = parcaDonusum(parca), [x, z] = D.dunya(k.u, k.v), [x2, z2] = D.dunya(k.u + (k.du ?? 0), k.v + (k.dv ?? 0));
     kontrol.push({ x, z, dx: x2 - x, dz: z2 - z, g: k.g, s: k.s });
   }
-  if (!kontrol.length) return { kaydirilan: 0, genislik: 0, etkilenen: [] };
+  if (!kontrol.length) return { kaydirilan: 0, genislik: 0, etkilenen: caddeler };
   const kaymaVar = kontrol.some((k) => Math.hypot(k.dx, k.dz) > 0.05);
   const kayma = (x, z) => {
     let sx = 0, sz = 0, sw = 0;
@@ -88,7 +186,7 @@ export function yollariDuzelt(sehir, mahalleler) {
     if (k.g != null) en.g = k.g; if (k.s) en.s = k.s;
     etkilenen.add(en); genislik++;
   }
-  return { kaydirilan, genislik, etkilenen: [...etkilenen] };
+  return { kaydirilan, genislik, etkilenen: [...new Set([...caddeler, ...etkilenen])] };
 }
 // kaydırılan ya da genişleyen yolun üstünde kalan eski binalar (dolgu, Microsoft, OSM) kalkar; çizilmiş binalara dokunulmaz
 function yoldakileriSil(sehir, yollar) {

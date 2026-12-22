@@ -17,11 +17,13 @@ export function isikHavuzuKur(sahne, zemin, { mobil = false } = {}) {
   const sabit = []; // [x, y (lamba başı), z, yerY]
   const dinamik = new Map(); // ağ uuid → kaynak listesi
   // kasaba sokak lambaları: lamba başının yerel konumu (0, 6.16, 1.24) → dünya
-  const lb = sahne.getObjectByName('lamba_basi');
-  if (lb?.isInstancedMesh) {
+  // (yürüme çarşısının eğri direğinde baş daha yüksekte: carsi.js)
+  for (const [ad, bas] of [['lamba_basi', [0, 6.16, 1.24]], ['lamba_basi_carsi', [0, 7.22, 2.2]], ['lamba_basi_refuj', [0, 9.27, 1.85]], ['lamba_basi_refuj', [0, 9.27, -1.85]]]) {
+    const lb = sahne.getObjectByName(ad);
+    if (!lb?.isInstancedMesh) continue;
     const m = new THREE.Matrix4(), v = new THREE.Vector3();
     for (let i = 0; i < lb.count; i++) {
-      lb.getMatrixAt(i, m); v.set(0, 6.16, 1.24).applyMatrix4(m).applyMatrix4(lb.matrixWorld);
+      lb.getMatrixAt(i, m); v.set(...bas).applyMatrix4(m).applyMatrix4(lb.matrixWorld);
       sabit.push([v.x, v.y, v.z, (zemin.yuzeyY ? zemin.yuzeyY(v.x, v.z) : zemin.y(v.x, v.z))]);
     }
   }

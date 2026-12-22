@@ -1,0 +1,35 @@
+// node araclar/cadde-sokak-yaz.mjs — Ağrı Cd.'ye çıkan ara sokakların uydudan okunan yeri (parçanın u, v metresi); agri-caddesi.json'da yalnız "sokaklar" listesini yazar.
+import fs from 'node:fs';
+const KOK = import.meta.dirname + '/..';
+const M = await import('../ornek/mahalle.js'), YOL = KOK + '/ornek/veri/mahalle/agri-caddesi.json';
+const J = JSON.parse(fs.readFileSync(YOL, 'utf8')), S = JSON.parse(fs.readFileSync(KOK + '/ornek/veri/sehir.json', 'utf8'));
+const D = Object.fromEntries(J.parcalar.map((p) => [p.id.slice(-1), M.parcaDonusum(p)])), d = (k, P) => P.flatMap(([u, v, q = k]) => D[q].dunya(u, v).map((x) => Math.round(x * 100) / 100));
+const X = [103.5, 51, 3], Y = [101.6, 56.4, 3], V = [24.6, -20, 4]; // ortak köşeler
+const uclar = (n) => { const p = S.yollar[n].p; return [p[0], p[1], p[p.length - 2], p[p.length - 1]]; };
+const L = [], e = (n, not, uc, sil, k, P, ek = {}) => L.push({ not, eski: uclar(n), uc, sil, p: d(k, P), ...ek }), K0 = { kol: [0] }, K01 = { kol: [0, 1] };
+e(141, 'agri-1 güney, u −106', 'son', 1, 1, [[-106, 9.7], [-108.5, 20], [-112, 35], [-117, 50]], K0);
+e(137, 'agri-1 güney, u −20', 'son', 1, 1, [[-19.5, 7.7], [-21.5, 20], [-25.5, 40], [-29, 58], [-37, 90]], K0);
+e(136, 'agri-1 güney, u 68', 'bas', 3, 1, [[68.3, 7.6], [67.4, 22], [66.2, 33], [62.5, 50.8]], { ...K0, g: 5 });
+e(146, 'agri-1 kuzey, u −67', 'bas', 3, 1, [[-66.8, -2.9], [-67.4, -25], [-67.3, -50], [-67.5, -66]], { ...K0, g: 5 });
+e(158, 'agri-2 kuzey, u −97', 'bas', 1, 2, [[-97.5, -6.6], [-96.9, -25], [-95.3, -40], [-95, -57]], { ...K0, g: 5.2 });
+e(200, 'agri-2 güney, u −105', 'bas', 2, 2, [[-104.4, 6.7], [-104.8, 20], [-108.2, 32], [-112, 43]], { ...K0, g: 5 });
+e(142, 'agri-2 güney, u −35', 'bas', 1, 2, [[-34.8, 6], [-34.6, 15], [-34.9, 25], [-36.2, 35], [-40, 48], [-46, 66]], { ...K0, g: 4.6 });
+e(217, 'agri-2 güney, u 12', 'son', 1, 2, [[12, 4.7], [11.7, 12], [11.3, 22], [9.7, 32], [7.8, 42]], { ...K0, g: 4.4 });
+e(139, 'Çiçek kavşağı güney', 'son', 2, 2, [[104.3, 4.3], [103.4, 14], [101.6, 24], [98.8, 36]], { ...K0, g: 5.4 });
+e(153, 'Çiçek kavşağı kuzey', 'son', 2, 2, [[112.6, 4.3], [112.6, -4.3], [113, -15], [114, -40]], K01);
+e(138, 'agri-3 güney, u 0', 'bas', 4, 3, [[1, 2.8], [-0.8, 14], [-3.6, 26], [-7.4, 38], [-12.5, 50], [-26.5, 73.2], [-57, 128]], K0);
+e(145, 'taksi meydanından doğuya', 'bas', 5, 3, [[26, 3.3], [26.5, 13], [31, 20.5], [38, 25.2], [50, 29.8], [62, 34.6], [75, 39.6], [88, 45.6], X], { ...K0, g: 5 });
+L.push({ not: 'camiye inen çıkmaz (haritada yoktu)', yeni: 1, s: 'sokak', g: 4, p: d(3, [[26.5, 13], [21.6, 26], [16.6, 38], [13.6, 50], [13, 62], [11, 72]]) });
+L.push({ not: 'taksi meydanı karşıya geçiş', yeni: 1, s: 'sokak', g: 7, p: d(3, [[32, 3.3], [32, -3.1]]), kol: [0, 1] });
+e(476, 'agri-3 kuzey, u 47', 'son', 5, 3, [[46, -3.1], [46.5, -10], [48.9, -25], [49.4, -40], [50.5, -55]], { ...K0, g: 3.6 });
+e(134, 'agri-4 güney, u −100', 'bas', 3, 4, [[-99.8, 3], [-101.2, 15], [-103.4, 25], [110.8, 38, 3], [106.8, 45, 3], X, Y, [93, 80, 3], [86.5, 100, 3], [80.5, 115, 3]], K0);
+e(205, 'Ararat Sok. başı', 'bas', 1, 3, [Y]);
+e(452, 'agri-4 kuzey, u 25 (geniş yol)', 'son', 5, 4, [[25, 5.3], [25.3, -3.1], [25.5, -12], V, [23.3, -27], [19, -36], [10.5, -46.5], [-1, -60], [-17, -79.5], [-35, -101]], { ...K01, g: 9 });
+e(478, 'Gülveren Sok.', 'son', 4, 4, [V, [14, -22.8], [-8.7, -27.2], [-25, -31.4], [-41, -35.4], [-50, -38], [-62, -40.6], [-80, -44.6], [-95, -48.8]], { g: 3.4 });
+e(154, 'Büyük Ağrı Cad. ağzı', S.yollar[154].p.length && Math.hypot(S.yollar[154].p[0] + 4331.5, S.yollar[154].p[1] + 3112.8) < 1 ? 'bas' : 'son', 10, 4, [[67.4, -4], [67.4, 4], [67.4, 14], [67, 25], [66.3, 36], [65, 46], [63.5, 55.2]], { ...K01, g: 5 });
+e(157, 'Akasya Sok.', 'son', 10, 4, [[37.8, 3], [38.2, 14], [38.3, 24], [38.8, 35], [39.6, 47], [40, 59]], { ...K0, g: 4 });
+e(492, 'doğu kavşağı kuzey', 'bas', 1, 4, [[110.8, -18.2]], { tut: 1 });
+J.sokaklar = L;
+const satir = JSON.stringify; const { ad, kaynak, egiklik, caddeler, sokaklar, parcalar } = J;
+const s = `{\n "ad": ${satir(ad)},\n "kaynak": ${satir(kaynak)},\n "egiklik": ${satir(egiklik)},\n "caddeler": [\n  ${caddeler.map(satir).join(',\n  ')}\n ],\n "sokaklar": [\n  ${sokaklar.map(satir).join(',\n  ')}\n ],\n "parcalar": [\n${parcalar.map((p) => { const { binalar, ...r } = p; return '  ' + satir(r).slice(0, -1) + ', "binalar": [\n   ' + binalar.map(satir).join(',\n   ') + '\n  ]}'; }).join(',\n')}\n ]\n}\n`;
+JSON.parse(s); fs.writeFileSync(YOL, s); console.log(L.length, 'sokak yazıldı');

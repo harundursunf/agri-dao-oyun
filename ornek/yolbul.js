@@ -4,6 +4,7 @@ export class YolAgi {
   constructor(yollar, { arac = true } = {}) {
     this.dugum = []; // [x, z]
     this.komsu = []; // [[hedef, maliyet], ...]
+    this.tek = new Set(); // tek yönlü kenarlar (refüjlü caddenin kolları, y.ty): 'u>v'; ters yönde kenar yok
     const anahtar = new Map(), K = (x, z) => Math.round(x) + ',' + Math.round(z);
     const ekle = (x, z) => {
       const k = K(x, z);
@@ -18,7 +19,7 @@ export class YolAgi {
         const s = ekle(y.p[i], y.p[i + 1]);
         if (s === onceki) continue;
         const [ax, az] = this.dugum[onceki], [bx, bz] = this.dugum[s], L = Math.hypot(bx - ax, bz - az) * (y.s === 'ana' ? 0.9 : y.s === 'servis' ? 1.3 : 1);
-        this.komsu[onceki].push([s, L]); this.komsu[s].push([onceki, L]);
+        this.komsu[onceki].push([s, L]); if (y.ty) this.tek.add(onceki + '>' + s); else this.komsu[s].push([onceki, L]);
         onceki = s;
       }
     }

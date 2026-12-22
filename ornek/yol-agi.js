@@ -16,8 +16,9 @@ export class YolAgi {
     if (i === undefined) { i = this.x.push(x) - 1; this.z.push(z); this.k.push([]); this.anah.set(a, i); }
     return i;
   }
-  kenar(a, b, carpan = 1) { if (a === b) return; const L = Math.hypot(this.x[b] - this.x[a], this.z[b] - this.z[a]) * carpan; this.k[a].push(b, L); this.k[b].push(a, L); }
-  hat(noktalar, carpan = 1) { let o = this.dugum(noktalar[0][0], noktalar[0][1]); for (let i = 1; i < noktalar.length; i++) { const s = this.dugum(noktalar[i][0], noktalar[i][1]); this.kenar(o, s, carpan); o = s; } }
+  kenar(a, b, carpan = 1, ters = 1) { if (a === b) return; const L = Math.hypot(this.x[b] - this.x[a], this.z[b] - this.z[a]) * carpan; this.k[a].push(b, L); this.k[b].push(a, L * ters); }
+  // ters: yolun tersine gitmenin ek çarpanı (tek yönlü kol: yol tarifi ters yöne sokmasın; kenar yine durur, ağ kopmaz)
+  hat(noktalar, carpan = 1, ters = 1) { let o = this.dugum(noktalar[0][0], noktalar[0][1]); for (let i = 1; i < noktalar.length; i++) { const s = this.dugum(noktalar[i][0], noktalar[i][1]); this.kenar(o, s, carpan, ters); o = s; } }
   _K(a, c) { return a * 100003 + c; }
   bitir() {
     const H = this.H;
@@ -77,13 +78,13 @@ export function yolAgiKur(ctx, { sehir } = {}) {
   let ag = null, surum = 0, ilceYukleniyor = null, ilceVar = false;
   const kasaba = (sehir?.yollar ?? []).filter((y) => y.s !== 'yaya' && y.p?.length >= 4).map((y) => {
     const n = []; for (let i = 0; i < y.p.length; i += 2) n.push([y.p[i], y.p[i + 1]]);
-    return { n, tur: y.s, yuzey: y.s === 'toprak' ? 'toprak' : 'asfalt', ad: y.ad ?? null, g: y.g, kasaba: true };
+    return { n, tur: y.s, yuzey: y.s === 'toprak' ? 'toprak' : 'asfalt', ad: y.ad ?? null, g: y.g, kasaba: true, ty: !!y.ty };
   });
   yollar.push(...kasaba);
   let ilce = [];
   const kur = () => {
     const a = new YolAgi();
-    for (const y of kasaba) a.hat(y.n, CARPAN[y.tur] ?? 1);
+    for (const y of kasaba) a.hat(y.n, CARPAN[y.tur] ?? 1, y.ty ? 8 : 1);
     for (const y of ilce) a.hat(y.n, y.yuzey === 'asfalt' ? (y.tur === 'ana' ? 0.85 : 1) : y.yuzey === 'stabilize' ? 1.1 : 1.3);
     a.bitir(); ag = a; surum++;
   };

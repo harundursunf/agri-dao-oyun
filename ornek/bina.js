@@ -299,11 +299,14 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
   const cami = T.tur === 'cami', tarihi = T.tur === 'tarihi';
   const kat = cami ? 1 : T.kat, dukkan = !!T.dukkan && !cami && !tarihi;
   const zYuk = dukkan ? T.dYuk : T.katYuk;
-  const kot = yMax, taban = yMin - 0.6, govde = kot + zYuk + (kat - 1) * T.katYuk;
+  const E = kenarlar(p), on = onYuzler(E, T, baglam, cevir), tabelalar = [];
+  // onKot: zemin kat, ön yüzün önündeki yerden başlar (arkası yamaca gömülü dükkânlar); yoksa tabanın en yüksek köşesinden
+  const onE = T.onKot ? E.filter((e) => on.has(e.k)) : [];
+  const kot = onE.length ? onE.reduce((a, e) => a + zemin.y(e.ax, e.az) + zemin.y(e.bx, e.bz), 0) / (2 * onE.length) : yMax, taban = yMin - 0.6, govde = kot + zYuk + (kat - 1) * T.katYuk;
   const duz = T.cati === 'duz' || cami || tarihi;
   const ust = govde + (duz ? 0.5 : 0); // düz çatıda korkuluk duvarı
   const cephe = rk(T.cephe, '#ddd2bd'), zRenk = rk(T.zemin ?? T.cephe, '#cfc4af');
-  const E = kenarlar(p), on = onYuzler(E, T, baglam, cevir), tabelalar = [];
+  const sagir = Array.isArray(T.sagir) ? new Set(T.sagir) : null; // sağır (penceresiz) yüzler: tabanın kenar sıraları; sagirRenk: o yüzlerin rengi
   const detay = !sade, mobil = !!CEPHE.mobil;
   let cx0 = 0, cz0 = 0; for (let i = 0; i < p.length; i += 2) { cx0 += p[i]; cz0 += p[i + 1]; } cx0 /= p.length / 2; cz0 /= p.length / 2;
   const rnd = (k) => karistir(cx0, cz0, 60 + k);
@@ -332,17 +335,17 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
   const sobaKenar = soba ? Math.floor(rnd(2) * E.length) : -1;
 
   for (const e of E) {
-    const onYuz = on.has(e.k);
+    const onYuz = on.has(e.k), sagirMi = !!sagir?.has(cevir(e.k)), yCephe = sagirMi && T.sagirRenk ? rk(T.sagirRenk) : cephe;
     let nB = Math.floor(e.L / T.pAralik);
     if (nB < 1 && e.L > T.pEn + 0.6) nB = 1;
     const pay = (e.L - nB * T.pAralik) / 2;
     const kapiBu = !kapiKondu && onYuz && nB >= 1;
     if (kapiBu) kapiKondu = true;
-    const dukK = dukkan && onYuz && e.L >= 2.5, balK = !!T.balkon && onYuz && !cami, penVar = !!T.pencere;
+    const dukK = dukkan && onYuz && e.L >= 2.5, balK = !!T.balkon && onYuz && !cami, penVar = !!T.pencere && !sagirMi;
     const K = nB >= 1 && (penVar || kapiBu) ? onAl(kapiBu, dukK, balK, !penVar) : 0;
-    duvar(e, taban, kot + zYuk, onYuz || !dukkan ? zRenk : cephe, duvarTip, K, nB, pay, detay && dukK);
+    duvar(e, taban, kot + zYuk, sagirMi ? yCephe : onYuz || !dukkan ? zRenk : cephe, duvarTip, K, nB, pay, detay && dukK);
     if (yarimKat) { duvar(e, kot + zYuk, yarimY, cephe, duvarTip, K, nB, pay); duvar(e, yarimY, ust, rk('#9b968e'), TIP.BOS, K, nB, pay); }
-    else duvar(e, kot + zYuk, ust, cephe, duvarTip, K, nB, pay);
+    else duvar(e, kot + zYuk, ust, yCephe, duvarTip, K, nB, pay);
     if (!detay) continue;
     if (sove && e.L > 2) {
       const bas = dukK ? kot + zYuk : kot;
@@ -378,7 +381,8 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
         if (karistir(cx0 + i, cz0, 71) < 0.3) { const k = 0.25 + 0.6 * karistir(cz0, cx0 + i, 72); yerelYuz(t, Q(0.08), a0 - 0.05, a1 + 0.05, vy1 - (vy1 - vy0) * k, vy1, rk(T.kepenk, '#9aa3a8'), TIP.KEPENK, kot); }
       }
       kutu(t, e, 0.3, e.L - 0.3, 0, 0.12, kot + zYuk - 0.95, kot + zYuk - 0.75, rk(T.kepenk, '#9aa3a8'), true, TIP.METAL, kot);
-      kutu(t, e, 0.4, e.L - 0.4, 0, 0.16, kot + zYuk - 0.72, kot + zYuk - 0.12, rk(T.tabelaRenk, '#9b2d20'));
+      const tBoy = sinir(T.tabelaBoy ?? NaN, 0.3, 2, 0.5); // tabela yazısının boyu (m); büyük tabela yukarı doğru büyür
+      kutu(t, e, 0.4, e.L - 0.4, 0, 0.16, kot + zYuk - 0.72, kot + zYuk - 0.62 + tBoy, rk(T.tabelaRenk, '#9b2d20'));
       if (!T.tabela && T.levha != null && T.levha >= 0) { // yazılı levha yüzü (atlas hücresi), en çok 4,6 m
         const [u0, v0, u1, v1] = levhaUV(T.levha % LEVHALAR.length, T.levhaDuzen ?? 0), gen = Math.min(e.L - 1.0, 4.6), s0 = gir > 0 && gir * w >= gen ? 0.3 + (gir * w - gen) / 2 : (e.L - gen) / 2, B = rk('#ffffff'); // giriş varsa levha kapının değil dükkânın üstünde
         const P = (q, y, u, v) => t.nokta(e.ax + e.ex * q + e.nx * 0.165, y, e.az + e.ez * q + e.nz * 0.165, B, u, v);
@@ -387,7 +391,7 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
       }
       if (T.tabela) {
         const s = e.L / 2;
-        tabelalar.push({ x: e.ax + e.ex * s + e.nx * 0.17, y: kot + zYuk - 0.42, z: e.az + e.ez * s + e.nz * 0.17, nx: e.nx, nz: e.nz, en: e.L - 1.0, boy: 0.5, yazi: T.tabela, renk: T.tabelaRenk, yaziRenk: T.yaziRenk });
+        tabelalar.push({ x: e.ax + e.ex * s + e.nx * 0.17, y: kot + zYuk - 0.67 + tBoy / 2, z: e.az + e.ez * s + e.nz * 0.17, nx: e.nx, nz: e.nz, en: e.L - 1.0, boy: tBoy, yazi: T.tabela, renk: T.tabelaRenk, yaziRenk: T.yaziRenk });
       }
       if (T.tente) { // eğik tente: duvardan 1,4 m dışarı, 0,5 m aşağı; iki yüzlü, çizgili
         const c = rk(T.tenteRenk, '#c0503d'), y0 = kot + zYuk - 0.98;

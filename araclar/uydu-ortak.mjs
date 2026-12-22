@@ -25,7 +25,7 @@ export async function mozaik(x0, z0, x1, z1, { kaynak = 'bing', Z = kaynak === '
     if (fs.existsSync(f)) return fs.readFileSync(f);
     for (let d = 0; d < 4; d++) {
       try {
-        const r = await fetch(url(x, y), { headers: { 'user-agent': 'Mozilla/5.0 (agridaoyun map compare)' }, signal: AbortSignal.timeout(30000) });
+        const r = await fetch(url(x, y), { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(30000) });
         if (r.ok) { const b = Buffer.from(await r.arrayBuffer()); fs.writeFileSync(f, b); return b; }
       } catch {}
       await new Promise((c) => setTimeout(c, 1000 * (d + 1)));

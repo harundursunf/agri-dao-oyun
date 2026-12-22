@@ -6,7 +6,7 @@ import { sokakKur } from './sokak.js';
 import { koyAgacKur } from './koy-agac.js';
 import { merkezdeMi } from './mahalle.js';
 import { yolAyrintiKur } from './yolayrinti.js';
-import { YolParcalar, kasabaYolTur } from './yol-malzeme.js';
+import { YolParcalar, YOL_TUR, kasabaYolTur } from './yol-malzeme.js';
 import { KaziAlani } from './kazi.js';
 import { elektrikKur } from './elektrik.js';
 import { levhaAtlasi } from './levha.js';
@@ -441,8 +441,8 @@ export function yollarOlustur(yollar, dereler, zemin) {
   for (const d of dereler) serit(ypar, zemin, yenidenOrnekle(d.p, 4), d.g, PALET.su, 0.3, false, false, false, null, yeni ? { tur: 0, s0: 0 } : null);
   for (const y of yollar) {
     const pts = yenidenOrnekle(y.p, 3);
-    const yb = yeni ? { tur: kasabaYolTur(y.s, y.g), s0: Math.floor(karistir(y.p[0], y.p[1], 17) * 900) } : null;
-    const K = serit(ypar, zemin, pts, y.g, PALET.yol[y.s], YOL_PAY[y.s], !!y.k, !yb && (y.s === 'ana' || y.s === 'ara'), !yb && y.s === 'ana' && y.g >= 7, y.k ? null : dizin, yb);
+    const yb = yeni ? { tur: y.ty ? YOL_TUR.asfalt : kasabaYolTur(y.s, y.g), s0: Math.floor(karistir(y.p[0], y.p[1], 17) * 900) } : null;
+    const K = serit(ypar, zemin, pts, y.g, PALET.yol[y.s], YOL_PAY[y.s], !!y.k, !yb && !y.ty && (y.s === 'ana' || y.s === 'ara'), !yb && y.s === 'ana' && y.g >= 7, y.k ? null : dizin, yb);
     if (y.k) {
       const n = K.map((k) => ({ x: k.x, z: k.z, y: (k.yl + k.yr) / 2 }));
       const xs = n.map((v) => v.x), zs = n.map((v) => v.z), m = y.g;
@@ -461,7 +461,7 @@ export function yolDizini(yollar) {
   // kova anahtarı sayı (eskiden "a,c" yazısı: her sorguda yazı kurulup karılıyordu; binaların yola bakan cephesi binlerce kez sorar)
   const H = 24, kova = new Map(), S = [], anah = (a, c) => (a + 32768) * 65536 + (c + 32768), BOS = [];
   for (const y of yollar) for (let i = 2; i < y.p.length; i += 2) {
-    const s = { ax: y.p[i - 2], az: y.p[i - 1], bx: y.p[i], bz: y.p[i + 1], g: y.g, sinif: y.s }, pay = y.g / 2 + 8, k = S.push(s) - 1;
+    const s = { ax: y.p[i - 2], az: y.p[i - 1], bx: y.p[i], bz: y.p[i + 1], g: y.g, sinif: y.s, ty: y.ty }, pay = y.g / 2 + 8, k = S.push(s) - 1;
     for (let a = Math.floor((Math.min(s.ax, s.bx) - pay) / H); a <= Math.floor((Math.max(s.ax, s.bx) + pay) / H); a++)
       for (let c = Math.floor((Math.min(s.az, s.bz) - pay) / H); c <= Math.floor((Math.max(s.az, s.bz) + pay) / H); c++) {
         const key = anah(a, c); let l = kova.get(key); if (!l) kova.set(key, (l = [])); l.push(k);
@@ -928,19 +928,22 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
     ...(iz2 ? [araziIsi(iz2, { duvar: 40, ...(kazi ? { delik: [kazi.x0 - 90, kazi.z0 - 90, kazi.x1 + 90, kazi.z1 + 90] } : {}) })] : []),
   ] };
   _sure('arazi_baslat');
-  const yollar = yollarOlustur(sehir.yollar, sehir.dereler, zemin); // köprüleri zemine kaydeder: araçtan önce
+  const cizilen = sehir.yolDolgu ? [...sehir.yollar, ...sehir.yolDolgu] : sehir.yollar; // yolDolgu: refüjlü caddede refüjün kesildiği yerler (mahalle.js)
+  const yollar = yollarOlustur(cizilen, sehir.dereler, zemin); // köprüleri zemine kaydeder: araçtan önce
   _sure('yollar');
   // çukur, yama, rögar, kasis, toprak yol izi (araç hisseder: yolAyrinti.duzensizlik)
   const yolAyrinti = yolAyrintiKur(sehir.yollar, zemin, malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -6 }), { yolUst: YOL_UST, payi: YOL_PAY });
   _sure('yol_ayrinti');
-  const yd = yolDizini(sehir.yollar);
+  const yd = yolDizini(cizilen);
   const saray = sarayOlustur(sehir.saray, zemin);
   _sure('saray');
   zemin.yayaMi = yd.yaya;
   zemin.yolUstunde = yd.uzerinde;
   // kaldırımlar (sokak.js: çarşı kutusu + 300 m; yaya/toprak dışı yolların iki yanında 1,8 m; yoldan 0,15 m yüksek)
   const kk = bolgeler?.carsi?.kutu, KP = 300;
+  const tekYol = sehir.caddeler?.length ? (q) => !!q.ty : null, tekKaldirim = Math.max(0, ...(sehir.caddeler ?? []).map((c) => c.kaldirim)); // refüj ve geniş kaldırım (refuj.js)
   const kaldirimda = (x, z) => {
+    if (tekYol) { const d = yd.mesafe(x, z, tekYol); if (d >= 0 && d < tekKaldirim) return true; }
     if (!kk || x < kk[0] - KP || x > kk[2] + KP || z < kk[1] - KP || z > kk[3] + KP) return false;
     const d = yd.mesafe(x, z, (q) => q.sinif !== 'yaya' && q.sinif !== 'toprak');
     return d >= 0 && d < 1.8;

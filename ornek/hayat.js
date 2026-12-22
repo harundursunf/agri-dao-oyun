@@ -142,7 +142,6 @@ function trafikIsiklariKur(zemin) {
   const kavsaklar = [
     { x: -4289, z: -3115, yon: 1.42, faz: 0 },
     { x: -3971, z: -2722, yon: 0.75, faz: 8 },
-    { x: -4640, z: -3040, yon: 1.44, faz: 16 },
   ];
 
   const isiklar = kavsaklar.map((k) => {

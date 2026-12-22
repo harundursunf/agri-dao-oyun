@@ -195,8 +195,12 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
       const [nuX, nuZ] = yolAgi.dugum[a.u], [nvX, nvZ] = yolAgi.dugum[a.v];
       const ndx = nvX - nuX, ndz = nvZ - nuZ, nL = Math.hypot(ndx, ndz) || 1;
       const nfx = ndx / nL, nfz = ndz / nL;
-      a.x = nuX + ndx * a.t - nfz * 1.5;
-      a.z = nuZ + ndz * a.t + nfx * 1.5;
+      // iki yönlü yolda sağ şerit; tek yönlü kolda refüj tarafı (sağda park eden araçlar var). Kola girip çıkarken yumuşak geçer
+      const yanHedef = yolAgi.tek?.has(a.u + '>' + a.v) ? -1 : 1.5;
+      const donuyor = Math.sin(a.yon) * nfx + Math.cos(a.yon) * nfz < 0.75; // köşeyi dönerken şeride hemen geçer (yoksa köşede park eden araca sürtüyor)
+      a.yan = a.yan === undefined || donuyor ? yanHedef : a.yan + (yanHedef - a.yan) * Math.min(1, dt * 1.5);
+      a.x = nuX + ndx * a.t - nfz * a.yan;
+      a.z = nuZ + ndz * a.t + nfx * a.yan;
       a.y = zemin.yuzeyY ? zemin.yuzeyY(a.x, a.z) : zemin.yolY(a.x, a.z);
 
       const hedefYon = Math.atan2(nfx, nfz);
