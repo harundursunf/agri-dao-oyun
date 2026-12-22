@@ -686,7 +686,6 @@ export function pikapOlustur(sec = {}, bilgi = null) {
       yolYan(ayr, [[-0.05, ybAt(-0.05)], [-0.045, yAlt]], c, g, 0.0012);                                    // ön / arka kapı arası
       yolYan(ayr, [[-0.925, ybAt(-0.925)], [-0.940, 0.90], [-0.935, 0.72], [-0.900, yAlt]], c, g, 0.0012); // arka kapı arka kenarı
       yolYan(ayr, [[1.020, yAlt], [-0.900, yAlt]], c, g, 0.0012);                                           // kapı altları
-      yolYan(ayr, [[2.055, 0.80], [2.000, 0.72]], c, g, 0.0012);                                            // ön tampon / çamurluk
     }
     // kapı kolları: omuz hattının üstünde, gövde renginde çekme kolu + koyu oyuk
     for (const [za, zb] of [[0.225, 0.040], [-0.640, -0.825]]) {
@@ -1072,14 +1071,14 @@ export function pikapOlustur(sec = {}, bilgi = null) {
       camTabanY: (x) => { const zc = Z_CAM_ON + 0.012, k = kesit(zc); return ustNokta(zc, Math.min(Math.abs(x), k.xb - 0.004)); },
       duvarX, yBel: (z) => PR.yb(Math.max(Z_CAM_ARKA, Math.min(Z_CAM_ON, z))), zKapiArka: BOLMELER[0].z - BOLMELER[0].w / 2,
       zZeminArka: -0.97, yTavan: PR.ycl(Z_CAM_UST - 0.12) - 0.03, zOnCamUst: Z_CAM_UST, onCamY: (z) => PR.ycl(Math.max(Z_CAM_UST, Math.min(Z_CAM_ON, z))) - 0.012,
-      direksiyonR: 0.188, direksiyonIleri: 0.58, direksiyonAsagi: 0.360, kolonEgim: 0.40, maxKmh: 200, maxRpm: 5000, torpidoAsagi: 0.185,
+      direksiyonR: 0.188, direksiyonIleri: 0.58, direksiyonAsagi: 0.360, kolonEgim: 0.40, maxKmh: 200, maxRpm: 5000, torpidoAsagi: 0.185, torpidoDerin: 0.170,
       tema: {
         vurgu: '#c9ccd0', ortam: '#ffd9b0', dikis: DIKIS, koltukYan: KUMAS_R, koltukOrta: KUMAS_ORTA, koltukOrtaMalz: KUM, tavan: TAVAN_R, torpido: TORP, torpidoDeri: false,
         kumas: KUMAS_R, kapiPanelMalz: M.KUMAS, kolcak: '#1d1e20', sus: FIRCA, konsolUst: ['#17181a', M.PLASTIK, MALZ.DUZ], duzTaban: false, surusKipi: '4H', ekranVurgu: '#e08a4a', izgaraCerceve: '#9a9ea3', hali: HALI_R,
       },
     },
     arka: () => {
-      arkaBolumKur(ic, { kesit, zB: BOLMELER[0].z - BOLMELER[0].w / 2, z1: -0.935, yT: yTaban, hv: null, camArka: -0.970, camX, hwSirt: 0.64, ayna: [Z_CAM_ON - 0.03, 0.74], bagajY: yTaban + 0.01, rafYok: true },
+      arkaBolumKur(ic, { kesit, zB: BOLMELER[0].z - BOLMELER[0].w / 2, z1: -0.935, yT: yTaban, hv: null, camArka: -0.970, camX, hwSirt: 0.64, ayna: [Z_CAM_ON - 0.15, 0.70], bagajY: yTaban + 0.01, rafYok: true },
         { ana: TORP, panel: KUMAS_R, panelMalz: KUM, sus: FIRCA, ortam: '#ffd9b0', alt: PLASTIK_R, kolcak: '#1d1e20', deri: false, hali: HALI_R }, az);
       arkaSiraKur(ic, { y: yTaban + 0.05, z: -0.845, hw: 0.62, hwSirt: 0.64, sirtBoy: 0.58, oturakBoy: 0.44, egim: -0.12, az, renk: KUMAS_R, orta: KUMAS_ORTA, ortaMalz: KUM, dikis: DIKIS });
       // kabinin arka duvarı: sırtlığın arkasından arka camın dibine, iki yanda gövdeye kadar
