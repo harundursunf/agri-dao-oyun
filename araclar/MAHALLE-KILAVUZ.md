@@ -8,8 +8,8 @@ Doğubayazıt'ın mahalleleri oyunda gerçeğin aynısı olacak: yolun yeri, gen
 |---|---|
 | Çiftepınar, Ağrı Caddesi, Uluyol, Koçkıran, Abdigör, İshakpaşa | bitti |
 | Vatan | bitti (x −6300'ün batısı haritada yok, orada kesildi) |
-| **Ahmedi Hani** (%64) | sırada; iki parçada: önce x −3600'ün batısı |
-| Sarıgül (%95) | sonra; (−3875, −1485) çevresindeki evler ve doğu yamacı Sarıgül'ün |
+| Ahmedi Hani | bitti, iki dosyada (`ahmedi-hani` batısı, `ahmedi-hani-dogu`); z −3885'in kuzeyi haritada yok, orada kesildi. `ahmedi-hani` yeniden kurulursa ardından `node araclar/mahalle-el/ahmedi-hani.mjs` (refüjlü caddeyi o yazar). Stat ve kortlar kodla: `ornek/stadyum.js`, denetimi `araclar/stadyum-dene.mjs` |
+| Sarıgül (%95) | güneyi bitti (z −2700'ün güneyi, x −3385 ile −1620 arası). Kalan: kuzey kenarı (12 yolu Ahmedi Hani ile ortak) ve (−3875, −1485) çevresindeki evler. İshak Paşa yolunun kuzeydoğusundaki çitli alanın ayrıntısı çıkarılmaz |
 | Barış (%27), Büyük Ağrı (%4), Sanayi (%7), Yeni Mahalle, Hasankeyf, Hürriyet (%0) | önce harita kuzeye ve batıya uzatılacak (yükselti + yol verisi); ağır iş, başlamadan kullanıcıya sor |
 
 Mahalleler **sırayla** yapılır. `mahalle-kur.mjs` önceki mahallelerin sonucuna dayanır; iki oturum aynı anda komşu mahalle yaparsa sınır yolları ve `ornek/mahalle.js` çakışır.
@@ -25,6 +25,7 @@ Dünya: x = (boylam − 44.1291) × 86011, z = −(enlem − 39.52038) × 111025
 1. `node araclar/mahalle-karo.mjs x0 z0 x1 z1`: uydu karoları (z19).
 2. `python araclar/mahalle-mozaik.py $U/moz.npy x0 z0 x1 z1 4`: mozaik ve `kutu.json`.
 3. `node araclar/mahalle-yol-dok.mjs "<sınırdaki ad>" $U/yollar.json` ve `node araclar/mahalle-bina-dok.mjs "<sınırdaki ad>" $U/ms.json`.
+   Mahalle parça parça yapılacaksa burada `<ad>.mjs`'ye yalnız `SINIR`'ı yaz ve `node araclar/mahalle-kirp.mjs <ad>` koş: dışarıdaki bina ve sokaklar listeden çıkar. Bina numaraları değişir; `SIL` ve `KAT` yazıldıktan sonra sınırı değiştirme.
 4. `python araclar/mahalle-yol-olc.py $U/moz.npy x0 z0 4 $U/yollar.json $U/olculen.json $U/ayar.json`. `ayar.json`: `{"asfalt":[yol no],"serbest":[no],"sinir":{"no":[-9,9]}}`; `sinir` değeri mutlaka [en az, en çok] dizisi.
 5. Koyu asfalt caddeler için ayrıca `python araclar/mahalle-asfalt-olc.py $U <no no …> --yaz`. Bu, `yol-son.json`'ı okur: önce 4, sonra `node araclar/mahalle-kur.mjs <ad> --yol`, sonra 4 ve 5 yeniden.
 6. `araclar/mahalle-el/<ad>.mjs` (sokak, sınır, zemin) ve `<ad>.py` (bina) düzeltme dosyalarını aç. Örnek: `ishakpasa.*`, mezarlıklı mahalle için `abdigor.*`.
@@ -81,3 +82,17 @@ Ortak köşe iki yolda **kuruşu kuruşuna aynı** yazılır; 0,04 m fark yol a�
 - Refüjlü çevre yolu ve caddede eksen, yeşil orta şeridin kenarından ölçülür (şerit kenarı + kol genişliğinin yarısı + 0,3 m); otomatik ölçüm bunlara dokunmaz, eski eksen 5–6 m kaymış olabilir. Yeni eksen `EK` ile yazılır, bağlanan bütün yolların ortak köşesi de birlikte taşınır.
 - Başka mahallede ölçülüp sabitlenmiş yol (447–451 gibi) yine `EK` ile değiştirilir: `{eski, uc:'bas', sil: bütün köşe sayısı, p, sabit:1}`.
 - Harita kenarındaki (x < −6297) tabanlar `SIL`'e yazılır; her silmeden sonra altından yenisi çıkabilir, liste boşalana dek yinele.
+
+## Sarıgül'den öğrenilenler
+
+- Seyrek, toprak yollu kenar mahallede haritadaki eksen 5-10 m kayık olabiliyor ve otomatik ölçüm bunu düzeltemiyor (yol ile tarla aynı renk). Kurduktan sonra `mahalle-yol-bak.py` ile bak, kayanı `TAM` ile köşe köşe yaz. Çizgi yolun üstünü kapatıyorsa aynı yere çizgisiz de bak.
+- Yeni yolun orta köşesi başka bir yolu kesiyorsa o yola `ARAYA` ile aynı köşeyi ekle; yoksa kavşak kurulmaz.
+- Hazır tabanın aynısı iki kez gelebilir (biri 2-3 m kayık): dama oturanı bırak, öbürünü `SIL`.
+- Penceresiz hangar: `e(1,'b',…,tur='depo',katYuk=5)`. Çok köşeli yapının damı düz çıkarsa `EKLE={no:{'cati':'kirma'}}`.
+- `cadde-surus trafik` rastgeledir; park sayısı birkaç çıkabilir (sınır örneklerin binde biri), refüj ve ters 0 olmalı.
+
+## Ahmedi Hani'den öğrenilenler
+
+- Hiçbir yola bağlı olmayan yeni sokak `cadde-dene`de "yol ağı koptu" verir: ucunu var olan bir köşeye oturt ya da sokağı çıkar.
+- `EK` bütün köşeleri silerse yolun tamamının genişliği değişir ve öbür mahalledeki evler kaldırıma girer; yalnız bu yandaki köşeleri sil (`uc`, `sil`), kalan parça eski genişliğinde kalır.
+- Yapay çim uyduda ağaç sanılır, avludaki araç ve gölge duvar sanılır: böyle alan için `stadyum.js`teki `stadyumBos` gibi bir boş alan ver.

@@ -33,7 +33,7 @@ def olc(p):
             a,d=q[t],q[(t+1)%4];mm=maske([*(c+(a-c)*.85),*(c+(d-c)*.85),*(c+((a+d)/2-c)*.18)],0,6)
             if mm is None or mm[0].sum()<6: yz.append(None);continue
             kk,a0,b0,a1,b1=mm;yz.append(float(np.median(LU[b0:b1,a0:a1][kk])))
-        fark=(max(v for v in yz if v)-min(v for v in yz if v)) if sum(v is not None for v in yz)>1 else 0
+        fark=(max((v for v in yz if v),default=0)-min((v for v in yz if v),default=0)) if sum(v is not None for v in yz)>1 else 0
     else: yz=[];fark=float(np.percentile(l,85)-np.percentile(l,20))
     # gölge koşusu: taban kenarının kuzey yüzünden kuzeye doğru karanlık kaldığı uzunluk
     tam=maske(p,0)[0];ks=[]
