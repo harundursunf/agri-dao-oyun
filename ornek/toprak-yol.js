@@ -2,6 +2,7 @@
 // karışan toprak, yola serpilmiş taş ve ot öbekleri. Önce yalnız Esnemez merkezinde denendi, şimdi yüzeyi 'toprak'
 // olan bütün köy yollarında. Yalnız görüntü: fizik ve çarpışma değişmez. Karda kapanır (kış görünümü kis-zemin.js'te).
 import * as T from './lib/three.module.js';
+import { GERCEK_YOL_GLSL, gercekAlan } from './koy-gercek.js';
 
 // Kesit sütunları (yarı genişliğe oran, 13 sütun): iz (0,84 m) ve sırt yol ekseninden metreyle ölçülür, kaplama kenarı
 // ve banket yolun genişliğine göre. 3,6 m'lik yolda ilk denemedeki kesitle aynı; dar yolda iç sütunlar sıkışır.
@@ -22,9 +23,18 @@ export function toprakYolu(mesh,mobil,kar) {
     derle.call(m,s,r);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aToprakYol; varying float vToprakYol;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvToprakYol = aToprakYol;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vToprakYol;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vToprakYol;\n' + GERCEK_YOL_GLSL)
       .replace('#include <map_fragment>', `#include <map_fragment>
-      if (vToprakYol > 0.0 && uHavaKar < 0.1) {
+      if (vToprakYol > 1.5 && uHavaKar < 0.1 && gercekM(vDk.xz) > 0.0) { // stabilize: gri-bej sıkışmış çakıl, tekerin ezdiği yer daha açık ve düz
+        vec2 p = vDk.xz;
+        float f = dkN(p*.4)-.5, n = dkN(p*4.3)-.5, d = abs(vKis.x + f*.25), tl = dot(diffuseColor.rgb,vec3(.3,.59,.11));
+        float iz = 1.-smoothstep(.16,.6,abs(d-.95)+n*.15), kenar = smoothstep(vKis.y-.5,vKis.y+.5,abs(vKis.x)+f*.6+n*.3);
+        vec3 y = mix(vec3(tl),diffuseColor.rgb,.2)*vec3(1.06,.98,.87);
+        y = mix(y, vec3(.3,.272,.232)*(.7+1.2*tl), .5*iz);
+        y *= 1.+.3*f+.2*n; y = mix(y, y*vec3(.86,.78,.66), kenar);
+        diffuseColor.rgb = mix(diffuseColor.rgb, y, 1.-smoothstep(0.,.1,uHavaKar));
+      }
+      if (vToprakYol > 0.0 && vToprakYol < 1.5 && uHavaKar < 0.1) {
         vec2 p = vDk.xz;
         float f = dkN(p*.55)-.5, n = dkN(p*3.7)-.5;
         float d = abs(vKis.x + f*.19 + n*.075);
@@ -35,10 +45,24 @@ export function toprakYolu(mesh,mobil,kar) {
         vec3 yol = mix(tas*vec3(.83,.78,.72),toprak*vec3(1.35,1.16,.98),clamp(.32+.54*iz+f*.52+n*.26,.05,.96));
         yol *= (1.+f*.36+n*.21)*(1.-iz*(.27+.18*sin(vKis.z*.83)));
         yol = mix(yol,tas*vec3(.63,.64,.36),kenar*.72);
+        // gerçekçi köy: kırmızı iz yerine tekerin ezdiği soluk, ince tozlu toprak; ortası ve kenarı taşlı
+        float gm = gercekM(p);
+        if (gm > 0.0) {
+          float tl = dot(tas,vec3(.3,.59,.11)), pl = dot(toprak,vec3(.3,.59,.11));
+          vec3 cakil = mix(vec3(tl),tas,.5)*vec3(.92,.86,.78);
+          vec3 toz = vec3(.265,.215,.16)*(.72+.75*tl+1.1*pl)*(1.+.22*f+.12*n);
+          vec3 y2 = mix(cakil,toz,clamp(.34+.52*iz+f*.7+n*.22,.06,.94));
+          y2 *= 1.-.16*iz*(.6+.4*sin(vKis.z*.83));
+          y2 = mix(y2,cakil*vec3(.86,.86,.68),kenar*.6);
+          yol = mix(yol,y2,gm);
+        }
         diffuseColor.rgb = mix(tas,yol,vToprakYol*(1.-smoothstep(0.,.1,uHavaKar)));
-      }`);
+      }`)
+      // kis-zemin.js'in ıslak yolu ve karda açılan teker izi: gerçekçi köyde kızıl kil değil, koyu kahverengi çamur
+      .replace('diffuseColor.rgb = mix(diffuseColor.rgb,kil*', 'kil = mix(kil, (.05+dot(kil,vec3(.3,.59,.11)))*vec3(2.35,1.72,1.16), gercekM(vDk.xz));\n  diffuseColor.rgb = mix(diffuseColor.rgb,kil*')
+      .replace('vec3 zem = mix(islak, camur,', 'camur = mix(camur, dot(camur,vec3(.3,.59,.11))*vec3(1.16,.99,.83), gercekM(vDk.xz));\n  vec3 zem = mix(islak, camur,');
   };
-  m.customProgramCacheKey = () => anahtar()+'|toprak-yol-2';
+  m.customProgramCacheKey = () => anahtar()+'|toprak-yol-7';
   const grup = new T.Mesh(new T.BufferGeometry(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
   grup.name = 'toprak_yol_cakil_ot';
   // Yol 120 m aralıkla yenilense de ot ve taşlar görüşün dışında eklenir.
@@ -90,6 +114,7 @@ export function toprakYolu(mesh,mobil,kar) {
         +p[(a+q+1)*3+t]*(h?1-v:u)+p[(b+q)*3+t]*(h?1-u:v);
       const x=nokta(0), y=nokta(1), z=nokta(2);
       if(yolBul(x,z,1.5)?.yol.yuzey==='asfalt') continue;
+      if(ot && gercekAlan(x,z)) continue; // gerçekçi köyde fotoğraf ot (koy-zemin.js)
       kok=[x,y,z,ot?1:0];
       if(ot) {
         renk.set(rnd()<.5?0x948344:0x797537);

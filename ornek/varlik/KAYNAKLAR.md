@@ -48,6 +48,7 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 | `doku/ic_metal_renk.jpg`, `doku/ic_metal_normal.jpg` | https://ambientcg.com/view?id=Metal009 | Lennart Demes (ambientCG) | CC0 1.0 |
 | `doku/ic_plastik_renk.jpg`, `doku/ic_plastik_normal.jpg` | https://ambientcg.com/view?id=Plastic013A | Lennart Demes (ambientCG) | CC0 1.0 |
 | `doku/ic_hali_renk.jpg`, `doku/ic_hali_normal.jpg` | https://ambientcg.com/view?id=Carpet016 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/koy_yuzey_renk.jpg`, `doku/koy_yuzey_yukseklik.jpg` (tek dosyada dört yüzey, `araclar/koy-doku.py`) | https://polyhaven.com/a/broken_wall · https://polyhaven.com/a/old_stone_wall · https://polyhaven.com/a/grey_plaster_03 · https://polyhaven.com/a/dirt_floor | Rob Tuytel (broken_wall, grey_plaster_03), Charlotte Baglioni (old_stone_wall), eye-candy.xyz (dirt_floor) (Poly Haven); parlaklığı eşitlendi, küçültüldü | CC0 1.0 |
 
 ## B. Sesler (`ornek/varlik/ses/`)
 

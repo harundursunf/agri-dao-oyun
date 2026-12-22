@@ -47,9 +47,10 @@ async function sayfaAc(tarayici, { eski = false, mobil = false } = {}) {
 
 // sahnedeki köy yapıları ağlarından pencere camları (desen 9 ya da 16–31): merkez, dış normal
 const pencereBul = (s, x, z, r) => s.evaluate(([x, z, r]) => {
-  const sonuc = [];
+  const sonuc = [], bakilan = new Set(); // bölgelere ayrılmış köyde parçalar aynı köşeleri paylaşır: bir kez bak
   window.__sahne.traverse((o) => {
     if (o.name !== 'koy_yapilari_ag' || !o.geometry?.attributes?.desen) return;
+    if (bakilan.has(o.geometry.attributes.position)) return; bakilan.add(o.geometry.attributes.position);
     const g = o.geometry, P = g.attributes.position.array, D = g.attributes.desen.array, N = g.attributes.normal.array, n = g.attributes.position.count;
     for (let i = 0; i + 3 < n; i++) {
       const d = D[i];

@@ -4,6 +4,7 @@ import { caliKartGeometrisi } from './av-agac-kart.js';
 import { rastgele } from './av-agac.js';
 import { doku } from './varlik.js';
 import { otMesafe } from './ot-mesafe.js';
+import { gercekAlan } from './koy-gercek.js';
 
 export function yolKenariGuncelle(ctx,x,z,mobil){
   if(!ctx.yolKenari){
@@ -46,7 +47,7 @@ async function yolKenariKur(ctx,mobil){
         const rnd=rastgele(Math.imul(i,73856093)^Math.imul(j,19349663));
         const px=(i+rnd())*6,pz=(j+rnd())*6;
         const mesafe=Math.hypot(px-x,pz-z);
-        if(mesafe>r)continue;
+        if(mesafe>r||gercekAlan(px,pz))continue; // gerçekçi köyde çalıyı koy-zemin.js çizer
         const q=ctx.koyler.yolBul(px,pz,28);
         if(!q||q.yol.yuzey==='asfalt'||q.d<1.3)continue;
         if(Z.engelMi?.(px,pz)||Z.yayaMi?.(px,pz)||ctx.d.dizin.icinde(px,pz)||ctx.tarla?.parseldeMi(px,pz,3))continue;

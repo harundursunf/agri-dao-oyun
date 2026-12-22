@@ -1388,6 +1388,15 @@ async function basla() {
     },
   };
 
+  // ?git=x,z[,yön]: açılış menüsü kapanınca oyuncu doğrudan oraya konur, arabası 9 m arkasında bekler (bakılacak yere link vermek için)
+  if (P.has('git')) (async () => {
+    const [gx, gz, gy = 0] = P.get('git').split(',').map(Number), bekle = (ms) => new Promise((c) => setTimeout(c, ms));
+    if (!Number.isFinite(gx + gz + gy)) return;
+    await bekle(1000); await koyleriYukle();
+    while (oyunUi.menuAcik) await bekle(200);
+    oyunDurum.testGit(gx - Math.sin(gy) * 9, gz - Math.cos(gy) * 9, 'arac', gy); oyunDurum.testGit(gx, gz, 'yaya', gy);
+  })();
+
   // kare sınırı: ekranın yenileme anlarından yalnız sınırın gerektirdikleri işlenir (60 Hz'de her ikinci, 120 Hz'de her dördüncü;
   // 4 ms pay titreşimi yutar). Atlanan anlarda hiçbir iş yapılmaz; girdi ve süre (dt) sonraki işlenen karede toplanır.
   const KARE_ARALIK = KARE_SINIR > 0 ? 1000 / KARE_SINIR : 0;

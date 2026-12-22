@@ -19,9 +19,10 @@
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { duvariBol } from './koy-duvar-yol.js';
-import { D, PEN_CER, PEN_STIL, KAPI_TUR, penOlcuKodu, kapiOlcuKodu, yerelRenk, koyMalzemesiKur } from './koy-cephe.js';
+import { koyGercekMi } from './koy-gercek.js';
+import { D, PEN_CER, PEN_STIL, KAPI_TUR, penOlcuKodu, kapiOlcuKodu, yerelRenk, koyMalzemesiKur, koyFotoYukle } from './koy-cephe.js';
 
-const H = (x, z, s = 0) => { // konuma bağlı 0..1 sayı
+export const H = (x, z, s = 0) => { // konuma bağlı 0..1 sayı
   let h = Math.imul((Math.floor(x * 7.31) | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((Math.floor(z * 3.17) | 0) + s * 1013, 0xc2b2ae35);
   h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 13;
   return (h >>> 0) / 4294967296;
@@ -33,6 +34,7 @@ const K2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2
 // desen numaraları (gölgelendirici: koy-cephe.js). Pencere ve kapı dörtgenleri D.PEN / D.KAPI + tür; köşe rengi yerel koordinat
 const D_DUZ = D.DUZ, D_TAS = D.TAS, D_BRIKET = D.BRIKET, D_SIVA = D.SIVA, D_TEZEK = D.TEZEK, D_SAC = D.SAC, D_OT = D.OT, D_TOPRAK = D.TOPRAK;
 const D_TUGLA = D.TUGLA, D_CAM = D.CAM; // D_CAM: cami camı (beşgen)
+const D_KURU = D.KURU;
 const D_KERPIC = D.KERPIC, D_BRANDA = D.BRANDA, D_BETON = D.BETON, D_KEPENK = D.KEPENK;
 // renkler (Dostali fotoğraflarından)
 const C = {
@@ -64,6 +66,7 @@ class Kurucu {
   constructor(kap = 1 << 15) {
     this.kap = kap; this.ik = kap * 2; this.n = 0; this.ni = 0;
     this.P = new Float32Array(kap * 3); this.N = new Int8Array(kap * 3); this.C = new Uint8Array(kap * 3); this.D = new Uint8Array(kap); this.I = new Uint32Array(this.ik);
+    this.ince = false; this.F = new Uint8Array(this.ik / 3 + 1); // ince: bundan sonraki üçgenler yalnız yakında çizilen ayrıntı
   }
   yer(nv, ni) {
     if (this.n + nv > this.kap) {
@@ -71,7 +74,7 @@ class Kurucu {
       const b = (A, m) => { const y = new A.constructor(k * m); y.set(A); return y; };
       this.P = b(this.P, 3); this.N = b(this.N, 3); this.C = b(this.C, 3); this.D = b(this.D, 1); this.kap = k;
     }
-    if (this.ni + ni > this.ik) { let k = this.ik; while (this.ni + ni > k) k *= 2; const y = new Uint32Array(k); y.set(this.I); this.I = y; this.ik = k; }
+    if (this.ni + ni > this.ik) { let k = this.ik; while (this.ni + ni > k) k *= 2; const y = new Uint32Array(k); y.set(this.I); this.I = y; this.ik = k; const f = new Uint8Array(k / 3 + 1); f.set(this.F); this.F = f; }
   }
   _k(x, y, z, nx, ny, nz, c, d) {
     const i = this.n++, P = this.P, N = this.N, Cc = this.C;
@@ -99,6 +102,7 @@ class Kurucu {
     const b0 = this.n;
     const cok = Array.isArray(c[0]);
     for (let q = 0; q < m; q++) { const qq = ters ? m - 1 - q : q, v = K[qq]; this._k(v[0], v[1], v[2], NX, NY, NZ, cok ? c[qq] : c, d); }
+    if (this.ince) this.F.fill(1, this.ni / 3, this.ni / 3 + m - 2);
     for (let q = 1; q < m - 1; q++) { this.I[this.ni++] = b0; this.I[this.ni++] = b0 + q; this.I[this.ni++] = b0 + q + 1; }
   }
   // yatay çokgen (iç bükey olabilir): p = [[x,z],...], y sabit; yukarı (ya da aşağı) bakar
@@ -113,24 +117,62 @@ class Kurucu {
       else { this.I[this.ni++] = b0 + a; this.I[this.ni++] = b0 + e; this.I[this.ni++] = b0 + b; }
     }
   }
-  geometri() {
+  geometri(dizinli = true) {
     const g = new THREE.BufferGeometry(), n = this.n;
     g.setAttribute('position', new THREE.BufferAttribute(this.P.slice(0, n * 3), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(this.N.slice(0, n * 3), 3, true));
     g.setAttribute('color', new THREE.BufferAttribute(this.C.slice(0, n * 3), 3, true));
     g.setAttribute('desen', new THREE.BufferAttribute(this.D.slice(0, n), 1));
+    if (!dizinli) return g;
     g.setIndex(new THREE.BufferAttribute(this.I.slice(0, this.ni), 1));
     g.computeBoundingSphere();
     return g;
   }
+  // Aynı köşeler, bölgelere ayrılmış üçgenler: görünmeyen ve gölge alanı dışındaki bölge hiç çizilmez (G: bölgenin kenarı, m).
+  // Her bölgede önce ana biçim, sonra ince ayrıntı durur: uzakta yalnız ana biçim çizilir (userData.ana: onun dizin sayısı).
+  *bolgeler(G) {
+    const ortak = this.geometri(false), I = this.I, P = this.P, F = this.F, nT = this.ni / 3, no = new Uint16Array(nT), M = new Map(), B = [];
+    yield;
+    for (let t = 0; t < nT; t++) {
+      const a = I[t * 3] * 3, k = (Math.floor(P[a] / G) + 4096) * 8192 + Math.floor(P[a + 2] / G) + 4096; let b = M.get(k);
+      if (b === undefined) { M.set(k, b = B.length); B.push({ ana: 0, ince: 0, kutu: [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity] }); }
+      no[t] = b; const q = B[b], K = q.kutu; if (F[t]) q.ince++; else q.ana++;
+      for (let e = 0; e < 3; e++) { const v = I[t * 3 + e] * 3; for (let c = 0; c < 3; c++) { const w = P[v + c]; if (w < K[c]) K[c] = w; if (w > K[c + 3]) K[c + 3] = w; } }
+      if ((t & 32767) === 32767) yield;
+    }
+    for (const b of B) { b.I = new Uint32Array((b.ana + b.ince) * 3); b.y0 = 0; b.y1 = b.ana * 3; }
+    for (let t = 0; t < nT; t++) { const b = B[no[t]], y = F[t] ? (b.y1 += 3) - 3 : (b.y0 += 3) - 3; b.I[y] = I[t * 3]; b.I[y + 1] = I[t * 3 + 1]; b.I[y + 2] = I[t * 3 + 2]; if ((t & 65535) === 65535) yield; }
+    return B.map((b) => {
+      const g = new THREE.BufferGeometry(), K = b.kutu; for (const ad in ortak.attributes) g.setAttribute(ad, ortak.attributes[ad]);
+      g.setIndex(new THREE.BufferAttribute(b.I, 1)); g.userData.ana = b.ana * 3;
+      g.boundingBox = new THREE.Box3(new THREE.Vector3(K[0], K[1], K[2]), new THREE.Vector3(K[3], K[4], K[5])); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+      return g;
+    });
+  }
 }
 
 // ---------------- malzeme: köşe rengi × desen (koy-cephe.js: taş, sıva, briket, kerpiç, saç, toprak dam; boyalı pencere ve kapı) ----------------
-let _malz = null, _bayrakM = null;
-function malzeme() {
-  if (_malz) return _malz;
-  _malz = koyMalzemesiKur({ mobil: !!AYAR.mobil });
-  return _malz;
+let _malz = null, _malzG = null, _bayrakM = null;
+function malzeme(gercek = false) {
+  _malz ??= koyMalzemesiKur({ mobil: !!AYAR.mobil });
+  if (!gercek) return _malz;
+  if (!_malzG) { _malzG = koyMalzemesiKur({ mobil: !!AYAR.mobil, gercek: true }); for (const a of ['gece', 'kar', 'islak']) _malzG.userData[a] = _malz.userData[a]; } // hava ve gece ikisinde ortak
+  return _malzG;
+}
+// Gerçekçi görünüm (fotoğraf yüzey, taş taş duvar, saçak ve baca ayrıntısı): ayrıntı dosyasında "uslup.gercek" olan köyde; ?gercek=0 kapatır
+const GERCEK_ACIK = koyGercekMi({ gercek: true });
+export const koyMalzeme = (gercek) => malzeme(gercek);
+export const koyDokuHazir = () => koyFotoYukle();
+// yumuşak geçişli dünya gürültüsü (0..1; birim hücre)
+export const VN = (x, z, s) => { const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (H(i, j, s) * (1 - a) + H(i + 1, j, s) * a) * (1 - b) + (H(i, j + 1, s) * (1 - a) + H(i + 1, j + 1, s) * a) * b; };
+// taş: köşeleri oynatılmış yirmiyüzlü, düz yüzlü (köy malzemesiyle çizilir)
+export function tasGeometrisi(ayrinti = 0) {
+  const g = new THREE.IcosahedronGeometry(1, ayrinti), P = g.attributes.position, n = P.count;
+  for (let i = 0; i < n; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 0.72 + 0.5 * H(x * 9 + 3.3, z * 9 + y * 23, 7); P.setXYZ(i, x * k, y * k * 0.8, z * k); }
+  g.deleteAttribute('uv'); g.computeVertexNormals();
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+  g.setAttribute('desen', new THREE.BufferAttribute(new Uint8Array(n).fill(D_KURU), 1));
+  return g;
 }
 let _bayrakDoku = null;
 function bayrakMalzeme() {
@@ -177,9 +219,12 @@ const icindeMi = (x, z, p) => { let ic = false; for (let i = 0, j = p.length - 1
 const olcekle = (p, cx, cz, s) => p.map(([x, z]) => [cx + (x - cx) * s, cz + (z - cz) * s]);
 
 // ---------------- köy ----------------
-export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
+// koyYapilariAdim: üreteç; ev ev durur, köy karelere bölünerek kurulur (sürerken takılma olmasın). koyYapilariKur: hepsi birden.
+export function koyYapilariKur(...a) { const g = koyYapilariAdim(...a); let r; do r = g.next(); while (!r.done); return r.value; }
+export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
   const t0 = performance.now();
-  const mobil = !!secenek.mobil;
+  const mobil = !!secenek.mobil, gercek = koyGercekMi(girdi.uslup);
+  const taslar = [], kayalar = []; // gerçekçi görünüm: duvar üstü ve dibi taşları [x, y, z, r, ton] (yakında çizilir), yamaç kayaları
   // çarpışma engelleri (araç ve yaya için): avlu duvarları, tezek ve ot yığınları, tarım makineleri — düz [x,z,x,z,...] çokgenler
   const engeller = [];
   const engelDikdortgen = (cx, cz, ux, uz, a, b) => { const vx = -uz, vz = ux; engeller.push([[-a, -b], [a, -b], [a, b], [-a, b]].flatMap(([u, v]) => [cx + ux * u + vx * v, cz + uz * u + vz * v])); };
@@ -211,6 +256,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
   const B = new Kurucu(mobil ? 1 << 14 : 1 << 16);
   const dagilim = {}; let _son = 0, _ad = null; const say = (ad) => { if (_ad) dagilim[_ad] = (dagilim[_ad] ?? 0) + (B.ni - _son) / 3; _ad = ad; _son = B.ni; };
 
+  const inceCiz = (f) => { const e = B.ince; B.ince = gercek; f(); B.ince = e; };
   // ---- şekil yardımcıları ----
   // duvar: p (shoelace < 0) kenarları boyunca dikey yüzler; alt ve üst sabit
   const duvarlar = (p, y0, y1, c, d, kir = 0.8) => { // alt köşeler koyu: dipte toz, sıçrayan çamur
@@ -258,14 +304,39 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
   };
   // kuru taş duvar: sürekli şerit (iki yan + üst), üstü dalgalı (taş taş); uçlarda kapak. Nokta aralığı zemine göre 1,5–6 m.
   // köyün kendi üslubu (ayrıntılı köy dosyası "uslup"): ör. Esnemez'de avlu duvarları koyu bazalt
-  const AVLU = girdi.uslup?.avlu ? R(girdi.uslup.avlu) : C.avlu;
+  const AVLU = girdi.uslup?.avlu ? (gercek ? K2(R(girdi.uslup.avlu), R('#83766a'), 0.45) : R(girdi.uslup.avlu)) : C.avlu;
   const kuruDuvar = (ax, az, bx, bz, yuk, kal, c = AVLU) => {
     duvariBol(ax, az, bx, bz, yolMu, (x, z, u, v) => duvarParcasi(x, z, u, v, yuk, kal, c));
+  };
+  // Duvar yalnız bir evin avlusunda durur (kullanıcı kararı 2026-12-22): boş arazide ya da yol kenarında tek başına duvar yok.
+  // Her metre için: P çokgenlerinden birine en çok `uzak` m (haritadaki duvarda 5, evin kendi avlusunda köşe payıyla 7) ve arada yol yok; uymayan kısım ve kırpılınca kalan kısa artık çizilmez.
+  const evinMi = (x, z, P, uzak) => {
+    for (const p of P) {
+      if (Math.abs(p[0][0] - x) > 60 || Math.abs(p[0][1] - z) > 60) continue;
+      let en = Infinity, ex = 0, ez = 0;
+      for (let i = 0; i < p.length; i++) {
+        const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), qx = ax + dx * t, qz = az + dz * t, u = Math.hypot(qx - x, qz - z);
+        if (u < en) { en = u; ex = qx; ez = qz; }
+      }
+      if (en > uzak) continue;
+      let yolVar = false; for (let q = 0.5; q < en && !yolVar; q += 0.5) yolVar = yolMu(x + ((ex - x) * q) / en, z + ((ez - z) * q) / en);
+      if (!yolVar) return true;
+    }
+    return false;
+  };
+  const evDuvari = (ax, az, bx, bz, P, uzak, enKisa) => {
+    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L)), N = (i) => [ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n]; let ilk = -1;
+    for (let i = 0; i <= n + 1; i++) {
+      const var_ = i <= n && evinMi(...N(i), P, uzak);
+      if (var_ && ilk < 0) ilk = i;
+      if (!var_ && ilk >= 0) { const a = N(ilk), b = N(i - 1); if (Math.hypot(b[0] - a[0], b[1] - a[1]) >= enKisa) kuruDuvar(a[0], a[1], b[0], b[1], 1.15, 0.5); ilk = -1; }
+    }
   };
   const duvarParcasi = (ax, az, bx, bz, yuk, kal, c) => {
     const L = Math.hypot(bx - ax, bz - az); if (L < 0.6) return;
     const tx = (bx - ax) / L, tz = (bz - az) / L, nx = -tz * kal / 2, nz = tx * kal / 2, cc = T(c, 0.9 + 0.2 * H(ax, az, 72));
     engelDikdortgen((ax + bx) / 2, (az + bz) / 2, tx, tz, L / 2, Math.max(0.4, kal / 2)); // çarpışma: hızlı araç içinden geçmesin diye biraz kalın
+    if (gercek) { tasDuvar(ax, az, tx, tz, L, yuk, kal, c); return; }
     const S = [0]; let son = 0, ySon = yer(ax, az);
     for (let s = 1.5; s < L; s += 1.5) { const y = yer(ax + tx * s, az + tz * s); if (s - son >= 7.5 || Math.abs(y - ySon) > 0.4) { S.push(s); son = s; ySon = y; } }
     if (L - son > 0.3) S.push(L); else S[S.length - 1] = L;
@@ -277,6 +348,40 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
       B.yuz([[A.x + nx, A.ust, A.z + nz], [A.x - nx, A.ust + 0.04, A.z - nz], [Bq.x - nx, Bq.ust + 0.04, Bq.z - nz], [Bq.x + nx, Bq.ust, Bq.z + nz]], T(cc, 1.06), D_TAS, [(A.x + Bq.x) / 2, A.ust - 50, (A.z + Bq.z) / 2]);
     }
     for (const [Q, yon] of [[N[0], -1], [N[N.length - 1], 1]]) B.yuz([[Q.x + nx, Q.alt, Q.z + nz], [Q.x - nx, Q.alt, Q.z - nz], [Q.x - nx, Q.ust, Q.z - nz], [Q.x + nx, Q.ust, Q.z + nz]], cc, D_TAS, [Q.x - tx * yon * 50, Q.ust, Q.z - tz * yon * 50]);
+  };
+
+  // kuru taş duvar, gerçekçi: tabanı geniş, yüzü eğri büğrü, tepesi taş taş inip çıkan, yer yer yıkılmış; üstünde ve dibinde ayrı taşlar
+  const tasDuvar = (ax, az, tx, tz, L, yuk, kal, c) => {
+    if (L < 4) yuk *= 0.2 + 0.18 * L; // tek başına duran kısa parça dikili taş gibi görünmesin: yıkıntı
+    const n = Math.max(1, Math.round(L / (mobil ? 1.6 : 0.9))), nx = -tz, nz = tx, S = [];
+    for (let i = 0; i <= n; i++) {
+      const s = (L * i) / n, x = ax + tx * s, z = az + tz * s, y = yer(x, z), v = VN(x * 0.13, z * 0.13, 75), uc = Math.min(s, L - s);
+      let h = yuk * (0.7 + 0.5 * v) + (H(x, z, 71) - 0.5) * 0.2;
+      if (v < 0.24) h *= 0.42 + 2.4 * v;                 // yıkık yer
+      if (uc < 0.7) h *= 0.72 + 0.28 * (uc / 0.7);        // uçları alçalır
+      const j = (q) => (H(x + q, z - q, 72 + q) - 0.5) * 0.11, k0 = kal * 0.62, k1 = kal * 0.52, k2 = kal * 0.38;
+      const P = (o, yy) => [x + nx * o, yy, z + nz * o];
+      S.push([P(k0 + j(1), y - 0.35), P(k1 + j(2), y + h * 0.52), P(k2 + j(3), y + h + j(4)), P(-k2 + j(5), y + h + j(6)), P(-k1 + j(7), y + h * 0.5), P(-k0 + j(8), y - 0.35), [x, y + h * 0.4, z]]);
+      if (H(z, x, 76) < 0.86) taslar.push([x + j(9), y + h - 0.02, z + j(10), 0.11 + 0.11 * H(x, z, 77), 0.8 + 0.45 * H(z, x, 78)]);
+      if (H(x, z, 79) < 0.3 && !yolMu(x + nx * 1.1, z + nz * 1.1)) { const o = (kal * 0.6 + 0.1 + 0.7 * H(z, x, 80)) * (H(x, z, 81) < 0.5 ? 1 : -1), qx = x + nx * o, qz = z + nz * o; taslar.push([qx, yer(qx, qz) + 0.03, qz, 0.09 + 0.15 * H(qx, qz, 82) ** 2, 0.8 + 0.4 * H(qz, qx, 83)]); }
+    }
+    const dip = T(K2(c, C.toz, 0.35), 0.86), ust = T(c, 1.05);
+    // sade gövde: taş örgünün içinde kalır, uzakta (örgü çizilmezken) duvarın kendisi olur
+    for (let i = 0, adim = mobil ? 3 : 5; i < n; i += adim) {
+      const j = Math.min(n, i + adim), A = S[i], Z = S[j]; let ha = A[2][1] - 0.1, hz = Z[2][1] - 0.1, tas = 0; for (let q = i + 1; q < j; q++) tas = Math.max(tas, ha + ((hz - ha) * (q - i)) / (j - i) - S[q][2][1] + 0.1);
+      ha = Math.max(A[0][1] + 0.4, ha - tas); hz = Math.max(Z[0][1] + 0.4, hz - tas); const G = (Q, o, y) => [Q[6][0] + nx * o, y, Q[6][2] + nz * o], w = 0.11;
+      for (const o of [-w, w]) B.yuz([G(A, o, A[0][1]), G(Z, o, Z[0][1]), G(Z, o, hz), G(A, o, ha)], c, D_KURU, [A[6][0] - nx * o * 90, ha, A[6][2] - nz * o * 90]);
+      B.yuz([G(A, -w, ha), G(Z, -w, hz), G(Z, w, hz), G(A, w, ha)], ust, D_KURU, [A[6][0], ha - 50, A[6][2]]);
+    }
+    const eskiInce = B.ince; B.ince = true;
+    for (let i = 0; i < n; i++) {
+      const A = S[i], Bq = S[i + 1], ic = A[6];
+      B.yuz([A[0], Bq[0], Bq[1], A[1]], [dip, dip, c, c], D_KURU, ic); B.yuz([A[1], Bq[1], Bq[2], A[2]], [c, c, ust, ust], D_KURU, ic);
+      B.yuz([A[2], Bq[2], Bq[3], A[3]], ust, D_KURU, ic);
+      B.yuz([A[3], Bq[3], Bq[4], A[4]], [ust, ust, c, c], D_KURU, ic); B.yuz([A[4], Bq[4], Bq[5], A[5]], [c, c, dip, dip], D_KURU, ic);
+    }
+    B.yuz(S[0].slice(0, 6), c, D_KURU, S[Math.min(1, n)][6]); B.yuz(S[n].slice(0, 6), c, D_KURU, S[Math.max(0, n - 1)][6]);
+    B.ince = eskiInce;
   };
 
   // ---- yapılar ----
@@ -296,7 +401,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
   const cerKod = (cer) => (cer === C.cerMavi ? PEN_CER.mavi : cer === C.cerAhsap ? PEN_CER.ahsap : cer === C.kepenkYesil ? PEN_CER.yesil : PEN_CER.beyaz);
   const pencereKur = (ax, az, tx, tz, s, y0, w, h, cer, kepenk, denizlik = true, stil = PEN_STIL.eski) => {
     if (!mobil) duvarUstu(ax, az, tx, tz, s - w / 2 - 0.07, s + w / 2 + 0.07, y0 - 0.07, y0 + h + 0.07, 0.025, T(cer, .82));
-    duvarUstu(ax, az, tx, tz, s - w / 2, s + w / 2, y0, y0 + h, 0.04, yerelRenk(penOlcuKodu(w, h)), D.PEN + cerKod(cer) + 4 * stil);
+    { const e = B.ince; B.ince = false; duvarUstu(ax, az, tx, tz, s - w / 2, s + w / 2, y0, y0 + h, 0.04, yerelRenk(penOlcuKodu(w, h)), D.PEN + cerKod(cer) + 4 * stil); B.ince = e; }
     if (mobil && denizlik) duvarUstu(ax, az, tx, tz, s-w/2-.09, s+w/2+.09, y0-.1, y0, .055, C.beton);
     if (!mobil) {
       // Denizlik alnı, duvara düşen gölge ve üst söve.
@@ -325,6 +430,13 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
     B.yuz([[px, y, pz - 0.04], [px, y, pz + 0.04], [px, my, pz + 0.04], [px, my, pz - 0.04]], C.metal, D_DUZ, [px - 5, my, pz]);
   };
   const baca = (x, y, z, ux, uz, c, d, yuk = 0.9) => {
+    if (gercek) { // sıvalı ya da boyalı gövde, üstte dört ayaklı saç külah (Esnemez'deki bacalar)
+      const g = d === D_TAS ? c : K2(C.tuglaR, C.baca, H(x, z, 27) < 0.55 ? 0.1 : 0.85), vx = -uz, vz = ux;
+      kutu(x, z, ux, uz, 0.27, 0.27, y - 0.25, y + yuk + 0.1, g, d === D_TAS ? D_TAS : D_SIVA); kutu(x, z, ux, uz, 0.32, 0.32, y + yuk + 0.1, y + yuk + 0.17, T(g, 0.85), D_BETON, true);
+      if (!mobil) for (const [u, v] of [[-0.24, -0.24], [0.24, -0.24], [0.24, 0.24], [-0.24, 0.24]]) inceCiz(() => kutu(x + ux * u + vx * v, z + uz * u + vz * v, ux, uz, 0.018, 0.018, y + yuk + 0.17, y + yuk + 0.4, C.siyah, D_DUZ));
+      kutu(x, z, ux, uz, 0.36, 0.36, y + yuk + 0.4, y + yuk + 0.43, R('#4a4340'), D_DUZ, true);
+      return;
+    }
     kutu(x, z, ux, uz, 0.24, 0.24, y - 0.1, y + yuk, c, d);
     const vx = -uz, vz = ux, P = (u, v) => [x + ux * u + vx * v, y + yuk + 0.08, z + uz * u + vz * v];
     B.yuz([P(-0.31, -0.31), P(0.31, -0.31), P(0.31, 0.31), P(-0.31, 0.31)], C.bacaBas, D_DUZ, [x, y - 50, z]);
@@ -338,7 +450,16 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
     const y = yer(x, z) - 0.12, c = T(C.tezek, 0.85 + 0.3 * H(x, z, 81));
     torna(x, y, z, mobil ? [[r, 0], [r * 0.92, h * 0.55], [r * 0.45, h * 0.9], [0, h]] : [[r, 0], [r * 1.02, h * 0.3], [r * 0.86, h * 0.65], [r * 0.45, h * 0.9], [0, h]], 6, c, D_TEZEK, H(z, x, 82) * 6);
   };
+  // gerçekçi ot yığını: yanları dik, tepesi yuvarlak, çevresi düzensiz (köşe başına oynar); branda tepeyi ve yanların bir kısmını örter
+  const otKume = (x, y, z, ra, rb, ux, uz, h, branda = null) => {
+    const n = mobil ? 8 : 14, PR = [[1.02, 0], [1.0, 0.34], [0.9, 0.66], [0.62, 0.9], [0.26, 1.0]], vx = -uz, vz = ux, c0 = T(K2(C.ot, R('#8f8160'), 0.55), 0.85 + 0.25 * H(x, z, 94)), S = [];
+    for (let j = 0; j < PR.length; j++) { const a = []; for (let i = 0; i < n; i++) { const t = (i / n) * 6.2832, k = PR[j][0] * (0.88 + 0.26 * H(x + i * 1.7, z + j * 2.3, 95)), u = Math.cos(t) * ra * k, v = Math.sin(t) * rb * k; a.push([x + ux * u + vx * v, y + h * PR[j][1] * (0.93 + 0.14 * H(z + i * 1.3, x + j, 96)), z + uz * u + vz * v]); } S.push(a); }
+    const ic = [x, y - 2, z], tepe = [x, y + h * 1.03, z];
+    for (let j = 0; j < PR.length - 1; j++) for (let i = 0; i < n; i++) { const q = (i + 1) % n, br = branda && (j >= 2 || (j === 1 && H(x + i, z, 97) < 0.7)); B.yuz([S[j][i], S[j][q], S[j + 1][q], S[j + 1][i]], br ? branda : T(c0, 0.82 + 0.3 * H(x + i, z + j, 98)), br ? D_BRANDA : D_OT, ic); }
+    for (let i = 0; i < n; i++) B.yuz([S[PR.length - 1][i], S[PR.length - 1][(i + 1) % n], tepe], branda ?? c0, branda ? D_BRANDA : D_OT, ic);
+  };
   const otYigini = (x, z, r, h, branda) => {
+    if (gercek) { engelDaire(x, z, r * 0.95); const a = H(x, z, 93) * 3.14; otKume(x, yer(x, z) - 0.15, z, r * 1.25, r * 0.85, Math.cos(a), Math.sin(a), h * 0.82, branda === 1 ? T(C.brandaBeyaz, 0.9) : branda === 2 ? K2(C.brandaMavi, C.griSiva, 0.2) : null); return; }
     engelDaire(x, z, r * 0.95);
     const y = yer(x, z) - 0.15, c = T(K2(C.ot, C.ot2, H(x, z, 91)), 0.9 + 0.2 * H(z, x, 92));
     const bc = branda === 1 ? C.brandaBeyaz : branda === 2 ? C.brandaMavi : null;
@@ -378,6 +499,33 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
     B.yuz([P(-a, b, -0.12), P(-r, 0, sirt), P(-a, -b, -0.12)], c, D_SAC, alt);
     if (!mobil) { const g = T(c, 0.55); B.yuz([P(-a, -b, -0.15), P(a, -b, -0.15), P(a, b, -0.15), P(-a, b, -0.15)], g, D_DUZ, [cx, y + 50, cz]); }
   };
+  // gerçekçi görünüm: saçak alnı (çatının kalınlığı) ve mahya kapakları
+  const sacakAlni = (rc, y, sacak, c, kirma, sirt) => {
+    const { cx, cz, ux, uz } = rc, a = rc.a + sacak, b = rc.b + sacak, vx = -uz, vz = ux, P = (u, v, h) => [cx + ux * u + vx * v, y + h, cz + uz * u + vz * v], ic = [cx, y, cz], al = T(c, 0.72);
+    const serit = (A, Bq) => B.yuz([[A[0], A[1] - 0.17, A[2]], [Bq[0], Bq[1] - 0.17, Bq[2]], [Bq[0], Bq[1] + 0.015, Bq[2]], [A[0], A[1] + 0.015, A[2]]], al, D_DUZ, ic);
+    const K = [P(-a, -b, -0.12), P(a, -b, -0.12), P(a, b, -0.12), P(-a, b, -0.12)];
+    serit(K[0], K[1]); serit(K[2], K[3]);
+    if (kirma) { serit(K[1], K[2]); serit(K[3], K[0]); } else for (const s of [-1, 1]) { serit(P(s * a, -b, -0.12), P(s * a, 0, sirt)); serit(P(s * a, 0, sirt), P(s * a, b, -0.12)); }
+    if (mobil) return;
+    const r = kirma ? Math.max(0, a - b) : a, kapak = (A, Bq) => { // ince üçgen kesitli şerit
+      const dx = Bq[0] - A[0], dz = Bq[2] - A[2], L = Math.hypot(dx, dz) || 1, ox = (-dz / L) * 0.13, oz = (dx / L) * 0.13, alt = [(A[0] + Bq[0]) / 2, y - 50, (A[2] + Bq[2]) / 2];
+      for (const s of [-1, 1]) B.yuz([[A[0], A[1] + 0.06, A[2]], [Bq[0], Bq[1] + 0.06, Bq[2]], [Bq[0] + ox * s, Bq[1] - 0.005, Bq[2] + oz * s], [A[0] + ox * s, A[1] - 0.005, A[2] + oz * s]], T(c, 0.88), D_DUZ, alt);
+    };
+    if (r > 0.05) kapak(P(-r, 0, sirt), P(r, 0, sirt));
+    if (kirma) { kapak(P(-r, 0, sirt), K[0]); kapak(P(-r, 0, sirt), K[3]); kapak(P(r, 0, sirt), K[1]); kapak(P(r, 0, sirt), K[2]); }
+  };
+  // düz damın altından çıkan ahşap mertek uçları (uzun kenarlarda)
+  const mertekler = (p, y) => {
+    for (let i = 0; i < p.length; i++) {
+      const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length], L = Math.hypot(bx - ax, bz - az); if (L < 4) continue;
+      const tx = (bx - ax) / L, tz = (bz - az) / L, nx = -tz, nz = tx;
+      for (let s = 0.45; s < L - 0.2; s += 0.95) { // görünen üç yüz: uç ve iki yan
+        const o = 0.14 + 0.14 * H(ax + s, az, 28), c = T(C.cerAhsap, 0.7 + 0.5 * H(az + s, ax, 29)), P = (ss, yy, oo) => [ax + tx * ss + nx * oo, yy, az + tz * ss + nz * oo], ic = [ax + tx * s, y - 0.1, az + tz * s];
+        B.yuz([P(s - 0.06, y - 0.22, o), P(s + 0.06, y - 0.22, o), P(s + 0.06, y - 0.08, o), P(s - 0.06, y - 0.08, o)], c, D_DUZ, ic);
+        for (const q of [-0.06, 0.06]) B.yuz([P(s + q, y - 0.22, 0), P(s + q, y - 0.22, o), P(s + q, y - 0.08, o), P(s + q, y - 0.08, 0)], T(c, 0.75), D_DUZ, ic);
+      }
+    }
+  };
   // düz toprak dam: dışa hafif taşan döşeme, kenarı kalkık (ortası 8 cm çukur)
   const toprakDam = (p, cx, cz, alan, y, c) => {
     const s = 1 + 0.16 / Math.max(2, Math.sqrt(alan)), pd = olcekle(p, cx, cz, s);
@@ -390,6 +538,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
   };
 
   for (const b of girdi.binalar) {
+    yield;
     const { p, alan } = cokgenDuzelt(b.taban);
     if (p.length < 3 || alan < 8) continue;
     let cx = 0, cz = 0; for (const [x, z] of p) { cx += x; cz += z; } cx /= p.length; cz /= p.length;
@@ -501,6 +650,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
     else if (r1 < 0.8) { duvarC = C.griSiva; duvarD = D_SIVA; }
     else if (r1 < 0.92) { duvarC = C.briket; duvarD = D_BRIKET; }
     else { duvarC = C.toprakSiva; duvarD = D_SIVA; }
+    if (gercek) { const g = duvarC[0] * 0.3 + duvarC[1] * 0.5 + duvarC[2] * 0.2; duvarC = duvarD === D_TAS ? T(K2(duvarC, R('#8b7b69'), 0.3), 1.12) : duvarD === D_BRIKET ? T(K2(duvarC, R('#a49a8a'), 0.5), 1.08) : K2(duvarC, [g * 1.06, g, g * 0.9], 0.36); }
     const katY = ahir ? 2.4 : 2.75, ust = temelUst + kat * katY + (kat - 1) * 0.25;
     if (yMax - yMin > 0.3 || duvarD !== D_TAS) { duvarlar(p, alt, temelUst, T(C.temel, 0.92 + 0.15 * r4), D_TAS); duvarlar(p, temelUst, ust, duvarC, duvarD); }
     else duvarlar(p, alt, ust, duvarC, duvarD); // düz yerde taş ev: temel bandı gövdeyle aynı örgü
@@ -512,14 +662,16 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
     if (catiTur !== 'dam' && !rc) catiTur = 'dam';
     // kapı cephesi kısa eksenin hangi yanında (tek eğimli çatıda kapı yanı yüksek, arkaya iner)
     const kapiYan = rc ? (() => { const [ax, az] = p[kapiK], [bx, bz] = p[(kapiK + 1) % p.length]; return (-(bz - az)) * -rc.uz + (bx - ax) * rc.ux > 0 ? 1 : -1; })() : 1;
-    const sacC = b.catiRenk ? R(b.catiRenk) : r6 < 0.62 ? T(C.galvaniz, 0.9 + 0.15 * r4) : r6 < 0.76 ? C.sacMavi : r6 < 0.9 ? C.sacKirmizi : C.sacYesil;
+    let sacC = b.catiRenk ? R(b.catiRenk) : r6 < 0.62 ? T(C.galvaniz, 0.9 + 0.15 * r4) : r6 < 0.76 ? C.sacMavi : r6 < 0.9 ? C.sacKirmizi : C.sacYesil;
     let sirtY = ust + 0.3;
-    if (catiTur === 'besik') { const s = Math.min(1.8, 0.35 + rc.b * 0.16); besikCati(rc, ust, s, sacC, duvarC, duvarD); sirtY = ust + s; }
-    else if (catiTur === 'kirma') { const s = Math.min(2.0, 0.4 + rc.b * 0.22); kirmaCati(rc, ust, s, sacC); sirtY = ust + s; }
+    if (gercek && catiTur !== 'dam') { const g = sacC[0] * 0.3 + sacC[1] * 0.5 + sacC[2] * 0.2; sacC = T(K2(sacC, [g, g, g], 0.16), 0.92); if (sacC[0] > sacC[2] * 1.8) sacC = [sacC[0] * 0.95, sacC[1] * 1.12, sacC[2] * 0.6]; } // uydudan okunan çatı rengi oyunda fazla parlıyordu
+    if (catiTur === 'besik') { const s = Math.min(1.8, 0.35 + rc.b * 0.16); besikCati(rc, ust, s, sacC, duvarC, duvarD); sirtY = ust + s; if (gercek) inceCiz(() => sacakAlni(rc, ust, 0.35, sacC, false, s)); }
+    else if (catiTur === 'kirma') { const s = Math.min(2.0, 0.4 + rc.b * 0.22); kirmaCati(rc, ust, s, sacC); sirtY = ust + s; if (gercek) inceCiz(() => sacakAlni(rc, ust, 0.4, sacC, true, s)); }
     else if (catiTur === 'tek') { const s = Math.min(1.6, 0.3 + rc.b * 0.16); tekEgimCati(rc, ust, s, sacC, duvarC, duvarD, -kapiYan); sirtY = ust + s; }
     else toprakDam(p, cx, cz, alan, ust, b.cati === 'flat' && b.catiRenk ? R(b.catiRenk) : T(C.dam, 0.9 + 0.18 * r2));
+    if (gercek && !mobil && catiTur === 'dam' && (duvarD === D_TAS || duvarD === D_KERPIC)) inceCiz(() => mertekler(p, ust));
 
-    say('pencere');
+    say('pencere'); B.ince = gercek; // cam ve kapı kanadı dışındakiler ayrıntı
     let kapiS = null;
     for (let i = 0; i < p.length; i++) {
       const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length], L = Math.hypot(bx - ax, bz - az); if (L < 2.2) continue;
@@ -539,7 +691,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
           const w = ahir ? 1.1 : 0.5, kc = ahir ? C.kapiAhsap : r4 < 0.5 ? C.kapiAhsap : r4 < 0.8 ? C.kapiMetal : C.kapiMavi;
           if (!mobil) duvarUstu(ax, az, tx, tz, s - w - 0.08, s + w + 0.08, temelUst, temelUst + 2.08, 0.02, T(kc, 0.75));
           const kTur = ahir ? KAPI_TUR.ahir : kc === C.kapiAhsap ? KAPI_TUR.ahsap : kc === C.kapiMetal ? KAPI_TUR.metal : KAPI_TUR.mavi;
-          duvarUstu(ax, az, tx, tz, s - w, s + w, temelUst, temelUst + 2.0, 0.035, yerelRenk(kapiOlcuKodu(2 * w, 2.0)), D.KAPI + kTur);
+          B.ince = false; duvarUstu(ax, az, tx, tz, s - w, s + w, temelUst, temelUst + 2.0, 0.035, yerelRenk(kapiOlcuKodu(2 * w, 2.0)), D.KAPI + kTur); B.ince = gercek;
           kapiS = { ax, az, tx, tz, s };
           // taş basamaklar (taban yerden yüksekse)
           const nx = -tz, nz = tx, yk = yer(ax + tx * s + nx * 1.2, az + tz * s + nz * 1.2), fark = temelUst - yk;
@@ -560,6 +712,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
       }
     }
 
+    B.ince = false;
     say('dam_ayrinti');
     if (rc) {
       const vx = -rc.uz, vz = rc.ux;
@@ -570,14 +723,15 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
           let en = null, enZ = -Infinity;
           for (const [u, v] of [[-0.75, -0.75], [0.75, -0.75], [0.75, 0.75], [-0.75, 0.75], [0, 0.75], [0, -0.75]]) { const [x, z] = damNokta(u + q * 0.35 * (u < 0 ? 1 : -1), v); if (z > enZ) { enZ = z; en = [x, z]; } }
           const yy = catiTur === 'dam' ? ust + 0.22 : ust + (catiTur === 'tek' ? 0.6 : 0.1);
-          anten(en[0] + rc.ux * (q - 1) * 0.9, yy, en[1] + rc.uz * (q - 1) * 0.9, 0.42 + 0.14 * H(cx, cz, 30 + q), (H(cz, cx, 31) - 0.5) * 0.5);
+          inceCiz(() => anten(en[0] + rc.ux * (q - 1) * 0.9, yy, en[1] + rc.uz * (q - 1) * 0.9, 0.42 + 0.14 * H(cx, cz, 30 + q), (H(cz, cx, 31) - 0.5) * 0.5));
         }
       }
       if (!ahir && r4 > (mobil ? 0.65 : 0.42)) { const [x, z] = damNokta(0.45 * (r5 < 0.5 ? 1 : -1), catiTur === 'dam' ? 0.3 : 0); baca(x, catiTur === 'dam' ? ust + 0.22 : sirtY - 0.15, z, rc.ux, rc.uz, duvarD === D_TAS ? duvarC : C.baca, duvarD === D_TAS ? D_TAS : D_SIVA); }
-      if (!ahir && !mobil && r6 > 0.62) { const [x, z] = damNokta(-0.5 * (r5 < 0.5 ? 1 : -1), catiTur === 'dam' ? -0.35 : -0.5); soba(x, catiTur === 'dam' ? ust + 0.22 : ust + 0.3, z, rc.ux, rc.uz); }
+      if (!ahir && !mobil && r6 > 0.62) { const [x, z] = damNokta(-0.5 * (r5 < 0.5 ? 1 : -1), catiTur === 'dam' ? -0.35 : -0.5); inceCiz(() => soba(x, catiTur === 'dam' ? ust + 0.22 : ust + 0.3, z, rc.ux, rc.uz)); }
       if (catiTur === 'dam') { // damda ot, tezek ya da branda
         const yy = ust + 0.2, dr = H(cx, cz, 17);
-        if (ahir ? dr < 0.6 : dr < 0.16) { const [x, z] = damNokta(0.15, 0.05); torna(x, yy, z, [[Math.min(rc.b * 0.7, 1.9), 0], [Math.min(rc.b * 0.66, 1.8), 0.5], [Math.min(rc.b * 0.45, 1.3), 1.0], [0, 1.35]], mobil ? 6 : 8, T(C.ot, 0.9 + 0.2 * dr), D_OT); }
+        if (gercek && (ahir ? dr < 0.5 : dr < 0.12)) { const [x, z] = damNokta(0.15, 0.05); otKume(x, yy, z, Math.min(rc.a * 0.6, 2.6), Math.min(rc.b * 0.62, 1.7), rc.ux, rc.uz, 1.25, dr < 0.05 ? K2(C.brandaMavi, C.griSiva, 0.2) : null); }
+        else if (ahir ? dr < 0.6 : dr < 0.16) { const [x, z] = damNokta(0.15, 0.05); torna(x, yy, z, [[Math.min(rc.b * 0.7, 1.9), 0], [Math.min(rc.b * 0.66, 1.8), 0.5], [Math.min(rc.b * 0.45, 1.3), 1.0], [0, 1.35]], mobil ? 6 : 8, T(C.ot, 0.9 + 0.2 * dr), D_OT); }
         else if (!ahir && dr < 0.24) { const [x, z] = damNokta(-0.2, 0.1); kutu(x, z, rc.ux, rc.uz, Math.min(1.6, rc.a * 0.4), Math.min(0.8, rc.b * 0.4), yy, yy + 0.9, C.tezek2, D_TEZEK); }
         else if (!ahir && dr < 0.32) { const [x, z] = damNokta(0.25, -0.15); kutu(x, z, rc.ux, rc.uz, Math.min(1.1, rc.a * 0.35), Math.min(0.7, rc.b * 0.4), yy, yy + 0.55, dr < 0.28 ? C.brandaMavi : C.brandaTuruncu, D_BRANDA); }
       }
@@ -596,7 +750,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
       for (let i = 0; i < 4; i++) {
         const [ax, az] = K4[i], [bx, bz] = K4[(i + 1) % 4], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 1.5)), tx = (bx - ax) / L, tz = (bz - az) / L;
         let bas = null;
-        const bitir = (son) => { if (bas === null) return; const s0 = bas; bas = null; if (son - s0 < 1.4) return; kuruDuvar(ax + tx * s0, az + tz * s0, ax + tx * son, az + tz * son, 1.15, 0.5); };
+        const bitir = (son) => { if (bas === null) return; const s0 = bas; bas = null; if (son - s0 < 1.4) return; evDuvari(ax + tx * s0, az + tz * s0, ax + tx * son, az + tz * son, [p], 7, 1.4); };
         for (let q = 0; q <= n; q++) {
           const s = (L * q) / n, x = ax + tx * s, z = az + tz * s, kapi = i === kapiA && Math.abs(s - L / 2) < 1.6;
           const engel = kapi || yolMu(x, z) || binaMi(x, z) || Math.abs(yer(x, z) - yer(x + tx * 1.5, z + tz * 1.5)) > 1.1;
@@ -684,11 +838,13 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
   }
 
   say('diger');
-  // ---- OSM taş duvarları ----
-  for (const c of girdi.duvar ?? []) for (let i = 1; i < c.length; i++) kuruDuvar(c[i - 1][0], c[i - 1][1], c[i][0], c[i][1], 1.15, 0.5);
+  // ---- haritadan ve uydudan gelen taş duvarlar: yalnız bir eve ait olanlar ----
+  const evTabanlari = girdi.binalar.map((b) => b.taban).filter((p) => p?.length > 2);
+  for (const c of girdi.duvar ?? []) for (let i = 1; i < c.length; i++, yield) evDuvari(c[i - 1][0], c[i - 1][1], c[i][0], c[i][1], evTabanlari, 5, 6);
 
   // ---- mezarlıklar: alçak taş duvar (girişte boşluk), sıralı mezar taşları ----
   for (const q0 of girdi.mezarlik ?? []) {
+    yield;
     const { p: q } = cokgenDuzelt(q0); if (q.length < 3) continue;
     let giris = 0, enD = Infinity;
     for (let i = 0; i < q.length; i++) { const mx = (q[i][0] + q[(i + 1) % q.length][0]) / 2, mz = (q[i][1] + q[(i + 1) % q.length][1]) / 2, d = Math.hypot(mx - girdi.x, mz - girdi.z); if (d < enD) { enD = d; giris = i; } }
@@ -766,14 +922,37 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
 
   // ---- ağlar ----
   const grup = new THREE.Group(); grup.name = 'koy_yapilari';
-  let mesh = null;
-  if (B.n) { mesh = new THREE.Mesh(B.geometri(), malzeme()); mesh.castShadow = !mobil; mesh.receiveShadow = true; mesh.name = 'koy_yapilari_ag'; grup.add(mesh); }
+  const agParca = [];
+  yield;
+  if (B.n) for (const g of gercek ? yield* B.bolgeler(mobil ? 220 : 150) : [B.geometri()]) { const mesh = new THREE.Mesh(g, malzeme(gercek)); mesh.castShadow = !mobil; mesh.receiveShadow = true; mesh.name = 'koy_yapilari_ag'; grup.add(mesh); agParca.push(mesh); }
+  B.P = B.N = B.C = B.D = B.I = B.F = null; // kurulum dizileri bırakılır (aşağıdaki işlevler B'yi canlı tutuyor, köy başına onlarca MB kalıyordu)
+  // ince ayrıntı (taş örgü, pencere sövesi, mertek, çanak...) yalnız yakındaki bölgelerde; uzakta ana biçim ve sade duvar gövdesi
+  const AYRINTI = mobil ? 150 : 300;
+  const ayrintiAyarla = (x, z) => { for (const m of agParca) { const g = m.geometry, s = g.boundingSphere; if (g.userData.ana !== undefined) g.drawRange.count = Math.hypot(s.center.x - x, s.center.z - z) - s.radius > AYRINTI ? g.userData.ana : Infinity; } };
+  ayrintiAyarla(1e9, 1e9);
   const bayrakAglari = [];
   for (const [x, y, z] of bayraklar) {
     const g = new THREE.PlaneGeometry(1.5, 1.0, mobil ? 1 : 6, 1).translate(0.75, 0, 0), m = new THREE.Mesh(g, bayrakMalzeme());
     m.position.set(x + 0.04, y - 0.5, z); m.rotation.y = H(x, z, 111) * 6.28; m.userData.taban = g.attributes.position.array.slice();
     grup.add(m); bayrakAglari.push(m);
   }
+  // duvar taşları: yalnız kameranın çevresinde çizilir (10 m'de bir yenilenir)
+  let tasAg = null, tasX = Infinity, tasZ = Infinity;
+  const TAS_R = mobil ? 32 : 75, TAS_N = mobil ? 420 : 3200, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
+  if (gercek && taslar.length) {
+    tasAg = new THREE.InstancedMesh(tasGeometrisi(0), malzeme(true), Math.min(TAS_N, taslar.length)); tasAg.count = 0; tasAg.name = 'koy_duvar_tasi';
+    tasAg.setColorAt(0, _c.setScalar(1)); tasAg.frustumCulled = false; tasAg.receiveShadow = true; tasAg.castShadow = !mobil; grup.add(tasAg);
+  }
+  const taslariKur = (x, z) => {
+    if (!tasAg || Math.hypot(x - tasX, z - tasZ) < 10) return;
+    tasX = x; tasZ = z; let yakin = taslar.filter((t) => Math.abs(t[0] - x) < TAS_R && Math.abs(t[2] - z) < TAS_R && Math.hypot(t[0] - x, t[2] - z) < TAS_R);
+    if (yakin.length > tasAg.instanceMatrix.count) yakin = yakin.map((t) => [Math.hypot(t[0] - x, t[2] - z), t]).sort((a, b) => a[0] - b[0]).slice(0, tasAg.instanceMatrix.count).map((q) => q[1]);
+    yakin.forEach(([tx, ty, tz, r, ton], i) => {
+      const a = H(tx, tz, 85), b = H(tz, tx, 86); _q.setFromEuler(_e.set((a - 0.5) * 0.9, b * 6.28, (b - 0.5) * 0.9));
+      tasAg.setMatrixAt(i, _m.compose(_p.set(tx, ty, tz), _q, _s.set(r * (0.95 + 0.7 * a), r * (0.7 + 0.4 * b), r))); tasAg.setColorAt(i, _c.setRGB(AVLU[0] * ton, AVLU[1] * ton, AVLU[2] * ton));
+    });
+    tasAg.count = yakin.length; tasAg.instanceMatrix.needsUpdate = true; tasAg.instanceColor.needsUpdate = true;
+  };
   const sure = performance.now() - t0;
   say(null);
   if (girdi.ad) console.info(`köy yapıları: ${girdi.ad} · ${girdi.binalar.length} bina · ${Math.round(B.ni / 3000)}k üçgen · ${Math.round(sure)} ms · ${JSON.stringify(Object.fromEntries(Object.entries(dagilim).map(([k, v]) => [k, Math.round(v / 1000)])))}`);
@@ -783,7 +962,9 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
     grup,
     engeller,
     bilgi: grup.userData.bilgi,
-    guncelle(dt = 0.016) { // bayrak dalgalanması
+    yakinKur: taslariKur,
+    guncelle(dt = 0.016, kamera = null) { // duvar taşları, bayrak dalgalanması
+      if (kamera?.position) { taslariKur(kamera.position.x, kamera.position.z); ayrintiAyarla(kamera.position.x, kamera.position.z); }
       if (mobil || !bayrakAglari.length) return;
       zaman += dt;
       for (const m of bayrakAglari) {
@@ -792,7 +973,7 @@ export function koyYapilariKur(girdi, zemin, _THREE, secenek = {}) {
         P.needsUpdate = true;
       }
     },
-    dispose() { mesh?.geometry.dispose(); for (const m of bayrakAglari) m.geometry.dispose(); },
+    dispose() { for (const m of agParca) m.geometry.dispose(); if (tasAg) { tasAg.geometry.dispose(); tasAg.dispose(); } for (const m of bayrakAglari) m.geometry.dispose(); },
   };
 }
 
@@ -806,9 +987,14 @@ export async function koyYapilariIsit(renderer, sahne, kamera) {
   const g = new THREE.Group();
   const B = new Kurucu(64);
   B.yuz([[-1, 0, 0], [1, 0, 0], [1, 2, 0], [-1, 2, 0]], C.tas, D_TAS);
-  const m = new THREE.Mesh(B.geometri(), malzeme()); m.castShadow = true; m.receiveShadow = true;
+  const m = new THREE.Mesh(B.geometri(), malzeme(GERCEK_ACIK)); m.castShadow = true; m.receiveShadow = true;
   const f = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), bayrakMalzeme());
   g.add(m, f);
+  if (GERCEK_ACIK) { // gerçekçi görünümün iki sürümü de (ağ ve tek tek taşlar) önceden derlensin
+    const t = new THREE.InstancedMesh(tasGeometrisi(0), malzeme(true), 1);
+    t.setMatrixAt(0, new THREE.Matrix4()); t.setColorAt(0, new THREE.Color(1, 1, 1)); t.castShadow = t.receiveShadow = true; g.add(t);
+    await koyFotoYukle();
+  }
   g.position.set(kamera.position.x, kamera.position.y - 1000, kamera.position.z); // görünmeyen yerde (derleme yine yapılır)
   sahne.add(g);
   try { await renderer.compileAsync(sahne, kamera); } catch { /* eski tarayıcı: ilk çizimde derlenir */ }

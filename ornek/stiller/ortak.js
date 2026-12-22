@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { doku } from '../varlik.js';
 import { SEHIR_U, SEHIR_GLSL, SEHIR_BOYA } from '../sehir-zemin.js';
+import { GERCEK_U, GERCEK_GLSL } from '../koy-gercek.js';
 
 const cayirFoto = { value:null }, cayirHazir = { value:0 };
 let cayirIstek;
@@ -62,7 +63,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
     if (karFoto) { s.uniforms.tKarFoto = KAR_FOTO.renk; s.uniforms.uKarFotoVar = KAR_FOTO.var; }
     if (karNormal) s.uniforms.tKarFotoN = KAR_FOTO.normal;
     if (cayir) Object.assign(s.uniforms, SEHIR_U); // kasaba içi zemin (sehir-zemin.js)
-    if (cayir) { s.uniforms.tCayir = cayirFoto; s.uniforms.uCayir = cayirHazir; }
+    if (cayir) { s.uniforms.tCayir = cayirFoto; s.uniforms.uCayir = cayirHazir; s.uniforms.uGercekAlan = GERCEK_U; }
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vDk;\nvarying vec3 vDkN;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -80,7 +81,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         uniform float uHavaKar;
         uniform float uHavaZaman;
         ${cayir ? SEHIR_GLSL : ''}
-        ${cayir ? 'uniform sampler2D tCayir; uniform float uCayir;' : ''}
+        ${cayir ? 'uniform sampler2D tCayir; uniform float uCayir;\n' + GERCEK_GLSL : ''}
         ${karFoto ? 'uniform sampler2D tKarFoto; uniform float uKarFotoVar;' : ''}
         ${karNormal ? 'uniform sampler2D tKarFotoN;' : ''}
         ${karFoto ? KAR_RENK_GLSL : ''}
@@ -137,12 +138,21 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         }` : ''}
         ${sari ? `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.10, 1.03, 0.80), ${f(sari)} * smoothstep(0.35, 0.65, dkF(vDk.xz / ${f(sariOlcek)} + 3.3)));` : ''}
         ${cayir ? SEHIR_BOYA : ''}
-        ${cayir ? `// Yakında fotoğraf ayrıntısı, uzakta özgün uydu örtüsü.
+        ${cayir ? `// Gerçekçi köyün içi (koy-gercek.js): kum sarısı yerine kahverengi toprak, yer yer zeytin yeşili ve soluk kuru ot.
+        float koyG = gercekM(vDk.xz) * smoothstep(0.80, 0.95, vDkN.y), koyOt = 0.5;
+        if (koyG > 0.001) {
+          float kA = dkF(vDk.xz / 38.0 + 2.7), kB = dkF(vDk.xz / 9.0 + 6.1), kC = dkF(vDk.xz / 2.3 + 1.9);
+          koyOt = smoothstep(0.40, 0.58, kA * 0.55 + kB * 0.45);
+          vec3 toprakR = mix(vec3(0.225, 0.158, 0.105), vec3(0.315, 0.238, 0.165), kB), otR = mix(vec3(0.255, 0.228, 0.108), vec3(0.385, 0.318, 0.178), smoothstep(0.35, 0.62, kC));
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(toprakR, otR, koyOt) * (0.82 + 0.38 * kC), koyG * 0.72 * (1.0 - smoothstep(0.42, 0.7, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)))));
+        }
+        // Yakında fotoğraf ayrıntısı, uzakta özgün uydu örtüsü.
         float yakinOt = (1.-smoothstep(28.,106.,distance(cameraPosition,vDk))) * uCayir;
         yakinOt *= 1.0 - smoothstep(0.02, 0.30, uHavaKar);
         yakinOt *= 1.0 - sehirM;
         if(yakinOt>.001 && uHavaKar<.93){
           vec3 ot = texture2D(tCayir,vDk.xz*.17).rgb * vec3(1.1,.94,.71);
+          if (koyG > 0.001) { float otL = dot(ot, vec3(0.3, 0.59, 0.11)); ot = mix(ot, diffuseColor.rgb * (0.30 + 3.1 * otL), koyG * mix(0.95, 0.72, koyOt)); } // köyde dokunun yalnız ayrıntısı
           float oran = smoothstep(.71,.94,vDkN.y)*(1.-smoothstep(.38,.74,diffuseColor.g));
           diffuseColor.rgb=mix(diffuseColor.rgb,ot,oran*yakinOt*.72);
         }` : ''}
@@ -210,7 +220,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         if (dkTumsekK > 0.001) normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
     };
   }
-  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's2' : '') + (cayir ? 'ot2' : '');
+  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's2' : '') + (cayir ? 'ot4' : '');
   return m;
 }
 

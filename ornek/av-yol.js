@@ -109,7 +109,7 @@ export async function yolOrtuKur(sahne, zemin, { mobil = false, yolBul, R = mobi
         const satir = P.length / 3;
         const oran = dene && ici ? 1 : 0;
         for (const f of sutun) {
-          paylar.push(oran);
+          paylar.push(dene ? oran : 2); // 2: stabilize (toprak-yol.js: sıkışmış çakıl rengi, kesit düz)
           const o = f * yarim, px = x - tz * o, pz = z + tx * o, ban = Math.max(0, Math.min(1, (Math.abs(o) - kapW) / 1.3));
           const dy = oran ? oran * ornek.kabarti(px,pz,o) : 0;
           P.push(px, ici ? ustY(px, pz, pay, ban) + 0.08 - ban * 0.02 + dy : -1e4, pz);
