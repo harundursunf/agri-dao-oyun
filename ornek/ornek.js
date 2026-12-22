@@ -43,6 +43,7 @@ import { koylerKur } from './koyler.js';
 import { yolKenariGuncelle } from './yol-kenari.js';
 import { cayOcagiKur, cayOcagiGorevKur, CAY_OCAGI, CAY_ISTAHTASI } from './cay-ocagi.js';
 import { avmVeriHazirla, avmKur, AVM } from './avm.js';
+import { stadyumZeminDuzle, stadyumVeriHazirla, stadyumKur, STADYUM } from './stadyum.js';
 import { mahalleleriYukle, mahalleVeriHazirla } from './mahalle.js';
 import { sarayCevreVeriHazirla, sarayCevreKur, SARAY_CEVRE } from './saray-cevre.js';
 import { yolAgiKur } from './yol-agi.js';
@@ -206,6 +207,8 @@ async function basla() {
   if (sehir && P.get('mahalle') !== '0') { const m = mahalleVeriHazirla(sehir, duzen, await mahalleSoz); if (m.eklenen) console.log('mahalle çizimi', m); }
   // Doğubayazıt AVM (avm.js): yerindeki dolgu binalar silinir, tabanı çarpışma dizinine ve haritaya girer; yapı yaklaşınca kurulur
   if (sehir) avmVeriHazirla(sehir, duzen);
+  // ilçe stadı (stadyum.js): sahanın altı düzleştirilir, tribün tabanı çarpışma dizinine girer; yapı yaklaşınca kurulur
+  const yakinH = new Float32Array(yakinB); if (sehir) { stadyumVeriHazirla(sehir); stadyumZeminDuzle(meta.yakin, yakinH); }
   // İshak Paşa Sarayı çevresi (saray-cevre.js): kafenin yerindeki dolgu binalar silinir; köşk, büfe ve gişe tabanları dizine girer
   if (sehir) sarayCevreVeriHazirla(sehir, duzen);
   { const b = await sarayAraziSoz; if (sehir && b) sehir.sarayArazi = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }
@@ -225,7 +228,7 @@ async function basla() {
   await Promise.race([Promise.all(['500 20px "Barlow SC"', '600 20px "Barlow SC"', '700 20px "Barlow SC"', '700 20px "Barlow C"'].map((f) => document.fonts?.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
   const ortu = yakinOrtu || uzakOrtu ? { yakin: yakinOrtu, uzak: uzakOrtu } : null;
   // arazi ağlarının hesabı Web Worker'da, yollar ve binalar kurulurken (sonuç aynı; ?arazisci=0 eski sıralı kurulum)
-  const dunyaGirdi = [meta, new Float32Array(yakinB), new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil, ortu, duzen, bolgeler, ekler, yerler }];
+  const dunyaGirdi = [meta, yakinH, new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil, ortu, duzen, bolgeler, ekler, yerler }];
   const d = P.get('arazisci') === '0' ? dunyaKur(...dunyaGirdi) : await dunyaKurIsciyle(...dunyaGirdi);
   for (const n of d.nesneler) sahne.add(n);
   // Hiç kıpırdamayan dünya (arazi, yol, bina, ağaç, elektrik, kaya, sokak donatısı, saray, yerler, tabelalar): matrisleri bir kez
@@ -595,7 +598,7 @@ async function basla() {
   ctx.kip.gec('arac');
 
   // Tembel (lazy) alt sistemler: açılış süresini <7 sn tutmak için bölgeye yaklaşınca / ilk kareden sonra kurulur
-  let binekKip = null, balonKip = null, santiyeKip = null, dogalYerler = null, cayOcagi = null, cayOcagiGorev = null, avm = null, sarayCevre = null;
+  let binekKip = null, balonKip = null, santiyeKip = null, dogalYerler = null, cayOcagi = null, cayOcagiGorev = null, avm = null, stadyum = null, sarayCevre = null;
   const cayUi = { bildir: (y) => oyunUi.bildir(y), basarimAc: (id) => oyunUi.basarimAc(id) }; // oyunUi aşağıda kurulur: yalnız çağrılınca okunur
   let yayalar = null, trafik = null, hayat = null;
   // Köyler (koyler.js): açılıştan sonra arka planda yüklenir; ızgara, yol, çamur, tabela ve yapılar kameraya göre gelir/gider
@@ -608,7 +611,7 @@ async function basla() {
   const UZAK_MENZIL = MOBIL ? 700 : 1500, _uzKure = new WeakMap(), _uzKutu = new THREE.Box3(), _uzS = new THREE.Sphere(), _uzV = new THREE.Vector3();
   const BINA_UZAK = MOBIL ? 4000 : 9000;
   const KOK_UZAK = MOBIL ? 3500 : 9000;
-  const KASABA_GRUP = new Set(['sokak', 'yerler', 'pasaj_girisleri', 'balon_alani', 'elektrik', 'gundelik_hayat', 'saray', 'avm', 'saray_cevre']); // kökteki durağan ağlar bu uzaklıktan (küre yüzeyinden) sonra çizilmez // bina parçaları (LOD) bu uzaklıktan sonra çizilmez (ekranda nokta kadar, her biri bir çizim)
+  const KASABA_GRUP = new Set(['sokak', 'yerler', 'pasaj_girisleri', 'balon_alani', 'elektrik', 'gundelik_hayat', 'saray', 'avm', 'stadyum', 'saray_cevre']); // kökteki durağan ağlar bu uzaklıktan (küre yüzeyinden) sonra çizilmez // bina parçaları (LOD) bu uzaklıktan sonra çizilmez (ekranda nokta kadar, her biri bir çizim)
   const uzakGizleGuncelle = () => {
     const kx = kamera.position.x, kz = kamera.position.z;
     for (const c of sahne.children) if (c.isLOD) c.visible = Math.hypot(c.position.x - kx, c.position.z - kz) - (c.userData.yaricap ?? 0) < BINA_UZAK; // yaricap: bina kümesi (sahne.js)
@@ -694,6 +697,9 @@ async function basla() {
     if (!avm && Math.hypot(px - AVM.x, pz - AVM.z) < (MOBIL ? 2000 : 3500)) { // Rıfkı Başkaya Cd.'deki Doğubayazıt AVM
       avm = avmKur(zemin, { maxAniso, mobil: MOBIL }); // gece ışıkları aşağıda, gün saatiyle
       sahne.add(avm.grup);
+    }
+    if (!stadyum && sehir && Math.hypot(px - STADYUM.x, pz - STADYUM.z) < (MOBIL ? 900 : 1800)) { // Ahmedi Hani'deki ilçe stadı ve kortlar
+      stadyum = stadyumKur(zemin, { mobil: MOBIL }); sahne.add(stadyum.grup);
     }
     if (!sarayCevre && Math.hypot(px - SARAY_CEVRE.x, pz - SARAY_CEVRE.z) < (MOBIL ? 1500 : 2500)) { // saray meydanı, yollar, Seyir Teras Kafe
       sarayCevre = sarayCevreKur(zemin, { maxAniso, mobil: MOBIL, yollar: sehir?.yollar ?? [] });
@@ -1458,7 +1464,7 @@ async function basla() {
       if (!fotoMod) zaman.guncelle(dt);
       ctx.isiklar.kare(); // sürülmeyen araçta farlar gece otomatik (arac-isiklari.js)
       isikHavuzu.guncelle(dt, kamera, zaman.gece);
-      avm?.guncelle(zaman.gece); // tabela, vitrin ve kule pencereleri (yalnız değişince)
+      stadyum?.guncelle(zaman.gece); avm?.guncelle(zaman.gece); // tabela, vitrin ve kule pencereleri (yalnız değişince)
       sarayCevre?.guncelle(zaman.gece); // fenerler ve kafe pencereleri
       d.gruplar.saray?.userData.guncelle?.(zaman.gece); // saray gece projektörü (saray.js)
     }

@@ -10,6 +10,7 @@ import { YolParcalar, YOL_TUR, kasabaYolTur } from './yol-malzeme.js';
 import { KaziAlani } from './kazi.js';
 import { SarayArazi, sarayAraziMalzemesi } from './saray-arazi.js';
 import { cevreBos } from './saray-cevre-veri.js';
+import { stadyumBos } from './stadyum.js';
 import { elektrikKur } from './elektrik.js';
 import { sehirZeminKur } from './sehir-zemin.js';
 import { levhaAtlasi } from './levha.js';
@@ -1045,7 +1046,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
   _sure('yerler');
   const dagDonati = dagKur(zemin, malzeme, PALET);
   _sure('dag');
-  const dizinBos = Object.assign(Object.create(dizin), { icinde: (x, z, ...r) => dizin.icinde(x, z, ...r) || cevreBos(x, z) }); // saray meydanı, kafe terası, türbe bahçesi: ağaç, kaya, ot yok
+  const dizinBos = Object.assign(Object.create(dizin), { icinde: (x, z, ...r) => dizin.icinde(x, z, ...r) || cevreBos(x, z) || stadyumBos(x, z) }); // saray meydanı, kafe terası, türbe bahçesi, stat ve kortlar: ağaç, kaya, ot yok
   const elektrik = elektrikKur(sehir.yollar, zemin, malzeme, { dizin, yd });
   const kayalik = kayalikKur(yakin, zemin, malzeme, { dizin: dizinBos, yd, sinir: AYAR.mobil ? 1000 : 2800 });
   const N = DAG_NOKTALAR, dagKaya = dagI ? dagKayaAlaniKur(zemin, malzeme, { kutu: [dagI.x0, dagI.z0, dagI.x0 + (dagI.nx - 1) * dagI.dx, dagI.z0 + (dagI.nz - 1) * dagI.dz], noktalar: Object.values(N), rota: [N.eli, N.kamp1, N.kamp2, N.kayak, N.zirveYakin, N.zirve], yaricap: AYAR.mobil ? 90 : 200 }) : null; // Ağrı Dağı bazalt blokları
