@@ -307,6 +307,17 @@ export function siklikSec(K, x, y, z, { ESIK, TAM }) {
     k.lod = l;
   }
 }
+// Çevrenin 200 m'lik kaba ağı kutunun içinde yalnız 30 m alçaltılmış (sahne.js): dar ve derin vadilerin (kuzeydeki yarık) dibinden sarı sarı çıkıyordu.
+// Kutunun içindeki köşeleri çevresindeki en alçak noktanın altına iner; kenardakiler, zemin.y ve veri değişmez. Döner: inen köşe sayısı
+export function kabaAlcalt(T) {
+  const U = T.zemin?.uzak, h = T.h; if (!U?.nx || !T.sahne) return 0; let P = null; T.sahne.traverse((o) => { const p = o.isMesh && !o.isInstancedMesh ? o.geometry?.attributes?.position : null; if (!P && p && p.count === U.nx * U.nz && Math.abs(p.getX(1) - U.x0 - U.dx) < 0.5 && Math.abs(p.getZ(U.nx) - U.z0 - U.dz) < 0.5) P = p; }); if (!P) return 0;
+  const A = P.array, i0 = Math.ceil((B.x0 + U.dx - U.x0) / U.dx), i1 = Math.floor((B.x1 - U.dx - U.x0) / U.dx), j0 = Math.ceil((B.z0 + U.dz - U.z0) / U.dz), j1 = Math.floor((B.z1 - U.dz - U.z0) / U.dz), ra = Math.ceil(U.dx / DX), rb = Math.ceil(U.dz / DZ); let n = 0;
+  for (let j = Math.max(0, j0); j <= Math.min(U.nz - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(U.nx - 1, i1); i++) {
+    const u = Math.round((U.x0 + i * U.dx - B.x0) / DX), v = Math.round((U.z0 + j * U.dz - B.z0) / DZ), k = (j * U.nx + i) * 3 + 1; let en = Infinity; for (let b = Math.max(0, v - rb); b <= Math.min(NZ - 1, v + rb); b++) for (let a = Math.max(0, u - ra); a <= Math.min(NX - 1, u + ra); a++) { const y = h[b * NX + a]; if (y < en) en = y; }
+    if (A[k] > en - 6) { A[k] = en - 6; n++; }
+  }
+  if (n) { P.addUpdateRange(j0 * U.nx * 3, (j1 - j0 + 1) * U.nx * 3); P.needsUpdate = true; } return n;
+}
 export const AG_AYAR = (mobil) => (mobil ? { ADIM: [1, 2, 8], ESIK: 0.0052, TAM: 520 } : { ADIM: [1, 2, 4, 8], ESIK: 0.0016, TAM: 1500 });
 
 function agKur(K, malz, ayar) {
@@ -350,7 +361,7 @@ export async function kur(T) {
   if (typeof document !== 'undefined') { // fotoğraflar ve gölgelendirici hazır olsun (eski sade dağ o ana dek görünür); gecikirse beklemeden sürer
     const c = T.ctx; await Promise.race([Promise.all([foto, c?.renderer?.compileAsync && c.kamera ? c.renderer.compileAsync(grup, c.kamera, T.sahne) : null]).catch(() => {}), new Promise((r) => setTimeout(r, 3500))]);
   }
-  T.kabaGizle?.(true); let gir = T.uzakAg?.material?.name === 'agridagi_uzak' ? 1 : null, birakti = false; // uzak görünüş zaten uydu renginde: belirme gerekmez
+  kabaAlcalt(T); T.kabaGizle?.(true); let gir = T.uzakAg?.material?.name === 'agridagi_uzak' ? 1 : null, birakti = false; // uzak görünüş zaten uydu renginde: belirme gerekmez
   const oku4 = (e) => (x, z) => { const u = kik(Math.round((x - B.x0) / DX), NX - 1), v = kik(Math.round((z - B.z0) / DZ), NZ - 1); return Y[(v * NX + u) * 4 + e] / 255; };
   return { grup, karolar: K, malzeme: malz, sec: (x, y, z) => siklikSec(K, x, y, z, ayar), yuzey: (m, s = {}) => agriYuzeyi(m, { mobil, ...s }), kar: oku4(3), tas: oku4(2), kayakHatti: kayak.hat, yukseklik: iz,
     guncelle(dt, d) {
