@@ -2,7 +2,7 @@
 // 16×16 karo, karo başına üç sıklık (40 / 80 / 160 m), hepsi tek çizim (BatchedMesh: görünmeyen karo çizilmez). Karo arası açıklığı etek kapatır,
 // KRATER kutusunun dört karosu T.parca.krater varsa hiç kurulmaz. Sıklık, ekrandaki sapma eşiği aşmayacak biçimde uzaklıktan seçilir.
 // Görünüm: genel 'arazi' malzemesi + dagYuzeyi. Renkler uydudan ölçülmüş yansımadır (ciktilar/tendurek/renk.txt; Sentinel-2, yaz sonu): lav ottan yalnız ~1,6 kat koyu.
-// Normal ve lav payı dokudan (tDagY) okunur: karo seyrekleşince ışık ve renk değişmez. Kutunun kenarında 900 m'de genel arazi görünüşüne karışır.
+// Normal ve lav payı dokudan (tDagY) okunur: karo seyrekleşince ışık ve renk değişmez. Kutunun kenarında 1.500 m'de genel arazi görünüşüne karışır.
 import * as THREE from './lib/three.module.js';
 import { AYAR, karistir } from './sahne.js';
 import { doku } from './varlik.js';
@@ -70,7 +70,7 @@ export function dagYuzeyi(m, { mobil = false, merkez = MERKEZ, normalDoku = true
       vec3 dagOku(sampler2D t, vec2 uv, float i, float w) { vec2 dx = dFdx(uv), dy = dFdy(uv); return mix(textureGrad(t, uv + dagKayma(i), dx, dy).rgb, textureGrad(t, uv + dagKayma(i + 1.0), dx, dy).rgb, w); }`)
       .replace('float dkT = 1.0;', () => `dagD = texture2D(tDagY, ((vDk.xz - vec2(${f(B.x0)}, ${f(B.z0)})) / ${f(D)} + 0.5) / ${f(N)}); dagPx = length(fwidth(vDagP));
         ${normalDoku ? 'dkNw.xz = dagD.xy * 2.0 - 1.0039; dkNw.y = sqrt(max(0.04, 1.0 - dot(dkNw.xz, dkNw.xz)));' : 'dkNw = normalize(vDkN);'}
-        dagM = ${kenar ? `smoothstep(40.0, 900.0, min(min(vDk.x - (${f(B.x0)}), (${f(x1)}) - vDk.x), min(vDk.z - (${f(B.z0)}), (${f(z1)}) - vDk.z)))` : '1.0'} * uDagGir;
+        ${kenar ? `float dagK = min(min(vDk.x - (${f(B.x0)}), (${f(x1)}) - vDk.x), min(vDk.z - (${f(B.z0)}), (${f(z1)}) - vDk.z)); dagM = smoothstep(60.0, 1500.0, dagK + (dkN(vDk.xz / 330.0) - 0.5) * 800.0 * smoothstep(0.0, 800.0, dagK))` : 'dagM = 1.0'}; dagM *= uDagGir;
         float dkT = 1.0;`)
       .replace(/dkT \+= [^;]+;/g, (q) => 'if (dagM < 0.996) ' + q).replace(/diffuseColor\.rgb = mix\(diffuseColor\.rgb, diffuseColor\.rgb \* vec3\(1\.10, 1\.03, 0\.80\)/, (q) => 'if (dagM < 0.996) ' + q)
       .replace(/(float dkYuk = 0\.0, dkTumsekK = 0\.0;\s*)\{/, (q, a) => a + 'if (dagM < 0.996) {') // genel kaya lekeleri yalnız kenarda hesaplanır
@@ -98,7 +98,7 @@ export function dagYuzeyi(m, { mobil = false, merkez = MERKEZ, normalDoku = true
           zemin = mix(zemin, vec3(0.088, 0.074, 0.060), smoothstep(0.04, 0.34, lh) * 0.70); // koyu kül: pürüzsüz yamaç, blok yok
           ${cayir ? `if (dagPx < 0.8 && ot > 0.02 && uCayir > 0.5) { // kısa kuru ot: çayır fotoğrafının aydınlığı, tutam tutam açık uç ve koyu dip
             float lo = dot(dagOku(tCayir, ${uv(0)}.yx, ki + 3.0, kw), W) / 0.2451, nT = dkN(dp / 0.46 + 3.3) * 0.6 + dkN(dp / 1.15 + 7.1) * 0.4, oy = ot * (1.0 - smoothstep(0.03, 0.8, dagPx)) * (1.0 - 0.6 * smoothstep(1.24, 1.6, l1));
-            l1 = mix(l1, clamp(lo * lo * (0.72 + 0.34 * l1), 0.3, 2.0), oy * 0.8); zemin = mix(zemin, mix(zemin * 0.62, vec3(0.172, 0.148, 0.092), smoothstep(0.36, 0.66, nT)), oy * 0.50 * (1.0 - 0.7 * yes)); }` : ''}
+            l1 = mix(l1, clamp(lo * (0.45 + 0.55 * lo) * (0.72 + 0.34 * l1), 0.35, 1.38), oy * 0.8); zemin = mix(zemin, mix(zemin * 0.62, vec3(0.172, 0.148, 0.092), smoothstep(0.36, 0.66, nT)), oy * 0.50 * (1.0 - 0.7 * yes)); }` : ''}
           float tas = smoothstep(1.24, 1.62, l1) * y1 * (1.0 - 0.7 * ot); // serpilmiş bazalt taşı
           zemin *= mix(1.0, clamp(l1, 0.35, 1.8), 0.9) * mix(1.0, l2, 0.55) * mix(1.0, k3, 0.32); zemin = mix(zemin, vec3(0.098, 0.084, 0.071) * l1 * 0.80, tas * 0.75);
           // bazalt: kahverengi-gri, blok blok; çukurunda toprak, üstünde liken
@@ -116,7 +116,7 @@ export function dagYuzeyi(m, { mobil = false, merkez = MERKEZ, normalDoku = true
         }
         // Dinamik hava:`)
       .replace('diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);', (q) => 'dkKarM *= 1.0 - dagCikan;\n          ' + q)
-      .replace('#include <lights_physical_fragment>', (q) => q + '\n        { float dagP = 1.0 - 0.75 * dagM * (1.0 - uHavaIslak) * (1.0 - dkKarM); material.specularColor *= dagP; material.specularColorBlended *= dagP; } // pürüzlü kaya ve ot: çukurlar mavi gök yansıtmasın')
+      .replace('#include <lights_physical_fragment>', (q) => q + '\n        { float dagP = 1.0 - dagM * (0.75 - 0.27 * uHavaIslak) * (1.0 - dkKarM); material.specularColor *= dagP; material.specularColorBlended *= dagP; } // pürüzlü kaya ve ot: çukurlar mavi gök yansıtmasın')
       .replace('#include <normal_fragment_maps>', () => `#include <normal_fragment_maps>
         { vec3 dn = dkNw;
           ${mobil ? '' : `if (dagM > 0.004 && uDagFoto > 0.5) { // doku normalleri dünya ekseninde: x doğu, z güney
@@ -128,7 +128,7 @@ export function dagYuzeyi(m, { mobil = false, merkez = MERKEZ, normalDoku = true
     if (!tumsek) F = F.replace(/dkYuk = mix\(dkYuk, dagH[^\n]+/, () => '');
     s.fragmentShader = F;
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'dag2' + (mobil ? 'm' : '') + (normalDoku ? 'n' : '') + (kenar ? 'k' : ''); };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'dag3' + (mobil ? 'm' : '') + (normalDoku ? 'n' : '') + (kenar ? 'k' : ''); };
   return m;
 }
 
@@ -210,6 +210,10 @@ export async function kur(T) {
   const birim = (x, z) => { yerelBaslangic(x, z); const o = OT[Math.round(TARLA_U.mevsim.value)] ?? OT[1]; DAG_U.uDagOtA.value.fromArray(o[0]); DAG_U.uDagOtB.value.fromArray(o[1]); DAG_U.uDagYes.value = o[2]; };
   let gir = null, birakti = false; const grup = new THREE.Group(); grup.name = 'tendurek_arazi'; grup.add(ag);
   DAG_U.tDagY.value = tY; sec(TENDUREK.x, 3700, TENDUREK.z); birim(TENDUREK.x, TENDUREK.z); DAG_U.uDagGir.value = 0;
+  if (typeof document !== 'undefined') { // fotoğraflar ve gölgelendirici hazır olsun (kaba dağ o ana dek görünür kalır); gecikirse beklemeden sürer
+    const c = T.ctx, sure = (ms) => new Promise((r) => setTimeout(r, ms));
+    await Promise.race([Promise.all([fotoIstek, c?.renderer?.compileAsync && c.kamera ? c.renderer.compileAsync(grup, c.kamera, T.sahne) : null]).catch(() => {}), sure(3000)]);
+  }
   if (T.uzakAg) T.uzakAg.visible = false;
   return { grup, ag, karolar: K, sec,
     guncelle(dt, d) {
