@@ -56,7 +56,7 @@ export function navigasyonKur(ctx, { bildir = () => {} } = {}) {
   function hesapla() {
     if (!hedef) return false;
     const k = konum(); sonHesap = zaman;
-    const r = ctx.yolAgi?.rota(k.x, k.z, hedef.x, hedef.z);
+    const r = hedef.rota?.(k.x, k.z) ?? ctx.yolAgi?.rota(k.x, k.z, hedef.x, hedef.z);
     if (r) { rotaKur(r); return true; }
     rotaKur({ noktalar: [[k.x, k.z], [hedef.x, hedef.z]], uzunluk: Math.hypot(hedef.x - k.x, hedef.z - k.z) }); // yol yoksa kuş uçuşu
     return false;
@@ -123,7 +123,7 @@ export function navigasyonKur(ctx, { bildir = () => {} } = {}) {
   }
 
   function hedefAyarla(h) {
-    hedef = { x: h.x, z: h.z, ad: h.ad ?? 'İşaretli yer' }; varisMesaj = false;
+    hedef = { x: h.x, z: h.z, ad: h.ad ?? 'İşaretli yer', rota: h.rota ?? null }; varisMesaj = false; // rota: hedefin kendi güzergâhı (Tendürek patikaları)
     const k = konum();
     if (ctx.yolAgi && !ctx.yolAgi.ilceVar && Math.hypot(h.x - k.x, h.z - k.z) > 500) ctx.yolAgi.ilceYukle().then(() => { if (hedef) hesapla(); });
     hesapla();

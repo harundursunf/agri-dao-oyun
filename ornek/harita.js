@@ -10,9 +10,10 @@ import { DOGAL_NOKTALAR } from './dogal.js';
 import { GALERI, TAKSI_DURAGI } from './galeri.js';
 import { AV_BAYI } from './av-torba.js';
 import { CAY_OCAGI } from './cay-ocagi.js';
+import { NOKTALAR as TENDUREK_NOKTALAR } from './tendurek-yer.js';
 import { tema, temaAdi, temaSec, temaDinle, yukRenk, yolRenk, yolGen, kentCiz, mahalleCiz, mahalleListesi, mahalleBul } from './harita-tema.js';
 
-const HARITA_SINIR = { x0: -39500, x1: 27000, z0: -30000, z1: 15500 }; // bütün ilçe (köyler dahil)
+const HARITA_SINIR = { x0: -39500, x1: 27000, z0: -30000, z1: 24600 }; // bütün ilçe (köyler ve güneyde Tendürek Dağı dahil)
 
 export const HIZLI_DURAKLAR = [
   { id: 'carsi',         ad: 'Doğubayazıt Çarşısı',          x: -3950, z: -2880, yon: 0.9,  arac: true,  not: 'İlçe merkezi (~1.600 m)' },
@@ -29,6 +30,10 @@ export const HIZLI_DURAKLAR = [
   { id: 'cayocagi',      ad: CAY_OCAGI.ad,                   x: CAY_OCAGI.durak.x,            z: CAY_OCAGI.durak.z,            yon: CAY_OCAGI.durak.yon, arac: true, not: 'Iğdır yolu, Ağrı Dağı manzaralı çay ocağı (~1.650 m)' },
   // av sahası (av-saha.js AV_SAHASI: Yiğityatağı dağında, sırta çıkan toprak yolun kenarındaki açıklık; "Ava çık" ile av kipine)
   { id: 'av',            ad: 'Av Sahası',                    x: 10735, z: 11290, yon: -1.6, arac: true, av: true, not: 'Yiğityatağı dağı (~2.150 m) · geyik, tavşan (tüfek), keklik (çifte)' },
+  // Tendürek Dağı (tendurek-yer.js NOKTALAR); yükseklikler Copernicus verisinden, zirve MTA
+  { id: 'tendurekGol',    ...TENDUREK_NOKTALAR.gol,    not: 'Küçük Tendürek kraterinin kenarı, toprak yolun sonu (~3.280 m)' },
+  { id: 'tendurekKrater', ...TENDUREK_NOKTALAR.krater, not: 'Zirvedeki büyük kraterin kenarı (~3.460 m)' },
+  { id: 'tendurekZirve',  ...TENDUREK_NOKTALAR.zirve,  not: 'Ağrı–Van il sınırındaki yanardağ (~3.530 m)' },
 ];
 
 // OSM yer türleri → harita simgesi, kategori (katman) ve Türkçe tür adı
@@ -415,9 +420,9 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
       g.save(); g.strokeStyle = 'rgba(224, 92, 34, 0.85)'; g.lineWidth = 2.2; g.setLineDash([5, 4]); g.beginPath();
       [DAG_NOKTALAR.eli, DAG_NOKTALAR.kamp1, DAG_NOKTALAR.kamp2, DAG_NOKTALAR.zirve].forEach((p, i) => { const [px, py] = cevir(p.x, p.z); if (i) g.lineTo(px, py); else g.moveTo(px, py); });
       g.stroke(); g.restore();
-      for (const [etiket, n] of [['Büyük Ağrı (5.137 m)', DAG_NOKTALAR.zirve], ['Küçük Ağrı', DAG_NOKTALAR.kucukAgriZirve]]) {
+      for (const [etiket, n, dy = 0] of [['Büyük Ağrı (5.137 m)', DAG_NOKTALAR.zirve], ['Küçük Ağrı', DAG_NOKTALAR.kucukAgriZirve], ['Tendürek (3.533 m)', TENDUREK_NOKTALAR.zirve, 14]]) { // dy: ad, aynı yerdeki durak adının altına
         const [px, py] = cevir(n.x, n.z); g.fillStyle = T.yazi; g.beginPath(); g.moveTo(px, py - 6); g.lineTo(px + 5, py + 4); g.lineTo(px - 5, py + 4); g.closePath(); g.fill();
-        g.font = '600 11px Barlow SC, system-ui, sans-serif'; g.fillText(etiket, px + 8, py + 4);
+        g.font = '600 11px Barlow SC, system-ui, sans-serif'; g.fillText(etiket, px + 8, py + 4 + dy);
       }
     }
     // yol tarifi rotası
