@@ -526,10 +526,10 @@ function tekerGeometrisi(mobil) {
       const A1 = q(pa, wa, 1, 0), A2 = q(pa, wa, -1, 0), A3 = q(pa, wa * 0.8, -1, -d), A4 = q(pa, wa * 0.8, 1, -d);
       const B1 = q(pb, wb, 1, 0), B2 = q(pb, wb, -1, 0), B3 = q(pb, wb * 0.8, -1, -d), B4 = q(pb, wb * 0.8, 1, -d);
       y.ayar(KROM_R, M.JANT);
-      y.dortgen(A1, B1, B2, A2); // ön yüz (parlak)
+      y.dortgen(A2, B2, B1, A1); // ön yüz (parlak), dışa (+X) bakar
       y.ayar('#55585e', M.JANT_KOYU);
-      y.dortgen(A2, B2, B3, A3);
-      y.dortgen(A4, B4, B1, A1);
+      y.dortgen(A3, B3, B2, A2);
+      y.dortgen(A1, B1, B4, A4);
     };
     const wm = (w0 + w2) * 0.5;
     if (mobil) parca(r0, r2, x0, x2, w0, w2);
@@ -1212,7 +1212,7 @@ export function luksArabaOlustur(sec = {}, bilgi = null) {
     },
     arka: () => {
       const hv = KEMER[1];
-      arkaBolumKur(ic, { kesit, zB: Z_BOLME - 0.012, z1: -1.44, yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: 0.605 }, camArka: Z_CAM_ARKA, camX, zSira: -1.15, oturak: 0.06, hw: 0.56, hwSirt: 0.60, sirtBoy: 0.50, ayna: [Z_CAM_ON - 0.03, 0.20], bagajY: 0.52, rafBel: true },
+      arkaBolumKur(ic, { kesit, zB: Z_BOLME - 0.012, z1: -1.44, yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: 0.605 }, camArka: Z_CAM_ARKA, camX, zSira: -1.15, oturak: 0.06, hw: 0.56, hwSirt: 0.60, sirtBoy: 0.50, ayna: [Z_CAM_ON - 0.18, 0.20], bagajY: 0.52, rafBel: true },
         { ana: ESPRESSO, panel: KONYAK, panelMalz: [M.DERI], sus: CEVIZ_S, ortam: '#ffc78a', alt: HALI_R, kolcak: KONYAK, deri: true, koltuk: KONYAK, orta: KONYAK_KOYU, ortaMalz: DELIKLI, dikis: DIKIS, hali: HALI_R, basliklar: [0.36, -0.36] }, az);
     },
   });

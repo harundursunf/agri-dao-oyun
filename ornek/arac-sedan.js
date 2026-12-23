@@ -1278,7 +1278,7 @@ function sedanIcKur({ grup, korunan, ayr, ic, ayrM, lamba, sec, taksi, az, mobil
     },
     arka: () => {
       const hv = KEMER[1];
-      arkaBolumKur(ic, { kesit, zB: Z_BOLME - B_GEN, z1: -1.235, yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: X_IC + 0.005 }, camArka: Z_CAM_ARKA, camX, zSira: -0.95, hw: 0.545, hwSirt: 0.60, sirtBoy: 0.53, ayna: [Z_CAM_ON - 0.03, Z_YELKEN + 0.01], bagajY: 0.45 },
+      arkaBolumKur(ic, { kesit, zB: Z_BOLME - B_GEN, z1: -1.235, yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: X_IC + 0.005 }, camArka: Z_CAM_ARKA, camX, zSira: -0.95, hw: 0.545, hwSirt: 0.60, sirtBoy: 0.53, ayna: [Z_CAM_ON - 0.15, Z_YELKEN + 0.01], bagajY: 0.45 },
         { ana: P.torpUst, panel: P.kapiKumas, sus: SUS, ortam: null, alt: P.hali, kolcak: P.kapiKoyu, koltuk: P.koltukKenar, orta: P.koltuk, ortaMalz: DOKUMA, dikis: P.dikis, hali: P.hali, basliklar: taksi ? [0.36, -0.36] : [] }, az);
     },
   });

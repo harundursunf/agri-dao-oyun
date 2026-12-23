@@ -184,11 +184,11 @@ function tekerYigini(L) {
         const A1 = q(pa, ta, wa, 1, 0), A2 = q(pa, ta, wa, -1, 0), A3 = q(pa, ta, wa * 0.8, -1, -d), A4 = q(pa, ta, wa * 0.8, 1, -d);
         const B1 = q(pb, tb, wb, 1, 0), B2 = q(pb, tb, wb, -1, 0), B3 = q(pb, tb, wb * 0.8, -1, -d), B4 = q(pb, tb, wb * 0.8, 1, -d);
         y.ayar(L === 0 ? '#8a8f96' : JANT_YUZ, M.JANT);
-        y.dortgen(A1, B1, B2, A2);
+        y.dortgen(A2, B2, B1, A1); // yüz dışa (+X) bakar
         if (L > 0) {
           y.ayar(JANT_R, M.JANT_KOYU);
-          y.dortgen(A2, B2, B3, A3);
-          y.dortgen(A4, B4, B1, A1);
+          y.dortgen(A3, B3, B2, A2);
+          y.dortgen(A1, B1, B4, A4);
         }
       };
       const g = L === 0 ? 0.034 : 0.024;
@@ -1064,7 +1064,7 @@ export function sportifOlustur(sec = {}, bilgi = null) {
     },
     arka: () => {
       const hv = KEMER[1];
-      arkaBolumKur(ic, { kesit, zB: BOLMELER[0].z - BOLMELER[0].w / 2, z1: zm(-1.40), yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: 0.585 }, camArka: Z_CAM_ARKA, camX, zSira: zm(-1.12), hw: 0.56, hwSirt: 0.585, ayna: [Z_CAM_ON - 0.03, zm(0.58) - 0.06], bagajY: 0.38 },
+      arkaBolumKur(ic, { kesit, zB: BOLMELER[0].z - BOLMELER[0].w / 2, z1: zm(-1.40), yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: 0.585 }, camArka: Z_CAM_ARKA, camX, zSira: zm(-1.12), hw: 0.56, hwSirt: 0.585, ayna: [Z_CAM_ON - 0.18, zm(0.58) - 0.06], bagajY: 0.38 },
         { ana: TORP, panel: KUMAS_R, sus: FIRCA, ortam: '#ff3326', alt: PLASTIK_R, kolcak: '#1b1c20', koltuk: '#1d1c1d', orta: '#3d3c3e', ortaMalz: DOKUMA, dikis: '#c0141d', hali: HALI_R }, az);
     },
   });
