@@ -10,7 +10,7 @@ const Y = {
   celik: yuzey('#767a80', 0.42, 0.8, 0.3), palet: yuzey('#4c4b4a', 0.55, 0.65, 0.62), asinmis: yuzey('#a8abb0', 0.3, 0.95, 0.12), krom: yuzey('#e3e7ec', 0.13, 1, 0.02),
   lastik: yuzey('#1b1b1d', 0.93, 0, 0.42), jant: yuzey('#c9ccd0', 0.36, 0.35, 0.34), turuncu: yuzey('#cf5a14', 0.34, 0, 0.26), koltuk: yuzey('#222428', 0.92, 0, 0.05), ic: yuzey('#3b3e43', 0.8, 0, 0.05),
   lamba: yuzey('#fff3cf', 0.2, 0, 0, 1), stop: yuzey('#c4241a', 0.3, 0, 0, 1), tepe: yuzey('#ff8a12', 0.3, 0, 0, 1), sinyal: yuzey('#ff9d2a', 0.3, 0, 0), ekran: yuzey('#2f8aa0', 0.3, 0, 0, 1),
-  beyaz: yuzey('#e6e3da', 0.5, 0, 0.2), kirmizi: yuzey('#c2281d', 0.5, 0, 0.2), ayna: yuzey('#aeb8c2', 0.06, 1, 0),
+  kova: yuzey('#55585d', 0.5, 0.35, 0.5), beyaz: yuzey('#e6e3da', 0.5, 0, 0.2), kirmizi: yuzey('#c2281d', 0.5, 0, 0.2), ayna: yuzey('#aeb8c2', 0.06, 1, 0),
 };
 const malz = (tur, renk, ek) => (AYAR.malzeme ? AYAR.malzeme(tur, { color: renk, ...ek }, THREE) : new THREE.MeshLambertMaterial({ color: renk }));
 const PI = Math.PI;
@@ -98,8 +98,8 @@ function paletKur(o, kok, kemikler, sx, { uzunluk, yukseklik, en, makara = 7, ta
 
 // Toprak yığını: bozuk yüzeyli kümbet (kova ve bıçak önü)
 function toprakYigini(renk, rx, ry, rz, tohum) {
-  const g = new THREE.IcosahedronGeometry(1, 4), p = g.attributes.position, v = new THREE.Vector3();
-  const n = (a, b, c) => Math.sin(a * 5.1 + tohum) * Math.sin(b * 6.3 + tohum * 2) * Math.sin(c * 5.7 + tohum * 3) * 0.16 + Math.sin(a * 13 + b * 11 + tohum) * Math.sin(c * 14 - b * 9) * 0.07;
+  const g = new THREE.SphereGeometry(1, AYAR.mobil ? 20 : 34, AYAR.mobil ? 12 : 20), p = g.attributes.position, v = new THREE.Vector3();
+  const n = (a, b, c) => Math.sin(a * 5.1 + tohum) * Math.sin(b * 6.3 + tohum * 2) * Math.sin(c * 5.7 + tohum * 3) * 0.2 + Math.sin(a * 13 + b * 11 + tohum) * Math.sin(c * 14 - b * 9) * 0.09 + Math.sin(a * 27 - c * 23 + tohum) * Math.sin(b * 25 + a * 19) * 0.045;
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const k = 1 + n(v.x, v.y, v.z); p.setXYZ(i, v.x * k * rx, v.y * k * ry, v.z * k * rz); }
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, malz('arazi', renk, { roughness: 0.95 })); m.castShadow = m.receiveShadow = true;
@@ -183,7 +183,7 @@ export function kepceOlustur() {
   for (const s of [1, -1]) {
     o.profil(Y.sari, yuvar([[3.7, 1.86], [4.35, 1.88], [4.68, 1.88, 0.18], [4.88, 2.0, 0.14], [4.88, 2.2, 0.14], [4.68, 2.3, 0.18], [4.3, 2.3], [3.7, 2.28]], 0.08), 0.05, [s * 0.205, 0, 0], { pah: 0.01 }); // uç yanakları
     o.torna(Y.sari, [[0, 0], [0, 0.16], [0.06, 0.13], [0.06, 0]], 16, [s > 0 ? 0.225 : -0.285, 0, 0]);
-    o.torna(Y.celik, [[0, 0], [0, 0.1], [0.05, 0.1], [0.05, 0]], 14, [s > 0 ? 0.225 : -0.275, 0, 4.68]);
+    o.torna(Y.celik, [[0, 0], [0, 0.1], [0.05, 0.1], [0.05, 0]], 14, [s > 0 ? 0.225 : -0.275, 2.08, 4.68]);
     o.kutu(Y.sari, 0.02, 0.34, 0.52, [s * 0.226, 1.5, 2.22, 0.5], { pah: 0.006 });
     for (let i = 0; i < 2; i++) o.boru(Y.siyah, egri([[0.35, 0.72 + i * 0.05], [1.2, 1.5 + i * 0.05], [1.95, 2.09 + i * 0.05], [2.6, 2.34 + i * 0.04], [3.3, 2.45 + i * 0.04], [4.1, 2.44 + i * 0.03]], 2).map(([z, y]) => [s * (0.13 - i * 0.05), y, z]), 0.02, 6, 16);
   }
@@ -204,11 +204,11 @@ export function kepceOlustur() {
   // ---- kova (gerçek ters kepçe kovası: ağzı makineye bakar) ----
   o.kemik = KOVA;
   const sirt = egri([[0.12, -0.2], [0.24, 0.14], [0.36, 0.33], [0.58, 0.42], [0.82, 0.33], [0.98, 0.1], [1.0, -0.2], [0.92, -0.5], [0.8, -0.74]], 3);
-  o.profil(Y.koyu, serit(sirt, 0.035), 1.26, null, { pah: 0.008 });
+  o.profil(Y.kova, serit(sirt, 0.035), 1.26, null, { pah: 0.008 });
   for (const s of [1, -1]) {
-    o.profil(Y.koyu, sirt, 0.04, [s * 0.62, 0, 0], { pah: 0.008 });
+    o.profil(Y.kova, sirt, 0.04, [s * 0.62, 0, 0], { pah: 0.008 });
     o.profil(Y.palet, yuvar([[0.62, -0.62, 0.02], [0.84, -0.72, 0.02], [0.94, -0.44, 0.03], [0.8, -0.3, 0.03]], 0.03), 0.045, [s * 0.655, 0, 0], { pah: 0.01 }); // yan kesici
-    o.profil(Y.koyu, yuvar([[-0.13, -0.08, 0.09], [0.1, -0.26, 0.02], [0.3, 0.1, 0.02], [0.5, 0.38, 0.05], [0.24, 0.5, 0.1], [0.04, 0.47, 0.1], [-0.12, 0.12, 0.1]], 0.05), 0.05, [s * 0.2, 0, 0], { pah: 0.01 }); // kulaklar
+    o.profil(Y.kova, yuvar([[-0.13, -0.08, 0.09], [0.1, -0.26, 0.02], [0.3, 0.1, 0.02], [0.5, 0.38, 0.05], [0.24, 0.5, 0.1], [0.04, 0.47, 0.1], [-0.12, 0.12, 0.1]], 0.05), 0.05, [s * 0.2, 0, 0], { pah: 0.01 }); // kulaklar
     o.silindir(Y.celik, 0.085, 0.05, 12, [s * 0.25, 0, 0]); o.silindir(Y.celik, 0.075, 0.05, 12, [s * 0.25, 0.395, 0.144]);
   }
   o.profil(Y.palet, serit(egri([[0.98, 0.06], [1.02, -0.2], [0.94, -0.52]], 3), 0.05), 0.16, [0.36, 0, 0.012], { pah: 0.008 }); o.profil(Y.palet, serit(egri([[0.98, 0.06], [1.02, -0.2], [0.94, -0.52]], 3), 0.05), 0.16, [-0.36, 0, 0.012], { pah: 0.008 });
@@ -346,10 +346,10 @@ export function dozerOlustur() {
 
   const c = new Orgu(), CAM = Y.siyah;
   for (const s of [1, -1]) { c.kutu(CAM, 0.01, 0.98, 0.5, [s * 0.76, 2.37, -1.23]); c.profil(CAM, [[-0.9, 1.4], [-0.9, 2.86], [-0.22, 2.86], [-0.12, 1.72], [-0.18, 1.4]], 0.01, [s * 0.76, 0, 0], { pah: 0 }); }
-  c.kutu(CAM, 1.44, 1.16, 0.01, [0, 2.32, -0.05, -0.05]); c.kutu(CAM, 1.44, 1.0, 0.01, [0, 2.36, -1.59]);
+  c.kutu(CAM, 1.5, 1.2, 0.01, [0, 2.31, -0.05, -0.05]); c.kutu(CAM, 1.5, 1.06, 0.01, [0, 2.36, -1.59]);
   const cam = duzAg(c, 'cam', makineCam(), false); cam.renderOrder = 2; grup.add(cam);
   const operator = operatorKur({ eller: [[0.36, 0.33, 0.24], [-0.36, 0.33, 0.24]], ayak: 0.62, baret: '#e9e6dc' }); operator.position.set(0, 1.82, -1.03); grup.add(operator);
-  const toprak = toprakYigini('#725234', 1.75, 0.62, 0.62, 5); toprak.position.set(0, -0.12, 3.12); toprak.visible = false; bicakGrup.add(toprak);
+  const toprak = toprakYigini('#725234', 1.8, 0.6, 0.66, 5); toprak.position.set(0, -0.26, 3.08); toprak.visible = false; bicakGrup.add(toprak);
   const govde = govdeAgi(o, grup, kemikler, 'dozer_govde', [0, 1.5, 0.2, 4.6]);
   const bicakUcu = new THREE.Object3D(); bicakUcu.position.set(0, -0.38, 2.86); bicakGrup.add(bicakUcu);
   let bicakYuk = 0.26;
@@ -408,14 +408,20 @@ export function kamyonOlustur() {
     // ayna: iki kollu, geniş ve küçük cam
     tutamak(o, [[s * 1.16, 2.72, 3.14], [s * 1.42, 2.76, 3.3], [s * 1.42, 2.02, 3.3], [s * 1.18, 1.98, 3.3]], Y.siyah, 0.015); o.kutu(Y.siyah, 0.22, 0.44, 0.07, [s * 1.42, 2.44, 3.31], { pah: 0.025 }); o.kutu(Y.ayna, 0.185, 0.4, 0.006, [s * 1.42, 2.44, 3.272]); o.kutu(Y.siyah, 0.22, 0.2, 0.07, [s * 1.42, 2.1, 3.31], { pah: 0.025 }); o.kutu(Y.ayna, 0.185, 0.165, 0.006, [s * 1.42, 2.1, 3.272]);
     // ön çamurluk içi
-    o.profil(Y.siyah, serit(yayNokta(2.38, 0.62, 0.72, PI * 0.97, PI * 0.03, 10), 0.02), 0.42, [s * 1.0, 0, 0], { pah: 0 });
+    o.profil(Y.siyah, serit(yayNokta(2.38, 0.6, 0.7, PI * 0.96, PI * 0.04, 12), -0.05), 0.56, [s * 1.08, 0, 0], { pah: 0.01, yum: 0.6 });
   }
   // ön yüz: alt gövde, eğimli cam çerçevesi, ızgara, farlar, tampon
   o.kutu(Y.turuncu, KB - 0.12, 0.72, 0.07, [0, 1.67, 3.42], { pah: 0.02 }); o.kutu(Y.turuncu, KB - 0.12, 0.16, 0.07, [0, 2.86, 3.17, -0.26], { pah: 0.02 });
   for (const s of [1, -1]) o.alti(Y.turuncu, [[s * 1.05, 2.0, 3.34], [s * 1.17, 2.0, 3.34], [s * 1.05, 2.84, 3.12], [s * 1.17, 2.84, 3.12], [s * 1.05, 2.0, 3.44], [s * 1.17, 2.0, 3.42], [s * 1.05, 2.84, 3.22], [s * 1.17, 2.84, 3.2]], 0.018);
   izgara(o, 1.5, 0.42, 6, [0, 1.6, 3.455]); o.kutu(Y.siyah, 1.9, 0.07, 0.03, [0, 1.93, 3.46], { pah: 0.01 });
-  o.profil(Y.koyu, yuvar([[3.3, 0.66, 0.04], [3.56, 0.7, 0.06], [3.6, 1.0, 0.05], [3.52, 1.26, 0.05], [3.3, 1.28, 0.02]], 0.04), KB + 0.04, null, { pah: 0.04 });
-  for (const s of [1, -1]) { o.kutu(Y.siyah, 0.46, 0.22, 0.05, [s * 0.86, 1.12, 3.565, -0.12, s * 0.08, 0], { pah: 0.014 }); o.boylama(Y.lamba, 0.082, 0.03, 16, s * 0.75, 1.12, 3.585, { pah: 0.01 }); o.boylama(Y.lamba, 0.082, 0.03, 16, s * 0.93, 1.12, 3.58, { pah: 0.01 }); o.kutu(Y.sinyal, 0.07, 0.15, 0.03, [s * 1.05, 1.12, 3.57]); o.boylama(Y.lamba, 0.055, 0.03, 12, s * 0.6, 0.83, 3.585, { pah: 0.008 }); o.boru(Y.celik, [[s * 0.35, 0.82, 3.55], [s * 0.35, 0.82, 3.66], [s * 0.27, 0.82, 3.66], [s * 0.27, 0.82, 3.55]], 0.018, 6, 9, true); }
+  o.profil(Y.koyu, yuvar([[3.3, 0.66, 0.04], [3.56, 0.7, 0.06], [3.6, 1.0, 0.05], [3.52, 1.26, 0.05], [3.3, 1.28, 0.02]], 0.04), KB + 0.2, null, { pah: 0.04 });
+  for (const s of [1, -1]) {
+    o.yer([s * 0.86, 1.12, 3.585, -0.1, s * 0.1, 0], () => { // far kutusu
+      o.kutu(Y.siyah, 0.5, 0.23, 0.05, null, { pah: 0.014 });
+      for (const x of [-0.11, 0.07]) { o.torna(Y.krom, [[0, 0.094], [0.014, 0.094], [0.012, 0.08], [0.004, 0.07]], 18, [s * x, 0, 0.024, 0, -PI / 2, 0]); o.boylama(Y.lamba, 0.074, 0.016, 18, s * x, 0, 0.03, { pah: 0.006 }); }
+      o.kutu(Y.sinyal, 0.07, 0.17, 0.02, [s * 0.2, 0, 0.028], { pah: 0.006 });
+    });
+    o.boylama(Y.lamba, 0.055, 0.03, 12, s * 0.6, 0.83, 3.585, { pah: 0.008 }); o.boru(Y.celik, [[s * 0.35, 0.82, 3.55], [s * 0.35, 0.82, 3.66], [s * 0.27, 0.82, 3.66], [s * 0.27, 0.82, 3.55]], 0.018, 6, 9, true); }
   // tavan, arka duvar, siperlik, tepe lambaları
   o.profil(Y.turuncu, yuvar([[K0 + 0.02, 2.96, 0.02], [3.12, 2.96, 0.02], [3.0, 3.07, 0.08], [2.4, 3.12, 0.3], [1.6, 3.1, 0.12], [K0 + 0.04, 3.04, 0.05]], 0.05, 4), KB - 0.04, null, { pah: 0.05 });
   o.kutu(Y.turuncu, KB - 0.12, 1.9, 0.06, [0, 2.02, K0 + 0.03]); o.kutu(Y.siyah, KB - 0.3, 0.1, 0.24, [0, 2.93, 3.34, 0.35], { pah: 0.02, bic: (x, y, z) => (z > 0 ? [0, y * -0.035, 0] : null) });
@@ -500,7 +506,7 @@ export function kamyonOlustur() {
   return {
     grup, tekerler, damper, hedefHalka, operator, govde,
     get damperAci() { return damperAci; }, damperAyarla,
-    kabinGoz(h) { grup.updateWorldMatrix(true, false); return h.set(0.56, 2.68, 2.1).applyMatrix4(grup.matrixWorld); },
+    kabinGoz(h) { grup.updateWorldMatrix(true, false); return h.set(0.56, 2.6, 2.32).applyMatrix4(grup.matrixWorld); },
     yukOran(oran) { const k = Math.max(0, Math.min(1, oran)); kasaToplar.visible = k > 0.01; kasaToplar.count = Math.round(k * KTN); },
     kasaDunyaKonum(v = new THREE.Vector3()) { grup.updateMatrixWorld(true); return kasaMerkez.getWorldPosition(v); },
     arkaDokumKonum(v = new THREE.Vector3()) { grup.updateMatrixWorld(true); return arkaUcu.getWorldPosition(v); },
