@@ -181,6 +181,13 @@ function kiyiMalzemesi(U, karFoto, mobil) {
   m.customProgramCacheKey = () => anahtar + 'tendurekKiyi1' + (mobil ? 'm' : ''); return m;
 }
 
+function esyaMalzemesi(karFoto) {
+  const m = dokuEkle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, side: THREE.DoubleSide }), [[0.35, 0.16], [1.7, 0.12]], { karFoto }), eski = m.onBeforeCompile, anahtar = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => { eski(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);') // ot yaprağının arkası kararmasın
+    .replace('diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);', 'dkKarM *= 1.0 - 0.72 * step(vColor.b, vColor.r * 0.6);\n diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);'); }; // ot (mavisi az) karın içinden görünür
+  m.customProgramCacheKey = () => anahtar + 'tendurekGolEsya1'; return m;
+}
+
 export async function kur(T) {
   const { zemin, mobil, sahne } = T, y = (x, z) => zemin.y(x, z), nefes = () => new Promise((r) => setTimeout(r, 0)), grup = new THREE.Group(); grup.name = 'tendurek_gol';
   const yay = async (a) => { for (;;) { const r = a.next(); await nefes(); if (r.done) return r.value; } }, G = await yay(alanAdimlari(y, mobil ? 6 : 12)); // kareler arasında, adım adım
@@ -189,7 +196,7 @@ export async function kur(T) {
   let karFoto = false; try { const d = AYAR.malzeme?.('arazi', {}, THREE); karFoto = !!d?.customProgramCacheKey?.().includes('kf2'); d?.dispose(); } catch {} // kar rengi arazininkiyle aynı yoldan
   const U = { uYans: { value: 7 }, uK1: { value: new THREE.Vector2() }, uK2: { value: new THREE.Vector2() }, uK3: { value: new THREE.Vector2() }, uK4: { value: new THREE.Vector2() }, tDalga: { value: dalgaDokusu() }, tUfuk: { value: ufukTablosu(y, T.lav) }, tCakil: { value: bos }, tCakilN: { value: bos }, tOt: { value: bos }, uFoto: { value: 0 } };
   const ekle = (g, m, ad, sira) => { const o = new THREE.Mesh(g, m); o.name = 'tendurek_gol_' + ad; o.position.set(MX, GOL_SU, MZ); o.receiveShadow = true; o.renderOrder = sira; o.updateMatrixWorld(); grup.add(o); return o; };
-  const mKiyi = kiyiMalzemesi(U, karFoto, mobil), mSu = suMalzemesi(U, karFoto, mobil), mEsya = dokuEkle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, side: THREE.DoubleSide }), [[0.35, 0.16], [1.7, 0.12]], { karFoto });
+  const mKiyi = kiyiMalzemesi(U, karFoto, mobil), mSu = suMalzemesi(U, karFoto, mobil), mEsya = esyaMalzemesi(karFoto);
   const kiyi = ekle(gKiyi, mKiyi, 'kiyi', 1), su = ekle(gSu, mSu, 'su', 2), esya = ekle(gEsya, mEsya, 'esya', 0); esya.castShadow = !mobil;
   let silindi = false; const foto = Promise.all([doku('cakil_renk'), mobil ? null : doku('cakil_normal', { renk: false }), doku('cayir_renk')]).then(([a, b, c]) => { if (silindi || !a || !c || (!mobil && !b)) return; U.tCakil.value = a; U.tCakilN.value = b ?? bos; U.tOt.value = c; U.uFoto.value = 1; }).catch(() => {});
   await Promise.race([foto, new Promise((r) => setTimeout(r, 1500))]);
