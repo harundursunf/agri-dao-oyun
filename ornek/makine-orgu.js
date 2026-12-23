@@ -5,9 +5,10 @@
 // Etiket, gösterge, far camı: makine_etiket.webp (araclar/makine-doku.py), yerleri makine-etiket.js'te; Orgu.etiket çizer.
 // Eksenler: +Z ileri, +X sol, +Y yukarı. Birim metre.
 import * as THREE from './lib/three.module.js';
-import { AYAR } from './sahne.js';
-import { havaOrtamBagla } from './arac-ortam.js';
 import { ETIKET } from './makine-etiket.js';
+// Bu dosyayı kasaba (sokak-esya.js, hayat.js) da kullanır; sahne.js'i ve araba dosyalarını kendisi içe aktarmaz, yoksa içe aktarma
+// döngüsü kurulur (LAMBA hatası). Makineler için gerekenleri makine-parca.js bağlar.
+export const BAG = { ayar: { mobil: false }, ortam: null };
 
 const _r = new THREE.Color(), _P = new Float64Array(9), _N = new Float64Array(9);
 // Yüzey türleri (gölgelendirici ona göre eskitir)
@@ -303,13 +304,13 @@ function dokular() { // ilk makine kurulurken yüklenir; gelene kadar düz gri (
   const tek = (r, a) => { const t = new THREE.DataTexture(new Uint8Array([r, r, r, a]), 1, 1); t.needsUpdate = true; return t; };
   uIz.value = tek(110, 255); uEt.value = tek(60, 0);
   if (typeof document === 'undefined') return;
-  const y = new THREE.TextureLoader(), kok = new URL(AYAR.mobil ? './varlik/doku/512/' : './varlik/doku/', import.meta.url).href;
-  y.load(kok + 'makine_iz.jpg', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = AYAR.mobil ? 1 : 4; uIz.value = t; });
-  y.load(kok + 'makine_etiket.webp', (t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = AYAR.mobil ? 2 : 8; t.needsUpdate = true; uEt.value = t; });
+  const y = new THREE.TextureLoader(), kok = new URL(BAG.ayar.mobil ? './varlik/doku/512/' : './varlik/doku/', import.meta.url).href;
+  y.load(kok + 'makine_iz.jpg', (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = BAG.ayar.mobil ? 1 : 4; uIz.value = t; });
+  y.load(kok + 'makine_etiket.webp', (t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = BAG.ayar.mobil ? 2 : 8; t.needsUpdate = true; uEt.value = t; });
 }
 // Yansıyan gök yalnız bu ağların malzemelerine bağlanır; gece değeri lambalar için
 function ortam(ag, m, guc = 0.40, hava = 0.80) {
-  havaOrtamBagla(ag, [[m, guc, hava]], { mobil: !!AYAR.mobil });
+  BAG.ortam?.(ag, [[m, guc, hava]], { mobil: !!BAG.ayar.mobil });
   const f = ag.onBeforeRender;
   ag.onBeforeRender = function (r, s, ...x) { uGece.value = s?.userData?.hava?.gece ?? s?.userData?.gece ?? 0; f.call(this, r, s, ...x); };
   return ag;
@@ -319,7 +320,7 @@ const KOSE = `attribute vec4 aYz; attribute vec2 aEt; varying vec4 vYz; varying 
 export function makineBoya(ad = 'duz', hacim = null) {
   if (!hacim && malzemeler[ad]) return malzemeler[ad];
   dokular();
-  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 1, metalness: 1 }), sade = !!AYAR.mobil;
+  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 1, metalness: 1 }), sade = !!BAG.ayar.mobil;
   m.name = 'makine_boya_' + ad;
   m.userData.eskitildi = true; // eskitme.js bir daha eskitmesin
   m.onBeforeCompile = (s) => {

@@ -3,7 +3,9 @@
 // Yerleşim: parçalar kendi X-Y düzleminde durur, +Z dışarı bakar; t = [x, y, z, rx, ry, rz].
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
-import { Orgu, TUR, yuzey, yuvar, serit, egri, ortamAgi, makineBoya } from './makine-orgu.js';
+import { havaOrtamBagla } from './arac-ortam.js';
+import { Orgu, TUR, BAG, yuzey, yuvar, serit, egri, ortamAgi, makineBoya } from './makine-orgu.js';
+BAG.ayar = AYAR; BAG.ortam = havaOrtamBagla;
 
 const PI = Math.PI;
 export const Y = {
