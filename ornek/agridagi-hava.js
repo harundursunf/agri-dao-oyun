@@ -5,7 +5,7 @@
 // Işık eklemez, gök kubbesine ve sahne.fog'a dokunmaz: güneşi, sis rengini ve hava durumunu yalnız okur. Yağan kar kar.js'te, teker ve kayak tozu kar-tozu.js'te; burada yalnız rüzgârın yerden kaldırdığı kar var.
 import * as THREE from './lib/three.module.js';
 import { AGRIDAGI, AGRIDAGI_KUTU, gurultu, korunan, rastgele, smo } from './agridagi-yer.js';
-import { HAVA_U } from './stiller/ortak.js';
+import { HARITA_UFUK, HAVA_U } from './stiller/ortak.js';
 
 const M = { x: AGRIDAGI.x, z: AGRIDAGI.z }; // yerel koordinatın kökü (büyük sayıda hassasiyet kaybolmasın); y mutlak metre
 const RUZ = new THREE.Vector2(0.94, 0.34).normalize(); // rüzgâr batıdan doğuya (tendurek-buhar.js ile aynı yön)
@@ -134,6 +134,7 @@ void main() {
       if ((s.bekle -= dt) <= 0) { s.bekle = 1; s.hv = havaOku(ctx); }
       const V = s.hv, ogle = smo(10, 15, saat) * (1 - smo(18, 21, saat)), hedef = Math.min(0.95, 0.40 + 0.07 * ogle + 0.05 * V.kis + 0.42 * V.kapali + 0.09 * Math.sin(s.t / 173 + 0.6) + 0.05 * Math.sin(s.t / 61)); // açık havada seyrek; öğleden sonra biraz artar
       s.ortu = s.ortu === null ? hedef : s.ortu + (hedef - s.ortu) * Math.min(1, dk / 12); s.kapali += (V.kapali - s.kapali) * Math.min(1, s.t < 1 ? 1 : dk / 12);
+      { const a = (1 - smo(0.30, 0.55, s.kapali)) * (1 - Math.min(1, gece)); HARITA_UFUK.value.set(1 + 0.215 * a, 1 + 0.185 * a, 1 + 0.14 * a); } // veri kenarındaki pus açık günde gökle aynı renk (stiller/ortak.js)
       const hiz = 3 + 6 * V.ruzgar; U.uAkis.value.x += RUZ.x * hiz * dk; U.uAkis.value.y += RUZ.y * hiz * dk; U.uAkis.value.z += 0.9 * dk; // çok yavaş akar, akarken biçimi de değişir
       const gor = smo(SOL[0], SOL[1], uz); ag.visible = gor > 0.01; if (!ag.visible) return;
       const ya = 1 - smo(7000, 15000, uz); U.uGorun.value = gor; U.uInce.value = ya; if (!mobil) U.uAdim.value = 150 - 58 * ya; U.uOrtu.value = s.ortu; U.uAcik.value = 1 - smo(0.08, 0.5, s.kapali); U.uKam.value.set(x, k.y, z); isikYaz(U, sahne, ctx, gece, s.kapali);
