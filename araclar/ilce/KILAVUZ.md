@@ -100,6 +100,6 @@ Tanınan bir yapı (terminal, stadyum, alt geçit, kamu binası …) kendi dosya
 2. `ornek/giris.js` → ilçenin `acik: true` alanı ve yalnız emin olunan kısa `not`. Giriş metnini kullanıcı yazar.
 3. Dene: `node araclar/ilce-goruntu.mjs <ilçe> <etiket> x,z,y,hx,hz …`, `node araclar/ilce-gecis-dene.mjs menu|gidis|donus|harita|av`. İşler (taksi, taşıma, dolmuş, tahtalar): `node araclar/ilce-is-dene.mjs <ilçe> [tahta taksi tasima dolmus]`.
    Gece `SAAT=21`, kış `MEVSIM=kis` (ortam değişkeni; `EK` içindeki saat işlemez).
-   İşletme adları (`yerler.json`): `ilce-hazirla.mjs` market, banka, eczane gibi gerçek adları kendiliğinden genel ada çevirir (`ilce-isletme.mjs`); ilçe yapısının gece yanan lambaları için grubun `userData.lambalar` listesi (`[x, y, z]`) yeter, adını yama listesindeki `isik-havuzu.js` satırına ekle.
+   İşletme adları (`yerler.json`): `ilce-hazirla.mjs` market, banka, eczane gibi gerçek adları kendiliğinden genel ada çevirir (`ilce-isletme.mjs`); ilçe yapısının gece yanan lambaları için grubun `userData.lambalar` listesi (`[x, y, z]`) yeter, adını `ornek/isik-havuzu.js`'teki `ilceY` listesine ekle.
 
-Ortak dosyalara (ornek.js, sahne.js, …) girecek satırlar `araclar/ilce-yama.mjs` listesindedir; `ilce-sunucu.mjs` oyunu bu listeyle yamalanmış sunar, `--uygula` dosyalara yazar.
+İlçe seçimi 2026-12-23'te ortak dosyalara (ornek.js, sahne.js, …) işlendi. Yalnız Doğubayazıt'ta olan bir yer (dağ, saray, AVM gibi) eklerken `ornek/ilce.js`'teki `DOGU` ile koru: koordinatı öbür ilçelerde başka bir yere düşer.

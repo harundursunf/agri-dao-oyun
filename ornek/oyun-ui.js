@@ -1,7 +1,8 @@
 // Oyun arayüzü katmanı: Telefon (T), kurye yol gösterme (3B yön okları + parlayan hedef halkası +
 // dönüş bilgisi + teslimat fişi), pasaport damgaları, başarımlar, localStorage kayıt ve açılış menüsü.
+import { DOGU, ILCE, ILCE_AD, ILCE_GECIS, ilceyeGit } from './ilce.js';
 import * as THREE from './lib/three.module.js';
-import { ilceSecimCiz, girisGorulduMu, girisGoster, ILCE_VARSAYILAN } from './giris.js'; // ilçe seçimi (şematik harita) ve ilçenin hikâyeli girişi
+import { ilceSecimCiz, girisGorulduMu, girisGoster } from './giris.js'; // ilçe seçimi (şematik harita) ve ilçenin hikâyeli girişi
 import { DAG_NOKTALAR } from './dag.js';
 import { GOREV_LISTE } from './gorevler.js';
 import { KARAKTER_SECENEKLERI, karakterSecimi, karakterSecimiKaydet } from './glb-karakter.js';
@@ -76,7 +77,7 @@ export const HIZ_SECENEK = [['0', 'Durgun', 'Saat akmaz'], ['0.0166667', 'Gerçe
 export function baslangicOku() {
   let v = null; try { v = JSON.parse(localStorage.getItem(BASLANGIC_ANAHTAR) ?? 'null'); } catch {}
   const var_ = (L, k) => L.some((x) => x[0] === k);
-  return { saat: var_(SAAT_SECENEK, v?.saat) ? v.saat : '16', mevsim: var_(MEVSIM_SECENEK, v?.mevsim) ? v.mevsim : 'takvim', hiz: var_(HIZ_SECENEK, v?.hiz) ? v.hiz : '0.5', ilce: ILCE_VARSAYILAN }; // ilce: şimdilik tek açık ilçe
+  return { saat: var_(SAAT_SECENEK, v?.saat) ? v.saat : '16', mevsim: var_(MEVSIM_SECENEK, v?.mevsim) ? v.mevsim : 'takvim', hiz: var_(HIZ_SECENEK, v?.hiz) ? v.hiz : '0.5', ilce: ILCE }; // ilce: şu an yüklü olan (ilce.js)
 }
 export function baslangicYaz(sec) { try { localStorage.setItem(BASLANGIC_ANAHTAR, JSON.stringify(sec)); } catch {} }
 
@@ -632,6 +633,7 @@ export function oyunUiKur(ctx, {
   const menuSaat = () => { const s = zaman?.saat ?? 16; return `${String(Math.floor(s)).padStart(2, '0')}:${String(Math.floor((s % 1) * 60)).padStart(2, '0')}`; };
   function menuGoster() {
     if (!menuAcik || menuEl) return;
+    if (ILCE_GECIS?.tur === 'yol') { menuKapat({ ...baslangicOku(), saat: 'kayit' }); return; } // başka ilçeden arabayla gelindi: menüsüz devam
     menuEl = document.createElement('div');
     menuEl.id = 'acilisMenu';
     menuEl.innerHTML =
@@ -646,7 +648,7 @@ export function oyunUiKur(ctx, {
         '</div>' +
       '</div>' +
       '<div id="menuAltPanel"></div>' +
-      `<div id="menuAlt">Doğubayazıt<b>·</b>${menuSaat()}<b>·</b>${(isler.para ?? 0).toLocaleString('tr-TR')} ₺</div>` +
+      `<div id="menuAlt">${ILCE_AD}<b>·</b>${menuSaat()}<b>·</b>${(isler.para ?? 0).toLocaleString('tr-TR')} ₺</div>` +
       '<div id="menuSurum">Erken erişim</div>';
     document.body.appendChild(menuEl);
     menuEl.style.display = 'flex';
@@ -663,7 +665,7 @@ export function oyunUiKur(ctx, {
       if (navigator.webdriver) { menuKapat(); return; }
       secButon('menuBasla');
       const sec = baslangicOku();
-      if (!ilceSecildi) { ilceSecimCiz(altEl, sec, { devam: () => { ilceSecildi = true; baslaCiz(); } }); return; }
+      if (!ilceSecildi) { ilceSecimCiz(altEl, sec, { devam: () => { if (sec.ilce !== ILCE) { kaydet(); ilceyeGit(sec.ilce, { tur: 'menu' }); return; } ilceSecildi = true; baslaCiz(); } }); return; }
       const takvimAd = MEVSIM_SECENEK.find((m) => m[0] === varsayilanMevsim())?.[1] ?? '';
       const dugme = (grup, k, ad, alt) => `<button type="button" data-k="${k}" class="${sec[grup] === k ? 'etkin' : ''}">${ad}${alt ? `<small>${alt}</small>` : ''}</button>`;
       altEl.innerHTML =
@@ -713,10 +715,13 @@ export function oyunUiKur(ctx, {
       });
       $('avBasla')?.addEventListener('click', () => {
         try { localStorage.setItem('agrida_av_baslangic_v1', JSON.stringify(avSec)); } catch {}
+        if (!DOGU) { kaydet(); ilceyeGit('dogubayazit', { tur: 'av', saat: avSec.saat, mevsim: avSec.mevsim }); return; } // av sahası Doğubayazıt'ta
         menuKapat({ ...baslangicOku(), saat: avSec.saat, mevsim: avSec.mevsim, av: true });
       });
     };
     $('menuAv')?.addEventListener('click', avCiz);
+    if (ILCE_GECIS?.tur === 'menu') { ilceSecildi = true; baslaCiz(); } // ilçe menüden seçildi, sayfa yeni ilçeyle geldi: saat seçimine devam
+    else if (ILCE_GECIS?.tur === 'av') { menuKapat({ ...baslangicOku(), saat: ILCE_GECIS.saat ?? 'kayit', mevsim: ILCE_GECIS.mevsim ?? baslangicOku().mevsim, av: true }); return; }
 
     let ayarSekme = 'goruntu';
     const ayarCiz = () => {
@@ -845,7 +850,7 @@ export function oyunUiKur(ctx, {
 
     // Pasaport damgaları & başarımlar denetimi (pasaj dışındayken)
     if (!ctx.pasaj?.icerde) {
-      for (const d of DAMGA_YERLERI) {
+      for (const d of DOGU ? DAMGA_YERLERI : []) {
         if (!damgaSet.has(d.id) && Math.hypot(k.x - d.x, k.z - d.z) < d.r) {
           damgaAc(d.id, d.ad);
           if (d.id === 'r1382693') basarimAc('saray');
@@ -853,7 +858,7 @@ export function oyunUiKur(ctx, {
           if (d.id === 'meteor' || d.id === 'nuh') basarimAc('meteor-nuh');
         }
       }
-      if (!basarimSet.has('zirve') && (k.y >= 5060 || Math.hypot(k.x - DAG_NOKTALAR.zirve.x, k.z - DAG_NOKTALAR.zirve.z) < 95)) {
+      if (DOGU && !basarimSet.has('zirve') && (k.y >= 5060 || Math.hypot(k.x - DAG_NOKTALAR.zirve.x, k.z - DAG_NOKTALAR.zirve.z) < 95)) {
         basarimAc('zirve');
       }
       if (!basarimSet.has('kayak') && ctx.kip.aktifAd === 'kayak') basarimAc('kayak');

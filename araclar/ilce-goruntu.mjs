@@ -1,6 +1,6 @@
 // İlçeyi oyunda açıp görüntü alır. node araclar/ilce-goruntu.mjs <ilçe> <etiket> <x,z,y,hx,hz[,hy]> …    x,z: durulan yer, y: yerden yükseklik, hx,hz: bakılan yer
 //   Ortam: SAAT=11, MEVSIM=yaz, EK="mobil&…", BEKLE=1600, RAPOR=1 (grup başına çizim/üçgen). Çıktı: ciktilar/ilce-oyun/<ilçe>/<etiket>-<sıra>.jpg; açılış süresi, çizim/üçgen, bellek (çöp toplandıktan sonra), hatalar.
-//   HAM=1: yamasız asıl oyun (ornek/sunucu.mjs; yalnız dogubayazit) açılır, kıyas için.
+//   HAM=1: ornek/sunucu.mjs ile açar.
 import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { siraAl } from './ilce-sira.mjs';
 const [ilce, etiket, ...K] = process.argv.slice(2), KOK = path.join(import.meta.dirname, '..'), PORT = +(process.env.PORT ?? 8261), CIK = path.join(KOK, 'ciktilar/ilce-oyun', ilce ?? ''); if (!etiket) { console.error('kullanım: node araclar/ilce-goruntu.mjs <ilçe> <etiket> x,z,y,hx,hz …'); process.exit(1); }
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), { chromium } = await import(process.env.PLAYWRIGHT ?? 'file:///C:/agrioyun/node_modules/playwright-core/index.mjs');

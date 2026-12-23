@@ -1,4 +1,4 @@
-// Öbür ilçelerde işler çalışıyor mu (yamalı sunucuyla oyunu gerçekten oynar). node araclar/ilce-is-dene.mjs <ilçe> [tahta taksi tasima dolmus]   (boşsa hepsi; ~1 dk) MOBIL=1, FOTO=1
+// Öbür ilçelerde işler çalışıyor mu (oyunu gerçekten oynar). node araclar/ilce-is-dene.mjs <ilçe> [tahta taksi tasima dolmus]   (boşsa hepsi; ~1 dk) MOBIL=1, FOTO=1
 //   tahta: iş noktaları ilçenin kent içinde, yolun kıyısında mı.  taksi: müşteri al, hedefe götür, ücret.  tasima: köyden yükle, teslim et.  dolmus: minibüsler hatta ilerliyor mu.
 import path from 'node:path'; import fs from 'node:fs'; import { spawn } from 'node:child_process'; import { siraAl } from './ilce-sira.mjs';
 const [ilce = 'merkez', ...K] = process.argv.slice(2), KOK = path.join(import.meta.dirname, '..'), PORT = +(process.env.PORT ?? 8264), MOBIL = !!process.env.MOBIL, ister = (a) => !K.length || K.includes(a), CIK = path.join(KOK, 'ciktilar/ilce-oyun', ilce); fs.mkdirSync(CIK, { recursive: true });

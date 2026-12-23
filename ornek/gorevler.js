@@ -6,13 +6,14 @@
 //   5. Kayak slalom (4.450 m yamaçta 10 bayraklı kapı, süre yarışı)
 //   6. Balon turist turu (sepete 2 turist → +140 m yüksel & 25 sn süzül → yumuşak iniş)
 //   7. Ağrı Dağı zirve görevi (Eli → 1. Kamp → 2. Kamp → Zirve, süre ve nefes yönetimi)
+import { DOGU, ilceListe, ilceYer } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { karakterOlustur } from './karakter.js';
 import { DAG_NOKTALAR } from './dag.js';
 import { slalomKapisi } from './dag-yerleri.js';
 import { BALON_ALANI } from './balon.js';
 
-const TAKSI_DURAKLAR = [
+const TAKSI_DURAKLAR = ilceListe('taksiHedef') ?? [
   { ad: 'Ağrı Cd. Merkez',     x: -3970, z: -2730 },
   { ad: 'Doğubayazıt Otogarı', x: -4246, z: -3122 },
   { ad: 'Çarşı Girişi',        x: -4285, z: -3110 },
@@ -22,9 +23,9 @@ const TAKSI_DURAKLAR = [
   { ad: 'İshak Paşa Sarayı',   x: 56,    z: 58    },
 ];
 
-const OTOGAR = { ad: 'Doğubayazıt Otogarı', x: -4246.8, z: -3122.1 };
-const CAY_OCAGI = { ad: 'Çarşı Çay Ocağı', x: -3930, z: -2840 };
-const FIRIN = { ad: 'Çarşı Fırını', x: -3995, z: -2888 };
+const OTOGAR = ilceListe('taksiHedef')?.[0] ?? { ad: 'Doğubayazıt Otogarı', x: -4246.8, z: -3122.1 };
+const CAY_OCAGI = ilceYer('cay') ? { ad: 'Çarşı Çay Ocağı', ...ilceYer('cay') } : { ad: 'Çarşı Çay Ocağı', x: -3930, z: -2840 };
+const FIRIN = ilceYer('simit') ? { ad: 'Çarşı Fırını', ...ilceYer('simit') } : { ad: 'Çarşı Fırını', x: -3995, z: -2888 };
 const SARAY_GIRIS = { ad: 'İshak Paşa Sarayı', x: 56, z: 58 };
 
 export const GOREV_LISTE = [
@@ -35,7 +36,7 @@ export const GOREV_LISTE = [
   { id: 'slalom',     ad: 'Kayak Slalom',           odul: 380, basarim: 'slalom-sampiyonu', ozet: 'Ağrı Dağı kar yamacında 10 bayraklı kapıdan süreyle geç.' },
   { id: 'balonTur',   ad: 'Balon Turist Turu',      odul: 420, basarim: 'balon-kaptani',    ozet: 'Sepete 2 turist al, +140 m yüksel, 25 sn manzara göster ve in.' },
   { id: 'zirveGorev', ad: 'Ağrı Dağı Zirve Görevi', odul: 650, basarim: 'zirve-ustasi',     ozet: 'Eli → 1. Kamp → 2. Kamp → 5.137 m Zirve (süre + nefes yönetimi).' },
-];
+].filter((g) => DOGU || ['taksi', 'cay', 'ekmek'].includes(g.id)); // öbürleri saray, dağ ve balon alanı ister
 
 export function gorevYoneticisiKur(ctx, {
   isler,
@@ -90,7 +91,7 @@ export function gorevYoneticisiKur(ctx, {
       if (sec.length >= adet) break;
     }
     if (sec.length < adet) {
-      const yedek = [
+      const yedek = ilceListe('dukkanlar') ?? [
         { ad: 'Çarşı Dükkânı 1', x: -3968, z: -2852 },
         { ad: 'Çarşı Dükkânı 2', x: -4018, z: -2825 },
         { ad: 'Çarşı Dükkânı 3', x: -3892, z: -2886 },

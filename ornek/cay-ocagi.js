@@ -7,6 +7,7 @@
 // yeşil rozet, solda çay bardağı resmi ve "ÇAY LOVE YOU", kapı boşluğu, yeşil demirli pencere, "04 BÜFE"; önde beton yol,
 // toprak alan, masa, iki kahvehane sandalyesi ve oturan kasketli amca.
 // Rozet markanın amblemini kopyalamaz (ortasında çay bardağı); cephe yazıları YAZI'dan değişir.
+import { DOGU as DOGU_ILCE } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { karakterOlustur } from './karakter.js';
@@ -41,7 +42,7 @@ export const CAY_OCAGI = {
 };
 
 // Pasaport damgası (yaklaşınca) ve şeker görevi başarımı: oyun-ui.js listelerine eklenir
-DAMGA_YERLERI.push({ id: 'cay-ocagi', ad: 'Starbucks Doğubayazıt', x: CAY_OCAGI.x, z: CAY_OCAGI.z, r: 30 });
+if (DOGU_ILCE) DAMGA_YERLERI.push({ id: 'cay-ocagi', ad: 'Starbucks Doğubayazıt', x: CAY_OCAGI.x, z: CAY_OCAGI.z, r: 30 });
 BASARIMLAR.push({ id: 'apo-seker', ad: 'Apo\'nun Şekeri', aciklama: 'Iğdır yolundaki çay ocağına çarşıdan şeker götür.' });
 
 // Apo ile sohbetin kaydı: ziyaret sayısı ve şeker görevi ('yok' | 'istendi' | 'alindi' | 'verildi' | 'reddetti')

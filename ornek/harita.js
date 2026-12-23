@@ -3,6 +3,7 @@
 // adlı yerler (OSM), araçlar ve oyuncu, yol tarifi rotası. Fare tekerleği / + − düğmeleri / sürükleme; telefonda iki parmak.
 // Bir yere ya da listedeki öğeye tıklayınca kart: "Yol tarifi" (navigasyon.js) ve uygun yerlerde "Işınlan". Tek arama kutusu
 // (köy, durak, adlı yer). Katman menüsü (kayıtlı). Ölçek çubuğu ve pusula. Adlar veriden; uydurma ad yok.
+import { DOGU, ILCE_AD, ILCE_KAPI_DURAK, ilceListe, ilceYer } from './ilce.js';
 import { DAG_NOKTALAR, AT_YERI } from './dag.js';
 import { AGRIDAGI_DURAK } from './agridagi-gorev.js'; // agridagi: Küçük Ağrı zirvesi ve uçurum seyir yeri
 import { BALON_ALANI } from './balon.js';
@@ -14,9 +15,9 @@ import { CAY_OCAGI } from './cay-ocagi.js';
 import { NOKTALAR as TENDUREK_NOKTALAR } from './tendurek-yer.js';
 import { tema, temaAdi, temaSec, temaDinle, yukRenk, yolRenk, yolGen, kentCiz, mahalleCiz, mahalleListesi, mahalleBul } from './harita-tema.js';
 
-const HARITA_SINIR = { x0: -39500, x1: 27000, z0: -30000, z1: 24600 }; // bütün ilçe (köyler ve güneyde Tendürek Dağı dahil)
+const HARITA_SINIR = ilceYer('sinir') ?? { x0: -39500, x1: 27000, z0: -30000, z1: 24600 }; // bütün ilçe (köyler ve güneyde Tendürek Dağı dahil)
 
-export const HIZLI_DURAKLAR = [
+export const HIZLI_DURAKLAR = ilceListe('hizliDuraklar') ?? [
   { id: 'carsi',         ad: 'Doğubayazıt Çarşısı',          x: -3950, z: -2880, yon: 0.9,  arac: true,  not: 'İlçe merkezi (~1.600 m)' },
   { id: 'balon',         ad: 'Balon Alanı',                  x: BALON_ALANI.x - 10, z: BALON_ALANI.z + 10, yon: 0.7, arac: true, not: 'Sıcak hava balonu kalkışı (~1.620 m)' },
   { id: 'saray',         ad: 'İshak Paşa Sarayı',            x: 56,    z: 58,    yon: -2.0, arac: true,  not: 'Doğu girişi önü (~1.935 m)' },
@@ -87,7 +88,7 @@ function kabartmaIs(zemin, x0, z0, mpp, W, H) {
 const MOB = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || new URLSearchParams(location.search).has('mobil');
 
 export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {}) {
-  const kok = document.getElementById('haritaModal');
+  const kok = document.getElementById('haritaModal'); if (!DOGU) kok?.querySelector('#haritaNot')?.remove(); // dipnot Ağrı Dağı kamplarını anlatır
   if (!kok) return { acikMi: () => false, acKapa: () => {}, kapat: () => {}, ac: () => {} };
   const cv = document.getElementById('buyukHarita');
   const listeEl = document.getElementById('haritaListe');
@@ -252,11 +253,11 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
   // oto galeri ve taksi durağı (galeri.js): ışınlanma ve yol tarifi tesisin önündeki en yakın yol noktasına
   let tesisler = null;
   const AV_BAYI_D = { x: AV_BAYI.x, z: AV_BAYI.z, yon: Math.atan2(AV_BAYI.ez, -AV_BAYI.ex) }; // av bayii (av-bayii.js): cepheye dik
-  const tesisDuraklari = () => tesisler ??= [['galeri', 'Oto Galeri', GALERI, 'Araç satın alma · kasaba'], ['taksi', 'Taksi Durağı', TAKSI_DURAGI, 'Çarşı yakını · taksicilik'], ['avbayi', 'Av Bayii', AV_BAYI_D, 'Avını sat (geyik, domuz, tilki, tavşan, keklik) · fişek al']].map(([id, ad, P, not]) => {
+  const tesisDuraklari = () => tesisler ??= [['galeri', 'Oto Galeri', GALERI, 'Araç satın alma · kasaba'], ['taksi', 'Taksi Durağı', TAKSI_DURAGI, 'Çarşı yakını · taksicilik'], ['avbayi', 'Av Bayii', AV_BAYI_D, 'Avını sat (geyik, domuz, tilki, tavşan, keklik) · fişek al']].filter((t) => DOGU || t[0] !== 'avbayi').map(([id, ad, P, not]) => {
     const yol = ctx.yolAgi?.enYakinYol(P.x, P.z, 80);
     return { id, ad, not, arac: true, tesis: true, x: yol ? yol.x : P.x + Math.sin(P.yon) * 12, z: yol ? yol.z : P.z + Math.cos(P.yon) * 12, yon: P.yon + Math.PI / 2 };
   });
-  const tumDuraklar = () => [...tesisDuraklari(), ...HIZLI_DURAKLAR];
+  const tumDuraklar = () => [...tesisDuraklari(), ...HIZLI_DURAKLAR, ...ILCE_KAPI_DURAK];
   const duraklar = () => { const sd = soforDuragi(); return sd ? [sd, ...tumDuraklar()] : tumDuraklar(); };
   const koyDuragi = (k) => ({ id: 'koy:' + k.id, ad: k.ad, koy: true, arac: true, ...k.durak() });
 
@@ -386,7 +387,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     for (const n of dagPatika) { let ox = 0, oy = 0; n.forEach(([x, z], i) => { const [px, py] = cevir(x, z); if (!i) g.moveTo(px, py); else if (i < n.length - 1 && Math.abs(px - ox) + Math.abs(py - oy) < 3) return; else g.lineTo(px, py); ox = px; oy = py; }); } // 3 pikselden sık köşe atlanır
   }
   // agridagi: seçilen yer dağ adının üstündeyse adı bir satır aşağı yazılır
-  const dagAdiPay = (s) => { const [sx, sy] = cevir(s.x, s.z); return [DAG_NOKTALAR.zirve, DAG_NOKTALAR.kucukAgriZirve].some((n) => { const [px, py] = cevir(n.x, n.z); return sx > px - 170 && sx < px + 130 && Math.abs(sy - py) < 15; }) ? 17 : 0; };
+  const dagAdiPay = (s) => { if (!DOGU) return 0; const [sx, sy] = cevir(s.x, s.z); return [DAG_NOKTALAR.zirve, DAG_NOKTALAR.kucukAgriZirve].some((n) => { const [px, py] = cevir(n.x, n.z); return sx > px - 170 && sx < px + 130 && Math.abs(sy - py) < 15; }) ? 17 : 0; };
 
   // ---- çizim ----
   function ciz() {
@@ -431,7 +432,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
       g.setLineDash([]);
     }
     // dağ rotası ve zirveler
-    {
+    if (DOGU) {
       g.save(); g.strokeStyle = 'rgba(224, 92, 34, 0.85)'; g.lineWidth = 2.2; g.setLineDash([5, 4]); g.beginPath();
       dagPatikaCiz(g); // agridagi
       g.stroke(); g.restore();
@@ -444,7 +445,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     ctx.nav?.haritaCiz(g, cevir);
     const kutular = [];
     if (secili) { const [px, py] = cevir(secili.x, secili.z); g.font = '700 13px Barlow SC, system-ui, sans-serif'; kutular.push([px - 12, py - 13, px + 16 + g.measureText(secili.ad).width, py + 12 + dagAdiPay(secili)]); } // seçilinin yazısına yer ayır (agridagi: dagAdiPay)
-    g.font = '600 11px Barlow SC, system-ui, sans-serif'; for (const [ad, n] of [['Büyük Ağrı (5.137 m)', DAG_NOKTALAR.zirve], ['Küçük Ağrı', DAG_NOKTALAR.kucukAgriZirve]]) { const [px, py] = cevir(n.x, n.z); kutular.push([px - 5, py - 6, px + 8 + g.measureText(ad).width, py + 7]); } // agridagi: dağ adlarının üstüne durak adı yazılmaz
+    g.font = '600 11px Barlow SC, system-ui, sans-serif'; if (DOGU) for (const [ad, n] of [['Büyük Ağrı (5.137 m)', DAG_NOKTALAR.zirve], ['Küçük Ağrı', DAG_NOKTALAR.kucukAgriZirve]]) { const [px, py] = cevir(n.x, n.z); kutular.push([px - 5, py - 6, px + 8 + g.measureText(ad).width, py + 7]); } // agridagi: dağ adlarının üstüne durak adı yazılmaz
     const yaziKoy = (ad, px, py, font, renk, zorla = false) => {
       g.font = font; const w = g.measureText(ad).width, kt = [px, py - 10, px + w, py + 3];
       if (!zorla && kutular.some((b) => !(kt[2] < b[0] || kt[0] > b[2] || kt[3] < b[1] || kt[1] > b[3]))) return;
@@ -467,7 +468,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
       g.globalAlpha = 1;
     }
     // at yeri (Eli at çiftliği) simgesi
-    if (katman.duraklar) { const [px, py] = cevir(AT_YERI.eliYemlik.x, AT_YERI.eliYemlik.z); if (mpp < 30) yaziKoy('🐎 At çiftliği', px + 8, py + 18, '600 11px Barlow SC, system-ui, sans-serif', '#fff9ec'); }
+    if (DOGU && katman.duraklar) { const [px, py] = cevir(AT_YERI.eliYemlik.x, AT_YERI.eliYemlik.z); if (mpp < 30) yaziKoy('🐎 At çiftliği', px + 8, py + 18, '600 11px Barlow SC, system-ui, sans-serif', '#fff9ec'); }
     // köyler
     const K = ctx.koyler;
     if (katman.koyler && K) {

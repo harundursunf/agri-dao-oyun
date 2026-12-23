@@ -2,6 +2,7 @@
 // + y = -2000'de ayrı iki katlı iç mekân (desenli karo zemin, iki yanda 6 vitrinli dükkân,
 // raflar/mallar, tabela.js tabelaları, ortada merdivenli 2. kat galerisi, tavan lambaları,
 // el sallayan dükkân sahipleri ve pasaj uğultusu).
+import { ilceListe } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { tabelaMesh } from './tabela.js';
 import { karakterOlustur } from './karakter.js';
@@ -9,7 +10,7 @@ import { karakterOlustur } from './karakter.js';
 export const IC_Y = -2000;
 
 // Çarşıda (yaya caddesi ve ana cadde kenarı) gerçek bina cephelerine oturan 3 genel pasaj girişi
-export const PASAJ_GIRISLERI = [
+export const PASAJ_GIRISLERI = ilceListe('pasajlar') ?? [
   { id: 'carsi-pasaji',  ad: 'Çarşı Pasajı',  renk: '#7c2220', yaziRenk: '#f7e4b2', x: -3963.6, z: -2864.8, nx: -0.517, nz: 0.856 },
   { id: 'yeni-pasaj',    ad: 'Yeni Pasaj',    renk: '#1f4163', yaziRenk: '#f4efe2', x: -3886.3, z: -2790.4, nx: 0.571,  nz: -0.821 },
   { id: 'merkez-pasaji', ad: 'Merkez Pasajı', renk: '#22523a', yaziRenk: '#f5e6b8', x: -4086.0, z: -2943.7, nx: 0.608,  nz: -0.794 },

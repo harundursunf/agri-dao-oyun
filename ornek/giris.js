@@ -5,15 +5,16 @@
 //    cümleler, ilk işler). Tıkla / Enter ile ilerler, "Geç" ile atlanır; bir kez gösterilir (localStorage).
 // GİRİŞ METNİ GEÇİCİDİR: senaryoyu kullanıcı yazacak. Yalnız GIRIS nesnesini değiştirmek yeter (ilçe başına bir kayıt).
 
+import { ILCE } from './ilce.js';
 export const ILCE_VARSAYILAN = 'dogubayazit';
 // enlem, boylam: ilçe merkezleri. acik: oynanabilir. not: yalnız emin olunan bir özellik (bilinmiyorsa boş)
 export const ILCELER = [
   { id: 'eleskirt', ad: 'Eleşkirt', e: 39.80, b: 42.67, not: '' },
-  { id: 'merkez', ad: 'Ağrı Merkez', e: 39.72, b: 43.05, not: 'İl merkezi' },
+  { id: 'merkez', ad: 'Ağrı Merkez', e: 39.72, b: 43.05, acik: true, not: 'İl merkezi · Murat Nehri' },
   { id: 'hamur', ad: 'Hamur', e: 39.61, b: 42.99, not: '' },
   { id: 'tutak', ad: 'Tutak', e: 39.54, b: 42.78, not: 'Murat Nehri kıyısı' },
   { id: 'patnos', ad: 'Patnos', e: 39.23, b: 42.87, not: 'Süphan Dağı\'nın eteği' },
-  { id: 'taslicay', ad: 'Taşlıçay', e: 39.63, b: 43.38, not: 'Balık Gölü' },
+  { id: 'taslicay', ad: 'Taşlıçay', e: 39.63, b: 43.38, acik: true, not: 'Balık Gölü · Murat Nehri' },
   { id: 'diyadin', ad: 'Diyadin', e: 39.54, b: 43.67, not: 'Kaplıcalar, Murat Kanyonu' },
   { id: 'dogubayazit', ad: 'Doğubayazıt', e: 39.55, b: 44.08, acik: true, not: 'İshak Paşa Sarayı · Ağrı Dağı · 84 köy' },
 ];
@@ -135,7 +136,7 @@ export function ilceSecimCiz(altEl, sec, { devam }) {
   const ciz = () => {
     const q = ilceBul(secili);
     altEl.innerHTML = '<h3>İlçeni seç</h3>' + haritaSvg(secili)
-      + `<div class="ilceKart${q.acik ? '' : ' kilitli'}"><div><b>${q.ad}</b><span>${q.acik ? q.not : (q.not ? q.not + ' · ' : '') + 'Bu ilçe henüz hazır değil'}</span></div><i>${q.acik ? 'Oynanabilir' : 'Yakında'}</i></div>`
+      + `<div class="ilceKart${q.acik ? '' : ' kilitli'}"><div><b>${q.ad}</b><span>${q.acik ? q.not : (q.not ? q.not + ' · ' : '') + 'Bu ilçe henüz hazır değil'}</span></div><i>${q.acik ? (q.id === ILCE ? 'Açık' : 'Yüklenecek') : 'Yakında'}</i></div>`
       + `<button type="button" id="ilceDevam" class="basBasla"${q.acik ? '' : ' disabled'}>${q.acik ? 'Devam' : 'Yakında'}</button>`;
     for (const g of altEl.querySelectorAll('#ilceHarita .ilce')) g.addEventListener('click', () => { secili = g.dataset.ilce; ciz(); });
     altEl.querySelector('#ilceDevam')?.addEventListener('click', () => { if (!ilceBul(secili).acik) return; sec.ilce = secili; devam(); });
