@@ -10,7 +10,7 @@ Doğubayazıt'ın mahalleleri oyunda gerçeğin aynısı olacak: yolun yeri, gen
 | Vatan | bitti: `vatan` (x −6296'nın doğusu) ve `vatan-bati` |
 | Ahmedi Hani | bitti, dört dosyada: `ahmedi-hani` (batısı), `ahmedi-hani-dogu`, z −3885'in kuzeyi `ahmedi-hani-kuzey` ve `ahmedi-hani-kd` (İshakpaşa'nın kuzey ucu da burada). `ahmedi-hani` yeniden kurulursa ardından `node araclar/mahalle-el/ahmedi-hani.mjs` (refüjlü caddeyi o yazar). Stat ve kortlar kodla: `ornek/stadyum.js`, denetimi `araclar/stadyum-dene.mjs` |
 | Sarıgül (%95) | güneyi bitti (z −2700'ün güneyi, x −3385 ile −1620 arası). Kalan: kuzey kenarı (12 yolu Ahmedi Hani ile ortak) ve (−3875, −1485) çevresindeki evler. İshak Paşa yolunun kuzeydoğusundaki çitli alanın ayrıntısı çıkarılmaz |
-| Barış | bitti: `baris` ve `baris-bati` |
+| Barış | bitti: `baris` ve `baris-bati`; batısında, mahalle sınırının dışındaki ev sitesi `bati-kume` (x −8230 ile −7820 arası) |
 | Sanayi | bitti: `sanayi`, `sanayi-orta`, `sanayi-bati` (doğudan batıya) |
 | Büyük Ağrı | bitti: `buyuk-agri`, `buyuk-agri-orta`, `buyuk-agri-bati` (doğudan batıya), `buyuk-agri-kuzey`, `buyuk-agri-kb` (seyrek kuzey) |
 | Hürriyet | bitti: `hurriyet`, `hurriyet-orta`, `hurriyet-kuzey` (güneyden kuzeye) |
