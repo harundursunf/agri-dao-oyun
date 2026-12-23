@@ -7,7 +7,7 @@ import { KRATER, gurultu, rastgele, smo } from './tendurek-yer.js';
 import { HAVA_U } from './stiller/ortak.js';
 
 const UZAK_BIT = 2500, UZAK_SOL = 2050; // buhar bu uzaklıkta çizilmez; soluş başlangıcı (m)
-const EN_COK = 14; // en çok baca (üçgen bütçesi)
+const EN_COK = { masa: 14, tel: 12 }; // en çok baca (üçgen bütçesi: masaüstü 12 bin, telefon 4 bin)
 const nefes = () => new Promise((r) => setTimeout(r, 0)); // kuruluş kareyi dondurmasın
 
 // ---------- baca listesi ----------
@@ -16,7 +16,7 @@ export function bacaListesi(T) {
   if (!L.length) { // krater dosyası yoksa: dip çevresinde 8 geçici nokta
     const r = rastgele(84); L = Array.from({ length: 8 }, (_, i) => { const a = i * 2.4 + r() * 0.8, u = 18 + i * 15 + r() * 12; return { x: KRATER.dip.x + Math.cos(a) * u, z: KRATER.dip.z + Math.sin(a) * u, r: 1.6 + r() * 1.2, guc: 0.4 + r() * 0.6 }; });
   }
-  return [...L].sort((a, b) => (b.guc ?? 0.6) - (a.guc ?? 0.6)).slice(0, EN_COK).map((b, i) => {
+  return [...L].sort((a, b) => (b.guc ?? 0.6) - (a.guc ?? 0.6)).slice(0, T.mobil ? EN_COK.tel : EN_COK.masa).map((b, i) => {
     const r = Math.min(3.5, Math.max(0.8, b.r ?? 2)), guc = Math.min(1.2, Math.max(0.2, b.guc ?? 0.6)), d = 3, y = T.zemin.y(b.x, b.z);
     return { x: b.x, z: b.z, y, r, guc, R: r * 0.36, gx: (T.zemin.y(b.x + d, b.z) - T.zemin.y(b.x - d, b.z)) / (2 * d), gz: (T.zemin.y(b.x, b.z + d) - T.zemin.y(b.x, b.z - d)) / (2 * d), t: i * 7.31 + 1.7 };
   });
@@ -136,18 +136,18 @@ function agizMalzemesi(yer, mobil) {
   vec3 bYn = normalize(cross(dFdx(vBhD), dFdy(vBhD))); vec2 bP = abs(bYn.y) > 0.62 ? vBhD.xz : vec2(abs(bYn.x) > abs(bYn.z) ? vBhD.z : vBhD.x, vBhD.y); // yüzün baktığı yöne göre izdüşüm (dik yüzde desen uzamaz)
   float b3 = bhN(bP * 5.0 + vBh.z) * 0.6 + bhN(bP * 11.0 + 3.1) * 0.4, b4 = bhN(bP * 27.0), bIs = vBh.x * (1.0 - vBh.y);
   diffuseColor.rgb *= 0.55 + 0.5 * b3 + 0.4 * b4;
-  diffuseColor.rgb = mix(diffuseColor.rgb, bhKabuk(bhN(bP * 1.9 + vBh.z * 3.0)) * (0.6 + 0.5 * b4), smoothstep(0.47, 0.62, b3 * 0.75 + b4 * 0.25) * vBh.y * 0.9);
+  diffuseColor.rgb = mix(diffuseColor.rgb, bhKabuk(bhN(bP * 1.9 + vBh.z * 3.0)) * (0.6 + 0.5 * b4), smoothstep(0.80 - 0.5 * vBh.y, 1.02 - 0.5 * vBh.y, b3 * 0.7 + b4 * 0.2 + 0.08) * 0.85) // kabuk ağza yaklaştıkça örter;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.547, 0.542), uBhKar * (1.0 - smoothstep(0.12, 0.45, vBh.x)) * smoothstep(0.3, 0.6, abs(bYn.y) + (b3 - 0.5) * 0.25)); // yalnız uzaktaki soğuk taş kar tutar
   diffuseColor.rgb *= 1.0 - vBh.w;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n  roughnessFactor = mix(0.94, ${yer ? '0.46' : '0.58'}, max(bIs${yer ? ' * (1.0 - bKb)' : ' * (1.0 - vBh.w)'}, uBhIslak * 0.7));`)
-      .replace('#include <normal_fragment_maps>', mobil ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>\n  normal = bhTumsek(-vViewPosition, normal, (b3 * 0.035 + b4 * 0.012${yer ? ' + bKb * 0.02 - bC * 0.05' : ''}) * (1.0 - smoothstep(12.0, 45.0, length(vViewPosition))));`);
+      .replace('#include <normal_fragment_maps>', mobil ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>\n  normal = bhTumsek(-vViewPosition, normal, (b3 * 0.035 + b4 * 0.012${yer ? ' + bKb * 0.02 - bC * 0.02' : ''}) * (1.0 - smoothstep(12.0, 45.0, length(vViewPosition))));`);
   };
-  m.customProgramCacheKey = () => 'tendurek-baca-' + (yer ? 'yer' : 'kaya') + (mobil ? '-m' : '') + '-2'; return m;
+  m.customProgramCacheKey = () => 'tendurek-baca-' + (yer ? 'yer' : 'kaya') + (mobil ? '-m' : '') + '-3'; return m;
 }
 
 function agizGeo(L, M, T, mobil) {
   const Y = (x, z) => T.zemin.y(x, z), kP = [], kR = [], kB = [], kI = [], yP = [], yN = [], yB = [], yI = [], ico = [0, 1].map((d) => { const g = new THREE.IcosahedronGeometry(1, d), p = g.attributes.position, m = new Map(), v = [], ix = []; for (let i = 0; i < p.count; i++) { const a = [p.getX(i), p.getY(i), p.getZ(i)], k = a.map((e) => e.toFixed(3)).join(); if (!m.has(k)) { m.set(k, v.length); v.push(a); } ix.push(m.get(k)); } g.dispose(); return { v, ix }; });
-  const S = mobil ? 11 : 18, YS = mobil ? 11 : 20, TAS = mobil ? 7 : 13, IRI = mobil ? 4 : 4; // IRI: dudağa yaslanan iri kayalar
+  const S = mobil ? 11 : 18, YS = mobil ? 11 : 20, IRI = 4, sabit = mobil ? 11 * 7 + 66 + 40 + IRI * 20 : 18 * 11 + 160 + 92 + IRI * 80, TAS = IRI + Math.min(9, Math.max(1, Math.floor(((mobil ? 3900 : 11800) / L.length - sabit) / 20))); // IRI: dudağa yaslanan iri kayalar
   // yığın kesiti: [yarıçap, yükseklik, renk (0 siyah … 1 kaya), kabuk]; en dışı yere gömülü
   const KES = mobil ? [[2.7, -0.3, 1, 0.1], [1.85, 0.2, 1, 0.5], [1.2, 0.48, 0.85, 0.9], [0.82, 0.2, 0.08, 0.2]] : [[2.8, -0.3, 1, 0.05], [2.15, 0.1, 1, 0.3], [1.6, 0.3, 1, 0.6], [1.2, 0.5, 0.85, 0.9], [0.95, 0.38, 0.4, 0.6], [0.76, 0.14, 0.03, 0]];
   for (const B of L) {
@@ -163,7 +163,7 @@ function agizGeo(L, M, T, mobil) {
       const G = ico[k < IRI && !mobil ? 1 : 0], a = k < IRI ? (k / IRI) * Math.PI * 2 + r() * 0.9 : r() * Math.PI * 2, ro = k < IRI ? 1.45 + r() * 0.55 : 1.7 + Math.pow(r(), 1.3) * 4.0, bo = R * (k < IRI ? 0.62 + r() * 0.5 : 0.17 + r() * 0.33), [x, z] = dun(Math.cos(a) * ro, Math.sin(a) * ro), y = Y(x, z) + bo * (k < IRI ? 0.12 : 0.2), dn = r() * 6.283, cd = Math.cos(dn), sd = Math.sin(dn), sx = 0.8 + r() * 0.6, sy = 0.55 + r() * 0.5, sz = 0.7 + r() * 0.5, ey = (r() - 0.5) * 0.7, t0 = 0.10 + r() * 0.09, il = kP.length / 3, isi = 1 - smo(2.6, 4.6, ro);
       if (T.yolUzak && T.yolUzak(x, z) < 1.6 + bo * 1.5) continue; // patikaya taş düşmez
       const kes = Array.from({ length: 5 }, () => { const u = r() * 6.283, w = r() * 1.6 - 0.6, q = Math.sqrt(Math.max(0, 1 - w * w)); return [Math.cos(u) * q, w, Math.sin(u) * q, 0.42 + r() * 0.3]; }); // düzlem kesikleri: kırık, köşeli kaya
-      for (const V of G.v) { let [vx, vy, vz] = V; for (const [ax, ay, az, m] of kes) { const e = vx * ax + vy * ay + vz * az - m; if (e > 0) { vx -= ax * e; vy -= ay * e; vz -= az * e; } } const j = 1.06 + r() * 0.24, px = vx * sx * j, pz = vz * sz * j, py = vy * sy * j + px * ey; kP.push(x + (px * cd - pz * sd) * bo - M.x, y + py * bo - M.y, z + (px * sd + pz * cd) * bo - M.z); kR.push(t0 * 1.03, t0 * 0.96, t0 * 0.88); kB.push(isi, (1 - smo(1.8, 3.6, ro)) * 0.75, B.t + k, 0); }
+      for (const V of G.v) { let [vx, vy, vz] = V; for (const [ax, ay, az, m] of kes) { const e = vx * ax + vy * ay + vz * az - m; if (e > 0) { vx -= ax * e; vy -= ay * e; vz -= az * e; } } const j = 1.06 + r() * 0.24, px = vx * sx * j, pz = vz * sz * j, py = vy * sy * j + px * ey; kP.push(x + (px * cd - pz * sd) * bo - M.x, y + py * bo - M.y, z + (px * sd + pz * cd) * bo - M.z); kR.push(t0 * 1.03, t0 * 0.96, t0 * 0.88); const ux = x + (px * cd - pz * sd) * bo - B.x, uz = z + (px * sd + pz * cd) * bo - B.z; kB.push(isi, (1 - smo(0.9, 2.5, Math.hypot(ux, uz) / R)) * (0.75 + 0.25 * Math.sign(vy)), B.t + k, 0); }
       for (const e of G.ix) kI.push(il + e);
     }
     // 3) yer lekesi: arazinin üstüne serilen halka; arazi kırığının altında kalmasın diye komşu orta noktalara göre kaldırılır
