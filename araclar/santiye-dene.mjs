@@ -17,6 +17,7 @@ try {
   const s = await (await tarayici.newContext({ viewport: { width: 960, height: 540 } })).newPage(); s.setDefaultTimeout(240000);
   s.on('pageerror', (e) => { hata++; console.log('pageerror', e.message); });
   s.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/favicon|404/.test(t)) { hata++; console.log('console', t.slice(0, 300)); } });
+  await s.addInitScript(() => { try { localStorage.setItem('agrida_araclar_v1', JSON.stringify({ sahip: ['sedan', 'santiye'], kazanc: {}, surum: 2 })); } catch {} }); // şantiye ehliyeti olmadan makineye binilmez
   const t0 = Date.now(); await s.goto(`http://localhost:${PORT}/?saat=10&hava=acik&mevsim=yaz&ao=0${mobil ? '&mobil' : ''}`, { timeout: 240000 });
   await s.waitForFunction(() => /FPS/.test(document.getElementById('olcum')?.textContent ?? ''), null, { timeout: 600000 });
   await s.evaluate(() => document.getElementById('menuBasla')?.click()); await bekle(1500);
