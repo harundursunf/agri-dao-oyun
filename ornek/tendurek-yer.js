@@ -10,7 +10,7 @@ export const GOL = { x: -18169, z: 17301, r: 210, y: 3179.5, krater: { x: -18136
 // Göle çıkan gerçek toprak yol (OSM): asfalttan (−12407, 14054) virajlarla göl kraterinin kenarına
 export const YOL_UCU = { x: -17675, z: 17208 };
 export const NOKTALAR = {
-  gol:    { ad: 'Tendürek Krater Gölü',        x: -17690, z: 17200, yon: -1.5, arac: true },
+  gol:    { ad: 'Tendürek Krater Gölü',        x: -17607, z: 17250, yon: -1.5, arac: true }, // krater sırtının düzlüğü (yolun ucunda yan eğim %30)
   krater: { ad: 'Tendürek Krateri (park)',     x: -22094, z: 17578, yon: -1.286, arac: true },
   zirve:  { ad: 'Tendürek Zirvesi (3.533 m)',  x: -21960, z: 18280, yon: -1.6, arac: false },
 };
@@ -32,8 +32,8 @@ export function yolUzaklikKur(yollar) {
 const TON = [0.164, 0.132, 0.103], TON_AYDINLIK = 0.39; // #63594f × 1,32 (tendurek-arazi.js ile aynı) · bozkırın ortalama aydınlığı
 export function tendurekTonu(P, C) {
   for (let i = 0; i < C.length; i += 3) {
-    const d = Math.hypot(P[i] + 21500, P[i + 2] - 18500); if (d > 11500) continue;
-    const r = C[i], g = C[i + 1], b = C[i + 2], en = Math.max(r, g, b), w = (1 - smo(7000, 11500, d)) * smo(1850, 2350, P[i + 1]) * smo(0.12, 0.3, en > 0 ? (en - Math.min(r, g, b)) / en : 0); if (w <= 0) continue;
+    const d = Math.hypot(P[i] + 21500, P[i + 2] - 18500); if (d > 17000) continue;
+    const r = C[i], g = C[i + 1], b = C[i + 2], en = Math.max(r, g, b), w = (1 - smo(8000, 17000, d)) * smo(1950, 2450, P[i + 1]) * smo(0.12, 0.3, en > 0 ? (en - Math.min(r, g, b)) / en : 0); if (w <= 0) continue;
     const L = Math.min(1.35, Math.max(0.65, (0.3 * r + 0.59 * g + 0.11 * b) / TON_AYDINLIK)); for (let e = 0; e < 3; e++) C[i + e] += (TON[e] * L - C[i + e]) * w * 0.9;
   }
 }

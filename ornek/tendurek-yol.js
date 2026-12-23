@@ -38,12 +38,12 @@ function malzemeKur() {
         iz = mix(0.42, iz, 1.0 - smoothstep(0.03, 0.16, px)) * vIz.w; float cukur = max(ic * 0.55, iz * (1.0 - smoothstep(0.5, 0.95, k)));
         vec3 ezik = kisKarRengi(vXz) * mix(vec3(0.9, 0.93, 0.97), vec3(0.56, 0.6, 0.67), cukur) * (0.95 + 0.1 * n2);
         diffuseColor.rgb = mix(diffuseColor.rgb, ezik, uKar * 0.96); al *= mix(1.0, 0.92, uKar); pYuk = mix(pYuk, -0.04 * ic - 0.028 * iz, uKar); }
-      diffuseColor.a *= al * mix(1.0, 0.8, smoothstep(0.08, 0.5, px)); if (diffuseColor.a < 0.012) discard;`)
+      diffuseColor.a *= al * mix(1.0, 0.8, smoothstep(0.08, 0.5, px)) * (1.0 - smoothstep(260.0, 520.0, length(vViewPosition))); /* uzakta arazi ağı seyrelir, ince iz kesik kesik görünürdü */ if (diffuseColor.a < 0.012) discard;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), r1 = cross(dpy, normal), r2 = cross(normal, dpx); float dt = dot(dpx, r1), g = 1.0 - smoothstep(0.03, 0.2, px); vec3 gr = sign(dt) * (dFdx(pYuk) * r1 + dFdy(pYuk) * r2) * g; normal = normalize(abs(dt) * normal - clamp(gr, -abs(dt) * 1.2, abs(dt) * 1.2)); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.62, uIslak * (1.0 - uKar) * 0.7);');
   };
-  m.customProgramCacheKey = () => 'tendurek-patika-4'; return { m, bos };
+  m.customProgramCacheKey = () => 'tendurek-patika-5'; return { m, bos };
 }
 
 // köşe dizisinden pürüzsüz, eşit aralıklı hat (Catmull–Rom): [x, z, tx, tz, boy]

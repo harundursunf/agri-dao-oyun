@@ -60,14 +60,18 @@ export function dagYuzeyi(m, { mobil = false, merkez = MERKEZ, normalDoku = true
     eski?.call(this, s, r); let F = s.fragmentShader; const V = s.vertexShader; if (!F.includes('// Dinamik hava:') || !V.includes('vDk = ')) return; // dokuEkle'siz üslup: dokunma
     Object.assign(s.uniforms, DAG_U, { tDagTas: FOTO.tas, tDagTasN: FOTO.tasN, tDagKaya: FOTO.kaya, tDagKayaN: FOTO.kayaN, uDagFoto: FOTO.var, uDagMer: uMer });
     s.vertexShader = V.replace('#include <common>', () => '#include <common>\nuniform vec2 uDagMer, uDagO; varying vec2 vDagP;').replace('#include <begin_vertex>', () => '#include <begin_vertex>\nvDagP = position.xz + (uDagMer - uDagO);');
-    const tumsek = F.includes('dkTumsek(vec3 p'), cayir = F.includes('uniform sampler2D tCayir'), uv = (i) => `(${donus(OLCEK[OAD[i]][1])} * vDagP / ${f(OLCEK[OAD[i]][0])} + uDagOfs[${i}])`, x1 = B.x0 + (N - 1) * D, z1 = B.z0 + (N - 1) * D;
+    const cayir = F.includes('uniform sampler2D tCayir'), uv = (i) => `(${donus(OLCEK[OAD[i]][1])} * vDagP / ${f(OLCEK[OAD[i]][0])} + uDagOfs[${i}])`, x1 = B.x0 + (N - 1) * D, z1 = B.z0 + (N - 1) * D;
     F = F.replaceAll('vDkN', 'dkNw').replace('varying vec3 dkNw;', () => 'varying vec3 vDkN; vec3 dkNw = vec3(0.0, 1.0, 0.0);'); // kar, kaya ve ıslaklık eğimi de aynı normalden
     F = F.replace('#include <common>', () => `#include <common>
       varying vec2 vDagP; uniform vec2 uDagO, uDagOfs[5]; uniform float uDagGir, uDagFoto, uDagYes; uniform vec3 uDagOtA, uDagOtB; uniform sampler2D tDagY, tDagTas, tDagKaya; ${mobil ? '' : 'uniform sampler2D tDagTasN, tDagKayaN;'}
-      float dagM = 0.0, dagLav = 0.0, dagPx = 0.0, dagCikan = 0.0; vec2 dagKy = vec2(0.0), dagKz = vec2(0.0); vec4 dagD = vec4(0.5, 0.5, 0.0, 0.5);
+      float dagM = 0.0, dagLav = 0.0, dagPx = 0.0, dagCikan = 0.0; vec2 dagKy = vec2(0.0), dagKz = vec2(0.0), dagEg = vec2(0.0); vec4 dagD = vec4(0.5, 0.5, 0.0, 0.5);
       // yinelemesiz döşeme: k'ye göre değişen iki kaydırılmış örnek karışır (dagKy: hangi kaydırma, pay)
       vec2 dagKayma(float i) { return fract(sin(vec2(3.0, 7.0) * i + 1.3) * 17.31); }
       vec3 dagOku(sampler2D t, vec2 uv, float i, float w) { vec2 dx = dFdx(uv), dy = dFdy(uv); return mix(textureGrad(t, uv + dagKayma(i), dx, dy).rgb, textureGrad(t, uv + dagKayma(i + 1.0), dx, dy).rgb, w); }`)
+      // dkN / dkF'nin değeri (x) ve dünya eksenindeki türevi (yz): rölyef eğimi ekran türeviyle (dFdx) alınınca yatık bakışta 2×2 piksel dörtlüleri lastik izi gibi kesik çizgi veriyordu
+      .replace('float dkF(vec2 p)', (q) => `vec3 dagN(vec2 p) { vec2 i = floor(p), u = p - i, s = u * u * (3.0 - 2.0 * u), t = 6.0 * u * (1.0 - u); float a = dkH(i), b = dkH(i + vec2(1.0, 0.0)), c = dkH(i + vec2(0.0, 1.0)), k = a - b - c + dkH(i + vec2(1.0, 1.0)); return vec3(a + (b - a) * s.x + (c - a) * s.y + k * s.x * s.y, t.x * (b - a + k * s.y), t.y * (c - a + k * s.x)); }
+        vec3 dagF(vec2 p) { vec3 t = vec3(0.0); float a = 0.5, s = 0.5; for (int i = 0; i < 4; i++) { vec3 n = dagN(p); t += vec3(a * n.x, s * n.yz); p = p * 2.03 + 7.1; a *= 0.5; s *= 1.015; } return t; }
+        ` + q)
       .replace('float dkT = 1.0;', () => `dagD = texture2D(tDagY, ((vDk.xz - vec2(${f(B.x0)}, ${f(B.z0)})) / ${f(D)} + 0.5) / ${f(N)}); dagPx = length(fwidth(vDagP));
         ${normalDoku ? 'dkNw.xz = dagD.xy * 2.0 - 1.0039; dkNw.y = sqrt(max(0.04, 1.0 - dot(dkNw.xz, dkNw.xz)));' : 'dkNw = normalize(vDkN);'}
         ${kenar ? `float dagK = min(min(vDk.x - (${f(B.x0)}), (${f(x1)}) - vDk.x), min(vDk.z - (${f(B.z0)}), (${f(z1)}) - vDk.z)); dagM = smoothstep(60.0, 1500.0, dagK + (dkN(vDk.xz / 330.0) - 0.5) * 800.0 * smoothstep(0.0, 800.0, dagK))` : 'dagM = 1.0'}; dagM *= uDagGir;
@@ -75,11 +79,14 @@ export function dagYuzeyi(m, { mobil = false, merkez = MERKEZ, normalDoku = true
       .replace(/dkT \+= [^;]+;/g, (q) => 'if (dagM < 0.996) ' + q).replace(/diffuseColor\.rgb = mix\(diffuseColor\.rgb, diffuseColor\.rgb \* vec3\(1\.10, 1\.03, 0\.80\)/, (q) => 'if (dagM < 0.996) ' + q)
       .replace(/(float dkYuk = 0\.0, dkTumsekK = 0\.0;\s*)\{/, (q, a) => a + 'if (dagM < 0.996) {') // genel kaya lekeleri yalnız kenarda hesaplanır
       .replace('// Dinamik hava:', () => `if (dagM > 0.004) { // Tendürek yüzeyi
-          vec2 dp = vDagP + uDagO; float nB = dkF(dp / 52.0 + 3.1) - 0.47, nO = dkF(dp / 9.7 + 8.2) - 0.47, nI = dkN(dp / 1.7 + 2.2), dik = 1.0 - clamp(dkNw.y, 0.0, 1.0), ton = dagD.a, lh = dagD.b;
+          vec2 dp = vDagP + uDagO; vec3 fB = dagF(dp / 52.0 + 3.1), fO = dagF(dp / 9.7 + 8.2); float nB = fB.x - 0.47, nO = fO.x - 0.47, nI = dkN(dp / 1.7 + 2.2), dik = 1.0 - clamp(dkNw.y, 0.0, 1.0), ton = dagD.a, lh = dagD.b;
           float y1 = 1.0 - smoothstep(0.04, 0.4, dagPx), y2 = 1.0 - smoothstep(0.8, 5.0, dagPx), y3 = 1.0 - smoothstep(8.0, 40.0, dagPx);
           // lav akıntısı: 40 m'lik harita (pay olarak okunur: 0,5 = yarısı otlu) + iki ölçekte kırılan kenar; dik yamaçta çıplak kaya
-          float lv = lh + (nB * 1.0 * y3 + nO * 0.55 * y2) * (0.10 + 3.6 * lh * (1.0 - lh)); lv = max(lv, smoothstep(0.12, 0.28, dik + nO * 0.18 * y2) * 0.95);
-          float lavM = mix(smoothstep(0.20, 0.80, lv), smoothstep(0.42, 0.56, lv), y2), lavK = smoothstep(0.32, 0.64, lv);
+          float lvS = nB * y3 + nO * 0.55 * y2, lvA = 0.10 + 3.6 * lh * (1.0 - lh), lv = lh + lvS * lvA, kaE = smoothstep(0.12, 0.28, dik + nO * 0.18 * y2) * 0.95;
+          float eB = 1.0 - smoothstep(1.0, 4.0, dagPx), eO = 1.0 - smoothstep(0.2, 0.9, dagPx); vec2 gB = fB.yz / 52.0 * eB, gO = fO.yz / 9.7 * eO, uvY = ((vDk.xz - vec2(${f(B.x0)}, ${f(B.z0)})) / ${f(D)} + 0.5) / ${f(N)}; // piksele sığmayan ayrıntı eğimden düşer
+          vec2 gL = (vec2(texture2D(tDagY, uvY + vec2(${f(0.5 / N)}, 0.0)).b, texture2D(tDagY, uvY + vec2(0.0, ${f(0.5 / N)})).b) - lh) / ${f(D / 2)} * (1.0 + lvS * 3.6 * (1.0 - 2.0 * lh)) + (gB + 0.55 * gO) * lvA; // lv'nin eğimi (1/m)
+          if (kaE > lv) { lv = kaE; gL = vec2(0.0); }
+          float lavM = mix(smoothstep(0.20, 0.80, lv), smoothstep(0.42, 0.56, lv), y2);
           // aydınlık dokuları (ortalaması 1; uzakta mip kendisi 1'e gider, titremez)
           const vec3 W = vec3(0.3, 0.59, 0.11); float kk = dkN(dp / 8.3 + 5.0) * 7.0, ki = floor(kk), kw = smoothstep(0.25, 0.75, kk - ki); dagKy = vec2(ki, kw);
           float l1 = 1.0, k1 = 1.0;
@@ -108,9 +115,10 @@ export function dagYuzeyi(m, { mobil = false, merkez = MERKEZ, normalDoku = true
           lavR = mix(lavR, vec3(0.150, 0.146, 0.118), smoothstep(0.60, 0.86, nI) * smoothstep(0.95, 1.5, kl) * 0.30 * y1);
           zemin *= 1.0 - 0.22 * smoothstep(0.26, 0.42, lv) * y2; // akıntının dibine dökülmüş koyu moloz
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(zemin, lavR, lavM) * 1.32, dagM); dagLav = lavM * dagM; // 1,32: uydu pikseli taş arası gölgeyi içerir (renk.txt)
-          // rölyef (m): akıntı çevresinden yüksek, yüzeyi hörgüçlü. Kameranın dibinde türev kaba kalır, orada doku normali yeter
-          float dagH = (lavK * 2.4 + nB * (0.8 + 4.6 * lavM)) * (1.0 - smoothstep(1.2, 5.0, dagPx)) + nO * (0.22 + 1.25 * lavM) * (1.0 - smoothstep(0.2, 0.9, dagPx));
-          dkYuk = mix(dkYuk, dagH, dagM); dkTumsekK = mix(dkTumsekK, 0.85 * smoothstep(3.0, 22.0, distance(cameraPosition, vDk)), dagM);
+          // rölyef: H = lavK·2,4 + nB·(0,8 + 4,6·lavM) + nO·(0,22 + 1,25·lavM) metre; eğimi dünya ekseninde (x, z), en çok ~0,45'te yumuşakça sınırlı
+          float tK = clamp((lv - 0.32) / 0.32, 0.0, 1.0), tM = clamp((lv - 0.42) / 0.14, 0.0, 1.0);
+          vec2 eg = gL * eB * (45.0 * tK * (1.0 - tK) + (nB * 4.6 * eB + nO * 1.25 * eO) * 42.857 * tM * (1.0 - tM)) + gB * (0.8 + 4.6 * lavM) + gO * (0.22 + 1.25 * lavM);
+          dagEg = eg * 0.7 / sqrt(1.0 + dot(eg, eg) * 2.4) * dagM * mix(0.45, 1.0, smoothstep(4.0, 30.0, distance(cameraPosition, vDk))); dkTumsekK *= 1.0 - dagM;
           dagCikan = dagLav * mix(smoothstep(1.0, 1.45, k2 * 0.62 + kl * 0.38 + nO * 0.5) * 0.85, 0.20, smoothstep(3.0, 14.0, dagPx)); // karın üstünde kalan bloklar
           dagCikan = max(dagCikan, dagM * max(tas * 0.7, 0.42 * smoothstep(0.62, 0.86, ton + nO * 0.55 * y2 + nB * 0.45 * y3))); // rüzgârın süpürdüğü sırt, tek tek taş
         }
@@ -118,17 +126,16 @@ export function dagYuzeyi(m, { mobil = false, merkez = MERKEZ, normalDoku = true
       .replace('diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);', (q) => 'dkKarM *= 1.0 - dagCikan;\n          ' + q)
       .replace('#include <lights_physical_fragment>', (q) => q + '\n        { float dagP = 1.0 - dagM * (0.75 - 0.12 * uHavaIslak) * (1.0 - dkKarM); material.specularColor *= dagP; material.specularColorBlended *= dagP; } // pürüzlü kaya ve ot: çukurlar mavi gök yansıtmasın')
       .replace('#include <normal_fragment_maps>', () => `#include <normal_fragment_maps>
-        { vec3 dn = dkNw;
+        { vec3 dn = dkNw; dn.xz -= dagEg * (1.0 - 0.35 * dkKarM);
           ${mobil ? '' : `if (dagM > 0.004 && uDagFoto > 0.5) { // doku normalleri dünya ekseninde: x doğu, z güney
             float dy = 1.0 - smoothstep(0.03, 0.5, dagPx), dl = dagLav / dagM; vec2 e = vec2(0.0);
             if (dy > 0.01) { e += (dagOku(tDagTasN, ${uv(0)}, dagKy.x, dagKy.y).xy * 2.0 - 1.0) * dy * 0.9; if (dl > 0.01) e += ((dagOku(tDagKayaN, ${uv(2)}, dagKy.x, dagKy.y).xy * 2.0 - 1.0) * ${donus(OLCEK.kaya1[1])}) * dy * dl * 1.3; }
             e += ((dagOku(tDagKayaN, ${uv(3)}, dagKz.x, dagKz.y).xy * 2.0 - 1.0) * ${donus(OLCEK.kaya2[1])}) * (0.25 + 1.15 * dl) + ((texture2D(tDagKayaN, ${uv(4)}).xy * 2.0 - 1.0) * ${donus(OLCEK.kaya3[1])}) * (0.30 + 0.5 * dl);
             dn.xz += e * dagM * (1.0 - 0.6 * dkKarM); }`}
           normal = normalize((viewMatrix * vec4(normalize(dn), 0.0)).xyz); }`);
-    if (!tumsek) F = F.replace(/dkYuk = mix\(dkYuk, dagH[^\n]+/, () => '');
     s.fragmentShader = F;
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'dag4' + (mobil ? 'm' : '') + (normalDoku ? 'n' : '') + (kenar ? 'k' : ''); };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'dag5' + (mobil ? 'm' : '') + (normalDoku ? 'n' : '') + (kenar ? 'k' : ''); };
   return m;
 }
 
