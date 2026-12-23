@@ -282,7 +282,7 @@ async function kayaYerleri(T, BL, mobil, dilim) {
       const k = v * U.nx + u; if (U.a[k] < 0.35) continue;
       if (U.k[k] > 0.5) for (let e = 0; e < dene; e++) { // katmanın dudağına taşı: basamak çizgisi boyunca dizilir, yer yer kesilir
         const a = u + r(), b = v + r(); deger(h, U, 0, a, b, o); if (o.amp < 0.16 || o.v[1] < 0.5 || r() < 0.12) continue; const gx = U.gx[k], gz = U.gz[k], g = Math.hypot(gx, gz), kay = Math.max(-45, Math.min(45, ((UC * (0.75 + 0.3 * r()) - o.t) * o.H) / g)), H = 3 + 7 * r() * r() + o.amp * 6; ekle(0, U, 0, o.x + (gx / g) * kay, o.z + (gz / g) * kay, H, H * (1.7 + 2.9 * r())); }
-      const eg = U.eg[k]; if (eg < 0.78 && eg > 0.08) for (let e = 0; e < (mobil ? 1 : 2); e++) if (r() < 0.2 + 0.5 * smo(0.35, 0.6, eg) + 0.35 * U.kb[k]) { const H = 0.7 + 5.2 * Math.pow(r(), 4) + 1.2 * r(); ekle(1, U, 0, U.x0 + (u + r()) * D, U.z0 + (v + r()) * DZ, H, H * (1 + 0.6 * r()), U.kb[k] > 0.45 && r() < 0.4 ? 1 : 0); }
+      const eg = U.eg[k]; if (eg < 0.78 && eg > 0.08) for (let e = 0; e < (mobil ? 1 : 2); e++) if (r() < 0.2 + 0.5 * smo(0.35, 0.6, eg) + 0.35 * U.kb[k]) { const H = 0.7 + 5.2 * Math.pow(r(), 4) + 1.2 * r(); ekle(1, U, 0, U.x0 + (u + r()) * D, U.z0 + (v + r()) * DZ, H, H * (1 + 0.6 * r())); } // buz bloğu yok: yakında zemin taşlı göründüğü için düz gri ve mavi duruyordu
     }
     const w = dilim(); if (w) await w;
   }
