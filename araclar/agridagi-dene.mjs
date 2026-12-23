@@ -35,10 +35,12 @@ const kontrol = (k, m) => { if (!k) hata++; console.log(k ? '  tamam' : '  HATA 
 const kapat = async () => { await tarayici?.close().catch(() => {}); sunucu?.kill(); }, SINIR_DK = +(process.env.SINIR_DK ?? 13) * LISTE.length; // takılırsa nerede kaldığını yazıp biter
 const nobet = setTimeout(async () => { console.log(`HATA süre doldu (${SINIR_DK} dk): bölüm ${BOLUM}, adım "${ADIM}"`); await Promise.race([kapat(), bekle(5000)]); process.exit(1); }, SINIR_DK * 60000); nobet.unref();
 
+const gorulen = new Map(), tekrar = (m) => { const n = (gorulen.get(m) ?? 0) + 1; gorulen.set(m, n); if (n === 1) { hata++; console.log(m); } }; // her karede yinelenen hata bir kez yazılır, sayısı bölüm sonunda
+
 async function ac(bolum, { saat = 11, hava = '&hava=acik&mevsim=yaz' } = {}) {
   const baglam = await tarayici.newContext({ viewport: mobil ? { width: 844, height: 390 } : { width: 960, height: 540 } }), s = await baglam.newPage(); s.setDefaultTimeout(600000); s.istek = new Set(); s.kurSure = null;
-  s.on('pageerror', (e) => { hata++; console.log('  sayfa hatası', e.message.slice(0, 400), (e.stack ?? '').split('\n')[1] ?? ''); });
-  s.on('console', (m) => { const t = m.text(); if (/ağrı dağı kuruldu/.test(t)) s.kurSure = t; if ((m.type() === 'error' && !/favicon|404/.test(t)) || (m.type() === 'warning' && /shader|program|ağrı dağı|agridagi/i.test(t) && !/KHR_parallel/.test(t))) { hata++; console.log('  konsol', m.type(), t.slice(0, 700)); } });
+  s.on('pageerror', (e) => tekrar(`  sayfa hatası ${e.message.slice(0, 400)} ${(e.stack ?? '').split('\n')[1] ?? ''}`));
+  s.on('console', (m) => { const t = m.text(); if (/ağrı dağı kuruldu/.test(t)) s.kurSure = t; if ((m.type() === 'error' && !/favicon|404/.test(t)) || (m.type() === 'warning' && /shader|program|ağrı dağı|agridagi/i.test(t) && !/KHR_parallel/.test(t))) tekrar(`  konsol ${m.type()} ${t.slice(0, 700)}`); });
   s.on('request', (q) => { const u = new URL(q.url()).pathname; if (/agridagi/.test(u)) s.istek.add(u.split('/').pop()); }); s.on('response', (q) => { if (q.status() >= 400 && /agridagi/.test(q.url())) { hata++; console.log('  HATA  bulunamadı:', q.url()); } });
   // bütün işlerin ehliyeti ve aracı açık: kilitliyse F yalnız fiyat söyler
   await s.addInitScript(() => { try { if (!localStorage.getItem('agrida_araclar_v1')) localStorage.setItem('agrida_araclar_v1', JSON.stringify({ sahip: ['sedan', 'kesif', 'at', 'esek', 'kayak', 'balon', 'santiye'], kazanc: {}, surum: 2 })); } catch {} });
@@ -203,6 +205,6 @@ try {
   PORT = +(process.env.PORT ?? 8320 + BOLUMLER.indexOf(LISTE[0]) + (mobil ? 10 : 0)); if (!process.env.SUNUCUSUZ) sunucu = spawn(process.execPath, [path.join(KOK, 'ornek', 'sunucu.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
   for (let i = 0; i < 60 && sunucu; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await bekle(150); }
   tarayici = await chromium.launch({ ...(process.env.TARAYICI === 'chromium' ? {} : { channel: process.env.TARAYICI ?? 'msedge' }), args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--mute-audio'] });
-  for (const b of LISTE) { BOLUM = b; console.log(`== ${b}${mobil ? ' (telefon)' : ''}`); const h0 = hata; try { await B[b](); } catch (e) { hata++; console.log(`  HATA  ${b} yarıda kaldı ("${ADIM}"):`, e.message.split('\n')[0].slice(0, 400)); } console.log(`== ${b}: ${hata === h0 ? 'hata yok' : hata - h0 + ' hata'}, ${sn()} sn`); for (const c of tarayici.contexts()) await c.close().catch(() => {}); }
+  for (const b of LISTE) { BOLUM = b; console.log(`== ${b}${mobil ? ' (telefon)' : ''}`); const h0 = hata; try { await B[b](); } catch (e) { hata++; console.log(`  HATA  ${b} yarıda kaldı ("${ADIM}"):`, e.message.split('\n')[0].slice(0, 400)); } for (const [m, n] of gorulen) if (n > 1) console.log(`  ${n} kez: ${m.trim().slice(0, 140)}`); gorulen.clear(); console.log(`== ${b}: ${hata === h0 ? 'hata yok' : hata - h0 + ' hata'}, ${sn()} sn`); for (const c of tarayici.contexts()) await c.close().catch(() => {}); }
 } catch (e) { hata++; console.log('HATA', e.message.split('\n')[0]); } finally { clearTimeout(nobet); await kapat(); }
 console.log(hata ? `bitti, ${hata} HATA` : 'bitti, hata yok'); process.exit(hata ? 1 : 0);
