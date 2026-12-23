@@ -37,7 +37,7 @@ function yerelBaslangic(x, z) {
 // ---------- hazır dokular ----------
 // Döşenebilir gürültü (Perlin, 5 kat): R değer (sapma ~0,25), GB türevi (döşeme birimi başına), A ayrı, yumuşak gürültü. Uzakta mip ortalaması kendiliğinden sıfıra gider: titremez
 async function gurultuDokusu(dilim) {
-  const N = 256, V = new Float32Array(N * N * 4), kat = (ilk, n, tohum, kanal, turev) => {
+  const N = 256, V = new Float32Array(N * N * 4), kat = async (ilk, n, tohum, kanal, turev) => {
     for (let o = 0, a = 1; o < n; o++, a *= 0.5) {
       const h = ilk << o, G = new Float32Array(h * h * 2); let t = tohum + o * 101; for (let i = 0; i < h * h; i++) { t = (t + 0x6d2b79f5) >>> 0; let q = Math.imul(t ^ (t >>> 15), 1 | t); q ^= q + Math.imul(q ^ (q >>> 7), 61 | q); const w = (((q ^ (q >>> 14)) >>> 0) / 4294967296) * Math.PI * 2; G[i * 2] = Math.cos(w); G[i * 2 + 1] = Math.sin(w); }
       for (let y = 0; y < N; y++) { const fy = ((y + 0.5) / N) * h, j = Math.floor(fy), v = fy - j, j1 = (j + 1) % h, sv = v * v * v * (v * (v * 6 - 15) + 10), dv = 30 * v * v * (v * (v - 2) + 1);
@@ -46,15 +46,13 @@ async function gurultuDokusu(dilim) {
           const va = G[a0] * u + G[a0 + 1] * v, vb = G[b0] * (u - 1) + G[b0 + 1] * v, vc = G[c0] * u + G[c0 + 1] * (v - 1), vd = G[d0] * (u - 1) + G[d0 + 1] * (v - 1), k = va - vb - vc + vd, p = (y * N + x) * 4;
           V[p + kanal] += a * (va + su * (vb - va) + sv * (vc - va) + su * sv * k); if (!turev) continue; const du = 30 * u * u * (u * (u - 2) + 1);
           for (let e = 0; e < 2; e++) V[p + 1 + e] += a * h * (G[a0 + e] + su * (G[b0 + e] - G[a0 + e]) + sv * (G[c0 + e] - G[a0 + e]) + su * sv * (G[a0 + e] - G[b0 + e] - G[c0 + e] + G[d0 + e]) + (e ? dv * (su * k + vc - va) : du * (sv * k + vb - va)));
-        } }
+        } if ((y & 15) === 15) { const b = dilim(); if (b) await b; } }
     }
   };
-  kat(8, 3, 11, 0, true); let b = dilim(); if (b) await b;
-  { const W = V.slice(); V.fill(0); kat(64, 2, 977, 0, true); for (let k = 0; k < V.length; k++) V[k] = W[k] + V[k] * 0.125; } b = dilim(); if (b) await b; // 4. ve 5. kat ayrı dilimde
-  kat(8, 2, 4242, 3, false); b = dilim(); if (b) await b;
-  let sR = 0, sA = 0; for (let k = 0; k < V.length; k += 4) { sR += V[k] ** 2; sA += V[k + 3] ** 2; } sR = 0.25 / Math.sqrt(sR / (N * N)); sA = 0.25 / Math.sqrt(sA / (N * N)); for (let k = 0; k < V.length; k += 4) { V[k] *= sR; V[k + 1] *= sR; V[k + 2] *= sR; V[k + 3] *= sA; }
+  await kat(8, 5, 11, 0, true); await kat(8, 2, 4242, 3, false); let b = dilim(); if (b) await b;
+  let sR = 0, sA = 0; for (let k = 0; k < V.length; k += 4) { sR += V[k] ** 2; sA += V[k + 3] ** 2; } sR = 0.25 / Math.sqrt(sR / (N * N)); sA = 0.25 / Math.sqrt(sA / (N * N)); for (let k = 0; k < V.length; k += 4) { V[k] *= sR; V[k + 1] *= sR; V[k + 2] *= sR; V[k + 3] *= sA; } b = dilim(); if (b) await b;
   const M = []; for (let n = N, D = V; ; n >>= 1) { // mipler elle: yarım duyarlıklı dokuda generateMipmap her telefonda yok
-    const H = new Uint16Array(D.length); for (let k = 0; k < D.length; k++) H[k] = THREE.DataUtils.toHalfFloat(D[k]); M.push({ data: H, width: n, height: n }); if (n === 1) break;
+    const H = new Uint16Array(D.length); for (let k = 0; k < D.length; k++) H[k] = THREE.DataUtils.toHalfFloat(D[k]); M.push({ data: H, width: n, height: n }); if (n === 1) break; b = dilim(); if (b) await b;
     const m = n >> 1, E = new Float32Array(m * m * 4); for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) for (let e = 0; e < 4; e++) { const k = (y * 2 * n + x * 2) * 4 + e; E[(y * m + x) * 4 + e] = (D[k] + D[k + 4] + D[k + n * 4] + D[k + n * 4 + 4]) / 4; } D = E;
   }
   const t = new THREE.DataTexture(M[0].data, N, N, THREE.RGBAFormat, THREE.HalfFloatType); t.mipmaps = M; t.generateMipmaps = false; return { t: ayarla(t, 'agri_gurultu', 4), V };
@@ -73,7 +71,7 @@ async function molozDokusu(G, mobil, dilim) { // G: gurultuDokusu'nun ham değer
     const b = dilim(); if (b) await b;
   }
   const K = (N / C) / 2, kod = (q) => Math.max(0, Math.min(255, Math.round((q * K * 0.42 * 0.25 + 0.5) * 255))); // 0,42: taşlar yayvan
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const o = y * N + x; D[o * 4] = Math.max(0, Math.min(255, H[o] * 255)); D[o * 4 + 1] = kod(H[y * N + ((x + 1) % N)] - H[y * N + ((x + N - 1) % N)]); D[o * 4 + 2] = kod(H[((y + 1) % N) * N + x] - H[((y + N - 1) % N) * N + x]); D[o * 4 + 3] = I[o]; }
+  for (let y = 0; y < N; y++) { for (let x = 0; x < N; x++) { const o = y * N + x; D[o * 4] = Math.max(0, Math.min(255, H[o] * 255)); D[o * 4 + 1] = kod(H[y * N + ((x + 1) % N)] - H[y * N + ((x + N - 1) % N)]); D[o * 4 + 2] = kod(H[((y + 1) % N) * N + x] - H[((y + N - 1) % N) * N + x]); D[o * 4 + 3] = I[o]; } if ((y & 31) === 31) { const b = dilim(); if (b) await b; } }
   const w = new THREE.DataTexture(D, N, N, THREE.RGBAFormat); w.generateMipmaps = true; return ayarla(w, 'agri_moloz', mobil ? 2 : 8);
 }
 function ayarla(t, ad, aniso) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.name = ad; t.needsUpdate = true; return t; }
@@ -111,7 +109,7 @@ export function kayakKari(yuk) {
 }
 // tAgY: RG yüzey normali (x, z) · B taşlık payı (lav akıntısının sırtı ve dik kenarı, çıplak örtü, yükseklik) · A yazın kalan kar ve buz
 export async function haritalar(T, dilim) {
-  const h = T.h, V = T.V ?? {}, n = NX * NZ, Y = new Uint8Array(n * 4), o1 = kutuOrt(h, 1), o2 = kutuOrt(h, 2); let b = dilim(); if (b) await b; const o5 = kutuOrt(h, 5), cip = V.ortu ? kutuOrt(Float32Array.from(V.ortu, (s) => (s === 60 ? 1 : 0)), 1) : null; b = dilim(); if (b) await b;
+  const h = T.h, V = T.V ?? {}, n = NX * NZ, Y = new Uint8Array(n * 4), o1 = kutuOrt(h, 1); let b = dilim(); if (b) await b; const o2 = kutuOrt(h, 2); b = dilim(); if (b) await b; const o5 = kutuOrt(h, 5); b = dilim(); if (b) await b; const cip = V.ortu ? kutuOrt(Float32Array.from(V.ortu, (s) => (s === 60 ? 1 : 0)), 1) : null; b = dilim(); if (b) await b;
   const iz = (x, z) => { const fx = Math.min(NX - 1.001, Math.max(0, (x - B.x0) / DX)), fz = Math.min(NZ - 1.001, Math.max(0, (z - B.z0) / DZ)), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * NX + i; return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + NX] * (1 - u) + h[k + NX + 1] * u) * v; }, kayak = kayakKari(iz), kab = (i, j) => { const k = kik(j, NZ - 1) * NX + kik(i, NX - 1); return o1[k] - o5[k]; };
   for (let j = 0; j < NZ; j++) {
     for (let i = 0; i < NX; i++) {
@@ -135,7 +133,7 @@ function yedekRenk(h, Y) {
 }
 // tAgK: kutu kenarında ve belirirken görünen genel arazi rengi (doğrusal): eski ağın kendi köşe renkleri, yoksa üslubun arazi rengi
 async function genelRenk(T, dilim) {
-  const h = T.h, R = new Uint8Array(NX * NZ * 4), A3 = kutuOrt(h, 3), A12 = kutuOrt(h, 12), uc = T.uzakAg?.geometry?.attributes?.color, up = T.uzakAg?.geometry?.attributes?.position, F = AYAR.araziRengi, c = new THREE.Color('#a8946a'), ek = { kuzey: 0, cukur: 0 }, ayni = uc && uc.count >= NX * NZ && Math.abs(up.getX(NX - 1) - (B.x0 + (NX - 1) * DX)) < 1 && Math.abs(up.getZ(NX) - (B.z0 + DZ)) < 1;
+  const h = T.h, R = new Uint8Array(NX * NZ * 4), A3 = kutuOrt(h, 3); { const b = dilim(); if (b) await b; } const A12 = kutuOrt(h, 12), uc = T.uzakAg?.geometry?.attributes?.color, up = T.uzakAg?.geometry?.attributes?.position, F = AYAR.araziRengi, c = new THREE.Color('#a8946a'), ek = { kuzey: 0, cukur: 0 }, ayni = uc && uc.count >= NX * NZ && Math.abs(up.getX(NX - 1) - (B.x0 + (NX - 1) * DX)) < 1 && Math.abs(up.getZ(NX) - (B.z0 + DZ)) < 1;
   for (let j = 0; j < NZ; j++) {
     for (let i = 0; i < NX; i++) {
       const k = j * NX + i, s1 = (h[k] - A3[k]) / 16, s2 = (h[k] - A12[k]) / 62; R[k * 4 + 3] = Math.round(Math.min(1, Math.max(0, 0.5 + 0.275 * s1 / (1 + Math.abs(s1)) + 0.3 * s2 / (1 + Math.abs(s2)))) * 255); // A: sırt (açık) / vadi (koyu), agridagi-uzak.js ile aynı hesap
@@ -242,7 +240,7 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
             vec3 karR = mix(vec3(0.350, 0.376, 0.408), vec3(0.550, 0.564, 0.586), temiz);
             karR = mix(karR, vec3(0.215, 0.187, 0.160), (1.0 - temiz) * 0.42 * smoothstep(-0.05, 0.40, gB.a + nO * 0.6 + gR.r * 0.5)); // üstüne savrulmuş volkan tozu
             float ic = smoothstep(0.12, 0.42, gB.a + nB * 0.5 + (dik - 0.16) * 1.6) * smoothstep(0.09, 0.20, dik) * 0.62; karR = mix(karR, vec3(0.235, 0.325, 0.390) * (0.9 + 0.5 * nO), ic); // rüzgârın süpürdüğü çıplak buz
-            karR *= mix(1.0, 1.62, smoothstep(300.0, 4500.0, uz)) * mix(1.0, mix(0.70, 1.04, smoothstep(0.1, 0.62, sirt)), smoothstep(200.0, 2500.0, uz)) * (1.0 + 0.24 * gR.r) * (1.0 + 0.10 * nI * y1) * (0.95 + 0.05 * d1.x) * (1.0 + 0.14 * nO * y2) * (1.0 + 0.12 * nB * y3);
+            karR *= mix(1.0, 1.42, smoothstep(300.0, 4500.0, uz)) * mix(1.0, mix(0.70, 1.04, smoothstep(0.1, 0.62, sirt)), smoothstep(200.0, 2500.0, uz)) * (1.0 + 0.24 * gR.r) * (1.0 + 0.10 * nI * y1) * (0.95 + 0.05 * d1.x) * (1.0 + 0.14 * nO * y2) * (1.0 + 0.12 * nB * y3);
             renk = mix(renk, karR, kb); agBuz = kb; eg = mix(eg, eB * 2.6 + eO * 0.75 + ${O('ruz').geri('gR.gb')} * 0.62 + eI * 0.05 * y1, kb); tE *= 1.0 - kb; tM *= 1.0 - kb; lavM *= 1.0 - kb;
           }` : ''}
           diffuseColor.rgb = mix(diffuseColor.rgb, renk, agM); agLav = lavM * (1.0 - w);
@@ -272,7 +270,7 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
           normal = normalize((viewMatrix * vec4(normalize(dkNw + vec3(e.x, 0.0, e.y) * max(dkNw.y, 0.3)), 0.0)).xyz); }`);
     s.fragmentShader = F;
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'agri6' + (mobil ? 'm' : '') + (agNormal ? 'n' : '') + (kenar ? 'k' : '') + (kar ? 'b' : ''); };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'agri7' + (mobil ? 'm' : '') + (agNormal ? 'n' : '') + (kenar ? 'k' : '') + (kar ? 'b' : ''); };
   return m;
 }
 
@@ -316,7 +314,7 @@ export function siklikSec(K, x, y, z, { ESIK, TAM }) {
     k.lod = l;
   }
 }
-export const AG_AYAR = (mobil) => (mobil ? { ADIM: [1, 2, 8], ESIK: 0.0052, TAM: 520 } : { ADIM: [1, 2, 4, 8], ESIK: 0.0016, TAM: 1500 });
+export const AG_AYAR = (mobil) => (mobil ? { ADIM: [1, 2, 8], ESIK: 0.0055, TAM: 420 } : { ADIM: [1, 2, 4, 8], ESIK: 0.0016, TAM: 1500 });
 
 function agKur(K, malz, ayar) {
   const { ADIM } = ayar, kok = new THREE.Object3D(), _m = new THREE.Matrix4(), _f = new THREE.Frustum(), son = new THREE.Vector3(Infinity, 0, 0), L = ADIM.map((s) => {
