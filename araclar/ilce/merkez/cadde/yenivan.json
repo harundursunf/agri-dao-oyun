@@ -1,0 +1,3 @@
+{ "ad": "Yeni Van Caddesi", "serit": "yenivan", "refuj": 2, "g": 7, "kaldirim": 2.6,
+  "not": "s: kuzey uçtan (x 37, z 235) güneye metre; kuzeyde alt geçit başlıyor. Açıklıklar uydudan.",
+  "parcalar": [{ "s": [4, 1068], "bosluk": [[4, 22], [139, 150], [167, 182], [389, 407], [451, 469], [643, 661], [766, 772], [863, 869], [980, 988]] }] }

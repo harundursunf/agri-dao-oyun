@@ -1,0 +1,6 @@
+// Köşedeki 3 katlı bina elle (923'e taşıyordu), iki kez çizilen branda
+kare 0 0 1
+sil 141
+esil -372,976
+e 3 k -78,892.5 -65.8,891.5 -67.3,906.5 -79,906 | #2f6a4c
+e 1 b -79,907.5 -67.5,907.5 -68.5,922 -80,921 | #dfe5ea

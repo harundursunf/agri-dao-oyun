@@ -1,0 +1,6 @@
+// Ömer Faruk
+sil 166
+kare 0 0 1
+e 1 k 408.6,-1392.9 420.3,-1394.2 421.8,-1375.9 410.6,-1374.2 | #c9473c | {"tur":"resmi","katYuk":6,"cephe":"#e4ded0","pEn":1.1,"pBoy":2.4,"pAlt":1.3,"pAralik":3.2,"dukkan":false,"balkon":false,"silme":true,"zeminde":1}
+e 1 d 422.2,-1375.5 421.7,-1379.3 418.2,-1378.9 418.6,-1375.1 | #8f8a84 | {"tur":"cami","katYuk":2,"kubbe":2,"kubbeRenk":"#8a9397","minare":1,"minareYuk":24,"cephe":"#e4ded0","dukkan":false,"pencere":false,"zeminde":1}
+e 1 k 400.3,-1397.5 418,-1402 420.3,-1394 403.5,-1389.2 | #a9b8b9

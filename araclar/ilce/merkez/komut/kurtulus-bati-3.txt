@@ -1,0 +1,2 @@
+// ilk turda unutulan iki kat (ağaç gölgesi fazla göstermişti)
+kat 167:2 29:2

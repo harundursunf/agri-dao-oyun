@@ -1,0 +1,4 @@
+// 449 kahverengi ve kirmizi iki ayri dam
+kare 0 0 1
+sil 449
+e 1 d -658.7,-1160 -651,-1160.3 -650.6,-1141.8 -658.3,-1141.4 | #8d7768

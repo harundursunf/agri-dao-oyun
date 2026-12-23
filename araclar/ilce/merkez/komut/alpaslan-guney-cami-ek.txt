@@ -1,0 +1,5 @@
+// Hayrat
+kare 0 0 1
+esil -15,1090
+e 1 k -18.6,1083.1 -7.6,1083.1 -8.1,1091.6 -19.6,1091.6 | #a8563f | {"tur":"resmi","katYuk":5,"cephe":"#e4ded0","pEn":1.1,"pBoy":2.4,"pAlt":1.3,"pAralik":3.2,"dukkan":false,"balkon":false,"silme":true,"zeminde":1}
+e 1 d -11.5,1083.3 -7.6,1083.3 -7.6,1086.8 -11.5,1086.8 | #8f8a84 | {"tur":"cami","katYuk":2,"kubbe":2,"kubbeRenk":"#8a9397","minare":1,"minareYuk":24,"cephe":"#e4ded0","dukkan":false,"pencere":false,"zeminde":1}

@@ -1,0 +1,23 @@
+// Yalnızkonak
+sil 17 24 14   // dere kenarı, toprak çukur, ot yığını
+sil 21 5 22 0  // aşağıda bütün çizildi
+@ 25200 -2768   // sayfa 0
+ev 662,498 704,512 692,556 dam toprak
+@ 25384 -2768   // sayfa 1
+ev 86,753 150,775 138,808 besik gri
+ahir 168,174 214,250 186,262 dam toprak
+ev 623,734 688,734 688,806 dam toprak
+yolekle toprak 340,612 290,615 230,645 150,668 70,650 0,640 -60,600
+yolekle toprak 690,340 770,400 800,440 770,495 720,545 650,580
+@ 25200 -2584   // sayfa 3
+ev 806,74 850,80 841,143 dam toprak
+@ 25384 -2584   // sayfa 4
+ev 230,189 277,204 268,232 dam toprak
+ev 329,277 396,301 381,343 dam toprak
+ev 265,337 340,364 329,396 dam toprak
+ev 463,106 518,110 513,166 dam toprak
+ev 462,175 505,188 490,246 dam toprak
+ev 425,249 490,260 481,308 dam toprak
+ev 512,267 560,289 545,325 dam toprak
+ev 573,276 615,290 605,318 dam toprak
+yolekle stabilize 65,388 108,330 140,240 185,165 235,105 290,-20 320,-140 340,-240 380,-330 480,-400 600,-500 690,-580 780,-600 860,-560

@@ -1,0 +1,4 @@
+// uydudan elle düzeltme: kayık yollar, birleşmiş büyük binalar, eksik evler
+kare 0 0 1
+oynat 1583 : 388.92,-1860.56>383.5,-1861.1 394.9,-1860.76>386.2,-1861.1 397.8,-1860.2>388.8,-1861
+sil 1043

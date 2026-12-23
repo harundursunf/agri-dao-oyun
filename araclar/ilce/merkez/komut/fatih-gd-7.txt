@@ -1,0 +1,4 @@
+// eski birlesik 2001 yerine ucu cizildi; 324 tek kat
+kare 0 0 1
+oynat 1695 : 796.6,-1693.4>797.4,-1693.4 800,-1701.9>800.6,-1701.9
+kat 324:1

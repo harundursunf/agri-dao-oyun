@@ -1,0 +1,5 @@
+// ikinci tur: kopan iki uç 684 düğümüne, sokağın üstündeki iki leke, 705 gerçek genişliği
+sil 1074 200
+kare 0 0 1
+oynat 684 : -973.02,196.06>-973.08,195.58 -929.32,473.8>-929.44,472.84
+gen 705:5
