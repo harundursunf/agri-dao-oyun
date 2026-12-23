@@ -10,7 +10,7 @@ for (const f of fs.readdirSync(D).filter((q) => q.endsWith('.json'))) {
   for (const p of c.parcalar) {
     const [s0, s1] = p.s, P = []; for (let s = s0; s < s1 - 4; s += 8) P.push([s, ...yer(s)]); P.push([s1, ...yer(s1)]);
     let l = 0; const eski = P.map((q, i) => (i && (l += Math.hypot(q[1] - P[i - 1][1], q[2] - P[i - 1][2])), [q[0], l])), cev = (s) => r1(ara(eski, Math.max(s0, Math.min(s1, s)), 1));
-    out.push({ ad: c.ad, refuj: c.refuj, g: c.g, kaldirim: c.kaldirim, iriAgac: p.iriAgac ?? 0, eksen: P.flatMap((q) => [q[1], q[2]]), bosluk: (p.bosluk ?? []).map((q) => q.map(cev)), agacsiz: (p.agacsiz ?? []).map((q) => q.map(cev)), ustgecit: (c.ustgecit ?? []).filter((q) => q.s > s0 && q.s < s1).map((q) => ({ ...q, s: cev(q.s) })) });
+    out.push({ ad: c.ad, refuj: c.refuj, g: c.g, kaldirim: c.kaldirim, ...(c.bol ? { bol: 1 } : {}), ...(c.tek ? { tek: 1 } : {}), ...(c.orta ? { orta: c.orta } : {}), iriAgac: p.iriAgac ?? 0, eksen: P.flatMap((q) => [q[1], q[2]]), bosluk: (p.bosluk ?? []).map((q) => q.map(cev)), agacsiz: (p.agacsiz ?? []).map((q) => q.map(cev)), ustgecit: (c.ustgecit ?? []).filter((q) => q.s > s0 && q.s < s1).map((q) => ({ ...q, s: cev(q.s) })) });
   }
 }
 fs.writeFileSync(path.join(KOK, 'ornek/veri', ilce, 'cadde.json'), JSON.stringify(out)); console.log(out.map((c) => `${c.ad}: ${c.eksen.length / 2} nokta, ${c.bosluk.length} açıklık`).join('\n'));

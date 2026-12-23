@@ -17,7 +17,7 @@ export const YAMA = {
     ['if (dd < avD) { avD = dd; avKoy = k; }', 'if (DOGU && dd < avD) { avD = dd; avKoy = k; }']],
   'yol-agi.js': [al('VERI'), ["new URL('./veri/koyler.json', import.meta.url)", "new URL('./' + VERI + 'koyler.json', import.meta.url)"], ['(sehir?.yollar ?? []).filter(', '[...(sehir?.yollar ?? []), ...(sehir?.altYollar ?? [])].filter(']],
   'sehir-zemin.js': [al('ilceZeminBoya'), ['{ mobil = false } = {}) {', '{ mobil = false, sinif = null } = {}) {'], ['  const T = new DataTexture(d, nx, nz,', '  ilceZeminBoya(d, nx, nz, x0, z0, H, sinif); // öbür ilçelerde türü uydudan (ilce.js)\n  const T = new DataTexture(d, nx, nz,']],
-  'isik-havuzu.js': [["const koy = sahne.getObjectByName('koyler'); const gorulen = new Set();", "const koy = sahne.getObjectByName('koyler'), ilceY = ['bulvar', 'millet_bahcesi', 'havalimani', 'merkez_stadyum', 'merkez_giris', 'merkez_carsi', 'kamu_adalet', 'kamu_egitim', 'kamu_belediye', 'merkez_bati'].map((ad) => sahne.getObjectByName(ad)), gorulen = new Set();\n    for (const blv of ilceY) if (blv?.userData.lambalar) { gorulen.add(blv.uuid); if (!dinamik.has(blv.uuid)) dinamik.set(blv.uuid, blv.userData.lambalar.map(([x, y, z]) => [x, y, z, (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z))])); } // ilçe yapılarının direkleri: grubun userData.lambalar listesi"]],
+  'isik-havuzu.js': [["const koy = sahne.getObjectByName('koyler'); const gorulen = new Set();", "const koy = sahne.getObjectByName('koyler'), ilceY = ['bulvar', 'millet_bahcesi', 'havalimani', 'merkez_stadyum', 'merkez_giris', 'merkez_carsi', 'kamu_adalet', 'kamu_egitim', 'kamu_belediye', 'merkez_bati', 'taslicay_kiyi', 'taslicay_stat', 'taslicay_hastane', 'taslicay_karsi', 'taslicay_carsi', 'taslicay_dogu', 'taslicay_istasyon'].map((ad) => sahne.getObjectByName(ad)), gorulen = new Set();\n    for (const blv of ilceY) if (blv?.userData.lambalar) { gorulen.add(blv.uuid); if (!dinamik.has(blv.uuid)) dinamik.set(blv.uuid, blv.userData.lambalar.map(([x, y, z]) => [x, y, z, (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z))])); } // ilçe yapılarının direkleri: grubun userData.lambalar listesi"]],
   'yaya-npc.js': [al('DOGU'), [/\by\.ty\b/g, '(DOGU ? y.ty : y.cadde)', 3],
     ['yuzey = (x, z) => (zemin.yuzeyY ?', 'yuzey = (x, z) => (zemin.ustYuzey ? zemin.ustYuzey(x, z) : zemin.yuzeyY ?'], ['|| !!zemin.engelMi?.(x, z);', '|| !!zemin.engelMi?.(x, z) || !!zemin.yayaYok?.(x, z);']],
   'trafik.js': [[/zemin\.yuzeyY \? zemin\.yuzeyY\((.+?)\) : zemin\.yolY/g, 'zemin.yuzeyKat ? zemin.yuzeyKat(a, $1) : zemin.yuzeyY ? zemin.yuzeyY($1) : zemin.yolY', 3], // alt geçitte her araç kendi katında
@@ -26,6 +26,7 @@ export const YAMA = {
   'kabin.js': [['      d.pos.y = Math.max(d.pos.y, yuzey(d.pos.x, d.pos.z) + yerPay - 0.1);', '      d.pos.y = Math.max(d.pos.y, yuzey(d.pos.x, d.pos.z) + yerPay - 0.1);\n      const tavan = c?.zemin?.tavanY?.(d.pos.x, d.pos.z) ?? null; if (tavan !== null) d.pos.y = Math.min(d.pos.y, tavan - 0.3); // alt geçidin içinde kamera tavanın altında']],
   'sahne.js': [al('DOGU', 'ilceBos'), ['sehirZeminKur(sehir.sehirZemin, { mobil: AYAR.mobil });', 'sehirZeminKur(sehir.sehirZemin, { mobil: AYAR.mobil, sinif: sehir.zeminSinif });'],
     ['z1: sarayA.z1 + 0.5 }] : null })', 'z1: sarayA.z1 + 0.5 }] : sehir.araziAlcalt ?? null })'], ['const yd = yolDizini(cizilen);', 'const yd = yolDizini(sehir.altAlan ? [...cizilen, ...sehir.altAlan] : cizilen);'], // alt geçit: arazi ağı alçalır, rampaya kaldırım ve direk konmaz
+    ['b.p.length < 6 || Math.abs(alan(b.p)) < 12) return;', 'b.p.length < 6 || (Math.abs(alan(b.p)) < 12 && (DOGU || !b.ek?.minare))) return; // çatılı caminin minare kaidesi 5–7 m²'],
     ['sinif: y.s, ty: y.ty }', 'sinif: y.s, ty: DOGU ? y.ty : y.cadde }'],
     ['} else if (cami && yd.mesafe(y.x, y.z) > 6) {', '} else if (cami && yd.mesafe(y.x, y.z) > 6 && (DOGU || !ilceBos(y.x, y.z))) {'],
     ['const saray = sarayOlustur(sehir.saray, zemin);', 'const saray = sehir.saray ? sarayOlustur(sehir.saray, zemin) : null;'],
@@ -68,6 +69,7 @@ export const YAMA = {
     ['if (katman.duraklar) { const [px, py] = cevir(AT_YERI', 'if (DOGU && katman.duraklar) { const [px, py] = cevir(AT_YERI']],
   'giris.js': [al('ILCE'),
     ["b: 43.05, not: 'İl merkezi' }", "b: 43.05, acik: true, not: 'İl merkezi · Murat Nehri' }"],
+    ["b: 43.38, not: 'Balık Gölü' }", "b: 43.38, acik: true, not: 'Balık Gölü · Murat Nehri' }"],
     ["${q.acik ? 'Oynanabilir' : 'Yakında'}</i>", "${q.acik ? (q.id === ILCE ? 'Açık' : 'Yüklenecek') : 'Yakında'}</i>"]],
   'oyun-ui.js': [al('DOGU', 'ILCE', 'ILCE_AD', 'ILCE_GECIS', 'ilceyeGit'),
     ['ilce: ILCE_VARSAYILAN }; // ilce: şimdilik tek açık ilçe', 'ilce: ILCE }; // ilce: şu an yüklü olan (ilce.js)'], ['girisGoster, ILCE_VARSAYILAN }', 'girisGoster }'],

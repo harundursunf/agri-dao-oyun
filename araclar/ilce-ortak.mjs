@@ -49,3 +49,12 @@ export function kutuKes(n, K, pay = 30) {
   }
   bit(); return o;
 }
+
+// OSM yolları uyduya göre toptan kayık olan yerler (ayar: yolKay: [{ x, z, r, d: [dx, dz] }]): çember içinde tam, 1,5 katı uzaklıkta sıfır; ana yola (trunk) yaklaşınca azalır, kavşak kopmaz.
+// Değer: binalar (uyduyla aynı görüntüden) üstünde yola taşan bina sayısını en aza indiren kayma.
+export function yolKaydir(I, osm, xz) {
+  const K = I.yolKay ?? []; if (!K.length) return (n) => n; const G = 80, ana = new Map();
+  for (const e of osm) if (e.type === 'way' && /^(trunk|primary)$/.test(e.tags?.highway ?? '') && e.geometry) { const p = e.geometry.map((n) => xz(n.lat, n.lon)); for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], s = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / 8)); for (let q = 0; q <= s; q++) { const x = a + ((c - a) * q) / s, z = b + ((d - b) * q) / s, k = Math.floor(x / G) + ',' + Math.floor(z / G); (ana.get(k) ?? ana.set(k, []).get(k)).push([x, z]); } } }
+  return (n) => n.map(([x, z]) => { let dx = 0, dz = 0, t = 0; for (const k of K) { const w = Math.min(1, Math.max(0, 3 - (2 * Math.hypot(x - k.x, z - k.z)) / k.r)); dx += k.d[0] * w; dz += k.d[1] * w; t += w; } if (!t) return [x, z]; if (t > 1) { dx /= t; dz /= t; }
+    let m = 99; const a = Math.floor(x / G), c = Math.floor(z / G); for (let i = a - 1; i <= a + 1; i++) for (let j = c - 1; j <= c + 1; j++) for (const [X, Z] of ana.get(i + ',' + j) ?? []) m = Math.min(m, Math.hypot(X - x, Z - z)); const w = Math.min(1, Math.max(0, (m - 4) / 50)); return [r1(x + dx * w), r1(z + dz * w)]; });
+}

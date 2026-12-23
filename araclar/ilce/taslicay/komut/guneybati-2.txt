@@ -1,0 +1,2 @@
+geri ek 20 127
+geri gen 127

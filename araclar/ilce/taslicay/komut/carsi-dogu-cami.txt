@@ -1,0 +1,7 @@
+// D100 camisi (203,-434)
+sil 161 1086 204
+kare 0 0 1
+e 1 d 195.1,-426.6 211.1,-423.1 213.6,-439.6 198,-440.1 | #b9bdb8 | {"tur":"cami","katYuk":8,"kubbe":11.5,"kubbeRenk":"#c3c7c4","minare":1,"minareYuk":28,"cephe":"#8fae9a","dukkan":false,"zeminde":1}
+// D100 camisi ikinci minare
+kare 0 0 1
+e 1 d 209.8,-440 209.2,-436.5 213,-435.9 213.5,-439.5 | #8f8a84 | {"tur":"cami","katYuk":2,"kubbe":2,"kubbeRenk":"#8a9397","minare":1,"minareYuk":28,"cephe":"#8fae9a","dukkan":false,"pencere":false,"zeminde":1}

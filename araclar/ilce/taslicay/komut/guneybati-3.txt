@@ -1,0 +1,14 @@
+// 307'nin damı bitişik alçak yapıyı da kaplıyordu
+sil 307
+kare -175 -300 10
+esil 330,430
+e 6 k 85,350 210,236 325,350 205,440 | {"cephe":"#e4e6ea"}
+e 2 d 215,492 347,390 372,416 255,525
+// 269'un uzun damı yola taşmasın
+kare -560 -400 8
+esil 370,85
+e 1 b 243,94 482,31 505,76 258,150
+// 127 numaralı ara sokağın kuzey yanındaki yapı
+kare -20 -80 8
+esil 480,530
+e 2 d 432,480 530,492 505,545 412,566

@@ -1,0 +1,6 @@
+// kopan uçlar: ortak köşenin tam yeri
+kare 0 0 1
+uc 117 son 135.35,-81.24
+uc 140 bas 83.77,-314.9
+uc 185 bas 165.92,-117.2
+uc 189 bas 261.01,-232.35

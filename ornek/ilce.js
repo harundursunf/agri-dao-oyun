@@ -3,20 +3,20 @@
 //   - Doğubayazıt'ın verisi ornek/veri/ kökünde, öbür ilçelerinki ornek/veri/<ilçe>/ altında. İki ilçe aynı anda bellekte durmaz:
 //     ilçe değişince sayfa yeni ilçeyle baştan yüklenir (telefon belleği). Para, araçlar, başarımlar ortak kayıtta kalır.
 //   - Arabayla geçiş: ana yolun harita kenarında bir "kapı" var (kapilar). Araba kapıyı geçince öbür ilçe yüklenir, oyuncu orada aynı yolda,
-//     aynı araçla devam eder (varis). Aradaki ilçeler (Taşlıçay, Diyadin) yapılınca kapılar onlara bağlanır.
+//     aynı araçla devam eder (varis). Yeni ilçe yapılınca aradaki kapılar ona bağlanır (Diyadin, Taşlıçay ile Doğubayazıt arasına girecek).
 //   - Yeni ilçe: ILCELER'e bir kayıt + giris.js'te acik: true. Yer tablosu: node araclar/ilce-yer.mjs <ilçe> …
 // ilceYer(ad): Doğubayazıt'ta undefined döner (dosyadaki eski değer geçerli kalır: `ilceYer('galeri') ?? { … }`); başka ilçede tablodaki yer,
 // tabloda yoksa haritanın çok dışında bir nokta (Doğubayazıt koordinatı asla başka ilçeye sızmaz).
 
 const DEPO = 'agrida_ilce_v1', GECIS_DEPO = 'agrida_gecis_v1';
-const ILCELER = {
+export const ILCELER = {
   dogubayazit: {
     ad: 'Doğubayazıt', veri: 'veri/', merkez: [-3950, -2860],
-    kapilar: [{ hedef: 'merkez', x: -39300, z: -9000, yon: -1, varis: { x: -38700, z: -9236.7, yon: 2.279 } }], // yon: haritadan çıkış yönü (x ekseninde)
+    kapilar: [{ hedef: 'taslicay', x: -39300, z: -9000, yon: -1, varis: { x: -38700, z: -9236.7, yon: 2.279 } }], // yon: haritadan çıkış yönü (x ekseninde)
   },
   merkez: {
     ad: 'Ağrı Merkez', veri: 'veri/merkez/', merkez: [100, 100],
-    kapilar: [{ hedef: 'dogubayazit', x: 35300, z: 10503, yon: 1, varis: { x: 34700, z: 10400.4, yon: -1.791 } }],
+    kapilar: [{ hedef: 'taslicay', x: 22600, z: 5634, yon: 1, varis: { x: 22000, z: 5356, yon: -1.571 } }], // ilçe sınırı (harita daha doğuya sürer)
     // yerler haritadan ve boş alan taramasından (araclar/ilce-yer.mjs); yon: yola bakış
     yer: {
       hedef: { x: 166.9, z: 106.2, ad: 'Yeni Merkez Camii' }, // iş yokken üstteki hedef (Doğubayazıt'ta İshak Paşa Sarayı)
@@ -46,6 +46,38 @@ const ILCELER = {
         { id: 'havalimani', ad: 'Ağrı Ahmed-i Hani Havalimanı', x: -2500.1, z: 7245.2, yon: -2.86, arac: true, not: 'Kentin güneybatısı' },
       ],
       isAltYazi: { hal: 'Kapalı pazar yanı · ürün taşıma', kis: 'Kapalı pazar yanı · kış erzağı (4x4, yalnız kışın)', kurtarma: 'Güneybatı çıkışı · araç kurtarma (4x4 + vinç)' },
+    },
+  },
+  taslicay: {
+    ad: 'Taşlıçay', veri: 'veri/taslicay/', merkez: [60, -45],
+    // Diyadin yapılınca doğu kapısı ona bağlanır; şimdilik Diyadin'in içinden geçip Doğubayazıt'ın kapısında biter
+    kapilar: [{ hedef: 'merkez', x: -5900, z: -4271, yon: -1, varis: { x: -5300, z: -3821.5, yon: 0.586 } }, { hedef: 'dogubayazit', x: 25300, z: 3510, yon: 1, varis: { x: 24700, z: 3597.5, yon: -1.415 } }],
+    yer: {
+      hedef: { x: 58, z: -46, ad: 'Taşlıçay çarşısı' },
+      sinir: { x0: -35500, x1: 35500, z0: -33500, z1: 33500 },
+      galeri: { x: -703.5, z: -935.1, yon: -0.856 }, taksiDuragi: { x: 103.5, z: 34.4, yon: 0.979 }, akaryakit: { x: 851.0, z: 116.5, yon: 0.250 },
+      cay: { x: 150.7, z: -9.5, yon: 2.342 }, simit: { x: 23.3, z: -111.2, yon: -0.856 }, bakkal: { x: -42.1, z: -186.3, yon: -0.846 },
+      carsi: { x: 58, z: -46, ad: 'Taşlıçay çarşısı' }, hal: { x: -6.6, z: 121.9, yon: 1.23 }, kurtarma: { x: -615.7, z: 677.4, yon: 2.45 },
+      kavsaklar: [], // ışıklı kavşak videolarda ve uyduda görünmüyor
+      duraklar: [
+        { ad: 'Kuzey Giriş Durağı', x: -763.8, z: -959.0, yon: 2.305 }, { ad: 'Stat Durağı', x: -299.0, z: -471.2, yon: -0.843 },
+        { ad: 'Çarşı Durağı', x: 85.8, z: -10.4, yon: 2.31 }, { ad: 'Doğu Giriş Durağı', x: 806.5, z: 107.2, yon: -2.451 },
+      ],
+      hat: [-783.3, -990.9, -767.2, -970.8, -664, -853.9, -584.7, -766.8, -531.9, -705.5, -376.5, -534.7, -275.2, -420.5, -197.8, -335.6, -124.2, -250.8, -79.8, -205.2, 42, -68.2, 83.5, -20.5, 101.2, -2.6, 108.2, 1.3, 113.7, 8.3, 120, 13.8, 143.6, 28.5, 206.9, 65, 233.2, 74.6, 264.1, 79.8, 304.6, 83.1, 313.8, 87.5, 352, 94.5, 413.5, 99.2, 488.1, 108, 571.3, 114.1, 623.9, 119.6, 632.9, 116.6, 684.6, 123.9, 693.2, 124.5, 719.1, 123.8, 727.6, 122.5, 736.4, 125.4, 745.5, 124.3, 754.5, 119, 774, 117, 791.2, 110.3],
+      sokakHayvani: { x: 8, z: 254 }, suru: { x: -150, z: 720 }, cepler: [{ ad: 'Çarşı Park Cebi', x: -119.9, z: -279.9, yon: -2.777 }],
+      taksiHedef: [
+        { ad: 'Taşlıçay çarşısı', x: 60, z: -45 }, { ad: 'İlçe Stadı', x: -330, z: -480 }, { ad: 'Murat kıyısı mesire alanı', x: -300, z: 1160 },
+        { ad: 'Yassıkaya köyü', x: 1035.6, z: -1377.4 }, { ad: 'Yukarı Taşlıçay köyü', x: 2455, z: -1683 }, { ad: 'Doğu okulları', x: 865.4, z: 75.9 },
+      ],
+      dukkanlar: [{ ad: 'Çarşı Dükkânı 1', x: 20, z: -90 }, { ad: 'Çarşı Dükkânı 2', x: -60, z: -183 }, { ad: 'Çarşı Dükkânı 3', x: 150, z: 31 }],
+      hizliDuraklar: [
+        { id: 'carsi', ad: 'Taşlıçay çarşısı', x: 42, z: -68, yon: 0.69, arac: true, not: 'Mareşal Fevzi Çakmak Caddesi' },
+        { id: 'stat', ad: 'İlçe Stadı', x: -330, z: -481, yon: 0.73, arac: true, not: 'Ana cadde' },
+        { id: 'kiyi', ad: 'Murat kıyısı', x: -300, z: 1160, yon: 2.6, arac: true, not: 'Kavaklık, kara çadır ve yürüyüş yolu' },
+        { id: 'balikgolu', ad: 'Balık Gölü', x: 16476.2, z: -11326.2, yon: -2.948, arac: true, not: 'Güney kıyısı' },
+        { id: 'balikgolu-bati', ad: 'Balık Gölü, batı kıyısı', x: 14330, z: -13593.1, yon: 1.417, arac: true, not: 'Göl kenarındaki toprak yol' },
+      ],
+      isAltYazi: { hal: 'Çarşı altı · ürün taşıma', kis: 'Çarşı altı · kış erzağı (4x4, yalnız kışın)', kurtarma: 'Güneybatı köprüsü · araç kurtarma (4x4 + vinç)' },
     },
   },
 };
@@ -86,6 +118,18 @@ export function ilceyeGit(id, gecis = {}) {
 // ---- İlçenin kendi büyük yapıları (cami, park …): modülleri yalnız o ilçe açılınca indirilir, yapı yaklaşınca kurulur ----
 // Bir yapı: { yer: [{ x, z, r }], veri(sehir), bos?(x, z), kur(zemin, { mobil }) → { grup, geceAyarla?(0..1) } }. grup: sahnedeki grubun adı (uzakta gizlenir).
 const YAPILAR = {
+  taslicay: { zemin: true, grup: ['bulvar', 'taslicay_kiyi', 'taslicay_nehir', 'taslicay_stat', 'taslicay_carsi', 'taslicay_hastane', 'taslicay_karsi', 'taslicay_dogu', 'taslicay_istasyon'], indir: () => [
+    import('./ilce-cadde.js').then((m) => ({ yer: [{ x: -350, z: -530, r: 900 }], veri: async (sehir) => m.caddeVeri(sehir, await (await fetch('veri/taslicay/cadde.json')).json()), kur: m.caddeKur })), // önce: yolları yerine oturtur
+    import('./taslicay-kiyi.js').then((m) => ({ yer: [m.KIYI], veri: m.kiyiVeri, bos: m.kiyiBos, kur: m.kiyiKur })),
+    import('./taslicay-nehir.js').then((m) => ({ yer: m.NEHIR_YER, veri: async (sehir) => m.nehirVeri(sehir, await (await fetch('veri/taslicay/nehir.json')).json()), bos: m.nehirBos, kur: m.nehirKur })), // kıyıdan sonra: yatak onun alanına girmez
+    import('./taslicay-stat.js').then((m) => ({ yer: [m.TASLICAY_STAT], veri: m.statVeri, bos: m.statBos, kur: m.statKur })),
+    import('./taslicay-carsi.js').then((m) => ({ yer: m.CARSI_YER, veri: m.carsiVeri, bos: m.carsiBos, kur: m.carsiKur })), // caddeden sonra: kaldırım bina köşelerini iter
+    import('./taslicay-kamu.js').then((m) => m.TASLICAY_KAMU.hastane),
+    import('./taslicay-kamu.js').then((m) => m.TASLICAY_KAMU.karsi),
+    import('./taslicay-dogu.js').then((m) => m.DOGU),
+    import('./taslicay-dogu.js').then((m) => m.ISTASYON),
+    import('./balikgolu.js').then((m) => ({ yer: [m.BALIKGOLU], veri: m.balikVeri, bos: m.balikBos, kur: m.balikKur })), // görünürlüğünü kendi yönetir: 'grup' listesine girmez
+  ] },
   merkez: { zemin: true, grup: ['bulvar', 'merkez_camiler', 'millet_bahcesi', 'havalimani', 'merkez_stadyum', 'merkez_giris', 'merkez_kultur', 'merkez_carsi', 'altgecit', 'merkez_nehir', 'kamu_adalet', 'kamu_egitim', 'kamu_belediye', 'merkez_bati'], indir: () => [
     import('./ilce-cadde.js').then((m) => ({ yer: [{ x: 0, z: 350, r: 1750 }], veri: async (sehir) => m.caddeVeri(sehir, await (await fetch('veri/merkez/cadde.json')).json()), kur: m.caddeKur })), // önce: yolları yerine oturtur
     import('./merkez-altgecit.js').then((m) => ({ yer: [m.ALTGECIT], veri: m.altGecitVeri, bos: m.altGecitBos, kur: m.altGecitKur })),
@@ -142,6 +186,7 @@ export function ilceKapisi(k, kip, ui) {
   if (gidiyor) return;
   for (const q of I.kapilar) {
     const ic = (q.x - k.x) * q.yon; // kapıya kalan yol (m); eksi: geçti
+    if (ic < -1500) continue; // sınırın çok ötesindeki köye hızlı yolculukla gelinmiş olabilir
     if (ic > 3000) { if (uyarilan?.q === q) uyarilan = null; continue; }
     if (Math.abs(k.z - q.z) > 260 + Math.max(0, ic) * 0.6) continue;
     const arabada = kip === 'arac' || kip === 'arazi', ad = ilceAdi(q.hedef);

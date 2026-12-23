@@ -1,0 +1,6 @@
+// yedi katlı apartman (kırmızı çatı, beyaz): iki video karesinden (b, 26. ve 29. sn) yeniden konumlandı, uzun yüzü 145 numaralı sokağa koşut. TAHMİN: uyduda yok, yer payı 3-4 m
+kare 0 0 1
+esil -392,-536
+e 7 k -396.3,-524.5 -403.1,-542.2 -392.4,-546.3 -385.6,-528.6 | #9c3038 | {"cephe":"#e8e6e8","zeminde":1}
+// 80: videoda yerinde boş döşeli avlu var, apartman yapılırken yıkılmış
+sil 80

@@ -56,6 +56,14 @@ Bitti sayılması için: kopan 0, `mahalle-yol-acik` duvar 0 ve ağaç 0, `ilce-
 
 Dam, tabanından güneybatıya kaymış görünür: kat başına 1,15 m batı, 1,47 m güney. Dam kenarından kuzeye uzanan koyu boy (kuzey duvarı + gölge) yüksekliğin 1,08 katı; kat = koyu boy / 3,2. Yüksek binanın damı arkasındaki yolun üstüne düşebilir; yol oradan geçmiyor sanma, tabana bak. Ağaç gölgesi küçük evde katı fazla gösterir.
 
+**Taşlıçay'ın uydusu:** dam, tabandan kuzeybatıya kaymış: kat başına 0,6 m batı, 0,55 m kuzey (güney ve doğu duvarı görünür). Dam kenarından kuzeye uzanan koyu boy, yüksekliğin 0,95 katı; kat = koyu boy / 2,9. Hazır (Microsoft) tabanlar aynı görüntüden çıkmıştır, dam çizgisine oturur: 1000–1999 numaralılar burada çoğunlukla doğrudur, körlemesine silme.
+
+**Taşlıçay'da veri yeniden üretilirse sıra:** `ilce-hazirla` → `ilce-koy` → `balikgolu-veri` → `balikgolu-arazi --uygula` (gölün tabanı ve kıyı karoları; atlanırsa göl arazinin altında kalır). `ilce-koy` tek başına koşulursa da son ikisi yeniden koşulur. `mezarlik` alanı `karsi-bati/duzelt.json` içinde elle yazılıdır.
+
+**Refüjlü cadde, haritada 'ana' olmayan ya da tek çizgi yolda:** `cadde/<etiket>.json` içine `"bol": 1` (yol, eksenin başladığı yerde ayrılır), tek çizgide ayrıca `"tek": 1`; direkler refüjdeyse `"orta": { "ara", "yuk", "parmaklik" }`. Böylece ayar dosyasındaki `cadde` alanına yazmak ve yol numaralarını kaydırmak gerekmez.
+
+**Tarayıcısız denemede "Cannot find package 'three'":** `node --import ./araclar/ilce-uc.mjs <betik>`.
+
 ### Tuzaklar (Ağrı Merkez'den)
 
 - 1000–1999 numaralı binalar dış veriden (Microsoft) gelir ve çoğu sahteydi (ağaç, gölge, avlu); `ayikla` sonrası kalanlara karede bak.

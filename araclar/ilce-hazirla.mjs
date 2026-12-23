@@ -2,7 +2,7 @@
 // Ayar: araclar/ilce/<ilçe>.mjs. Çıktı: ornek/veri/<ilçe>/ meta.json, yakin.bin (16 m), uzak.bin (200 m), *-ortu.bin, sehir.json, yerler.json
 // (biçim ornek/hazirla.mjs'in çıktısıyla aynı). Ek alanlar: yol.ty = tek yön (köşe sırası gidiş yönü), dere.ad/yatak/su (nehir), sehir.alanlar.
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import crypto from 'node:crypto';
-import { KOK, ilceAc, yol, r1, demAc, ortuIzgara, kutuKes } from './ilce-ortak.mjs'; import { zeminDuzelt } from './ilce-zemin.mjs'; import { isletmeAdlari } from './ilce-isletme.mjs'; import { duzle } from './ilce-duzle.mjs';
+import { KOK, ilceAc, yol, r1, demAc, ortuIzgara, kutuKes, yolKaydir } from './ilce-ortak.mjs'; import { zeminDuzelt } from './ilce-zemin.mjs'; import { isletmeAdlari } from './ilce-isletme.mjs'; import { duzle } from './ilce-duzle.mjs';
 const kod = process.argv[2], { I, CIKTI, xz, latlon } = await ilceAc(kod), t0 = Date.now(), sure = (a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)} sn] ${a}`);
 const Y = I.yakin, U = I.uzak, ic = (x, z, pay = 0) => x > Y.x0 + pay && x < Y.x1 - pay && z > Y.z0 + pay && z < Y.z1 - pay;
 const izgara = (a) => { const nx = Math.round((a.x1 - a.x0) / a.adim) + 1, nz = Math.round((a.z1 - a.z0) / a.adim) + 1; return { x0: a.x0, z0: a.z0, dx: (a.x1 - a.x0) / (nx - 1), dz: (a.z1 - a.z0) / (nz - 1), nx, nz }; };
@@ -20,9 +20,9 @@ const osm = JSON.parse(fs.readFileSync(yol(I.osm), 'utf8')).elements, cizgi = (g
 const SINIF = { trunk: ['ana', 11, 8.5], primary: ['ana', 10, 8], secondary: ['ana', 9, 8], tertiary: ['ara', 7.5, 6.5], trunk_link: ['ana', 7, 5.5], primary_link: ['ana', 7, 5.5], secondary_link: ['ana', 6, 5.5], tertiary_link: ['ara', 6, 5.5],
   unclassified: ['sokak', 6, 5.5], residential: ['sokak', 6, 5.5], living_street: ['sokak', 5, 5], pedestrian: ['yaya', 8, 8], service: ['servis', 4, 4], track: ['toprak', 3.5, 3.5] };
 const TOPRAK = new Set(['unpaved', 'gravel', 'dirt', 'ground', 'earth', 'compacted', 'fine_gravel', 'sand']), TAS = new Set(['sett', 'cobblestone', 'paving_stones']);
-let hat = [];
+let hat = []; const kay = yolKaydir(I, osm, xz);
 for (const e of osm) { const t = e.tags ?? {}, S = SINIF[t.highway]; if (e.type !== 'way' || !S || !e.geometry || t.area === 'yes') continue;
-  const ters = t.oneway === '-1', tek = ters || t.oneway === 'yes' || t.junction === 'roundabout', n = cizgi(e.geometry); if (ters) n.reverse();
+  const ters = t.oneway === '-1', tek = ters || t.oneway === 'yes' || t.junction === 'roundabout', n = /^(trunk|primary)$/.test(t.highway) ? cizgi(e.geometry) : kay(cizgi(e.geometry)); if (ters) n.reverse();
   hat.push({ id: e.id, s: TOPRAK.has(t.surface) ? 'toprak' : TAS.has(t.surface) ? 'tas' : S[0], g: tek ? S[2] : S[1], ty: tek ? 1 : 0, k: t.bridge && t.bridge !== 'no' ? 1 : 0, tunel: t.tunnel && t.tunnel !== 'no' ? 1 : 0, ad: t.name ?? '', n }); }
 
 // ---- cadde adları (ayar: cadde): çizgisi boyunca giden köşe dizisi ayrılır, adı ve varsa sınıfı/genişliği değişir ----
