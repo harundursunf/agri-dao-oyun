@@ -17,7 +17,8 @@ function malzemeKur(mobil, SON) {
   doku('cakil_renk').then((t) => { if (t) U.tCakil.value = t; }).catch(() => 0);
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uKok; attribute vec4 aIz; attribute vec2 aYon; varying vec4 vIz; varying vec2 vXz, vYon; varying float vKy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvIz = aIz; vYon = aYon; vXz = position.xz + uKok; vKy = position.y + modelMatrix[3].y - normal.z * 420.0; { float ge = 1.7 * smoothstep(110.0, 700.0, distance(cameraPosition, (modelMatrix * vec4(position, 1.0)).xyz)) * aIz.x; vec2 yn = vec2(-aYon.y, aYon.x) * ge; transformed += vec3(yn.x, -dot(yn, normal.xz) / max(normal.y, 0.3), yn.y); } // uzakta genişler: iz bir pikselin altına düşüp kaybolmasın')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uKok; attribute vec4 aIz; attribute vec2 aYon; varying vec4 vIz; varying vec2 vXz, vYon; varying float vKy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvIz = aIz; vYon = aYon; vXz = position.xz + uKok; vKy = position.y + modelMatrix[3].y - normal.z * 420.0; { float ge = 1.7 * smoothstep(110.0, 700.0, distance(cameraPosition, (modelMatrix * vec4(position, 1.0)).xyz)) * aIz.x; vec2 yn = vec2(-aYon.y, aYon.x) * ge; transformed += vec3(yn.x, -dot(yn, normal.xz) / max(normal.y, 0.3), yn.y); }')
+      // (yukarıda) uzakta iz genişler: bir pikselin altına düşüp kaybolmasın
       .replace('#include <project_vertex>', '#include <project_vertex>\n{ float uz = length(mvPosition.xyz); mvPosition.xyz *= 1.0 - max(clamp(0.07 / max(uz, 0.1), 0.0022, 0.03), 0.006 * smoothstep(250.0, 900.0, uz)); gl_Position = projectionMatrix * mvPosition; }'); // kameraya doğru azıcık çekilir (ekrandaki yeri değişmez): araziyle titreşmez
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec4 vIz; varying vec2 vXz, vYon; varying float vKy; vec2 pEgim = vec2(0.0); float pKar = 0.0; uniform sampler2D tCakil, tKarFoto; uniform float uKar, uIslak, uKarFotoVar;
@@ -49,13 +50,13 @@ function malzemeKur(mobil, SON) {
         diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.42 * golge), mix(vec3(0.07, 0.066, 0.063), vec3(0.25, 0.23, 0.205), t1.y) * (0.6 + cl * 0.9) * (0.85 + 0.3 * n2), tas); al = max(al, max(tas, golge * 0.5) * vIz.z); pEgim = mix(pEgim, t1.zw, tas); }
       diffuseColor.rgb *= 1.0 - 0.38 * uIslak * (1.0 - pKar);
       if (pKar > 0.02) { float iz = 0.42; vec2 yo = vec2(vIz.x * 1.03, vIz.y); float ay = 1.0 - smoothstep(0.03, 0.16, px); if (ay > 0.01) { float n3 = pN(vXz * 11.0 + 31.0), i0 = pAyak(yo, n2, n3); iz = mix(0.42, i0, ay);${mobil ? '' : ' float yk = 1.0 - smoothstep(0.012, 0.05, px); if (yk > 0.01) pEgim += (yanY * (pAyak(yo + vec2(0.025, 0.0), n2, n3) - i0) + vYon * (pAyak(yo + vec2(0.0, 0.025), n2, n3) - i0)) / 0.025 * -0.03 * yk * pKar;'} }
-        float cukur = max(ic * 0.66, iz * (1.0 - smoothstep(0.5, 0.95, k))); vec3 ezik = mix(kisKarRengi(vXz) * 1.02, vec3(0.7, 0.725, 0.76) * (0.92 + 0.16 * n0), eskiKar * (1.0 - 0.7 * uKar)) * mix(vec3(0.95, 0.97, 1.0), vec3(0.6, 0.66, 0.75), cukur) * (0.96 + 0.08 * n2);
+        float cukur = max(ic * 0.66, iz * (1.0 - smoothstep(0.5, 0.95, k))); vec3 ezik = mix(kisKarRengi(vXz) * 1.02, vec3(0.585, 0.615, 0.665) * (0.9 + 0.2 * n0), eskiKar * (1.0 - 0.7 * uKar)) * mix(vec3(0.95, 0.97, 1.0), vec3(0.56, 0.625, 0.73), cukur) * (0.96 + 0.08 * n2);
         diffuseColor.rgb = mix(diffuseColor.rgb, ezik, pKar * 0.96); al *= mix(1.0, 0.92, pKar); }
       diffuseColor.a *= al * mix(1.0, 0.8, smoothstep(0.08, 0.5, px)) * (1.0 - smoothstep(${(SON * 0.45).toFixed(1)}, ${(SON * 0.97).toFixed(1)}, length(vViewPosition))); if (diffuseColor.a < 0.012) discard;`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal - (viewMatrix * vec4(clamp(pEgim, -1.1, 1.1), 0.0, 0.0).xzyw).xyz * (1.0 - smoothstep(0.05, 0.4, px)));') // kabartma eğimi dünya ekseninde (x, z) hesaplanır; dFdx yatık bakışta kesik çizgi çıkarıyordu
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.62, uIslak * (1.0 - pKar) * 0.7);');
   };
-  m.customProgramCacheKey = () => 'agridagi-patika-3' + (mobil ? 'm' : ''); return { m, bos, U };
+  m.customProgramCacheKey = () => 'agridagi-patika-4' + (mobil ? 'm' : ''); return { m, bos, U };
 }
 
 // köşe dizisi → merkezcil Catmull–Rom, eşit aralıklı (ARA m) sık hat: Float32 [x, z, tx, tz] (x, z kutunun ortasına göre)
