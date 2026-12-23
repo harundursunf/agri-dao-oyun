@@ -8,6 +8,7 @@ import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { TARLA_U } from './tarla-ortu.js';
 import { Parca, GOZ, geziDoku, rastgele, smo } from './gezi-parca.js';
+import { KAR_FOTO, KAR_RENK_GLSL } from './stiller/ortak.js';
 // stiller/ortak.js ile paylaşılan tekil değerler (oradan içe aktarılmaz: tarayıcısız denemeler 'three' adını çözemez)
 const HAVA_U = (globalThis.__agridaHavaU ??= { islaklik: { value: 0 }, kar: { value: 0 }, zaman: { value: 0 } });
 
@@ -99,9 +100,21 @@ export function taslik(P, Y, r, x, z, ry, { w = 3.6, d = 4.2, renk = TAS, zemin 
 }
 // ---- eşyanın malzemesi: çadır kumaşı ve pencere gece içeriden aydınlanır. Köşe özniteliği 'isik' (artı: kumaşın kendi rengi, eksi: sarı lamba) × KAMP_U.gece; ışık kaynağı yok ----
 export const KAMP_U = { gece: { value: 0 } }; // agridagi-kamp.js yazar
+// Zaten kar olan yüz (ayak izi, kar yığını, rüzgâr sırtı, pist): genel kar örtüsü onları bembeyaz levhaya çeviriyordu. Renginden tanınır
+// (mavimsi açık ya da belirgin mavi gölge); örtü almaz, rengi yerdeki yeni karınkine döner (kisKarRengi), koyusu açığı kalır.
+function karliYuz(m) {
+  const eski = m.onBeforeCompile, an = m.customProgramCacheKey?.bind(m), ESIT = 'diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);', BAS = 'float dkKarM = 0.0;';
+  m.onBeforeCompile = (s, r) => {
+    eski?.(s, r); if (!s.fragmentShader.includes(ESIT) || !s.fragmentShader.includes(BAS)) return; s.uniforms.tKarFoto = KAR_FOTO.renk; s.uniforms.uKarFotoVar = KAR_FOTO.var;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D tKarFoto; uniform float uKarFotoVar;\n${KAR_RENK_GLSL}`).replace(BAS, `${BAS} float dkKarY = 0.0;`)
+      .replace(ESIT, `float kyO = vColor.b / max(vColor.r, 0.001), kyL = dot(vColor.rgb, vec3(0.3, 0.59, 0.11)), kyM = max(smoothstep(0.5, 0.62, kyL) * smoothstep(1.015, 1.03, kyO), smoothstep(1.35, 1.55, kyO) * smoothstep(0.1, 0.14, vColor.r));
+          if (kyM > 0.01) { dkKarM *= 1.0 - kyM; dkKarY = kyM * ortu; diffuseColor.rgb *= mix(vec3(1.0), kisKarRengi(vDk.xz) * 1.15, dkKarY); } ${ESIT}`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.042, 0.048, 0.057) * dkKarY * min(1.0, vColor.r * 1.2);');
+  }; m.customProgramCacheKey = () => (an ? an() : '') + 'karY1'; return m;
+}
 let esyaM = null;
 function esyaMalzeme() {
-  if (esyaM) return esyaM; const oz = { vertexColors: true, map: geziDoku() }, m = AYAR.malzeme?.('bina', oz, THREE) ?? new THREE.MeshLambertMaterial(oz), eski = m.onBeforeCompile, an = m.customProgramCacheKey?.bind(m);
+  if (esyaM) return esyaM; const oz = { vertexColors: true, map: geziDoku() }, m = karliYuz(AYAR.malzeme?.('bina', oz, THREE) ?? new THREE.MeshLambertMaterial(oz)), eski = m.onBeforeCompile, an = m.customProgramCacheKey?.bind(m);
   m.onBeforeCompile = (s, r) => { eski?.(s, r); s.uniforms.uKampGece = KAMP_U.gece; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float isik; varying float vIsik;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvIsik = isik;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uKampGece; varying float vIsik;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += (vIsik < 0.0 ? vec3(1.0, 0.55, 0.2) * -vIsik : vColor.rgb * vec3(1.0, 0.8, 0.56) * vIsik) * uKampGece;'); }; m.customProgramCacheKey = () => (an ? an() : '') + 'kampIsik1'; return (esyaM = m);
 }
 const isikla = (P, b0, guc) => { if (guc && P.isik) P.isik.push([b0 / 3, P.P.length / 3, guc]); };
@@ -270,7 +283,7 @@ export function bayrakDirek(P, L, Y, r, x, z, h, w, ry, renk = TAS) { const y = 
 // ---- patika ve çiğnenmiş toprak: zemine oturan, kenarı saydam şerit ----
 let izM = null;
 const tekrar = (en, boy, ciz) => { const cv = document.createElement('canvas'); cv.width = en; cv.height = boy; ciz(cv.getContext('2d')); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-export const seritMalzeme = (map) => { const oz = { vertexColors: true, map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }; return AYAR.malzeme?.('bina', oz, THREE) ?? new THREE.MeshLambertMaterial(oz); };
+export const seritMalzeme = (map) => { const oz = { vertexColors: true, map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }; return karliYuz(AYAR.malzeme?.('bina', oz, THREE) ?? new THREE.MeshLambertMaterial(oz)); };
 const izMalzeme = () => (izM ??= seritMalzeme(tekrar(256, 256, (q) => { const r = rastgele(9); q.fillStyle = '#ece7e0'; q.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { const k = r(), b = 1 + r() * 3.4, x = r() * 256, y = r() * 256; q.fillStyle = `rgba(${k < 0.55 ? '60,46,32' : '255,252,244'},${0.05 + r() * 0.16})`; for (const [ox, oy] of [[0, 0], [-256, 0], [0, -256]]) { q.beginPath(); q.ellipse(x + ox, y + oy, b, b * 0.7, r() * 3, 0, 7); q.fill(); } } })));
 let pistM = null; const pistMalzeme = () => (pistM ??= seritMalzeme(tekrar(512, 64, (q) => { const r = rastgele(4); for (let x = 0; x < 512; x++) { const k = 0.5 + 0.5 * Math.cos((x / 512) * Math.PI * 2 * 46), d = Math.min(x, 512 - x), v = Math.round(220 + 29 * Math.pow(k, 0.7) + (d < 5 ? 5 : d < 12 ? -13 : 0)); q.fillStyle = `rgb(${v - 5},${v - 1},${Math.min(255, v + 4)})`; q.fillRect(x, 0, 1, 64); } for (let i = 0; i < 220; i++) { q.fillStyle = `rgba(255,255,255,${0.08 + r() * 0.16})`; q.fillRect(r() * 512, r() * 64, 2 + r() * 9, 1 + r() * 2); } }))); // 3 m'lik makine geçişi, 6,5 cm'lik oluklar
 export class Iz { constructor(Y, r) { this.Y = Y; this.r = r; this.P = []; this.C = []; this.U = []; this.N = []; this.c = new THREE.Color(); }
