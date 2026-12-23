@@ -10,7 +10,7 @@
 #   oynat no : u,v>u2,v2 …  yolun o piksele en yakın köşesini taşır (öbür köşeler ölçülen yerinde)
 #   yoynat u,v>u2,v2 …     aynısı 'yeni' ile eklenmiş sokaklarda ('>-' köşeyi siler)
 #   gen no:g …              yuzey no:toprak …      araya no : u,v …      uc no bas|son u,v
-#   ek no bas|son sil g : u,v …    başka dosyada sabitlenmiş yol (g '-' ise değişmez)
+#   ek no bas|son sil g : u,v …    başka dosyada sabitlenmiş yol (g '-' ise değişmez; 6/sokak: yüzeyi de)
 #   kaldir no …             gerçekte olmayan / iki kez kayıtlı yol
 #   yeni sokak|toprak|servis g : u,v ad …          zemin yamac|bahce|otopark : u,v …       agac u,v …      sinir : u,v …
 #   geri tam|yeni|zemin|ek|e …   (tam no / sıra no) kaydı çıkarır            goster: özet
@@ -105,7 +105,9 @@ for no,satir in enumerate(sys.stdin.read().splitlines(),1):
         elif k=='uc': n,e,p=g.split();S['uc'][n]=[e,*nk(p)]
         elif k=='ek':
             b,_,r=g.partition(':');n,e,sil,gn=b.split();q={'eski':int(n),'uc':e,'sil':int(sil),'p':dizi(r.split())}
+            gn,_,yz=gn.partition('/')
             if gn!='-': q['g']=float(gn)
+            if yz: q['s']=yz
             q['sabit']=1;S['ek']=[z for z in S['ek'] if not (z['eski']==q['eski'] and z['uc']==q['uc'])]+[q]
         elif k=='yeni': b,_,r=g.partition(':');s,gn=b.split();S['yeni'].append({'s':s,'g':float(gn),'p':dizi(r.split())})
         elif k=='zemin': t,_,r=g.partition(':');S['zemin'].append([t.strip(),[round(v,1) for v in dizi(r.split())]])
