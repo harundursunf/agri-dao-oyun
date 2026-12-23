@@ -230,7 +230,7 @@ export async function kur(T) {
     },
   };
   const ADLAR = Object.keys(DUZEY), H = {}; ADLAR.forEach((ad, k) => { H[ad] = { ...DUZEY[ad], ad, k, m: new Map(), i: NaN, j: NaN }; });
-  const anah = (i, j) => (i + 32768) * 65536 + j + 32768, uret = (d, i, j) => { let L; try { L = URET[d.ad](i, j, rastgele(tohum(i, j, d.k))); } catch (h) { console.warn('tendürek kaya', h); L = BOS; } if (L.length) { L.x = (i + 0.5) * d.adim; L.z = (j + 0.5) * d.adim; L.y = L[0].y; L.rm = Math.max(...L.map((k) => k.r)); } else L = BOS; d.m.set(anah(i, j), L); return L; };
+  const anah = (i, j) => (i + 32768) * 65536 + j + 32768, uret = (d, i, j) => { let L; try { L = URET[d.ad](i, j, rastgele(tohum(i, j, d.k))); } catch (h) { console.warn('tendürek kaya', h); L = BOS; } if (L.length) { L.x = (i + 0.5) * d.adim; L.z = (j + 0.5) * d.adim; L.y = L[0].y; L.sort((a, b) => b.r - a.r); L.rm = L[0].r; } else L = BOS; d.m.set(anah(i, j), L); return L; };
   let kuyruk = [], kBas = 0, kirli = true;
   const kuyrukla = (kx, kz) => { // kamera yeni hücreye geçince eksik hücreler (yakından uzağa) sıraya girer, uzakta kalan silinir
     let degisti = false; for (const ad of ADLAR) { const d = H[ad], i = Math.floor(kx / d.adim), j = Math.floor(kz / d.adim), b = Math.max(1, Math.round(d.R / d.adim / 12)); if (Math.abs(i - d.i) < b && Math.abs(j - d.j) < b) continue; d.i = i; d.j = j; degisti = true; }
@@ -249,10 +249,10 @@ export async function kur(T) {
     const [bx, by, bz, bk] = bakis(); ox = kx; oy = ky; oz = kz; fx = bx; fy = by; fz = bz; kos = bk; for (const q of Object.values(AG)) q.aday.length = 0;
     const kYakin = mobil ? 0 : AG.blok.k0, kEn = { iri: (AG.uzak ?? AG.blok).k0, orta: (AG.uzak ?? AG.blok).k0, moloz: AG.moloz.k0, yigin: AG.yigin.k0, sirt: AG.sirt.k0 };
     for (const ad of ADLAR) { const pay = H[ad].adim * 0.75 + (ad === 'yigin' ? 14 : ad === 'sirt' ? 8 : 3), ke = kEn[ad]; for (const L of H[ad].m.values()) {
-      if (L === BOS) continue; const X = L.x - kx, W = L.y - ky, Q = L.z - kz, dh = Math.sqrt(X * X + W * W + Q * Q); if (L.rm < ke * (dh - pay - 4) || (dh > YAKIN + pay && X * bx + W * by + Q * bz < dh * bk - pay - L.rm * 1.6)) continue; // hücre bütünüyle görünmez
+      if (L === BOS) continue; const X = L.x - kx, W = L.y - ky, Q = L.z - kz, dh = Math.sqrt(X * X + W * W + Q * Q), enR = ke * (dh - pay - 4); if (L.rm < enR || (dh > YAKIN + pay && X * bx + W * by + Q * bz < dh * bk - pay - L.rm * 1.6)) continue; // hücre bütünüyle görünmez
       for (const k of L) {
-      const dx = k.x - kx, dy = k.y - ky, dz = k.z - kz, d = Math.sqrt(dx * dx + dy * dy + dz * dz); k.o = k.r / (d + 0.01); const havuz = k.tur === 'blok' ? (mobil || k.o > kYakin ? AG.blok : AG.uzak) : AG[k.tur]; if (k.o < (havuz === AG.blok ? (AG.uzak ?? AG.blok).k0 : havuz.k0)) continue;
-      if (d > YAKIN + k.r && dx * bx + dy * by + dz * bz < d * bk - k.r * 1.6) continue; havuz.aday.push(k);
+        if (k.r < enR) break; const dx = k.x - kx, dy = k.y - ky, dz = k.z - kz, d = Math.sqrt(dx * dx + dy * dy + dz * dz); k.o = k.r / (d + 0.01); const havuz = k.tur === 'blok' ? (mobil || k.o > kYakin ? AG.blok : AG.uzak) : AG[k.tur]; if (k.o < (havuz === AG.blok ? (AG.uzak ?? AG.blok).k0 : havuz.k0)) continue;
+        if (d > YAKIN + k.r && dx * bx + dy * by + dz * bz < d * bk - k.r * 1.6) continue; havuz.aday.push(k);
     } } }
     if (!mobil && AG.blok.aday.length > AG.blok.n) { const A = AG.blok.aday.sort((a, b) => b.o - a.o); AG.uzak.aday.push(...A.splice(AG.blok.n)); } // ayrıntılı havuz dolduysa artanı yalın çiz
     for (const ad of Object.keys(AG)) {
@@ -280,7 +280,7 @@ export async function kur(T) {
     const t0 = performance.now(), { kx, ky, kz } = D; if (!kutuda(TENDUREK_KUTU, kx, kz, -DUZEY.yigin.R)) { if (grup.visible) grup.visible = false; return; } grup.visible = true; if (!(sayac++ % 120)) yayaBagla();
     kuyrukla(kx, kz); const sinir = kuyruk.length - kBas > 600 ? 1.6 : 0.8; let n = 0; while (kBas < kuyruk.length && (n & 7 || performance.now() - t0 < sinir)) { const [, d, i, j] = kuyruk[kBas++]; if (uret(d, i, j).length) kirli = true; n++; }
     bekle++; const [bx, by, bz, bk] = bakis(), yol = Math.hypot(kx - ex, ky - ey, kz - ez), don = bk === -1 ? 1 : bx * fx + by * fy + bz * fz, biten = kBas >= kuyruk.length;
-    if (yol > 2.5 || don < 0.9945 || Math.abs(bk - kos) > 0.03 || (kirli && (biten || bekle > 8))) { if (performance.now() - t0 < 1.4 || bekle > 3) { diz(kx, ky, kz); ex = kx; ey = ky; ez = kz; kirli = false; bekle = 0; } } // 2,5 m ya da 6° değişince yeniden dizilir
+    if (yol > 2.5 || don < 0.9945 || Math.abs(bk - kos) > 0.03 || (kirli && bekle > (kBas > 900 ? 6 : 14))) { if (performance.now() - t0 < 1.4 || bekle > 3) { diz(kx, ky, kz); ex = kx; ey = ky; ez = kz; kirli = false; bekle = 0; } } // 2,5 m ya da 6° değişince yeniden dizilir
     enUzun = Math.max(enUzun, performance.now() - t0);
   }
   return { grup, guncelle, engelMi, it, kur: { H, AG, URET, uygun, bicim: G }, get enUzunKare() { return enUzun; },

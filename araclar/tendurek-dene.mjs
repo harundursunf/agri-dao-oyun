@@ -50,7 +50,7 @@ async function ac(bolum, ek = '') {
 const bolgeUzak = async (O) => { const l = [...O.s.istek], fazla = l.filter((f) => f === 'tendurek.js' || PARCA.some((p) => f === `tendurek-${p}.js`)); return kontrol(!fazla.length, fazla.length ? `bölge uzaktayken yüklenen dosya: ${fazla.join(', ')}` : `bölge uzaktayken tendurek.js yüklenmedi (açılışta: ${l.join(', ') || 'hiç'})`); };
 // yürü: her karede ayak ile zemin arasındaki fark, bir karedeki en büyük sıçrama
 const YURU = 'const f = Math.abs(O.y - O.zeminY); d.fark = Math.max(d.fark ?? 0, f); if (d.x !== undefined) d.yol = (d.yol ?? 0) + Math.hypot(O.x - d.x, O.z - d.z); if (d.y !== undefined) d.sicra = Math.max(d.sicra ?? 0, Math.abs(O.y - d.y)); d.x = O.x; d.y = O.y; d.z = O.z; if (!Number.isFinite(O.x + O.y + O.z)) { d.nan = true; return false; }';
-const yuru = async (O, n, ad) => { adim('yürüyüş'); await O.s.keyboard.down('KeyW'); const d = await O.kare(n, YURU).finally(() => O.s.keyboard.up('KeyW')); kontrol(!d.nan && d.fark < 0.35 && (d.yol ?? 0) > 0.8, `${ad}: ${(d.yol ?? 0).toFixed(1)} m yürüdü (${d.kare} kare), ayak-zemin farkı en çok ${d.fark?.toFixed(2)} m, bir karede en çok ${d.sicra?.toFixed(2)} m yükseklik`); return d; };
+const yuru = async (O, n, ad) => { adim('yürüyüş'); await O.s.keyboard.down('KeyW'); const d = await O.kare(n, YURU).finally(() => O.s.keyboard.up('KeyW')); kontrol(!d.nan && d.fark < 0.35 && (d.yol ?? 0) > n * 0.025, `${ad}: ${(d.yol ?? 0).toFixed(1)} m yürüdü (${d.kare} kare), ayak-zemin farkı en çok ${d.fark?.toFixed(2)} m, bir karede en çok ${d.sicra?.toFixed(2)} m yükseklik`); return d; };
 
 const B = {
   async acilis() {

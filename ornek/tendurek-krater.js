@@ -75,11 +75,11 @@ function malzemeKur(mobil, renk) {
       vec3 dipR = uydu * (0.92 + 0.16 * n2) * mix(1.0, cL * mL, 0.6), disR = uydu * (0.86 + 0.28 * n1) * mix(1.0, mL, 0.7);
       vec3 yer = mix(dokR, dipR, smoothstep(0.35, 0.75, vYer.w + (n2 - 0.5) * 0.25)); yer = mix(disR, yer, smoothstep(0.3, 0.7, ic + (n2 - 0.5) * 0.3)); diffuseColor.rgb = mix(yer, kayaR, kaya);
       // baca çevresinde ve kül düzünde sönük sarı-beyaz mineral kabuk
-      float min = smoothstep(0.34, 0.8, vEk.z + (n2 - 0.5) * 0.45 + (kN(kp / 1.7) - 0.5) * 0.4 * orta) * step(0.02, vEk.z); diffuseColor.rgb = mix(diffuseColor.rgb, mix(${v3('#cdbb78')}, ${v3('#d9d2c0')}, smoothstep(0.35, 0.65, n2)) * (0.75 + 0.25 * mL), min * 0.72);
+      float mineral = smoothstep(0.34, 0.8, vEk.z + (n2 - 0.5) * 0.45 + (kN(kp / 1.7) - 0.5) * 0.4 * orta) * step(0.02, vEk.z); diffuseColor.rgb = mix(diffuseColor.rgb, mix(${v3('#cdbb78')}, ${v3('#d9d2c0')}, smoothstep(0.35, 0.65, n2)) * (0.75 + 0.25 * mL), mineral * 0.72);
       diffuseColor.rgb *= mix(1.0, 0.45 + 0.55 * smoothstep(0.35, 0.95, vEk.x), ic) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vKg));
       // kar: dik duvarda tutunmaz (yalnız basamak üstleri), döküntüde oluklara, dipte her yere birikir. Kutunun dışa bakan yerinde arazinin eşiği
       float kKar = 0.0;
-      if (uHavaKar > 0.005) { float egK = mix(0.42, 0.72, ic), yuk = kn0.y + (n1 - 0.5) * 0.14 + (n2 - 0.5) * 0.1 + ic * (kaya * (s1 - 0.62) * 0.35 + (akis - 0.5) * 0.16 * (1.0 - kaya)); kKar = smoothstep(egK, egK + mix(0.34, 0.12, ic), yuk) * max(smoothstep(0.08, 0.88, uHavaKar + (n2 - 0.5) * 0.32), smoothstep(0.40, 0.74, uHavaKar)) * 0.97; kKar *= 1.0 - min * 0.75; diffuseColor.rgb = mix(diffuseColor.rgb, kisKarRengi(kp.xz), kKar); }
+      if (uHavaKar > 0.005) { float egK = mix(0.42, 0.72, ic), yuk = kn0.y + (n1 - 0.5) * 0.14 + (n2 - 0.5) * 0.1 + ic * (kaya * (s1 - 0.62) * 0.35 + (akis - 0.5) * 0.16 * (1.0 - kaya)); kKar = smoothstep(egK, egK + mix(0.34, 0.12, ic), yuk) * max(smoothstep(0.08, 0.88, uHavaKar + (n2 - 0.5) * 0.32), smoothstep(0.40, 0.74, uHavaKar)) * 0.97; kKar *= 1.0 - mineral * 0.75; diffuseColor.rgb = mix(diffuseColor.rgb, kisKarRengi(kp.xz), kKar); }
       float isl = uHavaIslak * (1.0 - kKar); diffuseColor.rgb *= mix(1.0, 0.72, isl);
       // yükseklik alanı (m): normal bozma için; uzakta söner
       float kYuk = (kaya * ((s1 - 0.5) * 3.2 + (s2 - 0.5) * 1.3 * orta - yarik * 0.7 + (kL - 1.0) * 0.10 * yakin) + (1.0 - kaya) * ic * ((akis - 0.5) * 1.3 + (akisI - 0.5) * 0.45 * orta) + (mL - 1.0) * 0.05 * yakin * (1.0 - kaya)) * (1.0 - kKar * 0.75) * (1.0 - smoothstep(1.5, 7.0, px));`)
