@@ -71,7 +71,24 @@ const REELS4 = [
   'Çıkacak mı?',
   'Rota Ağrı. Çok yakında.',
 ];
-export const CUMLELER = LISTE === 'starbucks' ? STARBUCKS : LISTE === 'reels3' ? REELS3 : LISTE === 'reels4' ? REELS4 : ILK;
+// 5. Reels (2026-12-22, kullanıcı senaryoyu onayladı): "Ağrı'da oyun yaptık!" → Apo cama vurur → gece sürüşü
+const REELS5 = [
+  "Ağrı'da oyun yaptık!",
+  'Hem de dağıyla, sarayıyla, köyüyle!',
+  "İn Doğubayazıt'ın caddelerine, bas gaza!",
+  'Sür köyüne, kendi evinin önünde dur!',
+  "Atla motora, Ağrı Dağı'na sür!",
+  "Kar mı yağdı? 4x4'e geç, yola devam!",
+  'Çalış, kazan, hayalindeki arabayı al!',
+  'Gece oldu mu yak farları, şehir senin!',
+  'Daha bitmedi, gece gündüz çalışıyoruz!',
+  'Sen hangi köydensin? Yorumlara yaz!',
+  'Rota Ağrı. Çok yakında.',
+];
+// 5. Reels'in tek diyaloğu (Kurmancî): birkaç söyleyiş okunur, en doğalı videoya girer. Kısa i → ı okunuşuyla yazılır.
+const REELS5_APO = ['Lawo, hêdî bajo!', 'Lawo! Hêdî bajo, hêdî!', 'Hêdî bajo, lawo!'];
+const REELS5_ADAM = ['Temam, apo!', 'Temam, temam, apo!', 'Temam, apo, temam!']; // kullanıcı: "erê erê" değil "temam apo"
+export const CUMLELER = { starbucks: STARBUCKS, reels3: REELS3, reels4: REELS4, reels5: REELS5, 'reels5-apo': REELS5_APO, 'reels5-adam': REELS5_ADAM }[LISTE] ?? ILK;
 const STILLER = {
   dogal: 'Doğal konuşan, 25-32 yaşlarında, Türkçe konuşan genç bir adam. Spiker gibi değil, metin okuyor gibi değil: '
     + 'yaptığı bir şeyi arkadaşına heyecanla gösterir gibi, içten konuşuyor. Vurgular doğal, abartısız. '
@@ -112,6 +129,31 @@ STILLER.reels4hizli = 'Türkçe konuşan, çok enerjik bir oyun fragmanı ve spo
   + '"Yol senden güçlü." hemen ardından. "Saplandın mı? Dört el\'e al, yüklen!" (dört el: 4L) çok güçlü, haykırır gibi. "Çamur camı kapattı mı? Sil, devam et." hızlı ve havalı. '
   + '"Mevsim değişir, yol değişir." vurgulu. "Çamların arasından, köy yollarından, çimenlerin üstünden dağa!" bir solukta, giderek yükselen, sonu zirve. '
   + '"Sonbahar gelince, çamur bu kez traktörü sınıyor." gerilimli ve hızlı. "Çıkacak mı?" heyecanla. Son cümle "Rota Ağrı. Çok yakında." güçlü ve iddialı.';
+STILLER.reels5 = 'Türkçe konuşan, çok enerjik, güler yüzlü bir reklam ve oyun fragmanı seslendirmeni; sesi genç, sıcak ve kendinden emin. HIZLI konuş: normal konuşmadan belirgin biçimde hızlı, '
+  + 'tempolu, coşkulu. Her cümle bir vuruş: heceleri uzatma, cümle sonlarını düşürme, cümle içinde duraksama yapma. '
+  + 'İlk cümle "Ağrı\'da oyun yaptık!" müjde verir gibi, gururlu ve patlayan bir coşkuyla. "Hem de dağıyla, sarayıyla, köyüyle!" bir solukta, yükselerek. '
+  + '"bas gaza!", "kendi evinin önünde dur!", "Ağrı Dağı\'na sür!", "yola devam!" güçlü, izleyiciyi harekete çağıran vuruşlar. '
+  + '"Kar mı yağdı?" muzip hızlı bir soru. "Çalış, kazan, hayalindeki arabayı al!" üç basamakta yükselen, sonu zirve. '
+  + '"Gece oldu mu yak farları, şehir senin!" havalı, gülümseyen ve iddialı. "Daha bitmedi, gece gündüz çalışıyoruz!" coşkulu ve samimi. '
+  + '"Sen hangi köydensin? Yorumlara yaz!" doğrudan izleyiciye, sıcak ve davetkâr. Son cümle "Rota Ağrı. Çok yakında." güçlü ve iddialı, fragman kapanışı gibi.';
+// kullanıcı (2026-12-22) hızlı okumayı beğenmedi: ilk Reels'in 'pazarlama' tarifi, yalnız cümle adları bu metne uyduruldu
+STILLER.reels5ilk = 'Türkçe konuşan profesyonel bir reklam ve oyun fragmanı seslendirmeni. Enerjik, tempolu, heyecan veren; her cümle bir vuruş gibi. '
+  + 'İlk cümle "Ağrı\'da oyun yaptık!" müjde verir gibi gururlu, güçlü ve iddialı; hemen ardından "Hem de dağıyla, sarayıyla, köyüyle!" yükselerek. '
+  + 'Ortadaki sıralama (İn Doğubayazıt\'ın caddelerine…, Sür köyüne…, Atla motora…, Kar mı yağdı?…, Çalış, kazan…) giderek yükselen, coşkulu bir tempo, cümleler arasında uzun duraksama yok. '
+  + '"kendi evinin önünde dur" sıcak, gülümseyerek ve vurgulu. "Gece oldu mu yak farları, şehir senin!" havalı ve iddialı. '
+  + '"Daha bitmedi, gece gündüz çalışıyoruz!" merak uyandıran, samimi. "Sen hangi köydensin? Yorumlara yaz!" doğrudan izleyiciye, sıcak ve davetkâr. '
+  + 'Son cümle "Rota Ağrı. Çok yakında." derin, ağır ve iddialı, bir fragman kapanışı gibi.';
+// kullanıcı (2026-12-22): "ses tonu çok kalın" → genç, parlak, ince ton; kapanış da derinleşmez
+STILLER.reels5genc = 'Türkçe konuşan, 22-26 yaşlarında, güler yüzlü genç bir adam; sesi GENÇ, PARLAK ve İNCE tarafta (tenor), kalın ya da boğuk değil, göğüsten değil önden ve gülümseyerek konuşuyor. '
+  + 'Reklam seslendirmeni gibi enerjik, tempolu ve heyecanlı; her cümle bir vuruş gibi, cümle sonları yukarıda kalır, uzun duraksama yok. '
+  + 'İlk cümle "Ağrı\'da oyun yaptık!" sevinçten yerinde duramayan, müjde veren bir coşkuyla. Ortadaki sıralama giderek yükselir. '
+  + '"kendi evinin önünde dur" sıcak ve gülümseyerek. "Gece oldu mu yak farları, şehir senin!" havalı ve muzip. "Daha bitmedi, gece gündüz çalışıyoruz!" samimi ve heyecanlı. '
+  + '"Sen hangi köydensin? Yorumlara yaz!" doğrudan izleyiciye, sıcak. Son cümle "Rota Ağrı. Çok yakında." parlak, net ve iddialı; sesi kalınlaştırma.';
+const KURMANCI = 'native speaker of Northern Kurdish (Kurmanji) from the Serhed region (Bazîd / Doğubayazıt) with a natural Kurmanji village accent, not a Turkish accent.';
+STILLER['reels5-apo'] = `A Kurdish man of about 60 who runs a small roadside tea stall, a ${KURMANCI} He has just knocked on the window of a young man's new car and tells him, like a caring father, to drive slowly. `
+  + 'Clear, well articulated, full voice, warm and slightly teasing; natural lively speed, not slow, never whispering.';
+STILLER['reels5-adam'] = `A cheerful Kurdish man of about 24 with a light, bright, youthful tenor voice (not deep), sitting in his new sports car, a ${KURMANCI} An old man has just told him to drive slowly. He answers "okay, uncle!" quickly, politely and cheerfully, `
+  + 'with an innocent grin, although he is already about to floor it. Fast, light, comic, natural; not shouting.';
 const STIL_AD = arg('--stil', 'dogal'), STIL = STILLER[STIL_AD];
 
 // --ornek: yalnız bu sesle okunmuş deneme kaydı (ornek-<ses>.wav), bölme yapılmaz; seçilen ses sonra --ses ile asıl kayda okunur
