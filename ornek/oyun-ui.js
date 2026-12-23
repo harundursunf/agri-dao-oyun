@@ -25,7 +25,7 @@ export const DAMGA_YERLERI = [
 ];
 
 export const BASARIMLAR = [
-  { id: 'ilk-teslimat', ad: 'İlk Teslimat',       aciklama: 'Doğubayazıt\'ta ilk kurye işini tamamla.' },
+  { id: 'ilk-teslimat', ad: 'İlk Teslimat',       aciklama: 'İlk kurye işini tamamla.' },
   { id: 'saray',        ad: 'Saray Ziyaretçisi',  aciklama: 'İshak Paşa Sarayı\'na ulaş.' },
   { id: 'kale',         ad: 'Kale Gözcüsü',       aciklama: 'Doğubayazıt Kalesi\'ne çık.' },
   { id: 'pasaj',        ad: 'Çarşı Esnafı',       aciklama: 'Doğubayazıt pasajlarından birine gir.' },
@@ -36,7 +36,7 @@ export const BASARIMLAR = [
   { id: 'agridagi-kucuk', ad: 'Küçük Ağrı Tırmanışı', aciklama: 'Küçük Ağrı\'nın (3.896 m) eteğinden zirvesine çık ve geri dön.' },
   { id: 'agridagi-seyir', ad: 'Vadinin Kenarında', aciklama: 'Büyük Ağrı\'da Ahura Vadisi\'ne yukarıdan bak.' },
   { id: 'meteor-nuh',   ad: 'Meteor & Durupınar', aciklama: 'Meteor Çukuru veya Durupınar\'ı ziyaret et.' },
-  { id: 'taksi-soforu', ad: 'Taksi Şoförü',       aciklama: 'Doğubayazıt\'ta ilk yolcunu güvenle bırak.' },
+  { id: 'taksi-soforu', ad: 'Taksi Şoförü',       aciklama: 'İlk yolcunu güvenle bırak.' },
   { id: 'cay-ustasi',   ad: 'Çay Ustası',         aciklama: 'Tepsiyi dökmeden çarşıda çay servisi yap.' },
   { id: 'rehber',       ad: 'Turist Rehberi',     aciklama: 'Otogardan turist alıp Saray\'ı gezdir.' },
   { id: 'sabah-ekmegi', ad: 'Sabah Ekmeği',       aciklama: '06:00–09:00 arası bakkallara ekmek dağıt.' },
