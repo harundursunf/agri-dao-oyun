@@ -7,7 +7,7 @@ import { Orgu, TUR, yuzey, yuvar, serit, egri, ortamAgi, makineBoya } from './ma
 
 const PI = Math.PI;
 export const Y = {
-  sari: yuzey('#e6a50e', 0.40, 0, 0.34), sariTemiz: yuzey('#e6a50e', 0.38, 0, 0.16), koyu: yuzey('#2b2d31', 0.58, 0.1, 0.34), siyah: yuzey('#141517', 0.62, 0, 0.18, 0, TUR.plastik), gri: yuzey('#54585e', 0.5, 0.2, 0.32), acik: yuzey('#8d9298', 0.5, 0.2, 0.3),
+  sari: yuzey('#dc9a08', 0.40, 0, 0.34), sariTemiz: yuzey('#dc9a08', 0.38, 0, 0.16), koyu: yuzey('#2b2d31', 0.58, 0.1, 0.34), siyah: yuzey('#141517', 0.62, 0, 0.18, 0, TUR.plastik), gri: yuzey('#54585e', 0.5, 0.2, 0.32), acik: yuzey('#8d9298', 0.5, 0.2, 0.3),
   celik: yuzey('#8b8f94', 0.38, 0.85, 0.26), palet: yuzey('#66635f', 0.46, 0.8, 0.56), asinmis: yuzey('#c6c9cd', 0.24, 0.96, 0.10), krom: yuzey('#eef1f4', 0.10, 1, 0.02), kova: yuzey('#5f6165', 0.48, 0.7, 0.44),
   baklava: yuzey('#4b4e52', 0.5, 0.7, 0.36, 0, TUR.baklava), aluBaklava: yuzey('#9ea2a7', 0.4, 0.8, 0.28, 0, TUR.baklava), petek: yuzey('#141517', 0.6, 0.2, 0.2, 0, TUR.petek),
   lastik: yuzey('#1a1a1b', 0.90, 0, 0.44, 0, TUR.lastik), jant: yuzey('#d2d5d8', 0.38, 0, 0.36), turuncu: yuzey('#d2540f', 0.32, 0, 0.24), beyaz: yuzey('#e8e5dc', 0.42, 0, 0.22), kirmizi: yuzey('#b8221a', 0.42, 0, 0.18), mavi: yuzey('#1d4f94', 0.4, 0, 0.1),
@@ -148,15 +148,16 @@ export function jantBuyuk(o, w, ri, s, { yuz = Y.sari, bijon = 16, gobek = 0.36 
 
 // ---- toprak ----
 // Kovadaki ve bıçak önündeki toprak: pürüzlü yığın + üstünde kesekler (tek ağ)
-export function toprakYigini(renk, rx, ry, rz, tohum, { kesek = 90 } = {}) {
+export function toprakYigini(renk, rx, ry, rz, tohum, { kesek = 90, kama = 0 } = {}) { // kama: öne (+Z) doğru alçalan yığın (bıçak önü)
   const sade = !!AYAR.mobil, o = new Orgu(), T = yuzey(renk, 0.96, 0, 0, 0, TUR.figur), T2 = yuzey('#' + new THREE.Color(renk).multiplyScalar(0.72).getHexString(), 0.96, 0, 0, 0, TUR.figur), T3 = yuzey('#' + new THREE.Color(renk).lerp(new THREE.Color('#b9a78c'), 0.45).getHexString(), 0.9, 0, 0, 0, TUR.figur);
   let t = tohum * 7919 + 13; const rnd = () => { t = (Math.imul(t, 1664525) + 1013904223) >>> 0; return t / 4294967296; };
   const g = new THREE.SphereGeometry(1, sade ? 22 : 44, sade ? 14 : 28), p = g.attributes.position, v = new THREE.Vector3(), N = [[2.1, 0.20], [4.7, 0.10], [10.5, 0.055], [23, 0.028]].map(([f, a]) => [f, a, rnd() * 9, rnd() * 9, rnd() * 9]);
   const k = (x, y, z) => N.reduce((s, [f, a, q, w, e]) => s + a * Math.sin(x * f + q + Math.sin(z * f * 0.7 + w)) * Math.sin(y * f * 1.1 + w) * Math.cos(z * f + e + Math.sin(x * f * 0.6 + q)), 1);
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const q = k(v.x, v.y, v.z); p.setXYZ(i, v.x * q * rx, v.y * q * ry, v.z * q * rz); }
+  const yer = (x, y, z, q) => { const f = Math.max(0, 0.5 + 0.5 * z), e = Math.abs(x) ** 2.4; return [x * q * rx, y * q * ry * (kama ? (1 - kama * f ** 0.8) * (1 - 0.35 * e) : 1), z * q * rz]; };
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); p.setXYZ(i, ...yer(v.x, v.y, v.z, k(v.x, v.y, v.z))); }
   g.computeVertexNormals(); o.geo(T, g);
   const top = new THREE.IcosahedronGeometry(1, 0);
-  for (let i = 0; i < (sade ? kesek * 0.35 : kesek); i++) { const a = rnd() * PI * 2, e = Math.asin(rnd() * 0.95), x = Math.cos(e) * Math.cos(a), y = Math.sin(e), z = Math.cos(e) * Math.sin(a), q = k(x, y, z) * 0.99, r = 0.014 + rnd() ** 3 * 0.055; o.geo([T, T2, T3][Math.floor(rnd() * 2.6)], top, [x * q * rx, y * q * ry, z * q * rz, rnd() * 6, rnd() * 6, 0], [r * (0.8 + rnd() * 0.6), r * (0.6 + rnd() * 0.4), r]); }
+  for (let i = 0; i < (sade ? kesek * 0.35 : kesek); i++) { const a = rnd() * PI * 2, e = Math.asin(rnd() * 0.95), x = Math.cos(e) * Math.cos(a), y = Math.sin(e), z = Math.cos(e) * Math.sin(a), q = k(x, y, z) * 0.99, r = 0.014 + rnd() ** 3 * 0.055; o.geo([T, T2, T3][Math.floor(rnd() * 2.6)], top, [...yer(x, y, z, q), rnd() * 6, rnd() * 6, 0], [r * (0.8 + rnd() * 0.6), r * (0.6 + rnd() * 0.4), r]); }
   const m = new THREE.Mesh(o.geometri(), makineBoya('toprak')); m.name = 'toprak'; m.castShadow = m.receiveShadow = true; return ortamAgi(m);
 }
 // Dökme yük (kasa, yükleyici kovası): örneklenmiş kesekler

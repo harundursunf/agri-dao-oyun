@@ -9,7 +9,7 @@ import { AYAR } from './sahne.js';
 import { havaOrtamBagla } from './arac-ortam.js';
 import { ETIKET } from './makine-etiket.js';
 
-const _r = new THREE.Color();
+const _r = new THREE.Color(), _P = new Float64Array(9), _N = new Float64Array(9);
 // Yüzey türleri (gölgelendirici ona göre eskitir)
 export const TUR = { boya: 0, demir: 1, lastik: 2, plastik: 3, baklava: 4, kumas: 5, petek: 6, figur: 7, lamba: 8 };
 // Yüzey: renk, pürüz, maden (0..1), kir (0..1), ışık (gündüz parlaklığı 0..1; gece kendiliğinden artar), tür
@@ -68,19 +68,23 @@ export class Orgu {
     this.M = this.yigin.pop(); this.NM.getNormalMatrix(this.M);
   }
   iki(fn) { fn(this, 1); this.yer(null, (o) => fn(o, -1), [-1, 1, 1]); } // sol + aynalanmış sağ
-  // Üçgen: yönü normallerden kendisi bulur
+  // Üçgen: yönü normallerden kendisi bulur (sık çağrılır: ara dizi ayırmaz)
   uc(a, b, c, na, nb, nc, y, kenar = 0) {
-    const e = this.M.elements, q = this.NM.elements;
-    const P = [a, b, c].map((v) => [e[0] * v[0] + e[4] * v[1] + e[8] * v[2] + e[12], e[1] * v[0] + e[5] * v[1] + e[9] * v[2] + e[13], e[2] * v[0] + e[6] * v[1] + e[10] * v[2] + e[14]]);
-    const N = [na, nb, nc].map((v) => birim([q[0] * v[0] + q[3] * v[1] + q[6] * v[2], q[1] * v[0] + q[4] * v[1] + q[7] * v[2], q[2] * v[0] + q[5] * v[1] + q[8] * v[2]]));
-    const d = carp(cikar(P[1], P[0]), cikar(P[2], P[0]));
-    if (nokta(d, d) < 1e-14) return;
-    const s = nokta(d, [N[0][0] + N[1][0] + N[2][0], N[0][1] + N[1][1] + N[2][1], N[0][2] + N[1][2] + N[2][2]]) < 0 ? [0, 2, 1] : [0, 1, 2];
-    for (const i of s) {
-      const kir = Math.min(1, y.kir + (this.yerKiri && this.kemik === 0 ? Math.max(0, 1.15 - P[i][1]) * 0.42 * (y.kir > 0 ? 1 : 0) : 0));
-      this.p.push(P[i][0], P[i][1], P[i][2]); this.n.push(N[i][0], N[i][1], N[i][2]);
+    const e = this.M.elements, q = this.NM.elements, P = _P, N = _N;
+    for (let k = 0; k < 3; k++) {
+      const v = k === 0 ? a : k === 1 ? b : c, w = k === 0 ? na : k === 1 ? nb : nc, i = k * 3;
+      P[i] = e[0] * v[0] + e[4] * v[1] + e[8] * v[2] + e[12]; P[i + 1] = e[1] * v[0] + e[5] * v[1] + e[9] * v[2] + e[13]; P[i + 2] = e[2] * v[0] + e[6] * v[1] + e[10] * v[2] + e[14];
+      const x = q[0] * w[0] + q[3] * w[1] + q[6] * w[2], z = q[1] * w[0] + q[4] * w[1] + q[7] * w[2], t = q[2] * w[0] + q[5] * w[1] + q[8] * w[2], l = Math.sqrt(x * x + z * z + t * t) || 1;
+      N[i] = x / l; N[i + 1] = z / l; N[i + 2] = t / l;
+    }
+    const ax = P[3] - P[0], ay = P[4] - P[1], az = P[5] - P[2], bx = P[6] - P[0], by = P[7] - P[1], bz = P[8] - P[2], dx = ay * bz - az * by, dy = az * bx - ax * bz, dz = ax * by - ay * bx;
+    if (dx * dx + dy * dy + dz * dz < 1e-14) return;
+    const ters = dx * (N[0] + N[3] + N[6]) + dy * (N[1] + N[4] + N[7]) + dz * (N[2] + N[5] + N[8]) < 0, yer = this.yerKiri && this.kemik === 0 && y.kir > 0, u = this._e;
+    for (let k = 0; k < 3; k++) {
+      const m = k === 0 ? 0 : ters ? 3 - k : k, i = m * 3, kir = Math.min(1, y.kir + (yer ? Math.max(0, 1.15 - P[i + 1]) * 0.42 : 0));
+      this.p.push(P[i], P[i + 1], P[i + 2]); this.n.push(N[i], N[i + 1], N[i + 2]);
       this.c.push(y.r, y.g, y.b, kir * 0.49 + (kenar ? 0.5 : 0)); this.u.push(y.pu, y.me, y.tur ?? 0); this.k.push(this.kemik);
-      if (this._e) this.e.push(this._e[i][0], this._e[i][1]); else this.e.push(0, 0);
+      if (u) this.e.push(u[m][0], u[m][1]); else this.e.push(0, 0);
     }
   }
   // Etiket levhasından bir parça (X-Y düzleminde, +Z'ye bakar): ad (makine-etiket.js), en (boy verilmezse orandan); y: altındaki yüzey
@@ -267,12 +271,12 @@ export function hacimKur(o, kemikler, { almaz = [], disi = [], kutular = [], yer
   for (let i = 0; i < n; i++) { const f = OFF[o.k[i]]; for (let k = 0; k < 3; k++) { const v = R[i * 3 + k] = P[i * 3 + k] + f[k]; if (!D.has(o.k[i])) { if (v < a[k]) a[k] = v; if (v > b[k]) b[k] = v; } } }
   if (yer) a[1] = Math.min(a[1], 0);
   const X0 = a.map((v) => v - h * 3), B = b.map((v, k) => Math.ceil((v - X0[k]) / h) + 3), [nx, ny, nz] = B, V = new Uint8Array(nx * ny * nz), no = (x, y, z) => x + nx * (y + ny * z);
-  const koy = (x, y, z) => { V[no(Math.floor((x - X0[0]) / h), Math.floor((y - X0[1]) / h), Math.floor((z - X0[2]) / h))] = 1; };
+  const ih = 1 / h, xa = X0[0], ya = X0[1], za = X0[2], nxy = nx * ny, koy = (x, y, z) => { V[((x - xa) * ih | 0) + nx * ((y - ya) * ih | 0) + nxy * ((z - za) * ih | 0)] = 1; };
   for (let i = 0; i < n; i += 3) {
     if (D.has(o.k[i])) continue;
-    const p = i * 3, e1 = [R[p + 3] - R[p], R[p + 4] - R[p + 1], R[p + 5] - R[p + 2]], e2 = [R[p + 6] - R[p], R[p + 7] - R[p + 1], R[p + 8] - R[p + 2]];
-    const m = Math.max(1, Math.ceil(Math.max(Math.hypot(...e1), Math.hypot(...e2), Math.hypot(e1[0] - e2[0], e1[1] - e2[1], e1[2] - e2[2])) / (h * 0.75)));
-    for (let u = 0; u <= m; u++) for (let v = 0; v <= m - u; v++) koy(R[p] + (e1[0] * u + e2[0] * v) / m, R[p + 1] + (e1[1] * u + e2[1] * v) / m, R[p + 2] + (e1[2] * u + e2[2] * v) / m);
+    const p = i * 3, x0 = R[p], y0 = R[p + 1], z0 = R[p + 2], ax = R[p + 3] - x0, ay = R[p + 4] - y0, az = R[p + 5] - z0, bx = R[p + 6] - x0, by = R[p + 7] - y0, bz = R[p + 8] - z0;
+    const m = Math.max(1, Math.ceil(Math.sqrt(Math.max(ax * ax + ay * ay + az * az, bx * bx + by * by + bz * bz, (ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)) * ih / 0.85)), im = 1 / m;
+    for (let u = 0; u <= m; u++) for (let v = 0; v <= m - u; v++) { const f = u * im, k = v * im; koy(x0 + ax * f + bx * k, y0 + ay * f + by * k, z0 + az * f + bz * k); }
   }
   for (const q of kutular) for (let x = q[0]; x <= q[3]; x += h * 0.8) for (let y = q[1]; y <= q[4]; y += h * 0.8) for (let z = q[2]; z <= q[5]; z += h * 0.8) koy(x, y, z);
   if (yer) { const y0 = Math.floor((0 - X0[1]) / h); for (let z = 0; z < nz; z++) for (let y = 0; y < y0; y++) for (let x = 0; x < nx; x++) V[no(x, y, z)] = 1; }
@@ -303,7 +307,7 @@ function dokular() { // ilk makine kurulurken yüklenir; gelene kadar düz gri (
   y.load(kok + 'makine_etiket.webp', (t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = AYAR.mobil ? 2 : 8; t.needsUpdate = true; uEt.value = t; });
 }
 // Yansıyan gök yalnız bu ağların malzemelerine bağlanır; gece değeri lambalar için
-function ortam(ag, m, guc = 0.62, hava = 0.92) {
+function ortam(ag, m, guc = 0.40, hava = 0.80) {
   havaOrtamBagla(ag, [[m, guc, hava]], { mobil: !!AYAR.mobil });
   const f = ag.onBeforeRender;
   ag.onBeforeRender = function (r, s, ...x) { uGece.value = s?.userData?.hava?.gece ?? s?.userData?.gece ?? 0; f.call(this, r, s, ...x); };
@@ -430,7 +434,7 @@ export function govdeAgi(orgu, kok, kemikler, ad, kure, hacimSecenek = {}) {
 export function duzAg(orgu, ad, malzeme = makineBoya('duz'), golge = true) {
   const m = new THREE.Mesh(orgu.geometri(), malzeme);
   m.name = ad; m.castShadow = golge; m.receiveShadow = true;
-  return ortam(m, malzeme, malzeme.name === 'makine_cam' ? 0.9 : 0.62, malzeme.name === 'makine_cam' ? 1.1 : 0.92);
+  return ortam(m, malzeme, malzeme.name === 'makine_cam' ? 0.8 : 0.40, malzeme.name === 'makine_cam' ? 1.0 : 0.80);
 }
 export const ortamAgi = (m) => ortam(m, m.material); // örneklenmiş ağlar (palet pabucu, toprak)
 

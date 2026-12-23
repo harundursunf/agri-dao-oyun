@@ -330,7 +330,7 @@ export function dozerOlustur() {
   c.kutu(CAM, 1.5, 1.2, 0.01, [0, 2.31, -0.05, -0.05]); c.kutu(CAM, 1.5, 1.06, 0.01, [0, 2.36, -1.59]);
   const cam = duzAg(c, 'cam', makineCam(), false); cam.renderOrder = 2; grup.add(cam);
   const operator = operatorKur({ eller: [[0.36, 0.33, 0.24], [-0.36, 0.33, 0.24]], ayak: 0.62, baret: '#e9e6dc' }); operator.position.set(0, 1.82, -1.03); grup.add(operator);
-  const toprak = toprakYigini('#7d6243', 1.8, 0.6, 0.66, 5, { kesek: 240 }); toprak.position.set(0, -0.26, 3.08); toprak.visible = false; bicakGrup.add(toprak);
+  const toprak = toprakYigini('#7d6243', 1.75, 0.95, 0.95, 5, { kesek: 260, kama: 0.72 }); toprak.position.set(0, -0.44, 3.30); toprak.visible = false; bicakGrup.add(toprak);
   bicakGrup.position.y = 0.58; const govde = govdeAgi(o, grup, kemikler, 'dozer_govde', [0, 1.5, 0.2, 4.6], H);
   const bicakUcu = new THREE.Object3D(); bicakUcu.position.set(0, -0.38, 2.86); bicakGrup.add(bicakUcu);
   let bicakYuk = 0.26;
