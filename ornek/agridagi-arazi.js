@@ -314,7 +314,7 @@ export function siklikSec(K, x, y, z, { ESIK, TAM }) {
     k.lod = l;
   }
 }
-export const AG_AYAR = (mobil) => (mobil ? { ADIM: [1, 2, 8], ESIK: 0.0055, TAM: 420 } : { ADIM: [1, 2, 4, 8], ESIK: 0.0016, TAM: 1500 });
+export const AG_AYAR = (mobil) => (mobil ? { ADIM: [1, 2, 8], ESIK: 0.0062, TAM: 420 } : { ADIM: [1, 2, 4, 8], ESIK: 0.0016, TAM: 1500 });
 
 function agKur(K, malz, ayar) {
   const { ADIM } = ayar, kok = new THREE.Object3D(), _m = new THREE.Matrix4(), _f = new THREE.Frustum(), son = new THREE.Vector3(Infinity, 0, 0), L = ADIM.map((s) => {
