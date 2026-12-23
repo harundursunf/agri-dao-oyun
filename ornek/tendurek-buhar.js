@@ -93,9 +93,9 @@ varying vec4 vA; varying vec4 vB; varying vec2 vC;
 void main() {
   float r2 = dot(vA.xy, vA.xy); if (r2 >= 1.0) discard;
   mat2 D = mat2(vB.x, vB.y, -vB.y, vB.x); vec2 k = D * vA.xy;
-  vec4 p = texture2D(tPuf, vec2(mod(vB.z, 2.0), floor(vB.z * 0.5)) * 0.5 + 0.25 + k * 0.244);
+  float z1 = floor(vB.z + 0.5); vec4 p = texture2D(tPuf, vec2(mod(z1, 2.0), floor(z1 * 0.5)) * 0.5 + 0.25 + k * 0.244);
   float a = p.a;
-  ${mobil ? '' : 'float z2 = mod(vB.z + 1.0, 4.0); vec4 p2 = texture2D(tPuf, vec2(mod(z2, 2.0), floor(z2 * 0.5)) * 0.5 + 0.25 + vec2(-k.y, k.x) * 0.13 + (vC - vec2(0.5, 0.0)) * 0.1); a *= clamp(0.45 + 1.1 * p2.b, 0.0, 1.4);'}
+  ${mobil ? '' : 'float z2 = mod(z1 + 1.0, 4.0); vec4 p2 = texture2D(tPuf, vec2(mod(z2, 2.0), floor(z2 * 0.5)) * 0.5 + 0.25 + vec2(-k.y, k.x) * 0.13 + (vC - vec2(0.5, 0.0)) * 0.1); a *= clamp(0.45 + 1.1 * p2.b, 0.0, 1.4);'}
   a *= vA.z * smoothstep(0.0, 1.0, vA.w); // yere değen kenar yumuşar
   if (a < 0.004) discard;
   vec2 e = (p.xy * 2.0 - 1.0) * D * ${mobil ? '0.62' : '0.82'}; vec3 n = vec3(e, sqrt(max(0.05, 1.0 - dot(e, e)))); // satır vektörü × D = ters döndürme
