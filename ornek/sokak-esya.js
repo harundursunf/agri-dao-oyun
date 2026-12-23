@@ -21,8 +21,8 @@ export function direkCiz(o) {
 }
 export function direkSadeCiz(o) { // uzaktakiler: ayrıntılının içinde kalan ince hâl (yakinGiydir)
   const G = r('#878d92'), K = r('#5d6368');
-  o.torna(G, [[0.03, 0.08], [0.7, 0.056], [5.5, 0.036]], 5, [0, 0, 0, 0, 0, PI / 2]);
-  o.kutu(G, 0.045, 0.045, 1.0, [0, 6.05, 0.42, -0.5], { pah: 0 }); o.kutu(K, 0.22, 0.09, 0.56, [0, 6.24, 1.2], { pah: 0 });
+  o.torna(G, [[0.03, 0.08], [0.7, 0.056], [5.5, 0.036], [5.86, 0.03]], 5, [0, 0, 0, 0, 0, PI / 2]);
+  o.kutu(G, 0.045, 0.045, 0.94, [0, 6.05, 0.44, -0.464], { pah: 0 }); o.kutu(K, 0.22, 0.07, 0.5, [0, 6.235, 1.17], { pah: 0 });
 }
 // ---------------- çöp konteyneri (galvaniz, kubbe kapaklı, 4 teker) ----------------
 export function konteynerCiz(o) {

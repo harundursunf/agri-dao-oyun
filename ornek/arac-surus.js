@@ -10,6 +10,7 @@ import { AraziSurus } from './surus.js';
 const TUR = {
   sedan:     { f: 1.50, z: 0.42, v: 0.38, h: 0.50, it: 'on', kar: 0.55, cm: 0.30, cd: 0.42 },
   taksi:     { f: 1.45, z: 0.40, v: 0.36, h: 0.50, it: 'on', kar: 0.55, cm: 0.30, cd: 0.42 },
+  station:   { f: 1.36, z: 0.34, v: 0.28, h: 0.52, it: 'arka', kar: 0.52, cm: 0.29, cd: 0.42 },
   hatchback: { f: 1.62, z: 0.44, v: 0.42, h: 0.50, it: 'on', kar: 0.58, cm: 0.30, cd: 0.43 },
   sportif:   { f: 1.85, z: 0.50, v: 0.62, h: 0.47, it: 'on', kar: 0.70, cm: 0.27, cd: 0.50 },
   makam:     { f: 1.42, z: 0.46, v: 0.46, h: 0.50, it: 'on', kar: 0.60, cm: 0.29, cd: 0.44 },
