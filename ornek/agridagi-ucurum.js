@@ -177,7 +177,7 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
         // ikinci ölçek: kırık kaya (4–15 m; sütunlu katmanda düşey, ötekinde yassı), yakında 1–3 m'lik parçalar. Her parçanın yüzü az başka yöne bakar; çatlak her kenarda değil, öne çıkan parçanın altında ve bazı düşey kırıklarda
         float bT = 1.0; vec3 bN = vec3(0.0), bE; float mB = kaya * mix(0.25, 1.0, dikK);
         if (mB > 0.02 && px < 5.0) { vec3 bp = vec3(kp.x, sk, kp.z) + (g2.yzw * vec3(0.45, 0.0, 0.45) + (g2.x - 0.5) * vec3(7.0, 2.4, 7.0)) + (s2.x - 0.5) * vec3(3.4, 0.7, 3.4) + (cq.x - 0.5) * vec3(0.9, 0.9, 0.9) * oC; float pt = (kL - 1.0) * 0.09 * (1.0 - smoothstep(0.1, 1.0, px));
-          ${ornek ? '' : `{ float kol = step(0.5, kat.a); vec2 q = kKirik(bp / mix(vec3(13.0, 3.8, 11.0), vec3(4.4, 17.0, 5.6), kol) + 70.0, px / mix(5.6, 5.0, kol), pt, bE); float g = mB * (1.0 - smoothstep(1.4, 5.0, px)) * mix(0.30, 1.0, smoothstep(0.38, 0.60, g1.x * 0.45 + s1.x * 0.55)); bT *= mix(1.0, q.x, g); bN += bE * vec3(1.15, 0.7, 1.15) * g; }`}
+          ${ornek ? '' : `{ float kol = step(0.5, kat.a); vec2 q = kKirik(bp / mix(vec3(13.0, 3.8, 11.0), vec3(4.4, 17.0, 5.6), kol) + 70.0, px / mix(5.6, 5.0, kol), pt, bE); float g = mB * (1.0 - smoothstep(1.4, 5.0, px)) * mix(0.30, 1.0, smoothstep(0.38, 0.60, g1.x * 0.45 + s1.x * 0.55)); bT *= mix(1.0, q.x, g); bN += bE * vec3(0.72, 0.5, 0.72) * g; }`}
           ${mobil ? '' : `if (px < 0.9) { vec2 q = kKirik(bp.zyx / vec3(3.4, 1.3, 2.6) + 30.0, px / 1.9, pt, bE); float g = mB * (1.0 - smoothstep(0.28, 0.9, px)) * 0.85; bT *= mix(1.0, q.x, g); bN += bE * vec3(0.75, 0.5, 0.75) * g; }`} }
         vec2 mu = kp.xz / 5.3; float mL = dot(texture2D(tMoloz, mu).rgb, LU) / 0.247; ${mobil ? 'mL *= mix(1.0, dot(texture2D(tMoloz, mat2(0.8, 0.6, -0.6, 0.8) * mu * 0.13).rgb, LU) / 0.247, 0.9);' : 'mL *= mix(1.0, dot(texture2D(tMoloz, mat2(0.8, 0.6, -0.6, 0.8) * mu * 0.19).rgb, LU) / 0.247, mix(0.30, 0.65, smoothstep(0.03, 0.25, px))) * mix(1.0, dot(texture2D(tMoloz, mat2(0.5, 0.866, -0.866, 0.5) * mu * 0.037).rgb, LU) / 0.247, 0.58 * smoothstep(0.12, 0.8, px));'} mL = clamp(mL, 0.35, 1.9);
         // kaya: koyu lav – açık andezit; kükürtlü sarı-kahve ve kızıl bozulma
@@ -222,7 +222,7 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
             gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor); }
         #endif`);
     };
-    m.customProgramCacheKey = () => 'agridagi-ucurum-10' + (mobil ? 'm' : '') + (ornek ? 'i' : '') + (uydu ? 'u' : ''); return m;
+    m.customProgramCacheKey = () => 'agridagi-ucurum-11' + (mobil ? 'm' : '') + (ornek ? 'i' : '') + (uydu ? 'u' : ''); return m;
   };
   const ortu = yap(false), kaya = yap(true);
   return { ortu, kaya, U, hazir, birak() { ortu.dispose(); kaya.dispose(); tIz.dispose(); for (const t of Object.values(yedek)) t.dispose(); } }; // fotoğraflar varlik.js'in ortak önbelleğinde: bırakılmaz
