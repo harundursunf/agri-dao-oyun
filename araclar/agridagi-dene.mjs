@@ -118,12 +118,13 @@ const B = {
     await dagda(O, DORU.x - 0.8, DORU.z + 1.2, 2.4); if (await O.f('ata bin', /^F · Ata bin/, 'binek')) {
       adim('at sürüşü'); const d = await bas(O, ['KeyW'], 360, `${IZLE} return d.uzak < 45;`); kontrol(!d.nan && d.uzak >= 30 && d.fark < 0.7, `atla ${d.uzak?.toFixed(0)} m gitti (${d.sure.toFixed(0)} sn), zeminden en çok ${d.fark?.toFixed(2)} m, bir karede en çok ${d.sicra?.toFixed(2)} m`); await O.cek('at'); await O.kare(20); await O.f('attan in', /İn$/, 'yaya');
     }
-    // bakım ve işler: binek.js iletiyi ekrana yazmıyor (ctx.oyunUi yok), sonuç binek panelinden okunur (#binekHud: sevgi yüzdesi, iş satırı). Aynı yerde ikinci F işi iptal eder
-    const hud = () => O.s.evaluate(() => { const y = (id) => document.getElementById(id), g = y('bhGorev'); return { sevgi: +(y('bhSevgiYazi')?.textContent.match(/%(\d+)/)?.[1] ?? NaN), is: g && g.style.display !== 'none' ? g.textContent : '' }; });
-    for (const [ad, q, desen] of [['yemlik', { x: YEMLIK.x + 0.4, z: YEMLIK.z - 1 }, /besle/i], ['suluk', { x: SULUK.x + 1, z: SULUK.z - 0.6 }, /su ver/i]]) { await dagda(O, q.x, q.z, 0); const once = await hud(); if (await O.f(ad, desen)) { const h = await hud(); kontrol(h.sevgi > once.sevgi || h.sevgi === 100, `${ad} işledi: sevgi %${once.sevgi} → %${h.sevgi}`); } }
+    // bakım ve işler: binek.js iletiyi ekrana yazmıyor (ctx.oyunUi yok), sonuç kayıttan (hayvanların sevgisi) ve binek panelinin iş satırından okunur. Aynı yerde ikinci F işi iptal eder
+    const hud = () => O.s.evaluate(() => { const y = (id) => document.getElementById(id), g = y('bhGorev'); let t = 0; try { for (const b of Object.values(JSON.parse(localStorage.getItem('agrida_binekler_v1') ?? '{}'))) t += b.sevgi - 45; } catch {} return { sevgi: t, is: g && g.style.display !== 'none' ? g.textContent : '' }; });
+    for (const [ad, q, desen] of [['yemlik', { x: YEMLIK.x + 0.4, z: YEMLIK.z - 1 }, /besle/i], ['suluk', { x: SULUK.x + 1, z: SULUK.z - 0.6 }, /su ver/i]]) { await dagda(O, q.x, q.z, 0); const once = await hud(); if (await O.f(ad, desen)) { const h = await hud(); kontrol(h.sevgi > once.sevgi, `${ad} işledi: hayvanların sevgisi ${h.sevgi - once.sevgi} arttı`); } }
     for (const [ad, q, desen, is] of [['katır ikmali', { x: KATIR.x - 1.8, z: KATIR.z - 2 }, /yük bağla/i, /İkmal/], ['at yarışı', { x: SEYIS.x - 0.6, z: SEYIS.z + 0.4 }, /At yarışı/, /Yarışı/]]) {
       await dagda(O, q.x, q.z, 0.4); if (!(await O.f(ad, desen, 'binek'))) continue; let h = await hud(); kontrol(is.test(h.is), `${ad} başladı: "${h.is}"`); const d = await bas(O, ['KeyW'], 40, IZLE); kontrol(d.uzak > 1, `${ad}: ${d.uzak?.toFixed(1)} m gitti`);
-      await O.f(`${ad}: in`, /İn$/, 'yaya'); if (ad === 'at yarışı') await dagda(O, q.x, q.z, 0); else { const e = await O.durum(); await dagda(O, e.x, e.z, 0); } if (await O.f(`${ad}: iptal`, ad === 'at yarışı' ? /At yarışı/ : /yük bağla|ikmal/i)) { h = await hud(); kontrol(!h.is, `${ad} iptal oldu${h.is ? `: "${h.is}"` : ''}`); }
+      await O.f(`${ad}: in`, /İn$/, 'yaya'); if (ad === 'at yarışı') await dagda(O, q.x, q.z, 0); else { const e = await O.durum(); await dagda(O, e.x - 1.2 - 1.8, e.z - 0.8 - 2.2, 0); } // katır binicinin 1,45 m solunda durur, yük yeri onun 2 m gerisinde
+      if (await O.f(`${ad}: iptal`, ad === 'at yarışı' ? /At yarışı/ : /yük bağla|ikmal/i)) { h = await hud(); kontrol(!h.is, `${ad} iptal oldu${h.is ? `: "${h.is}"` : ''}`); }
     }
   },
   // 1. ve 2. kamp, aradaki patika
