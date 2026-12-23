@@ -1,7 +1,7 @@
 // Ağrı Dağı kayaları: koyu gri andezit/bazalt bloklar (yer yer kızıl-kahve oksitli). Lav akıntısı kenarında blok yığını, sırtta ana kaya çıkması, dik yamacın dibinde döküntü konisi, ev iriliğinde tek kayalar, aralarında çakıl.
 // Yoğunluk veriden: yükselti kuşağı, kabartma (45 m'lik yükseltinin çevre ortalamasından farkı: akıntı üstü ve kenarı), uydu rengi (koyu = lav), WorldCover, buz. Buzda kaya yok, yalnız kardan çıkan sırtlar.
 // Yerleşim dünya ızgarasına bağlı ve belirlenimci (aynı hücrede hep aynı kaya). Kamera çevresindeki hücreler kare başına süre sınırıyla üretilip saklanır; görünenler örnek havuzuna yazılır.
-// Çarpışma: yarıçapı 0,9 m'den iri kaya, yığın ve sırt zemin.engelMi (araç) zincirine; 0,7 m'den iriler ctx.engelIt (yaya, at, katır, kayakçı) zincirine girer. Uçurum ve Küçük Ağrı kayaları (agridagi-ucurum.js carp) da buradan bağlanır. Öbür parçalar için: engeller(x, z, r), temizle(x, z, r).
+// Çarpışma: yarıçapı 0,9 m'den iri kaya, yığın ve sırt zemin.engelMi (araç) zincirine; 0,5 m'den iriler ctx.engelIt (yaya, at, katır, kayakçı) zincirine girer. Uçurum ve Küçük Ağrı kayaları (agridagi-ucurum.js carp) da buradan bağlanır. Öbür parçalar için: engeller(x, z, r), temizle(x, z, r).
 // Biçim, malzeme ve dizme düzeni tendurek-kaya.js'ten uyarlandı. Eski kayalar (dag_kaya, dag_volkanik_kayalar) burada gizlenir, birak() edince geri açılır.
 import * as THREE from './lib/three.module.js';
 import { AGRIDAGI_KUTU, KUCUK, KORU, KAZI, MEVSIM_KAR, korunan, kutuda, smo, rastgele, gurultu, yolUzaklikKur } from './agridagi-yer.js';
@@ -9,7 +9,7 @@ import { dokuEkle, HAVA_U } from './stiller/ortak.js';
 import { mevsimKarGLSL } from './agridagi-uzak.js';
 import { doku } from './varlik.js';
 
-const TAU = Math.PI * 2, YOL_PAY = 1.5, IRI = 0.9, CANLI = 0.7; // IRI, CANLI: aracı ve canlıyı durduran en küçük kaya yarıçapı (m)
+const TAU = Math.PI * 2, YOL_PAY = 1.5, IRI = 0.9, CANLI = 0.5; // IRI, CANLI: aracı ve canlıyı durduran en küçük kaya yarıçapı (m)
 const tohum = (i, j, k) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k + 29, 1540483477); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
 const kare3 = (x, y, z) => gurultu(x + y * 0.71 + 31.4, z - y * 0.63 - 12.7); // ucuz 3B gürültü (iki eğik kesit)
 
