@@ -14,7 +14,7 @@ const KAMERALAR = [
   { ad: 'Kabin', kabin: true },
 ];
 // büyük araçlarda kamera biraz daha geride ve yukarıda
-const OLCEK = { minibus: 1.35, panelvan: 1.25, kamyonet: 1.12, traktor: 1.1, motor: 0.5, enduro: 0.55, hiper: 0.5 };
+const OLCEK = { minibus: 1.35, panelvan: 1.25, kamyonet: 1.12, pikap: 1.14, traktor: 1.1, motor: 0.5, enduro: 0.55, hiper: 0.5, naked: 0.52 };
 // tekerin oturduğu görünen yüzey (köy yollarında çizilen kesit; yoksa sürüş yüzeyi)
 const gorunur = (z) => (z._gorunurFn ??= (x, w) => (z.gorunurY ? z.gorunurY(x, w) : z.yuzeyY ? z.yuzeyY(x, w) : z.y(x, w))); // köyler sonradan yüklenir: çağrıda bakılır
 

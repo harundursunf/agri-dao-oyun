@@ -13,7 +13,7 @@ const HEPSI_ACIK = typeof location !== 'undefined' && new URLSearchParams(locati
 const KAYIT_SURUM = 2;
 export const ESKI_BAKIYE_SINIRI = 5000; // sınırsız paradan kalan bakiye, eski kayıt ilk açılışta buna indirilir (kullanıcı kararı 2026-12-20)
 const ANA_KAYIT = 'agrida_kayit_v1'; // oyun-ui.js kaydı: varsa oyuncu daha önce oynamıştır
-export const ARAC_FIYAT = { sedan: 0, hatchback: 6000, kamyonet: 9000, panelvan: 11000, taksi: 12000, traktor: 15000, minibus: 18000, bicerdover: 25000, spor: 40000, luks: 60000, sportif: 30000, makam: 32000, motor: 35000, suv: 45000, enduro: 22000, hiper: 55000, kesif: 50000 }; // sedan: baştan oyuncunun (eski taksi); kesif (4x4): artık bedava değil, en üst basamak
+export const ARAC_FIYAT = { sedan: 0, hatchback: 6000, kamyonet: 9000, panelvan: 11000, taksi: 12000, traktor: 15000, minibus: 18000, bicerdover: 25000, spor: 40000, luks: 60000, sportif: 30000, makam: 32000, pikap: 28000, motor: 35000, suv: 45000, enduro: 22000, naked: 28000, hiper: 55000, kesif: 50000 }; // sedan: baştan oyuncunun (eski taksi); kesif (4x4): artık bedava değil, en üst basamak
 
 // Araç dışı satın alınanlar (kayıtta aynı 'sahip' listesinde durur). Fiyatlar oyun içi.
 const MAGAZA = "Telefon › Cüzdan'dan"; // mağaza: telefonun Cüzdan sekmesi (mag: true olanlar orada satılır)
@@ -33,7 +33,7 @@ export const ESYA = {
 // İş → ona yarayan araç/eşya (sahip: bunlardan biri yeter; oner: kilit mesajında önerilen). Köy işleri araca bağlı (omurga kararı 2026-12-20).
 // once: bu da gerekir (vinç 4x4'e takılır: kilit cümlesi ikisini birlikte söyler).
 export const IS_ARAC = {
-  tasima: { ad: 'Köyden ürün taşıma', sahip: ['kamyonet', 'panelvan'], oner: 'kamyonet' },
+  tasima: { ad: 'Köyden ürün taşıma', sahip: ['kamyonet', 'panelvan', 'pikap'], oner: 'kamyonet' },
   tarla: { ad: 'Tarla işi', sahip: ['traktor'], oner: 'traktor' },
   hasat: { ad: 'Hasat', sahip: ['bicerdover'], oner: 'bicerdover' },
   yolcu: { ad: 'Köy yolcu hattı', sahip: ['minibus'], oner: 'minibus' },

@@ -55,13 +55,13 @@ export function garajKayitYaz(veri) {
 const KATEGORI = [
   ['tumu', 'TÜMÜ', null],
   ['oto', 'OTOMOBİL', ['sedan', 'hatchback', 'taksi', 'sportif', 'makam', 'suv', 'kesif', 'spor', 'luks']],
-  ['ticari', 'TİCARİ', ['kamyonet', 'panelvan', 'minibus']],
-  ['motor', 'MOTOSİKLET', ['enduro', 'motor', 'hiper']],
+  ['ticari', 'TİCARİ', ['kamyonet', 'pikap', 'panelvan', 'minibus']],
+  ['motor', 'MOTOSİKLET', ['enduro', 'naked', 'motor', 'hiper']],
   ['tarim', 'TARIM', ['traktor', 'bicerdover']],
 ];
 const SIRA = KATEGORI.flatMap(([, , l]) => l ?? []);
 // Sınıf satırına ek (açıklamalardaki gerçek bilgiden)
-const SINIF_EK = { kesif: 'DÖRT ÇEKER · 4H / 4L', luks: '2+2 GRAN TURİZMO', sportif: '5 KAPI · OTOMATİK', makam: '4 KAPI · OTOMATİK', suv: 'DÖRT ÇEKER', spor: 'ÜSTÜ AÇIK · İKİ KİŞİLİK', motor: '1000 CC', hiper: 'V4 MOTOR', enduro: '450 CC', taksi: 'ŞEHİR TAKSİSİ' };
+const SINIF_EK = { kesif: 'DÖRT ÇEKER · 4H / 4L', luks: '2+2 GRAN TURİZMO', sportif: '5 KAPI · OTOMATİK', makam: '4 KAPI · OTOMATİK', pikap: 'ÇİFT KABİN · DÖRT ÇEKER', suv: 'DÖRT ÇEKER', spor: 'ÜSTÜ AÇIK · İKİ KİŞİLİK', motor: '1000 CC', hiper: 'V4 MOTOR', enduro: '450 CC', naked: '900 CC', taksi: 'ŞEHİR TAKSİSİ' };
 const buyuk = (s) => String(s ?? '').toLocaleUpperCase('tr-TR');
 
 const IKON = {

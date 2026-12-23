@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const KOK = 'C:/agridaoyun', PORT = 8171;
-const PROFILLER = (process.argv[2] ?? 'sport,hiper,enduro').split(',');
+const PROFILLER = (process.argv[2] ?? 'sport,hiper,naked,enduro').split(',');
 const CIK = path.join(KOK, 'ciktilar', 'motor'); fs.mkdirSync(CIK, { recursive: true });
 const bekle = (ms) => new Promise((c) => setTimeout(c, ms));
 const { chromium } = await import(new URL('file:///' + (process.env.AGRI_ESKI ?? 'C:/agrioyun') + '/node_modules/playwright-core/index.mjs').href);

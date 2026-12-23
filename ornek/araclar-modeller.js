@@ -19,9 +19,11 @@ import { luksArabaOlustur, LUKS_SURUS } from './arac-luks.js';
 import { sportifOlustur, SPORTIF_SURUS } from './arac-sportif.js';
 import { suvOlustur, SUV_SURUS } from './arac-suv.js';
 import { makamOlustur, MAKAM_SURUS } from './arac-makam.js';
+import { pikapOlustur, PIKAP_SURUS } from './arac-pikap.js';
 import { motorOlustur, MOTOR_SURUS } from './arac-motor.js';
 import { enduroOlustur, ENDURO_SURUS } from './arac-enduro.js';
 import { hiperOlustur, HIPER_SURUS } from './arac-hiper.js';
+import { nakedOlustur, NAKED_SURUS } from './arac-naked.js';
 import { sedanOlustur } from './arac-sedan.js';
 import { hatchbackOlustur } from './arac-hatchback.js';
 import { kamyonetOlustur, panelvanOlustur } from './arac-ticari.js';
@@ -202,6 +204,15 @@ export const ARAC_TURLERI = [
     surusAyar: { ...MAKAM_SURUS },
   },
   {
+    tur: 'pikap',
+    ad: 'Çift Kabin Pikap',
+    etiket: 'Pikap',
+    aciklama: 'Dört kapılı, dört çeker iş ve köy aracı: açık kasa, takla demiri, kalın plastik dodikler, bloklu arazi lastikleri, basamak boruları ve çelik arka tampon. Kasasına yük alır, taşıma işlerinde kullanılır. Dizel, 180 km/sa.',
+    varsayilanRenk: '#a5441b',
+    varsayilanPlaka: '04 PK 004',
+    surusAyar: { ...PIKAP_SURUS },
+  },
+  {
     tur: 'kesif',
     ad: 'Keşif 4x4',
     etiket: 'Arazi 4x4',
@@ -228,6 +239,15 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#0b0b0d',
     varsayilanPlaka: '04 HS 1100',
     surusAyar: { ...HIPER_SURUS },
+  },
+  {
+    tur: 'naked',
+    ad: 'Çıplak Motosiklet',
+    etiket: 'Motosiklet',
+    aciklama: 'Kaportasız 900 cc cadde motosikleti: açıkta motor, bronz boru şasi, geniş gidon, gidonla dönen küçük LED far maskesi, omuzlu depo ve yan kanatlar, altın çatal, sağda kısa egzoz. Sürücü yarı dik oturur; şehirde rahat, virajda çevik. 235 km/sa.',
+    varsayilanRenk: '#1f5a70',
+    varsayilanPlaka: '04 NK 900',
+    surusAyar: { ...NAKED_SURUS },
   },
 ];
 
@@ -2219,6 +2239,7 @@ const KURUCULAR = {
   sportif: (b, s) => sportifOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   suv: (b, s) => suvOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   makam: (b, s) => makamOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  pikap: (b, s) => pikapOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   // 4x4 garajda (vitrin) ve arazi kipinde aynı model; sürüşü kasaba arabası değil arazi kipi yapar (ornek.js)
   kesif: (b, s = {}) => {
     const sec = { mobil: !!s?.mobil, renk: s?.renk ?? b.varsayilanRenk, plaka: s?.plaka ?? b.varsayilanPlaka, plakaMalzemesi };
@@ -2235,6 +2256,7 @@ const KURUCULAR = {
   motor: (b, s) => motorOlustur(s ?? {}, b),
   enduro: (b, s) => enduroOlustur(s ?? {}, b),
   hiper: (b, s) => hiperOlustur(s ?? {}, b),
+  naked: (b, s) => nakedOlustur(s ?? {}, b),
 };
 
 export function aracBilgiAl(tur) {
