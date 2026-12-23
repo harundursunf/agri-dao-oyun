@@ -351,7 +351,7 @@ function buzMalzeme(mobil) {
         ${mobil ? '' : 'gN.y += (bN(vec3(bp.x / 24.0, (yd + 0.2) / 0.95, bp.z / 24.0) + 70.0) - k1) * 1.1 * y2;'} // katmanların basamağı
         buz = mix(vec3(0.330, 0.420, 0.470), vec3(0.560, 0.605, 0.625), smoothstep(0.28, 0.62, k1 * 0.6 + k2 * 0.4)) * mix(0.74, 1.10, smoothstep(0.25, 0.70, o0)) * mix(vec3(0.55, 0.68, 0.78), vec3(1.0), smoothstep(0.15, 0.70, vBz.y)) * mix(1.0, 0.86, bTaze);
         float toz = clamp(smoothstep(0.54, 0.68, k1) * 0.62 + smoothstep(0.56, 0.70, k2) * 0.50 + smoothstep(0.55, 1.0, vBz.z + (n1 - 0.5) * 0.7) * 0.60 + (0.45 - o0) * 0.5, 0.0, 0.92); buz = mix(buz, vec3(0.235, 0.208, 0.180) * (0.75 + 0.5 * n2), toz); kir = max(kir, toz);
-        float c1 = abs(bN(vec3(bp.x / 2.4, bp.y / 17.0, bp.z / 2.4) + 90.0) - 0.5), kal = 0.005 + 0.16 * min(px, 0.15); buz *= mix(vec3(1.0), vec3(0.42, 0.54, 0.62), (1.0 - smoothstep(kal * 0.5, kal * 1.5, c1)) * smoothstep(0.50, 0.62, bN(bp / 5.0 + 23.0)) * (1.0 - smoothstep(0.08, 0.30, px)));
+        ${mobil ? '' : `float c1 = abs(bN(vec3(bp.x / 2.4, bp.y / 17.0, bp.z / 2.4) + 90.0) - 0.5), kal = 0.005 + 0.16 * min(px, 0.15); buz *= mix(vec3(1.0), vec3(0.42, 0.54, 0.62), (1.0 - smoothstep(kal * 0.5, kal * 1.5, c1)) * smoothstep(0.50, 0.62, bN(bp / 5.0 + 23.0)) * (1.0 - smoothstep(0.08, 0.30, px)));`} // ince çatlak yalnız masaüstünde: telefonda halka gibi görünüyordu
       }
       vec3 tas = mix(vec3(0.085, 0.074, 0.066), vec3(0.175, 0.155, 0.138), n1 * 0.6 + n2 * 0.4) * (0.7 + 0.6 * mix(0.5, bN(bp / 0.23), y1));
       if (bSet > 0.5) { // moren seti: köşeli taş yığını; her taşın kendi eğimi ve rengi var, aralarında koyu boşluk
@@ -371,7 +371,7 @@ function buzMalzeme(mobil) {
         float w = max(0.0, (dot(normalize(vBn), bGun) + 0.75) / 1.75); reflectedLight.directDiffuse += diffuseColor.rgb * bGunR * vec3(0.045, 0.065, 0.075) * w * w * bSaf * (0.35 + 0.65 * a); } // ışık buzun içine sızar: gölgedeki yüz de hafif mavi parlar`)
       .replace('#include <fog_fragment>', SIS('vBp.y'));
   };
-  m.customProgramCacheKey = () => 'agridagi-buz-v8' + (mobil ? 'm' : ''); return m;
+  m.customProgramCacheKey = () => 'agridagi-buz-v9' + (mobil ? 'm' : ''); return m;
 }
 
 // ---------- yakın kar yüzeyi ----------

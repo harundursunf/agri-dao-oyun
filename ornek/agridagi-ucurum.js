@@ -153,7 +153,7 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
           float ke = sqrt(d2) - sqrt(d1) + pt, ust = smoothstep(0.25, 0.75, normalize(rb - ra + 1e-4).y), h = fract(dot(a + b, vec3(5.31, 3.17, 7.77))), cik = smoothstep(0.0, 0.25, b.z - a.z) * ust, guc = max(cik, 0.75 * smoothstep(0.62, 0.86, h) * (1.0 - ust)), en = 0.04 + 0.20 * cik; // üstteki parça öne çıkıksa altına gölge düşer
           float cz = (1.0 - smoothstep(en * 0.15, en + pc * 0.8, ke)) * guc * min(1.0, (en * 1.6 + 0.05) / (pc + 0.05)), dudak = (1.0 - smoothstep(0.03, 0.12 + pc, ke)) * smoothstep(0.0, 0.25, a.z - b.z) * ust * min(1.0, 0.2 / (pc + 0.05));
           egim = a.zxy - 0.5; return vec2((0.85 + 0.30 * a.x) * (1.0 - 0.66 * cz) * (1.0 + 0.20 * dudak), cz); }
-        const vec3 LU = vec3(0.3, 0.59, 0.11); float kAO = 1.0, kKar = 0.0, kIsl = 0.0; vec3 kN0 = vec3(0.0, 1.0, 0.0), kEg = vec3(0.0);`)
+        const vec3 LU = vec3(0.3, 0.59, 0.11); float kAO = 1.0, kKar = 0.0, kIsl = 0.0, kTaze = 0.0; vec3 kN0 = vec3(0.0, 1.0, 0.0), kEg = vec3(0.0);`)
         .replace('#include <color_fragment>', () => `#include <color_fragment>
         vec3 kp = vKp; float yd = vE.y; int tur = int(vE.z + 0.5); vec2 boy = uBoy[tur]; ${ornek ? 'kN0 = normalize(cross(dFdx(kp), dFdy(kp))); // düz kırık yüz' : 'kN0 = normalize(vKn); if (vBl.y < 0.99) kN0 = normalize(mix(normalize(cross(dFdx(kp), dFdy(kp))), kN0, vBl.y)); // kabarma sönen yerde düz yüzeyin normali'}
         float px = length(fwidth(kp)), yakin = 1.0 - smoothstep(0.05, 0.40, px), o1 = 1.0 - smoothstep(5.0, 20.0, px), o2 = 1.0 - smoothstep(2.0, 9.0, px), o3 = 1.0 - smoothstep(0.7, 3.2, px);
@@ -195,11 +195,12 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
         diffuseColor.rgb = mix(dokR, kayaR, kaya)${ornek ? ' * mix(0.42, 1.0, vBl.x) * mix(0.55, 1.0, smoothstep(0.0, 0.085, min(vBl.z, 1.0 - vBl.z)))' : ''};
         // yazın da kalan kar: yalnız basamaklarda ve oluklarda (uydu)
         vec3 kNb = normalize(kN0 - bN * 0.35); float kW = 0.045 + 0.16 * smoothstep(1.5, 9.0, px), kG = inceG + clamp(kL - 1.0, -0.5, 0.5) * 0.22 * (1.0 - smoothstep(0.05, 0.6, px)); // kar eşiği: uzakta yumuşak, yakında net; parçanın yatık yüzü tutar
+        float kTz = smoothstep(0.02, 0.5, uHavaKar); // taze kar (yağan ya da mevsim karı) ışır, eski kar arazinin karı gibi açık
         kKar = smoothstep(0.64 - kW, 0.64 + kW, vA.w + (kNb.y - 0.74) * 1.7 + n1 * 0.3 + (akis - 0.5) * 0.3 + kG * 0.7) * smoothstep(0.05, 0.3, vA.w) * smoothstep(0.60, 0.68, kNb.y);
         if (uHavaKar > 0.005) { float yuk = kNb.y + n1 * 0.12 + kG * 0.22 + kaya * (s1.x - 0.60) * 0.35 * o1 - (akis - 0.5) * 0.22; kKar = max(kKar, smoothstep(0.69 - kW, 0.69 + kW, yuk) * max(smoothstep(0.08, 0.88, uHavaKar + n2 * 0.32), smoothstep(0.40, 0.74, uHavaKar)) * 0.97); }
         if (mkVar(yd)) { vec2 kd = kp.xz + uMer[tur] + vec2(${f1(O.x)}, ${f1(O.z)}); float sirt = ${uydu ? `texture2D(tSirt, ((kd - vec2(${f1(B.x0)}, ${f1(B.z0)})) / vec2(${f1(D)}, ${f1(DZ)}) + 0.5) / vec2(${f1(N)}, ${f1(NZ)})).a` : '0.5'}; // mevsim karı: araziyle aynı sınır; oluklar daha karlı, dik duvar koyu
-          float mk = mevsimKar(vec3(kd.x, yd, kd.y), kNb, sirt + (0.5 - akis) * 0.16); kKar = max(kKar, 0.97 * smoothstep(0.42 - kW, 0.42 + kW, mk + kG * 0.55 * smoothstep(0.0, 0.12, mk))); }
-        kAO = mix(vB.x, 1.0, 0.15); diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.72, 1.0, kAO), kisKarRengi(kp.xz), kKar); kIsl = uHavaIslak * (1.0 - kKar); diffuseColor.rgb *= mix(1.0, 0.70, kIsl);
+          float mk = mevsimKar(vec3(kd.x, yd, kd.y), kNb, sirt + (0.5 - akis) * 0.16); kTz = max(kTz, smoothstep(0.02, 0.4, mk)); kKar = max(kKar, 0.97 * smoothstep(0.42 - kW, 0.42 + kW, mk + kG * 0.55 * smoothstep(0.0, 0.12, mk))); }
+        kAO = mix(vB.x, 1.0, 0.15); diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.72, 1.0, kAO), kisKarRengi(kp.xz) * mix(vec3(1.36, 1.40, 1.45), vec3(1.0), kTz), kKar); kTaze = kTz; kIsl = uHavaIslak * (1.0 - kKar); diffuseColor.rgb *= mix(1.0, 0.70, kIsl);
         // kabartma eğimi (m/m), dünya ekseninde: katman saçakları, kırıklar, oluklar. Piksele sığmayan söner
         { float k = kaya * (1.0 - 0.7 * kKar), d = (1.0 - kaya) * (1.0 - 0.5 * kKar); vec3 a = s1.yzw / vec3(118.0, 12.5, 118.0) * 5.6 * o1 + s2.yzw / vec3(36.0, 3.3, 36.0) * 1.4 * o3 + cq.yzw / vec3(2.7, 31.0, 2.7) * 0.55 * oC;
           kEg = a * k * ${ornek ? '0.45' : '1.0'} + g2.yzw / 10.7 * o2 * (k * 1.5 + d * 0.9) + bN * (1.0 - 0.7 * kKar) + g1.yzw / 55.0 * (k * 9.0 + d * 2.5) + vec3(gO.x, 0.0, gO.y) * (tur == 0 ? 7.0 : tur == 1 ? 15.0 : 5.0) * (0.35 * k + d) * ${ornek ? '0.0' : '1.0'}; }`)
@@ -210,7 +211,7 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
           normal = normalize((viewMatrix * vec4(normalize(kN0 - e + dn${ornek ? ' + normalize(vKn) * 0.5' : ''}), 0.0)).xyz); } // blok, arkasındaki duvarın ışığına yaklaşır: gölgedeki duvarda diş gibi parlamaz`)
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n{ float kP = 1.0 - 0.72 * (1.0 - 0.35 * uHavaIslak) * (1.0 - kKar); material.specularColor *= kP; material.specularColorBlended *= kP; } // pürüzlü kaya: çukurlar mavi gök yansıtmasın')
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= mix(0.45, 1.0, kAO) * (1.0 + 0.6 * (1.0 - kAO)) * mix(vec3(1.62, 1.50, 1.36), vec3(1.0), kKar); reflectedLight.directDiffuse *= mix(0.80, 1.0, kAO); // gölgedeki duvarı karşı yamaç da aydınlatır')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.14, 0.16, 0.19) * kKar * uHavaKar * (uKarFotoVar > 0.5 ? 0.3 : 1.0);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.14, 0.16, 0.19) * kKar * kTaze * (uKarFotoVar > 0.5 ? 0.3 : 1.0);')
         // arazinin yükseklik sisiyle aynı (stiller/ortak.js)
         .replace('#include <fog_fragment>', () => `#ifdef USE_FOG
           { float dkSisK = mix(1.0, 0.08, smoothstep(cameraPosition.y + 200.0, cameraPosition.y + 2200.0, vE.y));
@@ -222,7 +223,7 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
             gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor); }
         #endif`);
     };
-    m.customProgramCacheKey = () => 'agridagi-ucurum-11' + (mobil ? 'm' : '') + (ornek ? 'i' : '') + (uydu ? 'u' : ''); return m;
+    m.customProgramCacheKey = () => 'agridagi-ucurum-12' + (mobil ? 'm' : '') + (ornek ? 'i' : '') + (uydu ? 'u' : ''); return m;
   };
   const ortu = yap(false), kaya = yap(true);
   return { ortu, kaya, U, hazir, birak() { ortu.dispose(); kaya.dispose(); tIz.dispose(); for (const t of Object.values(yedek)) t.dispose(); } }; // fotoğraflar varlik.js'in ortak önbelleğinde: bırakılmaz
