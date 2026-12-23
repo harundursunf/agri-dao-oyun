@@ -1,5 +1,5 @@
 // Oyunu açmadan küçük eşyaların görüntüsü: iş tahtası (is-noktasi.js) ve taşınan yük (yuk.js). Sunucu başlatmaz, dosyaları doğrudan verir.
-//   node araclar/esya-studyo.mjs tahta|yuk|ev|erzak|esya|hayvan|koyhayvan|balon|ciftlik|kamp|kamp2|zirve|etek|kayak|kayakci|binici|tarla [--mobil]      → ciktilar/esya/<sahne>[-mobil].jpg
+//   node araclar/esya-studyo.mjs tahta|yuk|ev|erzak|esya|hayvan|koyhayvan|makine|balon|ciftlik|kamp|kamp2|zirve|etek|kayak|kayakci|binici|tarla [--mobil]      → ciktilar/esya/<sahne>[-mobil].jpg
 //   Bilgisayarı yormadan: node araclar/uzak.mjs "npm i --no-save playwright-core >/dev/null && PLAYWRIGHT=playwright-core TARAYICI=chrome node araclar/esya-studyo.mjs tahta" --dal deneme-arac
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { Sky } from '/lib/jsm/objects/Sky.js';
 import { HAVA_U, dokuEkle } from '/stiller/ortak.js';
 await document.fonts.load('700 40px "Barlow C"').catch(() => 0);
-const G = 1280, Y = 720, mobil = ${mobil}, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(G, Y); r.shadowMap.enabled = !mobil; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.NeutralToneMapping; document.body.append(r.domElement);
+const G = 1280, Y = 720, mobil = ${mobil}, ESKI = ${!!process.env.ESKI}, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(G, Y); r.shadowMap.enabled = !mobil; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.NeutralToneMapping; document.body.append(r.domElement);
 const s = new THREE.Scene(), kam = new THREE.PerspectiveCamera(40, G / Y, 0.05, 50000), gok = new Sky(); gok.scale.setScalar(20000);
 const u = gok.material.uniforms; u.turbidity.value = 2.2; u.rayleigh.value = 1.2; u.mieCoefficient.value = 0.004;
 const yon = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(50), THREE.MathUtils.degToRad(35)); u.sunPosition.value.copy(yon);
@@ -78,6 +78,20 @@ window.__sahne = {
     ek('kopek', -34, 6.2, 0.7); H.bitir(); Object.assign(g.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 }); g.shadow.camera.updateProjectionMatrix();
     L.push(['sürü', -36, 2.4, 12.5, -30, 0.5, 0, 46, '', isikla(-30)], ['sürü yakın', -34.6, 1.5, 8.2, -30, 0.45, 1, 50, '', isikla(-30)], ['sürü karda', -36, 2.4, 12.5, -30, 0.5, 0, 46, 'kar', isikla(-30)], ['koyun yüzü', 0.55, 0.95, 1.35, 0, 0.78, 0.6, 34, '', isikla(0)], ['inek yüzü', 14 + 0.95, 1.5, 2.3, 14, 1.12, 1.0, 34, '', isikla(14)], ['köpek yüzü', 28 + 0.6, 0.98, 1.4, 28, 0.82, 0.5, 34, '', isikla(28)], ['horoz yüzü', 42 + 0.25, 0.47, 0.52, 42, 0.38, 0.05, 34, '', isikla(42)], ['kaz yüzü', 49 + 0.4, 0.75, 0.75, 49, 0.62, 0.12, 34, '', isikla(49)]);
     const u3 = Object.entries(T).map(([t, q]) => t + ' ' + q.kat.map((k) => k[3] / 3).join('/')).join(', '); return { bilgi: 'köy hayvanları: 1 çizim · yükleme ' + Math.round(t1 - t0) + ' ms, kuruluş ' + ms + ' ms · ' + u3, resim: kareler(L, 4) };
+  },
+  async makine() { // kepçe, dozer, kamyon (santiye-makine.js); ESKI=1: önceki hâl (santiye-eski.js varsa)
+    const { AYAR } = await import('/sahne.js'), { gercekMalzeme } = await import('/stiller/gercek.js'); AYAR.malzeme = gercekMalzeme; AYAR.mobil = mobil; const t0 = performance.now(), M = await import(ESKI ? '/santiye-eski.js' : '/santiye.js'), t1 = performance.now();
+    const k = M.kepceOlustur(), d = M.dozerOlustur(), t = M.kamyonOlustur(), ms = Math.round(performance.now() - t1), { eskit } = await import('/eskitme.js'); for (const m of [k, d, t]) m.grup.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.material.isMeshStandardMaterial) eskit(o.material); });
+    d.grup.position.x = 14; t.grup.position.x = 28; s.add(k.grup, d.grup, t.grup); const g0 = g.position.clone(); Object.assign(g.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 }); g.shadow.camera.updateProjectionMatrix();
+    const isikla = (x, f) => () => { g.position.copy(g0); g.position.x += x; g.target.position.set(x, 0, 0); s.add(g.target); f?.(); }, kp = (kab, b, a, kv, y = 0) => isikla(0, () => { Object.assign(k.acilar, { kabin: kab, bom: b, arm: a, kova: kv }); k.eklemleriUygula(); k.toprakOran(y); }), dz = (b, y = 0) => isikla(14, () => { d.bicakAyarla(b); d.toprakYiginOran(y); }), km = (a, y = 0) => isikla(28, () => { t.damperAyarla(a); t.yukOran(y); });
+    const L = [['kepçe', 8.5, 3.2, 9, 0, 1.9, 2, 48, '', kp(0, 0.12, -0.36, 0.28)], ['kepçe arka', -6.5, 3.4, -7.5, 0, 1.6, 0.8, 48, '', kp(0, 0.12, -0.36, 0.28)], ['kepçe yan (kazıyor)', 13, 2.6, 3, 0, 1.9, 3, 46, '', kp(0, 0.4, 0.1, 0.5, 0.6)], ['kepçe yük kaldırmış', 11, 4, 6, 0, 3, 2.6, 52, '', kp(0.5, -0.35, 0.15, 1.05, 1)],
+      ['kabin', 3.6, 2.9, 3.4, 0.7, 2.3, 0.6, 40, '', kp(0, -0.1, -0.2, 0.6)], ['kova', 3.4, 1.4, 9.3, -0.2, 0.9, 6.8, 40, '', kp(0, 0.05, -0.36, 0.28)], ['palet', 4.2, 1.0, 1.6, 1.3, 0.5, -0.2, 42, '', kp(0, 0.12, -0.36, 0.28)], ['kepçe döküyor', 11, 4, 6, 0, 3, 2.6, 52, '', kp(0, -0.2, -0.3, -0.9)],
+      ['dozer', 20, 2.9, 6.4, 14, 1.3, 0.4, 44, '', dz(0.26)], ['dozer arka', 8.6, 3.0, -6.2, 14, 1.4, -0.4, 44, '', dz(0.6)], ['dozer itiyor', 20.5, 2.2, 4.6, 14, 1.0, 1.4, 46, '', dz(0, 0.9)], ['dozer kabin', 17.6, 3.2, 2.2, 14, 2.3, -0.8, 40, '', dz(0.26)],
+      ['kamyon', 34, 2.6, 8.4, 28, 1.5, 0.6, 44, '', km(0)], ['kamyon arka', 22, 3.2, -8.8, 28, 1.4, -0.8, 44, '', km(0, 0.8)], ['kamyon damper', 37.5, 3.4, 1.4, 28, 2.4, -0.4, 54, '', km(0.8)], ['kamyon ön', 30.4, 2.3, 7.2, 28, 1.7, 2.6, 42, '', km(0)],
+      ['kepçe kabin içi', 0, 0, 0, 0, 0, 0, 72, '', null], ['kamyon kabin içi', 0, 0, 0, 0, 0, 0, 72, '', null], ['dozer kabin içi', 0, 0, 0, 0, 0, 0, 72, '', null], ['karda', 8.5, 3.2, 9, 0, 1.9, 2, 48, 'kar', kp(0, 0.12, -0.36, 0.28)]].filter((q) => q[9] || (!ESKI && k.kabinGoz));
+    const goz = { 16: k, 17: t, 18: d }; for (const i in goz) if (L[i] && !L[i][9]) { const m = goz[i]; s.updateMatrixWorld(true); const v = m.kabinGoz(new THREE.Vector3()); L[i].splice(1, 6, v.x, v.y, v.z, v.x, v.y - 1.2, v.z + 10); L[i][9] = isikla(m.grup.position.x, () => { m.operator.visible = false; k.toprakOran(0); }); }
+    if (L.at(-1)[0] === 'karda') { const f = L.at(-1)[9]; L.at(-1)[9] = () => { f(); for (const m of [k, d, t]) if (m.operator) m.operator.visible = true; }; }
+    return { bilgi: 'makineler: kepçe ' + say(k.grup) + ' · dozer ' + say(d.grup) + ' · kamyon ' + say(t.grup) + ' · kuruluş ' + ms + ' ms', resim: kareler(L, 4) };
   },
   async balon() { // sıcak hava balonu, kalkış alanı, süs balonları (balon.js)
     const { AYAR } = await import('/sahne.js'), { gercekMalzeme } = await import('/stiller/gercek.js'); AYAR.malzeme = gercekMalzeme; AYAR.mobil = mobil; const B = await import('/balon.js'), t0 = performance.now(), { x: X, z: Z } = B.BALON_ALANI;

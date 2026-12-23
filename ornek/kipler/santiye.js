@@ -15,7 +15,7 @@ import { silindirOlustur, silindirSikistir } from '../makine-silindir.js';
 const KAMERALAR = [
   { geri: 11.5, yuk: 5.0, bakYuk: 2.0 },
   { geri: 18.0, yuk: 8.5, bakYuk: 2.2 },
-  { kabin: true }, // yalnız kabin gözü olan makinede (yükleyici)
+  { kabin: true }, // kabin içinden (modelde kabinGoz varsa)
 ];
 // Yükleyici kova hazır konumları (1–4): [kol yükselişi, kova eğimi]
 const KOVA_HAZIR = { Digit1: [-0.47, 0.0], Digit2: [-0.18, 0.48], Digit3: [0.82, 0.5], Digit4: [null, -0.92] };
@@ -777,10 +777,10 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       c.ses.dizelGuncelle(Math.min(1, Math.abs(aktif.hiz) / 10 + (hidroEtkin ? 0.45 : 0)), true);
       c.ses.hidrolikGuncelle(hidroEtkin);
 
-      if (!g.fare.surukle && (aktif.id === 'kamyon' || aktif.id === 'yukleyici' || aktif.id === 'silindir') && (Math.abs(aktif.hiz) > 0.6 || kabinKam)) { // dururken kamera serbest (etrafından bakılır)
-        let fark = aktif.yon - kamYon;
+      if (!g.fare.surukle && (kabinKam || ((aktif.id === 'kamyon' || aktif.id === 'yukleyici' || aktif.id === 'silindir') && Math.abs(aktif.hiz) > 0.6))) { // dururken kamera serbest (etrafından bakılır)
+        let fark = aktif.yon + (aktif.id === 'kepce' ? aktif.model.acilar.kabin : 0) - kamYon; // kepçede bakış dönen kabini izler
         fark = Math.atan2(Math.sin(fark), Math.cos(fark));
-        kamYon += fark * Math.min(1, dt * 3.0);
+        kamYon += fark * Math.min(1, dt * (kabinKam ? 6.0 : 3.0));
       }
     },
 
