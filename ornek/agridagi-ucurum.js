@@ -163,7 +163,7 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
         // fotoğraflar yalnız aydınlık ayrıntısı (ortalamasına bölünmüş)
         vec3 kw = abs(vec3(kN0.x, kN0.y * mix(1.0, 0.4, kaya), kN0.z)); kw *= kw; kw *= kw; kw /= kw.x + kw.y + kw.z; vec2 ux = vec2(kp.z, kp.y) / 7.3, uy = kp.xz / 7.3, uz = kp.xy / 7.3; const vec3 KO = vec3(0.0423, 0.0343, 0.0252);
         float kL = dot((texture2D(tKaya, ux).rgb * kw.x + texture2D(tKaya, uy).rgb * kw.y + texture2D(tKaya, uz).rgb * kw.z) / KO, LU); ${mobil ? '' : 'kL *= mix(1.0, dot((texture2D(tKaya, ux * 0.17 + 0.3).rgb * kw.x + texture2D(tKaya, uy * 0.17 + 0.3).rgb * kw.y + texture2D(tKaya, uz * 0.17 + 0.3).rgb * kw.z) / KO, LU), mix(0.35, 0.80, smoothstep(0.03, 0.25, px))) * mix(1.0, dot((texture2D(tKaya, ux * 0.029 + 0.6).rgb * kw.x + texture2D(tKaya, uy * 0.029 + 0.6).rgb * kw.y + texture2D(tKaya, uz * 0.029 + 0.6).rgb * kw.z) / KO, LU), 0.66 * smoothstep(0.15, 0.9, px));'} kL = clamp(kL, 0.32, 2.4);
-        vec2 mu = kp.xz / 5.3; float mL = dot(texture2D(tMoloz, mu).rgb, LU) / 0.247; ${mobil ? '' : 'mL *= mix(1.0, dot(texture2D(tMoloz, mat2(0.8, 0.6, -0.6, 0.8) * mu * 0.19).rgb, LU) / 0.247, mix(0.30, 0.65, smoothstep(0.03, 0.25, px))) * mix(1.0, dot(texture2D(tMoloz, mat2(0.5, 0.866, -0.866, 0.5) * mu * 0.037).rgb, LU) / 0.247, 0.58 * smoothstep(0.12, 0.8, px));'} mL = clamp(mL, 0.35, 1.9);
+        vec2 mu = kp.xz / 5.3; float mL = dot(texture2D(tMoloz, mu).rgb, LU) / 0.247; ${mobil ? 'mL *= mix(1.0, dot(texture2D(tMoloz, mat2(0.8, 0.6, -0.6, 0.8) * mu * 0.13).rgb, LU) / 0.247, 0.9);' : 'mL *= mix(1.0, dot(texture2D(tMoloz, mat2(0.8, 0.6, -0.6, 0.8) * mu * 0.19).rgb, LU) / 0.247, mix(0.30, 0.65, smoothstep(0.03, 0.25, px))) * mix(1.0, dot(texture2D(tMoloz, mat2(0.5, 0.866, -0.866, 0.5) * mu * 0.037).rgb, LU) / 0.247, 0.58 * smoothstep(0.12, 0.8, px));'} mL = clamp(mL, 0.35, 1.9);
         // kaya: koyu lav – açık andezit; kükürtlü sarı-kahve ve kızıl bozulma
         vec3 rk = vRk; ${uydu ? `{ vec3 q = texture2D(tUydu, (kp.xz + uMer[tur] + vec2(n2, n1) * 14.0 + vec2(${f1(O.x - B.x0)}, ${f1(O.z - B.z0)})) / vec2(${f1((N - 1) * D)}, ${f1((NZ - 1) * DZ)})).rgb; rk = mix(q, rk, smoothstep(0.26, 0.40, dot(q, LU))); }` : ''} rk *= uKat; // karlı piksel kayanın rengi değildir
         vec3 kayaR = mix(${v3('#453f3b')}, ${v3('#8d8377')}, ton); kayaR = mix(kayaR, rk * (0.45 + 0.85 * ton), 0.55);
@@ -175,7 +175,7 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
         dokR *= mix(1.0, kL, 0.32 * smoothstep(0.25, 1.2, px)) * mix(1.0, mL, mix(0.72, 0.9, yakin)) * (tur == 0 ? 1.0 - 0.25 * kaya : 1.0);
         // buzulun altından çıkan taş örtülü kirli buz: gri buz lekeleri, akışa dik çatlaklar
         float kb = smoothstep(0.42, 0.68, vB.y + n1 * 0.7 + (akis - 0.5) * 0.7) * (1.0 - kaya), kir = smoothstep(0.30, 0.62, akisI * 0.55 + g2.x * 0.45), kc = abs(fract(yd / 6.1 + n1 * 2.6) - 0.5) * 2.0, kcat = (1.0 - smoothstep(0.05, 0.20, kc)) * smoothstep(0.42, 0.62, g2.x * 0.5 + akis * 0.5) * o3;
-        vec3 buzR = mix(${v3('#a5afb3')}, ${v3('#6b635a')}, kir * 0.85) * mix(1.0, mL, 0.45) * (1.0 - 0.6 * kcat); dokR = mix(dokR, buzR, kb * 0.72); ${ornek ? 'kayaR = mix(kayaR, mix(vec3(0.44, 0.50, 0.53), vec3(0.20, 0.185, 0.165), smoothstep(0.35, 0.7, g2.x + (s2.x - 0.5) * 0.5)) * (0.75 + 0.25 * kL), step(0.5, vB.y));' : ''}
+        vec3 buzR = mix(${v3('#a5afb3')}, ${v3('#6b635a')}, kir * 0.85) * mix(1.0, mL, 0.45) * (1.0 - 0.6 * kcat); dokR = mix(dokR, buzR, kb * 0.72); ${ornek ? 'kayaR = mix(kayaR, mix(vec3(0.44, 0.50, 0.53), vec3(0.20, 0.185, 0.165), smoothstep(0.35, 0.7, g2.x + (s2.x - 0.5) * 0.5)) * (0.75 + 0.25 * kL), step(0.5, vB.y)); if (tur == 2) kayaR *= 0.72;' : ''}
         diffuseColor.rgb = mix(dokR, kayaR, kaya)${ornek ? ' * mix(0.42, 1.0, vBl.x) * mix(0.40, 1.0, smoothstep(0.0, 0.085, min(vBl.z, 1.0 - vBl.z)))' : ''};
         // yazın da kalan kar: yalnız basamaklarda ve oluklarda (uydu)
         kKar = smoothstep(0.50, 0.78, vA.w + (kN0.y - 0.74) * 1.7 + n2 * 0.5 + n1 * 0.3 + (akis - 0.5) * 0.3) * smoothstep(0.05, 0.3, vA.w);
@@ -186,7 +186,7 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
         // kabartma eğimi (m/m), dünya ekseninde: katman saçakları, kırıklar, oluklar. Piksele sığmayan söner
         { float k = kaya * (1.0 - 0.7 * kKar), d = (1.0 - kaya) * (1.0 - 0.5 * kKar); vec3 a = s1.yzw / vec3(118.0, 12.5, 118.0) * 5.6 * o1 + s2.yzw / vec3(36.0, 3.3, 36.0) * 1.4 * o3 + cq.yzw / vec3(2.7, 31.0, 2.7) * 0.55 * oC;
           kEg = a * k * ${ornek ? '0.45' : '1.0'} + g2.yzw / 10.7 * o2 * (k * 4.6 + d * 0.9) + g1.yzw / 55.0 * (k * 9.0 + d * 2.5) + vec3(gO.x, 0.0, gO.y) * (tur == 0 ? 7.0 : tur == 1 ? 15.0 : 5.0) * (0.35 * k + d) * ${ornek ? '0.0' : '1.0'}; }`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.55, kIsl), 0.9, kKar);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.70, kIsl), 0.9, kKar);')
         .replace('#include <normal_fragment_maps>', () => `#include <normal_fragment_maps>
         { vec3 e = kEg - dot(kEg, kN0) * kN0; e *= 0.95 / sqrt(1.0 + dot(e, e) * 1.6); vec3 dn = vec3(0.0);
           ${mobil ? '' : `float yk = 1.0 - smoothstep(0.02, 0.6, px); if (yk > 0.01) { vec3 a = texture2D(tKayaN, ux).xyz * 2.0 - 1.0, b = texture2D(tKayaN, uy).xyz * 2.0 - 1.0, c = texture2D(tKayaN, uz).xyz * 2.0 - 1.0; dn = (vec3(0.0, a.y, a.x) * kw.x + vec3(b.x, 0.0, b.y) * kw.y + vec3(c.x, c.y, 0.0) * kw.z) * yk * mix(0.5, 0.85, kaya) * (1.0 - 0.8 * kKar); }`}
@@ -205,7 +205,7 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
             gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor); }
         #endif`);
     };
-    m.customProgramCacheKey = () => 'agridagi-ucurum-6' + (mobil ? 'm' : '') + (ornek ? 'i' : '') + (uydu ? 'u' : ''); return m;
+    m.customProgramCacheKey = () => 'agridagi-ucurum-7' + (mobil ? 'm' : '') + (ornek ? 'i' : '') + (uydu ? 'u' : ''); return m;
   };
   const ortu = yap(false), kaya = yap(true);
   return { ortu, kaya, U, hazir, birak() { ortu.dispose(); kaya.dispose(); tIz.dispose(); for (const t of Object.values(yedek)) t.dispose(); } }; // fotoğraflar varlik.js'in ortak önbelleğinde: bırakılmaz
