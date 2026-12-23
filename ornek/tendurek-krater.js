@@ -63,8 +63,9 @@ function malzemeKur(mobil, renk) {
         if (ic + (n1 - 0.5) * 0.35 + (n2 - 0.5) * 0.35 < 0.5) discard; // ağzın dışı: arazi yüzeyi görünür
       #endif
       vec2 yon = kp.xz - vec2(${MX.toFixed(1)}, ${MZ.toFixed(1)}); float yr = length(yon); yon /= max(yr, 1.0);
+      // yamaç aşağı akan döküntü çizgileri (yön birim çemberde: ek yeri yok)
       yon += (vec2(n1, kN(kp / 40.0 + 11.0)) - 0.5) * 0.022; float akisG = smoothstep(90.0, 230.0, yr) * ic, akis = mix(0.5, kN(vec3(yon * 62.0, yr / 75.0) + 70.0), akisG), akisI = mix(0.5, kN(vec3(yon * 210.0, yr / 30.0) + 130.0), akisG);
-      vec3 uydu = texture2D(tRenk, (kp.xz + (vec2(n2, n1) - 0.5) * 9.0 + 800.0) / 1610.0 + 0.0031056).rgb * 1.32; // yüzeyin gerçek rengi // yamaç aşağı akan döküntü çizgileri (yön birim çemberde: ek yeri yok)
+      vec3 uydu = texture2D(tRenk, (kp.xz + (vec2(n2, n1) - 0.5) * 9.0 + 800.0) / 1610.0 + 0.0031056).rgb * 1.32; // yüzeyin gerçek rengi (uydu)
       // kaya / döküntü sınırı: olukların içinde döküntü duvarın içine tırmanır
       float duvar = vYer.y + (n1 - 0.5) * 0.5 + (n2 - 0.5) * 0.3 - smoothstep(0.5, 0.85, akis) * 0.35 * (1.0 - vYer.y);
       #ifdef USE_INSTANCING
