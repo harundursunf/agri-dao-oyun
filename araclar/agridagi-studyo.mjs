@@ -1,7 +1,7 @@
 // Ağrı Dağı parçalarının görüntüsü, oyunu açmadan: gerçek arazi (veri/dag.bin + çevresi veri/uzak.bin) + istenen parçalar. Sunucu başlatmaz.
 //   node araclar/agridagi-studyo.mjs <sahne dosyası> [--parca=arazi,buzul,kaya] [--mobil]     sahne dosyası: araclar/agridagi-sahne/<ad>.mjs → ciktilar/agridagi/<ad>[-mobil].jpg
 // Özel parçalar: 'donati' oyundaki kamplar, çiftlik, dağcılar (dag.js) · 'eskikaya' bugünkü kaya serpintisi (kayalik.js) · 'uzak' şehirden görünen dağ (agridagi-uzak.js, agridagi-hava.js uzakKur)
-// Sahne dosyası: export const PARCA = ['arazi', 'donati']; export const KARELER = [[ad, x, yerdenY, z, bakX, bakYerdenY, bakZ, fov, ek], …]   ek: '' | 'kar' | 'gece' | 'ıslak' | 'gun' (gün doğumu: alçak, turuncu güneş)
+// Sahne dosyası: export const PARCA = ['arazi', 'donati']; export const KARELER = [[ad, x, yerdenY, z, bakX, bakYerdenY, bakZ, fov, ek], …]   ek: '' | 'kar' | 'gece' | 'ıslak' | 'gun' (gün doğumu: alçak, turuncu güneş) | 'bahar' (şehirde kar yok, dağda 3.000 m üstü karlı)
 // Bilgisayarı yormadan GitHub'da: ajan-dag.sh (ya da node araclar/uzak.mjs "… node araclar/agridagi-studyo.mjs arazi" --dal deneme-arac)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +16,7 @@ import { Sky } from '/lib/jsm/objects/Sky.js';
 import { HAVA_U } from '/stiller/ortak.js';
 import { AYAR, Izgara, Zemin, araziOlustur } from '/sahne.js';
 import { gercekMalzeme } from '/stiller/gercek.js';
-import { AGRIDAGI_KUTU, AGRIDAGI } from '/agridagi-yer.js';
+import { AGRIDAGI_KUTU, AGRIDAGI, MEVSIM_KAR } from '/agridagi-yer.js';
 import { PARCALAR, ortakKur, agridagiVeri } from '/agridagi.js';
 import { dagKur, DAG_NOKTALAR } from '/dag.js';
 import { dagKayaAlaniKur } from '/kayalik.js';
@@ -35,7 +35,7 @@ const uzakP = []; window.__kur = async (L) => { const o = []; if (L.includes('do
   if (L.includes('uzak')) { uzakAg.visible = false; dagUzak.visible = true; for (const d of ['uzak', 'hava']) { const p = await (await import('/agridagi-' + d + '.js').catch(() => ({}))).uzakKur?.({ ctx, sahne: s, zemin, mobil, araziDag: uzakAg, dagUzak, V }); if (p) uzakP.push(p); } } for (const ad of PARCALAR.filter((p) => L.includes(p))) { const t0 = performance.now(), m = await import('/agridagi-' + ad + '.js'), p = await m.kur(T); T.parca[ad] = p ?? {}; uzakAg.visible = !uzakAg.userData.yakinVar; if (p?.grup) s.add(p.grup); o.push(ad + ' ' + Math.round(performance.now() - t0) + ' ms'); } return o.join(' · '); };
 window.__cek = async (K) => { const w = 960, bo = 540, c = document.createElement('canvas'); c.width = w * 2; c.height = bo * Math.ceil(K.length / 2); const q = c.getContext('2d'), bilgi = [];
   for (const [i, [ad, x, yy, z, bx, by, bz, fov = 50, ek = '']] of K.entries()) {
-    const gece = ek === 'gece', gun = ek === 'gun', yon = gun ? new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(86), THREE.MathUtils.degToRad(80)) : yonG; u.sunPosition.value.copy(yon); HAVA_U.kar.value = ek === 'kar' ? 1 : 0; HAVA_U.islaklik.value = ek === 'ıslak' ? 1 : 0; g.intensity = gece ? 0.14 : 3.6; g.color.set(gece ? '#9fb4ff' : gun ? '#ff9a5a' : '#fff2dc'); hl.intensity = gece ? 0.06 : 0.45; s.environmentIntensity = gece ? 0.012 : 0.11; gok.visible = !gece; s.background = new THREE.Color(gece ? '#0a1020' : '#c3d3e2'); s.fog.color.set(gece ? '#0a1020' : '#c3d3e2');
+    const gece = ek === 'gece', gun = ek === 'gun', yon = gun ? new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(86), THREE.MathUtils.degToRad(80)) : yonG; u.sunPosition.value.copy(yon); HAVA_U.kar.value = ek === 'kar' ? 1 : 0; MEVSIM_KAR.value = ek === 'bahar' ? 3000 : 9000; HAVA_U.islaklik.value = ek === 'ıslak' ? 1 : 0; g.intensity = gece ? 0.14 : 3.6; g.color.set(gece ? '#9fb4ff' : gun ? '#ff9a5a' : '#fff2dc'); hl.intensity = gece ? 0.06 : 0.45; s.environmentIntensity = gece ? 0.012 : 0.11; gok.visible = !gece; s.background = new THREE.Color(gece ? '#0a1020' : '#c3d3e2'); s.fog.color.set(gece ? '#0a1020' : '#c3d3e2');
     kam.fov = fov; kam.updateProjectionMatrix(); kam.position.set(x, zemin.y(x, z) + yy, z); kam.lookAt(bx, zemin.y(bx, bz) + by, bz); kam.updateMatrixWorld(); const m = kam.getWorldDirection(new THREE.Vector3()).multiplyScalar(45).add(kam.position); m.y = zemin.y(m.x, m.z); g.target.position.copy(m); g.position.copy(m).addScaledVector(yon, 200); g.target.updateMatrixWorld();
     const D = { kx: x, ky: kam.position.y, kz: z, px: x, pz: z, py: zemin.y(x, z), kip: 'yaya', gece: +gece, saat: gece ? 23 : gun ? 6 : 11, kar: HAVA_U.kar.value, uzak: Math.hypot(x - AGRIDAGI.x, z - AGRIDAGI.z), t: 0 }; for (let n = 0; n < 150; n++) { D.t += 0.1; for (const p of Object.values(T.parca)) p.guncelle?.(0.1, D); for (const p of uzakP) p.guncelle?.(0.1, kam, D.gece, D.saat); }
     r.render(s, kam); await new Promise((c) => setTimeout(c, 60)); r.render(s, kam); const X = (i % 2) * w, Z = Math.floor(i / 2) * bo; q.drawImage(r.domElement, X, Z, w, bo); q.fillStyle = '#000a'; q.font = '20px sans-serif'; const yz = ad + (ek ? ' · ' + ek : ''); q.fillRect(X, Z, q.measureText(yz).width + 16, 28); q.fillStyle = '#fff'; q.fillText(yz, X + 8, Z + 20); bilgi.push(yz + ': ' + r.info.render.calls + ' çizim, ' + Math.round(r.info.render.triangles / 1000) + ' bin üçgen');

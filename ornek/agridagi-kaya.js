@@ -119,21 +119,21 @@ function doldur(k, R, H, hedef, n, yer, boy, olcu, [gomulu, yatik], ton = [0.88,
   for (let i = 0; i < n; i++) { let en = 0.12, X = null; for (let d = 0; d < 18; d++) { const [x, z] = yer(), h = hedef(x, z); if (h < 0.08) continue; const e = (h - k.oku(x, z)) * (0.8 + 0.4 * R()) * on(z); if (e > en) { en = e; X = [x, z]; } } if (!X) continue;
     const r = boy(...X); k.ekle(H[Math.floor(R() * H.length)], [r * olcu[0] * (0.92 + 0.2 * R()), r * olcu[1] * (0.86 + 0.28 * R()), r * olcu[2] * (0.92 + 0.2 * R())], X[0], X[1], [(R() - 0.5) * yatik, R() * TAU, (R() - 0.5) * yatik], gomulu, ton[0] + ton[1] * R()); }
 }
-function yiginGeometrisi(mobil) { // lav akıntısının kenarı: 12 m boyunda, ~3 m yüksek blok yığını; dik yüzü −z (dışarı), +z akıntının üstüne alçalır
+async function yiginGeometrisi(mobil, nefes) { // lav akıntısının kenarı: 12 m boyunda, ~3 m yüksek blok yığını; dik yüzü −z (dışarı), +z akıntının üstüne alçalır
   const R = rastgele(1808), B = tasHavuzu(1311, 6, 3, mobil ? 0 : 50), O = tasHavuzu(1420, 5, mobil ? 2 : 3), U = tasHavuzu(1530, 4, 2);
   const h = (x, z) => 3.1 * smo(-4, -1.5, z) * (1 - 0.95 * smo(-0.8, 4.4, z)) * (0.72 + 0.46 * gurultu(x * 0.42 + 3, 1.7)) * smo(6.8, 3.6, Math.abs(x)), k = kume((x, z) => 0.56 * h(x, z) - 0.07 - 0.7 * smo(1.5, 0.7, h(x, z)), [-7, 7, -5.2, 5]);
-  k.dolgu(mobil ? 7 : 12, mobil ? 6 : 10, 0.6); const yer = () => [(R() - 0.5) * 12.6, -3.8 + 7.4 * R() ** 1.25], az = (x, z) => 0.6 + 0.4 * smo(0.2, 1.6, h(x, z));
-  doldur(k, R, B, h, mobil ? 11 : 18, yer, (x, z) => (mobil ? 1.32 : 1 + 0.42 * R()) * az(x, z), [1, 0.92, 0.95], [0.78, 0.7], undefined, (z) => (z < -0.8 ? 1.5 : 1)); doldur(k, R, O, h, mobil ? 7 : 14, yer, (x, z) => (0.66 + 0.3 * R()) * az(x, z), [1.05, 0.85, 1], [0.8, 0.9], undefined, (z) => (z < -1.4 ? 1.8 : 1)); // önce dik yüz örtülür
+  await nefes(); k.dolgu(mobil ? 7 : 12, mobil ? 6 : 10, 0.6); const yer = () => [(R() - 0.5) * 12.6, -3.8 + 7.4 * R() ** 1.25], az = (x, z) => 0.6 + 0.4 * smo(0.2, 1.6, h(x, z));
+  doldur(k, R, B, h, mobil ? 11 : 18, yer, (x, z) => (mobil ? 1.32 : 1 + 0.42 * R()) * az(x, z), [1, 0.92, 0.95], [0.78, 0.7], undefined, (z) => (z < -0.8 ? 1.5 : 1)); await nefes(); doldur(k, R, O, h, mobil ? 7 : 14, yer, (x, z) => (0.66 + 0.3 * R()) * az(x, z), [1.05, 0.85, 1], [0.8, 0.9], undefined, (z) => (z < -1.4 ? 1.8 : 1)); // önce dik yüz örtülür
   for (const [x, z, r] of serp(R, mobil ? 5 : 9, () => [(R() - 0.5) * 12.5, -4 + 1.5 * R()], () => 0.42 + 0.4 * R(), 0.95)) k.ekle(O[Math.floor(R() * 5)], [r * 1.1, r * 0.9, r], x, z, [(R() - 0.5) * 0.8, R() * TAU, (R() - 0.5) * 0.8], 0.8, 0.9 + 0.2 * R()); // dik yüzün dibi
   if (!mobil) { doldur(k, R, U, (x, z) => h(x, z) + 0.12, 12, yer, () => 0.3 + 0.22 * R(), [1.1, 0.8, 1], [0.8, 1.2]); for (const [x, z, r] of serp(R, 12, () => [(R() - 0.5) * 13, -3.6 - 1.4 * R()], () => 0.16 + 0.24 * R(), 1)) k.ekle(U[Math.floor(R() * 4)], [r * 1.2, r * 0.85, r], x, z, [(R() - 0.5) * 0.9, R() * TAU, (R() - 0.5) * 0.9], 0.88); } // dibe yuvarlanmışlar
   return k.bitir();
 }
-function sirtGeometrisi(mobil) { // sırt çıkması: 15 m boyunca yerinde duran, aynı yöne çatlamış ana kaya; tepesi dişli, iki yanında dökülmüş bloklar
+async function sirtGeometrisi(mobil, nefes) { // sırt çıkması: 15 m boyunca yerinde duran, aynı yöne çatlamış ana kaya; tepesi dişli, iki yanında dökülmüş bloklar
   const R = rastgele(4949), n = mobil ? 7 : 12, B = Array.from({ length: n }, (_, i) => { const Q = rastgele(2100 + i * 31); return kabart(blokYuzleri(Q, [0.85 + 0.4 * Q(), 1.3 + 0.5 * Q(), 0.9 + 0.35 * Q()], 3, 0.34), mobil ? 0 : 74, 0.055, i, 0.16); }), O = tasHavuzu(2420, 5, mobil ? 2 : 3);
   const orta = (x) => 0.7 * gurultu(x * 0.21, 4.4), h = (x, z) => 3.2 * smo(7.8, 3.2, Math.abs(x)) * smo(2.9, 0.6, Math.abs(z - orta(x))) * (0.72 + 0.5 * gurultu(x * 0.5 + 9, 2.3)), k = kume((x, z) => 0.58 * h(x, z) - 0.07 - 0.7 * smo(1.4, 0.6, h(x, z)), [-9, 9, -4.6, 4.6]);
-  k.dolgu(mobil ? 7 : 11, mobil ? 5 : 8, 0.6); const eg = 0.2 + 0.1 * R(); // ortak yatım: çatlaklar koşut
+  await nefes(); k.dolgu(mobil ? 7 : 11, mobil ? 5 : 8, 0.6); const eg = 0.2 + 0.1 * R(); // ortak yatım: çatlaklar koşut
   for (let i = 0; i < n; i++) { const x = -6.4 + 12.8 * (i + 0.5 + (R() - 0.5) * 0.4) / n, u = smo(8.4, 3, Math.abs(x)), s = (0.62 + 0.5 * u) * (0.88 + 0.26 * R()) * (mobil ? 1.15 : 1); k.ekle(B[i], [s, s * (0.6 + 0.52 * R()), s], x, orta(x) + (i % 2 ? 0.66 : -0.66) * u + (R() - 0.5) * 0.3, [eg + (R() - 0.5) * 0.16, 0.25 + (R() - 0.5) * 0.34, (R() - 0.5) * 0.2], 0.82, 0.92 + 0.16 * R()); }
-  doldur(k, R, O, (x, z) => h(x, z) * 0.9, mobil ? 4 : 12, () => [(R() - 0.5) * 14, (R() - 0.5) * 5.6], () => 0.55 + 0.35 * R(), [1.05, 0.85, 1], [0.8, 0.8]);
+  await nefes(); doldur(k, R, O, (x, z) => h(x, z) * 0.9, mobil ? 4 : 12, () => [(R() - 0.5) * 14, (R() - 0.5) * 5.6], () => 0.55 + 0.35 * R(), [1.05, 0.85, 1], [0.8, 0.8]);
   for (const [x, z, r] of serp(R, mobil ? 5 : 18, () => [(R() - 0.5) * 16, (R() < 0.5 ? -1 : 1) * (1.9 + 2.3 * R() ** 1.4)], (x, z) => (0.24 + 0.5 * R() ** 1.7) * smo(5.6, 2, Math.abs(z)) + 0.12, 0.9)) k.ekle(O[Math.floor(R() * 5)], [r * 1.12, r * (0.78 + 0.3 * R()), r], x, z, [(R() - 0.5) * 0.9, R() * TAU, (R() - 0.5) * 0.9], 0.82, 0.85 + 0.25 * R());
   return k.bitir();
 }
@@ -222,7 +222,7 @@ export async function kur(T) {
   const DUZEY = { dev: { adim: 58, R: mobil ? 300 : 540 }, iri: { adim: 16, R: mobil ? 130 : 220 }, orta: { adim: 6, R: mobil ? 32 : 70 }, moloz: { adim: mobil ? 6 : 4.4, R: mobil ? 22 : 42 }, yigin: { adim: 13, R: mobil ? 180 : 330 }, sirt: { adim: 46, R: mobil ? 220 : 430 }, ...(mobil ? {} : { koni: { adim: 24, R: 260 } }) };
   // kümeler tek çizimde: biçim 0 yığın, 1 sırt, 2 döküntü konisi (telefonda çakıl döküntüsü). havuzlar: en çok örnek, görünmeye başladığı yarıçap/uzaklık oranı
   const G = { blok: await blokGeometrisi(mobil ? 48 : 320, nefes) }, yalin = await blokGeometrisi(0, nefes), KOSE = yalin.userData.kose; if (!mobil) G.uzak = yalin; else yalin.dispose();
-  const kumeler = []; for (const f of [yiginGeometrisi, sirtGeometrisi, mobil ? (m) => { const k = molozGeometrisi(m); return { P: k.P, N: k.N, T: k.T }; } : koniGeometrisi]) { await nefes(); kumeler.push(f(mobil)); } await nefes(); G.yigin = bicimBirlestir(kumeler);
+  const kumeler = []; for (const f of [yiginGeometrisi, sirtGeometrisi, mobil ? (m) => { const k = molozGeometrisi(m); return { P: k.P, N: k.N, T: k.T }; } : koniGeometrisi]) { await nefes(); kumeler.push(await f(mobil, nefes)); } await nefes(); G.yigin = bicimBirlestir(kumeler);
   if (!mobil) { await nefes(); G.moloz = molozGeometrisi(false).ag(); }
   const HAVUZ = mobil ? { blok: [186, 0.0165], yigin: [19, 0.021], leke: [120, 0.03] } : { blok: [44, 0.056], uzak: [1000, 0.0098], moloz: [44, 0.07], yigin: [15, 0.0155], leke: [280, 0.018] };
   G.leke = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
@@ -315,8 +315,8 @@ export async function kur(T) {
       const k = kumeKoy(R, 'yigin', 0, x, z, s, sy, gx, gz, [6.2, 4.4], 0.3 + 0.35 * R(), o, 0.85, 3.4); return k ? [k] : BOS;
     },
     sirt(i, j, R) { // ana kaya çıkması: akıntı ve sırt üstünde, eğim yönüne uzun; buzda yalnız dik ve yüksek sırttan başını çıkarır
-      const A = DUZEY.sirt.adim, x = (i + 0.12 + 0.76 * R()) * A, z = (j + 0.12 + 0.76 * R()) * A, u = R(), s = 0.75 + 0.95 * R() ** 2, sa = (R() - 0.5) * 0.9, sy = s * (0.8 + 0.55 * R()), o = olc(x, z), e = T.egim(x, z, 20); if (o.y < 2350 || o.f < 5) return BOS;
-      const buzda = o.b > 0.4; if (u > (buzda ? (o.f > 12 && e > 0.55 ? 0.3 : 0) : smo(5, 20, o.f) * smo(0.2, 0.55, o.l) * (0.35 + 0.6 * smo(0.25, 0.7, e))) || !uygun(x, z, 9.4 * s, true)) return BOS;
+      const A = DUZEY.sirt.adim, x = (i + 0.12 + 0.76 * R()) * A, z = (j + 0.12 + 0.76 * R()) * A, u = R(), s = 0.75 + 0.95 * R() ** 2, sa = (R() - 0.5) * 0.9 + (R() < 0.5 ? Math.PI : 0), sy = s * (0.8 + 0.55 * R()), o = olc(x, z), e = T.egim(x, z, 20); if (o.y < 2350 || o.f < 5) return BOS;
+      const buzda = o.b > 0.4; if (u > (buzda ? (o.f > 12 && e > 0.55 ? 0.14 : 0) : smo(5, 20, o.f) * smo(0.2, 0.55, o.l) * (0.35 + 0.6 * smo(0.25, 0.7, e))) || !uygun(x, z, 9.4 * s, true)) return BOS;
       const gx = zemin.y(x + 20, z) - zemin.y(x - 20, z), gz = zemin.y(x, z + 20) - zemin.y(x, z - 20), a = Math.atan2(gz, gx) + Math.PI / 2 + sa, k = kumeKoy(R, 'sirt', 1, x, z, s, sy, Math.cos(a), Math.sin(a), [7.4, 3.4], 0.2 + 0.3 * R(), o, 1.15, 2.8); return k ? [k] : BOS;
     },
     koni(i, j, R) { // döküntü konisi: üstünde daha dik yamaç ya da akıntı kenarı olan 23–42° yamaçta, ucu aşağıda

@@ -19,3 +19,7 @@ export const KORU = [
 export const korunan = (x, z, pay = 0) => KORU.some((k) => Math.hypot(x - k.x, z - k.z) < k.r + pay) || kutuda(KAZI, x, z, -30 - pay);
 export const KAR_SINIRI = 3900; // m: kayak buradan yukarıda yapılır (dag.js KAR_SINIR_Y); bunun üstünde kayak yamacı yazın da karlı kalmalı
 export const kutuUzak = (x, z) => Math.hypot(Math.max(K.x0 - x, 0, x - K.x1), Math.max(K.z0 - z, 0, z - K.z1)); // kutuya uzaklık (içinde 0)
+// Mevsimlik kar: şehirde kar yokken de dağın yukarısı karlıdır. Gölgelendiricilere bağlanan ortak değer (three.js uniform biçimi): bu yüksekliğin (m) üstünde kar kalır.
+// Yaz: 9000 = yok (yalnız uydudaki kalıcı buz ve kayak yamacı). Yağan kar (HAVA_U.kar) ayrıca işler; ikisinin büyüğü alınır. Yükseklikler oyun için seçildi, ölçüm değil.
+export const MEVSIM_KAR = { value: 9000 };
+export const mevsimKari = (ctx) => { const m = ctx?.hava?.durum?.().mevsim; if (m) MEVSIM_KAR.value = { kis: 2300, ilkbahar: 3000, sonbahar: 4000 }[m] ?? 9000; };

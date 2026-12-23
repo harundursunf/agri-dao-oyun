@@ -13,7 +13,8 @@ import * as THREE from './lib/three.module.js';
 import { AYAR, karistir } from './sahne.js';
 import { doku } from './varlik.js';
 import { TARLA_U } from './tarla-ortu.js';
-import { AGRIDAGI, AGRIDAGI_KUTU as B, KAZI, KORU, KAR_SINIRI, gurultu, smo, kutuUzak } from './agridagi-yer.js';
+import { AGRIDAGI, AGRIDAGI_KUTU as B, KAZI, KORU, KAR_SINIRI, MEVSIM_KAR, gurultu, smo, kutuUzak } from './agridagi-yer.js';
+import { mevsimKarGLSL } from './agridagi-uzak.js';
 
 const NX = B.nx, NZ = B.nz, DX = B.dx, DZ = B.dz, KARO = 16;
 export const MERKEZ = { x: B.x0 + (NX - 1) * DX / 2, y: 3000, z: B.z0 + (NZ - 1) * DZ / 2 }; // ağ buna göre: dünya kökünden 25 km uzakta titremesin
@@ -160,25 +161,26 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
   const eski = m.onBeforeCompile, eskiK = m.customProgramCacheKey; if (typeof document !== 'undefined') fotoYukle(mobil);
   m.onBeforeCompile = function (s, r) {
     eski?.call(this, s, r); let F = s.fragmentShader; const V = s.vertexShader; if (!F.includes('// Dinamik hava:') || !V.includes('vDk = ')) return; // dokuEkle'siz üslup: dokunma
-    Object.assign(s.uniforms, AGRI_U);
+    Object.assign(s.uniforms, AGRI_U, { uMevsimKar: MEVSIM_KAR });
     s.vertexShader = V.replace('#include <common>', () => '#include <common>\nuniform vec2 uAgO; varying vec3 vAgP;').replace(/vDk = \(modelMatrix \* dk0\)\.xyz;/, (q) => q + ' vAgP = vec3(vDk.x - uAgO.x, vDk.y - 3000.0, vDk.z - uAgO.y);');
     F = F.replaceAll('vDkN', 'dkNw').replace('varying vec3 dkNw;', () => 'varying vec3 vDkN; vec3 dkNw = vec3(0.0, 1.0, 0.0);'); // kar, kaya ve ıslaklık eğimi de aynı normalden
     F = F.replace('#include <common>', () => `#include <common>
       varying vec3 vAgP; uniform vec2 uAgO, uAgOfs[${OAD.length}], uAgYan; uniform float uAgGir, uAgFoto, uAgKat, uAgOtY; uniform vec3 uAgOt; uniform sampler2D tAgY, tAgK, tAgR, tAgG, tAgDet, tAgDetN, tAgMol;
-      float agM = 0.0, agLav = 0.0, agBuz = 0.0, agPx = 0.0, agCikan = 0.0, agDik = 0.0; vec2 agP = vec2(0.0), agDx = vec2(0.0), agDy = vec2(0.0), agEg = vec2(0.0), agKy = vec2(0.0); vec4 agD = vec4(0.5, 0.5, 0.0, 0.0);
+      float agM = 0.0, agLav = 0.0, agBuz = 0.0, agPx = 0.0, agCikan = 0.0, agDik = 0.0; vec2 agP = vec2(0.0), agDx = vec2(0.0), agDy = vec2(0.0), agEg = vec2(0.0), agKy = vec2(0.0); vec4 agD = vec4(0.5, 0.5, 0.0, 0.0); vec3 agN0 = vec3(0.0, 1.0, 0.0);${mevsimKarGLSL}
       // yinelemesiz döşeme: gürültüye göre değişen iki kaydırılmış örnek karışır (i: hangi kaydırma, w: pay)
       vec2 agKay(float i) { return fract(sin(vec2(3.0, 7.0) * i + 1.3) * 17.31); }
       vec4 agCift(sampler2D t, vec2 uv, vec2 dx, vec2 dy, float i, float w) { return mix(textureGrad(t, uv + agKay(i), dx, dy), textureGrad(t, uv + agKay(i + 1.0), dx, dy), w); }
       // moloz dokusu (x: taşın kabarıklığı, yz: eğimi, w: taşın numarası): yog payı kadar taş görünür. Döner: x örtme, yz eğim, w ton
-      vec4 agTas(vec4 m, float yog, float yum) { float v = smoothstep(-0.03 - yum, 0.03 + yum, yog - m.a), o = v * smoothstep(0.10, 0.34, m.r); return vec4(o, (m.yz - 0.5) * 4.0 * v, (0.52 + 0.96 * fract(m.a * 7.31)) * mix(0.55, 1.12, smoothstep(0.15, 0.75, m.r))); }`)
+      vec4 agTas(vec4 m, float yog, float yum) { float v = smoothstep(-0.03 - yum, 0.03 + yum, yog - m.a), o = v * smoothstep(0.10, 0.34, m.r); return vec4(o, (m.yz - 0.5) * 4.0 * v, (0.52 + 0.96 * fract(m.a * 7.31)) * mix(0.70, 1.10, smoothstep(0.15, 0.75, m.r))); }`)
       .replace('#include <color_fragment>', () => `vec2 agUvY = ((vDk.xz - vec2(${f(B.x0)}, ${f(B.z0)})) / vec2(${f(DX)}, ${f(DZ)}) + 0.5) / vec2(${f(NX)}, ${f(NZ)}); vec4 agK = texture2D(tAgK, agUvY); diffuseColor.rgb *= agK.rgb;`)
       .replace('float dkT = 1.0;', () => `agP = vAgP.xz; agDx = dFdx(agP); agDy = dFdy(agP); agPx = max(length(agDx), length(agDy)); agD = texture2D(tAgY, agUvY);
-        ${agNormal ? 'dkNw = normalize(vDkN);' : 'dkNw.xz = agD.xy * 2.0 - 1.0039; dkNw.y = sqrt(max(0.04, 1.0 - dot(dkNw.xz, dkNw.xz)));'} agDik = 1.0 - clamp(dkNw.y, 0.0, 1.0);
+        ${agNormal ? 'dkNw = normalize(vDkN);' : 'dkNw.xz = agD.xy * 2.0 - 1.0039; dkNw.y = sqrt(max(0.04, 1.0 - dot(dkNw.xz, dkNw.xz)));'} agN0 = dkNw; agDik = 1.0 - clamp(dkNw.y, 0.0, 1.0);
         ${agNormal ? '' : '{ float k = 1.0 + 0.5 * smoothstep(3.0, 16.0, agPx); dkNw = normalize(dkNw * vec3(k, 1.0, k)); } // uzakta yumuşayan kabartı belirsin'}
         vec4 gB = ${oku('tAgG', 'gB')}, gO = ${oku('tAgG', 'gO')}, gI = ${oku('tAgG', 'gI')};
+        float uGu = vDk.y < 3400.0${kenar ? ` || min(min(vDk.x - (${f(B.x0)}), (${f(B.x0 + (NX - 1) * DX)}) - vDk.x), min(vDk.z - (${f(B.z0)}), (${f(B.z0 + (NZ - 1) * DZ)}) - vDk.z)) < 3200.0` : ''} ? dkF((vDk.xz - vec2(${f(B.x0)}, ${f(B.z0)})) / 1300.0 + 3.1) : 0.47; // agridagi-uzak.js ile aynı gürültü: geçişte sınır kıpırdamaz
         ${kenar ? `{ // kutunun dış kenarında ve kazı alanının çevresinde genel arazi görünüşüne karışır
           float ke = min(min(vDk.x - (${f(B.x0)}), (${f(B.x0 + (NX - 1) * DX)}) - vDk.x), min(vDk.z - (${f(B.z0)}), (${f(B.z0 + (NZ - 1) * DZ)}) - vDk.z)), kz = length(max(abs(vDk.xz - vec2(${f(KAZI_M[0])}, ${f(KAZI_M[1])})) - vec2(${f(KAZI_M[2])}, ${f(KAZI_M[3])}), 0.0));
-          agM = ke > 3200.0 ? 1.0 : smoothstep(0.0, 1900.0, ke + (dkF((vDk.xz - vec2(${f(B.x0)}, ${f(B.z0)})) / 1300.0 + 3.1) - 0.47) * 1500.0 * smoothstep(0.0, 700.0, ke)); // agridagi-uzak.js ile aynı sınır: geçişte kıpırdamaz
+          agM = ke > 3200.0 ? 1.0 : smoothstep(0.0, 1900.0, ke + (uGu - 0.47) * 1500.0 * smoothstep(0.0, 700.0, ke));
           agM *= smoothstep(4.0, 230.0, kz + (gB.r + gO.r) * 110.0 * smoothstep(0.0, 120.0, kz)); }` : 'agM = 1.0;'} agM *= uAgGir;
         float dkT = 1.0;`)
       .replace(/dkT \+= [^;]+;/g, (q) => 'if (agM < 0.996) ' + q).replace(/diffuseColor\.rgb = mix\(diffuseColor\.rgb, diffuseColor\.rgb \* vec3\(1\.10, 1\.03, 0\.80\)/, (q) => 'if (agM < 0.996) ' + q)
@@ -195,7 +197,7 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
           vec3 uy = texture2D(tAgR, (vDk.xz - vec2(${f(B.x0)}, ${f(B.z0)})) / vec2(${f((NX - 1) * DX)}, ${f((NZ - 1) * DZ)}) + kay * 0.6 * y3).rgb * uAgKat; float uL = dot(uy, vec3(0.3, 0.59, 0.11)), sirt = texture2D(tAgK, agUvY + kay * y3).a, buzP = max(hr.a, smoothstep(0.22, 0.42, uL) * smoothstep(3500.0, 3700.0, h));
           uy *= min(1.0, mix(0.26, 0.125, smoothstep(0.02, 0.30, buzP)) / max(uL, 0.001)); uL = dot(uy, vec3(0.3, 0.59, 0.11));
           // uydunun düşük karşıtlığı açılır; etek oyunun aydınlık bozkırına yakın, yukarısı koyu volkan taşı (agridagi-uzak.js ile aynı oranlar)
-          vec3 yer = mix(vec3(uL), uy, mix(1.35, 0.7, smoothstep(0.05, 0.5, buzP))) * pow(clamp(uL / 0.105, 0.45, 2.2), 0.7) * mix(2.35, 1.45, smoothstep(1650.0, 3100.0, h)) * mix(mix(0.72, 1.18, sirt), mix(0.52, 1.30, sirt), smoothstep(300.0, 2500.0, uz)) * mix(1.20, 1.0, smoothstep(80.0, 1200.0, uz));
+          vec3 yer = mix(vec3(uL), uy, mix(1.35, 0.7, smoothstep(0.05, 0.5, buzP))) * pow(clamp(uL / 0.105, 0.45, 2.2), 0.7) * mix(vec3(2.95, 2.72, 1.92), vec3(1.55, 1.50, 1.47), smoothstep(1800.0, 2950.0, h + (uGu - 0.47) * 700.0)) * mix(mix(0.72, 1.18, sirt), mix(0.52, 1.30, sirt), smoothstep(300.0, 2500.0, uz)) * mix(1.06, 1.0, smoothstep(80.0, 1200.0, uz));
           // yakın doku aydınlıkları (ortalaması 1)
           float kk = gO.a * 5.0 + gB.a * 3.0 + 20.0, ki = floor(kk), kw = smoothstep(0.2, 0.8, kk - ki); agKy = vec2(ki, kw); vec4 d1 = vec4(1.0, 1.0, 1.0, 0.5), d2 = d1, d3 = d1;
           if (uAgFoto > 0.5) {
@@ -216,9 +218,9 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
           vec3 zemin = toprak * cN; zemin *= 1.0 - 0.34 * ot * yT * (1.0 - smoothstep(0.0, 0.16, abs(tT + 0.10))); zemin = mix(zemin, otR * mix(1.0, lo, 0.7 * y1) * (0.84 + 0.16 * l1) * (1.0 + 0.55 * yT * tT), otA * 0.90); // tutamın dibi gölgeli, ucu açık
           zemin *= mix(1.0, d2.x, 0.45 + 0.25 * dokY) * (1.0 + 0.22 * nO * y2) ${mobil ? '' : '* mix(1.0, d3.x, 0.22)'} * (1.0 - 0.20 * smoothstep(0.26, 0.44, lv) * y2); // akıntının dibine dökülmüş koyu moloz
           // taşlar: 0,4 m'lik döküntü ve 1,5 m'lik bloklar. Bozkırda tek tük, akıntıda ve yukarıda üst üste. Yakındaki iri taşı üç boyutlu kayalar verir
-          vec3 tasR = mix(vec3(yL) * vec3(1.03, 0.97, 0.90), vec3(0.152, 0.139, 0.125), 0.5); float kiz = smoothstep(0.10, 0.42, gB.a + nB * 0.35) * smoothstep(2300.0, 3000.0, h) * 0.75; // andezit, bazalt; yer yer kızıl (oksitlenmiş)
+          vec3 tasR = mix(mix(yer, vec3(yL) * vec3(1.03, 0.97, 0.90), 0.65), vec3(0.158, 0.143, 0.127), 0.42); float kiz = smoothstep(0.10, 0.42, gB.a + nB * 0.35) * smoothstep(2300.0, 3000.0, h) * 0.75; // andezit, bazalt; yer yer kızıl (oksitlenmiş)
           tasR *= mix(vec3(1.0), vec3(1.24, 0.95, 0.80), kiz); float yog = clamp(0.03 + tas * 0.30 + cakY * 0.16 + dokY * 0.34 + (nB * 0.5 + nO * 0.7) * (0.35 + cakY * 0.5) + lavM * 0.42, 0.0, 1.0) * (1.0 - w), yogY = min(yog, mix(0.66, 1.0, smoothstep(6.0, 50.0, uz)) + nI * 0.5); // ayağın dibinde taş araları açık: yoksa döşeme gibi duruyor
-          vec4 t1 = agTas(${oku('tAgMol', 'm1')}, yogY, 0.5 * smoothstep(0.05, 0.35, agPx)), t2 = agTas(${oku('tAgMol', 'm2')}, yog * 0.80 - 0.05, 0.5 * smoothstep(0.2, 1.4, agPx)); float yk = smoothstep(9.0, 45.0, uz); t2.x *= yk; t2.yz *= yk;
+          vec4 t1 = agTas(${oku('tAgMol', 'm1')}, yogY, 0.5 * smoothstep(0.05, 0.35, agPx)), t2 = agTas(${oku('tAgMol', 'm2')}, yog * 0.80 - 0.05, 0.5 * smoothstep(0.2, 1.4, agPx)); float yk = smoothstep(9.0, 45.0, uz); t2.x *= yk; t1.yz = ${O('m1').don('t1.yz')}; t2.yz = ${O('m2').don('t2.yz')} * yk;
           vec3 tR1 = tasR * t1.w * (0.45 + 0.55 * mix(d1.y, l1, 0.4)), tR2 = tasR * t2.w * mix(1.0, d1.y, 0.6 * y1) * mix(1.0, d2.y, 0.4); tR1 = mix(tR1, vec3(0.215, 0.215, 0.155), smoothstep(0.20, 0.50, nI + (d1.y - 1.0) * 0.4) * 0.35 * y1 * (1.0 - smoothstep(3000.0, 3600.0, h))); // alçakta liken
           float sik = smoothstep(0.45, 0.95, yog); // sık döküntüde taş aralarının gölgesi
           vec3 renk = zemin * mix(1.0, 0.62, sik * y1); renk = mix(renk, tR1, t1.x * 0.94); renk = mix(renk * mix(1.0, 0.72, sik * yk * y2), tR2, t2.x * 0.92);
@@ -234,12 +236,13 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
           float tK = clamp((lv - 0.40) / 0.22, 0.0, 1.0); vec2 eg = eB * mix(1.6, 4.2, lavM) + eO * mix(0.34, 1.35, lavM) + eI * mix(0.055, 0.16, lavM) * y1 + (eB * 0.62 + eO * 0.42 * y2) * lvA * lvK * 9.0 * tK * (1.0 - tK) * y2;
           // --- kalan kar ve buzul: üstte sıkışmış kar, aşağıda ve kenarda eski, tozlu, mavimsi gri buz; rüzgârın oyduğu ince sırtlar
           ${kar ? `if (buzP > 0.01) {
-            vec4 gR = ${oku('tAgG', 'ruz')}; float bz = buzP, b = bz + (nB * 0.42 * y3 + nO * 0.30 * y2 + nI * 0.12 * y1) * (0.05 + 2.4 * bz * (1.0 - bz)) - 0.75 * smoothstep(0.30, 0.42, dik + nO * 0.05) - (lavM * 0.10 + tM * 0.30) * (1.0 - bz) - max(0.0, d2.y - 1.15) * 0.5 * (1.0 - bz);
+            vec4 gR = ${oku('tAgG', 'ruz')}; float bz = buzP; if (bz < 0.985) { vec2 uZ = vDk.xz - vec2(${f(AGRIDAGI.x)}, ${f(AGRIDAGI.z)}); float uIz = dkF(vec2(atan(uZ.x + uZ.y, uZ.y - uZ.x) * 26.0, length(uZ) / 520.0) + 9.0) - 0.47; bz = clamp(bz + 4.0 * bz * (1.0 - bz) * (uIz * 1.9 + (0.5 - sirt) * 1.3), 0.0, 1.0); }
+            float b = bz + (nB * 0.42 * y3 + nO * 0.30 * y2 + nI * 0.12 * y1) * (0.05 + 2.4 * bz * (1.0 - bz)) - 0.75 * smoothstep(0.30, 0.42, dik + nO * 0.05) - (lavM * 0.10 + tM * 0.30) * (1.0 - bz) - max(0.0, d2.y - 1.15) * 0.5 * (1.0 - bz);
             float kb = mix(smoothstep(0.22, 0.78, b), smoothstep(0.44, 0.54, b), y2), yuk = smoothstep(3950.0, 4750.0, h), temiz = clamp(yuk * 0.75 + bz * 0.35 - 0.15 + nB * 0.7 * y3 + nO * 0.35 * y2, 0.0, 1.0);
             vec3 karR = mix(vec3(0.350, 0.376, 0.408), vec3(0.550, 0.564, 0.586), temiz);
             karR = mix(karR, vec3(0.215, 0.187, 0.160), (1.0 - temiz) * 0.42 * smoothstep(-0.05, 0.40, gB.a + nO * 0.6 + gR.r * 0.5)); // üstüne savrulmuş volkan tozu
             float ic = smoothstep(0.12, 0.42, gB.a + nB * 0.5 + (dik - 0.16) * 1.6) * smoothstep(0.09, 0.20, dik) * 0.62; karR = mix(karR, vec3(0.235, 0.325, 0.390) * (0.9 + 0.5 * nO), ic); // rüzgârın süpürdüğü çıplak buz
-            karR *= mix(1.0, 1.42, smoothstep(300.0, 4500.0, uz)) * (1.0 + 0.24 * gR.r) * (1.0 + 0.10 * nI * y1) * (0.95 + 0.05 * d1.x) * (1.0 + 0.14 * nO * y2) * (1.0 + 0.12 * nB * y3);
+            karR *= mix(1.0, 1.62, smoothstep(300.0, 4500.0, uz)) * mix(1.0, mix(0.70, 1.04, smoothstep(0.1, 0.62, sirt)), smoothstep(200.0, 2500.0, uz)) * (1.0 + 0.24 * gR.r) * (1.0 + 0.10 * nI * y1) * (0.95 + 0.05 * d1.x) * (1.0 + 0.14 * nO * y2) * (1.0 + 0.12 * nB * y3);
             renk = mix(renk, karR, kb); agBuz = kb; eg = mix(eg, eB * 2.6 + eO * 0.75 + ${O('ruz').geri('gR.gb')} * 0.62 + eI * 0.05 * y1, kb); tE *= 1.0 - kb; tM *= 1.0 - kb; lavM *= 1.0 - kb;
           }` : ''}
           diffuseColor.rgb = mix(diffuseColor.rgb, renk, agM); agLav = lavM * (1.0 - w);
@@ -248,8 +251,14 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
           agCikan = agM * (1.0 - agBuz) * max(max(tM * smoothstep(-0.30, 0.25, nO + nI * 0.5) * mix(0.30, 0.85, 1.0 - smoothstep(0.08, 0.7, agPx)), lavM * mix(0.24, smoothstep(0.95, 1.45, d2.y * 0.7 + 0.3 + nO * 0.5) * 0.7, y2)), 0.34 * smoothstep(0.34, 0.70, tas * 0.6 + nB * 0.7 * y3 + nO * 0.5 * y2));
         }
         // Dinamik hava:`)
-      .replace('diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);', (q) => `{ float uS = mix(5400.0, 800.0, smoothstep(0.0, 0.72, uHavaKar)) + dkNw.z * 420.0 + (agK.a - 0.5) * 900.0 + (kN2 - 0.5) * 220.0; // yeni kar yukarıdan aşağı iner (agridagi-uzak.js ile aynı)
-            dkKarM = mix(dkKarM, smoothstep(uS - 160.0, uS + 160.0, vDk.y) * 0.96 * smoothstep(0.42, 0.72, dkNw.y + (gB.r + gO.r) * 0.10), agM); dkKarM *= 1.0 - agCikan; }
+      .replace('if (uHavaKar > 0.005) {', () => 'if (uHavaKar > 0.005 || (agM > 0.004 && mkVar(vDk.y))) { // mevsim karı yağan kar 0 iken de çizilir')
+      .replace('diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);', (q) => `if (agM > 0.004) { // yağan kar yukarıdan aşağı iner, mevsim karı dağın yukarısında durur: ikisinin büyüğü (agridagi-uzak.js ile aynı ölçüler)
+            float uzK = smoothstep(400.0, 2500.0, distance(cameraPosition, vDk)), uS = mix(5400.0, 800.0, smoothstep(0.0, 0.72, uHavaKar)) + dkNw.z * 420.0 + (agK.a - 0.5) * 900.0 + (kN2 - 0.5) * 220.0;
+            float kayU = smoothstep(0.46, 0.80, length(agN0.xz) / max(agN0.y, 0.05) + (agK.a - 0.5) * 0.6 + (kN2 - 0.5) * 0.12) * 0.85 * smoothstep(1900.0, 2900.0, vDk.y), kayY = 1.0 - smoothstep(0.42, 0.72, dkNw.y + (gB.r + gO.r) * 0.10);
+            float yagan = smoothstep(uS - 160.0, uS + 160.0, vDk.y) * (1.0 - mix(kayY, kayU, uzK)), mk = mevsimKar(vDk, agN0, agK.a), y2k = 1.0 - smoothstep(0.8, 5.0, agPx); // yakında kar yamasının kenarı keskin ve girintili
+            mk = mix(mk, smoothstep(0.36, 0.62, mk + (gB.r * 0.5 + gO.r * 0.6 + gI.r * 0.25) * 3.0 * mk * (1.0 - mk)), y2k);
+            dkKarM = mix(dkKarM, max(yagan, mk) * 0.96, agM) * (1.0 - agCikan); karRenk *= mix(1.0, mix(0.74, 1.04, agK.a), agM * uzK);
+          }
           ${q}`)
       .replace('#include <roughnessmap_fragment>', (q) => q + '\n        roughnessFactor = mix(roughnessFactor, 0.62, agBuz * agM);')
       .replace('#include <lights_physical_fragment>', (q) => q + '\n        { float agS = 1.0 - agM * (0.75 - 0.12 * uHavaIslak) * (1.0 - dkKarM) * (1.0 - 0.8 * agBuz); material.specularColor *= agS; material.specularColorBlended *= agS; } // pürüzlü kaya ve ot: çukurlar mavi gök yansıtmasın')
@@ -263,7 +272,7 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
           normal = normalize((viewMatrix * vec4(normalize(dkNw + vec3(e.x, 0.0, e.y) * max(dkNw.y, 0.3)), 0.0)).xyz); }`);
     s.fragmentShader = F;
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'agri4' + (mobil ? 'm' : '') + (agNormal ? 'n' : '') + (kenar ? 'k' : '') + (kar ? 'b' : ''); };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'agri6' + (mobil ? 'm' : '') + (agNormal ? 'n' : '') + (kenar ? 'k' : '') + (kar ? 'b' : ''); };
   return m;
 }
 
@@ -306,17 +315,6 @@ export function siklikSec(K, x, y, z, { ESIK, TAM }) {
     if (d > TAM * (k.lod > 0 ? 0.9 : 1)) for (let e = k.S.length - 1; e > 0; e--) if (k.S[e] < d * ESIK * (k.lod >= e ? 1.12 : 1)) { l = e; break; }
     k.lod = l;
   }
-}
-// Çevrenin 200 m'lik kaba ağı kutunun içinde yalnız 30 m alçaltılmış (sahne.js): dar ve derin vadilerin (kuzeydeki yarık) dibinden sarı sarı çıkıyordu.
-// Kutunun içindeki köşeleri çevresindeki en alçak noktanın altına iner; kenardakiler, zemin.y ve veri değişmez. Döner: inen köşe sayısı
-export function kabaAlcalt(T) {
-  const U = T.zemin?.uzak, h = T.h; if (!U?.nx || !T.sahne) return 0; let P = null; T.sahne.traverse((o) => { const p = o.isMesh && !o.isInstancedMesh ? o.geometry?.attributes?.position : null; if (!P && p && p.count === U.nx * U.nz && Math.abs(p.getX(1) - U.x0 - U.dx) < 0.5 && Math.abs(p.getZ(U.nx) - U.z0 - U.dz) < 0.5) P = p; }); if (!P) return 0;
-  const A = P.array, i0 = Math.ceil((B.x0 + U.dx - U.x0) / U.dx), i1 = Math.floor((B.x1 - U.dx - U.x0) / U.dx), j0 = Math.ceil((B.z0 + U.dz - U.z0) / U.dz), j1 = Math.floor((B.z1 - U.dz - U.z0) / U.dz), ra = Math.ceil(U.dx / DX), rb = Math.ceil(U.dz / DZ); let n = 0;
-  for (let j = Math.max(0, j0); j <= Math.min(U.nz - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(U.nx - 1, i1); i++) {
-    const u = Math.round((U.x0 + i * U.dx - B.x0) / DX), v = Math.round((U.z0 + j * U.dz - B.z0) / DZ), k = (j * U.nx + i) * 3 + 1; let en = Infinity; for (let b = Math.max(0, v - rb); b <= Math.min(NZ - 1, v + rb); b++) for (let a = Math.max(0, u - ra); a <= Math.min(NX - 1, u + ra); a++) { const y = h[b * NX + a]; if (y < en) en = y; }
-    if (A[k] > en - 6) { A[k] = en - 6; n++; }
-  }
-  if (n) { P.addUpdateRange(j0 * U.nx * 3, (j1 - j0 + 1) * U.nx * 3); P.needsUpdate = true; } return n;
 }
 export const AG_AYAR = (mobil) => (mobil ? { ADIM: [1, 2, 8], ESIK: 0.0052, TAM: 520 } : { ADIM: [1, 2, 4, 8], ESIK: 0.0016, TAM: 1500 });
 
@@ -361,7 +359,7 @@ export async function kur(T) {
   if (typeof document !== 'undefined') { // fotoğraflar ve gölgelendirici hazır olsun (eski sade dağ o ana dek görünür); gecikirse beklemeden sürer
     const c = T.ctx; await Promise.race([Promise.all([foto, c?.renderer?.compileAsync && c.kamera ? c.renderer.compileAsync(grup, c.kamera, T.sahne) : null]).catch(() => {}), new Promise((r) => setTimeout(r, 3500))]);
   }
-  kabaAlcalt(T); T.kabaGizle?.(true); let gir = T.uzakAg?.material?.name === 'agridagi_uzak' ? 1 : null, birakti = false; // uzak görünüş zaten uydu renginde: belirme gerekmez
+  T.kabaGizle?.(true); let gir = T.uzakAg?.material?.name === 'agridagi_uzak' ? 1 : null, birakti = false; // uzak görünüş zaten uydu renginde: belirme gerekmez
   const oku4 = (e) => (x, z) => { const u = kik(Math.round((x - B.x0) / DX), NX - 1), v = kik(Math.round((z - B.z0) / DZ), NZ - 1); return Y[(v * NX + u) * 4 + e] / 255; };
   return { grup, karolar: K, malzeme: malz, sec: (x, y, z) => siklikSec(K, x, y, z, ayar), yuzey: (m, s = {}) => agriYuzeyi(m, { mobil, ...s }), kar: oku4(3), tas: oku4(2), kayakHatti: kayak.hat, yukseklik: iz,
     guncelle(dt, d) {

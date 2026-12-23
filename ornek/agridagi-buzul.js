@@ -12,9 +12,9 @@ import { doku } from './varlik.js';
 export const MER = { x: 14600, y: 4500, z: -20900 }; // köşeler buna göre: dünya kökünden 25 km uzakta titremesin
 // Buzun uçuruma döküldüğü kenarlar (yükselti verisinde eğimin birden arttığı çizgi). t: kenardan aşağı metre aralığı, dolu: blok sıklığı
 export const KENAR = [
-  { n: [[14190, -22420], [14185, -22290], [14250, -22185], [14340, -22110], [14470, -22035], [14610, -21975], [14710, -21870], [14790, -21760], [14815, -21650], [14770, -21560]], t0: -14, t1: 66, dolu: 0.86, boy: 1 },
-  { n: [[14990, -21590], [15070, -21440], [15100, -21250], [15330, -21170], [15430, -21040], [15570, -20870], [15710, -20760]], t0: -18, t1: 66, dolu: 0.42, boy: 0.9 },
-  { n: [[14990, -20420], [15080, -20450], [15190, -20480], [15290, -20505], [15420, -20490]], t0: 12, t1: 100, dolu: 0.5, boy: 0.8 },
+  { n: [[14190, -22420], [14185, -22290], [14250, -22185], [14340, -22110], [14470, -22035], [14610, -21975], [14710, -21870], [14790, -21760], [14815, -21650], [14770, -21560]], t0: -14, t1: 66, dolu: 0.9, boy: 1 },
+  { n: [[14990, -21590], [15070, -21440], [15100, -21250], [15330, -21170], [15430, -21040], [15570, -20870], [15710, -20760]], t0: -18, t1: 66, dolu: 0.5, boy: 0.9 },
+  { n: [[14990, -20420], [15080, -20450], [15190, -20480], [15290, -20505], [15420, -20490]], t0: 12, t1: 100, dolu: 0.55, boy: 0.8 },
 ];
 // Kar saçağı: tepe düzlüğünün ve sırtların doğuya (rüzgâraltına) dikleşen kenarları
 export const SACAK = [
@@ -172,7 +172,7 @@ function yarikMalzeme(tYar, mobil) {
         vec3 firn = mix(vec3(0.555, 0.580, 0.605), vec3(0.420, 0.475, 0.520), smoothstep(0.40, 0.60, b1) * 0.8 + smoothstep(0.62, 0.78, b2) * 0.35 * ince), buz = mix(vec3(0.285, 0.455, 0.545), vec3(0.455, 0.565, 0.620), smoothstep(0.35, 0.65, b1 * 0.65 + b2 * 0.35 * ince + 0.175 * (1.0 - ince)));
         buz *= 1.0 - 0.35 * smoothstep(0.34, 0.44, ct) * (1.0 - smoothstep(0.44, 0.52, ct)) * ince;
         yRenk = mix(yRenk, firn, smoothstep(0.02, 0.6, d)); yRenk = mix(yRenk, buz, yBuz) * exp(-d * vec3(0.34, 0.135, 0.075)); // derine inen ışığın kırmızısı kaybolur
-        ${mobil ? '' : `if (ince > 0.02) { vec3 k = vec3(p.x / 0.42 + s, p.y / 0.42, p.z / 0.24); float k0 = bN(k); g = normalize(g - (vec3(bN(k + vec3(0.4, 0.0, 0.0)), bN(k + vec3(0.0, 0.4, 0.0)), bN(k + vec3(0.0, 0.0, 0.4))) - k0) * vec3(1.0, 0.6, 1.5) * ince * smoothstep(0.1, 0.8, d)); }`} // buzun ve sıkışmış karın pütürü
+        ${mobil ? '' : `if (ince > 0.02) { vec3 k = vec3(p.x / 1.15 + s, p.y / 0.5, p.z / 0.17); float k0 = bN(k); g = normalize(g - (vec3(bN(k + vec3(0.4, 0.0, 0.0)), bN(k + vec3(0.0, 0.4, 0.0)), bN(k + vec3(0.0, 0.0, 0.4))) - k0) * vec3(0.45, 0.35, 1.15) * ince * smoothstep(0.1, 0.8, d)); }`} // buzun ve sıkışmış karın pütürü
         // açık gök payı ve güneş (kenarın gölgesi duvara düşer)
         yS = clamp(en / (en + 1.35 * max(0.0, d - 0.08)), 0.0, 1.0); yS = max(yS * (0.55 + 0.45 * clamp(-g.z + 0.35, 0.0, 1.0)), 0.025);
         if (gun.z < -0.02) { vec3 a = p + g * 0.10; float ts = a.z / -gun.z, k = 1.0; for (int i = 1; i <= ${GOLGE}; i++) { float f = yF(a + gun * ts * float(i) / ${(GOLGE + 1).toFixed(1)}); k = min(k, smoothstep(-0.10, 0.10, f)); } yL = k; } else yL = 0.0;
@@ -188,7 +188,7 @@ function yarikMalzeme(tYar, mobil) {
         reflectedLight.indirectDiffuse += yRenk * bGunR * vec3(0.030, 0.055, 0.072) * ic * yS * (0.3 + 0.7 * max(0.0, bGun.y)); } // buzun içinden süzülen ışık`)
       .replace('#include <fog_fragment>', SIS('vYp.y')).replace('#include <premultiplied_alpha_fragment>', '').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb *= gl_FragColor.a;');
   };
-  m.customProgramCacheKey = () => 'agridagi-yarik-v3' + (mobil ? 'm' : ''); return m;
+  m.customProgramCacheKey = () => 'agridagi-yarik-v4' + (mobil ? 'm' : ''); return m;
 }
 
 // ---------- katı buz ağı ----------
@@ -226,11 +226,19 @@ function blokYap(Q, T, cok, o) {
 export async function serakKur(Q, T, kenarlar, acik) {
   const { mobil } = T, r = rastgele(5119), dilim = dilimleyici(12); let say = 0;
   for (const [kn, P] of kenarlar.entries()) {
-    const { t0, t1, dolu, boy } = KENAR[kn], EN = mobil ? 27 : 16.5, DE = mobil ? 21 : 13, S = P.at(-1).s, ns = Math.floor(S / EN), nt = Math.max(2, Math.round((t1 - t0) / DE)), nk = (i, j) => { const h = rastgele(kn * 7919 + i * 131 + j * 17 + 5000), a = h(); return [(i + 0.5 + (j % 2) * 0.5 + (h() - 0.5) * 0.95) * EN, t0 + (j + 0.5 + (a - 0.5) * 0.95) * DE, h() * EN * DE * 0.45]; }; // üçüncü: ağırlık (hücre boyu değişsin)
+    const t0i = Q.I.length, { t0, t1, dolu, boy } = KENAR[kn], EN = mobil ? 27 : 16.5, DE = mobil ? 21 : 13, S = P.at(-1).s, ns = Math.floor(S / EN), nt = Math.max(2, Math.round((t1 - t0) / DE)), nk = (i, j) => { const h = rastgele(kn * 7919 + i * 131 + j * 17 + 5000), a = h(); return [(i + 0.5 + (j % 2) * 0.5 + (h() - 0.5) * 0.8) * EN, t0 + (j + 0.5 + (a - 0.5) * 0.6) * DE, h() * EN * DE * 0.45]; }; // üçüncü: ağırlık (hücre boyu değişsin)
+    // kulelerin arasını dolduran, basamak basamak kırılmış buz: kuleler tek tek dizilmiş küp gibi değil, tek bir buz çağlayanından çıksın
+    const GS = mobil ? 15 : 6.2, GT = mobil ? 13 : 5.6, is = Math.ceil(S / GS), it = Math.ceil((t1 - t0 + 20) / GT); let once = null;
+    for (let i = 0; i <= is; i++) {
+      const dl = dilim(); if (dl) await dl; const sira = []; for (let j = 0; j <= it; j++) {
+        const s = sikistir(i * GS + (r() - 0.5) * GS * 0.7, 0, S), t = t0 - 6 + j * GT + (r() - 0.5) * GT * 0.7, [x, z] = kenarda(P, s, t), k = gurultu(s / 7.5 + kn * 9, t / 6.5) * 0.5 + 0.5, b = gurultu(s / 21, t / 15 + kn * 5), pay = smo(0, 30, Math.min(s, S - s)) * smo(-8, 10, t - t0) * smo(t1 + 14, t1 - 8, t) * smo(0.35, 0.7, T.buz(x, z)) * smo(-0.55, -0.1, gurultu(s / 95 + kn * 7, 2.5) * 0.6 + gurultu(s / 34 + kn * 7, 8.5) * 0.4) * smo(8, 16, acik.uzak(x, z)), h = -1.6 + pay * (2.2 + 4.6 * k * k + 2.4 * Math.max(0, b)) * boy; sira.push(Q.k(x, T.zemin.y(x, z) + h, z, 0.30, 0.34 + 0.6 * k, 0.12 + 0.2 * (1 - k))); }
+      if (once) for (let j = 0; j < it; j++) Q.d(once[j], sira[j], once[j + 1], sira[j + 1]); once = sira;
+    }
+    yuzCevir(Q, t0i, [0, 1, 0]);
     for (let i = 0; i < ns; i++) for (let j = 0; j < nt; j++) {
       const dl = dilim(); if (dl) await dl; const [s, t, ag] = nk(i, j); if (s > S - 4) continue; const q = (j + 0.5) / nt, kume = gurultu(s / 95 + kn * 7, 2.5) * 0.6 + gurultu(s / 34 + kn * 7, 8.5) * 0.4, uc = smo(0, 40, Math.min(s, S - s));
       if (r() > dolu * (1.02 - 0.66 * q * q) + 0.35 * kume || kume < -0.5) continue; const [x, z] = kenarda(P, s, t); if (T.buz(x, z) < 0.42 || acik.uzak(x, z) < 14) continue;
-      let c = [[s - EN * 1.2, t - DE * 1.2], [s + EN * 1.2, t - DE * 1.2], [s + EN * 1.2, t + DE * 1.2], [s - EN * 1.2, t + DE * 1.2]]; const bosluk = 0.15 + 1.5 * q * r() + 1.3 * r() * r();
+      let c = [[s - EN * 1.2, t - DE * 1.2], [s + EN * 1.2, t - DE * 1.2], [s + EN * 1.2, t + DE * 1.2], [s - EN * 1.2, t + DE * 1.2]]; const bosluk = 0.1 + 1.1 * q * r() + 1.0 * r() * r();
       for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { if (!a && !b) continue; const [S2, T2, a2] = nk(i + a, j + b), dx = S2 - s, dy = T2 - t, L = Math.hypot(dx, dy) || 1, m = sikistir(L / 2 + (ag - a2) / (2 * L), 1.5, L) - bosluk; c = kirp(c, s + (dx / L) * m, t + (dy / L) * m, dx / L, dy / L); }
       if (c.length < 3) continue; const cok = c.map((p) => kenarda(P, sikistir(p[0], 0, S), p[1])), Y = cok.map((p) => T.zemin.y(p[0], p[1])), yc = T.zemin.y(x, z), ust = Math.max(...Y) - yc, [x2, z2] = kenarda(P, s, t + 1), L = Math.hypot(x2 - x, z2 - z) || 1, ax = (x2 - x) / L, az = (z2 - z) / L;
       const kule = r() < 0.34, ek = (0.6 + (kule ? 5 + 10 * r() : 6 * r() * r()) * (0.45 + 0.9 * smo(-0.35, 0.55, kume)) * smo(-0.08, 0.28, q) * (1 - 0.45 * smo(0.6, 1, q))) * boy * (0.4 + 0.6 * uc), yb = yc + ust * (0.45 + 0.5 * r()) + ek, dev = 0.02 + 0.24 * q * r() * (r() < 0.2 ? 1.7 : 1), eg = (r() - 0.35) * 0.75, yan = (r() - 0.5) * 0.7;
@@ -300,8 +308,8 @@ function buzMalzeme(mobil) {
       float yk = bp.y + (bN(bp / vec3(34.0, 26.0, 34.0)) - 0.5) * 9.0 + bp.x * 0.05, s1 = bN(vec3(bp.x / 45.0, yk / 1.9, bp.z / 45.0) + 20.0), s2 = mix(0.5, bN(vec3(bp.x / 16.0, yk / 0.5, bp.z / 16.0) + 55.0), y2), bant = smoothstep(0.30, 0.68, s1 * 0.62 + s2 * 0.38);
       float ct = bN(vec3(bp.x / 1.5, bp.y / 8.0, bp.z / 1.5) + 33.0), cat = smoothstep(0.34, 0.45, ct) * (1.0 - smoothstep(0.45, 0.53, ct)) * y2 * (1.0 - bKar);
       float firn = smoothstep(0.03, 0.30, vBz.x) * 0.6, parlak = mix(1.0, 1.42, smoothstep(300.0, 4500.0, uz)); // tepeye yakın buz daha genç, beyaz
-      vec3 buz = mix(vec3(0.270, 0.415, 0.500), vec3(0.560, 0.610, 0.640), clamp(bant * 0.70 + (n1 - 0.42) * 0.55 + firn, 0.0, 1.0)); buz = mix(buz, vec3(0.265, 0.250, 0.232), smoothstep(0.64, 0.72, s1) * (1.0 - smoothstep(0.74, 0.82, s1)) * 0.5);
-      buz *= mix(vec3(1.0), vec3(0.58, 0.74, 0.84), cat); float ac = vBz.y; buz *= mix(vec3(0.24, 0.46, 0.62), vec3(1.0), smoothstep(0.10, 0.60, ac)) * parlak; // aralıkta ışık mavileşir
+      vec3 buz = mix(vec3(0.315, 0.440, 0.515), vec3(0.560, 0.605, 0.635), clamp(bant * 0.55 + (n1 - 0.40) * 0.9 + firn + 0.08, 0.0, 1.0)); buz = mix(buz, vec3(0.265, 0.250, 0.232), smoothstep(0.64, 0.72, s1) * (1.0 - smoothstep(0.74, 0.82, s1)) * 0.30);
+      buz *= mix(vec3(1.0), vec3(0.70, 0.82, 0.89), cat); float ac = vBz.y; buz *= mix(vec3(0.24, 0.46, 0.62), vec3(1.0), smoothstep(0.10, 0.60, ac)) * parlak; // aralıkta ışık mavileşir
       float kir = smoothstep(0.34, 0.86, vBz.z + (n1 - 0.5) * 0.55 + (s1 - 0.5) * 0.45 + (n2 - 0.5) * 0.25); buz = mix(buz, vec3(0.150, 0.132, 0.115) * (0.65 + 0.7 * n2), kir * 0.86);
       vec3 tas = mix(vec3(0.085, 0.074, 0.066), vec3(0.175, 0.155, 0.138), n1 * 0.6 + n2 * 0.4) * (0.7 + 0.6 * mix(0.5, bN(bp / 0.23), y1));
       vec3 kar = ${karGlsl('bp.xz', 'uz')}; kar = mix(kar, kar * vec3(0.62, 0.58, 0.54), smoothstep(0.4, 0.9, vBz.z + (n1 - 0.5) * 0.6) * (1.0 - uHavaKar)); // buz dilinin ucunda tozlu kar
@@ -317,7 +325,7 @@ function buzMalzeme(mobil) {
         float w = max(0.0, (dot(normalize(vBn), bGun) + 0.75) / 1.75); reflectedLight.directDiffuse += diffuseColor.rgb * bGunR * vec3(0.045, 0.065, 0.075) * w * w * bSaf * (0.35 + 0.65 * a); } // ışık buzun içine sızar: gölgedeki yüz de hafif mavi parlar`)
       .replace('#include <fog_fragment>', SIS('vBp.y'));
   };
-  m.customProgramCacheKey = () => 'agridagi-buz-v2' + (mobil ? 'm' : ''); return m;
+  m.customProgramCacheKey = () => 'agridagi-buz-v3' + (mobil ? 'm' : ''); return m;
 }
 
 // ---------- yakın kar yüzeyi ----------
@@ -342,8 +350,8 @@ function yuzeyMalzeme(mobil) {
       vec3 yontu(vec2 p, float y1, float y2) {
         vec2 q = vec2(dot(p, RZ), dot(p, vec2(-RZ.y, RZ.x))); vec3 g = sN(q / vec2(27.0, 15.0) + 3.7); float al = smoothstep(0.28, 0.60, g.x); vec2 k = sN(q / vec2(6.5, 5.0) + 21.0).yz; q += vec2(g.x * 5.0, 0.0) + k * vec2(0.55, 0.42);
         vec3 a = sN(q / vec2(3.9, 1.25)), b = sN(q / vec2(1.35, 0.47) + 7.3); a.yz /= vec2(3.9, 1.25); b.yz *= y2 / vec2(1.35, 0.47); vec3 n = a * 0.68 + vec3(mix(0.5, b.x, y2), b.yz) * 0.32;
-        float w = mix(0.42, 0.045, smoothstep(0.02, 0.17, n.y)), t1 = clamp((n.x - 0.47) / w, 0.0, 1.0), t2 = clamp((n.x - 0.60) / w, 0.0, 1.0); // t: levhanın kenarı
-        vec3 h = vec3(n.x * 0.10 + 0.050 * t1 * t1 * (3.0 - 2.0 * t1) + 0.042 * t2 * t2 * (3.0 - 2.0 * t2), n.yz * (0.10 + (0.050 * 6.0 * t1 * (1.0 - t1) + 0.042 * 6.0 * t2 * (1.0 - t2)) / w)) * (0.18 + 0.82 * al);
+        float kop = smoothstep(0.38, 0.66, sN(q / vec2(1.7, 0.9) + 13.0).x), w = mix(0.45, 0.085, smoothstep(0.02, 0.17, n.y) * kop), t1 = clamp((n.x - 0.47) / w, 0.0, 1.0), t2 = clamp((n.x - 0.60) / w, 0.0, 1.0); // t: levhanın kenarı
+        vec3 h = vec3(n.x * 0.13 + 0.042 * t1 * t1 * (3.0 - 2.0 * t1) + 0.036 * t2 * t2 * (3.0 - 2.0 * t2), n.yz * (0.13 + (0.042 * 6.0 * t1 * (1.0 - t1) + 0.036 * 6.0 * t2 * (1.0 - t2)) / w)) * (0.18 + 0.82 * al);
         ${mobil ? '' : 'if (y1 > 0.01) { vec3 c = sN(q / vec2(0.34, 0.13) + 2.9); h += vec3(c.x, c.yz / vec2(0.34, 0.13)) * 0.0075 * y1; }'} return h; }
       void main() {
         vec3 vek = cameraPosition - (vP + vec3(${MER.x.toFixed(1)}, ${MER.y.toFixed(1)}, ${MER.z.toFixed(1)})); float uz = length(vek), px = length(vec2(length(dFdx(vP.xz)), length(dFdy(vP.xz)))); vek /= uz;
@@ -391,7 +399,7 @@ function yuzeyKur(T) {
   return { ag, m, guncelle(d) {
     const zy = T.zemin.y(d.kx, d.kz), gor = zy > 3000 && d.ky - zy < (mobil ? 30 : 60) && d.kx > K.x0 && d.kx < K.x1 && d.kz > K.z0 && d.kz < K.z1; if (!gor) { ag.visible = false; return; } m.uniforms.uGece.value = d.gece;
     const i = Math.round((d.kx - MER.x) / A) - (N >> 1), j = Math.round((d.kz - MER.z) / A) - (N >> 1); if (i !== oi || j !== oj) { if (Number.isNaN(oi) || Math.abs(i - oi) >= N || Math.abs(j - oj) >= N) dolu.fill(0); else kay(i - oi, j - oj); oi = i; oj = j; varMi = true; }
-    if (varMi) { let kalan = mobil ? 160 : 420, bitti = true, degis = false; for (let h = 0; h <= N >> 1 && bitti; h++) { const c = N >> 1; for (let b = -h; b <= h && bitti; b++) for (let a = -h; a <= h; a += Math.abs(b) === h ? 1 : 2 * h || 1) { const k = (c + b) * N + c + a; if (dolu[k]) continue; if (kalan-- <= 0) { bitti = false; break; } hesap(k, MER.x + (oi + c + a) * A, MER.z + (oj + c + b) * A); degis = true; } } // içten dışa
+    if (varMi) { let kalan = mobil ? 90 : 220, bitti = true, degis = false; for (let h = 0; h <= N >> 1 && bitti; h++) { const c = N >> 1; for (let b = -h; b <= h && bitti; b++) for (let a = -h; a <= h; a += Math.abs(b) === h ? 1 : 2 * h || 1) { const k = (c + b) * N + c + a; if (dolu[k]) continue; if (kalan-- <= 0) { bitti = false; break; } hesap(k, MER.x + (oi + c + a) * A, MER.z + (oj + c + b) * A); degis = true; } } // içten dışa
       if (degis || bitti) for (const q of ['position', 'normal', 'aMas']) g.attributes[q].needsUpdate = true; if (bitti) { varMi = false; ag.visible = true; } else ag.visible = false; } }, birak() { g.dispose(); m.dispose(); } };
 }
 

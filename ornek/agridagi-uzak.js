@@ -3,10 +3,30 @@
 //   tUaR: veri/agridagi-renk.jpg (Sentinel-2, 22 m) · tUaN: 45 m yükseltiden kurulur: RG kabartma normali (eğim NORMAL_K kat), B sırt (açık) / vadi (koyu), A yazın kalan kar
 // Kutu kenarında ve şantiye (KAZI) çevresinde eski köşe rengine yumuşak geçilir: çevredeki araziyle dikiş görünmez.
 import * as THREE from './lib/three.module.js';
-import { AGRIDAGI as ZIRVE, AGRIDAGI_KUTU as K, KAZI, KAR_SINIRI, KORU, smo, gurultu } from './agridagi-yer.js';
+import { AGRIDAGI as ZIRVE, AGRIDAGI_KUTU as K, KAZI, KAR_SINIRI, KORU, MEVSIM_KAR, smo, gurultu } from './agridagi-yer.js';
 
 // Yakın arazi (agridagi-arazi.js) aynı oranları kullanır: burada bir sayı değişirse orada da değişmeli (yaklaşınca renk sıçramasın)
 const NORMAL_K = 1.6; // uzaktan bakınca yumuşayan yamaçları belirginleştirir
+// MEVSİM KARI (ilkbahar, sonbahar, kış): şehirde kar yokken de dağın yukarısında duran kar. Uzak ve yakın yüzey, kaya ve uçurum aynı işlevi kullanır: yaklaşınca kar yer değiştirmesin.
+//   gölgelendiriciye: '#include <common>' ardına ${mevsimKarGLSL}; s.uniforms.uMevsimKar = MEVSIM_KAR (agridagi-yer.js); customProgramCacheKey'i yenile
+//   mevsimKar(konum, normal, sirt) → 0..1    konum: dünya (m) · normal: dünya, birim, ABARTISIZ · sirt: 0 vadi .. 1 sırt (45 m'lik kabartma: agridagi-arazi.js tAgK.a), bilmiyorsan 0.5
+//   mevsimKar(yukseklik, normal, gurultu[, sirt]): gürültü (-1..1) senden; aynı görünsün diye mkGurultu(konum.xz) ver
+//   Kar = max(yağan kar, mevsim karı). DİKKAT: stiller/ortak.js kar bloğu "if (uHavaKar > 0.005)" ile açılır, yağan kar 0 iken atlanır; koşula "|| mkVar(vDk.y)" eklenmeli
+export const mevsimKarGLSL = `
+        uniform float uMevsimKar; // m: bu yüksekliğin üstünde kar (yaz 9000: yok)
+        float mkH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+        float mkN(vec2 p) { vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u); return mix(mix(mkH(i), mkH(i + vec2(1.0, 0.0)), u.x), mix(mkH(i + vec2(0.0, 1.0)), mkH(i + vec2(1.0, 1.0)), u.x), u.y); }
+        float mkGurultu(vec2 xz) { vec2 p = xz - vec2(17300.0, -17200.0); return clamp((mkN(p / 760.0 + 5.3) * 0.5 + mkN(p / 270.0 + 1.7) * 0.32 + mkN(p / 95.0 + 8.1) * 0.18 - 0.5) * 2.6, -1.0, 1.0); }
+        bool mkVar(float y) { return uMevsimKar < 6000.0 && y > uMevsimKar - 1100.0; }
+        float mevsimKar(float y, vec3 n, float g, float sirt) {
+          if (!mkVar(y)) return 0.0;
+          float ust = y - uMevsimKar - g * 200.0 - clamp(n.z * 2.4, -0.5, 1.0) * 250.0 - (sirt - 0.5) * 1000.0; // güney yamaçta ve sırtta sınır yukarıda, olukta aşağıda
+          float acik = smoothstep(0.55, 0.72, sirt + (1.0 - n.y) * 0.35 + g * 0.05) * mix(0.92, 0.28, smoothstep(200.0, 1700.0, ust)); // rüzgârın süpürdüğü sırt: koyu taş
+          return smoothstep(-150.0, 200.0, ust) * (1.0 - acik) * smoothstep(0.68, 0.79, n.y); // 45°'den dik kayada kar yok
+        }
+        float mevsimKar(float y, vec3 n, float g) { return mevsimKar(y, n, g, 0.5); }
+        float mevsimKar(vec3 p, vec3 n, float sirt) { return mkVar(p.y) ? mevsimKar(p.y, n, mkGurultu(p.xz), sirt) : 0.0; }`;
+
 const nefes = () => new Promise((r) => setTimeout(r, 0));
 
 // Yazın da karlı kalan kayak yamacı: zirve → zirveYakin → kayak → en dik iniş (pist bu hatta), 3.900 m'ye kadar. agridagi-arazi.js kayakKari ile aynı ölçüler: yaklaşınca kar yer değiştirmesin
@@ -52,7 +72,7 @@ async function kabartmaDokusu(h, buz, kayak) {
 }
 
 const f = (v) => v.toFixed(4), v2 = (a, b) => `vec2(${f(a)}, ${f(b)})`;
-const TANIM = `uniform sampler2D tUaR, tUaN; float uaM = 0.0, uaK = 0.5, uaE = 0.0; vec3 uaN = vec3(0.0, 1.0, 0.0);`;
+const TANIM = `uniform sampler2D tUaR, tUaN; float uaM = 0.0, uaK = 0.5, uaE = 0.0; vec3 uaN = vec3(0.0, 1.0, 0.0);${mevsimKarGLSL}`;
 const BOYA = `{ // Ağrı Dağı: uydu rengi (agridagi-uzak.js)
           vec2 uP = vDk.xz - ${v2(K.x0, K.z0)}, uG = ${v2(K.x1 - K.x0, K.z1 - K.z0)}, uE = min(uP, uG - uP);
           float uKen = min(uE.x, uE.y), uGu = dkF(uP / 1300.0 + 3.1);
@@ -77,7 +97,8 @@ const BOYA = `{ // Ağrı Dağı: uydu rengi (agridagi-uzak.js)
 const KAR = `if (uaM > 0.001) {
             float uS = mix(5400.0, 800.0, smoothstep(0.0, 0.72, uHavaKar)) + uaN.z * 420.0 + (uaK - 0.5) * 900.0 + (kN2 - 0.5) * 220.0;
             float uKaya = smoothstep(0.46, 0.80, uaE + (uaK - 0.5) * 0.6 + (kN2 - 0.5) * 0.12) * 0.85 * smoothstep(1900.0, 2900.0, vDk.y);
-            dkKarM = mix(dkKarM, smoothstep(uS - 160.0, uS + 160.0, vDk.y) * 0.96 * (1.0 - uKaya), uaM);
+            float uYagan = smoothstep(uS - 160.0, uS + 160.0, vDk.y) * 0.96 * (1.0 - uKaya), uMevs = mevsimKar(vDk, normalize(vec3(uaN.x / ${f(NORMAL_K)}, uaN.y, uaN.z / ${f(NORMAL_K)})), uaK) * 0.96;
+            dkKarM = mix(dkKarM, max(uYagan, uMevs), uaM);
             karRenk *= mix(1.0, mix(0.74, 1.04, uaK), uaM);
           }
           diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);`;
@@ -85,13 +106,13 @@ const KAR = `if (uaM > 0.001) {
 function malzemeKur(asil, tR, tN) {
   const m = asil.clone(), eski = asil.onBeforeCompile, anahtar = asil.customProgramCacheKey, U = { tUaR: { value: tR }, tUaN: { value: tN } };
   m.name = 'agridagi_uzak'; m.onBeforeCompile = function (s, r) {
-    eski?.call(this, s, r); const F = s.fragmentShader, C1 = 'float dkKarM = 0.0;', C2 = 'diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);'; if (!F.includes(C1) || !F.includes(C2)) return; // dokuEkle'siz üslup: eski görünüş kalır
-    Object.assign(s.uniforms, U);
-    s.fragmentShader = F.replace('#include <common>', '#include <common>\n' + TANIM).replace(C1, BOYA).replace(C2, KAR)
+    eski?.call(this, s, r); const F = s.fragmentShader, C1 = 'float dkKarM = 0.0;', C2 = 'diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);', C3 = 'if (uHavaKar > 0.005) {'; if (!F.includes(C1) || !F.includes(C2) || !F.includes(C3)) return; // dokuEkle'siz üslup: eski görünüş kalır
+    Object.assign(s.uniforms, U, { uMevsimKar: MEVSIM_KAR });
+    s.fragmentShader = F.replace('#include <common>', '#include <common>\n' + TANIM).replace(C1, BOYA).replace(C3, 'if (uHavaKar > 0.005 || (uaM > 0.001 && mkVar(vDk.y))) { // mevsim karı yağan kar 0 iken de çizilir').replace(C2, KAR)
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
         if (uaM > 0.001) normal = normalize(mix(normal, normalize((viewMatrix * vec4(uaN, 0.0)).xyz), uaM));`);
   };
-  m.customProgramCacheKey = function () { return (anahtar?.call(this) ?? '') + 'agriuzak5'; };
+  m.customProgramCacheKey = function () { return (anahtar?.call(this) ?? '') + 'agriuzak7'; };
   return m;
 }
 

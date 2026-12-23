@@ -1,6 +1,6 @@
 // Ağrı Dağı oyunun içinde: bölge doğru yerde kurulur, kamplarda, zirvede, uçurumda, Küçük Ağrı'da gezilir; at, katır, kayak, slalom, balon, zirve görevi, şantiye eskisi gibi çalışır, uzaklaşınca bölge silinir.
 // Süre değil KARE sayar (bir adım = 0,05 sn oyun zamanı = yavaş sunucuda bir kare). Ölçülen karelerde sahne gizlenir (çizim beklenmez), resimde açılır.
-//   node araclar/agridagi-dene.mjs <etiket> <bölüm>[,bölüm] [--mobil]   bölümler: sehir eli kamp zirve kayak ucurum kucuk santiye cikis kis   (her biri ayrı koşuda, aynı anda çalışabilir)
+//   node araclar/agridagi-dene.mjs <etiket> <bölüm>[,bölüm] [--mobil]   bölümler: sehir eli kamp zirve kayak ucurum kucuk santiye cikis kis bahar   (her biri ayrı koşuda, aynı anda çalışabilir)
 //   Çıktı: ciktilar/agridagi/oyun-<etiket>-<bölüm>-<ad>[-mobil].jpg · çıkış kodu: hata varsa 1, oyunda bağ yoksa 3
 // Bilgisayarı yormadan: node araclar/uzak.mjs "npm i --no-save playwright-core >/dev/null && PLAYWRIGHT=playwright-core TARAYICI=chrome node araclar/agridagi-dene.mjs t1 zirve" --dal <dal> --bekle-dk 14
 // Ortam: PLAYWRIGHT, TARAYICI (msedge | chrome | chromium), PORT, SINIR_DK (bölüm başına, 13), SUNUCUSUZ (sahte tarayıcıyla sınarken)
@@ -11,7 +11,7 @@ import path from 'node:path';
 import { AGRIDAGI, AGRIDAGI_KUTU, KAZI, KORU, KUCUK, izgaraOku } from '../ornek/agridagi-yer.js';
 
 const KOK = path.join(import.meta.dirname, '..'), CIK = path.join(KOK, 'ciktilar', 'agridagi'); fs.mkdirSync(CIK, { recursive: true });
-const BOLUMLER = ['sehir', 'eli', 'kamp', 'zirve', 'kayak', 'ucurum', 'kucuk', 'santiye', 'cikis', 'kis'], PARCA = ['arazi', 'buzul', 'ucurum', 'kaya', 'kamp', 'yol', 'hava', 'gorev'];
+const BOLUMLER = ['sehir', 'eli', 'kamp', 'zirve', 'kayak', 'ucurum', 'kucuk', 'santiye', 'cikis', 'kis', 'bahar'], PARCA = ['arazi', 'buzul', 'ucurum', 'kaya', 'kamp', 'yol', 'hava', 'gorev'];
 const mobil = process.argv.includes('--mobil'), [ET, bolumler] = process.argv.slice(2).filter((a) => !a.startsWith('--')), LISTE = (bolumler ?? '').split(',').filter(Boolean);
 if (!ET || !LISTE.length || LISTE.some((q) => !BOLUMLER.includes(q))) { console.log(`Kullanım: node araclar/agridagi-dene.mjs <etiket> <bölüm>[,bölüm] [--mobil]\nBölümler: ${BOLUMLER.join(' ')}`); process.exit(2); }
 const oku = (f) => { try { return fs.readFileSync(path.join(KOK, 'ornek', f), 'utf8'); } catch { return ''; } };
@@ -78,7 +78,7 @@ async function ac(bolum, { saat = 11, hava = '&hava=acik&mevsim=yaz' } = {}) {
     // etkileşim yazısı desene uyana dek bekle, F'ye bas; kip verildiyse o kipe geçti mi
     f: async (ad, desen, kip = null) => {
       adim(ad); let d = await O.durum(); for (let i = 0; i < 15 && !desen.test(d.etkilesim); i++) { await O.kare(4); d = await O.durum(); }
-      if (!kontrol(desen.test(d.etkilesim), `${ad}: seçiliyor ("${d.etkilesim}")`)) return null;
+      const ok = desen.test(d.etkilesim); if (!kontrol(ok, `${ad}: ${ok ? 'seçiliyor' : 'SEÇİLEMİYOR, ekranda'} ("${d.etkilesim}")`)) return null;
       await s.keyboard.press('KeyF'); await O.kare(6); d = await O.durum(); if (kip && !kontrol(d.kip === kip, `${ad}: F işledi, kip ${d.kip}${d.bildirim ? ` · "${d.bildirim.slice(0, 90)}"` : ''}`)) return null; return d; },
     // telefondaki (T) görev sekmesinden görev başlat
     gorevBaslat: async (id) => { adim('görev ' + id); await s.keyboard.press('KeyT'); await O.kare(4); const v = await s.evaluate((id) => { document.querySelector('#telSekmeler button[data-sekme="gorev"]')?.click(); const b = document.querySelector(`[data-gor="${id}"]`); b?.click(); return !!b; }, id); await O.kare(6); const d = await O.durum(); return kontrol(v && d.gorev?.id === id, `telefondan "${id}" başladı${v ? '' : ' (düğmesi yok)'}`) ? d : null; },
@@ -99,6 +99,7 @@ const bas = async (O, tuslar, n, izle) => { for (const t of tuslar) await O.s.ke
 const yuru = async (O, n, ad) => { adim('yürüyüş: ' + ad); const d = await bas(O, ['KeyW'], n, IZLE); kontrol(!d.nan && d.fark < 0.35 && (d.uzak ?? 0) > n * 0.02, `${ad}: ${(d.uzak ?? 0).toFixed(1)} m yürüdü (${d.kare} kare), ayak-zemin farkı en çok ${d.fark?.toFixed(2)} m, bir karede en çok ${d.sicra?.toFixed(2)} m yükseklik`); return d; };
 const yuruDuz = async (O, x, z, n, ad) => { await O.git(x, z, 'yaya', duzYon(x, z)); await O.kare(6); return yuru(O, n, ad); };
 const dagda = (O, x, z, yon, bekleme = 6) => O.git(x, z, 'yaya', yon).then(() => O.kare(bekleme)); // bölge kurulduktan sonra bir kez daha konur: yüklenirken geçen kareler oyuncuyu kaydırmış olabilir
+const mevsimKari = async (O, bek) => { const v = await O.s.evaluate(async () => (await import(new URL('agridagi-yer.js', location.href).href)).MEVSIM_KAR?.value ?? null); return kontrol(v === bek, `mevsim karının alt sınırı ${v} m (beklenen ${bek})`); }; // agridagi-yer.js MEVSIM_KAR
 const temiz = async (O, d, ad) => kontrol(Math.abs(d.y - d.zeminY) < 0.4, `${ad}: yükseklik ${d.y} m, zemin ${d.zeminY}`);
 
 const B = {
@@ -207,13 +208,18 @@ const B = {
   },
   // karda zirve ve 1. kamp
   async kis() {
-    const O = await ac('kis', { hava: '&hava=kar&mevsim=kis' }), k = N.kamp1, z = { x: 14598, z: -20131 }; await dagda(O, z.x, z.z, yonu(z, AGRIDAGI)); if (!(await O.bolge())) return; await dagda(O, z.x, z.z, yonu(z, AGRIDAGI), 16); const kar = await O.s.evaluate(() => globalThis.__agridaHavaU?.kar?.value ?? null); kontrol(kar > 0.5, `kar örtüsü ${kar?.toFixed?.(2)}`);
+    const O = await ac('kis', { hava: '&hava=kar&mevsim=kis' }), k = N.kamp1, z = { x: 14598, z: -20131 }; await dagda(O, z.x, z.z, yonu(z, AGRIDAGI)); if (!(await O.bolge())) return; await dagda(O, z.x, z.z, yonu(z, AGRIDAGI), 16); const kar = await O.s.evaluate(() => globalThis.__agridaHavaU?.kar?.value ?? null); kontrol(kar > 0.5, `kar örtüsü ${kar?.toFixed?.(2)}`); await mevsimKari(O, 2300);
     await temiz(O, await O.durum(), 'karda zirve'); await O.sade(); await O.cek('zirve'); bilgi(await O.parcaRapor()); await yuruDuz(O, z.x, z.z, 30, 'karda zirvede'); await dagda(O, k.x - 4, k.z + 12, yonu({ x: k.x - 4, z: k.z + 12 }, k), 16); await temiz(O, await O.durum(), 'karda 1. kamp'); await O.cek('kamp1'); await yuruDuz(O, k.x, k.z, 40, 'karda 1. kampta'); await O.foto('havadan', 12300, -17300, 900, { x: AGRIDAGI.x, z: AGRIDAGI.z, y: 4500 });
+  },
+  // ilkbahar: kar yağmazken 3.000 m'nin üstü karlı (MEVSIM_KAR); iki dağ birlikte, kar sınırı düz çizgi olmamalı
+  async bahar() {
+    const O = await ac('bahar', { hava: '&hava=acik&mevsim=ilkbahar' }), k = N.kamp1; await dagda(O, k.x - 4, k.z + 12, 2.7); if (!(await O.bolge())) return; await dagda(O, k.x - 4, k.z + 12, yonu({ x: k.x - 4, z: k.z + 12 }, k), 16); await mevsimKari(O, 3000); await O.sade(); await O.cek('kamp1'); bilgi(await O.parcaRapor());
+    await O.foto('havadan', 12300, -17300, 900, { x: AGRIDAGI.x, z: AGRIDAGI.z, y: 4500 }); await dagda(O, 18500, -10500, 3.1, 10); await O.foto('iki-dag', 17500, -9300, 700, { x: 19300, z: -17400, y: 3300 });
   },
 };
 
 try {
-  PORT = +(process.env.PORT ?? 8320 + BOLUMLER.indexOf(LISTE[0]) + (mobil ? 10 : 0)); if (!process.env.SUNUCUSUZ) sunucu = spawn(process.execPath, [path.join(KOK, 'ornek', 'sunucu.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+  PORT = +(process.env.PORT ?? 8320 + BOLUMLER.indexOf(LISTE[0]) + (mobil ? 20 : 0)); if (!process.env.SUNUCUSUZ) sunucu = spawn(process.execPath, [path.join(KOK, 'ornek', 'sunucu.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
   for (let i = 0; i < 60 && sunucu; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await bekle(150); }
   tarayici = await chromium.launch({ ...(process.env.TARAYICI === 'chromium' ? {} : { channel: process.env.TARAYICI ?? 'msedge' }), args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--mute-audio'] });
   for (const b of LISTE) { BOLUM = b; console.log(`== ${b}${mobil ? ' (telefon)' : ''}`); const h0 = hata; try { await B[b](); } catch (e) { hata++; console.log(`  HATA  ${b} yarıda kaldı ("${ADIM}"):`, e.message.split('\n')[0].slice(0, 400)); } for (const [m, n] of gorulen) if (n > 1) console.log(`  ${n} kez: ${m.trim().slice(0, 140)}`); gorulen.clear(); console.log(`== ${b}: ${hata === h0 ? 'hata yok' : hata - h0 + ' hata'}, ${sn()} sn`); for (const c of tarayici.contexts()) await c.close().catch(() => {}); }

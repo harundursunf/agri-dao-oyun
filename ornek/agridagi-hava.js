@@ -71,11 +71,11 @@ function havaOku(ctx) { // bugünkü hava; hava sistemi yoksa (stüdyo) yerdeki 
 const IGN = 'float serp(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
 
 // ---------- 1) zirvenin bulut şapkası (şehirden görünen) ----------
-const ORTA = { x: -150, z: -500 }, YARI = 5300, ALT = 3680, UST = 5350; // hacim: zirvenin çevresinde silindir (m)
+const ORTA = { x: -150, z: -500 }, YARI = 5300, ALT = 3340, UST = 5350; // hacim: zirvenin çevresinde silindir (m)
 export async function uzakKur(ek) {
   const { sahne, zemin, mobil, ctx } = ek, h = zemin.ekler?.find((e) => e.ad === 'dag')?.h; if (!h) return null;
   const doku = ortakAl(h, mobil), { tG, tYer } = await doku.soz, N = mobil ? 18 : 36, BUYU = mobil ? 1.09 : 1.04;
-  const U = { ...isikU(), tG: { value: tG }, tYer: { value: tYer }, uKam: { value: new THREE.Vector3() }, uYakin: { value: 9000 }, uDelik: { value: 700 }, uOrtu: { value: 0.42 }, uKapali: { value: 0 }, uAkis: { value: new THREE.Vector3() }, uGorun: { value: 1 }, uAdim: { value: mobil ? 190 : 150 }, uInce: { value: 0 } };
+  const U = { ...isikU(), tG: { value: tG }, tYer: { value: tYer }, uKam: { value: new THREE.Vector3() }, uYakin: { value: 9000 }, uDelik: { value: 700 }, uOrtu: { value: 0.42 }, uAkis: { value: new THREE.Vector3() }, uGorun: { value: 1 }, uAdim: { value: mobil ? 190 : 150 }, uInce: { value: 0 }, uAcik: { value: 1 } };
   const m = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.BackSide, toneMapped: false, fog: false, // renk ekran uzayında (bulut-gok.js gibi)
     vertexShader: `
 uniform vec3 uKam; uniform float uYakin; varying vec3 vP;
@@ -85,7 +85,7 @@ void main() { // köşe kameraya doğru çekilir: ekrandaki yeri değişmez, der
 }`,
     fragmentShader: `
 precision highp sampler3D;
-uniform sampler3D tG; uniform vec3 uKam, uGunes, uGun, uOrtam, uSis, uAkis; uniform float uYakin, uDelik, uOrtu, uKapali, uGorun, uAdim, uSisY, uInce; varying vec3 vP;
+uniform sampler3D tG; uniform vec3 uKam, uGunes, uGun, uOrtam, uSis, uAkis; uniform float uYakin, uDelik, uOrtu, uGorun, uAdim, uSisY, uInce, uAcik; varying vec3 vP;
 ${YER_GLSL}
 ${IGN}
 const vec2 RZ = vec2(${RUZ.x.toFixed(4)}, ${RUZ.y.toFixed(4)}), ORT = vec2(${f1(ORTA.x)}, ${f1(ORTA.z)});
@@ -95,10 +95,10 @@ float yogun(vec3 p, bool ince) { // bulutun yoğunluğu 0..1; arazinin içindeys
   float rz = dot(o, RZ) / max(r, 400.0), arka = max(rz, 0.0); // rüzgâr altı (doğu): bulut orada kalın ve uzun
   vec3 q = vec3(p.x - uAkis.x, p.y + uAkis.z, p.z - uAkis.y);
   float L = texture(tG, q / 11500.0).r - 0.5;                 // bulutun toplandığı büyük bölgeler
-  float tb = 3930.0 + 420.0 * L, kal = 210.0 + 950.0 * uOrtu * uOrtu + 240.0 * rz;  // açık havada ince kuşak: karlı tepe üstünde kalır
+  float tb = 3930.0 + 420.0 * L - uAcik * (300.0 - 170.0 * arka), kal = 210.0 + 950.0 * uOrtu * uOrtu + 240.0 * rz;  // açık havada buzulun altında ince kuşak, rüzgâr altında dağın omzundan sarkar: doruk ve buz örtüsü açık kalır
   if (p.y < tb - 90.0 || p.y > tb + kal * 1.5) return 0.0;
   float z = smoothstep(tb - 90.0, tb + 130.0, p.y) * smoothstep(-10.0, 150.0, a) * (1.0 - smoothstep(420.0 + 500.0 * arka, 1250.0 + 1300.0 * arka, a)) * (1.0 - smoothstep(${f1(YARI * 0.7)}, ${f1(YARI)}, r));
-  float e = z * clamp(uOrtu * (1.0 + 0.38 * rz) + L * 1.15, 0.0, 1.0); if (e < 0.03) return 0.0;
+  float e = z * clamp(uOrtu * (1.0 + (0.38 + 0.22 * uAcik) * rz) + L * 1.15, 0.0, 1.0); if (e < 0.03) return 0.0;
   vec2 g = texture(tG, q * vec3(1.0, 1.6, 1.0) / 3900.0).rg; float n = g.r * 0.58 + g.g * 0.42, tv = tb + kal * (0.62 + 0.85 * g.g); // tepesi küme küme kabarır
   e *= 1.0 - smoothstep(mix(tb, tv, 0.35), tv, p.y);
   if (ince) { vec2 k = texture(tG, q * vec3(1.0, 1.35, 1.0) / 1270.0 + 0.37).rg; n -= (0.62 - k.g * 0.7 - k.r * 0.3) * 0.34;${mobil ? '' : ' if (uInce > 0.01) n -= (0.5 - texture(tG, q / 410.0 + 0.71).g) * 0.13 * uInce;'} }
@@ -114,7 +114,7 @@ void main() {
     if (q > 0.004) {
       float s1 = yogun(p + uGunes * 190.0, false)${mobil ? '' : ', s2 = yogun(p + uGunes * 520.0, false)'}, tau = (s1 < 0.0 ? 0.8 : s1)${mobil ? ' * 1.7' : ' + (s2 < 0.0 ? 0.8 : s2) * 1.1'} + q * 0.35;
       float gn = exp(-tau * 1.55), al = 1.0 - exp(-q * smoothstep(uDelik * 0.5, uDelik * 1.7, t) * ds * 0.0052);
-      vec3 c = uOrtam * (0.62 + 0.36 * smoothstep(${f1(ALT + 200)}, 4600.0, p.y) + 0.12 * (1.0 - q)) + uGun * (0.10 + gn * (0.86 + 1.1 * on));
+      vec3 c = uOrtam * (0.62 + 0.36 * smoothstep(3880.0 - 280.0 * uAcik, 4600.0 - 200.0 * uAcik, p.y) + 0.12 * (1.0 - q)) + uGun * (0.10 + gn * (0.86 + 1.1 * on));
       S += T * al * c; T *= 1.0 - al;
     }
     t += ds; ds *= ${BUYU.toFixed(3)};
@@ -136,7 +136,7 @@ void main() {
       s.ortu = s.ortu === null ? hedef : s.ortu + (hedef - s.ortu) * Math.min(1, dk / 12); s.kapali += (V.kapali - s.kapali) * Math.min(1, s.t < 1 ? 1 : dk / 12);
       const hiz = 3 + 6 * V.ruzgar; U.uAkis.value.x += RUZ.x * hiz * dk; U.uAkis.value.y += RUZ.y * hiz * dk; U.uAkis.value.z += 0.9 * dk; // çok yavaş akar, akarken biçimi de değişir
       const gor = smo(SOL[0], SOL[1], uz); ag.visible = gor > 0.01; if (!ag.visible) return;
-      const ya = 1 - smo(7000, 15000, uz); U.uGorun.value = gor; U.uInce.value = ya; if (!mobil) U.uAdim.value = 150 - 58 * ya; U.uOrtu.value = s.ortu; U.uKapali.value = s.kapali; U.uKam.value.set(x, k.y, z); isikYaz(U, sahne, ctx, gece, s.kapali);
+      const ya = 1 - smo(7000, 15000, uz); U.uGorun.value = gor; U.uInce.value = ya; if (!mobil) U.uAdim.value = 150 - 58 * ya; U.uOrtu.value = s.ortu; U.uAcik.value = 1 - smo(0.08, 0.5, s.kapali); U.uKam.value.set(x, k.y, z); isikYaz(U, sahne, ctx, gece, s.kapali);
       const yan = Math.max(0, Math.hypot(x - ORTA.x, z - ORTA.z) - YARI * 1.03), dik = Math.max(0, ALT - k.y, k.y - UST); U.uYakin.value = Math.max(250, Math.hypot(yan, dik) * 0.97);
     },
     birak() { grup.removeFromParent(); g.dispose(); m.dispose(); doku.birak(); } };
@@ -289,7 +289,7 @@ export async function kur(T) {
       const dk = Math.min(dt, 0.25), t = D.t; if ((s.bekle -= dt) <= 0) { s.bekle = 1; s.hv = havaOku(ctx); }
       const V = s.hv, gec = Math.min(1, dk / 6); if (s.ruz === null) { s.ruz = V.ruzgar; s.kapali = V.kapali; } s.ruz += (V.ruzgar - s.ruz) * gec; s.kapali += (V.kapali - s.kapali) * gec;
       s.hamle = Math.min(1.1, Math.max(0.25, 0.68 + 0.42 * gurultu(t * 0.17, 1.5) + 0.22 * gurultu(t * 0.53, 8.2))); // hamle görüntüde ve seste aynı anda gelir
-      const guc = Math.min(1, 0.34 + 0.55 * s.ruz + 0.30 * V.kis) , dunyaUz = Math.hypot(D.kx - M.x, D.kz - M.z, D.ky - 4600), yerde = guc * smo(3700, 3980, D.ky) * (0.45 + 0.65 * s.hamle), tul = guc * (0.6 + 0.45 * s.hamle) * (1 - smo(6500, 9000, dunyaUz));
+      const guc = Math.min(1, 0.34 + 0.55 * s.ruz + 0.30 * V.kis) , dunyaUz = Math.hypot(D.kx - M.x, D.kz - M.z, D.ky - 4600), yerde = guc * smo(3700, 3980, D.ky) * (0.45 + 0.65 * s.hamle), tul = Math.min(1, guc * (0.85 + 0.5 * s.hamle)) * (1 - smo(6500, 9000, dunyaUz));
       ses.guncelle(dt, D, s.ruz, s.hamle, yerde);
       sv.ag.visible = tul > 0.01 || yerde > 0.01;
       if (sv.ag.visible) { const U = sv.U, hiz = 7 + 13 * s.ruz + 4 * s.hamle; U.uZaman.value += dk; U.uAkis.value.x += RUZ.x * hiz * dk; U.uAkis.value.y += RUZ.y * hiz * dk; U.uYerde.value = yerde; U.uTul.value = tul; U.uTane.value = Math.min(1, yerde * 1.1) * (1 - 0.65 * V.yagan); U.uKam.value.set(D.kx - M.x, D.ky, D.kz - M.z); isikYaz(U, sahne, ctx, D.gece, s.kapali); }

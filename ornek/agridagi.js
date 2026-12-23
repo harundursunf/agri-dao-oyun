@@ -6,7 +6,7 @@
 //        egim(x, z) tan, yolUzak(x, z) m, yollar, patikalar, duraklar, V (ham veri: renkResim ImageBitmap | null), uzakAg (arazi_dag ağı), kabaGizle(evet): eski sade dağı gizler/açar, parca: { ad: parçanın kendisi } }
 //   D: { kx, ky, kz kamera · px, pz, py oyuncu · kip · gece 0..1 · kar 0..1 · saat · t sn · uzak (oyuncunun zirveye uzaklığı, m) }
 import * as THREE from './lib/three.module.js';
-import { AGRIDAGI, AGRIDAGI_KUTU, izgaraOku, kutuUzak, yolUzaklikKur } from './agridagi-yer.js';
+import { AGRIDAGI, AGRIDAGI_KUTU, izgaraOku, kutuUzak, yolUzaklikKur, mevsimKari } from './agridagi-yer.js';
 import { HAVA_U } from './stiller/ortak.js';
 
 export const PARCALAR = ['arazi', 'buzul', 'ucurum', 'kaya', 'kamp', 'yol', 'hava', 'gorev'];
@@ -45,5 +45,6 @@ export async function agridagiKur(ctx, { sahne, zemin, mobil = false, maxAniso =
 // Şehirden görünen dağ: ek = { sahne, zemin, mobil, ctx, araziDag, dagUzak (yarım çözünürlüklü ağ) } → { guncelle(dt, kamera, gece, saat) }
 export async function agridagiUzakKur(ek) {
   const V = await agridagiVeri(), P = []; for (const f of [() => import('./agridagi-uzak.js'), () => import('./agridagi-hava.js')]) { try { const p = await (await f()).uzakKur?.({ ...ek, V }); if (p) P.push(p); } catch (h) { console.warn('ağrı dağı uzak görünüşü', h); } }
-  return { parca: P, guncelle(dt, kamera, gece, saat) { for (const p of P) p.guncelle?.(dt, kamera, gece, saat); } };
+  mevsimKari(ek.ctx); let n = 0; // mevsimlik kar sınırı saniyede bir okunur (yakın yüzey de aynı değeri kullanır)
+  return { parca: P, guncelle(dt, kamera, gece, saat) { if ((++n & 63) === 0) mevsimKari(ek.ctx); for (const p of P) p.guncelle?.(dt, kamera, gece, saat); } };
 }

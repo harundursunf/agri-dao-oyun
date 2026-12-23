@@ -46,7 +46,7 @@ async function dugumler(T, R, no, dilim) {
         a = Math.max(ic, dik) * (1 - smo(0.35, 0.7, buz) * (1 - smo(0.85, 1.2, eg))) * (1 - smo(2750, 2500, y) * (1 - smo(0.3, 0.5, eg))) * smo(260, 620, Math.hypot(x - AGRIDAGI.x, z - AGRIDAGI.z)) * Math.min(1, smo(40, 420, z - B.z0)) * smo(0, 300, z - R.z0) * smo(0, 300, x - R.x0) * smo(0, 300, R.x0 + R.gen - x) * smo(0, 300, R.z0 + R.boy - z);
         k = smo(0.70, 1.06, eg + kv * 0.6 + nk * 0.10); kz = smo(0.12, 0.65, nb + 0.45 * gurultu(x / 190 + 5, z / 190)) * 0.85; kb = (1 - smo(0.42, 0.66, eg)) * ic * smo(3020, 3260, y + nk * 90) * (1 - smo(500, 900, d));
       } else if (no === 1) {
-        const r = Math.hypot(x - KUCUK.x, z - KUCUK.z); a = 1 - smo(1850, 2550, r + nb * 260); k = Math.max(smo(0.80, 1.05, eg + kv * 0.8) * 0.7, smo(330, 90, r + nk * 110) * 0.85, smo(0.10, 0.26, kv) * smo(1500, 700, r) * (0.35 + 0.35 * nk)); kz = Math.max(smo(620, 120, r + nk * 160), 0.5 * smo(0.25, 0.6, nb) * smo(1700, 900, r));
+        const r = Math.hypot(x - KUCUK.x, z - KUCUK.z); a = 1 - smo(1850, 2550, r + nb * 260); k = Math.max(smo(0.80, 1.05, eg + kv * 0.8) * 0.7, smo(330, 90, r + nk * 110) * 0.85, smo(0.10, 0.26, kv) * smo(1500, 700, r) * (0.35 + 0.35 * nk)); kz = Math.max(smo(760, 160, r + nk * 190), 0.5 * smo(0.25, 0.6, nb) * smo(1700, 900, r));
       } else for (const [cx, cz, kr, ag] of KONILER) {
         const d = Math.hypot(x - cx, z - cz) + nk * kr * 0.10; a = Math.max(a, 1 - smo(kr * 0.72, kr * 1.06, d)); kz = Math.max(kz, ag ? Math.max(1 - smo(ag * 1.15, ag * 1.9, d), 0.45 * (1 - smo(kr * 0.4, kr * 0.9, d))) : 0.72 * (1 - smo(kr * 0.2, kr * 0.85, d))); if (ag) k = Math.max(k, 0.55 * smo(ag * 0.35, ag * 0.2, Math.abs(d - ag * 1.05)) * (0.55 + 0.45 * nk)); k = Math.max(k, smo(0.85, 1.05, eg) * 0.7);
       }
@@ -161,8 +161,8 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
         vec4 cq = kD(vec3(kp.x / 2.7, kp.y / 31.0, kp.z / 2.7) + 40.0); float oC = 1.0 - smoothstep(0.10, 0.75, px), catlak = smoothstep(0.30, 0.43, cq.x) * (1.0 - smoothstep(0.43, 0.49, cq.x)) * oC * dikK;
         // fotoğraflar yalnız aydınlık ayrıntısı (ortalamasına bölünmüş)
         vec3 kw = abs(vec3(kN0.x, kN0.y * mix(1.0, 0.4, kaya), kN0.z)); kw *= kw; kw *= kw; kw /= kw.x + kw.y + kw.z; vec2 ux = vec2(kp.z, kp.y) / 7.3, uy = kp.xz / 7.3, uz = kp.xy / 7.3; const vec3 KO = vec3(0.0423, 0.0343, 0.0252);
-        float kL = dot((texture2D(tKaya, ux).rgb * kw.x + texture2D(tKaya, uy).rgb * kw.y + texture2D(tKaya, uz).rgb * kw.z) / KO, LU); ${mobil ? '' : 'kL *= mix(1.0, dot((texture2D(tKaya, ux * 0.17 + 0.3).rgb * kw.x + texture2D(tKaya, uy * 0.17 + 0.3).rgb * kw.y + texture2D(tKaya, uz * 0.17 + 0.3).rgb * kw.z) / KO, LU), 0.80) * mix(1.0, dot((texture2D(tKaya, ux * 0.029 + 0.6).rgb * kw.x + texture2D(tKaya, uy * 0.029 + 0.6).rgb * kw.y + texture2D(tKaya, uz * 0.029 + 0.6).rgb * kw.z) / KO, LU), 0.62);'} kL = clamp(kL, 0.32, 2.4);
-        vec2 mu = kp.xz / 5.3; float mL = dot(texture2D(tMoloz, mu).rgb, LU) / 0.247; ${mobil ? '' : 'mL *= mix(1.0, dot(texture2D(tMoloz, mat2(0.8, 0.6, -0.6, 0.8) * mu * 0.19).rgb, LU) / 0.247, 0.65) * mix(1.0, dot(texture2D(tMoloz, mat2(0.5, 0.866, -0.866, 0.5) * mu * 0.037).rgb, LU) / 0.247, 0.55);'} mL = clamp(mL, 0.35, 1.9);
+        float kL = dot((texture2D(tKaya, ux).rgb * kw.x + texture2D(tKaya, uy).rgb * kw.y + texture2D(tKaya, uz).rgb * kw.z) / KO, LU); ${mobil ? '' : 'kL *= mix(1.0, dot((texture2D(tKaya, ux * 0.17 + 0.3).rgb * kw.x + texture2D(tKaya, uy * 0.17 + 0.3).rgb * kw.y + texture2D(tKaya, uz * 0.17 + 0.3).rgb * kw.z) / KO, LU), mix(0.35, 0.80, smoothstep(0.03, 0.25, px))) * mix(1.0, dot((texture2D(tKaya, ux * 0.029 + 0.6).rgb * kw.x + texture2D(tKaya, uy * 0.029 + 0.6).rgb * kw.y + texture2D(tKaya, uz * 0.029 + 0.6).rgb * kw.z) / KO, LU), 0.66 * smoothstep(0.15, 0.9, px));'} kL = clamp(kL, 0.32, 2.4);
+        vec2 mu = kp.xz / 5.3; float mL = dot(texture2D(tMoloz, mu).rgb, LU) / 0.247; ${mobil ? '' : 'mL *= mix(1.0, dot(texture2D(tMoloz, mat2(0.8, 0.6, -0.6, 0.8) * mu * 0.19).rgb, LU) / 0.247, mix(0.30, 0.65, smoothstep(0.03, 0.25, px))) * mix(1.0, dot(texture2D(tMoloz, mat2(0.5, 0.866, -0.866, 0.5) * mu * 0.037).rgb, LU) / 0.247, 0.58 * smoothstep(0.12, 0.8, px));'} mL = clamp(mL, 0.35, 1.9);
         // kaya: koyu lav – açık andezit; kükürtlü sarı-kahve ve kızıl bozulma
         vec3 rk = vRk; ${uydu ? `{ vec3 q = texture2D(tUydu, (kp.xz + uMer[tur] + vec2(n2, n1) * 14.0 + vec2(${f1(O.x - B.x0)}, ${f1(O.z - B.z0)})) / vec2(${f1((N - 1) * D)}, ${f1((NZ - 1) * DZ)})).rgb; rk = mix(q, rk, smoothstep(0.26, 0.40, dot(q, LU))); }` : ''} rk *= uKat; // karlı piksel kayanın rengi değildir
         vec3 kayaR = mix(${v3('#453f3b')}, ${v3('#8d8377')}, ton); kayaR = mix(kayaR, rk * (0.45 + 0.85 * ton), 0.55);
@@ -170,7 +170,7 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
         kayaR *= (1.0 - 0.62 * yarik) * (1.0 - 0.42 * kat.b * dikK) * mix(1.0, kL, 0.84) * (0.80 + 0.40 * akisI) * (1.0 - 0.45 * catlak);
         // döküntü: uydu rengi; oluk çizgileri açık (taze, ince) ve koyu (iri, yıkanmış)
         float cz = (akis - 0.5) * 1.25 + (akisI - 0.5) * 0.9 + n2 * 0.25, kon = tur == 0 ? 0.85 : tur == 1 ? 1.30 : 0.7; vec3 dokR = rk * exp(cz * kon) * mix(vec3(1.04, 0.99, 0.93), vec3(0.97, 1.0, 1.04), smoothstep(-0.25, 0.25, cz));
-        float cur = smoothstep(0.22, 0.70, vA.z + n1 * 0.45 + n2 * 0.25 + (akis - 0.5) * 0.7) * (tur == 0 ? 0.18 : tur == 1 ? 0.58 : 0.74); dokR = mix(dokR, mix(${v3('#46322c')}, ${v3('#835c4a')}, clamp(0.5 + cz * 0.7 + n1 * 0.5, 0.0, 1.0)), cur); // cüruf kızılı
+        float cur = smoothstep(0.22, 0.70, vA.z + n1 * 0.45 + n2 * 0.25 + (akis - 0.5) * 0.7) * (tur == 0 ? 0.18 : tur == 1 ? 0.72 : 0.74); dokR = mix(dokR, mix(${v3('#46322c')}, ${v3('#835c4a')}, clamp(0.5 + cz * 0.7 + n1 * 0.5, 0.0, 1.0)), cur); // cüruf kızılı
         dokR *= mix(1.0, mL, mix(0.72, 0.9, yakin)) * (tur == 0 ? 1.0 - 0.25 * kaya : 1.0);
         // buzulun altından çıkan taş örtülü kirli buz: gri buz lekeleri, akışa dik çatlaklar
         float kb = smoothstep(0.42, 0.68, vB.y + n1 * 0.7 + (akis - 0.5) * 0.7) * (1.0 - kaya), kir = smoothstep(0.30, 0.62, akisI * 0.55 + g2.x * 0.45), kc = abs(fract(yd / 6.1 + n1 * 2.6) - 0.5) * 2.0, kcat = (1.0 - smoothstep(0.05, 0.20, kc)) * smoothstep(0.42, 0.62, g2.x * 0.5 + akis * 0.5) * o3;
@@ -182,7 +182,7 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
         kAO = mix(vB.x, 1.0, 0.15); diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.72, 1.0, kAO), kisKarRengi(kp.xz), kKar); kIsl = uHavaIslak * (1.0 - kKar); diffuseColor.rgb *= mix(1.0, 0.70, kIsl);
         // kabartma eğimi (m/m), dünya ekseninde: katman saçakları, kırıklar, oluklar. Piksele sığmayan söner
         { float k = kaya * (1.0 - 0.7 * kKar), d = (1.0 - kaya) * (1.0 - 0.5 * kKar); vec3 a = s1.yzw / vec3(118.0, 12.5, 118.0) * 5.6 * o1 + s2.yzw / vec3(36.0, 3.3, 36.0) * 1.4 * o3 + cq.yzw / vec3(2.7, 31.0, 2.7) * 0.55 * oC;
-          kEg = a * k * ${ornek ? '0.45' : '1.0'} + g2.yzw / 10.7 * o2 * (k * 3.2 + d * 0.8) + g1.yzw / 55.0 * (k * 9.0 + d * 2.5) + vec3(gO.x, 0.0, gO.y) * (tur == 0 ? 7.0 : tur == 1 ? 15.0 : 5.0) * (0.35 * k + d) * ${ornek ? '0.0' : '1.0'}; }`)
+          kEg = a * k * ${ornek ? '0.45' : '1.0'} + g2.yzw / 10.7 * o2 * (k * 4.6 + d * 0.9) + g1.yzw / 55.0 * (k * 9.0 + d * 2.5) + vec3(gO.x, 0.0, gO.y) * (tur == 0 ? 7.0 : tur == 1 ? 15.0 : 5.0) * (0.35 * k + d) * ${ornek ? '0.0' : '1.0'}; }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.55, kIsl), 0.9, kKar);')
         .replace('#include <normal_fragment_maps>', () => `#include <normal_fragment_maps>
         { vec3 e = kEg - dot(kEg, kN0) * kN0; e *= 0.95 / sqrt(1.0 + dot(e, e) * 1.6); vec3 dn = vec3(0.0);
@@ -202,7 +202,7 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
             gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor); }
         #endif`);
     };
-    m.customProgramCacheKey = () => 'agridagi-ucurum-2' + (mobil ? 'm' : '') + (ornek ? 'i' : '') + (uydu ? 'u' : ''); return m;
+    m.customProgramCacheKey = () => 'agridagi-ucurum-3' + (mobil ? 'm' : '') + (ornek ? 'i' : '') + (uydu ? 'u' : ''); return m;
   };
   const ortu = yap(false), kaya = yap(true);
   return { ortu, kaya, U, hazir, birak() { ortu.dispose(); kaya.dispose(); tIz.dispose(); for (const t of Object.values(yedek)) t.dispose(); } }; // fotoğraflar varlik.js'in ortak önbelleğinde: bırakılmaz
@@ -262,7 +262,7 @@ async function kayaYerleri(T, BL, mobil, dilim) {
     const w = dilim(); if (w) await w;
   }
   for (let e = 0; e < (mobil ? 700 : 2400); e++) { const t = r() * (DERE.length - 1.001), i = Math.floor(t), s = t - i, [ax, az] = DERE[i], [bx, bz] = DERE[i + 1], a = r() * 6.283, m = 330 * Math.sqrt(-Math.log(1 - 0.95 * r())) * 0.6, x = ax + (bx - ax) * s + Math.cos(a) * m, z = az + (bz - az) * s + Math.sin(a) * m, H = 0.5 + 1.6 * r() * r() + (r() < 0.05 ? 3 + 5 * r() : 0); ekle(1, U, 0, x, z, H, H * (1 + 0.8 * r())); const w = e % 200 ? null : dilim(); if (w) await w; } // vadi dibinin molozu
-  const Kc = BL[1]; for (let e = 0; e < (mobil ? 160 : 520); e++) { const a = r() * 6.283, d = 42 + 420 * r() * r(), x = KUCUK.x + Math.cos(a) * d, z = KUCUK.z + Math.sin(a) * d, H = 1.6 + 5 * r() * r(); ekle(r() < 0.6 ? 0 : 1, Kc, 1, x, z, H, H * (1.1 + 1.1 * r())); } // Küçük Ağrı'nın tepesindeki kızıl-kahve kaya çıkıntısı
+  const Kc = BL[1]; for (let e = 0; e < (mobil ? 200 : 760); e++) { const a = r() * 6.283, d = 42 + 520 * r() * r(), x = KUCUK.x + Math.cos(a) * d, z = KUCUK.z + Math.sin(a) * d, H = 1.2 + 5.5 * r() * r(); ekle(r() < 0.6 ? 0 : 1, Kc, 1, x, z, H, H * (1.1 + 1.1 * r())); } // Küçük Ağrı'nın tepesindeki kızıl-kahve kaya çıkıntısı
   for (let e = 0; e < (mobil ? 250 : 900); e++) { const a = r() * 6.283, d = 420 + 1500 * r(), x = KUCUK.x + Math.cos(a) * d, z = KUCUK.z + Math.sin(a) * d, k = Math.round((z - Kc.z0) / DZ) * Kc.nx + Math.round((x - Kc.x0) / D), sirt = Kc.kab[k] > 3.5; if (sirt || r() < 0.35) { const H = 0.8 + 3.6 * Math.pow(r(), 3); ekle(sirt && r() < 0.45 ? 0 : 1, Kc, 1, x, z, H, H * (1 + r())); } }
   const Ko = BL[2]; for (const [cx, cz, kr, ag] of KONILER) { for (let e = 0; e < (mobil ? 14 : 46) * (ag ? 1.5 : 0.7); e++) { const a = r() * 6.283, d = ag ? ag * (1 + (r() + r() - 1) * 0.38) : kr * 0.5 * Math.sqrt(r()), H = 0.6 + 3 * Math.pow(r(), 3); ekle(1, Ko, 2, cx + Math.cos(a) * d, cz + Math.sin(a) * d, H, H * (1 + 0.7 * r())); } const w = dilim(); if (w) await w; } // koni ağzının taşları
   return L;
