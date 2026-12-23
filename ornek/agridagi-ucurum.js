@@ -163,7 +163,8 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
         vec2 gO = vec2(texture(tIz, iu + vec3(${f1(1 / M)}, 0.0, 0.0)).g - texture(tIz, iu - vec3(${f1(1 / M)}, 0.0, 0.0)).g, texture(tIz, iu + vec3(0.0, ${f1(1 / M)}, 0.0)).g - texture(tIz, iu - vec3(0.0, ${f1(1 / M)}, 0.0)).g) / (2.0 * em);
         float sk = yd + vE.x + n1 * 9.0; vec4 s1 = kD(vec3(kp.x / 118.0, sk / 12.5, kp.z / 118.0) + 90.0), s2 = kD(vec3(kp.x / 36.0, sk / 3.3, kp.z / 36.0) + 20.0); float inceG = n2 * 0.55 + (s2.x - 0.5) * 0.6 * o3; // ince gürültü: kar ve buz kıyısı
         float ara = vA.x + (n1 * 0.9 + n2 * 0.35 + (akis - 0.5) * 0.6) * 4.0 * vA.x * (1.0 - vA.x); ${ornek ? 'float kaya = 1.0;' : `{ float kn = smoothstep(0.06, 0.30, vA.w), en = mix(0.22, 0.02, kn); diffuseColor.a = smoothstep(0.40 - en, 0.40 + en, ara + inceG * 1.1 * kn); } if (diffuseColor.a < 0.02) discard;
-        float kaya = smoothstep(0.40, 0.58, vA.y + n1 * 0.42 + n2 * 0.34 - (akis - 0.5) * 0.9 * (1.0 - vA.y)) * mix(1.0, smoothstep(0.84, 0.68, kN0.y + n2 * 0.22), 0.8);`}
+        float kaya = smoothstep(0.40, 0.58, vA.y + n1 * 0.42 + n2 * 0.34 - (akis - 0.5) * 0.9 * (1.0 - vA.y)) * mix(1.0, smoothstep(0.84, 0.68, kN0.y + n2 * 0.22), 0.8);
+        { float yer = 1.0 - smoothstep(0.03, 0.55, vBl.y + n2 * 0.12); diffuseColor.a *= 1.0 - yer * (1.0 - smoothstep(0.35, 0.75, kaya)); if (diffuseColor.a < 0.02) discard; } // oyuncunun yakınında (~65 m) döküntü zemini arazinin kendi taşlı yüzeyine bırakılır; kaya duvar kalır`}
         // lav katmanları: kot dışa eğimli (vE.x); kalın katman tKat'tan, ince bantlar gürültüden
         vec4 kat = texture2D(tKat, vec2((sk - ${f1(S0)}) / ${f1(S_BOY)}, 0.5)); if (tur > 0) kat = vec4(0.45, 0.0, 0.0, 0.0);
         float dikK = smoothstep(0.86, 0.66, kN0.y), ton = clamp(0.5 + (kat.r - 0.5) * 0.75 + (s1.x - 0.5) * 1.0 * o1 + (s2.x - 0.5) * 0.6 * o3, 0.0, 1.0);
@@ -223,7 +224,7 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
             gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor); }
         #endif`);
     };
-    m.customProgramCacheKey = () => 'agridagi-ucurum-12' + (mobil ? 'm' : '') + (ornek ? 'i' : '') + (uydu ? 'u' : ''); return m;
+    m.customProgramCacheKey = () => 'agridagi-ucurum-13' + (mobil ? 'm' : '') + (ornek ? 'i' : '') + (uydu ? 'u' : ''); return m;
   };
   const ortu = yap(false), kaya = yap(true);
   return { ortu, kaya, U, hazir, birak() { ortu.dispose(); kaya.dispose(); tIz.dispose(); for (const t of Object.values(yedek)) t.dispose(); } }; // fotoğraflar varlik.js'in ortak önbelleğinde: bırakılmaz

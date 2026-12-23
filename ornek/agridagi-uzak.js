@@ -3,6 +3,7 @@
 //   tUaR: veri/agridagi-renk.jpg (Sentinel-2, 22 m) · tUaN: 45 m yükseltiden kurulur: RG kabartma normali (eğim NORMAL_K kat), B sırt (açık) / vadi (koyu), A yazın kalan kar
 // Kutu kenarında ve şantiye (KAZI) çevresinde eski köşe rengine yumuşak geçilir: çevredeki araziyle dikiş görünmez.
 import * as THREE from './lib/three.module.js';
+import { HARITA_SINIR } from './stiller/ortak.js';
 import { AGRIDAGI as ZIRVE, AGRIDAGI_KUTU as K, KAZI, KAR_SINIRI, KORU, MEVSIM_KAR, smo, gurultu } from './agridagi-yer.js';
 
 // Yakın arazi (agridagi-arazi.js) aynı oranları kullanır: burada bir sayı değişirse orada da değişmeli (yaklaşınca renk sıçramasın)
@@ -40,6 +41,7 @@ export function kayakKari(yuk) {
 // 200 m'lik genel arazi ağı (arazi_uzak) dağın altında yalnız 30 m alçak: dik yamaçta ve vadide üste çıkıp eski renkli çizgiler bırakıyordu.
 // Kutunun içindeki köşeleri, çevresindeki 200 m'nin en alçak yerinin altına iner (kenardaki sıra olduğu gibi kalır, açıklık olmaz).
 export function genelAraziyiIndir(sahne, u, h) {
+  HARITA_SINIR.value.set(u.x0, u.z0, u.x0 + (u.nx - 1) * u.dx, u.z0 + (u.nz - 1) * u.dz); // verinin bittiği ufuk puslanır (stiller/ortak.js)
   const uygun = (o) => { const P = o.isMesh && o.geometry?.attributes?.position; return !!P && P.count === u.nx * u.nz && Math.abs(P.getX(0) - u.x0) < 1 && Math.abs(P.getZ(0) - u.z0) < 1 && P.array?.length; };
   const ag = sahne.children.find(uygun); if (!ag) return false; const P = ag.geometry.attributes.position, A = P.array, ri = Math.ceil(u.dx / K.dx), rj = Math.ceil(u.dz / K.dz);
   for (let j = Math.ceil((K.z0 + u.dz - u.z0) / u.dz); u.z0 + j * u.dz <= K.z1 - u.dz; j++) for (let i = Math.ceil((K.x0 + u.dx - u.x0) / u.dx); u.x0 + i * u.dx <= K.x1 - u.dx; i++) {
