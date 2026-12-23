@@ -82,6 +82,11 @@ const patikalar = [
   { ad: 'Krater dibine iniş', gen: 1.2, n: patika(seyir, dip, { sinir: 0.4, serbest: 0.85, donus: 3, pay: 420 }) },
   { ad: 'Göl kıyısı patikası', gen: 1.2, n: patika([YOL_UCU.x, YOL_UCU.z], golKiyi, { sinir: 0.3, yasak: (x, z) => golUz(x, z) < 3 }) },
 ];
+// göl patikası: OSM çokgeninden çizilen suyun kıyısına (tendurek-gol.js kiyi alanı; + su içi) kadar uzar, son nokta sudan 2,5 m
+{ const { registerHooks } = await import('node:module'); registerHooks({ resolve: (a, b, c) => (a === 'three' ? { url: new URL('../ornek/lib/three.module.js', import.meta.url).href, shortCircuit: true } : a.startsWith('three/addons/') ? { url: new URL('../ornek/lib/jsm/' + a.slice(13), import.meta.url).href, shortCircuit: true } : c(a, b)) }); globalThis.document ??= { createElementNS: () => ({ addEventListener() {}, removeEventListener() {} }) };
+  const { golAlani } = await import('../ornek/tendurek-gol.js'), [A, B] = [12, 6].map((N) => golAlani(y40, N)), kiyi = (x, z) => Math.max(A.kiyi(x, z), B.kiyi(x, z)), n = patikalar[3].n, son = n.at(-1), [ux, uz] = [GOL.x - son[0], GOL.z - son[1]].map((v) => v / Math.hypot(GOL.x - son[0], GOL.z - son[1])); // B: telefonun kaba ızgarası
+  let s = 0; while (s < 60 && kiyi(son[0] + ux * s, son[1] + uz * s) < -2.5) s += 0.1; const m = Math.max(1, Math.round(s / 6)); for (let k = 1; k <= m; k++) n.push([+(son[0] + (ux * s * k) / m).toFixed(1), +(son[1] + (uz * s * k) / m).toFixed(1)]);
+  console.log(`göl patikası ${s.toFixed(1)} m uzadı, sudan ${(-A.kiyi(...n.at(-1))).toFixed(1)} m (telefonda ${(-B.kiyi(...n.at(-1))).toFixed(1)}); en yakın ${(-Math.max(...n.map((p) => kiyi(...p)))).toFixed(1)} m`); golKiyi = [...n.at(-1)]; }
 const cikti = { not: 'Araç yolu ve patikalar oyuna eklenen TEMSİLÎ hatlardır, gerçekte var oldukları iddia edilmez; gerçek olan yalnız göle çıkan OSM toprak yoludur (koyler.json). Üretici: araclar/tendurek-yol.mjs',
   yollar: [{ ad: 'Tendürek krater yolu', tur: 'toprak', gen: 4, n: arac }], patikalar,
   duraklar: { park: { x: park[0], z: park[1], yon: yonu(...park, ...seyir), r: 12 }, seyir: { x: seyir[0], z: seyir[1], yon: yonu(...seyir, ...dip) }, zirve: { x: zirve[0], z: zirve[1], yon: yonu(...zirve, ...dip) }, dip: { x: dip[0], z: dip[1], yon: yonu(...dip, ...seyir) }, golKiyi: { x: golKiyi[0], z: golKiyi[1], yon: yonu(...golKiyi, GOL.x, GOL.z) } } };
