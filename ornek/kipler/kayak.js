@@ -4,74 +4,46 @@
 import * as THREE from '../lib/three.module.js';
 import { AYAR } from '../sahne.js';
 import { KAR_SINIR_Y } from '../dag.js';
+import { Parca } from '../gezi-parca.js';
+import { kayakciKur } from '../gezi-surucu.js';
 
 const KAMERALAR = [
   { geri: 6.0, yuk: 2.5, bakYuk: 1.35 },
   { geri: 10.5, yuk: 4.2, bakYuk: 1.45 },
 ];
 
-function mat(renk) {
-  return AYAR.malzeme?.('araba', { color: renk }, THREE) ?? new THREE.MeshLambertMaterial({ color: renk });
+// Kayak takımı: beli ince, burnu kalkık kayaklar, bağlama, kayak botları ve batonlar. Kayak başına 1, baton başına 1 çizim (toplam 4).
+//   batonlar elde tutulduğu yerden (tutamak) döner; yerini ve yönünü gezi-surucu.js'teki kayakçı duruşu verir
+export function kayakTakimiOlustur() {
+  const grup = new THREE.Group(); grup.name = 'kayak_takimi'; grup.rotation.order = 'YXZ';
+  const M = AYAR.mobil ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.05 });
+  const smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const ag = (P, ad) => { const g = P.geometri(); g.deleteAttribute('uv'); const m = new THREE.Mesh(g, M); m.name = ad; m.castShadow = true; return m; }, sg = AYAR.mobil ? 7 : 12;
+  const kayaklar = [1, -1].map((s) => {
+    const P = new Parca(), n = AYAR.mobil ? 14 : 26, KIRMIZI = '#c1261b', BEYAZ = '#f3f3f0', LACI = '#17294a';
+    const kes = (t) => { const z = -0.8 + 1.8 * t, w = (0.037 + 0.017 * smo(0.35, 0.86, t) + 0.01 * smo(0.35, 0.0, t)) * Math.sqrt(Math.max(0.02, 1 - Math.pow(Math.max(0, (t - 0.9) / 0.1), 2))) * Math.sqrt(Math.max(0.3, 1 - Math.pow(Math.max(0, (0.04 - t) / 0.05), 2))), y = 0.14 * Math.pow(Math.max(0, (z - 0.72) / 0.28), 1.8) + 0.018 * Math.pow(Math.max(0, (-0.7 - z) / 0.1), 2), h = 0.011 + 0.013 * Math.sin(Math.PI * Math.min(1, t * 1.06)); return [z, w, y, h]; };
+    const yuz = (f, renk, ters) => P.yuzey(n, 2, (i, j, u) => { const t = i / (n - 1), [z, w, y, h] = kes(t); return { p: f(z, w, y, h, u), c: renk(t) }; }, { ters }), ust = (t) => (t > 0.93 ? LACI : t > 0.8 ? KIRMIZI : t > 0.74 ? BEYAZ : t > 0.7 ? LACI : t > 0.3 ? KIRMIZI : t > 0.25 ? BEYAZ : LACI);
+    yuz((z, w, y, h, u) => [(u * 2 - 1) * w, y + h, z], ust, true); yuz((z, w, y, h, u) => [(u * 2 - 1) * w, y, z], () => '#1a1c20', false); for (const k of [1, -1]) yuz((z, w, y, h, u) => [k * w, y + h * u, z], () => '#b9bfc6', k < 0);
+    // bağlama ve bot
+    P.kutu(0, 0.036, 0.0, 0.07, 0.022, 0.46, '#22252a', 7, { pah: 0.006 }); P.kutu(0, 0.066, 0.2, 0.074, 0.05, 0.085, '#c1261b', 7, { pah: 0.014 }); P.kutu(0, 0.075, -0.2, 0.068, 0.07, 0.1, '#23262b', 7, { pah: 0.014 }); P.kutu(0, 0.125, -0.235, 0.034, 0.028, 0.1, '#c1261b', 7, { rx: 0.35, pah: 0.008 });
+    P.kutu(0, 0.058, 0.0, 0.074, 0.028, 0.33, '#17181b', 7, { pah: 0.008 }); P.yuzey(AYAR.mobil ? 6 : 10, sg + 1, (i, j, u, v) => { const a = -u * Math.PI * 2, z0 = 0.195 - 0.365 * v, w = 0.058 * Math.pow(Math.sin(Math.PI * (0.07 + 0.86 * v)), 0.35), h = 0.075 + 0.05 * smo(0.12, 0.62, v); return { p: [Math.cos(a) * w, 0.07 + h * 0.5 + Math.sin(a) * h * 0.62, z0], c: v < 0.16 ? '#23262b' : '#eceae4' }; }, { kapali: true });
+    P.boru([[0, 0.12, -0.05], [0, 0.19, -0.022], [0, 0.28, 0.02], [0, 0.375, 0.066]], (t) => 0.075 + 0.011 * t, '#eceae4', { seg: sg, bas: [1, 1.16], ust: [0, 0, 1], renkF: (t) => (t > 0.9 ? '#23262b' : t > 0.3 ? '#eceae4' : '#c1261b') }); for (const [y, z] of [[0.24, 0.075], [0.31, 0.108], [0.145, 0.09], [0.13, 0.135]]) P.kutu(s * 0.052, y, z - 0.03, 0.03, 0.014, 0.07, '#9aa0a6', 7, { pah: 0.004, ry: s * 0.5 });
+    const m = ag(P, 'kayak'); m.position.set(s * 0.135, 0, 0); grup.add(m); return m;
+  });
+  const bg = (() => { const P = new Parca(); P.boru([[0, 0.065, 0], [0, -0.075, 0]], (t) => 0.0165 + 0.004 * Math.sin(t * 9), '#1b1d21', { seg: sg }); P.kure(0, 0.07, 0, 0.021, '#c1261b', { seg: sg }); P.boru([[0, -0.075, 0], [0, -0.55, 0], [0, -1.08, 0]], (t) => 0.0092 - 0.003 * t, '#d9dde1', { seg: 7, renkF: (t) => (t < 0.3 ? '#c1261b' : '#d9dde1') }); P.boru([[0, -1.0, 0], [0, -1.012, 0]], 0.046, '#1b1d21', { seg: sg }); P.boru(Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return [0.012 + Math.cos(a) * 0.03, 0.02 + Math.sin(a) * 0.06, -0.03]; }), 0.005, '#1b1d21', { seg: 4 }); const g = P.geometri(); g.deleteAttribute('uv'); return g; })();
+  const batonlar = [1, -1].map((s) => { const m = new THREE.Mesh(bg, M); m.name = 'baton'; m.castShadow = true; m.position.set(s * 0.37, 0.93, 0.36); m.rotation.x = 0.55; grup.add(m); return m; });
+  return { grup, kayaklar, batonlar };
 }
 
-// Kayak takımı + batonlar (hafif köşe renkli MeshLambertMaterial + birleştirilmiş parçalar → mobilde 0 gölgelendirici takılması!)
-export function kayakTakimiOlustur() {
-  const grup = new THREE.Group();
-  grup.name = 'kayak_takimi';
-
-  const M = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const birlestir = (parcalar) => {
-    const P = [], N = [], C = [];
-    for (const [geo, hex, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0] of parcalar) {
-      const g = geo.index ? geo.toNonIndexed() : geo;
-      g.applyMatrix4(new THREE.Matrix4().compose(
-        new THREE.Vector3(x, y, z),
-        new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
-        new THREE.Vector3(1, 1, 1),
-      ));
-      if (!g.attributes.normal) g.computeVertexNormals();
-      const pos = g.attributes.position, nor = g.attributes.normal, col = new THREE.Color(hex);
-      for (let i = 0; i < pos.count; i++) {
-        P.push(pos.getX(i), pos.getY(i), pos.getZ(i));
-        N.push(nor.getX(i), nor.getY(i), nor.getZ(i));
-        C.push(col.r, col.g, col.b);
-      }
-      if (g !== geo) g.dispose();
-      geo.dispose();
-    }
-    const bg = new THREE.BufferGeometry();
-    bg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    bg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-    bg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-    bg.computeBoundingSphere();
-    return bg;
-  };
-
-  const kayaklar = [];
-  for (const x of [-0.16, 0.16]) {
-    const k = new THREE.Mesh(birlestir([
-      [new THREE.BoxGeometry(0.11, 0.03, 1.72), '#c83226', 0, 0, 0],
-      [new THREE.BoxGeometry(0.105, 0.028, 0.26), '#c83226', 0, 0.05, 0.94, -0.45],
-      [new THREE.BoxGeometry(0.11, 0.06, 0.28), '#1d2025', 0, 0.04, -0.02],
-    ]), M);
-    k.position.set(x, 0.03, 0);
-    k.castShadow = true;
-    grup.add(k);
-    kayaklar.push(k);
-  }
-
-  // İki kayak batonu tek Mesh'te
-  const batonParca = [];
-  for (const x of [-0.32, 0.32]) {
-    const rz = x > 0 ? -0.10 : 0.10;
-    batonParca.push(
-      [new THREE.CylinderGeometry(0.013, 0.011, 1.22, 5), '#d6dbe0', x, 0.54, -0.19, 0.58, 0, rz],
-      [new THREE.CylinderGeometry(0.055, 0.055, 0.015, 7), '#2a2e35', x + (x > 0 ? 0.06 : -0.06), 0.12, -0.46, 0.58, 0, rz],
-    );
-  }
-  grup.add(new THREE.Mesh(birlestir(batonParca), M));
-
-  return { grup, kayaklar };
+// Karda kalan kayak izi: iki ince oluk; halka tampon, tek çizim. Kenara basınca ve frende genişler.
+export function kayakIziOlustur(adet = AYAR.mobil ? 220 : 520) {
+  const P = new Float32Array(adet * 12), N = new Float32Array(adet * 12), C = new Float32Array(adet * 16), I = new Uint16Array(adet * 6); for (let i = 0; i < adet; i++) { I.set([0, 2, 1, 1, 2, 3].map((k) => i * 4 + k), i * 6); for (let k = 0; k < 4; k++) N[i * 12 + k * 3 + 1] = 1; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 4).setUsage(THREE.DynamicDrawUsage)); g.setIndex(new THREE.BufferAttribute(I, 1));
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 })); m.name = 'kayak_izi'; m.frustumCulled = false; m.renderOrder = 2; m.receiveShadow = true;
+  let bas = 0; const son = [null, null];
+  return { mesh: m, kes() { son[0] = son[1] = null; }, sifirla() { P.fill(0); C.fill(0); g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true; son[0] = son[1] = null; },
+    // i: kayak (0/1); (x, z): kayağın altı; (nx, nz): yana birim yön; en: iz eni (m); koyu: 0..1
+    ekle(i, x, z, nx, nz, en, koyu, y) { const e = en / 2, a = [x - nx * e, 0, z - nz * e], b = [x + nx * e, 0, z + nz * e]; a[1] = y(a[0], a[2]) + 0.035; b[1] = y(b[0], b[2]) + 0.035; const o = son[i]; if (o && Math.hypot(x - o.x, z - o.z) < 0.55) return; if (o && Math.hypot(x - o.x, z - o.z) < 4) { const k = bas * 12, c = bas * 16; P.set([...o.a, ...o.b, ...a, ...b], k); for (let q = 0; q < 4; q++) C.set([0.66, 0.76, 0.89, q < 2 ? o.k : koyu], c + q * 4); bas = (bas + 1) % adet; g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true; } son[i] = { x, z, a, b, k: koyu }; } };
 }
 
 // Arkadan savrulan kar tozu parçacıkları (Points, hafif sabit havuz; başlangıçta ön-ısınmalı → ilk kayakta 2 sn donma olmaz!)
@@ -145,6 +117,8 @@ export function kayakKipiKur(ctx) {
   const takim = kayakTakimiOlustur();
   takim.grup.visible = false;
   sahne.add(takim.grup);
+  const kayakci = kayakciKur(takim), iz = kayakIziOlustur();
+  sahne.add(iz.mesh);
 
   const toz = karTozuOlustur(140);
   sahne.add(toz.points);
@@ -197,7 +171,7 @@ export function kayakKipiKur(ctx) {
       vy = 0; havada = false; yatis = 0;
       kamYon = yon; kamEgim = 0.24; ilkKare = true;
       takim.grup.visible = true;
-      toz.sifirla();
+      toz.sifirla(); iz.kes();
 
       const kar = c.yaya?.karakter;
       if (kar) kar.grup.visible = true;
@@ -209,8 +183,8 @@ export function kayakKipiKur(ctx) {
     },
 
     cik(c) {
-      takim.grup.visible = false;
-      toz.sifirla();
+      takim.grup.visible = false; kayakci.gizle();
+      toz.sifirla(); iz.kes();
       c.ses.kaymaGuncelle(0);
       const kar = c.yaya?.karakter;
       if (kar) { kar.grup.visible = false; kar.grup.rotation.set(0, yon, 0); }
@@ -236,6 +210,7 @@ export function kayakKipiKur(ctx) {
 
       // Kar sapanı açısı (S basılıyken kayak burunları içeri kapanır)
       const sapanAci = fren ? 0.26 : 0;
+      for (const [i, s] of [[0, 1], [1, -1]]) takim.kayaklar[i].position.x += (s * (fren ? 0.27 : egil && hiz > 5 ? 0.115 : 0.135) - takim.kayaklar[i].position.x) * Math.min(1, dt * 7); // frende açık, çömelince bitişik
       takim.kayaklar[0].rotation.y += (-sapanAci - takim.kayaklar[0].rotation.y) * Math.min(1, dt * 10);
       takim.kayaklar[1].rotation.y += (sapanAci - takim.kayaklar[1].rotation.y) * Math.min(1, dt * 10);
 
@@ -295,8 +270,10 @@ export function kayakKipiKur(ctx) {
       // Yamaç eğimine göre kayakların öne/arkaya açısı
       const ileriEgim = Math.atan2(c.zemin.y(x + fx * 1.2, z + fz * 1.2) - c.zemin.y(x - fx * 1.2, z - fz * 1.2), 2.4);
 
+      const yanEgim = Math.atan2(yuzey(c, x + rx * 0.7, z + rz * 0.7) - yuzey(c, x - rx * 0.7, z - rz * 0.7), 1.4);
       takim.grup.position.set(x, y, z);
-      takim.grup.rotation.set(-ileriEgim, yon, -yatis * 0.7);
+      takim.grup.rotation.set(-ileriEgim, yon, (havada ? 0 : yanEgim * 0.85) - yatis * 0.9);
+      const glb = kayakci.poz(dt, { yatis, comel: egil, fren, havada, hiz: Math.hypot(vx, vz) });
 
       const kar = c.yaya?.karakter;
       if (kar) {
@@ -304,6 +281,7 @@ export function kayakKipiKur(ctx) {
         // Kayakçı öne eğilmiş, dönüşte yana yatmış duruş
         kar.grup.rotation.set(0.15 - ileriEgim * 0.5, yon, -yatis);
         kar.animasyon(dt, { hiz: 0, havada });
+        kar.grup.visible = !glb;
       }
 
       // Kar tozu parçacıkları ve kar kayma sesi
@@ -317,6 +295,7 @@ export function kayakKipiKur(ctx) {
         c.ses.kaymaGuncelle(0);
       }
       toz.guncelle(dt);
+      if (karda && !havada && guncelHiz > 0.4) { const sr = Math.abs(don) * 0.05 + (fren ? 0.16 : 0); for (const i of [0, 1]) { const k = takim.kayaklar[i].position.x; iz.ekle(i, x + rx * k - fx * 0.5, z + rz * k - fz * 0.5, rx, rz, 0.1 + sr, 0.5 + 0.25 * Math.abs(don), (a, b) => yuzey(c, a, b)); } } else iz.kes();
 
       if (!g.fare.surukle) {
         let fark = yon - kamYon;

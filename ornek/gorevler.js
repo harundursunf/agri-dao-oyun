@@ -9,6 +9,7 @@
 import * as THREE from './lib/three.module.js';
 import { karakterOlustur } from './karakter.js';
 import { DAG_NOKTALAR } from './dag.js';
+import { slalomKapisi } from './dag-yerleri.js';
 import { BALON_ALANI } from './balon.js';
 
 const TAKSI_DURAKLAR = [
@@ -35,25 +36,6 @@ export const GOREV_LISTE = [
   { id: 'balonTur',   ad: 'Balon Turist Turu',      odul: 420, basarim: 'balon-kaptani',    ozet: 'Sepete 2 turist al, +140 m yüksel, 25 sn manzara göster ve in.' },
   { id: 'zirveGorev', ad: 'Ağrı Dağı Zirve Görevi', odul: 650, basarim: 'zirve-ustasi',     ozet: 'Eli → 1. Kamp → 2. Kamp → 5.137 m Zirve (süre + nefes yönetimi).' },
 ];
-
-function slalomKapisi(renk, no) {
-  const g = new THREE.Group();
-  const direkM = new THREE.MeshLambertMaterial({ color: renk });
-  const bayrakM = new THREE.MeshLambertMaterial({ color: renk, side: THREE.DoubleSide });
-  const direkG = new THREE.CylinderGeometry(0.06, 0.07, 2.7, 6);
-  const bayrakG = new THREE.PlaneGeometry(0.9, 0.55);
-  for (const s of [-1, 1]) {
-    const d = new THREE.Mesh(direkG, direkM);
-    d.position.set(s * 3.8, 1.35, 0);
-    const b = new THREE.Mesh(bayrakG, bayrakM);
-    b.position.set(s * 3.35, 2.35, 0);
-    g.add(d, b);
-  }
-  g.userData.no = no;
-  g.userData.direkM = direkM;
-  g.userData.bayrakM = bayrakM;
-  return g;
-}
 
 export function gorevYoneticisiKur(ctx, {
   isler,

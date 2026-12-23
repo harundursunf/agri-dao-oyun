@@ -1510,7 +1510,7 @@ async function basla() {
       santiyeKip?.guncelleArkaPlan(dt, k.x, k.z);
       if (ctx.kip.aktifAd === 'arac') santiyeKip?.arabaCarpismaCoz?.(surus);
       dogalYerler?.guncelle(k.x, k.z);
-      if (d.gruplar.dag?.visible) d.gruplar.dag.userData.guncelle?.(dt);
+      if (d.gruplar.dag?.visible) d.gruplar.dag.userData.guncelle?.(dt, kamera);
     }
     it = isOlc('kalabalik', it); // yaya, trafik, kır trafiği, gündelik hayat, şantiye arka planı, doğal yerler, dağ
     oyunUi.guncelle(dt, k);
