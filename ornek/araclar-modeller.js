@@ -20,6 +20,7 @@ import { sportifOlustur, SPORTIF_SURUS } from './arac-sportif.js';
 import { suvOlustur, SUV_SURUS } from './arac-suv.js';
 import { makamOlustur, MAKAM_SURUS } from './arac-makam.js';
 import { pikapOlustur, PIKAP_SURUS } from './arac-pikap.js';
+import { stationOlustur, STATION_SURUS } from './arac-station.js';
 import { motorOlustur, MOTOR_SURUS } from './arac-motor.js';
 import { enduroOlustur, ENDURO_SURUS } from './arac-enduro.js';
 import { hiperOlustur, HIPER_SURUS } from './arac-hiper.js';
@@ -211,6 +212,15 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#a5441b',
     varsayilanPlaka: '04 PK 004',
     surusAyar: { ...PIKAP_SURUS },
+  },
+  {
+    tur: 'station',
+    ad: 'Emektar Station',
+    etiket: 'Emektar',
+    aciklama: 'Eski usul, köşeli köy station\'ı: krom tamponlar ve ızgara, krom çerçeveli dikdörtgen farlar, sac jantlar, port bagaj, upuzun bagaj. İçeride ibreli gösterge, düz vites, kahverengi dokuma koltuklar. Yavaş ama kaldırımda bile sarsmaz. 104 km/sa.',
+    varsayilanRenk: '#3d8a86',
+    varsayilanPlaka: '04 ES 086',
+    surusAyar: { ...STATION_SURUS },
   },
   {
     tur: 'kesif',
@@ -2240,6 +2250,7 @@ const KURUCULAR = {
   suv: (b, s) => suvOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   makam: (b, s) => makamOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   pikap: (b, s) => pikapOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  station: (b, s) => stationOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   // 4x4 garajda (vitrin) ve arazi kipinde aynı model; sürüşü kasaba arabası değil arazi kipi yapar (ornek.js)
   kesif: (b, s = {}) => {
     const sec = { mobil: !!s?.mobil, renk: s?.renk ?? b.varsayilanRenk, plaka: s?.plaka ?? b.varsayilanPlaka, plakaMalzemesi };
