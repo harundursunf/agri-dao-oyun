@@ -41,6 +41,24 @@
     "kaynak": "T.C. Kültür ve Turizm Bakanlığı Ağrı İl Kültür ve Turizm Müdürlüğü",
     "adres": "https://agri.ktb.gov.tr"
   },
+  "agridagiKucuk": {
+    "baslik": "Küçük Ağrı",
+    "metin": "Büyük Ağrı'nın güneydoğusunda yükselen ikinci volkan konisidir. Yüksekliği 3.896 metredir. İki dağın arasında Serdarbulak Geçidi yer alır. Doruğunda, içindeki gölet yazın kuruyan bir krater vardır.",
+    "kaynak": "Serhat Kalkınma Ajansı, Ağrı Turizm Keşif Rehberi (2012) · H. Doğanay, Ağrı Dağı ve Turistik Önemi",
+    "adres": "https://www.serka.gov.tr/assets/upload/dosyalar/agri-turizm-kesif-rehberi.pdf"
+  },
+  "agridagiBuzul": {
+    "baslik": "Ağrı Dağı Buzulu",
+    "metin": "Büyük Ağrı'nın doruğunu bir takke buzulu örter. Uydu görüntülerine göre buzul alanı 1977'de 9,3 km² iken 46 yılda 4,9 km²'ye indi. Taş ve moloz altında kalan dört buzul da sayılınca bugünkü alan 8,11 km² olarak veriliyor.",
+    "kaynak": "C. Kaya ve A. Karataş, Türk Coğrafya Dergisi, sayı 87 (2025)",
+    "adres": "https://dergipark.org.tr/tr/pub/tcd/article/1585308"
+  },
+  "agridagiAhura": {
+    "baslik": "Ahura Vadisi (Cehennem Deresi)",
+    "metin": "Büyük Ağrı'nın kuzeydoğu yüzündeki derin vadidir. 2 Temmuz 1840'taki depremin ardından dağdan kopan kütle, vadideki Ahura köyünü neredeyse bütünüyle yok etti. Köy kısa süre sonra yeniden kuruldu; bugünkü adı Yenidoğan'dır.",
+    "kaynak": "A. Yulu, Doğu Coğrafya Dergisi 29 (52), 2024 · DHA (14 Eylül 2026)",
+    "adres": "https://dergipark.org.tr/tr/pub/ataunidcd/article/1561945"
+  },
   "nuh": {
     "baslik": "Durupınar Oluşumu (Nuh'un Gemisi İzi)",
     "metin": "Telçeker ve Üzengili köyleri arasında yer alan, yaklaşık 160 metre uzunluğunda gemi silüetini andıran doğal jeolojik oluşumdur. 1959 yılında Harita Yüzbaşı İlhan Durupınar tarafından hava fotoğrafları incelenirken fark edilmiş olup yörenin en çok ziyaret edilen noktalarındandır.",

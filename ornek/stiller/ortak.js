@@ -42,6 +42,12 @@ export const KAR_FOTO = (globalThis.__agridaKarFoto ??= {
   var: { value: 0 },
 });
 
+// Arazi verisinin bittiği yer (x0, z0, x1, z1): dağın tepesinden bakınca ova bıçakla kesilmiş gibi bitmesin, puslanıp ufka karışsın.
+// agridagi-uzak.js yazar; yazılmamışsa etkisi yok. Kuzey ve doğuda 12 km, batı ve güneyde (Tendürek yakın) 3,5 km; yalnız kameradan alçak ve uzak yerde.
+export const HARITA_SINIR = (globalThis.__agridaHaritaSinir ??= { value: new THREE.Vector4(-1e6, -1e6, 1e6, 1e6) });
+// sis renginden ufuktaki gök rengine çarpan: açık günde gök sisten aydınlık, kapalı havada ve gece aynı (agridagi-hava.js yazar)
+export const HARITA_UFUK = (globalThis.__agridaHaritaUfuk ??= { value: new THREE.Vector3(1, 1, 1) });
+
 // yolYeni: yol-malzeme.js gölgelendiricisi ekleniyor; yol niteliği taşıyan ağlarda (vYolTur ≥ 1) eski ıslaklık kodu çalışmaz
 // karFoto: karı fotoğraf dokusuyla çiz (KAR_FOTO); varsayılan yalnız arazi. karNormal: kar dokusunun normali (telefonda kapalı)
 export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null, kaya = false, havaTur = 'genel', yolYeni = false, karFoto = havaTur === 'arazi' } = {}) {
@@ -60,6 +66,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
     s.uniforms.uHavaIslak = HAVA_U.islaklik;
     s.uniforms.uHavaKar = HAVA_U.kar;
     s.uniforms.uHavaZaman = HAVA_U.zaman;
+    if (havaTur === 'arazi') { s.uniforms.uHaritaSinir = HARITA_SINIR; s.uniforms.uHaritaUfuk = HARITA_UFUK; }
     if (karFoto) { s.uniforms.tKarFoto = KAR_FOTO.renk; s.uniforms.uKarFotoVar = KAR_FOTO.var; }
     if (karNormal) s.uniforms.tKarFotoN = KAR_FOTO.normal;
     if (cayir) Object.assign(s.uniforms, SEHIR_U); // kasaba içi zemin (sehir-zemin.js)
@@ -79,6 +86,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         varying vec3 vDkN;
         uniform float uHavaIslak;
         uniform float uHavaKar;
+        ${havaTur === 'arazi' ? 'uniform vec4 uHaritaSinir; uniform vec3 uHaritaUfuk;' : ''}
         uniform float uHavaZaman;
         ${cayir ? SEHIR_GLSL : ''}
         ${cayir ? 'uniform sampler2D tCayir; uniform float uCayir;\n' + GERCEK_GLSL : ''}
@@ -200,7 +208,9 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           #else
             float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
           #endif
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+          float dkKy = min(min((vDk.x - uHaritaSinir.x) / 3500.0, (uHaritaSinir.z - vDk.x) / 12000.0), min((vDk.z - uHaritaSinir.y) / 12000.0, (uHaritaSinir.w - vDk.z) / 3500.0)); // verinin kenarı: 0, içeride 1
+          float dkUf = (1.0 - smoothstep(0.03, 1.0, dkKy)) * smoothstep(5000.0, 12000.0, vFogDepth) * (1.0 - smoothstep(-500.0, 0.0, vDk.y - cameraPosition.y));
+          gl_FragColor.rgb = mix(mix(gl_FragColor.rgb, fogColor, fogFactor), min(fogColor * uHaritaUfuk, vec3(1.0)), dkUf);
         }
         #endif`);
     if (karNormal) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -220,7 +230,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         if (dkTumsekK > 0.001) normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
     };
   }
-  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's2' : '') + (cayir ? 'ot4' : '');
+  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's4' : '') + (cayir ? 'ot4' : '');
   return m;
 }
 
