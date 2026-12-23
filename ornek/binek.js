@@ -188,7 +188,7 @@ export function binekOlustur(tur = 'at', renkHex = null, { yuklu = false, desen 
     yukAyarla(acik) { yukAcik = !!acik; if (yukMesh) yukMesh.visible = yukAcik; },
     kemikler: () => K,
     animasyon(dt, { hiz = 0, adimCb = null, mesafe = 0, otlan = true } = {}) {
-      if (mesafe > 80 || !K) return; katmanSec(mesafe); zam += dt;
+      if (!K) return; katmanSec(mesafe); if (mesafe > 80) return; zam += dt; // uzaktaki de en hafif katmana geçer
       const v = Math.abs(hiz) / olcek, hedef = v > 0.16 ? 1 : 0; yavas += (hedef - yavas) * Math.min(1, dt * 6); if (yavas < 0.004) yavas = 0;
       if (hedef) { yurAd = v > 7.6 ? 'dortnala' : v > 3.2 ? 'tiris' : 'yuru'; }
       const Y = YURUYUS[yurAd]; gec += ((yurAd === 'dortnala' ? 1 : 0) - gec) * Math.min(1, dt * 4);
