@@ -224,27 +224,27 @@ function blokYap(Q, T, cok, o) {
 }
 // Seraklar: kenar boyunca (s) ve aşağı (t) irili ufaklı hücreler; hücreler arası yarık, aşağı indikçe devrik ve seyrek, aralarında kopmuş buz parçası
 export async function serakKur(Q, T, kenarlar, acik) {
-  const { mobil } = T, r = rastgele(5119), dilim = dilimleyici(12); let say = 0;
+  const { mobil } = T, r = rastgele(5119), dilim = dilimleyici(12), dikPay = (x, z) => { const Y = (a, b) => T.zemin.y(a, b), e = 14; return 1 - smo(0.95, 1.3, Math.hypot(Y(x + e, z) - Y(x - e, z), Y(x, z + e) - Y(x, z - e)) / (2 * e)); }; let say = 0; // dikPay: arazi 45°'den dik yeri çıplak kaya çizer; orada havada buz parçası kalmasın
   for (const [kn, P] of kenarlar.entries()) {
     const t0i = Q.I.length, { t0, t1, dolu, boy } = KENAR[kn], EN = mobil ? 27 : 16.5, DE = mobil ? 21 : 13, S = P.at(-1).s, ns = Math.floor(S / EN), nt = Math.max(2, Math.round((t1 - t0) / DE)), nk = (i, j) => { const h = rastgele(kn * 7919 + i * 131 + j * 17 + 5000), a = h(); return [(i + 0.5 + (j % 2) * 0.5 + (h() - 0.5) * 0.8) * EN, t0 + (j + 0.5 + (a - 0.5) * 0.6) * DE, h() * EN * DE * 0.45]; }; // üçüncü: ağırlık (hücre boyu değişsin)
     // kulelerin arasını dolduran, basamak basamak kırılmış buz: kuleler tek tek dizilmiş küp gibi değil, tek bir buz çağlayanından çıksın
     const GS = mobil ? 15 : 6.2, GT = mobil ? 13 : 5.6, is = Math.ceil(S / GS), it = Math.ceil((t1 - t0 + 20) / GT); let once = null;
     for (let i = 0; i <= is; i++) {
       const dl = dilim(); if (dl) await dl; const sira = []; for (let j = 0; j <= it; j++) {
-        const s = sikistir(i * GS + (r() - 0.5) * GS * 0.7, 0, S), t = t0 - 6 + j * GT + (r() - 0.5) * GT * 0.7, [x, z] = kenarda(P, s, t), k = gurultu(s / 7.5 + kn * 9, t / 6.5) * 0.5 + 0.5, b = gurultu(s / 21, t / 15 + kn * 5), pay = smo(0, 30, Math.min(s, S - s)) * smo(-8, 10, t - t0) * smo(t1 + 14, t1 - 8, t) * smo(0.35, 0.7, T.buz(x, z)) * smo(-0.55, -0.1, gurultu(s / 95 + kn * 7, 2.5) * 0.6 + gurultu(s / 34 + kn * 7, 8.5) * 0.4) * smo(8, 16, acik.uzak(x, z)), h = -1.6 + pay * (2.2 + 4.6 * k * k + 2.4 * Math.max(0, b)) * boy; sira.push(Q.k(x, T.zemin.y(x, z) + h, z, 0.30, 0.34 + 0.6 * k, 0.12 + 0.2 * (1 - k))); }
+        const s = sikistir(i * GS + (r() - 0.5) * GS * 0.7, 0, S), t = t0 - 6 + j * GT + (r() - 0.5) * GT * 0.7, [x, z] = kenarda(P, s, t), k = gurultu(s / 7.5 + kn * 9, t / 6.5) * 0.5 + 0.5, b = gurultu(s / 21, t / 15 + kn * 5), pay = smo(0, 30, Math.min(s, S - s)) * smo(-8, 10, t - t0) * smo(t1 + 14, t1 - 8, t) * smo(0.35, 0.7, T.buz(x, z)) * smo(-0.55, -0.1, gurultu(s / 95 + kn * 7, 2.5) * 0.6 + gurultu(s / 34 + kn * 7, 8.5) * 0.4) * smo(8, 16, acik.uzak(x, z)) * dikPay(x, z), h = -1.6 + pay * (2.2 + 4.6 * k * k + 2.4 * Math.max(0, b)) * boy; sira.push(Q.k(x, T.zemin.y(x, z) + h, z, 0.30, 0.34 + 0.6 * k, 0.12 + 0.2 * (1 - k))); }
       if (once) for (let j = 0; j < it; j++) Q.d(once[j], sira[j], once[j + 1], sira[j + 1]); once = sira;
     }
     yuzCevir(Q, t0i, [0, 1, 0]);
     for (let i = 0; i < ns; i++) for (let j = 0; j < nt; j++) {
       const dl = dilim(); if (dl) await dl; const [s, t, ag] = nk(i, j); if (s > S - 4) continue; const q = (j + 0.5) / nt, kume = gurultu(s / 95 + kn * 7, 2.5) * 0.6 + gurultu(s / 34 + kn * 7, 8.5) * 0.4, uc = smo(0, 40, Math.min(s, S - s));
-      if (r() > dolu * (1.02 - 0.66 * q * q) + 0.35 * kume || kume < -0.5) continue; const [x, z] = kenarda(P, s, t); if (T.buz(x, z) < 0.42 || acik.uzak(x, z) < 14) continue;
+      if (r() > dolu * (1.02 - 0.66 * q * q) + 0.35 * kume || kume < -0.5) continue; const [x, z] = kenarda(P, s, t); if (T.buz(x, z) < 0.42 || acik.uzak(x, z) < 14 || dikPay(x, z) < 0.25) continue;
       let c = [[s - EN * 1.2, t - DE * 1.2], [s + EN * 1.2, t - DE * 1.2], [s + EN * 1.2, t + DE * 1.2], [s - EN * 1.2, t + DE * 1.2]]; const bosluk = 0.1 + 1.1 * q * r() + 1.0 * r() * r();
       for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { if (!a && !b) continue; const [S2, T2, a2] = nk(i + a, j + b), dx = S2 - s, dy = T2 - t, L = Math.hypot(dx, dy) || 1, m = sikistir(L / 2 + (ag - a2) / (2 * L), 1.5, L) - bosluk; c = kirp(c, s + (dx / L) * m, t + (dy / L) * m, dx / L, dy / L); }
       if (c.length < 3) continue; const cok = c.map((p) => kenarda(P, sikistir(p[0], 0, S), p[1])), Y = cok.map((p) => T.zemin.y(p[0], p[1])), yc = T.zemin.y(x, z), ust = Math.max(...Y) - yc, [x2, z2] = kenarda(P, s, t + 1), L = Math.hypot(x2 - x, z2 - z) || 1, ax = (x2 - x) / L, az = (z2 - z) / L;
       const kule = r() < 0.34, ek = (0.6 + (kule ? 5 + 10 * r() : 6 * r() * r()) * (0.45 + 0.9 * smo(-0.35, 0.55, kume)) * smo(-0.08, 0.28, q) * (1 - 0.45 * smo(0.6, 1, q))) * boy * (0.4 + 0.6 * uc), yb = yc + ust * (0.45 + 0.5 * r()) + ek, dev = 0.02 + 0.24 * q * r() * (r() < 0.2 ? 1.7 : 1), eg = (r() - 0.35) * 0.75, yan = (r() - 0.5) * 0.7;
       blokYap(Q, T, cok, { yb, yMin: Math.min(...Y) - 1.6, egim: [-ax * eg - az * yan, -az * eg + ax * yan], yat: [ax * dev + (r() - 0.5) * 0.12, az * dev + (r() - 0.5) * 0.12], asagi: [ax, az], mobil, s: i * 3.7 + j + kn * 50, puruz: 0.7 + 0.7 * r(), kir: 0.10 + 0.4 * r() * q, dar: kule ? 0.18 + 0.3 * r() : 0.02 + 0.2 * r(), bel: (r() - 0.35) * 0.22, sivri: kule ? 0.15 + 0.5 * r() : 0.3 * r() * r() }); say++;
     }
-    for (let i = 0, n = Math.round((S / 1250) * (mobil ? 26 : 130) * dolu); i < n; i++) { const s = r() * S, t = t0 + 8 + (t1 - t0 + 26) * Math.sqrt(r()), [x, z] = kenarda(P, s, t), b = (0.7 + 2.6 * r() * r() * r()) * (mobil ? 1.4 : 1); if (T.buz(x, z) > 0.2 && acik.uzak(x, z) > 10) tasYap(Q, x, T.zemin.y(x, z) + b * 0.15, z, b, r, true); } // kopmuş buz parçaları
+    for (let i = 0, n = Math.round((S / 1250) * (mobil ? 26 : 130) * dolu); i < n; i++) { const s = r() * S, t = t0 + 8 + (t1 - t0 + 26) * Math.sqrt(r()), [x, z] = kenarda(P, s, t), b = (0.7 + 2.6 * r() * r() * r()) * (mobil ? 1.4 : 1); if (T.buz(x, z) > 0.45 && dikPay(x, z) > 0.4 && acik.uzak(x, z) > 10) tasYap(Q, x, T.zemin.y(x, z) + b * 0.15, z, b, r, true); } // kopmuş buz parçaları
   }
   return say;
 }
@@ -283,7 +283,7 @@ export async function dilKur(Q, T, L) {
     }
     yuzCevir(Q, i0, [d.ax, 1, d.az]);
     // moren: buzun önünde alçak, kopuk taş setleri; üstünde ve çevresinde irili ufaklı bloklar
-    const i1 = Q.I.length; once = null; for (let i = 0; i <= NA; i++) { const a = ((i / NA) * 2 - 1) * 1.08, tf = uc(a) + 13 + gurultu(a * W / 30, no + 9) * 7, hs = Math.max(0, 1.3 + 1.7 * gurultu(a * W / 24, no + 2)) * smo(0, 0.16, 1.08 - Math.abs(a)), S = [[-6, -0.8], [-2.2, 0.7], [0.3, 1], [2.8, 0.6], [7, -0.8]].map(([o, y]) => { const [x, z] = yer(a, tf + o); return Q.k(x, Y(x, z) + (y > 0 ? y * hs + gurultu(x / 1.7, z / 1.7) * 0.35 - 0.25 : y), z, 0, 0.9, 0, 1); }); if (once) for (let k = 0; k < 4; k++) Q.d(once[k], S[k], once[k + 1], S[k + 1]); once = S; } yuzCevir(Q, i1, [0, 1, 0]);
+    const i1 = Q.I.length; once = null; for (let i = 0; i <= NA; i++) { const a = ((i / NA) * 2 - 1) * 1.08, tf = uc(a) + 13 + gurultu(a * W / 30, no + 9) * 7, hs = Math.max(0, 1.3 + 1.7 * gurultu(a * W / 24, no + 2)) * smo(0, 0.16, 1.08 - Math.abs(a)), S = [[-6, -0.8], [-2.2, 0.7], [0.3, 1], [2.8, 0.6], [7, -0.8]].map(([o, y]) => { const [x, z] = yer(a, tf + o); return Q.k(x, Y(x, z) + (y > 0 ? y * hs + gurultu(x / 1.7, z / 1.7) * 0.6 - 0.2 : y), z, 0, 0.9, 0, 1); }); if (once) for (let k = 0; k < 4; k++) Q.d(once[k], S[k], once[k + 1], S[k + 1]); once = S; } yuzCevir(Q, i1, [0, 1, 0]);
     for (let i = 0; i < (mobil ? 34 : 110); i++) { const a = (r() * 2 - 1) * 1.1, ust = r() < 0.36 && Math.abs(a) < 0.8, tf = uc(a), t = ust ? -2 - 16 * r() * r() : 7 + 26 * Math.pow(r(), 1.6), [x, z] = yer(a, tf + t), b = 0.25 + 1.5 * Math.pow(r(), 3), f = ust ? 1 + t * 0.02 : 0; tasYap(Q, x, Y(x, z) + kal(a) * f - b * 0.25, z, b, r); }
   }
 }
