@@ -1,0 +1,2 @@
+// aynı brandaların ikinci ölçümü
+sil 1016 1023 1024 1028 1031 1062

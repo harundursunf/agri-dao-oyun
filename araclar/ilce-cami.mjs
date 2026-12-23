@@ -3,7 +3,7 @@
 // Oyun, mahalle çizimindeki binaya dokunmaz; OSM'de cami olan yer parçada ev olarak çizildiyse minaresiz kalır. Listeyi yazmadan önce `python araclar/ilce-cami.py <ilçe> <resim>`
 // ile uydu karelerine bak (kırmızı: OSM tabanı, yeşil: çizilen dam).
 // tip 'kaide': bina duruyor, yalnız minaresi eklenir. tip 'cami': düz dam + kubbe + minare (bina.js). tip 'cati': kubbesiz, kiremit/sac çatılı mahalle camisi; bina.js çatılı binaya minare koymadığından duvarın içine
-// saklanan küçük bir "kaide" (3,6 m'lik cami) minareyi köşede dışarı çıkarır. Minare köşesi yola ve komşu binaya göre kendiliğinden seçilir (köşe sırası çevrilerek).
+// saklanan küçük bir "kaide" (3,6 m'lik cami) minareyi köşede dışarı çıkarır. Minare köşesi yola ve komşu binaya göre kendiliğinden seçilir (köşe sırası çevrilerek). Yeri biliniyorsa minareYer: [x, z] (en yakın köşe).
 import fs from 'node:fs'; import path from 'node:path';
 const ilce = process.argv[2], KOK = path.join(import.meta.dirname, '..'), M = path.join(KOK, 'ciktilar/mahalle', ilce ?? '-'), oku = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const CAMILER = (await import(`./ilce/${ilce}/camiler.mjs`)).CAMILER.filter((c) => !process.argv[3] || process.argv[3].split(',').includes(c.ad)), Y = oku(path.join(KOK, `ornek/veri/${ilce}/yerler.json`)).filter((y) => y.tur === 'hizmet:place_of_worship' && y.halka);
@@ -24,7 +24,7 @@ for (const C of CAMILER) {
   const acik = (x, z) => { let e = 9; for (const q of yol) e = Math.min(e, uzak(q.p, x, z) - (q.g ?? 6) / 2 - 1.2); for (const p of komsu) e = Math.min(e, ic(p, x, z) ? -5 : uzak(p, x, z, true) - 1.2); return e; };
   if (C.sil?.length) S.push('sil ' + C.sil.join(' ')); if (C.esil?.length) S.push('kare 0 0 1', ...C.esil.map((e) => 'esil ' + e.join(','))); else S.push('kare 0 0 1');
   const nokta = (p) => { const q = []; for (let i = 0; i < p.length; i += 2) q.push(p[i] + ',' + p[i + 1]); return q.join(' '); }, cephe = C.cephe ?? '#e4ded0', kr = C.kubbeRenk ?? '#8a9397', m = C.minare ?? 1, mY = C.minareYuk ?? 24;
-  const sec = (aday, n) => { let en = null; for (const p of aday) { const Q = minareler(p, n), a = Math.min(3, ...Q.map((q) => acik(...q))), puan = a - Q[0][1] * 0.02; if (!en || puan > en.puan) en = { p, puan, a, Q }; } return en; }; // eşitlikte kuzey köşesi (kıble güneyde)
+  const sec = (aday, n) => { let en = null; for (const p of aday) { const Q = minareler(p, n), a = Math.min(3, ...Q.map((q) => acik(...q))), puan = C.minareYer ? -Math.hypot(Q[0][0] - C.minareYer[0], Q[0][1] - C.minareYer[1]) : a - Q[0][1] * 0.02; if (!en || puan > en.puan) en = { p, puan, a, Q }; } return en; }; // eşitlikte kuzey köşesi (kıble güneyde)
   let s; if (C.tip === 'cami') { s = sec(sirala(taban), Math.max(1, m)); S.push(`e 1 d ${nokta(s.p)} | ${C.renk} | ${JSON.stringify({ tur: 'cami', katYuk: yuk, kubbe: C.kubbe, kubbeRenk: kr, minare: m, minareYuk: mY, cephe, dukkan: false, zeminde: 1, ...C.ek })}`); }
   else { if (C.tip !== 'kaide') S.push(`e 1 k ${nokta(taban)} | ${C.renk} | ${JSON.stringify({ tur: 'resmi', katYuk: yuk, cephe, pEn: 1.1, pBoy: 2.4, pAlt: 1.3, pAralik: 3.2, dukkan: false, balkon: false, silme: true, zeminde: 1, ...C.ek })}`);
     const O = tabanOlcu(taban), r = O.aci * Math.PI / 180, u = [Math.cos(r), Math.sin(r)], v = [-u[1], u[0]], aday = [];

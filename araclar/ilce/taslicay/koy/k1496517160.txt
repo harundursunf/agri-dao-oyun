@@ -1,0 +1,70 @@
+// Yeltepe
+tur 28 cami       // kırma çatılı kare yapı, kıbleye dönük; minare ve gölgesi kuzeybatı köşede
+sil 15 29 30 35 48 49 52 62 63   // mavi brandalı ot yığınları
+sil 23 41 54 58   // gübre / tezek yığını (gölgesi yok)
+sil 4 44 51 66    // çerçeve çatıya oturmuyor, aşağıda yeniden çizildi
+tasi 74 0 5.6     // çerçeve saçak gölgesinin öbür yanında kalmış
+tasi 42 -7 1
+@ -1848 17472   // sayfa 4
+ev 302,176 346,184 335,255 dam toprak
+ev 641,541 691,560 676,606 dam toprak
+ahir 582,727 635,726 636,762 dam toprak
+ev 764,842 806,846 802,925 dam toprak
+ev 650,888 748,880 751,955 dam toprak
+@ -1664 17472   // sayfa 5
+ev 521,26 545,47 518,78 dam toprak
+ev 32,312 90,296 100,345 dam toprak
+ev 88,346 120,336 138,415 dam toprak
+ev 150,293 217,265 236,318 dam toprak
+ev 252,366 298,355 307,402 dam toprak
+ev 133,435 173,441 168,482 dam toprak
+ev 28,494 66,480 78,515 dam toprak
+ahir 94,491 119,492 118,522 dam toprak
+ev 440,367 471,374 460,430 dam gri
+ev 502,401 546,408 541,450 dam toprak
+ev 466,466 500,474 492,512 dam gri
+ev 668,88 712,122 688,150 dam toprak
+ahir 772,191 827,163 837,181 dam toprak
+ev 793,215 835,230 816,287 dam toprak
+ev 717,227 753,237 737,298 dam toprak
+ev 655,251 690,257 684,306 dam gri
+ev 267,563 317,574 308,618 dam toprak
+ahir 308,534 331,545 322,567 dam toprak
+ev 460,656 500,656 500,700 dam toprak
+ev 466,726 523,745 508,798 dam toprak
+ev 350,846 400,848 398,885 dam toprak
+ev 165,910 204,922 190,982 dam toprak
+ev 178,800 256,806 248,890 dam toprak
+ahir 692,652 716,655 712,685 dam toprak
+@ -1664 17656   // sayfa 8
+ev 545,81 619,54 640,110 dam toprak
+ev 290,118 336,118 336,163 dam toprak
+ahir 784,600 826,618 816,640 dam toprak
+ahir 762,717 786,729 777,750 dam toprak
+ev 30,572 96,559 104,603 dam toprak
+ev 362,713 457,746 446,783 dam toprak
+ev 293,789 370,793 369,850 dam toprak
+ev 374,796 430,806 424,850 dam toprak
+ev 295,921 366,937 355,985 dam toprak
+ahir 128,917 178,924 175,944 dam toprak
+@ -1664 17840   // sayfa 10
+ev 12,103 57,104 56,180 dam toprak
+ev 60,98 114,97 113,172 dam toprak
+ev 4,199 55,205 50,246 dam toprak
+ev 40,298 95,294 97,362 dam toprak
+ahir 295,421 357,428 354,456 dam toprak
+ahir 2,13 30,14 29,42 dam gri
+@ -1848 17656   // sayfa 7
+ev 846,617 910,622 907,655 dam gri
+ahir 632,40 668,46 658,98 dam toprak
+ev 776,33 812,33 828,133 dam toprak
+ev 876,395 926,426 900,466 dam gri
+@ -1664 17288   // sayfa 2
+ev 90,898 152,850 184,890 dam toprak
+// köyün eksik sokakları
+@ -1848 17472
+yolekle toprak 333,404 440,405 560,395 640,372 700,355 780,336 860,335 930,310 1000,288 1070,262 1150,246 1230,253 1330,263 1430,255 1505,253
+@ -1664 17656
+yolekle toprak 282,10 268,110 250,225 222,330 205,455
+yolekle toprak 262,618 276,700 278,800 264,905 258,985 250,1045
+yolekle toprak 225,1115 246,1170 258,1210 245,1255 195,1300 140,1370 105,1450 85,1530 72,1595

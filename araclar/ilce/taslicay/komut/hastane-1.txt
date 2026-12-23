@@ -1,0 +1,30 @@
+// lekeler: yol ve kaldırım (1009 1011 1012 1020 1022 1023 1039), beton avlu (65), şantiye konteyneri (64), giriş sahanlığı (70), yol kıyısı lekesi (36)
+sil 1009 1011 1012 1020 1022 1023 1039 65 64 70 36
+// katlar video (b, 27.–32. sn) ve gölge boyundan
+kat 15:2 47:3 53:2 56:2 63:2 61:5 9:2 69:1 84:1 44:1
+ozel 15 {"tur":"resmi","cephe":"#e6e8e8"}
+ozel 63 {"tur":"resmi"}
+// 4: uyduda şantiye (iskelet + kolonlar). Videoda bitmiş: beyaz, düz damlı, 4 katlı iki kanat, arada geri çekik camlı bağlantı.
+sil 4
+kare 0 0 1
+e 4 d -346.4,-663.2 -323.4,-698.2 -304.9,-686.7 -305.4,-680.7 -286.4,-669.2 -301.4,-627.7 -322.4,-636.2 -313.4,-664.2 -319.4,-667.2 -329.9,-652.2 | #e4e6e6 | {"tur":"resmi","cephe":"#eceeee"}
+// kavşaktaki yeni bina: uyduda yok, videoda var (yeri ±3 m TAHMİN); önde kırmızı kırma çatı, arkada mavi dam, 5 kat. Uydudaki 38 no'lu kulübenin yerine taşıyor.
+sil 38
+e 5 k -448.8,-642.5 -456.4,-650.4 -439.8,-666.4 -432.2,-658.5 | #b8344c | {"cephe":"#dde3ec"}
+e 5 b -432.2,-658.5 -439.8,-666.4 -430.4,-675.4 -422.8,-667.5 | #7d9cc0 | {"cephe":"#8ea6c8"}
+kare -290 -480 8
+// 18: kırmızı damlı iki katlı yapı + uzun gri sundurma (tek 5 katlı bina sanılmış)
+sil 18
+e 2 k 320,40 410,148 325,232 232,122 | #c2484e
+e 1 b 425,130 578,238 505,312 367,190 | #c3cfd0
+// 35: yan yana üç blok (4 kat, 2 kat, 5 kat)
+sil 35
+e 4 b 735,808 850,922 760,1008 650,885 | #a9bcc2
+e 2 d 850,922 876,900 970,1004 870,1112 760,1008 | #9fb3b6
+e 5 k 910,845 1070,940 970,1004 876,900 | #c2484e
+kare -130 -330 8
+// 40: bitişik iki kırma çatılı blok
+sil 40 60
+e 4 k 410,518 482,607 492,672 427,716 323,600 | #a9c2c8
+e 4 k 570,540 642,628 525,718 492,665 482,607 | #a9c2c8
+e 1 b 745,462 822,405 868,480 790,540 | #8fa9b0

@@ -1,0 +1,3 @@
+// yol 115 cadde ucu 118 köşesine
+kare 0 0 1
+uc 115 son 241.32,75.49

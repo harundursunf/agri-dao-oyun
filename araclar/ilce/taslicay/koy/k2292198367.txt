@@ -1,0 +1,21 @@
+// Kağnılı
+sil 5 10 15 20    // kaya
+sil 1 19          // depo, brandalı yığın
+sil 0 28 39       // üstü açık ağıl, gübre
+sil 3 13 32       // çerçeve çatının bir parçasında kalmış, aşağıda yeniden çizildi
+tasi 37 2.4 2
+@ -10128 15908   // sayfa 3: iki yol 5-6 m batıda ve kuzeyde çizilmişti
+yolciz 142 575,-10 555,50 537,100 522,150 508,195 505,235 545,257
+yolciz 302 620,258 690,272 745,312 800,352 850,374 930,376 1000,388
+@ -9944 15908   // sayfa 4
+ev 224,258 290,282 277,314 dam toprak
+ev 166,917 198,916 198,975 dam toprak
+@ -9944 16092   // sayfa 6
+ev 440,470 472,488 437,545 dam toprak
+ev 471,501 507,518 488,573 besik galvaniz
+ev 269,554 307,558 299,690 dam #c9a497
+ev 570,667 629,722 607,745 dam gri kat1
+yolekle toprak 497,352 462,398 425,455 385,520 355,600 325,660
+@ -10128 16276   // sayfa 7
+ev 597,263 661,225 682,257 dam toprak
+yolciz 141 604,-59 575,0 540,72 480,135 420,180 350,213 270,243 190,274 100,284 0,268 -129,235

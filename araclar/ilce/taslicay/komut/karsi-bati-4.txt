@@ -1,0 +1,2 @@
+// mezarlık (uydudan) duzelt.json içine elle yazıldı; burada yalnız kayıt
+sari 0

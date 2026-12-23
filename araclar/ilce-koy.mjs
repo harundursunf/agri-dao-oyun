@@ -2,7 +2,7 @@
 // Çıktı ornek/veri/<ilçe>/koyler.json, koyler.bin (20 m karolar, Uint16 desimetre, 1000 m tabanlı), koyler-ortu.bin. Biçim ornek/koyler-hazirla.mjs ile aynı.
 // Köy adları OSM'deki 'name' etiketinden; uydurma ad yok.
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
-import { KOK, ilceAc, yol, r1, demAc, ortuIzgara, kutuKes } from './ilce-ortak.mjs'; import { uygula } from './ilce-koy-el.mjs'; import { yolAc } from './ilce-koy-yolac.mjs';
+import { KOK, ilceAc, yol, r1, demAc, ortuIzgara, kutuKes, yolKaydir } from './ilce-ortak.mjs'; import { uygula } from './ilce-koy-el.mjs'; import { yolAc } from './ilce-koy-yolac.mjs';
 const { I, CIKTI, xz, latlon } = await ilceAc(process.argv[2]), M = JSON.parse(fs.readFileSync(path.join(CIKTI, 'meta.json'), 'utf8')), U = I.uzak, Y = I.yakin, t0 = Date.now();
 const kutuda = (k, x, z, pay = 0) => x >= k.x0 - pay && x <= k.x1 + pay && z >= k.z0 - pay && z <= k.z1 + pay, sehirde = (x, z) => kutuda(Y, x, z, -30);
 const H = (a, b) => { let h = Math.imul(Math.round(a * 7) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(Math.round(b * 13) + 0x165667b1, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
@@ -38,8 +38,8 @@ for (const e of osm) { const t = e.tags ?? {}; if (t.building || t.highway || t.
 console.log(`köy binası: OSM ${nO}, Microsoft ${nM}; dere ${dereler.length}, gölet ${sular.length}, elektrik hattı ${elektrik.length}`);
 
 // ---- yollar: ana yollar kaba arazinin sonuna kadar, öbürleri yalnız ilçede ve köy yakınında ----
-const ASFALT = new Set(['asphalt', 'paved', 'concrete', 'paving_stones', 'sett']), TOPRAK = new Set(['unpaved', 'gravel', 'fine_gravel', 'dirt', 'ground', 'compacted', 'sand', 'earth', 'mud', 'grass']), yollar = [];
-for (const e of osm) { const t = e.tags ?? {}, hw = t.highway; if (e.type !== 'way' || !hw || !(e.geometry?.length > 1)) continue; const n = geo(e.geometry), ana = /^(trunk|primary|secondary)/.test(hw), icte = n.some(([x, z]) => ilcede(x, z)), koyde = n.some(([x, z]) => yakinKoy(x, z, 1500));
+const ASFALT = new Set(['asphalt', 'paved', 'concrete', 'paving_stones', 'sett']), TOPRAK = new Set(['unpaved', 'gravel', 'fine_gravel', 'dirt', 'ground', 'compacted', 'sand', 'earth', 'mud', 'grass']), yollar = [], kay = yolKaydir(I, osm, xz);
+for (const e of osm) { const t = e.tags ?? {}, hw = t.highway; if (e.type !== 'way' || !hw || !(e.geometry?.length > 1)) continue; const n = /^(trunk|primary)$/.test(hw) ? geo(e.geometry) : kay(geo(e.geometry)), ana = /^(trunk|primary|secondary)/.test(hw), icte = n.some(([x, z]) => ilcede(x, z)), koyde = n.some(([x, z]) => yakinKoy(x, z, 1500));
   if (!ana && !(icte && (hw === 'tertiary' || hw === 'unclassified' || koyde))) continue; const yuzey = ASFALT.has(t.surface) ? 'asfalt' : TOPRAK.has(t.surface) ? 'toprak' : ana || hw === 'tertiary' ? 'asfalt' : hw === 'unclassified' ? 'stabilize' : 'toprak', tur = /^(trunk|primary)/.test(hw) ? 'ana' : /^(secondary|tertiary)/.test(hw) ? 'ara' : yuzey === 'asfalt' ? 'sokak' : 'toprak';
   if (t.oneway === '-1') n.reverse(); for (const q of kutuKes(n, Y).dis) for (const w of kutuKes(q, U, 400).ic) yollar.push({ tur, yuzey, ad: t.name ?? null, ...(t.oneway === 'yes' || t.oneway === '-1' ? { ty: 1 } : {}), n: w }); }
 // uydudan elle düzeltmeler (araclar/ilce/<ilçe>/koy/*.txt, çatılar koy-cati.json); ham hâl düzeltme aracına yazılır
