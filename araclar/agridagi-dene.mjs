@@ -3,7 +3,7 @@
 //   node araclar/agridagi-dene.mjs <etiket> <bölüm>[,bölüm] [--mobil]   bölümler: sehir eli kamp zirve kayak ucurum kucuk santiye cikis kis bahar hava carpmaat carpmatas carpmakayak   (her biri ayrı koşuda, aynı anda çalışabilir)
 //   Çıktı: ciktilar/agridagi/oyun-<etiket>-<bölüm>-<ad>[-mobil].jpg · çıkış kodu: hata varsa 1, oyunda bağ yoksa 3
 // Bilgisayarı yormadan: node araclar/uzak.mjs "npm i --no-save playwright-core >/dev/null && PLAYWRIGHT=playwright-core TARAYICI=chrome node araclar/agridagi-dene.mjs t1 zirve" --dal <dal> --bekle-dk 14
-// Ortam: PLAYWRIGHT, TARAYICI (msedge | chrome | chromium), PORT, SINIR_DK (bölüm başına, 13), SUNUCUSUZ (sahte tarayıcıyla sınarken)
+// Ortam: PLAYWRIGHT, TARAYICI (msedge | chrome | chromium), PORT, SINIR_DK (bölüm başına, 28), SUNUCUSUZ (sahte tarayıcıyla sınarken)
 // Parçaların tarayıcısız sayı denetimi: araclar/agridagi-olc.mjs · oyunu açmadan görüntüsü: araclar/agridagi-studyo.mjs
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -32,7 +32,7 @@ const bekle = (ms) => new Promise((c) => setTimeout(c, ms)), T0 = Date.now(), sn
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'file:///C:/agrioyun/node_modules/playwright-core/index.mjs');
 let hata = 0, tarayici, sunucu, PORT = 0, BOLUM = '', ADIM = 'başlangıç';
 const kontrol = (k, m) => { if (!k) hata++; console.log(k ? '  tamam' : '  HATA ', m); return !!k; }, bilgi = (m) => console.log('  ' + m), adim = (a) => { ADIM = a; };
-const kapat = async () => { await tarayici?.close().catch(() => {}); sunucu?.kill(); }, SINIR_DK = +(process.env.SINIR_DK ?? 13) * LISTE.length; // takılırsa nerede kaldığını yazıp biter
+const kapat = async () => { await tarayici?.close().catch(() => {}); sunucu?.kill(); }, SINIR_DK = +(process.env.SINIR_DK ?? 28) * LISTE.length; // takılırsa nerede kaldığını yazıp biter
 const nobet = setTimeout(async () => { console.log(`HATA süre doldu (${SINIR_DK} dk): bölüm ${BOLUM}, adım "${ADIM}"`); await Promise.race([kapat(), bekle(5000)]); process.exit(1); }, SINIR_DK * 60000); nobet.unref();
 
 const gorulen = new Map(), tekrar = (m) => { const n = (gorulen.get(m) ?? 0) + 1; gorulen.set(m, n); if (n === 1) { hata++; console.log(m); } }; // her karede yinelenen hata bir kez yazılır, sayısı bölüm sonunda
