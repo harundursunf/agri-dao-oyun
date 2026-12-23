@@ -426,8 +426,8 @@ export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } =
   let son = 0;
   const amcaAg = amca.grup.getObjectByProperty('isSkinnedMesh', true);
   const amcaBas = amca.grup.getObjectByName('bas'), amcaBoyun = amca.grup.getObjectByName('boyun');
-  const sohbet = { aktif: false, apo: 0, oyuncu: 0, t: 0, kim: null, suruyor: false, kalan: 0 };
-  const seslenme = { seviye: 0, kalan: 0 }; // sohbet dışında uzaktan seslenirken
+  const sohbet = { aktif: false, apo: 0, oyuncu: 0, t: 0, kim: null, suruyor: false, kalan: 0, dudak: null };
+  const seslenme = { seviye: 0, kalan: 0, dudak: null }; // sohbet dışında uzaktan seslenirken
   const _b = new THREE.Vector3();
   if (amcaAg) amcaAg.onBeforeRender = () => {
     const t = performance.now(); if (son > 0 && t - son < 8) return;
@@ -512,10 +512,11 @@ export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } =
     cekim,
     basKonum: (kim, v = new THREE.Vector3()) => (kim === 'apo' ? apoBas(v) : oturan.basKonum(v)), // balon altyazı
     get konum() { const p = s2.getWorldPosition(_k); return { x: p.x, y: p.y, z: p.z, yon: s2.rotation.y + yon }; },
-    konusuyor(kim, seviye, dt, { suruyor = seviye > 0.05, kalan = 0 } = {}) {
+    konusuyor(kim, seviye, dt, { suruyor = seviye > 0.05, kalan = 0, dudak = null } = {}) {
       sohbet.kim = kim; sohbet.suruyor = suruyor; sohbet.kalan = kalan;
       sohbet.apo = kim === 'apo' ? seviye : 0; sohbet.oyuncu = kim === 'oyuncu' ? seviye : 0;
-      oturan.guncelle(dt, apoBas(new THREE.Vector3()), sohbet.oyuncu);
+      sohbet.dudak = kim === 'apo' ? dudak : null;
+      oturan.guncelle(dt, apoBas(new THREE.Vector3()), sohbet.oyuncu, { dudak: kim === 'oyuncu' ? dudak : null, dinliyor: kim === 'apo' && suruyor });
     },
   };
   async function sohbetBaslat() {
@@ -532,7 +533,7 @@ export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } =
       kalkis: { x: kx, z: kz, yon: yon + Math.PI }, // büfeye dönük kalkar: kamera yol tarafında kalır (duvarın içine girmez)
       bitince: (dd) => {
         dd.ziyaret = (dd.ziyaret ?? 0) + 1; kayitYaz();
-        sohbet.aktif = false; sohbet.kim = null; sohbet.suruyor = false; oturan.goster(false); oyuncuCayi.visible = false;
+        sohbet.aktif = false; sohbet.kim = null; sohbet.suruyor = false; sohbet.dudak = null; oturan.goster(false); oyuncuCayi.visible = false;
         if (amcaBas) { amcaBas.rotation.set(0, 0, 0); amcaBoyun?.rotation.set(0, 0, 0); }
         duzen('foto');
       },
@@ -566,8 +567,8 @@ export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } =
       const t = performance.now(), dt = apoSon > 0 ? Math.min(0.1, (t - apoSon) / 1000) : 0.016; apoSon = t;
       const bak = sohbet.aktif ? oturan.basKonum(_ab) : d < 30 ? _ab.set(px, zemin.y(px, pz) + 1.6, pz) : L(1.0, 1.3, 9.0);
       apoGlb.guncelle(dt, bak, sohbet.aktif ? sohbet.apo : seslenme.seviye, sohbet.aktif
-        ? { sohbet: true, konusuyor: sohbet.kim === 'apo' && sohbet.suruyor, kalan: sohbet.kalan, dinliyor: sohbet.kim === 'oyuncu' && sohbet.suruyor }
-        : { konusuyor: seslenme.kalan > 0, kalan: seslenme.kalan });
+        ? { sohbet: true, konusuyor: sohbet.kim === 'apo' && sohbet.suruyor, kalan: sohbet.kalan, dudak: sohbet.dudak, dinliyor: sohbet.kim === 'oyuncu' && sohbet.suruyor }
+        : { konusuyor: seslenme.kalan > 0, kalan: seslenme.kalan, dudak: seslenme.dudak });
     }
     if (!ctx) return;
     if (!hazirlandi && d < 250) { hazirlandi = true; bostaHazirla(); }
@@ -575,7 +576,7 @@ export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } =
     else if (!seslendi && d < 24 && ctx.kip.aktifAd === 'yaya' && !ctx.konusma?.aktif) {
       seslendi = true;
       konusmaSistemi(ctx).seslen({ ad: 'cay-ocagi', veri: SOHBET }, 'a0', {
-        konum: () => apoBas(new THREE.Vector3()).add(_b.set(0, 0.35, 0)), konusuyor: (seviye, kalan) => { seslenme.seviye = seviye; seslenme.kalan = kalan; },
+        konum: () => apoBas(new THREE.Vector3()).add(_b.set(0, 0.35, 0)), konusuyor: (seviye, kalan, dudak = null) => { seslenme.seviye = seviye; seslenme.kalan = kalan; seslenme.dudak = dudak; },
       });
     }
   }

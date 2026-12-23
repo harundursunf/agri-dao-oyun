@@ -1,25 +1,34 @@
-// Ağzı dokuya boyalı, tek parça bir karakter GLB'sine açılıp kapanan ağız ekler (Apo, Tripo modeli); Blender gerekmez.
+// Tripo karakterlerine (apo, berfin, ana-erkek, anayaz-erkek) hareketli ağız ve mimik ekler.
 //   1. Yüz ağı dudak çizgisi boyunca kesilir: çizgiyi geçen üçgenler bölünür, kesik noktaları üst ve alt için ayrı köşe olur.
 //   2. 'cene' kemiği eklenir (head'in çocuğu, kulak önündeki eklemde; dünya eksenlerine paralel, x ekseninde + açı ağzı açar).
 //      Alt dudak ve çene ona bağlanır; ağırlık ağız köşesinde, yanakta ve boyunda yumuşakça sıfıra iner.
-//   3. Dudakların arkasına ağız boşluğu (koyu), üst diş sırası ve dil konur ('agiz' malzemesi, köşe renkleri; +1 çizim).
+//   3. Ağız içi ve varsa göz ayrıntıları aynı malzemede köşe renkleriyle çizilir (+1 çizim).
 // Oyun kemiği oturan-oyuncu.js'te sesin şiddetiyle döndürür. Kapalıyken görünüş eskisiyle aynıdır.
 // Kullanım: node araclar/agiz-ekle.mjs apo      (kaynak: ciktilar/karakter/tripo/<ad>-agizsiz[-mobil].glb; yoksa oyundaki dosyadan
 //           bir kez kopyalanır. tripo-donustur.mjs ile model yeniden üretilirse o kopyaları sil, sonra bunu çalıştır.)
 // Bağımlılıklar C:/agrioyun/node_modules'tan okunur; o depo salt okunur.
 import fs from 'node:fs';
+import { disler, gozler, dil } from './ana-yuz.mjs';
+import { siklastir, mimikler } from './apo-mimik.mjs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Yüz ölçüleri (metre, dinlenme duruşunda model uzayı): x0 ağız ortası, y dudak arası, yarim köşeye uzaklık, onZ bundan geride kesilmez
 const OLCU = {
-  apo: { x0: -0.006, y: 1.5245, sarkma: 0.0036, yarim: 0.035, onZ: 0.085, eklem: [0, 1.548, 0.015], ceneAlt: 0.040, boyunZ: [0.04, 0.078] },
+  'ana-erkek': { x0: -0.007, y: 1.586, sarkma: 0.0007, yarim: 0.026, onZ: 0.068, eklem: [-0.007, 1.609, 0.015], ceneAlt: 0.045, boyunZ: [0.042, 0.075], goz: [-7,1649,12,24] },
+  'anayaz-erkek': { x0: -0.009, y: 1.5805, sarkma: -0.0019, yarim: 0.026, onZ: 0.043, eklem: [-0.009, 1.604, -0.012], ceneAlt: 0.046, boyunZ: [0.016, 0.05], goz: [-9,1642,11,50] },
+  apo: { x0: -0.006, y: 1.5245, sarkma: 0.0036, yarim: 0.035, onZ: 0.085, eklem: [0, 1.548, 0.015], ceneAlt: 0.040, boyunZ: [0.04, 0.078],
+    goz: [-9,1597,16,0], aralik: 33, gozyari: 12.7, aciklik: 6.6, altKapak: 3.1, egim: -.13, fark: .65, biyik: true, iris: [.101,.057,.026], disKavis: .0018, kaynak: 'apo.glb' },
+  berfin: { x0: -0.004, y: 1.5388, sarkma: -0.0046, yarim: 0.030, onZ: 0.067, eklem: [-0.004, 1.562, 0.015], ceneAlt: 0.048, boyunZ: [0.032, 0.067],
+    goz: [-4,1603,17,27], aralik: 33, gozyari: 13.4, aciklik: 9.25, altKapak: 4.15, egim: .095, fark: .15, disDerinlik: 9, disKavis: -.003, iris: [.136,.108,.044], kaynak: 'berfin.glb' },
 };
 const ad = process.argv[2], O = OLCU[ad];
 if (!O) { console.error(`kullanım: <${Object.keys(OLCU).join('|')}>`); process.exit(1); }
 const PROJE = 'C:/agrioyun', KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const KARAKTER = path.join(KOK, 'ornek/modeller/karakter'), YEDEK = path.join(KOK, 'ciktilar/karakter/tripo');
+// Berfin henüz karakter menüsünde yok, önizleme kopyası kendi dizininde durur.
+const taban = ad === 'berfin' ? path.join(KOK, 'ciktilar/berfin-yuz') : KOK;
+const KARAKTER = path.join(taban, 'ornek/modeller/karakter'), YEDEK = path.join(taban, 'ciktilar/karakter/tripo');
 const iste = createRequire(pathToFileURL(`${PROJE}/package.json`));
 const THREE = await import(pathToFileURL(`${PROJE}/node_modules/three/build/three.module.js`).href);
 const { NodeIO } = iste('@gltf-transform/core');
@@ -38,7 +47,9 @@ const kose = (x) => 1 - yumusak(0.5, 1, Math.abs(x - O.x0) / O.yarim);          
 function cene(x, y, z, alt) {
   const d = cizgiY(x) - y; if (!alt && d <= 0) return 0;
   const rampa = yumusak(0, 0.036, d), on = yumusak(O.onZ, O.onZ + 0.012, z);
-  const w = lerp(rampa, 1, alt ? kose(x) * on : 0);
+  const t = Math.abs(x-O.x0)/O.yarim;
+  const dudak = O.biyik ? kose(x) : (1-yumusak(.12, 1, t));
+  const w = lerp(rampa, 1, alt ? dudak * on : 0);
   const boyun = yumusak(O.boyunZ[0], O.boyunZ[1], z); // kulak önünden ve boyundan yüze doğru artar
   return w * boyun * (1 - yumusak(O.ceneAlt * 1.55, O.ceneAlt * 2.3, d));
 }
@@ -51,6 +62,16 @@ for (const ek of ['', '-mobil']) {
   const deri = kok.listSkins()[0], eklem = deri.listJoints();
   if (eklem.some((e) => e.getName() === 'cene')) throw new Error(`${kaynak} zaten ağızlı; ağızsız kopya gerekli`);
   const dugum = kok.listNodes().find((n) => n.getMesh() && n.getSkin()), ilkel = dugum.getMesh().listPrimitives()[0];
+  // Bilgisayarda yüz için kaynağın tam çözünürlüklü renk dokusunu koru.
+  if (!ek) {
+    const asil = path.join(YEDEK, O.kaynak ?? (ad === 'ana-erkek' ? 'ana-karakter.glb' : 'ana-karakter-yaz.glb'));
+    if (fs.existsSync(asil)) {
+      const belge = await io.read(asil);
+      const doku = belge.getRoot().listMaterials()[0].getBaseColorTexture();
+      const renk = await iste('sharp')(Buffer.from(doku.getImage())).webp({quality:91}).toBuffer();
+      ilkel.getMaterial().getBaseColorTexture().setImage(new Uint8Array(renk));
+    }
+  }
   const EW = eklem.map((e) => new M4().fromArray(e.getWorldMatrix()));
   const tbm = deri.getInverseBindMatrices(), BM = EW.map((m, i) => new M4().multiplyMatrices(m, new M4().fromArray(tbm.getElement(i, []))));
   const bas = eklem.findIndex((e) => e.getName() === 'head'), ceneNo = eklem.length;
@@ -65,6 +86,9 @@ for (const ek of ['', '-mobil']) {
     K.push({ p, n, uv: oz('TEXCOORD_0').getElement(i, []), g: new Map(j.map((e, k) => [e, w[k] / top]).filter(([, x]) => x > 0)), alt: false });
   }
   const ind = ilkel.getIndices(), U = []; for (let i = 0; i < ind.getCount(); i += 3) U.push([ind.getScalar(i), ind.getScalar(i + 1), ind.getScalar(i + 2)]);
+
+  // Dudağın kavisli hareketi için kesimden önce iki tarafta da ortak kenar noktaları üret.
+  if (!O.biyik) siklastir(K, U, !!ek, O, true);
 
   // 1. kesim: ağız önündeki, dudak çizgisini geçen üçgenler
   const f = (v) => v.p.y - cizgiY(v.p.x);
@@ -124,22 +148,30 @@ for (const ek of ['', '-mobil']) {
     for (const x of [0, 1]) { const A = kesit(a[x]), B = kesit(b[x]); dort(A[0], B[0], A[1], B[1]); dort(A[1], B[1], A[2], B[2]); }
     dort(kesit(a[0])[2], kesit(b[0])[2], kesit(a[1])[2], kesit(b[1])[2]);
   }
+  // Bıyığı kesmeden dudak uçlarını yanak ve ağız içiyle birlikte kaldır. Dişler sabit kalır.
+  if (ad === 'apo') {
+    const kivrim = (x, y, z) => {
+      const t = Math.abs(x - O.x0) / O.yarim;
+      return 0.0056 * yumusak(0.42, 1.07, t) * (1 - yumusak(1.07, 1.65, t))
+        * (1 - yumusak(0.003, 0.024, Math.abs(y - cizgiY(x)))) * yumusak(0.066, 0.097, z);
+    };
+    for (const { p } of K) p.y += kivrim(p.x, p.y, p.z);
+    for (const { p } of IK) p[1] += kivrim(...p);
+  }
   // üst dişler: dudağın ardında, uçlara doğru içe kıvrılan sıra; her dişin ortası açık, kenarı koyu
   const kes = [...kesik.values()].map(([u]) => K[u]);
   const enYakin = (x) => kes.filter((v) => v.p.z > O.onZ + 0.012).sort((a, b) => Math.abs(a.p.x - x) - Math.abs(b.p.x - x))[0];
   const zTepe = Math.max(...[...parca.flat()].map(([u]) => K[u]).filter((v) => Math.abs(v.p.x - O.x0) < 0.008).map((v) => v.p.z));
-  const DIS = [0.58, 0.50, 0.37], ARA = [0.22, 0.16, 0.10], g0 = enYakin(O.x0).g, DN = 8, DG = 0.0052;
-  for (let i = 0; i < DN; i++) {
-    const sut = [0, 0.18, 0.82, 1].map((t, k) => {
-      const dx = (i + t - DN / 2) * DG, x = O.x0 + dx, z = zTepe - 0.0055 - 9 * dx * dx, r = k === 0 || k === 3 ? ARA : DIS, nz = [Math.min(0.8, dx * 18), 0, 1];
-      const alt = -0.0022 - (i === DN / 2 || i === DN / 2 - 1 ? 0.0006 : 0) + (k === 0 || k === 3 ? 0.0005 : 0);
-      return [nokta([x, O.y + 0.005, z], r, g0, nz), nokta([x, O.y + alt, z + 0.0004], r, g0, nz)];
-    });
-    for (let k = 0; k < 3; k++) IU.push([sut[k][0], sut[k][1], sut[k + 1][0]], [sut[k + 1][0], sut[k][1], sut[k + 1][1]]);
-  }
+  dil(O, zTepe, bas, ceneNo, nokta, IU);
+  const ilkDis = IK.length;
+  disler(O, zTepe, enYakin(O.x0).g, nokta, IU);
+  for (let i=ilkDis; i<IK.length; i++) IK[i].sabit = true;
+  gozler(K, Y, O, bas, IK, IU, nokta, !!ek);
 
-  // sarım normale uysun: çift yüzlü malzeme ters sarımlı üçgenin normalini çevirir (ağız içinde koyu şeritler oluşuyordu)
+  // Göz sıraları önden bakıldığında zaten saat yönünün tersine dizilidir.
+  // Kapağın eğimini izleyerek bunları ters çevirmek iriste koyu üçgenler bırakır.
   for (const u of IU) {
+    if (IK[u[0]].goz) continue;
     const [A, B, C] = u.map((i) => new V3(...IK[i].p)), n = B.sub(A).cross(C.sub(A)), t = new V3(); for (const i of u) t.add(new V3(...IK[i].n));
     if (n.dot(t) < 0) u.reverse();
   }
@@ -151,6 +183,7 @@ for (const ek of ['', '-mobil']) {
     gler.forEach((g, i) => { const s = [...g].filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1]).slice(0, 4), t = s.reduce((a, [, w]) => a + w, 0) || 1; s.forEach(([e, w], k) => { J[i * 4 + k] = e; W[i * 4 + k] = w / t; }); });
     return [er('VEC4', J), er('VEC4', W)];
   };
+  siklastir(K, Y, !!ek, O);
   const [J, W] = agirlikYaz(K.map((v) => v.g));
   ilkel.setAttribute('POSITION', er('VEC3', new Float32Array(K.flatMap((v) => v.p.toArray())))).setAttribute('NORMAL', er('VEC3', new Float32Array(K.flatMap((v) => v.n.toArray()))))
     .setAttribute('TEXCOORD_0', er('VEC2', new Float32Array(K.flatMap((v) => v.uv)))).setAttribute('JOINTS_0', J).setAttribute('WEIGHTS_0', W).setIndices(er('SCALAR', new Uint32Array(Y.flat())));
@@ -164,10 +197,12 @@ for (const ek of ['', '-mobil']) {
   yerel.decompose(p, q, s);
   const kemik = doc.createNode('cene').setTranslation(p.toArray()).setRotation(q.toArray()); eklem[bas].addChild(kemik); deri.addJoint(kemik);
   deri.setInverseBindMatrices(er('MAT4', new Float32Array([...EW, ceneW].flatMap((x) => x.clone().invert().toArray()))));
+  mimikler(doc, er, dugum.getMesh(), ilkel, K, O);
+  mimikler(doc, er, icDugum.getMesh(), ic, IK, O);
   await doc.transform(prune(), meshopt({ encoder: MeshoptEncoder }));
   await io.write(hedef, doc);
   ucgen[ek ? 'mobil' : 'pc'] = Y.length + IU.length;
-  console.log(`${path.basename(hedef)}: ${bolunen} üçgen bölündü, ${kesik.size} kesik noktası, ${bagli} köşe çeneye bağlı, ağız içi ${IU.length} üçgen; ${U.length} → ${Y.length + IU.length} üçgen, ${Math.round(fs.statSync(kaynak).size / 1024)} → ${Math.round(fs.statSync(hedef).size / 1024)} KB`);
+  console.log(`${path.basename(hedef)}: ${bolunen} üçgen bölündü, ${kesik.size} kesik noktası, ${bagli} köşe çeneye bağlı, yüz ayrıntısı ${IU.length} üçgen; ${U.length} → ${Y.length + IU.length} üçgen, ${Math.round(fs.statSync(kaynak).size / 1024)} → ${Math.round(fs.statSync(hedef).size / 1024)} KB`);
 }
 const jy = path.join(KARAKTER, `${ad}.json`), bilgi = JSON.parse(fs.readFileSync(jy, 'utf8'));
 bilgi.agiz = { kemik: 'cene', not: 'araclar/agiz-ekle.mjs: x ekseninde + açı ağzı açar (konuşurken en çok ~9°)' };
