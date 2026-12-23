@@ -84,7 +84,7 @@ function kabinN(k, ycl, ag, beta, t) {
   const u = ustN(k, t);
   if (beta <= 0) return u;
   const h = Math.max(0.001, ycl - k.yb), sa = Math.sin(ag), ca = Math.cos(ag);
-  const c = bez([k.xb, k.yb], [k.xb - sa * 0.92 * h, k.yb + ca * 0.92 * h], [k.xb * 0.62, ycl], [0, ycl], t);
+  const c = bez([k.xb, k.yb], [k.xb - sa * 0.98 * h, k.yb + ca * 0.98 * h], [k.xb * 0.80, ycl], [0, ycl], t); // köşeli kesit: düz tavan, dik yanlar
   return [u[0] + (c[0] - u[0]) * beta, u[1] + (c[1] - u[1]) * beta];
 }
 const kabinNokta = (z, t) => kabinN(kesit(z), PR.ycl(z), PR.ag(z), kabinBeta(z), t);
@@ -307,10 +307,8 @@ export function stationOlustur(sec = {}, bilgi = null) {
   // gövde altı ve tampon altları koyu plastik (boya değil)
   for (const [i, j] of hucreler) {
     const vv = [i * sutun + j, i * sutun + j + 1, (i + 1) * sutun + j, (i + 1) * sutun + j + 1];
-    let ym = 0; for (const q of vv) ym += pos[q * 3 + 1]; ym /= 4;
-    const s = satirlar[i], zz = s.z;
-    const esik = Math.max(PR.ybot(Math.max(Z_ARKA_KAP, Math.min(Z_ON_KAP, zz))) + 0.03, s.kap === 'on' ? 0.345 : 0, s.kap === 'arka' ? 0.385 : 0);
-    if (ym < esik) { ayr.ayar('#111214', M.DOKULU); hucreYaz(ayr, pos, nor, sutun, i, j, ters); }
+    let ny = 0; for (const q of vv) ny += nor[q * 3 + 1] / 4;
+    if (ny < -0.62) { ayr.ayar('#111214', M.DOKULU); hucreYaz(ayr, pos, nor, sutun, i, j, ters); }
     else hucreYaz(boya, pos, nor, sutun, i, j, ters);
     const v00 = i * sutun + j, v01 = v00 + 1, v10 = v00 + sutun, v11 = v10 + 1;
     govdeTris.push(v00, v10, v11, v00, v11, v01);
@@ -421,7 +419,7 @@ export function stationOlustur(sec = {}, bilgi = null) {
     for (const s of [1, -1]) {
       const P = [];
       for (let i = 0; i <= n; i++) {
-        const a = -1.35 + (i / n) * 2.7;
+        const a = -1.80 + (i / n) * 3.6;
         const z = km.zw + Math.sin(a) * (km.r - 0.004), y = R_TEKER + Math.cos(a) * (km.r - 0.004);
         if (y < PR.ybot(z) - 0.01) { P.push(null); continue; }
         const xd = Math.max(km.xi + 0.02, yanNokta(z, Math.max(y, PR.ybot(z) + 0.005)) + 0.006);
@@ -456,7 +454,7 @@ export function stationOlustur(sec = {}, bilgi = null) {
       const O = [s * km.xi, 0.2, km.zw];
       ayr.ayar('#0a0b0c', M.DOKULU);
       for (let i = 0; i < n; i++) {
-        const a0 = -1.35 + (i / n) * 2.7, a1 = -1.35 + ((i + 1) / n) * 2.7;
+        const a0 = -1.80 + (i / n) * 3.6, a1 = -1.80 + ((i + 1) / n) * 3.6;
         const P0 = [s * km.xi, R_TEKER + Math.cos(a0) * km.r, km.zw + Math.sin(a0) * km.r];
         const P1 = [s * km.xi, R_TEKER + Math.cos(a1) * km.r, km.zw + Math.sin(a1) * km.r];
         if (s > 0) ayr.ucgen(O, P0, P1, [1, 0, 0]); else ayr.ucgen(O, P1, P0, [-1, 0, 0]);
@@ -762,9 +760,9 @@ export function stationOlustur(sec = {}, bilgi = null) {
   };
   const tampon = (yon, zUc, zSon, y0, y1) => {
     const h = y1 - y0, yol = tamponYolu(yon, zUc, zSon), o = (y0 + y1) / 2;
-    ayr.ayar(KROM_R, M.KROM);
-    supur(yol, L === 0 ? [[-0.05, y0], [0.014, y0 + 0.02], [0.014, y1 - 0.02], [-0.05, y1]]
-      : [[-0.06, y0 + 0.002], [-0.006, y0], [0.008, y0 + 0.006], [0.015, y0 + 0.020], [0.018, y0 + h * 0.36], [0.018, y1 - h * 0.36], [0.015, y1 - 0.020], [0.008, y1 - 0.006], [-0.006, y1], [-0.06, y1 - 0.002]]);
+    const ust = L === 0 ? [[0.014, o], [0.014, y1 - 0.02], [-0.05, y1]] : [[0.018, o], [0.018, y1 - h * 0.36], [0.015, y1 - 0.020], [0.008, y1 - 0.006], [-0.006, y1], [-0.06, y1 - 0.002]];
+    ayr.ayar(KROM_R, M.KROM); supur(yol, ust);
+    ayr.ayar('#6f7378', M.KROM); supur(yol, ust.map(([dd, y]) => [dd, 2 * o - y]).reverse()); // alt yarı yere bakar: koyu yansır
     ayr.ayar(LASTIK_SERIT, M.PLASTIK);
     supur(yol, [[0.012, o - 0.019], [0.028, o - 0.015], [0.028, o + 0.015], [0.012, o + 0.019]]);
     for (const s of [1, -1]) { // yan uç kapakları ve dik lastik takozlar
@@ -794,7 +792,7 @@ export function stationOlustur(sec = {}, bilgi = null) {
     }
     ayr.ayar(KROM_R, M.KROM); cerceve(ayr, onYuz, x0, x1, FY0, FY1, 0.012, 0.006, az ? 0 : 0.008);
     // sinyal
-    onYama(s, 0.795, 1.090, FY0, FY1, [3, 5, 12][L], 1, 0.0035, '#c8640f', M.LENS, s > 0 ? K.SOL : K.SAG);
+    onYama(s, 0.795, 1.090, FY0, FY1, [3, 5, 14][L], [2, 3, 6][L], 0.0035, '#c8640f', M.LENS, s > 0 ? K.SOL : K.SAG);
     if (L === 2) { ayr.ayar('#8f420a', M.LENS); for (let q = 1; q < 6; q++) { const yy = FY0 + (FY1 - FY0) * q / 6, yol = []; for (let u = 0; u <= 8; u++) yol.push([0.80 + 0.285 * u / 8, yy]); isinSerit(ayr, onIsin, OC.cx, OC.cz, 1, s, yol, 0.0024, 0.0052); } }
     ayr.ayar(KROM_R, M.KROM); isinCerceve(onIsin, OC, 1, s, 0.795, 1.090, FY0, FY1, 0.008, 0.004, az ? 0 : 0.004);
     const h = onYuz.nokta(s * 0.597, 0.689); farNoktalari.push({ x: h.p[0], y: h.p[1], z: h.p[2] + 0.02 });
@@ -821,8 +819,8 @@ export function stationOlustur(sec = {}, bilgi = null) {
     const S0 = 0.475, S1 = 1.105, Y0 = 0.606, Y1 = 0.862, B = [[Y0, 0.664, '#e9e7e0', K.GERI], [0.672, 0.786, '#8c0d14', K.STOP], [0.794, Y1, '#c8640f', null]];
     for (const s of [1, -1]) {
       const nu = [3, 5, 14][L];
-      arYama(s, S0 - 0.02, S1 + 0.015, Y0 - 0.008, Y1 + 0.008, nu, L === 2 ? 3 : 1, 0.002, '#0d0e10', M.PARLAK_SIYAH);
-      for (const [y0, y1, rk, kn] of B) arYama(s, S0, S1, y0, y1, nu, L === 2 ? 2 : 1, 0.0042, rk, M.LENS, kn ?? (s > 0 ? K.SOL : K.SAG));
+      arYama(s, S0 - 0.02, S1 + 0.015, Y0 - 0.008, Y1 + 0.008, nu, [2, 3, 8][L], 0.002, '#0d0e10', M.PARLAK_SIYAH);
+      for (const [y0, y1, rk, kn] of B) arYama(s, S0, S1, y0, y1, nu, [1, 2, 4][L], 0.0042, rk, M.LENS, kn ?? (s > 0 ? K.SOL : K.SAG));
       if (L === 2) for (const [y0, y1, rk] of [[Y0, 0.664, '#b9b7b0'], [0.672, 0.786, '#4d060b'], [0.794, Y1, '#8f420a']]) { // camdaki yatay yivler
         const n = Math.round((y1 - y0) / 0.019); ayr.ayar(rk, M.LENS);
         for (let q = 1; q < n; q++) { const yol = [], yy = y0 + (y1 - y0) * q / n; for (let u = 0; u <= 10; u++) yol.push([S0 + (S1 - S0) * u / 10, yy]); isinSerit(ayr, arkaIsin, AC.cx, AC.cz, -1, s, yol, 0.0026, 0.0056); }
@@ -917,10 +915,12 @@ export function stationOlustur(sec = {}, bilgi = null) {
     },
     arka: () => {
       const hv = KEMER[1];
-      arkaBolumKur(ic, { kesit, zB: BOLMELER[0].z - BOLMELER[0].w / 2, z1: -1.26, yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: 0.525 }, camArka: Z_CAM_ARKA, camX, zSira: -0.98, hw: 0.50, hwSirt: 0.535, ayna: [Z_CAM_ON - 0.15, 0.44], bagajY: 0.40 },
+      arkaBolumKur(ic, { kesit, zB: BOLMELER[0].z - BOLMELER[0].w / 2, z1: -1.26, yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: 0.525 }, camArka: Z_CAM_ARKA + 0.085, camX, zSira: -0.98, hw: 0.50, hwSirt: 0.535, ayna: [Z_CAM_ON - 0.15, 0.44], bagajY: 0.40 },
         { ana: TORP, panel: KUMAS_R, sus: AHSAP, ortam: null, alt: PLASTIK_R, kolcak: '#332821', koltuk: '#3b2d23', orta: '#7a6146', ortaMalz: DOKUMA, dikis: '#8a7458', hali: HALI_R, raf: '#2a231d' }, az);
     },
   });
+  // dingil kısa, lastik dar: arka teker yuvasına taşan iç döşeme (halı, yan duvar) yuvanın iç duvarına çekilir
+  if (!sade) { const hv = KEMER[1], xi = hv.xi - 0.005; for (let q = 0; q < ic.P.length; q += 3) if (Math.abs(ic.P[q]) > xi && ic.P[q + 1] < R_TEKER + hv.r && Math.abs(ic.P[q + 2] - hv.zw) < hv.r + 0.01) ic.P[q] = Math.sign(ic.P[q]) * xi; }
   const icSon = icm;
 
   // ============================ 8) TEKERLEKLER ============================
