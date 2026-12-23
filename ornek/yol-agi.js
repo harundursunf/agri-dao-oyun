@@ -90,8 +90,9 @@ export function yolAgiKur(ctx, { sehir } = {}) {
   };
   kur();
   // ilçe yolları: koyler.json (köy dünyası aynı dosyayı indirir; tarayıcı önbelleğinden gelir)
-  const ilceYukle = () => (ilceYukleniyor ??= fetch(new URL('./veri/koyler.json', import.meta.url)).then((r) => r.json()).then((j) => {
-    ilce = (j.yollar ?? []).filter((y) => y.n?.length > 1).map((y) => ({ n: y.n, tur: y.tur, yuzey: y.yuzey, ad: y.ad ?? null }));
+  const ilceYukle = () => (ilceYukleniyor ??= Promise.all([fetch(new URL('./veri/koyler.json', import.meta.url)).then((r) => r.json()),
+    fetch(new URL('./veri/tendurek-yol.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null)]).then(([j, dag]) => { // dag: Tendürek 4x4 yolu (koyler.js de aynı dosyayı çizer)
+    ilce = [...(j.yollar ?? []), ...(dag?.yollar ?? []).map((y) => ({ ...y, tur: 'toprak', yuzey: 'toprak' }))].filter((y) => y.n?.length > 1).map((y) => ({ n: y.n, tur: y.tur, yuzey: y.yuzey, ad: y.ad ?? null }));
     yollar.push(...ilce); ilceVar = true; kur(); return api;
   }).catch((h) => { console.warn('yol ağı: ilçe yolları eklenemedi', h); ilceYukleniyor = null; return api; }));
 

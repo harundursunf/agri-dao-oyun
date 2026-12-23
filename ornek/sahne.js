@@ -28,6 +28,7 @@ import { cepheMalzemesi, cepheDerinlik } from './bina-cephe.js';
 import { normalHesap, kureHesap } from './hizli-geo.js';
 import { tarlaOrtuBagla } from './tarla-ortu.js';
 import { geziBos } from './dag-yerleri.js';
+import { tendurekTonu } from './tendurek-yer.js';
 
 export const PARCA = 256; // m. Yol ve binalar bu boyda parçalara bölünür: görünmeyen parça çizilmez
 export const YOL_UST = 0.45; // m: araç yüksekliği için yol kaplamasının zeminden ortalama payı
@@ -922,6 +923,11 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
       }
     }
   }
+  // Tendürek (28 km ötede) burada yalnız 200 m aralıklı kaba ağıyla çizilir; ayrıntılı ağı yaklaşınca tendurek.js kurar. Yükseklik hep 40 m'lik ızgaradan
+  const seyrekT = new Map(ekIzgaralar.filter((e) => e.ad === 'tendurek').map((e) => {
+    const K = 5, nx = Math.floor((e.nx - 1) / K) + 1, nz = Math.floor((e.nz - 1) / K) + 1, h = new Float32Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) h[j * nx + i] = e.h[j * K * e.nx + i * K];
+    return [e, new Izgara({ x0: e.x0, z0: e.z0, dx: e.dx * K, dz: e.dz * K, nx, nz }, h)];
+  }));
   const zemin = new Zemin(yakin, uzak, ekIzgaralar);
   const araziM = tarlaOrtuBagla(malzeme('arazi', { vertexColors: true, flatShading: true }));
   // Ağrı Dağı eteğinde şantiye: kazılabilir zemin (kazi.js). Kutu dağ ızgarasının hücre çizgilerine hizalı (4×4 hücre)
@@ -965,7 +971,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
   yield { baslat: [
     araziIsi(yakin, { duvar: 40, alcalt: sarayA ? [{ x0: sarayA.x0 - 0.5, x1: sarayA.x1 + 0.5, z0: sarayA.z0 - 0.5, z1: sarayA.z1 + 0.5 }] : null }),
     araziIsi(uzak, { alcalt: [...(sarayA ? [{ x0: sarayA.x0 - 260, x1: sarayA.x1 + 260, z0: sarayA.z0 - 260, z1: sarayA.z1 + 260, dus: 130 }] : []), yakin, ...ekIzgaralar], etek: true }), // saray vadileri 200 m'lik kaba ağdan derin
-    ...ekIzgaralar.map((e) => araziIsi(e, { duvar: 40, ...(e === dagI && kazi ? { delik: [kazi.x0, kazi.z0, kazi.x1, kazi.z1] } : e === metI ? { delik: metDelik } : {}) })),
+    ...ekIzgaralar.map((e) => araziIsi(seyrekT.get(e) ?? e, { duvar: 40, ...(e === dagI && kazi ? { delik: [kazi.x0, kazi.z0, kazi.x1, kazi.z1] } : e === metI ? { delik: metDelik } : {}) })),
     ...(iz2 ? [araziIsi(iz2, { duvar: 40, ...(kazi ? { delik: [kazi.x0 - 90, kazi.z0 - 90, kazi.x1 + 90, kazi.z1 + 90] } : {}) })] : []),
   ] };
   _sure('arazi_baslat');
@@ -1097,7 +1103,8 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
   _sure('arazi_bekle');
   const yakinArazi = Object.assign(new THREE.Mesh(araziGeometri(yakin, araziSonuc[0]), araziM), { receiveShadow: true });
   const uzakArazi = new THREE.Mesh(araziGeometri(uzak, araziSonuc[1]), araziM);
-  const ekArazi = ekIzgaralar.map((e, n) => Object.assign(new THREE.Mesh(araziGeometri(e, araziSonuc[2 + n]), araziM), { receiveShadow: true, name: 'arazi_' + e.ad }));
+  const ekArazi = ekIzgaralar.map((e, n) => Object.assign(new THREE.Mesh(araziGeometri(seyrekT.get(e) ?? e, araziSonuc[2 + n]), araziM), { receiveShadow: true, name: 'arazi_' + e.ad, frustumCulled: !seyrekT.has(e) })); // frustumCulled false: uzaklık sınırı (ornek.js) kaba dağı gizlemez
+  for (const m of [uzakArazi, ...ekArazi.filter((q) => q.name === 'arazi_tendurek')]) tendurekTonu(m.geometry.attributes.position.array, m.geometry.attributes.color.array); // dağın çevresi uydudaki renge döner
   if (metI) ekArazi.push(meteorCukuru(metI, metDelik, MT, zemin, ekArazi[ekIzgaralar.indexOf(metI)].geometry.attributes.color.array, araziM));
   if (kazi) { // şantiye kenarı dağ arazisinin köşe renklerine karışsın (dikiş görünmesin)
     const C = ekArazi[ekIzgaralar.indexOf(dagI)].geometry.attributes.color.array, { nx, nz, dx, dz, x0, z0 } = dagI;

@@ -18,6 +18,7 @@ export const DAMGA_YERLERI = [
   { id: 'w95822701',    ad: 'Eski Doğubayazıt',   x: -287.9, z: 77.8,   r: 65 },
   { id: 'meteor',       ad: 'Meteor Çukuru',      x: 23473,  z: 11066,  r: 55 },
   { id: 'nuh',          ad: 'Durupınar (Nuh)',    x: 9057,   z: 8858,   r: 120 },
+  { id: 'tendurek',     ad: 'Tendürek Zirvesi',   x: -21960, z: 18280,  r: 45 },
 ];
 
 export const BASARIMLAR = [
@@ -37,6 +38,8 @@ export const BASARIMLAR = [
   { id: 'balon-kaptani', ad: 'Balon Kaptanı',     aciklama: 'Turistlerle sıcak hava balonu turu yap.' },
   { id: 'zirve-ustasi', ad: 'Zirve Ustası',       aciklama: 'Eli\'den 5.137 m zirve görevini tamamla.' },
   { id: 'avci',         ad: 'Avcı',               aciklama: 'Yiğityatağı dağında ilk avını torbaya koy.' },
+  { id: 'tendurek-defter', ad: 'Tendürek Defteri', aciklama: 'Tendürek zirvesinde (3.533 m) zirve defterini imzala.' },
+  { id: 'tendurek-tirmanis', ad: 'Tendürek Tırmanışı', aciklama: 'Tendürek\'te seyir yeri, zirve, krater dibi ve göl kıyısını gez.' },
 ];
 
 export function kayitOku() {
