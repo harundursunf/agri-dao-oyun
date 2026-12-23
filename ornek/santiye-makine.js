@@ -99,7 +99,7 @@ function paletKur(o, kok, kemikler, sx, { uzunluk, yukseklik, en, makara = 7, ta
 // Toprak yığını: bozuk yüzeyli kümbet (kova ve bıçak önü)
 function toprakYigini(renk, rx, ry, rz, tohum) {
   const g = new THREE.SphereGeometry(1, AYAR.mobil ? 20 : 34, AYAR.mobil ? 12 : 20), p = g.attributes.position, v = new THREE.Vector3();
-  const n = (a, b, c) => Math.sin(a * 5.1 + tohum) * Math.sin(b * 6.3 + tohum * 2) * Math.sin(c * 5.7 + tohum * 3) * 0.2 + Math.sin(a * 13 + b * 11 + tohum) * Math.sin(c * 14 - b * 9) * 0.09 + Math.sin(a * 27 - c * 23 + tohum) * Math.sin(b * 25 + a * 19) * 0.045;
+  const n = (a, b, c) => Math.sin(a * 5.1 + tohum) * Math.sin(b * 6.3 + tohum * 2) * Math.sin(c * 5.7 + tohum * 3) * 0.2 + Math.sin(a * 13 + b * 11 + tohum) * Math.sin(c * 14 - b * 9) * 0.05 + Math.sin(a * 27 - c * 23 + tohum) * Math.sin(b * 25 + a * 19) * 0.018;
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const k = 1 + n(v.x, v.y, v.z); p.setXYZ(i, v.x * k * rx, v.y * k * ry, v.z * k * rz); }
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, malz('arazi', renk, { roughness: 0.95 })); m.castShadow = m.receiveShadow = true;
