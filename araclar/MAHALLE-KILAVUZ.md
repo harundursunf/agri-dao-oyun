@@ -13,7 +13,8 @@ Doğubayazıt'ın mahalleleri oyunda gerçeğin aynısı olacak: yolun yeri, gen
 | Barış | bitti: `baris` ve `baris-bati` |
 | Sanayi | bitti: `sanayi`, `sanayi-orta`, `sanayi-bati` (doğudan batıya) |
 | Büyük Ağrı | bitti: `buyuk-agri`, `buyuk-agri-orta`, `buyuk-agri-bati` (doğudan batıya), `buyuk-agri-kuzey`, `buyuk-agri-kb` (seyrek kuzey) |
-| Hürriyet, Yeni Mahalle, Hasankeyf | harita var; sırayla, ~1 km'lik parçalar hâlinde |
+| Hürriyet | bitti: `hurriyet`, `hurriyet-orta`, `hurriyet-kuzey` (güneyden kuzeye) |
+| Yeni Mahalle, Hasankeyf | harita var; sırayla, ~1 km'lik parçalar hâlinde |
 
 Mahalleler **sırayla** yapılır. `mahalle-kur.mjs` önceki mahallelerin sonucuna dayanır; iki oturum aynı anda komşu mahalle yaparsa sınır yolları ve `ornek/mahalle.js` çakışır.
 
@@ -102,4 +103,5 @@ Ortak köşe iki yolda **kuruşu kuruşuna aynı** yazılır; 0,04 m fark yol a�
 
 - Hiçbir yola bağlı olmayan yeni sokak `cadde-dene`de "yol ağı koptu" verir: ucunu var olan bir köşeye oturt ya da sokağı çıkar.
 - `EK` bütün köşeleri silerse yolun tamamının genişliği değişir ve öbür mahalledeki evler kaldırıma girer; yalnız bu yandaki köşeleri sil (`uc`, `sil`), kalan parça eski genişliğinde kalır.
+- Kuzeydeki mahallelerde sarımsı toprak sararmış ağaç sanılır (oyunda çıplak arazide ağaç görünür): `mahalle-duzelt.py` komutu `sari 0`.
 - Yapay çim uyduda ağaç sanılır, avludaki araç ve gölge duvar sanılır: böyle alan için `stadyum.js`teki `stadyumBos` gibi bir boş alan ver.
