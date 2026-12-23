@@ -116,7 +116,7 @@ export function dagYuzeyi(m, { mobil = false, merkez = MERKEZ, normalDoku = true
         }
         // Dinamik hava:`)
       .replace('diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);', (q) => 'dkKarM *= 1.0 - dagCikan;\n          ' + q)
-      .replace('#include <lights_physical_fragment>', (q) => q + '\n        { float dagP = 1.0 - dagM * (0.75 - 0.27 * uHavaIslak) * (1.0 - dkKarM); material.specularColor *= dagP; material.specularColorBlended *= dagP; } // pürüzlü kaya ve ot: çukurlar mavi gök yansıtmasın')
+      .replace('#include <lights_physical_fragment>', (q) => q + '\n        { float dagP = 1.0 - dagM * (0.75 - 0.12 * uHavaIslak) * (1.0 - dkKarM); material.specularColor *= dagP; material.specularColorBlended *= dagP; } // pürüzlü kaya ve ot: çukurlar mavi gök yansıtmasın')
       .replace('#include <normal_fragment_maps>', () => `#include <normal_fragment_maps>
         { vec3 dn = dkNw;
           ${mobil ? '' : `if (dagM > 0.004 && uDagFoto > 0.5) { // doku normalleri dünya ekseninde: x doğu, z güney
@@ -128,7 +128,7 @@ export function dagYuzeyi(m, { mobil = false, merkez = MERKEZ, normalDoku = true
     if (!tumsek) F = F.replace(/dkYuk = mix\(dkYuk, dagH[^\n]+/, () => '');
     s.fragmentShader = F;
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'dag3' + (mobil ? 'm' : '') + (normalDoku ? 'n' : '') + (kenar ? 'k' : ''); };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'dag4' + (mobil ? 'm' : '') + (normalDoku ? 'n' : '') + (kenar ? 'k' : ''); };
   return m;
 }
 

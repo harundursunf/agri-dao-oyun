@@ -182,7 +182,7 @@ export async function kur(T) {
   const DUZEY = { iri: { adim: 16, R: mobil ? 130 : 230 }, orta: { adim: 6, R: mobil ? 34 : 74 }, moloz: { adim: mobil ? 5.2 : 4.4, R: mobil ? 24 : 42 }, yigin: { adim: 13, R: mobil ? 190 : 330 }, sirt: { adim: 42, R: mobil ? 170 : 280 } };
   // yığın ile basınç sırtı tek çizimde (biçim 0 ve 1). havuzlar: sinir = en çok örnek, k0 = görünmeye başladığı yarıçap/uzaklık oranı
   const gB = blokGeometrisi(mobil ? 48 : 320), yalin = blokGeometrisi(0); await nefes(); const G = { blok: gB, moloz: molozGeometrisi(mobil), yigin: bicimBirlestir([yiginGeometrisi(mobil), sirtGeometrisi(mobil)]) }; const KOSE = yalin.userData.kose; if (!mobil) G.uzak = yalin; else yalin.dispose();
-  const HAVUZ = mobil ? { blok: [225, 0.0165], moloz: [36, 0.09], yigin: [15, 0.021], leke: [150, 0.03] } : { blok: [60, 0.052], uzak: [1100, 0.0098], moloz: [64, 0.058], yigin: [22, 0.015], leke: [320, 0.018] };
+  const HAVUZ = mobil ? { blok: [212, 0.0165], moloz: [34, 0.1], yigin: [15, 0.021], leke: [150, 0.03] } : { blok: [60, 0.052], uzak: [1100, 0.0098], moloz: [56, 0.07], yigin: [21, 0.015], leke: [320, 0.018] };
   G.leke = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   await nefes(); const kb = mobil ? 128 : 256, kab = new THREE.DataTexture(kabarcikVerisi(kb), kb, kb, THREE.RGBAFormat); await nefes(); kab.wrapS = kab.wrapT = THREE.RepeatWrapping; kab.generateMipmaps = true; kab.minFilter = THREE.LinearMipmapLinearFilter; kab.magFilter = THREE.LinearFilter; kab.anisotropy = mobil ? 1 : 4; kab.needsUpdate = true;
   const U = { tKabar: { value: kab }, tKayaR: { value: kab }, tKayaN: { value: kab }, uKayaVar: { value: 0 } };
@@ -268,7 +268,7 @@ export async function kur(T) {
   const BOLME = 96, say = new Int32Array(BOLME); let ox = 0, oy = 0, oz = 0, fx = 0, fy = 0, fz = 0, kos = -1, kam = ctx.kamera ?? null, bekle = 0; const _y = [0, 0, 0, -1];
   if (!kam) grup.children.concat(Object.values(AG).map((q) => q.a)).forEach((a) => { a.onBeforeRender = (_r, _s2, k) => { if (!kam && k.isPerspectiveCamera) kam = k; }; }); // stüdyo: kamerayı ilk çizimden öğren
   const bakis = () => { if (!kam?.isPerspectiveCamera) { _y[3] = -1; return _y; } const e = kam.matrixWorld.elements, t = Math.tan(kam.fov * Math.PI / 360); _y[0] = -e[8]; _y[1] = -e[9]; _y[2] = -e[10]; _y[3] = Math.cos(Math.min(Math.PI, Math.atan(t * Math.hypot(1, kam.aspect)) + 0.24)); return _y; }; // görüş konisi + 14° pay
-  const YAKIN = mobil ? 14 : 24; // bu kadar yakındaki her yönde kalır (arkadan düşen gölge, hızlı dönüş)
+  const YAKIN = mobil ? 8 : 12; // bu kadar yakındaki her yönde kalır (arkadan düşen gölge, hızlı dönüş)
   // üreteç: her "yield"de süre sorulur; örnekler işlemci dizisine yazılır, hepsi bitince tek karede yüklenir (yarım hâl görünmez)
   function* diz(kx, ky, kz) {
     const [bx, by, bz, bk] = bakis(); ox = kx; oy = ky; oz = kz; fx = bx; fy = by; fz = bz; kos = bk; let sy = 0; for (const q of Object.values(AG)) q.aday.length = 0;
@@ -277,7 +277,7 @@ export async function kur(T) {
       if (L === BOS) continue; if (!(++sy & 63)) yield; const X = L.x - kx, W = L.y - ky, Q = L.z - kz, dh = Math.sqrt(X * X + W * W + Q * Q), enR = ke * (dh - pay - 4); if (L.rm < enR || (dh > YAKIN + pay && X * bx + W * by + Q * bz < dh * bk - pay - L.rm * 1.6)) continue; // hücre bütünüyle görünmez
       for (const k of L) {
         if (k.r < enR) break; const dx = k.x - kx, dy = k.y - ky, dz = k.z - kz, d = Math.sqrt(dx * dx + dy * dy + dz * dz); k.o = k.r / (d + 0.01); const havuz = k.tur === 'blok' ? (mobil || k.o > kYakin ? AG.blok : AG.uzak) : k.tur === 'moloz' ? AG.moloz : AG.yigin; if (k.o < (havuz === AG.blok ? (AG.uzak ?? AG.blok).k0 : havuz.k0)) continue;
-        if (d > YAKIN + k.r && dx * bx + dy * by + dz * bz < d * bk - k.r * 1.6) continue; havuz.aday.push(k); if (k.o > AG.leke.k0 && k.tur !== 'moloz') AG.leke.aday.push(k);
+        if (d > (k.tur === 'moloz' ? 5 : YAKIN + k.r) && dx * bx + dy * by + dz * bz < d * bk - k.r * 1.6) continue; havuz.aday.push(k); if (k.o > AG.leke.k0 && k.tur !== 'moloz') AG.leke.aday.push(k);
     } } }
     if (!mobil && AG.blok.aday.length > AG.blok.n) { const A = AG.blok.aday.sort((a, b) => b.o - a.o); AG.uzak.aday.push(...A.splice(AG.blok.n)); } // ayrıntılı havuz dolduysa artanı yalın çiz
     for (const ad of Object.keys(AG)) { yield;
