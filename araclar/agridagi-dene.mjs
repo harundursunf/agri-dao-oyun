@@ -90,7 +90,7 @@ async function ac(bolum, { saat = 11, hava = '&hava=acik&mevsim=yaz' } = {}) {
   const k0 = Date.now(), k = await O.kare(6, null, true); console.log(`  açıldı ${((k0 - t0) / 1000).toFixed(0)} sn, kare başına ${((Date.now() - k0) / k.kare / 1000).toFixed(2)} sn`); return O;
 }
 // şehirden dağ görünüşü (agridagi-uzak.js, agridagi-hava.js) açılışta yüklenir; ayrıntı parçaları yalnız dağa yaklaşınca
-const bolgeUzak = async (O) => { const fazla = [...O.s.istek].filter((f) => PARCA.some((p) => p !== 'hava' && f === `agridagi-${p}.js`)); return kontrol(!fazla.length, fazla.length ? `bölge uzaktayken yüklenen dosya: ${fazla.join(', ')}` : 'bölge uzaktayken ayrıntı parçaları yüklenmedi'); };
+const bolgeUzak = async (O) => { const fazla = [...O.s.istek].filter((f) => PARCA.some((p) => p !== 'hava' && p !== 'gorev' /* 10 KB; harita.js durak adlarını ondan alır */ && f === `agridagi-${p}.js`)); return kontrol(!fazla.length, fazla.length ? `bölge uzaktayken yüklenen dosya: ${fazla.join(', ')}` : 'bölge uzaktayken ayrıntı parçaları yüklenmedi'); };
 const uzakBekle = async (O) => { adim('uzak görünüş'); for (let i = 0; i < 200; i++) { const n = await O.s.evaluate(() => window.__agridagiUzak?.parca?.length ?? -1); if (n >= 0) return kontrol(n === 2, `şehirden görünen dağ kuruldu: ${n} parça (renk ve bulut)`); await O.kare(4); await bekle(200); } return kontrol(false, 'window.__agridagiUzak gelmedi'); };
 
 // her karede: ayak ile zemin arasındaki fark, yol, bir karedeki en büyük yükseklik sıçraması

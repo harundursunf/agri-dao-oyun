@@ -39,7 +39,7 @@ export function kayakKari(yuk) {
 
 // 200 m'lik genel arazi ağı (arazi_uzak) dağın altında yalnız 30 m alçak: dik yamaçta ve vadide üste çıkıp eski renkli çizgiler bırakıyordu.
 // Kutunun içindeki köşeleri, çevresindeki 200 m'nin en alçak yerinin altına iner (kenardaki sıra olduğu gibi kalır, açıklık olmaz).
-function genelAraziyiIndir(sahne, u, h) {
+export function genelAraziyiIndir(sahne, u, h) {
   const uygun = (o) => { const P = o.isMesh && o.geometry?.attributes?.position; return !!P && P.count === u.nx * u.nz && Math.abs(P.getX(0) - u.x0) < 1 && Math.abs(P.getZ(0) - u.z0) < 1 && P.array?.length; };
   const ag = sahne.children.find(uygun); if (!ag) return false; const P = ag.geometry.attributes.position, A = P.array, ri = Math.ceil(u.dx / K.dx), rj = Math.ceil(u.dz / K.dz);
   for (let j = Math.ceil((K.z0 + u.dz - u.z0) / u.dz); u.z0 + j * u.dz <= K.z1 - u.dz; j++) for (let i = Math.ceil((K.x0 + u.dx - u.x0) / u.dx); u.x0 + i * u.dx <= K.x1 - u.dx; i++) {
