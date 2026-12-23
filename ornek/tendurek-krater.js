@@ -48,7 +48,7 @@ function malzemeKur(mobil, renk) {
       ${HASH}
       float kN(vec3 p) { vec3 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
         return mix(mix(mix(kH(i), kH(i + vec3(1,0,0)), u.x), mix(kH(i + vec3(0,1,0)), kH(i + vec3(1,1,0)), u.x), u.y), mix(mix(kH(i + vec3(0,0,1)), kH(i + vec3(1,0,1)), u.x), mix(kH(i + vec3(0,1,1)), kH(i + vec3(1,1,1)), u.x), u.y), u.z); }
-      vec3 kTumsek(vec3 p, vec3 n, float h) { vec3 dpx = dFdx(p), dpy = dFdy(p); float dhx = dFdx(h), dhy = dFdy(h); vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float d = dot(dpx, r1); vec3 g = sign(d) * (dhx * r1 + dhy * r2); return normalize(abs(d) * n - g * min(1.0, 0.9 * abs(d) / max(length(g), 1e-9))); } // eğim sınırlı: sıyırma bakışta parlak nokta olmasın
+      vec3 kTumsek(vec3 p, vec3 n, float h) { vec3 dpx = dFdx(p), dpy = dFdy(p); float dhx = dFdx(h), dhy = dFdy(h); vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float d = dot(dpx, r1); vec3 g = sign(d) * (dhx * r1 + dhy * r2); return normalize(abs(d) * n - g * min(1.0, 0.55 * abs(d) / max(length(g), 1e-9))); } // eğim sınırlı: sıyırma bakışta parlak nokta olmasın
       const vec3 LU = vec3(0.3, 0.59, 0.11);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 kp = vKp;
@@ -57,7 +57,7 @@ function malzemeKur(mobil, renk) {
       #else
         vec3 kn0 = normalize(vKn);
       #endif
-      float px = length(fwidth(kp)), yakin = 1.0 - smoothstep(0.05, 0.35, px), orta = 1.0 - smoothstep(0.5, 2.4, px);
+      float px = length(fwidth(kp)), yakin = 1.0 - smoothstep(0.05, 0.35, px), orta = 1.0 - smoothstep(0.5, 2.4, px), uzkP = smoothstep(18.0, 85.0, length(vViewPosition)); // uzkP: gürültüyle çizilen bant ve çatlak yakında söner (ayrıntı orada fotoğraftan), uzaklıkla belirir
       float ic = vYer.x, n1 = kN(kp / vec3(46.0, 34.0, 46.0) + 40.0), n2 = kN(kp / 9.0 + 90.0);
       #ifndef USE_INSTANCING
         if (ic + (n1 - 0.5) * 0.35 + (n2 - 0.5) * 0.35 < 0.5) discard; // ağzın dışı: arazi yüzeyi görünür
@@ -74,8 +74,8 @@ function malzemeKur(mobil, renk) {
       // yatay lav katmanları: yatayda uzamış gürültü (mercek biçimli akıntılar); kot hafif kıvrılır
       float yk = kp.y + (n1 - 0.5) * 13.0 + kp.x * 0.015, s1 = kN(vec3(kp.x / 105.0, yk / 8.5, kp.z / 105.0) + 20.0), s2 = kN(vec3(kp.x / 42.0, yk / 2.6, kp.z / 42.0) + 55.0), bant = mix(s1, s2, 0.38 * orta);
       // katman araları: üstü keskin, altı yumuşak gölge (basamak saçağı); yer yer kesilir, yatıklaşan yüzeyde söner
-      float dikK = smoothstep(0.86, 0.72, kn0.y), yarik = (smoothstep(0.34, 0.47, s1) * (1.0 - smoothstep(0.47, 0.50, s1)) * 0.85 + smoothstep(0.28, 0.40, s2) * (1.0 - smoothstep(0.40, 0.45, s2)) * 0.5 * orta) * smoothstep(0.25, 0.6, n1 * 0.5 + n2 * 0.5) * dikK * smoothstep(0.012, 0.09, px); // yakında söner: orada ayrıntı fotoğraftan
-      float sutun = kN(vec3(kp.x / 2.1, kp.y / 60.0, kp.z / 2.1) + 33.0), catlak = smoothstep(0.30, 0.44, sutun) * (1.0 - smoothstep(0.44, 0.50, sutun)) * (1.0 - smoothstep(0.12, 0.9, px)) * dikK * smoothstep(0.018, 0.08, px); // soğuma çatlakları: dikine
+      float dikK = smoothstep(0.86, 0.72, kn0.y), yarik = (smoothstep(0.34, 0.47, s1) * (1.0 - smoothstep(0.47, 0.50, s1)) * 0.85 + smoothstep(0.28, 0.40, s2) * (1.0 - smoothstep(0.40, 0.45, s2)) * 0.5 * orta) * smoothstep(0.25, 0.6, n1 * 0.5 + n2 * 0.5) * dikK * uzkP;
+      float sutun = kN(vec3(kp.x / 2.1, kp.y / 60.0, kp.z / 2.1) + 33.0), catlak = smoothstep(0.30, 0.44, sutun) * (1.0 - smoothstep(0.44, 0.50, sutun)) * (1.0 - smoothstep(0.12, 0.9, px)) * dikK * uzkP; // soğuma çatlakları: dikine
       // dokular: yalnız ayrıntı (ortalamasına bölünmüş); renk aşağıdaki paletten
       vec3 kw = abs(normalize(vec3(kn0.x, kn0.y * mix(1.0, 0.32, kaya), kn0.z))); kw *= kw; kw *= kw; kw /= kw.x + kw.y + kw.z;
       vec2 ux = vec2(kp.z, kp.y) / 7.0, uy = kp.xz / 7.0, uz = kp.xy / 7.0;
@@ -101,7 +101,7 @@ function malzemeKur(mobil, renk) {
       if (uHavaKar > 0.005) { float yuk = kn0.y + (n1 - 0.5) * 0.14 + (n2 - 0.5) * 0.1 + kaya * (s1 - 0.62) * 0.35 + (akis - 0.5) * 0.16 * (1.0 - kaya); kKar = smoothstep(0.70, 0.83, yuk) * max(smoothstep(0.08, 0.88, uHavaKar + (n2 - 0.5) * 0.32), smoothstep(0.40, 0.74, uHavaKar)) * 0.97; kKar *= 1.0 - mineral * 0.75; diffuseColor.rgb = mix(diffuseColor.rgb, kisKarRengi(kp.xz), kKar); }
       float isl = uHavaIslak * (1.0 - kKar); diffuseColor.rgb *= mix(1.0, 0.72, isl);
       // yükseklik alanı (m): normal bozma için; uzakta söner
-      float kYuk = (kaya * ((s1 - 0.5) * 4.6 + (s2 - 0.5) * 1.5 * orta) + (1.0 - kaya) * ((akis - 0.5) * 0.7 + (akisI - 0.5) * 0.25 * orta)) * (1.0 - kKar * 0.75) * (1.0 - smoothstep(1.5, 7.0, px)) * smoothstep(0.015, 0.10, px);`)
+      float kYuk = (kaya * ((s1 - 0.5) * 3.4 + (s2 - 0.5) * 1.5 * orta) + (1.0 - kaya) * ((akis - 0.5) * 0.7 + (akisI - 0.5) * 0.25 * orta)) * (1.0 - kKar * 0.75) * (1.0 - smoothstep(1.5, 7.0, px)) * uzkP;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.55, isl), 0.9, kKar);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       #ifdef USE_INSTANCING
@@ -123,7 +123,7 @@ function malzemeKur(mobil, renk) {
           gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor); }
       #endif`);
   };
-  m.customProgramCacheKey = () => 'tendurek-krater-v6' + (mobil ? 'm' : '');
+  m.customProgramCacheKey = () => 'tendurek-krater-v7' + (mobil ? 'm' : '');
   return { m, hazir, birak() { m.dispose(); tRenk.dispose(); for (const t of Object.values(yedek)) t.dispose(); } }; // fotoğraf dokuları varlik.js'in ortak önbelleğinde: bırakılmaz
 }
 
