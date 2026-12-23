@@ -15,7 +15,7 @@ import { silindirOlustur, silindirSikistir } from '../makine-silindir.js';
 const KAMERALAR = [
   { geri: 11.5, yuk: 5.0, bakYuk: 2.0 },
   { geri: 18.0, yuk: 8.5, bakYuk: 2.2 },
-  { kabin: true }, // yalnız kabin gözü olan makinede (yükleyici)
+  { kabin: true }, // kabin içinden (modelde kabinGoz varsa)
 ];
 // Yükleyici kova hazır konumları (1–4): [kol yükselişi, kova eğimi]
 const KOVA_HAZIR = { Digit1: [-0.47, 0.0], Digit2: [-0.18, 0.48], Digit3: [0.82, 0.5], Digit4: [null, -0.92] };
@@ -417,7 +417,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     },
 
     cik(c) {
-      if (aktif?.model.operator) aktif.model.operator.visible = true;
+      aktif?.model.surucu?.birak(); // inince kabin boş kalır
       if (eskiNear !== null) { c.kamera.near = eskiNear; c.kamera.updateProjectionMatrix(); eskiNear = null; }
       kabinKam = false;
       aktif = null;
@@ -774,13 +774,14 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       hudSayac += dt;
       if (hudSayac > 0.15) { hudSayac = 0; hudGuncelle(); }
 
+      aktif.model.surucu?.guncelle(don, dt); // koltukta oyuncunun kendisi: eller direksiyonda ya da kumanda kollarında
       c.ses.dizelGuncelle(Math.min(1, Math.abs(aktif.hiz) / 10 + (hidroEtkin ? 0.45 : 0)), true);
       c.ses.hidrolikGuncelle(hidroEtkin);
 
-      if (!g.fare.surukle && (aktif.id === 'kamyon' || aktif.id === 'yukleyici' || aktif.id === 'silindir') && (Math.abs(aktif.hiz) > 0.6 || kabinKam)) { // dururken kamera serbest (etrafından bakılır)
-        let fark = aktif.yon - kamYon;
+      if (!g.fare.surukle && (kabinKam || ((aktif.id === 'kamyon' || aktif.id === 'yukleyici' || aktif.id === 'silindir') && Math.abs(aktif.hiz) > 0.6))) { // dururken kamera serbest (etrafından bakılır)
+        let fark = aktif.yon + (aktif.id === 'kepce' ? aktif.model.acilar.kabin : 0) - kamYon; // kepçede bakış dönen kabini izler
         fark = Math.atan2(Math.sin(fark), Math.cos(fark));
-        kamYon += fark * Math.min(1, dt * 3.0);
+        kamYon += fark * Math.min(1, dt * (kabinKam ? 6.0 : 3.0));
       }
     },
 
@@ -790,9 +791,9 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       let K = KAMERALAR[kamKipi];
       if (K.kabin && !aktif.model.kabinGoz) { kamKipi = 0; K = KAMERALAR[0]; }
       const kabin = !!K.kabin;
-      if (kabin !== kabinKam) { // kabin içinden: operatör gizli, yakın kesme düzlemi küçük
+      if (kabin !== kabinKam) { // kabin içinden: sürücünün yalnız kolları ve elleri görünür, yakın kesme düzlemi küçük
         kabinKam = kabin;
-        if (aktif.model.operator) aktif.model.operator.visible = !kabin;
+        aktif.model.surucu?.icGorunum(kabin);
         if (kabin) { eskiNear = kamera.near; kamera.near = 0.2; } else if (eskiNear !== null) { kamera.near = eskiNear; eskiNear = null; }
         kamera.updateProjectionMatrix();
       }

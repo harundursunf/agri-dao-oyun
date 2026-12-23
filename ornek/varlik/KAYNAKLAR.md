@@ -57,6 +57,7 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 | `doku/saray_sur_renk.jpg`, `doku/saray_sur_normal.jpg` | https://polyhaven.com/a/old_stone_wall | Charlotte Baglioni (Poly Haven); gölge haritası renge işlendi, küçültüldü | CC0 1.0 |
 | `doku/saray_parke_renk.jpg`, `doku/saray_parke_normal.jpg` | https://polyhaven.com/a/cobblestone_pavement | Charlotte Baglioni (Poly Haven); gölge haritası renge işlendi, küçültüldü | CC0 1.0 |
 | `doku/arac_kabuk.webp`, `doku/arac_kabuk_n.webp` (ve `doku/512/` küçükleri) | `araclar/arac-kabuk-uret.mjs` | Oyunun kendi araç modellerinden üretildi (dış kaynak yok) | — |
+| `doku/makine_iz.jpg` (iş makinelerinin boya kırığı, çamur ve akıntı izi), `doku/makine_etiket.webp` (uyarı levhaları, göstergeler, model yazıları) ve `doku/512/` küçükleri | `araclar/makine-doku.py` | Kodla üretildi (dış kaynak yok; yazılar oyunun kendi yazı tipleriyle) | — |
 
 ## B. Sesler (`ornek/varlik/ses/`)
 
