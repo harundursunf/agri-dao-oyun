@@ -17,7 +17,7 @@ function coz(b) {
   const P = new Int16Array(b, o, n * 4); o += n * 8; const N = new Int8Array(b, o, n * 4); o += n * 4; const C = new Uint8Array(b, o, n * 4); o += n * 4; const E = new Uint8Array(b, o, n * 4); o += n * 4;
   return { bas, P, N, C, E, I: new Uint16Array(b, o, bas.dizin) };
 }
-export const otlaAcisi = (tur) => V?.bas.tur[tur]?.otla ?? 0;
+export const otlaAcisi = (tur) => { const T = V?.bas.tur[tur]; return { a: T?.otla ?? 0, bas: T?.bas ?? 0, egik: T?.egik ?? 0 }; }; // ağız yere değdiğinde boyun, baş (boynun katı) ve gövde açısı
 
 // ---- geometri: her tür ve katman ayrı parça ----
 let geolar = null;
@@ -60,7 +60,8 @@ const POZ_BAS = `
 const GURULTU = `
   float kH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float kN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(mix(kH(i), kH(i + vec3(1, 0, 0)), f.x), mix(kH(i + vec3(0, 1, 0)), kH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(kH(i + vec3(0, 0, 1)), kH(i + vec3(1, 0, 1)), f.x), mix(kH(i + vec3(0, 1, 1)), kH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
+    return mix(mix(mix(kH(i), kH(i + vec3(1, 0, 0)), f.x), mix(kH(i + vec3(0, 1, 0)), kH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(kH(i + vec3(0, 0, 1)), kH(i + vec3(1, 0, 1)), f.x), mix(kH(i + vec3(0, 1, 1)), kH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+  float kYun(vec3 p) { p += 0.006 * vec3(kN(p * 60.0), kN(p * 60.0 + 5.0), kN(p * 60.0 + 9.0)); float a = abs(kN(p * 62.0) * 2.0 - 1.0), b = abs(kN(p * 118.0 + 7.0) * 2.0 - 1.0); return 1.0 - 0.62 * a - 0.38 * b; } // bukle: gürültü sırtları`;
 function malzemeKur(THREE, uPoz, mobil) {
   const m = AYAR.malzeme?.('bina', { vertexColors: true }, THREE) ?? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   const eski = m.onBeforeCompile, anahtar = m.customProgramCacheKey?.bind(m), std = !!m.isMeshStandardMaterial;
@@ -78,15 +79,21 @@ function malzemeKur(THREE, uPoz, mobil) {
           diffuseColor.rgb = mix(vec3(0.74, 0.68, 0.59) * (0.35 + 0.65 * min(1.0, dot(diffuseColor.rgb, vec3(1.0)) * 3.0)), diffuseColor.rgb, a); }
         if (vKt.z > 1.5 && tip > 1.5 && tip < 2.5) { float c = sin(vKp.y * 330.0 + vKp.z * 210.0) * 0.5 + 0.5; diffuseColor.rgb *= mix(0.62, mix(0.26, 1.0, smoothstep(0.42, 0.58, c)), yak); } // çilli tavuk
         ${mobil ? '' : `if (tip < 0.5) diffuseColor.rgb *= 1.0 + yak * ((kN(vKp * vec3(230.0, 90.0, 60.0)) - 0.5) * 0.24 + (kN(vKp * vec3(38.0, 30.0, 18.0)) - 0.5) * 0.14);
-        else if (tip < 1.5) { float y1 = kN(vKp * 95.0), y2 = kN(vKp * 190.0 + 3.0); diffuseColor.rgb *= 1.0 + yak * ((y1 - 0.5) * 0.42 + (y2 - 0.5) * 0.3); }
-        else if (tip < 2.5) diffuseColor.rgb *= 1.0 + yak * (kN(vKp * vec3(160.0, 210.0, 60.0)) - 0.5) * 0.3;`} }`);
-    if (std) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vKt.x < 0.5 ? 0.68 : vKt.x < 1.5 ? 0.97 : vKt.x < 2.5 ? 0.6 : vKt.x < 3.5 ? 0.5 : vKt.x < 4.5 ? 0.07 : vKt.x < 5.5 ? 0.6 : 0.36;')
+        else if (tip < 1.5) { float y1 = kYun(vKp), y2 = kN(vKp * 210.0 + 3.0); diffuseColor.rgb *= 1.0 + yak * ((y1 - 0.55) * 0.75 + (y2 - 0.5) * 0.22); }
+        else if (tip < 2.5) { // üst üste binen tüyler
+          float bo = vKp.y > 0.0 && vKt.z < -0.5 ? 34.0 : 62.0; vec2 t = vec2((vKp.y + abs(vKp.x) * 0.6) * bo, vKp.z * bo * 0.62); t.x += 0.5 * mod(floor(t.y), 2.0); vec2 q = vec2(fract(t.x) - 0.5, fract(t.y)); float d = length(vec2(q.x * 1.15, 1.0 - q.y)), ry = smoothstep(0.5, 0.98, d);
+          diffuseColor.rgb *= 1.0 + yak * ((0.12 - 0.42 * ry) * (0.7 + 0.6 * kH(vec3(floor(t), 1.0))) + (kN(vKp * vec3(160.0, 260.0, 60.0)) - 0.5) * 0.2); }`} }`)
+      .replace('#include <normal_fragment_maps>', mobil ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>
+      if (vKt.x > 0.5 && vKt.x < 1.5) { // yün bukleleri: ışıkta kabarık dursun
+        float hy = kYun(vKp) * 0.011, py = length(fwidth(vKp)), kb = 1.0 - smoothstep(0.004, 0.014, py); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1);
+        normal = normalize(abs(dt) * normal - kb * sign(dt) * (dFdx(hy) * r1 + dFdy(hy) * r2)); }`);
+    if (std) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vKt.x < 0.5 ? 0.78 : vKt.x < 1.5 ? 0.97 : vKt.x < 2.5 ? 0.6 : vKt.x < 3.5 ? 0.5 : vKt.x < 4.5 ? 0.07 : vKt.x < 5.5 ? 0.6 : 0.36;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (vKt.x > 5.5) metalnessFactor = 0.8;');
   };
-  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'koyhayvan1' + (mobil ? 'm' : '');
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'koyhayvan2' + (mobil ? 'm' : '');
   const g = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); // gölge aynı duruşla
   g.onBeforeCompile = (s) => { s.uniforms.uPoz = { value: uPoz }; s.vertexShader = s.vertexShader.replace('#include <batching_pars_vertex>', `#include <batching_pars_vertex>\n${POZ_BAS}`).replace('#include <begin_vertex>', 'kPoz(position, vec3(0.0, 1.0, 0.0)); vec3 transformed = kPos;'); };
-  g.customProgramCacheKey = () => 'koyhayvan1g';
+  g.customProgramCacheKey = () => 'koyhayvan2g';
   return { m, g };
 }
 

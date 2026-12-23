@@ -24,12 +24,14 @@ const SAHNE = {
   'zirve': { yer: ZIR, git: [3, 7], kam: [5.4, 2.6, 8.6], bak: [0, 1.4, 0] },
   'kayak': { yer: KAY, git: [2, 5], kam: [7, 4.4, -9], bak: [-4, -6, 40] },
   'slalom': { yer: KAY, git: [2, 5], slalom: true },
-  'kasaba': { yer: [-3950, -2860], git: [0, 0], kam: [-600, 300, 700], bak: [200, 0, -250] }, 'kasaba-kenar': { yer: [-3000, -1700], git: [0, 0], kam: [-150, 60, 220], bak: [100, 0, -120] },
   'kayma': { yer: KAY, git: [2, 5], sur: 'F', al: 'kayak', tus: ['KeyW'], kare: 70 }, // oyunun kendi kamerası: F ile kayak takılır, yokuş aşağı
   'at-sur': { yer: ELI, git: [6.2, 9.0], sur: 'F', al: 'at', tus: ['KeyW'], kare: 60 }, // F ile ata binilir, yürünür
   'at-dortnala': { yer: ELI, git: [6.2, 9.0], sur: 'F', al: 'at', tus: ['KeyW', 'ShiftLeft'], kare: 110 },
   // köy tarlaları (tarla.js, tarla-ortu.js, ekin.js): yer oyunda bulunur (iş parselinin ortası)
   'tarla': { koy: 'Karabulak', kam: [-70, 26, 75], bak: [10, 0, 0] }, 'tarla-ici': { koy: 'Karabulak', kam: [-14, 1.8, 6], bak: [20, 0.5, -4] }, 'tarla-ova': { koy: 'Karabulak', kam: [-240, 90, 260], bak: [120, 0, -120] },
+  // köy hayvanları (koy-hayati.js, koy-hayvan.js): nokta, köyün kendi kaydından okunur
+  'koy-suru': { koy: 'Karabulak', nokta: 'suruMerkez', kam: [-7, 2.6, 11], bak: [0, 0.4, 0] }, 'koy-kopek': { koy: 'Karabulak', nokta: 'kopekKonum', kam: [-2.2, 1.3, 3.2], bak: [0, 0.5, 0] },
+  'koy-inek': { koy: 'Karabulak', nokta: 'inekKonum', kam: [-4.2, 1.9, 4.6], bak: [0, 0.8, 0] }, 'koy-avlu': { koy: 'Karabulak', nokta: 'avluKonum', kam: [-2.6, 1.4, 3.4], bak: [0, 0.2, 0] }, 'koy-esek': { koy: 'Karabulak', nokta: 'esekKonum', kam: [-2.6, 1.6, 2.8], bak: [0, 0.7, 0] },
 };
 if (!ISTEK.length || ISTEK.some((s) => !SAHNE[s])) { console.error('sahneler:', Object.keys(SAHNE).join(' ')); process.exit(1); }
 const CIK = path.join(KOK, 'ciktilar/dag'); fs.mkdirSync(CIK, { recursive: true });
@@ -53,7 +55,7 @@ try {
   const kare = (n) => s.evaluate((n) => new Promise((c) => { let k = 0; const f = () => (++k >= n ? c() : requestAnimationFrame(f)); f(); }), n); // yavaş sunucuda süre değil kare say
   let son = null, fotoda = false; const fotoCik = async () => { if (!fotoda) return; await s.keyboard.press('Escape'); await kare(4); fotoda = false; }; // fotoğraf kipi açık kalırsa kamera eski yerde kalır, köy kurulmaz
   for (const ad of ISTEK) {
-    const S = SAHNE[ad]; if (S.koy) { if (son !== S.koy) { await fotoCik(); await s.evaluate((k) => window.__oyun.koyYukle().then(() => window.__oyun.koyGit(k, 'arac')), S.koy); son = S.koy; await bekle(6000); await kare(40); } const p = await s.evaluate(() => { const L = window.__tarla.isler(); return L[1] ?? L[0]; }); if (!p) { hata++; console.log('tarla yok'); continue; } S.yer = [p.x, p.z]; }
+    const S = SAHNE[ad]; if (S.koy) { if (son !== S.koy) { await fotoCik(); await s.evaluate((k) => window.__oyun.koyYukle().then(() => window.__oyun.koyGit(k, 'arac')), S.koy); son = S.koy; await bekle(6000); await kare(40); } const p = S.nokta ? await s.evaluate(([k, n]) => { const q = window.__sahne.getObjectByName('koy_hayati_' + k)?.userData.bilgi, r = q?.[n]; if (q) console.log('köy hayatı ' + JSON.stringify(q)); return r ? { x: r[0], z: r[1] } : null; }, [S.koy, S.nokta]) : await s.evaluate(() => { const L = window.__tarla.isler(); return L[1] ?? L[0]; }); if (!p) { hata++; console.log('tarla yok'); continue; } S.yer = [p.x, p.z]; }
     const [x, z] = S.yer;
     if (!S.koy && (son !== S.yer || S.sur)) { await fotoCik(); await s.evaluate(([a, b]) => { window.__oyun.testGit(a, b, 'yaya'); }, [x + S.git[0], z + S.git[1]]); son = S.yer; await bekle(4000); await kare(30); }
     if (S.slalom) { await s.keyboard.press('KeyT'); await kare(8); const ok = await s.evaluate(() => { const E = window.__meslek.ekonomi; E.kazan(90000, 'deneme'); E.satinAl('kayak'); document.querySelector('#telSekmeler button[data-sekme="gorev"]')?.click(); const d = document.querySelector('[data-gor="slalom"]'); d?.click(); return !!d; }); if (!ok) { hata++; console.log('slalom düğmesi yok'); } await bekle(1500); await kare(12); son = null; }

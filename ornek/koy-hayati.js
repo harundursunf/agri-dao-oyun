@@ -477,7 +477,7 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
       const rRenk = H(z, x, 42);
       const olcek = rKuzu < 0.14 ? (0.64 + rKuzu * 0.6) : (0.88 + rKuzu * 0.24);
       // Akkaraman krem, bej ve arada Morkaraman koyu kahve/siyah koyun
-      const renk = rRenk < 0.5 ? 0xffffff : rRenk < 0.7 ? 0xf0e4cc : rRenk < 0.86 ? 0x7a4a34 : 0x4a3228; // Akkaraman, kirli ak, Morkaraman kızılı ve koyusu
+      const renk = rRenk < 0.5 ? 0xffffff : rRenk < 0.7 ? 0xf0e4cc : rRenk < 0.86 ? 0x64412f : 0x43302a; // Akkaraman, kirli ak, Morkaraman kızılı ve koyusu
       koyunlar.push({
         suru, x, z, y: yer(x, z),
         offX: x - sx, offZ: z - sz,
@@ -805,7 +805,7 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
   // Hayvanlar: modül ve model dosyası gelince kurulur (koy-hayvan.js, eşek binek.js)
   let H3 = null, kapandi = false, OTLA = {};
   const esekAgi = [];
-  const INEK_RENK = [[0x6e2f16, 0], [0x7a3517, 0], [0x8a4a22, 0], [0x4a2a1a, 0], [0x7a3014, 1], [0x231a16, 1]]; // yerli kırmızı, boz, alaca
+  const INEK_RENK = [[0x642c17, 0], [0x703218, 0], [0x86502c, 0], [0x4a2a1a, 0], [0x7a3014, 1], [0x231a16, 1]]; // yerli kırmızı, boz, alaca
   function hayvanlariKur(M, B) {
     if (kapandi) return;
     H3 = M.ciftlikKur(THREE, { mobil, adet: { koyun: koyunlar.length, inek: inekler.length, tavuk: tavuklar.filter((a) => !a.horoz).length, horoz: tavuklar.filter((a) => a.horoz).length, kaz: kazlar.length, kopek: kopekler.length } });
@@ -834,8 +834,8 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
     const S = SUR[a.tur]; H3.kademe(a.hid, d);
     a.evre += (v * adim) / (S.boy * a.olcek); a.adim += ((v > 0.02 ? S.A * Math.min(1.25, 0.72 + v / (S.boy * 3)) : 0) - a.adim) * Math.min(1, adim * 7);
     if (S.u && (a.egX === undefined || Math.abs(a.x - a.egX) + Math.abs(a.z - a.egZ) + Math.abs(a.yon - a.egY) * 0.3 > 0.25)) { a.egX = a.x; a.egZ = a.z; a.egY = a.yon; egimAl(a, S.u * a.olcek); }
-    a.ot += ((ek.ot ?? 0) - a.ot) * Math.min(1, adim * (a.tur === 'tavuk' || a.tur === 'horoz' ? 16 : 2.4)); const o = a.ot * a.ot * (3 - 2 * a.ot), oa = OTLA[a.tur] ?? 1;
-    H3.yaz(a.hid, a.x - kx, a.y + (ek.dy ?? 0), a.z - kz, a.yon, a.eg, ek.yatis ?? 0, a.olcek, a.evre, a.adim, oa * o + (ek.boyun ?? 0), -0.28 * oa * o + (ek.bas ?? 0), ek.govde ?? 0, ek.kuyruk ?? 0);
+    a.ot += ((ek.ot ?? 0) - a.ot) * Math.min(1, adim * (a.tur === 'tavuk' || a.tur === 'horoz' ? 16 : 2.4)); const o = a.ot * a.ot * (3 - 2 * a.ot), O = OTLA[a.tur], oa = O.a;
+    H3.yaz(a.hid, a.x - kx, a.y + (ek.dy ?? 0), a.z - kz, a.yon, a.eg, ek.yatis ?? 0, a.olcek, a.evre, a.adim, oa * o + (ek.boyun ?? 0), O.bas * oa * o + (ek.bas ?? 0), O.egik * o + (ek.govde ?? 0), ek.kuyruk ?? 0);
   }
 
   // BatchedMesh yardımcısı (farklı geometrileri tek çizim çağrısında toplar)
@@ -1096,7 +1096,7 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
           }
         }
         const g = a.gagalama ? smo3(Math.sin(zaman * 5.2 + a.faz) * 1.4 + 0.45) : 0; // gagalama: gövde öne eğilir, gaga yere değer
-        durus(a, adim, da, v, { ot: g, govde: 0.42 * a.ot, boyun: v ? Math.sin(a.evre * 12.56) * 0.16 : Math.sin(zaman * 0.9 + a.faz) * 0.05, bas: v ? -Math.sin(a.evre * 12.56) * 0.14 : Math.sin(zaman * 1.7 + a.faz) * 0.1 });
+        durus(a, adim, da, v, { ot: g, boyun: v ? Math.sin(a.evre * 12.56) * 0.16 : Math.sin(zaman * 0.9 + a.faz) * 0.05, bas: v ? -Math.sin(a.evre * 12.56) * 0.14 : Math.sin(zaman * 1.7 + a.faz) * 0.1 });
       }
       if (ses && !geceMi && enYakinTavuk < 65) {
         tavukSesSayac -= adim;
