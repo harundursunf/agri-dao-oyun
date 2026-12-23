@@ -29,6 +29,16 @@ for (const b of sehir.binalar) {
   for (let j = Math.max(0, j0 - rz); j <= Math.min(nz - 1, j0 + rz); j++) for (let i = Math.max(0, i0 - rx); i <= Math.min(nx - 1, i0 + rx); i++)
     if (Math.hypot((i - i0) * m.dx, (j - j0) * m.dz) <= R) say[j * nx + i]++;
 }
+// Tek başına duran büyük çatı (tesis, depo, okul; 500 m² üstü) çevresinde ev olmasa da kabarıklık yapar (Hürriyet'in kuzeyinde 6 m): tabanının 40 m çevresi sık doku sayılır.
+// Uydudan eklenen yapılar mahalle dosyalarında durur; onlar da sayılır (döndürülmüş parçalar eski kutuda, orası zaten değişmez).
+const alanH = (p) => { let a = 0; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) a += p[j] * p[i + 1] - p[i] * p[j + 1]; return Math.abs(a / 2); };
+const ekBina = fs.readdirSync(path.join(VERI, 'mahalle')).filter((f) => f.endsWith('.json')).flatMap((f) => JSON.parse(fs.readFileSync(path.join(VERI, 'mahalle', f), 'utf8')).parcalar ?? []).filter((q) => q.aci === 0 && !q.merkez?.[0]).flatMap((q) => q.binalar ?? []).filter((b) => b.p);
+for (const { p } of [...sehir.binalar.filter((b) => !b.tarihi), ...ekBina]) {
+  if ((p[0] > -2300 && p[1] > -3900) || alanH(p) < 500) continue;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const L = Math.hypot(p[i] - p[j], p[i + 1] - p[j + 1]), n = Math.ceil(L / 8) || 1;
+    for (let k = 0; k < n; k++) { const x = p[j] + ((p[i] - p[j]) * k) / n, z = p[j + 1] + ((p[i + 1] - p[j + 1]) * k) / n, ci = (x - m.x0) / m.dx, cj = (z - m.z0) / m.dz;
+      for (let v = Math.max(0, Math.floor(cj - 2.5)); v <= Math.min(nz - 1, cj + 2.5); v++) for (let u = Math.max(0, Math.floor(ci - 2.5)); u <= Math.min(nx - 1, ci + 2.5); u++) if (Math.hypot(u - ci, v - cj) * 16 <= 40) say[v * nx + u] = Math.max(say[v * nx + u], 6); } }
+}
 const yum = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 let maske = new Float32Array(nx * nz);
 for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {

@@ -29,6 +29,8 @@ Dünya: x = (boylam − 44.1291) × 86011, z = −(enlem − 39.52038) × 111025
 
 Haritayı yeniden uzatırsan sıra: `harita-uzat.mjs`, `ana-yol-kaydir.py --yaz`, `kasaba-dere.mjs --yaz`. Yeni mahalle bitince `kasaba-dere.mjs --yaz` bir kez daha koşulur (yapılaşmış yerde dere çizilmez).
 
+Eğim: `node araclar/yol-egim.mjs 9 x0,z0,x1,z1` yolların boyuna eğimini ve sahte tümsekleri listeler (2 sn). Düzlükte çıkıp inen yer çoğunlukla yükselti verisindeki bir çatıdır: `node araclar/zemin-duzelt.mjs --yaz` (sık evli yeri ve 500 m² üstü yapıların çevresini düzeltir; eski kutunun içi aynen kalır).
+
 `U=ciktilar/mahalle/<ad>` (git'e girmez). Kutu, mahalle sınırından her yana ~80 m geniş olsun; ölçek 4 piksel/m.
 
 1. `node araclar/mahalle-karo.mjs x0 z0 x1 z1`: uydu karoları (z19).
