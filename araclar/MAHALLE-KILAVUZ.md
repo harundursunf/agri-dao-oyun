@@ -15,7 +15,7 @@ Doğubayazıt'ın mahalleleri oyunda gerçeğin aynısı olacak: yolun yeri, gen
 | Büyük Ağrı | bitti: `buyuk-agri`, `buyuk-agri-orta`, `buyuk-agri-bati` (doğudan batıya), `buyuk-agri-kuzey`, `buyuk-agri-kb` (seyrek kuzey) |
 | Hürriyet | bitti: `hurriyet`, `hurriyet-orta`, `hurriyet-kuzey` (güneyden kuzeye) |
 | Yeni Mahalle | bitti: `yeni-mahalle`, `-orta`, `-kuzey`, `-kk` (güneyden kuzeye) |
-| Hasankeyf | harita var; sırayla, ~1 km'lik parçalar hâlinde |
+| Hasankeyf | bitti: `hasankeyf`, `-kuzey`, `-dogu`, `-kd` (kuzeydoğudaki toplu evler), `-ky` (en kuzeydeki küme) |
 
 Mahalleler **sırayla** yapılır. `mahalle-kur.mjs` önceki mahallelerin sonucuna dayanır; iki oturum aynı anda komşu mahalle yaparsa sınır yolları ve `ornek/mahalle.js` çakışır.
 
