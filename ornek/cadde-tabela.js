@@ -55,7 +55,8 @@ export function caddeTabelalari(binalar, zemin, malzemeYap, { mobil = false, kap
       const pay = Array.from({ length: kac }, (_, i) => 0.8 + 0.4 * rast(ax + i * 3.1, az)), topPay = pay.reduce((a, b) => a + b, 0); let s = 0.2;
       for (let i = 0; i < kac; i++) {
         const en = ((L - 0.4) * pay[i]) / topPay, r = rast(ax + s, bz); let k = sira < ozel.length ? ozel[sira] : Math.floor(rast(az + s * 1.7, ax) * IS_KOLLARI.length); if (k === onceki) k = (k + 7) % IS_KOLLARI.length; onceki = k; sira++;
-        const h = en < 3.4 ? 0.72 : r < 0.18 ? 1.15 : 0.78 + r * 0.22, y0 = taban - 0.8 - (r > 0.7 ? 0.06 : 0), y1 = y0 + h, o = 0.2 + rast(s, ax) * 0.1, a = s + 0.05, b = s + en - 0.05;
+        const h = T.balkon ? 0.76 : en < 3.4 ? 0.72 : r < 0.18 ? 1.15 : 0.78 + r * 0.22, y0 = taban - (T.balkon ? 0.95 : 0.8 + (r > 0.7 ? 0.06 : 0)), y1 = y0 + h, // balkonlu binada tabela balkon döşemesinin altında biter
+          o = 0.2 + rast(s, ax) * 0.1, a = s + 0.05, b = s + en - 0.05;
         const q = (t, y, d = o) => [ax + sx * t + nx * d, y, az + sz * t + nz * d], uv = hucre(k), om = (a + b) / 2, yari = Math.min((b - a) / 2, h * 2), n3 = [nx, 0, nz];
         if (kapali?.(ax + sx * om + nx * 0.6, az + sz * om + nz * 0.6)) { s += en; continue; } // önünde başka bina var
         const dar = (b - a) / 2 < h * 2 ? 1 : 0; // dar tabelada yazı hücresi yana sığdırılır
