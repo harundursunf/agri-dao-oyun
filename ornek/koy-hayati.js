@@ -3,10 +3,12 @@
 //  · Koyun sürüsü (20–60; telefonda yarı), çoban (sopalı) ve 1–2 Kangal köpeği (oyuncu yaklaşınca havlar)
 //  · İnekler ve yanlarında buzağılar (ahır ve köy kenarlarında)
 //  · Tavuklar, horoz ve kazlar (avlularda; tavuklar seker ve yemlenir)
-//  · Yüklü / bağlı eşekler (binek.js oranları ve kilim heybe)
+//  · Bağlı eşekler (dağdaki binek.js eşeği: semer, kilim, heybe)
+//  · Hayvanlar koy-hayvan.js'te çizilir (bir köyün hepsi tek çizim; adım, otlama, gagalama gölgelendiricide); model dosyası
+//    gelince görünürler, köyün kuruluşunu bekletmezler
 //  · Köylüler: çeşme başında su dolduran kadınlar, avluda tezek kalıplayan/istifleyenler,
 //    yol kenarında oturan yaşlılar, sahada (veya düz açıklıkta) top oynayan çocuklar (gece çoğu içeride)
-//  · Performans: köy başına ≤ 6 çizim (4 InstancedMesh + 2 BatchedMesh), ≤ 40 ms kurulum,
+//  · Performans: köy başına 3 çizim (hayvanlar, köylüler, eşya) + eşek başına 2, ≤ 40 ms kurulum,
 //    150 m dışında canlandırma durur, 400 m dışında çizilmez. Yol, bina ve çamur üstüne konmaz.
 
 import { hayvanSesiKur } from './ses-hayvan.js';
@@ -30,6 +32,8 @@ function icindeCokgen(x, z, p) {
   }
   return ic;
 }
+
+const smo3 = (v) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
 
 // -------- Hafif köşe renkli geometri biriktirici (modül düzeyinde bir kez kurulur) --------
 class GeoTopla {
@@ -135,153 +139,6 @@ function kaynakAl(THREE) {
   if (k) return k;
 
   const malzeme = new THREE.MeshLambertMaterial({ vertexColors: true });
-
-  // 1) Akkaraman / Morkaraman koyun (+Z ileri, ayak tabanı Y=0)
-  const koyunGeo = (() => {
-    const G = new GeoTopla();
-    // Kabarık yuvarlakça yün gövde (katmanlı polar/yün silueti)
-    G.kutu(0, 0.66, 0.0, 0.46, 0.42, 0.80, '#f2ede2', THREE);
-    G.kutu(0, 0.69, 0.02, 0.54, 0.30, 0.64, '#ebe4d5', THREE);
-    G.kutu(0, 0.85, -0.02, 0.34, 0.12, 0.64, '#f6f2e8', THREE);
-    G.kutu(0, 0.45, 0.0, 0.36, 0.08, 0.66, '#dfd6c4', THREE); // alt karın yuvarlatması
-    // Akkaraman kalın yağlı kuyruk
-    G.kutu(0, 0.58, -0.44, 0.24, 0.24, 0.16, '#e6decb', THREE, 0.22, 0, 0);
-    // Doğal hafif öne eğik boyun, koyu yüz, burun ve sarkık kulaklar
-    G.kutu(0, 0.72, 0.41, 0.23, 0.22, 0.22, '#ebe4d5', THREE, 0.42, 0, 0);
-    G.kutu(0, 0.69, 0.56, 0.19, 0.19, 0.24, '#3d342d', THREE, 0.36, 0, 0);
-    G.kutu(0, 0.62, 0.68, 0.12, 0.11, 0.11, '#4e443c', THREE, 0.2, 0, 0);
-    G.kutu(-0.14, 0.74, 0.51, 0.11, 0.045, 0.075, '#38302a', THREE, 0, 0, -0.45);
-    G.kutu(0.14, 0.74, 0.51, 0.11, 0.045, 0.075, '#38302a', THREE, 0, 0, 0.45);
-    // 4 ince konik koyu bacak (yere sağlam basar)
-    for (const sx of [-0.15, 0.15]) {
-      for (const sz of [-0.27, 0.25]) {
-        G.silindir(sx, 0.24, sz, 0.036, 0.052, 0.48, 5, '#3b332d', THREE);
-      }
-    }
-    return G.bitir(THREE);
-  })();
-
-  // 2) Anadolu ineği (buzağı aynı geometrinin 0.60× ölçeği)
-  const inekGeo = (() => {
-    const G = new GeoTopla();
-    // Ana gövde + yanlardan net görünen Anadolu alaca benek plakaları
-    G.kutu(0, 1.12, 0.0, 0.64, 0.68, 1.54, '#ede8de', THREE);
-    G.kutu(0, 1.22, 0.40, 0.67, 0.50, 0.54, '#3c3028', THREE); // omuz/yan beneği
-    G.kutu(0, 1.16, -0.34, 0.67, 0.44, 0.50, '#44362c', THREE); // arka yan benek
-    G.kutu(0, 1.46, 0.26, 0.44, 0.11, 0.56, '#e6dfd1', THREE); // cidago
-    G.kutu(0, 0.78, 0.04, 0.52, 0.10, 1.28, '#ddd5c7', THREE); // karın altı
-    // Meme ve kuyruk
-    G.kutu(0, 0.70, -0.38, 0.28, 0.16, 0.30, '#e2b5aa', THREE);
-    G.kutu(0, 0.88, -0.80, 0.055, 0.62, 0.055, '#d9d2c5', THREE, 0.12, 0, 0);
-    G.kutu(0, 0.54, -0.84, 0.085, 0.14, 0.085, '#322a24', THREE);
-    // Boyun, baş, geniş burun, kıvrık boynuzlar ve kulaklar
-    G.kutu(0, 1.16, 0.84, 0.33, 0.42, 0.36, '#e7e1d4', THREE, 0.28, 0, 0);
-    G.kutu(0, 1.16, 1.12, 0.32, 0.34, 0.38, '#3d322b', THREE, 0.32, 0, 0);
-    G.kutu(0, 1.02, 1.32, 0.25, 0.19, 0.16, '#d6b2a2', THREE);
-    G.kutu(-0.22, 1.36, 1.04, 0.16, 0.055, 0.055, '#e2d7be', THREE, 0, 0.25, 0.45);
-    G.kutu(0.22, 1.36, 1.04, 0.16, 0.055, 0.055, '#e2d7be', THREE, 0, -0.25, -0.45);
-    G.kutu(-0.22, 1.24, 1.00, 0.14, 0.065, 0.08, '#4a3d35', THREE, 0, 0, -0.2);
-    G.kutu(0.22, 1.24, 1.00, 0.14, 0.065, 0.08, '#4a3d35', THREE, 0, 0, 0.2);
-    // 4 güçlü bacak ve koyu toynak
-    for (const sx of [-0.22, 0.22]) {
-      for (const sz of [-0.55, 0.53]) {
-        G.silindir(sx, 0.43, sz, 0.058, 0.078, 0.72, 6, '#e5dfd2', THREE);
-        G.kutu(sx, 0.06, sz + 0.01, 0.13, 0.12, 0.14, '#2b2521', THREE);
-      }
-    }
-    return G.bitir(THREE);
-  })();
-
-  // 3) Köy tavuğu ve horozu (horoz 1.28× ölçek + bakır-kızıl renk)
-  const tavukGeo = (() => {
-    const G = new GeoTopla();
-    G.kutu(0, 0.27, 0.0, 0.22, 0.20, 0.30, '#f0e7d8', THREE);
-    G.kutu(0, 0.34, -0.18, 0.12, 0.18, 0.14, '#d9cab2', THREE, -0.45, 0, 0); // dik kuyruk
-    G.kutu(0, 0.40, 0.14, 0.11, 0.16, 0.12, '#efe5d4', THREE, -0.15, 0, 0); // boyun
-    G.kutu(0, 0.49, 0.18, 0.11, 0.10, 0.12, '#f2e8d8', THREE); // baş
-    G.kutu(0, 0.56, 0.18, 0.035, 0.07, 0.09, '#cf241c', THREE); // kırmızı ibik
-    G.kutu(0, 0.44, 0.22, 0.035, 0.045, 0.04, '#cf241c', THREE); // sakal
-    G.kutu(0, 0.48, 0.26, 0.045, 0.04, 0.07, '#e69b28', THREE); // gaga
-    for (const sx of [-0.055, 0.055]) {
-      G.kutu(sx, 0.09, 0.0, 0.032, 0.18, 0.032, '#d88c24', THREE);
-      G.kutu(sx, 0.012, 0.03, 0.055, 0.022, 0.08, '#d88c24', THREE);
-    }
-    return G.bitir(THREE);
-  })();
-
-  // 4) Anadolu eşeği (binek.js oranları + kilim heybe ve yük)
-  const esekGeo = (() => {
-    const G = new GeoTopla();
-    // Gövde, açık karın, koyu sırt çizgisi
-    G.kutu(0, 0.96, 0.0, 0.44, 0.48, 1.16, '#8c7f73', THREE);
-    G.kutu(0, 0.74, 0.0, 0.36, 0.12, 0.94, '#cec5b8', THREE);
-    G.kutu(0, 1.21, 0.0, 0.09, 0.04, 1.06, '#483f38', THREE);
-    // Boyun, yele, baş, açık burun, uzun dik eşek kulakları
-    G.kutu(0, 1.18, 0.62, 0.23, 0.46, 0.28, '#8a7d71', THREE, 0.45, 0, 0);
-    G.kutu(0, 1.24, 0.50, 0.07, 0.38, 0.10, '#3e3630', THREE, 0.45, 0, 0);
-    G.kutu(0, 1.38, 0.88, 0.22, 0.24, 0.42, '#8b7e72', THREE, 0.32, 0, 0);
-    G.kutu(0, 1.30, 1.08, 0.18, 0.17, 0.16, '#d6cec2', THREE, 0.2, 0, 0);
-    G.kutu(-0.08, 1.62, 0.74, 0.06, 0.34, 0.08, '#7a6d62', THREE, -0.18, 0, 0.16);
-    G.kutu(0.08, 1.62, 0.74, 0.06, 0.34, 0.08, '#7a6d62', THREE, -0.18, 0, -0.16);
-    // Kuyruk
-    G.kutu(0, 0.82, -0.62, 0.06, 0.46, 0.06, '#6e6359', THREE, 0.14, 0, 0);
-    G.kutu(0, 0.56, -0.66, 0.08, 0.13, 0.08, '#38302a', THREE);
-    // Doğu Anadolu kilim heybe + çuval yükü
-    G.kutu(0, 1.23, -0.02, 0.52, 0.10, 0.52, '#a8342a', THREE);
-    G.kutu(-0.29, 0.98, -0.02, 0.15, 0.42, 0.42, '#a8342a', THREE);
-    G.kutu(0.29, 0.98, -0.02, 0.15, 0.42, 0.42, '#a8342a', THREE);
-    G.kutu(-0.37, 0.98, -0.02, 0.03, 0.12, 0.38, '#d9a441', THREE);
-    G.kutu(0.37, 0.98, -0.02, 0.03, 0.12, 0.38, '#d9a441', THREE);
-    G.kutu(-0.37, 0.84, -0.02, 0.03, 0.08, 0.38, '#2d4f6e', THREE);
-    G.kutu(0.37, 0.84, -0.02, 0.03, 0.08, 0.38, '#2d4f6e', THREE);
-    G.kutu(0, 1.35, -0.04, 0.38, 0.22, 0.46, '#c7b58c', THREE); // üst çuval
-    // 4 bacak + toynak
-    for (const sx of [-0.15, 0.15]) {
-      for (const sz of [-0.42, 0.40]) {
-        G.kutu(sx, 0.40, sz, 0.095, 0.72, 0.095, '#86796d', THREE);
-        G.kutu(sx, 0.05, sz + 0.01, 0.105, 0.10, 0.11, '#2f2924', THREE);
-      }
-    }
-    return G.bitir(THREE);
-  })();
-
-  // 5) Kangal çoban köpeği (krem-açık boz gövde, siyah maske & kulaklar, kıvrık kuyruk)
-  const kopekGeo = (() => {
-    const G = new GeoTopla();
-    G.kutu(0, 0.62, 0.0, 0.34, 0.38, 0.88, '#d8c5a3', THREE);
-    G.kutu(0, 0.66, 0.28, 0.38, 0.42, 0.36, '#dfd0b2', THREE); // geniş göğüs
-    // Boyun, Kangal kafası, siyah maske ve sarkık siyah kulaklar
-    G.kutu(0, 0.82, 0.46, 0.24, 0.28, 0.24, '#d9c6a4', THREE, 0.35, 0, 0);
-    G.kutu(0, 0.90, 0.64, 0.23, 0.22, 0.24, '#cbb692', THREE);
-    G.kutu(0, 0.86, 0.80, 0.14, 0.13, 0.16, '#282320', THREE); // siyah maske
-    G.kutu(-0.14, 0.90, 0.62, 0.06, 0.14, 0.10, '#26211e', THREE, 0, 0, 0.22);
-    G.kutu(0.14, 0.90, 0.62, 0.06, 0.14, 0.10, '#26211e', THREE, 0, 0, -0.22);
-    // Kıvrık Kangal kuyruğu (yukarı dönük yay)
-    G.kutu(0, 0.84, -0.48, 0.09, 0.30, 0.10, '#d2be9a', THREE, -0.55, 0, 0);
-    G.kutu(0, 0.98, -0.44, 0.08, 0.20, 0.10, '#443b34', THREE, 0.65, 0, 0);
-    // 4 güçlü bacak
-    for (const sx of [-0.12, 0.12]) {
-      for (const sz of [-0.32, 0.32]) {
-        G.kutu(sx, 0.26, sz, 0.09, 0.52, 0.09, '#d1be9c', THREE);
-      }
-    }
-    return G.bitir(THREE);
-  })();
-
-  // 6) Köy kazı (uzun ince boyunlu beyaz-gri Anadolu kazı, turuncu gaga ve ayak)
-  const kazGeo = (() => {
-    const G = new GeoTopla();
-    G.kutu(0, 0.32, -0.02, 0.26, 0.22, 0.44, '#f2f0ea', THREE);
-    G.kutu(0, 0.36, -0.26, 0.16, 0.12, 0.14, '#e2dfd7', THREE, -0.25, 0, 0);
-    G.kutu(0, 0.56, 0.18, 0.09, 0.36, 0.09, '#f4f2ec', THREE, 0.16, 0, 0); // uzun boyun
-    G.kutu(0, 0.74, 0.23, 0.11, 0.10, 0.14, '#f4f2ec', THREE);
-    G.kutu(0, 0.72, 0.33, 0.065, 0.055, 0.10, '#e37e24', THREE); // turuncu gaga
-    for (const sx of [-0.07, 0.07]) {
-      G.kutu(sx, 0.11, -0.02, 0.036, 0.22, 0.036, '#df7b22', THREE);
-      G.kutu(sx, 0.015, 0.02, 0.08, 0.025, 0.10, '#df7b22', THREE);
-    }
-    return G.bitir(THREE);
-  })();
 
   // 7) Çoban (keçe yelek/kepenek tonu, kasket, elinde uzun ahşap çoban sopası)
   const cobanGeo = (() => {
@@ -398,8 +255,7 @@ function kaynakAl(THREE) {
 
   k = {
     malzeme,
-    koyunGeo, inekGeo, tavukGeo, esekGeo,
-    kopekGeo, kazGeo, cobanGeo, kadinGeo, yasliGeo, cocukGeo,
+    cobanGeo, kadinGeo, yasliGeo, cocukGeo,
     bidonGeo, tezekGeo, topGeo,
   };
   _onbellek.set(THREE, k);
@@ -621,7 +477,7 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
       const rRenk = H(z, x, 42);
       const olcek = rKuzu < 0.14 ? (0.64 + rKuzu * 0.6) : (0.88 + rKuzu * 0.24);
       // Akkaraman krem, bej ve arada Morkaraman koyu kahve/siyah koyun
-      const renk = rRenk < 0.62 ? 0xffffff : rRenk < 0.84 ? 0xebe0cc : rRenk < 0.94 ? 0x9b8068 : 0x5c5047;
+      const renk = rRenk < 0.5 ? 0xffffff : rRenk < 0.7 ? 0xf0e4cc : rRenk < 0.86 ? 0x64412f : 0x43302a; // Akkaraman, kirli ak, Morkaraman kızılı ve koyusu
       koyunlar.push({
         suru, x, z, y: yer(x, z),
         offX: x - sx, offZ: z - sz,
@@ -671,19 +527,18 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
   const inekHedef = mobil ? 3 : Math.min(8, Math.max(4, Math.round(3 + binalar.length * 0.015)));
   const inekler = [];
   const inekAdaylari = [...ahirlar, ...evler.filter((e) => e.d > r50 * 0.45)].slice(0, 40);
-  const inekRenkleri = [0xffffff, 0xf2e8dc, 0xd9a77e, 0xa86446, 0xede5d8];
 
   for (let i = 0; i < inekAdaylari.length && inekler.length < inekHedef; i++) {
     const e = inekAdaylari[(i * 7 + Math.floor(H(kx, kz, 71) * 11)) % inekAdaylari.length];
     const yerIn = yakinBosBul(e.cx, e.cz, e.r + 3.0, e.r + 14, 1.35, 0.36, 72 + i, 2.5);
     if (!yerIn) continue;
     yerles(yerIn[0], yerIn[1]);
-    const anneRenk = inekRenkleri[Math.floor(H(yerIn[0], yerIn[1], 73) * inekRenkleri.length)];
+    const cins = Math.floor(H(yerIn[0], yerIn[1], 73) * 6);
     inekler.push({
       ox: yerIn[0], oz: yerIn[1], x: yerIn[0], z: yerIn[1], y: yer(yerIn[0], yerIn[1]),
       yon: H(yerIn[0], yerIn[1], 74) * Math.PI * 2,
       olcek: 0.96 + H(yerIn[0], yerIn[1], 75) * 0.14,
-      renk: anneRenk,
+      cins,
       buzagi: false,
       faz: H(yerIn[0], yerIn[1], 76) * 6.28,
       otlama: H(yerIn[0], yerIn[1], 77) < 0.7,
@@ -698,7 +553,7 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
           ox: bz[0], oz: bz[1], x: bz[0], z: bz[1], y: yer(bz[0], bz[1]),
           yon: Math.atan2(yerIn[0] - bz[0], yerIn[1] - bz[1]),
           olcek: 0.58 + H(bz[0], bz[1], 81) * 0.08,
-          renk: anneRenk,
+          cins,
           buzagi: true,
           faz: H(bz[0], bz[1], 82) * 6.28,
           otlama: true,
@@ -714,7 +569,7 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
     yerles(fb[0], fb[1]);
     inekler.push({
       ox: fb[0], oz: fb[1], x: fb[0], z: fb[1], y: yer(fb[0], fb[1]),
-      yon: H(fb[0], fb[1], 86) * 6.28, olcek: 1.0, renk: 0xffffff, buzagi: false,
+      yon: H(fb[0], fb[1], 86) * 6.28, olcek: 1.0, cins: inekler.length, buzagi: false,
       faz: H(fb[0], fb[1], 87) * 6.28, otlama: true, durumSure: 4,
     });
   }
@@ -738,7 +593,7 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
     if (fb) avluMerkezleri.push(fb);
   }
 
-  const tavukRenkleri = [0xffffff, 0xd8a870, 0xb87648, 0x8f5b38, 0xefe3c8, 0x625248];
+  const tavukRenkleri = [0xfff8ec, 0xb0622a, 0x8f431c, 0x9a5228, 0xe8d6b0, 0x3a2e28];
   for (let i = 0; i < tavukHedef && avluMerkezleri.length; i++) {
     const avlu = avluMerkezleri[i % avluMerkezleri.length];
     const p = yakinBosBul(avlu[0], avlu[1], 0.5, 4.8, 0.45, 0.42, 100 + i, 0.6);
@@ -749,8 +604,9 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
       ox: p[0], oz: p[1], x: p[0], z: p[1], y: yer(p[0], p[1]),
       yon: H(p[0], p[1], 101) * 6.28,
       horoz,
-      olcek: horoz ? 1.28 : (0.88 + H(p[0], p[1], 102) * 0.20),
-      renk: horoz ? 0xd96636 : tavukRenkleri[Math.floor(H(p[0], p[1], 103) * tavukRenkleri.length)],
+      olcek: horoz ? 1.05 : (0.9 + H(p[0], p[1], 102) * 0.18),
+      cil: H(p[0], p[1], 108) < 0.2,
+      renk: horoz ? 0xffffff : tavukRenkleri[Math.floor(H(p[0], p[1], 103) * tavukRenkleri.length)],
       faz: H(p[0], p[1], 104) * 6.28,
       sekmeFaz: H(p[0], p[1], 105) * 6.28,
       gagalama: H(p[0], p[1], 106) < 0.45,
@@ -767,7 +623,7 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
       ox: p[0], oz: p[1], x: p[0], z: p[1], y: yer(p[0], p[1]),
       yon: H(p[0], p[1], 111) * 6.28,
       olcek: 0.94 + H(p[0], p[1], 112) * 0.14,
-      renk: H(p[0], p[1], 113) < 0.7 ? 0xffffff : 0xd6d2ca,
+      renk: H(p[0], p[1], 113) < 0.45 ? 0xffffff : H(p[0], p[1], 115) < 0.5 ? 0x8d857a : 0x6a5f55, // ak ya da boz sırtlı
       faz: H(p[0], p[1], 114) * 6.28,
     });
   }
@@ -785,7 +641,7 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
       x: p[0], z: p[1], y: yer(p[0], p[1]),
       yon: H(p[0], p[1], 121) * 6.28,
       olcek: 0.92 + H(p[0], p[1], 122) * 0.12,
-      renk: H(p[0], p[1], 123) < 0.55 ? 0xffffff : 0xe5d8c8,
+      renk: ['#7d7973', '#6a625a', '#8a837a'][Math.floor(H(p[0], p[1], 123) * 3)],
       faz: H(p[0], p[1], 124) * 6.28,
     });
   }
@@ -924,15 +780,13 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
     }
   }
 
-  // ---------------- 3B GRUP VE EN ÇOK 6 ÇİZİM ÇAĞRISI ----------------
-  // 1: koyunIM | 2: inekIM | 3: tavukIM | 4: esekIM | 5: koyluBM | 6: detayBM
+  // ---------------- 3B GRUP: hayvanlar (tek çizim), koyluBM, detayBM, eşekler ----------------
   const grup = new THREE.Group();
   grup.name = 'koy_hayati_' + (koy.ad ?? 'koy');
   grup.position.set(kx, 0, kz);
 
   const dummy = new THREE.Object3D();
   const renkObj = new THREE.Color();
-  const mat4 = new THREE.Matrix4();
   let cizimSayisi = 0;
   const kumeMerkezleri = []; // 150 m / 400 m uzaklık elemesi için gerçek dünya konumları
   const kumeEkle = (x, z) => {
@@ -948,68 +802,40 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
   if (sahaMerkez) kumeEkle(sahaMerkez[0], sahaMerkez[1]);
   if (!kumeMerkezleri.length) kumeMerkezleri.push([kx, kz]);
 
-  // Paylaşılan geometriyi bozmadan güvenli sınır küresi ve gölge ayarı
-  function imHazirla(geo, sayi, ad) {
-    if (sayi <= 0) return null;
-    const im = new THREE.InstancedMesh(geo, K.malzeme, sayi);
-    im.name = ad;
-    im.castShadow = !mobil;
-    im.receiveShadow = true;
-    im.frustumCulled = false; // 400 m elemesini grup düzeyinde yapıyoruz (float32 güvenli)
-    grup.add(im);
-    cizimSayisi++;
-    return im;
+  // Hayvanlar: modül ve model dosyası gelince kurulur (koy-hayvan.js, eşek binek.js)
+  let H3 = null, kapandi = false, OTLA = {};
+  const esekAgi = [];
+  const INEK_RENK = [[0x642c17, 0], [0x703218, 0], [0x86502c, 0], [0x4a2a1a, 0], [0x7a3014, 1], [0x231a16, 1]]; // yerli kırmızı, boz, alaca
+  function hayvanlariKur(M, B) {
+    if (kapandi) return;
+    H3 = M.ciftlikKur(THREE, { mobil, adet: { koyun: koyunlar.length, inek: inekler.length, tavuk: tavuklar.filter((a) => !a.horoz).length, horoz: tavuklar.filter((a) => a.horoz).length, kaz: kazlar.length, kopek: kopekler.length } });
+    for (const t of ['koyun', 'inek', 'tavuk', 'horoz', 'kaz', 'kopek']) OTLA[t] = M.otlaAcisi(t);
+    if (H3) {
+      const ek = (a, tur, renk, desen = 0) => { a.tur = tur; a.hid = H3.ekle(tur, { renk, desen, tohum: H(a.x, a.z, 210) }); a.evre = H(a.x, a.z, 211); a.adim = 0; a.ot = 0; a.eg = 0; durus(a, 0, 999); };
+      for (const a of koyunlar) ek(a, 'koyun', a.renk);
+      for (const a of inekler) { const r = INEK_RENK[a.cins % INEK_RENK.length]; ek(a, 'inek', r[0], r[1]); }
+      for (const a of tavuklar) ek(a, a.horoz ? 'horoz' : 'tavuk', a.renk, a.cil ? 2 : 0);
+      for (const a of kazlar) ek(a, 'kaz', a.renk);
+      for (const a of kopekler) ek(a, 'kopek', 0xffffff);
+      H3.bitir(); grup.add(H3.ag); bilgi.cizim = cizimSayisi + 1 + esekAgi.length * 2;
+    }
+    for (const a of esekler) { const e = B.binekOlustur('esek', a.renk, { sade: mobil }); e.grup.position.set(a.x - kx, a.y, a.z - kz); e.grup.rotation.y = a.yon; e.grup.scale.setScalar(a.olcek); grup.add(e.grup); esekAgi.push({ a, e }); }
+    bilgi.cizim = cizimSayisi + (H3 ? 1 : 0) + esekAgi.length * 2;
   }
+  if (typeof document !== 'undefined') Promise.all([import('./koy-hayvan.js'), import('./binek.js')]).then(async ([M, B]) => { await M.ciftlikYukle(); hayvanlariKur(M, B); }).catch((h) => console.warn('köy hayvanları kurulamadı', koy.ad, h));
 
-  const koyunIM = imHazirla(K.koyunGeo, koyunlar.length, 'kh_koyun');
-  const inekIM = imHazirla(K.inekGeo, inekler.length, 'kh_inek');
-  const tavukIM = imHazirla(K.tavukGeo, tavuklar.length, 'kh_tavuk');
-  const esekIM = imHazirla(K.esekGeo, esekler.length, 'kh_esek');
-
-  // Başlangıç renkleri ve matrisleri yaz
-  function yazIM(im, liste, i, x, y, z, yon, egim, yatis, olcek) {
-    dummy.position.set(x - kx, y, z - kz);
-    dummy.rotation.set(egim, yon, yatis, 'YXZ');
-    dummy.scale.setScalar(olcek);
-    dummy.updateMatrix();
-    im.setMatrixAt(i, dummy.matrix);
-  }
-
-  if (koyunIM) {
-    for (let i = 0; i < koyunlar.length; i++) {
-      const a = koyunlar[i];
-      yazIM(koyunIM, koyunlar, i, a.x, a.y - 0.02, a.z, a.yon, a.otlama ? 0.08 : 0, 0, a.olcek);
-      koyunIM.setColorAt(i, renkObj.setHex(a.renk));
-    }
-    koyunIM.instanceMatrix.needsUpdate = true;
-    if (koyunIM.instanceColor) koyunIM.instanceColor.needsUpdate = true;
-  }
-  if (inekIM) {
-    for (let i = 0; i < inekler.length; i++) {
-      const a = inekler[i];
-      yazIM(inekIM, inekler, i, a.x, a.y - 0.02, a.z, a.yon, a.otlama ? 0.06 : 0, 0, a.olcek);
-      inekIM.setColorAt(i, renkObj.setHex(a.renk));
-    }
-    inekIM.instanceMatrix.needsUpdate = true;
-    if (inekIM.instanceColor) inekIM.instanceColor.needsUpdate = true;
-  }
-  if (tavukIM) {
-    for (let i = 0; i < tavuklar.length; i++) {
-      const a = tavuklar[i];
-      yazIM(tavukIM, tavuklar, i, a.x, a.y, a.z, a.yon, 0, 0, a.olcek);
-      tavukIM.setColorAt(i, renkObj.setHex(a.renk));
-    }
-    tavukIM.instanceMatrix.needsUpdate = true;
-    if (tavukIM.instanceColor) tavukIM.instanceColor.needsUpdate = true;
-  }
-  if (esekIM) {
-    for (let i = 0; i < esekler.length; i++) {
-      const a = esekler[i];
-      yazIM(esekIM, esekler, i, a.x, a.y, a.z, a.yon, 0, 0, a.olcek);
-      esekIM.setColorAt(i, renkObj.setHex(a.renk));
-    }
-    esekIM.instanceMatrix.needsUpdate = true;
-    if (esekIM.instanceColor) esekIM.instanceColor.needsUpdate = true;
+  // Yamaçta ön ve arka ayak yere bassın: eğim yönüne göre gövde açısı
+  const egimAl = (a, u) => { const sx = Math.sin(a.yon) * u, sz = Math.cos(a.yon) * u; a.eg = Math.max(-0.4, Math.min(0.4, Math.atan2(yer(a.x - sx, a.z - sz) - yer(a.x + sx, a.z + sz), 2 * u))); };
+  const SUR = { koyun: { boy: 0.52, A: 0.36, u: 0.26 }, inek: { boy: 1.15, A: 0.36, u: 0.5 }, kopek: { boy: 0.85, A: 0.42, u: 0.32 }, tavuk: { boy: 0.2, A: 0.42, u: 0 }, horoz: { boy: 0.24, A: 0.42, u: 0 }, kaz: { boy: 0.24, A: 0.4, u: 0 } };
+  // Bir hayvanın duruşu: v yürüdüğü hız; ek: { ot 0..1 otlama hedefi, boyun, bas, govde, kuyruk, yatis, dy }
+  const EK0 = {};
+  function durus(a, adim, d, v = 0, ek = EK0) {
+    if (!H3 || a.hid === undefined) return;
+    const S = SUR[a.tur]; H3.kademe(a.hid, d);
+    a.evre += (v * adim) / (S.boy * a.olcek); a.adim += ((v > 0.02 ? S.A * Math.min(1.25, 0.72 + v / (S.boy * 3)) : 0) - a.adim) * Math.min(1, adim * 7);
+    if (S.u && (a.egX === undefined || Math.abs(a.x - a.egX) + Math.abs(a.z - a.egZ) + Math.abs(a.yon - a.egY) * 0.3 > 0.25)) { a.egX = a.x; a.egZ = a.z; a.egY = a.yon; egimAl(a, S.u * a.olcek); }
+    a.ot += ((ek.ot ?? 0) - a.ot) * Math.min(1, adim * (a.tur === 'tavuk' || a.tur === 'horoz' ? 16 : 2.4)); const o = a.ot * a.ot * (3 - 2 * a.ot), O = OTLA[a.tur], oa = O.a;
+    H3.yaz(a.hid, a.x - kx, a.y + (ek.dy ?? 0), a.z - kz, a.yon, a.eg, ek.yatis ?? 0, a.olcek, a.evre, a.adim, oa * o + (ek.boyun ?? 0), O.bas * oa * o + (ek.bas ?? 0), O.egik * o + (ek.govde ?? 0), ek.kuyruk ?? 0);
   }
 
   // BatchedMesh yardımcısı (farklı geometrileri tek çizim çağrısında toplar)
@@ -1054,12 +880,10 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
     for (const o of cocuklar) ekleK(gCocuk, o, o.renk);
   }
 
-  // 6) DETAYLAR BatchedMesh (Kangal köpekleri + kazlar + bidon + tezek + futbol topu)
-  const detaySay = kopekler.length + kazlar.length + bidonlar.length + tezekler.length + (futbolTopu ? 1 : 0);
-  const detayBM = bmKur('kh_detay', [K.kopekGeo, K.kazGeo, K.bidonGeo, K.tezekGeo, K.topGeo], detaySay);
+  // 6) DETAYLAR BatchedMesh (bidon + tezek + futbol topu)
+  const detaySay = bidonlar.length + tezekler.length + (futbolTopu ? 1 : 0);
+  const detayBM = bmKur('kh_detay', [K.bidonGeo, K.tezekGeo, K.topGeo], detaySay);
   if (detayBM) {
-    const gKopek = detayBM.addGeometry(K.kopekGeo);
-    const gKaz = detayBM.addGeometry(K.kazGeo);
     const gBidon = detayBM.addGeometry(K.bidonGeo);
     const gTezek = detayBM.addGeometry(K.tezekGeo);
     const gTop = detayBM.addGeometry(K.topGeo);
@@ -1073,8 +897,6 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
       detayBM.setColorAt(id, renkObj.setHex(renkHex));
       o.id = id;
     };
-    for (const o of kopekler) ekleD(gKopek, o, 0xffffff);
-    for (const o of kazlar) ekleD(gKaz, o, o.renk);
     for (const o of bidonlar) ekleD(gBidon, o, 0xffffff);
     for (const o of tezekler) ekleD(gTezek, o, 0xffffff);
     if (futbolTopu) ekleD(gTop, futbolTopu, 0xffffff);
@@ -1145,8 +967,7 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
     const ses = sesAl(sec.ses);
 
     // ---- 1) Koyun sürüsü (yavaş yamaçta gezinme + otlama salınımı + bacak titreşimi) ----
-    if (koyunIM && koyunlar.length) {
-      let degisti = false;
+    if (koyunlar.length) {
       for (const s of suruler) {
         const ds = Math.hypot(camX - s.x, camZ - s.z);
         if (ds > 155) continue;
@@ -1177,7 +998,6 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
         const a = koyunlar[i];
         const da = Math.hypot(camX - a.x, camZ - a.z);
         if (da > 150) continue;
-        degisti = true;
         a.durumSure -= adim;
         if (a.durumSure <= 0) {
           a.otlama = geceMi ? true : (Math.random() < 0.62);
@@ -1188,7 +1008,7 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
             a.hedefYon = cekim;
           }
         }
-        let egim = 0, yatis = 0, dy = 0;
+        let v = 0;
         if (!a.otlama && !geceMi) {
           // Yumuşak dönüş ve yavaş yürüyüş (yol/bina/çamur kontrolü)
           let fark = a.hedefYon - a.yon;
@@ -1198,49 +1018,41 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
           const nx = a.x + Math.sin(a.yon) * a.hiz * adim;
           const nz = a.z + Math.cos(a.yon) * a.hiz * adim;
           if (!yolMu(nx, nz) && !binaMi(nx, nz) && !camurMu(nx, nz) && !mezarliktaMi(nx, nz)) {
-            a.x = nx; a.z = nz; a.y = yer(nx, nz);
+            a.x = nx; a.z = nz; a.y = yer(nx, nz); v = a.hiz;
           } else {
             a.hedefYon = Math.atan2(a.suru.x - a.x, a.suru.z - a.z);
           }
-          const sal = zaman * 7.5 + a.faz;
-          dy = Math.abs(Math.sin(sal)) * 0.032; // bacak adımı sekmesi
-          yatis = Math.sin(sal) * 0.075;        // bacak titreşimi / yan salınım
-          egim = 0.04 + Math.cos(sal * 2) * 0.025;
-        } else {
-          // Otlama: 4 ayak yere sağlam basarken yumuşak çiğneme salınımı
-          const ot = zaman * (geceMi ? 1.4 : 3.4) + a.faz;
-          egim = geceMi ? 0.04 + Math.sin(ot) * 0.015 : 0.09 + Math.sin(ot) * 0.032;
-          yatis = Math.sin(ot * 0.6) * 0.02;
-          dy = -0.02;
         }
-        yazIM(koyunIM, koyunlar, i, a.x, a.y + dy, a.z, a.yon, egim, yatis, a.olcek);
+        // Otlarken ağız yerde, çiğneyerek; yürürken baş hafif salınır; gece baş önde durur
+        const f = zaman * 3.4 + a.faz;
+        durus(a, adim, da, v, { ot: geceMi ? 0 : a.otlama ? 1 : 0, boyun: geceMi ? 0.34 + Math.sin(f * 0.3) * 0.03 : a.otlama ? Math.sin(f) * 0.035 : 0.1 + Math.sin(a.evre * 12.56) * 0.05, bas: a.otlama ? Math.sin(f * 2.1) * 0.05 : 0, kuyruk: Math.sin(f * 0.8) * 0.1 });
       }
-      if (degisti) koyunIM.instanceMatrix.needsUpdate = true;
     }
 
     // ---- 2) İnekler ve buzağılar ----
-    if (inekIM && inekler.length) {
-      let degisti = false, enYakinInek = Infinity;
+    if (inekler.length) {
+      let enYakinInek = Infinity;
       for (let i = 0; i < inekler.length; i++) {
         const a = inekler[i];
         const da = Math.hypot(camX - a.x, camZ - a.z);
         if (da < enYakinInek) enYakinInek = da;
         if (da > 150) continue;
-        degisti = true;
         a.durumSure -= adim;
         if (a.durumSure <= 0) {
-          a.otlama = geceMi ? true : (Math.random() < 0.68);
-          a.durumSure = 3.5 + Math.random() * 6.5;
+          a.otlama = geceMi ? false : (Math.random() < 0.62);
+          a.durumSure = 4 + Math.random() * 7;
+          a.gez = !a.otlama && !geceMi && Math.random() < 0.6;
+          if (a.gez) { const dx = a.ox - a.x, dz = a.oz - a.z; a.hedefYon = Math.hypot(dx, dz) > 3 ? Math.atan2(dx, dz) : a.yon + (Math.random() - 0.5) * 1.6; }
         }
-        const f = zaman * (geceMi ? 1.1 : 2.1) + a.faz;
-        let egim = a.otlama ? (0.065 + Math.sin(f) * 0.022) : (Math.sin(f * 0.7) * 0.02);
-        let yatis = Math.sin(f * 0.5) * 0.018;
-        if (!a.otlama && !geceMi && !a.buzagi) {
-          a.yon += Math.sin(f * 0.35) * 0.12 * adim;
+        let v = 0;
+        if (a.gez) { // ahırın çevresinde birkaç adım
+          let fark = a.hedefYon - a.yon; while (fark > Math.PI) fark -= Math.PI * 2; while (fark < -Math.PI) fark += Math.PI * 2;
+          a.yon += fark * Math.min(1, adim * 0.9); const h = a.buzagi ? 0.3 : 0.38, nx = a.x + Math.sin(a.yon) * h * adim, nz = a.z + Math.cos(a.yon) * h * adim, u = 1.3 * a.olcek, bx = nx + Math.sin(a.yon) * u, bz = nz + Math.cos(a.yon) * u;
+          if (!yolMu(bx, bz) && !binaMi(bx, bz) && !camurMu(bx, bz)) { a.x = nx; a.z = nz; a.y = yer(nx, nz); v = h; } else a.gez = false;
         }
-        yazIM(inekIM, inekler, i, a.x, a.y - 0.02, a.z, a.yon, egim, yatis, a.olcek);
+        const f = zaman * (geceMi ? 1.1 : 2.1) + a.faz, sinek = Math.max(0, Math.sin(f * 0.23)) ** 3; // sinek kovalayan kuyruk
+        durus(a, adim, da, v, { ot: a.otlama ? 1 : 0, boyun: a.otlama ? Math.sin(f) * 0.03 : (geceMi ? 0.3 : 0.12) + Math.sin(f * 0.33) * 0.06 + Math.sin(a.evre * 12.56) * 0.03 * (v ? 1 : 0), bas: a.otlama ? 0 : Math.sin(f * 1.4) * 0.025, kuyruk: Math.sin(f * 2.3) * (0.08 + 0.42 * sinek) });
       }
-      if (degisti) inekIM.instanceMatrix.needsUpdate = true;
       if (ses && enYakinInek < 105) {
         inekSesSayac -= adim;
         if (inekSesSayac <= 0) {
@@ -1251,17 +1063,16 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
     }
 
     // ---- 3) Tavuklar ve horoz (sekerler ve yemlenirler) ----
-    if (tavukIM && tavuklar.length) {
-      let degisti = false, enYakinTavuk = Infinity, enYakinHoroz = Infinity;
+    if (tavuklar.length) {
+      let enYakinTavuk = Infinity, enYakinHoroz = Infinity;
       for (let i = 0; i < tavuklar.length; i++) {
         const a = tavuklar[i];
         const da = Math.hypot(camX - a.x, camZ - a.z);
         if (da < enYakinTavuk) enYakinTavuk = da;
         if (a.horoz && da < enYakinHoroz) enYakinHoroz = da;
         if (da > 150) continue;
-        degisti = true;
-        if (geceMi) {
-          yazIM(tavukIM, tavuklar, i, a.x, a.y - 0.04, a.z, a.yon, 0.05, 0, a.olcek);
+        if (geceMi) { // tünemiş: çökük, boynu içeride
+          durus(a, adim, da, 0, { dy: -0.05 * a.olcek, boyun: -0.25, bas: 0.5 });
           continue;
         }
         a.durumSure -= adim;
@@ -1273,18 +1084,9 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
             a.yon = Math.hypot(dx, dz) > 3.2 ? Math.atan2(dx, dz) : a.yon + (Math.random() - 0.5) * 2.2;
           }
         }
-        let dy = 0, egim = 0, yatis = 0;
-        if (a.gagalama) {
-          const g = Math.max(0, Math.sin(zaman * 9.5 + a.faz));
-          egim = g * 0.52;
-        } else {
-          // Tavuk sekmesi: kısa seri sıçramalar + yalpalama
-          const s = zaman * 11.5 + a.sekmeFaz;
-          const hop = Math.max(0, Math.sin(s));
-          dy = hop * 0.085;
-          yatis = Math.cos(s) * 0.14;
-          egim = -hop * 0.12;
-          const v = (a.horoz ? 0.45 : 0.62) * (0.4 + hop * 0.9);
+        let v = 0;
+        if (!a.gagalama) { // kısa kısa yürür: iki adım, dur
+          v = Math.sin(zaman * 2.3 + a.sekmeFaz) > -0.35 ? (a.horoz ? 0.34 : 0.4) : 0;
           const nx = a.x + Math.sin(a.yon) * v * adim;
           const nz = a.z + Math.cos(a.yon) * v * adim;
           if (!yolMu(nx, nz) && !binaMi(nx, nz) && !camurMu(nx, nz)) {
@@ -1293,9 +1095,9 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
             a.yon += 2.1;
           }
         }
-        yazIM(tavukIM, tavuklar, i, a.x, a.y + dy, a.z, a.yon, egim, yatis, a.olcek);
+        const g = a.gagalama ? smo3(Math.sin(zaman * 5.2 + a.faz) * 1.4 + 0.45) : 0; // gagalama: gövde öne eğilir, gaga yere değer
+        durus(a, adim, da, v, { ot: g, boyun: v ? Math.sin(a.evre * 12.56) * 0.16 : Math.sin(zaman * 0.9 + a.faz) * 0.05, bas: v ? -Math.sin(a.evre * 12.56) * 0.14 : Math.sin(zaman * 1.7 + a.faz) * 0.1 });
       }
-      if (degisti) tavukIM.instanceMatrix.needsUpdate = true;
       if (ses && !geceMi && enYakinTavuk < 65) {
         tavukSesSayac -= adim;
         if (tavukSesSayac <= 0) {
@@ -1313,18 +1115,14 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
     }
 
     // ---- 4) Eşekler (hafif nefes ve baş/gövde salınımı) ----
-    if (esekIM && esekler.length) {
-      let degisti = false, enYakinEsek = Infinity;
+    if (esekler.length) {
+      let enYakinEsek = Infinity;
       for (let i = 0; i < esekler.length; i++) {
         const a = esekler[i];
         const da = Math.hypot(camX - a.x, camZ - a.z);
         if (da < enYakinEsek) enYakinEsek = da;
-        if (da > 150) continue;
-        degisti = true;
-        const f = zaman * 1.9 + a.faz;
-        yazIM(esekIM, esekler, i, a.x, a.y, a.z, a.yon + Math.sin(f * 0.35) * 0.06, Math.sin(f) * 0.04, Math.sin(f * 0.7) * 0.02, a.olcek);
+        if (da < 150) esekAgi[i]?.e.animasyon(adim, { hiz: 0, mesafe: da, otlan: !geceMi });
       }
-      if (degisti) esekIM.instanceMatrix.needsUpdate = true;
       if (ses && !geceMi && enYakinEsek < 82) {
         esekSesSayac -= adim;
         if (esekSesSayac <= 0) {
@@ -1391,15 +1189,15 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
       }
     }
 
-    // ---- 6) Detaylar BatchedMesh (Kangal köpekleri + kazlar + futbol topu) ----
-    if (detayBM) {
+    // ---- 6) Kangal köpekleri ve kazlar ----
+    {
       // Kangal köpekleri: sürü başında nöbet; oyuncu < 36 m yaklaşınca dönüp havlar ve öne atılır
       for (const kp of kopekler) {
         const dk = Math.hypot(camX - kp.x, camZ - kp.z);
         if (dk > 150) continue;
         kp.havlaBekle = Math.max(0, kp.havlaBekle - adim);
         kp.havlaAn = Math.max(0, kp.havlaAn - adim);
-        let egim = 0, yatis = 0, dy = 0;
+        let v = 0, havla = 0;
 
         if (dk < 36) {
           // Oyuncuya dön ve havla
@@ -1414,17 +1212,10 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
             const nx = kp.x + Math.sin(kp.yon) * 1.9 * adim;
             const nz = kp.z + Math.cos(kp.yon) * 1.9 * adim;
             if (!yolMu(nx, nz) && !binaMi(nx, nz) && !camurMu(nx, nz)) {
-              kp.x = nx; kp.z = nz; kp.y = yer(nx, nz);
+              kp.x = nx; kp.z = nz; kp.y = yer(nx, nz); v = 1.9;
             }
-            const t = zaman * 10 + kp.faz;
-            dy = Math.abs(Math.sin(t)) * 0.06;
-            yatis = Math.sin(t) * 0.08;
           }
-          if (kp.havlaAn > 0) {
-            const hv = Math.sin(zaman * 24) * 0.14;
-            egim = -0.14 + hv;
-            dy = Math.max(dy, Math.abs(hv) * 0.35);
-          }
+          if (kp.havlaAn > 0) havla = Math.abs(Math.sin(zaman * 14));
         } else {
           // Sürü çevresinde sakin devriye
           const pA = zaman * 0.35 + kp.faz;
@@ -1434,24 +1225,19 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
             kp.yon = Math.atan2(dx, dz);
             const nx = kp.x + (dx / d) * 0.65 * adim, nz = kp.z + (dz / d) * 0.65 * adim;
             if (!yolMu(nx, nz) && !binaMi(nx, nz) && !camurMu(nx, nz)) {
-              kp.x = nx; kp.z = nz; kp.y = yer(nx, nz);
+              kp.x = nx; kp.z = nz; kp.y = yer(nx, nz); v = 0.65;
             }
-            const t = zaman * 6.5 + kp.faz;
-            dy = Math.abs(Math.sin(t)) * 0.03;
-            yatis = Math.sin(t) * 0.06;
           }
         }
-        dummy.position.set(kp.x - kx, kp.y + dy, kp.z - kz);
-        dummy.rotation.set(egim, kp.yon, yatis, 'YXZ');
-        dummy.scale.setScalar(kp.olcek);
-        dummy.updateMatrix();
-        detayBM.setMatrixAt(kp.id, dummy.matrix);
+        durus(kp, adim, dk, v, { boyun: dk < 36 ? -0.08 - havla * 0.16 : 0.16 + Math.sin(zaman * 0.7 + kp.faz) * 0.05, bas: havla * 0.2 - (dk < 36 ? 0.05 : 0), govde: -havla * 0.05, kuyruk: Math.sin(zaman * (dk < 36 ? 9 : 2.2) + kp.faz) * (dk < 36 ? 0.3 : 0.12) });
       }
 
       // Kazlar (paytak paytak salınarak yürür)
       for (const kzA of kazlar) {
-        if (Math.hypot(camX - kzA.x, camZ - kzA.z) > 150) continue;
-        if (!geceMi) {
+        const dKaz = Math.hypot(camX - kzA.x, camZ - kzA.z);
+        if (dKaz > 150) continue;
+        const otK = Math.sin(zaman * 0.31 + kzA.faz * 3) > 0.35; let v = 0; // ara ara durup otlar
+        if (!geceMi && !otK) {
           const pA = zaman * 0.55 + kzA.faz;
           const hx = kzA.ox + Math.cos(pA) * 2.2, hz = kzA.oz + Math.sin(pA * 0.8) * 2.2;
           const dx = hx - kzA.x, dz = hz - kzA.z, d = Math.hypot(dx, dz);
@@ -1459,20 +1245,15 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
             kzA.yon = Math.atan2(dx, dz);
             const nx = kzA.x + (dx / d) * 0.45 * adim, nz = kzA.z + (dz / d) * 0.45 * adim;
             if (!yolMu(nx, nz) && !binaMi(nx, nz) && !camurMu(nx, nz)) {
-              kzA.x = nx; kzA.z = nz; kzA.y = yer(nx, nz);
+              kzA.x = nx; kzA.z = nz; kzA.y = yer(nx, nz); v = 0.45;
             }
           }
         }
-        const w = zaman * (geceMi ? 1.0 : 6.2) + kzA.faz;
-        dummy.position.set(kzA.x - kx, kzA.y + (geceMi ? -0.04 : Math.abs(Math.sin(w)) * 0.025), kzA.z - kz);
-        dummy.rotation.set(0, kzA.yon, geceMi ? 0 : Math.sin(w) * 0.12, 'YXZ');
-        dummy.scale.setScalar(kzA.olcek);
-        dummy.updateMatrix();
-        detayBM.setMatrixAt(kzA.id, dummy.matrix);
+        durus(kzA, adim, dKaz, v, { ot: otK && !geceMi ? 1 : 0, dy: geceMi ? -0.09 * kzA.olcek : 0, yatis: v ? Math.sin(kzA.evre * 6.283) * 0.1 : 0, boyun: (geceMi ? -0.3 : 0) + Math.sin(zaman * 0.8 + kzA.faz) * 0.05 + (otK ? Math.sin(zaman * 7 + kzA.faz) * 0.06 : 0), bas: Math.sin(zaman * 1.1 + kzA.faz) * 0.06, kuyruk: Math.sin(zaman * 3 + kzA.faz) * 0.08 });
       }
 
       // Futbol topu (çocuklar arasında paslaşır ve seker)
-      if (futbolTopu && !geceMi && cocuklar.length >= 2) {
+      if (detayBM && futbolTopu && !geceMi && cocuklar.length >= 2) {
         const dtTop = Math.hypot(camX - futbolTopu.ox, camZ - futbolTopu.oz);
         if (dtTop <= 150) {
           futbolTopu.t += adim / futbolTopu.sure;
@@ -1495,15 +1276,14 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
         }
       }
     }
+    H3?.bitir();
   }
 
   function dispose() {
     if (grup.parent) grup.parent.remove(grup);
     // Paylaşılan tür geometrileri ve malzeme önbellekte kalır; yalnız bu köyün örnek/yığın tamponları bırakılır
-    koyunIM?.dispose();
-    inekIM?.dispose();
-    tavukIM?.dispose();
-    esekIM?.dispose();
+    kapandi = true; H3?.dispose();
+    for (const { e } of esekAgi) e.grup.traverse((o) => { o.skeleton?.dispose(); o.geometry?.dispose(); });
     koyluBM?.dispose();
     detayBM?.dispose();
   }
