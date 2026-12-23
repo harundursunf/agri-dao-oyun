@@ -348,7 +348,7 @@ export function makineBoya(ad = 'duz', hacim = null) {
         float kuytu = 1.0 - mkAo, toz = 0.0, camur = 0.0; vec4 etk = texture2D(uEt, vEt); etk.a *= step(0.002, vEt.x);
         if (tur == 8) { // lamba ve ekran: gündüz sönük cam, gece ışır
           vec3 et = mix(boya, etk.rgb * (0.25 + 0.75 * boya), etk.a);
-          mkIsik = et * (vYz.y * 0.55 + uGece * (0.5 + vYz.y) * 1.5); boya = et; pu = 0.12; me = 0.35; kir *= 0.5;
+          mkIsik = et * (vYz.y * 0.55 + uGece * (0.5 + vYz.y) * mix(1.5, 5.0, smoothstep(0.25, 0.75, min(et.r, min(et.g, et.b))))); boya = et; pu = 0.12; me = 0.35; kir *= 0.5;
         } else {
           if (tur == 0) { // boya: solma, akıntı, kırık (astar → pas → kenarda parlayan çelik)
             boya *= 0.90 + 0.16 * mak; boya = mix(boya, vec3(dot(boya, vec3(0.33))) * vec3(1.06, 1.0, 0.92), 0.10 * ust * kir * 2.0);
@@ -390,7 +390,7 @@ export function makineBoya(ad = 'duz', hacim = null) {
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
       reflectedLight.indirectDiffuse *= mkAo; reflectedLight.indirectSpecular *= mkAo * mkAo; reflectedLight.directDiffuse *= mix(1.0, mkAo, 0.42); reflectedLight.directSpecular *= mix(1.0, mkAo, 0.6);`);
   };
-  m.customProgramCacheKey = () => 'makine_boya2' + (sade ? 's' : '') + (hacim ? 'h' : '');
+  m.customProgramCacheKey = () => 'makine_boya3' + (sade ? 's' : '') + (hacim ? 'h' : '');
   return hacim ? m : (malzemeler[ad] = m);
 }
 // Cam: hafif yeşil, kenara doğru yansıyan, altı tozlu; yansıma saydamlıkla sönmez
