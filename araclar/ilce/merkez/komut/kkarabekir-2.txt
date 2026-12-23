@@ -1,0 +1,2 @@
+// ikinci tur: okul bahçesindeki leke
+sil 227

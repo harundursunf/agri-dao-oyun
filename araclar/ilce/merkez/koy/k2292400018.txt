@@ -1,0 +1,21 @@
+// Arakonak
+@ -6969 -7184   // sayfa 4
+sil 37 49 57 70 4   // çayır, kırmızı bahçe toprağı, yol üstündeki minibüs
+tur 0 ev
+sil 0
+cami 863,268 863,340 911,340 kirma kirmizi
+ahir 704,474 722,487 708,516 686,518 dam toprak
+yolekle toprak 520,992 690,965 790,890 815,838 892,842
+@ -6785 -7184   // sayfa 5
+sil 5 67 55
+ahir 267,826 350,826 350,856 dam beyaz
+yolekle toprak 598,945 630,890 648,830 625,755 575,705 545,655
+@ -6969 -7368   // sayfa 2
+ahir 451,360 474,360 474,391 tek beyaz
+yolciz 149 148.5,36 195,130 240,230 270,330 300,415 350,505 420,605 497,742 600,855 690,940 760,1000
+yolekle asfalt 148.5,36 100,-20 60,-50 0,-72
+@ -6785 -7368   // sayfa 3
+sil 74 36
+ahir 113,541 218,715 250,695 besik gri
+@ -6785 -7000   // sayfa 6
+sil 54

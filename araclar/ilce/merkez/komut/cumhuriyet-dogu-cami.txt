@@ -1,0 +1,4 @@
+// (617,77)
+kare 0 0 1
+esil 612,80
+e 1 d 605.9,87.6 623.2,87.1 624.7,66.8 607.4,65.6 | #a8474a | {"tur":"cami","katYuk":9,"kubbe":8,"kubbeRenk":"#cfd2ce","minare":1,"minareYuk":36,"cephe":"#e4ded0","dukkan":false,"zeminde":1}

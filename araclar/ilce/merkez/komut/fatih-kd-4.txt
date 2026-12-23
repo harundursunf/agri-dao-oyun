@@ -1,0 +1,4 @@
+// mavi çatılı ev yolun kuzeyindeki yerine
+kare 0 0 1
+sil 174
+e 2 b 545.1,-1769.3 559,-1767.9 556.6,-1754.5 543,-1755 | #4a8fd6

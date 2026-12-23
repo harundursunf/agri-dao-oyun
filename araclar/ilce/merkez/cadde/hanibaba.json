@@ -1,0 +1,7 @@
+{ "ad": "Hanibaba Bulvarı", "serit": "hanibaba", "refuj": 2.2, "g": 6.5, "kaldirim": 3,
+  "not": "s: şerit başından (x -1594, z 121) metre. Refüjün yeri ve açıklıkları uydudan (ilce-serit, ilce-refuj-olc); 1333–1440 arası ortadaki meydan adası.",
+  "parcalar": [
+    { "s": [0, 1333], "bosluk": [[60, 69], [154, 168], [214, 238], [360, 382], [600, 621]] },
+    { "s": [1440, 3380], "iriAgac": 0.3, "bosluk": [[1440, 1446], [1620, 1736], [1907, 1920], [2221, 2234], [2285, 2303], [2437, 2444], [2515, 2522], [2540, 2549], [2619, 2664], [2746, 2761], [2808, 2816], [2950, 3055], [3140, 3147]], "agacsiz": [[3055, 3147]] }
+  ],
+  "ustgecit": [{ "s": 840 }] }

@@ -1,0 +1,19 @@
+// Alpaslan güney 2: 885 ölçülen eksenine döndü (yeni binalarla doğru oturuyor); 5 katlı blok 941'in üstünden çekildi, okul ve sınırdaki kırmızı dam düzeltildi
+geri tam 885
+kat 85:1 391:1
+kare -75 885 7
+esil 340,130
+e 1 d 285,92 420,98 408,182 265,174 | #8a6a4e
+esil 580,180
+e 2 d 540,146 641,149 630,230 525,228 | #c5cbcb
+kare 330 925 7
+esil 300,300
+e 5 b 262,160 410,163 400,370 255,368 | #b9cbcf
+kare 195 1140 7
+esil 200,490
+e 3 k 120,452 328,430 331,520 118,520 | #c24a55
+kare 395 1230 7
+esil 400,480
+esil 560,455
+e 2 k 328,465 478,427 495,490 318,540 | #c93c48
+e 1 b 486,434 620,420 625,468 501,488 | #b5b8b0

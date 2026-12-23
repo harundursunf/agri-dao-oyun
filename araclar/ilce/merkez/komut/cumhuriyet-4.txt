@@ -1,0 +1,5 @@
+// Meydan Camii: minarenin yeri uydudan seçilemiyor, kendiliğinden konan yer 1031'in üstüne düşüyordu
+kare 0 0 1
+esil 162,288
+kare 150 265 7
+e 1 d 15,95 145,75 148,238 15,245 | #4b403a | {"tur":"cami","katYuk":6.5,"kubbe":8,"kubbeRenk":"#7d8388","minare":0,"cephe":"#ddd5c6","dukkan":false}

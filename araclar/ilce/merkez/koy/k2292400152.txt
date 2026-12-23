@@ -1,0 +1,34 @@
+// Ozanlar
+sil 1 141                             // gölgesiz düz toprak, temel izi
+@ 1280 -5651   // sayfa 7
+ahir 298,468 462,505 452,558 besik galvaniz
+ahir 596,612 624,626 592,686 besik galvaniz
+ahir 623,570 648,582 622,618 besik pasli
+yolciz 777 872,0 828,58 782,125 745,192
+yolciz 778 735,460 702,515 668,565 638,606 614,652 592,695
+@ 1464 -5651   // sayfa 8
+ahir 380,198 452,214 442,256 besik pasli
+@ 1280 -5835   // sayfa 5
+yolekle toprak 926,808 938,740 932,680 925,560 940,400 985,250 1080,190 1180,90 1255,10
+@ 1648 -5651   // sayfa 9
+ahir 330,365 368,378 335,455 dam toprak
+yolekle toprak 487,305 492,380 510,460 545,520
+@ 1464 -5467   // sayfa 15
+ahir 448,550 490,560 480,612 dam toprak
+yolekle toprak 268,645 240,715 215,800 205,880 190,960 165,1060 150,1100
+yolekle toprak 375,750 425,700 480,640
+@ 1464 -5283   // sayfa 18
+ahir 682,850 742,874 728,908 besik gri
+@ 1096 -5835   // sayfa 4
+yolekle toprak 490,335 620,355 760,425 860,470 950,547 1010,592 1060,665
+@ 1096 -5467   // sayfa 13
+yolekle toprak 695,445 570,525 440,620 300,745 130,870 0,955
+@ 1648 -6019   // sayfa 2
+yolekle toprak 460,630 600,600 720,535 765,500
+yolekle toprak 440,610 370,608 290,590
+
+// Yatılı bölge ortaokulu (yeri: Overture Maps yer kaydı + uydu): iki uzun blok
+@ 1922 -5527
+tur 33 okul kat3
+sil 8
+okul 398,782 326,1139 460,790 kat3

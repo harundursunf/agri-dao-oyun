@@ -1,0 +1,9 @@
+// (-794,674)
+sil 274 1002 1003
+kare 0 0 1
+e 1 d -786.7,661.6 -785.7,682.1 -802.2,682.1 -801.2,661.6 | #dd5b4a | {"tur":"cami","katYuk":6,"kubbe":5,"kubbeRenk":"#d9dcd8","minare":1,"minareYuk":24,"cephe":"#e8dccb","dukkan":false,"zeminde":1}
+// Fevzi Paşa
+sil 275
+kare 0 0 1
+e 1 k -562.9,160.7 -565.8,160.7 -566.7,178.2 -553.5,178.9 -552.8,157.1 -562.9,156.3 | #c93a30 | {"tur":"resmi","katYuk":5,"cephe":"#e4ded0","pEn":1.1,"pBoy":2.4,"pAlt":1.3,"pAralik":3.2,"dukkan":false,"balkon":false,"silme":true,"zeminde":1}
+e 1 d -557,174.9 -557.2,178.7 -553.6,178.8 -553.5,175 | #8f8a84 | {"tur":"cami","katYuk":2,"kubbe":2,"kubbeRenk":"#8a9397","minare":1,"minareYuk":24,"cephe":"#e4ded0","dukkan":false,"pencere":false,"zeminde":1}

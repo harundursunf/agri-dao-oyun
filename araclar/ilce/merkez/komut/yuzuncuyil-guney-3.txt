@@ -1,0 +1,5 @@
+// yola itilen ev tek kat; üst üste binen ek küçültüldü
+kare 0 0 1
+kat 500:1
+sil 106
+e 1 b -1041.5,2026 -1037.8,2025.3 -1037.3,2035.3 -1042.3,2036.3 | #a9b4b0

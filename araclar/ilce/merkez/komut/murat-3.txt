@@ -1,0 +1,2 @@
+// Murat 3: gölge boyu 2 kat (946 sokağı gerçek yerine alınınca tabanı kenarda kalsın)
+kat 328:2

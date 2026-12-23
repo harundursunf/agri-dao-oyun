@@ -1,0 +1,2 @@
+// otoparktaki araç lekesi
+sil 1070

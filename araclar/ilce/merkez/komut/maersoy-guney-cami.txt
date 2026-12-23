@@ -1,0 +1,5 @@
+// Hani Baba
+sil 461
+kare 0 0 1
+e 1 k 1063.4,1031.4 1062.5,1045 1075.7,1045 1076.5,1031.9 | #7d6358 | {"tur":"resmi","katYuk":5,"cephe":"#e4ded0","pEn":1.1,"pBoy":2.4,"pAlt":1.3,"pAralik":3.2,"dukkan":false,"balkon":false,"silme":true,"zeminde":1}
+e 1 d 1063.3,1034.9 1063.5,1031.2 1067.1,1031.4 1066.9,1035.2 | #8f8a84 | {"tur":"cami","katYuk":2,"kubbe":2,"kubbeRenk":"#8a9397","minare":1,"minareYuk":24,"cephe":"#e4ded0","dukkan":false,"pencere":false,"zeminde":1}
