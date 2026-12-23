@@ -248,6 +248,7 @@ export async function kur(T) {
     if (!kutuda(B, x, z, pay + 3) || (!buzda && kar(x, z) > 0.5) || korunan(x, z, pay) || T.yolUzak(x, z) < YOL_PAY + pay || hatUzak(x, z) < pay || zemin.yolUstunde?.(x, z)) return false;
     for (const [a, b, r] of bos) if (Math.hypot(a - x, b - z) < r + pay) return false; return true;
   };
+  { const k = ctx.kip?.konum?.(); if (k && Number.isFinite(k.x) && kutuda(B, k.x, k.z)) bos.push([k.x, k.z, 6]); } // kuruluşta oyuncu bölgenin içindeyse (kayıttan açılış) üstüne kaya gelmesin
   const korumaUzak = (x, z) => { let e = 200; for (const k of KORU) e = Math.min(e, Math.hypot(x - k.x, z - k.z) - k.r); return Math.min(e, Math.hypot(Math.max(KAZI.x0 - x, 0, x - KAZI.x1), Math.max(KAZI.z0 - z, 0, z - KAZI.z1)) - 30); };
 
   // ---------- yoğunluk ----------

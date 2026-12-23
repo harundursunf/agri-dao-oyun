@@ -10,6 +10,8 @@ import { HAVA_U } from './stiller/ortak.js';
 const M = { x: AGRIDAGI.x, z: AGRIDAGI.z }; // yerel koordinatın kökü (büyük sayıda hassasiyet kaybolmasın); y mutlak metre
 const RUZ = new THREE.Vector2(0.94, 0.34).normalize(); // rüzgâr batıdan doğuya (tendurek-buhar.js ile aynı yön)
 const nefes = () => new Promise((r) => setTimeout(r, 0)), f1 = (v) => v.toFixed(1);
+// gölgelendiriciler ilk görünüşte kareyi dondurmasın: önceden, arka planda derlenir (sahneye eklenmeden önce çağrılır)
+const derle = async (ctx, sahne, nesne) => { if (!ctx?.renderer?.compileAsync || !ctx.kamera) return; try { await Promise.race([ctx.renderer.compileAsync(nesne, ctx.kamera, sahne), new Promise((r) => setTimeout(r, 4000))]); } catch { /* ilk çizimde derlenir */ } };
 
 // ---------- ortak dokular: 3B gürültü (R yumuşak küme, G kabarık bulut) ve arazinin yüksekliği ----------
 const YUK = { taban: 700, boy: 4500 }; let _ortak = null, _say = 0;
@@ -72,8 +74,8 @@ const IGN = 'float serp(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.
 const ORTA = { x: -150, z: -500 }, YARI = 5300, ALT = 3680, UST = 5350; // hacim: zirvenin çevresinde silindir (m)
 export async function uzakKur(ek) {
   const { sahne, zemin, mobil, ctx } = ek, h = zemin.ekler?.find((e) => e.ad === 'dag')?.h; if (!h) return null;
-  const doku = ortakAl(h, mobil), { tG, tYer } = await doku.soz, N = mobil ? 15 : 36, BUYU = mobil ? 1.09 : 1.04;
-  const U = { ...isikU(), tG: { value: tG }, tYer: { value: tYer }, uKam: { value: new THREE.Vector3() }, uYakin: { value: 9000 }, uDelik: { value: 700 }, uOrtu: { value: 0.42 }, uKapali: { value: 0 }, uAkis: { value: new THREE.Vector3() }, uGorun: { value: 1 }, uAdim: { value: mobil ? 290 : 150 }, uInce: { value: 0 } };
+  const doku = ortakAl(h, mobil), { tG, tYer } = await doku.soz, N = mobil ? 18 : 36, BUYU = mobil ? 1.09 : 1.04;
+  const U = { ...isikU(), tG: { value: tG }, tYer: { value: tYer }, uKam: { value: new THREE.Vector3() }, uYakin: { value: 9000 }, uDelik: { value: 700 }, uOrtu: { value: 0.42 }, uKapali: { value: 0 }, uAkis: { value: new THREE.Vector3() }, uGorun: { value: 1 }, uAdim: { value: mobil ? 190 : 150 }, uInce: { value: 0 } };
   const m = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.BackSide, toneMapped: false, fog: false, // renk ekran uzayında (bulut-gok.js gibi)
     vertexShader: `
 uniform vec3 uKam; uniform float uYakin; varying vec3 vP;
@@ -106,7 +108,7 @@ void main() {
   vec3 d = normalize(vP - uKam); vec2 o = uKam.xz - ORT; float A = max(dot(d.xz, d.xz), 1e-6), B = dot(o, d.xz), C = dot(o, o) - ${f1(YARI * YARI)}, K = B * B - A * C; if (K < 0.0) discard;
   K = sqrt(K); float dy = abs(d.y) < 1e-4 ? 1e-4 : d.y, y0 = (${f1(ALT)} - uKam.y) / dy, y1 = (${f1(UST)} - uKam.y) / dy, t0 = max(max((-B - K) / A, min(y0, y1)), uDelik * 0.5), t1 = min((-B + K) / A, max(y0, y1)); if (t1 <= t0) discard;
   if (t0 > uYakin * 1.2) for (int i = 1; i < 6; i++) { vec3 p = uKam + d * mix(uYakin, t0, float(i) / 6.0); if (p.y < yer(p.xz) - 15.0) discard; } // aradaki sırt örtüyorsa
-  float ds = uAdim, t = t0 + ds * serp(gl_FragCoord.xy), T = 1.0, on = pow(max(dot(d, uGunes), 0.0), 5.0); vec3 S = vec3(0.0);
+  float ds = uAdim, t = t0 + ds * ${mobil ? '(0.25 + 0.5 * serp(gl_FragCoord.xy))' : 'serp(gl_FragCoord.xy)'}, T = 1.0, on = pow(max(dot(d, uGunes), 0.0), 5.0); vec3 S = vec3(0.0);
   for (int i = 0; i < ${N}; i++) {
     if (t > t1 || T < 0.03) break; vec3 p = uKam + d * t; float q = yogun(p, true); if (q < 0.0) break;
     if (q > 0.004) {
@@ -124,7 +126,7 @@ void main() {
   #include <colorspace_fragment>
 }` });
   const g = new THREE.CylinderGeometry(YARI * 1.03, YARI * 1.03, UST - ALT, 28, 1); g.translate(ORTA.x, (ALT + UST) / 2, ORTA.z); g.computeBoundingSphere();
-  const ag = new THREE.Mesh(g, m), grup = new THREE.Group(); ag.name = 'agridagi_bulut'; ag.renderOrder = -5; ag.raycast = () => {}; grup.name = 'agridagi_bulut_grup'; grup.position.set(M.x, 0, M.z); grup.add(ag); sahne.add(grup);
+  const ag = new THREE.Mesh(g, m), grup = new THREE.Group(); ag.name = 'agridagi_bulut'; ag.renderOrder = -5; ag.raycast = () => {}; grup.name = 'agridagi_bulut_grup'; grup.position.set(M.x, 0, M.z); grup.add(ag); await derle(ctx, sahne, grup); sahne.add(grup);
   const s = { t: 0, bekle: 0, hv: havaOku(ctx), ortu: null, kapali: 0 }, SOL = mobil ? [4600, 7200] : [3400, 6200]; // zirveye bu uzaklıkta bulut açılır (m): tepede bulut denizi ve savrulan kar başlar
   return { grup, U, get ortu() { return s.ortu; },
     guncelle(dt, kamera, gece = 0, saat = 12) {
@@ -217,7 +219,7 @@ void main() {
 // ---------- 3) bulut denizi: 2. kamptan yukarıda, ara sıra (tek çizim) ----------
 const DZ = { ust: 2960, kal: 460 };
 function denizKur(T, o) {
-  const N = T.mobil ? 6 : 13, U = { ...isikU(), tG: { value: o.tG }, tYer: { value: o.tYer }, uKam: { value: new THREE.Vector3() }, uVar: { value: 0 }, uOrtu: { value: 0.6 }, uAkis: { value: new THREE.Vector2() }, uDegis: { value: 0 } };
+  const N = T.mobil ? 7 : 15, U = { ...isikU(), tG: { value: o.tG }, tYer: { value: o.tYer }, uKam: { value: new THREE.Vector3() }, uVar: { value: 0 }, uOrtu: { value: 0.6 }, uAkis: { value: new THREE.Vector2() }, uDegis: { value: 0 } };
   const m = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false,
     vertexShader: 'varying vec3 vP; uniform vec3 uKam; void main() { vP = vec3(position.x + uKam.x, position.y, position.z + uKam.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
@@ -229,9 +231,9 @@ float kabar(vec2 p, float ay) { vec2 q = p - uAkis; float n = texture(tG, vec3(q
 void main() {
   vec3 d = normalize(vP - uKam); if (d.y > -0.004) discard;
   float t = (${f1(DZ.ust)} - uKam.y) / d.y; if (t > 33000.0) discard;
-  float boy = min(${f1(DZ.kal)} / -d.y, ${T.mobil ? '2400.0' : '3600.0'}), ds = boy / ${f1(N)}, ay = 1.0 - smoothstep(5000.0, 14000.0, t), es = 0.60 - 0.42 * uOrtu, dus = ds * -d.y, tt = t + ds * (0.3 + 0.4 * serp(gl_FragCoord.xy)), T = 1.0, top = 0.0, tn = 0.0; vec2 tp = vec2(0.0);
+  float boy = min(${f1(DZ.kal)} / -d.y, ${T.mobil ? '2400.0' : '3600.0'}), ds = boy / ${f1(N)}, ay = 1.0 - smoothstep(5000.0, 14000.0, t), es = 0.60 - 0.42 * uOrtu, dus = ds * -d.y, tt = t + ds * (0.41 + 0.18 * serp(gl_FragCoord.xy)), T = 1.0, top = 0.0, tn = 0.0; vec2 tp = vec2(0.0);
   for (int i = 0; i < ${N}; i++) { // bulutun içinde kısa yürüyüş: kenarlar yumuşak, öndeki kabartı arkadakini örter; ışık yalnız ortalama noktada hesaplanır
-    vec3 q = uKam + d * tt; float n = kabar(q.xz, ay), b = smoothstep(es, es + 0.40, n), yg = clamp((${f1(DZ.ust - DZ.kal)} + ${f1(DZ.kal)} * b - q.y + dus * 0.5) / (dus + 55.0), 0.0, 1.0) * smoothstep(0.0, 0.06, b), al = T * (1.0 - exp(-yg * ds / 85.0));
+    vec3 q = uKam + d * tt; float n = kabar(q.xz, ay), b = smoothstep(es, es + 0.40, n), yg = clamp((${f1(DZ.ust - DZ.kal)} + ${f1(DZ.kal)} * b - q.y + dus * 0.5) / (dus + 80.0), 0.0, 1.0) * smoothstep(0.0, 0.06, b), al = T * (1.0 - exp(-yg * ds / 85.0));
     top += al; tn += al * n; tp += al * q.xz; T *= 1.0 - (al / T); if (T < 0.03) break; tt += ds;
   }
   float a = 1.0 - T; if (a < 0.004) discard; tn /= top; tp /= top;
@@ -280,7 +282,7 @@ export function dagSesi(ctx) {
 export async function kur(T) {
   const { ctx, sahne, mobil, h } = T; if (!h) return {};
   const doku = ortakAl(h, mobil), o = await doku.soz; await nefes(); const sv = savrulmaKur(T, o.tG); await nefes(); const dz = denizKur(T, o), ses = dagSesi(ctx);
-  const grup = new THREE.Group(); grup.name = 'agridagi_hava'; grup.position.set(M.x, 0, M.z); grup.add(sv.ag, dz.ag);
+  const grup = new THREE.Group(); grup.name = 'agridagi_hava'; grup.position.set(M.x, 0, M.z); grup.add(sv.ag, dz.ag); dz.ag.visible = true; await derle(ctx, sahne, grup); dz.ag.visible = false;
   const s = { bekle: 0, hv: havaOku(ctx), ruz: null, hamle: 0.7, kapali: 0, deniz: 0 };
   return { grup, ses, sirt: sv.sirt, get deniz() { return s.deniz; }, get hamle() { return s.hamle; },
     guncelle(dt, D) {
