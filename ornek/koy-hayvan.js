@@ -81,8 +81,8 @@ function malzemeKur(THREE, uPoz, mobil) {
         ${mobil ? '' : `if (tip < 0.5) diffuseColor.rgb *= 1.0 + yak * ((kN(vKp * vec3(230.0, 90.0, 60.0)) - 0.5) * 0.24 + (kN(vKp * vec3(38.0, 30.0, 18.0)) - 0.5) * 0.14);
         else if (tip < 1.5) { float y1 = kYun(vKp), y2 = kN(vKp * 210.0 + 3.0); diffuseColor.rgb *= 1.0 + yak * ((y1 - 0.55) * 0.75 + (y2 - 0.5) * 0.22); }
         else if (tip < 2.5) { // üst üste binen tüyler
-          float bo = vKp.y > 0.0 && vKt.z < -0.5 ? 34.0 : 62.0; vec2 t = vec2((vKp.y + abs(vKp.x) * 0.6) * bo, vKp.z * bo * 0.62); t.x += 0.5 * mod(floor(t.y), 2.0); vec2 q = vec2(fract(t.x) - 0.5, fract(t.y)); float d = length(vec2(q.x * 1.15, 1.0 - q.y)), ry = smoothstep(0.5, 0.98, d);
-          diffuseColor.rgb *= 1.0 + yak * ((0.12 - 0.42 * ry) * (0.7 + 0.6 * kH(vec3(floor(t), 1.0))) + (kN(vKp * vec3(160.0, 260.0, 60.0)) - 0.5) * 0.2); }`} }`)
+          vec2 t = vec2((vKp.y + abs(vKp.x) * 0.6) * 58.0, vKp.z * 40.0); t.x += 0.5 * mod(floor(t.y), 2.0); vec2 q = vec2(fract(t.x) - 0.5, fract(t.y)); float d = length(vec2(q.x, q.y * 0.62)), uc = smoothstep(0.1, 0.02, abs(d - 0.5));
+          diffuseColor.rgb *= 1.0 + yak * ((kH(vec3(floor(t), 1.0)) - 0.5) * 0.22 - 0.26 * uc + (kN(vKp * vec3(160.0, 260.0, 60.0)) - 0.5) * 0.24); }`} }`)
       .replace('#include <normal_fragment_maps>', mobil ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>
       if (vKt.x > 0.5 && vKt.x < 1.5) { // yün bukleleri: ışıkta kabarık dursun
         float hy = kYun(vKp) * 0.011, py = length(fwidth(vKp)), kb = 1.0 - smoothstep(0.004, 0.014, py); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1);
@@ -90,10 +90,10 @@ function malzemeKur(THREE, uPoz, mobil) {
     if (std) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vKt.x < 0.5 ? 0.78 : vKt.x < 1.5 ? 0.97 : vKt.x < 2.5 ? 0.6 : vKt.x < 3.5 ? 0.5 : vKt.x < 4.5 ? 0.07 : vKt.x < 5.5 ? 0.6 : 0.36;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (vKt.x > 5.5) metalnessFactor = 0.8;');
   };
-  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'koyhayvan2' + (mobil ? 'm' : '');
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + 'koyhayvan3' + (mobil ? 'm' : '');
   const g = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); // gölge aynı duruşla
   g.onBeforeCompile = (s) => { s.uniforms.uPoz = { value: uPoz }; s.vertexShader = s.vertexShader.replace('#include <batching_pars_vertex>', `#include <batching_pars_vertex>\n${POZ_BAS}`).replace('#include <begin_vertex>', 'kPoz(position, vec3(0.0, 1.0, 0.0)); vec3 transformed = kPos;'); };
-  g.customProgramCacheKey = () => 'koyhayvan2g';
+  g.customProgramCacheKey = () => 'koyhayvan3g';
   return { m, g };
 }
 
