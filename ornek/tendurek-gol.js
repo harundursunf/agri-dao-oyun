@@ -76,7 +76,7 @@ function* esyaAdimlari(G, y, mobil, yolUzak = () => 60) {
   for (let i = 0; i < say[1]; i++) { const q = i % 4 === 3 ? yer(-10, 3) : dagit(i, 6.5); if (q) kaya(q[0], q[1], 0.14 + 0.32 * r() ** 2, mobil ? 0 : 1); if (i % 20 === 19) yield; }
   // otlar: 7 öbekte, su kenarında; her yaprak ortasından kırık iki parça, uca doğru incelir
   const obek = Array.from({ length: 7 }, () => yer(-3, 0.5)).filter(Boolean); for (let i = 0; i < say[2]; i++) { const o = obek[i % obek.length], a = r() * 6.28, u = 3.8 * r() ** 0.7, x = o[0] + Math.cos(a) * u, z = o[1] + Math.sin(a) * u, s = G.kiyi(x, z); if (s > 1.6 || s < -5) continue; const ty = y(x, z), H = (0.38 + 0.36 * r()) * (s < -3 ? 0.65 : 1), kuru = r();
-    for (let e = 0, m = mobil ? 7 : 11; e < m; e++) { const b = (e / m) * 6.28 + r(), yat = 0.12 + 0.4 * r(), h = H * (0.65 + 0.45 * r()), X = x + Math.cos(b) * 0.13 * r() - MX, Z = z + Math.sin(b) * 0.13 * r() - MZ, Y0 = ty - 0.03 - GOL_SU, w = 0.011 + 0.008 * r(), sx = -Math.sin(b) * w, sz = Math.cos(b) * w, n0 = P.length / 3, k = 0.75 + 0.5 * r(), R1 = kuru < 0.35 ? [0.27, 0.215, 0.1] : [0.125, 0.15, 0.052];
+    for (let e = 0, m = mobil ? 7 : 11; e < m; e++) { const b = (e / m) * 6.28 + r(), yat = 0.12 + 0.4 * r(), h = H * (0.65 + 0.45 * r()), X = x + Math.cos(b) * 0.13 * r() - MX, Z = z + Math.sin(b) * 0.13 * r() - MZ, Y0 = ty - 0.03 - GOL_SU, w = 0.011 + 0.008 * r(), sx = -Math.sin(b) * w, sz = Math.cos(b) * w, n0 = P.length / 3, k = 0.75 + 0.5 * r(), R1 = kuru < 0.35 ? [0.25, 0.205, 0.105] : [0.098, 0.122, 0.046];
       const nok = (v, g) => { const yy = h * v * (1 - 0.25 * yat * v), o2 = h * yat * v * v; P.push(X + Math.cos(b) * o2 + sx * g, Y0 + yy, Z + Math.sin(b) * o2 + sz * g); Nr.push(Math.cos(b) * 0.35, 0.93, Math.sin(b) * 0.35); const q = k * (0.45 + 0.75 * v); C.push(R1[0] * q, R1[1] * q, R1[2] * q); }; nok(0, -1); nok(0, 1); nok(0.55, -0.85); nok(0.55, 0.85); nok(1, 0); I.push(n0, n0 + 1, n0 + 2, n0 + 2, n0 + 1, n0 + 3, n0 + 2, n0 + 3, n0 + 4); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nr, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeBoundingSphere(); return g;
 }
@@ -112,8 +112,8 @@ function suMalzemesi(U, karFoto, mobil) {
       float dW = max(sK, 0.0), uz = length(vViewPosition);
       // buz kıyıdan içeri doğru tutar (kar 0,4 → 0,75)
       float nB = gN(vYer / 31.0 + 3.0); gBuz = smoothstep(0.0, 0.2, uKar - 0.36 - 0.0035 * min(vS, 36.0) + 0.12 * (nB - 0.5));
-      // su: kıyıda sığ ve açık, içeride koyu lacivert-yeşil
-      float derin = 1.0 - exp(-dW * 0.105); vec3 suR = mix(vec3(0.100, 0.175, 0.135), vec3(0.0095, 0.040, 0.052), smoothstep(0.05, 0.90, derin)) * (0.9 + 0.2 * nB);
+      // su: kıyıda sığ ve açık, içeride koyu yeşil (Sentinel-2 yaz sonu yansıması 0,006 / 0,017 / 0,009); lacivert payı gök yansımasından gelir
+      float derin = 1.0 - exp(-dW * 0.105); vec3 suR = mix(vec3(0.075, 0.120, 0.078), vec3(0.0058, 0.0225, 0.0185), smoothstep(0.05, 0.90, derin)) * (0.9 + 0.2 * nB);
       gSu = mix((1.0 - exp(-dW * 0.34)) * 0.985, 1.0, smoothstep(9.0, 12.0, vS)); gYuz = smoothstep(0.0, 0.3, sK);
       gKarM = 0.0;
       if (gBuz > 0.001) {
@@ -144,7 +144,7 @@ function suMalzemesi(U, karFoto, mobil) {
         vec3 yR = reflect(kD, nD); vec2 yY = normalize(yR.xz + 1e-5); float bb = dot(vYer, yY), kk = -bb + sqrt(max(bb * bb - dot(vYer, vYer) + ${(RY * RY).toFixed(1)}, 0.0)); vec2 vz = (vYer + yY * kk) / ${RY.toFixed(1)};
         float yuk = max(yR.y, 0.0) / max(length(yR.xz), 0.02) * kk; vec4 uf = texture2D(tUfuk, vec2(atan(vz.y, vz.x) * 0.15915494 + 1.0, 0.5)); float ufY = uf.r * 150.0;
         float dv = 1.0 - smoothstep(ufY * 0.45 - 4.0, ufY * 1.35 + 7.0, yuk + (gN(vz * 21.0) - 0.5) * 6.0); // geniş geçiş: dalga yüzleri göğü ve yamacı karıştırır
-        vec3 dR = mix(vec3(0.20, 0.165, 0.115), vec3(0.085, 0.075, 0.068), clamp(uf.g + (gN(vec2(yuk / 9.0, vz.x * 14.0)) - 0.5) * 0.7, 0.0, 1.0)); dR = mix(dR, vec3(0.80, 0.81, 0.83), uKar * 0.85);
+        vec3 dR = mix(vec3(0.095, 0.093, 0.062), vec3(0.078, 0.065, 0.053), clamp(uf.g + (gN(vec2(yuk / 9.0, vz.x * 14.0)) - 0.5) * 0.7, 0.0, 1.0)); dR = mix(dR, vec3(0.80, 0.81, 0.83), uKar * 0.85);
         vec3 dA = irradiance + iblIrradiance;
         #if NUM_DIR_LIGHTS > 0
           vec3 dN = normalize((viewMatrix * vec4(-vz.x * 0.4, 1.0, -vz.y * 0.4, 0.0)).xyz); dA += directionalLights[0].color * max(0.0, dot(dN, directionalLights[0].direction));
@@ -168,16 +168,16 @@ function kiyiMalzemesi(U, karFoto, mobil) {
       ${KIYI_COZ}
       { float dd = -sK, nA = gN(vYer / 9.0 + 4.0), nC = gN(vYer / 3.3 + 7.0), px = length(fwidth(vYer));
         vec3 c1 = texture2D(tCakil, vYer / 2.3).rgb, c2 = texture2D(tCakil, vec2(vYer.y, -vYer.x) / 7.1 + 0.37).rgb; float cl = mix(0.62, dot(c1 * 0.6 + c2 * 0.4, vec3(0.3, 0.59, 0.11)), uFoto);
-        vec3 cak = mix(vec3(0.125, 0.110, 0.094), vec3(0.235, 0.205, 0.168), clamp(nA * 0.7 + nC * 0.5 - 0.1, 0.0, 1.0)) * (0.30 + 1.12 * cl) * mix(vec3(1.0), c1 / max(dot(c1, vec3(0.333)), 0.05), 0.35 * uFoto);
+        vec3 cak = mix(vec3(0.108, 0.098, 0.074), vec3(0.198, 0.182, 0.136), clamp(nA * 0.7 + nC * 0.5 - 0.1, 0.0, 1.0)) * (0.30 + 1.12 * cl) * mix(vec3(1.0), c1 / max(dot(c1, vec3(0.333)), 0.05), 0.35 * uFoto);
         float yk = 1.0 - smoothstep(0.012, 0.05, px); if (yk > 0.01) { // tek tek iri taşlar (yalnız yakında): çoğu açık, dibi hafif gölgeli
           vec2 tp = vYer / 0.155 + (vec2(nC, nA) - 0.5) * 3.0, ti = floor(tp), tk = vec2(gH(ti), gH(ti + 7.3)); vec2 tf = fract(tp) - 0.5 - (tk - 0.5) * 0.5; float th = gH(ti + 3.1), tr = 0.10 + 0.20 * tk.x * th, ta = tk.y * 3.1, td = length(vec2(tf.x * cos(ta) + tf.y * sin(ta), (tf.y * cos(ta) - tf.x * sin(ta)) * (1.1 + 0.8 * tk.x)));
           float tv = step(0.52, gH(ti + 1.7)) * yk; cak *= 1.0 - 0.28 * tv * smoothstep(tr + 0.12, tr, td); cak = mix(cak, cak * mix(0.72, 1.55, th) * (1.12 - 0.35 * td / tr), tv * smoothstep(tr, tr - 0.06, td)); }
-        // otlu toprak: kıyıdan 4–9 m içeride başlar, düzensiz
-        float otM = smoothstep(3.2, 8.5, dd + (nA - 0.5) * 8.0 + (nC - 0.5) * 3.0); vec3 ot = mix(vec3(0.128, 0.122, 0.064), vec3(0.205, 0.172, 0.108), clamp(nC * 1.2 - 0.1 + smoothstep(6.0, 16.0, dd) * 0.35, 0.0, 1.0));
-        ot *= mix(1.0, dot(texture2D(tOt, vYer / 5.9).rgb, vec3(0.3, 0.59, 0.11)) * 3.9, 0.8 * uFoto); kCakil = 1.0 - otM;
+        // otlu toprak: kıyıdan 4–9 m içeride başlar, düzensiz; aralarında uyduda da görünen, suyu çepeçevre dolanan açık renk çıplak şerit
+        float otM = smoothstep(3.2, 8.5, dd + (nA - 0.5) * 8.0 + (nC - 0.5) * 3.0); vec3 ot = mix(vec3(0.064, 0.074, 0.036), vec3(0.104, 0.097, 0.056), clamp(nC * 1.2 - 0.1 + smoothstep(6.0, 16.0, dd) * 0.35, 0.0, 1.0));
+        ot *= mix(1.0, dot(texture2D(tOt, vYer / 5.9).rgb, vec3(0.3, 0.59, 0.11)) * 4.2, 0.85 * uFoto); otM *= 1.0 - 0.75 * smoothstep(1.9, 0.5, abs(dd - 8.0 - (nA - 0.5) * 3.0)) * smoothstep(0.25, 0.5, nC + 0.25); kCakil = 1.0 - otM;
         diffuseColor.rgb = mix(cak, ot, otM) * dkT;
         // ıslak bant ve su altı: koyu, suya doğru yosunlu
-        kIslak = smoothstep(1.9 + nC, 0.5, dd); diffuseColor.rgb *= 1.0 - 0.52 * kIslak; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.034, 0.045, 0.026) * (0.6 + 0.9 * cl), 0.75 * smoothstep(0.2, 6.0, sK + (nC - 0.5) * 2.0));
+        kIslak = smoothstep(1.9 + nC, 0.5, dd); diffuseColor.rgb *= 1.0 - 0.52 * kIslak; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.030, 0.042, 0.022) * (0.6 + 0.9 * cl), 0.75 * smoothstep(0.2, 6.0, sK + (nC - 0.5) * 2.0));
         diffuseColor.a = 1.0 - smoothstep(5.0, 16.0, dd + (nA - 0.5) * 9.0 + (nC - 0.5) * 4.0); diffuseColor.a *= smoothstep(${mobil ? '16.5, 13.5' : '19.5, 15.5'}, -vS); if (diffuseColor.a < 0.01) discard; }`)
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.42, kIslak * step(vS, 0.6));')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
