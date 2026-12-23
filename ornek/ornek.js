@@ -34,6 +34,7 @@ import { miniHaritaKur, yerAdiKur } from './harita-tema.js';
 import { pasajSistemiKur, IC_Y } from './pasaj.js';
 import { zindanSistemiKur } from './zindan.js';
 import { DAG_NOKTALAR } from './dag.js';
+import { AGRIDAGI, kutuUzak as agridagiUzaklik } from './agridagi-yer.js';
 import { IsYoneticisi } from './is.js';
 import { yayaNpcKur } from './yaya-npc.js';
 import { trafikKur } from './trafik.js';
@@ -649,7 +650,7 @@ async function basla() {
           if (!k) { _uzKutu.setFromObject(c); _uzKutu.getBoundingSphere(_uzS); k = { x: _uzS.center.x, z: _uzS.center.z, r: Number.isFinite(_uzS.radius) ? _uzS.radius : 0 }; _uzKure.set(c, k); }
           ({ x, z, r } = k);
         }
-        c.visible = Math.hypot(x - kx, z - kz) - r < UZAK_MENZIL;
+        c.visible = Math.hypot(x - kx, z - kz) - r < UZAK_MENZIL && !c.userData.agridagiGizli; // agridagi: yenisi kurulan eski ağ gizli kalır
       }
     }
   };
@@ -658,6 +659,9 @@ async function basla() {
   window.__sahne = sahne; window.__zemin = zemin; // deneme betikleri (sahne ve zemin sorgusu)
   // fotoğraf dokulu asfalt ve kaldırım (foto-zemin.js, CC0): yol dokuları üretilince asfalt, kaldırım kilit taşı + bordür
   import('./foto-zemin.js').then(async (fz) => { await fz.yolAsfaltFoto({ mobil: AYAR.mobil }); await fz.kaldirimFoto(sahne); }).catch((h) => console.warn('fotoğraf dokulu yol kurulamadı', h));
+  // Ağrı Dağı'nın uzaktan görünüşü (uydudaki gerçek renk, zirve bulutu): açılıştan sonra bir kez; yakın ayrıntı bolgeHazirla'da
+  let agridagi = null, agridagiUzak = null; // agridagi.js
+  setTimeout(() => import('./agridagi.js').then((m) => m.agridagiUzakKur({ ctx, sahne, zemin, mobil: MOBIL, araziDag: d.gruplar.araziDag, dagUzak: d.gruplar.arazi.find((q) => q.name === 'arazi_dag_uzak') ?? null })).then((u) => { agridagiUzak = window.__agridagiUzak = u; }).catch((h) => console.warn('agridagi uzak görünüş kurulamadı', h)), 1500);
   window.__cizimRaporu = () => {
     const r = {};
     for (const ust of sahne.children) {
@@ -679,6 +683,12 @@ async function basla() {
       ctx.kip.kaydet('binek', binekKip);
     }
     if (binekKip) binekKip.grup.visible = dagda;
+    if (agridagi?.silindi) agridagi = window.__agridagi = null;
+    if (!agridagi && agridagiUzaklik(px, pz) < AGRIDAGI.yukle) {
+      agridagi = {}; // yüklenirken ikinci kez istenmesin
+      import('./agridagi.js').then((m) => m.agridagiKur(ctx, { sahne, zemin, mobil: MOBIL, maxAniso, uzakAg: d.gruplar.araziDag ?? null }))
+        .then((t) => { agridagi = window.__agridagi = t; }).catch((h) => { console.error('agridagi yüklenemedi', h); setTimeout(() => { agridagi = null; }, 15000); });
+    }
     if (!santiyeKip && Math.hypot(px - SANTIYE_MERKEZ.x, pz - SANTIYE_MERKEZ.z) < 2200) {
       santiyeKip = santiyeKipiKur(ctx, {
         maxAniso,
@@ -903,6 +913,7 @@ async function basla() {
     },
   });
   oyunUi.baglaGorevler(gorevler);
+  ctx.oyunUi = { bildir: (y) => oyunUi.bildir(y), paraEkle: (tl, acik) => { isler.para += tl; oyunUi.kaydet(); oyunUi.bildir(`${acik} (+${tl} ₺)`); } }; // agridagi: at yarışı ve katır ikmali (binek.js) ödülü ve iletisi buradan gider
   ctx.gorevler = gorevler; // iş noktaları çay servisini buradan başlatır
   window.__isNoktalari = ctx.isNoktalari; // deneme (araclar/is-noktasi-dene.mjs)
   // ---- 4x4 arazi aracı (kipler/arazi.js): başlangıç arabasının arkasında park, F ile bin; gece farları 4x4'e taşınır;
@@ -1521,6 +1532,7 @@ async function basla() {
       dogalYerler?.guncelle(k.x, k.z);
       tendurek?.guncelle?.(dt, k, kamera, zaman?.gece ?? 0, zaman?.saat ?? 12);
       if (d.gruplar.dag?.visible) d.gruplar.dag.userData.guncelle?.(dt, kamera);
+      agridagi?.guncelle?.(dt, k, kamera, zaman?.gece ?? 0, zaman?.saat ?? 12); agridagiUzak?.guncelle(dt, kamera, zaman?.gece ?? 0, zaman?.saat ?? 12);
     }
     it = isOlc('kalabalik', it); // yaya, trafik, kır trafiği, gündelik hayat, şantiye arka planı, doğal yerler, dağ
     oyunUi.guncelle(dt, k);

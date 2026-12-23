@@ -4,6 +4,7 @@
 // Bir yere ya da listedeki öğeye tıklayınca kart: "Yol tarifi" (navigasyon.js) ve uygun yerlerde "Işınlan". Tek arama kutusu
 // (köy, durak, adlı yer). Katman menüsü (kayıtlı). Ölçek çubuğu ve pusula. Adlar veriden; uydurma ad yok.
 import { DAG_NOKTALAR, AT_YERI } from './dag.js';
+import { AGRIDAGI_DURAK } from './agridagi-gorev.js'; // agridagi: Küçük Ağrı zirvesi ve uçurum seyir yeri
 import { BALON_ALANI } from './balon.js';
 import { SANTIYE_MERKEZ } from './santiye.js';
 import { DOGAL_NOKTALAR } from './dogal.js';
@@ -25,6 +26,8 @@ export const HIZLI_DURAKLAR = [
   { id: 'kamp2',         ad: DAG_NOKTALAR.kamp2.ad,          x: DAG_NOKTALAR.kamp2.x,         z: DAG_NOKTALAR.kamp2.z,         yon: -0.38, arac: false, not: DAG_NOKTALAR.kamp2.aciklama },
   { id: 'zirveYakin',    ad: DAG_NOKTALAR.zirveYakin.ad,     x: DAG_NOKTALAR.zirveYakin.x,    z: DAG_NOKTALAR.zirveYakin.z,    yon: 2.75,  arac: false, not: DAG_NOKTALAR.zirveYakin.aciklama },
   { id: 'kucukAgriEtek', ad: DAG_NOKTALAR.kucukAgriEtek.ad,  x: DAG_NOKTALAR.kucukAgriEtek.x, z: DAG_NOKTALAR.kucukAgriEtek.z, yon: 0.65,  arac: true,  not: DAG_NOKTALAR.kucukAgriEtek.aciklama },
+  { id: 'kucukAgriZirve', ...AGRIDAGI_DURAK.kucuk, not: 'İkinci koninin doruğu (3.896 m) · Büyük Ağrı manzarası' }, // agridagi
+  { id: 'agriUcurum',    ...AGRIDAGI_DURAK.seyir, not: 'Büyük Ağrı\'nın kuzeydoğusundaki derin vadinin kenarı (~3.300 m)' }, // agridagi
   { id: 'nuh',           ad: "Durupınar (Nuh'un Gemisi)",    x: DOGAL_NOKTALAR.nuh.x + 68,     z: DOGAL_NOKTALAR.nuh.z - 22,     yon: -1.3,  arac: true,  not: 'Telçeker yakını gemi izi (~1.960 m)' },
   { id: 'meteor',        ad: 'Meteor Çukuru',                x: DOGAL_NOKTALAR.meteor.x - 32,  z: DOGAL_NOKTALAR.meteor.z + 6,   yon: 1.5,   arac: true,  not: 'Sarıçavuş / Gürbulak yakını (~1.670 m)' },
   { id: 'cayocagi',      ad: CAY_OCAGI.ad,                   x: CAY_OCAGI.durak.x,            z: CAY_OCAGI.durak.z,            yon: CAY_OCAGI.durak.yon, arac: true, not: 'Iğdır yolu, Ağrı Dağı manzaralı çay ocağı (~1.650 m)' },
@@ -373,6 +376,18 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     g.restore();
   }
 
+  // agridagi: kesikli tırmanış çizgileri. Patikalar harita ilk çizilince okunur; dosya gelene kadar (ya da yoksa) eskisi gibi Eli → kamplar → zirve düz çizgi
+  let dagPatika = null;
+  function dagPatikaCiz(g) {
+    if (!dagPatika) {
+      dagPatika = [[DAG_NOKTALAR.eli, DAG_NOKTALAR.kamp1, DAG_NOKTALAR.kamp2, DAG_NOKTALAR.zirve].map((p) => [p.x, p.z])];
+      fetch(new URL('./veri/agridagi-yol.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).then((j) => { const L = (j?.patikalar ?? []).map((p) => p.n).filter((n) => n?.length > 1); const s = j?.duraklar?.ucurumSeyir, u = HIZLI_DURAKLAR.find((d) => d.id === 'agriUcurum'); if (s && u) Object.assign(u, { x: s.x, z: s.z, yon: s.yon }); if (L.length) { dagPatika = L; ciz(); } }).catch(() => {});
+    }
+    for (const n of dagPatika) { let ox = 0, oy = 0; n.forEach(([x, z], i) => { const [px, py] = cevir(x, z); if (!i) g.moveTo(px, py); else if (i < n.length - 1 && Math.abs(px - ox) + Math.abs(py - oy) < 3) return; else g.lineTo(px, py); ox = px; oy = py; }); } // 3 pikselden sık köşe atlanır
+  }
+  // agridagi: seçilen yer dağ adının üstündeyse adı bir satır aşağı yazılır
+  const dagAdiPay = (s) => { const [sx, sy] = cevir(s.x, s.z); return [DAG_NOKTALAR.zirve, DAG_NOKTALAR.kucukAgriZirve].some((n) => { const [px, py] = cevir(n.x, n.z); return sx > px - 170 && sx < px + 130 && Math.abs(sy - py) < 15; }) ? 17 : 0; };
+
   // ---- çizim ----
   function ciz() {
     if (!acik) return;
@@ -418,7 +433,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     // dağ rotası ve zirveler
     {
       g.save(); g.strokeStyle = 'rgba(224, 92, 34, 0.85)'; g.lineWidth = 2.2; g.setLineDash([5, 4]); g.beginPath();
-      [DAG_NOKTALAR.eli, DAG_NOKTALAR.kamp1, DAG_NOKTALAR.kamp2, DAG_NOKTALAR.zirve].forEach((p, i) => { const [px, py] = cevir(p.x, p.z); if (i) g.lineTo(px, py); else g.moveTo(px, py); });
+      dagPatikaCiz(g); // agridagi
       g.stroke(); g.restore();
       for (const [etiket, n, dy = 0] of [['Büyük Ağrı (5.137 m)', DAG_NOKTALAR.zirve], ['Küçük Ağrı', DAG_NOKTALAR.kucukAgriZirve], ['Tendürek (3.533 m)', TENDUREK_NOKTALAR.zirve, 14]]) { // dy: ad, aynı yerdeki durak adının altına
         const [px, py] = cevir(n.x, n.z); g.fillStyle = T.yazi; g.beginPath(); g.moveTo(px, py - 6); g.lineTo(px + 5, py + 4); g.lineTo(px - 5, py + 4); g.closePath(); g.fill();
@@ -428,7 +443,8 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
     // yol tarifi rotası
     ctx.nav?.haritaCiz(g, cevir);
     const kutular = [];
-    if (secili) { const [px, py] = cevir(secili.x, secili.z); g.font = '700 13px Barlow SC, system-ui, sans-serif'; kutular.push([px - 12, py - 13, px + 16 + g.measureText(secili.ad).width, py + 12]); } // seçilinin yazısına yer ayır
+    if (secili) { const [px, py] = cevir(secili.x, secili.z); g.font = '700 13px Barlow SC, system-ui, sans-serif'; kutular.push([px - 12, py - 13, px + 16 + g.measureText(secili.ad).width, py + 12 + dagAdiPay(secili)]); } // seçilinin yazısına yer ayır (agridagi: dagAdiPay)
+    g.font = '600 11px Barlow SC, system-ui, sans-serif'; for (const [ad, n] of [['Büyük Ağrı (5.137 m)', DAG_NOKTALAR.zirve], ['Küçük Ağrı', DAG_NOKTALAR.kucukAgriZirve]]) { const [px, py] = cevir(n.x, n.z); kutular.push([px - 5, py - 6, px + 8 + g.measureText(ad).width, py + 7]); } // agridagi: dağ adlarının üstüne durak adı yazılmaz
     const yaziKoy = (ad, px, py, font, renk, zorla = false) => {
       g.font = font; const w = g.measureText(ad).width, kt = [px, py - 10, px + w, py + 3];
       if (!zorla && kutular.some((b) => !(kt[2] < b[0] || kt[0] > b[2] || kt[3] < b[1] || kt[1] > b[3]))) return;
@@ -484,7 +500,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
       g.restore();
     }
     // seçili
-    if (secili) { const [px, py] = cevir(secili.x, secili.z); g.strokeStyle = '#e2b74a'; g.lineWidth = 3; g.beginPath(); g.arc(px, py, 11, 0, Math.PI * 2); g.stroke(); yaziKoy(secili.ad, px + 14, py + 4, '700 13px Barlow SC, system-ui, sans-serif', '#ffe7a8', true); }
+    if (secili) { const [px, py] = cevir(secili.x, secili.z); g.strokeStyle = '#e2b74a'; g.lineWidth = 3; g.beginPath(); g.arc(px, py, 11, 0, Math.PI * 2); g.stroke(); yaziKoy(secili.ad, px + 14, py + 4 + dagAdiPay(secili), '700 13px Barlow SC, system-ui, sans-serif', '#ffe7a8', true); }
     // ölçek çubuğu ve pusula
     {
       const hedefPx = 110, m = hedefPx * mpp, us = Math.pow(10, Math.floor(Math.log10(m))), adim = [1, 2, 5, 10].map((v) => v * us).filter((v) => v <= m).pop() ?? us, L = adim / mpp;
