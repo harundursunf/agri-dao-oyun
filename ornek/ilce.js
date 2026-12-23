@@ -59,6 +59,7 @@ export const ILCELER = {
       cay: { x: 150.7, z: -9.5, yon: 2.342 }, simit: { x: 23.3, z: -111.2, yon: -0.856 }, bakkal: { x: -42.1, z: -186.3, yon: -0.846 },
       carsi: { x: 58, z: -46, ad: 'Taşlıçay çarşısı' }, hal: { x: -6.6, z: 121.9, yon: 1.23 }, kurtarma: { x: -615.7, z: 677.4, yon: 2.45 },
       kavsaklar: [], // ışıklı kavşak videolarda ve uyduda görünmüyor
+      minibus: [{ id: 'taslicay-minibus', x: 185.2, z: 52.5 }], // köy minibüsü durağı: yeri oyun için seçildi, gerçek garajın yeri bilinmiyor
       duraklar: [
         { ad: 'Kuzey Giriş Durağı', x: -763.8, z: -959.0, yon: 2.305 }, { ad: 'Stat Durağı', x: -299.0, z: -471.2, yon: -0.843 },
         { ad: 'Çarşı Durağı', x: 85.8, z: -10.4, yon: 2.31 }, { ad: 'Doğu Giriş Durağı', x: 806.5, z: 107.2, yon: -2.451 },
