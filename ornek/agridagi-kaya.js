@@ -108,33 +108,40 @@ function molozGeometrisi(mobil) { // 2,4 m yarıçaplı döküntü: köşeleri k
   for (let i = 0; i < nI + nU + nC; i++) {
     const iri = i < nI, r = iri ? 0.2 + 0.32 * R() ** 1.6 : i < nI + nU ? 0.085 + 0.12 * R() : 0.03 + 0.05 * R(); let x, z, d = 0; const es = iri || R() < 0.25 ? null : yer[Math.floor(R() * nI)]; // küçükler irilerin dibine toplanır
     do { const a = R() * TAU, u = es ? es[2] * 1.1 + r + 0.75 * R() ** 2 : R() ** 0.6 * 2.35; x = (es ? es[0] : 0) + Math.cos(a) * u; z = (es ? es[1] : 0) + Math.sin(a) * u; } while (d++ < 14 && yer.some((q) => Math.hypot(q[0] - x, q[1] - z) < (q[2] + r) * 0.8)); yer.push([x, z, r]);
-    if (i < nI + nU) k.ekle((iri ? H : U)[i % 5], [r * (0.9 + 0.45 * R()), r * (0.6 + 0.4 * R()), r], x, z, [(R() - 0.5) * 1.2, R() * TAU, (R() - 0.5) * 1.2], 0.92);
+    if (i < nI + nU) k.ekle((iri ? H : U)[i % 5], [r * (0.95 + 0.35 * R()), r * (0.75 + 0.35 * R()), r], x, z, [(R() - 0.5) * 0.8, R() * TAU, (R() - 0.5) * 0.8], 0.84);
     else { const a = R() * TAU, A = [0, 2.1 + 0.5 * R(), 4 + 0.6 * R()].map((b) => [x + Math.cos(a - b) * r * 1.2, -0.02, z + Math.sin(a - b) * r * 1.2]), T = [x + (R() - 0.5) * r, r * (0.7 + 0.5 * R()), z + (R() - 0.5) * r]; for (let e = 0; e < 3; e++) k.ucgen(A[e], A[(e + 1) % 3], T, 0.85 + 0.3 * R()); } // çakıl: üç yüzlü kırık
   }
   return k;
 }
-function yiginGeometrisi(mobil) { // lav akıntısının kenarı: 12 m boyunda, ~3,3 m yüksek blok yığını; dik yüzü −z (dışarı), +z akıntının üstüne alçalır
-  const R = rastgele(1808), B = tasHavuzu(1311, 6, 3, mobil ? 0 : 58), O = tasHavuzu(1420, 5, mobil ? 2 : 3), U = tasHavuzu(1530, 4, 2), KUTU = [-7, 7, -5.2, 5];
-  const h = (x, z) => 3.3 * smo(-3.6, -1.3, z) * (1 - 0.95 * smo(-0.6, 4.2, z)) * (0.74 + 0.42 * gurultu(x * 0.45 + 3, 1.7)) * smo(6.7, 3.9, Math.abs(x)), k = kume((x, z) => h(x, z) - 0.62 * smo(0.1, 1.4, h(x, z)) - 0.06, KUTU);
-  k.dolgu(mobil ? 6 : 10, mobil ? 5 : 8, 0.34); const onde = (n) => (i) => { const on = i < n * 0.62; return [(R() - 0.5) * 12.4, on ? -3.3 + 2.9 * R() : -0.6 + 4.6 * R()]; }, az = (x, z) => 0.55 + 0.45 * smo(0.1, 1.6, h(x, z));
-  for (const [x, z, r] of serp(R, mobil ? 13 : 19, onde(mobil ? 13 : 19), (x, z) => (mobil ? 1.12 : 0.9 + 0.5 * R()) * az(x, z), 0.66)) k.ekle(B[Math.floor(R() * 6)], [r * (0.95 + 0.25 * R()), r * (0.8 + 0.3 * R()), r * (0.85 + 0.2 * R())], x, z, [(R() - 0.5) * 0.8, R() * TAU, (R() - 0.5) * 0.8], 0.76, 0.9 + 0.2 * R());
-  for (const [x, z, r] of serp(R, mobil ? 9 : 18, onde(mobil ? 9 : 18), (x, z) => (0.42 + 0.34 * R()) * az(x, z), 0.9)) k.ekle(O[Math.floor(R() * 5)], [r * 1.1, r * (0.75 + 0.3 * R()), r], x, z, [(R() - 0.5) * 1.1, R() * TAU, (R() - 0.5) * 1.1], 0.78, 0.85 + 0.25 * R());
-  if (!mobil) for (const [x, z, r] of serp(R, 12, () => [(R() - 0.5) * 13, -3.4 - 1.5 * R()], () => 0.16 + 0.22 * R(), 1)) k.ekle(U[Math.floor(R() * 4)], [r * 1.2, r * 0.8, r], x, z, [R(), R() * TAU, R()], 0.9); // dibe yuvarlanmışlar
+// hedef yüzeye dek doldurma: her taş, o ana dek en çok eksik kalan yere konur; tepede tek başına duran ya da asılı taş olmaz
+function doldur(k, R, H, hedef, n, yer, boy, olcu, [gomulu, yatik], ton = [0.88, 0.24]) {
+  for (let i = 0; i < n; i++) { let en = 0.12, X = null; for (let d = 0; d < 18; d++) { const [x, z] = yer(), h = hedef(x, z); if (h < 0.08) continue; const e = (h - k.oku(x, z)) * (0.8 + 0.4 * R()); if (e > en) { en = e; X = [x, z]; } } if (!X) continue;
+    const r = boy(...X); k.ekle(H[Math.floor(R() * H.length)], [r * olcu[0] * (0.92 + 0.2 * R()), r * olcu[1] * (0.86 + 0.28 * R()), r * olcu[2] * (0.92 + 0.2 * R())], X[0], X[1], [(R() - 0.5) * yatik, R() * TAU, (R() - 0.5) * yatik], gomulu, ton[0] + ton[1] * R()); }
+}
+function yiginGeometrisi(mobil) { // lav akıntısının kenarı: 12 m boyunda, ~3 m yüksek blok yığını; dik yüzü −z (dışarı), +z akıntının üstüne alçalır
+  const R = rastgele(1808), B = tasHavuzu(1311, 6, 3, mobil ? 0 : 50), O = tasHavuzu(1420, 5, mobil ? 2 : 3), U = tasHavuzu(1530, 4, 2);
+  const h = (x, z) => 3.1 * smo(-4, -1.5, z) * (1 - 0.95 * smo(-0.8, 4.4, z)) * (0.72 + 0.46 * gurultu(x * 0.42 + 3, 1.7)) * smo(6.8, 3.6, Math.abs(x)), k = kume((x, z) => 0.62 * h(x, z) - 0.07 - 0.45 * smo(0.95, 0.35, h(x, z)), [-7, 7, -5.2, 5]);
+  k.dolgu(mobil ? 6 : 9, mobil ? 5 : 7, 0.62); const yer = () => [(R() - 0.5) * 12.6, -3.8 + 7.4 * R() ** 1.25], az = (x, z) => 0.6 + 0.4 * smo(0.2, 1.6, h(x, z));
+  doldur(k, R, B, h, mobil ? 10 : 17, yer, (x, z) => (mobil ? 1.32 : 1 + 0.42 * R()) * az(x, z), [1, 0.92, 0.95], [0.78, 0.7]); doldur(k, R, O, h, mobil ? 7 : 14, yer, (x, z) => (0.66 + 0.3 * R()) * az(x, z), [1.05, 0.85, 1], [0.8, 0.9]);
+  for (const [x, z, r] of serp(R, mobil ? 5 : 9, () => [(R() - 0.5) * 12.5, -4 + 1.5 * R()], () => 0.42 + 0.4 * R(), 0.95)) k.ekle(O[Math.floor(R() * 5)], [r * 1.1, r * 0.9, r], x, z, [(R() - 0.5) * 0.8, R() * TAU, (R() - 0.5) * 0.8], 0.8, 0.9 + 0.2 * R()); // dik yüzün dibi
+  if (!mobil) { doldur(k, R, U, (x, z) => h(x, z) + 0.12, 12, yer, () => 0.3 + 0.22 * R(), [1.1, 0.8, 1], [0.8, 1.2]); for (const [x, z, r] of serp(R, 12, () => [(R() - 0.5) * 13, -3.6 - 1.4 * R()], () => 0.16 + 0.24 * R(), 1)) k.ekle(U[Math.floor(R() * 4)], [r * 1.2, r * 0.85, r], x, z, [(R() - 0.5) * 0.9, R() * TAU, (R() - 0.5) * 0.9], 0.88); } // dibe yuvarlanmışlar
   return k.bitir();
 }
 function sirtGeometrisi(mobil) { // sırt çıkması: 15 m boyunca yerinde duran, aynı yöne çatlamış ana kaya; tepesi dişli, iki yanında dökülmüş bloklar
-  const R = rastgele(4949), n = mobil ? 7 : 11, B = Array.from({ length: n }, (_, i) => { const Q = rastgele(2100 + i * 31); return kabart(blokYuzleri(Q, [0.8 + 0.4 * Q(), 1.25 + 0.5 * Q(), 0.85 + 0.35 * Q()], 3, 0.34), mobil ? 0 : 92, 0.055, i, 0.16); }), O = tasHavuzu(2420, 5, mobil ? 2 : 3);
-  const orta = (x) => 0.7 * gurultu(x * 0.21, 4.4), h = (x, z) => 3.1 * smo(7.8, 3.2, Math.abs(x)) * smo(2.7, 0.5, Math.abs(z - orta(x))) * (0.72 + 0.5 * gurultu(x * 0.5 + 9, 2.3)), k = kume((x, z) => h(x, z) - 0.75 * smo(0.1, 1.2, h(x, z)) - 0.06, [-9, 9, -4.6, 4.6]);
-  k.dolgu(mobil ? 6 : 10, mobil ? 4 : 6, 0.36); const eg = 0.2 + 0.1 * R(); // ortak yatım: çatlaklar koşut
-  for (let i = 0; i < n; i++) { const x = -6.6 + 13.2 * (i + 0.5 + (R() - 0.5) * 0.4) / n, u = smo(8.4, 3, Math.abs(x)), s = (0.62 + 0.5 * u) * (0.85 + 0.3 * R()) * (mobil ? 1.15 : 1); k.ekle(B[i], [s, s * (0.7 + 0.35 * R()), s], x, orta(x) + (i % 2 ? 0.62 : -0.62) * u + (R() - 0.5) * 0.3, [eg + (R() - 0.5) * 0.16, 0.25 + (R() - 0.5) * 0.34, (R() - 0.5) * 0.2], 0.8, 0.92 + 0.16 * R()); }
-  for (const [x, z, r] of serp(R, mobil ? 7 : 24, () => [(R() - 0.5) * 16, (R() < 0.5 ? -1 : 1) * (1.5 + 2.6 * R() ** 1.4)], (x, z) => (0.26 + 0.55 * R() ** 1.7) * smo(5.6, 2, Math.abs(z)) + 0.12, 0.9)) k.ekle(O[Math.floor(R() * 5)], [r * 1.15, r * (0.7 + 0.3 * R()), r], x, z, [(R() - 0.5) * 1.2, R() * TAU, (R() - 0.5) * 1.2], 0.82, 0.85 + 0.25 * R());
+  const R = rastgele(4949), n = mobil ? 7 : 12, B = Array.from({ length: n }, (_, i) => { const Q = rastgele(2100 + i * 31); return kabart(blokYuzleri(Q, [0.85 + 0.4 * Q(), 1.3 + 0.5 * Q(), 0.9 + 0.35 * Q()], 3, 0.34), mobil ? 0 : 74, 0.055, i, 0.16); }), O = tasHavuzu(2420, 5, mobil ? 2 : 3);
+  const orta = (x) => 0.7 * gurultu(x * 0.21, 4.4), h = (x, z) => 3.2 * smo(7.8, 3.2, Math.abs(x)) * smo(2.9, 0.6, Math.abs(z - orta(x))) * (0.72 + 0.5 * gurultu(x * 0.5 + 9, 2.3)), k = kume((x, z) => 0.6 * h(x, z) - 0.07 - 0.45 * smo(1, 0.35, h(x, z)), [-9, 9, -4.6, 4.6]);
+  k.dolgu(mobil ? 6 : 9, mobil ? 4 : 6, 0.62); const eg = 0.2 + 0.1 * R(); // ortak yatım: çatlaklar koşut
+  for (let i = 0; i < n; i++) { const x = -6.4 + 12.8 * (i + 0.5 + (R() - 0.5) * 0.4) / n, u = smo(8.4, 3, Math.abs(x)), s = (0.62 + 0.5 * u) * (0.88 + 0.26 * R()) * (mobil ? 1.15 : 1); k.ekle(B[i], [s, s * (0.72 + 0.35 * R()), s], x, orta(x) + (i % 2 ? 0.66 : -0.66) * u + (R() - 0.5) * 0.3, [eg + (R() - 0.5) * 0.16, 0.25 + (R() - 0.5) * 0.34, (R() - 0.5) * 0.2], 0.82, 0.92 + 0.16 * R()); }
+  doldur(k, R, O, (x, z) => h(x, z) * 0.9, mobil ? 4 : 12, () => [(R() - 0.5) * 14, (R() - 0.5) * 5.6], () => 0.55 + 0.35 * R(), [1.05, 0.85, 1], [0.8, 0.8]);
+  for (const [x, z, r] of serp(R, mobil ? 5 : 18, () => [(R() - 0.5) * 16, (R() < 0.5 ? -1 : 1) * (1.9 + 2.3 * R() ** 1.4)], (x, z) => (0.24 + 0.5 * R() ** 1.7) * smo(5.6, 2, Math.abs(z)) + 0.12, 0.9)) k.ekle(O[Math.floor(R() * 5)], [r * 1.12, r * (0.78 + 0.3 * R()), r], x, z, [(R() - 0.5) * 0.9, R() * TAU, (R() - 0.5) * 0.9], 0.82, 0.85 + 0.25 * R());
   return k.bitir();
 }
 function koniGeometrisi() { // döküntü konisi: −z tepesi (yukarı yamaç), +z yelpazenin ucu; ufaklar yukarıda kalır, iriler dibe yuvarlanır
-  const R = rastgele(6363), B = tasHavuzu(3311, 6, 3, 56), O = tasHavuzu(3420, 6, 2), gen = (z) => 0.9 + 4.6 * smo(-8, 6.5, z), ic = (x, z) => smo(1.06, 0.7, Math.abs(x) / gen(z)) * smo(-8, -6, z) * smo(8.2, 5.6, z), k = kume((x, z) => 0.75 * ic(x, z) * (0.75 + 0.35 * gurultu(x * 0.5, z * 0.5)) - 0.14, [-6.6, 6.6, -9, 9]);
-  k.dolgu(6, 9, 0.62); const yer = (us) => () => { const z = -7.6 + 15.6 * R() ** us; return [(R() + R() - 1) * gen(z) * 1.15, z]; };
-  for (const [x, z, r] of serp(R, 13, yer(0.42), (x, z) => 0.5 + 0.55 * smo(-2, 7, z) * R(), 0.8)) k.ekle(B[Math.floor(R() * 6)], [r * 1.12, r * (0.72 + 0.3 * R()), r], x, z, [(R() - 0.5) * 0.9, R() * TAU, (R() - 0.5) * 0.9], 0.8, 0.9 + 0.2 * R());
-  for (const [x, z, r] of serp(R, 46, yer(0.8), (x, z) => 0.17 + 0.1 * smo(-7, 6, z) + 0.26 * R() ** 2, 0.86)) k.ekle(O[Math.floor(R() * 6)], [r * 1.15, r * (0.7 + 0.35 * R()), r], x, z, [(R() - 0.5) * 1.2, R() * TAU, (R() - 0.5) * 1.2], 0.82, 0.88 + 0.22 * R());
+  const R = rastgele(6363), B = tasHavuzu(3311, 6, 3, 50), O = tasHavuzu(3420, 6, 2), gen = (z) => 0.9 + 4.6 * smo(-8, 6.5, z), ic = (x, z) => smo(1.06, 0.7, Math.abs(x) / gen(z)) * smo(-8, -6, z) * smo(8.2, 5.6, z), h = (x, z) => 0.9 * ic(x, z) * (0.75 + 0.35 * gurultu(x * 0.5, z * 0.5)) + 0.1 * smo(0, 0.2, ic(x, z)), k = kume((x, z) => 0.5 * h(x, z) - 0.09 - 0.3 * smo(0.55, 0.2, h(x, z)), [-6.6, 6.6, -9, 9]);
+  k.dolgu(6, 9, 0.7); const yer = (us) => () => { const z = -7.6 + 15.6 * R() ** us; return [(R() + R() - 1) * gen(z) * 1.1, z]; };
+  for (const [x, z, r] of serp(R, 12, yer(0.42), (x, z) => 0.5 + 0.55 * smo(-2, 7, z) * R(), 0.8)) k.ekle(B[Math.floor(R() * 6)], [r * 1.1, r * (0.8 + 0.3 * R()), r], x, z, [(R() - 0.5) * 0.8, R() * TAU, (R() - 0.5) * 0.8], 0.8, 0.9 + 0.2 * R());
+  doldur(k, R, O, h, 34, yer(0.8), (x, z) => 0.26 + 0.14 * smo(-7, 6, z) + 0.3 * R() ** 2, [1.1, 0.85, 1], [0.8, 1], [0.88, 0.22]);
+  for (const [x, z, r] of serp(R, 12, yer(0.6), () => 0.15 + 0.16 * R(), 0.9)) k.ekle(O[Math.floor(R() * 6)], [r * 1.1, r * 0.85, r], x, z, [(R() - 0.5) * 1, R() * TAU, (R() - 0.5) * 1], 0.84, 0.88 + 0.22 * R());
   return k.bitir();
 }
 
@@ -232,12 +239,13 @@ export async function kur(T) {
 
   // ---------- boş kalacak yerler ----------
   // kamplar, çiftlik (at parkuru içinde), zirve, şantiye: korunan(). Yollar ve patika: T.yolUzak. Ek hatlar: kampları birleştiren düz çizgi (katır ikmali), dag-yerleri.js'in taş babaları, kayak ve slalom inişi
+  const araziKar = T.parca?.arazi?.kar, kar = araziKar ? (x, z) => Math.max(araziKar(x, z), T.buz(x, z)) : T.buz; // yazın da karlı yer: buzul + 3.900 m üstündeki kayak yamacı
   const nokta = Object.fromEntries(KORU.map((k) => [k.ad, k])), bos = [], hat = (n, gen) => ({ n: n.map((p) => (Array.isArray(p) ? p : [p.x, p.z])), gen });
   const inis = (p) => { const L = [[p.x, p.z]]; let { x, z } = p; for (let i = 0; i < 70; i++) { const gx = zemin.y(x + 6, z) - zemin.y(x - 6, z), gz = zemin.y(x, z + 6) - zemin.y(x, z - 6), l = Math.hypot(gx, gz) || 1; x -= (gx / l) * 30; z -= (gz / l) * 30; L.push([x, z]); if (zemin.y(x, z) < 3860) break; } return L; }; // gorevler.js slalomuyla aynı adım: en dik iniş
   const rota = ['eli', 'kamp1', 'kamp2', 'zirve'].map((a) => nokta[a]), babalar = []; for (let s = 0; s < 3; s++) { const a = rota[s], b = rota[s + 1], L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(6, Math.floor(L / 82)), dx = (b.x - a.x) / L, dz = (b.z - a.z) / L; for (let k = 1; k < n; k++) { const t = k / n, kv = Math.sin(t * Math.PI * 3 + s) * 18; babalar.push([a.x + (b.x - a.x) * t - dz * kv, a.z + (b.z - a.z) * t + dx * kv]); } }
   const hatUzak = yolUzaklikKur([hat(['eli', 'kamp1', 'kamp2', 'kayak', 'zirveYakin', 'zirve'].map((a) => nokta[a]), 5), hat([rota[0], ...babalar, rota[3]], 2.4), hat(inis(nokta.kayak), 44), hat(inis(nokta.zirveYakin), 30), hat(inis(nokta.zirve), 24)]);
   const uygun = (x, z, pay, buzda = false) => {
-    if (!kutuda(B, x, z, pay + 3) || (!buzda && T.buz(x, z) > 0.5) || korunan(x, z, pay) || T.yolUzak(x, z) < YOL_PAY + pay || hatUzak(x, z) < pay || zemin.yolUstunde?.(x, z)) return false;
+    if (!kutuda(B, x, z, pay + 3) || (!buzda && kar(x, z) > 0.5) || korunan(x, z, pay) || T.yolUzak(x, z) < YOL_PAY + pay || hatUzak(x, z) < pay || zemin.yolUstunde?.(x, z)) return false;
     for (const [a, b, r] of bos) if (Math.hypot(a - x, b - z) < r + pay) return false; return true;
   };
   const korumaUzak = (x, z) => { let e = 200; for (const k of KORU) e = Math.min(e, Math.hypot(x - k.x, z - k.z) - k.r); return Math.min(e, Math.hypot(Math.max(KAZI.x0 - x, 0, x - KAZI.x1), Math.max(KAZI.z0 - z, 0, z - KAZI.z1)) - 30); };
@@ -246,7 +254,7 @@ export async function kur(T) {
   // l: taş payı 0..1 · y yükseklik · f kabartma farkı (m) · k akıntı kenarı 0..1 · b buz 0..1 · kz kızıl oksit 0..1 · ac uydu renginin açıklığı (1 = orta)
   const KUSAK = [[1500, 0.03], [2150, 0.07], [2600, 0.2], [3050, 0.38], [3300, 0.62], [3600, 0.8], [4100, 0.86], [4500, 0.7], [5200, 0.45]], kusak = (y) => { for (let i = 1; i < KUSAK.length; i++) if (y < KUSAK[i][0]) { const [a, p] = KUSAK[i - 1], [c, q] = KUSAK[i]; return p + (q - p) * Math.max(0, (y - a) / (c - a)); } return KUSAK.at(-1)[1]; };
   const O = { l: 0, y: 0, f: 0, k: 0, b: 0, kz: 0, ac: 1, gx: 0, gz: 0 }, olc = (x, z) => {
-    const d = 22, y = zemin.y(x, z), f = fark(x, z), gx = (fark(x + d, z) - fark(x - d, z)) / (2 * d), gz = (fark(x, z + d) - fark(x, z - d)) / (2 * d), k = smo(0.12, 0.34, Math.hypot(gx, gz)), c = T.renk(x, z), b = T.buz(x, z); let r = 1, kz = 0, ac = 1;
+    const d = 22, y = zemin.y(x, z), f = fark(x, z), gx = (fark(x + d, z) - fark(x - d, z)) / (2 * d), gz = (fark(x, z + d) - fark(x, z - d)) / (2 * d), k = smo(0.12, 0.34, Math.hypot(gx, gz)), c = T.renk(x, z), b = kar(x, z); let r = 1, kz = 0, ac = 1;
     if (c) { const L = (c[0] + c[1] + c[2]) / 3; kz = smo(1.11, 1.21, c[0] / Math.max(0.05, c[1])); const cip = Math.max(smo(0.8, 0.855, c[2] / Math.max(0.05, c[0])), kz); ac = L / 0.34; r = 0.5 + (0.55 + 0.45 * smo(0.39, 0.29, L)) * cip * 0.95; } // çıplak taşın mavi/kırmızı oranı ottan yüksek (ciktilar/agridagi/renk.txt)
     const l = kusak(y) * (0.6 + 0.4 * smo(2200, 4200, Math.hypot(x - KUCUK.x, z - KUCUK.z))) * (0.5 + 0.42 * smo(-4, 14, f) + 0.5 * k) * r * (T.ortu(x, z) === 60 ? 1.12 : 0.92) + 0.16 * k * r * smo(2100, 2700, y);
     Object.assign(O, { y, f, k, b, kz, ac, gx, gz, l: Math.min(1, Math.max(0, l + gurultu(x / 17, z / 17) * 0.1 + gurultu(x / 6.1 + 40, z / 6.1) * 0.05)) * (1 - smo(0.28, 0.5, b)) * (0.35 + 0.65 * smo(0, 26, korumaUzak(x, z) + gurultu(x / 9, z / 9) * 9)) }); return O; };
@@ -254,17 +262,17 @@ export async function kur(T) {
   const EG = [0, 0, 0]; const yer = (x, z, r) => { // toprak düzlemi: beş noktadan eğim ve yükseklik (çukurda ortalama, sırtta en alçağa yakın)
     const d = Math.max(0.8, r * 0.8), o = zemin.y(x, z), a = zemin.y(x + d, z), b = zemin.y(x - d, z), c = zemin.y(x, z + d), e = zemin.y(x, z - d); EG[0] = (a - b) / (2 * d); EG[1] = (c - e) / (2 * d); EG[2] = Math.min(o, (a + b + c + e) / 4); return EG; };
   const cokus = (x, z, gx, gz, y, rx, rz, ux, uz) => { let e = 0; for (let k = 0; k < 10; k++) { const a = k * TAU / 10, p = Math.cos(a) * rx, q = Math.sin(a) * rz, dx = ux * p - uz * q, dz = uz * p + ux * q; e = Math.max(e, y + gx * dx + gz * dz - zemin.y(x + dx, z + dz)); } return e; }; // kümenin altında toprağın düzlemden en çok ne kadar alçaldığı (m)
-  const RENK = ['#5f5a54', '#565250', '#69635b', '#504d4b', '#6e675e', '#5a5550', '#635b53'].map((h) => new THREE.Color(h)), KIZIL = ['#6f5347', '#644a3f', '#75604f'].map((h) => new THREE.Color(h));
+  const RENK = ['#605950', '#57524b', '#6a6257', '#514d48', '#6f665a', '#5b554d', '#645b51'].map((h) => new THREE.Color(h)), KIZIL = ['#66554a', '#5e4c43', '#6b5d4f'].map((h) => new THREE.Color(h));
   const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), _z = new THREE.Vector3(), _x = new THREE.Vector3(), UST = new THREE.Vector3(0, 1, 0);
   // ort: hücrenin ölçüsü (olc sonucu); liken yükseldikçe azalır, buz kıyısında kayanın üstünde kar kalır
   const kaya = (R, tur, x, y, z, r, c, gx, gz, liken, w, m, o) => {
-    const u = R(), v = R(), t = R(), kz = v < 0.05 + 0.6 * o.kz + 0.3 * smo(0.12, 0.5, gurultu(x / 190 + 7, z / 190)); _c.copy(kz ? KIZIL[Math.floor(u * KIZIL.length)] : RENK[Math.floor(u ** 1.3 * RENK.length)]).multiplyScalar((0.86 + 0.32 * t) * (1 + 0.6 * (Math.min(1.35, Math.max(0.75, o.ac)) - 1)));
-    const lk = Math.min(0.785, 0.79 * liken * (1 - 0.85 * smo(3150, 3900, o.y))), kr = smo(0.1, 0.5, o.b); return { tur, x, y, z, r, c, m, renk: [_c.r, _c.g, _c.b], oz: [gx, gz, Math.floor((Math.min(3.9, Math.max(-1.9, c)) + 2) * 100) + (kr > 0.05 ? 0.8 + 0.18 * Math.min(1, kr) : lk), w] }; };
+    const u = R(), v = R(), t = R(), kz = v < 0.03 + 0.5 * o.kz + 0.22 * smo(0.2, 0.6, gurultu(x / 190 + 7, z / 190)); _c.copy(kz ? KIZIL[Math.floor(u * KIZIL.length)] : RENK[Math.floor(u ** 1.3 * RENK.length)]).multiplyScalar((0.86 + 0.32 * t) * (1 + 0.6 * (Math.min(1.35, Math.max(0.75, o.ac)) - 1)));
+    const lk = Math.min(0.785, 0.79 * 0.82 * liken * (1 - 0.85 * smo(3150, 3900, o.y))), kr = smo(0.1, 0.5, o.b); return { tur, x, y, z, r, c, m, renk: [_c.r, _c.g, _c.b], oz: [gx, gz, Math.floor((Math.min(3.9, Math.max(-1.9, c)) + 2) * 100) + (kr > 0.05 ? 0.8 + 0.18 * Math.min(1, kr) : lk), w] }; };
   const tekKaya = (R, x, z, r, liken, dik, o, gomEk = 0) => { // tek blok: yarısı toprakta, eğime göre yatık
     const [gx, gz, y0] = yer(x, z, r); if (Math.hypot(gx, gz) > 1.05) return null;
     /* toprağın altındaki payı (biçimin o duruştaki gerçek dibinden) */ const gom = gomEk + (dik ? 0.34 + 0.28 * R() : 0.4 + 0.3 * R()), w = Math.floor(R() * 3), a = dik ? 0.95 : 0.45; _n.set(-gx * 0.75, 1, -gz * 0.75).normalize(); _q.setFromUnitVectors(UST, _n); _e.set((R() - 0.5) * a + (R() < 0.35 ? Math.PI : 0), R() * TAU, (R() - 0.5) * a, 'YXZ'); _q.multiply(_q2.setFromEuler(_e));
     _s.set(r * (0.88 + 0.26 * R()), r * (0.8 + 0.3 * R()), r * (0.88 + 0.26 * R())); _m.compose(_p.set(0, 0, 0), _q, _s); const K = KOSE[w], e = _m.elements, A = []; for (let i = 0; i < K.length; i += 3) A.push(gx * (e[0] * K[i] + e[4] * K[i + 1] + e[8] * K[i + 2]) + gz * (e[2] * K[i] + e[6] * K[i + 1] + e[10] * K[i + 2]) - (e[1] * K[i] + e[5] * K[i + 1] + e[9] * K[i + 2])); A.sort((a, b) => b - a);
-    const c = Math.min(A[0] * (1 - gom), A[Math.floor(A.length * (dik ? 0.4 : 0.36))] - 0.03 * r); return kaya(R, 'blok', x, y0 + c, z, r, c, gx, gz, liken, w + 0.02 + 0.95 * R(), new Float32Array(_m.elements), o); };
+    let c = Math.min(A[0] * (1 - gom), A[Math.floor(A.length * (dik ? 0.4 : 0.36))] - 0.03 * r); c = Math.max(c, Math.min(A.at(-1) + (0.42 + 0.2 * w % 0.3) * r, A[0] * 0.82, A[Math.floor(A.length * 0.2)] - 0.03 * r)); /* yassı biçim toprakla bir düzeyde kalmasın: en az 0,4 r görünür */ return kaya(R, 'blok', x, y0 + c, z, r, c, gx, gz, liken, w + 0.02 + 0.95 * R(), new Float32Array(_m.elements), o); };
   const yatir = (x, z, gx, gz, zx, zz, s, sy) => { _n.set(-gx, 1, -gz).normalize(); _z.set(zx, 0, zz); _z.addScaledVector(_n, -_z.dot(_n)).normalize(); _x.crossVectors(_n, _z); _m.makeBasis(_x, _n, _z).scale(_s.set(s, sy, s)); return new Float32Array(_m.elements); };
   // küme: düzleme yatırılır; toprak altından kaçıyorsa o kadar gömülür, çok kaçıyorsa konmaz. en: [x yarı boyu, z yarı boyu]
   const kumeKoy = (R, tur, bicim, x, z, s, sy, zx, zz, en, liken, o, egSin, r0) => { const [ex, ez, y] = yer(x, z, 4 * s); if (Math.hypot(ex, ez) > egSin) return null; const cok = cokus(x, z, ex, ez, y, en[0] * s, en[1] * s, zz, -zx); if (cok > 0.55 * sy) return null; const c = -0.06 * sy - cok * 0.8; return kaya(R, tur, x, y + c, z, r0 * s, c, ex, ez, liken, bicim + 0.02 + 0.95 * R(), yatir(x, z, ex, ez, zx, zz, s, sy), o); };
@@ -288,8 +296,8 @@ export async function kur(T) {
       return L;
     },
     orta(i, j, R) {
-      const A = DUZEY.orta.adim, L = [], cx = (i + 0.5) * A, cz = (j + 0.5) * A, o = olc(cx, cz), l0 = o.l, ot = l0 < 0.27; if (o.b > 0.5) return BOS; const n = ot ? (R() < 0.02 + 0.5 * l0 ? 1 : 0) : bol(R, l0 * 5.6 * oba(cx, cz)), mx = (i + R()) * A, mz = (j + R()) * A; // küme ortası
-      for (let q = 0; q < n; q++) { const k1 = q && R() < 0.65, a1 = R() * TAU, d1 = 0.5 + 1.7 * R(), x = k1 ? mx + Math.cos(a1) * d1 : (i + R()) * A, z = k1 ? mz + Math.sin(a1) * d1 : (j + R()) * A, r = ot ? 0.2 + 0.36 * R() ** 2 : 0.2 + 0.62 * R() ** 1.9, u = R(); if (!uygun(x, z, r * 1.2)) continue; const k = tekKaya(R, x, z, r, ot ? 0.5 + 0.4 * u : 0.16 + 0.45 * u * u, !ot, o); if (k) L.push(k); }
+      const A = DUZEY.orta.adim, L = [], cx = (i + 0.5) * A, cz = (j + 0.5) * A, o = olc(cx, cz), l0 = o.l, ot = l0 < 0.27; if (o.b > 0.5) return BOS; const n = ot ? (R() < 0.02 + 0.5 * l0 ? 1 : 0) : bol(R, l0 * 8 * oba(cx, cz)), mx = (i + R()) * A, mz = (j + R()) * A; // küme ortası
+      for (let q = 0; q < n; q++) { const k1 = q && R() < 0.65, a1 = R() * TAU, d1 = 0.5 + 1.7 * R(), x = k1 ? mx + Math.cos(a1) * d1 : (i + R()) * A, z = k1 ? mz + Math.sin(a1) * d1 : (j + R()) * A, r = ot ? 0.2 + 0.36 * R() ** 2 : 0.13 + 0.66 * R() ** 2.5, u = R(); if (!uygun(x, z, r * 1.2)) continue; const k = tekKaya(R, x, z, r, ot ? 0.5 + 0.4 * u : 0.16 + 0.45 * u * u, !ot, o); if (k) L.push(k); }
       return L;
     },
     moloz(i, j, R) { // çakıl ve kırık serpintisi; dik yamaçta (çarşak) sıklaşır

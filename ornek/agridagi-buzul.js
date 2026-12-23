@@ -124,7 +124,7 @@ const SIS = (y) => `#ifdef USE_FOG
     #endif
     gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor); }
 #endif`;
-const GUNES = '#if NUM_DIR_LIGHTS > 0\n vec3 bGun = normalize((vec4(directionalLights[0].direction, 0.0) * viewMatrix).xyz), bGunR = directionalLights[0].color;\n#else\n vec3 bGun = vec3(0.0, 1.0, 0.0), bGunR = vec3(0.0);\n#endif\n';
+const GUNES = '\n#if NUM_DIR_LIGHTS > 0\n vec3 bGun = normalize((vec4(directionalLights[0].direction, 0.0) * viewMatrix).xyz), bGunR = directionalLights[0].color;\n#else\n vec3 bGun = vec3(0.0, 1.0, 0.0), bGunR = vec3(0.0);\n#endif\n';
 // derinliği kameraya doğru çeker (ekrandaki yeri değişmez): arazinin seyrek uzak ağı yamayı örtmesin
 const CEK = (a, b) => `{ float bU = -mvPosition.z; if (bU > 0.0) { vec4 bQ = projectionMatrix * vec4(mvPosition.xyz * (1.0 - min(0.3, (${a.toFixed(3)} + bU * ${b.toFixed(4)}) / bU)), 1.0); gl_Position.z = bQ.z / bQ.w * gl_Position.w; } }`;
 // kar dokusu (CC0, Poly Haven snow_02): kışın kis-zemin.js'in de kullandığı dosya; yalnız aydınlığı alınır
@@ -155,7 +155,7 @@ function yarikMalzeme(tYar, mobil) {
       vec3 yN = normalize(vYn), yU = normalize(vYu - yN * dot(vYu, yN)), yV = cross(yU, yN); // yV: enine (köşe düzeninde +v)
       vec3 bak = normalize(vYp + vec3(${MER.x.toFixed(1)}, ${MER.y.toFixed(1)}, ${MER.z.toFixed(1)}) - cameraPosition); vec3 rd = vec3(dot(bak, yU), dot(bak, yV), max(0.03, -dot(bak, yN))), ro = vec3(vYc.xy, 0.0);
       float px = max(length(vec2(dFdx(vYc.x), dFdy(vYc.x))), length(vec2(dFdx(vYc.y), dFdy(vYc.y)))); vec4 q0 = yOku(ro.x); float en0 = q0.y + q0.z; yR = 0.16 + 0.10 * vYc.w; yD = vYe.y;
-      float f0 = yF(ro), ic = clamp(f0 / max(px, 0.02) + 0.5, 0.0, 1.0) * min(1.0, (en0 + 2.0 * yR) / max(px, 0.01) * 1.3), yL = 1.0, yS = 1.0, yBuz = 0.0; vec3 yNn = yN, yRenk = ${karGlsl('vYp.xz')};
+      float f0 = yF(ro), ic = clamp(f0 / max(px, 0.02), 0.0, 1.0) * min(1.0, (en0 + 2.0 * yR) / max(px, 0.01) * 1.3), yL = 1.0, yS = 1.0, yBuz = 0.0; vec3 yNn = yN, yRenk = ${karGlsl('vYp.xz')};
       ${GUNES}
       vec3 gun = vec3(dot(bGun, yU), dot(bGun, yV), -dot(bGun, yN));
       if (ic > 0.004) {
@@ -171,9 +171,9 @@ function yarikMalzeme(tYar, mobil) {
         yBuz = smoothstep(0.25, 1.9, d + (b1 - 0.5) * 0.9);
         vec3 firn = mix(vec3(0.80, 0.87, 0.93), vec3(0.66, 0.80, 0.90), smoothstep(0.42, 0.62, b1)), buz = mix(vec3(0.34, 0.63, 0.78), vec3(0.60, 0.80, 0.88), smoothstep(0.35, 0.65, b1 * 0.65 + b2 * 0.35 * ince + 0.175 * (1.0 - ince)));
         buz *= 1.0 - 0.35 * smoothstep(0.34, 0.44, ct) * (1.0 - smoothstep(0.44, 0.52, ct)) * ince;
-        yRenk = mix(yRenk, firn, smoothstep(0.02, 0.5, d)); yRenk = mix(yRenk, buz, yBuz) * exp(-d * vec3(0.24, 0.085, 0.05)); // derine inen ışığın kırmızısı kaybolur
+        yRenk = mix(yRenk, firn, smoothstep(0.02, 0.5, d)); yRenk = mix(yRenk, buz, yBuz) * exp(-d * vec3(0.40, 0.150, 0.082)); // derine inen ışığın kırmızısı kaybolur
         // açık gök payı ve güneş (kenarın gölgesi duvara düşer)
-        yS = clamp(en / (en + 0.95 * max(0.0, d - 0.1)), 0.0, 1.0); yS = max(yS * (0.62 + 0.38 * clamp(-g.z + 0.4, 0.0, 1.0)), 0.035);
+        yS = clamp(en / (en + 1.35 * max(0.0, d - 0.08)), 0.0, 1.0); yS = max(yS * (0.55 + 0.45 * clamp(-g.z + 0.35, 0.0, 1.0)), 0.025);
         if (gun.z < -0.02) { vec3 a = p + g * 0.10; float ts = a.z / -gun.z, k = 1.0; for (int i = 1; i <= ${GOLGE}; i++) { float f = yF(a + gun * ts * float(i) / ${(GOLGE + 1).toFixed(1)}); k = min(k, smoothstep(-0.10, 0.10, f)); } yL = k; } else yL = 0.0;
         yNn = normalize(yU * g.x + yV * g.y - yN * g.z);
       }
@@ -187,7 +187,7 @@ function yarikMalzeme(tYar, mobil) {
         reflectedLight.indirectDiffuse += yRenk * bGunR * vec3(0.045, 0.075, 0.095) * ic * yS * (0.3 + 0.7 * max(0.0, bGun.y)); } // buzun içinden süzülen ışık`)
       .replace('#include <fog_fragment>', SIS('vYp.y')).replace('#include <premultiplied_alpha_fragment>', '').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb *= gl_FragColor.a;');
   };
-  m.customProgramCacheKey = () => 'agridagi-yarik-v1' + (mobil ? 'm' : ''); return m;
+  m.customProgramCacheKey = () => 'agridagi-yarik-v2' + (mobil ? 'm' : ''); return m;
 }
 
 // ---------- katı buz ağı ----------
@@ -256,10 +256,10 @@ export function dilYerleri(T, A, acik, kenarlar, adet) {
   const rota = KORU.filter((k) => ['kamp2', 'kayak', 'zirveYakin'].includes(k.ad)), yakin = (c) => Math.min(...rota.map((k) => Math.hypot(k.x - c.x, k.z - c.z))), L = [], ekle = (D) => { for (const c of D) if (L.length < adet && L.every((q) => Math.hypot(q.x - c.x, q.z - c.z) > 520)) { L.push(c); return true; } return false; };
   C.sort((a, b) => b.p - a.p); ekle(C.filter((c) => yakin(c) < 650)); while (L.length < adet && ekle(C)); return L;
 }
-export function dilKur(Q, T, L) {
+export async function dilKur(Q, T, L) {
   const { mobil } = T, r = rastgele(911), NA = mobil ? 14 : 38, UST = mobil ? 4 : 9, Y = (x, z) => T.zemin.y(x, z);
-  L.forEach((d, no) => {
-    const W = 95 + 45 * r(), BO = 62, H = 8 + 5 * r(), sx = -d.az, sz = d.ax, i0 = Q.I.length, uc = (a) => 0.30 * W * (1 - a * a) + gurultu(a * 5 + no * 3, 1.2) * 7 + gurultu(a * 15 + no, 4.2) * 2.4, kal = (a) => H * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(a), 3)), 0.6) * (0.86 + 0.3 * gurultu(a * 6 + 20 + no, 0.7)), yer = (a, t) => [d.x + sx * a * W * 0.5 + d.ax * t, d.z + sz * a * W * 0.5 + d.az * t]; let once = null;
+  for (const [no, d] of L.entries()) {
+    await nefes(); const W = 95 + 45 * r(), BO = 62, H = 8 + 5 * r(), sx = -d.az, sz = d.ax, i0 = Q.I.length, uc = (a) => 0.30 * W * (1 - a * a) + gurultu(a * 5 + no * 3, 1.2) * 7 + gurultu(a * 15 + no, 4.2) * 2.4, kal = (a) => H * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(a), 3)), 0.6) * (0.86 + 0.3 * gurultu(a * 6 + 20 + no, 0.7)), yer = (a, t) => [d.x + sx * a * W * 0.5 + d.ax * t, d.z + sz * a * W * 0.5 + d.az * t]; let once = null;
     for (let i = 0; i <= NA; i++) {
       const a = (i / NA) * 2 - 1, tf = uc(a), h = kal(a), S = [];
       for (let k = 0; k <= UST; k++) { const q = k / UST, [x, z] = yer(a, tf - BO * (1 - q)), dip = gurultu(x / 9, z / 9) * 0.5 * q; S.push(Q.k(x, Y(x, z) - 0.6 + (h + 0.6) * smo(0, 0.92, q) + dip, z, 1 - 0.95 * smo(0.45, 0.95, q + gurultu(x / 14, z / 14) * 0.3), 1, smo(0.42, 1, q) * 0.8)); }
@@ -270,7 +270,7 @@ export function dilKur(Q, T, L) {
     // moren: buzun önünde alçak taş seti, üstünde ve çevresinde irili ufaklı bloklar
     const i1 = Q.I.length; once = null; for (let i = 0; i <= NA; i++) { const a = ((i / NA) * 2 - 1) * 1.12, tf = uc(sikistir(a, -1, 1)) + 11 + gurultu(a * 7, no + 9) * 4, hs = (1.5 + 1.1 * gurultu(a * 9, no + 2)) * smo(0, 0.18, 1.12 - Math.abs(a)), S = [[-6, -0.7], [-2, 0.75], [0.4, 1], [3, 0.55], [8, -0.7]].map(([o, y]) => { const [x, z] = yer(a, tf + o); return Q.k(x, Y(x, z) + (y > 0 ? y * hs + gurultu(x / 1.9, z / 1.9) * 0.3 : y), z, 0, 0.9, 0, 1); }); if (once) for (let k = 0; k < 4; k++) Q.d(once[k], S[k], once[k + 1], S[k + 1]); once = S; } yuzCevir(Q, i1, [0, 1, 0]);
     for (let i = 0; i < (mobil ? 34 : 90); i++) { const a = (r() * 2 - 1) * 1.15, ust = r() < 0.3 && Math.abs(a) < 0.85, tf = uc(sikistir(a, -1, 1)), t = ust ? tf - 3 - 22 * r() * r() : tf + 4 + 26 * Math.pow(r(), 1.5), [x, z] = yer(a, t), b = 0.28 + 1.5 * Math.pow(r(), 3.2), q = (t - tf + BO) / BO, y = Y(x, z) + (ust ? -0.6 + (kal(a) + 0.6) * smo(0, 0.92, q) + gurultu(x / 9, z / 9) * 0.5 * q : 0) - b * 0.3; tasYap(Q, x, y, z, b, r); }
-  });
+  }
 }
 const IKO = (() => { const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, V = [], I = []; for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)]; let k = V.findIndex((q) => Math.hypot(q[0] - v[0], q[1] - v[1], q[2] - v[2]) < 1e-4); if (k < 0) k = V.push(v) - 1; I.push(k); } g.dispose(); return { V, I }; })();
 function tasYap(Q, x, y, z, b, r) { const a = r() * 6.28, c = Math.cos(a), s = Math.sin(a), e = [0.8 + 0.7 * r(), 0.55 + 0.45 * r(), 0.7 + 0.5 * r()], W = IKO.V.map((v) => { const q = 0.72 + 0.5 * r(), X = v[0] * e[0] * q * b, Z = v[2] * e[2] * q * b; return [x + X * c - Z * s, y + v[1] * e[1] * q * b, z + X * s + Z * c, v[1]]; }); for (let i = 0; i < IKO.I.length; i += 3) { const K3 = [0, 1, 2].map((k) => { const w = W[IKO.I[i + k]]; return Q.k(w[0], w[1], w[2], 0, 0.55 + 0.45 * smo(-0.8, 0.3, w[3]), 0, 1); }); Q.I.push(...K3); } } // düz kırık yüzler: köşeler paylaşılmaz
@@ -329,15 +329,17 @@ function yuzeyMalzeme(mobil) {
       float sH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       vec3 sN(vec2 p) { vec2 i = floor(p), u = p - i, s = u * u * (3.0 - 2.0 * u), t = 6.0 * u * (1.0 - u); float a = sH(i), b = sH(i + vec2(1.0, 0.0)), c = sH(i + vec2(0.0, 1.0)), k = a - b - c + sH(i + vec2(1.0, 1.0)); return vec3(a + (b - a) * s.x + (c - a) * s.y + k * s.x * s.y, t.x * (b - a + k * s.y), t.y * (c - a + k * s.x)); } // değer ve türevi
       const vec2 RZ = vec2(${RUZ[0]}, ${RUZ[1]});
-      // rüzgâr yontusu: (yükseklik m, eğim rüzgâr boyunca, eğim enine); burnu rüzgâra dönük, kuyruğu uzun sırtlar
-      vec3 sirt(vec2 q, vec2 olcek, float boy, float kes) { vec3 n = sN(q / olcek); float r = 1.0 - abs(n.x * 2.0 - 1.0), k = smoothstep(kes, 1.0, r), dk = 6.0 * clamp((r - kes) / (1.0 - kes), 0.0, 1.0) * (1.0 - clamp((r - kes) / (1.0 - kes), 0.0, 1.0)) / (1.0 - kes) * -2.0 * sign(n.x * 2.0 - 1.0); return vec3(k, dk * n.yz / olcek) * boy; }
-      vec3 yontu(vec2 p, float y1, float y2) { vec2 q = vec2(dot(p, RZ), dot(p, vec2(-RZ.y, RZ.x))); vec3 g = sN(q / vec2(23.0, 11.0) + 3.7); float al = smoothstep(0.30, 0.62, g.x); q.y += (g.x - 0.5) * 3.0;
-        vec3 h = sirt(q, vec2(7.5, 1.45), 0.15, 0.42) * (0.25 + 0.75 * al) + sirt(q + 17.3, vec2(2.6, 0.52), 0.045, 0.36) * y2 * (0.4 + 0.6 * al);
-        ${mobil ? '' : 'h += sirt(q.yx * vec2(1.0, 1.0) + 5.1, vec2(1.9, 0.085), 0.0052, 0.10) * y1 * (1.0 - al) * vec3(1.0, 1.0, 1.0);'} return h; }
+      // rüzgâr yontusu → (yükseklik m, eğim rüzgâr boyunca, eğim enine). Üst üste sert kar levhaları: rüzgâra bakan kenarı dik ve oyuk, kuyruğu yatık; arada yumuşak dalga
+      vec3 yontu(vec2 p, float y1, float y2) {
+        vec2 q = vec2(dot(p, RZ), dot(p, vec2(-RZ.y, RZ.x))); vec3 g = sN(q / vec2(27.0, 15.0) + 3.7); float al = smoothstep(0.28, 0.60, g.x); vec2 k = sN(q / vec2(6.5, 5.0) + 21.0).yz; q += vec2(g.x * 5.0, 0.0) + k * vec2(0.55, 0.42);
+        vec3 a = sN(q / vec2(3.9, 1.25)), b = sN(q / vec2(1.35, 0.47) + 7.3); a.yz /= vec2(3.9, 1.25); b.yz *= y2 / vec2(1.35, 0.47); vec3 n = a * 0.68 + vec3(mix(0.5, b.x, y2), b.yz) * 0.32;
+        float w = mix(0.15, 0.035, smoothstep(-0.05, 0.16, n.y)), t1 = clamp((n.x - 0.47) / w, 0.0, 1.0), t2 = clamp((n.x - 0.60) / w, 0.0, 1.0); // t: levhanın kenarı
+        vec3 h = vec3(n.x * 0.10 + 0.050 * t1 * t1 * (3.0 - 2.0 * t1) + 0.042 * t2 * t2 * (3.0 - 2.0 * t2), n.yz * (0.10 + (0.050 * 6.0 * t1 * (1.0 - t1) + 0.042 * 6.0 * t2 * (1.0 - t2)) / w)) * (0.18 + 0.82 * al);
+        ${mobil ? '' : 'if (y1 > 0.01) { vec3 c = sN(q / vec2(0.34, 0.13) + 2.9); h += vec3(c.x, c.yz / vec2(0.34, 0.13)) * 0.0075 * y1; }'} return h; }
       void main() {
         vec3 vek = cameraPosition - (vP + vec3(${MER.x.toFixed(1)}, ${MER.y.toFixed(1)}, ${MER.z.toFixed(1)})); float uz = length(vek), px = length(vec2(length(dFdx(vP.xz)), length(dFdy(vP.xz)))); vek /= uz;
         float mas = max(vMas.x, smoothstep(0.35, 0.85, uHavaKar)) * vMas.y * (1.0 - smoothstep(uYar * 0.45, uYar * 0.96, length(vP.xz - (cameraPosition.xz - vec2(${MER.x.toFixed(1)}, ${MER.z.toFixed(1)}))))); if (mas < 0.004) discard;
-        float y1 = 1.0 - smoothstep(0.012, 0.06, px), y2 = 1.0 - smoothstep(0.10, 0.45, px), y3 = 1.0 - smoothstep(0.35, 1.3, px); vec3 no = normalize(vNo); vec2 p = vP.xz;
+        float y1 = 1.0 - smoothstep(0.012, 0.05, px), y2 = 1.0 - smoothstep(0.08, 0.30, px), y3 = 1.0 - smoothstep(0.22, 0.95, px); vec3 no = normalize(vNo); vec2 p = vP.xz;
         ${mobil ? '' : '{ float h0 = yontu(p, 0.0, y2).x; p -= clamp(vek.xz / max(vek.y, 0.18), -2.2, 2.2) * -h0 * 0.8 * y3; }'} // hafif derinlik kayması
         vec3 h = yontu(p, y1, y2) * y3; vec2 e = RZ * h.y + vec2(-RZ.y, RZ.x) * h.z; float el = length(e); e *= min(1.0, 0.95 / max(el, 1e-3)); vec3 n = normalize(no - vec3(e.x, 0.0, e.y));
         #if NUM_DIR_LIGHTS > 0
@@ -349,8 +351,8 @@ function yuzeyMalzeme(mobil) {
         #if NUM_HEMI_LIGHTS > 0
           gok += mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, 0.8);
         #endif
-        float a0 = max(dot(no, L), 0.0), a1 = max(dot(n, L), 0.0), oyuk = 1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.07, h.x)) * y3;
-        ${mobil ? '' : '{ float hg = yontu(p + L.xz / max(L.y, 0.25) * 0.16, 0.0, y2).x; a1 *= 1.0 - 0.75 * smoothstep(0.02, 0.11, hg - h.x - 0.10) * y2; }'} // sırtın kendi gölgesi
+        float a0 = max(dot(no, L), 0.0), a1 = max(dot(n, L), 0.0), oyuk = 1.0 - 0.14 * (1.0 - smoothstep(0.03, 0.10, h.x)) * y3;
+        ${mobil ? '' : '{ float hg = yontu(p + L.xz / max(L.y, 0.2) * 0.11, 0.0, y2).x; a1 *= 1.0 - 0.75 * smoothstep(0.012, 0.05, hg - h.x - 0.030) * y2; }'} // sırtın kendi gölgesi
         vec3 oran = clamp((gok * oyuk + G * a1) / max(gok + G * a0, vec3(1e-4)), 0.35, 1.6);
         // parıltı: rastgele yönlü kar taneleri güneşi yansıtır; tane boyu ekrandaki noktaya göre seçilir
         ${mobil ? '' : `if (a0 > 0.02 && uGece < 0.6 && uz < 45.0) { float bo = 0.014 * exp2(ceil(max(0.0, log2(px * 1.9 / 0.014)))); vec2 c = vP.xz / bo, ci = floor(c); float r1 = sH(ci + 3.1), r2 = sH(ci.yx + 11.7), r3 = sH(ci + 27.3); vec3 t = normalize(no + (vec3(r1, 0.5, r2) - 0.5) * 1.5), H = normalize(L + vek); float d = length(fract(c) - 0.5 - (vec2(r2, r3) - 0.5) * 0.5);
@@ -391,7 +393,7 @@ export async function kur(T) {
   const foto = typeof document !== 'undefined' ? fotoYukle(mobil) : Promise.resolve(), A = alanKur(T), acik = acikKur(T); await nefes();
   const kenarlar = KENAR.map((k) => kenarCiz(T, A, k.n)), L = await yarikYerleri(T, A, acik, kenarlar); await nefes();
   const Y = await yarikAg(T, L), yM = yarikMalzeme(Y.t, mobil), yAg = new THREE.Mesh(Y.g, yM); await nefes();
-  const Q = new Yigin(), serak = await serakKur(Q, T, kenarlar, acik); await nefes(); const sacak = await sacakKur(Q, T, A, acik), dil = dilYerleri(T, A, acik, kenarlar, mobil ? 2 : 4); dilKur(Q, T, dil); await nefes();
+  const Q = new Yigin(), serak = await serakKur(Q, T, kenarlar, acik); await nefes(); const sacak = await sacakKur(Q, T, A, acik), dil = dilYerleri(T, A, acik, kenarlar, mobil ? 2 : 4); await dilKur(Q, T, dil); await nefes();
   const bG = Q.ag(), bM = buzMalzeme(mobil), bAg = new THREE.Mesh(bG, bM), yuzey = yuzeyKur(T), grup = new THREE.Group(); grup.name = 'agridagi_buzul';
   yAg.name = 'agridagi_yarik'; yAg.renderOrder = 2; yAg.receiveShadow = true; bAg.name = 'agridagi_buz'; bAg.receiveShadow = true; for (const a of [yAg, bAg]) { a.position.set(MER.x, MER.y, MER.z); a.matrixAutoUpdate = false; a.updateMatrix(); grup.add(a); } yuzey.ag.position.copy(yAg.position); grup.add(yuzey.ag); aoAtla(yAg); aoAtla(yuzey.ag);
   const merkezler = kenarlar.flatMap((P) => P.filter((_, i) => i % 6 === 0)).concat(dil);

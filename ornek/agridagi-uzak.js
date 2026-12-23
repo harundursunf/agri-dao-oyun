@@ -3,7 +3,7 @@
 //   tUaR: veri/agridagi-renk.jpg (Sentinel-2, 22 m) · tUaN: 45 m yükseltiden kurulur: RG kabartma normali (eğim NORMAL_K kat), B sırt (açık) / vadi (koyu), A yazın kalan kar
 // Kutu kenarında ve şantiye (KAZI) çevresinde eski köşe rengine yumuşak geçilir: çevredeki araziyle dikiş görünmez.
 import * as THREE from './lib/three.module.js';
-import { AGRIDAGI_KUTU as K, KAZI, KAR_SINIRI, KORU, smo, gurultu } from './agridagi-yer.js';
+import { AGRIDAGI as ZIRVE, AGRIDAGI_KUTU as K, KAZI, KAR_SINIRI, KORU, smo, gurultu } from './agridagi-yer.js';
 
 // Yakın arazi (agridagi-arazi.js) aynı oranları kullanır: burada bir sayı değişirse orada da değişmeli (yaklaşınca renk sıçramasın)
 const NORMAL_K = 1.6; // uzaktan bakınca yumuşayan yamaçları belirginleştirir
@@ -63,10 +63,12 @@ const BOYA = `{ // Ağrı Dağı: uydu rengi (agridagi-uzak.js)
             vec3 uR = texture2D(tUaR, uP / uG).rgb; float uL = dot(uR, vec3(0.30, 0.59, 0.11));
             uaN = vec3(uV.x * 2.0 - 1.0, 0.0, uV.y * 2.0 - 1.0); uaN.y = sqrt(max(0.04, 1.0 - dot(uaN, uaN))); uaK = uV.z; uaE = length(uaN.xz) / uaN.y / ${f(NORMAL_K)};
             // taş ve ot: uydunun düşük karşıtlığı açılır; kuru otlu etek oyunun aydınlık bozkır rengine çekilir (çevreyle birleşir), yukarısı uydudaki koyu volkan taşı
-            float uBuz = max(smoothstep(0.20, 0.52, uL), smoothstep(0.30, 0.70, uV.w)), uYak = 1.0 - smoothstep(1.0, 5.0, length(fwidth(vDk.xz)));
+            // kar kenarı: zirveden aşağı uzanan oluklar boyunca parçalanır (oluk dolu, sırt açık)
+            vec2 uZ = vDk.xz - ${v2(ZIRVE.x, ZIRVE.z)}; float uIz = dkF(vec2(atan(uZ.x + uZ.y, uZ.x - uZ.y) * 26.0, length(uZ) / 520.0) + 9.0) - 0.47, uW = uV.w + 4.0 * uV.w * (1.0 - uV.w) * (uIz * 1.9 + (0.5 - uaK) * 1.3);
+            float uBuz = max(smoothstep(0.20, 0.52, uL), smoothstep(0.34, 0.66, uW)), uYak = 1.0 - smoothstep(1.0, 5.0, length(fwidth(vDk.xz)));
             vec3 uT = mix(vec3(uL), uR, 1.35) * pow(clamp(uL / 0.105, 0.45, 2.2), 0.7) * mix(vec3(2.95, 2.72, 1.92), vec3(1.55, 1.5, 1.47), smoothstep(1800.0, 2950.0, vDk.y + (uGu - 0.47) * 700.0)) * mix(0.52, 1.30, uaK) * mix(1.0, dkT, uYak);
             // kar ve buz: çıplak buz gri-mavi, yaşlı kar beyaz; oluklarda gölgeli
-            vec3 uB = mix(vec3(0.50, 0.56, 0.62), vec3(0.93, 0.945, 0.97), max(smoothstep(0.36, 0.60, uL), 1.0 - smoothstep(0.22, 0.38, uL))) * mix(0.70, 1.04, smoothstep(0.1, 0.62, uaK));
+            vec3 uB = mix(vec3(0.50, 0.56, 0.62), vec3(0.945, 0.95, 0.96), max(smoothstep(0.36, 0.60, uL), 1.0 - smoothstep(0.22, 0.38, uL))) * mix(0.70, 1.04, smoothstep(0.1, 0.62, uaK));
             diffuseColor.rgb = mix(diffuseColor.rgb, mix(uT, uB, uBuz), uaM);
           }
         }
@@ -89,7 +91,7 @@ function malzemeKur(asil, tR, tN) {
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
         if (uaM > 0.001) normal = normalize(mix(normal, normalize((viewMatrix * vec4(uaN, 0.0)).xyz), uaM));`);
   };
-  m.customProgramCacheKey = function () { return (anahtar?.call(this) ?? '') + 'agriuzak3'; };
+  m.customProgramCacheKey = function () { return (anahtar?.call(this) ?? '') + 'agriuzak4'; };
   return m;
 }
 
