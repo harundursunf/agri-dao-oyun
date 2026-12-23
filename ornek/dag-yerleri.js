@@ -16,6 +16,13 @@ export const TAS = ['#8a8178', '#7a7069', '#958b80', '#6d645e', '#837565'], BAZA
 const AHSAP = '#9a7a56', AHSAPK = '#77583b', KUTUK = '#86684a', SAMAN = '#cdb887', SAMANK = '#bba571';
 export const sec = (L, r) => L[Math.floor(r() * L.length) % L.length];
 
+// Parca'nın hızlısı: dönüşümün normal matrisi her köşede değil, dönüşüm değişince hesaplanır (kuruluş süresi yarıya iner); isik: gece aydınlanan köşe aralıkları
+export class YerParca extends Parca { constructor() { super(); this.isik = []; this._son = null; this._ne = null; }
+  _k(p, n, c, u, v, g) {
+    const m = this.dn; if (m) { if (m !== this._son) { this._son = m; this._ne = new THREE.Matrix3().getNormalMatrix(m).elements; } const e = m.elements, q = this._ne, x = p[0], y = p[1], z = p[2], a = n[0], b = n[1], d = n[2], nx = q[0] * a + q[3] * b + q[6] * d, ny = q[1] * a + q[4] * b + q[7] * d, nz = q[2] * a + q[5] * b + q[8] * d, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; this.P.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); this.N.push(nx / l, ny / l, nz / l); } else { this.P.push(p[0], p[1], p[2]); this.N.push(n[0], n[1], n[2]); }
+    this.C.push(c.r, c.g, c.b); this.U.push((g % 4) * 0.25 + 0.014 + (u < 0 ? 0 : u > 1 ? 1 : u) * 0.222, ((g >> 2) & 3) * 0.25 + 0.014 + (v < 0 ? 0 : v > 1 ? 1 : v) * 0.222); // gezi-parca.js'teki doku gözü ve payıyla aynı
+  } }
+
 // ---- duvar yüzüne oturan taş: ön yüz + dört pah (10 üçgen); A sağa, U yukarı, N dışa ----
 function tasYuz(P, c, A, U, N, w, h, d, renk, r) {
   const k = P.renk(renk).clone().multiplyScalar(0.74 + r() * 0.44), b = Math.min(w, h) * 0.2, at = (a, u, n) => [0, 1, 2].map((i) => c[i] + A[i] * a + U[i] * u + N[i] * n), g = GOZ.tas, u0 = r() * 0.5, v0 = r() * 0.5;
@@ -436,7 +443,7 @@ const YERLER = { eli: ciftlik, kamp1, kamp2, zirve, kucukAgriEtek: etek, kayak }
 
 // bir yeri kurar: eşya + levha + iz (+ çiçek); grup dünya konumunda
 export function yerKur(ad, zemin, { N, A }) {
-  const { x: X, z: Z } = N[ad], y0 = zemin.y(X, Z), Y = (x, z) => zemin.y(X + x, Z + z) - y0, r = rastgele(ad.length * 911 + 7), P = Object.assign(new Parca(), { isik: [] }), L = new Levha(), I = new Iz(Y, r), cicek = ad === 'eli' ? new Parca() : null, ek = [], G = new THREE.Group(), AY = Object.fromEntries(Object.entries(A).map(([k, v]) => [k, { x: v.x - X, z: v.z - Z }]));
+  const { x: X, z: Z } = N[ad], y0 = zemin.y(X, Z), Y = (x, z) => zemin.y(X + x, Z + z) - y0, r = rastgele(ad.length * 911 + 7), P = new YerParca(), L = new Levha(), I = new Iz(Y, r), cicek = ad === 'eli' ? new Parca() : null, ek = [], G = new THREE.Group(), AY = Object.fromEntries(Object.entries(A).map(([k, v]) => [k, { x: v.x - X, z: v.z - Z }]));
   YERLER[ad]({ P, L, I, Y, r, A: AY, cicek, ek }); G.name = 'dag_' + ad; G.position.set(X, y0, Z); G.add(esyaAg(P, 'dag_' + ad + '_esya'), L.ag('dag_' + ad + '_levha'), I.ag('dag_' + ad + '_iz'), ...ek); if (cicek) { const m = cicek.ag('dag_cicek', { golge: false }); G.add(m); G.userData.cicek = m; } return G;
 }
 export function dagYerleriKur(zemin, { N, A }) {

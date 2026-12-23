@@ -64,16 +64,16 @@ function sikHat(n) {
   return { H, M, ds: L / M, L };
 }
 
-export function kur(T) {
+export async function kur(T) {
   const { zemin, mobil } = T, PL = (T.patikalar ?? []).filter((p) => p.n?.length > 1); if (!PL.length) return {};
   const KOL = mobil ? [-1, 0, 1] : [-1, -0.36, 0.36, 1], C = KOL.length, R = mobil ? 260 : 480, SIRA = mobil ? 1400 : 3200, KAY = mobil ? 30 : 36; // sıra sınırı → en çok üçgen: 5,6 bin / 19 bin
-  const HAT = PL.map((p) => { const h = sikHat(p.n), O = []; for (let a = 0; a < h.M; a += OBEK) { const b = Math.min(h.M, a + OBEK), o = ((a + b) >> 1) * 4; O.push({ a, b, x: h.H[o], z: h.H[o + 1] }); } return { ...h, gen: p.gen ?? 1.2, O }; }), YARI = (OBEK * ARA) / 2 + 4;
+  const HAT = [], YARI = (OBEK * ARA) / 2 + 4; for (const p of PL) { if (HAT.length) await new Promise((c) => setTimeout(c, 0)); const h = sikHat(p.n), O = []; for (let a = 0; a < h.M; a += OBEK) { const b = Math.min(h.M, a + OBEK), o = ((a + b) >> 1) * 4; O.push({ a, b, x: h.H[o], z: h.H[o + 1] }); } HAT.push({ ...h, gen: p.gen ?? 1.2, O }); }
   const KM = KORU.filter((k) => KAMP[k.ad]).map((k) => [k.x - MX, k.z - MZ, ...KAMP[k.ad]]);
   const V = SIRA * C, G = { poz: new Float32Array(V * 3), nor: new Float32Array(V * 3), renk: new Float32Array(V * 3), iz: new Float32Array(V * 4), yon: new Float32Array(V * 2) }, D = new (V > 65535 ? Uint32Array : Uint16Array)((SIRA - 1) * (C - 1) * 6);
   const geo = new THREE.BufferGeometry(), A = { poz: ['position', 3], nor: ['normal', 3], renk: ['color', 3], iz: ['aIz', 4], yon: ['aYon', 2] }; for (const k in A) geo.setAttribute(A[k][0], new THREE.BufferAttribute(new Float32Array(V * A[k][1]), A[k][1]).setUsage(THREE.DynamicDrawUsage)); geo.setIndex(new THREE.BufferAttribute(new D.constructor(D.length), 1).setUsage(THREE.DynamicDrawUsage)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), R * 2); geo.setDrawRange(0, 0);
   const { m, bos, U } = malzemeKur(mobil, R), ag = new THREE.Mesh(geo, m), grup = new THREE.Group(); ag.name = 'agridagi_patika'; ag.receiveShadow = !mobil; ag.renderOrder = 1; ag.visible = false; grup.name = 'agridagi_yol'; grup.add(ag);
   // yazın karlı mı: arazi parçası söylüyorsa ondan, yoksa uydudaki buz ve kayak yamacının kar sınırı
-  const karli = (x, z, y) => T.parca?.arazi?.karli?.(x, z) ?? Math.max(T.buz(x, z), smo(KAR_SINIRI - 40, KAR_SINIRI + 60, y) * smo(900, 500, Math.hypot(x - 14223, z + 19210)));
+  const karli = (x, z, y) => T.parca?.arazi?.kar?.(x, z) ?? Math.max(T.buz(x, z), smo(KAR_SINIRI - 40, KAR_SINIRI + 60, y) * smo(900, 500, Math.hypot(x - 14223, z + 19210)));
   let is = null, cx = 1e9, cz = 1e9, sira = 0, uc = 0, ucgen = 0;
 
   // bir sıra: hattın dikine C köşe. x, z kutunun ortasına göre
