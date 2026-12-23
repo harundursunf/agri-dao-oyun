@@ -283,7 +283,7 @@ const IKO = (() => { const g = new THREE.IcosahedronGeometry(1, 0), p = g.attrib
 function tasYap(Q, x, y, z, b, r, buz = false) { const a = r() * 6.28, c = Math.cos(a), s = Math.sin(a), e = [0.8 + 0.7 * r(), 0.55 + 0.45 * r(), 0.7 + 0.5 * r()], W = IKO.V.map((v) => { const q = 0.72 + 0.5 * r(), X = v[0] * e[0] * q * b, Z = v[2] * e[2] * q * b; return [x + X * c - Z * s, y + v[1] * e[1] * q * b, z + X * s + Z * c, v[1]]; }); for (let i = 0; i < IKO.I.length; i += 3) { const K3 = [0, 1, 2].map((k) => { const w = W[IKO.I[i + k]]; return Q.k(w[0], w[1], w[2], 0, 0.55 + 0.45 * smo(-0.8, 0.3, w[3]), 0, buz ? 0 : 1); }); Q.I.push(...K3); } } // düz kırık yüzler: köşeler paylaşılmaz
 
 function buzMalzeme(mobil) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, side: THREE.DoubleSide }); // kırık kenarda ters dönen küçük üçgen delik görünmesin
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uHavaKar: HAVA_U.kar, tKarFoto: FOTO.kar, uKarFotoVar: FOTO.var, tBuzN: FOTO.buzN, tKarN: FOTO.karN, uBuzNVar: FOTO.varN });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aBz; varying vec4 vBz; varying vec3 vBp, vBn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBz = aBz; vBp = position; vBn = normal;');
@@ -409,8 +409,8 @@ export async function kur(T) {
   const merkezler = kenarlar.flatMap((P) => P.filter((_, i) => i % 6 === 0)).concat(dil);
   if (typeof document !== 'undefined') { const c = T.ctx, sure = (ms) => new Promise((r) => setTimeout(r, ms)); yuzey.ag.visible = true; await Promise.race([Promise.all([foto, c?.renderer?.compileAsync && c.kamera ? c.renderer.compileAsync(grup, c.kamera, T.sahne) : null]).catch(() => 0), sure(2500)]); yuzey.ag.visible = false; } // gölgelendirici hazır olmadan sahneye girmesin
   // dag.js'in eski düz yarıkları: ornek.js bu işarete uyar
-  const eski = []; const eskiGizle = () => { if (!eski.length) T.sahne?.traverse?.((o) => { if (o.name === 'dag_buzul_yarik') { o.userData.agridagiGizli = true; o.visible = false; eski.push(o); } }); }; eskiGizle(); let bekle = 3, birakti = false;
+  const eski = []; const eskiGizle = () => { if (!eski.length) T.sahne?.traverse?.((o) => { if (o.name === 'dag_buzul_yarik') { o.userData.agridagiGizli = true; o.visible = false; eski.push(o); } }); }; eskiGizle(); let bekle = 3, deneme = 8, birakti = false; // dag.js bizden sonra kurulabilir: birkaç kez daha bakılır
   return { grup, bilgi: { yarik: L.length, serak, sacak, dil: dil.map((d) => [Math.round(d.x), Math.round(d.z)]) }, yariklar: L,
-    guncelle(dt, D) { yuzey.guncelle(D); if (!eski.length && (bekle -= dt) < 0) { bekle = 4; eskiGizle(); } if (!mobil) { const g = merkezler.some((p) => Math.hypot(p.x - D.kx, p.z - D.kz) < 220); if (g !== bAg.castShadow) bAg.castShadow = g; } }, // gölge yalnız kulelerin dibinde
+    guncelle(dt, D) { yuzey.guncelle(D); if (!eski.length && deneme > 0 && (bekle -= dt) < 0) { bekle = 4; deneme--; eskiGizle(); } if (!mobil) { const g = merkezler.some((p) => Math.hypot(p.x - D.kx, p.z - D.kz) < 220); if (g !== bAg.castShadow) bAg.castShadow = g; } }, // gölge yalnız kulelerin dibinde
     birak() { if (birakti) return; birakti = true; for (const o of eski) { o.userData.agridagiGizli = false; o.visible = true; } grup.removeFromParent(); Y.g.dispose(); Y.t.dispose(); yM.dispose(); bG.dispose(); bM.dispose(); yuzey.birak(); } };
 }

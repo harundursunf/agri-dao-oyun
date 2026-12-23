@@ -180,7 +180,7 @@ function kayaMalzemesi({ mobil, bicimli, U }) {
         float kZ = fract(vKoz.z), kYer = floor(vKoz.z) / 100.0 - 2.0, kLik = kZ < 0.795 ? kZ / 0.79 : 0.0, kKarE = max(0.0, (kZ - 0.8) / 0.18), kH = vKy.y + kYer - dot(vKoz.xy, vKy.xz); // toprağa yükseklik
         vec4 kKab = kOku(tKabar, kP, 0.85); float kG1 = dkN(kP.xz * 1.7 + kP.y * 1.3), kG2 = dkN(kP.xz * 5.1 - kP.y * 4.3);
         vec3 kF = mix(vec3(1.0), kOku(tKayaR, kP, 0.42).rgb / vec3(0.0435, 0.0345, 0.0257), uKayaVar); kF = mix(vec3(dot(kF, vec3(0.3, 0.59, 0.11))), kF, 0.25);
-        diffuseColor.rgb *= clamp(kF * kF * 0.45 + kF * 0.55, 0.3, 1.75) * (0.84 + 0.32 * kG1) * vKton * (1.0 - 0.55 * kKab.b);
+        diffuseColor.rgb *= clamp(kF * kF * 0.45 + kF * 0.55, 0.3, 1.75) * (0.84 + 0.32 * kG1) * vKton * (1.0 - ${mobil ? '0.35' : '0.55'} * kKab.b);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.180, 0.150, 0.118), 0.22 * smoothstep(0.45, 0.95, kN.y) * (0.5 + 0.8 * kG2) * smoothstep(0.4, 0.8, vKton)); // üst yüzde toz
         kLik *= (0.25 + 0.75 * smoothstep(0.22, 0.58, dkN(kP.xz * 0.83 + kP.y * 0.71 + 11.0))) * smoothstep(0.45, 0.8, vKton) * 1.25; // liken öbek öbek
         float kLm = smoothstep(0.0, 0.10, kKab.a * (0.65 + 0.7 * kG2) - (1.0 - kLik * (0.62 + 0.38 * smoothstep(-0.3, 0.6, kN.y)) * (0.7 + 0.6 * kG1)));
@@ -193,9 +193,9 @@ function kayaMalzemesi({ mobil, bicimli, U }) {
       .replace('if (uHavaKar > 0.005) {', 'if (max(uHavaKar, kKarE) > 0.005) {').replace('uHavaKar + (kN2 - 0.5) * 0.32', 'max(uHavaKar, kKarE) + (kN2 - 0.5) * 0.32') // yazın buzulun kıyısındaki kayada da kar kalır
       .replace('vDkN.y + (kN2 - 0.5) * 0.22', 'kKar + (kN2 - 0.5) * 0.12')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { vec3 kE = kEgik(tKabar, kP, 0.85) * 0.85${mobil ? '' : ' + kEgik(tKayaN, kP, 0.42) * 1.15 * uKayaVar'}; kE -= kN * dot(kE, kN); normal = normalize((viewMatrix * vec4(kN + kE * (1.0 - 0.85 * dkKarM), 0.0)).xyz); }`);
+        { vec3 kE = kEgik(tKabar, kP, 0.85) * ${mobil ? '0.4' : '0.85'}${mobil ? '' : ' + kEgik(tKayaN, kP, 0.42) * 1.15 * uKayaVar'}; kE -= kN * dot(kE, kN); normal = normalize((viewMatrix * vec4(kN + kE * (1.0 - 0.85 * dkKarM), 0.0)).xyz); }`);
   };
-  m.customProgramCacheKey = () => anahtar() + 'agridagi-kaya-1' + (mobil ? 'm' : '') + (bicimli ? 'b' : ''); return m;
+  m.customProgramCacheKey = () => anahtar() + 'agridagi-kaya-2' + (mobil ? 'm' : '') + (bicimli ? 'b' : ''); return m;
 }
 
 // temas gölgesi: kayanın dibinde toprağa yatık koyu leke (kaya havada durmuyor hissi; telefonda gölge haritası yok)
@@ -239,7 +239,7 @@ export async function kur(T) {
 
   // ---------- boş kalacak yerler ----------
   // kamplar, çiftlik (at parkuru içinde), zirve, şantiye: korunan(). Yollar ve patika: T.yolUzak. Ek hatlar: kampları birleştiren düz çizgi (katır ikmali), dag-yerleri.js'in taş babaları, kayak ve slalom inişi
-  const araziKar = T.parca?.arazi?.kar, kar = araziKar ? (x, z) => Math.max(araziKar(x, z), T.buz(x, z)) : T.buz; // yazın da karlı yer: buzul + 3.900 m üstündeki kayak yamacı
+  const araziTas = T.parca?.arazi?.tas, araziKar = T.parca?.arazi?.kar, kar = araziKar ? (x, z) => Math.max(araziKar(x, z), T.buz(x, z)) : T.buz; // yazın da karlı yer: buzul + 3.900 m üstündeki kayak yamacı
   const nokta = Object.fromEntries(KORU.map((k) => [k.ad, k])), bos = [], hat = (n, gen) => ({ n: n.map((p) => (Array.isArray(p) ? p : [p.x, p.z])), gen });
   const inis = (p) => { const L = [[p.x, p.z]]; let { x, z } = p; for (let i = 0; i < 70; i++) { const gx = zemin.y(x + 6, z) - zemin.y(x - 6, z), gz = zemin.y(x, z + 6) - zemin.y(x, z - 6), l = Math.hypot(gx, gz) || 1; x -= (gx / l) * 30; z -= (gz / l) * 30; L.push([x, z]); if (zemin.y(x, z) < 3860) break; } return L; }; // gorevler.js slalomuyla aynı adım: en dik iniş
   const rota = ['eli', 'kamp1', 'kamp2', 'zirve'].map((a) => nokta[a]), babalar = []; for (let s = 0; s < 3; s++) { const a = rota[s], b = rota[s + 1], L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(6, Math.floor(L / 82)), dx = (b.x - a.x) / L, dz = (b.z - a.z) / L; for (let k = 1; k < n; k++) { const t = k / n, kv = Math.sin(t * Math.PI * 3 + s) * 18; babalar.push([a.x + (b.x - a.x) * t - dz * kv, a.z + (b.z - a.z) * t + dx * kv]); } }
@@ -257,18 +257,18 @@ export async function kur(T) {
   const O = { l: 0, y: 0, f: 0, k: 0, b: 0, kz: 0, ac: 1, gx: 0, gz: 0 }, olc = (x, z) => {
     const d = 22, y = zemin.y(x, z), f = fark(x, z), gx = (fark(x + d, z) - fark(x - d, z)) / (2 * d), gz = (fark(x, z + d) - fark(x, z - d)) / (2 * d), k = smo(0.12, 0.34, Math.hypot(gx, gz)), c = T.renk(x, z), b = kar(x, z); let r = 1, kz = 0, ac = 1;
     if (c) { const L = (c[0] + c[1] + c[2]) / 3; kz = smo(1.11, 1.21, c[0] / Math.max(0.05, c[1])); const cip = Math.max(smo(0.8, 0.855, c[2] / Math.max(0.05, c[0])), kz); ac = L / 0.34; r = 0.5 + (0.55 + 0.45 * smo(0.39, 0.29, L)) * cip * 0.95; } // çıplak taşın mavi/kırmızı oranı ottan yüksek (ciktilar/agridagi/renk.txt)
-    const l = kusak(y) * (0.6 + 0.4 * smo(2200, 4200, Math.hypot(x - KUCUK.x, z - KUCUK.z))) * (0.5 + 0.42 * smo(-4, 14, f) + 0.5 * k) * r * (T.ortu(x, z) === 60 ? 1.12 : 0.92) + 0.16 * k * r * smo(2100, 2700, y);
+    const l = kusak(y) * (0.6 + 0.4 * smo(2200, 4200, Math.hypot(x - KUCUK.x, z - KUCUK.z))) * (0.5 + 0.42 * smo(-4, 14, f) + 0.5 * k) * r * (T.ortu(x, z) === 60 ? 1.12 : 0.92) * (araziTas ? 0.78 + 0.5 * Math.min(1, araziTas(x, z)) : 1) + 0.16 * k * r * smo(2100, 2700, y);
     Object.assign(O, { y, f, k, b, kz, ac, gx, gz, l: Math.min(1, Math.max(0, l + gurultu(x / 17, z / 17) * 0.1 + gurultu(x / 6.1 + 40, z / 6.1) * 0.05)) * (1 - smo(0.28, 0.5, b)) * (0.35 + 0.65 * smo(0, 26, korumaUzak(x, z) + gurultu(x / 9, z / 9) * 9)) }); return O; };
   const oba = (x, z) => 0.3 + 1.5 * smo(-0.4, 0.42, gurultu(x / 11 + 3, z / 11) * 0.62 + gurultu(x / 29, z / 29 + 8) * 0.5); // bloklar öbek öbek
   const EG = [0, 0, 0]; const yer = (x, z, r) => { // toprak düzlemi: beş noktadan eğim ve yükseklik (çukurda ortalama, sırtta en alçağa yakın)
     const d = Math.max(0.8, r * 0.8), o = zemin.y(x, z), a = zemin.y(x + d, z), b = zemin.y(x - d, z), c = zemin.y(x, z + d), e = zemin.y(x, z - d); EG[0] = (a - b) / (2 * d); EG[1] = (c - e) / (2 * d); EG[2] = Math.min(o, (a + b + c + e) / 4); return EG; };
   const cokus = (x, z, gx, gz, y, rx, rz, ux, uz) => { let e = 0; for (let k = 0; k < 10; k++) { const a = k * TAU / 10, p = Math.cos(a) * rx, q = Math.sin(a) * rz, dx = ux * p - uz * q, dz = uz * p + ux * q; e = Math.max(e, y + gx * dx + gz * dz - zemin.y(x + dx, z + dz)); } return e; }; // kümenin altında toprağın düzlemden en çok ne kadar alçaldığı (m)
-  const RENK = ['#605950', '#57524b', '#6a6257', '#514d48', '#6f665a', '#5b554d', '#645b51'].map((h) => new THREE.Color(h)), KIZIL = ['#66554a', '#5e4c43', '#6b5d4f'].map((h) => new THREE.Color(h));
+  const RENK = ['#615953', '#575049', '#6b625b', '#524b47', '#70675f', '#5c544e', '#655c55'].map((h) => new THREE.Color(h)), KIZIL = ['#66554a', '#5e4c43', '#6b5d4f'].map((h) => new THREE.Color(h));
   const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), _z = new THREE.Vector3(), _x = new THREE.Vector3(), UST = new THREE.Vector3(0, 1, 0);
   // ort: hücrenin ölçüsü (olc sonucu); liken yükseldikçe azalır, buz kıyısında kayanın üstünde kar kalır
   const kaya = (R, tur, x, y, z, r, c, gx, gz, liken, w, m, o) => {
     const u = R(), v = R(), t = R(), kz = v < 0.03 + 0.5 * o.kz + 0.22 * smo(0.2, 0.6, gurultu(x / 190 + 7, z / 190)); _c.copy(kz ? KIZIL[Math.floor(u * KIZIL.length)] : RENK[Math.floor(u ** 1.3 * RENK.length)]).multiplyScalar((0.86 + 0.32 * t) * (1 + 0.6 * (Math.min(1.35, Math.max(0.75, o.ac)) - 1)));
-    const lk = Math.min(0.785, 0.79 * 0.82 * liken * (1 - 0.85 * smo(3150, 3900, o.y))), kr = smo(0.1, 0.5, o.b); return { tur, x, y, z, r, c, m, renk: [_c.r, _c.g, _c.b], oz: [gx, gz, Math.floor((Math.min(3.9, Math.max(-1.9, c)) + 2) * 100) + (kr > 0.05 ? 0.8 + 0.18 * Math.min(1, kr) : lk), w] }; };
+    const lk = Math.min(0.785, 0.79 * liken * (0.82 + 0.45 * smo(2900, 2250, o.y)) * (1 - 0.85 * smo(3150, 3900, o.y))), kr = smo(0.1, 0.5, o.b); return { tur, x, y, z, r, c, m, renk: [_c.r, _c.g, _c.b], oz: [gx, gz, Math.floor((Math.min(3.9, Math.max(-1.9, c)) + 2) * 100) + (kr > 0.05 ? 0.8 + 0.18 * Math.min(1, kr) : lk), w] }; };
   const tekKaya = (R, x, z, r, liken, dik, o, gomEk = 0) => { // tek blok: yarısı toprakta, eğime göre yatık
     const [gx, gz, y0] = yer(x, z, r); if (Math.hypot(gx, gz) > 1.05) return null;
     /* toprağın altındaki payı (biçimin o duruştaki gerçek dibinden) */ const gom = gomEk + (dik ? 0.34 + 0.28 * R() : 0.4 + 0.3 * R()), w = Math.floor(R() * 3), a = dik ? 0.95 : 0.45; _n.set(-gx * 0.75, 1, -gz * 0.75).normalize(); _q.setFromUnitVectors(UST, _n); _e.set((R() - 0.5) * a + (R() < 0.35 ? Math.PI : 0), R() * TAU, (R() - 0.5) * a, 'YXZ'); _q.multiply(_q2.setFromEuler(_e));
@@ -286,7 +286,7 @@ export async function kur(T) {
     },
     iri(i, j, R) {
       const A = DUZEY.iri.adim, L = [], cx = (i + 0.5) * A, cz = (j + 0.5) * A, o = olc(cx, cz), l0 = o.l, ot = l0 < 0.27; let n; if (o.b > 0.5) return BOS;
-      if (ot) n = R() < 0.02 + 0.9 * l0 * smo(-0.35, 0.55, gurultu(cx / 63 + 9, cz / 63)) ? 1 + Math.floor(R() * 2.4) : 0; else n = bol(R, l0 * 4.2 * oba(cx, cz));
+      if (ot) n = R() < 0.02 + 0.9 * l0 * smo(-0.35, 0.55, gurultu(cx / 63 + 9, cz / 63)) ? 1 + Math.floor(R() * 2.4) : 0; else n = bol(R, l0 * 5 * oba(cx, cz));
       const kx = (i + R()) * A, kz = (j + R()) * A; // otlakta kayalar küme hâlinde
       for (let q = 0; q < n; q++) {
         const x = ot ? kx + (R() - 0.5) * 5 * Math.min(1, q) : (i + R()) * A, z = ot ? kz + (R() - 0.5) * 5 * Math.min(1, q) : (j + R()) * A, r = ot ? (0.5 + 0.9 * R() ** 2) * (q ? 0.6 : 1) : 0.8 + 1.35 * R() ** 2.5, u1 = R(), u2 = R(), u3 = R(), u4 = R(); if (!uygun(x, z, r * 1.2)) continue;
@@ -297,7 +297,7 @@ export async function kur(T) {
       return L;
     },
     orta(i, j, R) {
-      const A = DUZEY.orta.adim, L = [], cx = (i + 0.5) * A, cz = (j + 0.5) * A, o = olc(cx, cz), l0 = o.l, ot = l0 < 0.27; if (o.b > 0.5) return BOS; const n = ot ? (R() < 0.02 + 0.5 * l0 ? 1 : 0) : bol(R, l0 * 8 * oba(cx, cz)), mx = (i + R()) * A, mz = (j + R()) * A; // küme ortası
+      const A = DUZEY.orta.adim, L = [], cx = (i + 0.5) * A, cz = (j + 0.5) * A, o = olc(cx, cz), l0 = o.l, ot = l0 < 0.27; if (o.b > 0.5) return BOS; const n = ot ? (R() < 0.02 + 0.5 * l0 ? 1 : 0) : bol(R, l0 * 10 * oba(cx, cz)), mx = (i + R()) * A, mz = (j + R()) * A; // küme ortası
       for (let q = 0; q < n; q++) { const k1 = q && R() < 0.65, a1 = R() * TAU, d1 = 0.5 + 1.7 * R(), x = k1 ? mx + Math.cos(a1) * d1 : (i + R()) * A, z = k1 ? mz + Math.sin(a1) * d1 : (j + R()) * A, r = ot ? 0.2 + 0.36 * R() ** 2 : 0.13 + 0.66 * R() ** 2.5, u = R(); if (!uygun(x, z, r * 1.2)) continue; const k = tekKaya(R, x, z, r, ot ? 0.5 + 0.4 * u : 0.16 + 0.45 * u * u, !ot, o); if (k) L.push(k); }
       return L;
     },
