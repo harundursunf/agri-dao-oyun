@@ -49,7 +49,15 @@ try {
   q = await S(); kontrol(q.damper > 0.6, 'damper kalktı: ' + q.damper); kontrol(q.para > para0, 'ödeme: +' + (q.para - para0) + ' ₺, kasada ' + q.kamyonYuk + ' m³'); await s.keyboard.press('KeyB'); await kare(6); await s.keyboard.press('KeyF'); await kare(8);
   // 5) dozer: bıçağı indir, it
   kontrol(await bin('dozer'), 'dozere binildi'); await kare(10); await cek('dozer'); await tut('KeyG', 'S.bicakYuk < 0', 90); await tut('KeyW', 'S.bicakToprak > 0.6', 160); q = await S(); kontrol(q.bicakYuk < 0.05, 'bıçak indi: ' + q.bicakYuk); kontrol(q.bicakToprak > 0.2, 'toprak itti: ' + q.bicakToprak); await cek('itme');
-  const R = await s.evaluate(() => { let c = 0, u = 0; const D = []; for (const ad of ['kepce', 'dozer', 'damperli_kamyon']) { const g = window.__sahne.getObjectByName(ad); let n = 0; g?.traverseVisible((o) => { if (o.isMesh) { n++; u += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } }); c += n; D.push(ad + ' ' + n); } return D.join(', ') + ' çizim; toplam ' + c + ' çizim, ' + Math.round(u / 1000) + ' bin üçgen'; });
+  const kabin = async (ad) => { await s.keyboard.press('KeyC'); await kare(3); await s.keyboard.press('KeyC'); await kare(10); await cek(ad); await s.keyboard.press('KeyC'); await kare(3); };
+  await kabin('dozer-kabin'); await s.keyboard.press('KeyF'); await kare(20); await cek('dozer-bos'); // inince kabin boş
+  // 6) yükleyici ve silindir: sür, dön, kabinden bak
+  for (const id of ['yukleyici', 'silindir']) {
+    kontrol(await bin(id), id + ' binildi'); await kare(20); await cek(id); const m0 = await s.evaluate((id) => { const m = window.__oyun.santiye.makineler[id]; return [m.x, m.z]; }, id);
+    await tut(['KeyW', 'KeyA'], 'false', 40); await cek(id + '-surus'); const yol = await s.evaluate(([id, a]) => { const m = window.__oyun.santiye.makineler[id]; return Math.hypot(m.x - a[0], m.z - a[1]); }, [id, m0]); kontrol(yol > 0.3, id + ' yürüdü: ' + yol.toFixed(1) + ' m');
+    await kabin(id + '-kabin'); await s.keyboard.press('KeyF'); await kare(10);
+  }
+  const R = await s.evaluate(() => { let c = 0, u = 0; const D = []; for (const ad of ['kepce', 'dozer', 'damperli_kamyon', 'yukleyici', 'silindir']) { const g = window.__sahne.getObjectByName(ad); let n = 0; g?.traverseVisible((o) => { if (o.isMesh) { n++; u += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } }); c += n; D.push(ad + ' ' + n); } return D.join(', ') + ' çizim; toplam ' + c + ' çizim, ' + Math.round(u / 1000) + ' bin üçgen'; });
   console.log(R);
 } catch (e) { hata++; console.log('HATA', e.message.split('\n')[0]); } finally { await tarayici?.close().catch(() => {}); sunucu.kill(); }
 console.log(hata ? `bitti, ${hata} HATA` : 'bitti, hata yok'); process.exit(hata ? 1 : 0);
