@@ -6,7 +6,7 @@
 import { KRATER, YOL_UCU, NOKTALAR } from './tendurek-yer.js';
 import { YolAgi } from './yol-agi.js';
 
-const ANAHTAR = 'agrida_tendurek_v1', ODUL = 700; // ₺; Ağrı Dağı zirve görevi 650 + 150
+const ANAHTAR = 'agrida_tendurek_v1', ODUL = 800; // ₺; Ağrı Dağı zirve görevi kadar (650 + 150 prim)
 const VARIS = 26, ISINLANMA = 200; // m: yol tarifi 22 m'de "vardın" der, durak ondan önce sayılır · çeyrek saniyede bundan uzağa gidiş ışınlanmadır
 const ARACLI = new Set(['arac', 'arazi', 'minibus', 'santiye', 'balon']); // bu kiplerde durak sayılmaz
 export const TENDUREK_DAMGA = { id: 'tendurek', ad: 'Tendürek Zirvesi', x: NOKTALAR.zirve.x, z: NOKTALAR.zirve.z, r: 45 };

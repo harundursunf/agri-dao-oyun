@@ -16,30 +16,39 @@ const cokgende = (x, z, p = GOL_SINIR) => { let ic = false; for (let i = 0, j = 
 const parcaUz = (x, z, ax, az, bx, bz) => { const ex = bx - ax, ez = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))); return Math.hypot(ax + ex * t - x, az + ez * t - z); };
 
 // Kıyı alanı: arazi ızgarasıyla hizalı ince ızgara (40 m / N; köşegen Izgara.yukseklik ile aynı, kıyı şeridi araziyle birebir düzlemdeş). s: kıyıya uzaklık, + su
-export function golAlani(y, N) {
+function* alanAdimlari(y, N) {
   const b = TENDUREK_KUTU, d = b.dx / N, x0 = -18480, z0 = 17120, nx = 15 * N + 1, nz = 10 * N + 1, n = nx * nz, t = new Float32Array(n), f = new Float32Array(n), s = new Float32Array(n).fill(KENAR), g = new Float32Array(n);
   for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) t[k] = y(x0 + i * d, z0 + j * d);
+  yield;
   // yumuşatılmış arazi: 40 m'lik üçgenlerin köşeli eş yükselti çizgisi kıyıya geçmesin
-  const r = Math.max(1, Math.round(8 / d)), A = Float32Array.from(t), B = new Float32Array(n);
-  for (let tur = 0; tur < 2; tur++) { for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let a = 0; for (let q = -r; q <= r; q++) a += A[j * nx + Math.min(nx - 1, Math.max(0, i + q))]; B[j * nx + i] = a / (2 * r + 1); } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let a = 0; for (let q = -r; q <= r; q++) a += B[Math.min(nz - 1, Math.max(0, j + q)) * nx + i]; A[j * nx + i] = a / (2 * r + 1); } }
+  const r = Math.max(1, Math.round(8 / d)), A = Float32Array.from(t), B = Float32Array.from(t);
+  for (let tur = 0; tur < 2; tur++) { for (let j = 0; j < nz; j++) for (let i = r; i < nx - r; i++) { const k = j * nx + i; let a = 0; for (let q = -r; q <= r; q++) a += A[k + q]; B[k] = a / (2 * r + 1); } for (let j = r; j < nz - r; j++) for (let i = r; i < nx - r; i++) { const k = j * nx + i; let a = 0; for (let q = -r; q <= r; q++) a += B[k + q * nx]; A[k] = a / (2 * r + 1); } }
   for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) {
-    const x = x0 + i * d, z = z0 + j * d, h = GOL_SU - 0.05 - A[k] + 0.09 * gurultu(x / 21, z / 21) + 0.05 * gurultu(x / 8.5 + 40, z / 8.5); if (h < -1.5) { f[k] = -1.5; continue; }
+    const x = x0 + i * d, z = z0 + j * d, h = GOL_SU - 0.05 - A[k] + 0.09 * gurultu(x / 21, z / 21) + 0.05 * gurultu(x / 8.5 + 40, z / 8.5); if (h <= 0) { f[k] = h; continue; }
     let en = 1e9; for (let q = 0, p = GOL_SINIR.length - 1; q < GOL_SINIR.length; p = q++) en = Math.min(en, parcaUz(x, z, ...GOL_SINIR[p], ...GOL_SINIR[q]));
     f[k] = Math.min(h, ((cokgende(x, z) ? en : -en) + 5 + 2.5 * gurultu(x / 17 + 9, z / 17)) * 0.08); // çokgenden en çok 5–7 m taşar (veri kayması kadar değil)
   }
+  yield;
   // yalnız en büyük su parçası göl olur; içindeki küçük kuru adacık suya katılır
-  const et = new Int32Array(n).fill(-1), boy = [], yigin = []; for (let k0 = 0; k0 < n; k0++) { if (et[k0] >= 0) continue; const m = boy.length, su = f[k0] > 0; boy.push({ su, c: 0 }); et[k0] = m; yigin.push(k0); while (yigin.length) { const k = yigin.pop(), i = k % nx; boy[m].c++; for (const q of [i && k - 1, i < nx - 1 && k + 1, k >= nx && k - nx, k < n - nx && k + nx]) if (q !== false && q >= 0 && et[q] < 0 && f[q] > 0 === su) { et[q] = m; yigin.push(q); } } }
+  const et = new Int32Array(n).fill(-1), boy = [], yigin = new Int32Array(n);
+  for (let k0 = 0; k0 < n; k0++) { if (et[k0] >= 0) continue; const m = boy.length, su = f[k0] > 0; let u = 0, c = 0; const bak = (q) => { if (et[q] < 0 && f[q] > 0 === su) { et[q] = m; yigin[u++] = q; } }; bak(k0); while (u) { const k = yigin[--u], i = k % nx; c++; if (i) bak(k - 1); if (i < nx - 1) bak(k + 1); if (k >= nx) bak(k - nx); if (k < n - nx) bak(k + nx); } boy.push({ su, c }); }
   const buyuk = (su) => boy.reduce((a, q, i) => (q.su === su && (a < 0 || q.c > boy[a].c) ? i : a), -1), gB = buyuk(true), kB = buyuk(false); for (let k = 0; k < n; k++) { if (f[k] > 0 && et[k] !== gB) f[k] = -0.02; else if (f[k] <= 0 && et[k] !== kB) f[k] = 0.02; }
+  yield;
   // kıyı çizgisi (sıfır eğrisi) parçaları ve ona gerçek uzaklık
   const P = [], R = Math.ceil(KENAR / d); let boyu = 0, alan = 0;
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = j * nx + i, a = f[k], b2 = f[k + 1], c = f[k + nx], e = f[k + nx + 1]; if (a > 0 && b2 > 0 && c > 0 && e > 0) { alan += d * d; continue; } if (a <= 0 && b2 <= 0 && c <= 0 && e <= 0) continue; alan += d * d / 2;
     const ucgen = (q) => { const L = []; for (let m = 0; m < 3; m++) { const [ia, ja, fa] = q[m], [ib, jb, fb] = q[(m + 1) % 3]; if (fa > 0 !== fb > 0) { const u = fa / (fa - fb); L.push(x0 + (ia + (ib - ia) * u) * d, z0 + (ja + (jb - ja) * u) * d); } } if (L.length === 4) { P.push(L); boyu += Math.hypot(L[2] - L[0], L[3] - L[1]); } };
     ucgen([[i, j, a], [i + 1, j, b2], [i, j + 1, c]]); ucgen([[i + 1, j, b2], [i, j + 1, c], [i + 1, j + 1, e]]); }
-  for (const [ax, az, bx, bz] of P) { const ci = Math.round(((ax + bx) / 2 - x0) / d), cj = Math.round(((az + bz) / 2 - z0) / d); for (let j = Math.max(0, cj - R); j <= Math.min(nz - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(nx - 1, ci + R); i++) { const k = j * nx + i; if (s[k] < 1) continue; const u = parcaUz(x0 + i * d, z0 + j * d, ax, az, bx, bz); if (u < s[k]) s[k] = u; } }
+  yield; const R2 = new Float32Array(n).fill(KENAR * KENAR); let sayac = 0;
+  for (const [ax, az, bx, bz] of P) { // karesi üzerinden, yalnız çevredeki düğümler
+    if (++sayac % 150 === 0) yield; const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1, ci = Math.round(((ax + bx) / 2 - x0) / d), cj = Math.round(((az + bz) / 2 - z0) / d), i0 = Math.max(0, ci - R), i1 = Math.min(nx - 1, ci + R);
+    for (let j = Math.max(0, cj - R), j1 = Math.min(nz - 1, cj + R); j <= j1; j++) { const pz = z0 + j * d - az; for (let i = i0, k = j * nx + i0; i <= i1; i++, k++) { const px = x0 + i * d - ax, u = Math.min(1, Math.max(0, (px * ex + pz * ez) / L2)), qx = px - ex * u, qz = pz - ez * u, q = qx * qx + qz * qz; if (q < R2[k]) R2[k] = q; } } }
+  for (let k = 0; k < n; k++) s[k] = Math.sqrt(R2[k]);
   for (let k = 0; k < n; k++) { if (f[k] <= 0) s[k] = -s[k]; const v = s[k] > 0 ? t[k] + 0.05 + (GOL_SU - t[k] - 0.05) * smo(0, 7, s[k]) : t[k] + 0.05; g[k] = Math.max(v, t[k] + 0.05); } // su kıyıda araziye iner, içeride düz
   const oku = (D, x, z) => { const fx = Math.min(nx - 1.001, Math.max(0, (x - x0) / d)), fz = Math.min(nz - 1.001, Math.max(0, (z - z0) / d)), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * nx + i; return u + v <= 1 ? D[k] + (D[k + 1] - D[k]) * u + (D[k + nx] - D[k]) * v : D[k + nx + 1] + (D[k + nx] - D[k + nx + 1]) * (1 - u) + (D[k + 1] - D[k + nx + 1]) * (1 - v); };
   return { N, d, x0, z0, nx, nz, t, s, su: g, parca: P, kiyiBoyu: boyu, alan, kiyi: (x, z) => oku(s, x, z), suY: (x, z) => oku(g, x, z) };
 }
+export function golAlani(y, N) { const a = alanAdimlari(y, N); let r; do r = a.next(); while (!r.done); return r.value; } // tek seferde (deneme betikleri)
 // ızgaradan ağ: secim(en küçük s, en büyük s) → hücre çizilsin mi; duz: iç kısımda 20 m'lik bloklar (kenarları ince hücrelerle paylaşılan köşelerle dikilir: çatlak yok)
 function agKur(G, Y, dy, secim, duz) {
   const { nx, nz, d, x0, z0, s, t } = G, no = new Int32Array(nx * nz).fill(-1), P = [], S = [], Nr = [], I = [], M = G.N / 2, bx = (nx - 1) / M, bz = (nz - 1) / M, blok = new Uint8Array(bx * bz);
@@ -172,8 +181,8 @@ function kiyiMalzemesi(U, karFoto, mobil) {
 
 export async function kur(T) {
   const { zemin, mobil, sahne } = T, y = (x, z) => zemin.y(x, z), nefes = () => new Promise((r) => setTimeout(r, 0)), grup = new THREE.Group(); grup.name = 'tendurek_gol';
-  const G = golAlani(y, mobil ? 6 : 12); await nefes();
-  const gSu = suAgi(G), gKiyi = kiyiAgi(G, mobil); await nefes();
+  const adim = alanAdimlari(y, mobil ? 6 : 12); let a = adim.next(); while (!a.done) { await nefes(); a = adim.next(); } const G = a.value; await nefes(); // kareler arasında, adım adım
+  const gSu = suAgi(G); await nefes(); const gKiyi = kiyiAgi(G, mobil); await nefes();
   const gEsya = esyaAgi(G, y, mobil, T.yolUzak), bos = new THREE.DataTexture(new Uint8Array([160, 155, 148, 255]), 1, 1); bos.needsUpdate = true; await nefes();
   let karFoto = false; try { const d = AYAR.malzeme?.('arazi', {}, THREE); karFoto = !!d?.customProgramCacheKey?.().includes('kf2'); d?.dispose(); } catch {} // kar rengi arazininkiyle aynı yoldan
   const U = { uYans: { value: 7 }, uK1: { value: new THREE.Vector2() }, uK2: { value: new THREE.Vector2() }, uK3: { value: new THREE.Vector2() }, uK4: { value: new THREE.Vector2() }, tDalga: { value: dalgaDokusu() }, tUfuk: { value: ufukTablosu(y, T.lav) }, tCakil: { value: bos }, tCakilN: { value: bos }, tOt: { value: bos }, uFoto: { value: 0 } };
