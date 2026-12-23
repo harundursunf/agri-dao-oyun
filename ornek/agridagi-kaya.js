@@ -184,8 +184,9 @@ function kayaMalzemesi({ mobil, bicimli, U }) {
       vec3 kEgik(sampler2D t, vec3 p, float o) { vec3 e = vec3(0.0); vec2 a = textureGrad(t, vec2(p[kMa.y], p[kMa.z]) * o, vec2(kDx[kMa.y], kDx[kMa.z]) * o, vec2(kDy[kMa.y], kDy[kMa.z]) * o).xy * 2.0 - 1.0, b = textureGrad(t, vec2(p[kMe.y], p[kMe.z]) * o, vec2(kDx[kMe.y], kDx[kMe.z]) * o, vec2(kDy[kMe.y], kDy[kMe.z]) * o).xy * 2.0 - 1.0;
         e[kMa.y] += a.x * kAg.x; e[kMa.z] += a.y * kAg.x; e[kMe.y] += b.x * kAg.y; e[kMe.z] += b.y * kAg.y; return e; }`)
       .replace('// Dinamik hava:', `vec3 kN = normalize(vDkN), kP = vKy + vec3(7.3, 3.1, 5.7) * fract(vKoz.w) * 9.0; kSec(kN, kP);
-        float kZ = fract(vKoz.z), kYer = floor(vKoz.z) / 100.0 - 2.0, kLik = kZ < 0.795 ? kZ / 0.79 : 0.0, kKarE = max(vKmk, (kZ - 0.8) / 0.18), kH = vKy.y + kYer - dot(vKoz.xy, vKy.xz); // toprağa yükseklik
+        float kZ = fract(vKoz.z), kYer = floor(vKoz.z) / 100.0 - 2.0, kLik = kZ < 0.795 ? kZ / 0.79 : 0.0, kKarE = max(0.0, (kZ - 0.8) / 0.18), kH = vKy.y + kYer - dot(vKoz.xy, vKy.xz); // toprağa yükseklik
         vec4 kKab = kOku(tKabar, kP, 0.85); float kG1 = dkN(kP.xz * 1.7 + kP.y * 1.3), kG2 = dkN(kP.xz * 5.1 - kP.y * 4.3);
+        if (vKmk > 0.02) kKarE = max(kKarE, smoothstep(0.40, 0.60, vKmk + ((kG1 - 0.5) * 0.9 + (kG2 - 0.5) * 0.5 + (kKab.a - 0.5) * 0.3) * 3.4 * vKmk * (1.0 - vKmk))); // kar sınırında yarı saydam örtü değil, kenarı belli yama
         vec3 kF = mix(vec3(1.0), kOku(tKayaR, kP, 0.42).rgb / vec3(0.0435, 0.0345, 0.0257), uKayaVar); kF = mix(vec3(dot(kF, vec3(0.3, 0.59, 0.11))), kF, 0.25);
         diffuseColor.rgb *= clamp(kF * kF * 0.45 + kF * 0.55, 0.3, 1.75) * (0.84 + 0.32 * kG1) * vKton * (1.0 - ${mobil ? '0.35' : '0.55'} * kKab.b);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.180, 0.150, 0.118), 0.22 * smoothstep(0.45, 0.95, kN.y) * (0.5 + 0.8 * kG2) * smoothstep(0.4, 0.8, vKton)); // üst yüzde toz
@@ -195,14 +196,14 @@ function kayaMalzemesi({ mobil, bicimli, U }) {
         diffuseColor.rgb = mix(diffuseColor.rgb, kLr * (0.7 + 0.6 * kG2), kLm * 0.72);
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.080, 0.068, 0.056), vec3(0.150, 0.122, 0.090), smoothstep(0.3, 0.6, kLik)), 0.7 * smoothstep(0.75, 0.0, kH / vKb - 0.7 * kG2)); // dipte toprak
         diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(-0.2, 1.8, kH / vKb));
-        float kKar = kN.y + (kG2 - 0.5) * 0.28 - kKab.b * 0.25 + (kF.r - 1.0) * 0.12 + (vKton - 1.0) * 0.6 + 1.0 * smoothstep(1.0, 0.1, kH / vKb - 0.9 * kG1); // dipte savrulmuş kar
+        float kKar = kN.y + (kG2 - 0.5) * 0.28 - kKab.b * 0.25 + (kF.r - 1.0) * 0.12 + (vKton - 1.0) * 0.6 + 0.95 * smoothstep(0.62, 0.30, kH / vKb * 1.5 - 0.9 * kG1 - 0.6 * (kG2 - 0.5) - 0.7 * (kKab.a - 0.5)); // dipte savrulmuş kar: alçak, kenarı girintili
         // Dinamik hava:`)
       .replace('if (uHavaKar > 0.005) {', 'if (max(uHavaKar, kKarE) > 0.005) {').replace('uHavaKar + (kN2 - 0.5) * 0.32', 'max(uHavaKar, kKarE) + (kN2 - 0.5) * 0.32') // yağan kar 0 iken de: buzulun kıyısındaki kayada kalan kar ve mevsim karı
       .replace('vDkN.y + (kN2 - 0.5) * 0.22', 'kKar + (kN2 - 0.5) * 0.12')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 kE = kEgik(tKabar, kP, 0.85) * ${mobil ? '0.4' : '0.85'}${mobil ? '' : ' + kEgik(tKayaN, kP, 0.42) * 1.15 * uKayaVar'}; kE -= kN * dot(kE, kN); normal = normalize((viewMatrix * vec4(kN + kE * (1.0 - 0.85 * dkKarM), 0.0)).xyz); }`);
   };
-  m.customProgramCacheKey = () => anahtar() + 'agridagi-kaya-3' + (mobil ? 'm' : '') + (bicimli ? 'b' : ''); return m;
+  m.customProgramCacheKey = () => anahtar() + 'agridagi-kaya-4' + (mobil ? 'm' : '') + (bicimli ? 'b' : ''); return m;
 }
 
 // temas gölgesi: kayanın dibinde toprağa yatık koyu leke (kaya havada durmuyor hissi; telefonda gölge haritası yok)
