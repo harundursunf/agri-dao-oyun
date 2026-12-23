@@ -45,7 +45,7 @@ const fotoYukle = (mobil) => (fotoIstek ??= Promise.all([doku('toprak_yol_renk')
 const OLCEK = { tas1: [3.3, 0], tas2: [23.7, 0.64], kaya1: [6.1, 0.3], kaya2: [43, 1.07], kaya3: [236, 0.31] }, OAD = Object.keys(OLCEK);
 export const DAG_U = { tDagY: { value: null }, uDagO: { value: new THREE.Vector2() }, uDagOfs: { value: OAD.map(() => new THREE.Vector2()) }, uDagGir: { value: 1 }, uDagOtA: { value: new THREE.Vector3() }, uDagOtB: { value: new THREE.Vector3() }, uDagYes: { value: 0 } };
 // ot rengi (yansıma, doğrusal) mevsime göre, TARLA_U sırası: zeytin tonu, kuru ton, göl konisinin yeşil çayırının payı
-const OT = [[[0.080, 0.088, 0.055], [0.107, 0.098, 0.074], 0.95], [[0.099, 0.094, 0.062], [0.124, 0.105, 0.073], 0.70], [[0.112, 0.098, 0.067], [0.130, 0.105, 0.074], 0.30], [[0.108, 0.090, 0.068], [0.122, 0.098, 0.076], 0.10]];
+const OT = [[[0.080, 0.088, 0.055], [0.107, 0.098, 0.074], 0.95], [[0.099, 0.094, 0.062], [0.124, 0.105, 0.073], 0.55], [[0.112, 0.098, 0.067], [0.130, 0.105, 0.074], 0.30], [[0.108, 0.090, 0.068], [0.122, 0.098, 0.076], 0.10]];
 // kameraya yakın yerel başlangıç: döşeme koordinatı küçük sayılarla hesaplansın (23 km ötede float 2 mm'ye yuvarlanıyor, doku basamaklanıyordu)
 function yerelBaslangic(x, z) {
   const ox = Math.round((x - MERKEZ.x) / 40) * 40, oz = Math.round((z - MERKEZ.z) / 40) * 40; if (ox === DAG_U.uDagO.value.x && oz === DAG_U.uDagO.value.y) return; DAG_U.uDagO.value.set(ox, oz);
@@ -90,7 +90,7 @@ export function dagYuzeyi(m, { mobil = false, merkez = MERKEZ, normalDoku = true
           // kuru ot, toprak ve kül, göl konisinin yeşil çayırı (uydu: kuzey ve kuzeydoğu yamaç)
           float yuk = smoothstep(3050.0, 3420.0, vDk.y + nB * 420.0 * y3);
           float ot = smoothstep(0.34, 0.64, 0.56 + nB * 0.55 * y3 + nO * 0.70 * y2 + (0.5 - ton) * 0.45 - yuk * 0.22 + (nI - 0.5) * 0.16 * y1) * (1.0 - smoothstep(0.12, 0.26, dik));
-          vec3 toprakR = mix(vec3(0.135, 0.107, 0.080), vec3(0.144, 0.119, 0.094), yuk), otR = mix(uDagOtA, uDagOtB, smoothstep(-0.12, 0.14, nB * y3 + (ton - 0.5) * 0.5)) * (0.92 + 0.16 * nI);
+          vec3 toprakR = mix(vec3(0.131, 0.108, 0.077), vec3(0.142, 0.119, 0.091), yuk), otR = mix(uDagOtA, uDagOtB, smoothstep(-0.12, 0.14, nB * y3 + (ton - 0.5) * 0.5)) * (0.92 + 0.16 * nI);
           vec2 yq = (vDk.xz - vec2(-17300.0, 15700.0)) / vec2(1500.0, 1700.0); float yes = uDagYes * exp(-1.6 * dot(yq, yq)) * smoothstep(-0.10, 0.12, nB + (0.5 - ton) * 0.5);
           otR = mix(otR, vec3(0.0685, 0.0823, 0.0513), yes);
           vec3 zemin = mix(toprakR, otR, ot * 0.88);

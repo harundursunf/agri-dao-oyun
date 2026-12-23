@@ -1,8 +1,8 @@
-// Yakın arazi: krater kutusunun içi de bu ağla çizilir (krater parçası verilmezse). Birlikte bakmak için --parca=krater,arazi
-export const PARCA = ['arazi'];
+// Yakın arazi: krater kutusunun içi de bu ağla çizilir (krater parçası verilmezse). Birlikte bakmak için --parca=krater,arazi,kaya
+export const PARCA = ['krater', 'arazi'];
 export const KARELER = [
-  ['otlu yamaç, göz hizası', -20900, 1.7, 17200, -20860, 0.2, 17185, 60],
-  ['göl konisinin yeşil yamacı', -16700, 40, 14700, -18000, 0, 17000, 55],
-  ['kuşbakışı, güneybatı akıntıları', -21500, 1800, 23500, -25200, 0, 19600, 55],
-  ['karda genç lav', -26000, 2.5, 20300, -25940, 0, 20275, 60, 'kar'],
+  ['krater kutusunun kenarı', -21450, 90, 17250, -22500, 0, 18200, 60],
+  ['genç lav, gece', -24600, 1.7, 21200, -24560, 0.2, 21170, 60, 'gece'],
+  ['otlu yamaç, ıslak', -19300, 1.8, 16700, -19260, 0.2, 16670, 60, 'ıslak'],
+  ['bölge kenarı', -17600, 350, 15200, -15400, 0, 13600, 60],
 ];

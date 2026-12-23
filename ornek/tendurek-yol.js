@@ -6,7 +6,7 @@ import { HAVA_U, KAR_FOTO, KAR_RENK_GLSL } from './stiller/ortak.js';
 import { doku } from './varlik.js';
 import { gurultu, smo } from './tendurek-yer.js';
 
-const _r = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }, OT = _r('#a8977a'), LAV = _r('#8f857a'), KUL = _r('#a39884'); // basılmış toprak: otlukta, lavda, krater dibinde
+const _r = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }, OT = _r('#766c5f'), LAV = _r('#686159'), KUL = _r('#7b736a'); // basılmış toprak: otlukta, lavda, krater dibinde
 function malzemeKur() {
   const bos = new THREE.DataTexture(new Uint8Array([150, 145, 138, 255]), 1, 1); bos.colorSpace = THREE.SRGBColorSpace; bos.needsUpdate = true;
   const U = { tCakil: { value: bos }, uKar: HAVA_U.kar, uIslak: HAVA_U.islaklik, tKarFoto: KAR_FOTO.renk, uKarFotoVar: KAR_FOTO.var }, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, transparent: true, depthWrite: false });
@@ -28,12 +28,12 @@ function malzemeKur() {
       float orta = 1.0 - smoothstep(0.1, 0.62, k), tas = smoothstep(0.72, 0.9, n2) * (1.0 - orta) * yakin;
       diffuseColor.rgb *= mix(1.0, clamp(0.45 + cl * 1.25, 0.5, 1.6), 0.85) * (0.86 + 0.2 * orta) * (0.92 + 0.16 * n0) * (1.0 - 0.3 * tas);
       diffuseColor.rgb *= 1.0 - 0.38 * uIslak * (1.0 - uKar);
-      vec3 ezik = kisKarRengi(vXz) * mix(vec3(0.7, 0.74, 0.8), vec3(0.56, 0.58, 0.61), orta * (0.5 + 0.5 * n1)); // karda: çiğnenmiş, gölgeli iz
-      diffuseColor.rgb = mix(diffuseColor.rgb, ezik, uKar * 0.9); al *= mix(1.0, 0.8, uKar);
-      diffuseColor.a *= al; if (diffuseColor.a < 0.012) discard;`)
+      vec3 ezik = kisKarRengi(vXz) * mix(vec3(0.86, 0.89, 0.93), vec3(0.68, 0.71, 0.76), orta * (0.35 + 0.65 * n1)) * (0.94 + 0.12 * n2); // karda: çiğnenmiş, gölgeli iz
+      diffuseColor.rgb = mix(diffuseColor.rgb, ezik, uKar * 0.9); al *= mix(1.0, 0.85, uKar);
+      diffuseColor.a *= al * mix(1.0, 0.72, smoothstep(0.08, 0.5, px)); if (diffuseColor.a < 0.012) discard;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.62, uIslak * (1.0 - uKar) * 0.7);');
   };
-  m.customProgramCacheKey = () => 'tendurek-patika-1'; return { m, bos };
+  m.customProgramCacheKey = () => 'tendurek-patika-2'; return { m, bos };
 }
 
 // köşe dizisinden pürüzsüz, eşit aralıklı hat (Catmull–Rom): [x, z, tx, tz, boy]

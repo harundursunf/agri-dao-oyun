@@ -30,11 +30,11 @@ async function pufDokusu(S) {
     await nefes(); const o = p * 37.4 + 11.3;
     for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
       const u = ((i + 0.5) / S) * 2 - 1, v = ((j + 0.5) / S) * 2 - 1, r = Math.hypot(u, v), k = j * S + i, w = gurultu(u * 1.7 + o, v * 1.7 - o) * 0.35, f = r < 1 ? fbm(u * 1.9 + o + w, v * 1.9 + o * 0.7 - w) : 0;
-      A[k] = smo(0.02, 0.95, 1.02 - Math.pow(r, 1.5) + f * 0.95) * (1 - smo(0.72, 0.98, r)); B[k] = Math.min(1, Math.max(0, 0.5 + f * 0.8)); H[k] = Math.sqrt(Math.max(0, 1 - r * r)) * 0.75 + f * 0.55;
+      A[k] = smo(0.02, 0.95, 1.02 - Math.pow(r, 1.5) + f * 0.95) * (1 - smo(0.72, 0.98, r)); B[k] = Math.min(1, Math.max(0, 0.5 + f * 0.8)); H[k] = Math.sqrt(Math.max(0, 1 - r * r)) * 0.75 + (r < 1 ? gurultu(u * 1.9 + o + w, v * 1.9 + o * 0.7 - w) * 0.34 + gurultu(u * 4 + o, v * 4 - o) * 0.13 : 0);
     }
-    const X = (p & 1) * S, Z = (p >> 1) * S, h = (i, j) => H[Math.min(S - 1, Math.max(0, j)) * S + Math.min(S - 1, Math.max(0, i))];
+    const X = (p & 1) * S, Z = (p >> 1) * S, e = Math.round(S / 24), h = (i, j) => H[Math.min(S - 1, Math.max(0, j)) * S + Math.min(S - 1, Math.max(0, i))];
     for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-      const k = j * S + i, q = ((Z + j) * W + X + i) * 4, gx = (h(i - 2, j) - h(i + 2, j)) * S / 8, gy = (h(i, j - 2) - h(i, j + 2)) * S / 8, L = Math.hypot(gx, gy, 1);
+      const k = j * S + i, q = ((Z + j) * W + X + i) * 4, gx = (h(i - e, j) - h(i + e, j)) * S / (4 * e), gy = (h(i, j - e) - h(i, j + e)) * S / (4 * e), L = Math.hypot(gx, gy, 1);
       D[q] = 127.5 + (gx / L) * 127; D[q + 1] = 127.5 + (gy / L) * 127; D[q + 2] = B[k] * 255; D[q + 3] = A[k] * 255;
     }
   }
@@ -43,13 +43,15 @@ async function pufDokusu(S) {
 
 // ---------- buhar (tek çizim) ----------
 async function buharKur(L, M, mobil) {
-  const K = mobil ? 20 : 46, n = L.length * K, g = new THREE.InstancedBufferGeometry(), a = new Float32Array(n * 4), b = new Float32Array(n * 4), c = new Float32Array(n * 4), r = rastgele(5151);
+  const K = mobil ? 20 : 46, KY = mobil ? 9 : 16, G = L.slice(0, mobil ? 2 : 3), n = L.length * K + G.length * KY, // G: en güçlü bacalar; ayrıca krater ağzını aşan soluk, yüksek duman
+    g = new THREE.InstancedBufferGeometry(), a = new Float32Array(n * 4), b = new Float32Array(n * 4), c = new Float32Array(n * 4), r = rastgele(5151);
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   let q = 0; for (let k = 0; k < K; k++) for (const B of L) { // aynı bacanın parçacıkları yaşça eşit dağılır (sütun kesik görünmez)
     a.set([B.x - M.x, B.y - M.y, B.z - M.z, B.guc], q * 4); b.set([B.r, B.gx, B.gz, B.t], q * 4); c.set([(k + r() * 0.7) / K, r(), r(), Math.floor(r() * 4)], q * 4); q++;
   }
+  for (let k = 0; k < KY; k++) for (const B of G) { a.set([B.x - M.x, B.y - M.y, B.z - M.z, B.guc], q * 4); b.set([B.r, B.gx, B.gz, B.t + 0.37], q * 4); c.set([(k + r() * 0.7) / KY, r(), r(), 4 + Math.floor(r() * 4)], q * 4); q++; }
   g.setAttribute('aYer', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('aEk', new THREE.InstancedBufferAttribute(b, 4)); g.setAttribute('aTohum', new THREE.InstancedBufferAttribute(c, 4)); g.instanceCount = n;
-  const R = Math.max(...L.map((B) => Math.hypot(B.x - M.x, B.y - M.y, B.z - M.z))); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 20, 0), R + 75);
+  const R = Math.max(...L.map((B) => Math.hypot(B.x - M.x, B.y - M.y, B.z - M.z))); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 190, 0), R + 340);
   const doku = await pufDokusu(mobil ? 64 : 128), U = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), tPuf: { value: doku }, uZaman: { value: 40 }, uSoguk: { value: 0 }, uRuzgar: { value: new THREE.Vector3(0.94, 0.34, 0.5) }, uGunes: { value: new THREE.Vector3(0.3, 0.8, 0.5) }, uIsik: { value: new THREE.Color(1, 1, 1) }, uOrtam: { value: new THREE.Color(0.6, 0.66, 0.72) }, uGorun: { value: 1 } };
   const m = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, toneMapped: false, fog: true, // renk ekran uzayında (kar-tozu.js gibi): ton eşleme yok
     vertexShader: `
@@ -58,14 +60,14 @@ uniform float uZaman, uSoguk, uGorun; uniform vec3 uRuzgar;
 varying vec4 vA; varying vec4 vB; varying vec2 vC;
 #include <fog_pars_vertex>
 void main() {
-  float omur = mix(8.5, 13.0, aTohum.y) * (0.75 + 0.35 * aYer.w), dv = uZaman / omur + aTohum.x + aEk.w, t = fract(dv), cev = floor(dv);
+  float yks = step(3.5, aTohum.w), omur = mix(14.0 * (0.75 + 0.35 * aYer.w), 75.0, yks), dv = uZaman / omur + aTohum.x + aEk.w, t = fract(dv), cev = floor(dv);
   vec2 h = fract(sin(vec2(cev * 12.9898 + aTohum.y * 78.233, cev * 39.346 + aTohum.z * 11.135)) * vec2(43758.5453, 24634.6345)); // her turda başka yol
   float dogum = uZaman - t * omur, s = aEk.w * 1.9; // aynı anda çıkan buhar aynı esintiyi alır: sütun dalga dalga kıvrılır
-  float boy = (9.0 + 17.0 * aYer.w) * (0.85 + 0.35 * h.x) * (1.0 + 0.75 * uSoguk);
+  float boy = mix((11.0 + 25.0 * aYer.w) * (1.0 + 0.75 * uSoguk), 330.0 * (1.0 + 0.3 * uSoguk), yks) * (0.85 + 0.35 * h.x); // ömür bacanın bütün parçacıklarında aynı: sütun kümelenmez
   float yuk = boy * pow(t, 1.25) * (1.55 - 0.55 * t) * (1.05 - 0.35 * uRuzgar.z); // dipte sık, yukarıda seyrek
   float esinti = sin(dogum * 0.62 + s) * 0.55 + sin(dogum * 1.37 + s * 2.3) * 0.3;
   float surukle = boy * (0.12 + 0.85 * uRuzgar.z) * pow(t, 1.7) * (1.0 + 0.3 * esinti), yan = boy * 0.13 * pow(t, 1.2) * (sin(dogum * 0.83 + s * 3.1) + 0.5 * sin(dogum * 1.9 + s));
-  float cap = aEk.x * 0.30 + boy * 0.165 * pow(t, 0.8) * (0.75 + 0.5 * h.y); // yarıçap (m): yükseldikçe genişler
+  float cap = aEk.x * 0.30 + boy * mix(0.155, 0.12, yks) * pow(t, 0.8) * (0.75 + 0.5 * h.y); // yarıçap (m): yükseldikçe genişler
   vec2 yon = uRuzgar.xy; float ac = 6.2831 * h.y;
   vec3 p = aYer.xyz + vec3(yon.x * surukle - yon.y * yan, yuk + aEk.x * 0.05, yon.y * surukle + yon.x * yan) + vec3(cos(ac), 0.35 * sin(ac * 3.0), sin(ac)) * cap * 0.55 * h.x;
   vec4 mv = modelViewMatrix * vec4(p, 1.0); float uz = -mv.z;
@@ -76,8 +78,9 @@ void main() {
   float yer = w.y - aYer.y - aEk.y * (w.x - aYer.x) - aEk.z * (w.z - aYer.z); // bacanın eğik yer düzleminden yükseklik
   float al = smoothstep(0.0, 0.035, t) * pow(1.0 - t, 1.5) * (1.0 + 0.35 * (1.0 - smoothstep(0.05, 0.3, t))) * (0.65 + 0.35 * aYer.w) * (1.0 + 0.55 * uSoguk);
   al *= ${mobil ? '0.5' : '0.34'} * (1.0 + 1.1 * smoothstep(350.0, 1500.0, uz)) * uGorun; // uzakta ince duman seçilsin
+  al *= mix(1.0, 0.42 * smoothstep(0.03, 0.2, t) * smoothstep(60.0, 260.0, uz), yks);
   al *= smoothstep(1.2, 6.0, uz) * (1.0 - smoothstep(${mobil ? '0.55, 1.5' : '0.9, 2.6'}, cap / max(uz, 0.1))); // dibindeki ekranı kaplamaz (üst üste çizim sınırı)
-  vA = vec4(position.xy, al, yer / (0.12 + cap * 0.55)); vB = vec4(cos(don), sin(don), aTohum.w, t); vC = vec2(h.x, uZaman * 0.05 * (h.y - 0.5));
+  vA = vec4(position.xy, al, yer / (0.12 + cap * 0.55)); vB = vec4(cos(don), sin(don), aTohum.w - 4.0 * yks, t); vC = vec2(h.x, uZaman * 0.05 * (h.y - 0.5));
   gl_Position = al < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
   #ifdef USE_FOG
     vFogDepth = uz;
@@ -127,22 +130,22 @@ function agizMalzemesi(yer, mobil) {
   vec2 bq = vBh.xy; float bs = vBh.z * 7.3, bl = length(bq), b1 = bhN(bq * 0.9 + bs), b2 = bhN(bq * 2.7 + bs * 1.7), b3 = bhN(vBhD.xz * 7.0), b4 = bhN(vBhD.xz * 23.0);
   float bd = bl + (b1 - 0.5) * 2.0 + (b2 - 0.5) * 0.8, bIs = 1.0 - smoothstep(2.2, 3.7, bd);
   vec3 bc = mix(vec3(0.150, 0.122, 0.098), vec3(0.042, 0.037, 0.033), bIs) * (0.62 + 0.45 * b3 + 0.35 * b4);
-  float bKb = smoothstep(0.50, 0.66, b2 * 0.45 + b1 * 0.2 + b3 * 0.35) * smoothstep(1.5, 2.3, bd) * (1.0 - smoothstep(3.0, 4.5, bd)); // kabuk lekeleri
-  bc = mix(bc, bhKabuk(bhN(bq * 1.6 + bs + 9.0)) * (0.7 + 0.5 * b4), bKb * 0.88);
-  float bCt = 1.0 - abs(bhN(bq * 0.8 + bs + 31.0) * 2.0 - 1.0), bC = smoothstep(0.90, 0.985, bCt) * (1.0 - smoothstep(3.0, 5.2, bd)); bc *= 1.0 - 0.85 * bC; // çatlaklar
+  float bKb = smoothstep(0.46, 0.76, b2 * 0.45 + b1 * 0.2 + b3 * 0.35) * smoothstep(1.5, 2.3, bd) * (1.0 - smoothstep(3.0, 4.5, bd)); // kabuk lekeleri
+  bc = mix(bc, bhKabuk(bhN(bq * 1.6 + bs + 9.0)) * (0.7 + 0.5 * b4), bKb * 0.8);
+  float bCt = 1.0 - abs(bhN(bq * 1.5 + bs + 31.0) * 2.0 - 1.0), bC = smoothstep(0.93 + 0.05 * b3, 1.0, bCt) * (1.0 - smoothstep(3.0, 5.2, bd)); bc *= 1.0 - 0.85 * bC; // çatlaklar
   float bA = mix((1.0 - smoothstep(2.9, 4.7, bd)) * 0.96, 1.0 - smoothstep(4.7, 5.5, bd), uBhKar) * (1.0 - smoothstep(6.0, 6.9, bl)); // kışın kar erimiş çıplak halka daha geniş
   bc *= 1.0 - 0.35 * uBhKar * smoothstep(3.6, 5.0, bd); // erime kıyısı ıslak
   diffuseColor = vec4(bc, bA);` : `#include <color_fragment>
   vec3 bYn = normalize(cross(dFdx(vBhD), dFdy(vBhD))); vec2 bP = abs(bYn.y) > 0.62 ? vBhD.xz : vec2(abs(bYn.x) > abs(bYn.z) ? vBhD.z : vBhD.x, vBhD.y); // yüzün baktığı yöne göre izdüşüm (dik yüzde desen uzamaz)
   float b3 = bhN(bP * 5.0 + vBh.z) * 0.6 + bhN(bP * 11.0 + 3.1) * 0.4, b4 = bhN(bP * 27.0), bIs = vBh.x * (1.0 - vBh.y);
   diffuseColor.rgb *= 0.55 + 0.5 * b3 + 0.4 * b4;
-  diffuseColor.rgb = mix(diffuseColor.rgb, bhKabuk(bhN(bP * 1.9 + vBh.z * 3.0)) * (0.6 + 0.5 * b4), smoothstep(0.80 - 0.5 * vBh.y, 1.02 - 0.5 * vBh.y, b3 * 0.7 + b4 * 0.2 + 0.08) * 0.85) // kabuk ağza yaklaştıkça örter;
+  diffuseColor.rgb = mix(diffuseColor.rgb, bhKabuk(bhN(bP * 1.9 + vBh.z * 3.0)) * (0.6 + 0.5 * b4), smoothstep(0.80 - 0.5 * vBh.y, 1.02 - 0.5 * vBh.y, b3 * 0.7 + b4 * 0.2 + 0.08) * 0.85); // kabuk ağza yaklaştıkça örter
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.547, 0.542), uBhKar * (1.0 - smoothstep(0.12, 0.45, vBh.x)) * smoothstep(0.3, 0.6, abs(bYn.y) + (b3 - 0.5) * 0.25)); // yalnız uzaktaki soğuk taş kar tutar
   diffuseColor.rgb *= 1.0 - vBh.w;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n  roughnessFactor = mix(0.94, ${yer ? '0.46' : '0.58'}, max(bIs${yer ? ' * (1.0 - bKb)' : ' * (1.0 - vBh.w)'}, uBhIslak * 0.7));`)
       .replace('#include <normal_fragment_maps>', mobil ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>\n  normal = bhTumsek(-vViewPosition, normal, (b3 * 0.035 + b4 * 0.012${yer ? ' + bKb * 0.02 - bC * 0.02' : ''}) * (1.0 - smoothstep(12.0, 45.0, length(vViewPosition))));`);
   };
-  m.customProgramCacheKey = () => 'tendurek-baca-' + (yer ? 'yer' : 'kaya') + (mobil ? '-m' : '') + '-3'; return m;
+  m.customProgramCacheKey = () => 'tendurek-baca-' + (yer ? 'yer' : 'kaya') + (mobil ? '-m' : '') + '-4'; return m;
 }
 
 function agizGeo(L, M, T, mobil) {
