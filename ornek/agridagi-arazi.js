@@ -248,7 +248,7 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
           diffuseColor.rgb = mix(diffuseColor.rgb, renk, agM); agLav = lavM * (1.0 - w);
           agEg = (eg * 0.8 / sqrt(1.0 + dot(eg, eg) * 2.2) * mix(0.55, 1.0, smoothstep(3.0, 25.0, uz)) + tE) * agM * (1.0 - 0.7 * w); dkTumsekK *= 1.0 - agM;
           // taze karın üstünde kalanlar: blok tepeleri, tek tek taş, rüzgârın süpürdüğü sırt
-          float cT = tM * mix(0.30 * smoothstep(-0.30, 0.25, nO + nI * 0.5), 0.97 * smoothstep(-0.055, 0.005, nO + nI * 0.5), 1.0 - smoothstep(0.08, 0.7, agPx)), cS = max(lavM * mix(0.24, smoothstep(0.95, 1.45, d2.y * 0.7 + 0.3 + nO * 0.5) * 0.7, y2), 0.34 * smoothstep(0.34, 0.70, tas * 0.6 + nB * 0.7 * y3 + nO * 0.5 * y2));
+          float sW = 0.004 + 0.05 * length(eO + eI * 0.5), cT = tM * mix(0.30 * smoothstep(-0.30, 0.25, nO + nI * 0.5), 0.97 * smoothstep(-0.025 - sW, -0.025 + sW, nO + nI * 0.5), 1.0 - smoothstep(0.08, 0.7, agPx)), cS = max(lavM * mix(0.24, smoothstep(0.95, 1.45, d2.y * 0.7 + 0.3 + nO * 0.5) * 0.7, y2), 0.34 * smoothstep(0.34, 0.70, tas * 0.6 + nB * 0.7 * y3 + nO * 0.5 * y2));
           agSup = agM * (1.0 - agBuz) * cS; agCikan = agM * (1.0 - agBuz) * max(0.0, cT - cS) / (1.0 - cS); agTz = tM - 0.75 * yogY; // agSup: rüzgârın aldığı pay (kar miktarından düşer) · agCikan: karın üstünde kalan taş · agTz: taşın yüksekliği
         }
         // Dinamik hava:`)
@@ -259,9 +259,10 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
             float yagan = smoothstep(uS - 160.0, uS + 160.0, vDk.y) * (1.0 - mix(kayY, kayU, uzK)), kar = max(yagan, mevsimKar(vDk, agN0, agK.a)) * (1.0 - agSup);
             // miktar (kar) örtü ORANIDIR: yakında net kenarlı yama olur (çukur önce, taş ve tümsek en son karlanır), seçilemeyen ayrıntı yumuşaklığa döner; ortalama her uzaklıkta aynı kalır
             if (kar > 0.004) {
-              float ps = sqrt(length(agDx) * length(agDy)), fO = 1.0 - smoothstep(0.6, 2.2, ps), fI = 1.0 - smoothstep(0.08, 0.5, ps), z = (gB.r * 1.40 + gO.r * 2.80) * fO + (gI.r * 1.80 + agTz) * fI;
-              vec2 gz = (${O('gB').geri('gB.gb')} * 1.40 + ${O('gO').geri('gO.gb')} * 2.80) * fO + ${O('gI').geri('gI.gb')} * 1.80 * fI; // z'nin eğimi (1/m)
-              float L = length(gz), kes = 0.5 * (abs(dot(gz, agDx)) + abs(dot(gz, agDy))) + 0.03 * L + 0.006, sg = sqrt(max(0.0, 1.0 - 0.6215 * fO * fO - 0.3785 * fI * fI) + kes * kes), zk = log(kar / (1.001 - kar)) / 1.7 - z; // kenar ~8 cm
+              float ps = sqrt(length(agDx) * length(agDy)), fO = 1.0 - smoothstep(0.6, 2.2, ps), fI = 1.0 - smoothstep(0.08, 0.5, ps), fF = 1.0 - smoothstep(0.02, 0.12, ps); vec4 gF = vec4(0.0); if (fF > 0.0 && kar < 0.995) gF = ${oku('tAgG', 'ott')}; // 5–50 cm'lik girinti
+              float z = (gB.r * 1.40 + gO.r * 2.62) * fO + (gI.r * 1.80 + agTz) * fI + gF.r * 1.06 * fF;
+              vec2 gz = (${O('gB').geri('gB.gb')} * 1.40 + ${O('gO').geri('gO.gb')} * 2.62) * fO + ${O('gI').geri('gI.gb')} * 1.80 * fI + ${O('ott').geri('gF.gb')} * 1.06 * fF; // z'nin eğimi (1/m)
+              float L = length(gz), kes = 0.5 * (abs(dot(gz, agDx)) + abs(dot(gz, agDy))) + 0.018 * L + 0.006, sg = sqrt(max(0.0, 1.0 - 0.5515 * fO * fO - 0.3785 * fI * fI - 0.07 * fF * fF) + kes * kes), zk = log(kar / (1.001 - kar)) / 1.7 - z; // kenar ~5–8 cm
               kar = 1.0 / (1.0 + exp(clamp(-1.7 * zk / sg, -30.0, 30.0)));
               float nem = 1.0 / (1.0 + exp(clamp(-1.7 * (zk + 0.16 * L) / (sg + 0.06 * L), -30.0, 30.0))); diffuseColor.rgb *= 1.0 - 0.30 * max(0.0, nem - kar) * fI * agM; // eriyen karın kenarı ıslak
               vec2 du = -gz * kar * (1.0 - kar) * 1.7 / sg * 0.035; agEg += du / (1.0 + length(du)) * agM * (1.0 - agCikan) * (1.0 - smoothstep(0.03, 0.18, ps)); // karın 3–4 cm'lik kalınlığı
@@ -281,7 +282,7 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
           normal = normalize((viewMatrix * vec4(normalize(dkNw + vec3(e.x, 0.0, e.y) * max(dkNw.y, 0.3)), 0.0)).xyz); }`);
     s.fragmentShader = F;
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'agri10' + (mobil ? 'm' : '') + (agNormal ? 'n' : '') + (kenar ? 'k' : '') + (kar ? 'b' : ''); };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'agri11' + (mobil ? 'm' : '') + (agNormal ? 'n' : '') + (kenar ? 'k' : '') + (kar ? 'b' : ''); };
   return m;
 }
 
