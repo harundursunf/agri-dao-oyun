@@ -147,13 +147,13 @@ function agizMalzemesi(yer, mobil) {
   m.customProgramCacheKey = () => 'tendurek-baca-' + (yer ? 'yer' : 'kaya') + (mobil ? '-m' : '') + '-5'; return m;
 }
 
-function agizGeo(L, M, T, mobil) {
+async function agizGeo(L, M, T, mobil) {
   const Y = (x, z) => T.zemin.y(x, z), kP = [], kR = [], kB = [], kI = [], yP = [], yN = [], yB = [], yI = [], ico = [0, 1, -1].map((d) => { const g = d < 0 ? new THREE.OctahedronGeometry(1, 0) : new THREE.IcosahedronGeometry(1, d), p = g.attributes.position, m = new Map(), v = [], ix = []; for (let i = 0; i < p.count; i++) { const a = [p.getX(i), p.getY(i), p.getZ(i)], k = a.map((e) => e.toFixed(3)).join(); if (!m.has(k)) { m.set(k, v.length); v.push(a); } ix.push(m.get(k)); } g.dispose(); return { v, ix }; });
   const S = mobil ? 11 : 18, YS = mobil ? 11 : 20, IRI = mobil ? 3 : 3, pay = (mobil ? 3860 : 11750) / L.length - (mobil ? S * 7 + YS * 6 + 40 : S * 11 + YS * 8 + 92) - IRI * (mobil ? 20 : 80), ORTA = Math.min(6, Math.max(1, Math.floor(pay * 0.5 / 20))), KIRIK = Math.min(14, Math.max(2, Math.floor((pay - ORTA * 20) / 8))), TAS = IRI + ORTA + KIRIK; // dudağa yaslanan iri kayalar · orta taşlar · leke kıyısındaki kabuk ve taş kırıkları (bütçeye göre)
   // yığın kesiti: [yarıçap, yükseklik, renk (0 siyah … 1 kaya), kabuk]; en dışı yere gömülü
   const KES = mobil ? [[2.7, -0.3, 1, 0.1], [1.85, 0.2, 1, 0.5], [1.2, 0.48, 0.85, 0.9], [0.82, 0.2, 0.08, 0.2]] : [[2.8, -0.3, 1, 0.05], [2.15, 0.1, 1, 0.3], [1.6, 0.3, 1, 0.6], [1.2, 0.5, 0.85, 0.9], [0.95, 0.38, 0.4, 0.6], [0.76, 0.14, 0.03, 0]];
   for (const B of L) {
-    const r = rastgele(Math.round(B.x * 13 + B.z * 7) >>> 0), th = r() * Math.PI, c = Math.cos(th), s = Math.sin(th), ex = 1.12 + r() * 0.2, ez = 0.92 - r() * 0.2, R = B.R, dud = (0.42 + 0.34 * Math.min(1, B.guc)) / 0.5, dun = (u, v) => [B.x + (c * u * ex - s * v * ez) * R, B.z + (s * u * ex + c * v * ez) * R];
+    if (L.indexOf(B) % 3 === 2) await nefes(); const r = rastgele(Math.round(B.x * 13 + B.z * 7) >>> 0), th = r() * Math.PI, c = Math.cos(th), s = Math.sin(th), ex = 1.12 + r() * 0.2, ez = 0.92 - r() * 0.2, R = B.R, dud = (0.42 + 0.34 * Math.min(1, B.guc)) / 0.5, dun = (u, v) => [B.x + (c * u * ex - s * v * ez) * R, B.z + (s * u * ex + c * v * ez) * R];
     // 1) kırık kaya yığını: dudağı girintili halka, içi kara delik (yer delinmez; dipteki kara yüz derin görünür)
     const ilk = kP.length / 3, dis = Array.from({ length: S }, () => r()), orta = [B.x, B.z];
     let ic = B.y; for (let i = 0; i < 12; i++) ic = Math.max(ic, Y(...dun(Math.cos(i * 0.5236) * 0.95, Math.sin(i * 0.5236) * 0.95))); ic += 0.1; // kara iç yüzey hep arazinin üstünde (krater ağı delinmez)
@@ -215,7 +215,7 @@ export async function kur(T) {
   const { ctx, sahne, mobil } = T, L = bacaListesi(T); if (!L.length) return {};
   const M = { x: 0, y: 0, z: 0 }; for (const B of L) { M.x += B.x / L.length; M.y += B.y / L.length; M.z += B.z / L.length; } // köşeler ortaya göre (dünya kökünden uzakta titremesin)
   const grup = new THREE.Group(); grup.name = 'tendurek_buhar_grup'; grup.position.set(M.x, M.y, M.z);
-  const G = agizGeo(L, M, T, mobil), kayaM = agizMalzemesi(false, mobil), yerM = agizMalzemesi(true, mobil), kaya = new THREE.Mesh(G.kaya, kayaM), yer = new THREE.Mesh(G.yer, yerM), buhar = await buharKur(L, M, mobil), ses = buharSesi(ctx, L);
+  const G = await agizGeo(L, M, T, mobil), kayaM = agizMalzemesi(false, mobil), yerM = agizMalzemesi(true, mobil), kaya = new THREE.Mesh(G.kaya, kayaM), yer = new THREE.Mesh(G.yer, yerM), buhar = await buharKur(L, M, mobil), ses = buharSesi(ctx, L);
   kaya.name = 'tendurek_baca'; kaya.castShadow = !mobil; kaya.receiveShadow = true; yer.name = 'tendurek_baca_yer'; yer.receiveShadow = true; yer.renderOrder = 1; yer.raycast = () => {}; grup.add(yer, kaya, buhar.ag);
   const AGIZ = mobil ? 420 : 900, R = L.reduce((a, B) => Math.max(a, Math.hypot(B.x - M.x, B.z - M.z)), 0), rz = { hedef: 0.45, simdi: 0.45, bekle: 0 };
   return { grup, bacalar: L, ses,
