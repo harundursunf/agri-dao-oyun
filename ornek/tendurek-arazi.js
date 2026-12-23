@@ -116,7 +116,7 @@ export function dagYuzeyi(m, { mobil = false, merkez = MERKEZ, normalDoku = true
         }
         // Dinamik hava:`)
       .replace('diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);', (q) => 'dkKarM *= 1.0 - dagCikan;\n          ' + q)
-      .replace('#include <lights_physical_fragment>', (q) => q + '\n        material.specularColor *= 1.0 - 0.75 * dagM * (1.0 - uHavaIslak) * (1.0 - dkKarM); // pürüzlü kaya ve ot: çukurlar mavi gök yansıtmasın')
+      .replace('#include <lights_physical_fragment>', (q) => q + '\n        { float dagP = 1.0 - 0.75 * dagM * (1.0 - uHavaIslak) * (1.0 - dkKarM); material.specularColor *= dagP; material.specularColorBlended *= dagP; } // pürüzlü kaya ve ot: çukurlar mavi gök yansıtmasın')
       .replace('#include <normal_fragment_maps>', () => `#include <normal_fragment_maps>
         { vec3 dn = dkNw;
           ${mobil ? '' : `if (dagM > 0.004 && uDagFoto > 0.5) { // doku normalleri dünya ekseninde: x doğu, z güney
