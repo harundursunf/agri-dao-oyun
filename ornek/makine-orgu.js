@@ -141,7 +141,7 @@ export class Orgu {
   }
   // Yan görünüşü verilen parça: noktalar [z, y], X boyunca en kadar kalın. delik: iç çokgenler. enF(z, y): noktada en
   profil(y, noktalar, en, t, { pah = 0.018, delik = [], yum = 0.82, enF = null } = {}) {
-    if (Orgu.sade && pah < 0.012) pah = 0;
+    if (Orgu.sade && pah < 0.021) pah = 0;
     const ciz = () => {
       const alan = (L) => L.reduce((s, p, i) => { const q = L[(i + 1) % L.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
       const temiz = (L) => L.filter((p, i) => { const q = L[(i + 1) % L.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-5; });
@@ -181,7 +181,7 @@ export class Orgu {
 
   // Torna: X ekseni çevresinde döner; kesit [x, yarıçap, (yüzey)] soldan sağa
   torna(y, kesit, n, t, { yum = 0.75 } = {}) {
-    if (Orgu.sade) n = Math.max(6, Math.round(n * 0.6));
+    if (Orgu.sade) n = Math.max(6, Math.round(n * 0.5));
     const ciz = () => {
       const S = kesit.slice(1).map((b, i) => { const a = kesit[i], dx = b[0] - a[0], dr = b[1] - a[1], l = Math.hypot(dx, dr) || 1; return [-dr / l, dx / l]; });
       const nrm = (i, k) => { const a = S[i - 1], b = S[i]; if (!a || !b || a[0] * b[0] + a[1] * b[1] < yum) return S[k]; const l = Math.hypot(a[0] + b[0], a[1] + b[1]); return [(a[0] + b[0]) / l, (a[1] + b[1]) / l]; };
@@ -198,12 +198,13 @@ export class Orgu {
     return this;
   }
   silindir(y, r, L, n, t, { r2 = r, pah = Math.min(0.02, r * 0.2, L * 0.2) } = {}) {
+    if (Orgu.sade && pah < 0.016) pah = 0;
     return this.torna(y, pah > 0 ? [[-L / 2, 0], [-L / 2, r - pah], [pah - L / 2, r], [L / 2 - pah, r2], [L / 2, r2 - pah], [L / 2, 0]] : [[-L / 2, 0], [-L / 2, r], [L / 2, r2], [L / 2, 0]], n, t);
   }
   dikey(y, r, L, n, x, yy, z, o) { return this.silindir(y, r, L, n, [x, yy, z, 0, 0, Math.PI / 2], o); } // Y ekseninde (r2 üst uç)
   boylama(y, r, L, n, x, yy, z, o) { return this.silindir(y, r, L, n, [x, yy, z, 0, -Math.PI / 2, 0], o); } // Z ekseninde (r2 ön uç)
   // A'dan B'ye yuvarlak uçlu çubuk
-  cubuk(y, A, B, r, r2 = r, n = 8, duz = false) {
+  cubuk(y, A, B, r, r2 = r, n = 8, duz = Orgu.sade) {
     const d = cikar(B, A), L = Math.hypot(...d), X = birim(d), yan = Math.abs(X[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0], Z = birim(carp(X, yan)), Y = carp(Z, X);
     this.yer(null, () => {
       this.M.multiply(new THREE.Matrix4().set(X[0], Y[0], Z[0], A[0], X[1], Y[1], Z[1], A[1], X[2], Y[2], Z[2], A[2], 0, 0, 0, 1)); this.NM.getNormalMatrix(this.M);
@@ -214,7 +215,7 @@ export class Orgu {
   // Noktalardan geçen boru (tırabzan, egzoz, hortum)
   boru(y, noktalar, r, n = 6, parca = noktalar.length * 4, keskin = false) {
     const V = noktalar.map((q) => new THREE.Vector3(...q));
-    if (Orgu.sade) { n = Math.max(4, n - 2); if (!keskin) parca = Math.ceil(parca * 0.6); }
+    if (Orgu.sade) { n = Math.max(4, n - 2); if (!keskin) parca = Math.ceil(parca * 0.5); }
     const c = keskin ? new THREE.CurvePath() : new THREE.CatmullRomCurve3(V, false, 'centripetal');
     if (keskin) for (let i = 0; i < V.length - 1; i++) c.add(new THREE.LineCurve3(V[i], V[i + 1]));
     return this.geo(y, new THREE.TubeGeometry(c, parca, r, n));
@@ -396,19 +397,19 @@ export function makineBoya(ad = 'duz', hacim = null) {
 export function makineCam() {
   if (malzemeler.cam) return malzemeler.cam;
   dokular();
-  const m = Object.assign(new THREE.MeshStandardMaterial({ color: '#0d1714', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide }), { name: 'makine_cam' });
+  const m = Object.assign(new THREE.MeshStandardMaterial({ color: '#0d1714', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.30, depthWrite: false }), { name: 'makine_cam' });
   m.userData.eskitildi = true;
   m.onBeforeCompile = (s) => {
     s.uniforms.uIz = uIz;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMp, vMn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMp = position; vMn = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMp, vMn; uniform sampler2D uIz; float mkToz = 0.0;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMp, vMn; uniform sampler2D uIz; float mkToz = 0.0, mkYakin = 1.0;')
       .replace('#include <color_fragment>', `{ vec3 a = abs(vMn), p = vMp * 0.74; vec3 iz = texture2D(uIz, a.x > a.y && a.x > a.z ? p.zy : (a.y > a.z ? p.xz : p.xy)).rgb;
-        mkToz = clamp(0.05 + 0.20 * smoothstep(0.45, 1.0, iz.g) + 0.10 * smoothstep(0.7, 1.0, iz.b) + 0.10 * smoothstep(0.93, 1.0, iz.r), 0.0, 0.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.40, 0.32, 0.22), mkToz * 0.8); diffuseColor.a = mix(diffuseColor.a, 0.75, mkToz); }`)
+        mkToz = clamp(0.05 + 0.20 * smoothstep(0.45, 1.0, iz.g) + 0.10 * smoothstep(0.7, 1.0, iz.b) + 0.10 * smoothstep(0.93, 1.0, iz.r), 0.0, 0.5); mkYakin = smoothstep(1.0, 2.6, length(vViewPosition)); mkToz *= mix(0.32, 1.0, mkYakin); diffuseColor.a *= mix(0.22, 1.0, mkYakin); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.40, 0.32, 0.22), mkToz * 0.8); diffuseColor.a = mix(diffuseColor.a, 0.75, mkToz); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness + mkToz * 0.5;')
-      .replace('#include <opaque_fragment>', `float mkF = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 4.0); diffuseColor.a = clamp(diffuseColor.a + mkF * 0.55, 0.0, 1.0); outgoingLight = totalDiffuse + totalSpecular * (1.0 + mkF) / max(diffuseColor.a, 0.12);
+      .replace('#include <opaque_fragment>', `float mkF = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 4.0); diffuseColor.a = clamp(diffuseColor.a + mkF * mix(0.12, 0.55, mkYakin), 0.0, 1.0); outgoingLight = totalDiffuse + totalSpecular * (1.0 + mkF) * mix(0.10, 1.0, mkYakin) / max(diffuseColor.a, 0.12);
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'makine_cam2';
+  m.customProgramCacheKey = () => 'makine_cam3';
   return (malzemeler.cam = m);
 }
 

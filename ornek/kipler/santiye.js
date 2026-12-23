@@ -417,7 +417,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     },
 
     cik(c) {
-      if (aktif?.model.operator) aktif.model.operator.visible = true;
+      aktif?.model.surucu?.birak(); // inince kabin boş kalır
       if (eskiNear !== null) { c.kamera.near = eskiNear; c.kamera.updateProjectionMatrix(); eskiNear = null; }
       kabinKam = false;
       aktif = null;
@@ -774,6 +774,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       hudSayac += dt;
       if (hudSayac > 0.15) { hudSayac = 0; hudGuncelle(); }
 
+      aktif.model.surucu?.guncelle(don, dt); // koltukta oyuncunun kendisi: eller direksiyonda ya da kumanda kollarında
       c.ses.dizelGuncelle(Math.min(1, Math.abs(aktif.hiz) / 10 + (hidroEtkin ? 0.45 : 0)), true);
       c.ses.hidrolikGuncelle(hidroEtkin);
 
@@ -790,9 +791,9 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       let K = KAMERALAR[kamKipi];
       if (K.kabin && !aktif.model.kabinGoz) { kamKipi = 0; K = KAMERALAR[0]; }
       const kabin = !!K.kabin;
-      if (kabin !== kabinKam) { // kabin içinden: operatör gizli, yakın kesme düzlemi küçük
+      if (kabin !== kabinKam) { // kabin içinden: sürücünün yalnız kolları ve elleri görünür, yakın kesme düzlemi küçük
         kabinKam = kabin;
-        if (aktif.model.operator) aktif.model.operator.visible = !kabin;
+        aktif.model.surucu?.icGorunum(kabin);
         if (kabin) { eskiNear = kamera.near; kamera.near = 0.2; } else if (eskiNear !== null) { kamera.near = eskiNear; eskiNear = null; }
         kamera.updateProjectionMatrix();
       }

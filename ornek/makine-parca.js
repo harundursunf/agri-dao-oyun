@@ -8,9 +8,9 @@ import { Orgu, TUR, yuzey, yuvar, serit, egri, ortamAgi, makineBoya } from './ma
 const PI = Math.PI;
 export const Y = {
   sari: yuzey('#dc9a08', 0.40, 0, 0.34), sariTemiz: yuzey('#dc9a08', 0.38, 0, 0.16), koyu: yuzey('#2b2d31', 0.58, 0.1, 0.34), siyah: yuzey('#141517', 0.62, 0, 0.18, 0, TUR.plastik), gri: yuzey('#54585e', 0.5, 0.2, 0.32), acik: yuzey('#8d9298', 0.5, 0.2, 0.3),
-  celik: yuzey('#8b8f94', 0.38, 0.85, 0.26), palet: yuzey('#66635f', 0.46, 0.8, 0.56), asinmis: yuzey('#c6c9cd', 0.24, 0.96, 0.10), krom: yuzey('#eef1f4', 0.10, 1, 0.02), kova: yuzey('#5f6165', 0.48, 0.7, 0.44),
+  celik: yuzey('#8b8f94', 0.38, 0.85, 0.26), palet: yuzey('#55514c', 0.60, 0.62, 0.66), asinmis: yuzey('#c6c9cd', 0.24, 0.96, 0.10), krom: yuzey('#eef1f4', 0.10, 1, 0.02), kova: yuzey('#5f6165', 0.48, 0.7, 0.44),
   baklava: yuzey('#4b4e52', 0.5, 0.7, 0.36, 0, TUR.baklava), aluBaklava: yuzey('#9ea2a7', 0.4, 0.8, 0.28, 0, TUR.baklava), petek: yuzey('#141517', 0.6, 0.2, 0.2, 0, TUR.petek),
-  lastik: yuzey('#1a1a1b', 0.90, 0, 0.44, 0, TUR.lastik), jant: yuzey('#d2d5d8', 0.38, 0, 0.36), turuncu: yuzey('#d2540f', 0.32, 0, 0.24), beyaz: yuzey('#e8e5dc', 0.42, 0, 0.22), kirmizi: yuzey('#b8221a', 0.42, 0, 0.18), mavi: yuzey('#1d4f94', 0.4, 0, 0.1),
+  lastik: yuzey('#1a1a1b', 0.90, 0, 0.44, 0, TUR.lastik), jant: yuzey('#b4b7b9', 0.46, 0, 0.48), turuncu: yuzey('#d2540f', 0.32, 0, 0.24), beyaz: yuzey('#e8e5dc', 0.42, 0, 0.22), kirmizi: yuzey('#b8221a', 0.42, 0, 0.18), mavi: yuzey('#1d4f94', 0.4, 0, 0.1),
   koltuk: yuzey('#26282c', 0.94, 0, 0.03, 0, TUR.kumas), koltukYan: yuzey('#17181a', 0.62, 0, 0.03, 0, TUR.plastik), ic: yuzey('#3f4247', 0.74, 0, 0.03, 0, TUR.plastik), icAcik: yuzey('#8b8d8c', 0.82, 0, 0.02, 0, TUR.plastik), icKoyu: yuzey('#1d1e21', 0.66, 0, 0.03, 0, TUR.plastik), paspas: yuzey('#18191b', 0.92, 0, 0.30, 0, TUR.lastik),
   hortum: yuzey('#131415', 0.55, 0, 0.20, 0, TUR.lastik), kemer: yuzey('#c23a12', 0.8, 0, 0, 0, TUR.kumas),
   lamba: yuzey('#f4f2ea', 0.1, 0, 0.12, 0.10), stop: yuzey('#d0231a', 0.2, 0, 0.12, 0.16), tepe: yuzey('#ff8410', 0.2, 0, 0.06, 0.62), sinyal: yuzey('#ff9420', 0.2, 0, 0.12, 0.14), ekran: yuzey('#ffffff', 0.12, 0, 0, 0.55), gosterge: yuzey('#ffffff', 0.18, 0, 0, 0.22), ayna: yuzey('#c4ccd4', 0.04, 1, 0.03),
@@ -132,6 +132,7 @@ export function lastik(o, x0, x1, R, ri, { tur = 'blok', n = 24, d = 0.03, yuz =
   const w = x1 - x0, xm = (x0 + x1) / 2, q = w / 2, L = [[-1, 0], [-1.0, 0.10], [-1.05, 0.26], [-1.055, 0.45], [-1.0, 0.72], [-0.94, 0.88], [-0.82, 0.975], [-0.55, 1.0], [0, 1.008]], P = [...L, ...L.slice(0, -1).reverse().map(([a, b]) => [-a, b])], RR = R - (tur === 'v' ? d : 0);
   o.torna(yuz, P.map(([a, b]) => [xm + a * q, ri + (RR - ri) * b]), dilim, null, { yum: 0.35 });
   if (ay()) for (const s of [1, -1]) for (const k of [0.30, 0.62]) o.torna(yuz, [[xm + s * q * 1.045, ri + (RR - ri) * (k - 0.02)], [xm + s * (q * 1.055 + 0.006), ri + (RR - ri) * k], [xm + s * q * 1.045, ri + (RR - ri) * (k + 0.02)]], dilim, null, { yum: 0.2 });
+  if (tur === 'blok' && Orgu.sade) n = Math.round(n * 0.6);
   if (tur === 'v') for (let i = 0; i < n; i++) for (const s of [1, -1]) { // tırnak: ortadan omuza doğru kıvrılan üç parça
     const a0 = (i + (s > 0 ? 0.5 : 0)) / n * PI * 2, K = [[0.02, R, 0], [0.45, R, 0.085 / R * 1.1], [0.86, R - d * 0.2, 0.17 / R * 1.1], [1.02, R - d * 1.7, 0.19 / R * 1.1]], kal = [0.034, 0.036, 0.046, 0.052].map((v) => v * R / 0.8), nok = (k, e, ic) => { const [x, r, a] = K[k], b = a0 + a + e * kal[k] / R, rr = ic ? r - d * 1.5 : r; return [xm + s * (x * q - (ic && k === 3 ? 0.03 : 0)), Math.cos(b) * rr, Math.sin(b) * rr]; };
     for (let k = 0; k < (Orgu.sade ? 2 : 3); k++) { const k2 = Orgu.sade && k === 1 ? 3 : k + 1, k1 = Orgu.sade && k === 1 ? 1 : k; o.alti(yuz, [nok(k1, -1, 1), nok(k2, -1, 1), nok(k1, -0.82, 0), nok(k2, -0.82, 0), nok(k1, 1, 1), nok(k2, 1, 1), nok(k1, 0.82, 0), nok(k2, 0.82, 0)], 0); }

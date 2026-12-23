@@ -2,6 +2,7 @@
 // kapaklı motor bölmesi, camlı kabin. Gövde tek çizim (makine-orgu.js, iskeletli); parçalar makine-parca.js.
 // silindirSikistir: tamburun bastığı şeridi kazı alanında sıkıştırır. +Z ileri, kök kırma mafsalının altında yerde.
 import * as THREE from './lib/three.module.js';
+import { makineSurucu } from './makine-surucu.js';
 import { AYAR } from './sahne.js';
 import { Orgu, yuvar, serit, egri, yayNokta, makineCam, govdeAgi, duzAg, operatorKur } from './makine-orgu.js';
 import { Y, civata, civataSira, civataHalka, pimBasi, kapak, izgara, lambaKoy, camLamba, tepeLambasi, uyariSeridi, basamak, tutamak, platform, hortumlar, koltukKoy, kumandaKolu, direksiyon, pedal, pano, yanginTupu, ayna, silecek, lastik, jantBuyuk } from './makine-parca.js';
@@ -16,6 +17,8 @@ export function silindirOlustur() {
   const tambur = new THREE.Group(); tambur.position.set(0, TY, TZ); on.add(tambur);
   const lastikSol = new THREE.Group(), lastikSag = new THREE.Group(); lastikSol.position.set(-IZ, RL, LZ); lastikSag.position.set(IZ, RL, LZ); arka.add(lastikSol, lastikSag);
   const kemikler = [grup, on, tambur, lastikSol, lastikSag], o = new Orgu({ yerKiri: true });
+  const simit = new THREE.Group(), simitYer = new THREE.Group(); simitYer.position.set(0, 0.86, 0.17); simitYer.rotation.set(0.80, PI, 0); simitYer.add(simit); kab.add(simitYer);
+  const SIM = kemikler.push(simit) - 1;
 
   // ================= tambur (kemik 2): kabuk, sıra sıra keçi ayakları, bombeli yan kapaklar =================
   o.kemik = 2;
@@ -75,16 +78,18 @@ export function silindirOlustur() {
     o.profil(Y.sari, yuvar([[-0.94, 1.90, 0.02], [0.86, 1.90, 0.02], [0.82, 2.01, 0.05], [0.4, 2.06, 0.3], [-0.86, 2.05, 0.08]], 0.03, 4), 1.62, null, { pah: 0.045 }); tepeLambasi(o, 0.5, 2.06, -0.5); o.kutu(Y.koyu, 0.8, 0.12, 0.5, [0, 2.09, -0.4], { pah: 0.04 });
     camlar.yer([0, 1.42, -1.05], () => { camlar.kutu(CAM, 1.38, 1.66, 0.01, [0, 0.98, 0.765, -0.06]); camlar.kutu(CAM, 1.38, 1.0, 0.01, [0, 1.28, -0.77]); }); silecek(o, [0.1, 0.18, 0.835], [0.32, 0.82, 0.80], 0.7);
     koltukKoy(o, 0, 0.42, -0.30, { konsol: false }); o.kutu(Y.paspas, 1.3, 0.014, 0.95, [0, 0.087, 0.24]); o.kutu(Y.ic, 0.24, 0.40, 0.70, [-0.46, 0.30, -0.18], { pah: 0.03 }); o.kutu(Y.icKoyu, 0.22, 0.02, 0.66, [-0.46, 0.505, -0.18], { pah: 0.008 }); kumandaKolu(o, [-0.44, 0.51, 0.04], 1, 0.16); o.etiket(Y.icKoyu, 'dugmeler', 0.16, [-0.46, 0.517, -0.14, -R2, 0, 0]);
-    o.profil(Y.ic, yuvar([[0.34, 0.08], [0.60, 0.08], [0.62, 0.56], [0.50, 0.76, 0.08], [0.38, 0.68, 0.05]], 0.04, 4), 0.30, null, { pah: 0.03 }); pano(o, 'panel_makine', 0.32, [0, 0.82, 0.48, 0.62, PI, 0], { cerceve: 0.018 }); o.cubuk(Y.icKoyu, [0, 0.58, 0.44], [0, 0.82, 0.21], 0.034, 0.028, 12); direksiyon(o, [0, 0.86, 0.17, 0.80, PI, 0], 0.185); for (const x of [-0.18, 0.18]) pedal(o, x, 0.19, 0.52, 0.09, 0.17, 0);
+    o.profil(Y.ic, yuvar([[0.34, 0.08], [0.60, 0.08], [0.62, 0.56], [0.50, 0.76, 0.08], [0.38, 0.68, 0.05]], 0.04, 4), 0.30, null, { pah: 0.03 }); pano(o, 'panel_makine', 0.32, [0, 0.82, 0.48, 0.62, PI, 0], { cerceve: 0.018 }); o.cubuk(Y.icKoyu, [0, 0.58, 0.44], [0, 0.82, 0.21], 0.034, 0.028, 12); for (const x of [-0.18, 0.18]) pedal(o, x, 0.19, 0.52, 0.09, 0.17, 0);
     o.kutu(Y.icAcik, 1.4, 0.02, 1.4, [0, 1.892, -0.02], { pah: 0.004 }); pano(o, 'radyo', 0.18, [0.3, 1.82, 0.52, -0.5, PI, 0], { cerceve: 0.008 }); yanginTupu(o, [0.56, 0.28, -0.64]);
   });
+  o.kemik = SIM; direksiyon(o, [0, 0, 0], 0.185); o.kemik = 0;
 
   // ================= arka lastikler (kemik 3, 4) =================
   [[3, -1], [4, 1]].forEach(([k, s]) => { o.kemik = k; o.yer([0, 0, 0], () => { lastik(o, -LW / 2, LW / 2, RL + 0.02, 0.42, { tur: 'v', n: 18, d: 0.055, dilim: 38 }); jantBuyuk(o, LW, 0.42, s, { bijon: 12 }); }); });
 
   const cam = duzAg(camlar, 'cam', makineCam(), false); cam.renderOrder = 2; arka.add(cam);
   const operator = operatorKur({ eller: [[0.18, 0.36, 0.42], [-0.18, 0.36, 0.42]], ayak: 0.66, baret: '#f3f1ea' }); operator.position.set(0, 0.56, -0.28); kab.add(operator);
-  const govde = govdeAgi(o, grup, kemikler, 'silindir_govde', [0, 1.6, -0.6, 4.6], { almaz: [2, 3, 4] });
+  const surucu = makineSurucu({ kok: kab, goz: [0, 1.28, -0.26], taban: 0.095, merkez: [0, 0.86, 0.17], egim: 0.80, R: 0.185, operator, simitKemik: simit });
+  const govde = govdeAgi(o, grup, kemikler, 'silindir_govde', [0, 1.6, -0.6, 4.6], { almaz: [2, 3, 4, SIM], disi: [SIM] });
 
   const acilar = { kirma: 0 };
   let tamburAci = 0, lastikAci = 0, titZaman = 0, titGuc = 0;
@@ -94,14 +99,14 @@ export function silindirOlustur() {
   }
   uygula();
   return {
-    grup, on, arka, tambur, operator, acilar, uygula, govde, tepeLamba: new THREE.Object3D(), // tepe lambası gövdenin içinde
+    grup, on, arka, tambur, operator, surucu, acilar, uygula, govde, tepeLamba: new THREE.Object3D(), // tepe lambası gövdenin içinde
     ogeler: { TAMBUR_Z: TZ, TAMBUR_R: RT + AY, TAMBUR_EN: TW, LASTIK_Z: LZ, LASTIK_R: RL, IZ },
     tekerDondur(dOn, dArka = dOn) { tamburAci += dOn; lastikAci += dArka; }, // tambur ve lastik açısı artışı (rad); ileri sürüşte ikisi de +
     titresim(acik, dt) { titZaman += dt; titGuc += ((acik ? 1 : 0) - titGuc) * Math.min(1, dt * 6); }, // her karede çağrılır
     get titresimGuc() { return titGuc; },
     tamburDunya(v) { return v.set(0, 0, 0).applyMatrix4(tambur.matrixWorld); },     // tambur ekseninin ortası (dünya)
     onYon(v) { return v.set(0, 0, 1).transformDirection(on.matrixWorld); },          // ön çatalın ileri yönü (dünya)
-    kabinGoz(v) { return v.set(0, 1.3, -0.15).applyMatrix4(kab.matrixWorld); },
+    kabinGoz(v) { return v.set(0, 1.32, -0.22).applyMatrix4(kab.matrixWorld); },
     egzozDunya(v) { return v.set(0.34, 2.95, -3.28).applyMatrix4(arka.matrixWorld); },
   };
 }
