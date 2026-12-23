@@ -8,7 +8,7 @@ import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { TARLA_U } from './tarla-ortu.js';
 import { Parca, GOZ, geziDoku, rastgele, smo } from './gezi-parca.js';
-import { KAR_FOTO, KAR_RENK_GLSL } from './stiller/ortak.js';
+import { KAR_FOTO, KAR_RENK_GLSL } from './stiller/kar-renk.js';
 // stiller/ortak.js ile paylaşılan tekil değerler (oradan içe aktarılmaz: tarayıcısız denemeler 'three' adını çözemez)
 const HAVA_U = (globalThis.__agridaHavaU ??= { islaklik: { value: 0 }, kar: { value: 0 }, zaman: { value: 0 } });
 

@@ -4,6 +4,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { doku } from '../varlik.js';
 import { SEHIR_U, SEHIR_GLSL, SEHIR_BOYA } from '../sehir-zemin.js';
 import { GERCEK_U, GERCEK_GLSL } from '../koy-gercek.js';
+import { KAR_RENK_GLSL, KAR_FOTO } from './kar-renk.js';
 
 const cayirFoto = { value:null }, cayirHazir = { value:0 };
 let cayirIstek;
@@ -28,19 +29,7 @@ export const HAVA_U = (globalThis.__agridaHavaU ??= {
 // var = 0 iken (doku yok ya da yüklenmedi) eski düz kar rengi kalır.
 // Arazi, yol, kar seti ve teker altındaki katman aynı kar rengini kullanır.
 // Doku yalnız parlaklık ayrıntısı verir, mip seviyesi değişince renk kaymaz.
-export const KAR_RENK_GLSL = `vec3 kisKarRengi(vec2 p) {
-  float parlaklik = 0.55;
-  if (uKarFotoVar > 0.5) {
-    vec3 kf = texture2D(tKarFoto, p / 2.7).rgb * 0.6 + texture2D(tKarFoto, p / 9.3 + vec2(0.37, 0.71)).rgb * 0.4;
-    parlaklik = dot(kf, vec3(0.299, 0.587, 0.114)) * 1.42;
-  }
-  return vec3(1.0, 0.995, 0.985) * parlaklik;
-}`;
-export const KAR_FOTO = (globalThis.__agridaKarFoto ??= {
-  renk: { value: null },
-  normal: { value: null },
-  var: { value: 0 },
-});
+export { KAR_RENK_GLSL, KAR_FOTO }; // kar-renk.js: three'siz dosya, tarayıcısız denemeler de açabilsin
 
 // Arazi verisinin bittiği yer (x0, z0, x1, z1): dağın tepesinden bakınca ova bıçakla kesilmiş gibi bitmesin, puslanıp ufka karışsın.
 // agridagi-uzak.js yazar; yazılmamışsa etkisi yok. Kuzey ve doğuda 12 km, batı ve güneyde (Tendürek yakın) 3,5 km; yalnız kameradan alçak ve uzak yerde.
