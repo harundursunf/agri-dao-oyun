@@ -41,7 +41,7 @@ export class IsYoneticisi {
       const k = kapi(T, ym);
       if (!k || k.d > 6) continue; // yola uzak binalar iş noktası olmaz
       const yer = { id: T.id, x: k.x, z: k.z, ad: T.ad || '' };
-      if (T.dukkan) { yer.ad = T.tabela || T.ad || (T.levha != null ? LEVHALAR[T.levha] : KATEGORI[Math.floor(this.r() * KATEGORI.length)]); this.dukkanlar.push(yer); }
+      if (T.dukkan) { yer.ad = T.tabela || T.ad || (T.levha >= 0 ? LEVHALAR[T.levha % LEVHALAR.length] : KATEGORI[Math.floor(this.r() * KATEGORI.length)]); this.dukkanlar.push(yer); }
       else if (T.tur === 'apartman' || T.tur === 'mustakil') this.konutlar.push(yer);
     }
     this.etkin = null; this.gecmis = []; this.para = 0;
