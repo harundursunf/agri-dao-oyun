@@ -56,7 +56,7 @@ export function navigasyonKur(ctx, { bildir = () => {} } = {}) {
   function hesapla() {
     if (!hedef) return false;
     const k = konum(); sonHesap = zaman;
-    const r = hedef.rota?.(k.x, k.z) ?? ctx.yolAgi?.rota(k.x, k.z, hedef.x, hedef.z);
+    const r = ctx.yolAgi?.rota(k.x, k.z, hedef.x, hedef.z);
     if (r) { rotaKur(r); return true; }
     rotaKur({ noktalar: [[k.x, k.z], [hedef.x, hedef.z]], uzunluk: Math.hypot(hedef.x - k.x, hedef.z - k.z) }); // yol yoksa kuş uçuşu
     return false;
