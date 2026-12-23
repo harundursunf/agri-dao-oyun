@@ -85,9 +85,10 @@ try {
   }, C);
   // 1) büfeye yürü: Apo seslenir (balon)
   const [yx, yz] = yerel(1.5, 9);
+  await s.evaluate(() => { window.__balon = ''; new MutationObserver(() => { window.__balon ||= document.querySelector('.kz-balon')?.textContent ?? ''; }).observe(document.body, { childList: true }); }); // balon birkaç saniye durur: yavaş makinede kaçmasın
   await s.evaluate(([x, z, y]) => window.__oyun.testGit(x, z, 'yaya', y), [yx, yz, C.yon + Math.PI]);
   await bekle(2600);
-  const balon = await s.evaluate(() => document.querySelector('.kz-balon')?.textContent ?? '');
+  const balon = await s.evaluate(() => window.__balon);
   console.log('seslenme balonu:', JSON.stringify(balon));
   if (!/Lawo, were/.test(balon)) sorun('Apo seslenmedi');
   await foto('1-seslenme');

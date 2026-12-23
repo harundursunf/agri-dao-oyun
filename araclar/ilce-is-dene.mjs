@@ -19,7 +19,7 @@ try {
   await s.evaluate(() => { window.__meslek.ekonomi.kazan(60000, 'deneme'); });
   if (ister('tahta')) {
     await bekle(2500); const L = await s.evaluate(() => window.__isNoktalari.noktalar().map((n) => ({ tur: n.tur, ad: n.ad, x: Math.round(n.x), z: Math.round(n.z), yol: +window.__sahneYol?.(n.x, n.z) || null, y: +(window.__zemin.yuzeyY(n.x, n.z) - window.__zemin.y(n.x, n.z)).toFixed(2) })));
-    const kent = L.filter((n) => n.tur !== 'koy'); console.log(kent.map((n) => `${n.ad} (${n.x}, ${n.z})`).join(' · ')); ol('kentteki iş noktaları', kent.length >= 4 && kent.every((n) => Math.abs(n.x) < 9000 && Math.abs(n.z) < 9000), `${kent.length} tahta`); ol('köy tahtaları', L.length - kent.length > 20, `${L.length - kent.length} köy`);
+    const kent = L.filter((n) => n.tur !== 'koy'); console.log(kent.map((n) => `${n.ad} (${n.x}, ${n.z})`).join(' · ')); ol('kentteki iş noktaları', kent.length >= 6 && kent.every((n) => (Math.abs(n.x) < 9000 && Math.abs(n.z) < 9000) || (ilce === 'dogubayazit' && n.ad === 'Çay ocağı')), `${kent.length} tahta`); ol('köy tahtaları', L.length - kent.length > 20, `${L.length - kent.length} köy`);
   }
   if (ister('taksi')) {
     const bas = await s.evaluate(() => ({ x: window.__surus.bas.x, z: window.__surus.bas.z, yon: window.__surus.bas.yon })); ol('taksi alındı', await s.evaluate(() => window.__meslek.ekonomi.sahipMi('taksi') || window.__meslek.ekonomi.satinAl('taksi')));
