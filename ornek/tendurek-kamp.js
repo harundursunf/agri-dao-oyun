@@ -112,7 +112,7 @@ function alcakDuvar(P, Y, r, yol, sira = 3) {
 }
 // iki direk + yatay pano: yy yerel zemin; P.yer içinde
 const direkler = (P, yy, en, ust, R, renk, g) => { for (const s of [-1, 1]) P.boru([[s * en, yy(s * en, 0) - 0.5, 0], [s * en, ust, 0]], R, renk, { seg: az() ? 6 : 9, g }); };
-const tasDizi = (P, r, detay) => { let h = -0.1; for (let i = 0; i < 6; i++) { const w = 0.86 - i * 0.12 + r() * 0.08, b = 0.21 + r() * 0.07; lavTasi(P, (r() - 0.5) * 0.09, h + b * 0.5, (r() - 0.5) * 0.09, w, b * 1.2, w * (0.74 + r() * 0.16), sec(BAZALT, r), r, r() * 6, detay, i < 5); h += b * 0.97; } }; // taş baba: altı yassı taş
+const tasDizi = (P, r, detay) => { let h = -0.1; for (let i = 0; i < 6; i++) { const w = 0.9 - i * 0.115 + r() * 0.08, b = 0.24 - i * 0.024 + r() * 0.05; lavTasi(P, (r() - 0.5) * 0.09, h + b * 0.5, (r() - 0.5) * 0.09, w, b * 1.2, w * (0.74 + r() * 0.16), sec(BAZALT, r), r, r() * 6, detay, i < 5); h += b * 0.97; } }; // taş baba: altı yassı taş
 const cerceve = (Y, x, z, ry) => { const c = Math.cos(ry), s = Math.sin(ry), y = Y(x, z); return { y, yy: (a, b) => Y(x + a * c + b * s, z - a * s + b * c) - y, at: (a, b) => [x + a * c + b * s, z - a * s + b * c] }; };
 
 function yonTabelasi(P, L, Y, r, x, z, hedef) { // yuvarlak direk; her tahta gerçekten hedefine bakar, iki yüzü de yazılı
