@@ -19,9 +19,7 @@ export const KENAR = [
 // Kar saçağı: tepe düzlüğünün ve sırtların doğuya (rüzgâraltına) dikleşen kenarları
 export const SACAK = [
   [[14950, -20345], [15060, -20385], [15180, -20420], [15290, -20460], [15420, -20430]],
-  [[15095, -19840], [15090, -19960], [15110, -20020], [15200, -20070], [15290, -20130], [15400, -20180], [15490, -20190]],
-  [[15140, -19660], [15180, -19520], [15230, -19380], [15270, -19260], [15340, -19150]],
-  [[13830, -19600], [13870, -19730], [13940, -19830], [13985, -19950]],
+  [[14760, -20085], [14860, -20095], [14960, -20080], [15080, -20080], [15200, -20115], [15300, -20160], [15420, -20210]],
 ];
 const nefes = () => new Promise((r) => setTimeout(r, 0));
 const dilimleyici = (ms) => { let t = performance.now(); return () => { if (performance.now() - t < ms) return null; return nefes().then(() => { t = performance.now(); }); }; }; // kare donmasın: ms dolunca sırayı bırak
@@ -254,7 +252,7 @@ export async function sacakKur(Q, T, A, acik) {
 function yuzCevir(Q, i0, dis) { const { P, I } = Q; for (let i = i0; i < I.length; i += 3) { const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], d = dis; if (n[0] * d[0] + n[1] * d[1] + n[2] * d[2] < 0) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } } }
 // Buz dilinin ucu: buzun bittiği (T.buz ~0,5) yatık yerler; en çok "adet" tane, biri tırmanış yolundan görülecek yakınlıkta
 export function dilYerleri(T, A, acik, kenarlar, adet) {
-  const C = []; for (let z = A.z0 + 90; z < A.z1 - 90; z += 45) for (let x = A.x0 + 90; x < A.x1 - 90; x += 45) { const b = T.buz(x, z); if (b < 0.3 || b > 0.8) continue; const [ax, az, g] = A.inis(x, z), fark = Math.min(T.buz(x - ax * 60, z - az * 60), T.buz(x - ax * 120, z - az * 120)) - T.buz(x + ax * 60, z + az * 60); if (g > 0.66 || fark < 0.45) continue; const yan = Math.min(T.buz(x - az * 55 - ax * 40, z + ax * 55 - az * 40), T.buz(x + az * 55 - ax * 40, z - ax * 55 - az * 40)), u = acik.uzak(x, z); if (yan < 0.45 || u < 55 || kenarlar.some((P) => P.some((p) => Math.hypot(p.x - x, p.z - z) < 130))) continue; C.push({ x, z, ax, az, p: fark + yan * 0.6 - g * 1.1 }); }
+  const C = []; for (let z = A.z0 + 90; z < A.z1 - 90; z += 45) for (let x = A.x0 + 90; x < A.x1 - 90; x += 45) { const b = T.buz(x, z); if (b < 0.3 || b > 0.8) continue; const [ax, az, g] = A.inis(x, z), fark = Math.min(T.buz(x - ax * 60, z - az * 60), T.buz(x - ax * 120, z - az * 120)) - T.buz(x + ax * 60, z + az * 60); if (g > 0.66 || fark < 0.45) continue; const yan = Math.min(T.buz(x - az * 55 - ax * 40, z + ax * 55 - az * 40), T.buz(x + az * 55 - ax * 40, z - ax * 55 - az * 40)), u = acik.uzak(x, z); if (yan < 0.45 || u < 36 || T.zemin.y(x, z) > 5010 || kenarlar.some((P) => P.some((p) => Math.hypot(p.x - x, p.z - z) < 130))) continue; C.push({ x, z, ax, az, p: fark + yan * 0.6 - g * 1.1 }); }
   const rota = KORU.filter((k) => ['kamp2', 'kayak', 'zirveYakin'].includes(k.ad)), yakin = (c) => Math.min(...rota.map((k) => Math.hypot(k.x - c.x, k.z - c.z))), L = [], ekle = (D) => { for (const c of D) if (L.length < adet && L.every((q) => Math.hypot(q.x - c.x, q.z - c.z) > 520)) { L.push(c); return true; } return false; };
   C.sort((a, b) => b.p - a.p); ekle(C.filter((c) => yakin(c) < 650)); while (L.length < adet && ekle(C)); return L;
 }
