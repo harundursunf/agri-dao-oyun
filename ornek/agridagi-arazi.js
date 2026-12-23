@@ -261,7 +261,7 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
             if (kar > 0.004) {
               float ps = sqrt(length(agDx) * length(agDy)), fO = 1.0 - smoothstep(0.6, 2.2, ps), fI = 1.0 - smoothstep(0.08, 0.5, ps), z = (gB.r * 1.40 + gO.r * 2.80) * fO + (gI.r * 1.80 + agTz) * fI;
               vec2 gz = (${O('gB').geri('gB.gb')} * 1.40 + ${O('gO').geri('gO.gb')} * 2.80) * fO + ${O('gI').geri('gI.gb')} * 1.80 * fI; // z'nin eğimi (1/m)
-              float L = length(gz), kes = 0.5 * (abs(dot(gz, agDx)) + abs(dot(gz, agDy))) + 0.03 * L + 0.02, sg = sqrt(max(0.0, 1.0 - 0.6125 * fO * fO - 0.3785 * fI * fI) + kes * kes), zk = log(kar / (1.001 - kar)) / 1.7 - z; // kenar ~8 cm
+              float L = length(gz), kes = 0.5 * (abs(dot(gz, agDx)) + abs(dot(gz, agDy))) + 0.03 * L + 0.006, sg = sqrt(max(0.0, 1.0 - 0.6215 * fO * fO - 0.3785 * fI * fI) + kes * kes), zk = log(kar / (1.001 - kar)) / 1.7 - z; // kenar ~8 cm
               kar = 1.0 / (1.0 + exp(clamp(-1.7 * zk / sg, -30.0, 30.0)));
               float nem = 1.0 / (1.0 + exp(clamp(-1.7 * (zk + 0.16 * L) / (sg + 0.06 * L), -30.0, 30.0))); diffuseColor.rgb *= 1.0 - 0.30 * max(0.0, nem - kar) * fI * agM; // eriyen karın kenarı ıslak
               vec2 du = -gz * kar * (1.0 - kar) * 1.7 / sg * 0.035; agEg += du / (1.0 + length(du)) * agM * (1.0 - agCikan) * (1.0 - smoothstep(0.03, 0.18, ps)); // karın 3–4 cm'lik kalınlığı
@@ -281,7 +281,7 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
           normal = normalize((viewMatrix * vec4(normalize(dkNw + vec3(e.x, 0.0, e.y) * max(dkNw.y, 0.3)), 0.0)).xyz); }`);
     s.fragmentShader = F;
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'agri9' + (mobil ? 'm' : '') + (agNormal ? 'n' : '') + (kenar ? 'k' : '') + (kar ? 'b' : ''); };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'agri10' + (mobil ? 'm' : '') + (agNormal ? 'n' : '') + (kenar ? 'k' : '') + (kar ? 'b' : ''); };
   return m;
 }
 
