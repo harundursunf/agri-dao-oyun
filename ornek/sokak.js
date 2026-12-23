@@ -15,7 +15,8 @@ import { bahceDuvarKur } from './bahce-duvar.js';
 import { agParcala } from './ag-parcala.js';
 import { mezarlikKur } from './mezarlik.js';
 import { girisDirekleri, girisYoluAgi } from './giris-yolu.js';
-import { CADDE, askiParcalari, carsiBabaParcalari, carsiDirekParcalari, carsiDosemeDokusu, carsiEsyaParcalari, carsiLambaBasi, carsiTabelaAgi, carsiYerlesim, mankenParcalari } from './carsi.js';
+import { CADDE, carsiBabaParcalari, carsiDirekParcalari, carsiDosemeDokusu, carsiEsyaParcalari, carsiLambaBasi, carsiTabelaAgi, carsiYerlesim } from './carsi.js';
+import { askiCiz, askiSadeCiz, direkCiz, direkSadeCiz, dukkanOnuKur, esyaGeo, konteynerCiz, konteynerSadeCiz, mankenCiz, mankenSadeCiz, yakinGiydir } from './sokak-esya.js';
 
 const YOL_PAY = { ana: 0.5, ara: 0.46, sokak: 0.42, servis: 0.4, toprak: 0.36, tas: 0.44, yaya: 0.48 };
 function karistir(x, z, tohum = 0) {
@@ -89,17 +90,18 @@ class Ag {
   }
 }
 
+// renk null: geometri kendi köşe rengi ve normaliyle gelir (sokak-esya.js). Silindir, boru, küre hazır yumuşak normalini korur.
 function parcalariBirlestir(parcalar) {
   const P = [], N = [], C = [], U = [];
   for (const [ham, renkHex] of parcalar) {
-    const g = ham.index ? ham.toNonIndexed() : ham;
-    g.computeVertexNormals();
+    const g = ham.index ? ham.toNonIndexed() : ham, kr = renkHex === null ? g.attributes.color : null;
+    if (!kr && !/Cylinder|Tube|Sphere|Torus|Lathe|Capsule/.test(ham.type)) g.computeVertexNormals();
     const pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv;
-    const col = renkHex instanceof THREE.Color ? renkHex : new THREE.Color(renkHex);
+    const col = renkHex instanceof THREE.Color ? renkHex : new THREE.Color(renkHex ?? '#ffffff');
     for (let i = 0; i < pos.count; i++) {
       P.push(pos.getX(i), pos.getY(i), pos.getZ(i));
       N.push(nor.getX(i), nor.getY(i), nor.getZ(i));
-      C.push(col.r, col.g, col.b);
+      if (kr) C.push(kr.getX(i), kr.getY(i), kr.getZ(i)); else C.push(col.r, col.g, col.b);
       U.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
     }
     if (g !== ham) g.dispose();
@@ -115,31 +117,9 @@ function parcalariBirlestir(parcalar) {
 }
 
 // ---------- Donatı geometrileri ----------
-function direkGeometrisi() {
-  return parcalariBirlestir([
-    [new THREE.CylinderGeometry(0.12, 0.16, 0.65, 4, 1, true).translate(0, 0.325, 0), '#35383c'],
-    [new THREE.CylinderGeometry(0.055, 0.095, 5.7, 4, 1, true).translate(0, 3.5, 0), '#3f444a'],
-    [new THREE.BoxGeometry(0.08, 0.08, 1.35).translate(0, 6.28, 0.62), '#3f444a'],
-    [new THREE.BoxGeometry(0.28, 0.11, 0.52).translate(0, 6.24, 1.24), '#2c3035'],
-  ]);
-}
-
 // Lamba başı ayrı InstancedMesh ("lamba_basi"): zaman.js gece yalnız bunu yakar
 function lambaBasiGeometrisi() {
   return new THREE.BoxGeometry(0.24, 0.06, 0.46).translate(0, 6.16, 1.24);
-}
-
-// Gri, tekerlekli, kapaklı çöp konteyneri (~84 üçgen)
-function konteynerGeometrisi() {
-  const parcalar = [
-    [new THREE.BoxGeometry(1.26, 0.86, 0.84).translate(0, 0.56, 0), '#828990'],
-    [new THREE.BoxGeometry(1.30, 0.16, 0.88).translate(0, 1.06, -0.01), '#545b62'],
-    [new THREE.BoxGeometry(1.36, 0.06, 0.08).translate(0, 0.80, 0), '#4a5056'],
-  ];
-  for (const sx of [-0.46, 0.46]) for (const sz of [-0.28, 0.28]) {
-    parcalar.push([new THREE.BoxGeometry(0.08, 0.16, 0.16).translate(sx, 0.08, sz), '#232528']);
-  }
-  return parcalariBirlestir(parcalar);
 }
 
 function instancedKur(geometri, malzeme, konumlar, ad, renkler = null) {
@@ -573,12 +553,18 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   const giris = girisYoluAgi(sehir, zemin, girisBos, girisDirek, (map) => { const m = malzeme('bina', { map, alphaTest: 0.4, side: THREE.DoubleSide }); m.userData.outlineParameters = { visible: false }; return m; });
   if (giris) grup.add(giris);
 
-  // 3–11) InstancedMesh donatılar (toplam <= 11 çizim çağrısı)
+  if (caddeTabela) { // Ağrı Cd. dükkânlarının önündeki eşya: kaldırımda, yolun ve direklerin dışında
+    const onu = dukkanOnuKur(caddeTabela.liste, zemin, donatiM, { mobil, bos: (x, z, gecit) => !binaIcinde(x, z) && !yolUstu(x, z, gecit ? 0.05 : 0.6) && (gecit || (!direkKova.yakinMi(x, z, 0.7) && !agacKova.yakinMi(x, z, 1) && !konteynerKova.yakinMi(x, z, 1.4))) && !zemin.engelMi?.(x, z) });
+    if (onu) { grup.add(onu.ag); grup.userData.dukkanOnu = onu; const eskiE = zemin.engelMi; zemin.engelMi = (x, z) => onu.engelMi(x, z) || (eskiE ? eskiE(x, z) : false); }
+  }
+
+  // 3–11) InstancedMesh donatılar (toplam <= 11 çizim çağrısı); direk, konteyner, askı ve mankenin yakındakileri ayrıntılı (yakinGiydir)
   const park = aracKalabalikKur(parkArac, { mobil }); if (park) grup.add(park.grup);
   const parmaklikCubukGeo = new THREE.CylinderGeometry(0.024, 0.024, 1.0, 3, 1, true);
 
+  const YAKIN = { direkler: [direkCiz, 70, 40, 24, 8], konteynerler: [konteynerCiz, 60, 16, 24, 6], carsi_aski: [askiCiz, 55, 12, 18, 4], carsi_manken: [mankenCiz, 55, 14, 18, 5] }; // [çizim, masaüstü m ve adet, telefon m ve adet]
   for (const m of [
-    instancedKur(direkGeometrisi(), donatiM, direkYer, 'direkler'),
+    instancedKur(esyaGeo(direkSadeCiz), donatiM, direkYer, 'direkler'),
     instancedKur(lambaBasiGeometrisi(), lambaM, direkYer, 'lamba_basi'),
     instancedKur(parcalariBirlestir(carsiDirekParcalari()), donatiM, carsi.direk, 'carsi_direk'),
     instancedKur(carsiLambaBasi(), lambaM, carsi.direk, 'lamba_basi_carsi'),
@@ -586,12 +572,13 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
     instancedKur(parcalariBirlestir(refujLambaParcalari()), lambaM, refujDirekYer, 'lamba_basi_refuj'),
     instancedKur(parcalariBirlestir(refujLaleParcalari()), lambaM, refujLaleYer, 'refuj_lale_lamba'),
     instancedKur(parcalariBirlestir(carsiBabaParcalari()), donatiM, carsi.baba, 'babalar'),
-    instancedKur(parcalariBirlestir(askiParcalari()), donatiM, carsi.aski, 'carsi_aski'),
-    instancedKur(parcalariBirlestir(mankenParcalari()), donatiM, carsi.manken, 'carsi_manken'),
-    instancedKur(konteynerGeometrisi(), donatiM, konteynerYer, 'konteynerler'),
+    instancedKur(esyaGeo(askiSadeCiz), donatiM, carsi.aski, 'carsi_aski'),
+    instancedKur(esyaGeo(mankenSadeCiz), donatiM, carsi.manken, 'carsi_manken'),
+    instancedKur(esyaGeo(konteynerSadeCiz), donatiM, konteynerYer, 'konteynerler'),
     instancedKur(parmaklikCubukGeo, parmaklikM, parmaklikYer, 'parmaklik_cubuk'),
   ]) {
-    if (m) grup.add(m);
+    if (!m) continue;
+    grup.add(m); const Y = YAKIN[m.name]; if (Y) grup.add(yakinGiydir(m, esyaGeo((o) => Y[0](o), mobil), mobil ? { R: Y[3], N: Y[4] } : { R: Y[1], N: Y[2] }));
   }
 
   return grup;

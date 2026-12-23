@@ -6,6 +6,7 @@
 //   yan 1: Belediye'ye inerken solda kalan sıra (yol normalinin + yanı), yan -1: karşısı.
 // Caddeye araba konmaz: trafik ve park yeri yaya yolunu atlar, araçları yayaMi durdurur (araclar/carsi-dene.mjs denetler).
 import * as THREE from './lib/three.module.js';
+import { carsiCopCiz, carsiDolapCiz, carsiMasaCiz, esyaGeo } from './sokak-esya.js';
 
 export const CADDE = { yaya: 2.6, bordur: 0.16, desen: 18 }; // yan kaldırım eni, bordür eni, desenin tekrar boyu (m)
 const KAVSAKLAR = [235, 142, 102]; // araç yolunun caddeyi kestiği yerler (babalar bunların iki yanına dizilir)
@@ -223,40 +224,14 @@ export function carsiBabaParcalari() {
   ];
 }
 
-export function askiParcalari() {
-  const P = [], R = ['#1d1e22', '#e9e6df', '#2b2d33', '#8d2f35', '#d8d3c6', '#3c4a63', '#1d1e22', '#a9a194', '#27382f', '#f0eee8'];
-  for (const x of [-0.6, 0.6]) {
-    P.push([new THREE.BoxGeometry(0.03, 1.35, 0.03).translate(x, 0.68, 0), '#8f9394']);
-    P.push([new THREE.BoxGeometry(0.04, 0.03, 0.5).translate(x, 0.03, 0), '#8f9394']);
-  }
-  P.push([new THREE.BoxGeometry(1.24, 0.03, 0.03).translate(0, 1.36, 0), '#8f9394']);
-  R.forEach((r, i) => P.push([new THREE.BoxGeometry(0.075, 0.72 + (i % 3) * 0.07, 0.42).translate(-0.52 + i * 0.115, 0.96 - (i % 3) * 0.035, 0), r]));
-  return P;
-}
 // Taksi kulübesi, çöp kutusu, masa, dolap: dünya konumuyla tek listede (tek ağ, tek çizim)
+const ESYA_CIZ = { cop: carsiCopCiz, dolap: carsiDolapCiz, masa: carsiMasaCiz };
 export function carsiEsyaParcalari(yerler) {
-  const P = [], SARI = '#b9a14a', KOYU = '#33383b';
+  const P = [], G = {};
   for (const [tur, x, y, z, yon] of yerler) {
     const ek = (g, renk) => P.push([g.rotateY(yon).translate(x, y, z), renk]);
-    if (tur === 'cop') { // pirinç renkli ayak, yanında çıtalı kova
-      ek(new THREE.CylinderGeometry(0.05, 0.09, 1.0, 7).translate(0, 0.5, 0), SARI);
-      ek(new THREE.SphereGeometry(0.075, 7, 5).translate(0, 1.05, 0), SARI);
-      ek(new THREE.CylinderGeometry(0.2, 0.17, 0.52, 9).translate(0.27, 0.62, 0), '#5d5436');
-      ek(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 9).translate(0.27, 0.885, 0), '#17181a');
-    } else if (tur === 'dolap') {
-      ek(new THREE.BoxGeometry(1.0, 1.35, 0.55).translate(0, 0.72, 0), '#9a9fa1');
-      ek(new THREE.BoxGeometry(1.08, 0.07, 0.63).translate(0, 1.42, 0), '#84898b');
-      ek(new THREE.BoxGeometry(0.02, 1.2, 0.02).translate(0, 0.74, 0.28), '#5f6466');
-    } else if (tur === 'masa') {
-      ek(new THREE.BoxGeometry(0.8, 0.04, 0.8).translate(0, 0.74, 0), '#a8683a');
-      ek(new THREE.CylinderGeometry(0.04, 0.04, 0.72, 6).translate(0, 0.37, 0), KOYU);
-      for (const a of [Math.PI / 2, -Math.PI / 2]) {
-        const s = (g, renk) => ek(g.translate(0, 0, 0.72).rotateY(a), renk);
-        s(new THREE.BoxGeometry(0.42, 0.05, 0.42).translate(0, 0.45, 0), '#2f4470');
-        s(new THREE.BoxGeometry(0.42, 0.45, 0.04).translate(0, 0.72, 0.2), '#2f4470');
-        for (const [i, j] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) s(new THREE.BoxGeometry(0.03, 0.44, 0.03).translate(i, 0.22, j), KOYU);
-      }
-    } else if (tur === 'kulube') { // 2,1 x 2,1 m; alt bant ve saçağın damalı yüzleri tabela atlasından
+    if (ESYA_CIZ[tur]) ek((G[tur] ??= esyaGeo(ESYA_CIZ[tur])).clone(), null); // köşe rengi ve normali hazır
+    else if (tur === 'kulube') { // 2,1 x 2,1 m; alt bant ve saçağın damalı yüzleri tabela atlasından
       ek(new THREE.BoxGeometry(2.08, 1.12, 2.08).translate(0, 0.58, 0), '#c9cd34');
       ek(new THREE.BoxGeometry(1.96, 1.08, 1.96).translate(0, 1.66, 0), '#28333a');
       for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) ek(new THREE.BoxGeometry(0.14, 1.1, 0.14).translate(i * 0.97, 1.66, j * 0.97), '#d6da2e');
@@ -266,15 +241,6 @@ export function carsiEsyaParcalari(yerler) {
   }
   return P;
 }
-export function mankenParcalari() {
-  return [
-    [new THREE.CylinderGeometry(0.15, 0.17, 0.03, 8).translate(0, 0.015, 0), '#5d6062'],
-    [new THREE.BoxGeometry(0.26, 0.8, 0.17).translate(0, 0.44, 0), '#6f7681'],
-    [new THREE.BoxGeometry(0.42, 0.6, 0.23).translate(0, 1.12, 0), '#26282d'],
-    [new THREE.SphereGeometry(0.105, 8, 6).translate(0, 1.6, 0), '#eceae4'],
-  ];
-}
-
 // ---------- cadde ölçüsü ve cephe ----------
 // K: caddenin örnek noktaları { x, z, s, tx, tz, nx, nz }. s'deki nokta.
 function noktaAl(K, s) {
