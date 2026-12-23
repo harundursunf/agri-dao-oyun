@@ -6,7 +6,7 @@
 // saçak rüzgâraltı (doğu) kenarlarda; buz dili ucu buzun bittiği yatık yerde. Tek tek yarık ve kulelerin yeri ölçülmüş değildir, temsilîdir.
 import * as THREE from './lib/three.module.js';
 import { AGRIDAGI, AGRIDAGI_KUTU as K, KORU, MEVSIM_KAR, gurultu, korunan, rastgele, smo } from './agridagi-yer.js';
-import { HAVA_U, KAR_RENK_GLSL } from './stiller/ortak.js';
+import { HAVA_U, KAR_FOTO, KAR_RENK_GLSL } from './stiller/ortak.js';
 import { mevsimKarGLSL } from './agridagi-uzak.js';
 import { doku } from './varlik.js';
 
@@ -133,6 +133,7 @@ const FOTO = { kar: { value: null }, var: { value: 0 }, buzN: { value: null }, k
 const fotoYukle = (mobil) => Promise.all([doku('kar_renk'), mobil ? null : doku('saray_kaya_normal', { renk: false }), mobil ? null : doku('kar_normal', { renk: false })]).then(([a, b, c]) => { if (a) { FOTO.kar.value = a; FOTO.var.value = 1; } if (b && c) { FOTO.buzN.value = b; FOTO.karN.value = c; FOTO.varN.value = 1; } }).catch(() => 0);
 // Kar rengi arazinin karıyla aynı (agridagi-arazi.js karR: aşağıda 0,655 · 0,676 · 0,706, tepede 0,785 · 0,801 · 0,826); taze kar (yağan ya da mevsim karı) oradaki gibi kisKarRengi'ne döner
 const KAR_KATKI = `${KAR_RENK_GLSL}${mevsimKarGLSL}
+      uniform float uAraziFoto; vec3 bzIsima(float taze) { return vec3(0.14, 0.16, 0.19) * taze * (uAraziFoto > 0.5 ? 0.3 : 1.0); } // stiller/ortak.js'teki taze karın ışıma payı: arazinin karıyla aynı açıklıkta dursun
       float bzTaze(vec3 w) { float uS = mix(5400.0, 800.0, smoothstep(0.0, 0.72, uHavaKar)); return 0.96 * max(smoothstep(uS - 250.0, uS + 250.0, w.y), mevsimKar(w, vec3(0.0, 1.0, 0.0), 0.5)); }
       vec3 bzKar(vec3 w, float taze, float uz) { vec3 k = kisKarRengi(w.xz - vec2(${MER.x.toFixed(1)}, ${MER.z.toFixed(1)})); return mix(k * mix(vec3(1.19, 1.236, 1.303), vec3(1.427, 1.464, 1.524), clamp(smoothstep(3950.0, 4750.0, w.y) * 0.75 + 0.20, 0.0, 1.0)), k * mix(1.0, 0.89, smoothstep(400.0, 2500.0, uz)), taze); }`;
 const MERG = `vec3(${MER.x.toFixed(1)}, ${MER.y.toFixed(1)}, ${MER.z.toFixed(1)})`;
@@ -142,7 +143,7 @@ function yarikMalzeme(tYar, mobil) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true, depthWrite: false }); // karışımlı ama opak sırada çizilir: bulut ve tipi üstünde kalır
   const ADIM = mobil ? 10 : 22, KES = mobil ? 3 : 5, GOLGE = mobil ? 3 : 7;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { tYar: { value: tYar }, uHavaKar: HAVA_U.kar, uMevsimKar: MEVSIM_KAR, tKarFoto: FOTO.kar, uKarFotoVar: FOTO.var });
+    Object.assign(s.uniforms, { tYar: { value: tYar }, uHavaKar: HAVA_U.kar, uMevsimKar: MEVSIM_KAR, uAraziFoto: KAR_FOTO.var, tKarFoto: FOTO.kar, uKarFotoVar: FOTO.var });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aYu, aYe; attribute vec4 aYc; varying vec3 vYu, vYn, vYe, vYp; varying vec4 vYc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvYu = aYu; vYn = normal; vYe = aYe; vYc = aYc; vYp = position;').replace('#include <project_vertex>', '#include <project_vertex>\n' + CEK(0.12, 0.008));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vYu, vYn, vYe, vYp; varying vec4 vYc; uniform highp sampler2D tYar; uniform float uHavaKar, uKarFotoVar; uniform sampler2D tKarFoto;
@@ -184,7 +185,7 @@ function yarikMalzeme(tYar, mobil) {
       }
       // ağzın dışı: rüzgârın biriktirdiği alçak, yumuşak kar dudağı (yalnız ışık farkı; arazinin karının üstüne ince örtü)
       float dis = max(0.0, -f0), du = exp(-dis * dis / 1.1) * smoothstep(0.15, 0.7, en0) * (1.0 - smoothstep(0.3, 1.6, px)), yon = sign(vYc.y - q0.x); yNn = normalize(mix(normalize(yN + yV * yon * du * 0.42 * smoothstep(0.0, 0.35, dis)), yNn, ic));
-      diffuseColor.rgb = yRenk; diffuseColor.a = max(ic, du * 0.55 * (1.0 - smoothstep(vYc.z - 3.0, vYc.z, abs(vYc.x)))); if (diffuseColor.a < 0.004) discard;`)
+      diffuseColor.rgb = yRenk; totalEmissiveRadiance += bzIsima(yTaze) * (1.0 - ic); diffuseColor.a = max(ic, du * 0.55 * (1.0 - smoothstep(vYc.z - 3.0, vYc.z, abs(vYc.x)))); if (diffuseColor.a < 0.004) discard;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.92, 0.42, yBuz);')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(yNn, 0.0)).xyz); nonPerturbedNormal = vec3(0.0, 0.0, 1.0);')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -192,7 +193,7 @@ function yarikMalzeme(tYar, mobil) {
         reflectedLight.indirectDiffuse += yRenk * bGunR * vec3(0.030, 0.055, 0.072) * ic * yS * (0.3 + 0.7 * max(0.0, bGun.y)); } // buzun içinden süzülen ışık`)
       .replace('#include <fog_fragment>', SIS('vYp.y')).replace('#include <premultiplied_alpha_fragment>', '').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb *= gl_FragColor.a;');
   };
-  m.customProgramCacheKey = () => 'agridagi-yarik-v5' + (mobil ? 'm' : ''); return m;
+  m.customProgramCacheKey = () => 'agridagi-yarik-v6' + (mobil ? 'm' : ''); return m;
 }
 
 // ---------- katı buz ağı ----------
@@ -308,7 +309,7 @@ function tasYap(Q, x, y, z, b, r, buz = false) { const a = r() * 6.28, c = Math.
 function buzMalzeme(mobil) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, side: THREE.DoubleSide }); // kırık kenarda ters dönen küçük üçgen delik görünmesin
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uHavaKar: HAVA_U.kar, uMevsimKar: MEVSIM_KAR, tKarFoto: FOTO.kar, uKarFotoVar: FOTO.var, tBuzN: FOTO.buzN, tKarN: FOTO.karN, uBuzNVar: FOTO.varN });
+    Object.assign(s.uniforms, { uHavaKar: HAVA_U.kar, uMevsimKar: MEVSIM_KAR, uAraziFoto: KAR_FOTO.var, tKarFoto: FOTO.kar, uKarFotoVar: FOTO.var, tBuzN: FOTO.buzN, tKarN: FOTO.karN, uBuzNVar: FOTO.varN });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aBz; varying vec4 vBz; varying vec3 vBp, vBn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBz = aBz; vBp = position; vBn = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec4 vBz; varying vec3 vBp, vBn; uniform float uHavaKar, uKarFotoVar, uBuzNVar; uniform sampler2D tKarFoto; ${mobil ? '' : 'uniform sampler2D tBuzN, tKarN;'}
@@ -328,7 +329,7 @@ function buzMalzeme(mobil) {
       float kir = smoothstep(0.34, 0.86, vBz.z + (n1 - 0.5) * 0.55 + (s1 - 0.5) * 0.45 + (n2 - 0.5) * 0.25); buz = mix(buz, vec3(0.150, 0.132, 0.115) * (0.65 + 0.7 * n2), kir * 0.86);
       vec3 tas = mix(vec3(0.085, 0.074, 0.066), vec3(0.175, 0.155, 0.138), n1 * 0.6 + n2 * 0.4) * (0.7 + 0.6 * mix(0.5, bN(bp / 0.23), y1));
       vec3 kar = bzKar(bp + ${MERG}, bTaze, uz); kar = mix(kar, kar * vec3(0.62, 0.58, 0.54), smoothstep(0.4, 0.9, vBz.z + (n1 - 0.5) * 0.6) * (1.0 - kOrt)); // buz dilinin ucunda tozlu kar
-      diffuseColor.rgb = mix(mix(buz, tas, bTas), kar, bKar); float bSaf = (1.0 - bKar) * (1.0 - bTas) * (1.0 - kir);`)
+      diffuseColor.rgb = mix(mix(buz, tas, bTas), kar, bKar); totalEmissiveRadiance += bzIsima(bTaze) * bKar; float bSaf = (1.0 - bKar) * (1.0 - bTas) * (1.0 - kir);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.93, 0.30 + 0.35 * n2, bSaf);')
       .replace('#include <normal_fragment_maps>', `{ vec3 n = normalize(mix(bn, bf, (1.0 - bKar) * 0.6));
       ${mobil ? '' : `if (uBuzNVar > 0.5 && y1 > 0.01) { vec3 w = abs(n); w *= w; w *= w; w /= w.x + w.y + w.z; vec2 ux = bp.zy / 3.1, uy = bp.xz / 3.1, uz = bp.xy / 3.1;
@@ -340,7 +341,7 @@ function buzMalzeme(mobil) {
         float w = max(0.0, (dot(normalize(vBn), bGun) + 0.75) / 1.75); reflectedLight.directDiffuse += diffuseColor.rgb * bGunR * vec3(0.045, 0.065, 0.075) * w * w * bSaf * (0.35 + 0.65 * a); } // ışık buzun içine sızar: gölgedeki yüz de hafif mavi parlar`)
       .replace('#include <fog_fragment>', SIS('vBp.y'));
   };
-  m.customProgramCacheKey = () => 'agridagi-buz-v5' + (mobil ? 'm' : ''); return m;
+  m.customProgramCacheKey = () => 'agridagi-buz-v6' + (mobil ? 'm' : ''); return m;
 }
 
 // ---------- yakın kar yüzeyi ----------
