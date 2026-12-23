@@ -183,7 +183,7 @@ export async function kur(T) {
   const DUZEY = { iri: { adim: 16, R: mobil ? 130 : 230 }, orta: { adim: 6, R: mobil ? 34 : 74 }, moloz: { adim: mobil ? 5.2 : 4.4, R: mobil ? 24 : 42 }, yigin: { adim: 13, R: mobil ? 190 : 330 }, sirt: { adim: 42, R: mobil ? 170 : 280 } };
   // yığın ile basınç sırtı tek çizimde (biçim 0 ve 1). havuzlar: sinir = en çok örnek, k0 = görünmeye başladığı yarıçap/uzaklık oranı
   const G = { blok: blokGeometrisi(mobil ? 48 : 320) }; await nefes(); const yalin = blokGeometrisi(0); G.moloz = molozGeometrisi(mobil); await nefes(); G.yigin = bicimBirlestir([yiginGeometrisi(mobil), sirtGeometrisi(mobil)]); const KOSE = yalin.userData.kose; if (!mobil) G.uzak = yalin; else yalin.dispose();
-  const HAVUZ = mobil ? { blok: [212, 0.0165], moloz: [34, 0.1], yigin: [15, 0.021], leke: [150, 0.03] } : { blok: [60, 0.052], uzak: [1100, 0.0098], moloz: [56, 0.07], yigin: [21, 0.015], leke: [320, 0.018] };
+  const HAVUZ = mobil ? { blok: [212, 0.0165], moloz: [34, 0.1], yigin: [15, 0.021], leke: [150, 0.03] } : { blok: [54, 0.054], uzak: [1100, 0.0098], moloz: [56, 0.07], yigin: [19, 0.0155], leke: [320, 0.018] };
   G.leke = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   await nefes(); const kb = mobil ? 128 : 256, kab = new THREE.DataTexture(kabarcikVerisi(kb), kb, kb, THREE.RGBAFormat); await nefes(); kab.wrapS = kab.wrapT = THREE.RepeatWrapping; kab.generateMipmaps = true; kab.minFilter = THREE.LinearMipmapLinearFilter; kab.magFilter = THREE.LinearFilter; kab.anisotropy = mobil ? 1 : 4; kab.needsUpdate = true;
   const U = { tKabar: { value: kab }, tKayaR: { value: kab }, tKayaN: { value: kab }, uKayaVar: { value: 0 } };
