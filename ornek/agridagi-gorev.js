@@ -11,9 +11,9 @@ const koru = (ad) => KORU.find((k) => k.ad === ad), ETEK = koru('kucukAgriEtek')
 // Haritadaki duraklar (harita.js HIZLI_DURAKLAR) ve damga yeri; yön: 0 güney, π/2 doğu
 export const AGRIDAGI_DURAK = {
   kucuk: { ad: 'Küçük Ağrı Zirvesi', x: KUCUK_ZIRVE.x - 6, z: KUCUK_ZIRVE.z + 5, yon: -2.11, arac: false }, // taş babanın yanı, Büyük Ağrı'ya bakar
-  seyir: { ad: 'Ahura Vadisi Seyir Yeri', x: 16810, z: -22105, yon: -2.45, arac: false }, // vadinin doğu kenarında düz yer (3.717 m); karşı duvarı ve dibi görür
+  seyir: { ad: 'Ahura Vadisi Seyir Yeri', x: 17420, z: -23188, yon: -1.056, arac: false }, // vadinin doğu omzu (veri/agridagi-yol.json ucurumSeyir; harita dosyadaki yeri kullanır)
 };
-const ANAHTAR = 'agrida_agridagi_v1', ODUL = 700; // ₺; zirve görevi 650 + 150, Tendürek 800: yolu onlardan kısa (3,5 km, 1.370 m tırmanış ve dönüş)
+const ANAHTAR = 'agrida_agridagi_v1', ODUL = 800; // ₺; zirve görevi (650 + 150) ve Tendürek kadar: patika 5,7 km, 1.370 m tırmanış, bir o kadar da dönüş
 const VARIS = 26, ISINLANMA = 200; // m: yol tarifi 22 m'de "vardın" der, durak ondan önce sayılır · çeyrek saniyede bundan uzağa gidiş ışınlanmadır
 const YAKIN = 3.4; // m: 3.900 m üstünde "Kayak tak" oyuncunun 3,5 m yanında durur (kipler/kayak.js); etkileşim ondan yakınken seçilir
 const ARACLI = new Set(['arac', 'arazi', 'minibus', 'santiye', 'balon']); // bu kiplerde durak sayılmaz
