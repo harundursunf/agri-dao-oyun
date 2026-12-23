@@ -17,3 +17,9 @@ ornek/indir/
 
 # Tanıtım çıktıları (videolar, kapaklar; betiklerle yeniden üretilir, 100 MB üstü dosya var)
 tanitim/**/cikti/
+
+# Ses denemeleri (seçilmeyen okumalar) ve Python önbelleği
+tanitim/video/ses-*/ornek-*.wav
+tanitim/video/ses-*/orus-*.wav
+tanitim/video/ses-*/anlatim-ham-eski.wav
+__pycache__/

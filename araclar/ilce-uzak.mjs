@@ -1,15 +1,17 @@
 // Oyunun tamamını açan ilçe denemelerini GitHub sunucularında, yan yana koşturur; bilgisayarı yormaz. Sonuç ciktilar/ilce-oyun/ altına iner.
 //   node araclar/ilce-uzak.mjs denetle                      gönderilecek ağacı kurar, her ilçe yapısı orada yükleniyor mu bakar (hiçbir şey göndermez)
 //   node araclar/ilce-uzak.mjs gonder                       deneme dalına gönderir (main'e ve çalışma ağacına dokunmaz)
+//   DAL=deneme-diyadin node araclar/ilce-uzak.mjs …         aynı anda çalışan ikinci sohbet kendi dalını kullanır (yoksa birbirinin üstüne yazar)
 //   node araclar/ilce-uzak.mjs kos "<komut>" "<komut>" …    her tırnak ayrı sunucuda koşar. Örnek: "node araclar/ilce-goruntu.mjs merkez a 0,112,5,120,100"
 // Dala yalnız ilçe dosyaları girer (aşağıdaki KENDI), geri kalanı commit'lenmiş hâliyle: öbür sohbetlerin bitmemiş işi gitmez (depo herkese açık). Orada ekran kartı yok: FPS ölçülmez.
 import { spawnSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
-const KOK = path.join(import.meta.dirname, '..'), DAL = 'deneme-ilce', API = 'https://api.github.com/repos/harundursunf/agri-dao-oyun', [is, ...isler] = process.argv.slice(2), bekle = (ms) => new Promise((r) => setTimeout(r, ms));
-const KENDI = [/^araclar\/ilce(-[\w-]+)?\.(mjs|py|sh)$/, /^araclar\/ilce\//, /^araclar\/(merkez|millet|taslicay|balikgolu)-[\w-]+\.(mjs|py)$/, /^ornek\/(ilce|ilce-cadde|havalimani|millet-bahcesi|tas-doseme|merkez-(?!cephe)[\w-]+|taslicay-[\w-]+|balikgolu(-[\w-]+)?)\.js$/, /^ornek\/veri\/(merkez|taslicay|diyadin|eleskirt|hamur|tutak|patnos)\//];
+const KOK = path.join(import.meta.dirname, '..'), DAL = /^deneme-[\w-]+$/.test(process.env.DAL ?? '') ? process.env.DAL : 'deneme-ilce', API = 'https://api.github.com/repos/harundursunf/agri-dao-oyun', [is, ...isler] = process.argv.slice(2), bekle = (ms) => new Promise((r) => setTimeout(r, ms));
+const KENDI = [/^araclar\/ilce(-[\w-]+)?\.(mjs|py|sh)$/, /^araclar\/ilce\//, /^araclar\/(merkez|millet|taslicay|balikgolu|diyadin)-[\w-]+\.(mjs|py)$/, /^ornek\/(ilce|ilce-cadde|havalimani|millet-bahcesi|tas-doseme|merkez-(?!cephe)[\w-]+|taslicay-[\w-]+|diyadin-[\w-]+|balikgolu(-[\w-]+)?)\.js$/, /^ornek\/veri\/(merkez|taslicay|diyadin|eleskirt|hamur|tutak|patnos)\//];
+const EKLE = new Set((process.env.EKLE ?? '').split(/\s+/).filter(Boolean)); // EKLE="ornek/a.js araclar/b.mjs": commit'lenmemiş bu dosyalar da denensin
 const git = (a, ek = {}) => { const r = spawnSync('git', a, { cwd: KOK, encoding: 'utf8', maxBuffer: 1 << 28, ...ek }); if (r.status) throw new Error(`git ${a[0]}: ${r.stderr.slice(-300)}`); return r.stdout; };
 function agac() { // ayrı dizin dosyasıyla (GIT_INDEX_FILE): asıl dizin ve çalışma ağacı değişmez
   const dz = path.join(os.tmpdir(), `ilce-uzak-${process.pid}.index`), env = { ...process.env, GIT_INDEX_FILE: dz }; try {
-    git(['read-tree', 'HEAD'], { env }); const L = [...new Set([...git(['ls-files', '-z', '--others', '--exclude-standard']).split('\0'), ...git(['ls-files', '-z', '-m']).split('\0')])].filter((f) => f && KENDI.some((k) => k.test(f)) && fs.existsSync(path.join(KOK, f)));
+    git(['read-tree', 'HEAD'], { env }); const L = [...new Set([...git(['ls-files', '-z', '--others', '--exclude-standard']).split('\0'), ...git(['ls-files', '-z', '-m']).split('\0')])].filter((f) => f && (KENDI.some((k) => k.test(f)) || EKLE.has(f)) && fs.existsSync(path.join(KOK, f)));
     git(['update-index', '--add', '-z', '--stdin'], { env, input: L.join('\0') + '\0' }); return { agac: git(['write-tree'], { env }).trim(), L };
   } finally { fs.rmSync(dz, { force: true }); }
 }
