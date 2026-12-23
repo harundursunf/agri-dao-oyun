@@ -17,7 +17,7 @@ export const tendurekVeri = (url = (d) => 'veri/' + d) => (_veri ??= Promise.all
 export function ortakKur(ek, V) { // T'nin ortak yanı (stüdyo da kullanır)
   const { zemin } = ek, b = TENDUREK_KUTU, ortu = (x, z) => { const o = V.ortu; return o ? o[Math.min(b.nz - 1, Math.max(0, Math.round((z - b.z0) / b.dz))) * b.nx + Math.min(b.nx - 1, Math.max(0, Math.round((x - b.x0) / b.dx)))] : 30; };
   const yolUzak = yolUzaklikKur([...V.yol.yollar, ...V.yol.patikalar]);
-  return { ...ek, ortu, yolUzak, yollar: V.yol.yollar, patikalar: V.yol.patikalar, parca: {},
+  return { ...ek, ortu, yolUzak, yollar: V.yol.yollar, patikalar: V.yol.patikalar, duraklar: V.yol.duraklar ?? null, parca: {},
     lav: (x, z) => (V.lav ? izgaraOku(V.lav, x, z) / 255 : ortu(x, z) === 60 ? 0.8 : 0),
     egim: (x, z, d = 6) => Math.hypot(zemin.y(x + d, z) - zemin.y(x - d, z), zemin.y(x, z + d) - zemin.y(x, z - d)) / (2 * d) };
 }
