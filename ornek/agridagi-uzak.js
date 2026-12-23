@@ -14,7 +14,7 @@ export function kayakKari(x, z, y) {
   if (y < KAR_SINIRI - 90) return 0; let en = 1e9;
   for (let i = 1; i < HAT.length; i++) { const a = HAT[i - 1], ex = HAT[i].x - a.x, ez = HAT[i].z - a.z, t = Math.min(1, Math.max(0, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez))); en = Math.min(en, Math.hypot(a.x + ex * t - x, a.z + ez * t - z)); }
   if (en > 420) return 0; const g = gurultu((x - 14000) / 95, (z + 20000) / 95);
-  return (1 - smo(150, 250, en + (g - 0.5) * 170)) * smo(KAR_SINIRI - 60, KAR_SINIRI - 15, y + (g - 0.5) * 40);
+  return (1 - smo(140, 250, en + g * 80)) * smo(KAR_SINIRI - 60, KAR_SINIRI - 15, y + g * 15);
 }
 
 // kutu ortalaması (2r+1 kare), ayrılabilir kayan toplam
@@ -43,17 +43,17 @@ const TANIM = `uniform sampler2D tUaR, tUaN; float uaM = 0.0, uaK = 0.5, uaE = 0
 const BOYA = `{ // Ağrı Dağı: uydu rengi (agridagi-uzak.js)
           vec2 uP = vDk.xz - ${v2(K.x0, K.z0)}, uG = ${v2(K.x1 - K.x0, K.z1 - K.z0)}, uE = min(uP, uG - uP);
           float uKen = min(uE.x, uE.y), uGu = dkF(uP / 1300.0 + 3.1);
-          uaM = smoothstep(0.0, 1900.0, uKen + (uGu - 0.47) * 1500.0 * smoothstep(0.0, 700.0, uKen));
-          uaM *= smoothstep(30.0, 420.0, length(max(abs(vDk.xz - ${v2((KAZI.x0 + KAZI.x1) / 2, (KAZI.z0 + KAZI.z1) / 2)}) - ${v2((KAZI.x1 - KAZI.x0) / 2, (KAZI.z1 - KAZI.z0) / 2)}, 0.0)));
+          uaM = smoothstep(0.0, 2300.0, uKen + (uGu - 0.47) * 2200.0 * smoothstep(0.0, 700.0, uKen));
+          uaM *= smoothstep(20.0, 280.0, length(max(abs(vDk.xz - ${v2((KAZI.x0 + KAZI.x1) / 2, (KAZI.z0 + KAZI.z1) / 2)}) - ${v2((KAZI.x1 - KAZI.x0) / 2, (KAZI.z1 - KAZI.z0) / 2)}, 0.0)));
           if (uaM > 0.001) {
             vec4 uV = texture2D(tUaN, (uP / ${v2(K.dx, K.dz)} + 0.5) / ${v2(K.nx, K.nz)});
             vec3 uR = texture2D(tUaR, uP / uG).rgb; float uL = dot(uR, vec3(0.30, 0.59, 0.11));
             uaN = vec3(uV.x * 2.0 - 1.0, 0.0, uV.y * 2.0 - 1.0); uaN.y = sqrt(max(0.04, 1.0 - dot(uaN, uaN))); uaK = uV.z; uaE = length(uaN.xz) / uaN.y / ${f(NORMAL_K)};
-            // taş ve ot: uydunun düşük karşıtlığı açılır; etek oyunun aydınlık bozkırına yakın, yukarısı koyu volkan taşı
-            float uBuz = max(smoothstep(0.24, 0.40, uL), smoothstep(0.35, 0.65, uV.w)), uYak = 1.0 - smoothstep(1.0, 5.0, length(fwidth(vDk.xz)));
-            vec3 uT = mix(vec3(uL), uR, 1.35) * pow(clamp(uL / 0.105, 0.45, 2.2), 0.7) * mix(2.35, 1.45, smoothstep(1650.0, 3100.0, vDk.y)) * mix(0.52, 1.30, uaK) * mix(1.0, dkT, uYak);
+            // taş ve ot: uydunun düşük karşıtlığı açılır; kuru otlu etek oyunun aydınlık bozkır rengine çekilir (çevreyle birleşir), yukarısı uydudaki koyu volkan taşı
+            float uBuz = max(smoothstep(0.20, 0.52, uL), smoothstep(0.30, 0.70, uV.w)), uYak = 1.0 - smoothstep(1.0, 5.0, length(fwidth(vDk.xz)));
+            vec3 uT = mix(vec3(uL), uR, 1.35) * pow(clamp(uL / 0.105, 0.45, 2.2), 0.7) * mix(vec3(2.95, 2.72, 1.92), vec3(1.55, 1.5, 1.47), smoothstep(1800.0, 2950.0, vDk.y + (uGu - 0.47) * 700.0)) * mix(0.52, 1.30, uaK) * mix(1.0, dkT, uYak);
             // kar ve buz: çıplak buz gri-mavi, yaşlı kar beyaz; oluklarda gölgeli
-            vec3 uB = mix(vec3(0.40, 0.46, 0.52), vec3(0.83, 0.86, 0.90), max(smoothstep(0.36, 0.62, uL), 1.0 - smoothstep(0.20, 0.34, uL))) * mix(0.72, 1.06, uaK);
+            vec3 uB = mix(vec3(0.50, 0.56, 0.62), vec3(0.93, 0.945, 0.97), max(smoothstep(0.36, 0.60, uL), 1.0 - smoothstep(0.22, 0.38, uL))) * mix(0.70, 1.04, smoothstep(0.1, 0.62, uaK));
             diffuseColor.rgb = mix(diffuseColor.rgb, mix(uT, uB, uBuz), uaM);
           }
         }
@@ -61,7 +61,7 @@ const BOYA = `{ // Ağrı Dağı: uydu rengi (agridagi-uzak.js)
 // Yeni kar yukarıdan aşağı iner (HAVA_U.kar 0 → 1): sınır kuzey yamaçta ve oluklarda daha aşağıda; dik kaya sırtları karda da koyu kalır
 const KAR = `if (uaM > 0.001) {
             float uS = mix(5400.0, 800.0, smoothstep(0.0, 0.72, uHavaKar)) + uaN.z * 420.0 + (uaK - 0.5) * 900.0 + (kN2 - 0.5) * 220.0;
-            float uKaya = smoothstep(0.50, 0.86, uaE + (uaK - 0.5) * 0.55) * 0.82;
+            float uKaya = smoothstep(0.46, 0.80, uaE + (uaK - 0.5) * 0.6 + (kN2 - 0.5) * 0.12) * 0.85 * smoothstep(1900.0, 2900.0, vDk.y);
             dkKarM = mix(dkKarM, smoothstep(uS - 160.0, uS + 160.0, vDk.y) * 0.96 * (1.0 - uKaya), uaM);
             karRenk *= mix(1.0, mix(0.74, 1.04, uaK), uaM);
           }
@@ -76,7 +76,7 @@ function malzemeKur(asil, tR, tN) {
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
         if (uaM > 0.001) normal = normalize(mix(normal, normalize((viewMatrix * vec4(uaN, 0.0)).xyz), uaM));`);
   };
-  m.customProgramCacheKey = function () { return (anahtar?.call(this) ?? '') + 'agriuzak1'; };
+  m.customProgramCacheKey = function () { return (anahtar?.call(this) ?? '') + 'agriuzak2'; };
   return m;
 }
 

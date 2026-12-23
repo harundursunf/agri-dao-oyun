@@ -62,7 +62,7 @@ function kabart(Y, hedef, genlik, tohumu, yumusat = 0.3) {
 }
 const boyla = (b, en = 1.1) => { let m = 0; for (let i = 0; i < b.P.length; i += 3) m = Math.max(m, Math.hypot(b.P[i], b.P[i + 1], b.P[i + 2])); return en / m; }; // en uzak köşe "en" olsun
 // tek kaya biçimleri: iri küt blok, yassı levha, dik kama. Uzak hâl aynı çokyüzlünün bölünmemişi: geçişte siluet değişmez
-const BICIM = [[5113, [0.96, 0.8, 0.84], 7], [6420, [1.05, 0.55, 0.86], 6], [7219, [0.78, 0.94, 0.72], 7]];
+const BICIM = [[524, [0.96, 0.8, 0.84], 7], [628, [1.05, 0.55, 0.86], 6], [540, [0.78, 0.94, 0.72], 7]];
 function blokGeometrisi(hedef) {
   return bicimBirlestir(BICIM.map(([s, en, k]) => { const y = blokYuzleri(rastgele(s), en, k), o = boyla(kabart(y, 0, 0, s)), b = kabart(y, hedef, hedef ? 0.08 : 0.05, s); for (let i = 0; i < b.P.length; i++) b.P[i] *= o; return b; }));
 }
@@ -358,7 +358,7 @@ export async function kur(T) {
 
   // ---------- çarpışma ----------
   const icinde = (k, x, z, pay) => { // kapsül/daire: taşma derinliği ve itme yönü
-    if (k.tur === 'blok') { if (k.r <= IRI) return null; const dx = x - k.x, dz = z - k.z, d = Math.hypot(dx, dz), t = k.r * 0.7 + pay - d; return t > 0 ? [t, d > 1e-3 ? dx / d : 1, d > 1e-3 ? dz / d : 0] : null; }
+    if (k.tur === 'blok') { if (k.r <= IRI) return null; const dx = x - k.x, dz = z - k.z, d = Math.hypot(dx, dz), t = k.r * 0.75 + pay - d; return t > 0 ? [t, d > 1e-3 ? dx / d : 1, d > 1e-3 ? dz / d : 0] : null; }
     if (k.tur === 'moloz' || k.tur === 'koni') return null; const s = Math.hypot(k.m[0], k.m[1], k.m[2]), ux = k.m[0] / s, uz = k.m[2] / s, L = (k.tur === 'yigin' ? 3.6 : 5.4) * s, r = (k.tur === 'yigin' ? 2.7 : 1.8) * s + pay, dx = x - k.x, dz = z - k.z, u = Math.max(-L, Math.min(L, dx * ux + dz * uz)), ex = dx - ux * u, ez = dz - uz * u, d = Math.hypot(ex, ez); return r > d ? [r - d, d > 1e-3 ? ex / d : 1, d > 1e-3 ? ez / d : 0] : null; };
   const ERIM = { dev: 11, iri: 3.4, yigin: 12 + DUZEY.yigin.adim, sirt: 15 }, gez = (x, z, pay, f) => { if (!kutuda(B, x, z)) return false; for (const ad of Object.keys(ERIM)) { const d = H[ad], e = ERIM[ad] + pay; for (let j = Math.floor((z - e) / d.adim); j <= Math.floor((z + e) / d.adim); j++) for (let i = Math.floor((x - e) / d.adim); i <= Math.floor((x + e) / d.adim); i++) for (const k of d.m.get(anah(i, j)) ?? uret(d, i, j)) { if (k.tur === 'blok' && k.r <= IRI) continue; if (f(k)) return true; } } return false; };
   let aktif = true; const engelMi = (x, z, pay = 0.1) => gez(x, z, pay, (k) => icinde(k, x, z, pay));
@@ -380,7 +380,7 @@ export async function kur(T) {
     enUzun = Math.max(enUzun, performance.now() - t0);
   }
   return { grup, guncelle, engelMi, it, kur: { H, AG, URET, uygun, olc, bicim: G }, get enUzunKare() { return enUzun; },
-    engeller(x, z, r = 20) { const L = []; gez(x, z, r, (k) => { const s = k.tur === 'blok' ? 1 : Math.hypot(k.m[0], k.m[1], k.m[2]); if (Math.hypot(k.x - x, k.z - z) < r + (k.tur === 'blok' ? k.r : 7 * s)) L.push({ x: k.x, z: k.z, r: k.tur === 'blok' ? k.r * 0.7 : 6.5 * s, tur: k.tur }); return false; }); return L; },
+    engeller(x, z, r = 20) { const L = []; gez(x, z, r, (k) => { const s = k.tur === 'blok' ? 1 : Math.hypot(k.m[0], k.m[1], k.m[2]); if (Math.hypot(k.x - x, k.z - z) < r + (k.tur === 'blok' ? k.r : 7 * s)) L.push({ x: k.x, z: k.z, r: k.tur === 'blok' ? k.r * 0.75 : 6.5 * s, tur: k.tur }); return false; }); return L; },
     temizle(x, z, r) { bos.push([x, z, r]); for (const ad of ADLAR) { const d = H[ad]; d.m.clear(); d.i = NaN; } kuyruk = []; kBas = 0; kirli = true; }, // buraya kaya konmasın (kamp, eşya)
     birak() { if (!aktif) return; aktif = false; for (const q of eskiler) { q.userData.agridagiGizli = false; q.visible = true; } eskiler.clear(); if (zemin.engelMi === benE) zemin.engelMi = eskiE; if (ctx.engelIt === benI) ctx.engelIt = eskiI; for (const q of Object.values(AG)) { q.a.dispose(); q.a.geometry.dispose(); } mB.dispose(); mK?.dispose(); mL.dispose(); golge?.dispose(); kab.dispose(); for (const ad of ADLAR) H[ad].m.clear(); kuyruk = []; is = null; } };
 }

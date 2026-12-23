@@ -50,13 +50,13 @@ float yer(vec2 p) { // arazinin yüksekliği (m); kutunun dışında yumuşakça
 }`; })();
 
 // ---------- ışık ve hava: güneşin yönü ve rengi, ortam, sis; hepsi sahneden okunur ----------
-const _v = new THREE.Vector3(), _c = new THREE.Color(), SAFAK = new THREE.Color(1.0, 0.36, 0.17), SAFAK_GOLGE = new THREE.Color(0.50, 0.33, 0.40), AY = new THREE.Color(0.35, 0.45, 0.75);
+const _v = new THREE.Vector3(), _c = new THREE.Color(), SAFAK = new THREE.Color(1.0, 0.36, 0.17), SAFAK_GOLGE = new THREE.Color(0.40, 0.28, 0.39), AY = new THREE.Color(0.35, 0.45, 0.75);
 const isikU = () => ({ uGunes: { value: new THREE.Vector3(0.4, 0.7, 0.5) }, uGun: { value: new THREE.Color(0.6, 0.58, 0.54) }, uOrtam: { value: new THREE.Color(0.55, 0.62, 0.7) }, uSis: { value: new THREE.Color(0.6, 0.66, 0.72) }, uSisY: { value: 2.6e-5 } });
 function isikYaz(U, sahne, ctx, gece, kapali) {
   const gn = ctx?.o?.gunes ?? (isikYaz.gn?.parent ? isikYaz.gn : (isikYaz.gn = sahne.children.find((q) => q.isDirectionalLight))), ref = ctx?.o?.zaman?.ilk?.gunes || 3.4;
   if (gn) {
     _v.copy(gn.position).sub(gn.target.position).normalize(); U.uGunes.value.copy(_v); const yuk = Math.asin(Math.max(-1, Math.min(1, _v.y))) * 57.3, alcak = (1 - smo(3, 22, yuk)) * (1 - gece * gece), k = Math.min(1.1, gn.intensity / ref);
-    U.uGun.value.copy(gn.color).lerp(SAFAK, alcak * 0.75).multiplyScalar(Math.max(k, alcak * 0.75) * 0.62 * (1 - 0.6 * kapali)); if (gece > 0.01) U.uGun.value.lerp(_c.copy(AY).multiplyScalar(0.075), gece);
+    U.uGun.value.copy(gn.color).lerp(SAFAK, alcak * 0.75).multiplyScalar(Math.max(k, alcak * 0.75) * 0.74 * (1 - 0.6 * kapali)); if (gece > 0.01) U.uGun.value.lerp(_c.copy(AY).multiplyScalar(0.05), gece);
     if (sahne.fog) { _c.copy(sahne.fog.color); const l = _c.r * 0.3 + _c.g * 0.59 + _c.b * 0.11; U.uOrtam.value.setRGB((_c.r + l) / 2, (_c.g + l) / 2, (_c.b * 1.5 + l * 0.5) / 2).lerp(SAFAK_GOLGE, alcak * 0.6 * (1 - kapali)); }
   }
   if (sahne.fog) { U.uSis.value.copy(sahne.fog.color); U.uSisY.value = sahne.fog.density ?? 2.6e-5; }
@@ -73,7 +73,7 @@ const ORTA = { x: -150, z: -500 }, YARI = 5300, ALT = 3680, UST = 5350; // hacim
 export async function uzakKur(ek) {
   const { sahne, zemin, mobil, ctx } = ek, h = zemin.ekler?.find((e) => e.ad === 'dag')?.h; if (!h) return null;
   const doku = ortakAl(h, mobil), { tG, tYer } = await doku.soz, N = mobil ? 15 : 36, BUYU = mobil ? 1.09 : 1.04;
-  const U = { ...isikU(), tG: { value: tG }, tYer: { value: tYer }, uKam: { value: new THREE.Vector3() }, uYakin: { value: 9000 }, uDelik: { value: 700 }, uOrtu: { value: 0.42 }, uKapali: { value: 0 }, uAkis: { value: new THREE.Vector3() }, uGorun: { value: 1 }, uAdim: { value: mobil ? 290 : 150 } };
+  const U = { ...isikU(), tG: { value: tG }, tYer: { value: tYer }, uKam: { value: new THREE.Vector3() }, uYakin: { value: 9000 }, uDelik: { value: 700 }, uOrtu: { value: 0.42 }, uKapali: { value: 0 }, uAkis: { value: new THREE.Vector3() }, uGorun: { value: 1 }, uAdim: { value: mobil ? 290 : 150 }, uInce: { value: 0 } };
   const m = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.BackSide, toneMapped: false, fog: false, // renk ekran uzayında (bulut-gok.js gibi)
     vertexShader: `
 uniform vec3 uKam; uniform float uYakin; varying vec3 vP;
@@ -83,7 +83,7 @@ void main() { // köşe kameraya doğru çekilir: ekrandaki yeri değişmez, der
 }`,
     fragmentShader: `
 precision highp sampler3D;
-uniform sampler3D tG; uniform vec3 uKam, uGunes, uGun, uOrtam, uSis, uAkis; uniform float uYakin, uDelik, uOrtu, uKapali, uGorun, uAdim, uSisY; varying vec3 vP;
+uniform sampler3D tG; uniform vec3 uKam, uGunes, uGun, uOrtam, uSis, uAkis; uniform float uYakin, uDelik, uOrtu, uKapali, uGorun, uAdim, uSisY, uInce; varying vec3 vP;
 ${YER_GLSL}
 ${IGN}
 const vec2 RZ = vec2(${RUZ.x.toFixed(4)}, ${RUZ.y.toFixed(4)}), ORT = vec2(${f1(ORTA.x)}, ${f1(ORTA.z)});
@@ -93,13 +93,14 @@ float yogun(vec3 p, bool ince) { // bulutun yoğunluğu 0..1; arazinin içindeys
   float rz = dot(o, RZ) / max(r, 400.0), arka = max(rz, 0.0); // rüzgâr altı (doğu): bulut orada kalın ve uzun
   vec3 q = vec3(p.x - uAkis.x, p.y + uAkis.z, p.z - uAkis.y);
   float L = texture(tG, q / 11500.0).r - 0.5;                 // bulutun toplandığı büyük bölgeler
-  float tb = 3930.0 + 420.0 * L, tv = tb + 330.0 + 850.0 * uOrtu + 260.0 * rz;
-  float z = smoothstep(tb - 90.0, tb + 130.0, p.y) * (1.0 - smoothstep(mix(tb, tv, 0.4), tv, p.y));
-  z *= smoothstep(-10.0, 150.0, a) * (1.0 - smoothstep(420.0 + 500.0 * arka, 1250.0 + 1300.0 * arka, a)) * (1.0 - smoothstep(${f1(YARI * 0.7)}, ${f1(YARI)}, r));
+  float tb = 3930.0 + 420.0 * L, kal = 210.0 + 950.0 * uOrtu * uOrtu + 240.0 * rz;  // açık havada ince kuşak: karlı tepe üstünde kalır
+  if (p.y < tb - 90.0 || p.y > tb + kal * 1.5) return 0.0;
+  float z = smoothstep(tb - 90.0, tb + 130.0, p.y) * smoothstep(-10.0, 150.0, a) * (1.0 - smoothstep(420.0 + 500.0 * arka, 1250.0 + 1300.0 * arka, a)) * (1.0 - smoothstep(${f1(YARI * 0.7)}, ${f1(YARI)}, r));
   float e = z * clamp(uOrtu * (1.0 + 0.38 * rz) + L * 1.15, 0.0, 1.0); if (e < 0.03) return 0.0;
-  vec2 g = texture(tG, q * vec3(1.0, 1.6, 1.0) / 3900.0).rg; float n = g.r * 0.58 + g.g * 0.42;
-  if (ince) { vec2 k = texture(tG, q * vec3(1.0, 1.35, 1.0) / 1270.0 + 0.37).rg; n -= (0.62 - k.g * 0.7 - k.r * 0.3) * 0.34; }
-  return smoothstep(0.0, 0.42, n - 0.92 + e * 0.95);
+  vec2 g = texture(tG, q * vec3(1.0, 1.6, 1.0) / 3900.0).rg; float n = g.r * 0.58 + g.g * 0.42, tv = tb + kal * (0.62 + 0.85 * g.g); // tepesi küme küme kabarır
+  e *= 1.0 - smoothstep(mix(tb, tv, 0.35), tv, p.y);
+  if (ince) { vec2 k = texture(tG, q * vec3(1.0, 1.35, 1.0) / 1270.0 + 0.37).rg; n -= (0.62 - k.g * 0.7 - k.r * 0.3) * 0.34;${mobil ? '' : ' if (uInce > 0.01) n -= (0.5 - texture(tG, q / 410.0 + 0.71).g) * 0.20 * uInce;'} }
+  return smoothstep(0.0, 0.42 - 0.14 * uInce, n - 0.92 + e * 0.95);
 }
 void main() {
   vec3 d = normalize(vP - uKam); vec2 o = uKam.xz - ORT; float A = max(dot(d.xz, d.xz), 1e-6), B = dot(o, d.xz), C = dot(o, o) - ${f1(YARI * YARI)}, K = B * B - A * C; if (K < 0.0) discard;
@@ -110,8 +111,8 @@ void main() {
     if (t > t1 || T < 0.03) break; vec3 p = uKam + d * t; float q = yogun(p, true); if (q < 0.0) break;
     if (q > 0.004) {
       float s1 = yogun(p + uGunes * 190.0, false)${mobil ? '' : ', s2 = yogun(p + uGunes * 520.0, false)'}, tau = (s1 < 0.0 ? 0.8 : s1)${mobil ? ' * 1.7' : ' + (s2 < 0.0 ? 0.8 : s2) * 1.1'} + q * 0.35;
-      float gn = exp(-tau * 1.9), al = 1.0 - exp(-q * smoothstep(uDelik * 0.5, uDelik * 1.7, t) * ds * 0.0052);
-      vec3 c = uOrtam * (0.60 + 0.34 * smoothstep(${f1(ALT + 150)}, 4750.0, p.y) + 0.12 * (1.0 - q)) + uGun * (0.10 + gn * (0.86 + 1.1 * on));
+      float gn = exp(-tau * 1.55), al = 1.0 - exp(-q * smoothstep(uDelik * 0.5, uDelik * 1.7, t) * ds * 0.0052);
+      vec3 c = uOrtam * (0.62 + 0.36 * smoothstep(${f1(ALT + 200)}, 4600.0, p.y) + 0.12 * (1.0 - q)) + uGun * (0.10 + gn * (0.86 + 1.1 * on));
       S += T * al * c; T *= 1.0 - al;
     }
     t += ds; ds *= ${BUYU.toFixed(3)};
@@ -124,7 +125,7 @@ void main() {
 }` });
   const g = new THREE.CylinderGeometry(YARI * 1.03, YARI * 1.03, UST - ALT, 28, 1); g.translate(ORTA.x, (ALT + UST) / 2, ORTA.z); g.computeBoundingSphere();
   const ag = new THREE.Mesh(g, m), grup = new THREE.Group(); ag.name = 'agridagi_bulut'; ag.renderOrder = -5; ag.raycast = () => {}; grup.name = 'agridagi_bulut_grup'; grup.position.set(M.x, 0, M.z); grup.add(ag); sahne.add(grup);
-  const s = { t: 0, bekle: 0, hv: havaOku(ctx), ortu: null, kapali: 0 }, SOL = mobil ? [4600, 7200] : [2700, 5200]; // zirveye bu uzaklıkta bulut açılır (m): tepede bulut denizi ve savrulan kar başlar
+  const s = { t: 0, bekle: 0, hv: havaOku(ctx), ortu: null, kapali: 0 }, SOL = mobil ? [4600, 7200] : [3000, 5600]; // zirveye bu uzaklıkta bulut açılır (m): tepede bulut denizi ve savrulan kar başlar
   return { grup, U, get ortu() { return s.ortu; },
     guncelle(dt, kamera, gece = 0, saat = 12) {
       const dk = Math.min(dt, 0.25), k = kamera.position, x = k.x - M.x, z = k.z - M.z, uz = Math.hypot(x, z, (k.y - 4500) * 1.2); s.t += dk;
@@ -133,7 +134,7 @@ void main() {
       s.ortu = s.ortu === null ? hedef : s.ortu + (hedef - s.ortu) * Math.min(1, dk / 12); s.kapali += (V.kapali - s.kapali) * Math.min(1, s.t < 1 ? 1 : dk / 12);
       const hiz = 3 + 6 * V.ruzgar; U.uAkis.value.x += RUZ.x * hiz * dk; U.uAkis.value.y += RUZ.y * hiz * dk; U.uAkis.value.z += 0.9 * dk; // çok yavaş akar, akarken biçimi de değişir
       const gor = smo(SOL[0], SOL[1], uz); ag.visible = gor > 0.01; if (!ag.visible) return;
-      U.uGorun.value = gor; U.uOrtu.value = s.ortu; U.uKapali.value = s.kapali; U.uKam.value.set(x, k.y, z); isikYaz(U, sahne, ctx, gece, s.kapali);
+      const ya = 1 - smo(7000, 15000, uz); U.uGorun.value = gor; U.uInce.value = ya; if (!mobil) U.uAdim.value = 150 - 58 * ya; U.uOrtu.value = s.ortu; U.uKapali.value = s.kapali; U.uKam.value.set(x, k.y, z); isikYaz(U, sahne, ctx, gece, s.kapali);
       const yan = Math.max(0, Math.hypot(x - ORTA.x, z - ORTA.z) - YARI * 1.03), dik = Math.max(0, ALT - k.y, k.y - UST); U.uYakin.value = Math.max(250, Math.hypot(yan, dik) * 0.97);
     },
     birak() { grup.removeFromParent(); g.dispose(); m.dispose(); doku.birak(); } };
@@ -150,7 +151,7 @@ function savrulmaKur(T, tG) {
   for (let j = 4; j < nz - 4; j += 2) for (let i = 4; i < n - 4; i += 2) { const y = D[j * n + i]; if (y < 3960) continue; const x = b.x0 + (i + i0) * b.dx, z = b.z0 + (j + j0) * b.dz, on = Y(x - RUZ.x * 90, z - RUZ.y * 90) - y, in_ = y - Y(x + RUZ.x * 110, z + RUZ.y * 110); if (on < 6 && in_ > 38 && in_ - on > 48 && !korunan(x, z, 25)) A.push([x, z, y, in_ - on + (y - 3960) * 0.05]); }
   A.sort((p, q) => q[3] - p[3]); const SIRT = []; for (const a of A) { if (SIRT.length >= (mobil ? 14 : 34)) break; if (SIRT.every((q) => Math.hypot(q[0] - a[0], q[1] - a[1]) > 230)) SIRT.push(a); }
   const aA = [], aB = [], ek = (a, c) => { aA.push(...a); aB.push(...c); }, SERIT = mobil ? 46 : 150, TANE = mobil ? 60 : 200, BAY = mobil ? 7 : 16;
-  for (let q = 0; q < SERIT; q++) { const iri = q % 9 === 0; ek([r(), r(), r(), 0], iri ? [22 + r() * 20, 1.3 + r() * 1.3, 0.45, r()] : [6 + r() * 11, 0.22 + r() * 0.5, 1, r()]); } // tür 0: yere yakın şerit; dokuzda biri büyük tül
+  for (let q = 0; q < SERIT; q++) { const iri = q % 6 === 0; ek([r(), r(), r(), 0], iri ? [20 + r() * 18, 1.4 + r() * 1.8, 0.6, r()] : [6 + r() * 11, 0.25 + r() * 0.6, 1, r()]); } // tür 0: yere yakın şerit; altıda biri büyük tül
   for (const [x, z, y] of SIRT) for (let q = 0; q < (mobil ? 1 : 2); q++) { const u = (r() - 0.5) * 70, px = x - RUZ.y * u, pz = z + RUZ.x * u; ek([px - M.x, Y(px, pz), pz - M.z, 1], [90 + r() * 150, 2 + r() * 3, 15 + r() * 22, r()]); } // tür 1: sırttan uçan kar tülü
   for (let q = 0; q < BAY; q++) { const u = ((q + 0.5) / BAY - 0.5) * 210 + (r() - 0.5) * 14, px = M.x + RUZ.x * (22 + r() * 30) - RUZ.y * u, pz = M.z + RUZ.y * (22 + r() * 30) + RUZ.x * u; ek([px - M.x, Y(px, pz), pz - M.z, 2], [260 + r() * 380 * (1 - Math.abs(u) / 160), 5 + r() * 6, 34 + r() * 40, r()]); } // tür 2: zirvenin kar bayrağı
   for (let q = 0; q < TANE; q++) ek([r(), r(), r(), 3], [0.16 + r() * 0.5, 0.008 + r() * 0.012, 1, r()]); // tür 3: uçuşan taneler
@@ -160,7 +161,7 @@ function savrulmaKur(T, tG) {
   const m = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false,
     vertexShader: `
 uniform sampler2D tIri; uniform vec3 uKam; uniform vec2 uAkis; uniform float uZaman, uYerde, uTul, uTane;
-attribute vec4 aA; attribute vec4 aB; varying vec4 vA; varying vec4 vB; varying vec4 vC;
+attribute vec4 aA; attribute vec4 aB; varying vec4 vA; varying vec4 vB; varying vec4 vC; varying float vUst;
 const vec2 RZ = vec2(${RUZ.x.toFixed(4)}, ${RUZ.y.toFixed(4)}); const float L = ${mobil ? '70.0' : '96.0'}, K = 22.0;
 float yer(vec2 p) { // Izgara.yukseklik ile aynı üçgenler
   vec2 f = clamp((p - vec2(${(b.x0 + i0 * b.dx - M.x).toFixed(3)}, ${(b.z0 + j0 * b.dz - M.z).toFixed(3)})) / vec2(${b.dx.toFixed(6)}, ${b.dz.toFixed(6)}), vec2(0.0), vec2(${(n - 1.001).toFixed(3)}, ${(nz - 1.001).toFixed(3)})); ivec2 i = ivec2(floor(f)); vec2 t = f - vec2(i);
@@ -187,24 +188,25 @@ void main() {
   if (tur > 2.5) en = max(en, uz * 0.0011); // tane bir noktadan ince olmasın (titremesin)
   vec3 p = c + yn * v * en; if (tur < 0.5) p.y = max(p.y, yer(p.xz) + 0.05); else if (tur < 2.5) acik = (p.y - yer(p.xz)) / (1.0 + 0.22 * en);
   al *= smoothstep(0.05, 0.35, sn) * (tur < 0.5 ? smoothstep(1.6, 6.0, uz) : tur < 2.5 ? smoothstep(12.0, 75.0, uz) : smoothstep(0.9, 2.6, uz));
-  vA = vec4(s, v, al, tur); vB = vec4(boy, en, f, acik); vC = vec4(p - uKam, uz);
+  vA = vec4(s, v, al, tur); vB = vec4(boy, en, f, acik); vC = vec4(p - uKam, uz); vUst = yn.y * v; // şeridin göğe bakan yanı +
   gl_Position = al < 0.003 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`,
     fragmentShader: `
 precision highp sampler3D;
-uniform sampler3D tG; uniform vec3 uGunes, uGun, uOrtam, uSis; uniform float uZaman, uSisY; varying vec4 vA; varying vec4 vB; varying vec4 vC;
+uniform sampler3D tG; uniform vec3 uGunes, uGun, uOrtam, uSis; uniform float uZaman, uSisY; varying vec4 vA; varying vec4 vB; varying vec4 vC; varying float vUst;
 void main() {
   float s = vA.x, v = vA.y, a = vA.z, kn = 1.0 - v * v, n = 0.5;
   if (vA.w < 0.5) { // yerde akan şerit: rüzgâr boyunca uzayan lifler
     n = texture(tG, vec3(s * vB.x / 26.0 - uZaman * 0.16, v * vB.y * 0.16 + vB.z * 5.0, vB.z * 3.0 + uZaman * 0.05)).r;
-    a *= kn * kn * smoothstep(0.0, 0.25, s) * (1.0 - smoothstep(0.5, 1.0, s)) * smoothstep(0.30, 0.72, n) * 0.8;
+    a *= kn * kn * smoothstep(0.0, 0.25, s) * (1.0 - smoothstep(0.5, 1.0, s)) * smoothstep(0.28, 0.66, n);
   } else if (vA.w < 2.5) { // sırttan uçan tül: kökte sık, uca doğru dağılır
-    float w = s * vB.x, y = v * vB.y; vec2 k = texture(tG, vec3((w - uZaman * 17.0) / 240.0, y / 105.0 + vB.z * 5.0, vB.z * 3.0 + uZaman * 0.03)).rg; float k2 = texture(tG, vec3((w - uZaman * 21.0) / 70.0, y / 30.0 + vB.z * 9.0, uZaman * 0.06)).r;
+    float w = s * vB.x, y = v * vB.y; vec2 k = texture(tG, vec3((w - uZaman * 17.0) / 620.0, y / 260.0 + vB.z * 5.0, vB.z * 3.0 + uZaman * 0.03)).rg; float k2 = mix(texture(tG, vec3((w - uZaman * 21.0) / 210.0, y / 95.0 + vB.z * 9.0, uZaman * 0.06)).r, 0.5, smoothstep(900.0, 3500.0, vC.w)); // ince dalga uzakta söner (nokta nokta titreşmesin)
     n = k.r * 0.6 + k2 * 0.4; a *= kn * sqrt(kn) * smoothstep(0.0, 0.05, s) * pow(1.0 - s, 1.25) * smoothstep(0.30 + 0.16 * s, 0.68 + 0.1 * s, n) * smoothstep(0.0, 1.0, vB.w);
   } else a *= kn * (1.0 - abs(2.0 * s - 1.0));
   if (a < 0.004) discard;
   vec3 d = vC.xyz / vC.w; float on = pow(max(dot(d, uGunes), 0.0), 4.0);
-  vec3 c = min(uOrtam * (0.80 + 0.22 * n) + uGun * (0.42 + 0.25 * v * 0.5 + 0.7 * on), vec3(0.97)); float k = uSisY * vC.w; c = mix(c, uSis, 1.0 - exp(-k * k));
+  float ay = smoothstep(-0.75, 0.55, vUst + (n - 0.5) * 0.9); // üstü güneşte parlak, altı mavi gölgeli: karın üstünde de seçilir
+  vec3 c = min(mix(uOrtam * vec3(0.70, 0.76, 0.84), uOrtam * 0.86 + uGun * 0.52, ay) + uGun * 0.6 * on, vec3(0.97)); float k = uSisY * vC.w; c = mix(c, uSis, 1.0 - exp(-k * k));
   gl_FragColor = vec4(c, min(a, 0.9) * exp(-k * k * 0.7));
   #include <colorspace_fragment>
 }` });
@@ -215,7 +217,7 @@ void main() {
 // ---------- 3) bulut denizi: 2. kamptan yukarıda, ara sıra (tek çizim) ----------
 const DZ = { ust: 2960, kal: 460 };
 function denizKur(T, o) {
-  const N = T.mobil ? 4 : 9, U = { ...isikU(), tG: { value: o.tG }, tYer: { value: o.tYer }, uKam: { value: new THREE.Vector3() }, uVar: { value: 0 }, uOrtu: { value: 0.6 }, uAkis: { value: new THREE.Vector2() }, uDegis: { value: 0 } };
+  const N = T.mobil ? 6 : 13, U = { ...isikU(), tG: { value: o.tG }, tYer: { value: o.tYer }, uKam: { value: new THREE.Vector3() }, uVar: { value: 0 }, uOrtu: { value: 0.6 }, uAkis: { value: new THREE.Vector2() }, uDegis: { value: 0 } };
   const m = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false,
     vertexShader: 'varying vec3 vP; uniform vec3 uKam; void main() { vP = vec3(position.x + uKam.x, position.y, position.z + uKam.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
@@ -225,15 +227,18 @@ ${YER_GLSL}
 ${IGN}
 float kabar(vec2 p, float ay) { vec2 q = p - uAkis; float n = texture(tG, vec3(q / 15000.0, uDegis)).r * 0.45 + texture(tG, vec3(q / 5200.0, uDegis * 1.7 + 0.3)).g * 0.38; return n + (ay > 0.02 ? mix(0.085, texture(tG, vec3(q / 1500.0, uDegis * 3.0 + 0.6)).g * 0.17, ay) : 0.085); } // 0..1 bulut tepesinin yüksekliği
 void main() {
-  vec3 d = normalize(vP - uKam); if (d.y > -0.004) discard; float t = (${f1(DZ.ust)} - uKam.y) / d.y, boy = min(${f1(DZ.kal)} / -d.y, 3600.0), ds = boy / ${f1(N)}, ay = 1.0 - smoothstep(5000.0, 15000.0, t), n = 0.0, y = ${f1(DZ.ust)}; vec2 p = vec2(0.0);
-  float tt = t + ds * (serp(gl_FragCoord.xy) - 0.5) * 0.6, once = 1.0;
-  for (int i = 0; i < ${N}; i++) { // kısa kabartma yürüyüşü: öndeki tepe arkadakini örter
-    vec3 q = uKam + d * tt; p = q.xz; y = q.y; n = kabar(p, ay); float f = y - (${f1(DZ.ust)} - ${f1(DZ.kal)} * (1.0 - smoothstep(0.22, 0.80, n))); if (f < 0.0) { tt -= ds * clamp(-f / max(once - f, 1.0), 0.0, 1.0); p = (uKam + d * tt).xz; n = kabar(p, ay); break; } once = f; tt += ds; }
-  float es = 0.62 - 0.40 * uOrtu, a = smoothstep(es, es + 0.13, n); if (a < 0.004) discard;
-  a *= smoothstep(20.0, 330.0, ${f1(DZ.ust)} - 0.5 * ${f1(DZ.kal)} - yer(p) + (n - 0.5) * 500.0); // dağın eteğine yumuşak değer
+  vec3 d = normalize(vP - uKam); if (d.y > -0.004) discard;
+  float t = (${f1(DZ.ust)} - uKam.y) / d.y; if (t > 33000.0) discard;
+  float boy = min(${f1(DZ.kal)} / -d.y, 3600.0), ds = boy / ${f1(N)}, ay = 1.0 - smoothstep(3500.0, 11000.0, t), es = 0.60 - 0.42 * uOrtu, tt = t + ds * serp(gl_FragCoord.xy), T = 1.0, top = 0.0, tn = 0.0; vec2 tp = vec2(0.0);
+  for (int i = 0; i < ${N}; i++) { // bulutun içinde kısa yürüyüş: kenarlar yumuşak, öndeki kabartı arkadakini örter; ışık yalnız ortalama noktada hesaplanır
+    vec3 q = uKam + d * tt; float n = kabar(q.xz, ay), b = smoothstep(es, es + 0.40, n), yg = clamp((${f1(DZ.ust - DZ.kal)} + ${f1(DZ.kal)} * b - q.y) / 95.0, 0.0, 1.0) * step(0.001, b), al = T * (1.0 - exp(-yg * ds / 85.0));
+    top += al; tn += al * n; tp += al * q.xz; T *= 1.0 - (al / T); if (T < 0.03) break; tt += ds;
+  }
+  float a = 1.0 - T; if (a < 0.004) discard; tn /= top; tp /= top;
+  a *= smoothstep(20.0, 330.0, ${f1(DZ.ust - DZ.kal * 0.5)} - yer(tp) + (tn - 0.5) * 500.0); // dağın eteğine yumuşak değer
   a *= uVar * (1.0 - smoothstep(24000.0, 33000.0, t)); if (a < 0.004) discard;
-  vec2 g = uGunes.xz / max(length(uGunes.xz), 0.05); float s1 = kabar(p + g * 420.0, ay), s2 = kabar(p + g * 1100.0, ay * 0.5), isk = clamp(0.62 + (n - s1) * 3.2 + (n - s2) * 1.5, 0.0, 1.15);
-  vec3 c = uOrtam * (0.56 + 0.55 * smoothstep(0.25, 0.8, n)) + uGun * (0.08 + 0.92 * isk); float k = uSisY * t; c = mix(min(c, vec3(0.97)), uSis, max(1.0 - exp(-k * k), 1.0 - exp(-t / 34000.0)));
+  vec2 g = uGunes.xz / max(length(uGunes.xz), 0.05); float s1 = kabar(tp + g * 420.0, ay), s2 = kabar(tp + g * 1100.0, ay * 0.5), isk = clamp(0.58 + (tn - s1) * 3.4 + (tn - s2) * 1.6, 0.0, 1.1);
+  vec3 c = uOrtam * (0.54 + 0.55 * smoothstep(0.25, 0.8, tn)) + uGun * (0.06 + 0.80 * isk); float k = uSisY * t; c = mix(min(c, vec3(0.97)), uSis, max(1.0 - exp(-k * k), 1.0 - exp(-t / 34000.0)));
   gl_FragColor = vec4(c, a);
   #include <colorspace_fragment>
 }` });
