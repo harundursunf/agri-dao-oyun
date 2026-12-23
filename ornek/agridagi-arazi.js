@@ -164,7 +164,7 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
     F = F.replaceAll('vDkN', 'dkNw').replace('varying vec3 dkNw;', () => 'varying vec3 vDkN; vec3 dkNw = vec3(0.0, 1.0, 0.0);'); // kar, kaya ve ıslaklık eğimi de aynı normalden
     F = F.replace('#include <common>', () => `#include <common>
       varying vec3 vAgP; uniform vec2 uAgO, uAgOfs[${OAD.length}], uAgYan; uniform float uAgGir, uAgFoto, uAgKat, uAgOtY; uniform vec3 uAgOt; uniform sampler2D tAgY, tAgK, tAgR, tAgG, tAgDet, tAgDetN, tAgMol;
-      float agM = 0.0, agLav = 0.0, agBuz = 0.0, agPx = 0.0, agCikan = 0.0, agDik = 0.0; vec2 agP = vec2(0.0), agDx = vec2(0.0), agDy = vec2(0.0), agEg = vec2(0.0), agKy = vec2(0.0); vec4 agD = vec4(0.5, 0.5, 0.0, 0.0); vec3 agN0 = vec3(0.0, 1.0, 0.0);${mevsimKarGLSL}
+      float agM = 0.0, agLav = 0.0, agBuz = 0.0, agPx = 0.0, agCikan = 0.0, agSup = 0.0, agTz = 0.0, agDik = 0.0; vec2 agP = vec2(0.0), agDx = vec2(0.0), agDy = vec2(0.0), agEg = vec2(0.0), agKy = vec2(0.0); vec4 agD = vec4(0.5, 0.5, 0.0, 0.0); vec3 agN0 = vec3(0.0, 1.0, 0.0);${mevsimKarGLSL}
       // yinelemesiz döşeme: gürültüye göre değişen iki kaydırılmış örnek karışır (i: hangi kaydırma, w: pay)
       vec2 agKay(float i) { return fract(sin(vec2(3.0, 7.0) * i + 1.3) * 17.31); }
       vec4 agCift(sampler2D t, vec2 uv, vec2 dx, vec2 dy, float i, float w) { return mix(textureGrad(t, uv + agKay(i), dx, dy), textureGrad(t, uv + agKay(i + 1.0), dx, dy), w); }
@@ -248,16 +248,25 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
           diffuseColor.rgb = mix(diffuseColor.rgb, renk, agM); agLav = lavM * (1.0 - w);
           agEg = (eg * 0.8 / sqrt(1.0 + dot(eg, eg) * 2.2) * mix(0.55, 1.0, smoothstep(3.0, 25.0, uz)) + tE) * agM * (1.0 - 0.7 * w); dkTumsekK *= 1.0 - agM;
           // taze karın üstünde kalanlar: blok tepeleri, tek tek taş, rüzgârın süpürdüğü sırt
-          agCikan = agM * (1.0 - agBuz) * max(max(tM * smoothstep(-0.30, 0.25, nO + nI * 0.5) * mix(0.30, 0.85, 1.0 - smoothstep(0.08, 0.7, agPx)), lavM * mix(0.24, smoothstep(0.95, 1.45, d2.y * 0.7 + 0.3 + nO * 0.5) * 0.7, y2)), 0.34 * smoothstep(0.34, 0.70, tas * 0.6 + nB * 0.7 * y3 + nO * 0.5 * y2));
+          float cT = tM * mix(0.30 * smoothstep(-0.30, 0.25, nO + nI * 0.5), 0.97 * smoothstep(-0.055, 0.005, nO + nI * 0.5), 1.0 - smoothstep(0.08, 0.7, agPx)), cS = max(lavM * mix(0.24, smoothstep(0.95, 1.45, d2.y * 0.7 + 0.3 + nO * 0.5) * 0.7, y2), 0.34 * smoothstep(0.34, 0.70, tas * 0.6 + nB * 0.7 * y3 + nO * 0.5 * y2));
+          agSup = agM * (1.0 - agBuz) * cS; agCikan = agM * (1.0 - agBuz) * max(0.0, cT - cS) / (1.0 - cS); agTz = tM - 0.75 * yogY; // agSup: rüzgârın aldığı pay (kar miktarından düşer) · agCikan: karın üstünde kalan taş · agTz: taşın yüksekliği
         }
         // Dinamik hava:`)
       .replace('if (uHavaKar > 0.005) {', () => 'if (uHavaKar > 0.005 || (agM > 0.004 && mkVar(vDk.y))) { // mevsim karı yağan kar 0 iken de çizilir')
       .replace('diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);', (q) => `if (agM > 0.004) { // yağan kar yukarıdan aşağı iner, mevsim karı dağın yukarısında durur: ikisinin büyüğü (agridagi-uzak.js ile aynı ölçüler)
             float uzK = smoothstep(400.0, 2500.0, distance(cameraPosition, vDk)), uS = mix(5400.0, 800.0, smoothstep(0.0, 0.72, uHavaKar)) + dkNw.z * 420.0 + (agK.a - 0.5) * 900.0 + (kN2 - 0.5) * 220.0;
             float kayU = smoothstep(0.46, 0.80, length(agN0.xz) / max(agN0.y, 0.05) + (agK.a - 0.5) * 0.6 + (kN2 - 0.5) * 0.12) * 0.85 * smoothstep(1900.0, 2900.0, vDk.y), kayY = 1.0 - smoothstep(0.42, 0.72, dkNw.y + (gB.r + gO.r) * 0.10);
-            float yagan = smoothstep(uS - 160.0, uS + 160.0, vDk.y) * (1.0 - mix(kayY, kayU, uzK)), mk = mevsimKar(vDk, agN0, agK.a), y2k = 1.0 - smoothstep(0.8, 5.0, agPx); // yakında kar yamasının kenarı keskin ve girintili
-            mk = mix(mk, smoothstep(0.36, 0.62, mk + (gB.r * 0.5 + gO.r * 0.6 + gI.r * 0.25) * 3.0 * mk * (1.0 - mk)), y2k);
-            dkKarM = mix(dkKarM, max(yagan, mk) * 0.96, agM) * (1.0 - agCikan); karRenk *= mix(1.0, mix(0.74, 1.04, agK.a), agM * uzK);
+            float yagan = smoothstep(uS - 160.0, uS + 160.0, vDk.y) * (1.0 - mix(kayY, kayU, uzK)), kar = max(yagan, mevsimKar(vDk, agN0, agK.a)) * (1.0 - agSup);
+            // miktar (kar) örtü ORANIDIR: yakında net kenarlı yama olur (çukur önce, taş ve tümsek en son karlanır), seçilemeyen ayrıntı yumuşaklığa döner; ortalama her uzaklıkta aynı kalır
+            if (kar > 0.004) {
+              float ps = sqrt(length(agDx) * length(agDy)), fO = 1.0 - smoothstep(0.6, 2.2, ps), fI = 1.0 - smoothstep(0.08, 0.5, ps), z = (gB.r * 1.40 + gO.r * 2.80) * fO + (gI.r * 1.80 + agTz) * fI;
+              vec2 gz = (${O('gB').geri('gB.gb')} * 1.40 + ${O('gO').geri('gO.gb')} * 2.80) * fO + ${O('gI').geri('gI.gb')} * 1.80 * fI; // z'nin eğimi (1/m)
+              float L = length(gz), kes = 0.5 * (abs(dot(gz, agDx)) + abs(dot(gz, agDy))) + 0.03 * L + 0.02, sg = sqrt(max(0.0, 1.0 - 0.6125 * fO * fO - 0.3785 * fI * fI) + kes * kes), zk = log(kar / (1.001 - kar)) / 1.7 - z; // kenar ~8 cm
+              kar = 1.0 / (1.0 + exp(clamp(-1.7 * zk / sg, -30.0, 30.0)));
+              float nem = 1.0 / (1.0 + exp(clamp(-1.7 * (zk + 0.16 * L) / (sg + 0.06 * L), -30.0, 30.0))); diffuseColor.rgb *= 1.0 - 0.30 * max(0.0, nem - kar) * fI * agM; // eriyen karın kenarı ıslak
+              vec2 du = -gz * kar * (1.0 - kar) * 1.7 / sg * 0.035; agEg += du / (1.0 + length(du)) * agM * (1.0 - agCikan) * (1.0 - smoothstep(0.03, 0.18, ps)); // karın 3–4 cm'lik kalınlığı
+            }
+            dkKarM = mix(dkKarM * (1.0 - agSup), kar * 0.96, agM) * (1.0 - agCikan); karRenk *= mix(1.0, mix(0.74, 1.04, agK.a), agM * uzK);
           }
           ${q}`)
       .replace('#include <roughnessmap_fragment>', (q) => q + '\n        roughnessFactor = mix(roughnessFactor, 0.62, agBuz * agM);')
@@ -272,7 +281,7 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
           normal = normalize((viewMatrix * vec4(normalize(dkNw + vec3(e.x, 0.0, e.y) * max(dkNw.y, 0.3)), 0.0)).xyz); }`);
     s.fragmentShader = F;
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'agri8' + (mobil ? 'm' : '') + (agNormal ? 'n' : '') + (kenar ? 'k' : '') + (kar ? 'b' : ''); };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'agri9' + (mobil ? 'm' : '') + (agNormal ? 'n' : '') + (kenar ? 'k' : '') + (kar ? 'b' : ''); };
   return m;
 }
 
