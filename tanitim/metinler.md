@@ -146,3 +146,22 @@ Rota Ağrı · Çok yakında · Web, Android, iPhone
 #RotaAğrı #Ağrı #Doğubayazıt #AğrıDağı #4x4 #offroad
 ```
 YouTube Shorts başlığı: `Ağrı'nın kışında köye çıkabilir misin? ❄️ Rota Ağrı #Shorts`
+
+## 5. Reels: "Ağrı'da oyun yaptık!" (2026-12-22)
+Video: `video/cikti/reels5/rota-agri-reels5.mp4` (33 sn; müzik yok) · Kapak: `video/cikti/reels5/kapak.jpg`
+Müzik: hızlı parça, baştan 0:16,3'e kadar; Apo'nun sahnesinde sus; 0:21,2'de (gaza basınca) geri gelsin.
+Yeniden üretmek: klipler `node araclar/reels5-cek.mjs --cekim hepsi` (~10 dk), kurgu `node tanitim/video/reels5.mjs`
+Apo'nun ayakta cama vurması yalnız videoda (oyunda çay ocağında oturur, onunla konuşulur). +245 ₺ ve 60.000 ₺ oyunun kendi ücret ve fiyatı.
+```
+Ağrı'da oyun yaptık! 🏔️
+
+Dağıyla, sarayıyla, köyüyle… Kendi köyüne sür, kendi evinin önünde dur.
+Apo "Lawo, hêdî bajo!" dedi ama biz dinledik mi? 😄
+
+Daha bitmedi, gece gündüz çalışıyoruz.
+Sen hangi köydensin? Yorumlara yaz 👇
+
+Rota Ağrı · Çok yakında · Web, Android, iPhone
+#RotaAğrı #Ağrı #Doğubayazıt #AğrıDağı #İshakPaşaSarayı #oyun
+```
+YouTube Shorts başlığı: `Ağrı'da oyun yaptık! 🏔️ Rota Ağrı #Shorts`
