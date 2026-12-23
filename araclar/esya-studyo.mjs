@@ -1,5 +1,5 @@
 // Oyunu açmadan küçük eşyaların görüntüsü: iş tahtası (is-noktasi.js) ve taşınan yük (yuk.js). Sunucu başlatmaz, dosyaları doğrudan verir.
-//   node araclar/esya-studyo.mjs tahta|yuk|ev|erzak|esya|hayvan|koyhayvan|makine|balon|ciftlik|kamp|kamp2|zirve|etek|kayak|kayakci|binici|tarla [--mobil]      → ciktilar/esya/<sahne>[-mobil].jpg
+//   node araclar/esya-studyo.mjs tahta|yuk|ev|erzak|esya|hayvan|koyhayvan|makine|tabela|balon|ciftlik|kamp|kamp2|zirve|etek|kayak|kayakci|binici|tarla [--mobil]      → ciktilar/esya/<sahne>[-mobil].jpg
 //   Bilgisayarı yormadan: node araclar/uzak.mjs "npm i --no-save playwright-core >/dev/null && PLAYWRIGHT=playwright-core TARAYICI=chrome node araclar/esya-studyo.mjs tahta" --dal deneme-arac
 import fs from 'node:fs';
 import path from 'node:path';
@@ -78,6 +78,13 @@ window.__sahne = {
     ek('kopek', -34, 6.2, 0.7); H.bitir(); Object.assign(g.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 }); g.shadow.camera.updateProjectionMatrix();
     L.push(['sürü', -36, 2.4, 12.5, -30, 0.5, 0, 46, '', isikla(-30)], ['sürü yakın', -34.6, 1.5, 8.2, -30, 0.45, 1, 50, '', isikla(-30)], ['sürü karda', -36, 2.4, 12.5, -30, 0.5, 0, 46, 'kar', isikla(-30)], ['koyun yüzü', 0.55, 0.95, 1.35, 0, 0.78, 0.6, 34, '', isikla(0)], ['inek yüzü', 14 + 0.95, 1.5, 2.3, 14, 1.12, 1.0, 34, '', isikla(14)], ['köpek yüzü', 28 + 0.6, 0.98, 1.4, 28, 0.82, 0.5, 34, '', isikla(28)], ['horoz yüzü', 42 + 0.25, 0.47, 0.52, 42, 0.38, 0.05, 34, '', isikla(42)], ['kaz yüzü', 49 + 0.4, 0.75, 0.75, 49, 0.62, 0.12, 34, '', isikla(49)]);
     const u3 = Object.entries(T).map(([t, q]) => t + ' ' + q.kat.map((k) => k[3] / 3).join('/')).join(', '); return { bilgi: 'köy hayvanları: 1 çizim · yükleme ' + Math.round(t1 - t0) + ' ms, kuruluş ' + ms + ' ms · ' + u3, resim: kareler(L, 4) };
+  },
+  async tabela() { // levha.js (kasaba atlası), cadde-tabela.js (cadde atlası), tabela.js (tek tabelalar): çizilen tuvaller
+    const { levhaAtlasi } = await import('/levha.js'), { caddeTabelalari } = await import('/cadde-tabela.js'), { tabelaDokusu } = await import('/tabela.js'), t0 = performance.now(), a = levhaAtlasi().image, t1 = performance.now(); let d = null;
+    caddeTabelalari([{ mahalle: 1, dukkan: 1, onYuz: [0], caddeTabela: 1, taban: [0, 0, 20, 0, 20, 10, 0, 10] }], { y: () => 0 }, (q) => { d = q.image; return new THREE.MeshBasicMaterial(); }, { mobil }); const t2 = performance.now();
+    const T = [['AKARYAKIT · 7/24', '#c22e24', 6.2, 0.8], ['BAKKAL · MANAV', '#266b3f', 2.6, 0.46], ['DOLMUŞ DURAĞI', '#1e5a9e', 2.2, 0.42], ['P', '#1e5a9e', 0.65, 0.65], ['ÇIKIŞ · F', '#24663c', 2.2, 0.48], ['Oto Yıkama', '#23262c', 4, 0.6]].map(([yazi, renk, en, boy]) => tabelaDokusu({ yazi, renk, en, boy, yaziRenk: '#ffffff' }).image);
+    const c = document.createElement('canvas'); c.width = 2048; c.height = 1032 * (a.width / 2048) * 1 + 1290 + 220; const q = c.getContext('2d'); q.fillStyle = '#9b9488'; q.fillRect(0, 0, c.width, c.height); q.drawImage(a, 0, 0, a.width, a.width * 1010 / 1024, 0, 0, 2048, 2020 * 0.5); q.drawImage(d, 0, 0, d.width, d.width * 0.625, 0, 1030, 2048, 1280); let x = 10; for (const m of T) { const b = 110, e = b * m.width / m.height; q.drawImage(m, x, 2340, e, b); x += e + 14; }
+    return { bilgi: 'tabela: 0 çizim · kasaba atlası ' + a.width + ' px ' + Math.round(t1 - t0) + ' ms · cadde atlası ' + d.width + ' px ' + Math.round(t2 - t1) + ' ms', resim: c.toDataURL('image/jpeg', 0.92) };
   },
   async makine() { // kepçe, dozer, kamyon (santiye-makine.js); ESKI=1: önceki hâl (santiye-eski.js varsa)
     const { AYAR } = await import('/sahne.js'), { gercekMalzeme } = await import('/stiller/gercek.js'); AYAR.malzeme = gercekMalzeme; AYAR.mobil = mobil; const t0 = performance.now(), M = await import(ESKI ? '/santiye-eski.js' : '/santiye.js'), t1 = performance.now();
