@@ -200,6 +200,14 @@ export class Orgu {
     if (t || olcek) this.yer(t ?? [], ciz, olcek ?? 1); else ciz();
     return this;
   }
+  // Sıradan köşe renkli malzemelere (üslup kancasının 'bina' malzemesi) uygun geometri: konum, normal, renk, uv (0)
+  duzGeometri() {
+    const g = new THREE.BufferGeometry(), n = this.k.length, C = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) C[i * 3 + k] = this.c[i * 4 + k] ** 2;
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+    return g;
+  }
   get ucgen() { return this.k.length / 3; }
   geometri(iskeletli = false) {
     const g = new THREE.BufferGeometry(), n = this.k.length, N = new Int8Array(n * 4), C = new Uint8Array(n * 4), U = new Uint8Array(n * 4);

@@ -107,7 +107,9 @@ export function levhaCiz(g, x, y, w, h, { yazi = '', alt = '', zemin = '#9b2d20'
   const altYanda = alt && genis && yazi.length < 11, altAltta = alt && !altYanda, buyuk = icH * (altAltta ? 0.52 : 0.62), sb = simge ? icH * (altAltta ? 0.74 : 0.72) : 0, ara = simge ? h * 0.2 : 0;
   g.textBaseline = 'middle'; g.textAlign = 'left';
   let punto = buyuk; g.font = tip(punto); let en = g.measureText(yazi).width;
-  const altEn = altYanda ? w * 0.27 : 0, yer = w * 0.9 - sb - ara - altEn - (altYanda ? h * 0.25 : 0);
+  const altS = []; let altEn = 0, altP = icH * 0.26; // yandaki alt satırlar
+  if (altYanda) { const L = alt.split(' · '), n = Math.ceil(L.length / 2); altS.push(...[L.slice(0, n).join(' · '), L.slice(n).join(' · ')].filter(Boolean)); g.font = YAZI.duz(altP); altEn = Math.max(...altS.map((q) => g.measureText(q).width)); if (altEn > w * 0.27) { altP *= (w * 0.27) / altEn; altEn = w * 0.27; } g.font = tip(punto); }
+  const yer = w * 0.9 - sb - ara - altEn - (altYanda ? h * 0.25 : 0);
   if (en > yer) { punto *= yer / en; g.font = tip(punto); en = g.measureText(yazi).width; }
   const toplam = sb + ara + en + (altYanda ? altEn + h * 0.25 : 0), x0 = x + (w - toplam) / 2, cy = icY + icH * (altAltta ? 0.38 : 0.52);
   const kab = bicim === 'harf' ? h * 0.035 : bicim === 'ahsap' ? h * 0.018 : bicim === 'isikli' ? h * 0.012 : 0;
@@ -119,15 +121,15 @@ export function levhaCiz(g, x, y, w, h, { yazi = '', alt = '', zemin = '#9b2d20'
     const f = g.createLinearGradient(0, cy - punto / 2, 0, cy + punto / 2); f.addColorStop(0, acik(renk, 0.25)); f.addColorStop(0.6, renk); f.addColorStop(1, koyult(renk, 0.12)); g.fillStyle = f; g.fillText(yazi, tx, cy);
   } else {
     if (kab) { g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillText(yazi, tx + kab, cy + kab); }
-    if (bicim === 'teneke') { g.lineJoin = 'round'; g.lineWidth = punto * 0.12; g.strokeStyle = koyult(zemin, 0.45); g.strokeText(yazi, tx, cy); }
+    if (bicim === 'teneke' && koyuZ) { g.lineJoin = 'round'; g.lineWidth = punto * 0.12; g.strokeStyle = koyult(zemin, 0.45); g.strokeText(yazi, tx, cy); }
     g.fillStyle = renk; g.fillText(yazi, tx, cy);
   }
   if (alt) {
     g.fillStyle = renk; g.globalAlpha = 0.92;
     if (altAltta) { let p = icH * 0.2; g.font = YAZI.duz(p); let e = g.measureText(alt).width; const sinir = Math.max(en, w * 0.86 - sb - ara); if (e > sinir) { p *= sinir / e; g.font = YAZI.duz(p); e = g.measureText(alt).width; } g.fillText(alt, tx + Math.max(0, (en - e) / 2), icY + icH * 0.79); }
     else { // yanda iki satır
-      const L = alt.split(' · '), n = Math.ceil(L.length / 2), S = [L.slice(0, n).join(' · '), L.slice(n).join(' · ')].filter(Boolean), ax = tx + en + h * 0.25; g.fillRect(ax - h * 0.12, icY + icH * 0.2, Math.max(1, h * 0.02), icH * 0.6);
-      S.forEach((q, i) => { let p = icH * 0.26; g.font = YAZI.duz(p); const e = g.measureText(q).width; if (e > altEn) g.font = YAZI.duz((p * altEn) / e); g.fillText(q, ax, icY + icH * (S.length === 1 ? 0.52 : 0.34 + i * 0.36)); });
+      const ax = tx + en + h * 0.25; g.fillRect(ax - h * 0.12, icY + icH * 0.2, Math.max(1, h * 0.02), icH * 0.6); g.font = YAZI.duz(altP);
+      altS.forEach((q, i) => g.fillText(q, ax, icY + icH * (altS.length === 1 ? 0.52 : 0.34 + i * 0.36)));
     }
     g.globalAlpha = 1;
   }

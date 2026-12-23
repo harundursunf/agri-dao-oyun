@@ -5,10 +5,15 @@
 //   - Dolmuş durakları ve hatta gidip gelen beyaz dolmuş minibüsleri
 //   - Sokak kedileri ve köpekleri (çarşı ve kaldırımlarda)
 //   - Kasaba kenarında yolu kesen çobanlı koyun sürüsü + işaretli park cepleri
+// Eşyalar sokak-esya.js'te örülür (her biri tek geometri + varsa cam), hayvanlar koy-hayvan.js'te (hepsi tek çizim), dolmuşlar
+// arac-kalabalik.js'te (kasaba trafiğiyle aynı minibüs) çizilir.
 import * as THREE from './lib/three.module.js';
 import { AYAR, yenidenOrnekle } from './sahne.js';
 import { karakterOlustur } from './karakter.js';
 import { tabelaMesh } from './tabela.js';
+import { aracKalabalikKur, kalabalikOlcu } from './arac-kalabalik.js';
+import { benzinlikCiz, cayOcagiCiz, durakCiz, esyaGeo, manavCiz, simitArabasiCiz, trafikDirekCiz } from './sokak-esya.js';
+import { yuzey } from './makine-orgu.js';
 
 export const AKARYAKIT_YER = { x: -4089.2, z: -3099.8 };
 
@@ -17,15 +22,15 @@ function mat(tur, renk, ek = {}) {
   return AYAR.malzeme?.(tur, oz, THREE) ?? new THREE.MeshLambertMaterial(oz);
 }
 
-const kutu = (ust, w, h, d, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-  mesh.position.set(x, y, z);
-  mesh.rotation.set(rx, ry, rz);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  ust.add(mesh);
-  return mesh;
-};
+// Köşe renkli eşya ağı (ve varsa cam yüzleri): ortak iki malzeme
+let ortak = null;
+const boyali = () => (ortak ??= { boya: mat('bina', '#ffffff', { vertexColors: true }), cam: mat('bina', '#b8d7e8', { transparent: true, opacity: 0.3, depthWrite: false }) });
+function esya(ust, ciz, ad, camli = false) {
+  const m = new THREE.Mesh(esyaGeo((o) => ciz(o), !!AYAR.mobil), boyali().boya);
+  m.name = ad; m.castShadow = m.receiveShadow = true; ust.add(m);
+  if (camli) { const c = new THREE.Mesh(esyaGeo((o) => ciz(o, true)), boyali().cam); c.name = ad + '_cam'; c.renderOrder = 2; ust.add(c); }
+  return m;
+}
 
 // 1) Akaryakıt istasyonu (kanopi, 2 pompa adası, market kulübesi, "AKARYAKIT" tabelası)
 function akaryakitKur(zemin, maxAniso) {
@@ -35,30 +40,10 @@ function akaryakitKur(zemin, maxAniso) {
   g.position.set(cx, cy, cz);
   g.rotation.y = 0.25;
 
-  const beyaz = mat('bina', '#f0ece4');
-  const kirmizi = mat('araba', '#c22e24');
-  const koyu = mat('bina', '#30343b');
-  const zeminM = mat('yol', '#7d7f84');
-
-  // Beton ada platformu + 4 sütun + geniş kanopi çatısı
-  kutu(g, 13.5, 0.35, 9.5, zeminM, 0, 0.12, 0);
-  for (const [sx, sz] of [[-4.8, -3.2], [4.8, -3.2], [-4.8, 3.2], [4.8, 3.2]]) {
-    kutu(g, 0.42, 4.9, 0.42, beyaz, sx, 2.55, sz);
-  }
-  kutu(g, 13.8, 0.95, 9.8, beyaz, 0, 5.3, 0);
-  kutu(g, 14.0, 0.32, 10.0, kirmizi, 0, 5.65, 0);
-
-  // 2 yakıt pompası
-  for (const px of [-2.4, 2.4]) {
-    kutu(g, 0.95, 1.85, 0.58, kirmizi, px, 1.15, 0);
-    kutu(g, 0.72, 0.48, 0.62, koyu, px, 1.62, 0);
-  }
-  // Küçük istasyon ofisi
-  kutu(g, 5.2, 3.1, 3.4, beyaz, 0, 1.75, -7.2);
-  kutu(g, 3.6, 1.5, 0.14, mat('bina', '#283945'), 0, 1.85, -5.48);
+  esya(g, benzinlikCiz, 'benzinlik', true); // beton ada, 4 sütun, kanopi, 2 pompa, camlı ofis
 
   if (typeof document !== 'undefined') {
-    const tab = tabelaMesh({ x: 0, y: 5.3, z: 5.05, nx: 0, nz: 1, en: 6.2, boy: 0.8, yazi: 'AKARYAKIT · 7/24', renk: '#c22e24', yaziRenk: '#ffffff' }, maxAniso);
+    const tab = tabelaMesh({ x: 0, y: 5.3, z: 5.08, nx: 0, nz: 1, en: 6.2, boy: 0.8, yazi: 'AKARYAKIT · 7/24', renk: '#c22e24', yaziRenk: '#ffffff' }, maxAniso);
     if (tab) g.add(tab);
   }
   return g;
@@ -67,26 +52,12 @@ function akaryakitKur(zemin, maxAniso) {
 // 2) Çarşı gündelik esnaf noktaları: Çay ocağı, Simit arabası (fırın/simitçi), Bakkal
 function esnafKur(zemin, maxAniso) {
   const g = new THREE.Group();
-  const ahsap = mat('bina', '#7c5332');
-  const kirmizi = mat('araba', '#c93326');
-  const sari = mat('araba', '#e3aa30');
-  const bakir = mat('araba', '#b86c34');
-  const cam = mat('bina', '#b8d7e8', { transparent: true, opacity: 0.42 });
-
-  // a) Çay ocağı (-3930, -2840): semaver + 2 alçak masa + tabureler
+  // a) Çay ocağı (-3930, -2840): semaver + 2 alçak masa + hasır tabureler
   const cay = { x: -3930, z: -2840 };
   const cy = zemin.yuzeyY ? zemin.yuzeyY(cay.x, cay.z) : zemin.y(cay.x, cay.z);
   const cg = new THREE.Group();
   cg.position.set(cay.x, cy, cay.z);
-  kutu(cg, 1.6, 0.92, 0.75, ahsap, 0, 0.46, 0);
-  const semaver = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 0.65, 8), bakir);
-  semaver.position.set(-0.35, 1.24, 0);
-  cg.add(semaver);
-  for (const [mx, mz] of [[1.4, 0.8], [2.4, -0.4]]) {
-    kutu(cg, 0.7, 0.06, 0.7, ahsap, mx, 0.48, mz);
-    kutu(cg, 0.1, 0.48, 0.1, ahsap, mx, 0.24, mz);
-    kutu(cg, 0.30, 0.34, 0.30, ahsap, mx - 0.52, 0.17, mz);
-  }
+  esya(cg, cayOcagiCiz, 'cay_ocagi');
   g.add(cg);
 
   // b) Simit arabası / Fırın (-3995, -2888): klasik kırmızı camlı simit arabası + altın simitler
@@ -95,21 +66,7 @@ function esnafKur(zemin, maxAniso) {
   const sg = new THREE.Group();
   sg.position.set(sim.x, sy, sim.z);
   sg.rotation.y = 0.65;
-  kutu(sg, 1.45, 0.78, 0.88, kirmizi, 0, 0.64, 0);
-  kutu(sg, 1.40, 0.62, 0.84, cam, 0, 1.32, 0);
-  kutu(sg, 1.56, 0.10, 0.98, kirmizi, 0, 1.66, 0);
-  for (const wx of [-0.55, 0.55]) {
-    const tek = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.08, 10).rotateZ(Math.PI / 2), mat('araba', '#222428'));
-    tek.position.set(wx, 0.26, 0.46);
-    sg.add(tek);
-  }
-  const simGeo = new THREE.TorusGeometry(0.08, 0.026, 5, 10);
-  for (let i = 0; i < 6; i++) {
-    const sm = new THREE.Mesh(simGeo, sari);
-    sm.position.set(-0.35 + (i % 3) * 0.35, 1.10 + Math.floor(i / 3) * 0.07, 0);
-    sm.rotation.x = Math.PI / 2;
-    sg.add(sm);
-  }
+  esya(sg, simitArabasiCiz, 'simit_arabasi', true);
   g.add(sg);
 
   // c) Bakkal manav tezgâhı (-4045, -2925): meyve/sebze kasaları + tente
@@ -118,13 +75,9 @@ function esnafKur(zemin, maxAniso) {
   const bg = new THREE.Group();
   bg.position.set(bak.x, by, bak.z);
   bg.rotation.y = -0.6;
-  const kasaRenk = ['#d94526', '#6ca83b', '#e6b830', '#c45b2d'];
-  for (let i = 0; i < 4; i++) {
-    kutu(bg, 0.68, 0.46, 0.56, ahsap, -1.1 + i * 0.74, 0.23, 0);
-    kutu(bg, 0.58, 0.14, 0.46, mat('araba', kasaRenk[i]), -1.1 + i * 0.74, 0.50, 0);
-  }
+  esya(bg, (o) => { manavCiz(o, { en: 2.8, tente: true }); o.kutu(yuzey('#d9d6cc', 0.6, 0, 0), 2.7, 0.54, 0.04, [0, 2.5, 0.915]); }, 'manav'); // tentenin önünde tabela tahtası
   if (typeof document !== 'undefined') {
-    const tab = tabelaMesh({ x: 0, y: 2.35, z: 0.1, nx: 0, nz: 1, en: 2.6, boy: 0.46, yazi: 'BAKKAL · MANAV', renk: '#266b3f', yaziRenk: '#ffffff' }, maxAniso);
+    const tab = tabelaMesh({ x: 0, y: 2.5, z: 0.945, nx: 0, nz: 1, en: 2.6, boy: 0.46, yazi: 'BAKKAL · MANAV', renk: '#266b3f', yaziRenk: '#ffffff' }, maxAniso);
     if (tab) bg.add(tab);
   }
   g.add(bg);
@@ -135,9 +88,12 @@ function esnafKur(zemin, maxAniso) {
 // 3) Ağrı Caddesi trafik ışıkları + beyaz yaya geçitleri
 function trafikIsiklariKur(zemin) {
   const g = new THREE.Group();
-  const direkM = mat('bina', '#343840');
   const cizgiM = new THREE.MeshBasicMaterial({ color: '#f3efe6', polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -6 });
   cizgiM.userData.outlineParameters = { visible: false };
+
+  const duz = yuzey('#ffffff', 0.6, 0, 0), daire = new THREE.CircleGeometry(0.13, 14);
+  const seritGeo = esyaGeo((o) => { const p = new THREE.PlaneGeometry(0.55, 3.2).rotateX(-Math.PI / 2); for (let i = -3; i <= 3; i++) o.geo(duz, p, [i * 1.15, 0, 0]); });
+  const lambaGeo = [0.35, 0, -0.35].map((y) => esyaGeo((o) => { o.geo(duz, daire, [-1.9, 4.95 + y, 0.17]); o.geo(duz, daire, [0, 3.0 + y * 0.72, 0.264], [0.72, 0.72, 0.72]); })); // konsoldaki büyük, direkteki küçük başlık
 
   const kavsaklar = [
     { x: -4289, z: -3115, yon: 1.42, faz: 0 },
@@ -148,29 +104,21 @@ function trafikIsiklariKur(zemin) {
     const y = zemin.yuzeyY ? zemin.yuzeyY(k.x, k.z) : zemin.y(k.x, k.z);
     // Beyaz yaya geçidi şeritleri
     const s = Math.sin(k.yon), c = Math.cos(k.yon);
-    for (let i = -3; i <= 3; i++) {
-      const serit = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 3.2).rotateX(-Math.PI / 2), cizgiM);
-      serit.position.set(k.x + c * (i * 1.15), y + 0.08, k.z - s * (i * 1.15));
-      serit.rotation.y = k.yon;
-      g.add(serit);
-    }
+    const serit = new THREE.Mesh(seritGeo, cizgiM);
+    serit.position.set(k.x, y + 0.08, k.z);
+    serit.rotation.y = k.yon;
+    g.add(serit);
     // Trafik ışığı direği + 3 lamba (kırmızı, sarı, yeşil)
     const dx = k.x + c * 5.2, dz = k.z - s * 5.2, dy = zemin.y(dx, dz);
     const dg = new THREE.Group();
     dg.position.set(dx, dy, dz);
     dg.rotation.y = k.yon + Math.PI;
-    kutu(dg, 0.16, 5.4, 0.16, direkM, 0, 2.7, 0);
-    kutu(dg, 2.2, 0.14, 0.14, direkM, -1.1, 5.2, 0);
-    kutu(dg, 0.42, 1.15, 0.32, direkM, -1.9, 4.95, 0);
+    esya(dg, trafikDirekCiz, 'trafik_isigi');
 
     const rM = new THREE.MeshBasicMaterial({ color: '#451212' });
     const yM = new THREE.MeshBasicMaterial({ color: '#473c10' });
     const gM = new THREE.MeshBasicMaterial({ color: '#11421d' });
-    const lGeo = new THREE.CircleGeometry(0.13, 8);
-    const lK = new THREE.Mesh(lGeo, rM); lK.position.set(-1.9, 5.30, 0.17);
-    const lS = new THREE.Mesh(lGeo, yM); lS.position.set(-1.9, 4.95, 0.17);
-    const lY = new THREE.Mesh(lGeo, gM); lY.position.set(-1.9, 4.60, 0.17);
-    dg.add(lK, lS, lY);
+    [rM, yM, gM].forEach((m, i) => dg.add(new THREE.Mesh(lambaGeo[i], m)));
     g.add(dg);
     return { ...k, rM, yM, gM, durum: 'yesil' };
   });
@@ -197,22 +145,14 @@ function dolmusSistemiKur(sehir, zemin, maxAniso) {
     { ad: 'Saray Yolu Durağı',   x: -2605, z: -1760, yon: 0.9 },
   ];
 
-  const mavi = mat('araba', '#1e5a9e');
-  const beyaz = mat('bina', '#f0eee8');
-  const cam = mat('bina', '#a7c8de', { transparent: true, opacity: 0.45 });
-  const ahsap = mat('bina', '#855a36');
-
   for (const d of duraklar) {
     const dg = new THREE.Group();
     const y = zemin.y(d.x, d.z);
     dg.position.set(d.x, y, d.z);
     dg.rotation.y = d.yon;
-    kutu(dg, 3.2, 0.12, 1.45, mavi, 0, 2.38, 0);
-    kutu(dg, 3.1, 2.2, 0.08, cam, 0, 1.2, -0.68);
-    for (const sx of [-1.48, 1.48]) kutu(dg, 0.10, 2.35, 0.10, mavi, sx, 1.18, -0.64);
-    kutu(dg, 2.2, 0.08, 0.42, ahsap, 0, 0.48, -0.35);
+    esya(dg, (o, cam) => { durakCiz(o, cam); if (!cam) o.kutu(yuzey('#1f5fa8', 0.6, 0, 0), 2.3, 0.48, 0.05, [0, 2.68, 0.84]); }, 'durak', true); // saçağın üstünde tabela tahtası
     if (typeof document !== 'undefined') {
-      const tab = tabelaMesh({ x: 0, y: 2.68, z: 0.72, nx: 0, nz: 1, en: 2.2, boy: 0.42, yazi: 'DOLMUŞ DURAĞI', renk: '#1e5a9e', yaziRenk: '#ffffff' }, maxAniso);
+      const tab = tabelaMesh({ x: 0, y: 2.68, z: 0.875, nx: 0, nz: 1, en: 2.2, boy: 0.42, yazi: 'DOLMUŞ DURAĞI', renk: '#1e5a9e', yaziRenk: '#ffffff' }, maxAniso);
       if (tab) dg.add(tab);
     }
     g.add(dg);
@@ -221,23 +161,6 @@ function dolmusSistemiKur(sehir, zemin, maxAniso) {
   // Hat: İshak Paşa Sarayı yolu ana parçası (-4289,-3115 ↔ -2591,-1754)
   const yol = sehir.yollar.find((r) => r.s === 'ana' && r.ad && /saray/i.test(r.ad) && Math.hypot(r.p[0] + 2591, r.p[1] + 1754) < 500);
   const hatPts = yol ? yenidenOrnekle(yol.p, 6) : duraklar.map((d) => [d.x, d.z, 0]);
-
-  const dolmusYap = () => {
-    const m = new THREE.Group();
-    m.rotation.order = 'YXZ';
-    kutu(m, 2.02, 1.85, 5.2, beyaz, 0, 1.28, 0);
-    kutu(m, 2.06, 0.24, 5.24, mavi, 0, 0.85, 0);
-    kutu(m, 2.05, 0.65, 3.8, mat('araba', '#253542'), 0, 1.62, 0.45);
-    kutu(m, 1.15, 0.24, 0.18, mavi, 0, 2.32, 2.35);
-    const tGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.24, 10).rotateZ(Math.PI / 2);
-    const tM = mat('araba', '#1f2024');
-    for (const [tx, tz] of [[-0.98, 1.6], [0.98, 1.6], [-0.98, -1.6], [0.98, -1.6]]) {
-      const t = new THREE.Mesh(tGeo, tM);
-      t.position.set(tx, 0.38, tz);
-      m.add(t);
-    }
-    return m;
-  };
 
   // Hat boyunca uzunluk (m): dolmuş zamana göre (dt) bu çizgide ilerler. Eskiden her karede bir nokta (6 m) atlıyordu:
   // hızı kare hızına bağlıydı (60 kare/sn'de ~1300 km/sa), önündeki oyuncunun içinden geçiyordu.
@@ -254,10 +177,12 @@ function dolmusSistemiKur(sehir, zemin, maxAniso) {
   const VMAX = 11, IVME = 1.6, FREN = 2.4, SERIT = 1.6; // m/sn (~40 km/sa), m/sn², sağ şerit kaydırması (m)
 
   const dolmuslar = [0.15, 0.55, 0.85].map((oran, idx) => {
-    const model = dolmusYap();
-    g.add(model);
-    return { model, s: oran * HAT_L, yon: idx % 2 ? -1 : 1, v: VMAX * 0.6, bekle: 0, sonDurak: -1, aci: null };
+    const model = new THREE.Object3D(); model.rotation.order = 'YXZ'; // yalnız konum ve duruş; çizimi kalabalık yapar
+    const kayit = { tur: 'minibus', renk: new THREE.Color(['#f2f1ed', '#eceae4', '#f4f4f2'][idx]), m: model.matrix, durum: [0, 0, 0, 0.2 + idx * 0.27], gizli: false };
+    return { model, kayit, s: oran * HAT_L, yon: idx % 2 ? -1 : 1, v: VMAX * 0.6, bekle: 0, sonDurak: -1, aci: null, egim: 0 };
   });
+  const TEKER = kalabalikOlcu('minibus').R, kalabalik = aracKalabalikKur(dolmuslar.map((d) => d.kayit), { mobil: !!AYAR.mobil, ad: 'dolmus', hareketli: true });
+  if (kalabalik) g.add(kalabalik.grup);
 
   // hattın s noktasında konum ve gidiş yönü (yon: +1 hattın sonuna doğru, -1 başına doğru)
   function nokta(s, yon) {
@@ -276,7 +201,11 @@ function dolmusSistemiKur(sehir, zemin, maxAniso) {
     const hedef = Math.atan2(n.fx, n.fz);
     if (dm.aci === null) dm.aci = hedef;
     dm.aci += Math.atan2(Math.sin(hedef - dm.aci), Math.cos(hedef - dm.aci)) * Math.min(1, dt * 5); // köşelerde yumuşak dönüş
-    dm.model.rotation.y = dm.aci;
+    // yokuşta burnu kalkar; ön teker dönüşe kırılır, frende stop yanar
+    const yy = (k) => (zemin.yuzeyY ? zemin.yuzeyY(x + n.fx * k, z + n.fz * k) : zemin.yolY(x + n.fx * k, z + n.fz * k)), eg = Math.max(-0.3, Math.min(0.3, Math.atan2(yy(-1.7) - yy(1.7), 3.4))), D = dm.kayit.durum;
+    dm.egim += (eg - dm.egim) * Math.min(1, dt * 6);
+    dm.model.rotation.set(dm.egim, dm.aci, 0); dm.model.updateMatrix();
+    D[0] = (D[0] + (dm.v * dt) / TEKER) % (Math.PI * 2); D[1] = Math.max(-0.5, Math.min(0.5, Math.atan2(Math.sin(hedef - dm.aci), Math.cos(hedef - dm.aci)) * 1.5)); D[2] = dm.v < 0.1 || dm.fren ? 2 : 0;
     return { x, z, fx: n.fx, fz: n.fz };
   }
 
@@ -290,26 +219,28 @@ function dolmusSistemiKur(sehir, zemin, maxAniso) {
       let dDur = dm.yon > 0 ? HAT_L - dm.s : dm.s, durak = -1;
       durakS.forEach((ds, i) => { const d = (ds - dm.s) * dm.yon; if (i !== dm.sonDurak && d > -0.5 && d < dDur) { dDur = Math.max(0, d); durak = i; } });
       let hedefV = Math.min(VMAX, Math.sqrt(2 * FREN * Math.max(0, dDur - 0.5)));
-      // önünde (şeridinde, 30 m içinde) oyuncu ya da oyuncunun arabası varsa yumuşakça yavaşlar, merkezler arası 7 m kala
+      // önünde (şeridinde, 30 m içinde) oyuncu ya da oyuncunun arabası varsa yumuşakça yavaşlar, merkezler arası 7,4 m kala
       // (araçlar arasında ~2 m) durur: içinden geçmez, çarpıp itmez
       const n = nokta(dm.s, dm.yon), mx = n.x - n.fz * SERIT, mz = n.z + n.fx * SERIT;
       const rx = oyuncu.x - mx, rz = oyuncu.z - mz, boy = rx * n.fx + rz * n.fz, yan = Math.abs(rx * n.fz - rz * n.fx);
-      if (boy > 0 && boy < 30 && yan < 2.6) hedefV = Math.min(hedefV, Math.sqrt(2 * FREN * Math.max(0, boy - 7)));
+      if (boy > 0 && boy < 30 && yan < 2.6) hedefV = Math.min(hedefV, Math.sqrt(2 * FREN * Math.max(0, boy - 7.4)));
+      dm.fren = hedefV < dm.v - 0.05;
       dm.v = hedefV > dm.v ? Math.min(hedefV, dm.v + IVME * dt) : Math.max(hedefV, dm.v - FREN * 2 * dt);
       dm.s = Math.min(HAT_L, Math.max(0, dm.s + dm.v * dm.yon * dt));
       if ((dm.yon > 0 && dm.s >= HAT_L - 0.01) || (dm.yon < 0 && dm.s <= 0.01)) { dm.yon *= -1; dm.bekle = 2.5; dm.sonDurak = -1; dm.v = 0; } // hat sonu: geri döner
       else if (durak >= 0 && dDur < 1 && dm.v < 0.6) { dm.bekle = 2.5; dm.sonDurak = durak; } // durakta yolcu al/indir
       yerlestir(dm, dt);
     }
+    kalabalik?.guncelle(oyuncu.x, oyuncu.z);
   }
 
-  // oyuncunun arabası dolmuşa çarparsa içinden geçmez: dolmuşun kutusundan (5,2 × 2 m + araç payı) en kısa yoldan dışarı itilir, durur
+  // oyuncunun arabası dolmuşa çarparsa içinden geçmez: dolmuşun kutusundan (6,1 × 2 m + araç payı) en kısa yoldan dışarı itilir, durur
   function carpisma(surus) {
     for (const dm of dolmuslar) {
       if (dm.aci === null) continue;
       const p = dm.model.position, fx = Math.sin(dm.aci), fz = Math.cos(dm.aci);
       const rx = surus.x - p.x, rz = surus.z - p.z, boy = rx * fx + rz * fz, yan = rx * fz - rz * fx;
-      const pb = 4.9 - Math.abs(boy), py = 2.0 - Math.abs(yan); // yarı boy 2,6 + ~2,3; yarı en 1,0 + ~1,0
+      const pb = 5.3 - Math.abs(boy), py = 2.0 - Math.abs(yan); // yarı boy 3,05 + ~2,25; yarı en 1,0 + ~1,0
       if (pb <= 0 || py <= 0) continue;
       if (py < pb) { const k = (yan < 0 ? -1 : 1) * py; surus.x += fz * k; surus.z -= fx * k; }
       else { const k = (boy < 0 ? -1 : 1) * pb; surus.x += fx * k; surus.z += fz * k; }
@@ -322,59 +253,59 @@ function dolmusSistemiKur(sehir, zemin, maxAniso) {
 }
 
 // 5) Sokak kedileri, köpekleri ve kasaba kenarında yolu kesen çobanlı koyun sürüsü
-function hayvanlarKur(zemin) {
+function hayvanlarKur(zemin, dizin) {
   const g = new THREE.Group();
+  const R = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const yer = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z)), dolu = (x, z) => !!dizin?.icinde?.(x, z) || !!zemin.engelMi?.(x, z);
 
-  // Sokak kedileri (10) ve köpekleri (6) çarşıda
+  // Sokak kedileri (10) ve köpekleri (6) çarşıda: bir çember üstünde yürür, durur, koklar, çevresine bakar.
+  // Çember bir binaya ya da duvara değiyorsa yakındaki boş yere kaydırılır.
   const canlilar = [];
-  const kediRenk = ['#d98638', '#75787d', '#ebe6dc', '#383432'];
+  const KEDI = [[0xf0a050, 0], [0xb4b0aa, 0], [0xf4efe6, 0], [0x4a4541, 0], [0x2a2624, 1], [0xc9742c, 1]], KOPEK = [0xffffff, 0xd8b48c, 0x8a6a4c, 0xf2e6d2, 0x5c4a3c, 0xc09068]; // [renk, 1: alaca]
   for (let i = 0; i < 16; i++) {
-    const kopek = i >= 10;
-    const hG = new THREE.Group();
-    const col = kopek ? mat('bina', i % 2 ? '#c49b6c' : '#856142') : mat('bina', kediRenk[i % kediRenk.length]);
-    const olc = kopek ? 1.0 : 0.56;
-    kutu(hG, 0.24 * olc, 0.26 * olc, 0.58 * olc, col, 0, 0.34 * olc, 0);
-    kutu(hG, 0.20 * olc, 0.20 * olc, 0.22 * olc, col, 0, 0.44 * olc, 0.34 * olc);
-    kutu(hG, 0.05 * olc, 0.05 * olc, 0.32 * olc, col, 0, 0.46 * olc, -0.34 * olc, kopek ? 0.35 : 0.85);
-    for (const [bx, bz] of [[-0.08, 0.20], [0.08, 0.20], [-0.08, -0.20], [0.08, -0.20]]) {
-      kutu(hG, 0.06 * olc, 0.24 * olc, 0.06 * olc, col, bx * olc, 0.12 * olc, bz * olc);
+    const kopek = i >= 10, ox = -3960 + ((i * 53) % 240) - 120, oz = -2860 + ((i * 37) % 190) - 95;
+    let cx = ox, cz = oz, r = 3.5 + (i % 4) * 1.4;
+    ara: for (let k = 0; k < 40; k++) {
+      const a = k * 2.4, u = 2.2 * Math.sqrt(k), x = ox + Math.cos(a) * u, z = oz + Math.sin(a) * u, rr = k < 20 ? r : 2.4;
+      for (let q = 0; q < 12; q++) if (dolu(x + Math.cos(q * 0.5236) * rr, z + Math.sin(q * 0.5236) * rr)) continue ara;
+      cx = x; cz = z; r = rr; break;
     }
-    const cx = -3960 + ((i * 53) % 240) - 120;
-    const cz = -2860 + ((i * 37) % 190) - 95;
-    g.add(hG);
-    canlilar.push({ g: hG, cx, cz, r: 3.5 + (i % 4) * 1.4, faz: i * 1.1, hiz: kopek ? 0.9 : 0.65 });
+    canlilar.push({ tur: kopek ? 'sokakKopegi' : 'kedi', renk: kopek ? KOPEK[i - 10] : KEDI[i % KEDI.length][0], desen: kopek ? 0 : KEDI[i % KEDI.length][1], olcek: kopek ? 0.78 + R(i, 1) * 0.14 : 0.48 + R(i, 1) * 0.07,
+      cx, cz, r, a: i * 1.1, hiz: kopek ? 0.95 : 0.6, v: 0, yuru: i % 3 > 0, sure: R(i, 2) * 6, n: i, faz: i * 1.7 });
   }
 
-  // Kasaba kenarında İshak Paşa Sarayı yolunu kesen koyun sürüsü (18 koyun + çoban, -2720, -1855)
+  // Kasaba kenarında İshak Paşa Sarayı yolunu kesen koyun sürüsü (18 koyun + çoban ve köpeği, -2720, -1855)
   const suruMerkez = { x: -2720, z: -1855 };
-  const yunM = mat('bina', '#f0eadc');
-  const yuzM = mat('bina', '#322c28');
   const koyunlar = [];
   for (let i = 0; i < 18; i++) {
-    const kg = new THREE.Group();
-    const gov = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), yunM);
-    gov.scale.set(0.85, 0.78, 1.32);
-    gov.position.set(0, 0.56, 0);
-    gov.castShadow = true;
-    const bas = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.30), yuzM);
-    bas.position.set(0, 0.68, 0.55);
-    kg.add(gov, bas);
-    for (const [bx, bz] of [[-0.18, 0.28], [0.18, 0.28], [-0.18, -0.28], [0.18, -0.28]]) {
-      kutu(kg, 0.08, 0.38, 0.08, yuzM, bx, 0.19, bz);
-    }
-    g.add(kg);
-    koyunlar.push({
-      g: kg,
-      dx: ((i % 6) - 2.5) * 1.65,
-      dz: (Math.floor(i / 6) - 1) * 1.75,
-      faz: i * 0.7,
-      x: suruMerkez.x,
-      z: suruMerkez.z,
-    });
+    const r = R(i, 7);
+    koyunlar.push({ tur: 'koyun', renk: r < 0.55 ? 0xffffff : r < 0.75 ? 0xf0e4cc : r < 0.88 ? 0x64412f : 0x43302a, desen: 0, olcek: R(i, 8) < 0.16 ? 0.68 : 0.9 + R(i, 9) * 0.2,
+      dx: ((i % 6) - 2.5) * 1.65 + (R(i, 3) - 0.5) * 0.8, dz: (Math.floor(i / 6) - 1) * 1.75 + (R(i, 4) - 0.5) * 0.7, faz: i * 0.7, x: suruMerkez.x, z: suruMerkez.z, yon: null, v: 0, n: i });
+  }
+  const suruKopegi = { tur: 'kopek', renk: 0xffffff, desen: 0, olcek: 1, yon: null, v: 0, n: 18, faz: 2, dx: 0, dz: 0 };
+
+  // model dosyası gelince kurulur; hepsi tek çizim. Duruşlar: adım, otlama, boyun ve kuyruk (koy-hayvan.js gölgelendiricisi)
+  let H3 = null, OTLA = {};
+  const BOY = { koyun: [0.52, 0.36, 0.26], kopek: [0.85, 0.42, 0.32], sokakKopegi: [0.85, 0.42, 0.32], kedi: [0.66, 0.4, 0.24] }; // [adım boyu, bacak açısı, ayak arası yarısı]
+  if (typeof document !== 'undefined') import('./koy-hayvan.js').then(async (M) => {
+    await M.ciftlikYukle();
+    H3 = M.ciftlikKur(THREE, { mobil: !!AYAR.mobil, adet: { kedi: 10, sokakKopegi: 6, koyun: 18, kopek: 1 } });
+    for (const t in BOY) OTLA[t] = M.otlaAcisi(t);
+    for (const c of [...canlilar, ...koyunlar, suruKopegi]) { c.id = H3.ekle(c.tur, { renk: c.renk, desen: c.desen, tohum: R(c.n, 5) }); Object.assign(c, { evre: R(c.n, 6), adim: 0, ot: 0, eg: 0, y: null, gor: true }); }
+    H3.ag.name = 'sokak_hayvanlari'; H3.bitir(); g.add(H3.ag);
+  }).catch((h) => console.warn('sokak hayvanları kurulamadı', h));
+  const goster = (c, v) => { if (c.gor !== v) { c.gor = v; H3.goster(c.id, v); } };
+  function durus(c, dt, mes, ot = 0, boyun = 0, kuyruk = 0) {
+    const [adimBoyu, A, u] = BOY[c.tur], o = (c.ot += (ot - c.ot) * Math.min(1, dt * 2.6)), O = OTLA[c.tur], y = yer(c.x, c.z), a = O.a * o * o * (3 - 2 * o);
+    c.y = c.y === null || Math.abs(y - c.y) > 1 ? y : c.y + (y - c.y) * Math.min(1, dt * 12); // bordürde sıçramasın
+    c.evre += (c.v * dt) / (adimBoyu * c.olcek); c.adim += ((c.v > 0.05 ? A * Math.min(1.25, 0.72 + c.v / (adimBoyu * 3)) : 0) - c.adim) * Math.min(1, dt * 7);
+    if (mes < 45) { const k = u * c.olcek, sx = Math.sin(c.yon) * k, sz = Math.cos(c.yon) * k; c.eg += (Math.max(-0.35, Math.min(0.35, Math.atan2(yer(c.x - sx, c.z - sz) - yer(c.x + sx, c.z + sz), 2 * k))) - c.eg) * Math.min(1, dt * 8); }
+    H3.kademe(c.id, c.tur === 'kedi' ? mes * 1.8 : mes);
+    H3.yaz(c.id, c.x, c.y, c.z, c.yon, c.eg, 0, c.olcek, c.evre, c.adim, a + boyun, O.bas * a, O.egik * o, kuyruk);
   }
   // Çoban (karakter.js + değnek)
   const coban = karakterOlustur(888);
-  const degnek = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 1.65, 5), mat('bina', '#6b492c'));
+  const degnek = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 1.65, 7), mat('bina', '#6b492c'));
   degnek.position.set(-0.34, 0.85, 0.18);
   coban.grup.add(degnek);
   g.add(coban.grup);
@@ -383,23 +314,21 @@ function hayvanlarKur(zemin) {
   function guncelle(dt, oyuncu, surus, arabaEtkin) {
     t += dt;
     // Sokak kedileri ve köpekleri (yalnız yakında görünür)
-    for (const c of canlilar) {
-      const a = t * 0.35 * c.hiz + c.faz;
-      const x = c.cx + Math.cos(a) * c.r;
-      const z = c.cz + Math.sin(a) * c.r;
-      const mes = Math.hypot(x - oyuncu.x, z - oyuncu.z);
-      c.g.visible = mes < 130;
-      if (!c.g.visible) continue;
-      const y = zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z);
-      c.g.position.set(x, y, z);
-      c.g.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
+    let var_ = false;
+    if (H3) for (const c of canlilar) {
+      const mes = Math.hypot(c.cx - oyuncu.x, c.cz - oyuncu.z), gor = mes < 110;
+      goster(c, gor); if (!gor) continue; var_ = true;
+      if ((c.sure -= dt) <= 0) { c.yuru = !c.yuru; const q = R(c.n, ++c.faz); c.sure = c.yuru ? 5 + q * 8 : 3 + q * 6; c.kokla = q < 0.45; }
+      c.v += ((c.yuru ? c.hiz : 0) - c.v) * Math.min(1, dt * 2.5);
+      c.a += (c.v / c.r) * dt; c.x = c.cx + Math.cos(c.a) * c.r; c.z = c.cz + Math.sin(c.a) * c.r; c.yon = Math.atan2(-Math.sin(c.a), Math.cos(c.a));
+      durus(c, dt, mes, !c.yuru && c.kokla ? 1 : 0, c.yuru ? 0 : 0.12 * Math.sin(t * 0.7 + c.n), 0.3 * Math.sin(t * (c.tur === 'kedi' ? 1.1 : 4) + c.n) * (c.tur === 'kedi' || !c.yuru ? 1 : 0.4));
     }
 
     // Koyun sürüsü yolu enine kesip geri döner (araba yaklaşınca durdurur!)
     const suruMes = Math.hypot(suruMerkez.x - oyuncu.x, suruMerkez.z - oyuncu.z);
     const gor = suruMes < 280;
     coban.grup.visible = gor;
-    for (const k of koyunlar) k.g.visible = gor;
+    if (H3) { for (const k of koyunlar) goster(k, gor); goster(suruKopegi, gor); H3.ag.visible = gor || var_; if (var_ && !gor) H3.bitir(); }
     if (!gor) return;
 
     const salinim = Math.sin(t * 0.12) * 16; // yolun iki yakası arasında yavaş geçiş
@@ -407,18 +336,22 @@ function hayvanlarKur(zemin) {
     const yon = Math.cos(t * 0.12) >= 0 ? Math.atan2(nx, nz) : Math.atan2(-nx, -nz);
 
     let yolKesildi = false;
+    const suruHiz = Math.abs(Math.cos(t * 0.12)) * 16 * 0.12, don = (k, h) => { if (k.yon === null || k.yon === undefined) k.yon = h; k.yon += Math.atan2(Math.sin(h - k.yon), Math.cos(h - k.yon)) * Math.min(1, dt * (0.6 + 0.5 * suruHiz)); };
     for (const k of koyunlar) {
-      k.x = suruMerkez.x + nx * salinim + k.dx;
-      k.z = suruMerkez.z + nz * salinim + k.dz;
-      const ky = zemin.yuzeyY ? zemin.yuzeyY(k.x, k.z) : zemin.y(k.x, k.z);
-      k.g.position.set(k.x, ky + Math.abs(Math.sin(t * 4 + k.faz)) * 0.05, k.z);
-      k.g.rotation.y = yon + Math.sin(t * 1.5 + k.faz) * 0.15;
+      const sal = Math.sin(t * 0.5 + k.faz * 2.3) * 0.35; // sürü içinde ileri geri oynar
+      k.x = suruMerkez.x + nx * (salinim + sal) + k.dx;
+      k.z = suruMerkez.z + nz * (salinim + sal) + k.dz;
+      if (H3) { don(k, yon + Math.sin(t * 0.4 + k.faz) * 0.16); k.v = suruHiz; durus(k, dt, Math.hypot(k.x - oyuncu.x, k.z - oyuncu.z), suruHiz < 0.45 && k.n % 3 ? 1 : 0, 0.05 * Math.sin(t * 1.7 + k.faz), 0.12 * Math.sin(t * 5 + k.faz)); }
       if (arabaEtkin && surus && Math.hypot(k.x - surus.x, k.z - surus.z) < 4.8) yolKesildi = true;
     }
     const cx = suruMerkez.x + nx * (salinim - 5.5), cz = suruMerkez.z + nz * (salinim - 5.5);
     coban.grup.position.set(cx, zemin.yuzeyY ? zemin.yuzeyY(cx, cz) : zemin.y(cx, cz), cz);
     coban.grup.rotation.y = yon;
-    coban.animasyon(dt, { hiz: 1.1 });
+    coban.animasyon(dt, { hiz: Math.min(1.4, suruHiz) });
+    if (H3) { // çoban köpeği sürünün yanında
+      const q = suruKopegi; q.x = suruMerkez.x + nx * salinim + nz * 6.6; q.z = suruMerkez.z + nz * salinim - nx * 6.6; don(q, yon); q.v = suruHiz;
+      durus(q, dt, Math.hypot(q.x - oyuncu.x, q.z - oyuncu.z), 0, 0.08 * Math.sin(t * 0.6), 0.2 * Math.sin(t * 3)); H3.bitir();
+    }
 
     // Koyunlar arabanın önündeyse araba yumuşakça durur (koyunlara çarpmaz!)
     if (yolKesildi && surus) {
@@ -437,13 +370,13 @@ function parkCepleriKur(zemin, maxAniso) {
     { ad: 'Çarşı Park Cebi', x: -3805, z: -2738, yon: 0.9 },
     { ad: 'Saray Park Cebi', x: 42,    z: 65,    yon: 0.4 },
   ];
-  const direkM = mat('bina', '#353a42');
+  const direk = (o) => { const G = yuzey('#8d9398', 0.6, 0, 0); o.dikey(G, 0.035, 2.75, 8, 0, 1.375, 0); o.kutu(yuzey('#1e5a9e', 0.6, 0, 0), 0.7, 0.7, 0.03, [0, 2.35, 0.055], { pah: 0.012 }); };
   for (const c of cepler) {
     const y = zemin.y(c.x, c.z);
-    kutu(g, 0.10, 2.3, 0.10, direkM, c.x + 2.4, y + 1.15, c.z);
+    esya(g, direk, 'park_levhasi').position.set(c.x + 2.4, y, c.z);
     if (typeof document !== 'undefined') {
       const tab = tabelaMesh({ x: c.x + 2.4, y: y + 2.35, z: c.z + 0.08, nx: 0, nz: 1, en: 0.65, boy: 0.65, yazi: 'P', renk: '#1e5a9e', yaziRenk: '#ffffff' }, maxAniso);
-      if (tab) { tab.material.side = THREE.DoubleSide; g.add(tab); }
+      if (tab) g.add(tab);
     }
   }
   return { grup: g, cepler };
@@ -458,7 +391,7 @@ export function hayatKur(ctx, { sehir, maxAniso = 4, paraHarca = null, bildir = 
   const esnaf = esnafKur(zemin, maxAniso);
   const isiklar = trafikIsiklariKur(zemin);
   const dolmus = dolmusSistemiKur(sehir, zemin, maxAniso);
-  const hayvanlar = hayvanlarKur(zemin);
+  const hayvanlar = hayvanlarKur(zemin, d?.dizin);
   const park = parkCepleriKur(zemin, maxAniso);
 
   grup.add(akaryakit, esnaf.grup, isiklar.grup, dolmus.grup, hayvanlar.grup, park.grup);

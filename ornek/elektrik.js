@@ -1,6 +1,8 @@
 // Elektrik direkleri ve sarkık teller: kasaba sokaklarında yolun bir yanında ~35 m arayla beton direk + travers,
 // aralarında üç tel (zincir eğrisi gibi sarkık). Direkler InstancedMesh, teller tek LineSegments: 2 çizim çağrısı.
 import * as THREE from './lib/three.module.js';
+import { DIREK_BOY, elektrikDirekCiz, esyaGeo, yakinGiydir } from './sokak-esya.js';
+import { AYAR } from './sahne.js';
 
 const H = (x, z, t) => { let h = Math.imul((Math.floor(x * 1.7) | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((Math.floor(z * 2.3) | 0) + t * 911, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 
@@ -9,7 +11,7 @@ export function elektrikKur(yollar, zemin, malzeme, { merkez = [-3950, -2860], y
   const direkler = [], teller = [], izgara = new Map(), K = 12;
   const yakinVar = (x, z, r) => { for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const [px, pz] of izgara.get((Math.floor(x / K) + a) + ',' + (Math.floor(z / K) + c)) ?? []) if (Math.hypot(px - x, pz - z) < r) return true; return false; };
   const ekle = (x, z) => { const k = Math.floor(x / K) + ',' + Math.floor(z / K); if (!izgara.has(k)) izgara.set(k, []); izgara.get(k).push([x, z]); };
-  const BOY = 8.4;
+  const BOY = DIREK_BOY, mobil = !!AYAR.mobil;
   for (const y of yollar) {
     if (y.s !== 'sokak' && y.s !== 'ara') continue;
     const yan = H(y.p[0], y.p[1], 1) < 0.5 ? 1 : -1, ofs = y.g / 2 + 1.0;
@@ -32,22 +34,9 @@ export function elektrikKur(yollar, zemin, malzeme, { merkez = [-3950, -2860], y
       }
     }
   }
-  // direk: beton gövde + travers (yola dik değil, yol boyunca: teller boyunca uzanır)
-  const govde = new THREE.CylinderGeometry(0.11, 0.17, BOY, 6).translate(0, BOY / 2, 0).toNonIndexed();
-  const travers = new THREE.BoxGeometry(1.7, 0.12, 0.12).translate(0, BOY - 0.45, 0).rotateY(Math.PI / 2).toNonIndexed();
-  const izolator = new THREE.CylinderGeometry(0.05, 0.05, 0.22, 5).toNonIndexed();
-  const parcalar = [[govde, '#a7a49d'], [travers, '#7d7a74']];
-  for (const zz of [-0.7, 0, 0.7]) parcalar.push([izolator.clone().translate(0, BOY - 0.28, zz), '#3c5a6e']);
-  const P = [], N = [], C = [], c = new THREE.Color();
-  for (const [g, renk] of parcalar) {
-    g.computeVertexNormals(); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array);
-    c.set(renk); for (let i = 0; i < g.attributes.position.count; i++) C.push(c.r, c.g, c.b);
-  }
-  const dg = new THREE.BufferGeometry();
-  dg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); dg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); dg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  // sade direk (telefonda uzaktakiler, ornek-yakin.js): yalnız gövde + travers (ilk köşeler); izolatörler 50 m'den öte seçilmez
-  const ns = govde.attributes.position.count + travers.attributes.position.count, sg = new THREE.BufferGeometry();
-  for (const ad of ['position', 'normal', 'color']) sg.setAttribute(ad, new THREE.Float32BufferAttribute(dg.attributes[ad].array.slice(0, ns * 3), 3));
+  // direk (sokak-esya.js): beton gövde + travers (yola dik değil, yol boyunca: teller boyunca uzanır). Hepsi sade hâliyle; yakındakilere
+  // izolatörü, payandası ve uyarı levhası olan ayrıntılısı giydirilir. ornek-yakin.js (telefon) uzakta sadeGeo'yu çizer: aynı geometri.
+  const dg = esyaGeo((o) => elektrikDirekCiz(o, true)), sg = dg;
   const im = new THREE.InstancedMesh(dg, malzeme('bina', { vertexColors: true }), direkler.length);
   im.userData.sadeGeo = sg;
   const o = new THREE.Object3D();
@@ -55,7 +44,7 @@ export function elektrikKur(yollar, zemin, malzeme, { merkez = [-3950, -2860], y
   Object.assign(im, { castShadow: true, receiveShadow: false, name: 'elektrik_direkleri' });
   im.computeBoundingSphere();
   if (im.material.userData) im.material.userData.outlineParameters = { visible: false };
-  grup.add(im);
+  grup.add(im, yakinGiydir(im, esyaGeo((o) => elektrikDirekCiz(o), mobil), mobil ? { R: 26, N: 6 } : { R: 75, N: 32 }));
   // teller: üç iletken, 8 parçalı sarkık eğri (orta noktada ~0,45 m sarkma)
   const T = [];
   for (const [a, b] of teller) {
