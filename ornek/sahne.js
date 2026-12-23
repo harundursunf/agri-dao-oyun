@@ -26,6 +26,7 @@ import { merkezCepheleri } from './merkez-cephe.js';
 import { binaYap, binaGeometrisi, varsayilanTanim, Toplayici as BinaToplayici } from './bina.js';
 import { cepheMalzemesi, cepheDerinlik } from './bina-cephe.js';
 import { normalHesap, kureHesap } from './hizli-geo.js';
+import { tarlaOrtuBagla } from './tarla-ortu.js';
 
 export const PARCA = 256; // m. Yol ve binalar bu boyda parçalara bölünür: görünmeyen parça çizilmez
 export const YOL_UST = 0.45; // m: araç yüksekliği için yol kaplamasının zeminden ortalama payı
@@ -287,6 +288,11 @@ function araziGeometri(iz, s) {
   g.setAttribute('position', new THREE.BufferAttribute(s.P, 3));
   g.setAttribute('color', new THREE.BufferAttribute(C, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(s.N, 3));
+  if (ortu) { // ekili arazi payı (tarla-ortu.js): mevsime göre şerit tarlalar
+    const E = new Float32Array(s.P.length / 3); for (let k = 0; k < N0; k++) if (ortu[k] === 40) E[k] = 1;
+    if (s.kenar) for (let t = 0; t < s.kenar.length; t++) E[N0 + t] = E[s.kenar[t]];
+    g.setAttribute('ekiliM', new THREE.BufferAttribute(E, 1));
+  }
   g.setIndex(new THREE.BufferAttribute(s.I, 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(s.kure[0], s.kure[1], s.kure[2]), s.kure[3]);
   return g;
@@ -916,7 +922,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
     }
   }
   const zemin = new Zemin(yakin, uzak, ekIzgaralar);
-  const araziM = malzeme('arazi', { vertexColors: true, flatShading: true });
+  const araziM = tarlaOrtuBagla(malzeme('arazi', { vertexColors: true, flatShading: true }));
   // Ağrı Dağı eteğinde şantiye: kazılabilir zemin (kazi.js). Kutu dağ ızgarasının hücre çizgilerine hizalı (4×4 hücre)
   const dagI = ekIzgaralar.find((e) => e.ad === 'dag');
   let kazi = null;

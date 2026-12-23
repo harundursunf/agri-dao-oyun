@@ -457,15 +457,15 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
       t.sadeAralik = [nk, g.attributes.position.count];
       parcalar.push(g); nk += g.attributes.position.count; ni += g.index.count;
     }
-    const P = new Float32Array(nk * 3), C = new Float32Array(nk * 3), Nn = new Float32Array(nk * 3), I = new Uint32Array(ni);
+    const P = new Float32Array(nk * 3), C = new Float32Array(nk * 3), Nn = new Float32Array(nk * 3), E = new Float32Array(nk), I = new Uint32Array(ni);
     let ok = 0, oi = 0;
     for (const g of parcalar) {
-      P.set(g.attributes.position.array, ok * 3); C.set(g.attributes.color.array, ok * 3); Nn.set(g.attributes.normal.array, ok * 3);
+      P.set(g.attributes.position.array, ok * 3); C.set(g.attributes.color.array, ok * 3); Nn.set(g.attributes.normal.array, ok * 3); if (g.attributes.ekiliM) E.set(g.attributes.ekiliM.array, ok);
       const gi = g.index.array; for (let q = 0; q < gi.length; q++) I[oi + q] = gi[q] + ok;
       ok += g.attributes.position.count; oi += gi.length; g.dispose();
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('ekiliM', new THREE.BufferAttribute(E, 1)); g.setIndex(new THREE.BufferAttribute(I, 1));
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, araziM); m.name = 'koy_arazi_sade'; m.receiveShadow = true;
     grup.add(m);
@@ -873,7 +873,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     g.add(yapi.grup);
     let yerEk = null;
     if (koyGercekMi(girdi.uslup) && zeminMod && k.binalar.length >= 3) {
-      try { yerEk = yield* zeminMod.koyZeminAdim({ x: k.x, z: k.z, R: zeminYaricap(k, Rk) - 20, zemin, mobil, binalar: k.binalar, yolMu: (x, z, p = 0.8) => !!yolBul(x, z, p), binaMi: (x, z) => k.dizin.icinde(x, z), engelMi: (x, z) => !!k.engelDizin?.icinde(x, z) }); g.add(yerEk.grup); } catch (h) { console.warn('köy zemini kurulamadı', h); }
+      try { yerEk = yield* zeminMod.koyZeminAdim({ x: k.x, z: k.z, R: zeminYaricap(k, Rk) - 20, zemin, mobil, binalar: k.binalar, yolMu: (x, z, p = 0.8) => !!yolBul(x, z, p), binaMi: (x, z) => k.dizin.icinde(x, z), engelMi: (x, z) => !!k.engelDizin?.icinde(x, z) || !!apiRef?.ekiliMi?.(x, z) }); g.add(yerEk.grup); } catch (h) { console.warn('köy zemini kurulamadı', h); }
     }
     yield 'ağaç';
     let agac = null; try { agac = koyAgaclari(k); if (agac) g.add(agac); } catch (h) { console.warn('köy ağaçları kurulamadı', h); }
@@ -1158,17 +1158,25 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     },
     duzenAl,
     // tarlalar: (x,z)'nin r metre çevresinde uydu örtüsünün (ESA WorldCover) "ekili alan" (40) dediği 20 m'lik hücrelerin merkezleri
-    tarlaHucreleri(x, z, r = 1500) {
-      const sonuc = [];
+    // evsiz: içine ev ya da ahır düşen (3 m payla) hücreler atlanır; iş tarlası evin üstüne binmesin (tarla.js)
+    tarlaHucreleri(x, z, r = 1500, { evsiz = false } = {}) {
+      const sonuc = [], evler = new Set();
+      if (evsiz) for (const k of koyler) { if (Math.hypot(k.x - x, k.z - z) > r + 1500) continue; for (const b of k.binalar) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [px, pz] of b.p) { x0 = Math.min(x0, px); x1 = Math.max(x1, px); z0 = Math.min(z0, pz); z1 = Math.max(z1, pz); } for (let i = Math.round((x0 - 3 - K.x0) / KA); i <= Math.round((x1 + 3 - K.x0) / KA); i++) for (let j = Math.round((z0 - 3 - K.z0) / KA); j <= Math.round((z1 + 3 - K.z0) / KA); j++) evler.add(i * 100000 + j); } }
       for (let ti = Math.floor((x - r - K.x0) / KB); ti <= Math.floor((x + r - K.x0) / KB); ti++) for (let tj = Math.floor((z - r - K.z0) / KB); tj <= Math.floor((z + r - K.z0) / KB); tj++) {
         const t = karolar.get(ANAH(ti, tj)); if (!t?.ortu) continue;
         for (let j = 0; j < KN - 1; j++) for (let i = 0; i < KN - 1; i++) {
           if (t.ortu[j * KN + i] !== 40) continue;
-          const cx = t.x0 + i * KA, cz = t.z0 + j * KA;
+          const cx = t.x0 + i * KA, cz = t.z0 + j * KA; if (evsiz && evler.has(Math.round((cx - K.x0) / KA) * 100000 + Math.round((cz - K.z0) / KA))) continue;
           if (Math.hypot(cx - x, cz - z) <= r && !yolBul(cx, cz, 2) && !zemin.dizin?.icinde?.(cx, cz)) sonuc.push([cx, cz]);
         }
       }
       return sonuc;
+    },
+    // (x,z) ekili arazinin içinde mi (ekin.js, 3B ekin): kıyıya, yola ve köyün evlerine taşmasın diye dört köşenin ağırlığı aranır
+    ekiliMi(x, z) {
+      const t = karoAl(x, z); if (!t?.ortu || !t.ince) return false;
+      const fx = (x - t.x0) / KA, fz = (z - t.z0) / KA, i = Math.min(KN - 2, Math.floor(fx)), j = Math.min(KN - 2, Math.floor(fz)), u = fx - i, v = fz - j, o = (a, b) => (t.ortu[(j + b) * KN + i + a] === 40 ? 1 : 0);
+      return (o(0, 0) * (1 - u) + o(1, 0) * u) * (1 - v) + (o(0, 1) * (1 - u) + o(1, 1) * u) * v > 0.64;
     },
     // deneme: (x,z)'ye en yakın engel çokgeni (avlu duvarı, tezek, direk...) — düz [x,z,...]
     engelBul(x, z, r = 120) { let en = null, enD = r; for (const k of koyler) for (const p of k.engeller ?? []) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < enD && p.length === 8 && Math.hypot(p[0] - p[4], p[1] - p[5]) > 4) { enD = d; en = p; } } return en; },
