@@ -322,12 +322,13 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
   let apiRef = null; // dönen nesne (tarlaHucreleri gibi yöntemlere iç işlevlerden erişim)
   const isN = ctx?.isNoktalari ?? null; // iş tahtaları (is-noktasi.js): kayıt defteri her köy için, ağ yalnız yüklü köyde
   const url = (f) => new URL('./veri/' + f, import.meta.url);
-  const [veri, binH, binO] = await Promise.all([
+  const [veri, binH, binO, dagYolu] = await Promise.all([
     fetch(url('koyler.json')).then((r) => r.json()),
     fetch(url('koyler.bin')).then((r) => r.arrayBuffer()),
     fetch(url('koyler-ortu.bin')).then((r) => r.arrayBuffer()),
     fetch(url('tendurek-yol.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null), // Tendürek 4x4 yolu (araclar/tendurek-yol.mjs); yoksa hiçbir şey değişmez
   ]);
+  for (const y of dagYolu?.yollar ?? []) if (veri.yollar.some((q) => Math.hypot(q.n[0][0] - y.n[0][0], q.n[0][1] - y.n[0][1]) < 2)) veri.yollar.push({ tur: 'toprak', yuzey: 'toprak', ad: y.ad ?? null, gen: y.gen, n: y.n }); // yalnız göl yolunun ucuna bağlanabiliyorsa
   // ayrıntılı köyler (uydudan ev ev çizilmiş, araclar/koy-ayrinti.mjs): veri/koy/<ad>.json kaba Microsoft tabanlarının,
   // OSM cami/okul/çeşme yerlerinin yerine geçer; avlu ve tarla duvarları, ağaçlar, ot yığınları gerçek yerlerinde (?ayrinti=0 kapatır)
   if (new URLSearchParams(location.search).get('ayrinti') !== '0') {

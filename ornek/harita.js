@@ -422,7 +422,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
       g.stroke(); g.restore();
       for (const [etiket, n, dy = 0] of [['Büyük Ağrı (5.137 m)', DAG_NOKTALAR.zirve], ['Küçük Ağrı', DAG_NOKTALAR.kucukAgriZirve], ['Tendürek (3.533 m)', TENDUREK_NOKTALAR.zirve, 14]]) { // dy: ad, aynı yerdeki durak adının altına
         const [px, py] = cevir(n.x, n.z); g.fillStyle = T.yazi; g.beginPath(); g.moveTo(px, py - 6); g.lineTo(px + 5, py + 4); g.lineTo(px - 5, py + 4); g.closePath(); g.fill();
-        g.font = '600 11px Barlow SC, system-ui, sans-serif'; g.fillText(etiket, px + 8, py + 4);
+        g.font = '600 11px Barlow SC, system-ui, sans-serif'; g.fillText(etiket, px + 8, py + 4 + dy);
       }
     }
     // yol tarifi rotası
