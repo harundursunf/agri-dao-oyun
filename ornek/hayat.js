@@ -7,6 +7,7 @@
 //   - Kasaba kenarında yolu kesen çobanlı koyun sürüsü + işaretli park cepleri
 // Eşyalar sokak-esya.js'te örülür (her biri tek geometri + varsa cam), hayvanlar koy-hayvan.js'te (hepsi tek çizim), dolmuşlar
 // arac-kalabalik.js'te (kasaba trafiğiyle aynı minibüs) çizilir.
+import { ILCE_AD, ilceListe, ilceYer } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { AYAR, yenidenOrnekle } from './sahne.js';
 import { karakterOlustur } from './karakter.js';
@@ -15,7 +16,7 @@ import { aracKalabalikKur, kalabalikOlcu } from './arac-kalabalik.js';
 import { benzinlikCiz, cayOcagiCiz, durakCiz, esyaGeo, manavCiz, simitArabasiCiz, trafikDirekCiz } from './sokak-esya.js';
 import { yuzey } from './makine-orgu.js';
 
-export const AKARYAKIT_YER = { x: -4089.2, z: -3099.8 };
+export const AKARYAKIT_YER = ilceYer('akaryakit') ?? { x: -4089.2, z: -3099.8 };
 
 function mat(tur, renk, ek = {}) {
   const oz = { color: renk, ...ek };
@@ -38,7 +39,7 @@ function akaryakitKur(zemin, maxAniso) {
   const { x: cx, z: cz } = AKARYAKIT_YER;
   const cy = zemin.y(cx, cz);
   g.position.set(cx, cy, cz);
-  g.rotation.y = 0.25;
+  g.rotation.y = AKARYAKIT_YER.yon ?? 0.25;
 
   esya(g, benzinlikCiz, 'benzinlik', true); // beton ada, 4 sütun, kanopi, 2 pompa, camlı ofis
 
@@ -53,7 +54,7 @@ function akaryakitKur(zemin, maxAniso) {
 function esnafKur(zemin, maxAniso) {
   const g = new THREE.Group();
   // a) Çay ocağı (-3930, -2840): semaver + 2 alçak masa + hasır tabureler
-  const cay = { x: -3930, z: -2840 };
+  const cay = ilceYer('cay') ?? { x: -3930, z: -2840 };
   const cy = zemin.yuzeyY ? zemin.yuzeyY(cay.x, cay.z) : zemin.y(cay.x, cay.z);
   const cg = new THREE.Group();
   cg.position.set(cay.x, cy, cay.z);
@@ -61,7 +62,7 @@ function esnafKur(zemin, maxAniso) {
   g.add(cg);
 
   // b) Simit arabası / Fırın (-3995, -2888): klasik kırmızı camlı simit arabası + altın simitler
-  const sim = { x: -3995, z: -2888 };
+  const sim = ilceYer('simit') ?? { x: -3995, z: -2888 };
   const sy = zemin.yuzeyY ? zemin.yuzeyY(sim.x, sim.z) : zemin.y(sim.x, sim.z);
   const sg = new THREE.Group();
   sg.position.set(sim.x, sy, sim.z);
@@ -70,7 +71,7 @@ function esnafKur(zemin, maxAniso) {
   g.add(sg);
 
   // c) Bakkal manav tezgâhı (-4045, -2925): meyve/sebze kasaları + tente
-  const bak = { x: -4045, z: -2925 };
+  const bak = ilceYer('bakkal') ?? { x: -4045, z: -2925 };
   const by = zemin.yuzeyY ? zemin.yuzeyY(bak.x, bak.z) : zemin.y(bak.x, bak.z);
   const bg = new THREE.Group();
   bg.position.set(bak.x, by, bak.z);
@@ -95,7 +96,7 @@ function trafikIsiklariKur(zemin) {
   const seritGeo = esyaGeo((o) => { const p = new THREE.PlaneGeometry(0.55, 3.2).rotateX(-Math.PI / 2); for (let i = -3; i <= 3; i++) o.geo(duz, p, [i * 1.15, 0, 0]); });
   const lambaGeo = [0.35, 0, -0.35].map((y) => esyaGeo((o) => { o.geo(duz, daire, [-1.9, 4.95 + y, 0.17]); o.geo(duz, daire, [0, 3.0 + y * 0.72, 0.264], [0.72, 0.72, 0.72]); })); // konsoldaki büyük, direkteki küçük başlık
 
-  const kavsaklar = [
+  const kavsaklar = ilceListe('kavsaklar') ?? [
     { x: -4289, z: -3115, yon: 1.42, faz: 0 },
     { x: -3971, z: -2722, yon: 0.75, faz: 8 },
   ];
@@ -138,7 +139,7 @@ function trafikIsiklariKur(zemin) {
 // 4) Dolmuş durakları + hatta çalışan beyaz dolmuş minibüsleri
 function dolmusSistemiKur(sehir, zemin, maxAniso) {
   const g = new THREE.Group();
-  const duraklar = [
+  const duraklar = ilceListe('duraklar') ?? [
     { ad: 'Ağrı Cd. Durağı',     x: -4265, z: -3102, yon: 1.4 },
     { ad: 'Çarşı Durağı',        x: -3822, z: -2746, yon: 0.9 },
     { ad: 'Mahalle Durağı',      x: -3340, z: -2375, yon: 0.9 },
@@ -160,7 +161,7 @@ function dolmusSistemiKur(sehir, zemin, maxAniso) {
 
   // Hat: İshak Paşa Sarayı yolu ana parçası (-4289,-3115 ↔ -2591,-1754)
   const yol = sehir.yollar.find((r) => r.s === 'ana' && r.ad && /saray/i.test(r.ad) && Math.hypot(r.p[0] + 2591, r.p[1] + 1754) < 500);
-  const hatPts = yol ? yenidenOrnekle(yol.p, 6) : duraklar.map((d) => [d.x, d.z, 0]);
+  const hatIlce = ilceListe('hat'), hatPts = hatIlce ? (hatIlce.length ? yenidenOrnekle(hatIlce, 6) : []) : yol ? yenidenOrnekle(yol.p, 6) : duraklar.map((d) => [d.x, d.z, 0]);
 
   // Hat boyunca uzunluk (m): dolmuş zamana göre (dt) bu çizgide ilerler. Eskiden her karede bir nokta (6 m) atlıyordu:
   // hızı kare hızına bağlıydı (60 kare/sn'de ~1300 km/sa), önündeki oyuncunun içinden geçiyordu.
@@ -263,7 +264,7 @@ function hayvanlarKur(zemin, dizin) {
   const canlilar = [];
   const KEDI = [[0xf0a050, 0], [0xb4b0aa, 0], [0xf4efe6, 0], [0x4a4541, 0], [0x2a2624, 1], [0xc9742c, 1]], KOPEK = [0xffffff, 0xd8b48c, 0x8a6a4c, 0xf2e6d2, 0x5c4a3c, 0xc09068]; // [renk, 1: alaca]
   for (let i = 0; i < 16; i++) {
-    const kopek = i >= 10, ox = -3960 + ((i * 53) % 240) - 120, oz = -2860 + ((i * 37) % 190) - 95;
+    const sokakYer = ilceYer('sokakHayvani') ?? { x: -3960, z: -2860 }, kopek = i >= 10, ox = sokakYer.x + ((i * 53) % 240) - 120, oz = sokakYer.z + ((i * 37) % 190) - 95;
     let cx = ox, cz = oz, r = 3.5 + (i % 4) * 1.4;
     ara: for (let k = 0; k < 40; k++) {
       const a = k * 2.4, u = 2.2 * Math.sqrt(k), x = ox + Math.cos(a) * u, z = oz + Math.sin(a) * u, rr = k < 20 ? r : 2.4;
@@ -275,7 +276,7 @@ function hayvanlarKur(zemin, dizin) {
   }
 
   // Kasaba kenarında İshak Paşa Sarayı yolunu kesen koyun sürüsü (18 koyun + çoban ve köpeği, -2720, -1855)
-  const suruMerkez = { x: -2720, z: -1855 };
+  const suruMerkez = ilceYer('suru') ?? { x: -2720, z: -1855 };
   const koyunlar = [];
   for (let i = 0; i < 18; i++) {
     const r = R(i, 7);
@@ -366,7 +367,7 @@ function hayvanlarKur(zemin, dizin) {
 // 6) İşaretli park cepleri (P levhası + beyaz park çizgisi)
 function parkCepleriKur(zemin, maxAniso) {
   const g = new THREE.Group();
-  const cepler = [
+  const cepler = ilceListe('cepler') ?? [
     { ad: 'Çarşı Park Cebi', x: -3805, z: -2738, yon: 0.9 },
     { ad: 'Saray Park Cebi', x: 42,    z: 65,    yon: 0.4 },
   ];
@@ -418,7 +419,7 @@ export function hayatKur(ctx, { sehir, maxAniso = 4, paraHarca = null, bildir = 
   etkilesim.ekle({
     id: 'cay-ic', x: esnaf.noktalar.cay.x, z: esnaf.noktalar.cay.z, r: 4.5,
     yazi: 'F · Çay iç (15 ₺)', kosul: (c) => c.kip.aktifAd === 'yaya',
-    eylem: () => { paraHarca?.(15); bildir?.('Sıcak Doğubayazıt çayı içtin! Dinçleştin.'); },
+    eylem: () => { paraHarca?.(15); bildir?.('Sıcak ' + ILCE_AD + ' çayı içtin! Dinçleştin.'); },
   });
   etkilesim.ekle({
     id: 'simit-al', x: esnaf.noktalar.sim.x, z: esnaf.noktalar.sim.z, r: 4.5,

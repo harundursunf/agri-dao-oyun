@@ -5,6 +5,7 @@
 //    Harita gündüz açık, gece koyu temadır.
 //  · İbreler gölgelendiricide döner (uIbre): kadran yüzü bir kez çizilir, her karede yalnız dört sayı değişir (doku yüklenmez).
 // Kullanım: aracEkranBagla(ctx, { sehir, rota }) bir kez (ornek.js); ekranKur({...}) her kokpitte (arac-kokpit.js).
+import { ILCE_AD } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { TEMALAR, yolRenk, yolGen, kentCiz, mahalleCiz, mahalleBul } from './harita-tema.js';
 
@@ -113,7 +114,7 @@ export function haritaAlani(g, X, Y, W, Hh, v, { mobil = false, olcek = 1.45 } =
 
 const yerBilgisi = (v) => {
   const y = CTX?.yerAdi ?? (typeof window !== 'undefined' ? window.__yerAdi : null);
-  const ad = y?.ad?.() || (SEHIR ? mahalleBul(SEHIR, v.x, v.z)?.tam : null) || 'Doğubayazıt';
+  const ad = y?.ad?.() || (SEHIR ? mahalleBul(SEHIR, v.x, v.z)?.tam : null) || ILCE_AD;
   return { ad, cadde: y?.cadde?.() || '' };
 };
 const kisalt = (g, yazi, en) => { let t = yazi; if (g.measureText(t).width <= en) return t; while (t.length > 3 && g.measureText(t + '…').width > en) t = t.slice(0, -1); return t.trimEnd() + '…'; };

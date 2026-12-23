@@ -4,6 +4,7 @@
 // Uydu örtüsüne göre (ESA WorldCover): çalılıkta sık, çayırda orta, kasaba içinde ve çıplakta seyrek; yol ve binaya girmez.
 // Şantiyede (kazi.js) toprağın çim örtüsüne bakar: kazılan, dökülen, palet geçen yerde bitki kalkar.
 // Yaprak normalleri yukarı bakar (arazi gibi aydınlanır, arka yüz kararmaz). Gölgesiz.
+import { ILCE_MERKEZ } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { otMesafe } from './ot-mesafe.js';
 
@@ -94,7 +95,7 @@ function uzakOt(adet) {
   return geometri(p,c);
 }
 
-export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez = [-3950, -2860], kazi = null, bos = [] } = {}) {
+export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez = ILCE_MERKEZ, kazi = null, bos = [] } = {}) {
   // bos: [[x, z, r], ...] bitki konmayan daireler (ör. Meteor Çukuru: zemin.y çukuru bilmez, ot havada kalmasın)
   const grup = new THREE.Group();
   grup.name = 'bitki';

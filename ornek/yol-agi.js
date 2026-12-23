@@ -8,6 +8,7 @@
 //   surum                → ağ her genişlediğinde artar
 // Kasaba ağı açılışta kurulur; ilçe yolları (veri/koyler.json, tarayıcı önbelleğinde) ilk istekte ya da köyler yüklenince eklenir.
 
+import { DOGU, VERI } from './ilce.js';
 export class YolAgi {
   constructor() { this.x = []; this.z = []; this.k = []; this.anah = new Map(); this.kova = new Map(); this.H = 60; }
   dugum(x, z) {
@@ -76,7 +77,7 @@ const CARPAN = { ana: 0.85, ara: 0.95, sokak: 1, servis: 1.05, toprak: 1.25, tas
 export function yolAgiKur(ctx, { sehir } = {}) {
   const yollar = [];
   let ag = null, surum = 0, ilceYukleniyor = null, ilceVar = false;
-  const kasaba = (sehir?.yollar ?? []).filter((y) => y.s !== 'yaya' && y.p?.length >= 4).map((y) => {
+  const kasaba = [...(sehir?.yollar ?? []), ...(sehir?.altYollar ?? [])].filter((y) => y.s !== 'yaya' && y.p?.length >= 4).map((y) => {
     const n = []; for (let i = 0; i < y.p.length; i += 2) n.push([y.p[i], y.p[i + 1]]);
     return { n, tur: y.s, yuzey: y.s === 'toprak' ? 'toprak' : 'asfalt', ad: y.ad ?? null, g: y.g, kasaba: true, ty: !!y.ty };
   });
@@ -90,8 +91,8 @@ export function yolAgiKur(ctx, { sehir } = {}) {
   };
   kur();
   // ilçe yolları: koyler.json (köy dünyası aynı dosyayı indirir; tarayıcı önbelleğinden gelir)
-  const ilceYukle = () => (ilceYukleniyor ??= Promise.all([fetch(new URL('./veri/koyler.json', import.meta.url)).then((r) => r.json()),
-    fetch(new URL('./veri/tendurek-yol.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null)]).then(([j, dag]) => { // dag: Tendürek 4x4 yolu (koyler.js de aynı dosyayı çizer)
+  const ilceYukle = () => (ilceYukleniyor ??= Promise.all([fetch(new URL('./' + VERI + 'koyler.json', import.meta.url)).then((r) => r.json()),
+    DOGU ? fetch(new URL('./veri/tendurek-yol.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null]).then(([j, dag]) => { // dag: Tendürek 4x4 yolu (koyler.js de aynı dosyayı çizer)
     ilce = [...(j.yollar ?? []), ...(dag?.yollar ?? []).map((y) => ({ ...y, tur: 'toprak', yuzey: 'toprak' }))].filter((y) => y.n?.length > 1).map((y) => ({ n: y.n, tur: y.tur, yuzey: y.yuzey, ad: y.ad ?? null }));
     yollar.push(...ilce); ilceVar = true; kur(); return api;
   }).catch((h) => { console.warn('yol ağı: ilçe yolları eklenemedi', h); ilceYukleniyor = null; return api; }));

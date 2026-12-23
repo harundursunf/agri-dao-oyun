@@ -2,6 +2,7 @@
 // yol bitince yakındaki kaldırıma geçer, ikişer ikişer konuşur, bekler, telefonuna bakar; araba ve oyuncu yaklaşınca kenara çekilir.
 // Uzakta kalan yaya oyuncunun çevresinde yeniden doğar: aynı kişi sayısı bütün mahallelere yeter. Çizim: yaya-kalabalik.js (3 çizim).
 // Deneme (tarayıcısız): node araclar/yaya-dene.mjs
+import { DOGU } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { yayaKalabalikKur } from './yaya-kalabalik.js';
 
@@ -17,8 +18,8 @@ const KISI = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 6, 6, 7, 7]; // baş�
 export function yayaNpcKur(sahne, sehir, zemin, bolgeler, adet = 64, { mobil = false, dizin = null, geceAl = () => 0, araclar = () => [], derle = null, veri = null, rasgele = Math.random } = {}) {
   const grup = new THREE.Group(); grup.name = 'yaya_npcler'; sahne?.add(grup);
   const R = mobil ? 72 : 135, kk = bolgeler?.carsi?.kutu, r = rasgele, sec = (l) => l[Math.floor(r() * l.length)];
-  const kutuda = (x, z, pay) => !!kk && x > kk[0] - pay && x < kk[2] + pay && z > kk[1] - pay && z < kk[3] + pay, yuzey = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
-  const dolu = (x, z) => !!dizin?.icinde?.(x, z) || !!zemin.engelMi?.(x, z);
+  const kutuda = (x, z, pay) => !!kk && x > kk[0] - pay && x < kk[2] + pay && z > kk[1] - pay && z < kk[3] + pay, yuzey = (x, z) => (zemin.ustYuzey ? zemin.ustYuzey(x, z) : zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
+  const dolu = (x, z) => !!dizin?.icinde?.(x, z) || !!zemin.engelMi?.(x, z) || !!zemin.yayaYok?.(x, z);
 
   // ---- yürünen hatlar: yolun iki yanında 4 m aralıklı duraklar ----
   const hatlar = [], izgara = new Map(), anah = (x, z) => Math.floor(x / HUCRE) * 65536 + Math.floor(z / HUCRE);
@@ -26,13 +27,13 @@ export function yayaNpcKur(sahne, sehir, zemin, bolgeler, adet = 64, { mobil = f
     if (!y.p || y.p.length < 4 || y.k || y.s === 'servis' || y.s === 'tas') continue;
     const Q = []; let kal = 0; for (let i = 2; i < y.p.length; i += 2) { const dx = y.p[i] - y.p[i - 2], dz = y.p[i + 1] - y.p[i - 1], L = Math.hypot(dx, dz); if (L < 0.05) continue; for (; kal < L; kal += ADIM) Q.push([y.p[i - 2] + (dx * kal) / L, y.p[i - 1] + (dz * kal) / L]); kal -= L; }
     if (Q.length < 4) continue; const n = Q.length, yaya = y.s === 'yaya', en = y.g || 6, kenar = en / 2 - 2.6;
-    const seritler = yaya ? [...(kenar > 3 ? SERITLER : [0]), kenar + 1.6, -kenar - 1.6] : y.ty ? [1] : [1, -1];
+    const seritler = yaya ? [...(kenar > 3 ? SERITLER : [0]), kenar + 1.6, -kenar - 1.6] : (DOGU ? y.ty : y.cadde) ? [1] : [1, -1];
     for (const s of seritler) {
       const h = { x: new Float32Array(n), z: new Float32Array(n), nx: new Float32Array(n), nz: new Float32Array(n), w: new Float32Array(n), ok: new Int8Array(n), kaldirim: new Uint8Array(n), yaya, yan: Math.sign(s) || 1 };
       for (let i = 0; i < n; i++) {
         const a = Q[Math.max(0, i - 1)], b = Q[Math.min(n - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, x = Q[i][0], z = Q[i][1];
-        const kal = yaya || !!y.ty || (y.s !== 'toprak' && kutuda(x, z, 300)), d = yaya ? s : s * (kal ? en / 2 + 0.95 : en / 2 - 0.45); h.kaldirim[i] = kal ? 1 : 0; h.nx[i] = nx * h.yan; h.nz[i] = nz * h.yan; h.x[i] = x + nx * d; h.z[i] = z + nz * d;
-        h.w[i] = ADIM * (yaya ? YOGUN.yaya : y.ty ? YOGUN.cadde : kutuda(x, z, 0) && kal ? YOGUN.merkez : kal ? YOGUN.cevre : y.s === 'toprak' ? YOGUN.toprak : YOGUN.mahalle);
+        const kal = yaya || !!(DOGU ? y.ty : y.cadde) || (y.s !== 'toprak' && kutuda(x, z, 300)), d = yaya ? s : s * (kal ? en / 2 + 0.95 : en / 2 - 0.45); h.kaldirim[i] = kal ? 1 : 0; h.nx[i] = nx * h.yan; h.nz[i] = nz * h.yan; h.x[i] = x + nx * d; h.z[i] = z + nz * d;
+        h.w[i] = ADIM * (yaya ? YOGUN.yaya : (DOGU ? y.ty : y.cadde) ? YOGUN.cadde : kutuda(x, z, 0) && kal ? YOGUN.merkez : kal ? YOGUN.cevre : y.s === 'toprak' ? YOGUN.toprak : YOGUN.mahalle);
         const k = anah(h.x[i], h.z[i]); let l = izgara.get(k); if (!l) izgara.set(k, l = []); l.push(h, i);
       }
       hatlar.push(h);

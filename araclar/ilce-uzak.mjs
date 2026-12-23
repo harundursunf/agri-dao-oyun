@@ -1,5 +1,5 @@
 // Oyunun tamamını açan ilçe denemelerini GitHub sunucularında, yan yana koşturur; bilgisayarı yormaz. Sonuç ciktilar/ilce-oyun/ altına iner.
-//   node araclar/ilce-uzak.mjs denetle                      gönderilecek ağacı kurar, yama listesini orada denetler (hiçbir şey göndermez)
+//   node araclar/ilce-uzak.mjs denetle                      gönderilecek ağacı kurar, her ilçe yapısı orada yükleniyor mu bakar (hiçbir şey göndermez)
 //   node araclar/ilce-uzak.mjs gonder                       deneme dalına gönderir (main'e ve çalışma ağacına dokunmaz)
 //   node araclar/ilce-uzak.mjs kos "<komut>" "<komut>" …    her tırnak ayrı sunucuda koşar. Örnek: "node araclar/ilce-goruntu.mjs merkez a 0,112,5,120,100"
 // Dala yalnız ilçe dosyaları girer (aşağıdaki KENDI), geri kalanı commit'lenmiş hâliyle: öbür sohbetlerin bitmemiş işi gitmez (depo herkese açık). Orada ekran kartı yok: FPS ölçülmez.
@@ -15,10 +15,9 @@ function agac() { // ayrı dizin dosyasıyla (GIT_INDEX_FILE): asıl dizin ve ç
 }
 if (is === 'denetle' || is === 'gonder') {
   const { agac: A, L } = agac(), D = fs.mkdtempSync(path.join(os.tmpdir(), 'ilce-uzak-')); console.log(L.length, 'dosya:', L.filter((f) => !/^(ornek\/veri\/merkez|araclar\/ilce)\//.test(f)).join(' '));
-  try { const z = path.join(D, 'a.tar'); git(['archive', '-o', z, A, 'ornek', 'araclar', ':!ornek/modeller', ':!ornek/ses', ':!ornek/varlik']); spawnSync('C:/Windows/System32/tar.exe', ['-xf', z, '-C', D]); fs.rmSync(z); const r = spawnSync(process.execPath, ['araclar/ilce-yama.mjs', '--denetle'], { cwd: D, encoding: 'utf8' }); console.log((r.stdout + r.stderr).trim().slice(0, 1500)); if (r.status) process.exitCode = 1;
-    else { spawnSync(process.execPath, ['araclar/ilce-yama.mjs', '--uygula'], { cwd: D }); fs.writeFileSync(path.join(D, 'package.json'), '{"type":"module"}'); // geçici kopyada: her ilçe yapısı commit'li dosyalarla yüklenebiliyor mu (eksik export oyunda sessizce yapıyı düşürür)
+  try { const z = path.join(D, 'a.tar'); git(['archive', '-o', z, A, 'ornek', 'araclar', ':!ornek/modeller', ':!ornek/ses', ':!ornek/varlik']); spawnSync('C:/Windows/System32/tar.exe', ['-xf', z, '-C', D]); fs.rmSync(z); fs.writeFileSync(path.join(D, 'package.json'), '{"type":"module"}'); // geçici kopyada: her ilçe yapısı commit'li dosyalarla yüklenebiliyor mu (eksik export oyunda sessizce yapıyı düşürür)
       const M = [...fs.readFileSync(path.join(D, 'ornek/ilce.js'), 'utf8').matchAll(/import\('(\.\/[\w-]+\.js)'\)/g)].map((m) => m[1]), y = spawnSync(process.execPath, ['--import', './araclar/ilce-uc.mjs', '--input-type=module', '-e', M.map((m) => `await import('./ornek/${m.slice(2)}').catch((h) => { process.exitCode = 1; console.log('YÜKLENMİYOR ${m}:', h.message.slice(0, 200)); });`).join('')], { cwd: D, encoding: 'utf8' });
-      console.log(y.status ? (y.stdout + y.stderr).slice(0, 1500) : `${M.length} ilçe yapısı yükleniyor`); if (y.status) process.exitCode = 1; } } finally { fs.rmSync(D, { recursive: true, force: true }); }
+      console.log(y.status ? (y.stdout + y.stderr).slice(0, 1500) : `${M.length} ilçe yapısı yükleniyor`); if (y.status) process.exitCode = 1; } finally { fs.rmSync(D, { recursive: true, force: true }); }
   if (is === 'gonder' && !process.exitCode) { const c = git(['commit-tree', A, '-p', 'HEAD', '-m', 'Deneme: ilçeler (geçici dal, GitHub üzerinde koşan denemeler için)']).trim(); git(['push', '--force', 'origin', `${c}:refs/heads/${DAL}`]); console.log('gönderildi:', DAL, c.slice(0, 8)); }
 } else if (is === 'kos' && isler.length) {
   const kimlik = (spawnSync('git', ['-c', 'credential.interactive=never', 'credential', 'fill'], { input: 'protocol=https\nhost=github.com\n\n', encoding: 'utf8', env: { ...process.env, GCM_INTERACTIVE: 'never' } }).stdout.match(/^password=(.+)$/m) ?? [])[1]?.trim(); if (!kimlik) { console.error('GitHub girişi bulunamadı'); process.exit(2); }

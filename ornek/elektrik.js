@@ -1,12 +1,13 @@
 // Elektrik direkleri ve sarkık teller: kasaba sokaklarında yolun bir yanında ~35 m arayla beton direk + travers,
 // aralarında üç tel (zincir eğrisi gibi sarkık). Direkler InstancedMesh, teller tek LineSegments: 2 çizim çağrısı.
+import { ILCE_MERKEZ } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { DIREK_BOY, elektrikDirekCiz, esyaGeo, yakinGiydir } from './sokak-esya.js';
 import { AYAR } from './sahne.js';
 
 const H = (x, z, t) => { let h = Math.imul((Math.floor(x * 1.7) | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((Math.floor(z * 2.3) | 0) + t * 911, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 
-export function elektrikKur(yollar, zemin, malzeme, { merkez = [-3950, -2860], yaricap = 1700, dizin = null, yd = null } = {}) {
+export function elektrikKur(yollar, zemin, malzeme, { merkez = ILCE_MERKEZ, yaricap = 1700, dizin = null, yd = null } = {}) {
   const grup = new THREE.Group(); grup.name = 'elektrik';
   const direkler = [], teller = [], izgara = new Map(), K = 12;
   const yakinVar = (x, z, r) => { for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const [px, pz] of izgara.get((Math.floor(x / K) + a) + ',' + (Math.floor(z / K) + c)) ?? []) if (Math.hypot(px - x, pz - z) < r) return true; return false; };

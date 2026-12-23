@@ -41,7 +41,8 @@ export function isikHavuzuKur(sahne, zemin, { mobil = false } = {}) {
   let zaman = 0, taraZaman = 0;
 
   function koyleriTara() { // köy direklerindeki lambalar (yüklenen köylerin ağları)
-    const koy = sahne.getObjectByName('koyler'); const gorulen = new Set();
+    const koy = sahne.getObjectByName('koyler'), ilceY = ['bulvar', 'millet_bahcesi', 'havalimani', 'merkez_stadyum', 'merkez_giris', 'merkez_carsi', 'kamu_adalet', 'kamu_egitim', 'kamu_belediye', 'merkez_bati', 'taslicay_kiyi', 'taslicay_stat', 'taslicay_hastane', 'taslicay_karsi', 'taslicay_carsi', 'taslicay_dogu', 'taslicay_istasyon'].map((ad) => sahne.getObjectByName(ad)), gorulen = new Set();
+    for (const blv of ilceY) if (blv?.userData.lambalar) { gorulen.add(blv.uuid); if (!dinamik.has(blv.uuid)) dinamik.set(blv.uuid, blv.userData.lambalar.map(([x, y, z]) => [x, y, z, (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z))])); } // ilçe yapılarının direkleri: grubun userData.lambalar listesi
     koy?.traverse((n) => {
       if (n.name !== 'koy_elektrik' || !n.userData.lambalar) return;
       gorulen.add(n.uuid);

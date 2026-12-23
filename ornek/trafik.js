@@ -161,7 +161,8 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
 
       // Önde başka trafik aracı ya da oyuncu varsa yavaşla / dur
       let onEngel = false;
-      const bak = (bx, bz) => {
+      const bak = (bx, bz, by = a.y) => {
+        if (Math.abs(by - a.y) > 3) return false; // alt geçidin öbür katı
         const ex = bx - a.x, ez = bz - a.z;
         const mes = Math.hypot(ex, ez);
         if (mes > 13 || mes < 0.1) return false;
@@ -169,12 +170,12 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
         const yan = Math.abs(ex * (-fz) + ez * fx);
         return ileri > 0.5 && ileri < 12.0 && yan < 2.6;
       };
-      if (bak(oyuncu.x, oyuncu.z)) onEngel = true;
-      if (!onEngel && arabaEtkin && surus && bak(surus.x, surus.z)) onEngel = true;
+      if (bak(oyuncu.x, oyuncu.z, oyuncu.y)) onEngel = true;
+      if (!onEngel && arabaEtkin && surus && bak(surus.x, surus.z, surus.y)) onEngel = true;
       if (!onEngel) {
         for (let j = 0; j < aktifAdet; j++) {
           if (i === j || !araclar[j].aktif) continue;
-          if (bak(araclar[j].x, araclar[j].z)) { onEngel = true; break; }
+          if (bak(araclar[j].x, araclar[j].z, araclar[j].y)) { onEngel = true; break; }
         }
       }
 
@@ -210,7 +211,7 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
       a.yan = a.yan === undefined || donuyor ? yanHedef : a.yan + (yanHedef - a.yan) * Math.min(1, dt * 1.5);
       a.x = nuX + ndx * a.t - nfz * a.yan;
       a.z = nuZ + ndz * a.t + nfx * a.yan;
-      a.y = zemin.yuzeyY ? zemin.yuzeyY(a.x, a.z) : zemin.yolY(a.x, a.z);
+      a.y = zemin.yuzeyKat ? zemin.yuzeyKat(a, a.x, a.z) : zemin.yuzeyY ? zemin.yuzeyY(a.x, a.z) : zemin.yolY(a.x, a.z);
 
       const hedefYon = Math.atan2(nfx, nfz);
       let fark = hedefYon - a.yon;
@@ -220,8 +221,8 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
         const d = a.kayit.durum; d[0] = (d[0] + (a.hiz * dt) / a.kayit.R) % (Math.PI * 2); d[1] += (Math.max(-0.5, Math.min(0.5, fark * 1.6)) - d[1]) * Math.min(1, dt * 8);
       }
 
-      const yOn = zemin.yuzeyY ? zemin.yuzeyY(a.x + nfx * 1.4, a.z + nfz * 1.4) : zemin.yolY(a.x + nfx * 1.4, a.z + nfz * 1.4);
-      const yAr = zemin.yuzeyY ? zemin.yuzeyY(a.x - nfx * 1.4, a.z - nfz * 1.4) : zemin.yolY(a.x - nfx * 1.4, a.z - nfz * 1.4);
+      const yOn = zemin.yuzeyKat ? zemin.yuzeyKat(a, a.x + nfx * 1.4, a.z + nfz * 1.4) : zemin.yuzeyY ? zemin.yuzeyY(a.x + nfx * 1.4, a.z + nfz * 1.4) : zemin.yolY(a.x + nfx * 1.4, a.z + nfz * 1.4);
+      const yAr = zemin.yuzeyKat ? zemin.yuzeyKat(a, a.x - nfx * 1.4, a.z - nfz * 1.4) : zemin.yuzeyY ? zemin.yuzeyY(a.x - nfx * 1.4, a.z - nfz * 1.4) : zemin.yolY(a.x - nfx * 1.4, a.z - nfz * 1.4);
       const egim = Math.atan2(yOn - yAr, 2.8);
 
       a.grup.position.set(a.x, a.y, a.z);
@@ -231,7 +232,7 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
       if (arabaEtkin && surus) {
         const cx = surus.x - a.x, cz = surus.z - a.z;
         const cMes = Math.hypot(cx, cz);
-        if (cMes < 3.55 && cMes > 0.01) {
+        if (cMes < 3.55 && cMes > 0.01 && Math.abs(surus.y - a.y) < 3) {
           const it = (3.55 - cMes) * 0.55;
           surus.x += (cx / cMes) * it;
           surus.z += (cz / cMes) * it;

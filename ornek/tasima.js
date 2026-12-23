@@ -1,13 +1,14 @@
 // Kamyonetle ürün taşıma: garajdaki kamyonet, çift kabin pikap ya da panelvanla ('arac' kipi) köydeki bir evden ürünü (çuval, güğüm, balya)
 // al, kasabadaki bir dükkâna (veriden adlı market; yoksa çarşı) götür. Yük kasada görünür, aracı ağırlaştırır; toprak ve
 // çamurda sert sarsıntıda bir kısmı düşer, ücret kalan yüke göre. İş teklifleri üst kartta (1/2/3 ya da düğme).
+import { ilceYer } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { URUNLER, yukKur } from './yuk.js';
 import { TL, KM, kartKur, dugme, isaretKur, rotaTakipKur } from './meslek-ortak.js';
 
 const ARACLAR = new Set(['kamyonet', 'panelvan', 'pikap']);
-const CARSI = { x: -3950, z: -2880, ad: 'Doğubayazıt çarşısı' };
+const CARSI = ilceYer('carsi') ?? { x: -3950, z: -2880, ad: 'Doğubayazıt çarşısı' };
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
 export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {

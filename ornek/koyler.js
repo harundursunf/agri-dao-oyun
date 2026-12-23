@@ -4,6 +4,7 @@
 //  · İlçe yolları: asfalt, stabilize, toprak (iki teker izi, ortası otlu). Banket araziye iner. Yer yer çamur (su birikintisi, teker izi).
 //  · Köy tabelaları (mavi zemin, beyaz yazı; ad OSM'den) ve köy yapıları (koy-yapilari.js varsa o, yoksa buradaki sade evler).
 //  · zemin.zeminTuru(x, z) ve zemin.camur(x, z): araç tutunması için. Köy durakları haritadan ışınlanma için. Mini harita çizimi.
+import { DOGU, VERI, ilceListe } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { Izgara, araziOlustur, binaDizini, PALET, karistir, AYAR } from './sahne.js';
 import { SANTIYE_MERKEZ } from './santiye.js';
@@ -16,7 +17,7 @@ const smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a)))
 const PAY = { asfalt: 0.3, stabilize: 0.22, toprak: 0.14 }; // yol kaplamasının araziden yüksekliği (banketle iner)
 const BANKET = 1.3;
 const ANAH = (ti, tj) => (ti + 512) * 4096 + (tj + 512);
-const OZEL = [ // yol ve çamur çizilmeyen yerler (kazı alanı, meteor çukuru, gemi izi)
+const OZEL = ilceListe('koyOzel') ?? [ // yol ve çamur çizilmeyen yerler (kazı alanı, meteor çukuru, gemi izi)
   { x: SANTIYE_MERKEZ.x, z: SANTIYE_MERKEZ.z, r: 170 },
   { x: DOGAL_NOKTALAR.meteor.x, z: DOGAL_NOKTALAR.meteor.z, r: 70 },
   { x: DOGAL_NOKTALAR.nuh.x, z: DOGAL_NOKTALAR.nuh.z, r: 120 },
@@ -321,12 +322,12 @@ const BINA_ALANLARI = ['kat', 'cati', 'catiRenk', 'duvar', 'duvarRenk', 'anten',
 export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx = null }) {
   let apiRef = null; // dönen nesne (tarlaHucreleri gibi yöntemlere iç işlevlerden erişim)
   const isN = ctx?.isNoktalari ?? null; // iş tahtaları (is-noktasi.js): kayıt defteri her köy için, ağ yalnız yüklü köyde
-  const url = (f) => new URL('./veri/' + f, import.meta.url);
+  const url = (f) => new URL('./' + VERI + f, import.meta.url);
   const [veri, binH, binO, dagYolu] = await Promise.all([
     fetch(url('koyler.json')).then((r) => r.json()),
     fetch(url('koyler.bin')).then((r) => r.arrayBuffer()),
     fetch(url('koyler-ortu.bin')).then((r) => r.arrayBuffer()),
-    fetch(url('tendurek-yol.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null), // Tendürek 4x4 yolu (araclar/tendurek-yol.mjs); yoksa hiçbir şey değişmez
+    DOGU ? fetch(url('tendurek-yol.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null, // Tendürek 4x4 yolu (araclar/tendurek-yol.mjs); yoksa hiçbir şey değişmez
   ]);
   for (const y of dagYolu?.yollar ?? []) if (veri.yollar.some((q) => Math.hypot(q.n[0][0] - y.n[0][0], q.n[0][1] - y.n[0][1]) < 2)) veri.yollar.push({ tur: 'toprak', yuzey: 'toprak', ad: y.ad ?? null, gen: y.gen, n: y.n }); // yalnız göl yolunun ucuna bağlanabiliyorsa
   // ayrıntılı köyler (uydudan ev ev çizilmiş, araclar/koy-ayrinti.mjs): veri/koy/<ad>.json kaba Microsoft tabanlarının,
@@ -1090,7 +1091,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     const AV = { x: 10735, z: 11290 }; // haritadaki av sahası girişi (harita.js); en yakın köy av işi alır
     const adli = koyler.filter((k) => k.ad && k.ad.toLocaleLowerCase('tr-TR') !== 'mezra');
     let avKoy = null, avD = 9000;
-    for (const k of adli) { const dd = Math.hypot(k.x - AV.x, k.z - AV.z); if (dd < avD) { avD = dd; avKoy = k; } }
+    for (const k of adli) { const dd = Math.hypot(k.x - AV.x, k.z - AV.z); if (DOGU && dd < avD) { avD = dd; avKoy = k; } }
     for (const k of adli) {
       const [ox, oz] = k.cami?.[0] ?? k.cesme?.[0] ?? [k.x, k.z]; // yerleşim koyKur'da kesinleşir
       const isler = ['yolcu']; if (k.binalar.length >= 20) isler.push('tasima'); if (k === avKoy) isler.push('av');
