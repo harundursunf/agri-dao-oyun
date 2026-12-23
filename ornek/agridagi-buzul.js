@@ -196,7 +196,12 @@ class Yigin {
   constructor() { this.P = []; this.A = []; this.I = []; }
   k(x, y, z, kar, acik, kir = 0, tas = 0) { this.P.push(x - MER.x, y - MER.y, z - MER.z); this.A.push(kar, acik, kir, tas); return this.P.length / 3 - 1; }
   d(a, b, c, e) { this.I.push(a, b, c, c, b, e); } // a b / c e dörtgeni
-  ag() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('aBz', new THREE.BufferAttribute(Uint8Array.from(this.A, (v) => Math.round(sikistir(v) * 255)), 4, true)); g.setIndex(this.I); g.computeVertexNormals(); const n = g.attributes.normal.array; g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(n, (v) => Math.round(v * 127)), 3, true)); g.computeBoundingSphere(); return g; }
+  async ag() {
+    const { P, A, I } = this, nk = P.length / 3, a = new Uint8Array(A.length), n = new Float32Array(P.length), N = new Int8Array(P.length), g = new THREE.BufferGeometry(), dizin = new Uint32Array(I), yer = new Float32Array(P); for (let i = 0; i < A.length; i++) a[i] = sikistir(A[i]) * 255 + 0.5; await nefes();
+    for (let i = 0; i < dizin.length; i += 3) { const p = dizin[i] * 3, q = dizin[i + 1] * 3, r = dizin[i + 2] * 3, ux = yer[q] - yer[p], uy = yer[q + 1] - yer[p + 1], uz = yer[q + 2] - yer[p + 2], vx = yer[r] - yer[p], vy = yer[r + 1] - yer[p + 1], vz = yer[r + 2] - yer[p + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const k of [p, q, r]) { n[k] += x; n[k + 1] += y; n[k + 2] += z; } } await nefes();
+    for (let i = 0; i < nk * 3; i += 3) { const L = 127 / (Math.hypot(n[i], n[i + 1], n[i + 2]) || 1); N[i] = Math.round(n[i] * L); N[i + 1] = Math.round(n[i + 1] * L); N[i + 2] = Math.round(n[i + 2] * L); }
+    g.setAttribute('position', new THREE.BufferAttribute(yer, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3, true)); g.setAttribute('aBz', new THREE.BufferAttribute(a, 4, true)); g.setIndex(new THREE.BufferAttribute(dizin, 1)); g.computeBoundingSphere(); this.P = this.A = this.I = null; return g;
+  }
 }
 const kirp = (P, ox, oy, nx, ny) => { const o = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], da = (a[0] - ox) * nx + (a[1] - oy) * ny, db = (b[0] - ox) * nx + (b[1] - oy) * ny; if (da <= 0) o.push(a); if (da < 0 !== db < 0) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } return o; };
 // Buz kulesi: tabanı dışbükey çokgen (dünya x, z), yanları kırık yüzlü, tepesi yuvarlak kar başlıklı
@@ -394,7 +399,7 @@ export async function kur(T) {
   const kenarlar = KENAR.map((k) => kenarCiz(T, A, k.n)), L = await yarikYerleri(T, A, acik, kenarlar); await nefes();
   const Y = await yarikAg(T, L), yM = yarikMalzeme(Y.t, mobil), yAg = new THREE.Mesh(Y.g, yM); await nefes();
   const Q = new Yigin(), serak = await serakKur(Q, T, kenarlar, acik); await nefes(); const sacak = await sacakKur(Q, T, A, acik), dil = dilYerleri(T, A, acik, kenarlar, mobil ? 2 : 4); await dilKur(Q, T, dil); await nefes();
-  const bG = Q.ag(), bM = buzMalzeme(mobil), bAg = new THREE.Mesh(bG, bM), yuzey = yuzeyKur(T), grup = new THREE.Group(); grup.name = 'agridagi_buzul';
+  const bG = await Q.ag(); await nefes(); const bM = buzMalzeme(mobil), bAg = new THREE.Mesh(bG, bM), yuzey = yuzeyKur(T), grup = new THREE.Group(); grup.name = 'agridagi_buzul';
   yAg.name = 'agridagi_yarik'; yAg.renderOrder = 2; yAg.receiveShadow = true; bAg.name = 'agridagi_buz'; bAg.receiveShadow = true; for (const a of [yAg, bAg]) { a.position.set(MER.x, MER.y, MER.z); a.matrixAutoUpdate = false; a.updateMatrix(); grup.add(a); } yuzey.ag.position.copy(yAg.position); grup.add(yuzey.ag); aoAtla(yAg); aoAtla(yuzey.ag);
   const merkezler = kenarlar.flatMap((P) => P.filter((_, i) => i % 6 === 0)).concat(dil);
   if (typeof document !== 'undefined') { const c = T.ctx, sure = (ms) => new Promise((r) => setTimeout(r, ms)); yuzey.ag.visible = true; await Promise.race([Promise.all([foto, c?.renderer?.compileAsync && c.kamera ? c.renderer.compileAsync(grup, c.kamera, T.sahne) : null]).catch(() => 0), sure(2500)]); yuzey.ag.visible = false; } // gölgelendirici hazır olmadan sahneye girmesin
