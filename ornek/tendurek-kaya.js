@@ -191,7 +191,7 @@ export async function kur(T) {
   const tekKaya = (R, x, z, r, liken, dik, ustune = null) => { // tek blok: yarısı toprakta, eğime göre yatık
     const [gx, gz, y0] = yer(x, z, r); if (Math.hypot(gx, gz) > 1.05) return null;
     /* toprağın altındaki payı (biçimin o duruştaki gerçek dibinden) */ const gom = dik ? 0.24 + 0.3 * R() : 0.55 + 0.4 * R(), w = Math.floor(R() * 3), a = dik ? 0.95 : 0.45; _n.set(-gx * 0.75, 1, -gz * 0.75).normalize(); _q.setFromUnitVectors(UST, _n); _e.set((R() - 0.5) * a + (R() < 0.35 ? Math.PI : 0), R() * TAU, (R() - 0.5) * a, 'YXZ'); _q.multiply(_q2.setFromEuler(_e));
-    _s.set(r * (0.88 + 0.26 * R()), r * (0.8 + 0.3 * R()), r * (0.88 + 0.26 * R())); _m.compose(_p.set(0, 0, 0), _q, _s); let c = ustune?.c; if (!ustune) { let alt = 0; const K = KOSE[w], e = _m.elements; for (let i = 0; i < K.length; i += 3) alt = Math.max(alt, gx * (e[0] * K[i] + e[4] * K[i + 1] + e[8] * K[i + 2]) + gz * (e[2] * K[i] + e[6] * K[i + 1] + e[10] * K[i + 2]) - (e[1] * K[i] + e[5] * K[i + 1] + e[9] * K[i + 2])); c = alt * (1 - gom); } const y = y0 + c; return kaya(R, 'blok', x, y, z, r, c, gx, gz, liken, w + 0.02 + 0.95 * R(), new Float32Array(_m.elements)); };
+    _s.set(r * (0.88 + 0.26 * R()), r * (0.8 + 0.3 * R()), r * (0.88 + 0.26 * R())); _m.compose(_p.set(0, 0, 0), _q, _s); let c = ustune?.c; if (!ustune) { const K = KOSE[w], e = _m.elements, A = []; for (let i = 0; i < K.length; i += 3) A.push(gx * (e[0] * K[i] + e[4] * K[i + 1] + e[8] * K[i + 2]) + gz * (e[2] * K[i] + e[6] * K[i + 1] + e[10] * K[i + 2]) - (e[1] * K[i] + e[5] * K[i + 1] + e[9] * K[i + 2])); A.sort((a, b) => b - a); c = Math.min(A[0] * (1 - gom), A[Math.floor(A.length * 0.27)] - 0.03 * r); } const y = y0 + c; return kaya(R, 'blok', x, y, z, r, c, gx, gz, liken, w + 0.02 + 0.95 * R(), new Float32Array(_m.elements)); };
   const yatir = (x, z, gx, gz, zx, zz, s, sy) => { _n.set(-gx, 1, -gz).normalize(); _z.set(zx, 0, zz); _z.addScaledVector(_n, -_z.dot(_n)).normalize(); _x.crossVectors(_n, _z); _m.makeBasis(_x, _n, _z).scale(_s.set(s, sy, s)); return new Float32Array(_m.elements); };
   const BOS = [], URET = {
     iri(i, j, R) {
@@ -219,9 +219,9 @@ export async function kur(T) {
       return [kaya(R, 'moloz', x, y, z, 2.4 * s, 0, gx, gz, 0.05 + 0.2 * R(), 0.02 + 0.95 * R(), yatir(x, z, gx, gz, Math.cos(a), Math.sin(a), s, s))];
     },
     yigin(i, j, R) { // akıntı kenarı: lav payının 0,5 çizgisi üstüne, dik yüzü dışarı
-      const A = DUZEY.yigin.adim; let x = (i + R()) * A, z = (j + R()) * A; if (kraterde(x, z)) return BOS; const d = 13; let gx = (T.lav(x + d, z) - T.lav(x - d, z)) / (2 * d), gz = (T.lav(x, z + d) - T.lav(x, z - d)) / (2 * d), g = Math.hypot(gx, gz); if (g < 0.0085) return BOS;
-      const it = Math.max(-A, Math.min(A, (0.5 - T.lav(x, z)) / g)); gx /= g; gz /= g; if (Math.abs(it) > A * 0.75) return BOS; x += gx * it; z += gz * it; const u = R(), s = (0.68 + 0.5 * R()), sy = s * (0.72 + 0.7 * u * u);
-      if (T.lav(x + gx * 17, z + gz * 17) < 0.72 || gurultu(x / 48 + 5, z / 48) < -0.12 || !uygun(x, z, 6.6 * s) || kraterde(x, z)) return BOS; const [ex, ez, y] = yer(x, z, 4 * s); if (Math.hypot(ex, ez) > 0.7) return BOS;
+      const A = DUZEY.yigin.adim; let x = (i + 0.3 + 0.4 * R()) * A, z = (j + 0.3 + 0.4 * R()) * A; if (kraterde(x, z)) return BOS; const d = 13; let gx = (T.lav(x + d, z) - T.lav(x - d, z)) / (2 * d), gz = (T.lav(x, z + d) - T.lav(x, z - d)) / (2 * d), g = Math.hypot(gx, gz); if (g < 0.0065) return BOS;
+      const it = Math.max(-A, Math.min(A, (0.5 - T.lav(x, z)) / g)); gx /= g; gz /= g; if (Math.abs(it) > A * 0.6) return BOS; x += gx * it; z += gz * it; const u = R(), s = (0.68 + 0.5 * R()), sy = s * (0.72 + 0.7 * u * u);
+      if (T.lav(x + gx * 18, z + gz * 18) < 0.62 || gurultu(x / 48 + 5, z / 48) < -0.3 || !uygun(x, z, 6.6 * s) || kraterde(x, z)) return BOS; const [ex, ez, y] = yer(x, z, 4 * s); if (Math.hypot(ex, ez) > 0.7) return BOS;
       return [kaya(R, 'yigin', x, y - 0.12 * s, z, 3.4 * s, -0.12 * s, ex, ez, 0.08 + 0.25 * R(), 0.02 + 0.95 * R(), yatir(x, z, ex, ez, gx, gz, s, sy))];
     },
     sirt(i, j, R) {
@@ -259,7 +259,7 @@ export async function kur(T) {
       const q = AG[ad], A = q.aday, M = q.a.instanceMatrix.array, C = q.a.instanceColor.array, Z = q.oz.array, ayr = ad === 'blok' && !mobil; let esik = q.k0;
       if (!ayr && A.length > q.n) { say.fill(0); const o = (v) => Math.min(BOLME - 1, Math.floor(Math.log2(v / q.k0) * 12)); for (const k of A) say[o(k.o)]++; let t = 0, b = BOLME; while (b > 0 && t + say[b - 1] <= q.n) t += say[--b]; esik = q.k0 * 2 ** (b / 12); } // sığmazsa ekranda en küçük kalanlar düşer
       q.kT = esik > q.kT ? esik : Math.max(esik, q.kT * 0.985); const e = ayr ? 0 : q.kT; let n = 0;
-      for (const k of A) { if (k.o < e || n >= q.n) continue; const b = ayr ? 1 : Math.min(1, 0.25 + 0.75 * (k.o / e - 1) / 0.3), m = k.m, i = n * 16; for (let c = 0; c < 11; c++) M[i + c] = m[c] * b; M[i + 3] = M[i + 7] = M[i + 11] = 0; M[i + 12] = k.x - ox; M[i + 13] = k.y - oy; M[i + 14] = k.z - oz; M[i + 15] = 1; C.set(k.renk, n * 3); Z.set(k.oz, n * 4); n++; }
+      for (const k of A) { if (k.o < e || n >= q.n) continue; const b = ayr ? 1 : Math.min(1, 0.25 + 0.75 * (k.o / e - 1) / 0.3), m = k.m, i = n * 16; M[i] = m[0] * b; M[i + 1] = m[1] * b; M[i + 2] = m[2] * b; M[i + 4] = m[4] * b; M[i + 5] = m[5] * b; M[i + 6] = m[6] * b; M[i + 8] = m[8] * b; M[i + 9] = m[9] * b; M[i + 10] = m[10] * b; M[i + 12] = k.x - ox; M[i + 13] = k.y - oy; M[i + 14] = k.z - oz; M[i + 15] = 1; const c = k.renk, o = k.oz, i3 = n * 3, i4 = n * 4; C[i3] = c[0]; C[i3 + 1] = c[1]; C[i3 + 2] = c[2]; Z[i4] = o[0]; Z[i4 + 1] = o[1]; Z[i4 + 2] = o[2]; Z[i4 + 3] = o[3]; n++; }
       q.a.count = n; q.a.visible = n > 0; if (n) for (const [t, w] of [[q.a.instanceMatrix, 16], [q.a.instanceColor, 3], [q.oz, 4]]) { t.clearUpdateRanges(); t.addUpdateRange(0, n * w); t.needsUpdate = true; }
     }
     grup.position.set(ox, oy, oz); grup.updateMatrixWorld(true); // örnekler kameraya göre yazılır: dünya kökünden 25 km uzakta titremesin
