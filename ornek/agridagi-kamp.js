@@ -21,7 +21,7 @@ function karSirti(P, Y, x, z, yon, L, W, H, f) {
   P.yuzey(sat, sut, (i, j, u, v) => {
     const t = Math.pow(v, 1.5), en = W * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.78))) * (t > 0.97 ? 0.3 : 1), q = u * 2 - 1, kay = 0.22 * Math.sin(t * 5 + f), k = Math.pow(Math.max(0, 1 - Math.abs(q - kay * (1 - Math.abs(q)))), 0.75), by = smo(0, 0.05, t) * Math.pow(1 - t, 0.7) * (0.84 + 0.16 * Math.sin(t * 17 + f * 3)), h = H * k * by, ileri = t * L - (t < 0.2 ? H * 0.55 * k * smo(0, 0.05, t) : 0), yan = q * en + 0.1 * W * Math.sin(t * 7 + f), X = x + sx * ileri + cz * yan, Z = z + cz * ileri - sx * yan;
     const c = i === 0 || j === 0 || j === sut - 1 || i === sat - 1 ? C.e : t < 0.05 ? C.b : q > 0.1 ? C.y.clone().lerp(C.u, 1 - Math.min(1, q * 1.3)) : C.u; return { p: [X, Y(X, Z) + (i === 0 || j === 0 || j === sut - 1 || i === sat - 1 ? -0.03 : h), Z], c };
-  }, { g: GOZ.kar });
+  }, { g: GOZ.kar, ters: true });
 }
 // ---- basılmış ayak izi: her adım zemine oturan küçük bir resim (kenarı kabarık, içi gölgeli); hepsi tek ağ ----
 function izResmi() {
@@ -112,10 +112,10 @@ function insanlarKur(T, rota) {
   if (rota.length > 1) { const orta = [(K.x + K2.x) / 2, (K.z + K2.z) / 2]; let s = 0, en = 1e9, so = 0; for (let i = 0; i < rota.length; i++) { if (i) s += Math.hypot(rota[i][0] - rota[i - 1][0], rota[i][1] - rota[i - 1][1]); const d = Math.hypot(rota[i][0] - orta[0], rota[i][1] - orta[1]); if (d < en) { en = d; so = s; } } const parca = kes(rota, so - 130, so + 130); if (parca.length > 1) { ekle({ kisi: 0, tur: 'yuru', hiz: 0.62, yol: parca, s: 40 }); ekle({ kisi: 5, tur: 'yuru', hiz: 0.62, yol: parca, s: 36.5 }); } }
   ekle({ kisi: 2, x: Z.x - 1.7, z: Z.z + 3.9, yon: 2.75, tur: 'bekle' });
   for (const w of L) if (w.yol) { w.S = [0]; for (let i = 1; i < w.yol.length; i++) w.S.push(w.S[i - 1] + Math.hypot(w.yol[i][0] - w.yol[i - 1][0], w.yol[i][1] - w.yol[i - 1][1])); w.s ??= 0; w.yn = 1; w.dur = 0; [w.x, w.z] = w.yol[0]; } else w.y = zemin.y(w.x, w.z);
-  const grup = new THREE.Group(), kal = yayaKalabalikKur(L, { mobil }); grup.name = 'agridagi_dagcilar'; grup.add(kal.grup); let V = null, aks = null, birakildi = false, dolu = false; kal.veri.then((v) => { if (birakildi) return sil(); V = v; aks = aksesuarKur(L.filter((w) => w.ek).length, v); grup.add(aks); }).catch((e) => console.warn('dağcılar yüklenemedi', e));
+  const grup = new THREE.Group(), kal = yayaKalabalikKur(L, { mobil }); grup.name = 'agridagi_dagcilar'; grup.add(kal.grup); let V = null, aks = null, birakildi = false, dolu = false; const hazir = kal.veri.then((v) => { if (birakildi) return sil(); V = v; aks = aksesuarKur(L.filter((w) => w.ek).length, v); grup.add(aks); }).catch((e) => console.warn('dağcılar yüklenemedi', e));
   const sil = () => { kal.grup.traverse((m) => { if (m.isInstancedMesh && m.name !== 'yaya_leke') { m.geometry.dispose(); m.material.dispose(); } m.dispose?.(); }); if (aks) { aks.geometry.dispose(); aks.material.dispose(); aks.dispose(); } }, _m = new THREE.Matrix4(), _c = new THREE.Vector3();
   const gec = (w, ad) => { if (w.klip === ad) return; w.eski = w.klip ? w.k0 : -1; w.gecis = w.klip ? 0 : 1; w.klip = ad; };
-  return { grup, sil() { birakildi = true; if (V) sil(); }, guncelle(dt, D) {
+  return { grup, hazir, sil() { birakildi = true; if (V) sil(); }, guncelle(dt, D) {
     if (!V) return; dt = Math.min(dt, 0.1); const UZ = mobil ? 70 : 150; let n = 0; for (const w of L) {
       const d = Math.hypot(w.x - D.kx, w.z - D.kz); w.gizli = d > UZ; if (w.gizli && !(w.yol && d < UZ + 280)) continue; let v = 0;
       if (w.yol) { if (w.dur > 0) { w.dur -= dt; gec(w, 'bekle'); } else { gec(w, 'gez'); v = w.hiz; w.s += v * dt * w.yn; const son = w.S[w.S.length - 1]; if (w.s >= son || w.s <= 0) { w.s = Math.min(son, Math.max(0, w.s)); w.yn = w.s <= 0 ? 1 : -1; w.dur = 5 + (w.kisi % 3) * 2; } } let i = 1; while (i < w.S.length - 1 && w.S[i] < w.s) i++; const a = w.yol[i - 1], b = w.yol[i], t = (w.s - w.S[i - 1]) / (w.S[i] - w.S[i - 1] || 1); w.x = a[0] + (b[0] - a[0]) * t; w.z = a[1] + (b[1] - a[1]) * t; w.y = zemin.y(w.x, w.z); const is = Math.atan2((b[0] - a[0]) * w.yn, (b[1] - a[1]) * w.yn), fark = Math.atan2(Math.sin(is - w.yon), Math.cos(is - w.yon)); w.yon += fark * Math.min(1, dt * 3); } else gec(w, w.tur);
@@ -156,7 +156,8 @@ export async function kur(T) {
     const oz = { vertexColors: true, map: geziDoku() }, m = AYAR.malzeme?.('bina', oz, THREE) ?? new THREE.MeshLambertMaterial(oz); for (const q of isaret) { q.material = m; grup.add(q); bizim.push(q); } for (const q of eski) { q.userData.gizli = true; q.visible = false; }
   }
   await nefes(); const rota = T.patikalar.length ? T.patikalar.reduce((a, b) => { const d = (p) => Math.min(...p.n.map(([x, z]) => Math.hypot(x - N.kamp2.x, z - N.kamp2.z))) + Math.min(...p.n.map(([x, z]) => Math.hypot(x - N.kamp1.x, z - N.kamp1.z))); return d(b) < d(a) ? b : a; }).n : Array.from({ length: 60 }, (_, i) => { const t = i / 59, a = N.kamp1, b = N.kamp2, L = Math.hypot(b.x - a.x, b.z - a.z), kv = Math.sin(t * Math.PI * 3 + 1) * 18; return [a.x + (b.x - a.x) * t - ((b.z - a.z) / L) * kv, a.z + (b.z - a.z) * t + ((b.x - a.x) / L) * kv]; }); // dag-yerleri.js'teki yedek hat
-  const insan = insanlarKur(T, rota); grup.add(insan.grup); let say = 0; for (const G of yerler) G.G.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
+  const insan = insanlarKur(T, rota); grup.add(insan.grup); await Promise.race([insan.hazir, new Promise((c) => setTimeout(c, 1500))]); let say = 0; // insanlar yer görünmeden hazır olsun; ağ yavaşsa beklenmez, sonradan gelirler
+  for (const G of yerler) G.G.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
   return { grup, insan, guncelle(dt, D) {
     KAMP_U.gece.value = smo(0.35, 0.9, D.gece ?? 0); insan.guncelle(dt, D); if (say-- > 0) return; say = 20; for (const q of yerler) q.G.visible = Math.hypot(q.x - D.kx, q.z - D.kz) < q.uzak; for (const q of isaret) q.userData.sirala(D.kx, D.kz);
   }, birak() { KAMP_U.gece.value = 0; for (const q of eski) q.userData.gizli = false; for (const m of bizim) { m.geometry.dispose(); m.dispose?.(); } isaret[0]?.material.dispose(); izT.dispose(); izM.dispose(); insan.sil(); } };
