@@ -601,6 +601,19 @@ function prizma(t, zemin, halkalar, yukseklik, duvarRengi, catiRengi, pencereli)
 // tanimlar: Map<id, tanım> (bina.js). ayri(tanım) true ise bina birleşik parçaya girmez, tek mesh olur (düzenleyici).
 // Ayrıntılı bina geometrisi tembel üretilir: açılışta yalnız sade (duvar + çatı) hâl; kamera bir parçaya
 // BINA_LOD + 200 m'den fazla yaklaşınca o parçanın pencereli/balkonlu hâli o an üretilir (açılış süresi yarıya iner).
+// Ayrıntı bellekte birikmez: sık dokuda bir parça ~190 bin köşe (11 MB ekran kartında, 11 MB JS'te) tutar; şehirde gezdikçe telefonun
+// belleği dolup sayfa kapanıyordu. Ekran kartına yüklenince JS kopyası bırakılır (oyunda okuyan yok), kamera uzaklaşınca ağ silinir,
+// dönünce yeniden üretilir. Çizim bağlamı kaybolursa (iPhone arka plana atınca) hepsi silinir: JS kopyası yok, yeniden üretilmeli.
+const _ayrintili = new Set(), _bosalt = function () { this.array = null; };
+let _baglamDinle = false;
+function ayrintiKoy(p, g) {
+  if (!_baglamDinle) p.ayrinti.onBeforeRender = (r) => { p.ayrinti.onBeforeRender = () => {}; if (_baglamDinle || !r.domElement) return; _baglamDinle = true; r.domElement.addEventListener('webglcontextlost', () => { for (const q of [..._ayrintili]) ayrintiBirak(q); }); };
+  if (_baglamDinle) { for (const a of Object.values(g.attributes)) a.onUpload(_bosalt); g.index.onUpload(_bosalt); } // dinleyici kurulana dek (ilk parça) kopya durur
+  p.ayrinti.geometry.dispose(); p.ayrinti.geometry = g; p.hazir = true; _ayrintili.add(p);
+  const R = (AYAR.binaLod ?? BINA_LOD) + (AYAR.mobil ? 320 : 480), e = _kv; // üretim eşiği (binaLod + 200) + pay: sınırda gidip gelince yeniden üretilmesin
+  for (const q of [..._ayrintili]) if (q !== p && q.getWorldPosition(_lv).distanceTo(e) > R) ayrintiBirak(q);
+}
+function ayrintiBirak(p) { p.ayrinti.geometry.dispose(); p.ayrinti.geometry = new THREE.BufferGeometry(); p.hazir = false; _ayrintili.delete(p); }
 class BinaParcasi extends THREE.LOD {
   constructor(tanimlar, zemin, malzeme, baglam, sade, merkez) {
     super();
@@ -648,9 +661,7 @@ class BinaParcasi extends THREE.LOD {
     while (u.i < L.length) { binaYap(L[u.i++], this.zemin, u.t, this.baglam); if (_uretimHarcanan + performance.now() - simdi > 4) break; }
     if (u.i >= L.length && _uretimHarcanan + performance.now() - simdi < 4) {
       const m = this.position, g = u.t.geometri([-m.x, -m.y, -m.z]); // = geometri() + translate(), bit bit aynı
-      this.ayrinti.geometry.dispose();
-      this.ayrinti.geometry = g;
-      this.hazir = true; this._u = null; _uretimde = null;
+      ayrintiKoy(this, g); this._u = null; _uretimde = null;
       AYAR.uretSay = (AYAR.uretSay ?? 0) + 1;
     }
     const gecen = performance.now() - simdi;
@@ -662,9 +673,7 @@ class BinaParcasi extends THREE.LOD {
     const t = new BinaToplayici();
     for (const T of this.tanimlar) binaYap(T, this.zemin, t, this.baglam);
     const m = this.position, g = t.geometri([-m.x, -m.y, -m.z]); // = geometri() + translate(), bit bit aynı
-    this.ayrinti.geometry.dispose();
-    this.ayrinti.geometry = g;
-    this.hazir = true;
+    ayrintiKoy(this, g);
     AYAR.uretMs = (AYAR.uretMs ?? 0) + performance.now() - t0; AYAR.uretSay = (AYAR.uretSay ?? 0) + 1; // telefon günlüğü (ornek.js 'is')
   }
 }
@@ -713,6 +722,14 @@ export function binaKumesiOlustur(liste) {
   if (A) g.setAttribute('aCep', new THREE.BufferAttribute(A, 4));
   g.setIndex(new THREE.BufferAttribute(I, 1));
   g.computeBoundingSphere();
+  // parçaların sade hâli ikinci kopya tutmaz: aynı köşe verisinin kendi dizin aralığını çizer (köşeler küme merkezine göre)
+  v0 = 0; i0 = 0;
+  liste.forEach((p, j) => {
+    const s = sadeler[j], e = s.geometry, y = new THREE.BufferGeometry(), dx = cx - p.position.x, dy = cy - p.position.y, dz = cz - p.position.z, ks = (e.boundingSphere ?? (e.computeBoundingSphere(), e.boundingSphere)).clone();
+    for (const [ad, a] of Object.entries(g.attributes)) y.setAttribute(ad, a);
+    y.setIndex(g.index); y.setDrawRange(i0, e.index.count); ks.center.x -= dx; ks.center.y -= dy; ks.center.z -= dz; y.boundingSphere = ks;
+    i0 += e.index.count; e.dispose(); s.geometry = y; s.position.set(dx, dy, dz); s.updateMatrix();
+  });
   const uzak = Object.assign(new THREE.Mesh(g, sadeler[0].material), { castShadow: true, receiveShadow: true, name: 'bina_kumesi_sade' });
   const yakin = new THREE.Group();
   yakin.position.set(-cx, -cy, -cz); // parçalar dünya konumlarıyla kalır

@@ -12,6 +12,7 @@ import { refujParcalari, refujYakin, refujKur, refujDirekParcalari, refujLambaPa
 import { caddeTabelalari } from './cadde-tabela.js';
 import { icindeMi } from './mahalle.js';
 import { bahceDuvarKur } from './bahce-duvar.js';
+import { agParcala } from './ag-parcala.js';
 import { mezarlikKur } from './mezarlik.js';
 import { girisDirekleri, girisYoluAgi } from './giris-yolu.js';
 import { CADDE, askiParcalari, carsiBabaParcalari, carsiDirekParcalari, carsiDosemeDokusu, carsiEsyaParcalari, carsiLambaBasi, carsiTabelaAgi, carsiYerlesim, mankenParcalari } from './carsi.js';
@@ -548,8 +549,8 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   }
   const yGeo = yolAg.geometri();
   if (yGeo) {
-    const m = new THREE.Mesh(yGeo, yolM);
-    m.name = 'kaldirim_yaya'; m.receiveShadow = true;
+    const m = new THREE.Group(); m.name = 'kaldirim_yaya'; // karolar: 14 mahallenin kaldırımı tek ağken her karede hepsi çiziliyordu
+    for (const g of agParcala(yGeo)) { const k = new THREE.Mesh(g, yolM); k.name = 'kaldirim_karo'; k.receiveShadow = true; m.add(k); }
     grup.add(m);
   }
   // 2) Bahçe duvarları (1 çizim çağrısı)
