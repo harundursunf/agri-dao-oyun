@@ -63,15 +63,16 @@ function kabart(Y, hedef, genlik, tohumu, yumusat = 0.3) {
 const boyla = (b, en = 1.1) => { let m = 0; for (let i = 0; i < b.P.length; i += 3) m = Math.max(m, Math.hypot(b.P[i], b.P[i + 1], b.P[i + 2])); return en / m; }; // en uzak köşe "en" olsun
 // tek kaya biçimleri: iri küt blok, yassı levha, dik kama. Uzak hâl aynı çokyüzlünün bölünmemişi: geçişte siluet değişmez
 const BICIM = [[524, [0.96, 0.8, 0.84], 7], [628, [1.05, 0.55, 0.86], 6], [540, [0.78, 0.94, 0.72], 7]];
-function blokGeometrisi(hedef) {
-  return bicimBirlestir(BICIM.map(([s, en, k]) => { const y = blokYuzleri(rastgele(s), en, k), o = boyla(kabart(y, 0, 0, s)), b = kabart(y, hedef, hedef ? 0.08 : 0.05, s); for (let i = 0; i < b.P.length; i++) b.P[i] *= o; return b; }));
+async function blokGeometrisi(hedef, nefes) {
+  const L = []; for (const [s, en, k] of BICIM) { const y = blokYuzleri(rastgele(s), en, k), o = boyla(kabart(y, 0, 0, s)), b = kabart(y, hedef, hedef ? 0.08 : 0.05, s); for (let i = 0; i < b.P.length; i++) b.P[i] *= o; L.push(b); await nefes(); }
+  const g = bicimBirlestir(L); g.userData.kose = L.map((b) => { const m = new Map(); for (let i = 0; i < b.P.length; i += 3) m.set(b.P.slice(i, i + 3).map((v) => v.toFixed(3)).join(), b.P.slice(i, i + 3)); return [...m.values()].flat(); }); return g; // kose: tek tek köşeler (kayayı toprağa oturtmak için)
 }
 function bicimBirlestir(L) { // en çok üç biçim tek geometride; örnek hangisini çizeceğini aKoz.w'nin tam kısmıyla seçer
   const n = Math.max(...L.map((b) => b.T.length)), g = new THREE.BufferGeometry();
   const doldur = (d, k) => { const a = new Float32Array(n * k); a.set(d); return a; }; // kısa biçimin artan üçgenleri tek noktada (çizilmez)
   g.setAttribute('position', new THREE.BufferAttribute(doldur(L[0].P, 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(doldur(L[0].N, 3), 3)); g.setAttribute('aTon', new THREE.BufferAttribute(doldur(L[0].T, 1), 1));
   for (const q of [1, 2]) { const p = new Float32Array(n * 4); if (!L[q]) L[q] = { P: [], N: [], T: [] }; for (let i = 0; i < L[q].T.length; i++) p.set([L[q].P[i * 3], L[q].P[i * 3 + 1], L[q].P[i * 3 + 2], L[q].T[i]], i * 4); g.setAttribute('aKp' + (q + 1), new THREE.BufferAttribute(p, 4)); g.setAttribute('aKn' + (q + 1), new THREE.BufferAttribute(doldur(L[q].N, 3), 3)); }
-  g.userData.bicim = L; g.userData.kose = L.map((b) => { const m = new Map(); for (let i = 0; i < b.P.length; i += 3) m.set(b.P.slice(i, i + 3).map((v) => v.toFixed(3)).join(), b.P.slice(i, i + 3)); return [...m.values()].flat(); }); return g;
+  g.userData.bicim = L; return g;
 }
 // birleşik küme: taşlar alttaki yüzeye oturtulur (alt yüzünün "gomulu" payı toprağa ya da alttaki taşa girer: asılı taş kalmaz). taban(x, z): toprak/dolgu yüzeyi; onun altında kalan üçgen atılır
 function kume(taban, [x0, x1, z0, z1], adim = 0.2) {
@@ -220,8 +221,8 @@ export async function kur(T) {
   // düzey: adım = hücre (m), R = üretim yarıçapı (m). dev: ev iriliğinde tek kayalar
   const DUZEY = { dev: { adim: 58, R: mobil ? 300 : 540 }, iri: { adim: 16, R: mobil ? 130 : 220 }, orta: { adim: 6, R: mobil ? 32 : 70 }, moloz: { adim: mobil ? 6 : 4.4, R: mobil ? 22 : 42 }, yigin: { adim: 13, R: mobil ? 180 : 330 }, sirt: { adim: 46, R: mobil ? 220 : 430 }, ...(mobil ? {} : { koni: { adim: 24, R: 260 } }) };
   // kümeler tek çizimde: biçim 0 yığın, 1 sırt, 2 döküntü konisi (telefonda çakıl döküntüsü). havuzlar: en çok örnek, görünmeye başladığı yarıçap/uzaklık oranı
-  const G = { blok: blokGeometrisi(mobil ? 48 : 320) }; await nefes(); const yalin = blokGeometrisi(0), KOSE = yalin.userData.kose; if (!mobil) G.uzak = yalin; else yalin.dispose();
-  const kumeler = []; for (const f of [yiginGeometrisi, sirtGeometrisi, mobil ? (m) => { const k = molozGeometrisi(m); return { P: k.P, N: k.N, T: k.T }; } : koniGeometrisi]) { await nefes(); kumeler.push(f(mobil)); } G.yigin = bicimBirlestir(kumeler);
+  const G = { blok: await blokGeometrisi(mobil ? 48 : 320, nefes) }, yalin = await blokGeometrisi(0, nefes), KOSE = yalin.userData.kose; if (!mobil) G.uzak = yalin; else yalin.dispose();
+  const kumeler = []; for (const f of [yiginGeometrisi, sirtGeometrisi, mobil ? (m) => { const k = molozGeometrisi(m); return { P: k.P, N: k.N, T: k.T }; } : koniGeometrisi]) { await nefes(); kumeler.push(f(mobil)); } await nefes(); G.yigin = bicimBirlestir(kumeler);
   if (!mobil) { await nefes(); G.moloz = molozGeometrisi(false).ag(); }
   const HAVUZ = mobil ? { blok: [186, 0.0165], yigin: [19, 0.021], leke: [120, 0.03] } : { blok: [44, 0.056], uzak: [1000, 0.0098], moloz: [44, 0.07], yigin: [15, 0.0155], leke: [280, 0.018] };
   G.leke = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
