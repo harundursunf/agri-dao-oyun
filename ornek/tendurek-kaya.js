@@ -32,9 +32,9 @@ function kesme(D) {
   return Y;
 }
 // bazalt blok: altı eğri büğrü eklem yüzü + köşe ve kenar kırıkları. en: [x, y, z] yarı ölçü
-function blokYuzleri(R, en, kirik) {
+function blokYuzleri(R, en, kirik, egri = 0.8) {
   const D = [], birim = (v) => { const L = Math.hypot(...v); return v.map((q) => q / L); };
-  for (let e = 0; e < 3; e++) for (const s of [-1, 1]) { const n = birim([0, 1, 2].map((q) => (q === e ? s : (R() - 0.5) * 0.62))); D.push([...n, en[e] * (0.84 + 0.3 * R())]); }
+  for (let e = 0; e < 3; e++) for (const s of [-1, 1]) { const n = birim([0, 1, 2].map((q) => (q === e ? s : (R() - 0.5) * egri))); D.push([...n, en[e] * (0.84 + 0.3 * R())]); }
   for (let k = 0; k < kirik; k++) { const n = birim([0, 1, 2].map(() => (R() < 0.5 ? -1 : 1) * (0.18 + R()))); D.push([...n, (Math.abs(n[0]) * en[0] + Math.abs(n[1]) * en[1] + Math.abs(n[2]) * en[2]) * (0.66 + 0.2 * R())]); }
   return kesme(D);
 }
@@ -51,7 +51,7 @@ function kabart(Y, hedef, genlik, tohumu, yumusat = 0.3) {
   const yn = Y.map((f) => { let x = 0, y = 0, z = 0; for (let i = 0; i < f.length; i++) { const a = f[i], b = f[(i + 1) % f.length]; x += (a[1] - b[1]) * (a[2] + b[2]); y += (a[2] - b[2]) * (a[0] + b[0]); z += (a[0] - b[0]) * (a[1] + b[1]); } const L = Math.hypot(x, y, z) || 1; return [x / L, y / L, z / L]; });
   const yz = V.map(() => new Set()); for (const t of U) for (let e = 0; e < 3; e++) yz[t[e]].add(t[3]);
   const ton = V.map((p, i) => { // kenar köşeleri içeri kırılır (aşınmış, açık renk), yüz içi hafif dalgalı
-    const s = tohumu * 7.31, a = kare3(p[0] * 2.3 + s, p[1] * 2.3, p[2] * 2.3), b = kare3(p[0] * 5.7 + s + 9, p[1] * 5.7, p[2] * 5.7 + 3); let n = [0, 0, 0]; for (const q of yz[i]) n = n.map((v, e) => v + yn[q][e]); const L = Math.hypot(...n) || 1, kenar = yz[i].size > 1, k = kenar ? -genlik * (0.35 + 1.5 * Math.max(0, a) + 0.7 * Math.max(0, b)) : genlik * (0.75 * a + 0.45 * b);
+    const s = tohumu * 7.31, a = kare3(p[0] * 2.3 + s, p[1] * 2.3, p[2] * 2.3), b = kare3(p[0] * 5.7 + s + 9, p[1] * 5.7, p[2] * 5.7 + 3); let n = [0, 0, 0]; for (const q of yz[i]) n = n.map((v, e) => v + yn[q][e]); const L = Math.hypot(...n) || 1, kenar = yz[i].size > 1, basamak = kare3(p[0] * 1.5 + s + 20, p[1] * 3.1, p[2] * 1.5) > 0.12 ? 0.8 : 0, k = -genlik * basamak + (kenar ? -genlik * (0.3 + 1.7 * Math.max(0, a) + 0.8 * Math.max(0, b)) : genlik * (0.8 * a + 0.6 * b)); // basamak: kopmuş kabuk
     for (let e = 0; e < 3; e++) p[e] += (n[e] / L) * k; return kenar ? 1.1 + 0.12 * b : 0.96 + 0.22 * a; });
   const tn = U.map(([a, b, c]) => { const A = V[a], B = V[b], C = V[c], u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]]; return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; });
   const top = V.map(() => [0, 0, 0]), yuz = new Map(); U.forEach((t, i) => { for (let e = 0; e < 3; e++) { const k = t[e] * 64 + t[3]; let y = yuz.get(k); if (!y) yuz.set(k, (y = [0, 0, 0])); for (let q = 0; q < 3; q++) { y[q] += tn[i][q]; top[t[e]][q] += tn[i][q]; } } });
@@ -61,12 +61,15 @@ function kabart(Y, hedef, genlik, tohumu, yumusat = 0.3) {
 }
 const boyla = (b, en = 1.1) => { let m = 0; for (let i = 0; i < b.P.length; i += 3) m = Math.max(m, Math.hypot(b.P[i], b.P[i + 1], b.P[i + 2])); return en / m; }; // en uzak köşe "en" olsun
 // tek kaya biçimleri: iri küt blok, yassı kırık levha, sivri kama. Uzak hâl aynı çokyüzlünün bölünmemişi: geçişte siluet değişmez
-const BICIM = [[1971, [0.95, 0.74, 0.86], 6], [2412, [1.05, 0.5, 0.82], 5], [3307, [0.72, 0.92, 0.66], 6]];
+const BICIM = [[1971, [0.95, 0.74, 0.86], 8], [2412, [1.05, 0.52, 0.82], 7], [3307, [0.74, 0.92, 0.68], 8]];
 function blokGeometrisi(hedef) {
-  const L = BICIM.map(([s, en, k]) => { const y = blokYuzleri(rastgele(s), en, k), o = boyla(kabart(y, 0, 0, s)), b = kabart(y, hedef, 0.05, s); for (let i = 0; i < b.P.length; i++) b.P[i] *= o; return b; }), n = Math.max(...L.map((b) => b.T.length)), g = new THREE.BufferGeometry();
+  const L = BICIM.map(([s, en, k]) => { const y = blokYuzleri(rastgele(s), en, k), o = boyla(kabart(y, 0, 0, s)), b = kabart(y, hedef, hedef ? 0.075 : 0.05, s); for (let i = 0; i < b.P.length; i++) b.P[i] *= o; return b; }); return bicimBirlestir(L);
+}
+function bicimBirlestir(L) { // en çok üç biçim tek geometride; örnek hangisini çizeceğini aKoz.w'nin tam kısmıyla seçer
+  const n = Math.max(...L.map((b) => b.T.length)), g = new THREE.BufferGeometry();
   const doldur = (d, k) => { const a = new Float32Array(n * k); a.set(d); return a; }; // kısa biçimin artan üçgenleri tek noktada (çizilmez)
   g.setAttribute('position', new THREE.BufferAttribute(doldur(L[0].P, 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(doldur(L[0].N, 3), 3)); g.setAttribute('aTon', new THREE.BufferAttribute(doldur(L[0].T, 1), 1));
-  for (const q of [1, 2]) { const p = new Float32Array(n * 4); for (let i = 0; i < L[q].T.length; i++) p.set([L[q].P[i * 3], L[q].P[i * 3 + 1], L[q].P[i * 3 + 2], L[q].T[i]], i * 4); g.setAttribute('aKp' + (q + 1), new THREE.BufferAttribute(p, 4)); g.setAttribute('aKn' + (q + 1), new THREE.BufferAttribute(doldur(L[q].N, 3), 3)); }
+  for (const q of [1, 2]) { const p = new Float32Array(n * 4); if (!L[q]) L[q] = { P: [], N: [], T: [] }; for (let i = 0; i < L[q].T.length; i++) p.set([L[q].P[i * 3], L[q].P[i * 3 + 1], L[q].P[i * 3 + 2], L[q].T[i]], i * 4); g.setAttribute('aKp' + (q + 1), new THREE.BufferAttribute(p, 4)); g.setAttribute('aKn' + (q + 1), new THREE.BufferAttribute(doldur(L[q].N, 3), 3)); }
   g.userData.bicim = L; g.userData.kose = L.map((b) => { const m = new Map(); for (let i = 0; i < b.P.length; i += 3) m.set(b.P.slice(i, i + 3).map((v) => v.toFixed(3)).join(), b.P.slice(i, i + 3)); return [...m.values()].flat(); }); return g;
 }
 // birleşik kümeler: blok ekle(biçim, ölçü, konum, dönüş); bütünüyle "alt" yüzeyinin altında kalan üçgen atılır
@@ -78,24 +81,24 @@ function kume() {
       for (let i = 0; i < b.T.length; i += 3) { const K = [0, 1, 2].map((k) => new THREE.Vector3().fromArray(b.P, (i + k) * 3).applyMatrix4(m)); if (K.every((p) => p.y < alt(p.x, p.z))) continue; K.forEach((p, k) => { v.fromArray(b.N, (i + k) * 3).applyMatrix3(nm).normalize(); P.push(p.x, p.y, p.z); N.push(v.x, v.y, v.z); T.push(b.T[i + k] * tonu(p)); }); }
     },
     yuzey(nx, nz, f, x0, x1, z0, z1, ton) { // altlık: bloklar arasından koyu görünen dolgu
-      const K = (i, j) => { const x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz; return [x, f(x, z), z]; };
+      const Q = rastgele(nx * 131 + nz), J = Array.from({ length: (nx + 1) * (nz + 1) }, (_, k) => { const i = k % (nx + 1), j = Math.floor(k / (nx + 1)), ic = i && j && i < nx && j < nz ? 1 : 0, x = x0 + (x1 - x0) * (i + ic * (Q() - 0.5) * 0.8) / nx, z = z0 + (z1 - z0) * (j + ic * (Q() - 0.5) * 0.8) / nz; return [x, f(x, z) + ic * (Q() - 0.55) * 0.55, z]; }), K = (i, j) => J[j * (nx + 1) + i];
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = K(i, j), b = K(i + 1, j), c = K(i, j + 1), d = K(i + 1, j + 1); for (const t of [[a, c, b], [b, c, d]]) { v.set(t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2]).cross(new THREE.Vector3(t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2])).normalize(); for (const p of t) { P.push(...p); N.push(v.x, v.y, v.z); T.push(ton); } } }
     },
-    bitir() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aTon', new THREE.Float32BufferAttribute(T, 1)); return g; } };
+    ham: () => ({ P, N, T }), bitir() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aTon', new THREE.Float32BufferAttribute(T, 1)); return g; } };
 }
 const tasHavuzu = (s, n, kirik, bol = 0) => Array.from({ length: n }, (_, i) => { const R = rastgele(s + i * 97), y = blokYuzleri(R, [0.75 + 0.35 * R(), 0.5 + 0.35 * R(), 0.6 + 0.35 * R()], kirik), o = boyla(kabart(y, 0, 0, i)), b = kabart(y, bol, 0.045, s + i, 0.18); b.P = b.P.map((v) => v * o); return b; });
-function molozGeometrisi(mobil) { // 2,4 m yarıçaplı taş serpintisi
-  const R = rastgele(551), H = tasHavuzu(77, 6, mobil ? 1 : 2), k = kume(), n = mobil ? 10 : 23, yer = [];
-  for (let i = 0; i < n; i++) { const r = (i < 3 ? 0.42 : 0.15 + 0.2 * R()) * (0.85 + 0.3 * R()); let x, z, d = 0; do { const a = R() * TAU, u = Math.sqrt(R()) * 2.4; x = Math.cos(a) * u; z = Math.sin(a) * u; } while (d++ < 14 && yer.some((q) => Math.hypot(q[0] - x, q[1] - z) < (q[2] + r) * 0.9)); yer.push([x, z, r]);
-    k.ekle(H[i % 6], [r, r * (0.75 + 0.4 * R()), r], [x, r * 0.16, z], [(R() - 0.5) * 0.9, R() * TAU, (R() - 0.5) * 0.9], () => -0.03); }
+function molozGeometrisi(mobil) { // 2,4 m yarıçaplı taş serpintisi: birkaç iri, çok ufak kırık; yarısı toprakta
+  const R = rastgele(551), H = tasHavuzu(77, 5, mobil ? 1 : 3), U = tasHavuzu(190, 5, 0), k = kume(), n = mobil ? 13 : 30, yer = [];
+  for (let i = 0; i < n; i++) { const iri = i < (mobil ? 4 : 8), r = iri ? 0.24 + 0.3 * R() ** 1.5 : 0.07 + 0.13 * R(); let x, z, d = 0; do { const a = R() * TAU, u = R() ** 0.62 * 2.4; x = Math.cos(a) * u; z = Math.sin(a) * u; } while (d++ < 14 && yer.some((q) => Math.hypot(q[0] - x, q[1] - z) < (q[2] + r) * 0.8)); yer.push([x, z, r]);
+    k.ekle((iri ? H : U)[i % 5], [r * (0.9 + 0.4 * R()), r * (0.6 + 0.4 * R()), r], [x, r * 0.1, z], [(R() - 0.5) * 1.1, R() * TAU, (R() - 0.5) * 1.1], () => -0.02); }
   return k.bitir();
 }
 function yiginGeometrisi(mobil) { // akıntı kenarı: 12 m boyunda, 3,3 m yüksek blok yığını; dik yüzü −z (dışarı), +z lavın içine alçalır
-  const R = rastgele(808), H = tasHavuzu(311, 7, mobil ? 1 : 3), k = kume(), ad = mobil ? 2.15 : 1.5;
-  const h = (x, z) => (smo(-3.5, -1.5, z) * (1 - 0.93 * smo(-0.5, 4.3, z)) * (0.72 + 0.4 * gurultu(x * 0.45 + 3, 1.7))) * 3.3 * smo(6.6, 4.1, Math.abs(x)), alt = (x, z) => h(x, z) - 0.42 - 0.5 * smo(4.8, 6.2, Math.abs(x)) - 0.5 * smo(3.2, 4.4, z) - 0.5 * smo(-3, -3.7, z);
-  k.yuzey(mobil ? 5 : 8, mobil ? 4 : 6, alt, -6.4, 6.4, -3.8, 4.6, 0.42);
-  for (let z = -3; z < 3.9; z += ad) for (let x = -5.7; x < 5.9; x += ad) { const px = x + (R() - 0.5) * ad * 0.8, pz = z + (R() - 0.5) * ad * 0.8, r = ad * (0.56 + 0.34 * R()) * (pz < 0 ? 1.08 : 0.88), y = h(px, pz) - r * 0.22; k.ekle(H[Math.floor(R() * 7)], [r, r * (0.8 + 0.35 * R()), r * (0.85 + 0.25 * R())], [px, y, pz], [(R() - 0.5) * 1.1, R() * TAU, (R() - 0.5) * 1.1], (a, b) => alt(a, b) - 0.02, (p) => 0.62 + 0.38 * smo(-0.35, 0.45, p.y - h(p.x, p.z) + 0.1)); }
-  return k.bitir();
+  const R = rastgele(808), H = tasHavuzu(311, 7, mobil ? 1 : 3), k = kume(), ad = mobil ? 1.95 : 1.36;
+  const h = (x, z) => (smo(-3.5, -1.5, z) * (1 - 0.93 * smo(-0.5, 4.3, z)) * (0.72 + 0.4 * gurultu(x * 0.45 + 3, 1.7))) * 3.3 * smo(6.6, 4.1, Math.abs(x)), alt = (x, z) => h(x, z) - 0.62 - 0.5 * smo(4.8, 6.2, Math.abs(x)) - 0.5 * smo(3.2, 4.4, z) - 0.5 * smo(-3, -3.7, z);
+  k.yuzey(mobil ? 6 : 10, mobil ? 4 : 6, alt, -6.4, 6.4, -3.8, 4.6, 0.38);
+  for (let z = -3; z < 3.9; z += ad) for (let x = -5.7; x < 5.9; x += ad) { const px = x + (R() - 0.5) * ad * 0.8, pz = z + (R() - 0.5) * ad * 0.8, r = ad * (0.56 + 0.34 * R()) * (pz < 0 ? 1.08 : 0.88), y = h(px, pz) - r * 0.22; k.ekle(H[Math.floor(R() * 7)], [r, r * (0.8 + 0.35 * R()), r * (0.85 + 0.25 * R())], [px, y, pz], [(R() - 0.5) * 1.1, R() * TAU, (R() - 0.5) * 1.1], (a, b) => alt(a, b) + 0.12, (p) => 0.62 + 0.38 * smo(-0.35, 0.45, p.y - h(p.x, p.z) + 0.1)); }
+  return k.ham();
 }
 function sirtGeometrisi(mobil) { // basınç sırtı: 15 m boyunca iki yandan kalkmış levhalar, tepede çatlak
   const R = rastgele(4242), k = kume(), H = tasHavuzu(911, 4, mobil ? 1 : 2), n = mobil ? 5 : 7, L = 15 / n, alt = (x, z) => 1.15 * smo(7.6, 5, Math.abs(x)) * smo(2.3, 0.2, Math.abs(z)) - 0.5;
@@ -104,7 +107,7 @@ function sirtGeometrisi(mobil) { // basınç sırtı: 15 m boyunca iki yandan ka
     const x = -7.5 + (i + 0.5 + (R() - 0.5) * 0.35 + (yan > 0 ? 0.25 : 0)) * L, w = smo(8.6, 4, Math.abs(x)), eg = (0.55 + 0.42 * R()) * (0.45 + 0.55 * w), by = 1.55 + 0.35 * R(), y = Math.sin(eg) * by * 0.72 - 0.12, z = yan * (0.42 + 0.35 * R() + Math.cos(eg) * by * 0.8);
     const b = kabart(blokYuzleri(R, [L * (0.52 + 0.12 * R()), 0.3 + 0.12 * R(), by], mobil ? 1 : 3), 0, 0.04, i + 3, 0.15); k.ekle(b, [1, 1, 1], [x, y, z], [yan * eg, (R() - 0.5) * 0.45, (R() - 0.5) * 0.24], (a, c) => alt(a, c) - 0.05, (p) => 0.66 + 0.34 * smo(0, 0.7, p.y)); }
   for (let i = 0; i < (mobil ? 6 : 14); i++) { const x = (R() - 0.5) * 15.5, r = 0.28 + 0.36 * R(), ic = i % 3 === 0, z = ic ? (R() - 0.5) * 0.5 : (R() < 0.5 ? -1 : 1) * (2.4 + R() * 1.1); k.ekle(H[i % 4], [r, r, r], [x, (ic ? 0.75 * smo(7.6, 5, Math.abs(x)) : 0) + r * 0.15, z], [R(), R() * TAU, R()], ic ? alt : () => -0.04, () => (ic ? 0.7 : 0.95)); }
-  return k.bitir();
+  return k.ham();
 }
 
 // ---------- malzeme ----------
@@ -164,7 +167,7 @@ export async function kur(T) {
   // düzey: adım = hücre (m), R = üretim yarıçapı (m)
   const DUZEY = { iri: { adim: 16, R: mobil ? 130 : 230 }, orta: { adim: 6, R: mobil ? 34 : 74 }, moloz: { adim: mobil ? 5.2 : 4.4, R: mobil ? 24 : 42 }, yigin: { adim: 13, R: mobil ? 190 : 330 }, sirt: { adim: 42, R: mobil ? 170 : 280 } };
   // havuzlar: sinir = en çok örnek, k0 = görünmeye başladığı yarıçap/uzaklık oranı
-  const gB = blokGeometrisi(mobil ? 48 : 320), yalin = blokGeometrisi(0); await nefes(); const G = { blok: gB, moloz: molozGeometrisi(mobil), yigin: yiginGeometrisi(mobil), sirt: sirtGeometrisi(mobil) }; const KOSE = yalin.userData.kose; if (!mobil) G.uzak = yalin; else yalin.dispose();
+  const gB = blokGeometrisi(mobil ? 48 : 320), yalin = blokGeometrisi(0); await nefes(); const G = { blok: gB, moloz: molozGeometrisi(mobil), yigin: bicimBirlestir([yiginGeometrisi(mobil), sirtGeometrisi(mobil)]) }; // yığın ile basınç sırtı tek çizimde const KOSE = yalin.userData.kose; if (!mobil) G.uzak = yalin; else yalin.dispose();
   const HAVUZ = mobil ? { blok: [220, 0.0165], moloz: [38, 0.09], yigin: [15, 0.021], sirt: [4, 0.03] } : { blok: [76, 0.05], uzak: [1050, 0.0098], moloz: [82, 0.056], yigin: [30, 0.0125], sirt: [7, 0.02] };
   await nefes(); const kb = mobil ? 128 : 256, kab = new THREE.DataTexture(kabarcikVerisi(kb), kb, kb, THREE.RGBAFormat); await nefes(); kab.wrapS = kab.wrapT = THREE.RepeatWrapping; kab.generateMipmaps = true; kab.minFilter = THREE.LinearMipmapLinearFilter; kab.magFilter = THREE.LinearFilter; kab.anisotropy = mobil ? 1 : 4; kab.needsUpdate = true;
   const U = { tKabar: { value: kab }, tKayaR: { value: kab }, tKayaN: { value: kab }, uKayaVar: { value: 0 } };
