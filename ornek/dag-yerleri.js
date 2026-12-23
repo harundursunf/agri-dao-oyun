@@ -6,6 +6,7 @@
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { HAVA_U } from './stiller/ortak.js';
+import { TARLA_U } from './tarla-ortu.js';
 import { Parca, GOZ, geziDoku, rastgele, smo } from './gezi-parca.js';
 
 const TAU = Math.PI * 2, az = () => !!AYAR.mobil;
@@ -330,6 +331,6 @@ export function dagYerleriKur(zemin, { N, A }) {
   // taş babalar: Eli → 1. kamp → 2. kamp → zirve patikası; ~1 km'lik öbekler, uzaktakiler çizilmez
   const rota = [N.eli, N.kamp1, N.kamp2, N.zirve]; let obek = null, say = 0; const r = rastgele(515), bit = () => { if (!obek || !say) return; const m = obek.P.ag('dag_tasbaba'); m.position.set(obek.x, obek.y, obek.z); grup.add(m); yerler.push({ g: m, x: obek.x, z: obek.z, uzak: 1300 }); obek = null; say = 0; };
   for (let s = 0; s < rota.length - 1; s++) { const a = rota[s], b = rota[s + 1], L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(6, Math.floor(L / 82)), dx = (b.x - a.x) / L, dz = (b.z - a.z) / L; for (let k = 1; k < n; k++) { const t = k / n, kv = Math.sin(t * Math.PI * 3 + s) * 18, x = a.x + (b.x - a.x) * t - dz * kv, z = a.z + (b.z - a.z) * t + dx * kv, y = zemin.y(x, z); obek ??= { P: new Parca(), x, y, z }; tasBaba(obek.P, r, x - obek.x, y - obek.y, z - obek.z, BAZALT, { detay: 0, ot: 0.95 + r() * 0.35 }); if (++say >= 11) bit(); } } bit();
-  let sayac = 0; const kar = HAVA_U.kar, guncelle = (dt, kamera) => { if (sayac-- > 0) return; sayac = 14; const p = kamera?.position; if (!p) return; const k = az() ? 0.7 : 1; for (const q of [...yerler, ...atesler]) { const u = Math.hypot(q.x - p.x, q.z - p.z); q.g.visible = u < q.uzak * k; if (q.cicek) q.cicek.visible = kar.value < 0.25 && u < 170; } };
+  let sayac = 0; const kar = HAVA_U.kar, guncelle = (dt, kamera) => { if (sayac-- > 0) return; sayac = 14; const p = kamera?.position; if (!p) return; const k = az() ? 0.7 : 1; for (const q of [...yerler, ...atesler]) { const u = Math.hypot(q.x - p.x, q.z - p.z); q.g.visible = u < q.uzak * k; if (q.cicek) q.cicek.visible = kar.value < 0.25 && TARLA_U.mevsim.value < 1.5 && u < 170; /* çiçek yalnız ilkbahar ve yazın */ } };
   return { grup, guncelle };
 }

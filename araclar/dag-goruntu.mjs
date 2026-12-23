@@ -66,7 +66,7 @@ try {
       await kare(14);
     }
     await s.screenshot({ path: path.join(CIK, `${ETIKET}-${ad}.jpg`), type: 'jpeg', quality: 86, timeout: 240000 });
-    console.log(`${ETIKET}-${ad}.jpg`, (await s.evaluate(() => document.getElementById('olcum')?.textContent ?? '')).slice(0, 140));
+    console.log(`${ETIKET}-${ad}.jpg`, (await s.evaluate(() => (window.__cizimRaporu?.() ?? '').split(' · ').filter((t) => /^(dag|bitki|koy|Group|tarla)/.test(t)).join(' · ') + ' | dağ yerleri: ' + (window.__sahne.getObjectByName('dag_yerleri')?.children.filter((c) => c.visible).map((c) => c.name).join(', ') ?? 'yok'))).slice(0, 400));
   }
 } catch (e) { hata++; console.log('HATA', e.message.slice(0, 500)); } finally { await tarayici?.close(); sunucu.kill(); }
 console.log(hata ? `bitti, ${hata} hata` : 'bitti, hata yok'); process.exit(hata ? 1 : 0);
