@@ -917,6 +917,11 @@ export function stationOlustur(sec = {}, bilgi = null) {
       const hv = KEMER[1];
       arkaBolumKur(ic, { kesit, zB: BOLMELER[0].z - BOLMELER[0].w / 2, z1: -1.26, yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: 0.525 }, camArka: Z_CAM_ARKA + 0.085, camX, zSira: -0.98, hw: 0.50, hwSirt: 0.535, ayna: [Z_CAM_ON - 0.15, 0.44], bagajY: 0.40 },
         { ana: TORP, panel: KUMAS_R, sus: AHSAP, ortam: null, alt: PLASTIK_R, kolcak: '#332821', koltuk: '#3b2d23', orta: '#7a6146', ortaMalz: DOKUMA, dikis: '#8a7458', hali: HALI_R, raf: '#2a231d' }, az);
+      if (az) { // telefonda taban halısı dar: kapı döşemesine kadar olan aralık (eşik) ve arka döşemenin üst köşesi kapanır
+        ic.ayar(HALI_R, M.HALI); const Z = [0.66, 0.35, 0.0, -0.4, -0.8, -1.2].filter((z) => z > hv.zw + hv.r + 0.07);
+        for (let q = 0; q < Z.length - 1; q++) { const x = Math.min(...[Z[q], Z[q + 1]].map((z) => yanNokta(z, yTaban) - 0.008)); for (const s of [1, -1]) ic.kutu(Math.min(s * 0.60, s * x), Math.max(s * 0.60, s * x), yTaban - 0.006, yTaban + 0.008, Z[q + 1], Z[q]); }
+        ic.ayar(TORP, M.YUMUSAK); for (const s of [1, -1]) ic.kutu(Math.min(s * 0.64, s * 0.80), Math.max(s * 0.64, s * 0.80), 0.56, 0.712, -1.285, -1.265);
+      }
     },
   });
   // dingil kısa, lastik dar: arka teker yuvasına taşan iç döşeme (halı, yan duvar) yuvanın iç duvarına çekilir
