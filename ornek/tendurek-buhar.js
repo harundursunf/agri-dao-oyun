@@ -30,7 +30,7 @@ async function pufDokusu(S) {
     await nefes(); const o = p * 37.4 + 11.3;
     for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
       const u = ((i + 0.5) / S) * 2 - 1, v = ((j + 0.5) / S) * 2 - 1, r = Math.hypot(u, v), k = j * S + i, w = gurultu(u * 1.7 + o, v * 1.7 - o) * 0.35, f = r < 1 ? fbm(u * 1.9 + o + w, v * 1.9 + o * 0.7 - w) : 0;
-      A[k] = smo(0.02, 0.95, 1.02 - Math.pow(r, 1.5) + f * 0.95) * (1 - smo(0.72, 0.98, r)); B[k] = Math.min(1, Math.max(0, 0.5 + f * 0.8)); H[k] = Math.sqrt(Math.max(0, 1 - r * r)) * 0.75 + (r < 1 ? gurultu(u * 1.9 + o + w, v * 1.9 + o * 0.7 - w) * 0.34 + gurultu(u * 4 + o, v * 4 - o) * 0.13 : 0);
+      A[k] = smo(0.02, 1.0, 1.02 - Math.pow(r, 1.35) + f * 0.9) * (1 - smo(0.5, 0.98, r)); B[k] = Math.min(1, Math.max(0, 0.5 + f * 0.8)); H[k] = Math.sqrt(Math.max(0, 1 - r * r)) * 0.75 + (r < 1 ? gurultu(u * 1.9 + o + w, v * 1.9 + o * 0.7 - w) * 0.34 + gurultu(u * 4 + o, v * 4 - o) * 0.13 : 0);
     }
     const X = (p & 1) * S, Z = (p >> 1) * S, e = Math.round(S / 24), h = (i, j) => H[Math.min(S - 1, Math.max(0, j)) * S + Math.min(S - 1, Math.max(0, i))];
     for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
@@ -60,10 +60,10 @@ uniform float uZaman, uSoguk, uGorun; uniform vec3 uRuzgar;
 varying vec4 vA; varying vec4 vB; varying vec2 vC;
 #include <fog_pars_vertex>
 void main() {
-  float yks = step(3.5, aTohum.w), omur = mix(14.0 * (0.75 + 0.35 * aYer.w), 75.0, yks), dv = uZaman / omur + aTohum.x + aEk.w, t = fract(dv), cev = floor(dv);
+  float yks = step(3.5, aTohum.w), omur = mix(10.0 + 8.0 * aYer.w, 75.0, yks), dv = uZaman / omur + aTohum.x + aEk.w, t = fract(dv), cev = floor(dv);
   vec2 h = fract(sin(vec2(cev * 12.9898 + aTohum.y * 78.233, cev * 39.346 + aTohum.z * 11.135)) * vec2(43758.5453, 24634.6345)); // her turda başka yol
   float dogum = uZaman - t * omur, s = aEk.w * 1.9; // aynı anda çıkan buhar aynı esintiyi alır: sütun dalga dalga kıvrılır
-  float boy = mix((11.0 + 25.0 * aYer.w) * (1.0 + 0.75 * uSoguk), 330.0 * (1.0 + 0.3 * uSoguk), yks) * (0.85 + 0.35 * h.x); // ömür bacanın bütün parçacıklarında aynı: sütun kümelenmez
+  float boy = mix((9.0 + 43.0 * aYer.w * aYer.w) * (1.0 + 0.5 * uSoguk), 330.0 * (1.0 + 0.3 * uSoguk), yks) * (0.85 + 0.35 * h.x); // ömür bacanın bütün parçacıklarında aynı: sütun kümelenmez
   float yuk = boy * pow(t, 1.25) * (1.55 - 0.55 * t) * (1.05 - 0.35 * uRuzgar.z); // dipte sık, yukarıda seyrek
   float esinti = sin(dogum * 0.62 + s) * 0.55 + sin(dogum * 1.37 + s * 2.3) * 0.3;
   float surukle = boy * (0.12 + 0.85 * uRuzgar.z) * pow(t, 1.7) * (1.0 + 0.3 * esinti), yan = boy * 0.13 * pow(t, 1.2) * (sin(dogum * 0.83 + s * 3.1) + 0.5 * sin(dogum * 1.9 + s));
@@ -77,8 +77,8 @@ void main() {
   mv.xy += k;
   float yer = w.y - aYer.y - aEk.y * (w.x - aYer.x) - aEk.z * (w.z - aYer.z); // bacanın eğik yer düzleminden yükseklik
   float al = smoothstep(0.0, 0.035, t) * pow(1.0 - t, 1.5) * (1.0 + 0.35 * (1.0 - smoothstep(0.05, 0.3, t))) * (0.65 + 0.35 * aYer.w) * (1.0 + 0.55 * uSoguk);
-  al *= ${mobil ? '0.5' : '0.34'} * (1.0 + 1.1 * smoothstep(350.0, 1500.0, uz)) * uGorun; // uzakta ince duman seçilsin
-  al *= mix(1.0, 0.42 * smoothstep(0.03, 0.2, t) * smoothstep(60.0, 260.0, uz), yks);
+  al *= ${mobil ? '0.5' : '0.34'} * (1.0 + 0.9 * smoothstep(120.0, 700.0, uz)) * uGorun; // uzakta ince duman seçilsin
+  al *= mix(1.0, 0.85 * smoothstep(0.03, 0.2, t) * smoothstep(60.0, 260.0, uz), yks);
   al *= smoothstep(1.2, 6.0, uz) * (1.0 - smoothstep(${mobil ? '0.55, 1.5' : '0.9, 2.6'}, cap / max(uz, 0.1))); // dibindeki ekranı kaplamaz (üst üste çizim sınırı)
   vA = vec4(position.xy, al, yer / (0.12 + cap * 0.55)); vB = vec4(cos(don), sin(don), aTohum.w - 4.0 * yks, t); vC = vec2(h.x, uZaman * 0.05 * (h.y - 0.5));
   gl_Position = al < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
@@ -132,7 +132,6 @@ function agizMalzemesi(yer, mobil) {
   vec3 bc = mix(vec3(0.150, 0.122, 0.098), vec3(0.042, 0.037, 0.033), bIs) * (0.62 + 0.45 * b3 + 0.35 * b4);
   float bKb = smoothstep(0.46, 0.76, b2 * 0.45 + b1 * 0.2 + b3 * 0.35) * smoothstep(1.5, 2.3, bd) * (1.0 - smoothstep(3.0, 4.5, bd)); // kabuk lekeleri
   bc = mix(bc, bhKabuk(bhN(bq * 1.6 + bs + 9.0)) * (0.7 + 0.5 * b4), bKb * 0.8);
-  float bCt = 1.0 - abs(bhN(bq * 1.5 + bs + 31.0) * 2.0 - 1.0), bC = smoothstep(0.93 + 0.05 * b3, 1.0, bCt) * (1.0 - smoothstep(3.0, 5.2, bd)); bc *= 1.0 - 0.85 * bC; // çatlaklar
   float bA = mix((1.0 - smoothstep(2.9, 4.7, bd)) * 0.96, 1.0 - smoothstep(4.7, 5.5, bd), uBhKar) * (1.0 - smoothstep(6.0, 6.9, bl)); // kışın kar erimiş çıplak halka daha geniş
   bc *= 1.0 - 0.35 * uBhKar * smoothstep(3.6, 5.0, bd); // erime kıyısı ıslak
   diffuseColor = vec4(bc, bA);` : `#include <color_fragment>
@@ -143,30 +142,32 @@ function agizMalzemesi(yer, mobil) {
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.547, 0.542), uBhKar * (1.0 - smoothstep(0.12, 0.45, vBh.x)) * smoothstep(0.3, 0.6, abs(bYn.y) + (b3 - 0.5) * 0.25)); // yalnız uzaktaki soğuk taş kar tutar
   diffuseColor.rgb *= 1.0 - vBh.w;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n  roughnessFactor = mix(0.94, ${yer ? '0.46' : '0.58'}, max(bIs${yer ? ' * (1.0 - bKb)' : ' * (1.0 - vBh.w)'}, uBhIslak * 0.7));`)
-      .replace('#include <normal_fragment_maps>', mobil ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>\n  normal = bhTumsek(-vViewPosition, normal, (b3 * 0.035 + b4 * 0.012${yer ? ' + bKb * 0.02 - bC * 0.02' : ''}) * (1.0 - smoothstep(12.0, 45.0, length(vViewPosition))));`);
+      .replace('#include <normal_fragment_maps>', mobil ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>\n  normal = bhTumsek(-vViewPosition, normal, (b3 * 0.035 + b4 * 0.012${yer ? ' + bKb * 0.02' : ''}) * (1.0 - smoothstep(12.0, 45.0, length(vViewPosition))));`);
   };
-  m.customProgramCacheKey = () => 'tendurek-baca-' + (yer ? 'yer' : 'kaya') + (mobil ? '-m' : '') + '-4'; return m;
+  m.customProgramCacheKey = () => 'tendurek-baca-' + (yer ? 'yer' : 'kaya') + (mobil ? '-m' : '') + '-5'; return m;
 }
 
 function agizGeo(L, M, T, mobil) {
-  const Y = (x, z) => T.zemin.y(x, z), kP = [], kR = [], kB = [], kI = [], yP = [], yN = [], yB = [], yI = [], ico = [0, 1].map((d) => { const g = new THREE.IcosahedronGeometry(1, d), p = g.attributes.position, m = new Map(), v = [], ix = []; for (let i = 0; i < p.count; i++) { const a = [p.getX(i), p.getY(i), p.getZ(i)], k = a.map((e) => e.toFixed(3)).join(); if (!m.has(k)) { m.set(k, v.length); v.push(a); } ix.push(m.get(k)); } g.dispose(); return { v, ix }; });
-  const S = mobil ? 11 : 18, YS = mobil ? 11 : 20, IRI = 4, sabit = mobil ? 11 * 7 + 66 + 40 + IRI * 20 : 18 * 11 + 160 + 92 + IRI * 80, TAS = IRI + Math.min(9, Math.max(1, Math.floor(((mobil ? 3900 : 11800) / L.length - sabit) / 20))); // IRI: dudağa yaslanan iri kayalar
+  const Y = (x, z) => T.zemin.y(x, z), kP = [], kR = [], kB = [], kI = [], yP = [], yN = [], yB = [], yI = [], ico = [0, 1, -1].map((d) => { const g = d < 0 ? new THREE.OctahedronGeometry(1, 0) : new THREE.IcosahedronGeometry(1, d), p = g.attributes.position, m = new Map(), v = [], ix = []; for (let i = 0; i < p.count; i++) { const a = [p.getX(i), p.getY(i), p.getZ(i)], k = a.map((e) => e.toFixed(3)).join(); if (!m.has(k)) { m.set(k, v.length); v.push(a); } ix.push(m.get(k)); } g.dispose(); return { v, ix }; });
+  const S = mobil ? 11 : 18, YS = mobil ? 11 : 20, IRI = mobil ? 3 : 3, pay = (mobil ? 3860 : 11750) / L.length - (mobil ? S * 7 + YS * 6 + 40 : S * 11 + YS * 8 + 92) - IRI * (mobil ? 20 : 80), ORTA = Math.min(6, Math.max(1, Math.floor(pay * 0.5 / 20))), KIRIK = Math.min(14, Math.max(2, Math.floor((pay - ORTA * 20) / 8))), TAS = IRI + ORTA + KIRIK; // dudağa yaslanan iri kayalar · orta taşlar · leke kıyısındaki kabuk ve taş kırıkları (bütçeye göre)
   // yığın kesiti: [yarıçap, yükseklik, renk (0 siyah … 1 kaya), kabuk]; en dışı yere gömülü
   const KES = mobil ? [[2.7, -0.3, 1, 0.1], [1.85, 0.2, 1, 0.5], [1.2, 0.48, 0.85, 0.9], [0.82, 0.2, 0.08, 0.2]] : [[2.8, -0.3, 1, 0.05], [2.15, 0.1, 1, 0.3], [1.6, 0.3, 1, 0.6], [1.2, 0.5, 0.85, 0.9], [0.95, 0.38, 0.4, 0.6], [0.76, 0.14, 0.03, 0]];
   for (const B of L) {
-    const r = rastgele(Math.round(B.x * 13 + B.z * 7) >>> 0), th = r() * Math.PI, c = Math.cos(th), s = Math.sin(th), ex = 1.12 + r() * 0.2, ez = 0.92 - r() * 0.2, R = B.R, dun = (u, v) => [B.x + (c * u * ex - s * v * ez) * R, B.z + (s * u * ex + c * v * ez) * R];
+    const r = rastgele(Math.round(B.x * 13 + B.z * 7) >>> 0), th = r() * Math.PI, c = Math.cos(th), s = Math.sin(th), ex = 1.12 + r() * 0.2, ez = 0.92 - r() * 0.2, R = B.R, dud = (0.42 + 0.34 * Math.min(1, B.guc)) / 0.5, dun = (u, v) => [B.x + (c * u * ex - s * v * ez) * R, B.z + (s * u * ex + c * v * ez) * R];
     // 1) kırık kaya yığını: dudağı girintili halka, içi kara delik (yer delinmez; dipteki kara yüz derin görünür)
     const ilk = kP.length / 3, dis = Array.from({ length: S }, () => r()), orta = [B.x, B.z];
-    KES.forEach(([ro, yu, rk, kb], hal) => { for (let i = 0; i < S; i++) { const a = (i / S) * Math.PI * 2, q = hal && hal < KES.length - 1 ? 0.78 + 0.5 * dis[i] : 1 + (dis[i] - 0.5) * 0.25, ro2 = ro * (0.9 + 0.22 * dis[(i * 5 + hal * 3) % S]), [x, z] = dun(Math.cos(a) * ro2, Math.sin(a) * ro2), t = 0.15 + 0.09 * r();
-      kP.push(x - M.x, Y(x, z) + yu * q * R - M.y, z - M.z); kR.push(t * rk, t * 0.93 * rk, t * 0.86 * rk); kB.push(1, kb, B.t, 1 - Math.min(1, rk * 1.05)); } });
+    let ic = B.y; for (let i = 0; i < 12; i++) ic = Math.max(ic, Y(...dun(Math.cos(i * 0.5236) * 0.95, Math.sin(i * 0.5236) * 0.95))); ic += 0.1; // kara iç yüzey hep arazinin üstünde (krater ağı delinmez)
+    KES.forEach(([ro, yu, rk, kb], hal) => { for (let i = 0; i < S; i++) { const a = (i / S) * Math.PI * 2, q = hal && hal < KES.length - 1 ? 0.78 + 0.5 * dis[i] : 1 + (dis[i] - 0.5) * 0.25, ro2 = ro * (0.9 + 0.22 * dis[(i * 5 + hal * 3) % S]), [x, z] = dun(Math.cos(a) * ro2, Math.sin(a) * ro2), t = 0.10 + 0.06 * r();
+      kP.push(x - M.x, (hal > KES.length - 2 ? Math.max(ic, Y(x, z) + 0.1) : Y(x, z)) + yu * q * dud - M.y, z - M.z); kR.push(t * rk, t * 0.93 * rk, t * 0.86 * rk); kB.push(1, kb, B.t, 1 - Math.min(1, rk * 1.05)); } });
     for (let h = 0; h < KES.length - 1; h++) for (let i = 0; i < S; i++) { const a = ilk + h * S + i, b = ilk + h * S + (i + 1) % S; kI.push(a, a + S, b, b, a + S, b + S); }
-    const mer = kP.length / 3, son = ilk + (KES.length - 1) * S; kP.push(orta[0] - M.x, B.y + 0.05 * R - M.y, orta[1] - M.z); kR.push(0, 0, 0); kB.push(1, 0, B.t, 1); for (let i = 0; i < S; i++) kI.push(son + i, mer, son + (i + 1) % S);
+    const mer = kP.length / 3, son = ilk + (KES.length - 1) * S; kP.push(orta[0] - M.x, ic + 0.02 - M.y, orta[1] - M.z); kR.push(0, 0, 0); kB.push(1, 0, B.t, 1); for (let i = 0; i < S; i++) kI.push(son + i, mer, son + (i + 1) % S);
     // 2) çevreye dağılmış köşeli taşlar: yakındakiler kabuklu ve sıcak (kar tutmaz)
     for (let k = 0; k < TAS; k++) {
-      const G = ico[k < IRI && !mobil ? 1 : 0], a = k < IRI ? (k / IRI) * Math.PI * 2 + r() * 0.9 : r() * Math.PI * 2, ro = k < IRI ? 1.45 + r() * 0.55 : 1.7 + Math.pow(r(), 1.3) * 4.0, bo = R * (k < IRI ? 0.62 + r() * 0.5 : 0.17 + r() * 0.33), [x, z] = dun(Math.cos(a) * ro, Math.sin(a) * ro), y = Y(x, z) + bo * (k < IRI ? 0.12 : 0.2), dn = r() * 6.283, cd = Math.cos(dn), sd = Math.sin(dn), sx = 0.8 + r() * 0.6, sy = 0.55 + r() * 0.5, sz = 0.7 + r() * 0.5, ey = (r() - 0.5) * 0.7, t0 = 0.10 + r() * 0.09, il = kP.length / 3, isi = 1 - smo(2.6, 4.6, ro);
+      const iri = k < IRI, kirik = k >= IRI + ORTA, G = ico[kirik ? 2 : iri && !mobil ? 1 : 0], a = iri ? (k / IRI) * Math.PI * 2 + r() * 0.9 : r() * Math.PI * 2, ro = iri ? 1.5 + r() * 0.5 : kirik ? 2.5 + r() * 2.6 : 1.9 + Math.pow(r(), 1.3) * 3.6, bo = R * (iri ? 0.6 + r() * 0.42 : kirik ? 0.12 + r() * 0.2 : 0.18 + r() * 0.3);
+      const [x, z] = dun(Math.cos(a) * ro, Math.sin(a) * ro), y = Y(x, z) + bo * (iri ? 0.12 : kirik ? 0.08 : 0.2), dn = r() * 6.283, cd = Math.cos(dn), sd = Math.sin(dn), sx = 0.8 + r() * 0.6, sy = kirik ? 0.3 + r() * 0.35 : 0.6 + r() * 0.4, sz = 0.7 + r() * 0.5, ey = (r() - 0.5) * 0.4, t0 = 0.065 + r() * 0.06, kabuk = kirik && r() < 0.6 && ro < 4.4 ? 0.95 : 0, il = kP.length / 3, isi = 1 - smo(2.6, 4.6, ro);
       if (T.yolUzak && T.yolUzak(x, z) < 1.6 + bo * 1.5) continue; // patikaya taş düşmez
-      const kes = Array.from({ length: 5 }, () => { const u = r() * 6.283, w = r() * 1.6 - 0.6, q = Math.sqrt(Math.max(0, 1 - w * w)); return [Math.cos(u) * q, w, Math.sin(u) * q, 0.42 + r() * 0.3]; }); // düzlem kesikleri: kırık, köşeli kaya
-      for (const V of G.v) { let [vx, vy, vz] = V; for (const [ax, ay, az, m] of kes) { const e = vx * ax + vy * ay + vz * az - m; if (e > 0) { vx -= ax * e; vy -= ay * e; vz -= az * e; } } const j = 1.06 + r() * 0.24, px = vx * sx * j, pz = vz * sz * j, py = vy * sy * j + px * ey; kP.push(x + (px * cd - pz * sd) * bo - M.x, y + py * bo - M.y, z + (px * sd + pz * cd) * bo - M.z); kR.push(t0 * 1.03, t0 * 0.96, t0 * 0.88); const ux = x + (px * cd - pz * sd) * bo - B.x, uz = z + (px * sd + pz * cd) * bo - B.z; kB.push(isi, (1 - smo(0.9, 2.5, Math.hypot(ux, uz) / R)) * (0.75 + 0.25 * Math.sign(vy)), B.t + k, 0); }
+      const kes = Array.from({ length: 5 }, () => { const u = r() * 6.283, w = r() * 1.6 - 0.6, q = Math.sqrt(Math.max(0, 1 - w * w)); return [Math.cos(u) * q, w, Math.sin(u) * q, 0.42 + r() * 0.3]; }); if (kirik) kes.length = 2; kes.push([(r() - 0.5) * 0.5, 0.94, (r() - 0.5) * 0.5, 0.4 + r() * 0.15]); // düzlem kesikleri: kırık, köşeli kaya
+      for (const V of G.v) { let [vx, vy, vz] = V; for (const [ax, ay, az, m] of kes) { const e = vx * ax + vy * ay + vz * az - m; if (e > 0) { vx -= ax * e; vy -= ay * e; vz -= az * e; } } const j = 1.06 + r() * 0.24, px = vx * sx * j, pz = vz * sz * j, py = vy * sy * j + px * ey; kP.push(x + (px * cd - pz * sd) * bo - M.x, y + py * bo - M.y, z + (px * sd + pz * cd) * bo - M.z); kR.push(t0 * 1.03, t0 * 0.96, t0 * 0.88); const ux = x + (px * cd - pz * sd) * bo - B.x, uz = z + (px * sd + pz * cd) * bo - B.z; kB.push(isi, Math.max(kabuk, (1 - smo(0.9, 2.5, Math.hypot(ux, uz) / R)) * (0.75 + 0.25 * Math.sign(vy))), B.t + k, 0); }
       for (const e of G.ix) kI.push(il + e);
     }
     // 3) yer lekesi: arazinin üstüne serilen halka; arazi kırığının altında kalmasın diye komşu orta noktalara göre kaldırılır
