@@ -98,8 +98,8 @@ const B = {
 };
 let PORT = 0;
 try {
-  PORT = +(process.env.PORT ?? 8290 + BOLUMLER.indexOf(LISTE[0]) + (mobil ? 10 : 0)); sunucu = spawn(process.execPath, [path.join(KOK, 'ornek', 'sunucu.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
-  for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await bekle(150); }
+  PORT = +(process.env.PORT ?? 8290 + BOLUMLER.indexOf(LISTE[0]) + (mobil ? 10 : 0)); if (!process.env.SUNUCUSUZ) sunucu = spawn(process.execPath, [path.join(KOK, 'ornek', 'sunucu.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' }); // SUNUCUSUZ: betiği sahte tarayıcıyla sınarken
+  for (let i = 0; i < 60 && sunucu; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await bekle(150); }
   tarayici = await chromium.launch({ ...(process.env.TARAYICI === 'chromium' ? {} : { channel: process.env.TARAYICI ?? 'msedge' }), args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--mute-audio'] });
   for (const b of LISTE) { BOLUM = b; console.log(`== ${b}${mobil ? ' (telefon)' : ''}`); const h0 = hata; try { await B[b](); } catch (e) { hata++; console.log(`  HATA  ${b} yarıda kaldı ("${ADIM}"):`, e.message.split('\n')[0].slice(0, 400)); } console.log(`== ${b}: ${hata === h0 ? 'hata yok' : hata - h0 + ' hata'}, ${sn()} sn`); for (const c of tarayici.contexts()) await c.close().catch(() => {}); }
 } catch (e) { hata++; console.log('HATA', e.message.split('\n')[0]); } finally { clearTimeout(nobet); await kapat(); }
