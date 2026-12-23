@@ -5,9 +5,10 @@
 //   dag.js çağırır: dagYerleriKur(zemin, { N: DAG_NOKTALAR, A: AT_YERI }) → { grup, guncelle(dt, kamera) }. Deneme: araclar/esya-studyo.mjs ciftlik|kamp
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
-import { HAVA_U } from './stiller/ortak.js';
 import { TARLA_U } from './tarla-ortu.js';
 import { Parca, GOZ, geziDoku, rastgele, smo } from './gezi-parca.js';
+// stiller/ortak.js ile paylaşılan tekil değerler (oradan içe aktarılmaz: tarayıcısız denemeler 'three' adını çözemez)
+const HAVA_U = (globalThis.__agridaHavaU ??= { islaklik: { value: 0 }, kar: { value: 0 }, zaman: { value: 0 } });
 
 const TAU = Math.PI * 2, az = () => !!AYAR.mobil;
 const TAS = ['#8a8178', '#7a7069', '#958b80', '#6d645e', '#837565'], BAZALT = ['#6d6763', '#5c5653', '#79716c', '#67594f', '#827a74'];
