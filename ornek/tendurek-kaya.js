@@ -178,7 +178,9 @@ export async function kur(T) {
   }
 
   // ---------- yerleşim ----------
-  const bos = Object.values(NOKTALAR).map((n) => [n.x, n.z, 15]), kraterde = (x, z) => kutuda(KRATER, x, z);
+  const bos = Object.values(NOKTALAR).map((n) => [n.x, n.z, 15]); for (const b of T.parca?.krater?.bacalar ?? []) bos.push([b.x, b.z, b.r + 3]);
+  try { for (const b of (await (await import('./tendurek-kamp.js')).kampYerleri(T)).bos) bos.push([b.x, b.z, b.r + 1]); } catch { /* kamp yoksa yalnız duraklar boş */ }
+  const kraterde = (x, z) => kutuda(KRATER, x, z);
   const lav = (x, z) => Math.min(1, Math.max(0, T.lav(x, z) + gurultu(x / 17, z / 17) * 0.14 + gurultu(x / 6.1 + 40, z / 6.1) * 0.06));
   const uygun = (x, z, pay) => {
     if (!kutuda(TENDUREK_KUTU, x, z, pay + 3) || T.yolUzak(x, z) < YOL_PAY + pay || Math.hypot(x - GOL.x, z - GOL.z) < GOL.r + pay || zemin.yolUstunde?.(x, z)) return false;

@@ -45,7 +45,7 @@ const fotoYukle = (mobil) => (fotoIstek ??= Promise.all([doku('toprak_yol_renk')
 const OLCEK = { tas1: [3.3, 0], tas2: [23.7, 0.64], kaya1: [6.1, 0.3], kaya2: [43, 1.07], kaya3: [236, 0.31] }, OAD = Object.keys(OLCEK);
 export const DAG_U = { tDagY: { value: null }, uDagO: { value: new THREE.Vector2() }, uDagOfs: { value: OAD.map(() => new THREE.Vector2()) }, uDagGir: { value: 1 }, uDagOtA: { value: new THREE.Vector3() }, uDagOtB: { value: new THREE.Vector3() }, uDagYes: { value: 0 } };
 // ot rengi (yansıma, doğrusal) mevsime göre, TARLA_U sırası: zeytin tonu, kuru ton, göl konisinin yeşil çayırının payı
-const OT = [[[0.080, 0.088, 0.055], [0.107, 0.098, 0.074], 0.95], [[0.099, 0.092, 0.065], [0.125, 0.102, 0.078], 0.70], [[0.112, 0.096, 0.071], [0.130, 0.103, 0.077], 0.30], [[0.108, 0.090, 0.068], [0.122, 0.098, 0.076], 0.10]];
+const OT = [[[0.080, 0.088, 0.055], [0.107, 0.098, 0.074], 0.95], [[0.099, 0.094, 0.062], [0.124, 0.105, 0.073], 0.70], [[0.112, 0.098, 0.067], [0.130, 0.105, 0.074], 0.30], [[0.108, 0.090, 0.068], [0.122, 0.098, 0.076], 0.10]];
 // kameraya yakın yerel başlangıç: döşeme koordinatı küçük sayılarla hesaplansın (23 km ötede float 2 mm'ye yuvarlanıyor, doku basamaklanıyordu)
 function yerelBaslangic(x, z) {
   const ox = Math.round((x - MERKEZ.x) / 40) * 40, oz = Math.round((z - MERKEZ.z) / 40) * 40; if (ox === DAG_U.uDagO.value.x && oz === DAG_U.uDagO.value.y) return; DAG_U.uDagO.value.set(ox, oz);
@@ -60,11 +60,11 @@ export function dagYuzeyi(m, { mobil = false, merkez = MERKEZ, normalDoku = true
     eski?.call(this, s, r); let F = s.fragmentShader; const V = s.vertexShader; if (!F.includes('// Dinamik hava:') || !V.includes('vDk = ')) return; // dokuEkle'siz üslup: dokunma
     Object.assign(s.uniforms, DAG_U, { tDagTas: FOTO.tas, tDagTasN: FOTO.tasN, tDagKaya: FOTO.kaya, tDagKayaN: FOTO.kayaN, uDagFoto: FOTO.var, uDagMer: uMer });
     s.vertexShader = V.replace('#include <common>', () => '#include <common>\nuniform vec2 uDagMer, uDagO; varying vec2 vDagP;').replace('#include <begin_vertex>', () => '#include <begin_vertex>\nvDagP = position.xz + (uDagMer - uDagO);');
-    const tumsek = F.includes('dkTumsek(vec3 p'), uv = (i) => `(${donus(OLCEK[OAD[i]][1])} * vDagP / ${f(OLCEK[OAD[i]][0])} + uDagOfs[${i}])`, x1 = B.x0 + (N - 1) * D, z1 = B.z0 + (N - 1) * D;
+    const tumsek = F.includes('dkTumsek(vec3 p'), cayir = F.includes('uniform sampler2D tCayir'), uv = (i) => `(${donus(OLCEK[OAD[i]][1])} * vDagP / ${f(OLCEK[OAD[i]][0])} + uDagOfs[${i}])`, x1 = B.x0 + (N - 1) * D, z1 = B.z0 + (N - 1) * D;
     F = F.replaceAll('vDkN', 'dkNw').replace('varying vec3 dkNw;', () => 'varying vec3 vDkN; vec3 dkNw = vec3(0.0, 1.0, 0.0);'); // kar, kaya ve ıslaklık eğimi de aynı normalden
     F = F.replace('#include <common>', () => `#include <common>
       varying vec2 vDagP; uniform vec2 uDagO, uDagOfs[5]; uniform float uDagGir, uDagFoto, uDagYes; uniform vec3 uDagOtA, uDagOtB; uniform sampler2D tDagY, tDagTas, tDagKaya; ${mobil ? '' : 'uniform sampler2D tDagTasN, tDagKayaN;'}
-      float dagM = 0.0, dagLav = 0.0, dagPx = 0.0, dagCikan = 0.0; vec2 dagKy = vec2(0.0); vec4 dagD = vec4(0.5, 0.5, 0.0, 0.5);
+      float dagM = 0.0, dagLav = 0.0, dagPx = 0.0, dagCikan = 0.0; vec2 dagKy = vec2(0.0), dagKz = vec2(0.0); vec4 dagD = vec4(0.5, 0.5, 0.0, 0.5);
       // yinelemesiz döşeme: k'ye göre değişen iki kaydırılmış örnek karışır (dagKy: hangi kaydırma, pay)
       vec2 dagKayma(float i) { return fract(sin(vec2(3.0, 7.0) * i + 1.3) * 17.31); }
       vec3 dagOku(sampler2D t, vec2 uv, float i, float w) { vec2 dx = dFdx(uv), dy = dFdy(uv); return mix(textureGrad(t, uv + dagKayma(i), dx, dy).rgb, textureGrad(t, uv + dagKayma(i + 1.0), dx, dy).rgb, w); }`)
@@ -84,7 +84,8 @@ export function dagYuzeyi(m, { mobil = false, merkez = MERKEZ, normalDoku = true
           const vec3 W = vec3(0.3, 0.59, 0.11); float kk = dkN(dp / 8.3 + 5.0) * 7.0, ki = floor(kk), kw = smoothstep(0.25, 0.75, kk - ki); dagKy = vec2(ki, kw);
           float l1 = 1.0, k1 = 1.0;
           if (dagPx < 1.6) { l1 = dot(dagOku(tDagTas, ${uv(0)}, ki, kw), W) / 0.2546; ${mobil ? '' : `if (lavM > 0.004) k1 = dot(dagOku(tDagKaya, ${uv(2)}, ki, kw), W) / 0.1499;`} }
-          float l2 = dot(texture2D(tDagTas, ${uv(1)}).rgb, W) / 0.2546, k2 = dot(texture2D(tDagKaya, ${uv(3)}).rgb, W) / 0.1499, k3 = ${mobil ? '1.0 + nB * 0.9 * y3' : `dot(texture2D(tDagKaya, ${uv(4)}).rgb, W) / 0.1499`};
+          float kb = dkN(dp / 67.0 + 1.0) * 5.0, kj = floor(kb), kv = smoothstep(0.25, 0.75, kb - kj); dagKz = vec2(kj, kv);
+          float l2 = mix(1.0, dot(texture2D(tDagTas, ${uv(1)}).rgb, W) / 0.2546, 1.0 - smoothstep(0.5, 2.5, dagPx)), k2 = mix(1.0, dot(dagOku(tDagKaya, ${uv(3)}, kj, kv), W) / 0.1499, 1.0 - 0.8 * smoothstep(0.9, 5.0, dagPx)), k3 = ${mobil ? '1.0 + nB * 0.9 * y3' : `dot(texture2D(tDagKaya, ${uv(4)}).rgb, W) / 0.1499`};
           if (uDagFoto < 0.5) { l1 = 1.0 + (nI - 0.5) * 0.7 * y1; l2 = 1.0 + nO * 0.8 * y2; k1 = l1; k2 = l2; k3 = 1.0; }
           // kuru ot, toprak ve kül, göl konisinin yeşil çayırı (uydu: kuzey ve kuzeydoğu yamaç)
           float yuk = smoothstep(3050.0, 3420.0, vDk.y + nB * 420.0 * y3);
@@ -95,34 +96,39 @@ export function dagYuzeyi(m, { mobil = false, merkez = MERKEZ, normalDoku = true
           vec3 zemin = mix(toprakR, otR, ot * 0.88);
           zemin = mix(zemin, vec3(0.093, 0.078, 0.061), smoothstep(0.50, 0.80, ton + nO * 0.5 * y2 + nB * 0.4 * y3) * 0.55); // otların arasında eski, yıpranmış lav sırtı
           zemin = mix(zemin, vec3(0.088, 0.074, 0.060), smoothstep(0.04, 0.34, lh) * 0.70); // koyu kül: pürüzsüz yamaç, blok yok
-          float tas = smoothstep(1.24, 1.62, l1) * y1; // serpilmiş bazalt taşı
+          ${cayir ? `if (dagPx < 0.8 && ot > 0.02 && uCayir > 0.5) { // kısa kuru ot: çayır fotoğrafının aydınlığı, tutam tutam açık uç ve koyu dip
+            float lo = dot(dagOku(tCayir, ${uv(0)}.yx, ki + 3.0, kw), W) / 0.2451, nT = dkN(dp / 0.46 + 3.3) * 0.6 + dkN(dp / 1.15 + 7.1) * 0.4, oy = ot * (1.0 - smoothstep(0.03, 0.8, dagPx)) * (1.0 - 0.6 * smoothstep(1.24, 1.6, l1));
+            l1 = mix(l1, clamp(lo * lo * (0.72 + 0.34 * l1), 0.3, 2.0), oy * 0.8); zemin = mix(zemin, mix(zemin * 0.62, vec3(0.172, 0.148, 0.092), smoothstep(0.36, 0.66, nT)), oy * 0.50 * (1.0 - 0.7 * yes)); }` : ''}
+          float tas = smoothstep(1.24, 1.62, l1) * y1 * (1.0 - 0.7 * ot); // serpilmiş bazalt taşı
           zemin *= mix(1.0, clamp(l1, 0.35, 1.8), 0.9) * mix(1.0, l2, 0.55) * mix(1.0, k3, 0.32); zemin = mix(zemin, vec3(0.098, 0.084, 0.071) * l1 * 0.80, tas * 0.75);
           // bazalt: kahverengi-gri, blok blok; çukurunda toprak, üstünde liken
           float mol = smoothstep(-0.07, 0.09, nO), kl = ${mobil ? 'l1' : 'mix(k1, l1, mol * 0.75)'}, yas = clamp(1.05 - lh * 1.05 + nB * 1.2 * y3 + (ton - 0.5) * 0.5, 0.0, 1.0);
-          vec3 lavR = mix(vec3(0.072, 0.0595, 0.0485), vec3(0.096, 0.0805, 0.064), yas) * clamp(kl * (0.55 + 0.45 * kl), 0.22, 2.4) * mix(1.0, k2, 0.80) * mix(1.0, k3, 0.45);
+          vec3 lavR = mix(vec3(0.072, 0.0595, 0.0485), vec3(0.096, 0.0805, 0.064), yas) * clamp(kl * (0.55 + 0.45 * kl), 0.34, 2.2) * mix(1.0, k2, 0.80) * mix(1.0, k3, 0.45);
           lavR = mix(lavR, toprakR * 0.80 * l1, smoothstep(0.86, 0.52, k2 + nO * 0.5) * 0.50 * y2);
           lavR = mix(lavR, vec3(0.150, 0.146, 0.118), smoothstep(0.60, 0.86, nI) * smoothstep(0.95, 1.5, kl) * 0.30 * y1);
           zemin *= 1.0 - 0.22 * smoothstep(0.26, 0.42, lv) * y2; // akıntının dibine dökülmüş koyu moloz
-          diffuseColor.rgb = mix(diffuseColor.rgb, mix(zemin, lavR, lavM) * 1.22, dagM); dagLav = lavM * dagM; // 1,22: uydu pikseli taş arası gölgeyi içerir (renk.txt)
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(zemin, lavR, lavM) * 1.32, dagM); dagLav = lavM * dagM; // 1,32: uydu pikseli taş arası gölgeyi içerir (renk.txt)
           // rölyef (m): akıntı çevresinden yüksek, yüzeyi hörgüçlü. Kameranın dibinde türev kaba kalır, orada doku normali yeter
           float dagH = (lavK * 2.4 + nB * (0.8 + 4.6 * lavM)) * (1.0 - smoothstep(1.2, 5.0, dagPx)) + nO * (0.22 + 1.25 * lavM) * (1.0 - smoothstep(0.2, 0.9, dagPx));
           dkYuk = mix(dkYuk, dagH, dagM); dkTumsekK = mix(dkTumsekK, 0.85 * smoothstep(3.0, 22.0, distance(cameraPosition, vDk)), dagM);
           dagCikan = dagLav * mix(smoothstep(1.0, 1.45, k2 * 0.62 + kl * 0.38 + nO * 0.5) * 0.85, 0.20, smoothstep(3.0, 14.0, dagPx)); // karın üstünde kalan bloklar
+          dagCikan = max(dagCikan, dagM * max(tas * 0.7, 0.42 * smoothstep(0.62, 0.86, ton + nO * 0.55 * y2 + nB * 0.45 * y3))); // rüzgârın süpürdüğü sırt, tek tek taş
         }
         // Dinamik hava:`)
       .replace('diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);', (q) => 'dkKarM *= 1.0 - dagCikan;\n          ' + q)
+      .replace('#include <lights_physical_fragment>', (q) => q + '\n        material.specularColor *= 1.0 - 0.75 * dagM * (1.0 - uHavaIslak) * (1.0 - dkKarM); // pürüzlü kaya ve ot: çukurlar mavi gök yansıtmasın')
       .replace('#include <normal_fragment_maps>', () => `#include <normal_fragment_maps>
         { vec3 dn = dkNw;
           ${mobil ? '' : `if (dagM > 0.004 && uDagFoto > 0.5) { // doku normalleri dünya ekseninde: x doğu, z güney
             float dy = 1.0 - smoothstep(0.03, 0.5, dagPx), dl = dagLav / dagM; vec2 e = vec2(0.0);
             if (dy > 0.01) { e += (dagOku(tDagTasN, ${uv(0)}, dagKy.x, dagKy.y).xy * 2.0 - 1.0) * dy * 0.9; if (dl > 0.01) e += ((dagOku(tDagKayaN, ${uv(2)}, dagKy.x, dagKy.y).xy * 2.0 - 1.0) * ${donus(OLCEK.kaya1[1])}) * dy * dl * 1.3; }
-            e += ((texture2D(tDagKayaN, ${uv(3)}).xy * 2.0 - 1.0) * ${donus(OLCEK.kaya2[1])}) * (0.25 + 1.15 * dl) + ((texture2D(tDagKayaN, ${uv(4)}).xy * 2.0 - 1.0) * ${donus(OLCEK.kaya3[1])}) * (0.30 + 0.5 * dl);
+            e += ((dagOku(tDagKayaN, ${uv(3)}, dagKz.x, dagKz.y).xy * 2.0 - 1.0) * ${donus(OLCEK.kaya2[1])}) * (0.25 + 1.15 * dl) + ((texture2D(tDagKayaN, ${uv(4)}).xy * 2.0 - 1.0) * ${donus(OLCEK.kaya3[1])}) * (0.30 + 0.5 * dl);
             dn.xz += e * dagM * (1.0 - 0.6 * dkKarM); }`}
           normal = normalize((viewMatrix * vec4(normalize(dn), 0.0)).xyz); }`);
     if (!tumsek) F = F.replace(/dkYuk = mix\(dkYuk, dagH[^\n]+/, () => '');
     s.fragmentShader = F;
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'dag1' + (mobil ? 'm' : '') + (normalDoku ? 'n' : '') + (kenar ? 'k' : ''); };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'dag2' + (mobil ? 'm' : '') + (normalDoku ? 'n' : '') + (kenar ? 'k' : ''); };
   return m;
 }
 
