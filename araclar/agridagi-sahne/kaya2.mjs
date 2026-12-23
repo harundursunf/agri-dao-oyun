@@ -1,8 +1,8 @@
-// Ağrı Dağı kayaları: karda akıntı kenarı, buzdan çıkan sırt, Eli çevresinde likenli kaya, döküntü konisi
+// Ağrı Dağı kayaları: karda akıntı kenarı, kardan çıkan sırt, Eli çevresinde likenli kaya, dik yamaçta ana kaya ve döküntü
 export const PARCA = ['arazi', 'kaya', 'donati'];
 export const KARELER = [
-  ['lav akıntısının kenarı', 13031, 1.8, -16630, 13048, 1.6, -16620, 60, 'kar'],
-  ['kardan çıkan sırt', 14318, 1.8, -19955, 14330, 2, -19980, 60],
-  ['Eli yakını', 11330, 1.7, -12010, 11290, 1, -12060, 55],
-  ['döküntü konisi', 13576, 1.8, -17588, 13598, 1, -17582, 62],
+  ['lav akıntısının kenarı', 13188, 1.8, -16425, 13168, 1.4, -16437, 60, 'kar'],
+  ['kardan çıkan sırt', 14592, 1.8, -19782, 14566, 2, -19797, 60],
+  ['Eli yakını', 11166, 1.7, -11973, 11152, 1, -11989, 55],
+  ['döküntü ve ana kaya', 13566, 1.8, -17350, 13548, 2, -17371, 62],
 ];
