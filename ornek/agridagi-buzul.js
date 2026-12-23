@@ -201,13 +201,13 @@ class Yigin {
   constructor() { this.P = []; this.A = []; this.I = []; }
   k(x, y, z, kar, acik, kir = 0, tas = 0) { this.P.push(x - MER.x, y - MER.y, z - MER.z); this.A.push(kar, acik, kir, tas); return this.P.length / 3 - 1; }
   d(a, b, c, e) { this.I.push(a, b, c, c, b, e); } // a b / c e dörtgeni
-  // bütünüyle yerin altında kalan üçgenleri ve boşa çıkan köşeleri atar (köşeleri, kenar ortaları ve ortası yerin altında)
+  // bütünüyle yerin altında kalan üçgenleri ve boşa çıkan köşeleri atar (köşeleri, kenar ortaları ve ortası yerin altında; üç köşesi de 1 m'den derindeyse bakmadan)
   async ayikla(T) {
-    const { P, A, I } = this, dilim = dilimleyici(10), n = P.length / 3, f = new Float32Array(n), alt = (x, y, z) => y + MER.y - T.zemin.y(x + MER.x, z + MER.z) < 0, yeni = new Int32Array(n).fill(-1), P2 = [], A2 = [], I2 = [];
-    for (let i = 0; i < n; i++) { if ((i & 1023) === 0) { const dl = dilim(); if (dl) await dl; } f[i] = alt(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]) ? 1 : 0; }
+    const { P, A, I } = this, dilim = dilimleyici(10), n = P.length / 3, f = new Float32Array(n), fark = (x, y, z) => y + MER.y - T.zemin.y(x + MER.x, z + MER.z), yeni = new Int32Array(n).fill(-1), P2 = [], A2 = [], I2 = [];
+    for (let i = 0; i < n; i++) { if ((i & 1023) === 0) { const dl = dilim(); if (dl) await dl; } f[i] = fark(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); }
     for (let k = 0; k < I.length; k += 3) {
       if ((k & 1023) === 0) { const dl = dilim(); if (dl) await dl; } const u = [I[k], I[k + 1], I[k + 2]];
-      if (f[u[0]] && f[u[1]] && f[u[2]]) { const o = (a, b, c) => alt(P[u[0] * 3] * a + P[u[1] * 3] * b + P[u[2] * 3] * c, P[u[0] * 3 + 1] * a + P[u[1] * 3 + 1] * b + P[u[2] * 3 + 1] * c, P[u[0] * 3 + 2] * a + P[u[1] * 3 + 2] * b + P[u[2] * 3 + 2] * c); if (o(0.5, 0.5, 0) && o(0, 0.5, 0.5) && o(0.5, 0, 0.5) && o(1 / 3, 1 / 3, 1 / 3)) continue; }
+      const ust = Math.max(f[u[0]], f[u[1]], f[u[2]]); if (ust < -1) continue; if (ust < 0) { const o = (a, b, c) => fark(P[u[0] * 3] * a + P[u[1] * 3] * b + P[u[2] * 3] * c, P[u[0] * 3 + 1] * a + P[u[1] * 3 + 1] * b + P[u[2] * 3 + 1] * c, P[u[0] * 3 + 2] * a + P[u[1] * 3 + 2] * b + P[u[2] * 3 + 2] * c) < 0; if (o(0.5, 0.5, 0) && o(0, 0.5, 0.5) && o(0.5, 0, 0.5) && o(1 / 3, 1 / 3, 1 / 3)) continue; }
       for (const e of u) { if (yeni[e] < 0) { yeni[e] = P2.length / 3; P2.push(P[e * 3], P[e * 3 + 1], P[e * 3 + 2]); A2.push(A[e * 4], A[e * 4 + 1], A[e * 4 + 2], A[e * 4 + 3]); } I2.push(yeni[e]); }
     }
     this.P = P2; this.A = A2; this.I = I2;
