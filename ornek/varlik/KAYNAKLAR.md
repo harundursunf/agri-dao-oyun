@@ -57,6 +57,7 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 | `doku/saray_sur_renk.jpg`, `doku/saray_sur_normal.jpg` | https://polyhaven.com/a/old_stone_wall | Charlotte Baglioni (Poly Haven); gölge haritası renge işlendi, küçültüldü | CC0 1.0 |
 | `doku/saray_parke_renk.jpg`, `doku/saray_parke_normal.jpg` | https://polyhaven.com/a/cobblestone_pavement | Charlotte Baglioni (Poly Haven); gölge haritası renge işlendi, küçültüldü | CC0 1.0 |
 | `doku/arac_kabuk.webp`, `doku/arac_kabuk_n.webp` (ve `doku/512/` küçükleri) | `araclar/arac-kabuk-uret.mjs` | Oyunun kendi araç modellerinden üretildi (dış kaynak yok) | — |
+| `doku/makine_iz.jpg` (iş makinelerinin boya kırığı, çamur ve akıntı izi), `doku/makine_etiket.webp` (uyarı levhaları, göstergeler, model yazıları) ve `doku/512/` küçükleri | `araclar/makine-doku.py` | Kodla üretildi (dış kaynak yok; yazılar oyunun kendi yazı tipleriyle) | — |
 
 ## B. Sesler (`ornek/varlik/ses/`)
 
@@ -94,3 +95,4 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 | `ses/su_sicrama_1.mp3` | https://freesound.org/people/cookies+policy/sounds/563021/ | cookies+policy (Freesound) | CC0 1.0 |
 | `ses/su_sicrama_2.mp3` | https://freesound.org/people/bengomori/sounds/381698/ | bengomori (Freesound) | CC0 1.0 |
 | `ses/kapi_ac.mp3`, `ses/kapi_kapa.mp3` | https://freesound.org/people/Nox_Sound/sounds/558146/ | Nox_Sound (Freesound) | CC0 1.0 |
+| `veri/tendurek-lav.bin` | https://registry.opendata.aws/sentinel-2-l2a-cogs/ (Sentinel-2 L2A, 38SLJ; 24.08.2023, 02.09.2024, 28.08.2025; araclar/tendurek-lav.mjs + .py ile işlendi) | Avrupa Birliği / ESA Copernicus (COG: Element 84, AWS) | Copernicus Sentinel veri koşulları: ücretsiz, tam ve açık erişim; "Contains modified Copernicus Sentinel data 2023–2025" |

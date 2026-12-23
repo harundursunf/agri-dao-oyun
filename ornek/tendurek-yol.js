@@ -10,7 +10,6 @@ const _r = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; },
 function malzemeKur() {
   const bos = new THREE.DataTexture(new Uint8Array([150, 145, 138, 255]), 1, 1); bos.colorSpace = THREE.SRGBColorSpace; bos.needsUpdate = true;
   const U = { tCakil: { value: bos }, uKar: HAVA_U.kar, uIslak: HAVA_U.islaklik, tKarFoto: KAR_FOTO.renk, uKarFotoVar: KAR_FOTO.var }, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 }); // krater içi malzemesi de −1/−2 kaydırıyor: iz onun önünde kalmalı
- 
   doku('cakil_renk').then((t) => { if (t) U.tCakil.value = t; }).catch(() => 0);
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);

@@ -26,6 +26,7 @@ import { balonOlustur, BALON_ALANI } from './balon.js';
 import { KaziAlani } from './kazi.js';
 import { kepceOlustur, dozerOlustur, kamyonOlustur, santiyeDonatiKur, SANTIYE_MERKEZ } from './santiye.js';
 import { dogalYerlerKur, DOGAL_NOKTALAR } from './dogal.js';
+import { TENDUREK } from './tendurek-yer.js';
 import { hayatKur } from './hayat.js';
 import { binekOlustur } from './binek.js';
 import { haritaSistemiKur } from './harita.js';
@@ -601,6 +602,7 @@ async function basla() {
   let binekKip = null, balonKip = null, santiyeKip = null, dogalYerler = null, cayOcagi = null, cayOcagiGorev = null, avm = null, stadyum = null, sarayCevre = null;
   const cayUi = { bildir: (y) => oyunUi.bildir(y), basarimAc: (id) => oyunUi.basarimAc(id) }; // oyunUi aşağıda kurulur: yalnız çağrılınca okunur
   let yayalar = null, trafik = null, hayat = null;
+  let tendurek = null; // Tendürek Dağı bölgesi (tendurek.js): yaklaşınca yüklenir, uzaklaşınca silinir
   // Köyler (koyler.js): açılıştan sonra arka planda yüklenir; ızgara, yol, çamur, tabela ve yapılar kameraya göre gelir/gider
   let koyDunya = null, koyZaman = 0, koyYukleniyor = null;
   const koyleriYukle = () => (koyYukleniyor ??= koylerKur({ d, sahne, renderer, kamera, mobil: MOBIL, ctx })
@@ -685,6 +687,12 @@ async function basla() {
       });
       ctx.kip.kaydet('santiye', santiyeKip);
       ctx.santiye = santiyeKip;
+    }
+    if (tendurek?.silindi) tendurek = window.__tendurek = null;
+    if (!tendurek && Math.hypot(px - TENDUREK.x, pz - TENDUREK.z) < TENDUREK.yukle) {
+      tendurek = {}; // yüklenirken ikinci kez istenmesin
+      import('./tendurek.js').then((m) => m.tendurekKur(ctx, { sahne, zemin, mobil: MOBIL, maxAniso, uzakAg: d.gruplar.arazi.find((q) => q.name === 'arazi_tendurek') ?? null }))
+        .then((t) => { tendurek = window.__tendurek = t; }).catch((h) => { console.error('Tendürek yüklenemedi', h); setTimeout(() => { tendurek = null; }, 15000); });
     }
     if (!dogalYerler && (Math.hypot(px - DOGAL_NOKTALAR.meteor.x, pz - DOGAL_NOKTALAR.meteor.z) < 3200 || Math.hypot(px - DOGAL_NOKTALAR.nuh.x, pz - DOGAL_NOKTALAR.nuh.z) < 3200)) {
       dogalYerler = dogalYerlerKur(zemin, maxAniso);
@@ -1111,6 +1119,7 @@ async function basla() {
     bilgiKart.style.display = 'block';
     gorevler.bilgiOkundu(id);
   };
+  ctx.tendurekUi = { bildir: (y) => oyunUi.bildir(y), basarimAc: (id) => oyunUi.basarimAc(id), bilgiAc: (id) => { if (bilgiler?.[id]) bilgiAc(id, bilgiler[id]); }, kurye: () => !!isler.etkin }; // Tendürek görevi (tendurek-gorev.js)
   if (bilgiler && Array.isArray(yerler)) {
     const yerHarita = new Map(yerler.map((y) => [y.id, y]));
     const yaricaplar = { r1382693: 24, w304043708: 24, w361317175: 26, n1502162942: 38, n12862758801: 20, w95822701: 48 };
@@ -1510,6 +1519,7 @@ async function basla() {
       santiyeKip?.guncelleArkaPlan(dt, k.x, k.z);
       if (ctx.kip.aktifAd === 'arac') santiyeKip?.arabaCarpismaCoz?.(surus);
       dogalYerler?.guncelle(k.x, k.z);
+      tendurek?.guncelle?.(dt, k, kamera, zaman?.gece ?? 0, zaman?.saat ?? 12);
       if (d.gruplar.dag?.visible) d.gruplar.dag.userData.guncelle?.(dt, kamera);
     }
     it = isOlc('kalabalik', it); // yaya, trafik, kır trafiği, gündelik hayat, şantiye arka planı, doğal yerler, dağ

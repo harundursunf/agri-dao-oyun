@@ -20,6 +20,7 @@ const OZEL = [ // yol ve çamur çizilmeyen yerler (kazı alanı, meteor çukuru
   { x: SANTIYE_MERKEZ.x, z: SANTIYE_MERKEZ.z, r: 170 },
   { x: DOGAL_NOKTALAR.meteor.x, z: DOGAL_NOKTALAR.meteor.z, r: 70 },
   { x: DOGAL_NOKTALAR.nuh.x, z: DOGAL_NOKTALAR.nuh.z, r: 120 },
+  { x: -18169, z: 17301, r: 230 }, // Tendürek krater gölü: suyu tendurek-gol.js çizer (çamur ve buz davranışı suIslak'ta aynen durur)
 ];
 const ozelde = (x, z) => OZEL.some((o) => Math.hypot(x - o.x, z - o.z) < o.r);
 
@@ -321,11 +322,13 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
   let apiRef = null; // dönen nesne (tarlaHucreleri gibi yöntemlere iç işlevlerden erişim)
   const isN = ctx?.isNoktalari ?? null; // iş tahtaları (is-noktasi.js): kayıt defteri her köy için, ağ yalnız yüklü köyde
   const url = (f) => new URL('./veri/' + f, import.meta.url);
-  const [veri, binH, binO] = await Promise.all([
+  const [veri, binH, binO, dagYolu] = await Promise.all([
     fetch(url('koyler.json')).then((r) => r.json()),
     fetch(url('koyler.bin')).then((r) => r.arrayBuffer()),
     fetch(url('koyler-ortu.bin')).then((r) => r.arrayBuffer()),
+    fetch(url('tendurek-yol.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null), // Tendürek 4x4 yolu (araclar/tendurek-yol.mjs); yoksa hiçbir şey değişmez
   ]);
+  for (const y of dagYolu?.yollar ?? []) if (veri.yollar.some((q) => Math.hypot(q.n[0][0] - y.n[0][0], q.n[0][1] - y.n[0][1]) < 2)) veri.yollar.push({ tur: 'toprak', yuzey: 'toprak', ad: y.ad ?? null, gen: y.gen, n: y.n }); // yalnız göl yolunun ucuna bağlanabiliyorsa
   // ayrıntılı köyler (uydudan ev ev çizilmiş, araclar/koy-ayrinti.mjs): veri/koy/<ad>.json kaba Microsoft tabanlarının,
   // OSM cami/okul/çeşme yerlerinin yerine geçer; avlu ve tarla duvarları, ağaçlar, ot yığınları gerçek yerlerinde (?ayrinti=0 kapatır)
   if (new URLSearchParams(location.search).get('ayrinti') !== '0') {
@@ -547,7 +550,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
       const ex = sg.bx - sg.ax, ez = sg.bz - sg.az, L2 = ex * ex + ez * ez || 1, t = Math.min(1, Math.max(0, ((x - sg.ax) * ex + (z - sg.az) * ez) / L2));
       const dd = Math.hypot(sg.ax + ex * t - x, sg.az + ez * t - z) - sg.r.gen / 2; v = Math.max(v, 0.9 * smo(2.5, 0, dd));
     }
-    for (const q of sular) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && icindeCokgen(x, z, q.p)) v = 1;
+    for (const q of sular) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && icindeCokgen(x, z, q.p) && !(ozelde(x, z) && zemin.y(x, z) >= 3180.2)) v = 1; // Tendürek gölü: çokgenin sudan yüksekte kalan kıyısı kuru (tendurek-gol.js su düzeyi)
     return v;
   };
 

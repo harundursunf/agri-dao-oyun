@@ -27,3 +27,13 @@ export function yolUzaklikKur(yollar) {
   const H = 64, K = new Map(); for (const y of yollar) for (let i = 1; i < y.n.length; i++) { const [ax, az] = y.n[i - 1], [bx, bz] = y.n[i], s = [ax, az, bx, bz, y.gen / 2]; for (let a = Math.floor((Math.min(ax, bx) - 60) / H); a <= Math.floor((Math.max(ax, bx) + 60) / H); a++) for (let c = Math.floor((Math.min(az, bz) - 60) / H); c <= Math.floor((Math.max(az, bz) + 60) / H); c++) { const k = a * 65536 + c; (K.get(k) ?? K.set(k, []).get(k)).push(s); } }
   return (x, z) => { let en = 60; for (const [ax, az, bx, bz, w] of K.get(Math.floor(x / H) * 65536 + Math.floor(z / H)) ?? []) { const ex = bx - ax, ez = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(ax + ex * t - x, az + ez * t - z) - w; if (d < en) en = d; } return en; };
 }
+// Uzak arazi ağlarının köşe rengini (doğrusal RGB) dağın çevresinde uydudaki zeytin-kahveye çeker: ayrıntılı ağın kutusu sarı bozkır içinde belli olmasın.
+// Yalnız renkli (doygun) köşeler: kar ve kış renkleri olduğu gibi kalır. P: konum, C: renk (ikisi de köşe başına 3 sayı)
+const TON = [0.164, 0.132, 0.103], TON_AYDINLIK = 0.39; // #63594f × 1,32 (tendurek-arazi.js ile aynı) · bozkırın ortalama aydınlığı
+export function tendurekTonu(P, C) {
+  for (let i = 0; i < C.length; i += 3) {
+    const d = Math.hypot(P[i] + 21500, P[i + 2] - 18500); if (d > 11500) continue;
+    const r = C[i], g = C[i + 1], b = C[i + 2], en = Math.max(r, g, b), w = (1 - smo(7000, 11500, d)) * smo(1850, 2350, P[i + 1]) * smo(0.12, 0.3, en > 0 ? (en - Math.min(r, g, b)) / en : 0); if (w <= 0) continue;
+    const L = Math.min(1.35, Math.max(0.65, (0.3 * r + 0.59 * g + 0.11 * b) / TON_AYDINLIK)); for (let e = 0; e < 3; e++) C[i + e] += (TON[e] * L - C[i + e]) * w * 0.9;
+  }
+}

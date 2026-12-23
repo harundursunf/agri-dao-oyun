@@ -7,8 +7,8 @@ import * as THREE from './lib/three.module.js';
 import { TENDUREK, TENDUREK_KUTU, izgaraOku, yolUzaklikKur } from './tendurek-yer.js';
 import { HAVA_U } from './stiller/ortak.js';
 
-export const PARCALAR = ['krater', 'arazi', 'kaya', 'gol', 'buhar', 'kamp', 'gorev']; // kuruluş sırası: krater önce (zemin.y'yi inceltir, arazide delik ister)
-const YUKLE = { krater: () => import('./tendurek-krater.js'), arazi: () => import('./tendurek-arazi.js'), kaya: () => import('./tendurek-kaya.js'), gol: () => import('./tendurek-gol.js'), buhar: () => import('./tendurek-buhar.js'), kamp: () => import('./tendurek-kamp.js'), gorev: () => import('./tendurek-gorev.js') };
+export const PARCALAR = ['krater', 'arazi', 'kaya', 'gol', 'buhar', 'kamp', 'yol', 'gorev']; // kuruluş sırası: krater önce (zemin.y'yi inceltir, arazide delik ister)
+const YUKLE = { krater: () => import('./tendurek-krater.js'), arazi: () => import('./tendurek-arazi.js'), kaya: () => import('./tendurek-kaya.js'), gol: () => import('./tendurek-gol.js'), buhar: () => import('./tendurek-buhar.js'), kamp: () => import('./tendurek-kamp.js'), yol: () => import('./tendurek-yol.js'), gorev: () => import('./tendurek-gorev.js') };
 let _veri = null;
 export const tendurekVeri = (url = (d) => 'veri/' + d) => (_veri ??= Promise.all([
   fetch(url('tendurek-lav.bin')).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null), fetch(url('tendurek-ortu.bin')).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null), fetch(url('tendurek-yol.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null)])
