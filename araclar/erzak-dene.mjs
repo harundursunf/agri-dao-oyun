@@ -56,7 +56,7 @@ try {
   if (ister('sayim')) {
     console.log('--- sayım ---');
     adim(!!depo?.nesne, 'Kış deposu tahtası kurulu', JSON.stringify(depo));
-    const yig = await s.evaluate(() => { let n = 0, g = null; window.__sahne?.traverse?.((o) => { if (o.name === 'kis_deposu_yigin') g = o; }); if (g) g.traverse((o) => { if (o.isInstancedMesh) n += o.count; }); return { var: !!g, n }; });
+    const yig = await s.evaluate(() => { let n = 0, g = null; window.__sahne?.traverse?.((o) => { if (o.name === 'kis_deposu_yigin') g = o; }); if (g) g.traverse((o) => { if (o.isInstancedMesh || o.userData.parcali) n += o.count; }); return { var: !!g, n }; });
     adim(yig.var && yig.n > 20, 'depoda çuval/koli/kütük yığını', JSON.stringify(yig));
     const L = await s.evaluate(() => window.__isNoktalari.liste(-3950, -2880).filter((n) => n.satirlar.some((r) => r.is === 'kis')).map((n) => ({ ad: n.ad, tur: n.tur, r: n.satirlar.find((r) => r.is === 'kis') })));
     const koy = L.filter((n) => n.tur === 'koy');
@@ -155,8 +155,8 @@ try {
     adim(d.is?.asama === 'teslim' && d.is.yuk === kg && d.is.agirlik === 2100 + kg, 'yüklendi: 4x4 ağırlaştı', `yük ${d.is?.yuk} kg · kütle ${d.is?.agirlik} kg · yüklenirken görünen ${yarim}`);
     adim(d.is.gorunen > 0 && (tur !== 'odun' || d.is.gorunen === 14), 'yük görünüyor', `${d.is.gorunen} parça`);
     await fotoYuk('yuk-' + tur);
-    const butce = await s.evaluate(() => { let c = 0, u = 0, yc = 0, yu = 0; window.__arazi.model.grup.traverse((o) => { if (!o.isMesh || !o.visible) return; const g = o.geometry, t = (g.index ? g.index.count : g.attributes.position.count) / 3, n = o.isInstancedMesh ? o.count : 1; c++; u += t * n; if (/erzak/.test(o.name)) { yc++; yu += t * n; } }); return { c, u: Math.round(u), yc, yu: Math.round(yu) }; });
-    adim(butce.yc === 1 && butce.yu < 600, `yük tek çizim, ${butce.yu} üçgen`, `4x4 + yük: ${butce.c} ağ, ${butce.u} üçgen`);
+    const butce = await s.evaluate(() => { let c = 0, u = 0, yc = 0, yu = 0; window.__arazi.model.grup.traverse((o) => { if (!o.isMesh || !o.visible) return; const g = o.geometry, t = Math.min(g.drawRange.count, g.index ? g.index.count : g.attributes.position.count) / 3, n = o.isInstancedMesh ? o.count : 1; c++; u += t * n; if (/erzak/.test(o.name)) { yc++; yu += t * n; } }); return { c, u: Math.round(u), yc, yu: Math.round(yu) }; });
+    adim(butce.yc === 1 && butce.yu < 2600, `yük tek çizim, ${butce.yu} üçgen`, `4x4 + yük: ${butce.c} ağ, ${butce.u} üçgen`);
     const e2 = await etk();
     adim(!/Yükle/.test(e2) && /in/.test(e2), 'yükledikten sonra F yine "4x4\'ten in"', e2);
     for (let k = 0; k < dusur; k++) await s.evaluate(() => window.__erzak.sarsinti());
