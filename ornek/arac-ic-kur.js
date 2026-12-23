@@ -181,7 +181,7 @@ export function icMekanKur({ sec = {}, sade = false, mobil = false, az = false, 
     kok = kokpitKur({ ic, grup, korunan, mobil, az, cfg: { ...cfg, uL: lamba.uL } });
   }
   const icSon = aracIciKur(grup, korunan, icAg, lamAg, ayrM, lamba.mat, {
-    tur, goz: cfg.goz, en: 1.5, yTaban: cfg.yTaban, direksiyonR: cfg.direksiyonR, direksiyonIleri: cfg.direksiyonIleri, direksiyonAsagi: cfg.direksiyonAsagi, kolonEgim: cfg.kolonEgim,
+    tur, goz: cfg.goz, surucuAlcalt: cfg.surucuAlcalt, en: 1.5, yTaban: cfg.yTaban, direksiyonR: cfg.direksiyonR, direksiyonIleri: cfg.direksiyonIleri, direksiyonAsagi: cfg.direksiyonAsagi, kolonEgim: cfg.kolonEgim,
     maxKmh: cfg.maxKmh, maxRpm: cfg.maxRpm, yalnizSurucu: true, ibreler: kok?.ibreler, icGorunum: kok?.icGorunum, koltuklarDisarda: true, tavansiz: true, kabinIsik: sade ? null : uDir, ...suruculuIc,
   }, sec);
   kok?.direksiyonuGiydir(icSon.direksiyon);
