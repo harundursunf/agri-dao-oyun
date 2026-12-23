@@ -1,8 +1,8 @@
-// Lav kayaları: tarlanın içi, akıntı kenarı duvarı, yakından tek blok, karda kenar
+// Lav kayaları: basınç sırtı ve tarla, akıntı kenarı duvarı, yakından tek blok, karda kenar
 export const PARCA = ['arazi', 'kaya'];
 export const KARELER = [
-  ['lav tarlası, göz hizası', -26374, 1.7, 21958, -26340, 0.6, 21963, 60],
-  ['akıntı kenarı', -26149, 1.7, 21999, -26170, 1.4, 21990, 60],
-  ['tek blok yakından', -26365.2, 1.6, 21979.5, -26360.5, 0.8, 21976.9, 50],
-  ['akıntı kenarı', -26143, 1.7, 22008, -26172, 1.2, 21990, 60, 'kar'],
+  ['lav tarlası, basınç sırtı', -26321, 1.7, 21972, -26312, 0.6, 21950, 60],
+  ['akıntı kenarı', -26238, 1.7, 22086, -26233, 1.6, 22064, 60],
+  ['tek blok yakından', -26347.2, 1.6, 21991.6, -26350.6, 0.6, 21986.6, 50],
+  ['akıntı kenarı', -26222, 1.7, 22084, -26244, 1.2, 22064, 60, 'kar'],
 ];
