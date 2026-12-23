@@ -11,7 +11,7 @@ export const GOL = { x: -18169, z: 17301, r: 210, y: 3179.5, krater: { x: -18136
 export const YOL_UCU = { x: -17675, z: 17208 };
 export const NOKTALAR = {
   gol:    { ad: 'Tendürek Krater Gölü',        x: -17690, z: 17200, yon: -1.5, arac: true },
-  krater: { ad: 'Tendürek Krateri (kenar)',    x: -21900, z: 18060, yon: -1.9, arac: true },
+  krater: { ad: 'Tendürek Krateri (park)',     x: -22094, z: 17578, yon: -1.286, arac: true },
   zirve:  { ad: 'Tendürek Zirvesi (3.533 m)',  x: -21960, z: 18280, yon: -1.6, arac: false },
 };
 export const kutuda = (b, x, z, pay = 0) => x >= b.x0 + pay && x <= b.x1 - pay && z >= b.z0 + pay && z <= b.z1 - pay;
