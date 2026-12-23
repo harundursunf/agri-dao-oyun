@@ -1,12 +1,14 @@
 // Süper sport motosiklet (ornek/arac-motor.js) görüntü ve ölçüm betiği (bu bilgisayardaki Edge).
 // Kullanım: node araclar/motor-dene.mjs [kip] [etiket]
 //   kip: onizleme (stüdyo: dış görünüşler, gece, sürücü gözü, yatış; üçgen/çizim sayımı) · oyun (kasabada sürüş) · hepsi
+//        · el (ellerin elciğe oturuşu, bütün motosikletler: node araclar/motor-dene.mjs el <etiket> <duruşlar> [motor,enduro,hiper])
+//          duruşlar: duz,dur,kirik,kirik2,sag,sol,hizli,goz → ciktilar/motor/<etiket>-el-<tür>-<duruş>.jpg; KISI=anayaz, EK=mobil
 //   etiket: dosya adlarının önüne → ciktilar/motor/<etiket>-<ad>.png
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const KOK = 'C:/agridaoyun', PORT = 8163;
+const KOK = 'C:/agridaoyun', PORT = +(process.env.PORT ?? 8163);
 const KIP = process.argv[2] ?? 'hepsi', ETIKET = process.argv[3] ?? '';
 const SADECE = process.argv[4] ?? ''; // virgüllü görüntü adları (boşsa hepsi)
 const TUR = process.env.MOTOR_TUR ?? 'motor'; // motor | enduro
@@ -27,6 +29,7 @@ import { motorOlustur } from '/arac-motor.js';
 import { enduroOlustur } from '/arac-enduro.js';
 import { hiperOlustur } from '/arac-hiper.js';
 import { nakedOlustur } from '/arac-naked.js';
+import { karakterMevsimi } from '/glb-karakter.js';
 const q = new URLSearchParams(location.search);
 const r = new THREE.WebGLRenderer({ antialias: true });
 r.setPixelRatio(1); r.setSize(1280, 720); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -64,6 +67,26 @@ window.__gece = (acik) => {
   m.lambalar(acik ? { far: 1, stop: true, ic: true, sinyal: 1, sinyalYanik: true } : { far: 0 });
 };
 window.__goz = () => { m.icGorunum?.(true); m.grup.updateMatrixWorld(true); const g = m.kabinGoz(new THREE.Vector3()); return [g.x, g.y, g.z]; };
+if (q.get('kisi') === 'anayaz') karakterMevsimi('yaz');
+// ellerin yakın çekimi: iki elcik için dört yönden (dış, üst, ön, arka) ve genel görünüş, tek karede
+window.__el = (durus) => {
+  const D = { duz: [8, 0, 0], dur: [0, 0, 0], kirik: [0, 0, 0.44], kirik2: [0, 0, -0.44], sag: [16, -0.55, 0], sol: [16, 0.55, 0], hizli: [45, 0, 0], goz: [14, 0, 0] }[durus];
+  m.icGorunum?.(false); window.__elOlc = {}; window.__sur(D[0], D[1], D[2], 120); if (durus === 'goz') m.icGorunum?.(true);
+  m.grup.updateMatrixWorld(true);
+  const W = 1920, H = 1080; if (r.domElement.width !== W) { r.setSize(W, H); r.setScissorTest(true); }
+  const kare = (i, x, y, z, bx, by, bz, fov) => { m.guncelle(1e-6, { hiz: D[0], yawHiz: D[1], dir: D[2], yatis: 0, ivmeSon: 0 }); /* park duruşuna geçmesin */ const w = W / 4, h = H / 3, sx = (i % 4) * w, sy = H - h * (Math.floor(i / 4) + 1); r.setViewport(sx, sy, w, h); r.setScissor(sx, sy, w, h); kam.aspect = w / h; kam.fov = fov; kam.updateProjectionMatrix(); kam.position.set(x, y, z); kam.lookAt(bx, by, bz); r.render(sahne, kam); };
+  const p = new THREE.Vector3();
+  if (durus === 'goz') {
+    const g = m.kabinGoz(new THREE.Vector3()); let i = 0;
+    /* oyundaki bakış sınırları: 66°, 0,155 rad aşağı; fareyle en çok ~0,7 rad aşağı */
+    for (const [yan, dus] of [[0, 0.155], [0, 0.45], [0, 0.7], [0, 1.0], [0.5, 0.7], [-0.5, 0.7], [1, 0.7], [-1, 0.7], [1, 0.2], [-1, 0.2], [2, 0.3], [-2, 0.3]]) { const c = Math.cos(dus); kare(i++, g.x, g.y, g.z, g.x + Math.sin(yan) * c, g.y - Math.sin(dus), g.z + Math.cos(yan) * c, 66); }
+  } else m.elcikler.forEach((o, i) => {
+    o.getWorldPosition(p); const s = i ? -1 : 1, k = i * 4;
+    [[0.42, 0.06, 0.02], [0.05, 0.42, -0.06], [0.12, 0.1, 0.42], [0.06, 0.16, -0.42]].forEach((v, j) => kare(k + j, p.x + s * v[0], p.y + v[1], p.z + v[2], p.x, p.y, p.z, 34));
+  });
+  if (durus !== 'goz') { kare(8, 2.2, 1.1, 1.6, 0, 0.8, 0, 34); kare(9, 0, 1.0, 2.8, 0, 0.85, 0, 30); kare(10, 2.7, 0.9, 0, 0, 0.8, 0, 34); kare(11, -1.6, 1.3, -1.6, 0, 0.85, 0.1, 34); }
+  return JSON.stringify(window.__elOlc);
+};
 window.__hazir = true;
 </script></body></html>`;
 
@@ -71,6 +94,24 @@ try {
   for (let i = 0; i < 50; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await bekle(150); }
   const tarayici = await chromium.launch({ channel: 'msedge', args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
   const iste = (ad) => !SADECE || SADECE.split(',').includes(ad);
+
+  if (KIP === 'el') {
+    const s = await tarayici.newPage({ viewport: { width: 1920, height: 1080 } });
+    s.on('pageerror', (e) => { hata++; console.log('pageerror', e.message); });
+    s.on('console', (m) => { if (m.type() === 'error') { hata++; console.log('console', m.text().slice(0, 300)); } });
+    await s.route(`http://localhost:${PORT}/__motor.html*`, (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: STUDYO }));
+    for (const tur of (process.argv[5] ?? 'motor,enduro,hiper,naked').split(',')) {
+      await s.goto(`http://localhost:${PORT}/__motor.html?tur=${tur}&kisi=${process.env.KISI ?? ''}&${process.env.EK ?? ''}`);
+      await s.waitForFunction(() => window.__hazir, null, { timeout: 60000 });
+      for (let i = 0; i < 80; i++) { if (await s.evaluate(() => { window.__sur(8, 0, 0, 1); return !!window.__m.grup.getObjectByName('motor_kask'); })) break; await bekle(250); }
+      for (const d of (SADECE || 'duz').split(',')) {
+        const o = await s.evaluate((d) => window.__el(d), d);
+        await s.screenshot({ path: dosya(`el-${tur}-${d}`).replace('.png', '.jpg'), type: 'jpeg', quality: 88 });
+        console.log(tur, d, o);
+      }
+    }
+    await s.close();
+  }
 
   if (KIP === 'onizleme' || KIP === 'hepsi') {
     for (const [tag, ek] of [['masa', ''], ['mobil', 'mobil'], ['sade', 'sade']]) {
