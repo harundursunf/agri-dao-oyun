@@ -1,7 +1,7 @@
 // Ağrı Dağı kayaları: koyu gri andezit/bazalt bloklar (yer yer kızıl-kahve oksitli). Lav akıntısı kenarında blok yığını, sırtta ana kaya çıkması, dik yamacın dibinde döküntü konisi, ev iriliğinde tek kayalar, aralarında çakıl.
 // Yoğunluk veriden: yükselti kuşağı, kabartma (45 m'lik yükseltinin çevre ortalamasından farkı: akıntı üstü ve kenarı), uydu rengi (koyu = lav), WorldCover, buz. Buzda kaya yok, yalnız kardan çıkan sırtlar.
 // Yerleşim dünya ızgarasına bağlı ve belirlenimci (aynı hücrede hep aynı kaya). Kamera çevresindeki hücreler kare başına süre sınırıyla üretilip saklanır; görünenler örnek havuzuna yazılır.
-// Çarpışma: yarıçapı 0,9 m'den iri kaya, yığın ve sırt zemin.engelMi (araç) ve ctx.engelIt (yaya) zincirine girer; at ve katır bu zincire bakmaz (kipler/binek.js), takılmaz. Öbür parçalar için: engeller(x, z, r), temizle(x, z, r).
+// Çarpışma: yarıçapı 0,9 m'den iri kaya, yığın ve sırt zemin.engelMi (araç) zincirine; 0,7 m'den iriler ctx.engelIt (yaya, at, katır, kayakçı) zincirine girer. Uçurum ve Küçük Ağrı kayaları (agridagi-ucurum.js carp) da buradan bağlanır. Öbür parçalar için: engeller(x, z, r), temizle(x, z, r).
 // Biçim, malzeme ve dizme düzeni tendurek-kaya.js'ten uyarlandı. Eski kayalar (dag_kaya, dag_volkanik_kayalar) burada gizlenir, birak() edince geri açılır.
 import * as THREE from './lib/three.module.js';
 import { AGRIDAGI_KUTU, KUCUK, KORU, KAZI, MEVSIM_KAR, korunan, kutuda, smo, rastgele, gurultu, yolUzaklikKur } from './agridagi-yer.js';
@@ -9,7 +9,7 @@ import { dokuEkle, HAVA_U } from './stiller/ortak.js';
 import { mevsimKarGLSL } from './agridagi-uzak.js';
 import { doku } from './varlik.js';
 
-const TAU = Math.PI * 2, YOL_PAY = 1.5, IRI = 0.9;
+const TAU = Math.PI * 2, YOL_PAY = 1.5, IRI = 0.9, CANLI = 0.7; // IRI, CANLI: aracı ve canlıyı durduran en küçük kaya yarıçapı (m)
 const tohum = (i, j, k) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k + 29, 1540483477); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
 const kare3 = (x, y, z) => gurultu(x + y * 0.71 + 31.4, z - y * 0.63 - 12.7); // ucuz 3B gürültü (iki eğik kesit)
 
@@ -382,12 +382,12 @@ export async function kur(T) {
   }
 
   // ---------- çarpışma ----------
-  const icinde = (k, x, z, pay) => { // kapsül/daire: taşma derinliği ve itme yönü
-    if (k.tur === 'blok') { if (k.r <= IRI) return null; const dx = x - k.x, dz = z - k.z, d = Math.hypot(dx, dz), t = k.r * 0.75 + pay - d; return t > 0 ? [t, d > 1e-3 ? dx / d : 1, d > 1e-3 ? dz / d : 0] : null; }
+  const icinde = (k, x, z, pay, enAz = IRI) => { // kapsül/daire: taşma derinliği ve itme yönü
+    if (k.tur === 'blok') { if (k.r <= enAz) return null; const dx = x - k.x, dz = z - k.z, d = Math.hypot(dx, dz), t = k.r * 0.75 + pay - d; return t > 0 ? [t, d > 1e-3 ? dx / d : 1, d > 1e-3 ? dz / d : 0] : null; }
     if (k.tur === 'moloz' || k.tur === 'koni') return null; const s = Math.hypot(k.m[0], k.m[1], k.m[2]), ux = k.m[0] / s, uz = k.m[2] / s, L = (k.tur === 'yigin' ? 3.6 : 5.4) * s, r = (k.tur === 'yigin' ? 2.7 : 1.8) * s + pay, dx = x - k.x, dz = z - k.z, u = Math.max(-L, Math.min(L, dx * ux + dz * uz)), ex = dx - ux * u, ez = dz - uz * u, d = Math.hypot(ex, ez); return r > d ? [r - d, d > 1e-3 ? ex / d : 1, d > 1e-3 ? ez / d : 0] : null; };
-  const ERIM = { dev: 11, iri: 3.4, yigin: 12 + DUZEY.yigin.adim, sirt: 15 }, gez = (x, z, pay, f) => { if (!kutuda(B, x, z)) return false; for (const ad of Object.keys(ERIM)) { const d = H[ad], e = ERIM[ad] + pay; for (let j = Math.floor((z - e) / d.adim); j <= Math.floor((z + e) / d.adim); j++) for (let i = Math.floor((x - e) / d.adim); i <= Math.floor((x + e) / d.adim); i++) for (const k of d.m.get(anah(i, j)) ?? uret(d, i, j)) { if (k.tur === 'blok' && k.r <= IRI) continue; if (f(k)) return true; } } return false; };
-  let aktif = true; const engelMi = (x, z, pay = 0.1) => gez(x, z, pay, (k) => icinde(k, x, z, pay));
-  const it = (x, z, r) => { let n = 0; for (let t = 0; t < 3; t++) { let en = null; gez(x, z, r, (k) => { const c = icinde(k, x, z, r); if (c && (!en || c[0] > en[0])) en = c; return false; }); if (!en) break; x += en[1] * (en[0] + 0.005); z += en[2] * (en[0] + 0.005); n++; } return n ? [x, z] : null; };
+  const ERIM = { dev: 11, iri: 3.4, yigin: 12 + DUZEY.yigin.adim, sirt: 15, orta: 2.9 }, gez = (x, z, pay, f, enAz = IRI) => { if (!kutuda(B, x, z)) return false; for (const ad of Object.keys(ERIM)) { if (ad === 'orta' && enAz > 0.8) continue; /* orta boyun en irisi 0,79 m */ const d = H[ad], e = ERIM[ad] + pay; for (let j = Math.floor((z - e) / d.adim); j <= Math.floor((z + e) / d.adim); j++) for (let i = Math.floor((x - e) / d.adim); i <= Math.floor((x + e) / d.adim); i++) for (const k of d.m.get(anah(i, j)) ?? uret(d, i, j)) { if (k.tur === 'blok' && k.r <= enAz) continue; if (f(k)) return true; } } return false; };
+  let aktif = true; const yamac = (x, z, pay) => T.parca?.ucurum?.carp?.(x, z, pay) ?? null, engelMi = (x, z, pay = 0.1) => gez(x, z, pay, (k) => icinde(k, x, z, pay)) || !!yamac(x, z, pay);
+  const it = (x, z, r) => { let n = 0; for (let t = 0; t < 3; t++) { let en = yamac(x, z, r); gez(x, z, r, (k) => { const c = icinde(k, x, z, r, CANLI); if (c && (!en || c[0] > en[0])) en = c; return false; }, CANLI); if (!en) break; x += en[1] * (en[0] + 0.005); z += en[2] * (en[0] + 0.005); n++; } return n ? [x, z] : null; };
   const eskiE = zemin.engelMi, benE = (x, z, ...k) => (aktif && engelMi(x, z)) || (eskiE ? eskiE.call(zemin, x, z, ...k) : false); zemin.engelMi = benE; let benI = null, eskiI;
   const yayaBagla = () => { if (ctx.engelIt === benI && benI) return; const onceki = ctx.engelIt; eskiI = onceki; benI = ctx.engelIt = (x, z, r, ...k) => { const a = onceki?.(x, z, r, ...k) ?? null; if (!aktif) return a; return it(a ? a[0] : x, a ? a[1] : z, r) ?? a; }; }; yayaBagla(); // av sahası sonradan kendi işlevini yazarsa yeniden zincirlenir
 
