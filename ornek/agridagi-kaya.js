@@ -333,46 +333,51 @@ export async function kur(T) {
       const k = kumeKoy(R, 'koni', 2, x, z, s, s * (0.8 + 0.4 * R()), -gx / g, -gz / g, [5, 7.4], 0.08 + 0.2 * R(), o, 1, 2.3); return k ? [k] : BOS;
     },
   };
-  const ADLAR = Object.keys(DUZEY), H = {}; ADLAR.forEach((ad, k) => { H[ad] = { ...DUZEY[ad], ad, k, m: new Map(), i: NaN, j: NaN }; });
-  const anah = (i, j) => (i + 32768) * 65536 + j + 32768, uret = (d, i, j) => { let L; try { L = URET[d.ad](i, j, rastgele(tohum(i, j, d.k))); } catch (h) { console.warn('ağrı dağı kaya', h); L = BOS; } if (L.length) { L.x = (i + 0.5) * d.adim; L.z = (j + 0.5) * d.adim; L.y = L[0].y; L.sort((a, b) => b.r - a.r); L.rm = L[0].r; } else L = BOS; d.m.set(anah(i, j), L); return L; };
+  const ADLAR = Object.keys(DUZEY), H = {}; ADLAR.forEach((ad, k) => { H[ad] = { ...DUZEY[ad], ad, k, m: new Map(), L: [], i: NaN, j: NaN }; }); // m: hücre → kayalar · L: yalnız dolu hücreler (dizme bunları gezer)
+  const anah = (i, j) => (i + 32768) * 65536 + j + 32768, uret = (d, i, j) => { const an = anah(i, j); let L = d.m.get(an); if (L) return L; try { L = URET[d.ad](i, j, rastgele(tohum(i, j, d.k))); } catch (h) { console.warn('ağrı dağı kaya', h); L = BOS; } if (L.length) { L.x = (i + 0.5) * d.adim; L.z = (j + 0.5) * d.adim; L.y = L[0].y; L.sort((a, b) => b.r - a.r); L.rm = L[0].r; d.L.push(L); } else L = BOS; d.m.set(an, L); return L; };
   let kuyruk = [], kBas = 0, kirli = true, sira = 0;
   const kuyrukla = (kx, kz) => { // kamera yeni hücreye geçince eksik hücreler (yakından uzağa) sıraya girer, uzakta kalan silinir. Karede tek düzey işlenir
     for (let q = 0; q < ADLAR.length; q++) {
       const d = H[ADLAR[(sira + q) % ADLAR.length]], i = Math.floor(kx / d.adim), j = Math.floor(kz / d.adim), b = Math.max(1, Math.round(d.R / d.adim / 12)); if (Math.abs(i - d.i) < b && Math.abs(j - d.j) < b) continue; d.i = i; d.j = j; sira = (sira + q + 1) % ADLAR.length;
       const Y = kuyruk.slice(kBas).filter((k) => k[1] !== d), n = Math.ceil(d.R / d.adim), n2 = (d.R / d.adim + 0.7) ** 2; for (let b2 = -n; b2 <= n; b2++) for (let a = -n; a <= n; a++) { const u = a * a + b2 * b2; if (u <= n2 && !d.m.has(anah(i + a, j + b2))) Y.push([Math.sqrt(u) * d.adim, d, i + a, j + b2]); }
       kuyruk = Y.sort((p, r) => p[0] - r[0]); kBas = 0;
-      if (d.m.size > 3.5 * (n + 2) ** 2) for (const k of d.m.keys()) if (Math.hypot(Math.floor(k / 65536) - 32768 - i, (k % 65536) - 32768 - j) > n + 3) d.m.delete(k);
+      if (d.m.size > 3.5 * (n + 2) ** 2) { for (const k of d.m.keys()) if (Math.hypot(Math.floor(k / 65536) - 32768 - i, (k % 65536) - 32768 - j) > n + 3) d.m.delete(k); d.L = [...d.m.values()].filter((L) => L !== BOS); }
       return true;
     }
     return false;
   };
 
   // ---------- örnek yazımı ----------
-  const BOLME = 96, say = new Int32Array(BOLME); let ox = 0, oy = 0, oz = 0, fx = 0, fy = 0, fz = 0, kos = -1, kam = ctx.kamera ?? null, bekle = 0; const _y = [0, 0, 0, -1];
+  const BOLME = 96, say = new Int32Array(BOLME), yazilan = [0, 0, 0, -1]; let ox = 0, oy = 0, oz = 0, fx = 0, fy = 0, fz = 0, kos = -1, kam = ctx.kamera ?? null, bekle = 0; const _y = [0, 0, 0, -1];
   if (!kam) for (const q of Object.values(AG)) q.a.onBeforeRender = (_r, _s2, k) => { if (!kam && k.isPerspectiveCamera) kam = k; }; // stüdyo: kamerayı ilk çizimden öğren
   const bakis = () => { if (!kam?.isPerspectiveCamera) { _y[3] = -1; return _y; } const e = kam.matrixWorld.elements, t = Math.tan(kam.fov * Math.PI / 360); _y[0] = -e[8]; _y[1] = -e[9]; _y[2] = -e[10]; _y[3] = Math.cos(Math.min(Math.PI, Math.atan(t * Math.hypot(1, kam.aspect)) + 0.3)); return _y; }; // görüş konisi + 17° pay
   const YAKIN = mobil ? 8 : 12; // bu kadar yakındaki her yönde kalır (arkadan düşen gölge, hızlı dönüş)
+  const hucreTara = (L, pay, ke, kYakin, kUzak, kMol) => {
+    const X = L.x - ox, W = L.y - oy, Q = L.z - oz, dh = Math.sqrt(X * X + W * W + Q * Q), enR = ke * (dh - pay - 4); if (L.rm < enR || (dh > YAKIN + pay && X * fx + W * fy + Q * fz < dh * kos - pay - L.rm * 1.6)) return; // hücre bütünüyle görünmez
+    for (let i = 0; i < L.length; i++) {
+      const k = L[i], r = k.r; if (r < enR) break; const dx = k.x - ox, dy = k.y - oy, dz = k.z - oz, d = Math.sqrt(dx * dx + dy * dy + dz * dz), mo = k.tur === 'moloz'; let o = r / (d + 0.01); if (mo && o < kMol) continue; if (mo && mobil) o *= 0.4; /* telefonda çakıl yığınlarla aynı havuzda: sırasını yığına bırakır */ k.o = o;
+      const havuz = k.tur === 'blok' ? (mobil || o > kYakin ? AG.blok : AG.uzak) : mo && !mobil ? AG.moloz : AG.yigin; if (o < (havuz === AG.blok ? kUzak : havuz.k0)) continue;
+      if (d > (mo ? 5 : YAKIN + r) && dx * fx + dy * fy + dz * fz < d * kos - r * 1.6) continue; havuz.aday.push(k); if (o > AG.leke.k0 && !mo) AG.leke.aday.push(k);
+    } };
+  const yaz = (q, A, i0, i1, n, e, ayr, leke) => { // b: eşiğe yaklaşan kaya küçülerek kaybolur; toprağa değdiği nokta çevresinde küçülür (k.c payı), dibi yerden kesilmez
+    const M = q.a.instanceMatrix.array, C = q.a.instanceColor.array, Z = q.oz.array;
+    for (let t = i0; t < i1 && n < q.n; t++) { const k = A[t]; if (k.o < e) continue; const b = ayr ? 1 : Math.min(1, 0.25 + 0.75 * (k.o / e - 1) / 0.3), m = leke ? (k.lm ??= lekeYeri(k)) : k.m, i = n * 16; M[i] = m[0] * b; M[i + 1] = m[1] * b; M[i + 2] = m[2] * b; M[i + 4] = m[4] * b; M[i + 5] = m[5] * b; M[i + 6] = m[6] * b; M[i + 8] = m[8] * b; M[i + 9] = m[9] * b; M[i + 10] = m[10] * b; M[i + 12] = k.x - ox; M[i + 13] = (leke ? k.y - k.c + 0.03 : k.y - k.c * (1 - b)) - oy; M[i + 14] = k.z - oz; M[i + 15] = 1; const c = k.renk, o = k.oz, i3 = n * 3, i4 = n * 4; C[i3] = c[0]; C[i3 + 1] = c[1]; C[i3 + 2] = c[2]; Z[i4] = o[0]; Z[i4 + 1] = o[1]; Z[i4 + 2] = o[2]; Z[i4 + 3] = o[3]; n++; }
+    return n; };
   // üreteç: her "yield"de süre sorulur; örnekler işlemci dizisine yazılır, hepsi bitince tek karede yüklenir (yarım hâl görünmez)
-  function* diz(kx, ky, kz) {
-    const [bx, by, bz, bk] = bakis(); ox = kx; oy = ky; oz = kz; fx = bx; fy = by; fz = bz; kos = bk; let sy = 0; for (const q of Object.values(AG)) q.aday.length = 0;
+  function* diz(kx, ky, kz, bx, by, bz, bk) {
+    ox = kx; oy = ky; oz = kz; fx = bx; fy = by; fz = bz; kos = bk; for (const q of Object.values(AG)) q.aday.length = 0;
     const kYakin = mobil ? 0 : AG.blok.k0, kUzak = (AG.uzak ?? AG.blok).k0, kMol = mobil ? 0.1 : AG.moloz.k0, kEn = { dev: kUzak, iri: kUzak, orta: kUzak, moloz: kMol, yigin: AG.yigin.k0, sirt: AG.yigin.k0, koni: AG.yigin.k0 }, PAY = { yigin: 14, sirt: 12, koni: 12 };
-    for (const ad of ADLAR) { const pay = H[ad].adim * 0.75 + (PAY[ad] ?? (ad === 'dev' ? 9 : 3)), ke = kEn[ad]; for (const L of H[ad].m.values()) {
-      if (L === BOS) continue; if (!(++sy & 63)) yield; const X = L.x - kx, W = L.y - ky, Q = L.z - kz, dh = Math.sqrt(X * X + W * W + Q * Q), enR = ke * (dh - pay - 4); if (L.rm < enR || (dh > YAKIN + pay && X * bx + W * by + Q * bz < dh * bk - pay - L.rm * 1.6)) continue; // hücre bütünüyle görünmez
-      for (const k of L) {
-        if (k.r < enR) break; const dx = k.x - kx, dy = k.y - ky, dz = k.z - kz, d = Math.sqrt(dx * dx + dy * dy + dz * dz), mo = k.tur === 'moloz'; k.o = k.r / (d + 0.01); if (mo && k.o < kMol) continue; if (mo && mobil) k.o *= 0.4; /* telefonda çakıl yığınlarla aynı havuzda: sırasını yığına bırakır */ const havuz = k.tur === 'blok' ? (mobil || k.o > kYakin ? AG.blok : AG.uzak) : mo && !mobil ? AG.moloz : AG.yigin; if (k.o < (havuz === AG.blok ? kUzak : havuz.k0)) continue;
-        if (d > (mo ? 5 : YAKIN + k.r) && dx * bx + dy * by + dz * bz < d * bk - k.r * 1.6) continue; havuz.aday.push(k); if (k.o > AG.leke.k0 && !mo) AG.leke.aday.push(k);
-    } } }
+    for (const ad of ADLAR) { const pay = H[ad].adim * 0.75 + (PAY[ad] ?? (ad === 'dev' ? 9 : 3)), ke = kEn[ad], L = H[ad].L; for (let i = 0; i < L.length; i += 48) { yield; for (let q = i, s = Math.min(L.length, i + 48); q < s; q++) hucreTara(L[q], pay, ke, kYakin, kUzak, kMol); } }
     if (!mobil && AG.blok.aday.length > AG.blok.n) { const A = AG.blok.aday.sort((a, b) => b.o - a.o); AG.uzak.aday.push(...A.splice(AG.blok.n)); } // ayrıntılı havuz dolduysa artanı yalın çiz
     for (const ad of Object.keys(AG)) { yield;
-      const q = AG[ad], A = q.aday, M = q.a.instanceMatrix.array, C = q.a.instanceColor.array, Z = q.oz.array, ayr = ad === 'blok' && !mobil, leke = ad === 'leke'; let esik = q.k0;
+      const q = AG[ad], A = q.aday, ayr = ad === 'blok' && !mobil, leke = ad === 'leke'; let esik = q.k0;
       if (!ayr && A.length > q.n) { say.fill(0); const o = (v) => Math.min(BOLME - 1, Math.max(0, Math.floor(Math.log2(v / q.k0) * 12))); for (const k of A) say[o(k.o)]++; let t = 0, b = BOLME; while (b > 0 && t + say[b - 1] <= q.n) t += say[--b]; esik = q.k0 * 2 ** (b / 12); } // sığmazsa ekranda en küçük kalanlar düşer
       q.kT = esik > q.kT ? esik : Math.max(esik, q.kT * 0.985); const e = ayr ? 0 : q.kT; let n = 0;
-      // b: eşiğe yaklaşan kaya küçülerek kaybolur; toprağa değdiği nokta çevresinde küçülür (k.c payı), dibi yerden kesilmez
-      for (const k of A) { if (k.o < e || n >= q.n) continue; if (!(++sy & 127)) yield; const b = ayr ? 1 : Math.min(1, 0.25 + 0.75 * (k.o / e - 1) / 0.3), m = leke ? (k.lm ??= lekeYeri(k)) : k.m, i = n * 16; M[i] = m[0] * b; M[i + 1] = m[1] * b; M[i + 2] = m[2] * b; M[i + 4] = m[4] * b; M[i + 5] = m[5] * b; M[i + 6] = m[6] * b; M[i + 8] = m[8] * b; M[i + 9] = m[9] * b; M[i + 10] = m[10] * b; M[i + 12] = k.x - ox; M[i + 13] = (leke ? k.y - k.c + 0.03 : k.y - k.c * (1 - b)) - oy; M[i + 14] = k.z - oz; M[i + 15] = 1; const c = k.renk, o = k.oz, i3 = n * 3, i4 = n * 4; C[i3] = c[0]; C[i3 + 1] = c[1]; C[i3 + 2] = c[2]; Z[i4] = o[0]; Z[i4 + 1] = o[1]; Z[i4 + 2] = o[2]; Z[i4 + 3] = o[3]; n++; }
+      for (let i = 0; i < A.length && n < q.n; i += 96) { yield; n = yaz(q, A, i, Math.min(A.length, i + 96), n, e, ayr, leke); }
       q.yeni = n;
     }
     for (const q of Object.values(AG)) { const n = q.yeni; q.a.count = n; q.a.visible = n > 0; if (n) for (const [t, w] of [[q.a.instanceMatrix, 16], [q.a.instanceColor, 3], [q.oz, 4]]) { t.clearUpdateRanges(); t.addUpdateRange(0, n * w); t.needsUpdate = true; } }
-    grup.position.set(ox, oy, oz); grup.updateMatrixWorld(true); // örnekler kameraya göre yazılır: dünya kökünden 25 km uzakta titremesin
+    yazilan[0] = fx; yazilan[1] = fy; yazilan[2] = fz; yazilan[3] = kos; grup.position.set(ox, oy, oz); grup.updateMatrixWorld(true); // örnekler kameraya göre yazılır: dünya kökünden 25 km uzakta titremesin
   }
 
   // ---------- çarpışma ----------
@@ -389,20 +394,23 @@ export async function kur(T) {
   // dag_volkanik_kayalar'ın görünürlüğünü ornek.js de yazar: agridagiGizli işaretine bakar
   const eskiler = new Set(), eskiGizle = () => { T.sahne?.traverse?.((q) => { if (q.name === 'dag_kaya' || q.name === 'dag_volkanik_kayalar') { eskiler.add(q); q.userData.agridagiGizli = true; q.visible = false; } }); }; eskiGizle();
 
-  let is = null, ilk = true, enUzun = 0, sayac = 0, atlama = 4, sx = NaN, sy = 0, sz = 0; // atlama: ışınlanınca (ve ilk karede) çevre 4 karede, karede ≤ 6 ms ile dolar; sonrası küçük dilimlerle
+  let is = null, ilk = true, enUzun = 0, sayac = 0, atlama = 4, sx = NaN, sy = 0, sz = 0, gx = 0, gy = 0, gz = 0, donus = 0, maliyet = 1, isT = 0; // atlama: ışınlanınca (ve ilk karede) çevre 4 karede, karede ≤ 6 ms ile dolar; sonrası küçük dilimlerle
   const doldur2 = (t0, sinir, n) => { while (kBas < kuyruk.length && performance.now() - t0 < sinir) for (let q = 0; q < n && kBas < kuyruk.length; q++) { const [, d, i, j] = kuyruk[kBas++]; if (uret(d, i, j).length) kirli = true; } };
   function guncelle(dt, D) {
     const t0 = performance.now(), { kx, ky, kz } = D; if (!kutuda(B, kx, kz, -DUZEY.sirt.R)) { if (grup.visible) grup.visible = false; return; } grup.visible = true; if (!(++sayac % 120)) { yayaBagla(); if (eskiler.size < 2 && sayac < 1300) eskiGizle(); } // eski ağlar sonradan kurulduysa
     if (Math.abs(kx - sx) + Math.abs(ky - sy) + Math.abs(kz - sz) > 60) atlama = 4; sx = kx; sy = ky; sz = kz;
     if (atlama > 0) { atlama--; is = null; ilk = true; while (kuyrukla(kx, kz)); doldur2(t0, 6, 4); enUzun = Math.max(enUzun, performance.now() - t0); return; }
     const [bx, by, bz, bk] = bakis(), yol = Math.hypot(kx - ox, ky - oy, kz - oz), don = bk === -1 ? 1 : bx * fx + by * fy + bz * fz; bekle++;
-    if (!is && (ilk || yol > 3.5 || don < 0.988 || Math.abs(bk - kos) > 0.03 || (kirli && bekle > 30))) { is = diz(kx, ky, kz); kirli = ilk = false; bekle = 0; } // 3,5 m ya da 9° değişince yeniden dizilir
-    if (is) { const sinir = yol > 14 || don < 0.93 ? 1.5 : 0.22; do { if (is.next().done) { is = null; break; } } while (performance.now() - t0 < sinir); } // karelere bölünür; çok geride kaldıysa (ışınlanma, sert dönüş) dilim uzar
+    const hiz = bk === -1 ? 0 : Math.min(0.3, Math.hypot(bx - gx, by - gy, bz - gz)); donus = Math.max(hiz, donus * 0.8); // bakışın bir karede döndüğü açı (radyan)
+    if (!is && (ilk || yol > 3.5 || don < 0.988 || Math.abs(bk - kos) > 0.03 || (kirli && bekle > 30))) { // 3,5 m ya da 9° değişince yeniden dizilir; dönerken bakışın gideceği yöne (en çok 6° ileri) yazılır
+      const o = hiz > 1e-4 ? Math.min(8, 0.1 / hiz) : 0, x = bx + (bx - gx) * o, y = by + (by - gy) * o, z = bz + (bz - gz) * o, u = Math.hypot(x, y, z) || 1; is = diz(kx, ky, kz, x / u, y / u, z / u, bk); kirli = ilk = false; bekle = 0; isT = 0; }
+    gx = bx; gy = by; gz = bz;
+    if (is) { const t1 = performance.now(), sinir = yol > 14 || don < 0.9 ? 1.5 : Math.min(1.5, Math.max(0.22, maliyet * donus / 0.14)); do { if (is.next().done) { is = null; break; } } while (performance.now() - t0 < sinir); isT += performance.now() - t1; if (!is) maliyet += (isT - maliyet) * 0.3; } // karelere bölünür; hızlı dönüşte dilim, 8° dönmeden bitecek kadar uzar
     if (performance.now() - t0 < 0.25) kuyrukla(kx, kz); if (kBas < kuyruk.length) doldur2(t0, kuyruk[kBas][0] < 40 ? 1 : 0.3, 1); // yakında eksik varsa acele
     enUzun = Math.max(enUzun, performance.now() - t0);
   }
-  return { grup, guncelle, engelMi, it, kur: { H, AG, URET, uygun, olc, bicim: G }, get enUzunKare() { return enUzun; },
+  return { grup, guncelle, engelMi, it, kur: { H, AG, URET, uygun, olc, bicim: G, yazilan }, get enUzunKare() { return enUzun; },
     engeller(x, z, r = 20) { const L = []; gez(x, z, r, (k) => { const s = k.tur === 'blok' ? 1 : Math.hypot(k.m[0], k.m[1], k.m[2]); if (Math.hypot(k.x - x, k.z - z) < r + (k.tur === 'blok' ? k.r : 7 * s)) L.push({ x: k.x, z: k.z, r: k.tur === 'blok' ? k.r * 0.75 : 6.5 * s, tur: k.tur }); return false; }); return L; },
-    temizle(x, z, r) { bos.push([x, z, r]); for (const ad of ADLAR) { const d = H[ad]; d.m.clear(); d.i = NaN; } kuyruk = []; kBas = 0; kirli = true; }, // buraya kaya konmasın (kamp, eşya)
+    temizle(x, z, r) { bos.push([x, z, r]); for (const ad of ADLAR) { const d = H[ad]; d.m.clear(); d.L = []; d.i = NaN; } kuyruk = []; kBas = 0; kirli = true; }, // buraya kaya konmasın (kamp, eşya)
     birak() { if (!aktif) return; aktif = false; for (const q of eskiler) { q.userData.agridagiGizli = false; q.visible = true; } eskiler.clear(); if (zemin.engelMi === benE) zemin.engelMi = eskiE; if (ctx.engelIt === benI) ctx.engelIt = eskiI; for (const q of Object.values(AG)) { q.a.dispose(); q.a.geometry.dispose(); } mB.dispose(); mK?.dispose(); mL.dispose(); golge?.dispose(); kab.dispose(); for (const ad of ADLAR) H[ad].m.clear(); kuyruk = []; is = null; } };
 }
