@@ -46,6 +46,7 @@ import { yolKenariGuncelle } from './yol-kenari.js';
 import { cayOcagiKur, cayOcagiGorevKur, CAY_OCAGI, CAY_ISTAHTASI } from './cay-ocagi.js';
 import { avmVeriHazirla, avmKur, AVM } from './avm.js';
 import { stadyumZeminDuzle, stadyumVeriHazirla, stadyumKur, STADYUM } from './stadyum.js';
+import { hastaneCevreKur, HASTANE } from './hastane-cevre.js';
 import { mahalleleriYukle, mahalleVeriHazirla } from './mahalle.js';
 import { sarayCevreVeriHazirla, sarayCevreKur, SARAY_CEVRE } from './saray-cevre.js';
 import { yolAgiKur } from './yol-agi.js';
@@ -600,7 +601,7 @@ async function basla() {
   ctx.kip.gec('arac');
 
   // Tembel (lazy) alt sistemler: açılış süresini <7 sn tutmak için bölgeye yaklaşınca / ilk kareden sonra kurulur
-  let binekKip = null, balonKip = null, santiyeKip = null, dogalYerler = null, cayOcagi = null, cayOcagiGorev = null, avm = null, stadyum = null, sarayCevre = null;
+  let binekKip = null, balonKip = null, santiyeKip = null, dogalYerler = null, cayOcagi = null, cayOcagiGorev = null, avm = null, stadyum = null, hastaneCevre = null, sarayCevre = null;
   const cayUi = { bildir: (y) => oyunUi.bildir(y), basarimAc: (id) => oyunUi.basarimAc(id) }; // oyunUi aşağıda kurulur: yalnız çağrılınca okunur
   let yayalar = null, trafik = null, hayat = null;
   let tendurek = null; // Tendürek Dağı bölgesi (tendurek.js): yaklaşınca yüklenir, uzaklaşınca silinir
@@ -615,7 +616,7 @@ async function basla() {
   const BINA_UZAK = MOBIL ? 3200 : 9000;
   const KOK_UZAK = MOBIL ? 3500 : 9000;
   const YOL_AYRINTI_UZAK = MOBIL ? 1000 : 3000; // çatlak, yama, rögar, kasis, tekerlek izi (yolayrinti.js): daha uzakta bir pikselden küçük
-  const KASABA_GRUP = new Set(['sokak', 'yerler', 'pasaj_girisleri', 'balon_alani', 'elektrik', 'gundelik_hayat', 'saray', 'avm', 'stadyum', 'saray_cevre']); // kökteki durağan ağlar bu uzaklıktan (küre yüzeyinden) sonra çizilmez // bina parçaları (LOD) bu uzaklıktan sonra çizilmez (ekranda nokta kadar, her biri bir çizim)
+  const KASABA_GRUP = new Set(['sokak', 'yerler', 'pasaj_girisleri', 'balon_alani', 'elektrik', 'gundelik_hayat', 'saray', 'avm', 'stadyum', 'hastane_cevre', 'saray_cevre']); // kökteki durağan ağlar bu uzaklıktan (küre yüzeyinden) sonra çizilmez // bina parçaları (LOD) bu uzaklıktan sonra çizilmez (ekranda nokta kadar, her biri bir çizim)
   const uzakGizleGuncelle = () => {
     const kx = kamera.position.x, kz = kamera.position.z;
     for (const c of sahne.children) if (c.isLOD) c.visible = Math.hypot(c.position.x - kx, c.position.z - kz) - (c.userData.yaricap ?? 0) < BINA_UZAK; // yaricap: bina kümesi (sahne.js)
@@ -719,6 +720,9 @@ async function basla() {
     }
     if (!stadyum && sehir && Math.hypot(px - STADYUM.x, pz - STADYUM.z) < (MOBIL ? 900 : 1800)) { // Ahmedi Hani'deki ilçe stadı ve kortlar
       stadyum = stadyumKur(zemin, { mobil: MOBIL }); sahne.add(stadyum.grup);
+    }
+    if (!hastaneCevre && sehir && Math.hypot(px - HASTANE.x, pz - HASTANE.z) < (MOBIL ? 900 : 1800)) { // hastanenin çiti, takı, otoparkı; TOKİ parkı, akaryakıt istasyonu
+      hastaneCevre = hastaneCevreKur(zemin, { mobil: MOBIL }); sahne.add(hastaneCevre.grup);
     }
     if (!sarayCevre && Math.hypot(px - SARAY_CEVRE.x, pz - SARAY_CEVRE.z) < (MOBIL ? 1500 : 2500)) { // saray meydanı, yollar, Seyir Teras Kafe
       sarayCevre = sarayCevreKur(zemin, { maxAniso, mobil: MOBIL, yollar: sehir?.yollar ?? [] });
@@ -1485,7 +1489,7 @@ async function basla() {
       if (!fotoMod) zaman.guncelle(dt);
       ctx.isiklar.kare(); // sürülmeyen araçta farlar gece otomatik (arac-isiklari.js)
       isikHavuzu.guncelle(dt, kamera, zaman.gece);
-      stadyum?.guncelle(zaman.gece); avm?.guncelle(zaman.gece); // tabela, vitrin ve kule pencereleri (yalnız değişince)
+      stadyum?.guncelle(zaman.gece); hastaneCevre?.guncelle(zaman.gece); avm?.guncelle(zaman.gece); // tabela, vitrin ve kule pencereleri (yalnız değişince)
       sarayCevre?.guncelle(zaman.gece); // fenerler ve kafe pencereleri
       d.gruplar.saray?.userData.guncelle?.(zaman.gece); // saray gece projektörü (saray.js)
     }

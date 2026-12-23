@@ -5,6 +5,7 @@
 import * as THREE from './lib/three.module.js';
 import { normalHesap, kureHesap, kaydirHesap } from './hizli-geo.js';
 import { CEPHE, TIP, kodUV, cepheKayit, BRIKET_RENK } from './bina-cephe.js';
+import { kalipVar, kalipYap } from './bina-kalip.js';
 
 // ---------- şema ----------
 const kosulDukkan = (t) => !!t.dukkan, kosulBalkon = (t) => !!t.balkon, kosulCami = (t) => t.tur === 'cami';
@@ -307,6 +308,7 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
   };
   let p = T.taban;
   if (!p || p.length < 6 || Math.abs(alan(p)) < 2) return { tabelalar: [] };
+  if (kalipVar(T.kalip)) return kalipYap(T, zemin, t, baglam, sade, { rk, kutu, sekil, geometriMatris, tabanOlcu, binaYap, mobil: !!CEPHE.mobil }); // kendine özgü yapılar (bina-kalip.js)
   const ters = alan(p) > 0, nK = p.length / 2, cevir = (k) => (ters ? (nK - 2 - k + nK) % nK : k);
   if (ters) p = tersCevir(p);
   let yMin = Infinity, yMax = -Infinity;

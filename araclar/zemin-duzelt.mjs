@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 
 const KOK = path.join(import.meta.dirname, '..'), VERI = path.join(KOK, 'ornek', 'veri');
 const HAM = path.join(KOK, 'ciktilar/harita/yakin-ham.bin'); // araclar/harita-uzat.mjs yazar (2026-12-23'te kutu batıya ve kuzeye uzadı; önce git'teki d657aba:yakin.bin idi)
-const ESKI = '818ffd8:ornek/veri/yakin.bin', EK = { sol: 156, ust: 200, nx: 557, nz: 382 }; // uzatmadan önceki düzeltilmiş yükselti: kutunun içinde aynen kalır, yalnız eski kenarda yenisine karışır
+const ESKI = '818ffd8:ornek/veri/yakin.bin', EK = { sol: 252, ust: 200, nx: 557, nz: 382 }; // (sol: iki uzatmanın sütunları, 156 + 96) uzatmadan önceki düzeltilmiş yükselti: kutunun içinde aynen kalır, yalnız eski kenarda yenisine karışır
 const arg = (ad, v) => { const i = process.argv.indexOf('--' + ad); return i > 0 ? Number(process.argv[i + 1]) : v; };
 const LAMBDA = arg('lambda', 30), PUST = arg('p', 0.12);
 const m = JSON.parse(fs.readFileSync(path.join(VERI, 'meta.json'), 'utf8')).yakin, { nx, nz } = m;
