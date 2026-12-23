@@ -126,7 +126,7 @@ function cikintiBicim(tohum, sutun) {
 }
 // Yerleri: her yön için eksenden dışarı kesit alınır; aynı kottaki duvar noktalarına eş yükselti boyunca yan yana dizilir → yatay kaya bantları. Bantların kotu, kalınlığı ve kesintisi düzensiz
 function cikintiYer(iz, mA, mobil, yolUzak) {
-  const r = rastgele(4177), L = [], KAT = [], adimA = mobil ? 0.038 : 0.021, N0 = krater_n, q3 = new THREE.Quaternion(), M4 = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), yer = new THREE.Vector3(), boy = new THREE.Vector3(), HY = (x, z) => iz.yukseklik(x + KX, z + KZ);
+  const r = rastgele(4177), L = [], KAT = [], adimA = mobil ? 0.044 : 0.021, N0 = krater_n, q3 = new THREE.Quaternion(), M4 = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), yer = new THREE.Vector3(), boy = new THREE.Vector3(), HY = (x, z) => iz.yukseklik(x + KX, z + KZ);
   for (let y = 3205; y < 3500;) { const kalin = r() < 0.42; KAT.push({ y: y - KOT, h: kalin ? 7 + 5 * r() : 2.6 + 2.2 * r(), s: r() * 60, k: kalin ? 0.36 : 0.52 }); y += (kalin ? 13 : 7) + 9 * r(); } // kalın akıntılar uçurum, inceler basamak
   for (let a = 0; a < Math.PI * 2; a += adimA) {
     const c = Math.cos(a), s = Math.sin(a), egri = gurultu(c * 2.6 + 5, s * 2.6) * 9 + gurultu(c * 9, s * 9 + 2) * 3; let y0 = HY(MX + c * 120, MZ + s * 120) - KOT + egri;
