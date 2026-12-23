@@ -126,7 +126,7 @@ export function kayakKipiKur(ctx) {
   // 3.900 m üstü karlı yamaçta "F · Kayak tak"
   etkilesim.ekle({
     id: 'kayak-tak',
-    x: (c) => c.kip.konum().x,
+    x: (c) => c.kip.konum().x + 3.5, // yeri oyuncunun kendisi olursa yakındaki zirve defteri, kamp ateşi hiç seçilemez (agridagi)
     z: (c) => c.kip.konum().z,
     r: 10,
     yazi: (c) => (c.ekonomi && !c.ekonomi.isAcikMi('kayak') ? `F · Kayak takımı (${c.ekonomi.fiyat('kayak').toLocaleString('tr-TR')} ₺)` : 'F · Kayak tak'),

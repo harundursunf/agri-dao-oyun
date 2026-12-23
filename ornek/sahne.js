@@ -1130,7 +1130,8 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
   const araziDag = ekArazi.find((m) => m.name === 'arazi_dag') ?? null;
   if (araziDag && dagUzak) { // biri görünürken öteki gizli (oyun araziDag.visible'ı değiştirir)
     let gorunur = true;
-    Object.defineProperty(araziDag, 'visible', { get: () => gorunur, set: (v) => { gorunur = v; dagUzak.visible = !v; }, configurable: true });
+    Object.defineProperty(araziDag, 'visible', { get: () => gorunur && !araziDag.userData.yakinVar /* agridagi.js ayrıntılı ağı kurduysa bu sade ağ gizli */, set: (v) => { gorunur = v; dagUzak.visible = !v; }, configurable: true });
+    Object.defineProperty(dagUzak, 'visible', { get: () => !gorunur && !araziDag.userData.yakinVar /* agridagi.js kuruluyken uzak ağ da gizli */, set: () => {}, configurable: true });
   }
   const nesneler = [yakinArazi, uzakArazi, ...(sarayArazi ? [sarayArazi] : []), ...ekArazi, ...yollar, ...yolAyrinti.meshler, elektrik, kayalik, ...(dagKaya ? [dagKaya] : []), bitki, ...binalar, agaclar, isik, araba.grup, ...(saray ? [saray] : []), ...(yerlerGrup?.children.length ? [yerlerGrup] : []), ...(dagDonati?.children.length ? [dagDonati] : []), ...(sokak?.children.length ? [sokak] : [])];
   const gruplar = { arazi: [yakinArazi, uzakArazi, ...ekArazi], araziDag, yol: yollar, bina: binalar, saray, yerler: yerlerGrup, dag: dagDonati, sokak, agac: agaclar, araba: araba.grup, isik };

@@ -284,12 +284,11 @@ export function binekKipiKur(ctx) {
   const yarisEtk = {
     id: 'at-yarisi-baslat',
     x: AT_YERI.eliSeyis.x, z: AT_YERI.eliSeyis.z, r: 5.5,
-    yazi: 'F · At yarışı / tur parkuru (350 ₺)',
+    yazi: () => (yaris ? 'F · At yarışını iptal et' : 'F · At yarışı / tur parkuru (350 ₺)'),
     kosul: (c) => c.kip.aktifAd === 'binek' || c.kip.aktifAd === 'yaya',
     eylem: (c) => {
       if (yaris) {
         yaris = null; parkurGrup.visible = false;
-        yarisEtk.yazi = 'F · At yarışı / tur parkuru (350 ₺)';
         sonBildir(c, 'At yarışı iptal edildi.');
         hudGuncelle();
         return;
@@ -299,7 +298,6 @@ export function binekKipiKur(ctx) {
         c.kip.gec('binek', { binek: binekler[0] });
       }
       yaris = { kapi: 0, sure: 0 };
-      yarisEtk.yazi = 'F · At yarışını iptal et';
       parkurGrup.visible = true;
       hedefHalka.position.set(parkur[0].x, parkur[0].y + 0.35, parkur[0].z);
       hayvanSes.kisneme(0);
@@ -323,7 +321,7 @@ export function binekKipiKur(ctx) {
   const ikmalEtk = {
     id: 'katir-ikmal',
     x: () => eliKatir.x - 1.4, z: () => eliKatir.z - 1.4, r: 4.5,
-    yazi: 'F · Katıra yük bağla → 2. Kamp (500 ₺)',
+    yazi: () => (ikmal ? 'F · İkmal görevini iptal et' : 'F · Katıra yük bağla → 2. Kamp (500 ₺)'),
     kosul: (c) => (c.kip.aktifAd === 'yaya' || c.kip.aktifAd === 'binek') && !yaris,
     eylem: (c) => {
       if (ikmal) {
@@ -331,7 +329,6 @@ export function binekKipiKur(ctx) {
         ikmal.binek.model.yukAyarla(false);
         ikmal = null;
         ikmalHalka.visible = false;
-        ikmalEtk.yazi = 'F · Katıra yük bağla → 2. Kamp (500 ₺)';
         sonBildir(c, '2. Kamp ikmal görevi iptal edildi.');
         hudGuncelle();
         return;
@@ -341,7 +338,6 @@ export function binekKipiKur(ctx) {
       eliKatir.model.yukAyarla(true);
       ikmal = { binek: eliKatir };
       ikmalHalka.visible = true;
-      ikmalEtk.yazi = 'F · İkmal görevini iptal et';
       if (c.kip.aktifAd !== 'binek' || aktif !== eliKatir) {
         c.kip.gec('binek', { binek: eliKatir });
       }
@@ -598,7 +594,6 @@ export function binekKipiKur(ctx) {
             sevgiArtir(aktif, 15, c, `Parkur bitti (${yaris.sure.toFixed(1)} sn · +${toplam} ₺)`);
             yaris = null;
             parkurGrup.visible = false;
-            yarisEtk.yazi = 'F · At yarışı / tur parkuru (350 ₺)';
           } else {
             const sonraki = parkur[yaris.kapi];
             hedefHalka.position.set(sonraki.x, sonraki.y + 0.35, sonraki.z);
@@ -618,7 +613,6 @@ export function binekKipiKur(ctx) {
           sevgiArtir(aktif, 20, c, '2. Kamp malzemeleri ulaştırıldı (+500 ₺)');
           ikmal = null;
           ikmalHalka.visible = false;
-          ikmalEtk.yazi = 'F · Katıra yük bağla → 2. Kamp (500 ₺)';
         }
         hudGuncelle();
       }

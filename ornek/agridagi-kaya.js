@@ -4,8 +4,9 @@
 // Çarpışma: yarıçapı 0,9 m'den iri kaya, yığın ve sırt zemin.engelMi (araç) ve ctx.engelIt (yaya) zincirine girer; at ve katır bu zincire bakmaz (kipler/binek.js), takılmaz. Öbür parçalar için: engeller(x, z, r), temizle(x, z, r).
 // Biçim, malzeme ve dizme düzeni tendurek-kaya.js'ten uyarlandı. Eski kayalar (dag_kaya, dag_volkanik_kayalar) burada gizlenir, birak() edince geri açılır.
 import * as THREE from './lib/three.module.js';
-import { AGRIDAGI_KUTU, KUCUK, KORU, KAZI, korunan, kutuda, smo, rastgele, gurultu, yolUzaklikKur } from './agridagi-yer.js';
+import { AGRIDAGI_KUTU, KUCUK, KORU, KAZI, MEVSIM_KAR, korunan, kutuda, smo, rastgele, gurultu, yolUzaklikKur } from './agridagi-yer.js';
 import { dokuEkle, HAVA_U } from './stiller/ortak.js';
+import { mevsimKarGLSL } from './agridagi-uzak.js';
 import { doku } from './varlik.js';
 
 const TAU = Math.PI * 2, YOL_PAY = 1.5, IRI = 0.9;
@@ -157,18 +158,23 @@ function yuzeyVerisi(B = 256) {
 }
 const SECIM = 'float kB = floor(aKoz.w); vec3 kPk = kB < 0.5 ? position : kB < 1.5 ? aKp2.xyz : aKp3.xyz;'; // örneğin biçimi
 // aKoz: x, y toprak eğimi · z tam kısım: (merkezin topraktan yüksekliği + 2) × 100, kesir: 0–0,79 liken, 0,8–0,98 üstünde kalan kar · w tam kısım: biçim, kesir: rastgele
+// mevsim karı (dağın yukarısında duran kar) köşe gölgelendiricisinde, kaya başına bir kez: kayanın bastığı toprağın eğimi ve sırt payıyla, yani yakın arazinin karıyla aynı yerde başlar. Yazın bedava (mkVar kapalı)
+const KUTU = AGRIDAGI_KUTU, MEVSIM = `${mevsimKarGLSL}
+      uniform sampler2D tKsirt; uniform float uKsirt;
+      float kMevsim(vec2 e) { vec3 m = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz; if (!mkVar(m.y)) return 0.0;
+        return mevsimKar(m, normalize(vec3(-e.x, 1.0, -e.y)), uKsirt > 0.5 ? texture2D(tKsirt, ((m.xz - vec2(${KUTU.x0.toFixed(1)}, ${KUTU.z0.toFixed(1)})) / vec2(${KUTU.dx.toFixed(5)}, ${KUTU.dz.toFixed(5)}) + 0.5) / vec2(${KUTU.nx.toFixed(1)}, ${KUTU.nz.toFixed(1)})).a : 0.5); }`;
 function kayaMalzemesi({ mobil, bicimli, U }) {
   const m = dokuEkle(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.93, metalness: 0 }), [[7, 0.07]], { havaTur: 'genel', karFoto: true }), eski = m.onBeforeCompile, anahtar = m.customProgramCacheKey;
   m.onBeforeCompile = (s, r) => {
     eski.call(m, s, r); Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute float aTon; attribute vec4 aKoz; varying vec3 vKy; flat varying vec4 vKoz; varying float vKton; flat varying float vKb;${bicimli ? 'attribute vec4 aKp2; attribute vec4 aKp3; attribute vec3 aKn2; attribute vec3 aKn3;' : ''}`)
+      attribute float aTon; attribute vec4 aKoz; varying vec3 vKy; flat varying vec4 vKoz; varying float vKton; flat varying float vKb; flat varying float vKmk;${MEVSIM}${bicimli ? 'attribute vec4 aKp2; attribute vec4 aKp3; attribute vec3 aKn2; attribute vec3 aKn3;' : ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${bicimli ? SECIM + ' objectNormal = kB < 0.5 ? normal : kB < 1.5 ? aKn2 : aKn3;' : ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${bicimli ? 'transformed = kPk; vKton = kB < 0.5 ? aTon : kB < 1.5 ? aKp2.w : aKp3.w;' : 'vKton = aTon;'} vKoz = aKoz;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${bicimli ? 'transformed = kPk; vKton = kB < 0.5 ? aTon : kB < 1.5 ? aKp2.w : aKp3.w;' : 'vKton = aTon;'} vKoz = aKoz; vKmk = kMevsim(aKoz.xy);`)
       // örneğin dönüşü normale girsin (kar ve liken gerçekten yukarı bakan yüze)
       .replace('vDkN = normalize(mat3(modelMatrix) * objectNormal);', `mat3 kIm = mat3(instanceMatrix); vKy = kIm * transformed; vKb = ${bicimli ? 'clamp(length(kIm[0]) * 0.2, 0.03, 0.3)' : '0.045'}; vDkN = normalize(kIm * (objectNormal / vec3(dot(kIm[0], kIm[0]), dot(kIm[1], kIm[1]), dot(kIm[2], kIm[2]))));`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vKy; flat varying vec4 vKoz; varying float vKton; flat varying float vKb; uniform sampler2D tKayaR, tKabar; uniform float uKayaVar;${mobil ? '' : ' uniform sampler2D tKayaN;'}
+      varying vec3 vKy; flat varying vec4 vKoz; varying float vKton; flat varying float vKb; flat varying float vKmk; uniform sampler2D tKayaR, tKabar; uniform float uKayaVar;${mobil ? '' : ' uniform sampler2D tKayaN;'}
       ivec3 kMa, kMe; vec2 kAg; vec3 kDx, kDy; // iki eksenli izdüşüm: en baskın iki yüzey yönü (üçüncü örnek alınmaz)
       void kSec(vec3 n, vec3 p) { n = abs(n); kDx = dFdx(p); kDy = dFdy(p);
         kMa = (n.x > n.y && n.x > n.z) ? ivec3(0, 1, 2) : (n.y > n.z) ? ivec3(1, 2, 0) : ivec3(2, 0, 1);
@@ -178,7 +184,7 @@ function kayaMalzemesi({ mobil, bicimli, U }) {
       vec3 kEgik(sampler2D t, vec3 p, float o) { vec3 e = vec3(0.0); vec2 a = textureGrad(t, vec2(p[kMa.y], p[kMa.z]) * o, vec2(kDx[kMa.y], kDx[kMa.z]) * o, vec2(kDy[kMa.y], kDy[kMa.z]) * o).xy * 2.0 - 1.0, b = textureGrad(t, vec2(p[kMe.y], p[kMe.z]) * o, vec2(kDx[kMe.y], kDx[kMe.z]) * o, vec2(kDy[kMe.y], kDy[kMe.z]) * o).xy * 2.0 - 1.0;
         e[kMa.y] += a.x * kAg.x; e[kMa.z] += a.y * kAg.x; e[kMe.y] += b.x * kAg.y; e[kMe.z] += b.y * kAg.y; return e; }`)
       .replace('// Dinamik hava:', `vec3 kN = normalize(vDkN), kP = vKy + vec3(7.3, 3.1, 5.7) * fract(vKoz.w) * 9.0; kSec(kN, kP);
-        float kZ = fract(vKoz.z), kYer = floor(vKoz.z) / 100.0 - 2.0, kLik = kZ < 0.795 ? kZ / 0.79 : 0.0, kKarE = max(0.0, (kZ - 0.8) / 0.18), kH = vKy.y + kYer - dot(vKoz.xy, vKy.xz); // toprağa yükseklik
+        float kZ = fract(vKoz.z), kYer = floor(vKoz.z) / 100.0 - 2.0, kLik = kZ < 0.795 ? kZ / 0.79 : 0.0, kKarE = max(vKmk, (kZ - 0.8) / 0.18), kH = vKy.y + kYer - dot(vKoz.xy, vKy.xz); // toprağa yükseklik
         vec4 kKab = kOku(tKabar, kP, 0.85); float kG1 = dkN(kP.xz * 1.7 + kP.y * 1.3), kG2 = dkN(kP.xz * 5.1 - kP.y * 4.3);
         vec3 kF = mix(vec3(1.0), kOku(tKayaR, kP, 0.42).rgb / vec3(0.0435, 0.0345, 0.0257), uKayaVar); kF = mix(vec3(dot(kF, vec3(0.3, 0.59, 0.11))), kF, 0.25);
         diffuseColor.rgb *= clamp(kF * kF * 0.45 + kF * 0.55, 0.3, 1.75) * (0.84 + 0.32 * kG1) * vKton * (1.0 - ${mobil ? '0.35' : '0.55'} * kKab.b);
@@ -191,20 +197,20 @@ function kayaMalzemesi({ mobil, bicimli, U }) {
         diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(-0.2, 1.8, kH / vKb));
         float kKar = kN.y + (kG2 - 0.5) * 0.28 - kKab.b * 0.25 + (kF.r - 1.0) * 0.12 + (vKton - 1.0) * 0.6 + 1.0 * smoothstep(1.0, 0.1, kH / vKb - 0.9 * kG1); // dipte savrulmuş kar
         // Dinamik hava:`)
-      .replace('if (uHavaKar > 0.005) {', 'if (max(uHavaKar, kKarE) > 0.005) {').replace('uHavaKar + (kN2 - 0.5) * 0.32', 'max(uHavaKar, kKarE) + (kN2 - 0.5) * 0.32') // yazın buzulun kıyısındaki kayada da kar kalır
+      .replace('if (uHavaKar > 0.005) {', 'if (max(uHavaKar, kKarE) > 0.005) {').replace('uHavaKar + (kN2 - 0.5) * 0.32', 'max(uHavaKar, kKarE) + (kN2 - 0.5) * 0.32') // yağan kar 0 iken de: buzulun kıyısındaki kayada kalan kar ve mevsim karı
       .replace('vDkN.y + (kN2 - 0.5) * 0.22', 'kKar + (kN2 - 0.5) * 0.12')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 kE = kEgik(tKabar, kP, 0.85) * ${mobil ? '0.4' : '0.85'}${mobil ? '' : ' + kEgik(tKayaN, kP, 0.42) * 1.15 * uKayaVar'}; kE -= kN * dot(kE, kN); normal = normalize((viewMatrix * vec4(kN + kE * (1.0 - 0.85 * dkKarM), 0.0)).xyz); }`);
   };
-  m.customProgramCacheKey = () => anahtar() + 'agridagi-kaya-2' + (mobil ? 'm' : '') + (bicimli ? 'b' : ''); return m;
+  m.customProgramCacheKey = () => anahtar() + 'agridagi-kaya-3' + (mobil ? 'm' : '') + (bicimli ? 'b' : ''); return m;
 }
 
 // temas gölgesi: kayanın dibinde toprağa yatık koyu leke (kaya havada durmuyor hissi; telefonda gölge haritası yok)
-function lekeMalzemesi(mobil) {
+function lekeMalzemesi(mobil, U) {
   const m = new THREE.MeshBasicMaterial({ color: '#0b0a09', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-  m.onBeforeCompile = (s) => { s.uniforms.uKk = HAVA_U.kar; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aKoz; varying vec3 vKl; flat varying float vKe;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKl = vec3(position.xz, fract(aKoz.w) * 40.0); vKe = max(0.0, (fract(aKoz.z) - 0.8) / 0.18);');
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uKk: HAVA_U.kar, uMevsimKar: U.uMevsimKar, tKsirt: U.tKsirt, uKsirt: U.uKsirt }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aKoz; varying vec3 vKl; flat varying float vKe;' + MEVSIM).replace('#include <begin_vertex>', '#include <begin_vertex>\nvKl = vec3(position.xz, fract(aKoz.w) * 40.0); vKe = max(kMevsim(aKoz.xy), (fract(aKoz.z) - 0.8) / 0.18);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKl; flat varying float vKe; uniform float uKk;').replace('#include <color_fragment>', `#include <color_fragment>\nfloat kq = length(vKl.xy), ka = atan(vKl.y, vKl.x), kk = max(uKk, vKe); kq *= 1.0 + 0.09 * sin(ka * 3.0 + vKl.z) + 0.06 * sin(ka * 7.0 - vKl.z * 1.7); kq = 1.0 - smoothstep(0.38, 0.94, kq); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.14, 0.22), kk); diffuseColor.a = kq * kq * mix(${mobil ? '0.55' : '0.44'}, 0.3, kk);`); };
-  m.customProgramCacheKey = () => 'agridagi-kaya-leke-1' + (mobil ? 'm' : ''); return m;
+  m.customProgramCacheKey = () => 'agridagi-kaya-leke-2' + (mobil ? 'm' : ''); return m;
 }
 
 // ---------- kabartma ----------
@@ -227,9 +233,10 @@ export async function kur(T) {
   const HAVUZ = mobil ? { blok: [186, 0.0165], yigin: [19, 0.021], leke: [120, 0.03] } : { blok: [44, 0.056], uzak: [1000, 0.0098], moloz: [44, 0.07], yigin: [15, 0.0155], leke: [280, 0.018] };
   G.leke = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   await nefes(); const kb = mobil ? 128 : 256, kab = new THREE.DataTexture(yuzeyVerisi(kb), kb, kb, THREE.RGBAFormat); await nefes(); kab.wrapS = kab.wrapT = THREE.RepeatWrapping; kab.generateMipmaps = true; kab.minFilter = THREE.LinearMipmapLinearFilter; kab.magFilter = THREE.LinearFilter; kab.anisotropy = mobil ? 1 : 4; kab.needsUpdate = true;
-  const U = { tKabar: { value: kab }, tKayaR: { value: kab }, tKayaN: { value: kab }, uKayaVar: { value: 0 } };
+  const U = { tKabar: { value: kab }, tKayaR: { value: kab }, tKayaN: { value: kab }, uKayaVar: { value: 0 }, uMevsimKar: MEVSIM_KAR, tKsirt: { value: kab }, uKsirt: { value: 0 } };
+  if (T.parca?.arazi) try { const { AGRI_U } = await import('./agridagi-arazi.js'); if (AGRI_U?.tAgK?.value) { U.tKsirt = AGRI_U.tAgK; U.uKsirt.value = 1; } } catch { /* sırt payı bilinmez: 0,5 sayılır */ } // yakın arazinin sırt/vadi dokusu: kar kayada ve toprakta aynı yerde
   if (typeof document !== 'undefined') Promise.all([doku('kaya_renk'), mobil ? null : doku('kaya_normal', { renk: false })]).then(([r, n]) => { if (!r || (!n && !mobil)) return; U.tKayaR.value = r; if (n) U.tKayaN.value = n; U.uKayaVar.value = 1; }).catch(() => {}); // dokular ortak önbellekte: bırakılmaz
-  const mB = kayaMalzemesi({ mobil, bicimli: true, U }), mK = mobil ? null : kayaMalzemesi({ mobil, bicimli: false, U }), mL = lekeMalzemesi(mobil);
+  const mB = kayaMalzemesi({ mobil, bicimli: true, U }), mK = mobil ? null : kayaMalzemesi({ mobil, bicimli: false, U }), mL = lekeMalzemesi(mobil, U);
   const golge = mobil ? null : new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); // biçim seçimi gölgede de yapılmalı
   if (golge) { golge.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aKoz; attribute vec4 aKp2; attribute vec4 aKp3;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${SECIM} transformed = kPk;`); }; golge.customProgramCacheKey = () => 'agridagi-kaya-golge-1'; }
   const AG = {}; for (const ad of Object.keys(HAVUZ)) {
@@ -270,11 +277,12 @@ export async function kur(T) {
   const kaya = (R, tur, x, y, z, r, c, gx, gz, liken, w, m, o) => {
     const u = R(), v = R(), t = R(), kz = v < 0.03 + 0.5 * o.kz + 0.22 * smo(0.2, 0.6, gurultu(x / 190 + 7, z / 190)); _c.copy(kz ? KIZIL[Math.floor(u * KIZIL.length)] : RENK[Math.floor(u ** 1.3 * RENK.length)]).multiplyScalar((0.86 + 0.32 * t) * (1 + 0.6 * (Math.min(1.35, Math.max(0.75, o.ac)) - 1)));
     const lk = Math.min(0.785, 0.79 * liken * (0.82 + 0.45 * smo(2900, 2250, o.y)) * (1 - 0.85 * smo(3150, 3900, o.y))), kr = smo(0.1, 0.5, o.b); return { tur, x, y, z, r, c, m, renk: [_c.r, _c.g, _c.b], oz: [gx, gz, Math.floor((Math.min(3.9, Math.max(-1.9, c)) + 2) * 100) + (kr > 0.05 ? 0.8 + 0.18 * Math.min(1, kr) : lk), w] }; };
+  const DIP = KOSE.map((K) => new Float64Array(K.length / 3));
   const tekKaya = (R, x, z, r, liken, dik, o, gomEk = 0) => { // tek blok: yarısı toprakta, eğime göre yatık
     const [gx, gz, y0] = yer(x, z, r); if (Math.hypot(gx, gz) > 1.05) return null;
     /* toprağın altındaki payı (biçimin o duruştaki gerçek dibinden) */ const gom = gomEk + (dik ? 0.34 + 0.28 * R() : 0.4 + 0.3 * R()), w = Math.floor(R() * 3), a = dik ? 0.95 : 0.45; _n.set(-gx * 0.75, 1, -gz * 0.75).normalize(); _q.setFromUnitVectors(UST, _n); _e.set((R() - 0.5) * a + (R() < 0.35 ? Math.PI : 0), R() * TAU, (R() - 0.5) * a, 'YXZ'); _q.multiply(_q2.setFromEuler(_e));
-    _s.set(r * (0.88 + 0.26 * R()), r * (0.8 + 0.3 * R()), r * (0.88 + 0.26 * R())); _m.compose(_p.set(0, 0, 0), _q, _s); const K = KOSE[w], e = _m.elements, A = []; for (let i = 0; i < K.length; i += 3) A.push(gx * (e[0] * K[i] + e[4] * K[i + 1] + e[8] * K[i + 2]) + gz * (e[2] * K[i] + e[6] * K[i + 1] + e[10] * K[i + 2]) - (e[1] * K[i] + e[5] * K[i + 1] + e[9] * K[i + 2])); A.sort((a, b) => b - a);
-    let c = Math.min(A[0] * (1 - gom), A[Math.floor(A.length * (dik ? 0.4 : 0.36))] - 0.03 * r); c = Math.max(c, Math.min(A.at(-1) + (0.42 + 0.2 * w % 0.3) * r, A[0] * 0.82, A[Math.floor(A.length * 0.2)] - 0.03 * r)); /* yassı biçim toprakla bir düzeyde kalmasın: en az 0,4 r görünür */ return kaya(R, 'blok', x, y0 + c, z, r, c, gx, gz, liken, w + 0.02 + 0.95 * R(), new Float32Array(_m.elements), o); };
+    _s.set(r * (0.88 + 0.26 * R()), r * (0.8 + 0.3 * R()), r * (0.88 + 0.26 * R())); _m.compose(_p.set(0, 0, 0), _q, _s); const K = KOSE[w], e = _m.elements, A = DIP[w], son = A.length - 1; for (let i = 0; i < K.length; i += 3) A[i / 3] = -(gx * (e[0] * K[i] + e[4] * K[i + 1] + e[8] * K[i + 2]) + gz * (e[2] * K[i] + e[6] * K[i + 1] + e[10] * K[i + 2]) - (e[1] * K[i] + e[5] * K[i + 1] + e[9] * K[i + 2])); A.sort(); // eksilisi küçükten büyüğe: en derin köşe başta
+    let c = Math.min(-A[0] * (1 - gom), -A[Math.floor(A.length * (dik ? 0.4 : 0.36))] - 0.03 * r); c = Math.max(c, Math.min(-A[son] + (0.42 + 0.2 * w % 0.3) * r, -A[0] * 0.82, -A[Math.floor(A.length * 0.2)] - 0.03 * r)); /* yassı biçim toprakla bir düzeyde kalmasın: en az 0,4 r görünür */ return kaya(R, 'blok', x, y0 + c, z, r, c, gx, gz, liken, w + 0.02 + 0.95 * R(), new Float32Array(_m.elements), o); };
   const yatir = (x, z, gx, gz, zx, zz, s, sy) => { _n.set(-gx, 1, -gz).normalize(); _z.set(zx, 0, zz); _z.addScaledVector(_n, -_z.dot(_n)).normalize(); _x.crossVectors(_n, _z); _m.makeBasis(_x, _n, _z).scale(_s.set(s, sy, s)); return new Float32Array(_m.elements); };
   // küme: düzleme yatırılır; toprak altından kaçıyorsa o kadar gömülür, çok kaçıyorsa konmaz. en: [x yarı boyu, z yarı boyu]
   const kumeKoy = (R, tur, bicim, x, z, s, sy, zx, zz, en, liken, o, egSin, r0) => { const [ex, ez, y] = yer(x, z, 4 * s); if (Math.hypot(ex, ez) > egSin) return null; const cok = cokus(x, z, ex, ez, y, en[0] * s, en[1] * s, zz, -zx); if (cok > 0.55 * sy) return null; const c = -0.06 * sy - cok * 0.8; return kaya(R, tur, x, y + c, z, r0 * s, c, ex, ez, liken, bicim + 0.02 + 0.95 * R(), yatir(x, z, ex, ez, zx, zz, s, sy), o); };
@@ -334,8 +342,9 @@ export async function kur(T) {
       const Y = kuyruk.slice(kBas).filter((k) => k[1] !== d), n = Math.ceil(d.R / d.adim), n2 = (d.R / d.adim + 0.7) ** 2; for (let b2 = -n; b2 <= n; b2++) for (let a = -n; a <= n; a++) { const u = a * a + b2 * b2; if (u <= n2 && !d.m.has(anah(i + a, j + b2))) Y.push([Math.sqrt(u) * d.adim, d, i + a, j + b2]); }
       kuyruk = Y.sort((p, r) => p[0] - r[0]); kBas = 0;
       if (d.m.size > 3.5 * (n + 2) ** 2) for (const k of d.m.keys()) if (Math.hypot(Math.floor(k / 65536) - 32768 - i, (k % 65536) - 32768 - j) > n + 3) d.m.delete(k);
-      return;
+      return true;
     }
+    return false;
   };
 
   // ---------- örnek yazımı ----------
@@ -380,13 +389,16 @@ export async function kur(T) {
   // dag_volkanik_kayalar'ın görünürlüğünü ornek.js de yazar: agridagiGizli işaretine bakar
   const eskiler = new Set(), eskiGizle = () => { T.sahne?.traverse?.((q) => { if (q.name === 'dag_kaya' || q.name === 'dag_volkanik_kayalar') { eskiler.add(q); q.userData.agridagiGizli = true; q.visible = false; } }); }; eskiGizle();
 
-  let is = null, ilk = true, enUzun = 0, sayac = 0;
+  let is = null, ilk = true, enUzun = 0, sayac = 0, atlama = 4, sx = NaN, sy = 0, sz = 0; // atlama: ışınlanınca (ve ilk karede) çevre 4 karede, karede ≤ 6 ms ile dolar; sonrası küçük dilimlerle
+  const doldur2 = (t0, sinir, n) => { while (kBas < kuyruk.length && performance.now() - t0 < sinir) for (let q = 0; q < n && kBas < kuyruk.length; q++) { const [, d, i, j] = kuyruk[kBas++]; if (uret(d, i, j).length) kirli = true; } };
   function guncelle(dt, D) {
     const t0 = performance.now(), { kx, ky, kz } = D; if (!kutuda(B, kx, kz, -DUZEY.sirt.R)) { if (grup.visible) grup.visible = false; return; } grup.visible = true; if (!(++sayac % 120)) { yayaBagla(); if (eskiler.size < 2 && sayac < 1300) eskiGizle(); } // eski ağlar sonradan kurulduysa
+    if (Math.abs(kx - sx) + Math.abs(ky - sy) + Math.abs(kz - sz) > 60) atlama = 4; sx = kx; sy = ky; sz = kz;
+    if (atlama > 0) { atlama--; is = null; ilk = true; while (kuyrukla(kx, kz)); doldur2(t0, 6, 4); enUzun = Math.max(enUzun, performance.now() - t0); return; }
     const [bx, by, bz, bk] = bakis(), yol = Math.hypot(kx - ox, ky - oy, kz - oz), don = bk === -1 ? 1 : bx * fx + by * fy + bz * fz; bekle++;
-    if (!is && (ilk || yol > 3.5 || don < 0.988 || Math.abs(bk - kos) > 0.03 || (kirli && bekle > (kuyruk.length - kBas > 600 ? 8 : 24)))) { is = diz(kx, ky, kz); kirli = ilk = false; bekle = 0; } // 3,5 m ya da 9° değişince yeniden dizilir
-    if (is) { const sinir = yol > 14 || don < 0.95 ? 2 : 0.8; do { if (is.next().done) { is = null; break; } } while (performance.now() - t0 < sinir); } // çok geride kaldıysa (ışınlanma, sert dönüş) biraz daha uzun
-    if (performance.now() - t0 < 0.5) kuyrukla(kx, kz); while (kBas < kuyruk.length && performance.now() - t0 < 1.2) for (let q = 0; q < 4 && kBas < kuyruk.length; q++) { const [, d, i, j] = kuyruk[kBas++]; if (uret(d, i, j).length) kirli = true; }
+    if (!is && (ilk || yol > 3.5 || don < 0.988 || Math.abs(bk - kos) > 0.03 || (kirli && bekle > 30))) { is = diz(kx, ky, kz); kirli = ilk = false; bekle = 0; } // 3,5 m ya da 9° değişince yeniden dizilir
+    if (is) { const sinir = yol > 14 || don < 0.93 ? 1.5 : 0.22; do { if (is.next().done) { is = null; break; } } while (performance.now() - t0 < sinir); } // karelere bölünür; çok geride kaldıysa (ışınlanma, sert dönüş) dilim uzar
+    if (performance.now() - t0 < 0.25) kuyrukla(kx, kz); if (kBas < kuyruk.length) doldur2(t0, kuyruk[kBas][0] < 40 ? 1 : 0.3, 1); // yakında eksik varsa acele
     enUzun = Math.max(enUzun, performance.now() - t0);
   }
   return { grup, guncelle, engelMi, it, kur: { H, AG, URET, uygun, olc, bicim: G }, get enUzunKare() { return enUzun; },

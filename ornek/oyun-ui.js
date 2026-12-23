@@ -16,6 +16,8 @@ export const DAMGA_YERLERI = [
   { id: 'n1502162942',  ad: 'Doğubayazıt Kalesi', x: 323.8,  z: -103.5, r: 48 },
   { id: 'n12862758801', ad: 'Urartu Kaya Mezarı', x: 313.7,  z: -126.1, r: 28 },
   { id: 'w95822701',    ad: 'Eski Doğubayazıt',   x: -287.9, z: 77.8,   r: 65 },
+  { id: 'kucukAgri',    ad: 'Küçük Ağrı Zirvesi', x: 24501,  z: -14195, r: 45 }, // agridagi
+  { id: 'ahura',        ad: 'Ahura Vadisi',       x: 17420,  z: -23188, r: 60 }, // agridagi: seyir yeri (agridagi-gorev.js)
   { id: 'meteor',       ad: 'Meteor Çukuru',      x: 23473,  z: 11066,  r: 55 },
   { id: 'nuh',          ad: 'Durupınar (Nuh)',    x: 9057,   z: 8858,   r: 120 },
   { id: 'tendurek',     ad: 'Tendürek Zirvesi',   x: -21960, z: 18280,  r: 45 },
@@ -29,6 +31,9 @@ export const BASARIMLAR = [
   { id: 'balon',        ad: 'Gökyüzü Yolcusu',    aciklama: 'Sıcak hava balonuyla havalan.' },
   { id: 'kayak',        ad: 'Ağrı Kayakçısı',     aciklama: '3.900 m üstünde kayak yap.' },
   { id: 'zirve',        ad: '5.137 m Zirve',      aciklama: 'Büyük Ağrı zirvesine ulaş.' },
+  { id: 'agridagi-defter', ad: 'Zirve Defteri',   aciklama: 'Büyük Ağrı zirvesinde (5.137 m) zirve defterini imzala.' },
+  { id: 'agridagi-kucuk', ad: 'Küçük Ağrı Tırmanışı', aciklama: 'Küçük Ağrı\'nın (3.896 m) eteğinden zirvesine çık ve geri dön.' },
+  { id: 'agridagi-seyir', ad: 'Vadinin Kenarında', aciklama: 'Büyük Ağrı\'da Ahura Vadisi\'ne yukarıdan bak.' },
   { id: 'meteor-nuh',   ad: 'Meteor & Durupınar', aciklama: 'Meteor Çukuru veya Durupınar\'ı ziyaret et.' },
   { id: 'taksi-soforu', ad: 'Taksi Şoförü',       aciklama: 'Doğubayazıt\'ta ilk yolcunu güvenle bırak.' },
   { id: 'cay-ustasi',   ad: 'Çay Ustası',         aciklama: 'Tepsiyi dökmeden çarşıda çay servisi yap.' },
