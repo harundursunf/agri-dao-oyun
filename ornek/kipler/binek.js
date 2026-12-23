@@ -314,7 +314,7 @@ export function binekKipiKur(ctx) {
     new T.MeshBasicMaterial({ color: '#4cd964', side: T.DoubleSide, transparent: true, opacity: 0.78 }),
   );
   ikmalHalka.position.set(DAG_NOKTALAR.kamp2.x, zemin.y(DAG_NOKTALAR.kamp2.x, DAG_NOKTALAR.kamp2.z) + 0.45, DAG_NOKTALAR.kamp2.z);
-  ikmalHalka.visible = false;
+  ikmalHalka.visible = false; ikmalHalka.frustumCulled = false; // ornek.js uzakGizleGuncelle kökteki ağların görünürlüğünü yazar: görev yokken halka açılmasın
   sahne.add(ikmalHalka);
 
   const eliKatir = binekler.find((b) => b.id === 'eli-katir');
