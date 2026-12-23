@@ -6,6 +6,7 @@ import * as THREE from './lib/three.module.js';
 import { normalHesap, kureHesap, kaydirHesap } from './hizli-geo.js';
 import { CEPHE, TIP, kodUV, cepheKayit, BRIKET_RENK } from './bina-cephe.js';
 import { kalipVar, kalipYap } from './bina-kalip.js';
+import { DOGU, ILCE_MERKEZ } from './ilce.js';
 
 // ---------- şema ----------
 const kosulDukkan = (t) => !!t.dukkan, kosulBalkon = (t) => !!t.balkon, kosulCami = (t) => t.tur === 'cami';
@@ -191,8 +192,9 @@ export function varsayilanTanim(b, { PALET } = {}) {
   for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; }
   cx /= p.length / 2; cz /= p.length / 2;
   const r = karistir(cx, cz, 1), r2 = karistir(cz, cx, 2);
-  const kat = b.kat || (A < 60 ? 1 : A < 140 ? (r < 0.6 ? 1 : 2) : A < 350 ? 2 + Math.floor(r * 3) : 3 + Math.floor(r * 3));
-  const tur = b.tarihi ? 'tarihi' : A < 45 && kat === 1 ? 'depo' : kat <= 2 && A < 170 ? 'mustakil' : 'apartman';
+  const genis = !DOGU && !b.ek && !b.kat && !b.tarihi && A > 4000; // ne olduğu bilinmeyen dev taban: beş katlı apartman değil, alçak düz damlı yapı
+  const kat = b.kat || (genis ? 1 : A < 60 ? 1 : A < 140 ? (r < 0.6 ? 1 : 2) : A < 350 ? 2 + Math.floor(r * 3) : 3 + Math.floor(r * 3));
+  const tur = b.tarihi ? 'tarihi' : genis || (A < 45 && kat === 1) ? 'depo' : kat <= 2 && A < 170 ? 'mustakil' : 'apartman';
   const cephe = PALET ? (b.tarihi ? PALET.tas : PALET.cephe[Math.floor(r * PALET.cephe.length)]) : new THREE.Color('#ddd2bd');
   const cati = PALET ? (b.tarihi ? PALET.tasCati : PALET.cati[Math.floor(r2 * PALET.cati.length)]) : new THREE.Color('#8f8a84');
   const t = {
@@ -202,7 +204,8 @@ export function varsayilanTanim(b, { PALET } = {}) {
     dukkan: false, vitrin: '#3a4a55', kepenk: '#9aa3a8', tabela: '', tabelaRenk: '#9b2d20', yaziRenk: '#ffffff', tente: false, tenteRenk: '#c0503d',
     catiRenk: hex(cati), kubbeRenk: '#8e99a2',
   };
-  const merkezUzak = Math.hypot(cx + 3950, cz + 2860);
+  if (genis) Object.assign(t, { katYuk: 7, cati: 'duz', pencere: true, pAralik: 6, pEn: 2.4, pBoy: 1.1, pAlt: 4.7 }); // yüksek bant pencere
+  const merkezUzak = Math.hypot(cx - ILCE_MERKEZ[0], cz - ILCE_MERKEZ[1]);
   if ((tur === 'mustakil' || tur === 'depo' || (tur === 'apartman' && kat <= 3)) && merkezUzak > 700 && karistir(cx, cz, 26) < 0.45) {
     const BRIKET = ['#9b968e', '#a8a39a', '#8f8a83', '#b0a898'];
     t.cephe = BRIKET[Math.floor(karistir(cz, cx, 27) * BRIKET.length)]; t.zemin = t.cephe; t.silme = false;
