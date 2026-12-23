@@ -6,6 +6,8 @@
 import * as THREE from './lib/three.module.js';
 import { AGRIDAGI, AGRIDAGI_KUTU, gurultu, korunan, rastgele, smo } from './agridagi-yer.js';
 import { HARITA_UFUK, HAVA_U } from './stiller/ortak.js';
+// köşe gölgesi geçişi (GTAO) saydam gök katmanını katı cisim sanıp gökte dikey kenar bırakıyordu: o geçişte çizilmez (agridagi-buzul.js ile aynı)
+const aoAtla = (ag) => { ag.onBeforeRender = (r, s, k, g, mal) => { if (mal?.isMeshNormalMaterial) { ag.userData.say = g.drawRange.count; g.setDrawRange(0, 0); } }; ag.onAfterRender = (r, s, k, g) => { if (ag.userData.say !== undefined) { g.setDrawRange(0, ag.userData.say); delete ag.userData.say; } }; };
 
 const M = { x: AGRIDAGI.x, z: AGRIDAGI.z }; // yerel koordinatın kökü (büyük sayıda hassasiyet kaybolmasın); y mutlak metre
 const RUZ = new THREE.Vector2(0.94, 0.34).normalize(); // rüzgâr batıdan doğuya (tendurek-buhar.js ile aynı yön)
@@ -126,7 +128,7 @@ void main() {
   #include <colorspace_fragment>
 }` });
   const g = new THREE.CylinderGeometry(YARI * 1.03, YARI * 1.03, UST - ALT, 28, 1); g.translate(ORTA.x, (ALT + UST) / 2, ORTA.z); g.computeBoundingSphere();
-  const ag = new THREE.Mesh(g, m), grup = new THREE.Group(); ag.name = 'agridagi_bulut'; ag.renderOrder = -5; ag.raycast = () => {}; grup.name = 'agridagi_bulut_grup'; grup.position.set(M.x, 0, M.z); grup.add(ag); await derle(ctx, sahne, grup); sahne.add(grup);
+  const ag = new THREE.Mesh(g, m), grup = new THREE.Group(); ag.name = 'agridagi_bulut'; aoAtla(ag); ag.renderOrder = -5; ag.raycast = () => {}; grup.name = 'agridagi_bulut_grup'; grup.position.set(M.x, 0, M.z); grup.add(ag); await derle(ctx, sahne, grup); sahne.add(grup);
   const s = { t: 0, bekle: 0, hv: havaOku(ctx), ortu: null, kapali: 0 }, SOL = mobil ? [4600, 7200] : [3400, 6200]; // zirveye bu uzaklıkta bulut açılır (m): tepede bulut denizi ve savrulan kar başlar
   return { grup, U, get ortu() { return s.ortu; },
     guncelle(dt, kamera, gece = 0, saat = 12) {
@@ -213,7 +215,7 @@ void main() {
   gl_FragColor = vec4(c, min(a, 0.9) * exp(-k * k * 0.7));
   #include <colorspace_fragment>
 }` });
-  const ag = new THREE.Mesh(g, m); ag.name = 'agridagi_savrulan_kar'; ag.frustumCulled = false; ag.renderOrder = 2; ag.raycast = () => {};
+  const ag = new THREE.Mesh(g, m); ag.name = 'agridagi_savrulan_kar'; aoAtla(ag); ag.frustumCulled = false; ag.renderOrder = 2; ag.raycast = () => {};
   return { ag, U, sirt: SIRT.length, birak() { g.dispose(); m.dispose(); tIri.dispose(); } };
 }
 
@@ -248,7 +250,7 @@ void main() {
   const P = [0, DZ.ust, 0], I = [], S = 40, H = [900, 2600, 7000, 16000, 34000]; H.forEach((r) => { for (let i = 0; i < S; i++) { const a = i / S * Math.PI * 2; P.push(Math.cos(a) * r, DZ.ust, Math.sin(a) * r); } });
   for (let i = 0; i < S; i++) { const j = (i + 1) % S; I.push(0, 1 + j, 1 + i); for (let k = 0; k < H.length - 1; k++) { const a = 1 + k * S + i, b = 1 + k * S + j; I.push(a, b, a + S, b, b + S, a + S); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
-  const ag = new THREE.Mesh(g, m); ag.name = 'agridagi_bulut_denizi'; ag.frustumCulled = false; ag.renderOrder = -6; ag.raycast = () => {}; ag.visible = false;
+  const ag = new THREE.Mesh(g, m); ag.name = 'agridagi_bulut_denizi'; aoAtla(ag); ag.frustumCulled = false; ag.renderOrder = -6; ag.raycast = () => {}; ag.visible = false;
   return { ag, U, birak() { g.dispose(); m.dispose(); } };
 }
 

@@ -27,7 +27,7 @@ try {
   await ac();
   await s.click('#menuBasla'); await bekle(400);
   const ilce = await s.evaluate(() => ({ n: document.querySelectorAll('#ilceHarita .ilce').length, acik: document.querySelectorAll('#ilceHarita .ilce.acik').length, secili: document.querySelector('#ilceHarita .ilce.secili')?.dataset.ilce, devam: !document.querySelector('#ilceDevam')?.disabled }));
-  kontrol('ilçe haritası: 8 ilçe, 1 açık, Doğubayazıt seçili', ilce.n === 8 && ilce.acik === 1 && ilce.secili === 'dogubayazit' && ilce.devam, JSON.stringify(ilce));
+  kontrol('ilçe haritası: 8 ilçe, 3 açık, Doğubayazıt seçili', ilce.n === 8 && ilce.acik === 3 && ilce.secili === 'dogubayazit' && ilce.devam, JSON.stringify(ilce));
   await s.screenshot({ path: dosya('ilce') });
   await s.click('#ilceHarita .ilce[data-ilce="patnos"]', { force: true }); await bekle(200);
   const kilit = await s.evaluate(() => ({ devam: document.querySelector('#ilceDevam')?.disabled, yazi: document.querySelector('.ilceKart i')?.textContent }));
