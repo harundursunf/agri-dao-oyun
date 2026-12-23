@@ -168,7 +168,7 @@ function kiyiMalzemesi(U, karFoto, mobil) {
       ${KIYI_COZ}
       { float dd = -sK, nA = gN(vYer / 9.0 + 4.0), nC = gN(vYer / 3.3 + 7.0), px = length(fwidth(vYer));
         vec3 c1 = texture2D(tCakil, vYer / 2.3).rgb, c2 = texture2D(tCakil, vec2(vYer.y, -vYer.x) / 7.1 + 0.37).rgb; float cl = mix(0.62, dot(c1 * 0.6 + c2 * 0.4, vec3(0.3, 0.59, 0.11)), uFoto);
-        vec3 cak = mix(vec3(0.108, 0.098, 0.074), vec3(0.198, 0.182, 0.136), clamp(nA * 0.7 + nC * 0.5 - 0.1, 0.0, 1.0)) * mix(0.95, 0.30 + 1.12 * cl, 0.9) * mix(vec3(1.0), c1 / max(dot(c1, vec3(0.333)), 0.05), 0.35 * uFoto);
+        vec3 cak = mix(vec3(0.138, 0.127, 0.094), vec3(0.232, 0.214, 0.160), clamp(nA * 0.7 + nC * 0.5 - 0.1, 0.0, 1.0)) * mix(0.95, 0.30 + 1.12 * cl, 0.9) * mix(vec3(1.0), c1 / max(dot(c1, vec3(0.333)), 0.05), 0.35 * uFoto);
         float yk = 1.0 - smoothstep(0.012, 0.05, px); if (yk > 0.01) { // tek tek iri taşlar (yalnız yakında), açık ve koyu
           vec2 tp = vYer / 0.155 + (vec2(nC, nA) - 0.5) * 3.0, ti = floor(tp), tk = vec2(gH(ti), gH(ti + 7.3)); vec2 tf = fract(tp) - 0.5 - (tk - 0.5) * 0.5; float th = gH(ti + 3.1), tr = 0.10 + 0.20 * tk.x * th, ta = tk.y * 3.1, td = length(vec2(tf.x * cos(ta) + tf.y * sin(ta), (tf.y * cos(ta) - tf.x * sin(ta)) * (1.1 + 0.8 * tk.x)));
           float tv = step(0.52, gH(ti + 1.7)) * yk; cak *= mix(1.0, (th < 0.45 ? 0.55 + 0.3 * th : 1.05 + 0.75 * th) * (1.10 - 0.30 * td / tr), tv * smoothstep(tr, tr - 0.06, td)); }
@@ -183,7 +183,7 @@ function kiyiMalzemesi(U, karFoto, mobil) {
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.70, kIslak);')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       ${mobil ? '' : `if (uFoto > 0.5) { vec3 cn = texture2D(tCakilN, vYer / 2.3).xyz * 2.0 - 1.0; cn.xy *= 0.48 * kCakil * kKaba * (1.0 - dkKarM); vec3 kT = normalize((viewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz); kT = normalize(kT - normal * dot(normal, kT)); vec3 kB = -cross(normal, kT); normal = normalize(kT * cn.x + kB * cn.y + normal * max(0.3, cn.z)); }`}`); };
-  m.customProgramCacheKey = () => anahtar + 'tendurekKiyi4' + (mobil ? 'm' : ''); return m;
+  m.customProgramCacheKey = () => anahtar + 'tendurekKiyi5' + (mobil ? 'm' : ''); return m;
 }
 
 function esyaMalzemesi(U, karFoto) {
