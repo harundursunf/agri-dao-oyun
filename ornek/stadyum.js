@@ -64,7 +64,7 @@ export function stadyumVeriHazirla(sehir) {
 
 // ---- ağ kurucu: köşe renkli, UV'li dörtgenler; yön (normal) verilen dışarı noktasından kendiliğinden bulunur ----
 const _c = new THREE.Color();
-class Ag {
+export class Ag {
   constructor(olcek) { this.p = []; this.n = []; this.c = []; this.u = []; this.i = []; this.k = 0; this.o = olcek; }
   // dört köşe (çevre sırasıyla), renk, dışarı yönü (yaklaşık), uv (isteğe bağlı); iki: iki yüzlü
   dort(q, renk, dis, { uv = null, iki = false, ton = 1 } = {}) {
@@ -86,9 +86,9 @@ class Ag {
   }
 }
 const rasgele = (t) => () => { t = (Math.imul(t, 1664525) + 1013904223) >>> 0; return t / 4294967296; };
-const tuval = (W, H = W) => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
-const dokuYap = (c, tekrar = true) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (tekrar) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
-function puruzDoku() { // çim, tartan ve beton için ortak ince pürüz (köşe rengiyle çarpılır)
+export const tuval = (W, H = W) => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
+export const dokuYap = (c, tekrar = true) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (tekrar) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+export function puruzDoku() { // çim, tartan ve beton için ortak ince pürüz (köşe rengiyle çarpılır)
   const [c, g] = tuval(256), r = rasgele(5), im = g.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = 214 + Math.floor((r() * 0.6 + r() * 0.4) * 41); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; } g.putImageData(im, 0, 0);
   for (let i = 0; i < 26; i++) { const x = r() * 256, y = r() * 256, s = 20 + r() * 44, q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, `rgba(${r() < 0.5 ? '255,255,255' : '150,150,150'},0.10)`); q.addColorStop(1, 'rgba(200,200,200,0)'); g.fillStyle = q; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { g.setTransform(1, 0, 0, 1, ox, oy); g.fillRect(x - s, y - s, 2 * s, 2 * s); } } g.setTransform(1, 0, 0, 1, 0, 0);
   return dokuYap(c);
@@ -96,10 +96,14 @@ function puruzDoku() { // çim, tartan ve beton için ortak ince pürüz (köşe
 function telDoku() { // baklava gözlü tel örgü
   const [c, g] = tuval(128); g.clearRect(0, 0, 128, 128); g.strokeStyle = '#ffffff'; g.lineWidth = 2.6; g.beginPath(); for (let i = -4; i <= 8; i++) { g.moveTo(i * 32 - 32, -32); g.lineTo(i * 32 + 160, 160); g.moveTo(i * 32 + 32, -32); g.lineTo(i * 32 - 160, 160); } g.stroke(); return dokuYap(c);
 }
+// Türk bayrağı, (x0, y0) köşesinden, yüksekliği G piksel (ölçüleri Bayrak Kanunu oranlarında)
+export function bayrakCiz(g, x0, y0, G) {
+  const y = y0 + G / 2; g.fillStyle = '#e30a17'; g.fillRect(x0, y0, 1.5 * G + 4, G); const daire = (x, r, renk) => { g.fillStyle = renk; g.beginPath(); g.arc(x0 + x * G, y, r * G, 0, 2 * Math.PI); g.fill(); }; daire(0.5, 0.25, '#ffffff'); daire(0.5625, 0.2, '#e30a17');
+  g.fillStyle = '#ffffff'; g.beginPath(); for (let i = 0; i < 5; i++) { const t = Math.PI + (i * 4 * Math.PI) / 5; g[i ? 'lineTo' : 'moveTo'](x0 + 0.8208 * G + Math.cos(t) * 0.125 * G, y + Math.sin(t) * 0.125 * G); } g.closePath(); g.fill();
+}
 function yaziDoku() { // atlas: üst yarı tribünün arkasındaki yazı, alt yarı solda Türk bayrağı (ölçüleri Bayrak Kanunu oranlarında)
   const [c, g] = tuval(1024, 256); g.fillStyle = '#1f5fa8'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#ffffff'; g.font = '700 98px "Barlow SC", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '26px'; g.fillText('DOĞUBAYAZIT', 525, 69, 980);
-  const G = 128, y = 192; g.fillStyle = '#e30a17'; g.fillRect(0, 128, 1.5 * G + 4, G); const daire = (x, r, renk) => { g.fillStyle = renk; g.beginPath(); g.arc(x * G, y, r * G, 0, 2 * Math.PI); g.fill(); }; daire(0.5, 0.25, '#ffffff'); daire(0.5625, 0.2, '#e30a17');
-  g.fillStyle = '#ffffff'; g.beginPath(); for (let i = 0; i < 5; i++) { const t = Math.PI + (i * 4 * Math.PI) / 5; g[i ? 'lineTo' : 'moveTo'](0.8208 * G + Math.cos(t) * 0.125 * G, y + Math.sin(t) * 0.125 * G); } g.closePath(); g.fill(); return dokuYap(c, false);
+  bayrakCiz(g, 0, 128, 128); return dokuYap(c, false);
 }
 
 export function stadyumKur(zemin, { mobil = false } = {}) {

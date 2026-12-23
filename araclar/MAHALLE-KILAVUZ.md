@@ -16,6 +16,7 @@ Doğubayazıt'ın mahalleleri oyunda gerçeğin aynısı olacak: yolun yeri, gen
 | Hürriyet | bitti: `hurriyet`, `hurriyet-orta`, `hurriyet-kuzey` (güneyden kuzeye) |
 | Yeni Mahalle | bitti: `yeni-mahalle`, `-orta`, `-kuzey`, `-kk` (güneyden kuzeye) |
 | Hasankeyf | bitti: `hasankeyf`, `-kuzey`, `-dogu`, `-kd` (kuzeydoğudaki toplu evler), `-ky` (en kuzeydeki küme) |
+| Batı girişi (Devlet Hastanesi, TOKİ evleri, Ağrı yolunun karşı yakası) | `toki`; mahalle sınırlarının dışında, x −10334 ile −8900 arası. Harita bunun için batıya uzatıldı (`harita-uzat.mjs`, ADIM=1 sonra ADIM=2). Hastanenin çevresi (çit, giriş takı, göbek, akaryakıt, pist, oyun parkı) kodla: `ornek/hastane-cevre.js` |
 
 Mahalleler **sırayla** yapılır. `mahalle-kur.mjs` önceki mahallelerin sonucuna dayanır; iki oturum aynı anda komşu mahalle yaparsa sınır yolları ve `ornek/mahalle.js` çakışır.
 
@@ -108,3 +109,10 @@ Ortak köşe iki yolda **kuruşu kuruşuna aynı** yazılır; 0,04 m fark yol a�
 - `EK` bütün köşeleri silerse yolun tamamının genişliği değişir ve öbür mahalledeki evler kaldırıma girer; yalnız bu yandaki köşeleri sil (`uc`, `sil`), kalan parça eski genişliğinde kalır.
 - Kuzeydeki mahallelerde sarımsı toprak sararmış ağaç sanılır (oyunda çıplak arazide ağaç görünür): `mahalle-duzelt.py` komutu `sari 0`.
 - Yapay çim uyduda ağaç sanılır, avludaki araç ve gölge duvar sanılır: böyle alan için `stadyum.js`teki `stadyumBos` gibi bir boş alan ver.
+
+## Hastane ve TOKİ'den öğrenilenler
+
+- Biçimi kutuya uymayan yapı (hastane, TOKİ bloğu, lojman, okul, belediye) `ornek/bina-kalip.js`'te bir **kalıptır**; mahalle verisinde binaya `"kalip":"ad"` yazılır. `yon:[x,z]` ön yüzün baktığı taraf, `zeminde:1` uydu eğikliği payını kapatır, `levhali:1` tabelayı açılışta toplatır, `kRenk`/`kDam`/`kBant` duvar, çatı ve tabela bandı rengi.
+- Kalıba oyunu açmadan bak: `node araclar/kalip-studyo.mjs [ad ...] [--mobil] [--sade]` (10–15 sn, `ciktilar/kalip/`). Üçgen sayısını da yazar. Stüdyonun ışığı oyununkinden sıcaktır; açık renk duvar oyunda yeşile çalar, son bakış oyunda.
+- Tek boy toplu konutta otomatik ağaç ve duvar ölçümü gölgeyi, kaldırımı ağaç sanar: `oto : halka` ölçümü yalnız o halkalarda kullanır, `duvarsiz 1` ölçülen duvarları atar, `duvar : u,v …` elle duvar koyar.
+- Cam cephede camla çerçevenin rengi çok ayrıysa uzaktan dama tahtası gibi görünür; ikisini yakın tut.

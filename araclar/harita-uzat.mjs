@@ -1,4 +1,6 @@
-// Kasaba haritasını batıya ve kuzeye uzatır (2026-12-23; bir kez çalıştı, sonucu ornek/veri'de). node araclar/harita-uzat.mjs [--yaz]
+// Kasaba haritasını uzatır (iki kez çalıştı, sonucu ornek/veri'de). ADIM=1|2 node araclar/harita-uzat.mjs [--yaz]
+// ADIM 2 (2026-12-23): 96 sütun batıya, x −10334: Devlet Hastanesi, TOKİ ve Ağrı yolunun karşısı. Kuzeydeki köyler (z < −3850) köy olarak kalır.
+// ADIM 1 (2026-12-23), aşağıdaki açıklama onun:
 // Eski kutu x −6300 … 2600, z −3900 … 2200. Yeni kutu 156 sütun batıya, 200 satır kuzeye: x −8797, z −7102. Eski düğümlerin yeri aynı kalır;
 // eski yollar ve binalar sehir.json'da sırasıyla durur, yeniler SONA eklenir (mahalle düzeltmeleri eski kayıtlara uçlarından bağlı).
 // Girdi (hepsi bu bilgisayarda): Copernicus GLO-30 (C:/agrioyun önbelleği), ESA WorldCover, Microsoft bina tabanları, güncel OSM yolları
@@ -13,13 +15,14 @@ import { pathToFileURL } from 'node:url';
 
 const KOK = path.join(import.meta.dirname, '..'), VERI = path.join(KOK, 'ornek/veri'), ARA = path.join(KOK, 'ciktilar/harita'), ESKI = process.env.AGRI_ESKI ?? 'C:/agrioyun', ONB = path.join(ESKI, 'araclar/onbellek');
 const GT = await import(pathToFileURL(path.join(ESKI, 'node_modules/geotiff/dist-module/geotiff.js')).href);
-const TEMEL = '818ffd8', gitten = (f) => execFileSync('git', ['show', `${TEMEL}:ornek/veri/${f}`], { cwd: KOK, maxBuffer: 1 << 28 }); // hep uzatmadan önceki veriden: kaç kez çalışırsa çalışsın sonuç aynı
-const meta = JSON.parse(gitten('meta.json')), E = meta.yakin, SOL = 156, UST = 200, r1 = (v) => Math.round(v * 10) / 10;
+const ADIM = { 1: { temel: '818ffd8', sol: 156, ust: 200 }, 2: { temel: '9c600a3', sol: 96, ust: 0 } }[process.env.ADIM ?? 2];
+const TEMEL = ADIM.temel, gitten = (f) => execFileSync('git', ['show', `${TEMEL}:ornek/veri/${f}`], { cwd: KOK, maxBuffer: 1 << 28 }); // hep uzatmadan önceki veriden: kaç kez çalışırsa çalışsın sonuç aynı
+const meta = JSON.parse(gitten('meta.json')), E = meta.yakin, SOL = ADIM.sol, UST = ADIM.ust, r1 = (v) => Math.round(v * 10) / 10;
 const Y = { x0: E.x0 - SOL * E.dx, z0: E.z0 - UST * E.dz, dx: E.dx, dz: E.dz, nx: E.nx + SOL, nz: E.nz + UST };
 const kutu = (b) => ({ x0: b.x0, z0: b.z0, x1: b.x0 + (b.nx - 1) * b.dx, z1: b.z0 + (b.nz - 1) * b.dz }), KE = kutu(E), KY = kutu(Y), ic = (k, x, z, pay = 0) => x > k.x0 + pay && x < k.x1 - pay && z > k.z0 + pay && z < k.z1 - pay;
 const xz = (lat, lon) => [(lon - meta.lon0) * meta.mlon, -(lat - meta.lat0) * meta.mlat], latlon = (x, z) => [meta.lat0 - z / meta.mlat, meta.lon0 + x / meta.mlon];
 const YENI_MAHALLE = new Set(process.env.YENI_MAHALLE?.split(',') ?? []); // uzatmadan sonra yapılan mahalleler dikişte sayılmaz
-const KOY_KAL = (x, z) => (x < -8120 && z < -4110) || (x < -7150 && z < -6750); // Yanoba; adsız mezra
+const KOY_KAL = (x, z) => (x < -8120 && z < -4110) || (x < -7150 && z < -6750) || (x < -8797 && z < -3850); // Yanoba; adsız mezra; ADIM 2'de Yanoba'nın batısı, Akçukur, Kazan
 console.log('yeni kutu', JSON.stringify(Y), KY);
 
 // ---- yükselti (hazirla.mjs ile aynı örnekleme) ----
@@ -33,7 +36,7 @@ const dem = []; for (const [f, k] of [['dem/glo30-opentopo/Copernicus_DSM_10_N39
 const ornekle = (p, lat, lon) => { const fx = (lon - p.ox) / p.rx - 0.5, fy = (lat - p.oy) / p.ry - 0.5; if (!(fx >= 0 && fy >= 0 && fx <= p.w - 1 && fy <= p.h - 1)) return NaN; const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0, x1 = Math.min(x0 + 1, p.w - 1), y1 = Math.min(y0 + 1, p.h - 1), v = (x, y) => p.veri[y * p.w + x]; return (v(x0, y0) * (1 - tx) + v(x1, y0) * tx) * (1 - ty) + (v(x0, y1) * (1 - tx) + v(x1, y1) * tx) * ty; };
 const ham = new Float32Array(Y.nx * Y.nz); let eksik = 0;
 for (let j = 0; j < Y.nz; j++) for (let i = 0; i < Y.nx; i++) { const [la, lo] = latlon(Y.x0 + i * Y.dx, Y.z0 + j * Y.dz); let v = NaN; for (const p of dem) { v = ornekle(p, la, lo); if (Number.isFinite(v)) break; } if (!Number.isFinite(v)) { eksik++; v = 1600; } ham[j * Y.nx + i] = v; }
-{ const b = execFileSync('git', ['show', 'd657aba:ornek/veri/yakin.bin'], { cwd: KOK, maxBuffer: 1 << 26 }), o = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); let en = 0; for (let j = 0; j < E.nz; j++) for (let i = 0; i < E.nx; i++) { const k = (j + UST) * Y.nx + i + SOL, q = o[j * E.nx + i]; en = Math.max(en, Math.abs(ham[k] - q)); ham[k] = q; } console.log('yükselti: eksik', eksik, '· eski ham veriyle en büyük fark', en.toFixed(4), 'm'); if (en > 0.05) throw new Error('eski yükselti tutmuyor'); }
+{ const b = UST ? execFileSync('git', ['show', 'd657aba:ornek/veri/yakin.bin'], { cwd: KOK, maxBuffer: 1 << 26 }) : fs.readFileSync(path.join(ARA, 'yakin-ham-1.bin')), o = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); let en = 0; for (let j = 0; j < E.nz; j++) for (let i = 0; i < E.nx; i++) { const k = (j + UST) * Y.nx + i + SOL, q = o[j * E.nx + i]; en = Math.max(en, Math.abs(ham[k] - q)); ham[k] = q; } console.log('yükselti: eksik', eksik, '· eski ham veriyle en büyük fark', en.toFixed(4), 'm'); if (en > 0.05) throw new Error('eski yükselti tutmuyor'); }
 
 // ---- arazi örtüsü (WorldCover, hücre içinde en çok görülen sınıf; hazirla.mjs ortuIzgara) ----
 const wt = await GT.fromFile(path.join(ONB, 'worldcover/ESA_WorldCover_10m_2021_v200_N39E042_Map.tif')), wp = await pencere(wt, await wt.getImage(0), 0, { latA, latB, lonA, lonB }), ortu = new Uint8Array(Y.nx * Y.nz);
@@ -88,7 +91,7 @@ const koy = JSON.parse(gitten('koyler.json')), K = koy.karo, NN = K.n * K.n, hb 
 const ub = gitten('uzak.bin'), UH = new Float32Array(ub.buffer.slice(ub.byteOffset, ub.byteOffset + ub.length)), U = meta.uzak, uy = (x, z) => { const fx = (x - U.x0) / U.dx, fz = (z - U.z0) / U.dz, i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j, a = UH[j * U.nx + i], b = UH[j * U.nx + i + 1], c = UH[(j + 1) * U.nx + i], d = UH[(j + 1) * U.nx + i + 1]; return tx + tz <= 1 ? a + (b - a) * tx + (c - a) * tz : d + (c - d) * (1 - tx) + (b - d) * (1 - tz); };
 { const liste = [], hP = [], oP = []; let cik = 0, kes = 0;
   K.liste.forEach(([a, b], n) => { const x0 = K.x0 + a * K.boy, z0 = K.z0 + b * K.boy, x1 = x0 + K.boy, z1 = z0 + K.boy, h = H16.slice(n * NN, (n + 1) * NN); if (x0 >= KY.x0 && x1 <= KY.x1 && z0 >= KY.z0 && z1 <= KY.z1) { cik++; return; }
-    if (x1 > KY.x0 && x0 < KY.x1 && z1 > KY.z0 && z0 < KY.z1) { kes++; for (let j = 0; j < K.n; j++) for (let i = 0; i < K.n; i++) { const x = x0 + i * K.adim, z = z0 + j * K.adim, dis = Math.hypot(Math.max(0, KY.x0 - x, x - KY.x1), Math.max(0, KY.z0 - z, z - KY.z1)), k = j * K.n + i, kaba = uy(x, z) + 0.3; let y = 1000 + h[k] / 10;
+    if (x1 > KY.x0 && x0 < (UST ? KY.x1 : KE.x0) && z1 > KY.z0 && z0 < KY.z1) { kes++; for (let j = 0; j < K.n; j++) for (let i = 0; i < K.n; i++) { const x = x0 + i * K.adim, z = z0 + j * K.adim, dis = Math.hypot(Math.max(0, KY.x0 - x, x - KY.x1), Math.max(0, KY.z0 - z, z - KY.z1)), k = j * K.n + i, kaba = uy(x, z) + 0.3; if (!UST && x >= KE.x0) continue; /* ilk uzatmada kesildi */ let y = 1000 + h[k] / 10;
       if (dis > 0) { const t = Math.min(1, dis / 200), w = t * t * (3 - 2 * t); y = kaba + w * (Math.max(y, kaba) - kaba); } else { const der = Math.min(x - KY.x0, KY.x1 - x, z - KY.z0, KY.z1 - z); y = kaba - 0.3 - Math.min(40, der * 0.8); } h[k] = Math.max(0, Math.round((y - 1000) * 10)); } }
     liste.push([a, b]); hP.push(h); oP.push(O8.subarray(n * NN, (n + 1) * NN)); });
   K.liste = liste; console.log(`köy karosu: ${liste.length} kaldı, ${cik} çıktı, ${kes} kenarda kesildi`);

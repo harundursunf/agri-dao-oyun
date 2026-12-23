@@ -13,11 +13,12 @@
 #   ek no bas|son sil g : u,v …    başka dosyada sabitlenmiş yol (g '-' ise değişmez; 6/sokak: yüzeyi de)
 #   kaldir no …             gerçekte olmayan / iki kez kayıtlı yol
 #   yeni sokak|toprak|servis g : u,v ad …          zemin yamac|bahce|otopark : u,v …       agac u,v …      sinir : u,v …
+#   oto : u,v …             ölçülen ağaç ve bahçe yalnız bu halkalarda geçerli       duvarsiz 1  ölçülen duvar yok      duvar : u,v …  elle duvar
 #   geri tam|yeni|zemin|ek|e …   (tam no / sıra no) kaydı çıkarır            goster: özet
 import sys,json,os,math
 KOK=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));ad=sys.argv[1];U=f'{KOK}/ciktilar/mahalle/{ad}/';D=U+'duzelt.json'
 S=json.load(open(D,encoding='utf8')) if os.path.exists(D) else {}
-for a,v in dict(baslik=ad,mahalle='',sinir=[],sil=[],kat={},ozel={},e=[],dugum={},tam={},gen={},yuzey={},araya={},uc={},ek=[],yeni=[],zemin=[],agac=[],kaldir=[],carsi=0,agac_esik=None,sari=None,mezarlik=None).items(): S.setdefault(a,v)
+for a,v in dict(baslik=ad,mahalle='',sinir=[],sil=[],kat={},ozel={},e=[],dugum={},tam={},gen={},yuzey={},araya={},uc={},ek=[],yeni=[],zemin=[],agac=[],kaldir=[],carsi=0,agac_esik=None,sari=None,mezarlik=None,oto=[],duvar=[],duvarsiz=0).items(): S.setdefault(a,v)
 OL={}
 def ol():
     if not OL and os.path.exists(U+'olculen.json'): OL.update({y['i']:y['p'] for y in json.load(open(U+'olculen.json',encoding='utf8'))})
@@ -47,7 +48,7 @@ for no,satir in enumerate(sys.stdin.read().splitlines(),1):
         k,_,g=satir.partition(' ')
         if k=='kare': KA=[float(q) for q in g.split()]
         elif k in ('baslik','mahalle'): S[k]=g
-        elif k in ('carsi','agac_esik','sari'): S[k]=float(g)
+        elif k in ('carsi','agac_esik','sari','duvarsiz'): S[k]=float(g)
         elif k=='sil': S['sil']=sorted(set(S['sil'])|{int(q) for q in g.split()})
         elif k=='kat': S['kat'].update({q.split(':')[0]:int(q.split(':')[1]) for q in g.split()})
         elif k=='ozel': n,_,j=g.partition(' ');S['ozel'].setdefault(n,{}).update(json.loads(j))
@@ -112,6 +113,7 @@ for no,satir in enumerate(sys.stdin.read().splitlines(),1):
         elif k=='yeni': b,_,r=g.partition(':');s,gn=b.split();S['yeni'].append({'s':s,'g':float(gn),'p':dizi(r.split())})
         elif k=='zemin': t,_,r=g.partition(':');S['zemin'].append([t.strip(),[round(v,1) for v in dizi(r.split())]])
         elif k=='agac': S['agac']+=[nk(q) for q in g.split()]
+        elif k in ('oto','duvar'): S[k].append([round(v,1) for v in dizi(g.replace(':',' ').split())])
         elif k=='kaldir': S['kaldir']=sorted(set(S['kaldir'])|{int(q) for q in g.split()})
         elif k=='sinir': S['sinir']=[round(v,1) for v in dizi(g.replace(':',' ').split())]
         elif k=='geri':
@@ -138,6 +140,9 @@ with open(f'{KOK}/araclar/mahalle-el/{ad}.mjs','w',encoding='utf8',newline='\n')
     f.write('export const ZEMIN = [\n'+''.join(f'  {j(q)},\n' for q in S['zemin'])+'];\n')
     if S['sari'] is not None: f.write(f"export const SARI = {S['sari']:g}; // 0: sarımsı toprak ağaç sayılmaz\n")
     if S['agac_esik'] is not None: f.write(f"export const AGAC_ESIK = {S['agac_esik']};\n")
+    if S['oto']: f.write(f"export const OTO = {j(S['oto'])}; // ölçülen ağaç ve bahçe yalnız bu halkalarda geçerli\n")
+    if S['duvarsiz']: f.write('export const DUVARSIZ = true; // ölçülen duvar kullanılmaz (kaldırım kenarı duvar sanılıyor)\n')
+    if S['duvar']: f.write(f"export const DUVAR = {j(S['duvar'])};\n")
     if S['mezarlik']: f.write(f"export const MEZARLIK = {j(S['mezarlik'])};\n")
     if S['agac']: f.write('export const AGAC = '+j([[*q,1,round(4+(abs(q[0]*7+q[1]*3)%30)/10,1)] for q in S['agac']])+';\n')
 with open(f'{KOK}/araclar/mahalle-el/{ad}.py','w',encoding='utf8',newline='\n') as f:

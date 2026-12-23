@@ -773,7 +773,7 @@ export function binalarOlustur(tanimlar, zemin, malzeme, baglam, ayri = null, er
     const kx = Math.floor(cx / (p.length / 2) / PARCA), kz = Math.floor(cz / (p.length / 2) / PARCA), k = kx + ',' + kz;
     if (ertele && Math.hypot((kx + 0.5) * PARCA - ertele.x, (kz + 0.5) * PARCA - ertele.z) > ertele.r) {
       let b = bekleyen.get(k); if (!b) bekleyen.set(k, (b = { x: (kx + 0.5) * PARCA, z: (kz + 0.5) * PARCA, liste: [] })); b.liste.push(T);
-      if (T.dukkan && T.tabela) for (const x of binaYap(T, zemin, new BinaToplayici(), baglam).tabelalar) tabelalar.push({ ...x, id: T.id });
+      if ((T.dukkan && T.tabela) || T.levhali) for (const x of binaYap(T, zemin, new BinaToplayici(), baglam).tabelalar) tabelalar.push({ ...x, id: T.id });
       continue;
     }
     let t = par.get(k);
@@ -781,7 +781,7 @@ export function binalarOlustur(tanimlar, zemin, malzeme, baglam, ayri = null, er
     t.liste.push(T);
     binaYap(T, zemin, t.s, baglam, { sade: true });
     // tabelası yazılı dükkânların tabela bilgisi açılışta gerekir (yalnız onlar için ayrıntılı üretim, atılır)
-    if (T.dukkan && T.tabela) for (const x of binaYap(T, zemin, new BinaToplayici(), baglam).tabelalar) tabelalar.push({ ...x, id: T.id });
+    if ((T.dukkan && T.tabela) || T.levhali) for (const x of binaYap(T, zemin, new BinaToplayici(), baglam).tabelalar) tabelalar.push({ ...x, id: T.id });
   }
   const parcaKur = (t) => {
     const gs = t.s.geometri(), m = gs.boundingSphere.center.clone();
