@@ -18,3 +18,4 @@ export const YENI = [ // haritada olmayan sokaklar
 export const ZEMIN = [
   ["otopark", [-5777.0, -3815.0, -5735.3, -3824.3, -5733.3, -3808.3, -5750.3, -3805.0, -5752.0, -3755.0, -5736.0, -3741.7, -5718.7, -3718.3, -5748.7, -3725.0, -5763.7, -3755.0]],
 ];
+export const SARI = 0; // 0: sarımsı toprak ağaç sayılmaz

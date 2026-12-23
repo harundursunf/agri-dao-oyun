@@ -21,3 +21,4 @@ export const YENI = [ // haritada olmayan sokaklar
 ];
 export const ZEMIN = [
 ];
+export const SARI = 0; // 0: sarımsı toprak ağaç sayılmaz

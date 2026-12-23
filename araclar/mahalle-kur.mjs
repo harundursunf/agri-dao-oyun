@@ -102,10 +102,10 @@ for (let i = 0; i < P.binalar.length; i++) for (let j = 0; j < i; j++) { if (at.
 fs.writeFileSync(new URL('taban.json', K), JSON.stringify([...P.binalar.filter((_, i) => !at.has(i)).map((b) => ({ no: b.no, kat: b.kat, dam: b.p, p: zem(b) })), ...sabit.map((q) => ({ no: q.ad, kat: 0, p: q.z }))])); // mahalle-yol-bak.py gösterir
 P.binalar = P.binalar.filter((_, i) => !at.has(i)).map(({ no, p, ...b }) => ({ p, ...b }));
 // ---------------- zemin, ağaç, duvar ----------------
-// CIPLAK: yamaç ve mezarlık içinde koyu gölge ağaç sayılmasın (KORU halkaları dışında); AGAC: elle konan ağaçlar
+// SARI = 0: sarımsı toprak, sararmış ağaç sanılmasın (çıplak arazili mahalleler). CIPLAK: yamaç ve mezarlık içinde koyu gölge ağaç sayılmasın (KORU halkaları dışında); AGAC: elle konan ağaçlar
 const ciplak = EL.CIPLAK ? EL.ZEMIN.filter(([t]) => t === 'yamac').map(([, p]) => p) : [], ciplakta = (x, z) => ciplak.some((p) => M.icindeMi(x, z, p)) && !(EL.KORU ?? []).some((p) => M.icindeMi(x, z, p));
 const Y = ara('yesil.json'); if (ciplak.length) { Y.agac = Y.agac.filter((a) => !ciplakta(a[0], a[1])); Y.bahce = Y.bahce.filter((k) => !ciplakta((k[0] + k[2]) / 2, (k[1] + k[3]) / 2)); } P.zeminler = [...Y.bahce.map((k) => ({ t: 'bahce', k })), ...EL.ZEMIN.map(([t, p]) => ({ t, p }))];
-P.agaclar = Y.agac.filter((a) => a[2] >= (EL.AGAC_ESIK ?? 0.78)).map(([x, z, , sari]) => { const h = hash(x, z, 5), kavak = sari < 0.4 && hash(x, z, 6) < 0.22; return [x, z, kavak ? 0 : 1, r1(kavak ? 8 + h * 7 : 3.4 + h * 3.4)]; });
+P.agaclar = Y.agac.filter((a) => a[2] >= (EL.AGAC_ESIK ?? 0.78) && (EL.SARI !== 0 || a[3] <= 0.4)).map(([x, z, , sari]) => { const h = hash(x, z, 5), kavak = sari < 0.4 && hash(x, z, 6) < 0.22; return [x, z, kavak ? 0 : 1, r1(kavak ? 8 + h * 7 : 3.4 + h * 3.4)]; });
 if (EL.MEZARLIK) P.mezarliklar = EL.MEZARLIK;
 const mezarda = (p) => (EL.MEZARLIK ?? []).some((m) => m.duvar.some((d) => { for (let i = 2; i < d.length; i += 2) for (let k = 0; k < p.length; k += 2) { const dx = d[i] - d[i - 2], dz = d[i + 1] - d[i - 1], t = Math.max(0, Math.min(1, ((p[k] - d[i - 2]) * dx + (p[k + 1] - d[i - 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(d[i - 2] + dx * t - p[k], d[i - 1] + dz * t - p[k + 1]) < 4) return true; } return false; })); // mezarlığın kendi duvarı var
 P.duvarlar = ara('duvar.json').filter((p) => !mezarda(p)).flatMap((p) => { // yol ağzında kes: kaplamaya 0,35 m'den yakın duvar parçası çizilmez
