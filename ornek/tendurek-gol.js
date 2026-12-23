@@ -71,12 +71,12 @@ function* esyaAdimlari(G, y, mobil, yolUzak = () => 60) {
     const kul = V.map(([a, b, e]) => { const X = x + a * c - e * s, Z = z + a * s + e * c; return [X, oy + b, Z, y(X, Z)]; }), F = [], N = V.map(() => [0, 0, 0]); for (let i = 0; i < p.count; i += 3) { const f = [kim[i], kim[i + 1], kim[i + 2]], [A, B, E] = f.map((q) => kul[q]); if ([A, B, E].every((q) => q[1] < q[3] - 0.05)) continue; const a = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], b = [E[0] - A[0], E[1] - A[1], E[2] - A[2]], n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; for (const q of f) for (let w = 0; w < 3; w++) N[q][w] += n[w]; F.push(f); }
     for (const f of F) { const [A, B, E] = f.map((q) => kul[q]), a = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], b = [E[0] - A[0], E[1] - A[1], E[2] - A[2]], n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nL = Math.hypot(...n) || 1; // kırık yüzler: köşe normali yüzünkine yakın
       for (const q of f) { const v = kul[q], L = Math.hypot(...N[q]) || 1, m = N[q].map((w, e) => w / L * 0.3 + n[e] / nL * 0.7), mL = Math.hypot(...m) || 1, dip = smo(0.35, 0, v[1] - Math.max(v[3], G.suY(v[0], v[2]))), k = ton * (1 - 0.5 * dip); I.push(P.length / 3); P.push(v[0] - MX, v[1] - GOL_SU, v[2] - MZ); Nr.push(...m.map((w) => w / mL)); C.push(0.098 * k, 0.089 * k, 0.079 * k); } } ic.dispose(); };
-  const say = mobil ? [6, 18, 30] : [13, 66, 120], yigin = Array.from({ length: 8 }, () => yer(-5, 1.5)).filter(Boolean), dagit = (i, c) => { const o = yigin[i % yigin.length]; for (let q = 0; q < 12; q++) { const a = r() * 6.28, u = c * (0.25 + 0.75 * r()), x = o[0] + Math.cos(a) * u, z = o[1] + Math.sin(a) * u, s = G.kiyi(x, z); if (s < 4.5 && s > -11 && yolUzak(x, z) > 3) return [x, z]; } return null; }; // kayalar 8 öbekte, arada tek tük
+  const say = mobil ? [6, 18, 30] : [13, 66, 150], yigin = Array.from({ length: 8 }, () => yer(-5, 1.5)).filter(Boolean), dagit = (i, c) => { const o = yigin[i % yigin.length]; for (let q = 0; q < 12; q++) { const a = r() * 6.28, u = c * (0.25 + 0.75 * r()), x = o[0] + Math.cos(a) * u, z = o[1] + Math.sin(a) * u, s = G.kiyi(x, z); if (s < 4.5 && s > -11 && yolUzak(x, z) > 3) return [x, z]; } return null; }; // kayalar 8 öbekte, arada tek tük
   for (let i = 0; i < say[0]; i++) { const q = i % 3 === 2 ? yer(-8, 4) : dagit(i, 4); if (q) kaya(q[0], q[1], 0.6 + 0.8 * r() ** 2, mobil ? 1 : 2); if (i % 4 === 3) yield; }
   for (let i = 0; i < say[1]; i++) { const q = i % 4 === 3 ? yer(-10, 3) : dagit(i, 6.5); if (q) kaya(q[0], q[1], 0.14 + 0.32 * r() ** 2, mobil ? 0 : 1); if (i % 20 === 19) yield; }
   // otlar: 7 öbekte, su kenarında; her yaprak ortasından kırık iki parça, uca doğru incelir
-  const obek = Array.from({ length: 7 }, () => yer(-3, 0.5)).filter(Boolean); for (let i = 0; i < say[2]; i++) { const o = obek[i % obek.length], a = r() * 6.28, u = 5.5 * Math.sqrt(r()), x = o[0] + Math.cos(a) * u, z = o[1] + Math.sin(a) * u, s = G.kiyi(x, z); if (s > 1.6 || s < -5) continue; const ty = y(x, z), H = (0.32 + 0.34 * r()) * (s < -3 ? 0.65 : 1), kuru = r();
-    for (let e = 0, m = mobil ? 7 : 11; e < m; e++) { const b = (e / m) * 6.28 + r(), yat = 0.12 + 0.4 * r(), h = H * (0.65 + 0.45 * r()), X = x + Math.cos(b) * 0.09 * r() - MX, Z = z + Math.sin(b) * 0.09 * r() - MZ, Y0 = ty - 0.03 - GOL_SU, w = 0.009 + 0.006 * r(), sx = -Math.sin(b) * w, sz = Math.cos(b) * w, n0 = P.length / 3, k = 0.75 + 0.5 * r(), R1 = kuru < 0.35 ? [0.27, 0.215, 0.1] : [0.125, 0.15, 0.052];
+  const obek = Array.from({ length: 7 }, () => yer(-3, 0.5)).filter(Boolean); for (let i = 0; i < say[2]; i++) { const o = obek[i % obek.length], a = r() * 6.28, u = 3.8 * r() ** 0.7, x = o[0] + Math.cos(a) * u, z = o[1] + Math.sin(a) * u, s = G.kiyi(x, z); if (s > 1.6 || s < -5) continue; const ty = y(x, z), H = (0.38 + 0.36 * r()) * (s < -3 ? 0.65 : 1), kuru = r();
+    for (let e = 0, m = mobil ? 7 : 11; e < m; e++) { const b = (e / m) * 6.28 + r(), yat = 0.12 + 0.4 * r(), h = H * (0.65 + 0.45 * r()), X = x + Math.cos(b) * 0.13 * r() - MX, Z = z + Math.sin(b) * 0.13 * r() - MZ, Y0 = ty - 0.03 - GOL_SU, w = 0.011 + 0.008 * r(), sx = -Math.sin(b) * w, sz = Math.cos(b) * w, n0 = P.length / 3, k = 0.75 + 0.5 * r(), R1 = kuru < 0.35 ? [0.27, 0.215, 0.1] : [0.125, 0.15, 0.052];
       const nok = (v, g) => { const yy = h * v * (1 - 0.25 * yat * v), o2 = h * yat * v * v; P.push(X + Math.cos(b) * o2 + sx * g, Y0 + yy, Z + Math.sin(b) * o2 + sz * g); Nr.push(Math.cos(b) * 0.35, 0.93, Math.sin(b) * 0.35); const q = k * (0.45 + 0.75 * v); C.push(R1[0] * q, R1[1] * q, R1[2] * q); }; nok(0, -1); nok(0, 1); nok(0.55, -0.85); nok(0.55, 0.85); nok(1, 0); I.push(n0, n0 + 1, n0 + 2, n0 + 2, n0 + 1, n0 + 3, n0 + 2, n0 + 3, n0 + 4); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nr, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeBoundingSphere(); return g;
 }
@@ -138,7 +138,7 @@ function suMalzemesi(U, karFoto, mobil) {
       eg += kD.xz * (0.012 + 0.038 * esinti) * smoothstep(10.0, 160.0, uz) * (1.0 - gBuz); // yatık bakışta görünen dalga yüzleri bize dönüktür: yansıma ufuktan yukarı kayar
       vec3 nD = normalize(vec3(-eg.x, 1.0, -eg.y)); normal = normalize((viewMatrix * vec4(nD, 0.0)).xyz);`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(0.14, 0.16, 0.19) * gKarM * gBuz * ${karFoto ? '0.3' : '1.0'};`)
-    .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = material.specularColorBlended = vec3(0.021); material.specularF90 = 0.62; // dalgalı suda yatık bakış yansıması aynadaki kadar güçlü değil')
+    .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = material.specularColorBlended = vec3(0.021); material.specularF90 = 0.54; // dalgalı suda yatık bakış yansıması aynadaki kadar güçlü değil')
     .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       { // yansıma: gök (ortam haritası) ve altında krater duvarı
         vec3 yR = reflect(kD, nD); vec2 yY = normalize(yR.xz + 1e-5); float bb = dot(vYer, yY), kk = -bb + sqrt(max(bb * bb - dot(vYer, vYer) + ${(RY * RY).toFixed(1)}, 0.0)); vec2 vz = (vYer + yY * kk) / ${RY.toFixed(1)};
@@ -156,7 +156,7 @@ function suMalzemesi(U, karFoto, mobil) {
     .replace('#include <opaque_fragment>', `float fr = clamp(dot(reflectedLight.indirectSpecular + reflectedLight.directSpecular, vec3(0.333)) * 1.4 + 0.02, 0.0, 1.0), aS = gSu + (1.0 - gSu) * fr;
       outgoingLight = ((totalDiffuse + totalEmissiveRadiance) * gSu + totalSpecular) / max(aS, 0.02); diffuseColor.a = aS * gYuz;
       #include <opaque_fragment>`); };
-  m.customProgramCacheKey = () => 'tendurekSu2' + (karFoto ? 'k' : '') + (mobil ? 'm' : ''); return m;
+  m.customProgramCacheKey = () => 'tendurekSu3' + (karFoto ? 'k' : '') + (mobil ? 'm' : ''); return m;
 }
 
 function kiyiMalzemesi(U, karFoto, mobil) {
@@ -169,8 +169,9 @@ function kiyiMalzemesi(U, karFoto, mobil) {
       { float dd = -sK, nA = gN(vYer / 9.0 + 4.0), nC = gN(vYer / 3.3 + 7.0), px = length(fwidth(vYer));
         vec3 c1 = texture2D(tCakil, vYer / 2.3).rgb, c2 = texture2D(tCakil, vec2(vYer.y, -vYer.x) / 7.1 + 0.37).rgb; float cl = mix(0.62, dot(c1 * 0.6 + c2 * 0.4, vec3(0.3, 0.59, 0.11)), uFoto);
         vec3 cak = mix(vec3(0.125, 0.110, 0.094), vec3(0.235, 0.205, 0.168), clamp(nA * 0.7 + nC * 0.5 - 0.1, 0.0, 1.0)) * (0.30 + 1.12 * cl) * mix(vec3(1.0), c1 / max(dot(c1, vec3(0.333)), 0.05), 0.35 * uFoto);
-        float yk = 1.0 - smoothstep(0.03, 0.14, px); if (yk > 0.01) { vec2 tp = vYer / 0.31, ti = floor(tp); vec2 tf = fract(tp) - 0.5 - (vec2(gH(ti), gH(ti + 7.3)) - 0.5) * 0.5; float th = gH(ti + 3.1), tr = 0.12 + 0.22 * gH(ti + 5.7), td = length(tf * vec2(1.0, 0.8 + 0.5 * th)); // tek tek iri taşlar (yakında): açık yüz, koyu dip gölgesi
-          float var_ = step(0.60, gH(ti + 1.7)); cak = mix(cak, cak * 0.55, var_ * yk * smoothstep(tr + 0.09, tr, td)); cak = mix(cak, mix(vec3(0.085, 0.077, 0.069), vec3(0.24, 0.215, 0.185), th * th) * (0.75 + 0.5 * cl) * (1.15 - 0.5 * td / tr), var_ * yk * smoothstep(tr, tr - 0.05, td)); }
+        float yk = 1.0 - smoothstep(0.012, 0.05, px); if (yk > 0.01) { // tek tek iri taşlar (yalnız yakında): çoğu açık, dibi hafif gölgeli
+          vec2 tp = vYer / 0.155 + (vec2(nC, nA) - 0.5) * 3.0, ti = floor(tp), tk = vec2(gH(ti), gH(ti + 7.3)); vec2 tf = fract(tp) - 0.5 - (tk - 0.5) * 0.5; float th = gH(ti + 3.1), tr = 0.10 + 0.20 * tk.x * th, ta = tk.y * 3.1, td = length(vec2(tf.x * cos(ta) + tf.y * sin(ta), (tf.y * cos(ta) - tf.x * sin(ta)) * (1.1 + 0.8 * tk.x)));
+          float tv = step(0.52, gH(ti + 1.7)) * yk; cak *= 1.0 - 0.28 * tv * smoothstep(tr + 0.12, tr, td); cak = mix(cak, cak * mix(0.72, 1.55, th) * (1.12 - 0.35 * td / tr), tv * smoothstep(tr, tr - 0.06, td)); }
         // otlu toprak: kıyıdan 4–9 m içeride başlar, düzensiz
         float otM = smoothstep(3.2, 8.5, dd + (nA - 0.5) * 8.0 + (nC - 0.5) * 3.0); vec3 ot = mix(vec3(0.128, 0.122, 0.064), vec3(0.205, 0.172, 0.108), clamp(nC * 1.2 - 0.1 + smoothstep(6.0, 16.0, dd) * 0.35, 0.0, 1.0));
         ot *= mix(1.0, dot(texture2D(tOt, vYer / 5.9).rgb, vec3(0.3, 0.59, 0.11)) * 3.9, 0.8 * uFoto); kCakil = 1.0 - otM;
@@ -181,7 +182,7 @@ function kiyiMalzemesi(U, karFoto, mobil) {
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.42, kIslak * step(vS, 0.6));')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       ${mobil ? '' : `if (uFoto > 0.5) { vec3 cn = texture2D(tCakilN, vYer / 2.3).xyz * 2.0 - 1.0; cn.xy *= 0.9 * kCakil * (1.0 - dkKarM); vec3 kT = normalize((viewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz); kT = normalize(kT - normal * dot(normal, kT)); vec3 kB = -cross(normal, kT); normal = normalize(kT * cn.x + kB * cn.y + normal * max(0.3, cn.z)); }`}`); };
-  m.customProgramCacheKey = () => anahtar + 'tendurekKiyi2' + (mobil ? 'm' : ''); return m;
+  m.customProgramCacheKey = () => anahtar + 'tendurekKiyi3' + (mobil ? 'm' : ''); return m;
 }
 
 function esyaMalzemesi(U, karFoto) {
@@ -210,7 +211,7 @@ export async function kur(T) {
     guncelle(dt, D) {
       const uz = Math.hypot(D.kx - MX, D.kz - MZ); esya.visible = uz < 900; kiyi.visible = uz < 4000; if (uz > 6000) return;
       const t = D.t, e = sahne.environmentIntensity ?? 1; kay(U.uK1.value, t, -0.034, -0.021); kay(U.uK2.value, t, 0.052, -0.071); kay(U.uK3.value, t, -0.21, -0.16); kay(U.uK4.value, t, -0.0055, -0.0032);
-      U.uYans.value = Math.min(0.75, Math.max(0.03, e * 5)) / Math.max(e, 0.004) * (1 - 0.45 * (D.gece ?? 0)); // yansıma gök kadar parlak (ortam ışığı kısık tutulur; araçlardaki ×7'nin biraz altı)
+      U.uYans.value = Math.min(0.7, Math.max(0.03, e * 4.6)) / Math.max(e, 0.004) * (1 - 0.45 * (D.gece ?? 0)); // yansıma gök kadar parlak (ortam ışığı kısık tutulur; araçlardaki ×7'nin altı: göl koyu kalsın)
     },
     birak() { silindi = true; for (const g of [gSu, gKiyi, gEsya]) g.dispose(); for (const m of [mSu, mKiyi, mEsya]) m.dispose(); U.tDalga.value.dispose(); U.tUfuk.value.dispose(); bos.dispose(); } }; // fotoğraf dokuları ortak (varlik.js): bırakılmaz
 }
