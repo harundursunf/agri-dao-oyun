@@ -131,3 +131,18 @@ Siz olsanız oyunda ilk ne yapardınız? Ağrı'dan sonra hangi il gelsin? 👇
 #RotaAğrı #Ağrı #Doğubayazıt
 ```
 YouTube Shorts başlığı: `Bu oyunda sadece araba sürmüyorsun 😏 Rota Ağrı #Shorts`
+
+## 4. Reels: "Ağrı'nın kışında köye çıkabilir misin?" (2026-12-21)
+Video: `video/cikti/reels4/rota-agri-reels4.mp4` (~46 sn; müzik yok, Instagram'da %20 civarı ekle) · Kapak: `video/cikti/reels4/kapak.jpg`
+Yeniden üretmek: klipler ana dalda `node araclar/reels-mevsim-cek.mjs --video` (önce `--kareler` ile senaryo sayfası), kurgu `node tanitim/video/reels4.mjs`
+Merceğe çarpan çamur yalnız videoda (oyunda yok); kalan her şey oyunun kendisi (4x4 4H'de çamura saplanır, 4L ile çıkar; traktör çamurda teker döndürür).
+```
+Ağrı'nın kışında köye çıkabilir misin? ❄️ Bir de oyunda dene!
+
+Kar, çamur, orman yolu, köy yolu, Ağrı Dağı'nın eteği… Mevsim değişir, yol değişir.
+
+Peki traktör o çamurdan çıktı mı? 🚜 Tahminini yorumlara yaz 👇
+Rota Ağrı · Çok yakında · Web, Android, iPhone
+#RotaAğrı #Ağrı #Doğubayazıt #AğrıDağı #4x4 #offroad
+```
+YouTube Shorts başlığı: `Ağrı'nın kışında köye çıkabilir misin? ❄️ Rota Ağrı #Shorts`

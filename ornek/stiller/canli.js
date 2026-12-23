@@ -76,10 +76,10 @@ export default {
       o.zaman = zamanKur(o, { saat: saat !== null ? +saat : kayitli ?? 16, hiz: saat !== null ? 0 : 1 });
     } else o.zaman = { saat: 12, hiz: 0, gece: 0, yukseklik: 30, guncelle() {}, ayarla() {} };
 
-    // kaldırım: 40×20 cm kilit taşı; yaya çarşısı: 60×60 cm taş plak
+    // kaldırım: 40×20 cm kilit taşı; yaya çarşısı: caddeye hizalı taş plak
     const s = o.dunya.gruplar.sokak, kaldirim = s?.getObjectByName('kaldirim') ?? s?.getObjectByName('kaldirim_yaya'), doseme = s?.getObjectByName('yaya_doseme');
     if (kaldirim) kaldirim.material = desenli(kaldirim.material, { roughness: 0.9 }, [[3, 0.04]], { parke: { en: 0.4, boy: 0.2, harc: 0.012, koyu: 0.35 } });
-    if (doseme) doseme.material = desenli(doseme.material, { roughness: 0.85 }, [[4, 0.03]], { parke: { en: 0.6, boy: 0.6, harc: 0.01, koyu: 0.25, oyna: 0.06 } });
+    if (doseme) doseme.material = desenli(doseme.material, { roughness: 0.85, map: doseme.material.map }, [[4, 0.03]], {});
 
     // gölgelendiricileri ilk kareden önce paralel derle (ilk saniyelerdeki takılmayı azaltır). Beklenmez: derleme ekran kartı
     // sürücüsünde sürerken ornek.js araçları ve arayüzü kurar (açılış bu kadar kısalır); ilk kare bitmiş programları kullanır,
@@ -155,6 +155,9 @@ export default {
           dSayac = 0; dToplam = 0;
         }
       }
+      // kabin kamerasında köşe gölgesi atlanır: kabinin kendi ışık hesabı var (kabin-isik.js); AO geçişi, gölgelendiricide
+      // gizlenen sürücü kollarını ve normalsiz ayna ağını da görüp siyaha boyuyordu. Zincir aynı kalır (yeniden derleme yok)
+      ao.enabled = !r.kabinde; r.dogrusalCizim = aoAcik; // dogrusalCizim: arac-ayna.js dokusunu ana çizimin renk yoluna uydurur
       if (aoAcik) comp.render(); else r.render(s, k);
     };
     o.boyut = (w, h) => { comp.setSize(w, h); ao.setSize(Math.round(w / 2), Math.round(h / 2)); };

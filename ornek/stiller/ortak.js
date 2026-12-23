@@ -1,6 +1,12 @@
 // Üslupların ortak yardımcıları. Resim dosyası yok: doku da gök de kodla üretilir.
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { doku } from '../varlik.js';
+import { SEHIR_U, SEHIR_GLSL, SEHIR_BOYA } from '../sehir-zemin.js';
+import { GERCEK_U, GERCEK_GLSL } from '../koy-gercek.js';
+
+const cayirFoto = { value:null }, cayirHazir = { value:0 };
+let cayirIstek;
 
 // Malzemeye dünya konumuna bağlı, kodla üretilmiş yüzey dokusu ekler (parlaklık oynaması).
 // katmanlar: [[ölçek_m, güç], ...]  ör. [[3, 0.1], [25, 0.12]]
@@ -20,6 +26,8 @@ export const HAVA_U = (globalThis.__agridaHavaU ??= {
 });
 // Fotoğraf dokulu kar (CC0 kar_renk / kar_normal, kis-zemin.js yükler): araziye düşen kar düz beyaz değil, gerçek kar yüzeyi.
 // var = 0 iken (doku yok ya da yüklenmedi) eski düz kar rengi kalır.
+// Arazi, yol, kar seti ve teker altındaki katman aynı kar rengini kullanır.
+// Doku yalnız parlaklık ayrıntısı verir, mip seviyesi değişince renk kaymaz.
 export const KAR_RENK_GLSL = `vec3 kisKarRengi(vec2 p) {
   float parlaklik = 0.55;
   if (uKarFotoVar > 0.5) {
@@ -42,12 +50,20 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
   const yolMu = havaTur === 'yol';
   const binaMu = havaTur === 'bina';
   const karNormal = karFoto && !PROFIL.mobil;
+  const cayir = havaTur === 'arazi' && !(PROFIL.mobil && PROFIL.kalite === 'dusuk');
+  if (cayir && typeof document !== 'undefined') {
+    cayirIstek ??= doku('cayir_renk').then(t => {
+      if (t) { cayirFoto.value=t; cayirHazir.value=1; }
+    });
+  }
   m.onBeforeCompile = (s) => {
     s.uniforms.uHavaIslak = HAVA_U.islaklik;
     s.uniforms.uHavaKar = HAVA_U.kar;
     s.uniforms.uHavaZaman = HAVA_U.zaman;
     if (karFoto) { s.uniforms.tKarFoto = KAR_FOTO.renk; s.uniforms.uKarFotoVar = KAR_FOTO.var; }
     if (karNormal) s.uniforms.tKarFotoN = KAR_FOTO.normal;
+    if (cayir) Object.assign(s.uniforms, SEHIR_U); // kasaba içi zemin (sehir-zemin.js)
+    if (cayir) { s.uniforms.tCayir = cayirFoto; s.uniforms.uCayir = cayirHazir; s.uniforms.uGercekAlan = GERCEK_U; }
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vDk;\nvarying vec3 vDkN;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -64,8 +80,11 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         uniform float uHavaIslak;
         uniform float uHavaKar;
         uniform float uHavaZaman;
+        ${cayir ? SEHIR_GLSL : ''}
+        ${cayir ? 'uniform sampler2D tCayir; uniform float uCayir;\n' + GERCEK_GLSL : ''}
         ${karFoto ? 'uniform sampler2D tKarFoto; uniform float uKarFotoVar;' : ''}
         ${karNormal ? 'uniform sampler2D tKarFotoN;' : ''}
+        ${karFoto ? KAR_RENK_GLSL : ''}
         float dkH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float dkN(vec2 p) { vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
           return mix(mix(dkH(i), dkH(i + vec2(1.0, 0.0)), u.x), mix(dkH(i + vec2(0.0, 1.0)), dkH(i + vec2(1.0, 1.0)), u.x), u.y); }
@@ -118,6 +137,25 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           dkTumsekK = 0.9 * (1.0 - smoothstep(0.3, 1.1, px)) * (1.0 - dikey);
         }` : ''}
         ${sari ? `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.10, 1.03, 0.80), ${f(sari)} * smoothstep(0.35, 0.65, dkF(vDk.xz / ${f(sariOlcek)} + 3.3)));` : ''}
+        ${cayir ? SEHIR_BOYA : ''}
+        ${cayir ? `// Gerçekçi köyün içi (koy-gercek.js): kum sarısı yerine kahverengi toprak, yer yer zeytin yeşili ve soluk kuru ot.
+        float koyG = gercekM(vDk.xz) * smoothstep(0.80, 0.95, vDkN.y), koyOt = 0.5;
+        if (koyG > 0.001) {
+          float kA = dkF(vDk.xz / 38.0 + 2.7), kB = dkF(vDk.xz / 9.0 + 6.1), kC = dkF(vDk.xz / 2.3 + 1.9);
+          koyOt = smoothstep(0.40, 0.58, kA * 0.55 + kB * 0.45);
+          vec3 toprakR = mix(vec3(0.225, 0.158, 0.105), vec3(0.315, 0.238, 0.165), kB), otR = mix(vec3(0.255, 0.228, 0.108), vec3(0.385, 0.318, 0.178), smoothstep(0.35, 0.62, kC));
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(toprakR, otR, koyOt) * (0.82 + 0.38 * kC), koyG * 0.72 * (1.0 - smoothstep(0.42, 0.7, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)))));
+        }
+        // Yakında fotoğraf ayrıntısı, uzakta özgün uydu örtüsü.
+        float yakinOt = (1.-smoothstep(28.,106.,distance(cameraPosition,vDk))) * uCayir;
+        yakinOt *= 1.0 - smoothstep(0.02, 0.30, uHavaKar);
+        yakinOt *= 1.0 - sehirM;
+        if(yakinOt>.001 && uHavaKar<.93){
+          vec3 ot = texture2D(tCayir,vDk.xz*.17).rgb * vec3(1.1,.94,.71);
+          if (koyG > 0.001) { float otL = dot(ot, vec3(0.3, 0.59, 0.11)); ot = mix(ot, diffuseColor.rgb * (0.30 + 3.1 * otL), koyG * mix(0.95, 0.72, koyOt)); } // köyde dokunun yalnız ayrıntısı
+          float oran = smoothstep(.71,.94,vDkN.y)*(1.-smoothstep(.38,.74,diffuseColor.g));
+          diffuseColor.rgb=mix(diffuseColor.rgb,ot,oran*yakinOt*.72);
+        }` : ''}
         // Dinamik hava: ıslaklık (koyulaşma + yolda parlayan su birikintileri) ve yüzey normaline göre beyaz kar örtüsü
         float dkKarM = 0.0;
         float dkBirik = 0.0;
@@ -129,10 +167,8 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           ${yolYeni ? 'if (yolKarKap >= 0.0) dkKarM = yukari * ortu * yolKarKap * 0.95 * mix(1.0, 0.12, uHavaIslak); // asfalt: sürülmüş yol (yol-malzeme.js)' : ''}
           vec3 karRenk = vec3(0.965, 0.965, 0.975) * (0.94 + 0.06 * kN2);
           ${yolYeni ? 'karRenk *= yolKarTon;' : ''}
-          ${karFoto ? `if (uKarFotoVar > 0.5) { // fotoğraf kar: iki ölçek (tekrar belli olmasın) + geniş ölçekte rüzgâr savruntusu tonu
-            vec3 kf = texture2D(tKarFoto, vDk.xz / 2.7).rgb * 0.6 + texture2D(tKarFoto, vDk.xz / 9.3 + vec2(0.37, 0.71)).rgb * 0.4;
-            karRenk = clamp(kf * 1.42, 0.0, 1.0) * vec3(1.0, 0.995, 0.985) * (0.92 + 0.1 * kN2); // nötr beyaz
-          }` : ''}
+          ${karFoto ? 'karRenk = kisKarRengi(vDk.xz);' : ''}
+          ${havaTur === 'arazi' ? 'dkKarM = mix(dkKarM, yukari, smoothstep(0.40, 0.74, uHavaKar));' : ''}
           diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);
         }
         if (uHavaIslak > 0.005${yolYeni ? ' && vYolTur < 0.5' : ''}) {
@@ -184,7 +220,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         if (dkTumsekK > 0.001) normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
     };
   }
-  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's1' : '');
+  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's2' : '') + (cayir ? 'ot4' : '');
   return m;
 }
 

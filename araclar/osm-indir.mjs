@@ -13,7 +13,7 @@ while (Date.now() < sinir) {
   for (const s of SUNUCULAR) {
     tur++;
     try {
-      const r = await fetch(s, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'agridaoyun-oyun/0.1' }, body: 'data=' + encodeURIComponent(sorgu), signal: AbortSignal.timeout(330000) });
+      const r = await fetch(s, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'harita-indir/1.0' }, body: 'data=' + encodeURIComponent(sorgu), signal: AbortSignal.timeout(330000) });
       const metin = await r.text();
       if (r.ok && metin.trimStart().startsWith('{')) {
         const j = JSON.parse(metin);

@@ -1,23 +1,23 @@
 // Çarşı ve 300 m çevresi sokak donatısı (v2, kodla):
-//   - Kaldırım + bordür ve yaya çarşısı döşeme deseni (tek birleşik yol mesh'i)
-//   - Aydınlatma direkleri, yaya bankları, saksılar, bariyer babaları (InstancedMesh)
-//   - Park etmiş araçlar (araba.js sade siluet, çok renkli InstancedMesh, kavşak/bina korumalı)
+//   - Kaldırım + bordür ve yaya çarşısı döşeme deseni (iki ayrı ağ)
+//   - Aydınlatma direkleri; yürüme çarşısının direği, babası, askısı ve tabelası carsi.js'ten (InstancedMesh)
+//   - Park etmiş araçlar (arac-kalabalik.js; kavşak/bina korumalı)
 //   - Çöp konteynerleri (tekerlekli, kapaklı, ~60 m arayla)
 //   - Bahçe duvarı (0,6 m) + demir parmaklık (1,0 m, dikey çubuklar InstancedMesh)
-//   - Yuvarlak taçlı kaldırım ağaçları (gövde + 3 iç içe ikosahedron)
+//   - Kaldırım ve saksı ağaçları ortak mevsimlik kavak ve söğüt dokusunda
 import * as THREE from './lib/three.module.js';
-import { arabaSadeGeometri } from './araba.js';
+import { koyAgacKur } from './koy-agac.js';
+import { aracKalabalikKur, parkAraci } from './arac-kalabalik.js';
+import { refujParcalari, refujYakin, refujKur, refujDirekParcalari, refujLambaParcalari, refujLaleParcalari } from './refuj.js';
+import { caddeTabelalari } from './cadde-tabela.js';
+import { icindeMi } from './mahalle.js';
+import { bahceDuvarKur } from './bahce-duvar.js';
+import { agParcala } from './ag-parcala.js';
+import { mezarlikKur } from './mezarlik.js';
+import { girisDirekleri, girisYoluAgi } from './giris-yolu.js';
+import { CADDE, askiParcalari, carsiBabaParcalari, carsiDirekParcalari, carsiDosemeDokusu, carsiEsyaParcalari, carsiLambaBasi, carsiTabelaAgi, carsiYerlesim, mankenParcalari } from './carsi.js';
 
 const YOL_PAY = { ana: 0.5, ara: 0.46, sokak: 0.42, servis: 0.4, toprak: 0.36, tas: 0.44, yaya: 0.48 };
-const PARK_RENKLERI = [
-  '#f0eee9', '#e7e5df', '#e2dfd8', // beyaz ağırlıklı
-  '#b8bec4', '#868d94', '#50565e', // gri tonları
-  '#b33628', '#962c22',            // kırmızı
-  '#233a5c', '#2c4870',            // lacivert
-  '#d7c7a9', '#c4b292',            // bej
-  '#2e4d41',                       // koyu yeşil
-];
-
 function karistir(x, z, tohum = 0) {
   let h = Math.imul((Math.floor(x * 7.31) | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((Math.floor(z * 3.17) | 0) + tohum * 1013, 0xc2b2ae35);
   h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 13;
@@ -84,6 +84,7 @@ class Ag {
     g.setIndex(this.n > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
     g.computeVertexNormals();
     g.computeBoundingSphere();
+    this.p = this.c = this.u = this.i = []; // ham listeler bırakılır (sokakta onlarca MB; kapanışlar Ag'ı bellekte tutuyor)
     return g;
   }
 }
@@ -128,34 +129,6 @@ function lambaBasiGeometrisi() {
   return new THREE.BoxGeometry(0.24, 0.06, 0.46).translate(0, 6.16, 1.24);
 }
 
-function bankGeometrisi() {
-  return parcalariBirlestir([
-    [new THREE.BoxGeometry(0.08, 0.46, 0.46).translate(-0.74, 0.23, 0), '#33363a'],
-    [new THREE.BoxGeometry(0.08, 0.46, 0.46).translate(0.74, 0.23, 0), '#33363a'],
-    [new THREE.BoxGeometry(1.72, 0.07, 0.46).translate(0, 0.46, 0.02), '#9c6e44'],
-    [new THREE.BoxGeometry(1.72, 0.34, 0.06).rotateX(-0.18).translate(0, 0.72, -0.2), '#8f6239'],
-  ]);
-}
-
-function saksiGeometrisi(PALET) {
-  const tac = PALET?.kavakTac ? PALET.kavakTac.clone() : new THREE.Color('#6f8a3c');
-  const govde = PALET?.kavakGovde ? PALET.kavakGovde.clone() : new THREE.Color('#6b5240');
-  return parcalariBirlestir([
-    [new THREE.BoxGeometry(0.92, 0.62, 0.92).translate(0, 0.31, 0), '#aba296'],
-    [new THREE.BoxGeometry(0.78, 0.06, 0.78).translate(0, 0.61, 0), '#584434'],
-    [new THREE.CylinderGeometry(0.06, 0.09, 0.85, 5).translate(0, 0.98, 0), govde],
-    [new THREE.IcosahedronGeometry(0.68, 0).scale(0.9, 1.25, 0.9).translate(0, 1.9, 0), tac],
-  ]);
-}
-
-function babaGeometrisi() {
-  return parcalariBirlestir([
-    [new THREE.CylinderGeometry(0.11, 0.12, 0.72, 8).translate(0, 0.36, 0), '#34373c'],
-    [new THREE.CylinderGeometry(0.112, 0.112, 0.1, 8).translate(0, 0.76, 0), '#e5c465'],
-    [new THREE.CylinderGeometry(0.08, 0.11, 0.08, 8).translate(0, 0.85, 0), '#34373c'],
-  ]);
-}
-
 // Gri, tekerlekli, kapaklı çöp konteyneri (~84 üçgen)
 function konteynerGeometrisi() {
   const parcalar = [
@@ -167,19 +140,6 @@ function konteynerGeometrisi() {
     parcalar.push([new THREE.BoxGeometry(0.08, 0.16, 0.16).translate(sx, 0.08, sz), '#232528']);
   }
   return parcalariBirlestir(parcalar);
-}
-
-// Yuvarlak taçlı kaldırım ağacı: gövde + 2 iç içe ikosahedron; taç PALET.kavakTac'tan türer (kış uyumlu)
-function yuvarlakAgacGeometrisi(PALET) {
-  const govde = PALET?.kavakGovde ? PALET.kavakGovde.clone() : new THREE.Color('#6b5240');
-  const baz = PALET?.kavakTac ? PALET.kavakTac.clone() : new THREE.Color('#6f8a3c');
-  const yesil1 = baz.clone().multiplyScalar(0.92);
-  const yesil2 = baz.clone().lerp(new THREE.Color('#ffffff'), 0.14);
-  return parcalariBirlestir([
-    [new THREE.CylinderGeometry(0.11, 0.17, 2.3, 4, 1, true).translate(0, 1.15, 0), govde],
-    [new THREE.IcosahedronGeometry(1.48, 0).scale(1.06, 0.94, 1.06).translate(0, 3.35, 0), yesil1],
-    [new THREE.IcosahedronGeometry(1.12, 0).scale(1.04, 0.88, 1.04).translate(0.58, 2.95, 0.36), yesil2],
-  ]);
 }
 
 function instancedKur(geometri, malzeme, konumlar, ad, renkler = null) {
@@ -246,7 +206,7 @@ function kavsaklariBul(yollar, icinde) {
   return kova;
 }
 
-export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, binaTanim = null, yolDiziniObj = null) {
+export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, binaTanim = null, yolDiziniObj = null, mobil = false) {
   const grup = new THREE.Group();
   grup.name = 'sokak';
   const kutu = bolgeler?.carsi?.kutu;
@@ -264,33 +224,33 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   const kaldirimUst = new THREE.Color('#c6c0b4');
   const bordurRenk = new THREE.Color('#dedad0');
   const disKenarRenk = new THREE.Color('#9f998e');
-  const yayaAcik = new THREE.Color('#d6cfc0');
-  const yayaKoyu = new THREE.Color('#b0a899');
-  const yayaKenar = new THREE.Color('#7f7972');
+  const beyaz = new THREE.Color(0xffffff), yayaAg = new Ag();
+  const tasit = q => q.sinif !== 'yaya';
+  const uygun = (x, z) => !yolDiziniObj || yolDiziniObj.mesafe(x, z, tasit) > 1.15;
   const duvarRenk = new THREE.Color('#bbb4a7');
   const duvarUst = new THREE.Color('#d1cabe');
   const demirRenk = new THREE.Color('#2c3035');
 
-  const yolAg = new Ag();     // kaldırım + yaya döşeme tek mesh (1 çizim çağrısı)
+  const yolAg = new Ag();
   const bahceAg = new Ag();   // 0,6 m alçak duvar + yatay parmaklık çubukları (1 çizim çağrısı)
 
   const direkYer = [];
-  const bankYer = [];
-  const saksiYer = [];
-  const babaYer = [];
-  const parkYer = [];
-  const parkRenkler = [];
+  const carsi = { direk: [], baba: [], aski: [], manken: [], agac: [], esya: [], tabela: [] }; // yürüme çarşısı donatısı (carsi.js)
+  let carsiEn = 13.6;
+  const parkArac = []; // park etmiş araçlar (arac-kalabalik.js)
   const konteynerYer = [];
   const parmaklikYer = [];
   const agacYer = [];
-  const agacRenkler = [];
 
-  const kavsakKova = kavsaklariBul(sehir.yollar, icindeKutu);
+  // refüjlü cadde (Ağrı Cd.; refuj.js): kolları (y.ty) çarşı kutusunun dışında da donatılır; kaldırım yalnız dış yanda, direk ve ağaç refüjde
+  const refujler = refujParcalari(sehir), refujDirekYer = [], refujLaleYer = [], her = () => true;
+  const caddeKose = new Set(sehir.yollar.filter((y) => y.ty).flatMap((y) => y.p.map((v, i) => (i % 2 ? null : v + ',' + y.p[i + 1]))));
+  const kavsakKova = kavsaklariBul(sehir.yollar, (x, z) => icindeKutu(x, z) || caddeKose.has(x + ',' + z));
   const direkKova = noktaKova(16);
   const parkKova = noktaKova(10);
   const konteynerKova = noktaKova(24);
   const agacKova = noktaKova(14);
-  const MAX_PARK = 285; // tüm sokaklara eşit yayılan bütçe sınırı (önce tüm adaylar toplanır)
+  const MAX_PARK = 285 + (refujler.length && !mobil ? 110 : 0); // tüm sokaklara eşit yayılan bütçe sınırı (önce tüm adaylar toplanır)
   const parkAday = [];
 
   for (const y of sehir.yollar) {
@@ -299,13 +259,14 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
     for (let i = 0; i < y.p.length; i += 2) {
       if (icindeKutu(y.p[i], y.p[i + 1])) { bolgeYolu = true; break; }
     }
-    if (!bolgeYolu) continue;
+    if (!bolgeYolu && !y.ty) continue;
+    const icinde = y.ty ? her : icindeKutu, cadde = y.ty ? sehir.caddeler.find((c) => c.ad === y.cadde) : null;
 
     const pay = YOL_PAY[y.s] ?? 0.42;
 
     // ---- Yaya çarşısı (s === 'yaya') ----
     if (y.s === 'yaya') {
-      const pts = yenidenOrnekle(y.p, 2.5);
+      const pts = yenidenOrnekle(y.p, 3); // alttaki yol şeridiyle (sahne.js) aynı duraklar ve aynı köşegen: şerit döşemenin üstüne çıkmaz
       const n = pts.length;
       const K = pts.map(([x, z, s], k) => {
         const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)];
@@ -314,43 +275,46 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
         return { x, z, s, tx, tz, nx: -tz, nz: tx };
       });
 
-      const yari = y.g / 2, kenarW = Math.min(0.45, yari * 0.2), icYari = Math.max(0.5, yari - kenarW), yPay = pay + 0.04;
+      const yari = y.g / 2;
+      const kot = (x, z) => Math.max(zemin.y(x, z) + pay, zemin.yolYuzey?.y(x, z) ?? -Infinity) + 0.04;
+      const kenar = (P, yan) => {
+        const x = P.x + P.nx * yari * yan, z = P.z + P.nz * yari * yan;
+        return yayaAg.nokta(x, kot(x, z), z, beyaz, (1 - yan) / 2, P.s / CADDE.desen);
+      };
       for (let k = 0; k < n - 1; k++) {
         const A = K[k], B = K[k + 1];
         if (!icindeKutu((A.x + B.x) / 2, (A.z + B.z) / 2)) continue;
-        const col = k % 2 === 0 ? yayaAcik : yayaKoyu;
-        const pt = (P, off) => { const px = P.x + P.nx * off, pz = P.z + P.nz * off; return [px, zemin.y(px, pz) + yPay, pz]; };
-        yolAg.yonluDortgen(pt(A, icYari), pt(B, icYari), pt(B, -icYari), pt(A, -icYari), 0, 1, 0, col);
-        yolAg.yonluDortgen(pt(A, yari), pt(B, yari), pt(B, icYari), pt(A, icYari), 0, 1, 0, yayaKenar);
-        yolAg.yonluDortgen(pt(A, -icYari), pt(B, -icYari), pt(B, -yari), pt(A, -yari), 0, 1, 0, yayaKenar);
-      }
-
-      const toplamL = K[n - 1].s, kenarOff = Math.max(1.2, yari - 1.25);
-      let sira = 0;
-      for (let mes = 10; mes < toplamL - 8; mes += 20, sira++) {
-        const P = K.find((q) => q.s >= mes);
-        if (!P || !icindeKutu(P.x, P.z)) continue;
-        const yan = sira % 2 === 0 ? 1 : -1;
-        const bx = P.x + P.nx * kenarOff * yan, bz = P.z + P.nz * kenarOff * yan;
-        if (!binaIcinde(bx, bz)) bankYer.push([bx, zemin.y(bx, bz) + pay + 0.04, bz, Math.atan2(-P.nx * yan, -P.nz * yan)]);
-        const sx = P.x - P.nx * kenarOff * yan, sz = P.z - P.nz * kenarOff * yan;
-        if (!binaIcinde(sx, sz)) saksiYer.push([sx, zemin.y(sx, sz) + pay + 0.04, sz, (sira * 1.1) % 6.28, 0.92 + (sira % 3) * 0.08]);
-      }
-
-      for (const U of [K[Math.min(1, n - 1)], K[Math.max(0, n - 2)]]) {
-        if (!U || !icindeKutu(U.x, U.z)) continue;
-        const babaSay = 5, yay = Math.max(2, y.g - 1.6);
-        for (let b = 0; b < babaSay; b++) {
-          const off = -yay / 2 + (yay * b) / (babaSay - 1);
-          const px = U.x + U.nx * off, pz = U.z + U.nz * off;
-          if (!binaIcinde(px, pz)) babaYer.push([px, zemin.y(px, pz) + pay + 0.04, pz, 0]);
+        const a = kenar(A, 1), b = kenar(B, 1), c = kenar(B, -1), d = kenar(A, -1);
+        yayaAg.i.push(a, b, d, d, b, c);
+        // caddenin kenarıyla cephe arasında kalan şerit de döşeli (genişliği binaya göre değişir; fazlası binanın içinde kalır)
+        for (const yan of [1, -1]) {
+          const EK = 2.4, dis = (P) => [P.x + P.nx * (yari + EK) * yan, P.z + P.nz * (yari + EK) * yan];
+          const pa = dis(A), pb = dis(B);
+          if (!uygun(...pa) || !uygun(...pb)) continue;
+          const u = yan > 0 ? EK / y.g : 1 - EK / y.g; // desen kaldırımın aynası
+          const e = yayaAg.nokta(pa[0], kot(...pa), pa[1], beyaz, u, A.s / CADDE.desen), f = yayaAg.nokta(pb[0], kot(...pb), pb[1], beyaz, u, B.s / CADDE.desen);
+          if (yan > 0) yayaAg.i.push(e, f, b, e, b, a); else yayaAg.i.push(d, c, f, d, f, e);
         }
       }
+
+      // direk, baba, askı, tabela: videodaki yerleriyle carsi.js'te; bank ve saksı gerçekte yok
+      carsiEn = y.g;
+      const binaKot = (x, z) => {
+        for (const T of binaTanim?.values() ?? []) {
+          const p = T.taban;
+          if (!p || Math.abs(p[0] - x) > 60 || Math.abs(p[1] - z) > 60 || !icindeMi(x, z, p)) continue;
+          let m = -Infinity; for (let i = 0; i < p.length; i += 2) m = Math.max(m, zemin.y(p[i], p[i + 1]));
+          return m; // bina.js'teki kot: tabanın en yüksek köşesi
+        }
+        return null;
+      };
+      const Y = carsiYerlesim(K, { genislik: y.g, kot, binaIcinde, uygun, binaKot });
+      for (const ad in carsi) carsi[ad].push(...Y[ad]);
       continue;
     }
 
     // ---- Araç yolları: kaldırım + bordür, direk, park araçları, konteyner, yuvarlak taçlı ağaç ----
-    const pts = yenidenOrnekle(y.p, 4.0); // 4 m'lik parça: kavşakta karşı yola taşan kaldırım parçası kısa kesilir
+    const pts = yenidenOrnekle(y.p, 4);
     const n = pts.length;
     const K = pts.map(([x, z, s], k) => {
       const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)];
@@ -359,38 +323,45 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
       return { x, z, s, tx, tz, nx: -tz, nz: tx };
     });
 
-    const dIc = y.g / 2, dDis = dIc + 1.8, yuk = 0.15;
+    const dIc = y.g / 2, dDis = dIc + (cadde?.kaldirim ?? 1.8), yuk = 0.15;
 
-    // 1) Kaldırım + bordür
-    for (const yan of [1, -1]) {
-      for (let k = 0; k < n - 1; k++) {
-        const A = K[k], B = K[k + 1];
-        if (!icindeKutu((A.x + B.x) / 2, (A.z + B.z) / 2)) continue;
+    // Yalnız kavşakta kesilen parçayı böl. Direk ve park noktaları aynı kalsın.
+    for (const yan of cadde ? [1] : [1, -1]) {
+      const parca = (A, B, derinlik) => {
+        if (!icinde((A.x + B.x) / 2, (A.z + B.z) / 2)) return;
         const aIx = A.x + A.nx * dIc * yan, aIz = A.z + A.nz * dIc * yan;
         const aDx = A.x + A.nx * dDis * yan, aDz = A.z + A.nz * dDis * yan;
         const bIx = B.x + B.nx * dIc * yan, bIz = B.z + B.nz * dIc * yan;
         const bDx = B.x + B.nx * dDis * yan, bDz = B.z + B.nz * dDis * yan;
 
         const ortX = (aIx + aDx + bIx + bDx) / 4, ortZ = (aIz + aDz + bIz + bDz) / 4;
-        const disOrtX = (aDx + bDx) / 2, disOrtZ = (aDz + bDz) / 2;
-        if (binaIcinde(ortX, ortZ) || binaIcinde(disOrtX, disOrtZ)) continue;
+        // Duvar dış kenara değince kaldırımın açıkta kalan kısmını koru.
+        if (binaIcinde(ortX, ortZ) && binaIcinde(aIx, aIz) && binaIcinde(bIx, bIz)) return;
         // parçanın köşeleri ve ortası başka yolun üstündeyse çizilmez (iç kenar kendi yolunun kenarında: biraz dışarıdan bakılır)
         const ic = (P, d) => [P.x + P.nx * d * yan, P.z + P.nz * d * yan];
-        if ([ic(A, dIc + 0.2), ic(B, dIc + 0.2), ic(A, dDis - 0.05), ic(B, dDis - 0.05), [ortX, ortZ]].some(([x, z]) => yolUstu(x, z))) continue;
+        const kontroller = [ic(A, dIc + 0.2), ic(B, dIc + 0.2), ic(A, dDis - 0.05), ic(B, dDis - 0.05), [ortX, ortZ]];
+        let kapali = 0;
+        for (const [x, z] of kontroller) if (yolUstu(x, z)) kapali++;
+        if (kapali) {
+          if (kapali < kontroller.length && derinlik < 3 && Math.hypot(A.x - B.x, A.z - B.z) > 0.5) {
+            const M = { x: (A.x + B.x) / 2, z: (A.z + B.z) / 2, nx: (A.nx + B.nx) / 2, nz: (A.nz + B.nz) / 2 };
+            parca(A, M, derinlik + 1); parca(M, B, derinlik + 1);
+          }
+          return;
+        }
 
         const yAI = zemin.y(aIx, aIz) + pay, yAD = zemin.y(aDx, aDz) + pay;
         const yBI = zemin.y(bIx, bIz) + pay, yBD = zemin.y(bDx, bDz) + pay;
         const pAIu = [aIx, yAI + yuk, aIz], pADu = [aDx, yAD + yuk, aDz];
         const pBIu = [bIx, yBI + yuk, bIz], pBDu = [bDx, yBD + yuk, bDz];
         const pAIa = [aIx, yAI - 0.05, aIz], pBIa = [bIx, yBI - 0.05, bIz];
-        const pADa = [aDx, yAD - 0.18, aDz], pBDa = [bDx, yBD - 0.18, bDz];
+        const pADa = [aDx, yAD - pay - 0.04, aDz], pBDa = [bDx, yBD - pay - 0.04, bDz];
 
         yolAg.yonluDortgen(pAIu, pBIu, pBDu, pADu, 0, 1, 0, kaldirimUst);
         yolAg.yonluDortgen(pAIa, pBIa, pBIu, pAIu, -A.nx * yan, 0, -A.nz * yan, bordurRenk);
-        if (Math.abs(yAD - yAI) > 0.18 || Math.abs(yBD - yBI) > 0.18) {
-          yolAg.yonluDortgen(pADu, pBDu, pBDa, pADa, A.nx * yan, 0, A.nz * yan, disKenarRenk);
-        }
-      }
+        yolAg.yonluDortgen(pADu, pBDu, pBDa, pADa, A.nx * yan, 0, A.nz * yan, disKenarRenk);
+      };
+      for (let k = 0; k < n - 1; k++) parca(K[k], K[k + 1], 0);
     }
 
     const toplamL = K[n - 1].s;
@@ -400,8 +371,9 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
     let dSira = 0;
     for (let mes = 12; mes < toplamL - 6; mes += 26, dSira++) {
       const P = K.find((q) => q.s >= mes);
-      if (!P || !icindeKutu(P.x, P.z)) continue;
-      const yan = dSira % 2 === 0 ? 1 : -1;
+      if (!P || !icinde(P.x, P.z)) continue;
+      if (cadde && refujYakin(refujler, P.x, P.z, 24)) continue; // refüjün direkleri yeter
+      const yan = cadde || dSira % 2 === 0 ? 1 : -1;
       const px = P.x + P.nx * dDirek * yan, pz = P.z + P.nz * dDirek * yan;
       if (binaIcinde(px, pz) || yolUstu(px, pz, 0.35) || direkKova.yakinMi(px, pz, 24)) continue;
       direkKova.ekle(px, pz);
@@ -413,8 +385,8 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
     let kSira = 0;
     for (let mes = 22; mes < toplamL - 12; mes += 60, kSira++) {
       const P = K.find((q) => q.s >= mes);
-      if (!P || !icindeKutu(P.x, P.z)) continue;
-      const yan = kSira % 2 === 0 ? -1 : 1;
+      if (!P || !icinde(P.x, P.z)) continue;
+      const yan = !cadde && kSira % 2 === 0 ? -1 : 1;
       const px = P.x + P.nx * dKont * yan, pz = P.z + P.nz * dKont * yan;
       if (binaIcinde(px, pz) || yolUstu(px, pz, 0.75) || kavsakKova.yakinMi(px, pz, 12) || konteynerKova.yakinMi(px, pz, 52) || direkKova.yakinMi(px, pz, 2.5)) continue;
       konteynerKova.ekle(px, pz);
@@ -422,41 +394,43 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
     }
 
     // 4) Yuvarlak taçlı kaldırım ağaçları (~22 m arayla sokak/ara/ana kaldırımında)
-    if (y.s === 'sokak' || y.s === 'ara' || y.s === 'ana') {
+    if (!cadde && (y.s === 'sokak' || y.s === 'ara' || y.s === 'ana')) {
       const dAgac = dIc + 1.35;
       let aSira = 0;
       for (let mes = 9; mes < toplamL - 9; mes += 22, aSira++) {
         const P = K.find((q) => q.s >= mes);
-        if (!P || !icindeKutu(P.x, P.z)) continue;
+        if (!P || !icinde(P.x, P.z) || sehir.agacOlculu?.some((q) => icindeMi(P.x, P.z, q))) continue;
         const yan = aSira % 2 === 0 ? 1 : -1;
         const px = P.x + P.nx * dAgac * yan, pz = P.z + P.nz * dAgac * yan;
         if (binaIcinde(px, pz) || yolUstu(px, pz, 0.95) || kavsakKova.yakinMi(px, pz, 9) || agacKova.yakinMi(px, pz, 16) || direkKova.yakinMi(px, pz, 3.2)) continue;
-        agacKova.ekle(px, pz);
         const r = karistir(px, pz, 19);
         const s = 0.78 + r * 0.44;
-        agacYer.push([px, zemin.y(px, pz) + pay + yuk - 0.08, pz, r * 6.28, s, s * (0.92 + r * 0.22), s]);
-        agacRenkler.push(new THREE.Color().setScalar(0.84 + karistir(pz, px, 23) * 0.28));
+        // Taç çapı ve cepheden çıkan tente veya balkon için açıklık bırak.
+        if (dizin?.enYakinKenar?.(px, pz, 1.86 * s + 1.25)) continue;
+        agacKova.ekle(px, pz);
+        // Önceki taç genişliğinin dışına çıkma. Dar kavak ve yuvarlak taçlı sokak ağacı aynı noktaları kullanır.
+        const tur = karistir(pz, px, 23) < 0.22 ? 0 : 2;
+        agacYer.push({ x: px, y: zemin.y(px, pz) + pay + yuk + 0.04, z: pz, yon: r * 6.28,
+          tur, boy: Math.max(5.1, (tur ? 5.25 : 6.0) * s), en: (tur ? 3.64 : 1.88) * s });
       }
     }
 
     // 5) Park etmiş araçlar: tüm sokak/ara yollarından adayları topla (sonra eşit dağıtım)
-    if (y.s === 'sokak' || y.s === 'ara') {
+    if (y.s === 'sokak' || y.s === 'ara' || cadde) { // caddede dış kenar boydan boya dolu (video: ~%65)
       const dPark = Math.max(0.8, dIc - 0.92);
-      const yanlar = y.g >= 6.4 ? [1, -1] : [1];
+      const yanlar = y.g >= 6.4 && !cadde ? [1, -1] : [1];
       for (const yan of yanlar) {
-        for (let mes = 13; mes < toplamL - 13; mes += 6.5) {
+        for (let mes = cadde ? 24 : 13; mes < toplamL - 13; mes += 6.5) { // caddenin başında şerit değiştiren trafiğe yer
           const P = K.find((q) => q.s >= mes);
-          if (!P || !icindeKutu(P.x, P.z)) continue;
+          if (!P || !icinde(P.x, P.z)) continue;
           const px = P.x + P.nx * dPark * yan, pz = P.z + P.nz * dPark * yan;
-          if (karistir(px, pz, 41) > 0.30) continue; // ~%30 doluluk
-          if (kavsakKova.yakinMi(px, pz, 12) || parkKova.yakinMi(px, pz, 5.8)) continue;
+          if (karistir(px, pz, 41) > (cadde ? 0.68 : 0.30)) continue; // ~%30 doluluk
+          if (kavsakKova.yakinMi(px, pz, cadde ? 10 : 12) || parkKova.yakinMi(px, pz, 5.8)) continue;
           if (binaIcinde(px, pz) || binaIcinde(px + P.tx * 2.1, pz + P.tz * 2.1) || binaIcinde(px - P.tx * 2.1, pz - P.tz * 2.1)) continue;
           parkKova.ekle(px, pz);
           const yonX = yan > 0 ? P.tx : -P.tx, yonZ = yan > 0 ? P.tz : -P.tz;
           const rot = Math.atan2(yonX, yonZ);
-          const rC = karistir(pz, px, 47);
-          const renk = new THREE.Color(PARK_RENKLERI[Math.floor(rC * PARK_RENKLERI.length)]);
-          parkAday.push({ yer: [px, zemin.y(px, pz) + pay, pz, rot], renk, sira: karistir(px, pz, 53) });
+          parkAday.push({ yer: [px, zemin.y(px, pz) + pay, pz, rot], sira: karistir(px, pz, 53) - (cadde ? 1 : 0) });
         }
       }
     }
@@ -466,10 +440,13 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   const secilenPark = parkAday.length <= MAX_PARK
     ? parkAday
     : parkAday.sort((a, b) => a.sira - b.sira).slice(0, MAX_PARK);
-  for (const a of secilenPark) {
-    parkYer.push(a.yer);
-    parkRenkler.push(a.renk);
-  }
+  for (const { yer } of secilenPark) parkArac.push(parkAraci(yer, (t) => karistir(yer[0], yer[2], t), zemin));
+
+  // çizilmiş otoparklar (veri/mahalle/*.json "araclar"): uyduda araçların durduğu sıralar; telefonda yarısı
+  (sehir.otoparkArac ?? []).forEach(([x, z, yon], i) => {
+    if ((mobil && i % 2) || binaIcinde(x, z)) return; const r = karistir(x, z, 61); if (r < 0.12) return; // boş yer
+    parkArac.push(parkAraci([x, zemin.y(x, z) + 0.02, z, yon + (r - 0.5) * 0.08 + (karistir(z, x, 62) < 0.4 ? Math.PI : 0)], (t) => karistir(x, z, t), zemin, true));
+  });
 
   // ---- 6) Bahçe duvarı (0,6 m) + demir parmaklık (1,0 m dikey çubuklar InstancedMesh) ----
   // Yola bakan ama yoldan > 3 m geride duran binaların önüne, bina ön yüzüne paralel
@@ -478,7 +455,7 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
     const MAX_CUBUK = 3200;
     for (const T of binaTanim.values()) {
       if (parmaklikYer.length >= MAX_CUBUK) break;
-      if (T.dukkan || T.tur === 'cami' || T.tur === 'tarihi') continue;
+      if (T.dukkan || T.tur === 'cami' || T.tur === 'tarihi' || T.parmaklik === false) continue; // parmaklik: false → duvarı uydudan ölçülmüş mahalle
       const p = T.taban;
       if (!p || p.length < 6) continue;
       const nK = p.length / 2;
@@ -541,20 +518,39 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
   const lambaM = malzeme('bina', { color: '#fff1c4' });
   lambaM.userData.outlineParameters = { visible: false };
   const duvarM = malzeme('bina', { vertexColors: true });
-  const parkGovdeM = malzeme('araba', { color: '#ffffff' });
-  parkGovdeM.userData.outlineParameters = { visible: false };
-  const parkAyrintiM = malzeme('araba', { vertexColors: true });
-  parkAyrintiM.userData.outlineParameters = { visible: false };
   const parmaklikM = malzeme('bina', { color: '#2a2e33' });
   parmaklikM.userData.outlineParameters = { visible: false };
-  const agacM = malzeme('agac', { vertexColors: true, flatShading: true });
-  agacM.userData.outlineParameters = { visible: false };
+  for (const [x, y, z, yon] of carsi.agac) agacYer.push({ x, y, z, yon, tur: 2, boy: 8.2, en: 5.8 });
+  const refuj = refujKur(refujler, zemin, { ag: yolAg, agacYer, direkYer: refujDirekYer, laleYer: refujLaleYer, bordurRenk, mobil, malzemeYap: (map) => { const m = malzeme('bina', { map, alphaTest: 0.35, side: THREE.DoubleSide }); m.userData.outlineParameters = { visible: false }; return m; } });
+  if (refuj) grup.add(refuj);
+  for (const [x, z, t, boy] of sehir.mahalleAgac ?? []) { // bahçe ağaçları: yeri, boyu ve dar mı yayvan mı olduğu uydudan; yayvanların türü (meyve, sokak ağacı, söğüt) tahmin
+    const r = karistir(z, x, 23), tur = !t ? 0 : boy > 7 && r < 0.3 ? 1 : r < 0.66 ? 3 : 2;
+    agacYer.push({ x, y: zemin.y(x, z) - 0.05, z, yon: karistir(x, z, 19) * 6.28, tur, boy, en: boy * [0.29, 1.05, 0.86, 1.08][tur] });
+  }
+  const agaclar = koyAgacKur(agacYer, { mobil, zemin });
+  if (agaclar) { agaclar.name = 'sehir_agac'; grup.add(agaclar); }
 
-  // 1) Kaldırım + yaya döşeme (1 çizim çağrısı)
+  // Yaya caddesinin yol boyunca ilerleyen ayrı taş dokusu var.
+  const doseme = yayaAg.geometri();
+  if (doseme) {
+    const mat = yolM.clone();
+    if (typeof document !== 'undefined') mat.map = carsiDosemeDokusu(carsiEn, mobil);
+    const m = new THREE.Mesh(doseme, mat);
+    m.name = 'yaya_doseme'; m.receiveShadow = true;
+    grup.add(m);
+  }
+  const tabela = carsiTabelaAgi(carsi.tabela, (map) => { const m = malzeme('bina', { vertexColors: true, map }); m.userData.outlineParameters = { visible: false }; return m; }, { mobil });
+  if (tabela) grup.add(tabela);
+  const caddeTabela = refujler.length && binaTanim ? caddeTabelalari(binaTanim.values(), zemin, (map) => { const m = malzeme('bina', { vertexColors: true, map }); m.userData.outlineParameters = { visible: false }; return m; }, { mobil, kapali: binaIcinde }) : null;
+  if (caddeTabela) grup.add(caddeTabela.ag);
+  if (carsi.esya.length) { // çöp kutuları, masalar, taksi kulübesi: tek ağ
+    const m = new THREE.Mesh(parcalariBirlestir(carsiEsyaParcalari(carsi.esya)), donatiM);
+    m.name = 'carsi_esya'; m.castShadow = true; m.receiveShadow = true; grup.add(m);
+  }
   const yGeo = yolAg.geometri();
   if (yGeo) {
-    const m = new THREE.Mesh(yGeo, yolM);
-    m.name = 'kaldirim_yaya'; m.receiveShadow = true;
+    const m = new THREE.Group(); m.name = 'kaldirim_yaya'; // karolar: 14 mahallenin kaldırımı tek ağken her karede hepsi çiziliyordu
+    for (const g of agParcala(yGeo)) { const k = new THREE.Mesh(g, yolM); k.name = 'kaldirim_karo'; k.receiveShadow = true; m.add(k); }
     grup.add(m);
   }
   // 2) Bahçe duvarları (1 çizim çağrısı)
@@ -565,21 +561,35 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
     grup.add(m);
   }
 
+  const mDuvar = bahceDuvarKur(sehir.mahalleDuvar, zemin, { mobil, binaIcinde, malzemeYap: (map) => malzeme('bina', { vertexColors: true, map }) }); // mahallelerin bahçe duvarları (uydudan)
+  if (mDuvar) { grup.add(mDuvar.ag); const eskiE = zemin.engelMi; zemin.engelMi = (x, z) => mDuvar.engelMi(x, z) || (eskiE ? eskiE(x, z) : false); }
+
+  const mezarlik = mezarlikKur(sehir.mezarliklar, zemin, { mobil, malzeme, binaIcinde });
+  if (mezarlik) { grup.add(mezarlik.grup); const eskiE = zemin.engelMi; zemin.engelMi = (x, z) => mezarlik.engelMi(x, z) || (eskiE ? eskiE(x, z) : false); }
+
+  // Kasaba girişi (giris-yolu.js): bölünmüş yolların refüj direkleri direk ağına katılır; levha ve çit tek ağ
+  const girisBos = (x, z, pay) => !binaIcinde(x, z) && !yolUstu(x, z, pay);
+  const girisDirek = girisDirekleri(sehir, zemin, girisBos); direkYer.push(...girisDirek);
+  const giris = girisYoluAgi(sehir, zemin, girisBos, girisDirek, (map) => { const m = malzeme('bina', { map, alphaTest: 0.4, side: THREE.DoubleSide }); m.userData.outlineParameters = { visible: false }; return m; });
+  if (giris) grup.add(giris);
+
   // 3–11) InstancedMesh donatılar (toplam <= 11 çizim çağrısı)
-  const { govde: parkGGeo, ayrinti: parkAGeo } = arabaSadeGeometri();
+  const park = aracKalabalikKur(parkArac, { mobil }); if (park) grup.add(park.grup);
   const parmaklikCubukGeo = new THREE.CylinderGeometry(0.024, 0.024, 1.0, 3, 1, true);
 
   for (const m of [
     instancedKur(direkGeometrisi(), donatiM, direkYer, 'direkler'),
     instancedKur(lambaBasiGeometrisi(), lambaM, direkYer, 'lamba_basi'),
-    instancedKur(bankGeometrisi(), donatiM, bankYer, 'banklar'),
-    instancedKur(saksiGeometrisi(PALET), donatiM, saksiYer, 'saksilar'),
-    instancedKur(babaGeometrisi(), donatiM, babaYer, 'babalar'),
-    instancedKur(parkGGeo, parkGovdeM, parkYer, 'park_govde', parkRenkler),
-    instancedKur(parkAGeo, parkAyrintiM, parkYer, 'park_ayrinti'),
+    instancedKur(parcalariBirlestir(carsiDirekParcalari()), donatiM, carsi.direk, 'carsi_direk'),
+    instancedKur(carsiLambaBasi(), lambaM, carsi.direk, 'lamba_basi_carsi'),
+    instancedKur(parcalariBirlestir(refujDirekParcalari()), donatiM, refujDirekYer, 'refuj_direk'),
+    instancedKur(parcalariBirlestir(refujLambaParcalari()), lambaM, refujDirekYer, 'lamba_basi_refuj'),
+    instancedKur(parcalariBirlestir(refujLaleParcalari()), lambaM, refujLaleYer, 'refuj_lale_lamba'),
+    instancedKur(parcalariBirlestir(carsiBabaParcalari()), donatiM, carsi.baba, 'babalar'),
+    instancedKur(parcalariBirlestir(askiParcalari()), donatiM, carsi.aski, 'carsi_aski'),
+    instancedKur(parcalariBirlestir(mankenParcalari()), donatiM, carsi.manken, 'carsi_manken'),
     instancedKur(konteynerGeometrisi(), donatiM, konteynerYer, 'konteynerler'),
     instancedKur(parmaklikCubukGeo, parmaklikM, parmaklikYer, 'parmaklik_cubuk'),
-    instancedKur(yuvarlakAgacGeometrisi(PALET), agacM, agacYer, 'yuvarlak_agac', agacRenkler),
   ]) {
     if (m) grup.add(m);
   }

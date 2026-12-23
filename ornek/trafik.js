@@ -1,19 +1,18 @@
-// Şehir içi trafik (kodla): oyuncunun 600 m çevresinde araçlar (araclar-modeller.js sade trafik sürümü, ≤ 3 çizim/araç),
+// Şehir içi trafik (kodla): oyuncunun 600 m çevresinde araçlar (arac-kalabalik.js: hepsi örneklenmiş, tür başına en çok 1 çizim;
+// yalnız traktör ayrı model),
 // YolAgi üzerinde sağ şeritte 30–40 km/sa gider, kavşakta rastgele döner, önde araç/oyuncu varsa durur.
 // Çarpışmada oyuncu aracı sekmez, durur.
 import * as THREE from './lib/three.module.js';
 import { aracModeliOlustur } from './araclar-modeller.js';
 import { AYAR } from './sahne.js';
 import { aracKaynagiEkle } from './arac-engel.js'; // yaya araçların içinden geçmesin
+import { aracKalabalikKur, kalabalikOlcu, kalabalikTuru } from './arac-kalabalik.js';
 
-const RENKLER = [
-  '#f0eee8', '#e5e2da', '#c6c9ce', '#6c737d', '#3e444d',
-  '#b5382a', '#26496e', '#2f5e48', '#d4b87c', '#7a4d35',
-];
+const RENKLER = ['#f2f1ed', '#8b9096', '#eceae4', '#17181a', '#a3271f', '#f4f4f2', '#1f3352', '#c3c7ca', '#474c52', '#b9a988'];
 const TRAFIK_TURLER = [
-  'sedan', 'hatchback', 'taksi', 'sedan', 'kamyonet', 'panelvan', 'hatchback', 'sedan',
-  'minibus', 'kamyonet', 'taksi', 'hatchback', 'panelvan', 'sedan', 'traktor',
-  'sedan', 'hatchback', 'kamyonet', 'panelvan', 'taksi', 'sedan', 'minibus',
+  'sedan', 'hatchback', 'taksi', 'suv', 'kamyonet', 'panelvan', 'hatchback', 'sedan',
+  'minibus', 'sportif', 'taksi', 'hatchback', 'panelvan', 'sedan', 'traktor',
+  'suv', 'hatchback', 'kamyonet', 'panelvan', 'taksi', 'sedan', 'minibus',
 ];
 const TRAFIK_RENK = {
   taksi: ['#f2be1a'],
@@ -23,9 +22,15 @@ const TRAFIK_RENK = {
   panelvan: ['#efede6', '#d9dce0', '#c6c9ce'],
 };
 
-// kademeli (telefon, ornek.js): ilk aracın modeli hemen, kalanlar hazirla() ile birer birer (8 aracın modeli tek seferde iPhone'da
-// ~0,5 sn donduruyordu). Hazır olmayan araç boş bir grup tutar (görünmez) ve güncellemede atlanır; hazır olunca yerleşir.
+// kademeli (telefon, ornek.js): ayrı modeli olan araç (traktör) hazirla() ile sonradan kurulur; hazır olana dek boş bir grup tutar
+// (görünmez) ve güncellemede atlanır. Kalabalıkta çizilen türler baştan hazırdır (modelleri arac-kalabalik.js içinde sırayla kurulur).
 // derle (isteğe bağlı): (nesne) → söz; kademeli kurulan model gölgelendiricileri derlenince yerine konur (ilk çizimde beklenmez)
+// kalabalıkta çizilen aracın yer tutucusu: görünmez kutu (yaya çarpışması ve ıslak yol yansıması ölçüsünü bundan alır), far ve stop yerleri
+function topluModel(tur) {
+  const o = kalabalikOlcu(tur), grup = new THREE.Group(), kutu = new THREE.Mesh(new THREE.BoxGeometry(o.en * 2, o.boy, o.z1 - o.z0).translate(0, o.boy / 2, (o.z0 + o.z1) / 2)); kutu.visible = false; grup.add(kutu);
+  return { grup, R: o.R, farNoktalari: o.far, stopNoktalari: o.stop, lambalar() {} };
+}
+
 export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, geceAl = null, mobil = null, kademeli = false, derle = null } = {}) {
   const grup = new THREE.Group();
   grup.name = 'trafik_araclari';
@@ -74,8 +79,8 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
     const tur = TRAFIK_TURLER[i % TRAFIK_TURLER.length];
     const pal = TRAFIK_RENK[tur] ?? RENKLER;
     const renk = pal[i % pal.length];
-    const hazir = !kademeli || i === 0;
-    const model = hazir ? aracModeliOlustur(tur, { mobil: isMobil, ic: false, renk }) : null;
+    const toplu = kalabalikTuru(tur), hazir = toplu || !kademeli;
+    const model = toplu ? topluModel(tur) : hazir ? aracModeliOlustur(tur, { mobil: isMobil, ic: false, renk }) : null;
     const arabaGrup = model ? model.grup : new THREE.Group();
     arabaGrup.visible = false;
     grup.add(arabaGrup);
@@ -94,8 +99,12 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
       darbeBekle: 0,
       _sonFar: null,
       _sonFren: null,
+      // kalabalık çizimi: dünya matrisi, [teker açısı, ön teker dönüşü, lamba, tohum]
+      kayit: toplu ? { tur, renk: new THREE.Color(renk), m: arabaGrup.matrix, durum: [0, 0, 0, 0.1 + 0.8 * ((i * 0.618) % 1)], gizli: true, R: model.R } : null,
     });
   }
+  const kayitlar = araclar.filter((a) => a.kayit).map((a) => a.kayit), kalabalik = aracKalabalikKur(kayitlar, { mobil: isMobil, ad: 'trafik', hareketli: true });
+  if (kalabalik) grup.add(kalabalik.grup);
 
   let ilkYerlesim = false;
   let aktifAdet = araclar.length;
@@ -195,14 +204,21 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
       const [nuX, nuZ] = yolAgi.dugum[a.u], [nvX, nvZ] = yolAgi.dugum[a.v];
       const ndx = nvX - nuX, ndz = nvZ - nuZ, nL = Math.hypot(ndx, ndz) || 1;
       const nfx = ndx / nL, nfz = ndz / nL;
-      a.x = nuX + ndx * a.t - nfz * 1.5;
-      a.z = nuZ + ndz * a.t + nfx * 1.5;
+      // iki yönlü yolda sağ şerit; tek yönlü kolda refüj tarafı (sağda park eden araçlar var). Kola girip çıkarken yumuşak geçer
+      const yanHedef = yolAgi.tek?.has(a.u + '>' + a.v) ? -1 : 1.5;
+      const donuyor = Math.sin(a.yon) * nfx + Math.cos(a.yon) * nfz < 0.75; // köşeyi dönerken şeride hemen geçer (yoksa köşede park eden araca sürtüyor)
+      a.yan = a.yan === undefined || donuyor ? yanHedef : a.yan + (yanHedef - a.yan) * Math.min(1, dt * 1.5);
+      a.x = nuX + ndx * a.t - nfz * a.yan;
+      a.z = nuZ + ndz * a.t + nfx * a.yan;
       a.y = zemin.yuzeyY ? zemin.yuzeyY(a.x, a.z) : zemin.yolY(a.x, a.z);
 
       const hedefYon = Math.atan2(nfx, nfz);
       let fark = hedefYon - a.yon;
       fark = Math.atan2(Math.sin(fark), Math.cos(fark));
       a.yon += fark * Math.min(1, dt * 7);
+      if (a.kayit) { // tekerler gidilen yol kadar döner, ön tekerler dönülen yöne kırılır
+        const d = a.kayit.durum; d[0] = (d[0] + (a.hiz * dt) / a.kayit.R) % (Math.PI * 2); d[1] += (Math.max(-0.5, Math.min(0.5, fark * 1.6)) - d[1]) * Math.min(1, dt * 8);
+      }
 
       const yOn = zemin.yuzeyY ? zemin.yuzeyY(a.x + nfx * 1.4, a.z + nfz * 1.4) : zemin.yolY(a.x + nfx * 1.4, a.z + nfz * 1.4);
       const yAr = zemin.yuzeyY ? zemin.yuzeyY(a.x - nfx * 1.4, a.z - nfz * 1.4) : zemin.yolY(a.x - nfx * 1.4, a.z - nfz * 1.4);
@@ -234,6 +250,7 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
     const gece = geceAl?.() ?? 0, acik = gece > 0.2;
     for (let i = 0; i < aktifAdet; i++) {
       const a = araclar[i];
+      if (a.kayit) a.kayit.gizli = !a.grup.visible;
       if (!a.grup.visible) continue;
       const far = acik ? 1 : 0;
       const stop = !!a.fren;
@@ -241,8 +258,12 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
         a._sonFar = far;
         a._sonFren = stop;
         a.model.lambalar({ far, stop, geri: false, sinyal: 0, sinyalYanik: false, ic: false });
+        if (a.kayit) a.kayit.durum[2] = far + (stop ? 2 : 0);
       }
+      if (a.kayit) a.grup.updateMatrix();
     }
+    for (let i = aktifAdet; i < araclar.length; i++) if (araclar[i].kayit) araclar[i].kayit.gizli = true;
+    kalabalik?.guncelle(oyuncu.x, oyuncu.z);
   }
 
   return { grup, araclar, guncelle, sinirla, hazirla };

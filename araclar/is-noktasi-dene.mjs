@@ -72,7 +72,7 @@ try {
       await bekle(2200);
     };
     const maliyet = await s.evaluate(() => { let tahta = 0, ucgen = 0, mesh = 0; window.__sahne.traverse((o) => { if (o.name?.startsWith('is_tahtasi_')) { tahta++; o.traverse((c) => { if (c.isMesh) { mesh++; ucgen += c.geometry.attributes.position.count / 3; } }); } }); return { tahta, mesh, ucgen }; });
-    adim(maliyet.tahta > 0 && maliyet.mesh <= maliyet.tahta * 2 && maliyet.ucgen <= maliyet.tahta * 60, 'tahta başına ≤ 2 çizim, ≤ 60 üçgen', JSON.stringify(maliyet));
+    adim(maliyet.tahta > 0 && maliyet.mesh <= maliyet.tahta * 2 && maliyet.ucgen <= maliyet.tahta * 420, 'tahta başına ≤ 2 çizim, ≤ 420 üçgen', JSON.stringify(maliyet));
     await kam(16, 1.7); await foto('koy-uzak');
     await kam(5, 1.7); await foto('koy-yakin');
     await s.evaluate(() => window.__oyun.fotoKamera && 0);

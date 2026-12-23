@@ -3,17 +3,22 @@
 //   kip: olc (kliplerin basış fazı, adım hızı, zemin; json ile karşılaştırma) · studyo (durma / yürüme / koşma / zıplama
 //        görüntüleri, ayak kayması, zemine oturma) · oyun (oyunda bilgisayar ve telefon FPS / çizim / üçgen, görüntüler)
 //        · menu (ayarlar menüsünden seçim, oyun içinde değiştirme) · hepsi
+//        · mevsim (yalnız Baran için yaz/kış kıyafet geçişi, hepsi dışında)
+//        · hareket (tek resimde yürüme, hafif koşu, koşu ve durma şeritleri; ayak kayması, dururken ne kadar kıpırdadığı)
 //   karakterler: virgüllü, varsayılan cizim,makehuman
+// Ortam: EK (adres eki, örn. EK=hareket=eski önceki yürüyüş), ON (dosya adı öneki), PORT (iki deneme yan yana koşacaksa),
+//   ESKI=<commit> (glb-karakter.js ve yaya.js'in o commit'teki hâli; önce/sonra),
+//   EKRAN=bilgisayar|telefon (oyun kipinde yalnız biri)
 // Görüntüler: ciktilar/karakter/glb-<ad>-<görünüm>.png
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const KOK = 'C:/agridaoyun', PORT = 8241;
+const KOK = 'C:/agridaoyun', PORT = Number(process.env.PORT ?? 8241), EK = process.env.EK ? `&${process.env.EK}` : '', ON = process.env.ON ? `${process.env.ON}-` : '';
 const KIP = process.argv[2] ?? 'hepsi';
 const ADLAR = (process.argv[3] ?? 'cizim,makehuman').split(',');
 const CIK = path.join(KOK, 'ciktilar', 'karakter'); fs.mkdirSync(CIK, { recursive: true });
-const dosya = (ad, gorunum) => path.join(CIK, `glb-${ad}-${gorunum}.png`);
+const dosya = (ad, gorunum) => path.join(CIK, `${ON}glb-${ad}-${gorunum}.png`);
 const bekle = (ms) => new Promise((c) => setTimeout(c, ms));
 const varMi = (ad) => ad === 'cizim' || fs.existsSync(path.join(KOK, 'ornek', 'modeller', 'karakter', `${ad}-erkek.json`));
 const { chromium } = await import(new URL('file:///C:/agrioyun/node_modules/playwright-core/index.mjs').href);
@@ -31,7 +36,7 @@ import { Sky } from '/lib/jsm/objects/Sky.js';
 import { oyuncuKarakteriOlustur } from '/oyuncu-karakter.js';
 import { secimliKarakterKur, karakterSecimi } from '/glb-karakter.js';
 const P = new URLSearchParams(location.search), mobil = P.has('mobil');
-const W = 1280, H = 720;
+const W = +(P.get('w') ?? 1280), H = +(P.get('h') ?? 720);
 const r = new THREE.WebGLRenderer({ antialias: true, canvas: document.getElementById('c') });
 r.setPixelRatio(1); r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
 r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.0; r.setScissorTest(true);
@@ -70,7 +75,7 @@ let t = 0;
 window.__adim = (n, opts, ilerle = 0, donus = 0) => { for (let i = 0; i < n; i++) { const dt = 1 / 60; k.grup.rotation.y += donus * dt; k.grup.position.x += Math.sin(k.grup.rotation.y) * ilerle * dt; k.grup.position.z += Math.cos(k.grup.rotation.y) * ilerle * dt; k.animasyon(dt, opts); t += dt; } };
 window.__sifirla = () => { k.grup.position.set(0, 0, 0); k.grup.rotation.set(0, 0, 0); };
 // yürürken basan ayağın yatay kayması ve ağın zemine göre en alt noktası
-window.__kayma = (hiz, kosuyor, sure = 4) => {
+window.__kayma = (hiz, kosuyor, sure = 4, agAra = 6) => {
   window.__sifirla(); window.__adim(90, { hiz, kosuyor }, hiz);
   const { sol, sag, ag } = bul(); if (!sol || !sag) return { kemik: false };
   const kayit = { sol: [], sag: [] }, minY = [];
@@ -78,7 +83,7 @@ window.__kayma = (hiz, kosuyor, sure = 4) => {
   for (let i = 0; i < n; i++) {
     window.__adim(1, { hiz, kosuyor }, hiz); k.grup.updateMatrixWorld(true);
     for (const [ad, b] of [['sol', sol], ['sag', sag]]) { b.getWorldPosition(v3); kayit[ad].push([v3.x, v3.y, v3.z]); }
-    if (i % 6 === 0) minY.push(agMinY(ag));
+    if (i % agAra === 0) minY.push(agMinY(ag));
   }
   const kay = [];
   for (const ad of ['sol', 'sag']) {
@@ -130,12 +135,17 @@ window.__klipOlc = async (url) => {
 window.__hazir = true;
 </script></body></html>`;
 
-async function studyoSayfa(tar, ad, mobil = false) {
-  const s = await tar.newPage({ viewport: { width: 1280, height: 720 } });
+async function eskiKod(s) {
+  if (process.env.ESKI) for (const d of ['glb-karakter.js', 'kipler/yaya.js']) { const e = execFileSync('git', ['-C', KOK, 'show', `${process.env.ESKI}:ornek/${d}`]); await s.route(`**/${d}*`, (r) => r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: e })); }
+}
+
+async function studyoSayfa(tar, ad, mobil = false, [w, h] = [1280, 720]) {
+  const s = await tar.newPage({ viewport: { width: w, height: h } });
   s.on('pageerror', (e) => sorun(`pageerror ${e.message}`));
   s.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) sorun(`console ${m.text().slice(0, 300)}`); });
+  await eskiKod(s);
   await s.route(`http://localhost:${PORT}/__glb.html*`, (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: STUDYO }));
-  await s.goto(`http://localhost:${PORT}/__glb.html?karakter=${ad}${mobil ? '&mobil' : ''}`);
+  await s.goto(`http://localhost:${PORT}/__glb.html?karakter=${ad}&w=${w}&h=${h}${mobil ? '&mobil' : ''}${EK}`);
   await s.waitForFunction(() => window.__hazir, null, { timeout: 90000 });
   return s;
 }
@@ -222,15 +232,112 @@ try {
     }
   }
 
+  if (KIP === 'hareket') {
+    for (const ad of ADLAR) {
+      const s = await studyoSayfa(tar, ad, false, [1500, 1320]);
+      const b = await s.evaluate(() => window.__bilgi());
+      if (b.gorunen !== ad) sorun(`${ad} yüklenmedi (görünen ${b.gorunen})`);
+      for (const [n, v] of [['yavaş yürüme', 0.9], ['yürüme', 1.55], ['hafif koşu', 3.0], ['koşu', 5.6]]) {
+        const r = await s.evaluate(([v]) => window.__kayma(v, v > 2.2, 3, 17), [v]); // ağın altı 17 karede bir (yavaş; fazlar dönüşümlü gelir)
+        console.log(`${ad} ${n.padEnd(12)} basan ayak kayması ortanca ${r.kaymaOrtanca?.toFixed(3)} p90 ${r.kaymaP90?.toFixed(3)} m/s · ağ altı ${r.agMin?.toFixed(3)}…${r.agMinEnYuksek?.toFixed(3)} m`);
+        if (r.kaymaOrtanca > 0.35) sorun(`${n}: ayak kayıyor`);
+      }
+      // dururken: 40 saniyede baş, el ve kalçanın gezdiği yol (cm)
+      const dur = await s.evaluate(() => {
+        window.__sifirla(); window.__adim(90, { hiz: 0 });
+        const k = {}; window.__k.grup.traverse((o) => { if (o.isBone && o.parent) k[o.name] ??= o; });
+        const V = window.__k.grup.position.constructor, iz = { head: [], hand_l: [], pelvis: [], foot_l: [] };
+        for (let i = 0; i < 400; i++) { window.__adim(6, { hiz: 0 }); window.__k.grup.updateMatrixWorld(true); for (const ad in iz) iz[ad].push(k[ad].getWorldPosition(new V())); }
+        return Object.fromEntries(Object.entries(iz).map(([ad, p]) => [ad, +(100 * p.reduce((t, q, i) => t + (i ? q.distanceTo(p[i - 1]) : 0), 0)).toFixed(1)]));
+      });
+      console.log(`${ad} dururken 40 sn'de gezilen yol (cm): ${JSON.stringify(dur)}`);
+      // 6 sütun × 4 satır (satır 330 piksel; WebGL'de y alttan). Hepsi tek çağrıda: tuval ayrı çağrılar arasında silinir
+      await s.evaluate(() => {
+        const yan = [5.2, 0.95, 0, 0, 0.92, 0], capraz = [2.6, 1.2, 4.3, 0, 0.92, 0];
+        const satir = (no, araKare, opts, hiz, hazirlik, kam) => {
+          if (!hiz) window.__sifirla();
+          window.__adim(hazirlik, opts, hiz);
+          for (let i = 0; i < 6; i++) { window.__adim(araKare, opts, hiz); window.__ciz(...kam, 24, [i * 250, (3 - no) * 330, 250, 330]); }
+        };
+        satir(0, 11, { hiz: 1.55 }, 1.55, 90, yan);
+        satir(1, 8, { hiz: 3.0, kosuyor: true }, 3.0, 60, yan);
+        satir(2, 6, { hiz: 5.6, kosuyor: true }, 5.6, 60, yan);
+        satir(3, 420, { hiz: 0 }, 0, 120, capraz);
+      });
+      await s.screenshot({ path: dosya(ad, 'hareket') });
+      // yakın: el (durma, yürüme, koşu), önden ve arkadan yürüme/koşu, yürürken ve koşarken dönüş, yerinde dönüş
+      await s.evaluate(() => {
+        const A = (d, u, y, b = 0.92, fov = 24) => { const a = window.__k.grup.rotation.y + d; return [Math.sin(a) * u, y, Math.cos(a) * u, 0, b, 0, fov]; };
+        const P = (no, i, kam) => window.__ciz(...kam, [i * 250, (3 - no) * 330, 250, 330]);
+        const Y = { hiz: 1.55 }, K = { hiz: 5.6, kosuyor: true };
+        window.__sifirla(); window.__adim(120, { hiz: 0 });
+        P(0, 0, A(0.9, 1.5, 1.0, 0.86, 22)); P(0, 1, A(-0.9, 1.5, 1.0, 0.86, 22)); P(0, 2, A(Math.PI, 5.2, 1.1));
+        window.__adim(100, Y, 1.55); P(0, 3, A(0.9, 1.6, 1.0, 0.86, 24)); window.__adim(16, Y, 1.55); P(0, 4, A(0.9, 1.6, 1.0, 0.86, 24)); window.__adim(16, Y, 1.55); P(0, 5, A(-0.9, 1.6, 1.0, 0.86, 24));
+        for (let i = 0; i < 3; i++) { window.__adim(12, Y, 1.55); P(1, i, A(0, 5.2, 1.1)); }
+        for (let i = 3; i < 6; i++) { window.__adim(12, Y, 1.55); P(1, i, A(Math.PI, 5.2, 1.3)); }
+        window.__adim(60, K, 5.6); for (let i = 0; i < 3; i++) { window.__adim(7, K, 5.6); P(2, i, A(0, 5.2, 1.1)); }
+        window.__adim(40, K, 5.6, 2.2); for (let i = 3; i < 6; i++) { window.__adim(7, K, 5.6, 2.2); P(2, i, A(Math.PI, 5.2, 1.3)); }
+        window.__sifirla(); window.__adim(60, { hiz: 0 }); for (let i = 0; i < 6; i++) { window.__adim(6, { hiz: 0 }, 0, 5); P(3, i, [2.6, 1.2, 4.3, 0, 0.92, 0, 24]); }
+      });
+      await s.screenshot({ path: dosya(ad, 'hareket-yakin') });
+      // yokuş (%20): çıkış, iniş, yan durma; basan ayağın altıyla zemin arası. Sonra koşudan duruş ve zıplama
+      const yokus = await s.evaluate(() => {
+        const g = window.__k.grup, sahne = g.parent, zem = sahne.children.find((o) => o.geometry?.type === 'PlaneGeometry' && o.position.z === 150), E = 0.2, zy = (x, z) => z * E;
+        const egik = zem.clone(); egik.position.set(0, 0, 0); egik.rotation.x = -Math.atan(E); sahne.add(egik); zem.visible = false;
+        const k = {}; g.traverse((o) => { if (o.isBone && o.parent) k[o.name] ??= o; }); const V = g.position.constructor;
+        const P = (no, i, kam) => window.__ciz(...kam, [i * 250, (3 - no) * 330, 250, 330]), yan = [5.2, 0.95, 0, 0, 0.9, 0, 24];
+        const git = (n, v, yon) => { const o = { hiz: v, kosuyor: v > 2.2, zeminY: zy }; for (let i = 0; i < n; i++) { g.rotation.y = yon; g.position.z += Math.cos(yon) * v / 60; g.position.x += Math.sin(yon) * v / 60; g.position.y = zy(0, g.position.z); window.__k.animasyon(1 / 60, o); } };
+        const ust = (yon, v, no) => {
+          window.__sifirla(); git(100, v, yon); const a = [];
+          for (let i = 0; i < 128; i++) { git(1, v, yon); g.updateMatrixWorld(true); a.push(Math.min(...['l', 'r'].map((y) => { const b = k['ball_' + y].getWorldPosition(new V()); return b.y - zy(0, b.z); }))); }
+          for (let i = 0; i < 6; i++) { git(11, v, yon); P(no, i, yan); }
+          a.sort((x, y) => x - y); return [a[6], a[64], a[121]].map((x) => +(x * 100).toFixed(1));
+        };
+        const sonuc = { cikis: ust(0, 1.4, 0), inis: ust(Math.PI, 1.4, 1), duz: null };
+        zem.visible = true; egik.visible = false;
+        window.__sifirla(); window.__adim(90, { hiz: 5.6, kosuyor: true }, 5.6); let v = 5.6;
+        for (let i = 0; i < 6; i++) { for (let j = 0; j < 12; j++) { v = Math.max(0, v - 7 / 60); window.__adim(1, { hiz: v, kosuyor: v > 2.2 }, v); } P(2, i, yan); }
+        window.__sifirla(); window.__adim(60, { hiz: 0 }); let vy = 5.4, h = 0, hv = true;
+        for (let i = 0; i < 6; i++) { for (let j = 0; j < 9; j++) { if (hv) { vy -= 15.5 / 60; h += vy / 60; if (h <= 0) { h = 0; hv = false; } } g.position.y = h; window.__k.animasyon(1 / 60, { hiz: 0, havada: hv, zeminY: () => 0 }); } P(3, i, [4.2, 1.2 - h, 2.6, 0, 1.0 - h, 0, 26]); }
+        egik.removeFromParent();
+        return sonuc;
+      });
+      await s.screenshot({ path: dosya(ad, 'hareket-yokus') });
+      console.log(`${ad} yokuşta alttaki ayağın ucu zeminden (cm; %5, ortanca, %95): çıkış ${yokus.cikis} · iniş ${yokus.inis}`);
+      // geçişler: dur → yürü → koş → yürü → dur (yaya.js ivmeleri). Kemiklerin kareden kareye dönüş hızı aniden sıçramamalı
+      const gecis = await s.evaluate(() => {
+        const k = {}; window.__k.grup.traverse((o) => { if (o.isBone && o.parent) k[o.name] ??= o; });
+        const adlar = ['pelvis', 'spine_03', 'head', 'upperarm_l', 'lowerarm_l', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r'];
+        window.__sifirla(); window.__adim(90, { hiz: 0 });
+        const enc = Object.fromEntries(adlar.map((a) => [a, [0, '']])), once = {}, hizO = {}; let v = 0;
+        for (const [ad, hedef, n] of [['dur', 0, 40], ['kalkış', 1.55, 90], ['koşuya', 5.6, 120], ['yürümeye', 1.55, 90], ['duruş', 0, 90]]) {
+          for (let i = 0; i < n; i++) {
+            const a = hedef < v ? 7 : hedef > 3 ? 5.5 : 4; v += Math.max(-a / 60, Math.min(a / 60, hedef - v));
+            window.__adim(1, { hiz: v, kosuyor: v > 2.2 }, v);
+            for (const b of adlar) {
+              const q = k[b].quaternion.clone(), w = once[b] ? once[b].angleTo(q) * 57.3 : 0;
+              if (hizO[b] !== undefined && Math.abs(w - hizO[b]) > enc[b][0]) enc[b] = [+Math.abs(w - hizO[b]).toFixed(1), `${ad} ${i}`];
+              once[b] = q; hizO[b] = w;
+            }
+          }
+        }
+        return enc;
+      });
+      console.log(`${ad} geçişlerde bir karedeki en büyük hız sıçraması (derece/kare): ${Object.entries(gecis).map(([b, [d, n]]) => `${b} ${d} (${n})`).join(' · ')}`);
+      await s.close();
+    }
+  }
+
   if (KIP === 'oyun' || KIP === 'hepsi') {
-    for (const mobil of [false, true]) {
+    for (const mobil of process.env.EKRAN ? [process.env.EKRAN === 'telefon'] : [false, true]) {
       for (const ad of ADLAR) {
         const c = await tar.newContext(mobil ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
         const s = await c.newPage();
         s.on('pageerror', (e) => sorun(`pageerror ${e.message}`));
         s.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) sorun(`console ${m.text().slice(0, 300)}`); });
         if (mobil) { const cdp = await c.newCDPSession(s); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); }
-        await s.goto(`http://localhost:${PORT}/?karakter=${ad}&saat=12&hava=acik&mevsim=yaz${mobil ? '&mobil&fps=0' : ''}`);
+        await eskiKod(s);
+        await s.goto(`http://localhost:${PORT}/?karakter=${ad}&saat=12&hava=acik&mevsim=yaz${mobil ? '&mobil&fps=0' : ''}${EK}`);
         await s.waitForFunction(() => /FPS/.test(document.getElementById('olcum')?.textContent ?? ''), null, { timeout: 180000 });
         const bt = s.locator('button', { hasText: /Başla|Oyna|Devam/ }).first(); if (await bt.count()) await bt.click({ force: true }).catch(() => {});
         await bekle(mobil ? 6000 : 2500);
@@ -256,15 +363,44 @@ try {
     }
   }
 
+  if (KIP === 'mevsim') {
+    const s = await tar.newPage({ viewport: { width: 1280, height: 720 } });
+    s.on('pageerror', e => sorun(e.message));
+    await s.goto(`http://localhost:${PORT}/?karakter=doruk&mevsim=yaz&saat=12&hava=acik`);
+    await s.locator('#menuBasla').click({ timeout: 120000 });
+    await s.waitForFunction(() => window.__surus?.bas && window.__oyun?.testGit && window.__hava);
+    await s.evaluate(() => {
+      const b = window.__surus.bas;
+      window.__oyun.testGit(b.x + Math.cos(b.yon) * 6, b.z - Math.sin(b.yon) * 6, 'yaya', b.yon);
+    });
+    for (const [i, m] of ['yaz', 'kis', 'yaz'].entries()) {
+      if (i) await s.evaluate(m => window.__hava.mevsimAyarla(m, { aninda: true }), m);
+      const kod = m === 'yaz' ? 'dorukyaz' : 'doruk';
+      await s.waitForFunction(kod => {
+        const k = window.__oyuncuKarakter;
+        return k?.secili === 'doruk' && k.ozellikler.glb === kod &&
+          k.grup.visible && k.grup.getObjectByName('oyuncu_glb_' + kod)?.visible;
+      }, kod, { timeout: 60000 });
+      const surucu = await s.evaluate(async () => (await import('/glb-karakter.js')).secimDurumu.kod);
+      if (surucu !== kod) sorun(`Sürücü ${surucu}, beklenen ${kod}`);
+      console.log(m, 'yaya', kod, 'sürücü seçimi', surucu);
+      if (i < 2) {
+        await bekle(1500);
+        await s.screenshot({ path: dosya('doruk', 'mevsim-' + m) });
+      }
+    }
+    await s.close();
+  }
+
   if (KIP === 'menu' || KIP === 'hepsi') {
     const c = await tar.newContext({ viewport: { width: 1280, height: 720 } });
+    await c.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false })); // yoksa menü kendiliğinden geçilir
     const s = await c.newPage();
     s.on('pageerror', (e) => sorun(`pageerror ${e.message}`));
     await s.goto(`http://localhost:${PORT}/?saat=12&hava=acik&mevsim=yaz`);
-    await s.evaluate(() => localStorage.removeItem('oyuncuKarakter'));
-    await s.reload();
-    await s.waitForFunction(() => /FPS/.test(document.getElementById('olcum')?.textContent ?? ''), null, { timeout: 180000 });
-    await s.locator('#menuAyarlar').click();
+    await s.waitForSelector('#menuAyarlar', { state: 'visible', timeout: 180000 }); // yeni bağlam: kayıt boş, sayfa bir kez açılır
+    await bekle(600);
+    await s.locator('#menuAyarlar').click({ timeout: 60000 });
     const secenek = await s.locator('#mKarakter option').allTextContents();
     console.log('menü seçenekleri:', secenek.join(' / '), '· seçili', await s.locator('#mKarakter').inputValue());
     await s.locator('#mKarakter').selectOption('cizim');
@@ -273,6 +409,7 @@ try {
     const kayit = await s.evaluate(() => localStorage.getItem('oyuncuKarakter'));
     if (kayit !== 'makehuman') sorun(`menü kaydetmedi (${kayit})`);
     await s.locator('#menuBasla').click();
+    for (const d of ['#ilceDevam', '#basBasla']) { await bekle(400); await s.locator(d).click({ timeout: 8000 }); } // ilçe seçimi ve giriş
     await bekle(2000);
     await s.evaluate(() => { const b = window.__surus.bas, fx = Math.sin(b.yon), fz = Math.cos(b.yon); window.__oyun.testGit(b.x + fz * 6, b.z - fx * 6, 'yaya', b.yon); });
     await s.waitForFunction(() => window.__oyuncuKarakter, null, { timeout: 30000 });

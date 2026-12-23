@@ -3,10 +3,14 @@
 // oyunda (-4024, -2993). Yerleşim Bing/Esri uydu görüntüsünden ve kullanıcının dört fotoğrafından (ciktilar/avm/):
 //   - ön yüz Rıfkı Başkaya Cd. boyunca ~70 m, yol ekseninden 10 m içeride; derinlik 34 m, güneydoğu ucu 14 m
 //     (arkasında kırmızı çatılı başka bir yapı var)
-//   - kuzey köşe (T): dışa taşan krem başlık, altı hardal lamelli; üstünde yeşil "Doğubayazıt AVM" yazısı
-//   - kuzeybatı yüzü (otopark yanı): koyu bantta LC Waikiki, Migros, Tekzen; altında PlayPark
-//   - cadde yüzü: Kemal Tanca, Watsons, yeşil camlı merdiven kulesi, Bowling, FLO, gökkuşağı ışık şeridi
-//   - güneydoğu ucunda 12 katlı konut kulesi (beyaz cephe, sarı balkon şeridi); altında yarık pencereli beyaz duvar
+//   - beyaz çerçeve (üst alın ve saçak) iki sokak yüzünü köşede kesilmeden dolanır; "Doğubayazıt AVM" yazısı otopark yüzünün başında
+//   - çerçevenin içi: altta gri pano (tabelalar), üstte köşede koyu yeşil cam, uca doğru hardal lamel; sonra dolu beyaz duvar
+//   - otopark yüzü: LC Waikiki, Migros, Tekzen; altında PlayPark ve Big Yellow Taxi; zemin katı koyu yeşil cam
+//   - cadde yüzü: köşede kapalı otopark girişi, Kemal Tanca, Colin's, Watsons, yeşil çıtalı merdiven kulesi, Bowling, FLO
+//   - beyaz duvarlarda dikey yarıklar; gece renkli ışık verir (akşam fotoğrafı)
+//   - güneydoğu ucunda 12 katlı konut kulesi (beyaz cephe, sarı balkon şeridi); altında üç yarıklı beyaz duvar
+//   - kulenin otopark yüzü geniş: 2026-12-22 videosunda (ciktilar/merkez/gercek/video3) iki kareden ölçüldü, köşeden 46 m geride,
+//     ~41 m boyunda; gri balkon bantları, sarı blok, sağda ve üstte beyaz çerçeve. Arka kanadın kalınlığı görünmüyor (6 m varsayım)
 // Yerel çerçeve: x köşeden (T) yol boyunca güneydoğuya, z yoldan içeri güneybatıya, y yukarı. Ön yüz z = 0'da -z'ye
 // (yola), otopark yüzü x = 0'da -x'e bakar. Duvar L → R: dışarıdan bakana soldan sağa (normal dışarı).
 // Marka adları tek yerde (YAZI); logolar kopyalanmaz, düz yazı. Yayın öncesi istenirse YAZI'dan değişir.
@@ -25,12 +29,11 @@ const yerel = (x, z) => { const dx = x - T[0], dz = z - T[1]; return [dx * U[0] 
 const EN = 70, DER = 34, KX = 52, KD = 14;
 // podyum tabanı (yerel x, z): yukarıdan saat yönünün tersine; dizin, harita ve bina silme bunu kullanır
 const PODYUM = [[0, 0], [0, DER], [KX, DER], [KX, KD], [EN, KD], [EN, 0]];
-const MERD = { x0: 22.8, x1: 28.6, d: 1.4, h: 14.2 };          // yeşil camlı merdiven kulesi (ön yüzden taşar)
-// çarpışma ve harita tabanı: podyum + merdiven kulesinin çıkıntısı
-const TABAN = [...PODYUM, [MERD.x1, 0], [MERD.x1, -MERD.d], [MERD.x0, -MERD.d], [MERD.x0, 0]];
-const KULE = { x0: 46, x1: 69.5, z0: 2, z1: 13.5, kat: 12, katH: 3.1 };
-const KOSE = { a: 8.5, y0: 12.4, y1: 14.4, cik: 1.8 };          // tabelalı köşe başlığı
-const H = { kaide: 0.45, vitrin: 5.0, sacak: 6.2, bant: 10.8, lamel: 11.3, ust: 12.6, dam: 12.0 };
+const MERD = { x0: 22.8, x1: 28.6, d: 1.4, h: 15.2 };          // yeşil çıtalı merdiven kulesi (ön yüzden taşar)
+const KULE = { x0: 46, x1: 69.5, z0: 2, z1: 13.5, kat: 12, katH: 3.1, kanat: { x1: KX, z1: 42.5 } }; // kanat: otopark yüzü boyunca arkaya uzanan dar kol
+// çarpışma ve harita tabanı: podyum + kulenin arka kanadı + merdiven kulesinin çıkıntısı
+const TABAN = [[0, 0], [0, DER], [KULE.x0, DER], [KULE.x0, KULE.kanat.z1], [KX, KULE.kanat.z1], [KX, KD], [EN, KD], [EN, 0], [MERD.x1, 0], [MERD.x1, -MERD.d], [MERD.x0, -MERD.d], [MERD.x0, 0]];
+const H = { kaide: 0.45, vitrin: 4.6, sacak: 6.4, bant: 10.6, cam: 11.0, alin: 12.7, ust: 14.4, dam: 12.0 }; // bant: gri panonun üstü; cam … alin: teras camı
 const CIK = 1.0;                                                 // çerçevenin cepheden taşması
 const KAPLAMA = 2.4;                                             // ön ve yan kaldırım (bina ile yol kaldırımı arası); Rıfkı Başkaya 13 m (veri/mahalle/yollar.json): 10 − 6,5 − 1,8 ≈ 2,4 (eskiden 7 m yolla 4,7)
 const YAN_KAPLAMA = 24;                                          // otopark yanı kaldırımı buraya kadar (arkada batıdaki bina 1-2 m yakın)
@@ -49,7 +52,7 @@ export const AVM = {
 };
 
 export const YAZI = {
-  avm: 'Doğubayazıt AVM', lc: 'LC WAIKIKI', migros: 'MIGROS', tekzen: 'TEKZEN', playpark: 'PlayPark',
+  avm: 'Doğubayazıt AVM', lc: 'LC WAIKIKI', migros: 'MIGROS', tekzen: 'TEKZEN', playpark: 'PlayPark', taksi: 'BIG YELLOW TAXI',
   kemal: 'KEMAL TANCA', watsons: 'watsons', flo: 'FLO', bowling: 'Bowling', colins: "COLIN'S", eczane: 'TEKİN ECZANESİ',
 };
 
@@ -64,6 +67,7 @@ const icindePoli = (x, z, p) => {
 };
 // boşaltılan alan: podyum (+0,5 m), ön kaldırım, otopark yanı kaldırımının ilk 24 m'si, otopark
 const alanda = (s, t) => (s > -0.5 && s < EN + 0.5 && t > -0.5 && t < KD + 0.5) || (s > -0.5 && s < KX + 0.5 && t > -0.5 && t < DER + 0.5)
+  || (s > KULE.x0 - 0.5 && s < KX + 0.5 && t >= DER && t < KULE.kanat.z1 + 0.5)
   || (s > -KAPLAMA && s < SE_SOKAK && t > -KAPLAMA && t <= 0) || (s > -KAPLAMA && s <= 0 && t > -KAPLAMA && t < YAN_KAPLAMA)
   || (s > OTOPARK.s0 && s <= OTOPARK.s1 && t > OTOPARK.t0 && t < OTOPARK.t1);
 function cakisir(duz) { // duz: [x0, z0, x1, z1, ...] dünya
@@ -223,7 +227,7 @@ function vitrinDoku(maxAniso, ppm) {
       for (let i = 0; i <= bol; i++) ctx.fillRect(x0 + (i * m) / bol - t / 2, 0, t, Hh);
       if (k === 1) { ctx.fillRect(x0 + m * 0.25, py(3.62), m * 0.5, t * 1.6); for (const f of [0.47, 0.53]) ctx.fillRect(x0 + m * f - t / 3, py(1.6), t * 0.7, ppm * 0.6); } // kayar kapı kolları
     };
-    dog(x, '#2a2c2f'); dog(xi, '#000');
+    dog(x, '#1c3a31'); dog(xi, '#000');
   }
   return [doku(c, maxAniso, false), doku(ci, maxAniso, false)];
 }
@@ -254,31 +258,36 @@ function kuleDoku(maxAniso, ppm) {
   }
   return [doku(c, maxAniso), doku(ci, maxAniso)];
 }
-// yeşil camlı merdiven kulesi: 5,8 × 15,2 m (y -1 … 14,2); kayıtlar, arkada merdiven kolları; gece kol ışıkları
-function yesilCamDoku(maxAniso, ppm) {
-  const W = 5.8 * ppm, Hh = 15.2 * ppm, [c, x] = tuval(W, Hh), [ci, xi] = tuval(W, Hh);
-  const py = (yM) => Hh - (yM + 1) * ppm;
-  const g = x.createLinearGradient(0, 0, W, Hh); g.addColorStop(0, '#4f9c78'); g.addColorStop(0.5, '#2f6f57'); g.addColorStop(1, '#3f8a68');
-  x.fillStyle = g; x.fillRect(0, 0, W, Hh);
-  xi.fillStyle = '#000'; xi.fillRect(0, 0, W, Hh);
-  for (let k = 0; k < 3; k++) { // merdiven kolları (her kat iki kol)
-    const y0 = k * 5, y1 = y0 + 2.5, y2 = y0 + 5;
-    x.strokeStyle = 'rgba(20,45,35,0.75)'; x.lineWidth = ppm * 0.35;
-    x.beginPath(); x.moveTo(0.3 * ppm, py(y0 + 0.2)); x.lineTo(W - 0.3 * ppm, py(y1)); x.lineTo(0.3 * ppm, py(y2 - 0.2)); x.stroke();
-    xi.strokeStyle = '#9fffd0'; xi.lineWidth = ppm * 0.08;
-    xi.beginPath(); xi.moveTo(0.3 * ppm, py(y0 + 1.1)); xi.lineTo(W - 0.3 * ppm, py(y1 + 0.9)); xi.lineTo(0.3 * ppm, py(y2 - 0.2 + 0.9)); xi.stroke();
+// koyu yeşil atlas, 12 × 15,2 m: solda merdiven kulesinin yatay çıtaları (u 0 … 0,5), sağda altta zemin kat camı (4,2 m),
+// üstünde teras camı (1,8 m), en üstte kapalı otoparkın karanlık ağzı; sol alt köşe düz doğrama rengi
+const YESIL = { cita: [0, 0, 0.5, 1], zemin: [0.5, 0, 1, 4.2 / 15.2], teras: [0.5, 4.6 / 15.2, 1, 6.4 / 15.2], agiz: [0.6, 9 / 15.2, 0.9, 12 / 15.2] };
+function yesilDoku(maxAniso, ppm) {
+  const W = 12 * ppm, Hh = 15.2 * ppm, m = W / 2, [c, x] = tuval(W, Hh), [ci, xi] = tuval(W, Hh), py = (yM) => Hh - yM * ppm, DOG = '#173b30';
+  x.fillStyle = DOG; x.fillRect(0, 0, W, Hh); xi.fillStyle = '#000'; xi.fillRect(0, 0, W, Hh);
+  for (let yM = 0.35; yM < 15; yM += 0.4) { // çıtalar: üstü aydınlık, arası karanlık
+    x.fillStyle = '#0c211b'; x.fillRect(ppm * 0.2, py(yM + 0.4), m - ppm * 0.4, ppm * 0.4);
+    const g = x.createLinearGradient(0, py(yM + 0.26), 0, py(yM)); g.addColorStop(0, '#3f7f68'); g.addColorStop(1, '#1f4d3f');
+    x.fillStyle = g; x.fillRect(ppm * 0.2, py(yM + 0.26), m - ppm * 0.4, ppm * 0.26);
   }
-  const t = Math.max(2, ppm * 0.06);
-  x.fillStyle = '#26453a';
-  for (let yM = -1; yM <= 14.2; yM += 1.2) x.fillRect(0, py(yM) - t / 2, W, t);
-  for (let i = 0; i <= 4; i++) x.fillRect((i * W) / 4 - t / 2, 0, t, Hh);
-  x.fillStyle = 'rgba(255,255,255,0.12)'; x.fillRect(W * 0.08, 0, W * 0.1, Hh);
+  for (const k of [1, 2]) x.fillRect(m * k / 3 - ppm * 0.04, 0, ppm * 0.08, Hh);
+  xi.fillStyle = '#0d2a20'; xi.fillRect(ppm * 0.2, 0, m - ppm * 0.4, Hh);
+  const t = ppm * 0.08, camlar = (y0, y1, bol, renk, acik) => {
+    for (let i = 0; i < bol; i++) {
+      const cx = m + i * m / bol, w = m / bol, g = x.createLinearGradient(cx, py(y1), cx + w, py(y0));
+      const R = acik.includes(i) ? ['#1a2423', '#121a1a'] : renk; g.addColorStop(0, R[0]); g.addColorStop(1, R[1]);
+      x.fillStyle = g; x.fillRect(cx + t / 2, py(y1) + t / 2, w - t, (y1 - y0) * ppm - t);
+      xi.fillStyle = '#2c6b55'; xi.fillRect(cx + t / 2, py(y1) + t / 2, w - t, (y1 - y0) * ppm - t);
+    }
+  };
+  camlar(0, 4.2, 4, ['#235748', '#12352b'], []); camlar(4.6, 6.4, 3, ['#4d7a78', '#274b4a'], [1]);
+  x.fillStyle = 'rgba(255,255,255,0.1)'; x.fillRect(m * 1.1, py(4.2), m * 0.08, 4.2 * ppm);
+  x.fillStyle = '#0e1111'; x.fillRect(m, py(13), m, 5 * ppm); xi.fillStyle = '#3a3222'; xi.fillRect(m, py(13), m, 5 * ppm);
   return [doku(c, maxAniso, false), doku(ci, maxAniso, false)];
 }
-// gökkuşağı ışık şeridi: yan yana yedi renkli dikey çizgi
+// beyaz duvardaki yarıkların gece ışığı: yan yana yedi renk (yarık kendi renginin sütununu kullanır)
 function gokkusagiDoku(maxAniso) {
   const [c, x] = tuval(70, 8), R = ['#e8344a', '#f2852c', '#f6d33a', '#43b649', '#2c9ad8', '#6a4bc4', '#d94aa8'];
-  R.forEach((r, i) => { x.fillStyle = r; x.fillRect(i * 10, 0, 8, 8); x.fillStyle = '#1d1f22'; x.fillRect(i * 10 + 8, 0, 2, 8); });
+  R.forEach((r, i) => { x.fillStyle = r; x.fillRect(i * 10, 0, 10, 8); });
   return doku(c, maxAniso, false);
 }
 // kaldırım taşı: 2 × 2 m'de 0,5 m'lik açık gri karolar
@@ -297,6 +306,7 @@ const TABELA = {
   migros:   { en: 7.2, boy: 1.7 },
   tekzen:   { en: 5.6, boy: 1.45 },
   playpark: { en: 6.2, boy: 1.35 },
+  taksi:    { en: 5.4, boy: 1.2 },
   kemal:    { en: 9.0, boy: 1.25 },
   watsons:  { en: 4.6, boy: 0.9 },
   flo:      { en: 2.8, boy: 0.9 },
@@ -327,8 +337,17 @@ function tabelaAtlasi(maxAniso, mobil) {
   const kutuCiz = (ctx, r, renk, yc = 0.08) => { ctx.fillStyle = renk; const k = r.h * yc; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(r.x, r.y, r.w, r.h, k) : ctx.rect(r.x, r.y, r.w, r.h); ctx.fill(); };
   const ikisi = (fn) => { fn(g, false); fn(gi, true); };
   ikisi((ctx, i) => yaz(ctx, YAZI.avm, yer.avm, i ? '#4fd36a' : '#2f8f3e', { kalin: 'bold', oran: 0.78 }));
-  ikisi((ctx, i) => { kutuCiz(ctx, yer.lc, i ? '#d8dde8' : '#ffffff', 0.04); yaz(ctx, YAZI.lc, yer.lc, '#1c3f95', { oran: 0.62, genis: 0.86 }); });
-  ikisi((ctx, i) => yaz(ctx, YAZI.migros, yer.migros, i ? '#ff9a3c' : '#f07d1e', { oran: 0.8, genis: 0.95 }));
+  ikisi((ctx, i) => { // LC Waikiki: panoya doğrudan takılı mavi harfler, açık kenarlı
+    const r = yer.lc; yaz(ctx, YAZI.lc, r, i ? '#5d7cf0' : '#2f459c', { oran: 0.72, genis: 0.94 });
+    if (!i) { ctx.strokeStyle = '#c9cfe6'; ctx.lineWidth = r.h * 0.022; ctx.strokeText(YAZI.lc, r.x + r.w * 0.5, r.y + r.h * 0.54); }
+  });
+  ikisi((ctx) => { // Big Yellow Taxi: koyu levha, üç renk
+    const r = yer.taksi, soz = YAZI.taksi.split(' '), R = ['#4aa3e0', '#f4d23c', '#e2574c']; kutuCiz(ctx, r, '#23262b', 0.05);
+    let px = r.h * 0.6; ctx.font = `bold ${px}px ${SANS}`; const top = ctx.measureText(YAZI.taksi).width; px *= Math.min(1, (r.w * 0.9) / top); ctx.font = `bold ${px}px ${SANS}`;
+    let lx = r.x + (r.w - ctx.measureText(YAZI.taksi).width) / 2; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    soz.forEach((h, k) => { ctx.fillStyle = R[k % 3]; ctx.fillText(h, lx, r.y + r.h * 0.54); lx += ctx.measureText(h + ' ').width; });
+  });
+  ikisi((ctx, i) => yaz(ctx, YAZI.migros, yer.migros, i ? '#ff8a3c' : '#ea6420', { oran: 0.8, genis: 0.95 }));
   ikisi((ctx, i) => { kutuCiz(ctx, yer.tekzen, i ? '#ff8a30' : '#ec6f1c', 0.06); yaz(ctx, YAZI.tekzen, yer.tekzen, '#ffffff', { oran: 0.62 }); });
   ikisi((ctx, i) => { // PlayPark: koyu levha, harf harf renkli
     kutuCiz(ctx, yer.playpark, i ? '#000' : '#2b2e34', 0.18);
@@ -372,9 +391,9 @@ export function avmKur(zemin, { maxAniso = 4, mobil = false } = {}) {
   grup.position.set(T[0], Y0, T[1]); grup.rotation.y = Math.atan2(-U[1], U[0]); // yerel x → U, yerel z → N
 
   const PPM = mobil ? 48 : 96;
-  const kremT = panelDoku('#e9e2cf', '#bdb5a0', maxAniso, PPM, 3), koyuT = panelDoku('#3c3f43', '#26282b', maxAniso, PPM, 5);
+  const kremT = panelDoku('#e2dfd5', '#b7b3a8', maxAniso, PPM, 3), koyuT = panelDoku('#6c6b6e', '#535256', maxAniso, PPM, 5);
   const [vitrinT, vitrinI] = vitrinDoku(maxAniso, mobil ? 40 : 80), [kuleT, kuleI] = kuleDoku(maxAniso, mobil ? 21 : 42);
-  const [yesilT, yesilI] = yesilCamDoku(maxAniso, mobil ? 24 : 48), gokT = gokkusagiDoku(maxAniso), atlas = tabelaAtlasi(maxAniso, mobil);
+  const [yesilT, yesilI] = yesilDoku(maxAniso, mobil ? 24 : 48), gokT = gokkusagiDoku(maxAniso), atlas = tabelaAtlasi(maxAniso, mobil);
   const S = (ek) => new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0, ...ek });
   const M = {
     krem: S({ map: kremT, roughness: 0.7 }),
@@ -387,8 +406,8 @@ export function avmKur(zemin, { maxAniso = 4, mobil = false } = {}) {
     beyaz: S({ color: '#f1efe9', roughness: 0.6 }),
     korkuluk: S({ color: '#4c5a63', roughness: 0.2, metalness: 0.4 }),
     cam: S({ color: '#b4c6cf', roughness: 0.12, metalness: 0.35 }),
-    yesil: S({ map: yesilT, emissive: '#ffffff', emissiveMap: yesilI, emissiveIntensity: 0, roughness: 0.15, metalness: 0.3 }),
-    gok: S({ map: gokT, emissive: '#ffffff', emissiveMap: gokT, emissiveIntensity: 0.35, roughness: 0.4 }),
+    yesil: S({ map: yesilT, emissive: '#ffffff', emissiveMap: yesilI, emissiveIntensity: 0, roughness: 0.3, metalness: 0.2 }),
+    gok: S({ map: gokT, color: '#4a4a4e', emissive: '#ffffff', emissiveMap: gokT, emissiveIntensity: 0, roughness: 0.6 }),
     tabela: S({ map: atlas.t, emissive: '#ffffff', emissiveMap: atlas.ti, emissiveIntensity: 0.05, transparent: true, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
     dam: S({ color: '#8e8b85', roughness: 0.95 }),
     metal: S({ color: '#a3a8ab', roughness: 0.5, metalness: 0.4 }),
@@ -407,8 +426,11 @@ export function avmKur(zemin, { maxAniso = 4, mobil = false } = {}) {
   // arka ve güneydoğu yüzleri: krem panel (dam korkuluğu dahil), içte korkuluğun arka yüzü
   const arka = [[[0, DER], [KX, DER]], [[KX, DER], [KX, KD]], [[KX, KD], [EN, KD]], [[EN, KD], [EN, 0]]];
   for (const [L, R] of arka) { pa('krem').duvar(L, R, DIP, H.ust, KP); pa('krem').duvar(R, L, H.dam, H.ust, KP); pa('krem').yatay(Math.min(L[0], R[0]) - 0.15, Math.min(L[1], R[1]) - 0.15, Math.max(L[0], R[0]) + 0.15, Math.max(L[1], R[1]) + 0.15, H.ust + 0.001); }
-  // güneydoğu yüzündeki yarık pencereler (fotoğraf: kulenin altındaki beyaz dolu duvar)
-  for (let i = 0; i < 5; i++) { const z = 1.6 + i * 2.6; pa('korkuluk').duvar([EN, z + 0.5], [EN, z], 1.8, 10.4, { d: 0.03 }); }
+  // güneydoğu yüzü: zeminde dükkân camı, üstte iki yarık (fotoğraf: kulenin altındaki beyaz dolu duvar)
+  for (const z of [7, 13.4]) pa('vitrin').levha([EN, z], [EN, z - 6.2], H.kaide, H.vitrin, [0, 0, 0.5, (H.vitrin - H.kaide) / 4.55], 0.03);
+  for (const z of [8.4, 11.6]) pa('koyu').duvar([EN, z + 1], [EN, z], 7, 12.2, { d: 0.03, ...KP });
+  // ön ve otopark alınının dam tarafı (cam bandı tek yüzlü)
+  pa('krem').duvar([0, 0], [EN, 0], H.dam, H.alin, KP); pa('krem').duvar([0, DER], [0, 0], H.dam, H.alin, KP);
   // arka servis kapıları
   for (const x of [12, 38]) pa('korkuluk').duvar([x, DER], [x + 3.2, DER], 0, 3.4, { d: 0.03 });
   // dam: membran, klima makineleri
@@ -437,98 +459,97 @@ export function avmKur(zemin, { maxAniso = 4, mobil = false } = {}) {
   // ön yüzde a = EN - x (dışarıdan bakana sağ -x); otopark yüzünde a = z
   const onA = (x) => EN - x;
 
-  // her yüz: vitrin cephesi (0,3 m içeride), saçak (çerçevenin alt kolu), koyu bant, lamel, üst alın; araya krem dikmeler
-  const cephe = (Y, { vitrinler, dikmeler, kapilar }) => {
-    // koyu bant, lamel bandı (duvar düzleminde)
+  // her yüz: zemin kat camları (0,3 m içeride), saçak, gri pano, üstünde teras camı ya da lamel, üst alın; dolu beyaz duvarlar çerçeveyle aynı düzlemde
+  const yesilKutu = (Y, a0, a1, y0, y1, d0, d1) => yKutu('yesil', Y, a0, a1, y0, y1, d0, d1, { su: 1e6, sv: 1e6, v0: y0 }); // düz doğrama rengi
+  const cephe = (Y, { camlar, kapilar = [], yesiller = [], agiz = [], ayak, dolu, teras, yarik }) => {
+    const v0 = H.kaide, vu = (H.vitrin - v0) / 4.55;
+    for (const [a0, a1] of camlar) yLevha('vitrin', Y, a0, a1, v0, H.vitrin, [0, 0, 0.5 * Math.min(1, (a1 - a0) / 6.5), vu], -0.3);
+    for (const [a0, a1] of kapilar) yLevha('vitrin', Y, a0, a1, v0, H.vitrin, [0.5, 0, 1, vu], -0.28);
+    for (const [a0, a1] of yesiller) yLevha('yesil', Y, a0, a1, v0, H.vitrin, YESIL.zemin, -0.3);
+    for (const [a0, a1] of agiz) yLevha('yesil', Y, a0, a1, 0.05, H.vitrin, YESIL.agiz, -0.27);
+    for (const a of ayak) yesilKutu(Y, a - 0.25, a + 0.25, H.kaide, H.vitrin, -0.3, 0);
+    // gri pano ve üstündeki ince lamel şerit
     yDuvar('koyu', Y, 0, Y.uzun, H.sacak, H.bant, 0, KP);
-    yDuvar('lamel', Y, 0, Y.uzun, H.bant, H.lamel, 0, { su: 1, sv: 0.5 });
-    // vitrin camları: her bölme kendi modülü (doku u 0 … 0,5), kapılar sağ yarı
-    const v0 = H.kaide, vv = (y) => (y - v0) / 4.55;
-    for (const [a0, a1] of vitrinler) yLevha('vitrin', Y, a0, a1, v0, H.vitrin, [0, 0, 0.5 * Math.min(1, (a1 - a0) / 6.5), vv(H.vitrin)], -0.3);
-    for (const [a0, a1] of kapilar) yLevha('vitrin', Y, a0, a1, v0, H.vitrin, [0.5, 0, 1, vv(H.vitrin)], -0.28);
-    // vitrin arası koyu ayaklar
-    for (const a of dikmeler.ayak) yKutu('koyu', Y, a - 0.25, a + 0.25, H.kaide, H.vitrin, -0.3, 0, KP);
-    // saçak ve üst alın (taşan çerçeve), alın altı lamel
-    // köşede çakışmasın: ön yüzün kutuları köşeyi (x < 0) kapsar, otopark yüzününkiler ön kutunun arkasından başlar
+    yDuvar('lamel', Y, 0, Y.uzun, H.bant, H.alin, 0, { su: 1, sv: 0.5 });
+    for (const [a0, a1] of teras) { // teras camı lamelin önünde; 5,8 m'lik modüller
+      const n = Math.max(1, Math.round((a1 - a0) / 5.8));
+      for (let i = 0; i < n; i++) yLevha('yesil', Y, a0 + (a1 - a0) * i / n, a0 + (a1 - a0) * (i + 1) / n, H.cam, H.alin, YESIL.teras, 0.03);
+    }
+    // çerçeve: köşede çakışmasın diye ön yüzün kutuları köşeyi (x < 0) kapsar, otopark yüzününkiler ön kutunun arkasından başlar
     const onMu = Y === YUZ.on, a1 = Y.uzun + (onMu ? CIK : 0);
     yKutu('krem', Y, onMu ? 0 : 0.3, a1, H.vitrin, H.sacak, -0.3, CIK, { ...KP, alt: true });
-    yKutu('krem', Y, 0, a1, H.lamel, H.ust, 0, CIK, KP);
-    // saçak ve alın altları
-    const p0 = yp(Y, 0, 0), p1 = yp(Y, Y.uzun, CIK);
-    pa('lamel').yatay(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), H.lamel - 0.001, true, 1, 0.5);
-    // krem dikmeler (çerçeveyi bölümlere ayırır)
-    for (const a of dikmeler.ust) yKutu('krem', Y, a - 0.3, a + 0.3, H.vitrin - 0.05, H.ust + 0.05, 0, CIK + 0.05, KP);
+    yKutu('krem', Y, 0, a1, H.alin, H.ust, 0, CIK, { ...KP, alt: true });
+    for (const [b0, b1] of dolu) yKutu('krem', Y, b0, b1, H.sacak, H.alin, 0, CIK, { ...KP, ust: false });
+    for (const [a, renk] of yarik) { // yarık: üstü lamel, altı gece renkli ışık
+      yDuvar('lamel', Y, a - 0.5, a + 0.5, 10.9, 12.1, CIK + 0.02, { su: 1, sv: 0.5 });
+      yLevha('gok', Y, a - 0.5, a + 0.5, 7, 10.9, [(renk + 0.4) / 7, 0, (renk + 0.6) / 7, 1], CIK + 0.02);
+    }
   };
   // ön yüz: a = 0 güneydoğu ucu (B), a = 70 kuzey köşe (T)
   const onBolmeler = (araliklar) => araliklar.map(([x0, x1]) => [onA(x1), onA(x0)]);
   cephe(YUZ.on, {
-    vitrinler: onBolmeler([[0.6, 7.2], [7.7, 14.3], [14.8, 22.6], [35.9, 42.5], [43, 49.6], [50.1, 56.7], [57.2, 63.8], [64.3, 69.8]]),
-    kapilar: onBolmeler([[28.8, 35.4]]),
-    dikmeler: { ayak: [7.45, 14.55, 35.65, 42.75, 49.85, 56.95, 64.05, 69.75].map(onA), ust: [8.5, 29.3, 45.6, 69.75].map(onA) },
+    camlar: onBolmeler([[7.7, 14.3], [14.8, 22.6], [35.9, 42.5], [43, 49.6], [50.1, 56.7], [57.2, 63.8], [64.3, 69.8]]),
+    kapilar: onBolmeler([[28.8, 35.4]]), agiz: onBolmeler([[0.5, 7.2]]),
+    ayak: [0.25, 7.45, 14.55, 35.65, 42.75, 49.85, 56.95, 64.05, 69.75].map(onA),
+    dolu: onBolmeler([[48, EN]]), teras: onBolmeler([[0, 13.6]]), yarik: [[onA(54), 6], [onA(58), 3], [onA(62), 0]],
   });
   // otopark yüzü: a = z (köşeden içeri)
   cephe(YUZ.yan, {
-    vitrinler: [[7.7, 14.3], [14.8, 21.4], [21.9, 28.5], [29, 33.8]],
-    kapilar: [[0.6, 7.2]],
-    dikmeler: { ayak: [7.45, 14.55, 21.65, 28.75, 33.75], ust: [8.5, 33.75] },
+    camlar: [], yesiller: [[0.5, 6.3], [6.3, 12.1], [12.1, 17.9], [17.9, 23.7], [23.7, 33.5]],
+    ayak: [0.25, 6.3, 12.1, 17.9, 23.7, 33.75],
+    dolu: [[18.5, DER]], teras: [[0, 11.4]], yarik: [[26, 5]],
   });
-  // köşe dikmesi: iki yüzün çerçevesini bağlar
-  pa('krem').kutu(-CIK - 0.05, H.kaide, -CIK - 0.05, 0.6, H.ust + 0.05, 0.6, KP);
-  // tabelalı köşe başlığı (iki yöne taşar), altı lamel
-  pa('krem').kutu(-KOSE.cik, KOSE.y0, -KOSE.cik, KOSE.a, KOSE.y1, KOSE.a, KP);
-  pa('lamel').yatay(-KOSE.cik, -KOSE.cik, KOSE.a, 0, KOSE.y0 - 0.001, true, 1, 0.5);
-  pa('lamel').yatay(-KOSE.cik, 0, 0, KOSE.a, KOSE.y0 - 0.001, true, 1, 0.5);
-  pa('krem').kutu(0, H.dam, 0, KOSE.a, KOSE.y0, KOSE.a, { ...KP, ust: false }); // başlığın altı dama kadar dolu
 
-  // yeşil camlı merdiven kulesi (ön yüzden 1,4 m taşar, korkuluğun üstüne çıkar)
-  { const { x0, x1, d, h } = MERD, sv = 15.2, v0 = -1, wu = x1 - x0;
-    pa('yesil').levha([x1, -d], [x0, -d], v0, h, [0, 0, 1, 1]);
-    pa('yesil').levha([x0, -d], [x0, 0], v0, h, [0, 0, d / wu, 1]);
-    pa('yesil').levha([x1, 0], [x1, -d], v0, h, [1 - d / wu, 0, 1, 1]);
-    pa('yesil').levha([x0, 0], [x1, 0], H.ust, h, [0, (H.ust - v0) / sv, 1, 1]); // dam üstünde kalan arka yüz
-    pa('krem').kutu(x0 - 0.15, h, -d - 0.15, x1 + 0.15, h + 0.35, 0.3, KP); }
-  // gökkuşağı ışık şeritleri (ön yüzde kulenin yanında, otopark yüzünde Tekzen'in ardında)
-  pa('gok').kutu(44.4, 0.5, -1.1, 45.2, H.ust - 0.2, 0);
-  pa('gok').kutu(-1.1, 0.5, 29.6, 0, H.ust - 0.2, 30.3);
+  // yeşil çıtalı merdiven kulesi: ön yüzden 1,4 m taşar, alının üstüne çıkar; iki yanında dikey kanat
+  { const { x0, x1, d, h } = MERD, Y = YUZ.on, C = YESIL.cita, ic = d - 0.35;
+    yLevha('yesil', Y, onA(x1), onA(x0), -1, h, C, ic);
+    pa('yesil').levha([x0, 0.4], [x1, 0.4], H.dam, h, [0, H.dam / 15.2, 0.5, 1]);         // damdan görünen arka yüz
+    yesilKutu(Y, onA(x1), onA(x0), h - 0.1, h, -0.4, ic);
+    for (const x of [x0, x1 - 0.5]) yesilKutu(Y, onA(x + 0.5), onA(x), -1, h + 0.7, -0.4, d); }
 
   // tabelalar (koyu bantta ve saçak alnında)
   const UV = atlas.uv;
   const onT = (ad, xOrta, yOrta, en = TABELA[ad].en, boy = TABELA[ad].boy, d = 0.04) => yLevha('tabela', YUZ.on, onA(xOrta + en / 2), onA(xOrta - en / 2), yOrta - boy / 2, yOrta + boy / 2, UV[ad], d);
   const yanT = (ad, zOrta, yOrta, en = TABELA[ad].en, boy = TABELA[ad].boy, d = 0.04) => yLevha('tabela', YUZ.yan, zOrta - en / 2, zOrta + en / 2, yOrta - boy / 2, yOrta + boy / 2, UV[ad], d);
-  const bantY = (H.sacak + H.bant) / 2, sacakY = (H.vitrin + H.sacak) / 2;
-  onT('kemal', 16.0, bantY + 0.2);
-  onT('bowling', 37.3, bantY + 0.4);
-  onT('colins', 57.8, bantY + 0.2);
-  onT('watsons', 13.5, sacakY, undefined, undefined, CIK + 0.03);
-  onT('flo', 52.8, sacakY, undefined, undefined, CIK + 0.03);
-  onT('eczane', 61.4, sacakY, undefined, undefined, CIK + 0.03);
-  yanT('lc', 12.3, bantY + 0.75, 6.6);
-  yanT('migros', 19.6, bantY + 0.75, 6.8);
-  yanT('tekzen', 26.2, bantY + 0.75, 5.2);
-  yanT('playpark', 12.6, H.sacak + 0.85, undefined, undefined, 0.04);
-  // köşe başlığında "Doğubayazıt AVM" (iki yüzde)
-  { const yO = (KOSE.y0 + KOSE.y1) / 2, { en, boy } = TABELA.avm, m = (KOSE.a - KOSE.cik) / 2;
-    pa('tabela').levha([m + en / 2, -KOSE.cik - 0.03], [m - en / 2, -KOSE.cik - 0.03], yO - boy / 2, yO + boy / 2, UV.avm);
-    pa('tabela').levha([-KOSE.cik - 0.03, m - en / 2], [-KOSE.cik - 0.03, m + en / 2], yO - boy / 2, yO + boy / 2, UV.avm); }
+  onT('kemal', 5.0, 9.7, 6.6, 0.92); onT('colins', 3.4, 7.7, 4.4, 0.9); onT('watsons', 9.6, 8.2, 4.2, 0.82);
+  onT('bowling', 44.2, 9.2, 5.6, 1.27);
+  onT('flo', 46.2, 3.7, undefined, undefined, -0.2); onT('eczane', 53.4, 4.0, 5.6, 0.79, -0.2);
+  yanT('lc', 4.0, 9.55, 6.6, 1.5); yanT('migros', 10.9, 9.35, 6.0, 1.42); yanT('tekzen', 16.1, 9.3, 3.9, 1.0);
+  yanT('playpark', 3.4, 7.6, 5.2, 1.13); yanT('taksi', 9.4, 7.5, 5.0, 1.1);
+  yanT('avm', 3.6, (H.alin + H.ust) / 2, 7.8, 1.02, CIK + 0.03); // üst alında, köşeden başlayarak
 
   // ===== kule =====
   { const { x0, x1, z0, z1, kat, katH } = KULE, yT = H.dam + kat * katH, KS = { su: 12, sv: 12.4, v0: H.dam };
     pa('kule').prizma([[x0, z0], [x0, z1], [x1, z1], [x1, z0]], H.dam, yT, { ...KS, ust: false });
-    pa('krem').kutu(x0 - 0.1, yT, z0 - 0.1, x1 + 0.1, yT + 1.1, z1 + 0.1, KP);       // korkuluk/kapak
-    pa('krem').kutu(55, yT + 1.1, 5.5, 61, yT + 3.6, 10, KP);                         // asansör odası
-    pa('metal').kutu(63, yT + 1.1, 9, 64.2, yT + 2.4, 10.2);
-    // balkonlar: ön yüzde üç aks (ilki sarı), otopark yanındaki dar yüzde sarı şerit, arkada iki aks
-    for (let k = 1; k < kat; k++) {
+    pa('krem').kutu(x0 - 0.1, yT, z0 - 1.4, x1 + 0.1, yT + 1.6, z1 + 0.1, { ...KP, alt: true }); // üst çerçeve
+    // arka kanat ve geniş otopark yüzü
+    const { x1: kx, z1: kz } = KULE.kanat, xb = x0 - 1.4;
+    pa('kule').prizma([[x0, z1], [x0, kz], [kx, kz], [kx, z1]], H.dam, yT, { ...KS, ust: false });
+    pa('krem').prizma([[x0, DER], [x0, kz], [kx, kz], [kx, DER]], DIP, H.dam, { ...KP, ust: false }); // podyumun arkasında yere iner
+    pa('krem').kutu(xb, yT, z0 - 0.1, kx + 0.1, yT + 1.6, kz + 0.1, { ...KP, alt: true });   // üst çerçeve
+    pa('krem').kutu(xb, H.dam, 38.6, x0, yT, kz + 0.1, KP);                            // sağ çerçeve
+    pa('krem').kutu(x0, H.dam, kz, kx + 0.1, yT, kz + 0.1, KP);                        // uçtaki sağır duvar
+    pa('sari').kutu(xb - 0.05, H.dam, 28.6, x0, yT - 0.9, 36.1, { ust: true });       // sarı blok
+    for (let k = 0; k < kat; k++) {
       const y = H.dam + k * katH;
-      for (const [b0, b1, sari] of [[x0 + 1.2, x0 + 6.2, true], [x0 + 9.5, x0 + 13.5, false], [x1 - 6, x1 - 1.4, false]]) {
-        pa('beyaz').kutu(b0, y - 0.18, z0 - 1.3, b1, y, z0, { alt: true });
-        pa(sari ? 'sari' : 'cam').kutu(b0, y, z0 - 1.3, b1, y + 1.05, z0 - 1.18);
-        pa(sari ? 'sari' : 'beyaz').kutu(b0, y + 1.05, z0 - 1.32, b1, y + 1.12, z0 - 1.16); // küpeşte
-        for (const bx of [b0, b1 - 0.08]) pa(sari ? 'sari' : 'beyaz').kutu(bx, y, z0 - 1.3, bx + 0.08, y + 1.12, z0);
-      }
-      pa('beyaz').kutu(x0 - 1.3, y - 0.18, z1 - 5.2, x0, y, z1 - 0.6, { alt: true });
-      pa('sari').kutu(x0 - 1.3, y, z1 - 5.2, x0 - 1.18, y + 1.05, z1 - 0.6);
-      for (const bx of [x0 + 2, x1 - 7]) { pa('beyaz').kutu(bx, y - 0.18, z1, bx + 4.5, y, z1 + 1.2, { alt: true }); pa('cam').kutu(bx, y, z1 + 1.08, bx + 4.5, y + 1.05, z1 + 1.2); }
+      pa('metal').kutu(xb, y - 0.2, z0, x0, y + 1.0, 28.6, { alt: true });            // uzun balkon bandı
+      pa('metal').kutu(xb, y - 0.2, 36.1, x0, y + 1.0, 38.6, { alt: true });
+      for (const z of [9.5, 16, 22.5]) pa('beyaz').kutu(xb, y + 1.0, z - 0.12, x0, y + katH - 0.2, z + 0.12); // balkon bölmeleri
+      for (const z of [30.2, 33.4]) { pa('beyaz').kutu(xb - 0.09, y + 0.75, z - 0.08, xb - 0.05, y + 2.35, z + 1.38); pa('korkuluk').kutu(xb - 0.12, y + 0.83, z, xb - 0.09, y + 2.27, z + 1.3); }
+    }
+    pa('krem').kutu(55, yT + 1.6, 5.5, 61, yT + 3.6, 10, KP);                         // asansör odası
+    pa('metal').kutu(63, yT + 1.6, 9, 64.2, yT + 2.6, 10.2);
+    // cadde yüzü (kullanıcının fotoğrafı): güneydoğu köşesinde beyaz çerçeve, yanında iki pencereli sarı blok, gerisi balkon bandı
+    const zb = z0 - 1.4;
+    pa('krem').kutu(67.4, H.dam, zb, x1 + 0.1, yT, z0, KP);
+    pa('sari').kutu(60.6, H.dam, zb - 0.05, 67.4, yT - 0.9, z0);
+    pa('sari').kutu(x1, H.dam, 5.4, x1 + 0.12, yT - 0.9, 11.2); // güneydoğu yüzündeki sarı blok
+    for (let k = 0; k < kat; k++) {
+      const y = H.dam + k * katH;
+      pa('metal').kutu(x0, y - 0.2, zb, 60.6, y + 1.0, z0, { alt: true });
+      for (const x of [50.6, 55.6]) pa('beyaz').kutu(x - 0.12, y + 1.0, zb, x + 0.12, y + katH - 0.2, z0);
+      for (const x of [61.6, 64.8]) { pa('beyaz').kutu(x - 0.08, y + 0.75, zb - 0.09, x + 1.38, y + 2.35, zb - 0.05); pa('korkuluk').kutu(x, y + 0.83, zb - 0.12, x + 1.3, y + 2.27, zb - 0.09); }
+      for (const z of [6.2, 9]) { pa('beyaz').kutu(x1 + 0.12, y + 0.75, z - 0.08, x1 + 0.16, y + 2.35, z + 1.38); pa('korkuluk').kutu(x1 + 0.16, y + 0.83, z, x1 + 0.19, y + 2.27, z + 1.3); }
     }
   }
 
@@ -600,7 +621,7 @@ export function avmKur(zemin, { maxAniso = 4, mobil = false } = {}) {
       M.vitrin.emissiveIntensity = 0.2 + 0.85 * g;
       M.kule.emissiveIntensity = 0.95 * g;
       M.yesil.emissiveIntensity = 0.7 * g;
-      M.gok.emissiveIntensity = 0.35 + 1.1 * g;
+      M.gok.emissiveIntensity = 1.3 * g;
       M.tabela.emissiveIntensity = 0.05 + 1.25 * g;
     },
   };

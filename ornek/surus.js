@@ -135,7 +135,7 @@ export class Surus {
     // hava (hava.js → zemin.hava): ıslak zeminde tutunma biraz, karda çok düşer; yağmurda toprak ve çayır çamurlaşır
     const H = Z.hava;
     if (H && (H.islaklik > 0.02 || H.kar > 0.02)) {
-      if (tur !== 'asfalt' && tur !== 'stabilize' && tur !== 'camur') camur = Math.max(camur, H.islaklik * (tur === 'toprak' ? 0.55 : 0.35));
+      if (tur !== 'asfalt' && tur !== 'stabilize' && tur !== 'camur') camur = Math.max(camur, H.islaklik * (tur === 'toprak' ? 0.16 : 0.22)); // sıkışmış yol yüzeyi yalnız kayganlaşır (0,55 iken araba 10 km/sa'i geçemiyordu); batıran çamur zemin.camur'dadır
       this.camurYog = camur;
     }
     this.mu = T.mu + (this.oz.camurMu - T.mu) * camur;

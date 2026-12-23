@@ -1,6 +1,6 @@
 // Mahalle sınırları haritası: ciktilar/referans/mahalle/sinirlar/sinirlar.md (Gemini, Google Haritalar çokgenleri) →
 // ornek/veri/mahalle/sinirlar.json (oyun koordinatı) ve uydu üstünde genel görüntü ciktilar/mahalle/mahalleler.png.
-// Uydurma çokgen değil: her köşe kaynaktaki (enlem, boylam) listesinden. Tapu sınırları (Sarıgül, Uluyol, Koçkıran) ayrıca var.
+// Uydurma çokgen değil: her köşe kaynaktaki (enlem, boylam) listesinden. Tapu sınırları (Sarıgül, Uluyol, Koçkıran) ayrıca var. Yeniden koşulursa Abdigör sınırı eskiye döner: mahalle-el/abdigor.mjs SINIR.
 // Kullanım: node araclar/mahalle-harita.mjs
 import fs from 'node:fs';
 import path from 'node:path';

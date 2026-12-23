@@ -1070,7 +1070,7 @@ export function makamOlustur(sec = {}, bilgi = null) {
     arka: () => {
       const hv = KEMER[1];
       const rafKesit = (z) => { const k = kesit(z), q = yumusak(-1.62, -1.86, z); return { ...k, xb: k.xb - 0.075 * q, yb: k.yb - 0.022 * q }; }; // raf arka camın dibinde gövdeden taşmasın
-      arkaBolumKur(ic, { kesit: rafKesit, zB: BOLMELER[0].z - BOLMELER[0].w / 2, z1: -1.52, yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: 0.585 }, camArka: Z_CAM_ARKA, camX, zSira: -1.24, hw: 0.58, hwSirt: 0.605, sirtBoy: 0.56, ayna: [Z_CAM_ON - 0.03, 0.52], bagajY: 0.40, rafBel: true },
+      arkaBolumKur(ic, { kesit: rafKesit, zB: BOLMELER[0].z - BOLMELER[0].w / 2, z1: -1.52, yT: yTaban, hv: { on: hv.zw + hv.r + 0.07, arka: hv.zw - hv.r - 0.07, y: R_TEKER + hv.r + 0.03, x: 0.585 }, camArka: Z_CAM_ARKA, camX, zSira: -1.24, hw: 0.58, hwSirt: 0.605, sirtBoy: 0.56, ayna: [Z_CAM_ON - 0.15, 0.50], bagajY: 0.40, rafBel: true },
         { ana: TORP, panel: KESTANE, panelMalz: [M.DERI], sus: FIRCA, ortam: '#dfe8ff', alt: PLASTIK_R, kolcak: '#201f1f', deri: true, koltuk: KESTANE, orta: KESTANE_ORTA, ortaMalz: DELIKLI, dikis: '#b98a63', hali: HALI_R }, az);
     },
   });

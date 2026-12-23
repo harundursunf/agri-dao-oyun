@@ -547,5 +547,6 @@ export function sesSistemiKur() {
     korna,
     sessizDegistir,
     get sessiz() { return sessiz; },
+    get baglam() { return hazir ? { ctx, ana, gurultu: gurultuBuf } : null; }, // arac-ses.js aynı bağlamı kullanır
   };
 }

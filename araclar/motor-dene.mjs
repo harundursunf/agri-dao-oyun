@@ -26,6 +26,7 @@ import { Sky } from '/lib/jsm/objects/Sky.js';
 import { motorOlustur } from '/arac-motor.js';
 import { enduroOlustur } from '/arac-enduro.js';
 import { hiperOlustur } from '/arac-hiper.js';
+import { nakedOlustur } from '/arac-naked.js';
 const q = new URLSearchParams(location.search);
 const r = new THREE.WebGLRenderer({ antialias: true });
 r.setPixelRatio(1); r.setSize(1280, 720); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -48,7 +49,7 @@ for (let i = -6; i < 6; i++) { const c = new THREE.Mesh(new THREE.PlaneGeometry(
 const duvar = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4, 60), new THREE.MeshStandardMaterial({ color: '#efede6', roughness: 0.8 })); duvar.position.set(4.6, 2, 0); duvar.castShadow = duvar.receiveShadow = true; sahne.add(duvar);
 const say = (m) => { let ucgen = 0, cizim = 0; const parca = {}; m.grup.updateMatrixWorld(true); m.grup.traverse((o) => { if (!o.isMesh || !o.visible) return; let v = o.visible; for (let p = o.parent; p; p = p.parent) v = v && p.visible; if (!v) return; const g = o.geometry; const n = g.index ? g.index.count : g.attributes.position?.count ?? 0; if (!n) return; cizim++; const u = (n / 3) * (o.isInstancedMesh ? o.count : 1); ucgen += u; parca[o.name || o.type] = (parca[o.name || o.type] ?? 0) + Math.round(u); }); return { ucgen: Math.round(ucgen), cizim, parca }; };
 const t0 = performance.now();
-const m = ({ enduro: enduroOlustur, hiper: hiperOlustur }[q.get('tur')] ?? motorOlustur)({ mobil: q.has('mobil'), ...(q.has('sade') ? { ic: false } : {}), ...(q.get('renk') ? { renk: q.get('renk') } : {}) });
+const m = ({ enduro: enduroOlustur, hiper: hiperOlustur, naked: nakedOlustur }[q.get('tur')] ?? motorOlustur)({ mobil: q.has('mobil'), ...(q.has('sade') ? { ic: false } : {}), ...(q.get('renk') ? { renk: q.get('renk') } : {}) });
 window.__kurMs = performance.now() - t0;
 sahne.add(m.grup); window.__m = m;
 m.lambalar({ far: 0 });

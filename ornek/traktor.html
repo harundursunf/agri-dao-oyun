@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>DAĞ HATTI · Traktör</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#27333e;color:white;font:600 14px Arial,sans-serif}
+canvas{position:fixed;inset:0;z-index:-2}body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(#08132350,transparent 24%,transparent 73%,#03091270)}
+header,footer,nav,#sur{display:flex;align-items:center;gap:8px}
+header,footer{position:fixed;left:3vw;right:3vw;justify-content:space-between}
+header{top:4vh}footer{bottom:4vh}
+strong{display:block;font:italic 900 23px Arial;letter-spacing:-1px;text-shadow:0 2px 8px #0006}
+strong i{color:#ffb833}small{font:700 11px Arial;letter-spacing:2px}
+button,nav,#sur{border:none;color:white;background:#121921df;border-radius:10px;padding:5px;box-shadow:0 2px 12px #0002}
+button{font:700 14px Arial;min-height:42px;padding:0 16px;cursor:pointer}
+nav button{background:none;box-shadow:none;border-radius:6px}
+button:hover{background:#48535d}button.aktif,button:active{background:#ffb532;color:#1c2025}
+#sur{padding:12px 19px;gap:16px}#hiz{font:bold italic 40px Arial;font-variant-numeric:tabular-nums}
+#vites{color:#ffc34b;font-size:16px}#bar{margin-top:6px;width:84px;height:4px;background:#ffffff42}
+#devir{height:100%;background:#ffb532}#ipucu{text-shadow:0 1px 5px #000}
+#bekle{position:absolute;top:46%;width:100%;text-align:center;letter-spacing:3px}
+#pedal{display:none}#eylem{display:flex;gap:6px}
+@media(pointer:coarse),(max-width:760px){
+#ipucu,header small{display:none}#pedal{position:fixed;bottom:4vh;left:3vw;right:3vw;display:flex;gap:6px}
+#pedal button{font-size:18px;height:60px;min-width:60px}#pedal button:nth-child(3){margin-left:auto}
+footer{bottom:calc(5vh + 62px)}button{padding:0 10px;min-height:36px}#sur{padding:6px 10px;gap:9px}#hiz{font-size:26px}strong{font-size:17px}
+}
+@media(max-width:560px){#eylem{position:absolute;top:54px;right:0}#bar{width:58px}footer{font-size:12px}}
+</style>
+<header><div><strong>DAĞ <i>HATTI</i></strong><small>TRAKTÖR · 4×4</small></div>
+<nav><button id="kis" class="aktif">Kar</button><button id="bahar">Çamur</button></nav>
+<div id="eylem"><button id="ses">Ses aç</button><button id="bak">Kamera</button><button id="sifirla" title="Başa dön (R)" aria-label="Başa dön">↻</button></div></header>
+<div id="bekle">ARAZİ HAZIRLANIYOR</div>
+<footer><div id="sur"><span id="hiz">00</span><div>km/sa &nbsp; <span id="vites">N</span><div id="bar"><div id="devir"></div></div></div></div>
+<div id="ipucu">W A S D &nbsp; Sürüş　 ·　 Boşluk &nbsp; Fren　 ·　 Sürükle &nbsp; Bakış</div>
+<button id="oto">Otomatik sürüş</button></footer>
+<div id="pedal"><button data-k="a">Sol</button><button data-k="d">Sağ</button><button data-k="s">Fren / Geri</button><button data-k="w">Gaz</button></div>
+<script type="module" src="./traktor.js"></script></html>

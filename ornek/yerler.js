@@ -3,11 +3,10 @@
 // DOM yok, harici model/resim yok — her şey kodla üretilir, tüm 7 üslupla uyumlu (malzeme + PALET).
 import * as THREE from './lib/three.module.js';
 import { kesmeTasDokusu } from './saray.js';
-import { arabaSadeGeometri } from './araba.js';
+import { aracKalabalikKur, parkAraci } from './arac-kalabalik.js';
 import { YERLER_ATLA, CEVRE_HARIC, PARK_YERLERI, MEYDAN_UST } from './saray-cevre-veri.js'; // saray meydanı ve kafe saray-cevre.js'te
 
 const SARAY_YARICAP = 1250; // m: saray çevresindeki yerler
-const PARK_RENKLER = ['#ece8df', '#c7c3bc', '#4a5562', '#8f3028', '#2f5372', '#4c6652', '#c8a85c', '#5b4c42'];
 
 // Konuma bağlı deterministik 0..1 sayı
 function hash(x, z, t = 0) {
@@ -670,7 +669,7 @@ function otoparkKur(cizgiAg, yer, zemin, yd, parkArabalar, R) {
       const mx = ox + ux * (ara / 2), mz = oz + uz * (ara / 2);
       if (yd && yd.uzerinde(mx, mz)) continue;
       const arYon = Math.atan2(vx, vz) + (hash(mx, mz, 56) > 0.5 ? Math.PI : 0);
-      parkArabalar.push({ x: mx, z: mz, yon: arYon, renkIdx: Math.floor(hash(mx, mz, 57) * PARK_RENKLER.length) });
+      parkArabalar.push({ x: mx, z: mz, yon: arYon });
     }
   }
 }
@@ -756,7 +755,7 @@ export function yerlerKur(yerler, zemin, malzeme, PALET, d = null) {
 
   // saray çevresi (saray-cevre.js): meydan ve kafe terasına taş saçılmaz; meydanın park yerlerine arabalar (döşeme kotunda)
   for (const p of CEVRE_HARIC) haricPoliler.push(p.flat());
-  for (const p of PARK_YERLERI) if (hash(p.x, p.z, 55) > 0.22) parkArabalar.push({ x: p.x, z: p.z, yon: p.yon + (hash(p.x, p.z, 56) > 0.6 ? Math.PI : 0), renkIdx: Math.floor(hash(p.x, p.z, 57) * PARK_RENKLER.length), ust: MEYDAN_UST });
+  for (const p of PARK_YERLERI) if (hash(p.x, p.z, 55) > 0.22) parkArabalar.push({ x: p.x, z: p.z, yon: p.yon + (hash(p.x, p.z, 56) > 0.6 ? Math.PI : 0), ust: MEYDAN_UST });
   for (const yer of yerler) {
     if (Math.hypot(yer.x, yer.z) > SARAY_YARICAP) continue;
     if (YERLER_ATLA.has(yer.id)) continue; // seyir noktası, meydan otoparkı, bilet gişesi: saray-cevre.js çizer
@@ -829,41 +828,10 @@ export function yerlerKur(yerler, zemin, malzeme, PALET, d = null) {
     grup.add(inst);
   }
 
-  // 4) Otopark arabaları (arabaSadeGeometri, 2 InstancedMesh)
+  // 4) Otopark arabaları (arac-kalabalik.js: yakında gerçek model, uzakta kabuk)
   if (parkArabalar.length) {
-    const { govde, ayrinti } = arabaSadeGeometri();
-    const gM = malzeme('araba', {});
-    const aM = malzeme('araba', { vertexColors: true });
-    gM.userData.outlineParameters = { visible: false };
-    aM.userData.outlineParameters = { visible: false };
-    const gInst = new THREE.InstancedMesh(govde, gM, parkArabalar.length);
-    const aInst = new THREE.InstancedMesh(ayrinti, aM, parkArabalar.length);
-    gInst.name = 'yerler_park_govde';
-    aInst.name = 'yerler_park_ayrinti';
-    const o = new THREE.Object3D(), c = new THREE.Color();
-    o.rotation.order = 'YXZ';
-    parkArabalar.forEach((p, i) => {
-      const fx = Math.sin(p.yon), fz = Math.cos(p.yon);
-      const rx = fz, rz = -fx;
-      const yOn = zemin.y(p.x + fx * 1.3, p.z + fz * 1.3);
-      const yAr = zemin.y(p.x - fx * 1.3, p.z - fz * 1.3);
-      const ySol = zemin.y(p.x + rx * 0.75, p.z + rz * 0.75);
-      const ySag = zemin.y(p.x - rx * 0.75, p.z - rz * 0.75);
-      const yOrt = (yOn + yAr + ySol + ySag) / 4;
-      const egim = Math.atan2(yOn - yAr, 2.6);
-      const yatis = Math.atan2(ySol - ySag, 1.5);
-      o.position.set(p.x, yOrt + 0.02 + (p.ust ?? 0), p.z);
-      o.rotation.set(-egim, p.yon, -yatis);
-      o.scale.set(1, 1, 1);
-      o.updateMatrix();
-      gInst.setMatrixAt(i, o.matrix);
-      aInst.setMatrixAt(i, o.matrix);
-      gInst.setColorAt(i, c.set(PARK_RENKLER[p.renkIdx]));
-    });
-    gInst.castShadow = true; gInst.receiveShadow = true;
-    aInst.castShadow = true;
-    gInst.computeBoundingSphere(); aInst.computeBoundingSphere();
-    grup.add(gInst, aInst);
+    const liste = parkArabalar.map((p) => parkAraci([p.x, zemin.y(p.x, p.z) + 0.02 + (p.ust ?? 0), p.z, p.yon], (t) => hash(p.x, p.z, t), zemin, true)), k = aracKalabalikKur(liste, { mobil: !!d?.mobil, ad: 'yerler_park' });
+    if (k) grup.add(k.grup);
   }
 
   // 5) Saray çevresi yamaç kayalıkları ve taşlar (eğimli yamaçta sıklaşır, yol/bina hariç)

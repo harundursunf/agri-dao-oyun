@@ -1376,6 +1376,34 @@ function minibusKur(turBilgi, sec = {}) {
 // =====================================================================
 // 5. TRAKTÖR (açık kabin + ROPS + isteğe bağlı saman yüklü römork)
 // =====================================================================
+function traktorRomorkGeometri(mobil) {
+  const DOKUM = '#292c30';
+  const romAg = new Ag();
+  const BALYA = '#d5b254', BALYA2 = '#c4a046';
+  romAg.boru([0, 0.58, -1.80], [0, 0.62, -2.50], 0.042, DOKUM, 6);
+  romAg.boru([0, 0.62, -2.35], [0.68, 0.72, -2.65], 0.034, DOKUM, 5);
+  romAg.boru([0, 0.62, -2.35], [-0.68, 0.72, -2.65], 0.034, DOKUM, 5);
+  romAg.kutu(-0.88, 0.88, 0.70, 0.82, -4.92, -2.48, '#383c42');
+  romAg.kutu(-0.92, -0.85, 0.82, 1.46, -4.94, -2.46, '#7a5a38');
+  romAg.kutu(0.85, 0.92, 0.82, 1.46, -4.94, -2.46, '#7a5a38');
+  romAg.kutu(-0.92, 0.92, 0.82, 1.46, -2.53, -2.46, '#7a5a38');
+  romAg.kutu(-0.92, 0.92, 0.82, 1.46, -4.94, -4.87, '#7a5a38');
+  romAg.kutu(-0.78, -0.04, 0.84, 1.38, -3.55, -2.60, BALYA);
+  romAg.kutu(0.04, 0.78, 0.84, 1.38, -3.55, -2.60, BALYA2);
+  romAg.kutu(-0.78, -0.04, 0.84, 1.38, -4.75, -3.68, BALYA2);
+  romAg.kutu(0.04, 0.78, 0.84, 1.38, -4.75, -3.68, BALYA);
+  romAg.kutu(-0.56, 0.56, 1.38, 1.84, -4.35, -3.00, '#dec064');
+  for (const s of [-1, 1]) romAg.kutu(s * 0.70 - 0.10, s * 0.70 + 0.10, 0.86, 1.02, -4.96, -4.92, '#d8241a');
+  const rtAg = new Ag();
+  tekerGeometrisiEkle(rtAg, { cx: 0.88, r: 0.38, en: 0.24, jantR: 0.22, kol: 5, disli: true, sol: true, mobil, jantRenk: '#c8c4b6' });
+  tekerGeometrisiEkle(rtAg, { cx: -0.88, r: 0.38, en: 0.24, jantR: 0.22, kol: 5, disli: true, sol: false, mobil, jantRenk: '#c8c4b6' });
+  for (let i = 0; i < rtAg.P.length; i += 3) {
+    romAg.P.push(rtAg.P[i], rtAg.P[i + 1] + 0.38, rtAg.P[i + 2] - 3.72);
+    romAg.N.push(rtAg.N[i], rtAg.N[i + 1], rtAg.N[i + 2]);
+    romAg.C.push(rtAg.C[i], rtAg.C[i + 1], rtAg.C[i + 2]);
+  }
+  return romAg;
+}
 function traktorKur(turBilgi, sec = {}) {
   const mobil = !!sec.mobil;
   const romorkBas = !!sec.romork;
@@ -1475,30 +1503,7 @@ function traktorKur(turBilgi, sec = {}) {
 
   let romMesh = null;
   if (!sade || romorkBas) {
-    const romAg = new Ag();
-    const BALYA = '#d5b254', BALYA2 = '#c4a046';
-    romAg.boru([0, 0.58, -1.80], [0, 0.62, -2.50], 0.042, DOKUM, 6);
-    romAg.boru([0, 0.62, -2.35], [0.68, 0.72, -2.65], 0.034, DOKUM, 5);
-    romAg.boru([0, 0.62, -2.35], [-0.68, 0.72, -2.65], 0.034, DOKUM, 5);
-    romAg.kutu(-0.88, 0.88, 0.70, 0.82, -4.92, -2.48, '#383c42');
-    romAg.kutu(-0.92, -0.85, 0.82, 1.46, -4.94, -2.46, '#7a5a38');
-    romAg.kutu(0.85, 0.92, 0.82, 1.46, -4.94, -2.46, '#7a5a38');
-    romAg.kutu(-0.92, 0.92, 0.82, 1.46, -2.53, -2.46, '#7a5a38');
-    romAg.kutu(-0.92, 0.92, 0.82, 1.46, -4.94, -4.87, '#7a5a38');
-    romAg.kutu(-0.78, -0.04, 0.84, 1.38, -3.55, -2.60, BALYA);
-    romAg.kutu(0.04, 0.78, 0.84, 1.38, -3.55, -2.60, BALYA2);
-    romAg.kutu(-0.78, -0.04, 0.84, 1.38, -4.75, -3.68, BALYA2);
-    romAg.kutu(0.04, 0.78, 0.84, 1.38, -4.75, -3.68, BALYA);
-    romAg.kutu(-0.56, 0.56, 1.38, 1.84, -4.35, -3.00, '#dec064');
-    for (const s of [-1, 1]) romAg.kutu(s * 0.70 - 0.10, s * 0.70 + 0.10, 0.86, 1.02, -4.96, -4.92, '#d8241a');
-    const rtAg = new Ag();
-    tekerGeometrisiEkle(rtAg, { cx: 0.88, r: 0.38, en: 0.24, jantR: 0.22, kol: 5, disli: true, sol: true, mobil, jantRenk: '#c8c4b6' });
-    tekerGeometrisiEkle(rtAg, { cx: -0.88, r: 0.38, en: 0.24, jantR: 0.22, kol: 5, disli: true, sol: false, mobil, jantRenk: '#c8c4b6' });
-    for (let i = 0; i < rtAg.P.length; i += 3) {
-      romAg.P.push(rtAg.P[i], rtAg.P[i + 1] + 0.38, rtAg.P[i + 2] - 3.72);
-      romAg.N.push(rtAg.N[i], rtAg.N[i + 1], rtAg.N[i + 2]);
-      romAg.C.push(rtAg.C[i], rtAg.C[i + 1], rtAg.C[i + 2]);
-    }
+    const romAg = traktorRomorkGeometri(mobil);
     if (sade) {
       for (let i = 0; i < romAg.P.length; i += 3) {
         ayr.P.push(romAg.P[i], romAg.P[i + 1], romAg.P[i + 2]);
@@ -2223,7 +2228,7 @@ const KURUCULAR = {
   hatchback: yeniYoksaEski(hatchbackOlustur, (b, s) => hatchbackKur(b, s)),
   kamyonet: yeniYoksaEski(kamyonetOlustur, (b, s) => kamyonetKur(b, s)),
   minibus: yeniYoksaEski(koyMinibusuOlustur, (b, s) => minibusKur(b, s)),
-  traktor: yeniYoksaEski(traktorOlustur, (b, s) => traktorKur(b, s)),
+  traktor: (b, s) => traktorOlustur({ ...s, plakaMalzemesi, traktorRomorkGeometri }, b) ?? traktorKur(b, s),
   panelvan: yeniYoksaEski(panelvanOlustur, (b, s) => panelvanKur(b, s)),
   taksi: yeniYoksaEski((s, b) => sedanOlustur({ ...s, taksi: true }, b), (b, s) => sedanKur(b, s, true)),
   bicerdover: yeniYoksaEski(bicerdoverOlustur, (b, s) => bicerdoverKur(b, s)),

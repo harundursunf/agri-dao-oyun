@@ -12,6 +12,7 @@ import { minibusOlustur } from './minibus.js';
 import { aracModeliOlustur } from './araclar-modeller.js';
 import { aracKaynagiEkle } from './arac-engel.js'; // yaya minibüsün içinden geçmesin
 import { karakterOlustur } from './karakter.js';
+import { durakTabelasi } from './is-esya.js';
 
 const OZ = { max: 24, maxGeri: 6, torkTaban: 3.5, torkEk: 2.3, cekis: 8.8, fren: 12.5, camurMu: 0.2, camurDirenc: 1.0, kazmaCeza: 0.5, burun: 3.1, yariEn: 1.0, aks: 3.4, dikEsik: 0.5 };
 const KAMERALAR = [
@@ -26,17 +27,6 @@ const KM = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` :
 // yol ağı ve A*: ortak modül (yol-agi.js, ctx.yolAgi)
 
 // ---------------- durak tabelası ----------------
-function durakTabelasi() {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 160; const g = c.getContext('2d');
-  g.fillStyle = '#0d4fa0'; g.fillRect(0, 0, 128, 160); g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeRect(5, 5, 118, 150);
-  // minibüs simgesi
-  g.fillStyle = '#fff'; g.beginPath(); g.roundRect(22, 34, 84, 46, 8); g.fill();
-  g.fillStyle = '#0d4fa0'; for (let i = 0; i < 4; i++) g.fillRect(28 + i * 19, 40, 14, 16);
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(40, 84, 8, 0, Math.PI * 2); g.arc(88, 84, 8, 0, Math.PI * 2); g.fill();
-  g.font = '700 26px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('DURAK', 64, 132);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
 // ---------------- minibüs kipi ----------------
 function minibusKipiKur(ctx, { bildir, park }) {
   const { sahne, zemin, d } = ctx, mobil = !!AYAR.mobil;
@@ -152,18 +142,14 @@ export function soforKur(ctx, { sehir, yerler = [], bildir = () => {}, paraEkle 
   duraklar.sort((a, b) => Math.hypot(a.park.x - bas.x, a.park.z - bas.z) - Math.hypot(b.park.x - bas.x, b.park.z - bas.z));
   const anaDurak = duraklar[0];
 
-  // tabelalar: direk + mavi "DURAK" levhası (her durakta)
+  // tabelalar: direk, mavi levha, sefer panosu (is-esya.js; her durakta tek çizim)
   const durakGrup = new THREE.Group(); durakGrup.name = 'sofor_duraklar';
-  { const tex = durakTabelasi(), lM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }), dM = new THREE.MeshStandardMaterial({ color: '#9aa0a4', roughness: 0.5, metalness: 0.4 });
-    for (const dk of duraklar) {
-      const x = dk.bek.x + dk.tx * 3, z = dk.bek.z + dk.tz * 3, y = zemin.y(x, z), g = new THREE.Group();
-      const direk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.9, 6), dM); direk.position.y = 1.45;
-      const lv = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.78), lM); lv.position.set(0, 2.45, 0.06);
-      const ark = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.8, 0.04), dM); ark.position.set(0, 2.45, 0.02);
-      g.add(direk, lv, ark); g.position.set(x, y, z); g.rotation.y = Math.atan2(-dk.tx, -dk.tz); // levha gelen araçlara bakar
-      durakGrup.add(g);
-    }
-    sahne.add(durakGrup); }
+  for (const dk of duraklar) {
+    const x = dk.bek.x + dk.tx * 3, z = dk.bek.z + dk.tz * 3, g = durakTabelasi({ mobil });
+    g.position.set(x, zemin.y(x, z), z); g.rotation.y = Math.atan2(-dk.tx, -dk.tz); // levha gelen araçlara bakar
+    durakGrup.add(g);
+  }
+  sahne.add(durakGrup);
 
   // --- minibüs kipi ---
   const kip = minibusKipiKur(ctx, { bildir, park: anaDurak.park });

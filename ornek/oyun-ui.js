@@ -1,6 +1,7 @@
 // Oyun arayüzü katmanı: Telefon (T), kurye yol gösterme (3B yön okları + parlayan hedef halkası +
 // dönüş bilgisi + teslimat fişi), pasaport damgaları, başarımlar, localStorage kayıt ve açılış menüsü.
 import * as THREE from './lib/three.module.js';
+import { ilceSecimCiz, girisGorulduMu, girisGoster, ILCE_VARSAYILAN } from './giris.js'; // ilçe seçimi (şematik harita) ve ilçenin hikâyeli girişi
 import { DAG_NOKTALAR } from './dag.js';
 import { GOREV_LISTE } from './gorevler.js';
 import { KARAKTER_SECENEKLERI, karakterSecimi, karakterSecimiKaydet } from './glb-karakter.js';
@@ -67,7 +68,7 @@ export const HIZ_SECENEK = [['0', 'Durgun', 'Saat akmaz'], ['0.0166667', 'Gerçe
 export function baslangicOku() {
   let v = null; try { v = JSON.parse(localStorage.getItem(BASLANGIC_ANAHTAR) ?? 'null'); } catch {}
   const var_ = (L, k) => L.some((x) => x[0] === k);
-  return { saat: var_(SAAT_SECENEK, v?.saat) ? v.saat : '16', mevsim: var_(MEVSIM_SECENEK, v?.mevsim) ? v.mevsim : 'takvim', hiz: var_(HIZ_SECENEK, v?.hiz) ? v.hiz : '0.5' };
+  return { saat: var_(SAAT_SECENEK, v?.saat) ? v.saat : '16', mevsim: var_(MEVSIM_SECENEK, v?.mevsim) ? v.mevsim : 'takvim', hiz: var_(HIZ_SECENEK, v?.hiz) ? v.hiz : '0.5', ilce: ILCE_VARSAYILAN }; // ilce: şimdilik tek açık ilçe
 }
 export function baslangicYaz(sec) { try { localStorage.setItem(BASLANGIC_ANAHTAR, JSON.stringify(sec)); } catch {} }
 
@@ -647,11 +648,14 @@ export function oyunUiKur(ctx, {
       altEl.style.display = 'block';
     };
 
-    // Oyna → gün saati, mevsim, zaman akışı seçimi → Başla (deneme tarayıcısında doğrudan başlar)
+    // Oyna → ilçe seçimi (harita) → gün saati, mevsim, zaman akışı → Başla (deneme tarayıcısında doğrudan başlar).
+    // İlçe ilk kez oynanıyorsa Başla'dan sonra o ilçenin girişi oynar (giris.js), sonra oyun başlar.
+    let ilceSecildi = false;
     const baslaCiz = () => {
       if (navigator.webdriver) { menuKapat(); return; }
       secButon('menuBasla');
       const sec = baslangicOku();
+      if (!ilceSecildi) { ilceSecimCiz(altEl, sec, { devam: () => { ilceSecildi = true; baslaCiz(); } }); return; }
       const takvimAd = MEVSIM_SECENEK.find((m) => m[0] === varsayilanMevsim())?.[1] ?? '';
       const dugme = (grup, k, ad, alt) => `<button type="button" data-k="${k}" class="${sec[grup] === k ? 'etkin' : ''}">${ad}${alt ? `<small>${alt}</small>` : ''}</button>`;
       altEl.innerHTML =
@@ -668,9 +672,14 @@ export function oyunUiKur(ctx, {
         notYaz();
       });
       notYaz();
-      $('basBasla')?.addEventListener('click', () => { baslangicYaz(sec); menuKapat(sec); });
+      $('basBasla')?.addEventListener('click', () => {
+        baslangicYaz(sec);
+        if (girisGorulduMu(sec.ilce)) { menuKapat(sec); return; }
+        menuEl.style.display = 'none'; // giriş canlı sahnenin üstünde oynar; bitince oyun başlar (ilkGiris: ilk işe yol tarifi)
+        girisGoster(sec.ilce, () => menuKapat({ ...sec, ilkGiris: true }));
+      });
     };
-    $('menuBasla')?.addEventListener('click', baslaCiz);
+    $('menuBasla')?.addEventListener('click', () => { ilceSecildi = false; baslaCiz(); });
 
     // Ava çık → mevsim ve gün saati → doğrudan av sahasına (Yiğityatağı dağı, kipler/av.js). Seçim ayrı saklanır.
     const avCiz = () => {

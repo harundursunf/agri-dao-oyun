@@ -51,6 +51,7 @@ function isikDokusu() {
 // ---- İç mekânın ağları (yerel çerçevede) ----
 function icKur(MZ) {
   const T = new Ag(OLCEK.tas), M = new Ag(OLCEK.moloz), Dz = new Ag(OLCEK.doseme), G = new Ag(OLCEK.cam), K = new Ag(1);
+  for (const a of [T, M, Dz, G, K]) a.pat = -6; // köşe rengi = taşın kendi rengi (saray-ag.js tasMalzeme)
   const Rr = rastgele(1453);
   const { sahanlik: S, merdiven: MD, koridor: KR, hucreler: HC, kiler: KL } = ZINDAN;
   // döşeme (ıslak, koyu) ve merdiven
@@ -175,7 +176,7 @@ export function zindanSistemiKur(ctx, { saray, mobil = false } = {}) {
   const ud = saray?.userData, giris = ud?.zindanGirisi;
   if (!ud?.malzemeler || !giris) return null;
   // 1) Saraydaki giriş: 1. avlunun kuzey kanadında, kör kemerin içinde demir çivili kapı (saray grubunun yerel çerçevesi)
-  const gT = new Ag(OLCEK.tas), gG = new Ag(OLCEK.cam);
+  const gT = new Ag(OLCEK.tas), gG = new Ag(OLCEK.cam); gT.pat = gG.pat = -6;
   const { lx, lz, v0, w, h } = giris;
   yuzKutu(gT, '-X', lx, lz, -w / 2 + 0.1, w / 2 - 0.1, v0, v0 + h, 0.02, 0.1, R.tahta);
   gG.sabitUV = [0.01, 0.5];

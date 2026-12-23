@@ -122,8 +122,8 @@ try {
         let en = null, enD = 1e9;
         window.__arazi.model.grup.parent.traverse((o) => {
           if (o.name !== 'koy_agac_kart') return;
-          const m = new o.instanceMatrix.constructor(new Float32Array(16), 16), e = o.instanceMatrix.array, ek = o.geometry.attributes.aAgac.array;
-          for (let i = 0; i < o.count; i++) { const x = e[i * 16 + 12], z = e[i * 16 + 14], d = Math.hypot(x - koy.x, z - koy.z) + (ek[i * 2] > 0.5 ? 0 : 400); if (d < enD) { enD = d; en = [x, z]; } }
+          const m = new o.instanceMatrix.constructor(new Float32Array(16), 16), e = o.instanceMatrix.array, ek = o.geometry.attributes.aHucre.array; // söğüdün hücresi (agac-bicim.js UZAK)
+          for (let i = 0; i < o.count; i++) { const x = e[i * 16 + 12], z = e[i * 16 + 14], d = Math.hypot(x - koy.x, z - koy.z) + (ek[i * 4] >= 0.25 && ek[i * 4 + 1] === 0.25 ? 0 : 400); if (d < enD) { enD = d; en = [x, z]; } }
         });
         window.__agacSay = [en, enD];
         if (en) { const dx = en[0] - koy.x, dz = en[1] - koy.z, L = Math.hypot(dx, dz) || 1; k = [en[0] + (dx / L) * 20, en[1] + (dz / L) * 20, Math.atan2(-dx, -dz)]; } // ağacın köy dışı yanından, köye doğru

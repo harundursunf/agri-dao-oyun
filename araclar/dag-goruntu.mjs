@@ -24,6 +24,7 @@ const SAHNE = {
   'zirve': { yer: ZIR, git: [3, 7], kam: [5.4, 2.6, 8.6], bak: [0, 1.4, 0] },
   'kayak': { yer: KAY, git: [2, 5], kam: [7, 4.4, -9], bak: [-4, -6, 40] },
   'slalom': { yer: KAY, git: [2, 5], slalom: true },
+  'kasaba': { yer: [-3950, -2860], git: [0, 0], kam: [-600, 300, 700], bak: [200, 0, -250] }, 'kasaba-kenar': { yer: [-3000, -1700], git: [0, 0], kam: [-150, 60, 220], bak: [100, 0, -120] },
   'kayma': { yer: KAY, git: [2, 5], sur: 'F', al: 'kayak', tus: ['KeyW'], kare: 70 }, // oyunun kendi kamerası: F ile kayak takılır, yokuş aşağı
   'at-sur': { yer: ELI, git: [6.2, 9.0], sur: 'F', al: 'at', tus: ['KeyW'], kare: 60 }, // F ile ata binilir, yürünür
   'at-dortnala': { yer: ELI, git: [6.2, 9.0], sur: 'F', al: 'at', tus: ['KeyW', 'ShiftLeft'], kare: 110 },

@@ -231,6 +231,14 @@ if (cU.x > 1.5) {
       bool penc = !kapi && !bos;
       float ak = texture2D(uCepheAtlas, vec2(lx / 2.6 + r2, (-ly - 0.1) / 1.8 * 0.6 + r3 * 0.4)).g; // akıntı (koşul dışında: türev)
       if (var && oh > 0.2) {
+        // Söve kenarlarında ve çıkmanın altında yumuşak temas gölgesi.
+        if (stil < 0.5 && !bos) {
+          vec2 dis = max(vec2(abs(lx) - hw, abs(ly - oh * 0.5) - oh * 0.5), 0.0);
+          float temas = 1.0 - smoothstep(0.02, 0.28, max(dis.x, dis.y));
+          cR *= 1.0 - 0.26 * temas;
+          if (balkonK) cR *= 0.75 + 0.25 * smoothstep(0.0, 0.55, fH - (cH - yT));
+          if (kapi) cR *= 0.68 + 0.32 * smoothstep(0.0, 0.48, abs(ly - oh));
+        }
         // denizlik (boyalı; yakında geometri üstünü örter), altında gölge; panjur kutusu; akıntılar
         if (penc && !balkonK && abs(lx) < hw + 0.1 && ly < 0.0 && ly > -0.055) { cR = vec3(0.7, 0.68, 0.64) * (0.9 + 0.1 * grain); cRough = 0.35; cBumpK = 0.0; }
         else if (penc && !balkonK && abs(lx) < hw + 0.1 && ly <= -0.055 && ly > -0.1) cR *= 0.7;
@@ -270,7 +278,20 @@ if (cU.x > 1.5) {
             cR *= 1.0 - 0.18 * (1.0 - pan) * step(0.05, ke);
             if (ke < 0.05) cR = cerc * 0.55;
             if (stil < 0.5 && pq.y > 0.55 && pq.y < 0.88 && pq.x < 0.62) { cR = vec3(0.02); cEmis = vec3(0.05, 0.045, 0.04) * (1.0 + uGeceK * 3.0 * step(r1, 0.5)); cCam = 1.0; }
-            if (length(vec2(q.x - hw + 0.14, q.y - 1.0)) < 0.035) { cR = vec3(0.75, 0.7, 0.55); cMetal = 0.9; }
+            if (stil < 0.5) {
+              if (pq.y > 0.55 && pq.y < 0.88 && pq.x < 0.62) {
+                cEmis += 0.35 * cGokYansi(V, cN, uGeceK);
+                if (abs(q.x) < 0.014 || abs(q.y - oh * 0.72) < 0.014) {
+                  cCam = 0.0; cEmis = vec3(0.0); cR = kr;
+                }
+              }
+              if (q.y < 0.12 && ke > 0.05) { cR = vec3(0.22, 0.23, 0.23); cMetal = 0.5; }
+              if (abs(q.x - hw + 0.14) < 0.034 && abs(q.y - 0.98) < 0.1)
+                cR = vec3(0.07, 0.065, 0.055);
+            }
+            if (abs(q.x - hw + 0.20) < 0.085 && abs(q.y - 1.02) < 0.021) {
+              cR = vec3(0.75, 0.7, 0.55); cMetal = 0.75;
+            }
             cRough = 0.5; cMetal = max(cMetal, r2 > 0.5 && r2 < 0.75 ? 0.4 : 0.0);
           } else {
             float fw = 0.06;
@@ -390,25 +411,57 @@ if (cU.x > 1.5) {
     cRough = 0.5; cMetal = 0.45;
   } else if (cTip < 12.5) { // dükkân vitrini: içi
     float u = vCep.x, v = vCep.y, Wv = max(vCep.z, 0.3), Hv = max(vCep.w, 0.3);
-    float r1 = cHs(floor(vBk.xz * 0.5) + 0.3), gece = uGeceK, acik = step(r1, 0.62);
-    float pf = fract(u / 1.25) * 1.25;
-    if (pf < 0.04 || u < 0.05 || u > Wv - 0.05 || v < 0.06 || v > Hv - 0.06) { cR = vec3(0.5, 0.52, 0.54); cRough = 0.35; cMetal = 0.7; }
-    else {
+    vec3 cT = normalize(vec3(cN.z, 0.0, -cN.x) + vec3(1e-5, 0.0, 0.0));
+    float r1 = cHs(floor((vBk.xz - cT.xz * u) * 0.5 + 0.3)), gece = uGeceK, acik = step(r1, 0.62);
+    float kapi = min(1.08, Wv * 0.48), ust = min(2.14, Hv - 0.15);
+    float bolme = (Wv - kapi) / max(1.0, floor((Wv - kapi) / 1.55 + 0.5));
+    bool kol = abs(u - kapi + 0.14) < 0.023 && v > 0.82 && v < 1.37;
+    bool profil = u > kapi && abs(fract((u - kapi) / bolme + 0.5) - 0.5) * bolme < 0.026;
+    if (kol || profil || abs(u - kapi) < 0.048 || abs(v - ust) < 0.038 ||
+        u < 0.06 || u > Wv - 0.06 || v < (u < kapi ? 0.11 : 0.19) || v > Hv - 0.06) {
+      cR = kol ? vec3(0.83, 0.72, 0.52) : vec3(0.065, 0.073, 0.08);
+      cRough = 0.34; cMetal = 0.45;
+    } else {
       cCam = 1.0;
-      vec3 V = normalize(vBk - cameraPosition), cT = normalize(vec3(cN.z, 0.0, -cN.x) + vec3(1e-5, 0.0, 0.0));
+      vec3 V = normalize(vBk - cameraPosition);
       vec3 dl = vec3(dot(V, cT), V.y, -dot(V, cN)); dl.z = max(dl.z, 0.04);
       float t1 = ((dl.x > 0.0 ? Wv + 0.4 : -0.4) - u) / (abs(dl.x) > 1e-4 ? dl.x : 1e-4);
       float t2 = ((dl.y > 0.0 ? Hv + 0.4 : -0.15) - v) / (abs(dl.y) > 1e-4 ? dl.y : 1e-4);
       float t3 = 4.0 / dl.z, th = min(t1, min(t2, t3));
       vec3 hp = vec3(u, v, 0.0) + dl * th;
       vec3 ic;
-      if (th == t3) { float raf = floor(hp.y / 0.42), urun = floor(hp.x / 0.3); ic = mix(vec3(0.7, 0.68, 0.62), vec3(cHs(vec2(raf, urun)), cHs(vec2(urun, raf + 3.0)), cHs(vec2(raf + 7.0, urun))) * 0.8, step(0.08, fract(hp.y / 0.42)) * step(0.3, hp.y)); }
-      else if (th == t1) ic = vec3(0.62, 0.6, 0.55);
-      else if (dl.y > 0.0) ic = vec3(0.95, 0.95, 0.9) * (0.8 + 0.4 * step(0.8, fract(hp.z / 1.2)));
+      if (th == t3 || th == t1) {
+        float x = th == t3 ? hp.x : hp.z;
+        vec2 hucre = vec2(x / 0.24, (hp.y - 0.22) / 0.49);
+        float urun = cHs(floor(hucre) + r1 * 31.0);
+        vec2 f = fract(hucre);
+        ic = vec3(0.17, 0.13, 0.10);
+        if (r1 < 0.55) {
+          // Ahşap tezgâh ve düşey panolar. Bazı dükkânlarda ayna, bazılarında niş.
+          float panel = abs(fract(x / 1.45) - 0.5);
+          ic = mix(vec3(0.19, 0.13, 0.10), vec3(0.49, 0.40, 0.31), step(0.96, hp.y));
+          if (hp.y < 0.96) ic *= 0.75 + 0.25 * step(0.12, fract(x * 9.0));
+          if (abs(hp.y - 0.96) < 0.045) ic = vec3(0.78, 0.68, 0.52);
+          if (panel < 0.36 && hp.y > 1.1 && hp.y < 2.22) {
+            ic = vec3(0.08, 0.065, 0.052);
+            if (panel < 0.33 && hp.y > 1.15 && hp.y < 2.17)
+              ic = r1 < 0.3 ? vec3(0.28, 0.38, 0.44) * (hp.y - 0.6) : vec3(0.18, 0.14, 0.12);
+          }
+        } else if (hp.y > 0.22 && hp.y < 2.18) {
+          if (f.y < 0.075) ic = vec3(0.56, 0.36, 0.19);
+          else if (f.x > 0.08 && f.y < 0.4 + urun * 0.52) {
+            ic = mix(vec3(0.09, 0.19, 0.21), vec3(0.78, 0.46, 0.24), urun);
+            if (abs(f.y - 0.31) < 0.09) ic = vec3(0.78, 0.73, 0.62);
+          }
+          ic *= 1.0 - f.y * 0.48;
+        }
+        if (th == t1) ic *= 0.7;
+      }
+      else if (dl.y > 0.0) ic = vec3(1.0, 0.88, 0.72) * (0.42 + 2.2 * step(0.89, fract(hp.z / 1.2)));
       else ic = vec3(0.42, 0.4, 0.37) * (0.85 + 0.15 * step(0.5, fract((hp.x + hp.z) / 0.6)));
       ic *= 1.0 - 0.45 * clamp(hp.z / 4.0, 0.0, 1.0);
       cR = vec3(0.02, 0.024, 0.028);
-      cEmis = ic * mix(0.55, mix(0.02, 1.4, acik), gece) + cGokYansi(V, cN, gece) * 0.8;
+      cEmis = ic * mix(0.55, mix(0.02, 1.4, acik), gece) + cGokYansi(V, cN, gece) * 0.44;
     }
   } else if (cTip < 13.5) { // kepenk: yatay lameller
     float v = vCep.y;
@@ -448,7 +501,7 @@ export function cepheMalzemesi(m, { mobil = false } = {}) {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifndef CEPHE_MOBIL\nif (cBumpK > 0.001) normal = cTumsek(-vViewPosition, normal, cYuk, cBumpK);\n#endif')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += cEmis;');
   };
-  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + '|cephe1' + (CEPHE.mobil ? 'm' : '');
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + '|cephe4' + (CEPHE.mobil ? 'm' : '');
   m.userData.cephe = true;
   m.needsUpdate = true;
   return m;

@@ -5,6 +5,7 @@
 import * as THREE from './lib/three.module.js';
 import { doku } from './varlik.js';
 
+import { otMesafe } from './ot-mesafe.js';
 const KARTLAR = ['ot_yesil_1', 'ot_yesil_2', 'ot_kuru_1', 'ot_kuru_2', 'cicek_1', 'cicek_2']; // 4–5: kır çiçeği (ilkbahar, yaz)
 const H = (x, z, k) => { const s = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
 
@@ -30,6 +31,7 @@ export async function cimenKur(sahne, { mobil = false, malzemeYap, yogunluk, yer
   const meshler = dokular.map((t, i) => {
     const asp = t.image.height / t.image.width, m = new THREE.InstancedMesh(tutamGeometrisi(1.15, asp * 1.15), malzemeYap(t), KAP);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.name = 'av_cimen_' + KARTLAR[i];
+    otMesafe(m.material, R - 4);
     sahne.add(m); return m;
   });
   let sonX = 1e9, sonZ = 1e9, sonMevsim = '', mevsimP = [0.7, 0.3]; // [yeşil payı, kuru payı]
@@ -46,7 +48,7 @@ export async function cimenKur(sahne, { mobil = false, malzemeYap, yogunluk, yer
         const kuru = H(i, j, 90 + k) < mevsimP[1] / (mevsimP[0] + mevsimP[1]), cicek = !kuru && H(i, j, 240 + k) < (mevsimP[3] ?? 0);
         const tur = cicek ? 4 + (H(i, j, 270 + k) < 0.5 ? 0 : 1) : (kuru ? 2 : 0) + (H(i, j, 120 + k) < 0.5 ? 0 : 1);
         if (say[tur] >= KAP) continue;
-        const kenar = Math.min(1, (R - Math.sqrt(d2)) / (R * 0.25)), olc = (0.7 + 0.7 * H(i, j, 150 + k)) * (0.35 + 0.65 * kenar) * (mevsimP[2] ?? 1);
+        const olc = (0.7 + 0.7 * H(i, j, 150 + k)) * (mevsimP[2] ?? 1);
         _q.setFromAxisAngle(_y, H(i, j, 180 + k) * 6.283);
         _m.compose(_p.set(x, yerY(x, z), z), _q, _s.set(olc, olc * (0.8 + 0.4 * H(i, j, 210 + k)), olc));
         meshler[tur].setMatrixAt(say[tur]++, _m);

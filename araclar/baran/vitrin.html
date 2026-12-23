@@ -1,0 +1,111 @@
+﻿<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baran · Karakter çalışması</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;color:#262328;background:radial-gradient(ellipse at 44% 38%,#f9f7f4,#dddbe0 72%,#c2bec6);font:14px system-ui}
+canvas{display:block;width:100%;height:100%;touch-action:none}header,nav,small{position:fixed;z-index:2;left:4vw}
+header{top:5vh;font-size:clamp(24px,4vw,64px);font-weight:800;letter-spacing:-.065em;pointer-events:none}
+header span{display:block;font-size:10px;letter-spacing:.25em;color:#645e62}nav{bottom:6vh;display:flex;padding:4px;background:#ffffffbf;box-shadow:0 5px 30px #23202d17;gap:2px;border-radius:28px}
+button{border:0;border-radius:23px;padding:12px 17px;background:none;cursor:pointer;font:600 13px system-ui;color:#38363c}
+button:hover{background:#e7e4e5}button[aria-pressed=true]{background:#27242b;color:white}small{bottom:2vh;color:#55515a;pointer-events:none}
+@media(max-width:680px){nav{bottom:4vh}header{top:2vh}button{padding:9px 11px;font-size:12px}small{display:none}}
+</style>
+<header>Baran<span>KARAKTER ÇALIŞMASI</span></header>
+<nav><button aria-pressed=true>Tam boy</button><button>Portre</button><button>Arka</button><button>Döndür</button></nav>
+<small>Sürükleyerek çevir · Tekerlekle yakınlaş</small>
+<!-- LISANS_BURADA -->
+<script>
+const kaynak=MODULLER_BURADA,imports={};
+for(const [k,s] of Object.entries(kaynak))imports[k]=URL.createObjectURL(new Blob([s],{type:'text/javascript'}));
+const et=document.createElement('script');et.type='importmap';et.textContent=JSON.stringify({imports});document.head.appendChild(et);
+</script>
+<script type="module">
+import * as T from 'three';
+import {GLTFLoader} from 'yukle';
+import {OrbitControls} from 'kumanda';
+import {RoomEnvironment} from 'oda';
+const dik=false;
+const deri=false;
+if(deri){
+  document.title='Baran · Deri ceket';
+  document.querySelector('header span').textContent=dik?'A POZU':'DERİ CEKET';
+  document.body.style.cssText='background:radial-gradient(ellipse at 50% 35%, #28272f, #0c0b11 75%);color:#f2ebe4';
+  document.querySelector('header span').style.color=document.querySelector('small').style.color='#c3b6a5';
+}
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.02,60);
+const render=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+document.body.append(render.domElement);
+render.toneMapping=T.ACESFilmicToneMapping;render.toneMappingExposure=1.15;
+render.shadowMap.enabled=true;render.shadowMap.type=T.PCFShadowMap;
+const studio=new T.PMREMGenerator(render),oda=new RoomEnvironment();
+scene.environment=studio.fromScene(oda,.035).texture;scene.environmentIntensity=deri?.27:.34;
+studio.dispose();oda.dispose();
+function soft(c,i,x,y,z){const l=new T.DirectionalLight(c,i);l.position.set(x,y,z);l.target.position.y=1.1;scene.add(l,l.target);return l}
+const ana=soft(0xffeddf,2.21,-2.3,4.4,3.2);ana.castShadow=true;
+Object.assign(ana.shadow.camera,{left:-1.27,right:1.27,bottom:-1.34,top:1.34,near:.2,far:10});
+ana.shadow.mapSize.set(2048,2048);ana.shadow.normalBias=.00155;ana.shadow.bias=-.00015;ana.shadow.radius=3;
+soft(0xbecfff,.77,3,2,2);if(deri){
+ soft(0xffba6f,4.8,.46,3.15,-3.9);
+ soft(0xc1d6ff,1.09,-3.6,2,1);
+}else soft(0xffe3ce,2.7,2,3,-2.55);
+scene.add(new T.HemisphereLight(0xfff8fa,0xffede2,.45));
+const floor=new T.Mesh(new T.PlaneGeometry(20,20),new T.ShadowMaterial({opacity:.115}));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+function golge(x,z,w,d,op){
+ const c=document.createElement('canvas');c.width=c.height=128;const a=c.getContext('2d'),g=a.createRadialGradient(64,64,1,64,64,64);
+ for(const t of [0,.25,.52,.8,1])g.addColorStop(t,'rgba(29,19,31,'+op*(1-t)**2+')');
+ a.fillStyle=g;a.fillRect(0,0,128,128);
+ const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:new T.CanvasTexture(c)}));
+ m.rotation.x=-Math.PI/2;m.position.set(x,.001,z);scene.add(m)
+}
+golge(0,0,2.2,1.5,.25);for(const r of [-1,1])golge((dik?.135:deri?.069:.159)*r,!dik&&deri?.25:.053,.46,.71,.7);
+const model=await new GLTFLoader().parseAsync(Uint8Array.from(atob('MODEL_BURADA'),x=>x.charCodeAt(0)).buffer,'');
+scene.add(model.scene);model.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false}});
+const mixer=new T.AnimationMixer(model.scene);mixer.clipAction(model.animations[0]).play();
+const controls=new OrbitControls(cam,render.domElement);controls.enableDamping=true;controls.autoRotateSpeed=1.65;controls.minDistance=.34;controls.maxDistance=8;controls.maxPolarAngle=1.87;
+const btn=[...document.querySelectorAll('button')];let mode=0;
+function poz(a,h,d,k=0){
+ if(dik)controls.target.set(0,h,h>1.3?.065:.022);
+ else if(deri)controls.target.set(h>1.3?.04:0,h,h>1.3?-.03:.105);
+ else controls.target.set(k,h,h>1.3?.045:0);cam.position.copy(controls.target).add(new T.Vector3(Math.sin(a)*d,(dik?(h>1.3?.062:.143):deri?(h>1.3?.038:.159):.022)*d,Math.cos(a)*d));controls.update();
+}
+function sec(i){
+ if(i===3){controls.autoRotate=!controls.autoRotate;btn[3].ariaPressed=controls.autoRotate;return}
+ mode=i;for(let j=0;j<3;j++)btn[j].ariaPressed=j===i;
+ const dar=cam.aspect<.76;
+ if(dik){if(i===1)poz(.19,1.537,dar?1.92:1.52);else poz(i===2?Math.PI+.25:.22,.9,Math.max(4.66,3.38/cam.aspect));return}
+ if(deri){if(i===1)poz(.72,1.519,dar?1.87:1.59);else poz(i===2?Math.PI+.42:.707,.891,dar?5.39:4.55);return}
+ if(i===1)poz(.34,1.555,dar?1.76:1.39);else poz(i===2?Math.PI-.38:.23,.896,dar?5.32:4.65);
+}
+function boyut(){
+ render.setPixelRatio(Math.min(devicePixelRatio,2));render.setSize(innerWidth,innerHeight);
+ cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();sec(mode);
+}
+onresize=boyut;boyut();btn.forEach((b,i)=>b.onclick=()=>sec(i));
+let once=performance.now();
+function kare(t){if(document.hidden)return;mixer.update(Math.min(.05,(t-once)*.001));once=t;controls.update();render.render(scene,cam)}
+if(!location.search.includes('cekim'))render.setAnimationLoop(kare);
+// Önden, çaprazdan, profilden ve arkadan aynı pozun dört gerçek kamera açısı.
+const fon=document.createElement('canvas');fon.width=fon.height=512;
+const kagit=fon.getContext('2d'),boya=kagit.createLinearGradient(0,0,0,512);
+if(deri){boya.addColorStop(0,'#101014');boya.addColorStop(.38,'#1e1e22');boya.addColorStop(1,'#09090d');}
+else {boya.addColorStop(0,'#c8c6cd');boya.addColorStop(.61,'#efeced');boya.addColorStop(1,'#c9c6ce');}
+kagit.fillStyle=boya;kagit.fillRect(0,0,512,512);
+const zemin=new T.CanvasTexture(fon);zemin.colorSpace=T.SRGBColorSpace;
+window.dortlu=()=>{
+ const w=dik?860:deri?625:550,h=dik?1130:1536;render.setPixelRatio(1);render.setSize(4*w,h);render.setScissorTest(true);
+ scene.background=zemin;cam.aspect=w/h;cam.updateProjectionMatrix();mixer.setTime(0);
+ floor.material.opacity=0;
+ [-.019,.65,1.58,Math.PI+.09].forEach((a,i)=>{
+   render.setViewport(w*i,0,w,h);render.setScissor(w*i,0,w,h);
+   poz(a,.887,4.66);render.render(scene,cam);
+ });
+ render.setScissorTest(false);floor.material.opacity=.115;
+ return render.domElement.toDataURL();
+};
+window.cekim=(a,h,d,w,b,t=0)=>{
+ render.setPixelRatio(1);render.setSize(w,b);cam.aspect=w/b;cam.updateProjectionMatrix();
+ scene.background=zemin;mixer.setTime(t);poz(a,h,d);render.render(scene,cam);return render.domElement.toDataURL();
+};
+window.bilgi=()=>({sure:mixer.time,ucgen:render.info.render.triangles,aci:cam.position.toArray(),kirp:model.scene.getObjectByProperty('isSkinnedMesh',true)?.isMesh,donus:controls.autoRotate});
+window.hazir=true;
+</script></html>

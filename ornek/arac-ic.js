@@ -1120,7 +1120,7 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
     };
   }
 
-  // ---- 5) DİREKSİYON + ELLER (kabin kamerasında eller, ön kollar, omuzlar ve GLB kolları tamamen gizlenir! #116.1) ----
+  // ---- 5) DİREKSİYON + ELLER (kabinde GLB sürücünün kolları görünür, çizim sürücününkiler gizli; #116.1'deki gizleme ?eller=0 ile) ----
   const dirKok = new THREE.Group();
   dirKok.position.set(sx, sy, sz);
   dirKok.rotation.set(-kolonEgim, Math.PI, 0, 'YXZ');
@@ -1148,8 +1148,10 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
   let surucu = null;
   let kabinde = false;
 
-  // GLB sürücünün kol/omuz kemiklerini bulup kabinde (icGorunum(true)) göz küresi merkezine (kd < 0.33 discard bölgesi) çökertir,
+  // ?eller=0: GLB sürücünün kol/omuz kemiklerini bulup kabinde (icGorunum(true)) göz küresi merkezine (kd < 0.33 discard bölgesi) çökertir,
   // dış kamerada (icGorunum(false)) dinlenme konumuna ve ölçek=1'e geri yükler (#116.1).
+  // 2026-12-22 (kullanıcı isteği): eller kabinde yeniden görünür, avuçla çevirir (glb-surucu.js); ?eller=0 eski hâli açar.
+  const ELLER_KABINDE = typeof location === 'undefined' || new URLSearchParams(location.search).get('eller') !== '0';
   let glbKolKemikleri = null;
   function glbKolKemikleriniBul() {
     if (glbKolKemikleri) return glbKolKemikleri;
@@ -1175,7 +1177,7 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
       kollar[1].visible = false;
       if (kafa) kafa.visible = false;
       if (surucuGovde) surucuGovde.visible = false;
-      const kemikler = glbKolKemikleriniBul();
+      const kemikler = ELLER_KABINDE ? null : glbKolKemikleriniBul();
       if (kemikler) {
         grup.updateWorldMatrix(true, false);
         grup.localToWorld(_gozD.set(ex, ey, ez));
@@ -1190,7 +1192,7 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
         }
       }
     } else {
-      const kemikler = glbKolKemikleriniBul();
+      const kemikler = ELLER_KABINDE ? null : glbKolKemikleriniBul();
       if (kemikler) {
         for (const b of kemikler) {
           if (b.userData.__ilkKonum) b.position.copy(b.userData.__ilkKonum);

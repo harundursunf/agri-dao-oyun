@@ -1,0 +1,67 @@
+[
+ {
+  "n": 1,
+  "metin": "Ağrı'nın kışında köye çıkabilir misin?",
+  "sure": 1.59
+ },
+ {
+  "n": 2,
+  "metin": "Bir de oyunda dene!",
+  "sure": 0.84
+ },
+ {
+  "n": 3,
+  "metin": "Kar, çamur, buz. Yol senden güçlü.",
+  "sure": 2.72
+ },
+ {
+  "n": 4,
+  "metin": "Saplandın mı? Dört el'e al, yüklen!",
+  "sure": 2.24
+ },
+ {
+  "n": 5,
+  "metin": "Çamur camı kapattı mı? Sil, devam et.",
+  "sure": 2.04
+ },
+ {
+  "n": 6,
+  "metin": "Mevsim değişir, yol değişir.",
+  "sure": 1.72
+ },
+ {
+  "n": 7,
+  "metin": "Çamların arasından,",
+  "sure": 1.05
+ },
+ {
+  "n": 8,
+  "metin": "köy yollarından,",
+  "sure": 0.9
+ },
+ {
+  "n": 9,
+  "metin": "çimenlerin üstünden dağa!",
+  "sure": 1.34
+ },
+ {
+  "n": 10,
+  "metin": "Sonbahar gelince,",
+  "sure": 0.84
+ },
+ {
+  "n": 11,
+  "metin": "çamur bu kez traktörü sınıyor.",
+  "sure": 1.42
+ },
+ {
+  "n": 12,
+  "metin": "Çıkacak mı?",
+  "sure": 0.57
+ },
+ {
+  "n": 13,
+  "metin": "Rota Ağrı. Çok yakında.",
+  "sure": 1.79
+ }
+]

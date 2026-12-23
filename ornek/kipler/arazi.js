@@ -139,6 +139,8 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
   const guvenli = []; // çamurda değilken her saniye kaydedilen konumlar (R ile kurtarma)
   const yuzey = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
   const sicrama = camurSicramaKur(sahne, { mobil, yerY: (x, z) => yuzey(x, z) + 0.12 }); // çamur örtüsünün hizasında yere düşer
+  // İki sürüş kipi aynı anda etkin olmaz. Ortak izler ve kar, araç değişince de yerde kalır.
+  ctx.yerEtkileri = { ez, tekerIz, sicrama, karToz, mobil, get seti() { return yolOrtu?.seti; } };
   let camCamur = null; try { camCamur = camCamurKur(model, { mobil }); } catch (h) { console.warn('ön cam çamuru kurulamadı', h); }
   const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _m = new THREE.Vector3(), _yp = new THREE.Vector3(), _ters = new THREE.Matrix4();
   // fırlayan parça aracın üst gövdesine/kabine girerse yok olur; ön camın üstüne düştüyse orada leke bırakır
@@ -152,16 +154,18 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
   const birikim = { camur: [0, 0, 0, 0], dalga: [0, 0, 0, 0], toz: [0, 0, 0, 0], cam: 0 };
   const ytler = [model.R, model.R, model.R, model.R], aci = [0, 0, 0, 0];
 
-  let simit = 0, simitHiz = 0; // direksiyon simidi açısı (rad): teker açısı × 15 (gerçek oran), ±450°, kısa ataletle
+  let simit = 0, simitHiz = 0, simitHedef = 0; // direksiyon simidi açısı (rad): teker açısı × 19, ±540° (bir buçuk tur), kısa ataletle
   function modelGuncelle(dt) {
     model.grup.position.set(s.x, s.y, s.z);
     model.grup.rotation.set(-s.egim, s.yon, s.yatis);
     for (let i = 0; i < 4; i++) { ytler[i] = s.tk[i].yt; aci[i] = (s.tekerHizi * dt) / model.R; }
-    const tekerAci = Math.max(-0.68, Math.min(0.68, s.dir * 1.7)), hedefSimit = Math.max(-7.85, Math.min(7.85, -tekerAci * 15));
+    const tekerAci = Math.max(-0.68, Math.min(0.68, s.dir * 1.7)), sonSimit = Math.max(-9.42, Math.min(9.42, -tekerAci * 19)), hedefSimit = simitHedef += Math.max(-12.5 * dt, Math.min(12.5 * dt, sonSimit - simitHedef)); // elin çevirebileceği hız (kabin.js SIMIT_HIZ)
     // kritik sönümlü yay, kapalı çözüm: adım adım tümlemede düşük FPS'te merkezde karede bir yön değiştirip titriyordu
     { const sdt = Math.min(dt, 0.1), e = simit - hedefSimit, a = simitHiz + 16 * e, u = Math.exp(-16 * sdt);
       simit = hedefSimit + (e + a * sdt) * u; simitHiz = (simitHiz - 16 * a * sdt) * u; }
     model.tekerlerAyarla(ytler, aci, tekerAci, simit);
+    // dijital gösterge (arac-kokpit.js): hız, devir, vites; kasaba arabalarında kabin.js icGuncelle yapar, 4x4'te hep 0 ve P kalıyordu
+    model.ibreler?.hiz?.(Math.abs(s.hiz) * 3.6); model.ibreler?.devir?.(s.rpm ?? 800); model.ibreler?.vites?.(s.vites);
     model.grup.updateMatrixWorld();
   }
 

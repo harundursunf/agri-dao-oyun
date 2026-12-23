@@ -18,6 +18,8 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 | `doku/dal_ladin_1.png`, `doku/dal_ladin_2.png`, `doku/dal_ladin_3.png` | https://polyhaven.com/a/fir_tree_01 | Rob Tuytel, Rico Cilliers (Poly Haven) | CC0 1.0 |
 | `doku/yaprak_mese_yaz.png` | https://ambientcg.com/view?id=LeafSet016 | Lennart Demes (ambientCG) | CC0 1.0 |
 | `doku/yaprak_mese_guz.png` | https://ambientcg.com/view?id=LeafSet012 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/agac_dal.webp` (dal kartları: kavak, söğüt, sokak ağacı, meyve; `araclar/agac-yaprak.py`) | https://ambientcg.com/view?id=LeafSet004 · https://ambientcg.com/view?id=LeafSet013 · https://ambientcg.com/view?id=LeafSet024 · https://ambientcg.com/view?id=LeafSet001 · https://ambientcg.com/view?id=Bark007 · https://ambientcg.com/view?id=Bark012 | Lennart Demes (ambientCG); dal ve kış dalı çizimi bizim | CC0 1.0 |
+| `doku/agac_uzak.webp` (uzak ağaç resimleri; `araclar/agac-uzak.mjs`, `agac-uzak.py`) | `agac_dal.webp` dokusu ve `ornek/agac-bicim.js` geometrisinden çekildi | aynı kaynaklar | CC0 1.0 |
 | `doku/ot_yesil_1.png`, `doku/ot_yesil_2.png`, `doku/ot_kuru_1.png`, `doku/ot_kuru_2.png` | https://polyhaven.com/a/grass_medium_01 | Rob Tuytel, Rico Cilliers (Poly Haven) | CC0 1.0 |
 | `doku/gok_gunduz.jpg` | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Greg Zaal, Jarod Guest (Poly Haven) | CC0 1.0 |
 | `doku/gok_aksam.jpg` | https://polyhaven.com/a/belfast_sunset_puresky | Greg Zaal, Dimitrios Savva, Jarod Guest (Poly Haven) | CC0 1.0 |
@@ -48,6 +50,13 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 | `doku/ic_metal_renk.jpg`, `doku/ic_metal_normal.jpg` | https://ambientcg.com/view?id=Metal009 | Lennart Demes (ambientCG) | CC0 1.0 |
 | `doku/ic_plastik_renk.jpg`, `doku/ic_plastik_normal.jpg` | https://ambientcg.com/view?id=Plastic013A | Lennart Demes (ambientCG) | CC0 1.0 |
 | `doku/ic_hali_renk.jpg`, `doku/ic_hali_normal.jpg` | https://ambientcg.com/view?id=Carpet016 | Lennart Demes (ambientCG) | CC0 1.0 |
+| `doku/koy_yuzey_renk.jpg`, `doku/koy_yuzey_yukseklik.jpg` (tek dosyada dört yüzey, `araclar/koy-doku.py`) | https://polyhaven.com/a/broken_wall · https://polyhaven.com/a/old_stone_wall · https://polyhaven.com/a/grey_plaster_03 · https://polyhaven.com/a/dirt_floor | Rob Tuytel (broken_wall, grey_plaster_03), Charlotte Baglioni (old_stone_wall), eye-candy.xyz (dirt_floor) (Poly Haven); parlaklığı eşitlendi, küçültüldü | CC0 1.0 |
+| `doku/saray_kesme_renk.jpg`, `doku/saray_kesme_normal.jpg` | https://polyhaven.com/a/sandstone_blocks_08 | Rob Tuytel (Poly Haven); gölge haritası renge işlendi, küçültüldü | CC0 1.0 |
+| `doku/saray_moloz_renk.jpg`, `doku/saray_moloz_normal.jpg` | https://polyhaven.com/a/medieval_blocks_05 | Rob Tuytel (Poly Haven); gölge haritası renge işlendi, küçültüldü | CC0 1.0 |
+| `doku/saray_kaya_renk.jpg`, `doku/saray_kaya_normal.jpg` | https://polyhaven.com/a/rock_face_03 | Dario Barresi, Rico Cilliers (Poly Haven); gölge haritası renge işlendi, küçültüldü | CC0 1.0 |
+| `doku/saray_sur_renk.jpg`, `doku/saray_sur_normal.jpg` | https://polyhaven.com/a/old_stone_wall | Charlotte Baglioni (Poly Haven); gölge haritası renge işlendi, küçültüldü | CC0 1.0 |
+| `doku/saray_parke_renk.jpg`, `doku/saray_parke_normal.jpg` | https://polyhaven.com/a/cobblestone_pavement | Charlotte Baglioni (Poly Haven); gölge haritası renge işlendi, küçültüldü | CC0 1.0 |
+| `doku/arac_kabuk.webp`, `doku/arac_kabuk_n.webp` (ve `doku/512/` küçükleri) | `araclar/arac-kabuk-uret.mjs` | Oyunun kendi araç modellerinden üretildi (dış kaynak yok) | — |
 
 ## B. Sesler (`ornek/varlik/ses/`)
 

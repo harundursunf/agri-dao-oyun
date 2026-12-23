@@ -1062,7 +1062,7 @@ export function suvOlustur(sec = {}, bilgi = null) {
   const icm = icMekanKur({
     sec, sade, mobil, az, grup, korunan, ic, ayr, ayrM, lamba, uSabit, ad: 'suv', yanAynalar,
     cfg: {
-      goz: GOZ, yTaban, zCamAlt: Z_CAM_ON, torpidoDerin: 0.222, surucuAlcalt: 0.09, // sürücü minderin 18 cm üstünde duruyor, saçı ön camdan taşıyordu
+      goz: GOZ, yTaban, zCamAlt: Z_CAM_ON, torpidoDerin: 0.222, // gösterge siperi camı delmesin
       camTabanY: (x) => { const zc = Z_CAM_ON + 0.012, k = kesit(zc); return ustNokta(zc, Math.min(Math.abs(x), k.xb - 0.004)); },
       duvarX, yBel: (z) => PR.yb(Math.max(Z_CAM_ARKA, Math.min(Z_CAM_ON, z))), zKapiArka: BOLMELER[0].z - BOLMELER[0].w / 2,
       zZeminArka: zm(-1.36), yTavan: PR.ycl(Z_CAM_UST - 0.12) - 0.03, zOnCamUst: Z_CAM_UST,

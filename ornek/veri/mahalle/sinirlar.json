@@ -1,5 +1,5 @@
 {
- "kaynak": "Google Haritalar mahalle sınırları (Gemini, 2026-12-18); Hasankeyf ve İshakpaşa 4B resmî adres kayıtlarından",
+ "kaynak": "Google Haritalar mahalle sınırları (Gemini, 2026-12-18); Hasankeyf ve İshakpaşa 4B resmî adres kayıtlarından; Abdigör'ün kenarı komşularınınkine (Koçkıran, Çiftepınar) oturtuldu, arada sahipsiz ev kalmasın (2026-12-22)",
  "sinirlar": [
   {
    "ad": "Çiftepınar",
@@ -221,8 +221,8 @@
   {
    "ad": "Abdigör",
    "p": [
-    -4204,
-    -2490,
+    -4206,
+    -2492,
     -4044,
     -2434,
     -3813,
@@ -231,24 +231,28 @@
     -2302,
     -3641,
     -2349,
-    -3712,
+    -3640,
     -2134,
-    -3816,
-    -1932,
+    -3660,
+    -1900,
+    -3780,
+    -1720,
+    -3963,
+    -1433,
     -3960,
     -1296,
     -4433,
     -1230,
-    -4491,
-    -1560,
-    -4387,
-    -1566,
-    -4247,
-    -1781,
-    -4257,
-    -2094,
-    -4167,
-    -2272
+    -4440,
+    -1328,
+    -4493,
+    -1577,
+    -4243,
+    -1780,
+    -4259,
+    -2091,
+    -4169,
+    -2277
    ]
   },
   {

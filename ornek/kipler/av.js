@@ -85,6 +85,16 @@ function stilEkle() {
   #avYardim{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(520px,86vw);background:rgba(10,12,16,.84);color:#fff;border-left:3px solid var(--alt,#e2b74a);border-radius:4px;padding:12px 16px;font:600 12.5px/1.55 var(--yazi,system-ui);display:none;pointer-events:auto}
   #avYardim b{color:var(--alt,#e2b74a);font-weight:800;letter-spacing:.03em} #avYardim h4{margin:0 0 6px;font:800 13px var(--yazi,system-ui);letter-spacing:.16em;text-transform:uppercase;color:var(--alt,#e2b74a)}
   #avYardim small{display:block;margin-top:7px;opacity:.7}
+  #avPusula{position:absolute;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(440px,70vw);height:30px;pointer-events:auto;cursor:pointer;display:none}
+  #avPusula .serit{position:absolute;left:0;right:0;top:11px;height:18px;border-radius:9px;background:rgba(10,12,16,.42);border:1px solid rgba(255,255,255,.16);overflow:hidden}
+  #avPusula .orta{position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.55)}
+  #avPusula .nk{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#e8402c;box-shadow:0 0 6px rgba(255,70,40,.9),0 0 0 1.5px rgba(0,0,0,.55);transition:opacity .2s}
+  #avPusula .nk.koru{background:#f2b53a;box-shadow:0 0 5px rgba(240,170,40,.8),0 0 0 1.5px rgba(0,0,0,.55)}
+  #avPusula .nk.kenar{opacity:.55;width:8px;height:8px;margin:-4px 0 0 -4px}
+  #avPusula .yz{position:absolute;left:0;right:0;top:-3px;text-align:center;color:#fff;font:700 11.5px var(--yazi,system-ui);letter-spacing:.05em;text-shadow:0 1px 3px #000;white-space:nowrap}
+  #avPusula.kapali{width:auto;display:block}#avPusula.kapali .serit{display:none}#avPusula.kapali .yz{position:static;display:inline-block;background:rgba(10,12,16,.42);border:1px solid rgba(255,255,255,.16);border-radius:9px;padding:2px 10px;font-size:10.5px;opacity:.8}
+  html.dok-acik #avPusula{top:calc(52px + env(safe-area-inset-top,0px))}
+  html.dok-acik #avIz{top:calc(98px + env(safe-area-inset-top,0px))}
   #avSoru{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(150px + env(safe-area-inset-top,0px));width:30px;height:30px;border-radius:50%;border:1.5px solid rgba(255,255,255,.85);background:rgba(10,12,16,.45);color:#fff;font:800 15px var(--yazi,system-ui);pointer-events:auto;padding:0}
   html:not(.dok-acik) #avSoru{top:auto;bottom:118px;left:14px}
   html.dok-acik.av-kip #etkilesim{visibility:visible!important;bottom:calc(158px + env(safe-area-inset-bottom,0px));font-size:12px}`;
@@ -96,13 +106,13 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
   const T3 = THREE; let tufek = tufekKur({ mobil });
   const hud = document.createElement('div'); hud.id = 'avHud';
   hud.innerHTML = '<div id="avNisangah"><i></i><i></i><i></i><i></i></div><div id="avDurbun"><b class="y1"></b><b class="y2"></b><b class="d1"></b><b class="d2"></b><b class="ix"></b><b class="iy"></b><b class="no"></b></div>' +
-    '<div id="avDarbe"></div><div id="avIsaret"></div><div id="avIz"></div><div id="avTanim"></div><div id="avCeza"></div><div id="avKilit">Tıkla: nişan al</div><div id="avNefes"><i></i></div>' +
+    '<div id="avDarbe"></div><div id="avIsaret"></div><div id="avPusula" title="Yön ipucu (B)"><div class="yz"></div><div class="serit"><div class="orta"></div></div></div><div id="avIz"></div><div id="avTanim"></div><div id="avCeza"></div><div id="avKilit">Tıkla: nişan al</div><div id="avNefes"><i></i></div>' +
     '<div id="avPanel"><div class="fsAd"><span id="avSilahAd">Tüfek</span> · <span id="avFisekAd">Fişek</span></div><div class="fs"><span id="avSarjor">5</span><small>/ <span id="avYedek">30</span></small></div><div class="torba" id="avTorba">Torba boş</div></div>' +
     '<div id="avYardim"></div><button type="button" id="avSoru" aria-label="Nasıl oynanır">?</button><div id="avRapor"></div>' +
     '<div id="avDok"><button type="button" class="ates" data-av="ates">ATEŞ</button><button type="button" class="nisan" data-av="nisan">DÜRBÜN</button><button type="button" class="doldur" data-av="doldur">DOLDUR</button><button type="button" class="comel" data-av="comel">ÇÖMEL</button><button type="button" class="kos" data-av="kos">KOŞ</button><button type="button" class="silah" data-av="silah">ÇİFTE</button></div>';
   document.body.appendChild(hud);
   const $ = (id) => document.getElementById(id);
-  const el = { nisangah: $('avNisangah'), durbun: $('avDurbun'), isaret: $('avIsaret'), iz: $('avIz'), kilit: $('avKilit'), nefes: $('avNefes'), nefesI: $('avNefes').firstChild, sarjor: $('avSarjor'), yedek: $('avYedek'), torba: $('avTorba'), silahAd: $('avSilahAd'), fisekAd: $('avFisekAd'), rapor: $('avRapor'), dok: $('avDok'), tanim: $('avTanim'), ceza: $('avCeza'), darbe: $('avDarbe') };
+  const el = { nisangah: $('avNisangah'), durbun: $('avDurbun'), isaret: $('avIsaret'), iz: $('avIz'), pusula: $('avPusula'), pusulaYz: $('avPusula').firstChild, pusulaSerit: $('avPusula').lastChild, kilit: $('avKilit'), nefes: $('avNefes'), nefesI: $('avNefes').firstChild, sarjor: $('avSarjor'), yedek: $('avYedek'), torba: $('avTorba'), silahAd: $('avSilahAd'), fisekAd: $('avFisekAd'), rapor: $('avRapor'), dok: $('avDok'), tanim: $('avTanim'), ceza: $('avCeza'), darbe: $('avDarbe') };
   const dokunmatik = () => document.documentElement.classList.contains('dok-acik');
   // nasıl oynanır: telefonda klavye harfleri yok, düğmeler anlatılır
   const yardimEl = $('avYardim');
@@ -110,11 +120,16 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
   const yardimGoster = (sure = 15) => {
     yardimEl.innerHTML = dokunmatik()
       ? '<h4>Nasıl oynanır</h4>Sol yarı: <b>yürü</b> · Sağ yarı: <b>bak</b> (parmağını sürükle)<br><b>ATEŞ</b>: vur · <b>DÜRBÜN</b>/<b>NİŞAN</b>: nişan al (aç/kapat)<br><b>DOLDUR</b>: fişek sür · <b>ÇÖMEL</b>: sessiz yürü · <b>KOŞ</b>: aç/kapat<br><b>ÇİFTE</b>/<b>TÜFEK</b>: silah değiştir (keklik çifteyle, geyik tüfekle)<br><b>ETKİLEŞİM</b>: avı torbaya koy, kuleye çık/in, arabaya bin, fişek al<br>Torbadaki avı kasabadaki <b>Av Bayii</b>nde sat · fişek de oradan<br><b>Ayı, kurt, dağ keçisi korunur</b>: vurma, ceza yersin · Hayvan sabah ve akşamüstü çıkar, öğlen ormanda yatar<small>Dokun: kapat · <b>?</b> ile yeniden aç</small>'
-      : '<h4>Nasıl oynanır</h4><b>Tıkla</b>: fare kilitlenir, sonra <b>sol tık</b> ateş · <b>Sağ tık</b> (basılı) ya da <b>V</b>: nişan<br><b>W A S D</b>: yürü · <b>Shift</b>: koş (nişanda nefes tut) · <b>C</b>: çömel · <b>R</b>: doldur<br><b>Q</b> (ya da <b>1</b>/<b>2</b>): tüfek ↔ çifte (keklik çifteyle, geyik tüfekle)<br><b>F</b>: avı torbaya koy, kuleye çık/in, arabaya bin, fişek al · <b>H</b>: harita<br>Torbadaki avı kasabadaki <b>Av Bayii</b>nde sat · fişek de oradan<br><b>Ayı, kurt, dağ keçisi korunur</b>: vurma, ceza yersin (dürbünde adı yazar)<br>Hayvan sabah ve akşamüstü çayıra çıkar, öğlen sık ormanda yatar<small>Tıkla: kapat · <b>?</b> ile yeniden aç</small>';
+      : '<h4>Nasıl oynanır</h4><b>Tıkla</b>: fare kilitlenir, sonra <b>sol tık</b> ateş · <b>Sağ tık</b> (basılı) ya da <b>V</b>: nişan<br><b>W A S D</b>: yürü · <b>Shift</b>: koş (nişanda nefes tut) · <b>C</b>: çömel · <b>R</b>: doldur<br><b>Q</b> (ya da <b>1</b>/<b>2</b>): tüfek ↔ çifte (keklik çifteyle, geyik tüfekle)<br><b>F</b>: avı torbaya koy, kuleye çık/in, arabaya bin, fişek al · <b>H</b>: harita<br><b>B</b>: yön ipucu (üstteki şeritte kırmızı nokta = hayvan, ~300 m)<br>Torbadaki avı kasabadaki <b>Av Bayii</b>nde sat · fişek de oradan<br><b>Ayı, kurt, dağ keçisi korunur</b>: vurma, ceza yersin (dürbünde adı yazar)<br>Hayvan sabah ve akşamüstü çayıra çıkar, öğlen sık ormanda yatar<small>Tıkla: kapat · <b>?</b> ile yeniden aç</small>';
     yardimEl.style.display = 'block'; yardimT = sure;
   };
   const yardimKapat = () => { yardimEl.style.display = 'none'; yardimT = 0; };
   yardimEl.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); yardimKapat(); });
+  // yön ipucu: yakındaki canlı hayvanlar pusula şeridinde nokta (kırmızı; korunan tür sarı); B ya da şeride dokun: aç/kapa
+  let ipucuAcik = true; try { ipucuAcik = localStorage.getItem('agrida_av_ipucu_v1') !== '0'; } catch {}
+  const ipucuNk = [], IPUCU_MENZIL = 320, IPUCU_YARI = 1.75;
+  const ipucuAyarla = (a) => { ipucuAcik = a; try { localStorage.setItem('agrida_av_ipucu_v1', a ? '1' : '0'); } catch {} el.pusula.classList.toggle('kapali', !a); if (!a) el.pusulaYz.textContent = 'İpucu kapalı · aç'; };
+  el.pusula.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ipucuAyarla(!ipucuAcik); });
   $('avSoru').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (yardimEl.style.display === 'block') yardimKapat(); else yardimGoster(30); });
 
   // ---- durum ----
@@ -144,6 +159,30 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
   });
   addEventListener('mouseup', (e) => { if (e.button === 2) nisanBasili = false; });
   addEventListener('blur', () => { nisanBasili = false; });
+  function pusulaGuncelle() {
+    const l = [];
+    for (const h of av.hayvanlar.liste) if (!h.olu) l.push({ x: h.x, z: h.z, ad: h.T.ad, koru: !!h.T.korunan });
+    for (const k of av.kuslar.liste) if (!k.olu) l.push({ x: k.x, z: k.z, ad: k.T.ad, koru: false });
+    for (const q of l) q.d = Math.hypot(q.x - x, q.z - z);
+    const yakin = l.filter((q) => q.d < IPUCU_MENZIL).sort((a, b) => a.d - b.d).slice(0, 14);
+    while (ipucuNk.length < yakin.length) { const n = document.createElement('i'); n.className = 'nk'; el.pusulaSerit.appendChild(n); ipucuNk.push(n); }
+    const W = el.pusulaSerit.clientWidth || 300;
+    for (let i = 0; i < ipucuNk.length; i++) {
+      const n = ipucuNk[i], q = yakin[i];
+      if (!q) { n.style.display = 'none'; continue; }
+      let a = Math.atan2(q.x - x, q.z - z) - yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
+      const f = -a / IPUCU_YARI, kenar = Math.abs(f) > 1, p = Math.max(-1, Math.min(1, f));
+      n.style.display = 'block'; n.style.left = ((0.5 + p * 0.5) * W).toFixed(1) + 'px';
+      n.className = 'nk' + (q.koru ? ' koru' : '') + (kenar ? ' kenar' : '');
+    }
+    let yazi = 'Yakında hayvan yok · dolaş, ayak izine bak';
+    if (yakin.length) {
+      const q = yakin.find((u) => !u.koru) || yakin[0];
+      const a = Math.atan2(q.x - x, q.z - z) - yaw, i = ((Math.round(-a / (Math.PI / 4)) % 8) + 8) % 8;
+      yazi = `${q.ad} · ${Math.round(q.d / 10) * 10} m ${YON_OK[i]}${q.koru ? ' · korunan' : ''}`;
+    }
+    if (el.pusulaYz.textContent !== yazi) el.pusulaYz.textContent = yazi;
+  }
   // harita, menü ya da telefon açılınca (kip güncellenmez) kilit bırakılır
   setInterval(() => { if (aktif && kilitli && performance.now() - sonGuncelle > 160) document.exitPointerLock?.(); }, 100);
 
@@ -441,12 +480,13 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
       c.ustCiz = () => tufek.ciz(c.renderer, c.kamera, c.o);
       c.hud.ipucuAyarla(
         '<kbd>Tık</kbd> nişan/ateş · <kbd>Sağ tık</kbd>/<kbd>V</kbd> nişan · <kbd>R</kbd> doldur · <kbd>Q</kbd> tüfek/çifte · <kbd>C</kbd> çömel<br>' +
-        '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yürü · <kbd>Shift</kbd> koş (nişanda nefes tut) · <kbd>F</kbd> etkileşim · <kbd>H</kbd> harita · <kbd>Esc</kbd> fareyi bırak',
+        '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yürü · <kbd>Shift</kbd> koş (nişanda nefes tut) · <kbd>F</kbd> etkileşim · <kbd>B</kbd> yön ipucu · <kbd>H</kbd> harita · <kbd>Esc</kbd> fareyi bırak',
       );
       if (c.yaya?.karakter?.grup) c.yaya.karakter.grup.visible = false;
+      el.pusula.style.display = 'block'; ipucuAyarla(ipucuAcik);
     },
     cik(c) {
-      aktif = false; kule = null;
+      aktif = false; kule = null; el.pusula.style.display = 'none';
       document.documentElement.classList.remove('av-kip');
       if (document.pointerLockElement === tuval) document.exitPointerLock?.();
       c.ustCiz = null; c.girdi.basili.kos = false;
@@ -465,6 +505,7 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
       // tuşlar
       if (g.tusuAldi('KeyC')) { comelAcik = !comelAcik; el.dok.querySelector('.comel')?.classList.toggle('etkin', comelAcik); }
       if (g.tusuAldi('KeyV')) nisanAcik = !nisanAcik;
+      if (g.tusuAldi('KeyB')) { ipucuAyarla(!ipucuAcik); bildir(ipucuAcik ? 'Yön ipucu açık · kırmızı nokta: hayvan' : 'Yön ipucu kapalı'); }
       if (g.tusuAldi('KeyR')) doldur();
       if (g.tusuAldi('KeyQ')) silahDegistir(silah === 'tufek' ? 'cifte' : 'tufek');
       if (g.tusuAldi('Digit1')) silahDegistir('tufek');
@@ -556,6 +597,7 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
         const yazi = !en.olu ? `Yaralı ${ad} kaçtı · kan izini takip et` : en.yarali && ed > 40 ? `Vurulan ${ad} kaçarken düştü · kan izini takip et` : `Vurulan ${ad} · ${Math.round(ed)} m ${YON_OK[i]}`;
         if (el.iz.textContent !== yazi) el.iz.textContent = yazi; el.iz.style.display = 'block';
       } else el.iz.style.display = 'none';
+      if (ipucuAcik) pusulaGuncelle();
       // hayvanların algısı için oyuncu durumu
       const hareketli = hiz > 0.25;
       av.oyuncuYaz({

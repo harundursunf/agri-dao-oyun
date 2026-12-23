@@ -31,7 +31,7 @@ export async function kaldirimFoto(sahne) {
   if (mesh.userData.kaldirimFoto) return true; // bir kez
   const [kr, kn, br, bn] = await Promise.all([doku('kilit_tasi_renk'), doku('kilit_tasi_normal', { renk: false }), doku('bina_beton_renk'), doku('bina_beton_normal', { renk: false })]);
   if (!kr || !br) return false;
-  const asil = mesh.material, m = asil.clone(), eski = asil.onBeforeCompile;
+  const aglar = mesh.isMesh ? [mesh] : mesh.children, asil = aglar[0].material, m = asil.clone(), eski = asil.onBeforeCompile;
   m.onBeforeCompile = (s, r) => {
     eski?.call(asil, s, r);
     Object.assign(s.uniforms, { kfR: { value: kr }, kfN: { value: kn }, kfBR: { value: br }, kfBN: { value: bn } });
@@ -57,6 +57,6 @@ export async function kaldirimFoto(sahne) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = max(roughnessFactor, 0.82);');
   };
   m.customProgramCacheKey = () => (asil.customProgramCacheKey?.() ?? '') + '|kaldirimFoto';
-  mesh.material = m; mesh.userData.kaldirimFoto = true;
+  for (const a of aglar) a.material = m; mesh.userData.kaldirimFoto = true;
   return true;
 }

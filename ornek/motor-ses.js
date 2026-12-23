@@ -6,7 +6,7 @@
 // debriyaj, vites geçişinde kısa kesinti, devir kesicide titreme, gaz kesince egzoz patlamaları ve gürlemesi.
 //   motosikletSesiKur(ctx, hedef, profilAdi) → { ad, guncelle(dt, s, t?), dur(), kapat(), rpm, vites }
 //   s: { hiz (m/s), gazOrani (0..1) }; t: zamanlama (çevrimdışı çizimde; yoksa ctx.currentTime)
-//   Profiller: 'hiper' (V4 düzensiz ateşleme, en güçlü; temel ses), 'sport' ve 'enduro' (aynı karakterin hafif sürümleri).
+//   Profiller: 'hiper' (V4 düzensiz ateşleme, en güçlü; temel ses), 'sport', 'naked' ve 'enduro' (aynı karakterin hafif sürümleri).
 
 // Temel ses: Hiper Sport (düzensiz ateşlemeli V4; kullanıcı en iyi bunu buldu). Diğer motosikletler bu karakterin
 // daha hafif sürümlerini kullanır (güç: sertlik, ses düzeyi, patlama azalır; motor küçüldükçe rezonanslar biraz incelir),
@@ -34,6 +34,8 @@ export const MOTOR_SES = {
   hiper: HIPER,
   // Süper Sport: aynı karakter, biraz daha hafif ve ince; 14.000 d/d
   sport: hiperTuret(0.86, 1.08, { rolanti: 1300, kesici: 14000, kalkis: 6400, vites: [135, 175, 210, 240, 270, 299], katman: [2500, 6400, 11600] }),
+  // Çıplak: orta güç, alçak devirde dolgun; 11.200 d/d
+  naked: hiperTuret(0.8, 1.04, { rolanti: 1250, kesici: 11200, kalkis: 5000, vites: [90, 125, 155, 185, 212, 238], katman: [2200, 5400, 9600] }),
   // Enduro: en hafif sürüm; 11.500 d/d, kısa vitesler
   enduro: hiperTuret(0.72, 1.16, { rolanti: 1500, kesici: 11500, kalkis: 5200, vites: [55, 80, 100, 120, 140, 160], katman: [2200, 5200, 9800] }),
 };

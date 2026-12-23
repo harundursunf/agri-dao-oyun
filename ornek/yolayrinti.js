@@ -10,9 +10,11 @@ const H = (x, z, t) => {
 };
 // sınıf başına 3 m'de bir olasılıklar: [çukur, yama, rögar]
 const OLASILIK = { ana: [0.006, 0.012, 0.012], ara: [0.018, 0.02, 0.012], sokak: [0.03, 0.022, 0.01], servis: [0.035, 0.015, 0], toprak: [0.07, 0, 0] };
+// kasaba içindeki toprak sokak: uyduda çevresindeki sıkışmış toprakla aynı, grimsi bej (köy yolunun kızılı değil)
+export const kasabaToprak = (c) => { const r = new THREE.Color(c), h = r.getHSL({}); return r.setHSL(h.h, h.s * 0.48, h.l * 0.97); };
 const PARCA = 640; // küçük ve çok sayıda: az çizim çağrısı için büyük parçalar
 
-export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {} } = {}) {
+export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}, toprakRenk = null } = {}) {
   const C = (h) => new THREE.Color(h);
   const CUKUR = C('#24262a'), CUKUR_KENAR = C('#55575b'), YAMA = [C('#303338'), C('#4d5056'), C('#3a3d42')], ROGAR = C('#2c2e30'), ROGAR_IC = C('#45474a');
   const KASIS_S = C('#e3b62c'), KASIS_K = C('#1e1e1e'), CAMUR = C('#6b5a44'), SU = C('#5f7378');
@@ -45,6 +47,13 @@ export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}
     const t = top(x, z), nx = -tz, nz = tx, P = (a, b) => { const px = x + tx * a + nx * b, pz = z + tz * a + nz * b; return nokta(t, px, yuzey(px, pz, s) + yukseklik, pz, renk); };
     const a = P(-uz / 2, -en / 2), b = P(uz / 2, -en / 2), c = P(uz / 2, en / 2), d = P(-uz / 2, en / 2);
     t.i.push(a, c, b, a, d, c);
+  };
+  // toprak yolun teker izi: ortası koyu, kenarı yolun renginde eriyen kesintisiz şerit (uçlarda koyuluk ortak: basamak yok)
+  const TOPRAK = toprakRenk ?? C('#97805d'), koyuluk = (x, z) => 0.8 - 0.34 * H(x, z, 12), izRenk = new THREE.Color();
+  const iz = (x, z, tx, tz, b, u0, u1, k0, k1, s) => {
+    const t = top(x, z), ilk = t.n, nx = -tz, nz = tx;
+    for (const [u, k] of [[u0, k0], [u1, k1]]) for (const e of [-0.42, 0, 0.42]) { const px = x + tx * u + nx * (b + e), pz = z + tz * u + nz * (b + e); nokta(t, px, yuzey(px, pz, s) + 0.012, pz, e ? TOPRAK : izRenk.copy(TOPRAK).multiplyScalar(k)); }
+    for (const a of [ilk, ilk + 1]) t.i.push(a, a + 1, a + 4, a, a + 4, a + 3);
   };
   let sayi = { cukur: 0, yama: 0, rogar: 0, kasis: 0, iz: 0 };
   for (const y of yollar) {
@@ -82,8 +91,8 @@ export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}
           kaydet(x, z, yari + 0.5, (qx, qz) => { const a = (qx - x) * tx + (qz - z) * tz; return Math.abs(a) < 0.6 ? 0.07 * Math.cos((a / 0.6) * Math.PI * 0.5) : 0; });
           sayi.kasis++;
         }
-        // toprak yolda iki tekerlek izi (koyu şerit)
-        if (y.s === 'toprak' && H(x, z, 12) < 0.5) for (const b of [-0.8, 0.8]) dortgen(x - tz * b, z + tx * b, tx, tz, 3.1, 0.35, 0.012, CAMUR, y.s);
+        // toprak yolda iki tekerlek izi
+        if (y.s === 'toprak') { const u1 = Math.min(1.5, L - u), son = u + 3 >= L, k0 = u < 2 ? 0.72 : koyuluk(Math.round(x - tx * 1.5), Math.round(z - tz * 1.5)), k1 = son ? 0.72 : koyuluk(Math.round(x + tx * 1.5), Math.round(z + tz * 1.5)); for (const b of [-0.8, 0.8]) iz(x, z, tx, tz, b, -1.5, u1, k0, k1, y.s); }
       }
     }
   }
@@ -95,6 +104,7 @@ export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}
     g.setIndex(t.i); g.computeVertexNormals(); g.computeBoundingSphere();
     return Object.assign(new THREE.Mesh(g, malzeme), { receiveShadow: true, name: 'yol_ayrinti' });
   });
+  parcalar.clear(); // ham köşe listeleri bırakılır (duzensizlik kapanışı onları bellekte tutuyordu: telefonda ~35 MB)
   const duzensizlik = (x, z) => { let dy = 0; for (const f of duzen.get(Math.floor(x / D) + ',' + Math.floor(z / D)) ?? []) dy += f(x, z); return dy; };
   return { meshler, duzensizlik, sayi };
 }
