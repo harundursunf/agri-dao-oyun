@@ -9,7 +9,8 @@ import { KRATER, gurultu, smo } from './tendurek-yer.js';
 const _r = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }, OT = _r('#8f8270'), LAV = _r('#81796f'), KUL = _r('#a59c90'); // çiğnenmiş toprak (çevresinden açık): otlukta, lavda, krater içinde
 function malzemeKur() {
   const bos = new THREE.DataTexture(new Uint8Array([150, 145, 138, 255]), 1, 1); bos.colorSpace = THREE.SRGBColorSpace; bos.needsUpdate = true;
-  const U = { tCakil: { value: bos }, uKar: HAVA_U.kar, uIslak: HAVA_U.islaklik, tKarFoto: KAR_FOTO.renk, uKarFotoVar: KAR_FOTO.var }, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, transparent: true, depthWrite: false });
+  const U = { tCakil: { value: bos }, uKar: HAVA_U.kar, uIslak: HAVA_U.islaklik, tKarFoto: KAR_FOTO.renk, uKarFotoVar: KAR_FOTO.var }, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 }); // krater içi malzemesi de −1/−2 kaydırıyor: iz onun önünde kalmalı
+ 
   doku('cakil_renk').then((t) => { if (t) U.tCakil.value = t; }).catch(() => 0);
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
@@ -23,7 +24,7 @@ function malzemeKur() {
       .replace('#include <color_fragment>', `#include <color_fragment>
       float px = length(fwidth(vXz)), yakin = 1.0 - smoothstep(0.02, 0.14, px), orM = 1.0 - smoothstep(0.1, 0.5, px), n0 = pN(vXz * 0.55), n1 = pN(vXz * 2.3 + 7.0), n2 = pN(vXz * 9.0 + 3.0);
       vec3 cg = texture2D(tCakil, vXz / 1.35).rgb * 0.6 + texture2D(tCakil, vXz / 4.1 + 0.37).rgb * 0.4; float cl = dot(cg, vec3(0.3, 0.59, 0.11));
-      float k = abs(vIz.x) + (n0 - 0.5) * 0.3 + (n1 - 0.5) * 0.34 * orM + (n2 - 0.5) * 0.34 * yakin + (0.35 - cl) * 0.5 * yakin; // kenar düzensiz: taşın üstü açık kalır, arası dolar
+      float k = abs(vIz.x) + (n0 - 0.5) * 0.3 + (n1 - 0.5) * 0.34 * orM + (n2 - 0.5) * mix(0.34, 0.12, uKar) * yakin + (0.35 - cl) * 0.5 * yakin * (1.0 - uKar); // kenar düzensiz: taşın üstü açık kalır, arası dolar
       float ic = 1.0 - smoothstep(0.1, 0.6, k), al = (1.0 - smoothstep(mix(0.34, 0.5, yakin), mix(0.9, 0.68, yakin), k)) * vIz.z * (0.8 + 0.2 * smoothstep(0.2, 0.6, pN(vXz * 0.21 + 19.0)));
       diffuseColor.rgb *= mix(1.0, clamp(0.45 + cl * 1.25, 0.5, 1.6), 0.8) * (0.9 + 0.16 * ic) * (0.93 + 0.14 * n0);
       pYuk = -0.05 * ic + cl * 0.02 * (1.0 - 0.6 * ic);
@@ -34,16 +35,16 @@ function malzemeKur() {
         diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.5 * golge), mix(vec3(0.1, 0.092, 0.084), vec3(0.3, 0.28, 0.25), kim) * (0.75 + cl * 0.7), tas); al = max(al, max(tas, golge * 0.6)); pYuk += tas * 0.045 * sqrt(max(0.0, 1.0 - en * en)); }
       diffuseColor.rgb *= 1.0 - 0.38 * uIslak * (1.0 - uKar);
       // karda: çiğnenmiş gri oluk ve üst üste ayak izleri (0,72 m adım, iki sıra)
-      if (uKar > 0.02) { float iz = 0.0, yol = vIz.x * 1.03; for (int a = 0; a < 3; a++) { float f = float(a), kay = (f - 1.0) * 0.2 + 0.1 * (pN(vec2(vIz.y * 0.3, f * 9.0)) - 0.5), yan = yol - kay, sg = yan < 0.0 ? -1.0 : 1.0, sb = vIz.y / 0.72 + f * 0.37 + (sg > 0.0 ? 0.5 : 0.0), h = floor(sb); vec2 d = vec2(abs(yan) - 0.12 - 0.05 * pH(vec2(h, f + sg)), (fract(sb) - 0.5) * 0.72 + 0.12 * (pH(vec2(h + 3.0, f - sg)) - 0.5)); iz = max(iz, 1.0 - smoothstep(0.72, 1.12, length(d / vec2(0.062, 0.155)))); }
+      if (uKar > 0.02) { float iz = 0.0, yol = vIz.x * 1.03; for (int a = 0; a < 2; a++) { float f = float(a), kay = (f - 0.5) * 0.26 + 0.3 * (pN(vec2(vIz.y * 0.22, f * 9.0)) - 0.5), yan = yol - kay, sg = yan < 0.0 ? -1.0 : 1.0, sb = vIz.y / 0.72 + f * 0.37 + 0.25 * pN(vec2(vIz.y * 0.4, f * 5.0)) + (sg > 0.0 ? 0.5 : 0.0), h = floor(sb); vec2 d = vec2(abs(yan) - 0.12 - 0.05 * pH(vec2(h, f + sg)), (fract(sb) - 0.5) * 0.72 + 0.12 * (pH(vec2(h + 3.0, f - sg)) - 0.5)); d.x += d.y * 0.2 * (pH(vec2(h, f + 9.0)) - 0.2); d += (vec2(n2, pN(vXz * 11.0 + 31.0)) - 0.5) * 0.05; float bo = 0.85 + 0.35 * pH(vec2(h + 7.0, f * 2.0 + sg)), sil = 0.35 + 0.65 * smoothstep(0.15, 0.6, pH(vec2(h + 11.0, f + sg * 3.0))); iz = max(iz, sil * (1.0 - smoothstep(0.35, 1.25, length(d / vec2(0.07, 0.165)) / bo))); } // sil: bir kısmı karla dolmuş, silik
         iz = mix(0.42, iz, 1.0 - smoothstep(0.03, 0.16, px)) * vIz.w; float cukur = max(ic * 0.55, iz * (1.0 - smoothstep(0.5, 0.95, k)));
-        vec3 ezik = kisKarRengi(vXz) * mix(vec3(0.9, 0.93, 0.97), vec3(0.5, 0.54, 0.61), cukur) * (0.95 + 0.1 * n2);
-        diffuseColor.rgb = mix(diffuseColor.rgb, ezik, uKar * 0.96); al *= mix(1.0, 0.92, uKar); pYuk = mix(pYuk, -0.035 * ic - 0.045 * iz, uKar); }
+        vec3 ezik = kisKarRengi(vXz) * mix(vec3(0.9, 0.93, 0.97), vec3(0.56, 0.6, 0.67), cukur) * (0.95 + 0.1 * n2);
+        diffuseColor.rgb = mix(diffuseColor.rgb, ezik, uKar * 0.96); al *= mix(1.0, 0.92, uKar); pYuk = mix(pYuk, -0.04 * ic - 0.028 * iz, uKar); }
       diffuseColor.a *= al * mix(1.0, 0.8, smoothstep(0.08, 0.5, px)); if (diffuseColor.a < 0.012) discard;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), r1 = cross(dpy, normal), r2 = cross(normal, dpx); float dt = dot(dpx, r1), g = 1.0 - smoothstep(0.03, 0.2, px); vec3 gr = sign(dt) * (dFdx(pYuk) * r1 + dFdy(pYuk) * r2) * g; normal = normalize(abs(dt) * normal - clamp(gr, -abs(dt) * 1.2, abs(dt) * 1.2)); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.62, uIslak * (1.0 - uKar) * 0.7);');
   };
-  m.customProgramCacheKey = () => 'tendurek-patika-3'; return { m, bos };
+  m.customProgramCacheKey = () => 'tendurek-patika-4'; return { m, bos };
 }
 
 // köşe dizisinden pürüzsüz, eşit aralıklı hat (Catmull–Rom): [x, z, tx, tz, boy]
