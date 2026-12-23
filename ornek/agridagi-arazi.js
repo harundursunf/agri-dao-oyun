@@ -23,7 +23,7 @@ const dilimleyici = (ms) => { let t = performance.now(); return () => { if (perf
 
 // ---------- ortak değerler ----------
 // ölçekler: [metre x, metre z, dönüş]. Birbirinin katı değil: yineleme üst üste binmez
-const OLCEK = { gB: [416, 416, 0.37], gO: [78, 78, 1.1], gI: [13.6, 13.6, 2.3], d1: [3.3, 3.3, 0], d2: [23.7, 23.7, 0.64], d3: [171, 171, 1.9], ruz: [23, 5.3, 0.35], m1: [4.7, 4.7, 0.9], m2: [21, 21, 2.7], ott: [3.9, 3.9, 1.6] }, OAD = Object.keys(OLCEK), YAN = 7.1;
+const OLCEK = { gB: [416, 416, 0.37], gO: [78, 78, 1.1], gI: [13.6, 13.6, 2.3], d1: [3.3, 3.3, 0], d2: [23.7, 23.7, 0.64], d3: [171, 171, 1.9], ruz: [57, 23, 0.35], m1: [4.7, 4.7, 0.9], m2: [21, 21, 2.7], ott: [3.9, 3.9, 1.6] }, OAD = Object.keys(OLCEK), YAN = 7.1;
 export const AGRI_U = { tAgH: { value: null }, tAgY: { value: null }, tAgK: { value: null }, tAgR: { value: null }, tAgG: { value: null }, tAgDet: { value: null }, tAgDetN: { value: null }, tAgMol: { value: null }, uAgFoto: { value: 0 }, uAgO: { value: new THREE.Vector2() }, uAgOfs: { value: OAD.map(() => new THREE.Vector2()) }, uAgYan: { value: new THREE.Vector2() }, uAgGir: { value: 1 }, uAgKat: { value: 1.5 }, uAgOt: { value: new THREE.Vector3(1, 1, 1) }, uAgOtY: { value: 1 } };
 // otun uydudaki yaz sonu rengine oranı ve kapladığı yer, mevsime göre (TARLA_U sırası: ilkbahar, yaz, sonbahar, kış)
 const OT = [[[0.70, 0.98, 0.52], 1.18], [[1.07, 1.02, 0.72], 1.0], [[1.14, 1.0, 0.72], 0.92], [[1.02, 0.96, 0.86], 0.85]];
@@ -230,18 +230,20 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
             renk = mix(renk, kaya, kD); t1 *= 1.0 - kD; t2 *= 1.0 - kD;
           }
           vec2 tE = t1.yz * (1.0 - t2.x) + t2.yz + ${O('ott').geri('gT.gb')} * 0.055 * ot * yT * (1.0 - t1.x); float tM = max(t1.x, t2.x);
+          { vec3 bk = normalize(cameraPosition - vDk); tE *= 1.0 - 0.88 * smoothstep(0.03, 0.45, dot(tE, bk.xz)) * (1.0 - smoothstep(0.40, 0.90, bk.y)); } // taşın bakana göre arka yüzü görünmez: kararsa taş çukur gibi duruyor
           // rölyef eğimi (m/m): B 52 m, O 10 m, I 1,7 m'lik kabartı; metre cinsinden boylar
           float tK = clamp((lv - 0.40) / 0.22, 0.0, 1.0); vec2 eg = eB * mix(1.6, 4.2, lavM) + eO * mix(0.34, 1.35, lavM) + eI * mix(0.055, 0.16, lavM) * y1 + (eB * 0.62 + eO * 0.42 * y2) * lvA * lvK * 9.0 * tK * (1.0 - tK) * y2;
           // --- kalan kar ve buzul: üstte sıkışmış kar, aşağıda ve kenarda eski, tozlu, mavimsi gri buz; rüzgârın oyduğu ince sırtlar
           ${kar ? `if (buzP > 0.01) {
-            vec4 gR = ${oku('tAgG', 'ruz')}; float bz = buzP; if (bz < 0.985) { vec2 uZ = vDk.xz - vec2(${f(AGRIDAGI.x)}, ${f(AGRIDAGI.z)}); float uIz = dkF(vec2(atan(uZ.x + uZ.y, uZ.y - uZ.x) * 26.0, length(uZ) / 520.0) + 9.0) - 0.47; bz = clamp(bz + 4.0 * bz * (1.0 - bz) * (uIz * 1.9 + (0.5 - sirt) * 1.3), 0.0, 1.0); }
+            vec4 gR = vec4(0.0); float rzM = (1.0 - smoothstep(14.0, 40.0, uz)) * smoothstep(-0.12, 0.30, gO.r + gB.a * 0.7); if (rzM > 0.01) gR = textureLod(tAgG, ${O('ruz').uv} + vec2(nI, nO) * 0.035, max(2.0, log2(agPx * ${f(256 / 23)}))) * rzM; // rüzgâr izi: 1,5–6 m'lik geniş, seyrek dalga; ince katları alınmış, 40 m'den sonra yok
+            float bz = buzP; if (bz < 0.985) { vec2 uZ = vDk.xz - vec2(${f(AGRIDAGI.x)}, ${f(AGRIDAGI.z)}); float uIz = dkF(vec2(atan(uZ.x + uZ.y, uZ.y - uZ.x) * 26.0, length(uZ) / 520.0) + 9.0) - 0.47; bz = clamp(bz + 4.0 * bz * (1.0 - bz) * (uIz * 1.9 + (0.5 - sirt) * 1.3), 0.0, 1.0); }
             float b = bz + (nB * 0.42 * y3 + nO * 0.30 * y2 + nI * 0.12 * y1) * (0.05 + 2.4 * bz * (1.0 - bz)) - 0.75 * smoothstep(0.30, 0.42, dik + nO * 0.05) - (lavM * 0.10 + tM * 0.30) * (1.0 - bz) - max(0.0, d2.y - 1.15) * 0.5 * (1.0 - bz);
             float kb = mix(smoothstep(0.22, 0.78, b), smoothstep(0.44, 0.54, b), y2), yuk = smoothstep(3950.0, 4750.0, h), temiz = clamp(yuk * 0.75 + bz * 0.35 - 0.15 + nB * 0.7 * y3 + nO * 0.35 * y2, 0.0, 1.0);
-            vec3 karR = mix(vec3(0.350, 0.376, 0.408), vec3(0.550, 0.564, 0.586), temiz);
-            karR = mix(karR, vec3(0.215, 0.187, 0.160), (1.0 - temiz) * 0.42 * smoothstep(-0.05, 0.40, gB.a + nO * 0.6 + gR.r * 0.5)); // üstüne savrulmuş volkan tozu
-            float ic = smoothstep(0.12, 0.42, gB.a + nB * 0.5 + (dik - 0.16) * 1.6) * smoothstep(0.09, 0.20, dik) * 0.62; karR = mix(karR, vec3(0.235, 0.325, 0.390) * (0.9 + 0.5 * nO), ic); // rüzgârın süpürdüğü çıplak buz
-            karR *= mix(1.0, 1.42, smoothstep(300.0, 4500.0, uz)) * mix(1.0, mix(0.70, 1.04, smoothstep(0.1, 0.62, sirt)), smoothstep(200.0, 2500.0, uz)) * (1.0 + 0.24 * gR.r) * (1.0 + 0.10 * nI * y1) * (0.95 + 0.05 * d1.x) * (1.0 + 0.14 * nO * y2) * (1.0 + 0.12 * nB * y3);
-            renk = mix(renk, karR, kb); agBuz = kb; eg = mix(eg, eB * 2.6 + eO * 0.75 + ${O('ruz').geri('gR.gb')} * 0.62 + eI * 0.05 * y1, kb); tE *= 1.0 - kb; tM *= 1.0 - kb; lavM *= 1.0 - kb;
+            vec3 karR = mix(vec3(0.655, 0.676, 0.706), vec3(0.785, 0.801, 0.826), temiz);
+            karR = mix(karR, vec3(0.43, 0.39, 0.35), (1.0 - temiz) * 0.34 * smoothstep(0.05, 0.50, gB.a + nO * 0.6)); // üstüne savrulmuş volkan tozu
+            float ic = smoothstep(0.12, 0.42, gB.a + nB * 0.5 + (dik - 0.16) * 1.6) * smoothstep(0.09, 0.20, dik) * 0.62; karR = mix(karR, vec3(0.345, 0.465, 0.550) * (0.95 + 0.3 * nO), ic); // rüzgârın süpürdüğü çıplak buz
+            karR *= mix(vec3(1.0), vec3(0.930, 0.955, 0.985), 1.0 - smoothstep(-0.35, 0.05, gR.r)) * mix(1.0, mix(0.70, 1.04, smoothstep(0.1, 0.62, sirt)), smoothstep(200.0, 2500.0, uz)) * (1.0 + 0.03 * nI * y1) * (1.0 + 0.05 * nO * y2) * (1.0 + 0.06 * nB * y3); // çukurlar hafif mavi
+            renk = mix(renk, karR, kb); agBuz = kb; eg = mix(eg, eB * 1.9 + eO * 0.40 + ${O('ruz').geri('gR.gb')} * 0.45 + eI * 0.018 * y1, kb); tE *= 1.0 - kb; tM *= 1.0 - kb; lavM *= 1.0 - kb;
           }` : ''}
           diffuseColor.rgb = mix(diffuseColor.rgb, renk, agM); agLav = lavM * (1.0 - w);
           agEg = (eg * 0.8 / sqrt(1.0 + dot(eg, eg) * 2.2) * mix(0.55, 1.0, smoothstep(3.0, 25.0, uz)) + tE) * agM * (1.0 - 0.7 * w); dkTumsekK *= 1.0 - agM;
@@ -270,7 +272,7 @@ export function agriYuzeyi(m, { mobil = false, agNormal = false, kenar = true, k
           normal = normalize((viewMatrix * vec4(normalize(dkNw + vec3(e.x, 0.0, e.y) * max(dkNw.y, 0.3)), 0.0)).xyz); }`);
     s.fragmentShader = F;
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'agri7' + (mobil ? 'm' : '') + (agNormal ? 'n' : '') + (kenar ? 'k' : '') + (kar ? 'b' : ''); };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'agri8' + (mobil ? 'm' : '') + (agNormal ? 'n' : '') + (kenar ? 'k' : '') + (kar ? 'b' : ''); };
   return m;
 }
 
