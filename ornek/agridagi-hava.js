@@ -99,8 +99,8 @@ float yogun(vec3 p, bool ince) { // bulutun yoğunluğu 0..1; arazinin içindeys
   float e = z * clamp(uOrtu * (1.0 + 0.38 * rz) + L * 1.15, 0.0, 1.0); if (e < 0.03) return 0.0;
   vec2 g = texture(tG, q * vec3(1.0, 1.6, 1.0) / 3900.0).rg; float n = g.r * 0.58 + g.g * 0.42, tv = tb + kal * (0.62 + 0.85 * g.g); // tepesi küme küme kabarır
   e *= 1.0 - smoothstep(mix(tb, tv, 0.35), tv, p.y);
-  if (ince) { vec2 k = texture(tG, q * vec3(1.0, 1.35, 1.0) / 1270.0 + 0.37).rg; n -= (0.62 - k.g * 0.7 - k.r * 0.3) * 0.34;${mobil ? '' : ' if (uInce > 0.01) n -= (0.5 - texture(tG, q / 410.0 + 0.71).g) * 0.20 * uInce;'} }
-  return smoothstep(0.0, 0.42 - 0.14 * uInce, n - 0.92 + e * 0.95);
+  if (ince) { vec2 k = texture(tG, q * vec3(1.0, 1.35, 1.0) / 1270.0 + 0.37).rg; n -= (0.62 - k.g * 0.7 - k.r * 0.3) * 0.34;${mobil ? '' : ' if (uInce > 0.01) n -= (0.5 - texture(tG, q / 410.0 + 0.71).g) * 0.13 * uInce;'} }
+  return smoothstep(0.0, 0.42 - 0.08 * uInce, n - 0.92 + e * 0.95);
 }
 void main() {
   vec3 d = normalize(vP - uKam); vec2 o = uKam.xz - ORT; float A = max(dot(d.xz, d.xz), 1e-6), B = dot(o, d.xz), C = dot(o, o) - ${f1(YARI * YARI)}, K = B * B - A * C; if (K < 0.0) discard;
@@ -125,7 +125,7 @@ void main() {
 }` });
   const g = new THREE.CylinderGeometry(YARI * 1.03, YARI * 1.03, UST - ALT, 28, 1); g.translate(ORTA.x, (ALT + UST) / 2, ORTA.z); g.computeBoundingSphere();
   const ag = new THREE.Mesh(g, m), grup = new THREE.Group(); ag.name = 'agridagi_bulut'; ag.renderOrder = -5; ag.raycast = () => {}; grup.name = 'agridagi_bulut_grup'; grup.position.set(M.x, 0, M.z); grup.add(ag); sahne.add(grup);
-  const s = { t: 0, bekle: 0, hv: havaOku(ctx), ortu: null, kapali: 0 }, SOL = mobil ? [4600, 7200] : [3000, 5600]; // zirveye bu uzaklıkta bulut açılır (m): tepede bulut denizi ve savrulan kar başlar
+  const s = { t: 0, bekle: 0, hv: havaOku(ctx), ortu: null, kapali: 0 }, SOL = mobil ? [4600, 7200] : [3400, 6200]; // zirveye bu uzaklıkta bulut açılır (m): tepede bulut denizi ve savrulan kar başlar
   return { grup, U, get ortu() { return s.ortu; },
     guncelle(dt, kamera, gece = 0, saat = 12) {
       const dk = Math.min(dt, 0.25), k = kamera.position, x = k.x - M.x, z = k.z - M.z, uz = Math.hypot(x, z, (k.y - 4500) * 1.2); s.t += dk;
@@ -150,8 +150,8 @@ function savrulmaKur(T, tG) {
   const Y = (x, z) => zemin.y(x, z), r = rastgele(909), A = [];
   for (let j = 4; j < nz - 4; j += 2) for (let i = 4; i < n - 4; i += 2) { const y = D[j * n + i]; if (y < 3960) continue; const x = b.x0 + (i + i0) * b.dx, z = b.z0 + (j + j0) * b.dz, on = Y(x - RUZ.x * 90, z - RUZ.y * 90) - y, in_ = y - Y(x + RUZ.x * 110, z + RUZ.y * 110); if (on < 6 && in_ > 38 && in_ - on > 48 && !korunan(x, z, 25)) A.push([x, z, y, in_ - on + (y - 3960) * 0.05]); }
   A.sort((p, q) => q[3] - p[3]); const SIRT = []; for (const a of A) { if (SIRT.length >= (mobil ? 14 : 34)) break; if (SIRT.every((q) => Math.hypot(q[0] - a[0], q[1] - a[1]) > 230)) SIRT.push(a); }
-  const aA = [], aB = [], ek = (a, c) => { aA.push(...a); aB.push(...c); }, SERIT = mobil ? 46 : 150, TANE = mobil ? 60 : 200, BAY = mobil ? 7 : 16;
-  for (let q = 0; q < SERIT; q++) { const iri = q % 6 === 0; ek([r(), r(), r(), 0], iri ? [20 + r() * 18, 1.4 + r() * 1.8, 0.6, r()] : [6 + r() * 11, 0.25 + r() * 0.6, 1, r()]); } // tür 0: yere yakın şerit; altıda biri büyük tül
+  const aA = [], aB = [], ek = (a, c) => { aA.push(...a); aB.push(...c); }, SERIT = mobil ? 56 : 210, TANE = mobil ? 60 : 200, BAY = mobil ? 7 : 16;
+  for (let q = 0; q < SERIT; q++) { const iri = q % 6 === 0; ek([r(), r(), r(), 0], iri ? [20 + r() * 18, 1.2 + r() * 1.4, 0.6, r()] : [7 + r() * 13, 0.22 + r() * 0.5, 1, r()]); } // tür 0: yere yakın şerit; altıda biri büyük tül
   for (const [x, z, y] of SIRT) for (let q = 0; q < (mobil ? 1 : 2); q++) { const u = (r() - 0.5) * 70, px = x - RUZ.y * u, pz = z + RUZ.x * u; ek([px - M.x, Y(px, pz), pz - M.z, 1], [90 + r() * 150, 2 + r() * 3, 15 + r() * 22, r()]); } // tür 1: sırttan uçan kar tülü
   for (let q = 0; q < BAY; q++) { const u = ((q + 0.5) / BAY - 0.5) * 210 + (r() - 0.5) * 14, px = M.x + RUZ.x * (22 + r() * 30) - RUZ.y * u, pz = M.z + RUZ.y * (22 + r() * 30) + RUZ.x * u; ek([px - M.x, Y(px, pz), pz - M.z, 2], [260 + r() * 380 * (1 - Math.abs(u) / 160), 5 + r() * 6, 34 + r() * 40, r()]); } // tür 2: zirvenin kar bayrağı
   for (let q = 0; q < TANE; q++) ek([r(), r(), r(), 3], [0.16 + r() * 0.5, 0.008 + r() * 0.012, 1, r()]); // tür 3: uçuşan taneler
@@ -179,7 +179,7 @@ void main() {
   } else if (tur < 2.5) {
     float w = (sin(s * 4.3 - uZaman * 0.8 + f * 6.28) * 0.55 + sin(s * 9.5 - uZaman * 1.7 + f * 17.0) * 0.25) * s; en = mix(aB.y, aB.z, pow(s, 0.75)); boy *= 0.7 + 0.45 * uTul;
     c = aA.xyz; c.xz += RZ * boy * s + yan * w * en * 0.9; c.y += en * 0.55 + boy * (0.13 * s - 0.15 * s * s) + w * en * 0.35;
-    tg = normalize(vec3(RZ.x, 0.13 - 0.30 * s, RZ.y)); al = uTul * (tur > 1.5 ? 0.85 : 0.62);
+    tg = normalize(vec3(RZ.x, 0.13 - 0.30 * s, RZ.y)); vec3 e = uKam - aA.xyz; e.xz -= RZ * clamp(dot(e.xz, RZ), 0.0, boy); al = uTul * (tur > 1.5 ? 0.95 : 0.8) * smoothstep(45.0, 170.0, length(e)); // kamera tülün dibindeyken şerit bükülür: söner, yerini yakın şeritler alır
   } else {
     vec3 rel = mod(aA.xyz * K + vec3(uAkis.x, -uZaman * 0.8, uAkis.y) * vec3(1.0 + 0.5 * f, 1.0, 1.0 + 0.5 * f) - uKam, K) - 0.5 * K; c = uKam + rel; c.y += sin(uZaman * 2.3 + f * 40.0) * 0.3; c.xz += RZ * (s - 0.5) * boy; tg = normalize(vec3(RZ.x, -0.06, RZ.y));
     float ust = c.y - yer(c.xz); al = uTane * (1.0 - smoothstep(0.32, 0.49, length(rel) / K)) * smoothstep(0.0, 0.1, ust) * (1.0 - 0.7 * smoothstep(1.0, 9.0, ust));
@@ -195,7 +195,7 @@ void main() {
 precision highp sampler3D;
 uniform sampler3D tG; uniform vec3 uGunes, uGun, uOrtam, uSis; uniform float uZaman, uSisY; varying vec4 vA; varying vec4 vB; varying vec4 vC; varying float vUst;
 void main() {
-  float s = vA.x, v = vA.y, a = vA.z, kn = 1.0 - v * v, n = 0.5;
+  float s = clamp(vA.x, 0.0, 1.0), v = clamp(vA.y, -1.0, 1.0), a = max(vA.z, 0.0), kn = max(0.0, 1.0 - v * v), n = 0.5; // sınırla: kenar yumuşatmada ara değer taşar, pow/sqrt NaN verip nokta nokta parlar
   if (vA.w < 0.5) { // yerde akan şerit: rüzgâr boyunca uzayan lifler
     n = texture(tG, vec3(s * vB.x / 26.0 - uZaman * 0.16, v * vB.y * 0.16 + vB.z * 5.0, vB.z * 3.0 + uZaman * 0.05)).r;
     a *= kn * kn * smoothstep(0.0, 0.25, s) * (1.0 - smoothstep(0.5, 1.0, s)) * smoothstep(0.28, 0.66, n);
@@ -206,7 +206,7 @@ void main() {
   if (a < 0.004) discard;
   vec3 d = vC.xyz / vC.w; float on = pow(max(dot(d, uGunes), 0.0), 4.0);
   float ay = smoothstep(-0.75, 0.55, vUst + (n - 0.5) * 0.9); // üstü güneşte parlak, altı mavi gölgeli: karın üstünde de seçilir
-  vec3 c = min(mix(uOrtam * vec3(0.70, 0.76, 0.84), uOrtam * 0.86 + uGun * 0.52, ay) + uGun * 0.6 * on, vec3(0.97)); float k = uSisY * vC.w; c = mix(c, uSis, 1.0 - exp(-k * k));
+  vec3 c = min(mix(uOrtam * vec3(0.78, 0.85, 0.94), uOrtam * 0.88 + uGun * 0.55, ay) + uGun * 0.6 * on, vec3(0.97)); float k = uSisY * vC.w; c = mix(c, uSis, 1.0 - exp(-k * k));
   gl_FragColor = vec4(c, min(a, 0.9) * exp(-k * k * 0.7));
   #include <colorspace_fragment>
 }` });
@@ -225,19 +225,19 @@ precision highp sampler3D;
 uniform sampler3D tG; uniform vec3 uKam, uGunes, uGun, uOrtam, uSis; uniform vec2 uAkis; uniform float uVar, uOrtu, uDegis, uSisY; varying vec3 vP;
 ${YER_GLSL}
 ${IGN}
-float kabar(vec2 p, float ay) { vec2 q = p - uAkis; float n = texture(tG, vec3(q / 15000.0, uDegis)).r * 0.45 + texture(tG, vec3(q / 5200.0, uDegis * 1.7 + 0.3)).g * 0.38; return n + (ay > 0.02 ? mix(0.085, texture(tG, vec3(q / 1500.0, uDegis * 3.0 + 0.6)).g * 0.17, ay) : 0.085); } // 0..1 bulut tepesinin yüksekliği
+float kabar(vec2 p, float ay) { vec2 q = p - uAkis; float n = texture(tG, vec3(q / 15000.0, uDegis)).r * 0.46 + texture(tG, vec3(q / 5200.0, uDegis * 1.7 + 0.3)).g * 0.31; if (ay < 0.02) return n + 0.115; vec2 k = texture(tG, vec3(q / 1700.0, uDegis * 3.0 + 0.6)).rg; return n + mix(0.115, k.g * 0.15 + k.r * 0.08, ay); } // 0..1 bulut tepesinin yüksekliği
 void main() {
   vec3 d = normalize(vP - uKam); if (d.y > -0.004) discard;
   float t = (${f1(DZ.ust)} - uKam.y) / d.y; if (t > 33000.0) discard;
-  float boy = min(${f1(DZ.kal)} / -d.y, 3600.0), ds = boy / ${f1(N)}, ay = 1.0 - smoothstep(3500.0, 11000.0, t), es = 0.60 - 0.42 * uOrtu, tt = t + ds * serp(gl_FragCoord.xy), T = 1.0, top = 0.0, tn = 0.0; vec2 tp = vec2(0.0);
+  float boy = min(${f1(DZ.kal)} / -d.y, ${T.mobil ? '2400.0' : '3600.0'}), ds = boy / ${f1(N)}, ay = 1.0 - smoothstep(5000.0, 14000.0, t), es = 0.60 - 0.42 * uOrtu, dus = ds * -d.y, tt = t + ds * (0.3 + 0.4 * serp(gl_FragCoord.xy)), T = 1.0, top = 0.0, tn = 0.0; vec2 tp = vec2(0.0);
   for (int i = 0; i < ${N}; i++) { // bulutun içinde kısa yürüyüş: kenarlar yumuşak, öndeki kabartı arkadakini örter; ışık yalnız ortalama noktada hesaplanır
-    vec3 q = uKam + d * tt; float n = kabar(q.xz, ay), b = smoothstep(es, es + 0.40, n), yg = clamp((${f1(DZ.ust - DZ.kal)} + ${f1(DZ.kal)} * b - q.y) / 95.0, 0.0, 1.0) * step(0.001, b), al = T * (1.0 - exp(-yg * ds / 85.0));
+    vec3 q = uKam + d * tt; float n = kabar(q.xz, ay), b = smoothstep(es, es + 0.40, n), yg = clamp((${f1(DZ.ust - DZ.kal)} + ${f1(DZ.kal)} * b - q.y + dus * 0.5) / (dus + 55.0), 0.0, 1.0) * smoothstep(0.0, 0.06, b), al = T * (1.0 - exp(-yg * ds / 85.0));
     top += al; tn += al * n; tp += al * q.xz; T *= 1.0 - (al / T); if (T < 0.03) break; tt += ds;
   }
   float a = 1.0 - T; if (a < 0.004) discard; tn /= top; tp /= top;
   a *= smoothstep(20.0, 330.0, ${f1(DZ.ust - DZ.kal * 0.5)} - yer(tp) + (tn - 0.5) * 500.0); // dağın eteğine yumuşak değer
   a *= uVar * (1.0 - smoothstep(24000.0, 33000.0, t)); if (a < 0.004) discard;
-  vec2 g = uGunes.xz / max(length(uGunes.xz), 0.05); float s1 = kabar(tp + g * 420.0, ay), s2 = kabar(tp + g * 1100.0, ay * 0.5), isk = clamp(0.58 + (tn - s1) * 3.4 + (tn - s2) * 1.6, 0.0, 1.1);
+  vec2 g = uGunes.xz / max(length(uGunes.xz), 0.05); float s1 = kabar(tp + g * 420.0, ay), s2 = kabar(tp + g * 1100.0, ay * 0.5), isk = clamp(0.56 + (tn - s1) * 3.6 + (tn - s2) * 1.5, 0.0, 1.1);${T.mobil ? '' : ' if (ay > 0.02) isk = clamp(isk + (tn - kabar(tp + g * 130.0, ay)) * 4.0 * ay, 0.0, 1.1);'}
   vec3 c = uOrtam * (0.54 + 0.55 * smoothstep(0.25, 0.8, tn)) + uGun * (0.06 + 0.80 * isk); float k = uSisY * t; c = mix(min(c, vec3(0.97)), uSis, max(1.0 - exp(-k * k), 1.0 - exp(-t / 34000.0)));
   gl_FragColor = vec4(c, a);
   #include <colorspace_fragment>
