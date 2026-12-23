@@ -145,9 +145,14 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
         vec4 kD(vec3 p) { vec3 i = floor(p), w = p - i, u = w * w * (3.0 - 2.0 * w), t = 6.0 * w * (1.0 - w); float a = kH(i), b = kH(i + vec3(1,0,0)), c = kH(i + vec3(0,1,0)), d = kH(i + vec3(1,1,0)), e = kH(i + vec3(0,0,1)), f = kH(i + vec3(1,0,1)), g = kH(i + vec3(0,1,1)), h = kH(i + vec3(1,1,1));
           float k1 = b - a, k2 = c - a, k3 = e - a, k4 = a - b - c + d, k5 = a - c - e + g, k6 = a - b - e + f, k7 = -a + b + c - d + e - f - g + h;
           return vec4(a + k1 * u.x + k2 * u.y + k3 * u.z + k4 * u.x * u.y + k5 * u.y * u.z + k6 * u.z * u.x + k7 * u.x * u.y * u.z, t * vec3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z, k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x, k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y)); }
-        // kırık kaya: uzay hücreleri. id: hücrenin sayıları, dönen: komşu hücreye uzaklık (0 çatlakta)
+        // kırık kaya: uzay hücreleri. Döner: x aydınlık çarpanı (parça tonu, çatlak ve saçak gölgesi, dudak ışığı); egim: parçanın yüzü. pc: hücre biriminde piksel, pt: çatlağı pürüzlendiren pay
         vec3 kH3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
-        float kBlok(vec3 p, out vec3 id) { vec3 i = floor(p - 0.5), f = p - i; float d1 = 9.0, d2 = 9.0; id = vec3(0.5); for (int n = 0; n < 8; n++) { vec3 g = vec3(float(n & 1), float((n >> 1) & 1), float((n >> 2) & 1)), h = kH3(i + g), r = g + 0.5 + (h - 0.5) * 0.74 - f; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; id = h; } else if (d < d2) d2 = d; } return sqrt(d2) - sqrt(d1); }
+        vec2 kKirik(vec3 p, float pc, float pt, out vec3 egim) {
+          vec3 i = floor(p - 0.5), f = p - i, a = vec3(0.5), b = a, ra = vec3(0.0), rb = ra; float d1 = 9.0, d2 = 9.0;
+          for (int n = 0; n < 8; n++) { vec3 g = vec3(float(n & 1), float((n >> 1) & 1), float((n >> 2) & 1)), h = kH3(i + g), r = g + 0.5 + (h - 0.5) * 0.9 - f; float d = dot(r, r); if (d < d1) { d2 = d1; b = a; rb = ra; d1 = d; a = h; ra = r; } else if (d < d2) { d2 = d; b = h; rb = r; } }
+          float ke = sqrt(d2) - sqrt(d1) + pt, ust = smoothstep(0.25, 0.75, normalize(rb - ra + 1e-4).y), h = fract(dot(a + b, vec3(5.31, 3.17, 7.77))), cik = smoothstep(0.0, 0.25, b.z - a.z) * ust, guc = max(cik, 0.75 * smoothstep(0.62, 0.86, h) * (1.0 - ust)), en = 0.04 + 0.20 * cik; // üstteki parça öne çıkıksa altına gölge düşer
+          float cz = (1.0 - smoothstep(en * 0.15, en + pc * 0.8, ke)) * guc * min(1.0, (en * 1.6 + 0.05) / (pc + 0.05)), dudak = (1.0 - smoothstep(0.03, 0.12 + pc, ke)) * smoothstep(0.0, 0.25, a.z - b.z) * ust * min(1.0, 0.2 / (pc + 0.05));
+          egim = a.zxy - 0.5; return vec2((0.85 + 0.30 * a.x) * (1.0 - 0.66 * cz) * (1.0 + 0.20 * dudak), cz); }
         const vec3 LU = vec3(0.3, 0.59, 0.11); float kAO = 1.0, kKar = 0.0, kIsl = 0.0; vec3 kN0 = vec3(0.0, 1.0, 0.0), kEg = vec3(0.0);`)
         .replace('#include <color_fragment>', () => `#include <color_fragment>
         vec3 kp = vKp; float yd = vE.y; int tur = int(vE.z + 0.5); vec2 boy = uBoy[tur]; ${ornek ? 'kN0 = normalize(cross(dFdx(kp), dFdy(kp))); // düz kırık yüz' : 'kN0 = normalize(vKn); if (vBl.y < 0.99) kN0 = normalize(mix(normalize(cross(dFdx(kp), dFdy(kp))), kN0, vBl.y)); // kabarma sönen yerde düz yüzeyin normali'}
@@ -157,25 +162,23 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
         vec3 iu = vec3(kp.xz / boy + 0.5, float(tur)); vec2 iz = texture(tIz, iu).rg, em = boy / ${f1(M)}; float akis = iz.g, akisI = iz.r;
         vec2 gO = vec2(texture(tIz, iu + vec3(${f1(1 / M)}, 0.0, 0.0)).g - texture(tIz, iu - vec3(${f1(1 / M)}, 0.0, 0.0)).g, texture(tIz, iu + vec3(0.0, ${f1(1 / M)}, 0.0)).g - texture(tIz, iu - vec3(0.0, ${f1(1 / M)}, 0.0)).g) / (2.0 * em);
         float sk = yd + vE.x + n1 * 9.0; vec4 s1 = kD(vec3(kp.x / 118.0, sk / 12.5, kp.z / 118.0) + 90.0), s2 = kD(vec3(kp.x / 36.0, sk / 3.3, kp.z / 36.0) + 20.0); float inceG = n2 * 0.55 + (s2.x - 0.5) * 0.6 * o3; // ince gürültü: kar ve buz kıyısı
-        float ara = vA.x + (n1 * 0.9 + n2 * 0.35 + (akis - 0.5) * 0.6) * 4.0 * vA.x * (1.0 - vA.x); ${ornek ? 'float kaya = 1.0;' : `{ float kn = smoothstep(0.06, 0.30, vA.w), en = mix(0.22, 0.05, kn); diffuseColor.a = smoothstep(0.40 - en, 0.40 + en, ara + inceG * 0.7 * kn); } if (diffuseColor.a < 0.02) discard;
+        float ara = vA.x + (n1 * 0.9 + n2 * 0.35 + (akis - 0.5) * 0.6) * 4.0 * vA.x * (1.0 - vA.x); ${ornek ? 'float kaya = 1.0;' : `{ float kn = smoothstep(0.06, 0.30, vA.w), en = mix(0.22, 0.02, kn); diffuseColor.a = smoothstep(0.40 - en, 0.40 + en, ara + inceG * 1.1 * kn); } if (diffuseColor.a < 0.02) discard;
         float kaya = smoothstep(0.40, 0.58, vA.y + n1 * 0.42 + n2 * 0.34 - (akis - 0.5) * 0.9 * (1.0 - vA.y)) * mix(1.0, smoothstep(0.84, 0.68, kN0.y + n2 * 0.22), 0.8);`}
         // lav katmanları: kot dışa eğimli (vE.x); kalın katman tKat'tan, ince bantlar gürültüden
         vec4 kat = texture2D(tKat, vec2((sk - ${f1(S0)}) / ${f1(S_BOY)}, 0.5)); if (tur > 0) kat = vec4(0.45, 0.0, 0.0, 0.0);
         float dikK = smoothstep(0.86, 0.66, kN0.y), ton = clamp(0.5 + (kat.r - 0.5) * 0.75 + (s1.x - 0.5) * 1.0 * o1 + (s2.x - 0.5) * 0.6 * o3, 0.0, 1.0);
         float yarik = (smoothstep(0.30, 0.44, s1.x) * (1.0 - smoothstep(0.44, 0.49, s1.x)) * o1 * 0.8 + smoothstep(0.28, 0.40, s2.x) * (1.0 - smoothstep(0.40, 0.46, s2.x)) * 0.5 * o3) * dikK; // katman arası saçak gölgesi
         vec4 cq = kD(vec3(kp.x / 2.7, kp.y / 31.0, kp.z / 2.7) + 40.0); float oC = 1.0 - smoothstep(0.15, 1.1, px), catlak = smoothstep(0.60, 0.85, cq.x) * oC * dikK; // dikine kırık ve sızıntı lekesi
-        // ikinci ölçek: kırık kaya (4–15 m; sütunlu katmanda düşey, ötekinde yassı), yakında 1–3 m'lik parçalar. Her parçanın yüzü başka yöne bakar
-        float bT = 1.0; vec3 bN = vec3(0.0); float mB = kaya * mix(0.30, 1.0, dikK);
-        if (mB > 0.02 && px < 5.0) { vec3 id, bp = vec3(kp.x, sk, kp.z) + (g2.x - 0.5) * vec3(4.0, 1.4, 4.0) + (s2.x - 0.5) * vec3(1.6, 0.5, 1.6);
-          ${ornek ? '' : `{ float kol = step(0.5, kat.a), pc = px / mix(6.4, 5.2, kol), ke = kBlok(bp / mix(vec3(9.5, 4.3, 9.5), vec3(4.8, 15.0, 4.8), kol) + 70.0, id), g = mB * (1.0 - smoothstep(1.4, 5.0, px)) * mix(0.45, 1.0, smoothstep(0.36, 0.60, g1.x * 0.5 + s1.x * 0.5)), cz = (1.0 - smoothstep(0.02, 0.09 + pc * 0.9, ke)) * min(1.0, 0.20 / (pc + 0.05));
-            bT *= mix(1.0, (0.66 + 0.68 * id.x) * (1.0 - 0.62 * cz), g); bN += (id.zxy - 0.5) * vec3(1.7, 1.0, 1.7) * g; }`}
-          ${mobil ? '' : `if (px < 0.9) { float pc = px / 1.9, ke = kBlok(bp.zyx / vec3(2.5, 1.5, 2.5) + 30.0, id), g = mB * (1.0 - smoothstep(0.28, 0.9, px)), cz = (1.0 - smoothstep(0.01, 0.07 + pc * 0.9, ke)) * min(1.0, 0.16 / (pc + 0.04));
-            bT *= mix(1.0, (0.80 + 0.40 * id.x) * (1.0 - 0.55 * cz), g); bN += (id.zxy - 0.5) * vec3(1.0, 0.7, 1.0) * g; }`} }
         // fotoğraflar yalnız aydınlık ayrıntısı (ortalamasına bölünmüş)
         vec3 kw = abs(vec3(kN0.x, kN0.y * mix(1.0, 0.4, kaya), kN0.z)); kw *= kw; kw *= kw; kw /= kw.x + kw.y + kw.z; vec2 ux = vec2(kp.z, kp.y) / 7.3, uy = kp.xz / 7.3, uz = kp.xy / 7.3; const vec3 KO = vec3(0.0423, 0.0343, 0.0252);
         float kL = dot((texture2D(tKaya, ux).rgb * kw.x + texture2D(tKaya, uy).rgb * kw.y + texture2D(tKaya, uz).rgb * kw.z) / KO, LU); ${mobil ? '' : 'kL *= mix(1.0, dot((texture2D(tKaya, ux * 0.17 + 0.3).rgb * kw.x + texture2D(tKaya, uy * 0.17 + 0.3).rgb * kw.y + texture2D(tKaya, uz * 0.17 + 0.3).rgb * kw.z) / KO, LU), mix(0.35, 0.80, smoothstep(0.03, 0.25, px))) * mix(1.0, dot((texture2D(tKaya, ux * 0.029 + 0.6).rgb * kw.x + texture2D(tKaya, uy * 0.029 + 0.6).rgb * kw.y + texture2D(tKaya, uz * 0.029 + 0.6).rgb * kw.z) / KO, LU), 0.66 * smoothstep(0.15, 0.9, px));'}
         float iy = 1.0 - smoothstep(0.012, 0.07, px); kL *= mix(1.0, dot((texture2D(tKaya, ux * 4.3 + 0.1).rgb * kw.x + texture2D(tKaya, uy * 4.3 + 0.1).rgb * kw.y + texture2D(tKaya, uz * 4.3 + 0.1).rgb * kw.z) / KO, LU), 0.75 * iy); // dibinde taşın kendi dokusu
         kL = clamp(kL, 0.32, 2.4);
+        // ikinci ölçek: kırık kaya (4–15 m; sütunlu katmanda düşey, ötekinde yassı), yakında 1–3 m'lik parçalar. Her parçanın yüzü az başka yöne bakar; çatlak her kenarda değil, öne çıkan parçanın altında ve bazı düşey kırıklarda
+        float bT = 1.0; vec3 bN = vec3(0.0), bE; float mB = kaya * mix(0.25, 1.0, dikK);
+        if (mB > 0.02 && px < 5.0) { vec3 bp = vec3(kp.x, sk, kp.z) + (g2.yzw * vec3(0.45, 0.0, 0.45) + (g2.x - 0.5) * vec3(7.0, 2.4, 7.0)) + (s2.x - 0.5) * vec3(3.4, 0.7, 3.4) + (cq.x - 0.5) * vec3(0.9, 0.9, 0.9) * oC; float pt = (kL - 1.0) * 0.09 * (1.0 - smoothstep(0.1, 1.0, px));
+          ${ornek ? '' : `{ float kol = step(0.5, kat.a); vec2 q = kKirik(bp / mix(vec3(13.0, 3.8, 11.0), vec3(4.4, 17.0, 5.6), kol) + 70.0, px / mix(5.6, 5.0, kol), pt, bE); float g = mB * (1.0 - smoothstep(1.4, 5.0, px)) * mix(0.30, 1.0, smoothstep(0.38, 0.60, g1.x * 0.45 + s1.x * 0.55)); bT *= mix(1.0, q.x, g); bN += bE * vec3(1.15, 0.7, 1.15) * g; }`}
+          ${mobil ? '' : `if (px < 0.9) { vec2 q = kKirik(bp.zyx / vec3(3.4, 1.3, 2.6) + 30.0, px / 1.9, pt, bE); float g = mB * (1.0 - smoothstep(0.28, 0.9, px)) * 0.85; bT *= mix(1.0, q.x, g); bN += bE * vec3(0.75, 0.5, 0.75) * g; }`} }
         vec2 mu = kp.xz / 5.3; float mL = dot(texture2D(tMoloz, mu).rgb, LU) / 0.247; ${mobil ? 'mL *= mix(1.0, dot(texture2D(tMoloz, mat2(0.8, 0.6, -0.6, 0.8) * mu * 0.13).rgb, LU) / 0.247, 0.9);' : 'mL *= mix(1.0, dot(texture2D(tMoloz, mat2(0.8, 0.6, -0.6, 0.8) * mu * 0.19).rgb, LU) / 0.247, mix(0.30, 0.65, smoothstep(0.03, 0.25, px))) * mix(1.0, dot(texture2D(tMoloz, mat2(0.5, 0.866, -0.866, 0.5) * mu * 0.037).rgb, LU) / 0.247, 0.58 * smoothstep(0.12, 0.8, px));'} mL = clamp(mL, 0.35, 1.9);
         // kaya: koyu lav – açık andezit; kükürtlü sarı-kahve ve kızıl bozulma
         vec3 rk = vRk; ${uydu ? `{ vec3 q = texture2D(tUydu, (kp.xz + uMer[tur] + vec2(n2, n1) * 14.0 + vec2(${f1(O.x - B.x0)}, ${f1(O.z - B.z0)})) / vec2(${f1((N - 1) * D)}, ${f1((NZ - 1) * DZ)})).rgb; rk = mix(q, rk, smoothstep(0.26, 0.40, dot(q, LU))); }` : ''} rk *= uKat; // karlı piksel kayanın rengi değildir
@@ -219,7 +222,7 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
             gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor); }
         #endif`);
     };
-    m.customProgramCacheKey = () => 'agridagi-ucurum-9' + (mobil ? 'm' : '') + (ornek ? 'i' : '') + (uydu ? 'u' : ''); return m;
+    m.customProgramCacheKey = () => 'agridagi-ucurum-10' + (mobil ? 'm' : '') + (ornek ? 'i' : '') + (uydu ? 'u' : ''); return m;
   };
   const ortu = yap(false), kaya = yap(true);
   return { ortu, kaya, U, hazir, birak() { ortu.dispose(); kaya.dispose(); tIz.dispose(); for (const t of Object.values(yedek)) t.dispose(); } }; // fotoğraflar varlik.js'in ortak önbelleğinde: bırakılmaz
@@ -266,7 +269,8 @@ async function kayaYerleri(T, BL, mobil, dilim) {
     if (korunan(x, z, 12 + H) || yol(x, z) < 1.5 + en * 0.6 || buzlu(x, z, en * 0.6 + 8)) return; const e = Math.max(5, H * 0.8), gx = (yuk(R, no, x + e, z) - yuk(R, no, x - e, z)) / (2 * e), gz = (yuk(R, no, x, z + e) - yuk(R, no, x, z - e)) / (2 * e), g = Math.hypot(gx, gz) || 0.01; deger(h, R, no, (x - R.x0) / D, (z - R.z0) / DZ, o);
     if (tur === 0) { if (g < (no ? 0.32 : 0.6)) return; Z.set(-gx / g + (r() - 0.5) * 0.7, 0, -gz / g + (r() - 0.5) * 0.7).normalize(); Y.set((r() - 0.5) * 0.24, 1, (r() - 0.5) * 0.24).addScaledVector(Z, -0.06).normalize(); X.crossVectors(Y, Z).normalize();
       const yo = yuk(R, no, x, z); let ya, yb; for (let t = 0; ; t++) { ya = yuk(R, no, x - X.x * en * 0.5, z - X.z * en * 0.5); yb = yuk(R, no, x + X.x * en * 0.5, z + X.z * en * 0.5); if (Math.max(yo - ya, yo - yb) < H * 0.45 && Math.abs(ya - yb) < en * 0.6) break; if (t || en < H * 1.2) return; en *= 0.6; } // iki ucu da yamaca oturmayan blok kısalır ya da kurulmaz
-      X.set(X.x, (yb - ya) / en, X.z).normalize(); Y.addScaledVector(X, -Y.dot(X)).normalize(); Z.crossVectors(X, Y); q.setFromRotationMatrix(M.makeBasis(X, Y, Z)); boy.set(en, H, Math.min(H * 1.3, H / g) * (0.8 + 0.4 * r())); }
+      X.set(X.x, (yb - ya) / en, X.z).normalize(); Y.addScaledVector(X, -Y.dot(X)).normalize(); Z.crossVectors(X, Y); q.setFromRotationMatrix(M.makeBasis(X, Y, Z)); boy.set(en, H, Math.min(H * 1.3, H / g) * (0.8 + 0.4 * r()));
+      const ar = 1.4 * boy.z; if (yuk(R, no, x - Z.x * ar, z - Z.z * ar) - yo < H * 0.5 || o2.y - o.y < H * 0.3) return; } // arkası yamaca gömülmeyen (sırtın üstündeki) blok kurulmaz
     else { q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.8, r() * 6.283, (r() - 0.5) * 0.8)); boy.set(en, H, en * (0.7 + 0.5 * r())); }
     yer.set(x - O.x, o.y + o.off - Y0 + (tur ? H * 0.12 : H * (r() * 0.2 - 0.12)), z - O.z); const A4 = new Uint8Array(4), B4 = new Uint8Array(4), C4 = new Uint8Array(4); o.v[0] = 1; o.v[1] = 1; o.v[5] = buz; yaz(A4, B4, C4, 0, o.v, 0, no); L[tur].push({ m: new Float32Array(new THREE.Matrix4().compose(yer, q, boy).elements), A4, B4, C4, c: [o.off, o.S - o.y, tur ? Math.max(H, en) : Math.sqrt(H * en), r() * 97], x, y: o.y + o.off, z });
   };
