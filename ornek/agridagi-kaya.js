@@ -131,16 +131,16 @@ function sirtGeometrisi(mobil) { // sırt çıkması: 15 m boyunca yerinde duran
   const R = rastgele(4949), n = mobil ? 7 : 12, B = Array.from({ length: n }, (_, i) => { const Q = rastgele(2100 + i * 31); return kabart(blokYuzleri(Q, [0.85 + 0.4 * Q(), 1.3 + 0.5 * Q(), 0.9 + 0.35 * Q()], 3, 0.34), mobil ? 0 : 74, 0.055, i, 0.16); }), O = tasHavuzu(2420, 5, mobil ? 2 : 3);
   const orta = (x) => 0.7 * gurultu(x * 0.21, 4.4), h = (x, z) => 3.2 * smo(7.8, 3.2, Math.abs(x)) * smo(2.9, 0.6, Math.abs(z - orta(x))) * (0.72 + 0.5 * gurultu(x * 0.5 + 9, 2.3)), k = kume((x, z) => 0.58 * h(x, z) - 0.07 - 0.7 * smo(1.4, 0.6, h(x, z)), [-9, 9, -4.6, 4.6]);
   k.dolgu(mobil ? 7 : 11, mobil ? 5 : 8, 0.6); const eg = 0.2 + 0.1 * R(); // ortak yatım: çatlaklar koşut
-  for (let i = 0; i < n; i++) { const x = -6.4 + 12.8 * (i + 0.5 + (R() - 0.5) * 0.4) / n, u = smo(8.4, 3, Math.abs(x)), s = (0.62 + 0.5 * u) * (0.88 + 0.26 * R()) * (mobil ? 1.15 : 1); k.ekle(B[i], [s, s * (0.72 + 0.35 * R()), s], x, orta(x) + (i % 2 ? 0.66 : -0.66) * u + (R() - 0.5) * 0.3, [eg + (R() - 0.5) * 0.16, 0.25 + (R() - 0.5) * 0.34, (R() - 0.5) * 0.2], 0.82, 0.92 + 0.16 * R()); }
+  for (let i = 0; i < n; i++) { const x = -6.4 + 12.8 * (i + 0.5 + (R() - 0.5) * 0.4) / n, u = smo(8.4, 3, Math.abs(x)), s = (0.62 + 0.5 * u) * (0.88 + 0.26 * R()) * (mobil ? 1.15 : 1); k.ekle(B[i], [s, s * (0.6 + 0.52 * R()), s], x, orta(x) + (i % 2 ? 0.66 : -0.66) * u + (R() - 0.5) * 0.3, [eg + (R() - 0.5) * 0.16, 0.25 + (R() - 0.5) * 0.34, (R() - 0.5) * 0.2], 0.82, 0.92 + 0.16 * R()); }
   doldur(k, R, O, (x, z) => h(x, z) * 0.9, mobil ? 4 : 12, () => [(R() - 0.5) * 14, (R() - 0.5) * 5.6], () => 0.55 + 0.35 * R(), [1.05, 0.85, 1], [0.8, 0.8]);
   for (const [x, z, r] of serp(R, mobil ? 5 : 18, () => [(R() - 0.5) * 16, (R() < 0.5 ? -1 : 1) * (1.9 + 2.3 * R() ** 1.4)], (x, z) => (0.24 + 0.5 * R() ** 1.7) * smo(5.6, 2, Math.abs(z)) + 0.12, 0.9)) k.ekle(O[Math.floor(R() * 5)], [r * 1.12, r * (0.78 + 0.3 * R()), r], x, z, [(R() - 0.5) * 0.9, R() * TAU, (R() - 0.5) * 0.9], 0.82, 0.85 + 0.25 * R());
   return k.bitir();
 }
 function koniGeometrisi() { // döküntü konisi: −z tepesi (yukarı yamaç), +z yelpazenin ucu; ufaklar yukarıda kalır, iriler dibe yuvarlanır
-  const R = rastgele(6363), B = tasHavuzu(3311, 6, 3, 50), O = tasHavuzu(3420, 6, 2), gen = (z) => 0.9 + 4.6 * smo(-8, 6.5, z), ic = (x, z) => smo(1.06, 0.7, Math.abs(x) / gen(z)) * smo(-8, -6, z) * smo(8.2, 5.6, z), h = (x, z) => 0.9 * ic(x, z) * (0.75 + 0.35 * gurultu(x * 0.5, z * 0.5)) + 0.1 * smo(0, 0.2, ic(x, z)), k = kume((x, z) => 0.42 * h(x, z) - 0.09 - 0.4 * smo(0.75, 0.4, h(x, z)), [-6.6, 6.6, -9, 9]);
-  k.dolgu(8, 11, 0.7); const yer = (us) => () => { const z = -7.6 + 15.6 * R() ** us; return [(R() + R() - 1) * gen(z) * 1.1, z]; };
+  const R = rastgele(6363), B = tasHavuzu(3311, 6, 3, 50), O = tasHavuzu(3420, 6, 2), gen = (z) => 0.9 + 4.6 * smo(-8, 6.5, z), ic = (x, z) => smo(1.06, 0.7, Math.abs(x) / gen(z)) * smo(-8, -6, z) * smo(8.2, 5.6, z), h = (x, z) => 0.62 * ic(x, z) * (0.8 + 0.5 * gurultu(x * 0.5, z * 0.5)), k = kume(() => -0.06, [-6.6, 6.6, -9, 9]); // dolgusuz: taş taşa ve toprağa oturur
+  const yer = (us) => () => { const z = -7.6 + 15.6 * R() ** us; return [(R() + R() - 1) * gen(z) * 1.1, z]; };
   for (const [x, z, r] of serp(R, 12, yer(0.42), (x, z) => 0.5 + 0.55 * smo(-2, 7, z) * R(), 0.8)) k.ekle(B[Math.floor(R() * 6)], [r * 1.1, r * (0.8 + 0.3 * R()), r], x, z, [(R() - 0.5) * 0.8, R() * TAU, (R() - 0.5) * 0.8], 0.8, 0.9 + 0.2 * R());
-  doldur(k, R, O, h, 34, yer(0.8), (x, z) => 0.26 + 0.14 * smo(-7, 6, z) + 0.3 * R() ** 2, [1.1, 0.85, 1], [0.8, 1], [0.88, 0.22]);
+  doldur(k, R, O, h, 42, yer(0.8), (x, z) => 0.26 + 0.14 * smo(-7, 6, z) + 0.3 * R() ** 2, [1.1, 0.85, 1], [0.8, 1], [0.88, 0.22]);
   for (const [x, z, r] of serp(R, 12, yer(0.6), () => 0.15 + 0.16 * R(), 0.9)) k.ekle(O[Math.floor(R() * 6)], [r * 1.1, r * 0.85, r], x, z, [(R() - 0.5) * 1, R() * TAU, (R() - 0.5) * 1], 0.84, 0.88 + 0.22 * R());
   return k.bitir();
 }
