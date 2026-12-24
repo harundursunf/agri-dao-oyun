@@ -76,6 +76,7 @@ html.dok-acik[data-kip="binek"] #dokSag #dokEylem { grid-column: 1 / span 3; }
 html.dok-acik[data-kip="kayak"] #dokSag #dokEylem, html.dok-acik[data-kip="balon"] #dokSag #dokEylem { grid-column: 1 / span 2; }
 html.dok-acik #dokunmatik #dokBrulor.etkin { background: var(--alt); border-color: transparent; color: var(--altYazi); transform: none; }
 html.dok-acik.boks-acik #dokSag button.boks { min-width: var(--dDug); justify-content: center; }
+html.dok-acik.boks-acik #dokunmatik #dokKos, html.dok-acik.boks-acik #dokunmatik #dokZipla { display: none; } /* boks salonunda koşulmaz */
 
 /* iş makinesi: panel alt ortada (direksiyon ile pedal arası), eylem ve kamera onun üstünde yan yana */
 html.dok-acik #dokMakine { right: calc(180px + var(--gr)); bottom: calc(10px + var(--gb)); }

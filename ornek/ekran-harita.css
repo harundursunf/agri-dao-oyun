@@ -90,7 +90,8 @@
 #haritaModal.hrDok .ilGorunum #haritaGorunum { margin-left: 0; }
 #haritaModal.hrDok #haritaKutu:not(.listeKapali):not(.ilGorunum) #haritaGorunum { display: none !important; } /* arama kutusu aynı satırda */
 #haritaModal.hrDok #haritaCerceve, #haritaModal.hrDok #haritaIl { border-radius: 0; }
-#haritaModal.hrDok #haritaIl { padding: calc(60px + var(--us)) var(--gs) var(--as) var(--ss); }
+#haritaModal.hrDok #haritaIl { padding: calc(60px + var(--us)) max(14px, var(--gs)) max(8px, var(--as)) max(14px, var(--ss)); }
+#haritaModal.hrDok #haritaNot, #haritaModal .ilGorunum #haritaNot { display: none; } /* dağ dipnotu telefonda ve il haritasında yer kaplamasın */
 #haritaModal.hrDok #haritaSag { position: absolute; left: 0; top: 0; bottom: 0; z-index: 4; width: calc(min(330px, 54vw) + var(--ss)); padding: calc(8px + var(--us)) 8px var(--as) calc(8px + var(--ss)); background: var(--panel); border-right: 1px solid var(--cizgi); }
 #haritaModal.hrDok #haritaAra { width: auto; margin-left: 52px; font-size: 16px; } /* 16 px: iPhone odaklanınca sayfayı büyütmesin */
 #haritaModal.hrDok #haritaListe { touch-action: pan-y; -webkit-overflow-scrolling: touch; }

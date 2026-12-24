@@ -320,7 +320,7 @@ export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi
       const r = !h || navde ? null : rotaOlc(s.rota, k.x, k.z, ctx.yolAgi?.yollar), rotada = navde ? sayiMi(nd2?.kalan) && !nd2.sapti && (nd2.nokta ?? 3) > 2 : !!r && r.sapma < 45;
       const uzak = !h ? null : Math.max(kus, navde && sayiMi(nd2?.kalan) ? nd2.kalan : r?.kalan ?? 0), // yol kuş uçuşundan kısa olamaz
         yolYok = navde ? !!nd2?.yolYok : s.rota?.length === 2 && kus > 250, // yol ağından kopuk hedef: çizgi kuş uçuşu
-        donus = yolYok ? { tur: 'yon', ayna: false, yazi: 'Yol yok, düz çizgi' } : !rotada ? null : navde ? navDonus(nd2) : donusCoz(r.donus, r.donus?.ad);
+        donus = yolYok ? { tur: 'yon', ayna: false, yazi: 'Yol yok, oku izle' } : !rotada ? null : navde ? navDonus(nd2) : donusCoz(r.donus, r.donus?.ad);
       Object.assign(bilgi, { kaynak: s.kaynak, ad: s.ad, sira: s.sira, yazi: s.yazi, hedef: h, uzaklik: uzak, donus: donus?.yazi ?? null, kalanSure: s.sure, rotada, yon: h ? aciHesap(k, h) : null });
       oznitelik(kart, 'data-kaynak', s.kaynak);
       metin(adEl, s.ad); metin(siraEl, s.sira); goster(siraEl, !!s.sira);

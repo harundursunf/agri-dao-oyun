@@ -14,7 +14,7 @@ const ADIM = 0.25;     // durum denetimi aralığı (sn): kare başına yalnız 
 export const ENCOK_HARF = 55;
 
 const ARABADA = new Set(['arac', 'arazi', 'minibus']);
-const TEMEL = new Set(['sur', 'yuru']);
+const TEMEL = new Set(['sur', 'yuru', 'takildi']);
 
 // k: klavye yazısı, d: dokunma yazısı (metin ya da (D) => metin). tus: klavyede simge. uygun/bitti(D): D alttaki durum nesnesi.
 // sure: yapılmazsa en çok bu kadar durur (sn). bekletir: uygun an gelene kadar sıradakini en çok bu kadar bekletir (sn).
@@ -41,7 +41,7 @@ export const SIRA = [
 ];
 // Duruma göre, sıradan önce gelir. acele: aralık kısalır (yine de başka ipucunun üstüne çıkmaz)
 export const DURUMA = [
-  { id: 'takildi', tus: 'R', sure: 20, acele: true, dugme: 'Yola dön',
+  { id: 'takildi', tus: 'R', sure: 20, acele: true, tekrar: true, dugme: 'Yola dön', // her takılmada yeniden çıkar, ekrandaki başka ipucunun yerini alır
     k: 'Takıldın mı? R ile yola dön', d: 'Takıldın mı? "Yola dön" düğmesine dokun', // telefonda düğme zaten ekranda (#dokYola)
     uygun: (D) => D.takili, bitti: (D) => !D.takili },
   { id: 'yuru', tus: 'W', sure: 20, acele: true,
@@ -64,7 +64,7 @@ export const DURUMA = [
     k: (D) => `Yolun sonu ${D.kapi}, geçince yeni ilçe açılır`, d: (D) => `Yolun sonu ${D.kapi}, geçince yeni ilçe açılır`,
     uygun: (D) => D.arabada && D.kapi !== null, bitti: () => false },
 ];
-const HEPSI = [...DURUMA, ...SIRA];
+const HEPSI = [...DURUMA, ...SIRA], TAKILDI = DURUMA[0];
 export const ipucuYazi = (q, D, dokunma) => { const y = dokunma ? q.d : q.k; return typeof y === 'function' ? y(D) : y; };
 
 // Kutunun yeri: { alt: alttan px, kay: ortadan yana px }. Parmakla kullanılan ya da yazı taşıyan parçalara (engeller, {l,t,r,b}) binmeyen en alttaki
@@ -102,6 +102,7 @@ export function ipucuKur(ctx, { bildir = () => {}, telAcik = null, hikayedeTemel
   const D = { kip: '', arabada: false, yaya: false, hiz: 0, durgun: 0, arabaYol: 0, yayaYol: 0, kamera: false, farDegisti: false, far: 'oto', gece: 0, yakit: 100,
     navKalan: null, navBas: null, harita: false, telefon: false, pano: false, isVar: false, tahta: null, koyTahta: null, takili: false, kapi: null, yakitOneri: false, arabaUzak: 0 };
   let oncekiFar = null, yerTur = 0, sonX = null, sonZ = null;
+  let tekrarSus = false; // takılma ipucu bir takılmada bir kez
   let haritaAcildi = false, telAcildi = false, panoAcildi = false; // iki denetim arasında açılıp kapanan ekran da sayılır (yoksa aynı ipucu yeniden çıkar)
 
   const dokunma = () => kok.classList.contains('dok-acik');
@@ -115,7 +116,7 @@ export function ipucuKur(ctx, { bildir = () => {}, telAcik = null, hikayedeTemel
     const s = kok.classList;
     if (s.contains('menu-acik') || s.contains('foto') || s.contains('foto-mod') || s.contains('konusma-acik') || s.contains('ekran-ortulu')) return 'tam';
     if (D.harita || D.telefon || D.pano || ctx.garaj?.acikMi?.() || gorunurMu('agridaGaraj') || gorunurMu('avBayi') || gorunurMu('evDuzenPanel') || gorunurMu('bilgiKart') || gorunurMu('fisPanel') || gorunurMu('durum')) return 'tam';
-    if (D.kip === 'av' || ctx.pasaj?.icerde || ctx.zindan?.icerde) return 'tam'; // av kendi ipucunu gösterir
+    if (D.kip === 'av' || ctx.pasaj?.icerde || ctx.zindan?.icerde || ctx.boks?.icerde) return 'tam'; // av kendi ipucunu gösterir
     if (hikayeVar()) return hikayedeTemel ? 'temel' : 'tam';
     return '';
   }
@@ -206,7 +207,7 @@ export function ipucuKur(ctx, { bildir = () => {}, telAcik = null, hikayedeTemel
     if (q.id === 'kamera') D.kamera = false;
     goster_();
   }
-  function kapat(yapildi) { if (!acik) return; isaretle(acik.id); acik = null; zorla = null; gizle(); bekle = yapildi ? ARALIK : ARALIK + 2; }
+  function kapat(yapildi) { if (!acik) return; if (acik.tekrar) tekrarSus = true; else isaretle(acik.id); acik = null; zorla = null; gizle(); bekle = yapildi ? ARALIK : ARALIK + 2; }
 
   // çıkmadan yapılan iş: ipucu hiç gösterilmez
   function sessizBitenler() {
@@ -219,7 +220,7 @@ export function ipucuKur(ctx, { bildir = () => {}, telAcik = null, hikayedeTemel
   }
 
   function sec(yalnizTemel) {
-    for (const q of DURUMA) if (!gorulen.has(q.id) && (!yalnizTemel || TEMEL.has(q.id)) && bekle <= (q.acele ? 1.5 : 0) && q.uygun(D)) return q;
+    for (const q of DURUMA) if (!q.tekrar && !gorulen.has(q.id) && (!yalnizTemel || TEMEL.has(q.id)) && bekle <= (q.acele ? 1.5 : 0) && q.uygun(D)) return q;
     const q = SIRA.find((s) => !gorulen.has(s.id)); if (!q) return null;
     if (yalnizTemel && !TEMEL.has(q.id)) return null;
     if (siraId !== q.id) { siraId = q.id; siraBekle = 0; return null; }
@@ -234,7 +235,7 @@ export function ipucuKur(ctx, { bildir = () => {}, telAcik = null, hikayedeTemel
   function guncelle(dt, k) {
     if (!k) return;
     const kip = ctx.kip?.aktifAd ?? '';
-    if (kip !== D.kip) { if (gorunuyor) gizle(); yerSure = 0.3; /* düğmeler değişti: yer yeniden aranır */ D.kip = kip; D.arabada = ARABADA.has(kip); D.yaya = kip === 'yaya'; D.durgun = 0; sonX = null; }
+    if (kip !== D.kip) { if (acik) { gizle(); acik = null; zorla = null; bekle = Math.max(bekle, 1.5); } /* araçtan inince sürüş ipucu kalmaz; görülmüş sayılmaz, yeri gelince yeniden çıkar */ D.kip = kip; D.arabada = ARABADA.has(kip); D.yaya = kip === 'yaya'; D.durgun = 0; sonX = null; }
     // yol: adım adım toplanır, ışınlanma sayılmaz
     if (sonX !== null) { const u = Math.hypot(k.x - sonX, k.z - sonZ); if (u < 4) { if (D.arabada) D.arabaYol += u; else if (D.yaya) D.yayaYol += u; } }
     sonX = k.x; sonZ = k.z;
@@ -250,6 +251,8 @@ export function ipucuKur(ctx, { bildir = () => {}, telAcik = null, hikayedeTemel
     const sus = susma();
     if (!kok.classList.contains('menu-acik')) sessizBitenler(); // hikâye görevinde de öğrenilir
     if (acik && (acik.bitti(D) || (gorulen.has(acik.id) && acik !== zorla))) { kapat(true); return; }
+    if (!D.takili) tekrarSus = false;
+    else if (!tekrarSus && sus !== 'tam' && acik?.id !== 'takildi') { if (acik) { gizle(); acik = null; zorla = null; } susuyordu = false; ac(TAKILDI); return; } // sırayı beklemez, hikâye görevinde de çıkar
     if (sus === 'tam' || (sus === 'temel' && acik && !TEMEL.has(acik.id))) { gizle(); susuyordu = true; return; }
     const susmustu = susuyordu;
     if (susuyordu) { susuyordu = false; bekle = Math.max(bekle, ILK_BEKLE); if (!acik) return; }

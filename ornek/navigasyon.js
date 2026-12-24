@@ -219,7 +219,7 @@ export function navigasyonKur(ctx, { bildir = () => {} } = {}) {
     const [ix, iz] = noktaS(ilerS + 35), yon = aci(ix, iz), d = siradakiDonus();
     tersSure = Math.abs(yon) > 2.3 ? tersSure + 0.2 : 0;
     const bitti = disari > 60 && ilerS > kum[kum.length - 1] - disari - 12; // yol burada bitiyor, gerisi arazi
-    const donus = yolYok ? { ok: '↑', yazi: 'Yol yok: düz çizgi', aci: 0, tip: 'duz' } : bitti ? { ok: '↑', yazi: `Yol bitti, hedef ${KM(Math.hypot(hedef.x - k.x, hedef.z - k.z))}`, aci: 0, tip: 'duz' } : tersSure > 1 && !sapti ? { ok: '↶', ne: 'geri dön', mesafe: 0, yazi: 'Geri dön', aci: yon, tip: 'geri' } : donusYaz(d, d ? Math.max(0, d.s - ilerS) : 0);
+    const donus = yolYok ? { ok: '↑', yazi: 'Yol yok, oku izle', aci: 0, tip: 'duz' } : bitti ? { ok: '↑', yazi: `Yol bitti, hedef ${KM(Math.hypot(hedef.x - k.x, hedef.z - k.z))}`, aci: 0, tip: 'duz' } : tersSure > 1 && !sapti ? { ok: '↶', ne: 'geri dön', mesafe: 0, yazi: 'Geri dön', aci: yon, tip: 'geri' } : donusYaz(d, d ? Math.max(0, d.s - ilerS) : 0);
     sonDurum = { hedef: { ...hedef }, kalan: Math.max(0, kum[kum.length - 1] - ilerS), nokta: rota.noktalar.length, ilerS, donus, sapti: sapti && !yolYok, yolYok, yon, hedefYon: aci(hedef.x, hedef.z) };
   }
 
