@@ -33,11 +33,11 @@ export const GIRIS = {
     kartlar: [
       'Elinde eski bir taksi var. Cebinde para yok.',
       'Çalış, para biriktir. Her yeni araç yeni bir iş açar.',
-      'İşler haritada ve telefonda görünür. Almak için yerine gitmen gerekir.',
+      'Taksi, taşıma ve av kendi yerinde başlar. Kurye işini telefondan alırsın.',
     ],
     ilkIsler: [
       ['Taksi durağı', 'Müşteriyi al, istediği yere götür'],
-      ['Çay ocağı', 'Çarşıdaki dükkânlara çay taşı'],
+      ['Kurye', 'Telefonu aç, yakındaki paketi adresine götür'],
       ['Köy seferi', 'Taksiyle yakın bir köye yolcu götür'],
     ],
   },
