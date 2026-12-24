@@ -2832,12 +2832,8 @@
      "dukkan": true
     },
     {
-     "k": [
-      -71,
-      -24,
-      -58,
-      -7
-     ],
+     "p": [],
+     "not": "bina değil: haritadaki akaryakıt istasyonunun yeri (hayat.js çizer); sıra numaraları kaymasın diye boş duruyor",
      "kat": 3,
      "cati": "duz",
      "catiRenk": "#d9d6cf",
