@@ -223,7 +223,7 @@ export function isNoktalariKur(ctx, { sahne, zemin, mobil = false, bildir = () =
     },
     tasima: (n) => {
       ctx.tasima?.isAc?.(n.koyId);
-      bildir(['kamyonet', 'panelvan', 'pikap'].includes(arabaTuru()) ? 'Taşıma işleri açıldı: teklifler üst kartta (1/2/3)' : 'Taşıma işleri açıldı: kamyonete, pikaba ya da panelvana bin, teklifler üst kartta çıkar');
+      bildir(['kamyonet', 'panelvan', 'pikap', 'kamyon'].includes(arabaTuru()) ? 'Taşıma işleri açıldı: teklifler üst kartta (1/2/3)' : 'Taşıma işleri açıldı: kamyonete, pikaba ya da panelvana bin, teklifler üst kartta çıkar');
     },
     yolcu: (n) => {
       const d = ctx.sofor?.durak?.();

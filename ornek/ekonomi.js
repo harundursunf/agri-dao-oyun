@@ -33,7 +33,7 @@ export const ESYA = {
 // İş → ona yarayan araç/eşya (sahip: bunlardan biri yeter; oner: kilit mesajında önerilen). Köy işleri araca bağlı (omurga kararı 2026-12-20).
 // once: bu da gerekir (vinç 4x4'e takılır: kilit cümlesi ikisini birlikte söyler).
 export const IS_ARAC = {
-  tasima: { ad: 'Köyden ürün taşıma', sahip: ['kamyonet', 'panelvan', 'pikap'], oner: 'kamyonet' },
+  tasima: { ad: 'Köyden ürün taşıma', sahip: ['kamyonet', 'panelvan', 'pikap', 'kamyon'], oner: 'kamyonet' },
   tarla: { ad: 'Tarla işi', sahip: ['traktor'], oner: 'traktor' },
   hasat: { ad: 'Hasat', sahip: ['bicerdover'], oner: 'bicerdover' },
   yolcu: { ad: 'Köy yolcu hattı', sahip: ['minibus'], oner: 'minibus' },
