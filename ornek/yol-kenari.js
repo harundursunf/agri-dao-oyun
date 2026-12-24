@@ -36,7 +36,7 @@ async function yolKenariKur(ctx,mobil){
     ag.setMatrixAt(ag.count++,nesne.matrix);
   }
   function guncelle(x,z){
-    ot.material.color.setScalar((1-.93*(ctx.o?.zaman?.gece??0))*.75);
+    ot.material.color.setRGB(5.2,4.7,4.4).multiplyScalar(1-.93*(ctx.o?.zaman?.gece??0)); // çalı fotoğrafı çok koyu (ortalama #2b2311): açılmazsa kapkara leke görünür
     if(Math.hypot(x-mx,z-mz)<14 && parsel===ctx.tarla?.parselMerkezi)return;
     parsel=ctx.tarla?.parselMerkezi;
     mx=x;mz=z;
@@ -51,6 +51,7 @@ async function yolKenariKur(ctx,mobil){
         const q=ctx.koyler.yolBul(px,pz,28);
         if(!q||q.yol.yuzey==='asfalt'||q.d<1.3)continue;
         if(Z.engelMi?.(px,pz)||Z.yayaMi?.(px,pz)||ctx.d.dizin.icinde(px,pz)||ctx.tarla?.parseldeMi(px,pz,3))continue;
+        if((Z.camur?.(px,pz)??0)>.3)continue; // dere yatağında çalı olmaz
         const y=Z.gorunurY?.(px,pz)??Z.yuzeyY(px,pz);
         if(!Number.isFinite(y))continue;
         // Önceki çalı yoğunluğunu ve konumlarını koru.

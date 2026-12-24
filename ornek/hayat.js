@@ -15,6 +15,7 @@ import { tabelaMesh } from './tabela.js';
 import { aracKalabalikKur, kalabalikOlcu } from './arac-kalabalik.js';
 import { benzinlikCiz, cayOcagiCiz, durakCiz, esyaGeo, manavCiz, simitArabasiCiz, trafikDirekCiz } from './sokak-esya.js';
 import { yuzey } from './makine-orgu.js';
+import { inceEngelEkle } from './ince-engel.js';
 
 export const AKARYAKIT_YER = ilceYer('akaryakit') ?? { x: -4089.2, z: -3099.8 };
 
@@ -33,6 +34,12 @@ function esya(ust, ciz, ad, camli = false) {
   return m;
 }
 
+// Eşyanın katı parçaları: grubun yerel uzayında [orta x, orta z, yarı en, yarı boy]; yaya da araba da içinden geçmez
+function kati(zemin, g, kutular) {
+  const { x, z } = g.position, yon = g.rotation.y, c = Math.cos(yon), s = Math.sin(yon);
+  inceEngelEkle(zemin, { kutu: kutular.map(([a, b, en, boy]) => [x + a * c + b * s, z - a * s + b * c, yon, en, boy]) });
+}
+
 // 1) Akaryakıt istasyonu (kanopi, 2 pompa adası, market kulübesi, "AKARYAKIT" tabelası)
 function akaryakitKur(zemin, maxAniso) {
   const g = new THREE.Group();
@@ -42,6 +49,7 @@ function akaryakitKur(zemin, maxAniso) {
   g.rotation.y = AKARYAKIT_YER.yon ?? 0.25;
 
   esya(g, benzinlikCiz, 'benzinlik', true); // beton ada, 4 sütun, kanopi, 2 pompa, camlı ofis
+  kati(zemin, g, [...[-4.8, 4.8].flatMap((a) => [-3.2, 3.2].map((b) => [a, b, 0.32, 0.32])), [-2.4, 0, 0.55, 1.3], [2.4, 0, 0.55, 1.3], [0, -7.2, 2.7, 1.75]]);
 
   if (typeof document !== 'undefined') {
     const tab = tabelaMesh({ x: 0, y: 5.3, z: 5.08, nx: 0, nz: 1, en: 6.2, boy: 0.8, yazi: 'AKARYAKIT · 7/24', renk: '#c22e24', yaziRenk: '#ffffff' }, maxAniso);
@@ -58,7 +66,7 @@ function esnafKur(zemin, maxAniso) {
   const cy = zemin.yuzeyY ? zemin.yuzeyY(cay.x, cay.z) : zemin.y(cay.x, cay.z);
   const cg = new THREE.Group();
   cg.position.set(cay.x, cy, cay.z);
-  esya(cg, cayOcagiCiz, 'cay_ocagi');
+  esya(cg, cayOcagiCiz, 'cay_ocagi'); kati(zemin, cg, [[0, 0, 0.9, 0.4], [1.75, 0.75, 0.45, 0.45], [2.75, -0.45, 0.45, 0.45]]);
   g.add(cg);
 
   // b) Simit arabası / Fırın (-3995, -2888): klasik kırmızı camlı simit arabası + altın simitler
@@ -67,7 +75,7 @@ function esnafKur(zemin, maxAniso) {
   const sg = new THREE.Group();
   sg.position.set(sim.x, sy, sim.z);
   sg.rotation.y = 0.65;
-  esya(sg, simitArabasiCiz, 'simit_arabasi', true);
+  esya(sg, simitArabasiCiz, 'simit_arabasi', true); kati(zemin, sg, [[-0.1, 0, 0.85, 0.5]]);
   g.add(sg);
 
   // c) Bakkal manav tezgâhı (-4045, -2925): meyve/sebze kasaları + tente
@@ -77,6 +85,7 @@ function esnafKur(zemin, maxAniso) {
   bg.position.set(bak.x, by, bak.z);
   bg.rotation.y = -0.6;
   esya(bg, (o) => { manavCiz(o, { en: 2.8, tente: true }); o.kutu(yuzey('#d9d6cc', 0.6, 0, 0), 2.7, 0.54, 0.04, [0, 2.5, 0.915]); }, 'manav'); // tentenin önünde tabela tahtası
+  kati(zemin, bg, [[0.25, 0, 1.7, 0.5]]);
   if (typeof document !== 'undefined') {
     const tab = tabelaMesh({ x: 0, y: 2.5, z: 0.945, nx: 0, nz: 1, en: 2.6, boy: 0.46, yazi: 'BAKKAL · MANAV', renk: '#266b3f', yaziRenk: '#ffffff' }, maxAniso);
     if (tab) bg.add(tab);
@@ -114,7 +123,7 @@ function trafikIsiklariKur(zemin) {
     const dg = new THREE.Group();
     dg.position.set(dx, dy, dz);
     dg.rotation.y = k.yon + Math.PI;
-    esya(dg, trafikDirekCiz, 'trafik_isigi');
+    esya(dg, trafikDirekCiz, 'trafik_isigi'); kati(zemin, dg, [[0, 0, 0.3, 0.3]]);
 
     const rM = new THREE.MeshBasicMaterial({ color: '#451212' });
     const yM = new THREE.MeshBasicMaterial({ color: '#473c10' });
@@ -140,18 +149,20 @@ function trafikIsiklariKur(zemin) {
 function dolmusSistemiKur(sehir, zemin, maxAniso) {
   const g = new THREE.Group();
   const duraklar = ilceListe('duraklar') ?? [
-    { ad: 'Ağrı Cd. Durağı',     x: -4265, z: -3102, yon: 1.4 },
-    { ad: 'Çarşı Durağı',        x: -3822, z: -2746, yon: 0.9 },
-    { ad: 'Mahalle Durağı',      x: -3340, z: -2375, yon: 0.9 },
-    { ad: 'Saray Yolu Durağı',   x: -2605, z: -1760, yon: 0.9 },
+    // İshak Paşa Sarayı yolunun kaldırımında (kaldırımsız yerde yol kenarında), yüzü yola dönük
+    { ad: 'Ağrı Cd. Durağı',     x: -4269.2, z: -3096.5, yon: -0.645 },
+    { ad: 'Çarşı Durağı',        x: -3806, z: -2733.5, yon: 2.458 },
+    { ad: 'Mahalle Durağı',      x: -3323.7, z: -2379.1, yon: 2.52 },
+    { ad: 'Saray Yolu Durağı',   x: -2607.4, z: -1760.3, yon: 2.414 },
   ];
 
   for (const d of duraklar) {
     const dg = new THREE.Group();
-    const y = zemin.y(d.x, d.z);
+    const y = zemin.yuzeyY?.(d.x, d.z) ?? zemin.y(d.x, d.z); // kaldırımdaysa kaldırımın üstü
     dg.position.set(d.x, y, d.z);
     dg.rotation.y = d.yon;
     esya(dg, (o, cam) => { durakCiz(o, cam); if (!cam) o.kutu(yuzey('#1f5fa8', 0.6, 0, 0), 2.3, 0.48, 0.05, [0, 2.68, 0.84]); }, 'durak', true); // saçağın üstünde tabela tahtası
+    kati(zemin, dg, [[0, -0.45, 1.6, 0.33], [-1.95, 0.1, 0.25, 0.25]]); // arka cam ve bank; önünde, saçağın altında beklenir
     if (typeof document !== 'undefined') {
       const tab = tabelaMesh({ x: 0, y: 2.68, z: 0.875, nx: 0, nz: 1, en: 2.2, boy: 0.42, yazi: 'DOLMUŞ DURAĞI', renk: '#1e5a9e', yaziRenk: '#ffffff' }, maxAniso);
       if (tab) dg.add(tab);
@@ -374,7 +385,7 @@ function parkCepleriKur(zemin, maxAniso) {
   const direk = (o) => { const G = yuzey('#8d9398', 0.6, 0, 0); o.dikey(G, 0.035, 2.75, 8, 0, 1.375, 0); o.kutu(yuzey('#1e5a9e', 0.6, 0, 0), 0.7, 0.7, 0.03, [0, 2.35, 0.055], { pah: 0.012 }); };
   for (const c of cepler) {
     const y = zemin.y(c.x, c.z);
-    esya(g, direk, 'park_levhasi').position.set(c.x + 2.4, y, c.z);
+    esya(g, direk, 'park_levhasi').position.set(c.x + 2.4, y, c.z); inceEngelEkle(zemin, { daire: [[c.x + 2.4, c.z, 0.2]] });
     if (typeof document !== 'undefined') {
       const tab = tabelaMesh({ x: c.x + 2.4, y: y + 2.35, z: c.z + 0.08, nx: 0, nz: 1, en: 0.65, boy: 0.65, yazi: 'P', renk: '#1e5a9e', yaziRenk: '#ffffff' }, maxAniso);
       if (tab) g.add(tab);
@@ -398,39 +409,79 @@ export function hayatKur(ctx, { sehir, maxAniso = 4, paraHarca = null, bildir = 
   grup.add(akaryakit, esnaf.grup, isiklar.grup, dolmus.grup, hayvanlar.grup, park.grup);
   sahne.add(grup);
 
-  // Yakıt doldurma (araba veya yaya)
+  // Parası yetmeyene satış yok (yeni oyun 0 ₺ ile başlar)
+  const ode = (tl) => { if (!ctx.ekonomi?.harca) { paraHarca?.(tl); return true; } if (ctx.ekonomi.harca(tl)) return true; bildir?.(`Paran yetmiyor: ${tl} ₺ gerekli`); return false; };
+
+  // Yakıt doldurma (araba veya yaya): parası az olana parası kadar, hiç olmayana yolda kalmayacak kadar
+  const yakitTutar = (c) => { const p = ctx.ekonomi?.para?.() ?? Infinity; return p < 10 ? 0 : Math.min(p, Math.max(10, Math.round((100 - c.d.surus.yakit) * 1.5))); };
   etkilesim.ekle({
     id: 'yakit-doldur',
     x: AKARYAKIT_YER.x,
     z: AKARYAKIT_YER.z,
     r: 12,
-    yazi: 'F · Yakıt doldur',
-    kosul: (c) => c.d.surus.yakit < 98 && (c.kip.aktifAd === 'arac' || c.kip.aktifAd === 'yaya'),
+    yazi: (c) => { const t = yakitTutar(c); return t ? `F · Yakıt doldur (${t} ₺)` : 'F · İstasyoncudan biraz benzin iste'; },
+    one: (c) => (c.kip.aktifAd === 'arac' && c.d.surus.yakit < 90 ? 13 : 0), // arabadayken "Araçtan in"den önce gelir
+    kosul: (c) => c.d.surus.yakit < ((ctx.ekonomi?.para?.() ?? 10) < 10 ? 20 : 98) && ((c.kip.aktifAd === 'arac' && Math.abs(c.d.surus.hiz) < 5.5) || (c.kip.aktifAd === 'yaya' && Math.hypot(c.d.surus.x - AKARYAKIT_YER.x, c.d.surus.z - AKARYAKIT_YER.z) < 16)), // yayayken araba da istasyonda olmalı
     eylem: (c) => {
-      const eksik = 100 - c.d.surus.yakit;
-      const tutar = Math.max(10, Math.round(eksik * 1.5));
-      c.d.surus.yakit = 100;
-      const odenen = paraHarca?.(tutar) ?? 0;
-      bildir?.(odenen > 0 ? `Depo doldu (-${odenen} ₺)` : 'Depo ücretsiz dolduruldu!');
+      const s = c.d.surus, tutar = yakitTutar(c), tam = Math.max(10, Math.round((100 - s.yakit) * 1.5));
+      if (tutar <= 0) { s.yakit = 20; bildir?.('Paran yok: istasyoncu biraz benzin verdi'); return; }
+      if (!ode(tutar)) return;
+      s.yakit = tutar >= tam ? 100 : Math.max(20, s.yakit + tutar / 1.5);
+      bildir?.(tutar >= tam ? `Depo doldu (-${tutar} ₺)` : `Paran bu kadar benzine yetti (-${tutar} ₺)`);
     },
   });
+
+  // Benzin yolda biterse araba orada kalmasın: yol yardımı bidonla yarım depo getirir; parası yetmeyene yoldan geçen biraz verir
+  const YARDIM = 100;
+  let yakitUyari = 0; // 1: azalıyor dendi, 2: bitti dendi
+  etkilesim.ekle({
+    id: 'yakit-getirt', x: (c) => c.d.surus.x, z: (c) => c.d.surus.z, r: 6,
+    yazi: () => ((ctx.ekonomi?.para?.() ?? 0) >= YARDIM ? `F · Benzin bitti: yol yardımı çağır (${YARDIM} ₺)` : 'F · Benzin bitti: yoldan geçenden iste'),
+    one: () => 1, // araba dururken "Araçtan in"den önce gelir
+    kosul: (c) => c.d.surus.yakit <= 0.05 && c.kip.aktifAd === 'arac' && Math.abs(c.d.surus.hiz) < 5.5 && Math.hypot(c.d.surus.x - AKARYAKIT_YER.x, c.d.surus.z - AKARYAKIT_YER.z) > 12,
+    eylem: (c) => {
+      const parali = (ctx.ekonomi?.para?.() ?? 0) >= YARDIM;
+      if (parali) ode(YARDIM);
+      c.d.surus.yakit = parali ? 50 : 20;
+      bildir?.(parali ? `Yol yardımı yarım depo benzin getirdi (-${YARDIM} ₺)` : 'Yoldan geçen biri biraz benzin verdi');
+    },
+  });
+  function yakitBak(surus) {
+    if (surus.yakit >= 15) { yakitUyari = 0; return; } // yeniden benzin alındı (yoldan geçen %20 verir): sonraki azalışta yine uyarır
+    if (surus.yakit <= 0.05) { if (yakitUyari < 2) { yakitUyari = 2; bildir?.('Benzin bitti'); } return; }
+    if (surus.yakit < 15 && yakitUyari < 1) {
+      yakitUyari = 1;
+      const m = Math.hypot(surus.x - AKARYAKIT_YER.x, surus.z - AKARYAKIT_YER.z);
+      bildir?.(`Benzin azalıyor: akaryakıt istasyonu ${m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`} uzakta`);
+    }
+  }
 
   // Çay ocağı, simitçi ve bakkal etkileşimleri
   etkilesim.ekle({
     id: 'cay-ic', x: esnaf.noktalar.cay.x, z: esnaf.noktalar.cay.z, r: 4.5,
     yazi: 'F · Çay iç (15 ₺)', kosul: (c) => c.kip.aktifAd === 'yaya',
-    eylem: () => { paraHarca?.(15); bildir?.('Sıcak ' + ILCE_AD + ' çayı içtin! Dinçleştin.'); },
+    eylem: () => { if (ode(15)) bildir?.('Sıcak ' + ILCE_AD + ' çayı içtin! Dinçleştin.'); },
   });
   etkilesim.ekle({
     id: 'simit-al', x: esnaf.noktalar.sim.x, z: esnaf.noktalar.sim.z, r: 4.5,
     yazi: 'F · Sıcak simit al (20 ₺)', kosul: (c) => c.kip.aktifAd === 'yaya',
-    eylem: () => { paraHarca?.(20); bildir?.('Çıtır sıcak simit aldın!'); },
+    eylem: () => { if (ode(20)) bildir?.('Çıtır sıcak simit aldın!'); },
   });
   etkilesim.ekle({
     id: 'bakkal-al', x: esnaf.noktalar.bak.x, z: esnaf.noktalar.bak.z, r: 4.5,
     yazi: 'F · Bakkaldan su & atıştırmalık (25 ₺)', kosul: (c) => c.kip.aktifAd === 'yaya',
-    eylem: () => { paraHarca?.(25); bildir?.('Bakkaldan su ve atıştırmalık aldın!'); },
+    eylem: () => { if (ode(25)) bildir?.('Bakkaldan su ve atıştırmalık aldın!'); },
   });
+
+  // İniş yeri: saçağın yanı (yüzü durağa dönük) ya da önü (yol boyunca bakar); yolda, duvarda, direkte olmayan ilki.
+  // Kamera hiçbirinde saçağın arkasında kalmaz; arkası ağaçsız, direksiz olan yeğlenir.
+  const inisYeri = (c, dur) => {
+    const s = Math.sin(dur.yon), k = Math.cos(dur.yon), dolu = (x, z) => !!c.d.dizin.icinde(x, z) || !!zemin.engelMi?.(x, z), kot = zemin.yuzeyY?.(dur.x, dur.z) ?? 0;
+    const yer = [[2.9, 0.4, -1], [-3.3, 0.85, 1], [0, 1.5, 1], [0, 2.2, 1]].map(([a, b, r]) => ({ x: dur.x + a * k + b * s, z: dur.z - a * s + b * k, yon: dur.yon + (r * Math.PI) / 2 }));
+    const bos = yer.filter((q) => ![[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]].some(([a, b]) => dolu(q.x + a, q.z + b)) && !zemin.yolUstunde?.(q.x, q.z) && Math.abs((zemin.yuzeyY?.(q.x, q.z) ?? kot) - kot) < 0.4);
+    const acik = (q) => [1.5, 2.5, 3.5, 4.5, 5.5].every((m) => [-0.9, 0, 0.9].every((w) => !dolu(q.x - Math.sin(q.yon) * m + Math.cos(q.yon) * w, q.z - Math.cos(q.yon) * m - Math.sin(q.yon) * w)));
+    return bos.find(acik) ?? bos[0] ?? yer[2];
+  };
 
   // Dolmuş duraklarından sonraki durağa hızlı yolculuk
   dolmus.duraklar.forEach((dur, idx) => {
@@ -440,9 +491,9 @@ export function hayatKur(ctx, { sehir, maxAniso = 4, paraHarca = null, bildir = 
       yazi: `F · Dolmuş → ${sonraki.ad} (10 ₺)`,
       kosul: (c) => c.kip.aktifAd === 'yaya',
       eylem: (c) => {
-        paraHarca?.(10);
-        c.kip.gec('yaya', { x: sonraki.x + 2, z: sonraki.z + 2, yon: sonraki.yon });
-        bildir?.(`Dolmuşla ${sonraki.ad} durağına geldin.`);
+        if (!ode(10)) return;
+        c.kip.gec('yaya', inisYeri(c, sonraki));
+        bildir?.(`Dolmuşla geldin: ${sonraki.ad}`);
       },
     });
   });
@@ -451,6 +502,7 @@ export function hayatKur(ctx, { sehir, maxAniso = 4, paraHarca = null, bildir = 
   park.cepler.forEach((p, idx) => {
     etkilesim.ekle({
       id: `park-et-${idx}`, x: p.x, z: p.z, r: 7.5,
+      one: () => 8, // "Araçtan in"den önce gelir (yoksa hiç çıkmıyordu)
       yazi: 'F · Park et ve in',
       kosul: (c) => c.kip.aktifAd === 'arac' && Math.abs(c.d.surus.hiz) < 2.2,
       eylem: (c) => {
@@ -467,7 +519,7 @@ export function hayatKur(ctx, { sehir, maxAniso = 4, paraHarca = null, bildir = 
     sure += dt;
     isiklar.guncelle(sure);
     dolmus.guncelle(dt, oyuncu);
-    if (arabaEtkin && surus) dolmus.carpisma(surus);
+    if (arabaEtkin && surus) { dolmus.carpisma(surus); yakitBak(surus); }
     hayvanlar.guncelle(dt, oyuncu, surus, arabaEtkin);
   }
 

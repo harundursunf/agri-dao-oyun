@@ -4,6 +4,8 @@
 import { oyuncuKarakteriOlustur } from '../oyuncu-karakter.js'; // oyuncu: kullanıcının verdiği görüntüdeki karakter
 import { secimliKarakterKur } from '../glb-karakter.js'; // seçilen GLB karakter (MakeHuman), yüklenene kadar çizim
 import { aracEngelCoz } from '../arac-engel.js'; // araçların içinden geçmesin
+import { DOGU } from '../ilce.js';
+import { canliIt } from '../canli-engel.js'; // insanların ve hayvanların içinden de
 import { cayTepsisi } from '../is-esya.js';
 import { PROFIL } from '../stiller/ortak.js';
 
@@ -37,7 +39,7 @@ export function yayaKipiKur(ctx) {
   tepsiGrup.visible = false;
   karakter.grup.add(tepsiGrup);
 
-  let x = 0, y = 0, z = 0, yon = 0, vy = 0, havada = false, hiz = 0, nefes = 100;
+  let x = 0, y = 0, z = 0, yon = 0, vy = 0, havada = false, hiz = 0, nefes = 100, yorgun = false;
   let donW = 0; // dönüş hızı (rad/sn)
   let kamYon = 0, kamEgim = 0.22, kameraKipi = 0, ilkKare = true;
   let kamPos = null;
@@ -56,6 +58,8 @@ export function yayaKipiKur(ctx) {
     },
   });
 
+  // İshak Paşa Sarayı çevresinde engelMi yalnız araç içindir (kaya adasına yürünür); yaya orada sabit kutularla (arac-engel.js) ve ince engellerle (ağaç, direk, park etmiş araba: ince-engel.js) durur
+  const sarayda = (px, pz) => DOGU && px > -150 && px < 700 && pz > -280 && pz < 300;
   // ayrı kattaki iç mekân (pasaj, zindan): kendi zemini ve çarpışması; { yuzeyY, carpti, kameraSinir? }
   const icMekan = (c) => (c.pasaj?.icerde ? c.pasaj : c.zindan?.icerde ? c.zindan : null);
   const yuzey = (c, px, pz, mevcutY = y) => {
@@ -82,7 +86,7 @@ export function yayaKipiKur(ctx) {
       z = veri?.z ?? s.z;
       yon = veri?.yon ?? s.yon;
       y = veri?.y ?? yuzey(c, x, z, veri?.y ?? 0);
-      vy = 0; havada = false; hiz = 0; nefes = 100; donW = 0;
+      vy = 0; havada = false; hiz = 0; nefes = 100; yorgun = false; donW = 0;
       kamYon = yon;
       kamEgim = 0.22;
       ilkKare = true;
@@ -131,7 +135,8 @@ export function yayaKipiKur(ctx) {
         itis = ileri !== 0 || yan !== 0 ? 1 : 0;
       }
       const girdiVar = itis > 0;
-      const kosuyor = !!b.kos && nefes > 8 && girdiVar;
+      if (nefes <= 8) yorgun = true; else if (nefes > 35) yorgun = false; // nefesi biten, toparlanana kadar yürür (Shift basılıyken topallamasın)
+      const kosuyor = !!b.kos && !yorgun && girdiVar;
 
       // İrtifaya bağlı nefes/dayanıklılık (yükseklik arttıkça daha hızlı tükenir, durunca dolar)
       const irtifaCarpan = 1 + Math.max(0, (y - 2300) / 1300);
@@ -188,6 +193,7 @@ export function yayaKipiKur(ctx) {
       const dx = Math.sin(yon), dz = Math.cos(yon);
 
       // Yatay hareket + pasaj içi veya dış bina duvarı çarpışma / kayma
+      const ox = x, oz = z;
       if (hiz > 0.01) {
         const mx = dx * hiz * dt, mz = dz * hiz * dt;
         const nx = x + mx, nz = z + mz;
@@ -203,18 +209,25 @@ export function yayaKipiKur(ctx) {
             c.d.dizin.icinde(px + YARICAP, pz) || c.d.dizin.icinde(px - YARICAP, pz) ||
             c.d.dizin.icinde(px, pz + YARICAP) || c.d.dizin.icinde(px, pz - YARICAP) ||
             !!c.santiye?.yayaEngelMi?.(px, pz, YARICAP);
+          // duvar, çit, direk, bank … (zemin.engelMi: arabayı durduran engeller). Oyuncu zaten içindeyse (arabadan indi, ışınlandı) çıkabilsin
+          const engelde = (px, pz) => !!(sarayda(px, pz) ? c.zemin.inceMi : c.zemin.engelMi)?.call(c.zemin, px, pz), serbest = engelde(x, z);
+          const engelVar = (px, pz, ux, uz) => !serbest && (engelde(px, pz) || engelde(px + ux * 0.22, pz + uz * 0.22) || engelde(px + uz * 0.2, pz - ux * 0.2) || engelde(px - uz * 0.2, pz + ux * 0.2)); // önü ve iki omzu
           const haritada = (px, pz) => (c.zemin.icinde ? c.zemin.icinde(px, pz, 55) : c.zemin.yakin.icinde(px, pz, 55));
 
           if (haritada(nx, nz)) {
             if (!binaMi(nx, nz)) {
-              x = nx; z = nz;
+              if (!engelVar(nx, nz, dx, dz)) { x = nx; z = nz; }
+              else for (const a of [0.45, -0.45, 0.8, -0.8, 1.15, -1.15]) { // duvara verev yürüyünce boyunca kayar
+                const ca = Math.cos(a), sa = Math.sin(a), ux = dx * ca + dz * sa, uz = dz * ca - dx * sa, L = hiz * dt * ca, qx = x + ux * L, qz = z + uz * L;
+                if (!engelVar(qx, qz, ux, uz) && !binaMi(qx, qz) && haritada(qx, qz)) { x = qx; z = qz; break; }
+              }
             } else {
               const kenar = c.d.dizin.enYakinKenar?.(nx, nz, 4);
               if (kenar) {
                 const vn = mx * kenar.nx + mz * kenar.nz;
                 const sx = x + (mx - Math.min(0, vn) * kenar.nx) + kenar.nx * 0.04;
                 const sz = z + (mz - Math.min(0, vn) * kenar.nz) + kenar.nz * 0.04;
-                if (!binaMi(sx, sz) && haritada(sx, sz)) { x = sx; z = sz; }
+                if (!binaMi(sx, sz) && !engelVar(sx, sz, 0, 0) && haritada(sx, sz)) { x = sx; z = sz; }
               }
             }
           }
@@ -228,8 +241,11 @@ export function yayaKipiKur(ctx) {
         if (it.carpti && !c.d.dizin.icinde(it.x, it.z)) { x = it.x; z = it.z; }
         const e = c.engelIt?.(x, z, 0.32); // av sahası: ağaç gövdesi, kaya, kütük, kule direği (av-saha.js)
         if (e) { x = e[0]; z = e[1]; }
+        const k = canliIt(x, z, 0.26);
+        if (k && !c.d.dizin.icinde(k[0], k[1])) { x = k[0]; z = k[1]; }
       }
 
+      if (dt > 0) { const v = Math.hypot(x - ox, z - oz) / dt; if (v < hiz * 0.3) hiz = Math.max(v, hiz - 18 * dt); } // duvara dayanınca yerinde koşmaz
       // Zıplama (Space) ve zemin teması (yuzeyY)
       const zeminY = yuzey(c, x, z);
       if (!havada && g.tusuAldi('Space')) {

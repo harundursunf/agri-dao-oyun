@@ -15,6 +15,7 @@ import { tabelaGrupKur } from './tabela.js';
 import { karakterOlustur } from './karakter.js';
 import { sesSistemiKur } from './ses.js';
 import { etkilesimSistemiKur, girdiKur, kipYoneticisiKur } from './kip.js';
+import { canliArabaCoz } from './canli-engel.js';
 import { aracKipiKur } from './kipler/arac.js';
 import { yayaKipiKur } from './kipler/yaya.js';
 import { karakterMevsimi } from './glb-karakter.js';
@@ -605,7 +606,7 @@ async function basla() {
   ctx.kip.gec('arac');
 
   // Tembel (lazy) alt sistemler: açılış süresini <7 sn tutmak için bölgeye yaklaşınca / ilk kareden sonra kurulur
-  let binekKip = null, balonKip = null, santiyeKip = null, dogalYerler = null, cayOcagi = null, cayOcagiGorev = null, avm = null, stadyum = null, hastaneCevre = null, sarayCevre = null;
+  let binekKip = null, balonKip = null, santiyeKip = null, dogalYerler = null, cayOcagi = null, cayOcagiGorev = null, avm = null, stadyum = null, hastaneCevre = null, sarayCevre = null, bazitPark = null;
   const cayUi = { bildir: (y) => oyunUi.bildir(y), basarimAc: (id) => oyunUi.basarimAc(id) }; // oyunUi aşağıda kurulur: yalnız çağrılınca okunur
   let yayalar = null, trafik = null, hayat = null;
   let tendurek = null; // Tendürek Dağı bölgesi (tendurek.js): yaklaşınca yüklenir, uzaklaşınca silinir
@@ -620,7 +621,7 @@ async function basla() {
   const BINA_UZAK = MOBIL ? 3200 : 9000;
   const KOK_UZAK = MOBIL ? 3500 : 9000;
   const YOL_AYRINTI_UZAK = MOBIL ? 1000 : 3000; // çatlak, yama, rögar, kasis, tekerlek izi (yolayrinti.js): daha uzakta bir pikselden küçük
-  const KASABA_GRUP = new Set(['sokak', 'yerler', 'pasaj_girisleri', 'balon_alani', 'elektrik', 'gundelik_hayat', 'saray', 'avm', 'stadyum', 'hastane_cevre', 'saray_cevre', ...ILCE_YAPI_GRUP]); // kökteki durağan ağlar bu uzaklıktan (küre yüzeyinden) sonra çizilmez // bina parçaları (LOD) bu uzaklıktan sonra çizilmez (ekranda nokta kadar, her biri bir çizim)
+  const KASABA_GRUP = new Set(['sokak', 'yerler', 'pasaj_girisleri', 'balon_alani', 'elektrik', 'gundelik_hayat', 'saray', 'avm', 'stadyum', 'hastane_cevre', 'saray_cevre', 'bazit_park', ...ILCE_YAPI_GRUP]); // kökteki durağan ağlar bu uzaklıktan (küre yüzeyinden) sonra çizilmez // bina parçaları (LOD) bu uzaklıktan sonra çizilmez (ekranda nokta kadar, her biri bir çizim)
   const uzakGizleGuncelle = () => {
     const kx = kamera.position.x, kz = kamera.position.z;
     for (const c of sahne.children) if (c.isLOD) c.visible = Math.hypot(c.position.x - kx, c.position.z - kz) - (c.userData.yaricap ?? 0) < BINA_UZAK; // yaricap: bina kümesi (sahne.js)
@@ -732,6 +733,7 @@ async function basla() {
       sarayCevre = sarayCevreKur(zemin, { maxAniso, mobil: MOBIL, yollar: sehir?.yollar ?? [] });
       sahne.add(sarayCevre.grup);
     }
+    if (DOGU && !bazitPark && sehir && Math.hypot(px + 3789, pz + 2689) < (MOBIL ? 800 : 1600)) { bazitPark = {}; import('./bazit-park.js').then((m) => { bazitPark = m.bazitParkKur(zemin, { mobil: MOBIL }); sahne.add(bazitPark.grup); }).catch((h) => console.warn('çarşı parkı kurulamadı', h)); } // eski belediyenin yerindeki park
     ilceYapiKur(px, pz, zemin, sahne, MOBIL, d.dizin);
     if (DOGU) cayOcagiGorev ??= cayOcagiGorevKur(ctx, cayUi); // şeker görevi: çarşıdaki bakkal
     const kt = performance.now();
@@ -1507,7 +1509,7 @@ async function basla() {
       if (!fotoMod) zaman.guncelle(dt);
       ctx.isiklar.kare(); // sürülmeyen araçta farlar gece otomatik (arac-isiklari.js)
       isikHavuzu.guncelle(dt, kamera, zaman.gece);
-      stadyum?.guncelle(zaman.gece); hastaneCevre?.guncelle(zaman.gece); avm?.guncelle(zaman.gece); // tabela, vitrin ve kule pencereleri (yalnız değişince)
+      stadyum?.guncelle(zaman.gece); hastaneCevre?.guncelle(zaman.gece); bazitPark?.guncelle?.(zaman.gece); avm?.guncelle(zaman.gece); // tabela, vitrin ve kule pencereleri (yalnız değişince)
       sarayCevre?.guncelle(zaman.gece); ilceYapiGece(zaman.gece); // fenerler ve kafe pencereleri
       d.gruplar.saray?.userData.guncelle?.(zaman.gece); // saray gece projektörü (saray.js)
     }
@@ -1551,6 +1553,8 @@ async function basla() {
       hayat?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
       santiyeKip?.guncelleArkaPlan(dt, k.x, k.z);
       if (ctx.kip.aktifAd === 'arac') santiyeKip?.arabaCarpismaCoz?.(surus);
+      const canliArac = ctx.kip.aktifAd === 'arac' ? surus : ctx.kip.aktifAd === 'arazi' ? ctx.arazi?.surus : null; // insan ve hayvan: içlerinden geçilmez (canli-engel.js)
+      if (canliArac) canliArabaCoz(canliArac, dt, (v) => { isler.darbe(Math.min(2, v / 6)); oyunUi.bildir('Dikkat, yavaşla! Önünde can var'); });
       dogalYerler?.guncelle(k.x, k.z);
       tendurek?.guncelle?.(dt, k, kamera, zaman?.gece ?? 0, zaman?.saat ?? 12);
       if (d.gruplar.dag?.visible) d.gruplar.dag.userData.guncelle?.(dt, kamera);
@@ -1658,11 +1662,13 @@ async function basla() {
     SONRA.onceki = zamanDamgasi;
 
     // Gösterge
-    const mesafe = Math.hypot(hedef.x - k.x, hedef.z - k.z), simdi = performance.now();
+    // pasaj ve zindan dünyanın başka yerinde durur: harita, uzaklık ve rakım girilen kapıya göre
+    const kapi = pasaj.icerde ? pasaj.giris : zindan?.icerde ? zindan.giris : null, kd = kapi ? { ...k, x: kapi.x, z: kapi.z, y: zemin.y(kapi.x, kapi.z) } : k;
+    const mesafe = Math.hypot(hedef.x - kd.x, hedef.z - kd.z), simdi = performance.now();
     // hedefin dünyada her yerden görünen yüzen adı (#etiket) kaldırıldı (kullanıcı isteği, 2026-12-18); hedef sol üstte yazar
 
     if (!varildi && mesafe < 35) varildi = true; // eski prototipin "saraya ulaştın" kutusu kaldırıldı (kullanıcı isteği)
-    if (simdi - haritaZamani > (MOBIL ? 100 : 33)) { haritaZamani = simdi; haritaCiz(k); }
+    if (simdi - haritaZamani > (MOBIL ? 100 : 33)) { haritaZamani = simdi; haritaCiz(kd); }
     kareSay++;
     // 3 sn açılış FPS ölçümü + FPS'e göre yaya/trafik kalabalık ölçeği
     if (!otoOlcumBitti) {
@@ -1692,7 +1698,7 @@ async function basla() {
       sonFps = fps;
       hudYazi('vites', k.vites ?? '');
       hudYazi('hiz', Math.round(k.hiz * 3.6));
-      hudYazi('rakim', Math.round(k.y).toLocaleString('tr-TR'));
+      hudYazi('rakim', Math.round(kd.y).toLocaleString('tr-TR'));
       if ($('yakitSpan')) {
         const yDisp = ctx.kip.aktifAd === 'arac' ? 'inline' : 'none';
         if (_hudSon.yakitDisp !== yDisp) { _hudSon.yakitDisp = yDisp; $('yakitSpan').style.display = yDisp; }
