@@ -1,0 +1,21 @@
+// Yıldız
+sil 0 9 24 16 6 27 1 7 11 17 40 3 21 32 45 48 13 25 10 49 18 46   // yamaçtaki kayalar
+sil 35 43 29 26 22                                               // çadır, araba, toprak yol, çukur
+sil 39 38 47 36                                                  // üstü açık ağıl, yıkıntı
+sil 33 37 41 34                                                  // kaymış dam (aşağıda yeniden)
+@ -12367 7812   // sayfa 2
+ev 728,657 752,640 768,664 dam toprak
+ev 741,682 782,676 786,738 dam toprak
+ev 793,693 871,695 870,724 dam toprak
+ev 913,695 997,674 994,704 dam toprak
+@ -12183 7996   // sayfa 8
+ev 322,216 388,212 388,280 dam toprak
+ev 522,306 596,305 596,352 dam toprak
+ev 630,386 703,424 684,482 612,452 dam toprak
+ev 617,466 652,470 626,542 598,532 dam toprak
+ev 664,478 694,490 682,538 652,524 dam gri
+yolekle toprak 452,125 611,118 708,180 778,264 889,389 964,521 1020,611 1062,722 1159,799 1298,882 1423,910 1548,889
+yolekle toprak 785,567 889,571 1010,598
+@ -11999 7996   // sayfa 9
+ev 462,302 512,302 514,352 dam toprak
+ev 626,362 668,362 668,440 dam toprak

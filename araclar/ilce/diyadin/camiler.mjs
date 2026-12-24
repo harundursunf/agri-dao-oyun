@@ -1,0 +1,10 @@
+// Diyadin kasabasının camileri: yer, çatı ve minare uydudan (biçim: araclar/ilce/taslicay/camiler.mjs, işleyen: araclar/ilce-cami.mjs). Adları bilinmiyor, yeriyle anılıyor.
+// Minare boyu = gölge / 0,365 (araclar/ilce/diyadin.mjs, egiklik). Cephe rengi tahmin.
+export const CAMILER = [
+  { ad: 'Kubbeli cami (182,-786)', parca: 'kuzey-dogu', sil: [469], dam: [[177.5, -793.9], [189.4, -792.9], [187.5, -777.5], [175.4, -779.9]], tip: 'cami', yuk: 9, kubbe: 10.2, minareYuk: 33, minareYer: [173, -796], renk: '#c9ccc8', kubbeRenk: '#97a5ab', cephe: '#e6e4dc' }, // beyaz duvar, gri-mavi metal kubbe (yarıçap 5,1 m); kuzeyde avlu ve şadırvan (194.5,-809.1)
+  { ad: 'Yar üstü camisi (265,999)', parca: 'yar-ustu', sil: [362], dam: [[265.2, 999], [276.8, 998.8], [277, 1013.5], [265.7, 1013.7]], tip: 'cati', yuk: 4.5, minareYuk: 28, minareYer: [261.5, 998.8], renk: '#b9cdd6', cephe: '#d8cfbd' }, // açık mavi-beyaz sac kırma çatı
+  { ad: 'Güneydoğu camisi (883,666)', parca: 'guney-dogu', sil: [482], dam: [[882.5, 665.2], [895.5, 664.5], [896.4, 681.4], [883.5, 683]], tip: 'cati', yuk: 6.5, minareYuk: 23, minareYer: [879, 671.5], renk: '#a9c4d2', cephe: '#d8cfbd' }, // gölgeden 22 m, eğiklikten 26 m
+  { ad: 'Güney camisi (277,2139)', parca: 'guney-bati', sil: [213], dam: [[273.4, 2128.4], [285.7, 2131.6], [281.9, 2150], [269.4, 2146.5]], tip: 'cati', yuk: 6.5, minareYuk: 27, minareYer: [274.2, 2127.7], renk: '#9fc3c2', cephe: '#d8cfbd' }, // haritada yok, uydudan bulundu
+  { ad: 'Kuzeybatı camisi (-1332,-1845)', parca: 'ondort-nisan', sil: [469], dam: [[-1339, -1852.5], [-1324, -1852], [-1325.3, -1838], [-1339.8, -1839]], tip: 'cati', yuk: 7.5, minareYuk: 20, minareYer: [-1341, -1851.7], renk: '#c3c7c6', cephe: '#d8cfbd' }, // açık gri kırma çatı; minare gölgeden 18–19, eğiklikten 22–24 m
+  { ad: 'Kubbeli cami (517,350)', parca: 'ketenpinar', esil: [[517, 350]], dam: [[509.6, 341.2], [521.2, 340], [523.6, 356.6], [511, 357.8]], tip: 'cami', yuk: 6, kubbe: 11.4, minare: 0, renk: '#cfd0cc', kubbeRenk: '#9aa3a6', cephe: '#e6e4dc' }, // tek büyük gri metal kubbe, kuzeyinde üç küçük kubbe; minare uyduda seçilemedi, çizilmedi (kullanıcıya sorulacak)
+];

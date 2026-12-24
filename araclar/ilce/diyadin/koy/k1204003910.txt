@@ -1,0 +1,97 @@
+// Yolcupınarı
+@ -4853 18515   // sayfa 14
+sil 110 34 42 102 29 56                         // yarım inşaat (temel duvarları), üstü açık ağıl; 110 ve 56 büyütülüp aşağıda
+ev 566,881 612,891 604,921 dam toprak
+ev 306,455 378,480 368,515 dam toprak
+@ -4853 18699   // sayfa 16
+sil 43 79                                       // yıkıntı, üstü açık ağıl
+ev 785,180 830,196 818,228 dam toprak
+@ -4669 18515   // sayfa 15
+sil 70
+// Yerleşimin doğu yarısı: ham veride köy noktasına 1100 m'den uzak diye hiç ev yok; hepsi elle çizildi
+@ -4669 18699   // sayfa 17
+ev 146,87 200,104 190,132 dam toprak
+ev 397,60 440,76 431,108 dam toprak
+ev 506,101 553,117 541,158 dam toprak
+ev 254,200 308,218 298,256 dam toprak
+ev 328,228 362,238 350,278 dam toprak
+ev 428,262 556,312 543,350 dam gri
+ev 282,345 330,364 315,402 dam toprak
+ev 388,402 436,412 424,452 dam toprak
+ev 136,470 192,490 178,530 dam toprak
+ev 212,498 238,503 226,543 dam toprak
+ev 583,128 630,144 618,182 dam gri
+ev 694,173 738,189 726,222 dam gri
+ev 768,206 812,222 800,252 dam toprak
+ev 626,338 684,358 672,392 dam toprak
+ev 703,368 752,388 738,425 dam toprak
+ev 812,92 852,106 838,145 805,133 dam toprak
+ev 855,100 892,106 878,158 845,146 dam toprak
+ev 922,141 966,156 955,188 dam gri
+ev 950,283 1000,300 985,345 dam toprak
+ev 812,408 860,427 845,472 dam gri
+ev 889,447 945,468 930,500 dam toprak
+ev 577,458 617,472 606,500 dam toprak
+ev 514,618 566,636 555,676 dam toprak
+ev 590,652 632,668 620,700 dam toprak
+ev 700,692 746,710 733,746 dam toprak
+ev 776,722 818,742 805,776 dam toprak
+ev 948,608 990,622 978,664 dam toprak
+@ -4490 18740
+ev 100,283 145,302 132,338 dam toprak
+ev 160,122 212,140 200,172 dam toprak
+@ -4490 18560
+ev 208,905 262,922 248,958 dam gri
+ev 100,860 168,888 160,908 dam toprak
+@ -5773 18147   // sayfa 7
+sil 53 28 113 119
+ev 580,353 615,360 608,395 572,388 dam toprak
+ev 708,408 810,394 800,425 712,438 dam toprak
+ev 250,613 288,607 285,635 255,642 dam toprak
+@ -5957 18147   // sayfa 6
+sil 75 103 51 117 109                           // konteyner, gübre, branda; 51 ve 117 aşağıdaki iki damın parçası
+ev 478,602 522,614 515,650 470,655 dam toprak
+ev 522,620 575,632 555,705 452,688 460,662 515,655 dam toprak
+ev 140,765 210,768 218,830 150,845 dam toprak
+ev 470,855 538,858 540,885 470,882 dam toprak
+@ -5957 18331   // sayfa 10
+sil 106 99 74 125
+ev 448,215 500,203 506,232 456,245 dam toprak
+ev 655,38 700,12 725,55 690,72 dam toprak
+@ -5589 18147   // sayfa 8
+sil 65 62 114 10 118 97 17 81                   // gübre, duvar, çok küçük
+ev 515,522 553,521 563,564 522,567 dam toprak
+ev 290,695 316,675 342,738 318,752 dam toprak
+ev 948,292 980,282 990,318 958,332 dam toprak
+@ -5405 18147   // sayfa 9
+ev 278,375 340,372 346,425 282,426 dam toprak
+ev 308,330 428,322 432,352 312,355 dam toprak
+ev 178,222 300,200 302,215 175,248 dam toprak
+@ -5773 18331   // sayfa 11
+sil 80
+ev 772,450 810,405 880,422 800,480 dam toprak
+@ -5589 17963   // sayfa 3
+sil 24                                          // bütün avluyu tek çerçevede topluyordu
+ev 72,546 134,536 148,622 dam gri
+ev 228,522 268,520 268,546 dam toprak
+@ -5221 17963   // sayfa 4
+sil 15 25 126 68 82                             // duvar, yarım inşaat
+@ -6141 18147   // sayfa 5
+sil 23
+@ -5589 18331   // sayfa 12
+sil 26 105
+@ -4853 18331   // sayfa 13
+sil 69
+// yollar
+@ -4853 18515   // sayfa 14: iki yolu bağlayan sokaklar
+yolekle toprak 562,785 535,835 520,900 503,980 480,1055 450,1110 430,1170 410,1230 385,1270
+yolekle toprak 1145,682 1070,692 980,692 930,698 880,712 815,760 780,805 765,850 753,888
+@ -4669 18515   // sayfa 15
+yolekle toprak 290,718 250,755 222,810 195,870 165,920 140,984
+@ -5957 18331   // sayfa 10: batı mahallesinin sokakları
+yolekle toprak 748,-253 715,-200 670,-145 645,-80 638,-20 622,30 650,105 668,160 672,210 660,265 640,320 612,390 590,450 560,520 520,590 490,660 470,740 460,820 450,1000
+yolekle toprak 622,30 560,50 480,72 400,95 320,118 200,138 100,152 0,172
+yolekle toprak 650,105 700,168 780,200 860,225 915,245 1000,233 1080,222 1180,216 1300,216 1420,232 1500,270 1545,300
+yolekle toprak 915,245 912,310 903,380 880,440 868,520 862,600 840,660 805,700
+// tek evler toplu bakış
+sil 59 13 89 85

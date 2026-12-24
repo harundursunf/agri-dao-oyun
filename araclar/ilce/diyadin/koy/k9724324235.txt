@@ -1,0 +1,23 @@
+// Diyadin mezra k9724324235
+// otobüs, çalı, yol, mavi brandalar, ot yığınları, çatısız temel duvarı, yıkıntı önündeki avlu
+sil 29 3 4 11 28 33 9 44 42 39 17
+// 15 kısaydı; 21 ile 5 tek uzun yapı
+sil 15 21 5
+
+@ -5160 -6264
+ev 587,321 637,317 639,383 621,384 621,420 591,422 dam toprak
+ev 302,298 342,293 345,345 dam toprak
+ev 196,652 250,643 253,681 dam toprak
+
+@ -4976 -6264
+ahir 99,759 243,763 99,787 dam toprak
+
+// evlerin arkasından batıya giden toprak yol
+@ -5160 -6264
+yolekle toprak 525,540 484,545 400,560 310,575 178,584 106,614 34,668 -14,728 -11,788
+yolekle toprak 414,481 385,455 355,424
+
+@ -5230 -6240
+yolekle toprak 1243,1364 1111,1430 979,1502 869,1524 704,1535 506,1557 308,1573 237,1564 204,1529 182,1353 143,1144 110,1062
+yolekle toprak 495,1557 429,1430 352,1276 330,1232
+yolekle toprak 1023,759 1084,649 1144,550 1210,523 1331,512 1397,545

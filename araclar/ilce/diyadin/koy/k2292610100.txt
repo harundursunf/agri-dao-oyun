@@ -1,0 +1,28 @@
+// Boyalan
+sil 9 17 33 50 58 59 79 88 94 80      // branda, ot yığını
+sil 104 117 138 149 23                // tarla kenarı, çimen, bahçe
+sil 89 129 75 82 83                   // yıkıntı, çatısız duvar, gölge; 83 aşağıda dama göre yeniden
+@ 2415 4592   // sayfa 3
+ahir 617,113 639,115 629,182 607,179 dam toprak
+ev 780,298 813,308 808,378 755,370 757,333 778,330 dam toprak
+@ 2415 4776   // sayfa 5
+ahir 205,524 226,502 292,526 270,560 dam toprak
+ahir 503,645 545,673 525,702 484,684 dam toprak
+@ 2231 4776   // sayfa 4
+ev 442,631 463,619 488,657 467,672 dam toprak
+@ 2599 4960   // sayfa 8
+ahir 513,596 551,625 532,650 496,622 dam toprak
+@ 2599 5144   // sayfa 13
+ahir 267,328 312,332 288,384 248,369 dam toprak
+ahir 0,725 112,726 111,765 0,762 dam toprak
+@ 2231 5144   // sayfa 11
+ahir 716,491 746,500 742,533 705,532 dam toprak
+ahir 710,554 741,549 724,614 691,613 dam toprak
+ahir 745,657 765,661 736,756 719,752 dam toprak
+ahir 473,234 597,258 594,281 470,261 dam toprak
+@ 2047 4592   // sayfa 2: yoldan evlere
+yolekle toprak 445,112 380,165 290,235 252,285 262,330
+@ 2599 4960   // sayfa 8: köy içinden kuzeydeki evlere
+yolekle toprak 262,945 290,870 310,800 345,700 370,600 400,520 440,450 490,410
+@ 2231 5328   // sayfa 14: dere boyundaki tarla yolu
+yolekle toprak 0,320 70,380 140,432 185,350 240,300 320,280 500,285 700,308 860,318 1000,310 1120,285 1180,262

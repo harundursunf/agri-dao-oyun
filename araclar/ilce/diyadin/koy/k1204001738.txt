@@ -1,0 +1,46 @@
+// Dedebulak
+// Tek evli sayfalarda duran, bakılmayan evler: 112 36
+// --- üstü açık ağıl (koyu kahverengi zemin, güney içinde gölge), yıkıntı oda, saman, küçük çadır
+sil 127 11 85 54 174 125 18 42 134 57 8 35 25 44 83 39 20 133 46 53 61 100 131 60 26 161 130
+// --- çatısı olan bölümü yeniden çizilenler
+sil 0 80 116 70 94 67 52 89 50 34
+// 75: çitli bahçede kırma çatılı büyük yapı; cami ya da okul olabilir, kesin değil
+tur 75 ev
+cati 75 kirma gri
+cati 110 kirma gri
+@ 483 32345   // sayfa 2
+ev 585,868 648,853 657,898 dam toprak
+@ 667 32345   // sayfa 3
+ev 901,474 951,463 965,503 besik gri
+ev 890,755 923,746 936,798 besik gri
+ev 853,736 964,704 970,730 dam toprak
+ev 793,615 843,604 849,632 dam toprak
+ahir 660,664 733,643 740,667 dam toprak
+ev 748,768 806,753 812,780 dam mavi
+ahir 600,820 668,803 672,824 dam toprak
+ev 381,645 432,630 444,670 dam toprak
+@ 667 32529   // sayfa 6
+ahir 480,606 503,601 506,650 dam toprak
+@ -69 32897   // sayfa 12
+ahir 579,100 606,90 618,132 dam toprak
+ahir 607,73 655,60 662,92 dam toprak
+ahir 682,468 812,391 824,412 dam toprak
+ahir 702,512 723,504 750,574 728,583 dam toprak
+@ 115 32897   // sayfa 13
+ahir 472,436 502,433 506,520 dam toprak
+@ 483 32897   // sayfa 14
+ev 801,398 841,391 846,468 dam toprak
+ev 632,946 702,944 702,968 dam toprak
+@ 667 32897   // sayfa 15
+ev 834,199 889,175 899,198 dam toprak
+ev 134,717 216,674 234,706 dam toprak
+// --- yollar
+@ 483 32529   // sayfa 5: ana yol 4-5 m batıda duruyordu
+yolciz 137 283,215 300,290 332,390 372,495 402,600 414,700 420,800 430,950
+@ 667 32345   // sayfa 3: köy içi sokaklar
+yolekle toprak 35,250 55,340 78,440 100,520 128,610 150,700 175,808
+yolekle toprak 180,150 210,215 243,277 263,343 285,405 305,470
+yolekle toprak 505,20 540,120 568,190 580,250 595,310 612,370 638,430 660,490 685,550 705,615
+@ -69 32713   // sayfa 7, 8, 12: kuzeybatıdan gelen iki geniş toprak yol
+yolekle toprak -380,0 -345,80 -280,180 -200,310 -120,420 -20,550 70,670 130,745 200,810 280,875 345,930 400,990 450,1060 472,1130 475,1200
+yolekle toprak -325,115 -345,250 -380,400 -395,520 -360,620 -320,700

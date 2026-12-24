@@ -1,0 +1,25 @@
+// Reşitaydemir Yaylası
+// Kalan 10 yapı ile çizilen 3 yapı: köşeli, gölgesi belirgin, üstü brandayla örtülü yayla evi; en az 20 m² dolayında.
+// Bunlar da çadır sayılacaksa bu dosyanın ev satırlarını kaldır, şunu ekle:  sil 26 13 14 27 12 32 20 31 24 21
+// Tek evli sayfalarda duran, bakılmayan evler: 8 33
+// --- çadır yeri (yalnız taş temel), üstü açık ağıl, beyaz çadır, brandalı yığın, kaya
+sil 0 1 2 3 4 5 6 7 9 10 11 15 16 17 18 19 22 23 25 28 29 30 34
+cati 26 dam mavi
+cati 13 dam mavi
+cati 14 dam mavi
+cati 27 dam mavi
+cati 12 dam mavi
+cati 32 dam mavi
+cati 20 dam #5fb8b4
+cati 31 dam #e0b060
+cati 24 dam bordo
+cati 21 dam toprak
+// --- veride olmayan kulübeler
+@ -1419 25691   // sayfa 0
+ev 632,652 661,667 652,684 dam mavi
+@ -1235 26059   // sayfa 3
+ev 283,718 306,714 312,744 dam mavi
+@ -1603 27531   // sayfa 9
+ev 164,878 214,891 207,918 dam gri
+// tek evler toplu bakış
+sil 8 33
