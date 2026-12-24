@@ -202,7 +202,7 @@ async function sur(q, m = 6, sn = 60) {
 }
 // yolun üstünde, yol yönünde bir yer: verilen noktaya en yakın
 const yolYeri = (s, x, z) => s.evaluate(([x, z]) => {
-  const A = window.__yolAgi, p = A?.enYakinYol?.(x, z); if (!p) return null; let yon = 0, en = 1e9;
+  const A = window.__yolAgi, p = A?.enYakinYol?.(x, z, 2500); if (!p) return null; let yon = 0, en = 1e9;
   for (let k = 0; k < 72; k++) { const a = (k * Math.PI) / 36, q = A.enYakinYol(p.x + Math.sin(a) * 14, p.z + Math.cos(a) * 14); if (q && q.d < en) { en = q.d; yon = a; } } return { x: p.x, z: p.z, yon };
 }, [x, z]);
 const git = (s, x, z, kip = 'arac', yon = 0) => s.evaluate(([x, z, k, y]) => { window.__oyun.testGit(x, z, k, y); return window.__dene.kare(4); }, [x, z, kip, yon]);
@@ -304,7 +304,7 @@ ADIM.harita = { dk: 10, async kos() {
     const r = await oldu(s, () => { const d = window.__dene.durum(); return d.aktif && d.rota > 2; }, null, 40), d = await durum(s); ol('rota çizildi', r, `${d.rota} nokta · ${d.nav ? `${d.nav.ad} ${Math.round(d.nav.kalan ?? 0)} m · dönüş ${d.nav.donus} · saptı ${d.nav.sapti}` : 'durum() boş'}`);
   }
   // uzağa gidip yeniden açınca oyuncu görünmeli
-  await haritaKapat(q); const U = await yolYeri(s, b.x + 5200, b.z + 1500); if (U) await git(s, U.x, U.z, 'arac', U.yon);
+  await haritaKapat(q); const U = (await yolYeri(s, b.x + 5200, b.z + 1500)) ?? { x: b.x + 1200, z: b.z + 900, yon: 0 }; await git(s, U.x, U.z, 'arac', U.yon); // eskiden yol bulunmayınca (0, 0) aranıyordu: yanlış alarm
   if (await haritaAc(q)) { await kareler(s, 2); const g2 = await goz(), p = g2 && ekranda(U?.x ?? 0, U?.z ?? 0, g2); ol('yeniden açınca oyuncu görünüyor', !!p && p[0] > g2.l && p[0] < g2.l + g2.w && p[1] > g2.t && p[1] < g2.t + g2.h, p ? `ekranda ${p.map(Math.round)}` : ''); await yazilar('yazılar ikinci görünüm'); }
   // il görünümü
   await oldu(s, (d) => !!window.__dene.bul(d, '#haritaModal'), IL_DUGME, 25); const y = await dokun(q, IL_DUGME, '#haritaModal'); if (ol('Ağrı ili anahtarı', !!y, y?.ad ?? 'haritada "Ağrı ili" yazan düğme yok')) { await kareler(s, 4); const m = await metin(s, '#haritaModal'), n = ['Diyadin', 'Taşlıçay', 'Eleşkirt', 'Hamur', 'Tutak', 'Patnos'].filter((a) => new RegExp(a, 'i').test(m)); not(`il görünümünde yazıyla duran ilçe: ${n.join(', ') || 'yok (tuvale çiziliyor olabilir)'}`); await foto('il'); }
