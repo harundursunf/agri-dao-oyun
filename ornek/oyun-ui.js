@@ -9,6 +9,7 @@ import { GOREV_LISTE } from './gorevler.js';
 import { KARAKTER_SECENEKLERI, karakterSecimi, karakterSecimiKaydet } from './glb-karakter.js';
 import { varsayilanMevsim } from './hava.js';
 import { ipucuUnut } from './ipucu.js';
+import { temaRenk } from './tema-renk.js';
 
 const KAYIT_ANAHTAR = 'agrida_kayit_v1';
 
@@ -354,7 +355,7 @@ export function oyunUiKur(ctx, {
       return;
     }
     const teslim = isH ? isler.etkin?.asama === 'teslim' : gorH?.tur === 'teslim';
-    const renk = teslim ? '#3bd176' : '#f2b938';
+    const renk = teslim ? temaRenk('--iyi', '#3bd176') : temaRenk('--alt', '#f2b938');
     halkaMat.color.set(renk);
     sutunMat.color.set(renk);
     const hy = zemin.yuzeyY ? zemin.yuzeyY(h.x, h.z) : zemin.y(h.x, h.z);
@@ -395,8 +396,8 @@ export function oyunUiKur(ctx, {
     $('fisSatirlar').innerHTML =
       `<div><span>Süre</span><b>${fis.gecen} sn ${fis.zamaninda ? '(Zamanında)' : '(Geç)'}</b></div>` +
       `<div><span>Temel ücret</span><b>${fis.is.ucret} ₺</b></div>` +
-      `<div><span>Zamanında primi</span><b style="color:#78d98b">+${fis.prim} ₺</b></div>` +
-      `<div><span>Hasar kesintisi</span><b style="color:#f07b68">-${fis.kesinti} ₺</b></div>` +
+      `<div><span>Zamanında primi</span><b style="color:var(--iyi)">+${fis.prim} ₺</b></div>` +
+      `<div><span>Hasar kesintisi</span><b style="color:var(--kotu)">-${fis.kesinti} ₺</b></div>` +
       `<div class="toplam"><span>Toplam kazanç</span><b>${fis.toplam} ₺</b></div>`;
     fisEl.style.display = 'block';
   }
