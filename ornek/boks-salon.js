@@ -118,7 +118,7 @@ function salonGeo() {
   y.kutu(T0.x, 0.012, T0.z, 2.3, 0.024, 2.3, '#3c4047', { atla: 'tu' }); y.duz([T0.x - 1.15, 0.026, T0.z + 1.15], [2.3, 0, 0], [0, 0, -2.3], 4, 4, '#565b63', 'minder', { kareli: true });
   y.kutu(T0.x, 3.2, T0.z, 0.26, 0.05, 0.26, '#2c2e31');
   // duvarlardaki levhalar
-  y.kutu(R.x, 2.72, -D + 0.03, 3.3, 0.82, 0.05, '#3a2418', { on: 'ad', onRenk: '#ffffff', atla: 'a' }); y.kutu(R.x, 2.12, -D + 0.03, 2.5, 0.42, 0.04, '#3a2418', { on: 'soz', onRenk: '#ffffff', atla: 'a' });
+  y.kutu(R.x, 2.72, -D + 0.03, 3.3, 0.82, 0.05, '#3a2418', { on: 'ad', onRenk: '#ffffff', atla: 'a' }); y.kutu(R.x, 2.02, -D + 0.03, 2.5, 0.42, 0.04, '#3a2418', { on: 'soz', onRenk: '#ffffff', atla: 'a' });
   y.kutu(1.05, 2.05, -D + 0.03, 0.9, 1.12, 0.05, '#3a2418', { on: 'puan', onRenk: '#ffffff', atla: 'a' }); y.kutu(5.0, 2.45, -D + 0.03, 0.62, 0.62, 0.06, '#24262a', { on: 'saat', onRenk: '#ffffff', atla: 'a' });
   y.kutu(E - 0.03, 2.25, 1.7, 1.25, 0.78, 0.05, '#3a2418', { on: 'kural', onRenk: '#ffffff', atla: 'a', ry: -Math.PI / 2 }); y.kutu(-1.6, 2.35, D - 0.03, 1.0, 1.0, 0.05, '#3a2418', { on: 'raunt', onRenk: '#ffffff', atla: 'a', ry: Math.PI });
   // ayna (sağ duvar, torbanın yanında) ve çerçevesi

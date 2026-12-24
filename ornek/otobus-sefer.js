@@ -315,14 +315,14 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
   // ---- peronda bekleyen firma otobüsü: sade gövde, yalnız yakındayken ve otobüsü olmayan oyuncuya ----
   let firmaM = null, firmaDene = 0;
   const otobusuVar = () => otobuste() || !!ctx.ekonomi?.sahipMi?.('otobus');
-  const firmaIcinde = (x, z) => { const dx = x - peron.x, dz = z - peron.z, c = Math.cos(peron.yon), n = Math.sin(peron.yon); return Math.abs(dx * c - dz * n) < 1.35 && Math.abs(dx * n + dz * c) < 6; };
+  const firmaIcinde = (x, z) => { const dx = x - peron.x, dz = z - peron.z, c = Math.cos(peron.yon), n = Math.sin(peron.yon); return Math.abs(dx * c - dz * n) < 1.35 && Math.abs(dx * n + dz * c) < 6.55; };
   function firmaGuncelle(dt, kx, kz) {
     if ((firmaDene -= dt) > 0) return; firmaDene = 0.4;
     const u = peron ? Math.hypot(peron.x - kx, peron.z - kz) : Infinity, gorunur = !!firmaM?.visible;
     let olsun = peronKesin && u < (mobil ? 170 : 260) && !firma && !sefer && !otobusuVar();
     if (olsun && !gorunur && (peronaUzak() < 11 || u < 45)) olsun = false; // arabanın üstüne ya da gözünün önünde belirmesin
     if (olsun && !firmaM) {
-      try { firmaM = aracModeliOlustur('otobus', { ic: false, mobil, renk: FIRMA.renk, plaka: FIRMA.plaka })?.grup ?? null; } catch (h) { console.warn('firma otobüsü kurulamadı', h); }
+      try { firmaM = aracModeliOlustur('otobus', { ic: false, sade: true, mobil, renk: FIRMA.renk, plaka: FIRMA.plaka })?.grup ?? null; } catch (h) { console.warn('firma otobüsü kurulamadı', h); }
       if (!firmaM) { firmaDene = 1e9; return; }
       firmaM.name = 'firma_otobusu'; sahne.add(firmaM); aracKaynagiEkle((cb) => { if (firmaM.visible) cb(firmaM); });
       const eski = zemin.engelMi; zemin.engelMi = (x, z, ...k) => (firmaM.visible && firmaIcinde(x, z)) || (eski ? eski.call(zemin, x, z, ...k) : false); // arabalar da içinden geçmez
@@ -420,6 +420,16 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
     return true;
   }
 
+  // otobüsün orta ekranındaki sefer kartı (arac-otobus.js seferAyarla): değişince yazılır
+  let ekranYazi = null;
+  function ekranGuncelle() {
+    if (!otobuste()) { ekranYazi = null; return; }
+    const yolda = sefer?.asama === 'yolda', durak = !sefer ? null : !yolda ? yer.ad : sonBacak() ? yer.ad : `${ilceAdi(sefer.yol[sefer.i + 1])} sınırı`;
+    const kalan = yolda ? rota.kalan : null, not = !sefer ? null : yolda ? `memnun %${Math.round(sefer.m / 5) * 5}` : sefer.asama === 'binis' ? 'biniş' : 'iniş';
+    const yazi = durak ? `${durak}|${kalan === null ? '' : Math.round(kalan / 50)}|${not}` : ''; if (yazi === ekranYazi) return;
+    ekranYazi = yazi; cagir('seferAyarla', durak ? { durak, kalan, kapasite: 45, not } : null);
+  }
+
   // ---- kart ----
   const B = (s) => `<b style="color:#ffe7a8">${s}</b>`;
   const kart = kartKur('otobusKart', (e) => { if (e === 'birak') birak(sefer ? undefined : null); else if (e === 'atla') atla(); else if (e === 'yol') yolTarifi(); else if (e.startsWith('teklif')) basla(teklif?.[+e.slice(6)]); });
@@ -478,7 +488,7 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
     const m = model(); if (m !== sonModel) {
       if (sefer && !otobuste()) { firma = false; kapat(); bildir('Araç değişti: sefer bırakıldı'); } else if (firma && !otobuste()) firma = false;
       if (sefer) { cagir('hatAyarla', `${kisaAd(sefer.bas)} - ${kisaAd(sefer.hedef)}`); yolcuYaz(); }
-      if (otobuste() && !sefer) ipucu = 20; sonModel = m; kapiT = kapiHedef; cagir('kapiAc', kapiT);
+      if (otobuste() && !sefer) ipucu = 20; sonModel = m; ekranYazi = null; kapiT = kapiHedef; cagir('kapiAc', kapiT);
     }
     if (kapiT !== kapiHedef) { kapiT += Math.sign(kapiHedef - kapiT) * Math.min(Math.abs(kapiHedef - kapiT), yuk * 1.1); cagir('kapiAc', kapiT); }
     if (bagajT !== bagajHedef) { bagajT += Math.sign(bagajHedef - bagajT) * Math.min(Math.abs(bagajHedef - bagajT), yuk * 0.9); cagir('bagajAc', bagajT); }
@@ -494,7 +504,7 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
       if (dur && !mesgul && !teklif && !yuruyen.length) { teklifKur(); if (istek) { const t = teklif.find((q) => q.hedef === istek); istek = null; if (t) basla(t); } } else if ((!dur || mesgul) && teklif) teklif = null;
       if (teklif) { for (let i = 0; i < teklif.length; i++) if (tus(i + 1)) { basla(teklif[i]); break; } if (firma && teklif && ctx.girdi?.tusuAldi?.('KeyX')) birak(null); }
     }
-    if ((kartSure -= dt) <= 0) { kartSure = 0.25; kartCiz(); }
+    if ((kartSure -= dt) <= 0) { kartSure = 0.25; kartCiz(); ekranGuncelle(); }
   }
   function seferGuncelle(dt, yuk, v) {
     sefer.sure += dt;

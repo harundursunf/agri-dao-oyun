@@ -224,6 +224,15 @@ export const ARAC_TURLERI = [
     surusAyar: { ...KAMYON_SURUS },
   },
   {
+    tur: 'otobus',
+    ad: 'Şehirlerarası Otobüs',
+    etiket: 'Yolcu · 45',
+    aciklama: '13 metrelik uzun yol otobüsü: 2+1 düzende 45 koltuk, büyük ön cam, öne sarkan aynalar, açılan kapılar ve bagajlar, ışıklı güzergâh tabelası. Otogardan yolcu alıp komşu ilçelere sefer yapar. 95 km/sa.',
+    varsayilanRenk: '#f2f0e8',
+    varsayilanPlaka: '04 AB 404',
+    surusAyar: { maxHiz: 27.8, ivme: 4.6, fren: 11.0, donus: 1.35, agirlik: 14200, yerdenYukseklik: 0.29, tekerYaricap: 0.51, aks: 6.82, burun: 6.5, yariEn: 1.28, oz: { tutunmaG: 0.60, vitesGecis: 0.38 } },
+  },
+  {
     tur: 'station',
     ad: 'Emektar Station',
     etiket: 'Emektar',
@@ -2228,15 +2237,6 @@ const EK_ARAC_BILGI = {
     varsayilanRenk: '#e8e6de',
     varsayilanPlaka: '04 TR 404',
     surusAyar: { maxHiz: 22.5, ivme: 3.8, fren: 10.2, donus: 0.65, agirlik: 18500, yerdenYukseklik: 0.38, tekerYaricap: 0.52, aks: 3.80 },
-  },
-  otobus: {
-    tur: 'otobus',
-    ad: 'Şehirlerarası Otobüs',
-    etiket: 'Yolcu · 45',
-    aciklama: 'Yüksek tabanlı şehirlerarası yolcu otobüsü. Geniş panoramik camlar ve uzun yol konforu.',
-    varsayilanRenk: '#f2f0e8',
-    varsayilanPlaka: '04 AB 404',
-    surusAyar: { maxHiz: 26.5, ivme: 4.8, fren: 12.0, donus: 0.72, agirlik: 14200, yerdenYukseklik: 0.34, tekerYaricap: 0.50, aks: 6.30 },
   },
 };
 

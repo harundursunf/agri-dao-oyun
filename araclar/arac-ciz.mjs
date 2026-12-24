@@ -44,7 +44,7 @@ const seff = [], v3 = (a, i, M) => new T.Vector3(a[i * 3], a[i * 3 + 1], a[i * 3
 m.grup.traverse((o) => { let gor = true; for (let p = o; p; p = p.parent) gor = gor && p.visible; if (!o.isMesh || !gor || o.isSkinnedMesh || !o.geometry.attributes.position?.count) return; (o.material.transparent && /cam/.test(o.name) ? seff.push(o) : isle(o)); }); seff.forEach((o) => isle(o, true));
 function isle(o, cam = false) {
   const g = o.geometry, P = g.attributes.position.array, N = g.attributes.normal?.array, C = g.attributes.color, B = g.attributes.pbr?.array, K = g.attributes.kanal?.array, ix = g.index?.array, n = (ix ? ix.length : P.length / 3) / 3, ek = [];
-  if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { const M = new T.Matrix4(); o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); if (i % 2) M.multiply(new T.Matrix4().makeRotationY(Math.PI)); ek.push(M); } else ek.push(o.matrixWorld);
+  if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { const M = new T.Matrix4(); o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); if (i % 2 && /teker/.test(o.name)) M.multiply(new T.Matrix4().makeRotationY(Math.PI)); ek.push(M); } else ek.push(o.matrixWorld);
   const mc = o.material.color ?? { r: 0.8, g: 0.8, b: 0.8 }, boya = /boya/.test(o.name);
   for (const M of ek) { const NM = new T.Matrix3().getNormalMatrix(M); for (let t = 0; t < n; t++) {
     const I = [0, 1, 2].map((q) => (ix ? ix[t * 3 + q] : t * 3 + q)), p = I.map((i) => v3(P, i, M)), nn = I.map((i) => (N ? new T.Vector3(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]).applyMatrix3(NM).normalize() : new T.Vector3(0, 1, 0)));

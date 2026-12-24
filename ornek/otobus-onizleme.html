@@ -1,0 +1,138 @@
+﻿<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ROTA AĞRI TURİZM · Otobüs</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Barlow;src:url(./yazi/BarlowSemiCondensed-SemiBold.ttf)}
+*{box-sizing:border-box}body{margin:0;color:#e5eaf1;background:radial-gradient(ellipse at 50% 33%,#607787,#1e3346 68%,#0b1624);font:17px Barlow,sans-serif}
+canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,footer{position:absolute;left:0;right:0;text-align:center;padding:1.8vh 10px;pointer-events:none}
+header{top:0;text-shadow:0 2px 6px #071a2bd9;background:linear-gradient(#0919279c,transparent)}footer{bottom:1vh}
+h1{font-size:clamp(20px,3.1vw,38px);margin:0;letter-spacing:.045em}em{color:#ffc473;font-style:normal}
+span{font-size:14px;letter-spacing:.08em}
+button{pointer-events:auto;font:inherit;background:#0a1c2ee0;color:white;border:1px solid #ffffff52;padding:9px 16px;border-radius:5px;margin:2px;cursor:pointer}
+button[aria-pressed=true],button:hover{background:#ffd092;color:#12202e}
+@media(max-height:500px){span{display:none}button{font-size:14px;padding:7px 10px}}
+body.kokpit header{display:none}body.kokpit footer{bottom:auto;top:0;padding:6px}body.kokpit footer button{font-size:14px;padding:6px 10px}</style>
+<header><h1>ROTA AĞRI <em>TURİZM</em></h1><span>13 m &nbsp; / &nbsp; 45 YOLCU &nbsp; / &nbsp; 2+1</span></header>
+<footer>
+<button id="dis">Dış görünüm</button><button id="kabin">Kokpit</button><button id="yolcu">Yolcu salonu</button>
+<button id="kapi">Kapılar</button><button id="bagaj">Bagaj</button><button id="far">Farlar</button>
+</footer>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<script type="module">
+import * as T from './lib/three.module.js';
+import { OrbitControls } from './lib/jsm/controls/OrbitControls.js';
+import { otobusOlustur } from './arac-otobus.js';
+const r=new T.WebGLRenderer({antialias:true,alpha:true});
+r.setPixelRatio(Math.min(2,devicePixelRatio));
+r.toneMapping=T.NeutralToneMapping;
+r.toneMappingExposure=1.42;
+document.body.append(r.domElement);
+const s=new T.Scene(), k=new T.PerspectiveCamera(32,1,.025,130);
+const model=otobusOlustur({mobil:new URLSearchParams(location.search).has('mobil')});
+s.add(model.grup);
+const kontrol=new OrbitControls(k,r.domElement);
+kontrol.enablePan=false;
+const $=id=>document.getElementById(id);
+const tus=(ad,ac)=>$(ad).setAttribute('aria-pressed',String(ac));
+const acik=ad=>$(ad).getAttribute('aria-pressed')==='true';
+// Gökyüzü ve uzak sırtlar için sabit, tekrarlanabilir ortam panoraması.
+function ufuk(){
+  const w=2048,h=1024,veri=new Uint16Array(w*h*4);
+  const ham=new Float32Array(256*256);
+  let tohum=404;
+  for(let i=0;i<ham.length;i++){tohum=(Math.imul(tohum,1664525)+1013904223)>>>0;ham[i]=tohum/4294967296}
+  function dalga(x,y){
+    const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;
+    const n=(u,v)=>ham[(u&255)+256*(v&255)];
+    return (1-b)*((1-a)*n(i,j)+a*n(i+1,j))+b*((1-a)*n(i,j+1)+a*n(i+1,j+1));
+  }
+  const yarim=T.DataUtils.toHalfFloat;
+  for(let i=0;i<w;i++){
+    const u=i/w,phi=(u-.5)*Math.PI*2;
+    const sirt=.023+.062*dalga(u*32,4)+.021*dalga(u*88,3)+.009*dalga(u*400,6)+.005*dalga(u*930,3);
+    for(let j=0;j<h;j++){
+      const t=Math.PI*(j/h-.5),a=4*(i+j*w),f=Math.min(1,Math.abs(t)*1.65);
+      let red,green,blue;
+      if(t<sirt){
+        const q=dalga(259*u+82*t,51*t)*.08+dalga(87*u,9*t)*.09+dalga(u*812,t*177)*.038;
+        const v=t<0 ? .105+.127*Math.exp(9*t) : .08+q+t*3.7;
+        red=v*1.09;green=v*.99;blue=v*(.83+Math.max(0,t)*3);
+      }else{
+        const v=1.75/(t+.13),x=Math.cos(phi)*v,y=Math.sin(phi)*v;
+        let gurultu=0;
+        for(let kat=1;kat<=32;kat*=2)gurultu+=(dalga(x*kat,y*kat)-.5)/kat;
+        const c=T.MathUtils.smoothstep(gurultu,.135,.36);
+        const gunes=52*Math.exp(-64*((Math.cos(phi)-.63)**2+(Math.sin(phi)-.78)**2+(t-.42)**2));
+        red=1.12-.99*f+c*.94+gunes;green=1.25-.93*f+c*.81+gunes*.81;blue=1.47-.81*f+c*.6+gunes*.56;
+      }
+      veri[a]=yarim(red);veri[a+1]=yarim(green);veri[a+2]=yarim(blue);veri[a+3]=yarim(1);
+    }
+  }
+  const d=new T.DataTexture(veri,w,h,T.RGBAFormat,T.HalfFloatType);
+  d.mapping=T.EquirectangularReflectionMapping;d.minFilter=d.magFilter=T.LinearFilter;d.needsUpdate=true;
+  return d;
+}
+const gok=ufuk();
+s.environment=s.background=gok;s.environmentIntensity=.17;s.backgroundIntensity=.54;
+const asfalt=new T.TextureLoader().load('./varlik/doku/asfalt_renk.jpg',()=>iste());
+asfalt.colorSpace=T.SRGBColorSpace;asfalt.wrapS=asfalt.wrapT=T.RepeatWrapping;asfalt.repeat.set(18,18);asfalt.anisotropy=8;
+const zemin=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshBasicMaterial({map:asfalt,color:0xaca59f}));
+zemin.rotation.x=-Math.PI/2;zemin.position.y=-.016;s.add(zemin);
+const g=new T.PlaneGeometry(1,1);
+const golge=new T.Mesh(g,new T.ShaderMaterial({
+  transparent:true,depthWrite:false,
+  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec2 v;void main(){vec2 p=abs(v-.5)*2.;float a=(1.-smoothstep(.34,1.,p.x))*(1.-smoothstep(.68,1.,p.y));gl_FragColor=vec4(.01,.018,.028,.92*a);}'
+}));
+golge.rotation.x=-Math.PI/2;golge.scale.set(5,16,1);s.add(golge);
+for(const x of [-1.09,1.09])for(const z of [3.64,-3.18]){
+  const temas=golge.clone();temas.position.set(x,.002,z);temas.scale.set(.85,1.26,1);s.add(temas)
+}
+let kip='dis', kapilar=0, bagaj=0, kare=0;
+function goster(ad){
+  kip=ad;document.body.classList.toggle('kokpit',ad==='kabin');
+  for(const a of ['dis','kabin','yolcu'])tus(a,a===kip);
+  const dis=ad==='dis';
+  model.icGorunum(!dis);
+  kontrol.enabled=dis;
+  k.fov=dis?24:78;
+  if(dis){
+    const uzak=Math.max(18.3,31.4/k.aspect);
+    kontrol.target.set(0,1.93,1.16);
+    k.position.set(.625*uzak,1.39,.781*uzak);
+    kontrol.minDistance=4;kontrol.maxDistance=Math.max(uzak*1.4,35);kontrol.maxPolarAngle=1.63;
+    kontrol.update();
+  }else if(ad==='kabin'){
+    model.grup.updateMatrixWorld(true);
+    model.kabinGoz(k.position);k.lookAt(k.position.x-.1,k.position.y-.36,k.position.z+1);
+  }else{
+    k.position.set(.275,2.93,-5.84);k.lookAt(.25,2.52,0);
+  }
+  k.updateProjectionMatrix();iste();
+}
+function boyut(){
+  r.setSize(innerWidth,innerHeight);k.aspect=innerWidth/innerHeight;goster(kip);
+}
+for(const ad of ['dis','kabin','yolcu'])$(ad).onclick=()=>goster(ad);
+for(const ad of ['kapi','bagaj','far'])$(ad).onclick=()=>{
+  tus(ad,!acik(ad));model.farlar(acik('far'));iste();
+};
+function iste(){if(!kare)kare=requestAnimationFrame(ciz)}
+function ciz(){
+  kare=0;
+  const yaklas=(x,ad)=>T.MathUtils.clamp(x+(acik(ad)?1:-1)*.045,0,1);
+  kapilar=yaklas(kapilar,'kapi');bagaj=yaklas(bagaj,'bagaj');
+  model.kapiAc(kapilar);model.bagajAc(bagaj);
+  if(kip==='kabin')model.aynalar?.ciz(r,s,k,{hepsi:true}); // gerçek aynalar
+  r.render(s,k);
+  if(kapilar%1||bagaj%1)iste();
+}
+kontrol.addEventListener('change',iste);
+addEventListener('resize',boyut);
+boyut();
+</script>
+</html>
