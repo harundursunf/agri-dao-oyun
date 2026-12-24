@@ -13,7 +13,7 @@ export const ILCELER = [
   { id: 'merkez', ad: 'Ağrı Merkez', e: 39.72, b: 43.05, acik: true, not: 'İl merkezi · Murat Nehri' },
   { id: 'hamur', ad: 'Hamur', e: 39.61, b: 42.99, acik: true, not: '' },
   { id: 'tutak', ad: 'Tutak', e: 39.54, b: 42.78, acik: true, not: 'Murat Nehri kıyısı' },
-  { id: 'patnos', ad: 'Patnos', e: 39.23, b: 42.87, not: 'Süphan Dağı\'nın eteği' },
+  { id: 'patnos', ad: 'Patnos', e: 39.23, b: 42.87, acik: true, not: 'Süphan Dağı\'nın eteği' },
   { id: 'taslicay', ad: 'Taşlıçay', e: 39.63, b: 43.38, acik: true, not: 'Balık Gölü · Murat Nehri' },
   { id: 'diyadin', ad: 'Diyadin', e: 39.54, b: 43.67, acik: true, not: 'Kaplıcalar · Murat Kanyonu · Meya Mağaraları' },
   { id: 'dogubayazit', ad: 'Doğubayazıt', e: 39.55, b: 44.08, acik: true, not: 'İshak Paşa Sarayı · Ağrı Dağı · 84 köy' },

@@ -1,0 +1,14 @@
+// Patnos çarşısı, dogu-1: bitişik dükkânlar ve katlar elle okundu (Esri 2025-04-26; kat ve renk v4, v9, v11 videolarından). Koordinat: Esri 2025 karesi, patnos-bak.py çerçevesi (KAY 0). Bina numarası yok, parça baştan kurulunca da geçer.
+kare 0 0 1
+temiz 140.2,-62.5 211.2,-36.6 190.5,19.8 118.1,-6.5
+temiz 243.8,5.4 239.4,30.6 206.0,24.2 210.3,-0.5
+esil 217.8,8.7
+esil 234.4,18.9
+esil 216.0,20.7
+esil 210.2,17.3
+esil 223.9,22.4
+e 4 b 227.3,4.0 225.1,16.4 208.4,13.4 210.6,1.0 | #bec7c9 | {"cephe": "#e4e2dc"}
+e 3 b 241.4,13.6 239.2,26.2 227.3,24.1 229.6,11.6 | #b3433e
+e 1 b 219.9,17.4 218.5,25.1 212.1,23.9 213.5,16.4 | #94293f | {"tur": "mustakil"}
+e 1 b 212.8,14.1 211.6,21.2 207.7,20.4 208.9,13.4 | #5a4941 | {"tur": "mustakil"}
+e 1 b 227.8,18.9 226.3,27.1 219.9,25.9 221.4,17.8 | #785443 | {"tur": "mustakil"}

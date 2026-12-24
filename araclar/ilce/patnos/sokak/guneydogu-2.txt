@@ -1,0 +1,6 @@
+kapat
+# haritadaki iki sokak ucunu bağlayan yol
+e 1903,642 1908,622 1915,595 1921,569
+e 2110,473 2113,495 2118,510
+# tarlaların arasından evlere çıkan yol
+e 2297,771 2297,743 2292,710 2284,685 2269,656 2254,622 2235,628

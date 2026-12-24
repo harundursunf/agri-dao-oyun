@@ -1,0 +1,4 @@
+kapat
+# avluların arasına giren ortak çıkmazlar
+e 1311,436 1316,415 1321,400 1325,380
+e 1352,447 1357,425 1360,405

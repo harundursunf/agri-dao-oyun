@@ -1,0 +1,3 @@
+kapat
+# çiftliğe inen toprak yol
+e 1606,1175 1614,1200 1623,1224 1640,1237
