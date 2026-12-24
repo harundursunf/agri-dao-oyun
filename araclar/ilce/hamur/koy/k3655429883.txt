@@ -1,0 +1,16 @@
+// adsız yerleşim
+sil 7 11 15 16 20 21 31 3 4 5 6 8 9 10 12 13 14 23 24 25 27 28 29 32 34 0 19 26 30 35 36    // yazlık çadırlar ve brandalar (yuvarlak ağılların yanında); kalıcı yapı yok
+sil 17                                          // uzun beyaz yapının gölgesi
+sil 18 37                                       // çatısız duvarlar
+@ 1863 26151   // sayfa 1
+ahir 152,815 214,708 238,721 besik beyaz
+ahir 170,703 198,643 221,655 dam toprak
+ev 349,580 368,570 390,609 dam toprak
+ev 405,812 436,796 457,826 dam gri
+ahir 288,677 318,643 340,662 dam toprak
+ev 735,350 770,346 772,396 besik beyaz
+@ 759 26519    // sayfa 4
+ahir 333,18 396,34 381,98 dam toprak
+ahir 508,297 501,357 556,350 dam toprak
+ahir 492,245 535,250 530,278 dam toprak
+yolekle toprak 225,-40 270,-22 330,-15 400,-8 480,5 540,20 620,45 670,95 660,190 640,300 590,368 520,382 430,350 355,305

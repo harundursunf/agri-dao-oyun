@@ -1,0 +1,9 @@
+// Ömerlaban
+sil 0 3                 // çatısız duvarlar
+sil 6 2                 // çerçeve evin yanındaki çatısız bölmenin üstündeydi, aşağıda yeniden
+@ 18361 24801   // sayfa 0
+ev 340,300 376,332 340,366 dam toprak
+ev 112,331 174,350 160,385 dam toprak
+ahir 94,410 126,427 114,449 besik #7fa8b0
+@ 18361 24617   // kuzey yanı
+ev 444,896 473,908 461,935 besik #6fa3a8

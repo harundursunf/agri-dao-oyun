@@ -1,0 +1,26 @@
+// Hamur Kale, 1. tur. Dam köşeleri uydudan; "video" yazanlar 2024-06 havadan videosundan (yerleri ±4 m): TAHMİN.
+kare 0 0 1
+// kayalık, yol duvarı, saman örtüsü, araba, gölge: sahte binalar
+sil 1033 1034 1003 1007 1047 1048 1055 1050 1039 1037 1015 1010 1046 1043 1036 1030 1026 1029 1001 1062 1041 20 32 56 51 44 47 7 9
+// videoda yok: yerinde kırmızı çatılı iki blok ve otoparkı var
+sil 11 1058
+kat 6:3 60:1 1060:1 33:1 71:2 13:1 1013:1
+ozel 6 {"cephe":"#efece6","tur":"apartman","dukkan":false}
+ozel 43 {"cephe":"#f1ece6","tur":"resmi"}
+ozel 62 {"cephe":"#ecdf9e"}
+ozel 24 {"cephe":"#ece9e4","catiRenk":"#8a6a62"}
+ozel 12 {"cephe":"#d3e6e6"}
+ozel 28 {"catiRenk":"#4f7a6c","cephe":"#dfe3da"}
+ozel 37 {"cephe":"#e3c98f"}
+ozel 18 {"cephe":"#ecebe8"}
+ozel 71 {"cephe":"#f0e8e6","catiRenk":"#d0808c"}
+// kırmızı çatılı, beyaz cephesinde kırmızı şerit olan iki blok (video, TAHMİN; tabanı duvar dibinden)
+e 3 k 159,-285.5 142,-298.6 133.8,-287.9 150.8,-274.8 | #cc4560 | {"cephe":"#f1eeec","zeminde":1,"tur":"apartman","dukkan":false}  // b1 doğudaki
+e 3 k 127.2,-285.8 116.5,-294 103.7,-277.4 114.4,-269.2 | #cc4560 | {"cephe":"#f1eeec","zeminde":1,"tur":"apartman","dukkan":false}  // b2 batıdaki
+zemin otopark : 111,-240 118,-238 138,-259 129,-267
+// 41 ile 59 arasındaki koyu damlı ev, 39'un ekleri
+e 1 b 243.5,-341.5 258,-333 255,-327.5 240.5,-336 | #6e6b6c
+e 1 d 340.5,-350.5 345.5,-354.5 349.5,-349.5 344.5,-346
+e 1 d 305.5,-352.5 309.5,-355.5 312.5,-351 308.5,-348
+// kanyona inen dar yol (uydu ve video): 79'un köşesinden dereye
+yeni sokak 4.5 : 185.29,-322.88 172,-317 160,-315 140,-325 123.3,-333.3 110,-346.7 102.7,-360 101.7,-376.7 106,-393.3 116.7,-408.3 131.7,-423.3 145,-435 154.3,-448.3 156.7,-460
