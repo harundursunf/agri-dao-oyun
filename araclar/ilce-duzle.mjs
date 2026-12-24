@@ -11,7 +11,8 @@ export async function duzle(kod, zemin, ortu, m) { // zemin (Float32Array) ve or
     if (w) { const y = zemin[k] + (t / w - zemin[k]) * enW; en = Math.max(en, Math.abs(y - zemin[k])); zemin[k] = y; n++; }
     if (ortu && D.ortu) { const s = D.ortu(x, z, ortu[k]); if (s !== ortu[k]) { ortu[k] = s; or++; } }
   }
-  return { hucre: n, enCok: +en.toFixed(1), ortu: or };
+  const yol = D.sonra ? await D.sonra(zemin, m) : undefined; // ilçenin son dokunuşu (yollar)
+  return { hucre: n, enCok: +en.toFixed(1), ortu: or, yol };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const kod = process.argv[2], V = path.join(KOK, 'ornek/veri', kod ?? '?'), O = path.join(KOK, 'ciktilar/onbellek', kod ?? '?'); if (!kod || !fs.existsSync(V)) { console.error('kullanım: node araclar/ilce-duzle.mjs <ilçe>'); process.exit(1); }
