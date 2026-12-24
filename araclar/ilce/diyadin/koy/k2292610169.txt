@@ -1,0 +1,26 @@
+// Kuşlu
+@ -21505 6125
+sil 14 35 39 12 15 26 27                      // kayalar
+@ -21505 6493   // sayfa 2
+sil 53
+@ -21321 6493   // sayfa 3
+sil 22 48 52 34 64                            // boş yer, branda; 64 birkaç yapı tek çerçevede
+ev 872,442 926,456 846,540 dam gri
+ev 56,460 152,456 156,548 dam gri
+ev 168,454 222,456 224,550 dam gri
+ev 248,432 280,434 282,500 dam gri
+ev 548,386 604,378 606,414 dam toprak
+ev 728,352 822,342 824,452 dam gri
+@ -21137 6493   // sayfa 4
+sil 55 65 62                                  // büyük damların içindeki parçalar
+ev 222,202 322,206 320,262 dam gri
+ev 215,266 322,268 320,330 dam gri
+ev 218,336 322,340 320,392 dam gri
+ev 88,282 160,276 166,338 dam gri
+ev 12,402 130,400 132,468 dam gri
+ev 134,405 206,410 204,545 dam gri
+ev 12,474 130,472 132,540 dam gri
+@ -20769 6677   // sayfa 7
+sil 67 10 19 57                               // branda, ağıl, yıkıntı
+@ -21321 7045   // sayfa 11
+sil 47 49 54

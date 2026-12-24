@@ -1,0 +1,20 @@
+// Yeşildurak
+// otoyol (biri tır), dere, branda, çukur
+sil 82 94 16 42 39 31 5 63 90 62 28 34 78
+// 100 okul olabilir (uzun yapı, beton avlu, lojman) ama bahçe duvarı net değil: ev bırakıldı
+
+// 84 numaralı ahır caminin üstüne taşıyordu
+sil 84
+@ -3872 -7061
+ahir 691,418 738,408 742,436 748,475 703,484 705,495 673,502 666,468 701,460
+ahir 551,9 650,5 552,29 dam toprak
+
+@ -3688 -6877
+ev 403,844 455,842 404,860 dam toprak
+ev 265,437 322,426 269,458 dam toprak
+
+// okul yolu, ana yola koşut toprak yol, kuzeydoğudaki evlerin arası
+@ -3872 -7245
+yolekle toprak 422,490 560,470 700,432 793,385 847,318 868,245 880,158
+yolekle toprak 505,480 540,600 555,700 545,850 533,960
+yolekle toprak 793,385 923,508 1053,528 1053,452 1068,358 1103,258 1113,158 1117,25

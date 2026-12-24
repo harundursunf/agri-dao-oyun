@@ -1,0 +1,37 @@
+// Kuşburnu Yaylası
+// Kalan 21 yapı: dikdörtgen, gölgesi belirgin, taş duvarlı ve üstü brandayla örtülü yayla evi (bordo, mavi, turkuaz dam).
+// Bunlar da çadır sayılacaksa:  sil 56 50 34 69 9 79 55 46 75 84 8 7 63 67 77 26 49 73 78 83 61
+// --- çadır yeri (yalnız taş temel), üstü açık ağıl, beyaz yuvarlak çadır, küçük branda yığını, kaya
+sil 0 1 2 3 4 5 6 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24
+sil 25 27 28 29 30 31 32 33 35 36 37 38 39 40 41 42 43 44 45 47 48 51
+sil 52 53 54 57 58 59 60 62 64 65 66 68 70 71 72 74 76 80 81 82
+cati 56 dam mavi
+cati 50 dam mavi
+cati 34 dam mavi
+cati 69 dam mavi
+cati 9 dam mavi
+cati 79 dam mavi
+cati 55 dam mavi
+cati 46 dam mavi
+cati 75 dam mavi
+cati 84 dam mavi
+cati 8 dam mavi
+cati 7 dam mavi
+cati 63 dam mavi
+cati 67 dam bordo
+cati 77 dam bordo
+cati 26 dam bordo
+cati 49 dam bordo
+cati 73 dam bordo
+cati 78 dam bordo
+cati 83 dam #5fb8b4
+cati 61 dam #5fb8b4
+@ 1065 15417   // sayfa 9
+ev 487,819 524,806 531,840 dam #d9b98a
+@ 697 15417   // sayfa 8
+ev 757,213 790,213 790,243 dam #d9b98a
+@ 329 15601   // sayfa 12
+ev 150,553 187,548 191,588 dam #d9b98a
+// --- yollar
+@ -39 15233
+yolciz 486 -920,745 -850,770 -760,795 -620,820 -540,835 -430,890 -330,935 -250,945 -60,930 100,922 300,875 570,810 700,725 780,695 950,690 1070,600 1160,560 1230,552
