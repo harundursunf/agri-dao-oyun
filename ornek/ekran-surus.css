@@ -60,6 +60,17 @@ html[data-kip="av"] #ustOrta { top: calc(56px + env(safe-area-inset-top, 0px)); 
 html:not(.dok-acik) #tarlaHud { bottom: 64px; } /* alt ortadaki F yazısının üstünde */
 #ust > #binekHud { position: static; margin-left: -8px; pointer-events: auto; text-shadow: none; }
 
+/* ---- iş kartları ve iş panosu: renkler satır içinde yazılı (taksi, taşıma, minibüs, erzak, kurtarma, otobüs); tema değişkenlerine burada bağlanır ---- */
+#ustOrta > [id$="Kart"], #isPano { background: var(--panel) !important; border: 0 !important; border-left: 3px solid var(--alt) !important; border-radius: var(--kose) !important; color: var(--fg) !important; font-family: var(--yazi) !important; }
+#ustOrta [style*="color:#ffe7a8"], #isPano [style*="color:#ffe7a8"] { color: var(--alt) !important; }
+#ustOrta [style*="color:#c9bfa9"], #isPano [style*="color:#cdbf9f"], #isPano [style*="color:#b9a98a"] { color: var(--mut) !important; }
+#ustOrta [style*="color:#ff9d8a"], #isPano [style*="color:#ff9d8a"] { color: var(--kotu) !important; }
+#ustOrta [style*="color:#9fe39a"] { color: var(--iyi) !important; }
+#ustOrta [data-is], #ustOrta [data-sofor] { background: var(--cam) !important; border: 1px solid var(--cizgi) !important; border-radius: var(--kose) !important; color: var(--fg) !important; }
+#isPano [data-bas] { min-height: 38px !important; padding: 4px 22px !important; border: 0 !important; border-radius: var(--kose) !important; background: var(--alt) !important; color: var(--altYazi) !important; }
+#isPano [data-kapat] { min-width: 38px; min-height: 38px; color: var(--mut) !important; }
+#isPano [style*="border-top"] { border-top-color: var(--bd) !important; }
+
 /* ---- hız göstergesi: önce hız, sonra vites; rakım yalnız dağda ve işe yaradığı kipte, sönük ---- */
 #gosterge .gRakim { display: none; opacity: 0.7; }
 #gosterge.dagda .gRakim, html[data-kip="yaya"] #gosterge .gRakim, html[data-kip="binek"] #gosterge .gRakim, html[data-kip="kayak"] #gosterge .gRakim, html[data-kip="balon"] #gosterge .gRakim { display: inline; }

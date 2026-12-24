@@ -71,8 +71,8 @@
   .shSatir b { color: var(--alt); }
   .shBar { width: 58px; height: 6px; background: rgba(255,255,255,0.14); border-radius: 3px; overflow: hidden; }
   .shBar i { display: block; height: 100%; background: var(--alt); }
-  .shYardim { font-size: 11px; color: #ffe7a8; }
-  #bildirim { top: 60px; left: 50%; transform: translateX(-50%); display: none; background: rgba(8, 9, 12, 0.88); border: 0; border-left: 3px solid var(--alt); border-radius: 3px; color: #fff; font-weight: 600; font-size: 13px; letter-spacing: 0.02em; z-index: 9; }
+  .shYardim { font-size: 11px; color: var(--alt); }
+  #bildirim { top: 60px; left: 50%; transform: translateX(-50%); display: none; background: var(--panel); border: 0; border-left: 3px solid var(--alt); border-radius: 3px; color: var(--fg); font-weight: 600; font-size: 13px; letter-spacing: 0.02em; z-index: 9; }
   #etiket { position: fixed; transform: translate(-50%, -100%); color: #fff; padding: 0 2px 2px; border-bottom: 2px solid var(--alt); font: 700 12px var(--yazi); letter-spacing: 0.14em; text-transform: uppercase; text-shadow: var(--golge); white-space: nowrap; pointer-events: none; display: none; }
   #varis { top: 38%; left: 50%; transform: translate(-50%, -50%); font-size: 16px; text-align: center; display: none; padding: 12px 18px; border-color: var(--alt); }
 
@@ -92,30 +92,30 @@
   #fisTamam { width: 100%; margin-top: 9px; background: var(--alt); color: #1b1612; border: 0; border-radius: 4px; padding: 6px; font: 700 12.5px var(--yazi); cursor: pointer; }
 
   /* Kompakt Telefon (sağda, hız göstergesinin üstünde) */
-  #telefon { position: fixed; top: 212px; right: 10px; width: 286px; max-height: calc(100vh - 330px); display: none; flex-direction: column; background: var(--bg2); color: var(--fg); border: 1px solid rgba(226, 183, 74, 0.6); border-radius: 10px; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.55); z-index: 8; }
-  #telUst { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(12, 10, 8, 0.9); border-bottom: 1px solid var(--bd); font-size: 12px; }
+  #telefon { position: fixed; top: 212px; right: 10px; width: 286px; max-height: calc(100vh - 330px); display: none; flex-direction: column; background: var(--bg2); color: var(--fg); border: 1px solid var(--bd); border-radius: 10px; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.55); z-index: 8; }
+  #telUst { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--bd); font-size: 12px; }
   #telUst b { color: var(--alt); }
   #telKapat { background: transparent; border: 0; color: var(--mut); font-size: 14px; cursor: pointer; padding: 0 2px; }
-  #telSekmeler { display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(16, 13, 11, 0.9); border-bottom: 1px solid var(--bd); }
+  #telSekmeler { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--panel); border-bottom: 1px solid var(--bd); }
   #telSekmeler button { background: transparent; border: 0; color: var(--mut); padding: 6px 2px; font: 600 11px var(--yazi); cursor: pointer; border-bottom: 2px solid transparent; }
   #telSekmeler button.etkin { color: var(--alt); border-bottom-color: var(--alt); }
   #telIcerik { padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
   .telKart { background: rgba(255,255,255,0.05); border: 1px solid var(--bd); border-radius: 5px; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px; }
-  .telKart.etkinIs { border-color: #3bd176; }
-  .telKart.basarimAcik { border-color: var(--alt); background: rgba(226,183,74,0.1); }
+  .telKart.etkinIs { border-color: var(--iyi); }
+  .telKart.basarimAcik { border-color: var(--alt); background: var(--altSoluk); }
   .telSatir { display: flex; justify-content: space-between; gap: 6px; }
   .telSatir .ucret { color: var(--alt); font-weight: 700; }
   .telUstBar { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--mut); }
   .telUstBar button, .telBtnAltin, .telBtnKirmizi { border: 0; border-radius: 4px; padding: 4px 8px; font: 600 11.5px var(--yazi); cursor: pointer; }
   .telUstBar button { background: rgba(255,255,255,0.12); color: var(--fg); }
-  .telBtnAltin { background: var(--alt); color: #1b1612; margin-top: 2px; }
-  .telBtnKirmizi { background: #b53a2d; color: #fff; margin-top: 3px; }
-  .telBakiyeKutu { text-align: center; background: rgba(226,183,74,0.1); border: 1px solid rgba(226,183,74,0.3); border-radius: 6px; padding: 7px; }
+  .telBtnAltin { background: var(--alt); color: var(--altYazi); margin-top: 2px; }
+  .telBtnKirmizi { background: var(--kotu); color: #fff; margin-top: 3px; }
+  .telBakiyeKutu { text-align: center; background: var(--altSoluk); border: 1px solid var(--bd); border-radius: 6px; padding: 7px; }
   .telBakiyeKutu b { display: block; font-size: 20px; color: var(--alt); }
   .telAltBaslik { font-size: 11px; font-weight: 700; color: var(--alt); text-transform: uppercase; letter-spacing: 0.4px; }
   .damgaIzgara { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
   .damgaKutu { border: 1px dashed var(--bd); border-radius: 4px; padding: 4px; text-align: center; font-size: 10.5px; opacity: .5; }
-  .damgaKutu.acik { border-style: solid; border-color: var(--alt); background: rgba(226,183,74,0.12); opacity: 1; }
+  .damgaKutu.acik { border-style: solid; border-color: var(--alt); background: var(--altSoluk); opacity: 1; }
   .damgaKutu span { color: var(--alt); margin-right: 3px; }
   .telAyar { display: flex; flex-direction: column; gap: 6px; }
   .telAyar label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; }
@@ -239,7 +239,7 @@
 
   /* Hızlı yolculuk haritası (H) */
   #haritaModal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(12, 10, 8, 0.76); z-index: 10; padding: 16px; }
-  #haritaKutu { background: var(--bg2); color: var(--fg); border: 1px solid rgba(226,183,74,0.55); border-radius: 8px; padding: 12px; max-width: 880px; width: 100%; }
+  #haritaKutu { background: var(--bg2); color: var(--fg); border: 1px solid var(--bd); border-radius: 8px; padding: 12px; max-width: 880px; width: 100%; }
   #haritaBaslik { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
   #haritaBaslik b { color: var(--alt); font-size: 15px; }
   #haritaGovde { display: flex; gap: 10px; align-items: flex-start; }
@@ -247,10 +247,10 @@
   #haritaSag { flex: 0 0 250px; }
   #haritaListe { display: flex; flex-direction: column; gap: 4px; max-height: 410px; overflow-y: auto; }
   .durakBtn { text-align: left; background: rgba(255,255,255,0.05); border: 1px solid var(--bd); color: var(--fg); border-radius: 4px; padding: 5px 8px; cursor: pointer; font: inherit; }
-  .durakBtn:hover { background: rgba(226,183,74,0.18); border-color: var(--alt); }
-  .durakBtn b { display: block; font-size: 12px; color: #ffe7a8; }
+  .durakBtn:hover { background: var(--altSoluk); border-color: var(--alt); }
+  .durakBtn b { display: block; font-size: 12px; color: var(--alt); }
   .durakBtn small { display: block; font-size: 10.5px; color: var(--mut); }
-  #haritaKip, #haritaKapat { background: #2c2620; color: var(--fg); border: 1px solid var(--bd); border-radius: 4px; padding: 4px 8px; font: 600 11.5px var(--yazi); cursor: pointer; }
+  #haritaKip, #haritaKapat { background: var(--cam); color: var(--fg); border: 1px solid var(--bd); border-radius: 4px; padding: 4px 8px; font: 600 11.5px var(--yazi); cursor: pointer; }
   #haritaNot { margin-top: 6px; font-size: 10.5px; color: var(--mut); }
 
   /* Ana menü (Sinema): solda logo ve numaralı büyük yazılar (kutusuz), altta konum satırı; sağda ayar çekmecesi */
