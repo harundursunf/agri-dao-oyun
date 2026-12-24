@@ -1,0 +1,27 @@
+// İndere
+// --- küçük leke, branda, damsız yıkıntı
+sil 3 43 23 16 47 77 65 54 61 32
+// --- 55 eğri okunmuştu (avlu ve gölge içeride), 56'da mavi branda ve ot vardı; yeniden çizildi
+sil 55 56
+@ -8871 9161   // sayfa 4
+ev 325,288 398,262 410,325 343,345 dam toprak
+ev 380,348 440,325 458,440 395,452 dam toprak
+ahir 455,642 505,642 501,765 besik galvaniz
+ahir 385,642 452,642 452,670 dam toprak
+ahir 603,452 668,390 700,422 639,490 dam toprak
+ahir 690,403 740,405 738,434 dam toprak
+@ -8687 8977   // sayfa 2: toprak damlı eksikler
+ahir 615,425 697,370 720,400 640,455 dam toprak
+ahir 455,430 535,430 535,490 dam toprak
+ahir 848,556 918,502 934,526 dam toprak
+ahir 441,893 480,888 495,980 456,985 dam toprak
+@ -8687 9345   // sayfa 7: ağaçların arasındaki ev
+ev 412,242 470,258 462,316 392,292 kirma #9fb0b0
+ahir 426,195 500,216 487,260 414,238 dam toprak
+@ -8687 8977
+yolekle toprak 240,964 207,900 207,850 225,785 290,735 345,680 385,610 368,520 352,490
+yolekle toprak 850,1235 890,1155 922,1070 925,985 905,890 865,765 800,680 710,595 647,527 595,500 573,430
+@ -8687 9161   // sayfa 5: çizgi 41'in ve 0'ın üstünden geçiyordu
+yolciz 386 761,329 840,318 900,265 930,187 978,160 1040,125 1110,85 1170,45 1210,10 1260,-40
+@ -9239 8977   // sayfa 1: çizgi yolun 4-5 m güneyindeydi
+yolciz 35 -159,818 0,757 200,685 400,608 600,537 800,468 920,435 1120,355 1320,290 1520,213 1720,140 1870,77 1950,20

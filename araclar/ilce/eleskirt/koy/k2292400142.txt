@@ -1,0 +1,56 @@
+// Mollasüleyman: uydudan elle düzeltme
+// naylon örtülü yığın, araç, küçük leke, damsız duvar
+sil 383 373 3 66 0 316 267 375 368 359 158 53 169
+sil 221 275 160 132 331 403 137 441 118
+sil 378 254 36 70 204 30 246 105 41 311 73 278 361 34
+sil 212 150 56 352 272 243 45 166 226 199 188 264 39 67
+sil 206 24 224 223 80 428 313 179 411 387 273
+sil 125 194 79 47 351 402 258 281 17 245 366 195 422 76 398
+sil 436 240 209 379 67 138 23 317 62 346 90 84 292 213 184 310
+sil 271 252 404 197 114 168 153 437 371 344 227 175 231 318 86
+sil 249 276 302 87 293 55 301 248 409
+// dere üstündeki köprü tablası ev sanılmış
+sil 347
+// düz toprak damlar
+cati 376 dam toprak
+cati 21 dam toprak
+cati 99 dam toprak
+cati 127 dam toprak
+cati 113 dam toprak
+cati 295 dam toprak
+cati 57 dam toprak
+cati 233 dam toprak
+cati 430 dam toprak
+cati 181 dam toprak
+cati 372 dam toprak
+cati 415 dam toprak
+cati 9 dam toprak
+cati 401 dam toprak
+cati 385 dam toprak
+cati 40 dam toprak
+cati 300 dam toprak
+cati 83 dam toprak
+// büyük kırmızı çatı, bahçesinde beton spor sahası
+tur 146 okul
+// duvarlı mezarlık
+@ 4561 -1695
+mezarlik -340,605 14,548 521,445 582,551 688,600 711,809 718,1000 700,1035 250,1040 -360,1085 -350,900
+@ 4745 -1695
+yolciz 604 236,641 261,727 268,755 315,838 350,915 361,934 400,980 453,1009
+// dere boyu yolu ve kuzeybatı sokağı
+@ 4561 -2063
+yolekle toprak 0,100 160,235 300,350 385,500 440,640 500,780 575,920 630,1050 680,1120 790,1230 850,1290
+yolekle toprak 300,350 340,270 480,250 640,310 800,420 897,539 930,554 1000,610 1030,630
+// kuzeydoğu çıkışı
+@ 4929 -1879
+yolekle toprak 431,768 480,650 560,480 600,330 700,170 900,0
+@ 4929 -1327
+yolekle toprak 552,797 300,870 120,980
+// veride olmayan iki saç çatı
+@ 4745 -1695
+ev 397,228 455,226 456,260 besik galvaniz
+@ 5113 -1511
+ahir 611,895 648,884 688,980 besik galvaniz
+// kuzeydoğudaki evlerin arasından geçen sokak
+@ 5113 -1695
+yolekle toprak 560,545 548,505 505,440 474,416 462,387 443,341 420,255 388,155 352,60 325,-10

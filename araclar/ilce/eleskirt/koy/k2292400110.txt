@@ -1,0 +1,66 @@
+// Haydaroğlu
+// Köyün kuzeyindeki iki küme (z −5865'in kuzeyi) veride hiç yoktu; burada çizildi.
+@ 20940 -6210   // en kuzeydeki küme (dere başı)
+ev 365,128 428,163 404,201 357,175 dam beyaz
+ev 687,155 745,200 716,236 besik beyaz
+ahir 315,65 380,95 355,135 305,115 dam toprak
+ahir 435,140 500,165 485,200 415,180 dam toprak
+ev 525,152 552,166 538,196 dam toprak
+@ 20970 -6050   // kuzey mahalle
+ev 243,478 302,478 302,545 kirma galvaniz
+ev 293,577 330,577 330,603 dam toprak
+ev 410,354 453,353 453,440 dam beyaz
+ev 412,497 431,497 431,547 dam toprak
+ev 502,345 560,342 562,420 kirma galvaniz
+ahir 622,325 655,325 658,440 dam toprak
+ev 702,312 752,306 760,385 kirma kirmizi
+ev 312,330 400,330 400,375 dam beyaz      // yalnız yeni karede (Esri)
+ev 727,512 778,512 778,588 kirma galvaniz  // yalnız yeni karede (Esri)
+ev 262,722 344,722 344,780 kirma galvaniz
+ahir 517,660 566,655 566,765 besik galvaniz
+ahir 465,720 503,722 500,862 dam toprak
+ahir 316,895 459,892 459,938 dam toprak
+ev 460,890 511,888 513,946 kirma galvaniz
+yolekle toprak 160,560 200,460 250,370 330,285 420,230 500,212 590,235 660,285 690,305
+yolekle toprak 140,630 300,630 440,628
+@ 20937 -5865   // sayfa 0
+yolekle toprak 365,1708 340,1500 305,1170 283,1000 265,880 240,600 232,350 213,75 225,25 255,-95 280,-195 305,-325 305,-475 315,-675 320,-725 333,-975 345,-1145 335,-1225 305,-1305 300,-1390 360,-1440 455,-1475
+yolekle toprak 230,385 330,385 470,398 640,425
+yolekle toprak 285,985 400,930 560,905 700,875 800,830 880,780 915,750
+sil 100            // bahçe
+@ 21121 -5865   // sayfa 1
+sil 118            // ot yığını (yeni karede yok)
+@ 21121 -5497   // sayfa 2
+sil 95            // ağaç altında karanlık leke
+yolciz 794 759,476 757,590 778,740 784,850 760,905 710,950 650,985 550,1068
+@ 20385 -4393   // sayfa 13
+sil 81            // yol şantiyesinde makine
+@ 20937 -5313   // sayfa 4
+sil 109            // branda
+@ 20753 -4945   // sayfa 8
+sil 123            // ot yığını
+sil 132            // ot yığını
+@ 20937 -4945   // sayfa 9
+sil 18            // ot yığını (yeni karede yok), alttakiler de
+sil 87
+sil 145
+sil 146
+sil 151
+@ 20753 -4761   // sayfa 10
+sil 0                   // cami 1–3 m kayıktı, yeniden çizildi
+cami 676,60 720,62 711,130 669,125
+sil 85            // ot yığını
+sil 136            // ot yığını
+sil 142            // branda
+sil 53            // branda
+yolsil 791              // 4 numaralı yapının içinden geçiyordu, aşağıda iki parça
+yolekle toprak 724,-236 704,-84 625,40 566,170 467,249 425,307 428,385 506,449 598,474 655,483
+yolekle toprak 1223,184 1170,372 1095,432 1072,440 915,444 830,480 790,455 745,425 735,330 738,250 745,205 735,175 722,135 728,60 735,-40 720,-120
+yolekle toprak 735,175 770,170 805,178 850,198 900,212 960,235 1030,238 1100,262 1150,290 1190,300
+@ 20753 -4945   // sayfa 8
+yolekle toprak 245,712 235,770 215,820 205,900 200,950
+yolekle toprak 710,800 830,795 940,760 1040,715 1150,680 1222,668
+@ 20385 -4825   // köyün batısındaki duvarlı mezarlık
+mezarlik 126,194 430,214 498,212 688,575 537,642 530,480 141,512
+@ 20937 -4761   // sayfa 11
+sil 104            // branda

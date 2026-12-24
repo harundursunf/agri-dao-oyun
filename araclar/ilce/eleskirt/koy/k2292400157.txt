@@ -1,0 +1,23 @@
+// Sadaklı
+@ 7536 1709   // sayfa 20
+tur 141 cami            // minaresi batıya yatık görünüyor
+@ 7352 1341   // sayfa 10
+ev 808,722 890,684 822,742 besik galvaniz
+@ 7168 2077   // sayfa 23
+ev 925,632 955,645 905,700 besik galvaniz
+@ 7720 1341   // sayfa 12
+yolekle toprak 0,237 130,470 265,660 300,815 320,1000 335,1035
+@ 7720 1525   // sayfa 17
+yolekle toprak 390,112 345,250 295,342
+@ 7720 973   // sayfa 3
+yolekle toprak 345,505 434,428 592,401 697,355 790,309
+yolekle toprak 434,428 480,300 540,200 585,150
+@ 7168 1341   // sayfa 9
+sil 119                 // köşesi yola taşıyordu
+ahir 538,606 767,733 745,773 besik galvaniz
+ev 772,723 833,757 803,812 besik galvaniz
+yolciz 576 374,589 440,620 500,650 550,678 600,710 650,749 700,790 750,828 799,858
+@ 7904 1525   // sayfa 18
+yolciz 594 671,846 705,848 728,832 740,806 748,770 744,735 728,690 709,653     // evin içinden geçiyordu
+@ 7536 1525   // sayfa 16
+yolciz 587 386,744 405,760 424,795 445,845 460,895 445,935

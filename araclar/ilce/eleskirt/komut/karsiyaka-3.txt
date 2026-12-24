@@ -1,0 +1,4 @@
+// karsiyaka: ortak köşeler ölçülen uçların tam yerine
+kare 0 0 1
+oynat 136 : -56.3,-330>-57.09,-329.69
+oynat 162 : -266.51,-490.03>-266.07,-490.23

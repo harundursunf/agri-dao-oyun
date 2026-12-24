@@ -1,0 +1,4 @@
+// yigintas: 315 ve 318'in ucu komşu yolun köşesinde
+kare 0 0 1
+uc 315 bas 2339.39,-1787.54
+uc 318 son 2429.65,-1818.37

@@ -1,0 +1,4 @@
+// stat: 78'in doğu kenarı tribün modülüne 0,7 m değiyordu, 1,5 m içeri alındı
+kare 0 0 1
+sil 78
+e 1 b 674,396.4 679.2,396.2 680.3,424.8 675.3,425.1 | #9fb0b0
