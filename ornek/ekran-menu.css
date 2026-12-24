@@ -144,9 +144,10 @@ html.dok-acik #menuAltPanel .menuGeri, html.dok-acik #menuAltPanel .menuSade, ht
 html.dok-acik #ipucu { max-width: min(330px, calc(100vw - 32px)); font-size: 14px; }
 html.menu-acik #ipucu, html.foto #ipucu, html.foto-mod #ipucu, html.konusma-acik #ipucu, html.ekran-ortulu #ipucu { display: none; }
 .ipSimge { flex: none; display: grid; place-items: center; font-style: normal; text-shadow: none; }
-.ipSimge.tus { min-width: 28px; height: 28px; padding: 0 5px; box-sizing: border-box; border: 1.5px solid var(--fg); border-bottom-width: 4px; border-radius: 6px; font: 700 14px/1 var(--yazi); animation: ipTus 1.5s ease-in-out infinite; }
+.ipSimge.tus { min-width: 28px; height: 28px; padding: 0 5px; box-sizing: border-box; border: 1.5px solid var(--fg); border-bottom-width: 4px; border-radius: 6px; font: 700 14px/1 var(--yazi); }
 .ipSimge.el { width: 28px; height: 28px; }
-.ipSimge.el svg { width: 26px; height: 26px; fill: var(--fg); animation: ipEl 1.5s ease-in-out infinite; }
+.ipSimge.el svg { width: 26px; height: 26px; fill: var(--fg); }
+#ipucu.acik .ipSimge.tus { animation: ipTus 1.5s ease-in-out infinite; } #ipucu.acik .ipSimge.el svg { animation: ipEl 1.5s ease-in-out infinite; } /* yalnız görünürken: gizliyken de oynayınca her karede biçem hesabı yapılıyordu */
 #ipucu .ipDugme { flex: none; min-height: var(--dokun); padding: 4px 14px; border: 0; border-radius: var(--kose); background: var(--alt); color: var(--altYazi); font: 700 14px var(--yazi); cursor: pointer; pointer-events: auto; }
 @keyframes ipTus { 0%, 60%, 100% { transform: none; } 72%, 84% { transform: translateY(3px); } }
 @keyframes ipEl { 0%, 55%, 100% { transform: none; } 70%, 82% { transform: translateY(4px) scale(0.92); } }
