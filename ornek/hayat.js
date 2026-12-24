@@ -452,7 +452,7 @@ export function hayatKur(ctx, { sehir, maxAniso = 4, paraHarca = null, bildir = 
     if (surus.yakit < 15 && yakitUyari < 1) {
       yakitUyari = 1;
       const m = Math.hypot(surus.x - AKARYAKIT_YER.x, surus.z - AKARYAKIT_YER.z);
-      bildir?.(`Benzin azalıyor: akaryakıt istasyonu ${m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`} uzakta`);
+      if (!ctx.surusEkran) bildir?.(`Benzin azalıyor: akaryakıt istasyonu ${m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`} uzakta`);
     }
   }
 
