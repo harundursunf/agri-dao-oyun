@@ -70,6 +70,13 @@ html:not(.dok-acik) #tarlaHud { bottom: 64px; } /* alt ortadaki F yazısının �
 #isPano [data-bas] { min-height: 38px !important; padding: 4px 22px !important; border: 0 !important; border-radius: var(--kose) !important; background: var(--alt) !important; color: var(--altYazi) !important; }
 #isPano [data-kapat] { min-width: 38px; min-height: 38px; color: var(--mut) !important; }
 #isPano [style*="border-top"] { border-top-color: var(--bd) !important; }
+/* at göstergesi, tarla göstergesi ve ev düzenleme: kendi dosyalarındaki sabit renkler yerine tema */
+html body #binekHud, html body #tarlaHud, html body #evDuzenPanel, html body #evDuzenIpucu { background: var(--panel) !important; border-color: var(--bd) !important; border-radius: var(--kose) !important; color: var(--fg) !important; font-family: var(--yazi) !important; }
+html body #binekHud b, html body #binekHud .bhGorev, html body #tarlaHud .th-bas, html body #evDuzenPanel h3, html body #evDuzenPanel .bas { color: var(--alt); font-family: var(--yazi); }
+html body #binekHud button, html body #evDuzenPanel .alt-dugmeler button, html body #evDuzenPanel .sec button:not(.renk) { background: var(--cam); border-color: var(--cizgi); border-radius: var(--kose); color: var(--fg); font-family: var(--yazi); }
+html body #evDuzenPanel .sec button.on:not(.renk) { background: var(--altSoluk); border-color: var(--alt); }
+html body #evDuzenPanel .renk.on { outline-color: var(--alt); }
+html body #evDuzenPanel .alt, html body #evDuzenPanel label { color: var(--mut); }
 
 /* ---- hız göstergesi: önce hız, sonra vites; rakım yalnız dağda ve işe yaradığı kipte, sönük ---- */
 #gosterge .gRakim { display: none; opacity: 0.7; }
