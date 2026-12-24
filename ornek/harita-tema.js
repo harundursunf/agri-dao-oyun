@@ -289,7 +289,7 @@ export function yerAdiKur(ctx, { sehir }) {
   // Yazı haritanın üstüne binmez: bilgisayarda Harita, Telefon, Garaj ve Hava düğmelerinin altında, telefonda dairenin hemen altında tek satır.
   stil.textContent = `
   #yerAdi{position:fixed;top:274px;right:10px;width:164px;z-index:5;pointer-events:none;display:flex;justify-content:center}
-  #yerAdi>span{max-width:164px;box-sizing:border-box;color:var(--fg);font:700 13px/1.2 var(--yazi);text-align:center;text-shadow:var(--golge)}
+  #yerAdi>span{max-width:164px;box-sizing:border-box;padding:3px 10px 4px;border-radius:var(--kose);background:var(--cam);color:var(--fg);font:700 13px/1.2 var(--yazi);text-align:center;text-shadow:var(--golge)}
   #yerAdi>span:empty{display:none}
   #yerAdi small{display:block;font:600 11.5px/1.25 var(--yazi);color:var(--alt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #yerGiris{position:fixed;left:50%;top:22%;transform:translate(-50%,-8px);z-index:5;pointer-events:none;text-align:center;opacity:0;transition:opacity .5s,transform .5s;color:var(--fg);text-shadow:var(--golge);white-space:nowrap}
@@ -297,7 +297,7 @@ export function yerAdiKur(ctx, { sehir }) {
   #yerGiris b{display:block;font:700 clamp(24px,4.2vw,42px)/1.05 var(--yaziDar);letter-spacing:.03em}
   #yerGiris small{font:600 clamp(12px,1.5vw,15px)/1.4 var(--yazi);letter-spacing:.22em;color:var(--alt)}
   html.dok-acik #yerAdi{top:calc(113px + env(safe-area-inset-top,0px));right:calc(2px + env(safe-area-inset-right,0px));width:116px}
-  html.dok-acik #yerAdi>span{max-width:116px;font-size:12px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} html.dok-acik #yerAdi small{display:none}
+  html.dok-acik #yerAdi>span{max-width:116px;padding:0 7px;font-size:12px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} html.dok-acik #yerAdi small{display:none}
   html.dok-acik #yerGiris{top:27%}
   html.menu-acik #yerAdi,html.menu-acik #yerGiris,html.foto-mod #yerAdi,html.foto-mod #yerGiris,html.foto #yerAdi,html.foto #yerGiris,.konusma-acik #yerAdi,.konusma-acik #yerGiris{display:none!important}`;
   document.head.appendChild(stil);
