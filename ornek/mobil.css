@@ -1,243 +1,222 @@
-/* Telefon (html.dok-acik) için menü, harita, telefon paneli, bilgi kartı, fiş ve bildirim düzenleri.
-   Hedef: 360–430 px yüksekliğindeki yatay ekranlara sığma, ≥ 44 px dokunma hedefleri ve kaydırılabilir listeler. */
+/* Telefon ve tablet (html.dok-acik): dokunmatik düzen, dokunma alanları, menü ve panel boyları. En son yüklenen üslup dosyası.
+   Denetim: node araclar/ekran-yerlesim.mjs (kutuları bu dosyadan hesaplar; çakışma, 44 px altı, taşma 0 olmalı).
+   Yer düzeni (667×375'ten başlayarak):
+     sol alt   direksiyon, üstünde sinyal · korna · sinyal          sağ alt   fren ve gaz, frenin üstünde el freni
+     alt orta  eylem (altta), kamera ve "Yola dön" (üstünde)         sol üst   hedef kartı (ekran-surus.css), oraya bir şey konmaz
+     sağ üst   küçük harita, altında Harita ve Daha                 daha      telefon, garaj, far, hava, ses, grafik, duraklat
+   Betiklerin sonradan eklediği üsluplar (av.js, tarla.js) bu dosyadan SONRA gelir: onları geçen kural bir sınıf fazla taşır. */
 
 html.dok-acik {
   --m-top: env(safe-area-inset-top, 0px);
   --m-bot: env(safe-area-inset-bottom, 0px);
   --m-sol: env(safe-area-inset-left, 0px);
   --m-sag: env(safe-area-inset-right, 0px);
+  --klavye: 0px;                       /* ekran klavyesinin boyu (dokunmatik.js yazar) */
+  --ekranH: 100vh;
+  --dDug: 48px;                        /* sürüş düğmesi */
+  --dEylem: clamp(170px, 28vw, 230px); /* eylem düğmesinin en çok eni */
+}
+/* iPhone: 100vh adres çubuğunun arkasını da sayar */
+@supports (height: 100dvh) {
+  html.dok-acik { --ekranH: 100dvh; }
+  html.dok-acik #dokunmatik { --dS: min(42dvh, 168px); --dFrenH: min(27dvh, 104px); --dGazH: min(36dvh, 140px); }
 }
 
-/* ---- 1) Ana Menü (#acilisMenu) ---- */
+/* ---- 0) Sayfa: kaymaz, sallanmaz; oyun sürerken bulanıklık yok ---- */
+html.dok-acik body { position: fixed; inset: 0; width: 100%; } /* klavye açılınca iPhone sayfayı yukarı itmesin */
+html.dok-acik .panel, html.dok-acik #tarlaHud { -webkit-backdrop-filter: none; backdrop-filter: none; } /* her karede arkayı yeniden bulanıklaştırır: telefonda pahalı */
+html.dok-acik #santiyeHud, html.dok-acik #rotaBilgi, html.dok-acik #nefesKutu { background: var(--bg2); } /* bulanıklık gidince yazı okunsun */
+
+/* ---- 1) Sürüş düğmeleri ---- */
+/* görünen düğmenin çevresinde görünmez dokunma payı (::after). Pay komşunun payına değmez: aralar en az 8 px */
+html.dok-acik #dokunmatik button { position: relative; }
+html.dok-acik #dokunmatik button::after, html.dok-acik #sagDugmeler > button::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; }
+html.dok-acik #dokDireksiyon::after { content: ''; position: absolute; inset: -4px -12px -6px; }
+html.dok-acik #dokunmatik #dokFren::after { inset: -6px -5px -10px -10px; border-radius: 0; }
+html.dok-acik #dokunmatik #dokGaz::after { inset: -8px -12px -10px -5px; border-radius: 0; }
+
+/* pedal gölgesi: SVG süzgeci yerine aynı ölçülü kutu gölgesi (görünüş aynı; süzgeç yalnız basılıyken, parlaklık için) */
+html.dok-acik #dokunmatik button.pedal { filter: none; }
+html.dok-acik #dokunmatik button.pedal.etkin { filter: brightness(1.12); }
+html.dok-acik #dokunmatik button.pedal::before { content: ''; position: absolute; inset: 1.7%; border-radius: 11px; box-shadow: 0 5px 10px rgba(0, 0, 0, 0.45); pointer-events: none; }
+html.dok-acik #dokunmatik button.pedal.etkin::before { box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5); }
+
+/* sinyal · korna · sinyal: direksiyonla aynı hizada, aynı ende */
+html.dok-acik #dokSurus { left: calc(12px + var(--gl)); bottom: calc(var(--dS) + 10px + var(--gb)); width: max(var(--dS), 164px); justify-content: space-between; gap: 8px; }
+html.dok-acik #dokunmatik .dIk { width: var(--dDug); height: var(--dDug); }
+html.dok-acik #dokunmatik .dIk::after { inset: 0 -4px; }
+
+/* el freni: frenin ortasında, üstünde (sağ başparmak) */
+html.dok-acik.dok-arac #dokunmatik #dokElFreni { position: fixed; right: calc(100px + var(--gr)); bottom: calc(var(--dFrenH) + 24px + var(--gb)); width: var(--dDug); height: var(--dDug); }
+html.dok-acik.dok-arac #dokunmatik #dokElFreni::after { inset: -6px; }
+
+/* eylem, kamera, yola dön, vinç: pedalların solunda, sağa yaslı üç satır */
+html.dok-acik #dokSag button { height: var(--dDug); border-radius: 24px; overflow: visible; max-width: var(--dEylem); } /* taşan yazıyı içteki span keser: düğme kesseydi dokunma payı da kesilirdi */
+html.dok-acik #dokunmatik #dokKamera { width: var(--dDug); height: var(--dDug); }
+html.dok-acik.dok-arac #dokSag { bottom: calc(10px + var(--gb)); display: grid; grid-template-columns: auto auto; justify-items: end; gap: 10px 8px; }
+html.dok-acik.dok-arac #dokSag #dokVinc { grid-row: 1; grid-column: 1 / span 2; }
+html.dok-acik.dok-arac #dokSag #dokYola { grid-row: 2; grid-column: 1; }
+html.dok-acik.dok-arac #dokSag #dokKamera { grid-row: 2; grid-column: 2; order: 0; }
+html.dok-acik.dok-arac #dokSag #dokEylem { grid-row: 3; grid-column: 1 / span 2; }
+/* uzun eylem yazısı ("Benzin bitti: yol yardımı çağır (100 ₺)") kesilmez, iki satıra iner */
+html.dok-acik #dokunmatik #dokEylem.uzun { padding: 0 14px; letter-spacing: 0.02em; }
+html.dok-acik #dokSag #dokEylem.uzun span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-wrap: balance; text-align: center; line-height: 1.25; }
+html.dok-acik #dokunmatik #dokYola { border-color: var(--rota); color: var(--fg); }
+html.dok-acik #dokunmatik #dokYola svg { stroke: var(--rota); }
+
+/* özel eylemde (Bin, Yükle…) nabız: gölge canlandırması her karede yeniden boyatıyordu; halka yalnız saydamlıkla yanıp söner */
+html.dok-acik #dokunmatik #dokEylem.ozel { animation: none; }
+html.dok-acik #dokunmatik #dokEylem.ozel::before { content: ''; position: absolute; inset: -5px; border-radius: 29px; border: 3px solid var(--alt); opacity: 0; pointer-events: none; animation: dokHalka 1.3s ease-in-out infinite; }
+@keyframes dokHalka { 50% { opacity: 0.55; } }
+
+/* yürüyüş ve öbür kipler: joystick solda, düğmeler sağ altta (index.html ızgarası); ata, kayağa ve balona özel düğmeler */
+html.dok-acik #dokunmatik #dokBrulor { display: none; }
+html.dok-acik[data-kip="balon"] #dokunmatik #dokBrulor, html.dok-acik[data-kip="binek"] #dokunmatik #dokKos, html.dok-acik[data-kip="binek"] #dokunmatik #dokZipla, html.dok-acik[data-kip="kayak"] #dokunmatik #dokZipla { display: flex; }
+html.dok-acik[data-kip="binek"] #dokSag #dokEylem { grid-column: 1 / span 3; }
+html.dok-acik[data-kip="kayak"] #dokSag #dokEylem, html.dok-acik[data-kip="balon"] #dokSag #dokEylem { grid-column: 1 / span 2; }
+html.dok-acik #dokunmatik #dokBrulor.etkin { background: var(--alt); border-color: transparent; color: var(--altYazi); transform: none; }
+html.dok-acik.boks-acik #dokSag button.boks { min-width: var(--dDug); justify-content: center; }
+
+/* iş makinesi: panel alt ortada (direksiyon ile pedal arası), eylem ve kamera onun üstünde yan yana */
+html.dok-acik #dokMakine { right: calc(180px + var(--gr)); bottom: calc(10px + var(--gb)); }
+html.dok-acik .dokGrup { grid-template-columns: repeat(4, 68px); gap: 8px; justify-content: end; }
+html.dok-acik #dokMakine .dokGrup button { height: var(--dDug); border-radius: 14px; font-size: 11.5px; letter-spacing: 0.02em; }
+html.dok-acik .dokGrup[data-makine="dozer"] { grid-template-columns: repeat(2, 92px); }
+html.dok-acik .dokGrup[data-makine="silindir"], html.dok-acik .dokGrup[data-makine="kamyon"] { grid-template-columns: 120px; }
+html.dok-acik.dok-arac[data-kip="santiye"] #dokSag { bottom: calc(66px + var(--gb)); }
+html.dok-acik.dok-arac[data-makine="yukleyici"] #dokSag, html.dok-acik.dok-arac[data-makine="kepce"] #dokSag { bottom: calc(122px + var(--gb)); }
+html.dok-acik.dok-arac[data-kip="santiye"] #dokSag #dokKamera { grid-row: 3; }
+html.dok-acik.dok-arac[data-kip="santiye"] #dokSag #dokEylem { grid-column: 1; }
+/* 4x4 (4L ⇄ 4H, Kurtar) ve traktörün alet düğmesi: eylemin solunda */
+html.dok-acik[data-makine="arazi"] #dokMakine { right: calc(188px + var(--dEylem) + var(--gr)); }
+html.dok-acik .dokGrup[data-makine="arazi"] { grid-template-columns: 104px; gap: 10px; }
+html.dok-acik .dokGrup[data-makine="arazi"] button { grid-column: auto !important; }
+html.dok-acik #dokTarlaBtn { right: calc(188px + var(--dEylem) + var(--m-sag)); bottom: calc(10px + var(--m-bot)); min-width: 104px; min-height: var(--dDug); border-radius: 24px; background: var(--cam); color: var(--fg); border: 1px solid var(--alt); font: 700 12px var(--yazi); z-index: 7; }
+html.dok-acik #dokTarlaBtn.inik { background: var(--iyi); border-color: transparent; color: var(--altYazi); }
+/* tarla göstergesi: direksiyonla eylemin arası dar; sol üstte kartın altında tek satır */
+html.dok-acik #tarlaHud { left: calc(12px + var(--m-sol)); bottom: auto; top: calc(112px + var(--m-top)); transform: none; z-index: 6; padding: 5px 10px; gap: 8px; border-radius: var(--kose); border-color: var(--bd); background: var(--bg2); box-shadow: none; font: 600 11.5px/1.3 var(--yazi); color: var(--fg); }
+html.dok-acik #tarlaHud .th-cubuk { width: 60px; }
+html.dok-acik #tarlaHud:not(:has(.th-dolgu.hasat)) .th-tus { display: none; } /* "V · İndir/Kaldır" klavye sözü; biçerdöverde ise ne yapılacağını söyler, kalır */
+html.dok-acik #tarlaHud:has(.th-dolgu.hasat) .th-cubuk { display: none; } /* yer dar: depo yüzdesi yazıyla da var */
+html.dok-acik #tarlaHud:has(.th-dolgu.hasat) .th-tus { padding: 0; border: 0; background: none; color: var(--alt); }
+
+/* ---- 2) Sağ üst: Harita bir dokunuşta, geri kalan her şey "Daha"da ---- */
+html.dok-acik #sagDugmeler { top: calc(132px + var(--m-top)); gap: 8px; } /* harita (6–110) ve altındaki yer adının (113–127) altında */
+html.dok-acik #sagDugmeler > button { position: relative; height: var(--dDug); overflow: visible; font-size: 8.5px; letter-spacing: 0.1em; background: var(--cam); border-color: var(--cizgi); color: var(--fg); }
+html.dok-acik #sagDugmeler.acik { z-index: 17; } /* açık menü bildirimin üstünde, telefon panelinin altında */
+html.dok-acik #sagAyar { position: fixed; top: calc(6px + var(--m-top)); right: calc(120px + var(--m-sag)); width: 316px; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px; border: 1px solid var(--bd); border-radius: 12px; background: var(--panel); z-index: 1; }
+html.dok-acik #sagAyar.acik { display: grid; }
+html.dok-acik #sagAyar button { height: 52px; min-width: 0; padding: 0 4px; border-radius: 10px; border: 1px solid var(--cizgi); background: rgba(255, 255, 255, 0.05); color: var(--fg); box-shadow: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 700 10px var(--yazi); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; touch-action: manipulation; }
+html.dok-acik #sagAyar #durakBtn { grid-column: 1 / span 3; flex-direction: row; gap: 8px; height: 48px; }
+html.dok-acik #sagAyar button svg, html.dok-acik #havaBtn::before { width: 20px; height: 20px; flex: none; }
+html.dok-acik #sagAyar button svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* hava düğmesinin yazısını ornek.js her basışta baştan yazar: simgesi bu yüzden burada */
+html.dok-acik #havaBtn::before { content: ''; background: currentColor; -webkit-mask: var(--havaSimge) center / contain no-repeat; mask: var(--havaSimge) center / contain no-repeat;
+  --havaSimge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 19h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 11.2 3.95 3.95 0 0 0 7 19zM15.5 6.2a3.4 3.4 0 0 1 5 3.6M17.8 2.2v1.4M22 4l-1 1M13.8 3.8l.9 1'/%3E%3C/svg%3E"); }
+
+/* hız kadranı: SVG gölge süzgeci her devir değişiminde yeniden hesaplanıyordu; aynı koyuluğu duran bir zemin verir */
+html.dok-acik #gosterge .ddKadran { filter: none; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.34) 62%, rgba(0, 0, 0, 0.2) 84%, transparent); border-radius: 50%; }
+
+/* ---- 3) Av: ateş takımı altta, bilgi üstte ---- */
+html.dok-acik.av-kip.dok-diger #dokSag { bottom: calc(8px + var(--gb)); grid-template-rows: auto; }
+html.dok-acik.av-kip #avHud #avDok { bottom: calc(64px + var(--m-bot)); }
+html.dok-acik.av-kip #avHud #avPanel { left: auto; right: calc(124px + var(--m-sag)); top: calc(6px + var(--m-top)); text-align: right; } /* kadranın yeri av kipinde boş */
+html.dok-acik.av-kip #avHud #avPusula { top: calc(84px + var(--m-top)); width: min(440px, calc(100vw - 248px - 2 * max(var(--m-sol), var(--m-sag)))); }
+html.dok-acik.av-kip #avHud #avPusula::after { content: ''; position: absolute; inset: -7px 0; }
+html.dok-acik.av-kip #avHud #avIz { top: calc(122px + var(--m-top)); }
+html.dok-acik.av-kip #avHud #avSoru { left: auto; right: calc(124px + var(--m-sag)); top: calc(126px + var(--m-top)); width: 44px; height: 44px; }
+
+/* ---- 4) Telefonu yan çevir (her şeyin üstünde; dokunmatik.js body'ye taşır) ---- */
+html.dok-acik #dokYatay { z-index: 9500; padding: 24px; text-align: center; background: var(--bg2); }
+html.dok-acik #dokYatay svg { width: 84px; height: 84px; fill: none; stroke: var(--alt); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- 5) Ana menü (#acilisMenu): asıl görünüş ekran-menu.css'te; burada telefon ölçüleri, dokunma boyu ve kaydırma ---- */
 html.dok-acik #acilisMenu {
   padding: calc(10px + var(--m-top)) calc(14px + var(--m-sag)) calc(10px + var(--m-bot)) calc(22px + var(--m-sol));
   gap: 22px;
   align-items: center;
   justify-content: flex-start;
 }
-html.dok-acik #menuSol {
-  width: min(320px, 40vw);
-  flex: 0 0 auto;
-  justify-content: center;
-  max-height: calc(100vh - 44px - var(--m-top) - var(--m-bot));
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-}
-html.dok-acik #menuSol .menuLogo {
-  margin-bottom: 12px;
-}
-html.dok-acik #menuDugmeler {
-  gap: 0;
-}
-html.dok-acik #menuDugmeler button {
-  min-height: 42px;
-  padding: 2px 0;
-  font-size: 25px;
-}
+html.dok-acik #menuSol, html.dok-acik #menuAltPanel { overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; }
+html.dok-acik #menuSol { width: min(320px, 40vw); flex: 0 0 auto; justify-content: center; max-height: calc(var(--ekranH) - 44px - var(--m-top) - var(--m-bot)); }
+html.dok-acik #menuSol .menuLogo { margin-bottom: 12px; }
+html.dok-acik #menuDugmeler { gap: 0; }
+html.dok-acik #menuDugmeler button { min-height: var(--dokun); padding: 2px 0; font-size: 25px; }
 html.dok-acik #menuAlt { left: calc(22px + var(--m-sol)); bottom: calc(12px + var(--m-bot)); font-size: 9.5px; }
 html.dok-acik #menuSurum { right: calc(16px + var(--m-sag)); bottom: calc(12px + var(--m-bot)); font-size: 9.5px; }
-html.dok-acik #menuAltPanel {
-  flex: 1 1 auto;
-  width: auto;
-  max-width: 460px;
-  max-height: calc(100vh - 20px - var(--m-top) - var(--m-bot));
-  padding: 10px 12px;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-}
-html.dok-acik .menuSekmeBar button {
-  min-height: 44px;
-  font-size: 12.5px;
-}
-html.dok-acik .ayarSatir {
-  min-height: 44px;
-  padding: 4px 0;
-  gap: 8px;
-}
-html.dok-acik .ayarSatir select,
-html.dok-acik .ayarSatir button {
-  min-height: 40px;
-  padding: 6px 10px;
-  font-size: 12.5px;
-}
-
+html.dok-acik #menuAltPanel { flex: 1 1 auto; width: auto; max-width: 460px; max-height: calc(var(--ekranH) - 20px - var(--m-top) - var(--m-bot)); padding: 10px 12px; }
+html.dok-acik .menuSekmeBar button { min-height: var(--dokun); font-size: 12.5px; }
+html.dok-acik .ayarSatir { min-height: var(--dokun); padding: 4px 0; gap: 8px; }
+html.dok-acik .ayarSatir select, html.dok-acik .ayarSatir button { min-height: var(--dokun); padding: 6px 10px; font-size: 12.5px; }
 html.dok-acik .basBaslik { margin: 6px 0 4px; }
-html.dok-acik .basSecim { gap: 5px; }
-html.dok-acik .basSecim button { min-height: 38px; min-width: 64px; padding: 4px 8px; font-size: 12px; justify-content: center; }
+html.dok-acik .basSecim { gap: 6px; }
+html.dok-acik .basSecim button { min-height: var(--dokun); min-width: 64px; padding: 4px 8px; font-size: 12px; justify-content: center; }
 html.dok-acik .basNot { margin: 6px 0; font-size: 10.5px; }
-html.dok-acik .basBasla { min-height: 44px; padding: 8px 0; }
+html.dok-acik .basBasla { min-height: var(--dokun); padding: 8px 0; }
 
-/* ---- 2) Hızlı Yolculuk Haritası (#haritaModal) ---- */
+/* ---- 6) Büyük harita (#haritaModal): yalnız dış boşluk ve katman; içi ekran-harita.css ---- */
 html.dok-acik #haritaModal {
   padding: calc(6px + var(--m-top)) calc(8px + var(--m-sag)) calc(6px + var(--m-bot)) calc(8px + var(--m-sol));
   z-index: 20;
 }
-html.dok-acik #haritaKutu {
-  max-height: calc(100vh - 12px - var(--m-top) - var(--m-bot));
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  padding: 8px 10px;
-  overflow: hidden;
-}
-html.dok-acik #haritaBaslik {
-  margin-bottom: 6px;
-  flex: 0 0 auto;
-}
-html.dok-acik #haritaBaslik b {
-  font-size: 13.5px;
-}
-html.dok-acik #haritaKip,
-html.dok-acik #haritaKapat {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 6px 12px;
-  font-size: 12.5px;
-}
-html.dok-acik #haritaGovde {
-  flex: 1 1 auto;
-  min-height: 0;
-  gap: 8px;
-  align-items: stretch;
-}
-html.dok-acik #buyukHarita {
-  flex: 1 1 56%;
-  width: 100%;
-  height: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
-html.dok-acik #haritaSag {
-  flex: 0 0 min(240px, 40vw);
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-html.dok-acik #haritaListe {
-  flex: 1 1 auto;
-  max-height: none;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-  gap: 5px;
-}
-html.dok-acik .durakBtn {
-  min-height: 44px;
-  padding: 7px 10px;
-}
-html.dok-acik #haritaNot {
-  display: none;
-}
 
-/* ---- 3) Telefon Paneli (#telefon) ---- */
+/* ---- 7) Telefon paneli (#telefon): sağ kenarda, kapatma düğmesi sağ üst köşede 48 px ---- */
 html.dok-acik #telefon {
   top: calc(6px + var(--m-top));
-  bottom: calc(6px + var(--m-bot));
+  bottom: calc(6px + max(var(--m-bot), var(--klavye)));
   right: calc(8px + var(--m-sag));
-  width: min(320px, 56vw);
-  max-height: calc(100vh - 12px - var(--m-top) - var(--m-bot));
+  width: min(340px, 56vw);
+  max-height: none;
   z-index: 18;
 }
-html.dok-acik #telUst {
-  padding: 4px 10px;
-  min-height: 44px;
-}
-html.dok-acik #telKapat {
-  min-width: 44px;
-  min-height: 44px;
-  font-size: 18px;
-  display: grid;
-  place-items: center;
-}
-html.dok-acik #telSekmeler button {
-  min-height: 44px;
-  font-size: 11.5px;
-  padding: 6px 2px;
-}
+html.dok-acik #telUst { padding: 0 0 0 12px; min-height: 48px; flex: none; }
+html.dok-acik #telKapat { min-width: 56px; min-height: 48px; font-size: 18px; color: var(--fg); display: grid; place-items: center; }
+html.dok-acik #telSekmeler { flex: none; }
+html.dok-acik #telSekmeler button { min-height: 46px; font-size: 11.5px; padding: 6px 2px; }
 html.dok-acik #telIcerik {
   flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
+  overscroll-behavior: contain;
   padding: 8px;
-  gap: 7px;
+  gap: 8px;
 }
-html.dok-acik .telUstBar button,
-html.dok-acik .telBtnAltin,
-html.dok-acik .telBtnKirmizi {
-  min-height: 44px;
-  padding: 8px 12px;
-  font-size: 12.5px;
-}
-html.dok-acik .telAyar label {
-  min-height: 44px;
-}
-html.dok-acik .telAyar select,
-html.dok-acik .saatPreset button,
-html.dok-acik .garajPlaka input {
-  min-height: 40px;
-  font-size: 12.5px;
-}
-html.dok-acik .garajRenk {
-  height: 32px;
-}
+html.dok-acik #telIcerik button { min-height: var(--dokun) !important; } /* bir kısmı satır içi 28 px */
+html.dok-acik .telUstBar button, html.dok-acik .telBtnAltin, html.dok-acik .telBtnKirmizi { padding: 8px 12px; font-size: 12.5px; }
+html.dok-acik .telAyar label { min-height: var(--dokun); }
+html.dok-acik .telAyar select, html.dok-acik .garajPlaka input { min-height: var(--dokun); font-size: 16px; } /* 16 px altı yazıda iPhone odaklanınca ekranı büyütür */
+html.dok-acik .telAyar input[type="range"] { height: var(--dokun); }
+html.dok-acik .garajRenkler { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; }
+html.dok-acik .garajRenk { height: var(--dokun); }
 
-/* ---- 4) Bilgi Kartı (#bilgiKart) ---- */
-html.dok-acik #bilgiKart {
-  max-width: min(440px, 86vw);
-  max-height: calc(100vh - 20px - var(--m-top) - var(--m-bot));
+/* ---- 8) Bilgi kartı, teslimat fişi: kapatma düğmesi altta, kaydırılsa da görünür ---- */
+html.dok-acik #bilgiKart, html.dok-acik #fisPanel {
+  max-height: calc(var(--ekranH) - 20px - var(--m-top) - var(--m-bot));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  padding: 12px 14px;
+  overscroll-behavior: contain;
+  padding: 12px 14px 0;
   z-index: 19;
 }
-html.dok-acik #bilgiKart h2 {
-  font-size: 15px;
-}
-html.dok-acik #bilgiKart p {
-  font-size: 12.5px;
-  line-height: 1.45;
-}
-html.dok-acik #bilgiKart .kapat {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  font-size: 12.5px;
-  color: var(--alt);
-  font-weight: 700;
-}
+html.dok-acik #bilgiKart { max-width: min(440px, 86vw); }
+html.dok-acik #bilgiKart h2 { font-size: 15px; }
+html.dok-acik #bilgiKart p { font-size: 12.5px; line-height: 1.45; }
+html.dok-acik #bilgiKart a { display: inline-flex; align-items: center; min-height: var(--dokun); padding: 0 10px; }
+html.dok-acik #bilgiKart .kapat { position: sticky; bottom: 0; margin: 8px -14px 0; min-height: 48px; display: flex; align-items: center; justify-content: center; background: var(--panel); border-top: 1px solid var(--bd); font-size: 0; cursor: pointer; }
+html.dok-acik #bilgiKart .kapat::after { content: 'Kapat'; font: 700 14px var(--yazi); letter-spacing: 0.08em; text-transform: uppercase; color: var(--alt); } /* "F / Esc" yazısı telefonda anlamsız */
+html.dok-acik #fisPanel { width: min(310px, 78vw); }
+html.dok-acik #fisYildiz { font-size: 20px; }
+html.dok-acik #fisTamam { position: sticky; bottom: 0; min-height: 48px; margin-bottom: 12px; font-size: 14px; }
 
-/* ---- 5) Teslimat Fişi (#fisPanel) ---- */
-html.dok-acik #fisPanel {
-  width: min(310px, 78vw);
-  max-height: calc(100vh - 20px - var(--m-top) - var(--m-bot));
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-  padding: 10px 14px;
-  z-index: 19;
-}
-html.dok-acik #fisYildiz {
-  font-size: 20px;
-}
-html.dok-acik #fisTamam {
-  min-height: 44px;
-  font-size: 14px;
-}
-
-/* ---- 6) Bildirim (#bildirim) & Sağ Düğmeler ---- */
-html.dok-acik #bildirim {
-  top: calc(40px + var(--m-top));
-  max-width: min(340px, 72vw);
-  padding: 6px 12px;
-  font-size: 12px;
-  text-align: center;
-  z-index: 16;
-}
-html.dok-acik #sagDugmeler button {
-  min-height: 32px; /* üç satır gaz pedalının üstünde kalsın (küçük ekranda 360 px) */
-}
+/* ---- 9) İş kartları (düğmeleri satır içi 30 px), at göstergesi, nefes ---- */
+html.dok-acik [data-is], html.dok-acik [data-sofor], html.dok-acik #isPano button { min-height: var(--dokun) !important; min-width: var(--dokun); }
+html.dok-acik #isPano { max-height: calc(var(--ekranH) - 20px - var(--m-top) - var(--m-bot)) !important; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; }
+html.dok-acik body #binekHud { padding: 2px 4px 3px 8px; gap: 2px; background: var(--bg2); border-color: var(--bd); border-radius: var(--kose); }
+html.dok-acik body #binekHud > div:not(.bhUst):not(.bhGorev) { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+html.dok-acik body #binekHud .bhBar { flex: 1; margin: 0; }
+html.dok-acik body #binekHud button { min-height: var(--dokun); }
+/* nefes çubuğu bildirimin altında (ikisi de sağ üstte, haritanın solunda) */
+html.dok-acik #nefesKutu { top: calc(56px + var(--m-top)); }
