@@ -36,7 +36,7 @@ export function aracKipiKur() {
       kam.sifirla();
       ctx.hud.ipucuAyarla(
         '<kbd>W</kbd><kbd>S</kbd> gaz/fren · <kbd>A</kbd><kbd>D</kbd> yön · <kbd>Boşluk</kbd> el freni · <kbd>C</kbd> kamera (kabin)<br>' +
-        '<kbd>J</kbd> far · <kbd>Q</kbd><kbd>E</kbd> sinyal · <kbd>F</kbd> in · <kbd>Fare</kbd> bak · <kbd>M</kbd> ses · <kbd>R</kbd> başa dön',
+        '<kbd>J</kbd> far · <kbd>Q</kbd><kbd>E</kbd> sinyal · <kbd>F</kbd> in · <kbd>Fare</kbd> bak · <kbd>M</kbd> ses · <kbd>R</kbd> yola dön',
       );
       if (!etkId) {
         etkId = ctx.etkilesim.ekle({
@@ -81,8 +81,7 @@ export function aracKipiKur() {
 
       if (g.tusuAldi('KeyC')) kameraKipi = (kameraKipi + 1) % KAMERALAR.length;
       if (g.tusuAldi('KeyR')) {
-        surus.sifirla();
-        kam.sifirla();
+        if (ctx.yolaDon) ctx.yolaDon.don(); else { surus.sifirla(); kam.sifirla(); } // en yakın yola (yola-don.js); eskiden sormadan ilçenin başına
         ctx.hud.varisSifirla();
       }
 
