@@ -409,7 +409,6 @@ try {
     const kayit = await s.evaluate(() => localStorage.getItem('oyuncuKarakter'));
     if (kayit !== 'makehuman') sorun(`menü kaydetmedi (${kayit})`);
     await s.locator('#menuBasla').click();
-    for (const d of ['#ilceDevam', '#basBasla']) { await bekle(400); await s.locator(d).click({ timeout: 8000 }); } // ilçe seçimi ve giriş
     await bekle(2000);
     await s.evaluate(() => { const b = window.__surus.bas, fx = Math.sin(b.yon), fz = Math.cos(b.yon); window.__oyun.testGit(b.x + fz * 6, b.z - fx * 6, 'yaya', b.yon); });
     await s.waitForFunction(() => window.__oyuncuKarakter, null, { timeout: 30000 });

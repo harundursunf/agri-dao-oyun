@@ -25,7 +25,7 @@ try {
     const son = s.waitForEvent('framenavigated', { timeout: 100000 * YAVAS }); await s.evaluate(() => { window.__surus.hiz = 24; }); await s.keyboard.down('KeyW'); await son; await s.keyboard.up('KeyW'); await acildi(hedef); await s.waitForFunction(() => window.__ilceVardi, null, { timeout: 60000 * YAVAS }); };
   if (menulu) {
     const BAS = JSON.parse(fs.readFileSync(path.join(KOK, 'ornek', ILCELER[HEDEF].veri, 'meta.json'), 'utf8')).baslangic;
-    await s.goto(`http://localhost:${PORT}/?fps&intro=0${ek}`); await s.locator('#menuBasla').click({ timeout: 90000 * YAVAS }); console.log('Doğubayazıt menüsü', sn());
+    await s.goto(`http://localhost:${PORT}/?fps&intro=0${ek}`); await s.locator('#menuIlce').click({ timeout: 90000 * YAVAS }); console.log('Doğubayazıt menüsü', sn());
     await s.locator(`#ilceHarita .ilce[data-ilce="${HEDEF}"]`).click({ force: true }); await bekle(300); await cek('menu-secim');
     ol(AD(HEDEF) + ' seçilebiliyor', await s.locator('#ilceDevam').isEnabled(), await s.locator('.ilceKart').innerText()); const gez = s.waitForEvent('framenavigated', { timeout: 20000 * YAVAS }); await s.locator('#ilceDevam').click(); await gez; await acildi(AD(HEDEF)); console.log(AD(HEDEF), 'yüklendi', sn());
     await s.locator('#basBasla').waitFor({ timeout: 45000 * YAVAS }); await cek('menu-' + HEDEF); ol('ilçe açıldı, saat seçimi geldi', true, JSON.stringify(await bilgi())); await s.locator('#basBasla').click(); await bekle(1500); const b = await bilgi(); await cek('menu-basladi'); ol('oyun başladı', !b.menu && Math.hypot(b.x - BAS.x, b.z - BAS.z) < 60, JSON.stringify(b));
