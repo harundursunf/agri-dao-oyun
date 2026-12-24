@@ -1,0 +1,5 @@
+// Hamur Kale, 2. tur: videoda olmayan barınak (1012), örtü (1016), kayalık ve kanyon içindekiler; 39'a binen ek çıktı
+kare 0 0 1
+sil 1012 1016 1027 1028 46
+esil 345,-350
+kat 24:2

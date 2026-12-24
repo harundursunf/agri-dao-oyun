@@ -1,0 +1,35 @@
+{
+ "ilce": "hamur",
+ "ad": "Hamur",
+ "lat0": 39.609,
+ "lon0": 42.988,
+ "mlat": 111027,
+ "mlon": 85879,
+ "yakin": {
+  "x0": -2600,
+  "z0": -2200,
+  "dx": 16,
+  "dz": 16,
+  "nx": 326,
+  "nz": 276
+ },
+ "uzak": {
+  "x0": -26000,
+  "z0": -26000,
+  "dx": 200,
+  "dz": 200,
+  "nx": 331,
+  "nz": 351
+ },
+ "ekler": {},
+ "baslangic": {
+  "x": 65.3,
+  "z": -86.5,
+  "yon": -0.957
+ },
+ "hedef": {
+  "x": 65.3,
+  "z": -86.5
+ },
+ "atif": "Harita © OpenStreetMap katkıda bulunanları (ODbL) · Bina tabanları: Microsoft (ODbL) · Yükselti: Copernicus GLO-30 ve GLO-90 © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, AB ve ESA tarafından Copernicus kapsamında sağlandı · Arazi örtüsü: ESA WorldCover 2021 (CC BY 4.0)"
+}

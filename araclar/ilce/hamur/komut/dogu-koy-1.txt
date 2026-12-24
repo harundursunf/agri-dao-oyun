@@ -1,0 +1,4 @@
+// dogu-koy: tarla lekesi, bahçe, gölge, branda sanılan sahte binalar; 111. yolun yanındaki uzun sundurma. 104 ve 106. yollar ayrıca ilce-yol-tasi ile uydudaki yerine alındı (komut dogu-koy-yol.txt)
+kare 0 0 1
+sil 16 54 57 1000 1001 1002 1004 1006 1007 1008 1009 1011 1013 1014 1017 1022 1024 1026 1027 1028 1029 1034 1037 1038 1040 1042 1043 1049 1053 1056 1057 1059 1062 1063 1064 1067 1068 1069 1070 1072 1074 1075 1077
+e 1 d 1215,907 1224,909.3 1216.7,935.3 1208,933

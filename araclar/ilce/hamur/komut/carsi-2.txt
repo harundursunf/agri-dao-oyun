@@ -1,0 +1,2 @@
+// Hamur çarşı, 2. tur: gölge ve kum yığını lekeleri
+sil 1001 1002 1017

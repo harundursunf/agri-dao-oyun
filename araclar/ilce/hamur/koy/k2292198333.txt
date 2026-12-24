@@ -1,0 +1,9 @@
+// Aşağıderedibi
+sil 16 41 22 0 73 87 101 42 55 26 70 79 89 100 86     // tarladaki ot balyası yığınları
+sil 57 76 106 64 75                              // temel, çatısız ağıl
+sil 52 45                                        // eksik ya da kayık; aşağıda yeniden
+@ -1511 14007   // sayfa 7
+ev 583,281 645,274 648,374 dam toprak
+ev 500,530 536,520 542,546 dam toprak
+@ -1511 14191   // sayfa 11
+yolekle toprak 290,495 250,545 205,595 125,630
