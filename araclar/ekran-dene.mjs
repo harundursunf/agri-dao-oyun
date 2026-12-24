@@ -247,7 +247,8 @@ ADIM.acilis = { dk: 12, async kos() {
   };
   const ilk = await yuru('ilk');
   if (!ilk.b.menu) {
-    ol('sürüş', await sur(q, 6, 90), `${TEL ? 'gaz pedalı' : 'W'} ile 6 m`); const n = await durum(s);
+    const yurur = ilk.b.kip === 'yaya', yol = yurur ? 2 : 6; ol(yurur ? 'yürüyüş' : 'sürüş', await sur(q, yol, 90), `${TEL && !yurur ? 'gaz pedalı' : 'W'} ile ${yol} m`); // hikâye yürüyerek başlar, usta 6 m önde
+    const n = await durum(s);
     ol('ilk hedef', n.aktif || !!(await metin(s, '#seKart')), n.nav ? `${n.nav.ad} · ${Math.round(n.nav.kalan ?? 0)} m` : (await metin(s, '#seKart')) || 'ilk kez oynayana hedef gösterilmiyor');
     await foto('ilk-surus');
   }

@@ -286,9 +286,9 @@ export function miniDokunKur(canvas, { dokun, tut }) {
 // ---- ekrandaki yer adı ----
 export function yerAdiKur(ctx, { sehir }) {
   const stil = document.createElement('style');
-  // Yazı haritanın üstüne binmez: bilgisayarda Harita/Telefon düğmelerinin altında, telefonda dairenin hemen altında tek satır.
+  // Yazı haritanın üstüne binmez: bilgisayarda Harita, Telefon, Garaj ve Hava düğmelerinin altında, telefonda dairenin hemen altında tek satır.
   stil.textContent = `
-  #yerAdi{position:fixed;top:216px;right:10px;width:164px;z-index:5;pointer-events:none;display:flex;justify-content:center}
+  #yerAdi{position:fixed;top:274px;right:10px;width:164px;z-index:5;pointer-events:none;display:flex;justify-content:center}
   #yerAdi>span{max-width:164px;box-sizing:border-box;color:var(--fg);font:700 13px/1.2 var(--yazi);text-align:center;text-shadow:var(--golge)}
   #yerAdi>span:empty{display:none}
   #yerAdi small{display:block;font:600 11.5px/1.25 var(--yazi);color:var(--alt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

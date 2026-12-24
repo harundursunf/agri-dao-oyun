@@ -516,7 +516,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
       for (const d of DL) {
         if (dagda.has(d) || !(Math.abs(d.x) < 8e5)) continue;
         const tur = durakTuru(d), ana = d.ilce || d.av || tur === 'kale' || tur === 'zirve', t = d.tesis || d.sofor; if (t && m > 45) continue;
-        ekle({ tur, x: d.x, z: d.z, boy: uzak ? (ana ? 20 : 9) : orta ? 20 : 24, kucuk: 9, onem: ana ? 9 : t ? 14 : 11, ad: (t && m > 20) || (d.id === 'carsi' && m >= 22) ? null : d.ad.replace('Ağrı Dağı ', ''), f: F.durak, yonem: ana ? 10 : t ? 14 : 12, sinif: 'durak', sec: () => durakSecim(d) });
+        ekle({ tur, x: d.x, z: d.z, boy: uzak ? (ana ? 20 : 9) : orta ? 20 : 24, kucuk: 9, nokta: t ? 6 : 0, onem: ana ? 9 : t ? 14 : 11, ad: (t && m > 20) || (d.id === 'carsi' && m >= 22) ? null : d.ad.replace('Ağrı Dağı ', ''), f: F.durak, yonem: ana ? 10 : t ? 14 : 12, sinif: 'durak', sec: () => durakSecim(d) });
       }
       if (DOGU && m < 14) ekle({ tur: 'at', x: AT_YERI.eliYemlik.x, z: AT_YERI.eliYemlik.z, boy: 20, kucuk: 0, onem: 24, ad: 'At çiftliği', f: F.durak, yonem: 24, sec: () => ({ tur: 'yer', simge: 'at', ad: 'At çiftliği', alt: 'Atlar burada', x: AT_YERI.eliYemlik.x, z: AT_YERI.eliYemlik.z }) });
     }
@@ -525,7 +525,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
       const kas = n.tur === 'kasaba'; if ((!kas && m > 14) || !gorunur(n.x, n.z, n.x, n.z)) continue;
       ekle({ tur: 'is', x: n.x, z: n.z, boy: m < 14 ? 22 : 9, kucuk: kas ? 8 : 0, onem: kas ? 16 : 34, soluk: !ctx.isNoktalari.acikMi(n), ad: m < 14 ? n.ad : null, f: F.durak, yonem: kas ? 16 : 34, sec: () => isSecim(n) });
     }
-    if (katman.benzin && m < 45) for (const y of benzinlikler) ekle({ tur: 'benzin', x: y.x, z: y.z, boy: m < 20 ? 22 : 9, kucuk: 8, onem: 18, ad: m < 9 ? y.ad : null, f: F.yer, yonem: 26, sinif: 'yer', sec: () => yerSecim(y) });
+    if (katman.benzin && m < 45) for (const y of benzinlikler) ekle({ tur: 'benzin', x: y.x, z: y.z, boy: m < 20 ? 22 : 9, kucuk: 8, nokta: 6, onem: 12, ad: m < 9 ? y.ad : null, f: F.yer, yonem: 26, sinif: 'yer', sec: () => yerSecim(y) });
     // köyler: uzakta nokta, yakında ev simgesi; büyük köyün adı önce
     if (katman.koyler) for (const q of ctx.koyler?.liste ?? []) { const b = 30 - Math.min(6, q.bina / 60), koy = q.tur === 'village'; ekle({ tur: koy ? 'koy' : 'mezra', x: q.x, z: q.z, boy: m < 14 ? 22 : koy ? 8 : 6.5, kucuk: m < 14 ? 8 : 0, onem: b, ad: q.ad, f: m < 8 ? F.koyYakin : m < 30 ? F.koy : F.koyUzak, renk: uzak ? T.soluk : T.yazi, yonem: b, sinif: 'koy', sec: () => koySecim(q) }); }
     if (katman.tarla && m < 60) for (const t of tarlaIsleri()) ekle({ tur: 'tarla', x: t.x, z: t.z, boy: m < 25 ? 22 : 9, kucuk: 8, onem: t.aktif ? 4 : 36, vurgu: !!t.aktif, ad: m < 14 ? `${t.ad ?? 'Tarla'} · ${t.donum ?? '?'} dönüm` : null, f: F.yer, yonem: t.aktif ? 7 : 36, sec: () => tarlaSecim(t) });

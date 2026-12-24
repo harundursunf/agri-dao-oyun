@@ -29,7 +29,7 @@ export function simgeYerlestir(simgeler, engeller = [], W = 1e4, H = 1e4) {
   const L = simgeler.map((s, i) => [s, i]).sort((a, b) => a[0].onem - b[0].onem || a[1] - b[1]);
   for (const [s] of L) {
     s.son = 0; s.yer = null;
-    for (const boy of s.boy > (s.kucuk ?? 0) && s.kucuk ? [s.boy, s.kucuk] : [s.boy]) {
+    for (const boy of [s.boy, s.kucuk, s.nokta].filter((b, i, L) => b && (!i || b < L[0]))) { // sığmazsa küçük, o da sığmazsa yalnız renkli nokta
       const r = boy / 2 + 1, k = s.kutu ? s.kutu(boy) : [s.x - r, s.y - r, s.x + r, s.y + r];
       if (!s.zorunlu && !alan.bos(kay(k), boy < 12 ? 0 : 1)) continue;
       s.son = boy; s.yer = k; alan.ekle(kay(k)); break;

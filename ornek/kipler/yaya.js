@@ -109,7 +109,7 @@ export function yayaKipiKur(ctx) {
     guncelle(c, dt) {
       const g = c.girdi;
       if (g.tusuAldi('KeyC')) kameraKipi = (kameraKipi + 1) % KAMERALAR.length;
-      if (g.tusuAldi('KeyR')) {
+      if (g.tusuAldi('KeyR') && !(c.boks?.icerde || c.pasaj?.icerde || c.zindan?.icerde)) { // iç mekândan arabaya sıçranmaz
         const s = c.d.surus;
         x = s.x + Math.cos(s.yon) * 2.2;
         z = s.z - Math.sin(s.yon) * 2.2;

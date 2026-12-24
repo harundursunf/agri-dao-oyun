@@ -80,7 +80,7 @@ export function yolaDonKur(ctx, { isinlan = null, bildir = () => {}, sehir = nul
   function guncelle(dt, k) {
     zaman += dt;
     const ad = ctx.kip.aktifAd, s = SURER.has(ad) ? surusAl(ad) : null;
-    if (!s || ad !== sonKip) { sonKip = ad; oneri = null; sifirla(); yolBak = 0; return; }
+    if (!s || ctx.boks?.icerde || ad !== sonKip) { sonKip = ad; oneri = null; sifirla(); yolBak = 0; return; }
     const b = ctx.girdi?.basili ?? {}, gaz = !!(b.gaz || b.fren) && !b.elFreni && (s.yakit ?? 1) > 0;
     if (gaz) gazT = zaman;
     if (oneri) {
@@ -127,6 +127,7 @@ export function yolaDonKur(ctx, { isinlan = null, bildir = () => {}, sehir = nul
     return true;
   }
   function don() {
+    if (ctx.boks?.icerde || ctx.pasaj?.icerde || ctx.zindan?.icerde) return false;
     const ad = ctx.kip.aktifAd, s = SURER.has(ad) ? surusAl(ad) : null; if (!s) return false;
     if (vincte()) { bildir('Önce vinci bırak'); return false; }
     if (Math.abs(s.hiz) > 3 && (ctx.yolAgi?.enYakinYol(s.x, s.z, 60)?.d ?? 99) < 5) { bildir('Zaten yoldasın'); return false; } // yanlışlıkla basınca giden araba durmasın
