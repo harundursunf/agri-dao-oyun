@@ -1,7 +1,7 @@
 // Ekran işinin oyun içi denemesi: menü, sürüş ekranı, harita, ipuçları, yola dönme, ilçeler arası yol, telefon yerleşimi.
 // GitHub sunucusunda ya da Colab'da koşar (UZAK=1); bu bilgisayarda koşmaz, tarayıcı açar.
 //   DAL=deneme-ekran node araclar/ilce-uzak.mjs kos "node araclar/ekran-dene.mjs acilis surus" "MOBIL=1 node araclar/ekran-dene.mjs yerlesim harita"
-//   node araclar/ekran-dene.mjs <adım ...>     adımlar: acilis surus harita ipucu yoladon ilce devam yerlesim (birkaçı bir arada olur)
+//   node araclar/ekran-dene.mjs <adım ...>     adımlar: acilis surus harita ipucu yoladon ilce devam is yerlesim (birkaçı bir arada olur)
 //   MOBIL=1: 915×412 dokunmatik · KUCUK=1: 667×375 dokunmatik · ikisi de yoksa bilgisayar 1280×720 · DAKIKA=18: bütün koşunun sınırı
 // Her denetim bir satır basar: "tamam  ad  ayrıntı" ya da "HATA   ad  ayrıntı". Son satır toplamı ve kalan HATA adlarını verir. Görüntü: ciktilar/ilce-oyun/ekran/
 // Ekran kartı yok, oyun yavaş: sabit bekleme kullanılmaz, durum beklenir. Görüntü dışında çizim çağrıları boşa gider (oyun hızlanır).
@@ -403,6 +403,39 @@ ADIM.devam = { dk: 12, async kos() {
     ol(`${ad} kımıldıyor`, await sur(q, 3, 60)); };
   await s.evaluate(() => window.__oyun.koyGit('Karabulak', 'arac')); await kareler(s, 20); const k0 = await durum(s), Y = await yolYeri(s, k0.x, k0.z); if (Y) await git(s, Y.x, Y.z, 'arac', Y.yon); await sur(q, 8, 60); await s.evaluate(() => { window.__surus.hiz = 0; window.__surus.yakit = 47.3; }); await kareler(s, 6); await yenile('köyde arabada', await yer());
   const a = await yer(); await s.evaluate(([x, z]) => { window.__surus.hiz = 0; window.__ctx.kip.gec('yaya', { x: x + 9, z: z + 3, yon: 1 }); }, [a.ax, a.az]); await kareler(s, 10); await yenile('köyde yaya', await yer());
+} };
+
+// Baştan sona iş: kurye (telefondan al, yükle, teslim et) ve taksi (iş tahtası, müşteri, sefer). Uzak yola ışınlanır, son adımları oyuncu gibi yapar
+ADIM.is = { dk: 12, async kos() {
+  const q = await ortak(), { s } = q, para = async () => (await durum(s)).para, bilgi = () => s.evaluate(() => { const b = window.__ctx.surusEkran?.hedefBilgi?.(); return b ? { kaynak: b.kaynak, ad: b.ad, yazi: b.yazi, hedef: b.hedef ? { x: b.hedef.x, z: b.hedef.z } : null } : null; });
+  // yere var: araba yolun üstünde kapının önüne konur; olmazsa oyuncu inip kapıya yürümüş sayılır. Dönen: 'arabayla' | 'yürüyerek' | null
+  const var2 = async (h, bitti, arg) => {
+    const Y = await yolYeri(s, h.x, h.z); if (Y) { await git(s, Y.x, Y.z, 'arac', Y.yon); if (await oldu(s, bitti, arg, 8)) return 'arabayla'; }
+    not(`kapı yola ${Y ? uzak(Y, h).toFixed(0) : '?'} m`); await git(s, h.x, h.z, 'yaya'); return (await oldu(s, bitti, arg, 12)) ? 'yürüyerek' : null;
+  };
+  const b0 = await durum(s), Y0 = await yolYeri(s, b0.x, b0.z); if (Y0) await git(s, Y0.x, Y0.z, 'arac', Y0.yon);
+  // kurye
+  let p0 = await para(); ol('telefon açıldı', await telefonAc(q)); const al = await dokun(q, '[data-al]', '#telefon');
+  if (ol('kurye alındı', !!al && !al.ortulu && (await oldu(s, () => window.__ctx.surusEkran?.hedefBilgi?.()?.kaynak === 'is', null, 15)), al?.ortulu ? `üstünü ${al.ortulu} örtüyor` : al ? '' : 'iş düğmesi yok')) {
+    let b = await bilgi(); not(`alış: ${b.ad} · ${b.yazi}`); ol('alışta hedef var', !!b.hedef);
+    const a = b.hedef && await var2(b.hedef, (y) => window.__ctx.surusEkran.hedefBilgi().yazi !== y, b.yazi); ol('yük alındı', a, a ?? '');
+    b = await bilgi(); not(`teslim: ${b?.ad} · ${b?.yazi}`); await foto('kurye');
+    const t = b?.kaynak === 'is' && b.hedef && await var2(b.hedef, () => window.__dene.gorunur(document.getElementById('fisPanel'))); ol('teslim edildi', t, t || '');
+    const p1 = await para(); ol('kurye parası', p1 > p0, `${p0} → ${p1} ₺`); await foto('fis'); const k = await dokun(q, '#fisTamam'); ol('fiş kapandı', !!k && (await oldu(s, () => !window.__dene.gorunur(document.getElementById('fisPanel')), null, 10)), k?.ortulu ?? '');
+  }
+  // taksi: tahtaya yürü, başlat
+  const n = await s.evaluate(() => { const n = window.__ctx.isNoktalari?.noktalar().find((q) => q.isler.includes('taksi')); return n ? { x: n.x, z: n.z, yon: n.yon ?? 0 } : null; }); if (!ol('taksi tahtası var', !!n)) return;
+  const D = await yolYeri(s, n.x, n.z); if (D) await git(s, D.x, D.z, 'arac', D.yon); // araba durağın önünde
+  await git(s, n.x + Math.sin(n.yon) * 2.6, n.z + Math.cos(n.yon) * 2.6, 'yaya', n.yon + Math.PI); await kareler(s, 6); if (TEL) await dokun(q, '#dokEylem'); else await tus(q, 'KeyF');
+  if (!ol('iş panosu açıldı', await oldu(s, () => window.__dene.gorunur(document.getElementById('isPano')), null, 15))) return; await foto('pano');
+  const bs = await dokun(q, '[data-bas="taksi"]', '#isPano'); if (!ol('taksi başladı', !!bs && (await oldu(s, () => window.__ctx.taksi.durum().vardiya, null, 10)), bs ? bs.ortulu : 'Başla düğmesi yok')) return;
+  p0 = await para(); if (D) await git(s, D.x, D.z, 'arac', D.yon);
+  if (!ol('müşteri çıktı', await oldu(s, () => window.__ctx.taksi.durum().musteri.some((m) => m.durum === 'bekliyor'), null, 60))) return;
+  const m = await s.evaluate(() => { const S = window.__surus, L = window.__ctx.taksi.durum().musteri.filter((m) => m.durum === 'bekliyor').sort((a, b) => Math.hypot(a.x - S.x, a.z - S.z) - Math.hypot(b.x - S.x, b.z - S.z)); return L[0]; });
+  not(`kart: ${(await metin(s, '#taksiKart')).slice(0, 120)}`); const my = await yolYeri(s, m.dur.x, m.dur.z); await git(s, m.dur.x, m.dur.z, 'arac', my?.yon ?? 0);
+  if (!ol('müşteri bindi', await oldu(s, () => !!window.__ctx.taksi.durum().sefer, null, 45))) return; await kareler(s, 20);
+  const b = await bilgi(); not(`sefer: ${b?.ad} · ${b?.yazi}`); if (!ol('seferde hedef var', !!b?.hedef)) return;
+  const v = await yolYeri(s, b.hedef.x, b.hedef.z); await git(s, b.hedef.x, b.hedef.z, 'arac', v?.yon ?? 0); ol('sefer bitti', await oldu(s, () => !window.__ctx.taksi.durum().sefer, null, 20)); const p2 = await para(); ol('taksi parası', p2 > p0, `${p0} → ${p2} ₺`);
 } };
 
 // Yerleşim: üst üste binen, küçük, sıkışık, taşan parçalar
