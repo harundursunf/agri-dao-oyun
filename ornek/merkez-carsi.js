@@ -202,7 +202,7 @@ export const carsiYon = (q, v, ek = 0) => (Math.abs(v) < 3 ? Math.atan2(-q.tx, -
 export function carsiKur(zemin, { mobil = false, susIsik = false } = {}) {
   const grup = new THREE.Group(), KOK = [CARSI.x, zemin.y(CARSI.x, CARSI.z), CARSI.z]; grup.name = 'merkez_carsi'; grup.position.set(...KOK);
   // döşemenin kotu (sokak.js ile aynı); döşemenin dışında oyunun yürüme yüzeyi. Oyun yolu yokken (stüdyo) çıplak arazi.
-  const dosemede = (s, v) => s > 1 && s < 262 && Math.abs(v) < 6.88 && (Math.abs(v) < 4.5 || (s > 8 && s < 260 && (s < 106.9 || s > 116.2))), dosemeY = (x, z) => Math.max(zemin.y(x, z) + 0.48, zemin.yolYuzey.y(x, z) ?? -Infinity) + 0.04, eskiY = zemin.yuzeyY;
+  const dosemede = (s, v) => s > 1 && s < 262 && Math.abs(v) < 6.88 && (Math.abs(v) < 4.5 || (s > (v < 0 ? 1 : 8) && s < 260 && (s < 106.9 || s > 115.4))), dosemeY = (x, z) => Math.max(zemin.y(x, z) + 0.48, zemin.yolYuzey.y(x, z) ?? -Infinity) + 0.04, eskiY = zemin.yuzeyY;
   const kot = (x, z, s, v) => (zemin.yolYuzey && dosemede(s, v) ? dosemeY(x, z) : eskiY ? eskiY.call(zemin, x, z) : zemin.y(x, z)) - 0.005;
   const G = new Orgu(), L = new Orgu(), YZ = [0, 1].map(() => ({ p: [], n: [], u: [], i: [] })), V = new THREE.Vector3(), eskiSade = Orgu.sade, engel = [], lambalar = [];
   G.az = mobil; G.isik = L;

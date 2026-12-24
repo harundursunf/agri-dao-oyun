@@ -1,0 +1,22 @@
+// Dokuztaş
+@ -16323 -6049   // kayalık sayfalar: ev sanılan kayalar
+sil 15 29 46 49 22 28 51 63 40 44 59 2 9 11 12 17 18 25 43 47 56
+@ -15035 -5865   // sayfa 6
+sil 65 38                                     // ot yığını, yıkıntı köşesi
+@ -14851 -5865   // sayfa 7
+sil 42 31 53                                  // branda, gübre yığını
+ahir 650,690 735,684 743,812 dam toprak
+@ -15403 -5681   // sayfa 8
+sil 21 58 13 41 45 54                         // üstü açık ağıllar, yıkıntı
+ev 772,470 878,492 870,524 dam toprak
+ev 742,570 800,518 836,552 dam toprak
+ev 898,502 950,500 946,592 dam toprak
+ev 955,527 1008,522 1008,598 dam toprak
+ev 775,800 872,800 872,868 dam toprak
+yolekle toprak 1059,1046 1000,1043 960,1035 880,1030 800,1060 720,1105 655,1108
+yolekle toprak 1232,900 1180,790 1100,735 960,680 885,662
+@ -15219 -5681   // sayfa 9
+sil 1 26 39
+tur 3 okul                                    // duvarlı dikdörtgen bahçe, ayrı küçük yapı
+@ -15403 -5497   // sayfa 13
+sil 19 24 6 48 37 62 35                       // branda, ağıl, yıkıntı, boş yer

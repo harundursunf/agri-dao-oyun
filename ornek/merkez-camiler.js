@@ -8,6 +8,7 @@ import { AYAR } from './sahne.js';
 import { tuval } from './stadyum.js';
 import { dalAtlasi, camKartGeometrisi } from './av-agac-kart.js';
 import { camGeometrisi, CAM_BOY } from './av-agac.js';
+import { inceEngelEkle } from './ince-engel.js';
 
 export const MERKEZ_CAMILER = [{ id: 'merkez-camii', x: 194, z: 33.7, r: 38 }, { id: 'ulu-cami', x: -1330.5, z: 181, r: 36 }];
 const EKSEN = { 'merkez-camii': [0.9636, 0.2672], 'ulu-cami': [0.985, 0.173] }; // yerel x'in (doğu) dünyadaki yönü
@@ -19,6 +20,7 @@ const PARSEL = [-1379.1, 130.8, -1331, 130.5, -1312, 130.2, -1292.6, 129.5, -129
 const LADIN = [[-1375.6, 134.2, 3.1], [-1369.2, 134, 3.5], [-1362.6, 134.3, 2.9], [-1356.1, 134, 3.3], [-1349.6, 134.2, 3], [-1343.1, 134, 3.4], [-1336.4, 134.3, 3.1], [-1315.4, 134.1, 3.3], [-1309, 134.2, 3], [-1302.4, 134, 3.4], [-1296.2, 134.3, 2.8], [168.4, 54.6, 3]];
 const GOLGELIK = [[-1376, 163.1], [-1366.8, 164.4], [-1361.5, 137.1], [-1374.7, 136.8]], KULUBE = [161.9, 73.4, 2.7, 2.3], MERDIVEN = [158.4, 78.6, 164.6, 81.2];
 const arasi = (P, v) => { for (let i = 1; i < P.length; i++) if (v <= P[i][0] || i === P.length - 1) { const [a, x] = P[i - 1], [b, y] = P[i]; return x + ((y - x) * (v - a)) / (b - a); } };
+const MASA = [[173.4, 58.6, 0.2], [177, 59.8, 0.4], [174, 63.2, 0], [178.6, 64.4, 0.7], [171.4, 66.4, 0.3], [181.6, 58.4, 0.1]], TENTE = [[171.6, 61], [179, 61], [179, 57], [171.6, 57]]; // meydandaki masalar [x, z, açı] ve brandanın direkleri
 const YAYA = [[43.53, 159.46], [55.88, 158.58], [67.71, 155.99], [77.72, 151.62], [85.33, 147.83], [92.2, 147.16], [97, 146.8]], BULVAR = [[140.97, 96.98], [149.52, 96.75], [173.42, 96.65], [181.36, 96.55], [189.23, 96.16], [199.78, 95.3], [212.88, 93.88]];
 const mBati = (z) => arasi(YAYA, z) + 5.6, mGuney = (x) => arasi(BULVAR, x) - 6.45, M_DOGU = 207.8, M_BINA = [193.3, 77.7, 207.8, 87]; // meydanın kenarları; içindeki küçük bina boş kalır
 const MEYDAN = [mBati(50), 50, M_DOGU, 56, M_DOGU, mGuney(M_DOGU), 193.3, mGuney(193.3), 175, mGuney(175), mBati(90), 90, mBati(85), 85, mBati(78), 78, mBati(68), 68, mBati(56), 56];
@@ -35,7 +37,7 @@ export function merkezCamiVeri(sehir) {
   for (const C of MERKEZ_CAMILER) {
     const b = bul(C.x, C.z, (q) => (q.ek?.tur ?? q.tur) === 'cami'); if (!b) continue; b.ozel = true; n++; const Y = dunyaya(C.id), kutu = (u0, v0, u1, v1) => [Y(u0, v0), Y(u1, v0), Y(u1, v1), Y(u0, v1)];
     if (C.id === 'ulu-cami') {
-      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([i, j], k) => taban('ozel-ulu-minare-' + k, kutu(i * 20.6 - 2.45, j * 23 - 2.45, i * 20.6 + 2.45, j * 23 + 2.45))); taban('ozel-ulu-giris', kutu(-13.4, -24.4, 12.2, -20)); taban('ozel-ulu-camli', kutu(-18.1, -24.4, -14.2, -20)); taban('ozel-ulu-dogu', kutu(18, 4.5, 23.2, 20.4));
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([i, j], k) => taban('ozel-ulu-minare-' + k, kutu(i * 20.6 - 2.45, j * 23 - 2.45, i * 20.6 + 2.45, j * 23 + 2.45))); taban('ozel-ulu-giris', kutu(-13.4, -24.4, 12.2, -20)); taban('ozel-ulu-portal', kutu(-4.3, -25, 4.3, -24)); taban('ozel-ulu-camli', kutu(-18.1, -24.4, -14.2, -20)); taban('ozel-ulu-dogu', kutu(18, 4.5, 23.2, 20.4)); taban('ozel-ulu-yan-dogu', kutu(18, -5.3, 22.9, 3.9)); taban('ozel-ulu-yan-bati', kutu(-23.3, -15.5, -18, -8.5));
       const g = bul(-1370.6, 152, () => true); if (g) g.ozel = true; // beyaz gölgelik bina değildir: burada çizilir
       sehir.mahalleAgac = (sehir.mahalleAgac ?? []).filter(([x, z]) => !(x > -1382 && x < -1292 && z > 130.5 && z < 137.5)); (sehir.agacOlculu ??= []).push(PARSEL); (sehir.sehirZemin ??= []).push({ p: PARSEL, t: 'otopark' }, ...AVLU_YESIL.map((p) => ({ p, t: 'bahce' })));
     } else {
@@ -321,8 +323,8 @@ function meydan(B, yer, yerel, mobil) {
   // ardıcın çevresinde tahta çit
   { const [x, z] = LADIN.at(-1), k = [[x - 2, z + 1.7], [x + 2, z + 1.7], [x + 2, z - 1.7], [x - 2, z - 1.7]].map((q) => yerel(...q)), AH = ['#a88358', '#9a764d', '#b38e62']; k.forEach((p, i) => { const F = yuz(p, k[(i + 1) % 4]), y = yer(...p); for (const h of [0.3, 0.7]) { const a = F(0, y + h), b = F(F.L, y + h); B.cubuk(a, b, 0.035, AH[1]); } const m = mobil ? 5 : 13; for (let q = 0; q < m; q++) { const s = ((q + 0.5) * F.L) / m, g = mobil ? 0.12 : 0.055, t = (q * 7) % 3; for (const o of [0.045, -0.045]) T.yelpaze([F(s - g, y, o), F(s + g, y, o), F(s + g, y + 0.9, o), F(s, y + 1, o), F(s - g, y + 0.9, o)], AH[t], F.n.map((c) => c * o)); } }); }
   // masalar ve tabureler; ikisinin üstünde kızıl brandalı hafif gölgelik
-  for (const [x, z, a] of [[173.4, 58.6, 0.2], [177, 59.8, 0.4], [174, 63.2, 0], [178.6, 64.4, 0.7], [171.4, 66.4, 0.3], [181.6, 58.4, 0.1]].slice(0, mobil ? 4 : 6)) { const [u, v] = yerel(x, z), y = yer(u, v) + 0.05, c = Math.cos(a), s = Math.sin(a), masa = (cx, cz, g, h0, h1, renk) => { const k = [[-g, g], [g, g], [g, -g], [-g, -g]].map(([i, j]) => [cx + i * c - j * s, cz + i * s + j * c]); B.duvarlar(k, h0, h1, renk, renk); }; masa(u, v, 0.42, y + 0.68, y + 0.73, '#7d5a3c'); masa(u, v, 0.05, y, y + 0.68, '#4b4642'); for (const [i, j] of [[0.72, 0], [-0.72, 0], [0, 0.72], [0, -0.72]]) masa(u + i * c - j * s, v + i * s + j * c, 0.16, y + (mobil ? 0 : 0.38), y + 0.43, '#6b4c33'); }
-  { const k = [[171.6, 61], [179, 61], [179, 57], [171.6, 57]], y = Y(175, 59); for (const [x, z] of k) { const [u, v] = yerel(x, z); B.direk(u, v, y - 0.2, y + (z > 60 ? 2.3 : 2.75), 0.035, '#b9bcbe'); } const U = k.map(([x, z]) => { const [u, v] = yerel(x, z); return [u, y + (z > 60 ? 2.3 : 2.75), v]; }); T.yelpaze(U, '#8c4a3e', UST); T.yelpaze(U.map(([a, h, b]) => [a, h - 0.03, b]), '#6f3c33', ALT); }
+  for (const [x, z, a] of MASA.slice(0, mobil ? 4 : 6)) { const [u, v] = yerel(x, z), y = yer(u, v) + 0.05, c = Math.cos(a), s = Math.sin(a), masa = (cx, cz, g, h0, h1, renk) => { const k = [[-g, g], [g, g], [g, -g], [-g, -g]].map(([i, j]) => [cx + i * c - j * s, cz + i * s + j * c]); B.duvarlar(k, h0, h1, renk, renk); }; masa(u, v, 0.42, y + 0.68, y + 0.73, '#7d5a3c'); masa(u, v, 0.05, y, y + 0.68, '#4b4642'); for (const [i, j] of [[0.72, 0], [-0.72, 0], [0, 0.72], [0, -0.72]]) masa(u + i * c - j * s, v + i * s + j * c, 0.16, y + (mobil ? 0 : 0.38), y + 0.43, '#6b4c33'); }
+  { const k = TENTE, y = Y(175, 59); for (const [x, z] of k) { const [u, v] = yerel(x, z); B.direk(u, v, y - 0.2, y + (z > 60 ? 2.3 : 2.75), 0.035, '#b9bcbe'); } const U = k.map(([x, z]) => { const [u, v] = yerel(x, z); return [u, y + (z > 60 ? 2.3 : 2.75), v]; }); T.yelpaze(U, '#8c4a3e', UST); T.yelpaze(U.map(([a, h, b]) => [a, h - 0.03, b]), '#6f3c33', ALT); }
 }
 
 // ---- Ulu Cami'nin avlusu: taş döşeme, çalı dizisi, bordür, beyaz gölgelik ----
@@ -412,14 +414,24 @@ export function merkezCamiKur(zemin, { mobil = false } = {}) {
   const grup = new THREE.Group(); grup.name = 'merkez_camiler';
   const mal = (o) => AYAR.malzeme?.('bina', o, THREE) ?? new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0, ...o }), [renk, isik] = atlasYap(mobil);
   const tas = tasDoku(mobil), mt = mal({ vertexColors: true, map: tas }), ma = mal({ vertexColors: true, map: renk, emissive: '#ffffff', emissiveMap: isik, emissiveIntensity: 0 }), mz = mal({ vertexColors: true, map: tas, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -8 }); ma.roughness = 0.6;
-  let ucgen = 0, cizim = 0; const olcu = {};
+  let ucgen = 0, cizim = 0; const olcu = {}, basilan = [];
   for (const C of MERKEZ_CAMILER) {
     const [ex, ez] = EKSEN[C.id], ulu = C.id === 'ulu-cami', yarim = ulu ? [21, 23.4] : [20, 24], dunya = dunyaya(C.id), yerel = (x, z) => [(x - C.x) * ex + (z - C.z) * ez, (z - C.z) * ex - (x - C.x) * ez];
     // taban kotu: çevredeki arazinin ortalaması (iki yerde de eğim 1,3 m'den az; temel ve kaldırım farkı kapatır)
     let top = 0, say = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { top += zemin.y(...dunya(i * yarim[0], j * yarim[1])); say++; } const Y0 = top / say + 0.12, yer = (x, z) => zemin.y(...dunya(x, z)) - Y0;
-    const B = kurucu(mobil); (ulu ? uluCami : merkezCamii)(B, yer, mobil); (ulu ? uluAvlu : meydan)(B, yer, yerel, mobil);
+    basilan.push({ ulu, yerel, Y0, x0: C.x - 40, x1: C.x + 40, z0: C.z - 40, z1: C.z + 40 }); const B = kurucu(mobil); (ulu ? uluCami : merkezCamii)(B, yer, mobil); (ulu ? uluAvlu : meydan)(B, yer, yerel, mobil);
     for (const [a, m, ad] of [[B.T, mt, 'tas'], [B.A, ma, 'atlas'], [B.Z, mz, 'doseme']]) { const o = new THREE.Mesh(a.geo(), m); o.name = `${C.id}_${ad}`; o.position.set(C.x, Y0, C.z); o.rotation.y = -Math.atan2(ez, ex); o.castShadow = m !== mz; o.receiveShadow = true; m.userData.outlineParameters = { visible: false }; grup.add(o); ucgen += a.i.length / 3; cizim++; const b = o.geometry.boundingBox; const q = (olcu[C.id] ??= { ucgen: 0, y0: 1e9, y1: -1e9, taban: Y0 }); q.ucgen += a.i.length / 3; q.y0 = Math.min(q.y0, b.min.y); q.y1 = Math.max(q.y1, b.max.y); }
   }
+  // ----- içinden geçilmeyenler: masa, branda direği, ardıcın çiti, avludaki çalı ve ladin dizisi, küçük saçağın direkleri -----
+  const uluD = dunyaya('ulu-cami');
+  inceEngelEkle(zemin, { daire: [...MASA.slice(0, mobil ? 4 : 6).map(([x, z]) => [x, z, 0.85]), ...TENTE.map(([x, z]) => [x, z]), ...LADIN.slice(0, -1).map(([x, z]) => [x, z, 1]), uluD(13.8, -23.07), uluD(16.6, -23.07)], kutu: [[168.4, 54.6, 0, 2.08, 1.78], [-1355.1, 132.75, Math.PI / 2, 0.85, 23.4], [-1306.4, 132.75, Math.PI / 2, 0.85, 13.2]] });
+  // ----- basılan yer: caminin dibindeki taş kaldırım (0,15 m), Ulu Cami'nin granit sahanlığı (iki basamak) -----
+  const MK = [-24.4, 20.3, -5.9, 20.3, -4.5, 22.7, 4.5, 22.7, 5.9, 20.3, 23.5, 20.3, 23.5, -27.4, -18.3, -27.4, -19.7, -8], eskiY = zemin.yuzeyY;
+  zemin.yuzeyY = (x, z, ...k) => {
+    let y = eskiY ? eskiY.call(zemin, x, z, ...k) : zemin.y(x, z);
+    for (const c of basilan) if (x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1) { const [u, v] = c.yerel(x, z); if (c.ulu ? Math.abs(u) < 23 && Math.abs(v) < 25.4 : icinde(u, v, MK)) y = Math.max(y, zemin.y(x, z) + 0.15); if (c.ulu && v < -20 && v > -27.2 && u > -9.4 && u < 11.6) y = Math.max(y, c.Y0 + (v > -26.7 && u > -9 && u < 11.2 ? 0.34 : 0.17)); }
+    return y;
+  };
   // genç ladinler: fotoğraf dal kartı (hazır olunca eklenir); doku yoksa kodla çizilen etekli ladin (millet-bahcesi.js'teki yöntem)
   const KAT = mobil ? 1 : 2, ladinEkle = (geo, m) => { const o = new THREE.InstancedMesh(geo, m, LADIN.length * KAT), t = new THREE.Matrix4(), q = new THREE.Quaternion(), r = new THREE.Color(), ust = new THREE.Vector3(0, 1, 0); for (let i = 0; i < LADIN.length * KAT; i++) { const [x, z, boy] = LADIN[i % LADIN.length], k = boy / CAM_BOY; o.setMatrixAt(i, t.compose(new THREE.Vector3(x, zemin.y(x, z) - boy * 0.1, z), q.setFromAxisAngle(ust, i * 2.4), new THREE.Vector3(k * 1.5, k * 1.08, k * 1.5))); o.setColorAt(i, r.setRGB(1.2 + (i % 3) * 0.05, 1.6, 1.6 + (i % 2) * 0.2)); } o.name = 'merkez_cami_ladin'; o.castShadow = !mobil; o.computeBoundingSphere(); o.matrixAutoUpdate = false; o.material.userData.outlineParameters = { visible: false }; grup.add(o); o.updateMatrixWorld(true); return o; };
   const hazir = (typeof document === 'undefined' || !globalThis.fetch || !globalThis.window ? Promise.resolve(null) : dalAtlasi().catch(() => null)).then((v) => (v ? ladinEkle(camKartGeometrisi(v.n, 0.6), new THREE.MeshLambertMaterial({ map: v.tex, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.4 })) : ladinEkle(camGeometrisi(0.6), mal({ vertexColors: true }))));

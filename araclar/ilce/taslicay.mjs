@@ -22,6 +22,7 @@ export default {
     { x: -5861, z: -1048, r: 700, d: [-6, -4] }, { x: 5613, z: 1662, r: 600, d: [-4, -6] }, { x: 3063, z: -4138, r: 500, d: [-6, 0] }, { x: 3950, z: -6661, r: 500, d: [-6, -4] },
     { x: 12934, z: -4263, r: 600, d: [0, -4] }, { x: -2576, z: -6438, r: 500, d: [-4, 0] }, { x: 1187, z: 8065, r: 500, d: [-4, -4] },
   ],
+  yolKaro: { tur: ['ana', 'ara', 'toprak/stabilize'], kutu: [-10500, -22400, 17600, 21000] }, // araclar/ilce-yolduz.mjs: yamaçtaki asfalt ve stabilize yolun tablası düzlensin diye karosuz yol boyuna da 20 m karo açar; kutu: ilçenin köyleri (dışarısı komşu ilçenin)
   cadde: [], // ana cadde OSM'de ara yol sınıfında; refüjlü kısmını oyun açılırken ornek/ilce-cadde.js ayırır (cadde/*.json, bol: 1). Buraya yazılırsa yollar bölünür, mahallelerde ölçülen yol numaraları kayar
   nehir: [{ ad: 'Murat Nehri', su: 26, yatak: 64 }],
   yerDuzelt: {},

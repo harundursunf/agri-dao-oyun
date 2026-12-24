@@ -1,0 +1,8 @@
+// Yukarı Kopuz
+sil 6 7 8 10 12   // damı çökmüş duvarlar, çalı
+cati 14 dam toprak
+cati 5 dam toprak
+cati 3 dam toprak
+cati 13 dam toprak
+@ 1280 -11232   // sayfa 0: ana yoldan köy içine inen yol
+yolekle toprak 895,322 845,342 832,400 815,475 798,540 772,590 742,640 728,700 718,770 700,890

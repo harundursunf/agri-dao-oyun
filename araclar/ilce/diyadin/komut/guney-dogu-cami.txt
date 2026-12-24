@@ -1,0 +1,5 @@
+// Güneydoğu camisi (883,666)
+sil 482
+kare 0 0 1
+e 1 k 880.8,665.6 893.8,664.9 894.7,681.8 881.8,683.4 | #a9c4d2 | {"tur":"resmi","katYuk":6.5,"cephe":"#d8cfbd","pEn":1.1,"pBoy":2.4,"pAlt":1.3,"pAralik":3.2,"dukkan":false,"balkon":false,"silme":true,"zeminde":1}
+e 1 d 884.5,665.4 884.8,669.2 881.2,669.4 881,665.6 | #8f8a84 | {"tur":"cami","katYuk":2,"kubbe":2,"kubbeRenk":"#8a9397","minare":1,"minareYuk":23,"cephe":"#d8cfbd","dukkan":false,"pencere":false,"zeminde":1}

@@ -53,9 +53,10 @@ export function aracKipiKur() {
             // Sürücü kapısı (sol taraf) boşsa orada, bina varsa sağ tarafta belir
             const fx = Math.sin(s.yon), fz = Math.cos(s.yon);
             const lx = fz, lz = -fx;
-            let px = s.x + lx * 2.1, pz = s.z + lz * 2.1;
-            if (c.d.dizin.icinde(px, pz)) { px = s.x - lx * 2.1; pz = s.z - lz * 2.1; }
-            if (c.d.dizin.icinde(px, pz)) { px = s.x - fx * 3.0; pz = s.z - fz * 3.0; }
+            // duvar, çit, direk, park etmiş araba da dolu sayılır; hiçbir yan boş değilse binasız ilk yan
+            const bina = (x, z) => c.d.dizin.icinde(x, z), dolu = (x, z) => bina(x, z) || !!c.zemin.engelMi?.(x, z);
+            const yer = [[lx * 2.1, lz * 2.1], [-lx * 2.1, -lz * 2.1], [-fx * 3, -fz * 3], [fx * 3.2, fz * 3.2]].map(([a, b]) => [s.x + a, s.z + b]);
+            const [px, pz] = yer.find((q) => !dolu(...q)) ?? yer.find((q) => !bina(...q)) ?? yer[0];
             c.kip.gec('yaya', { x: px, z: pz, yon: s.yon });
           },
         });

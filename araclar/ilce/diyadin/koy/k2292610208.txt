@@ -1,0 +1,22 @@
+// Soğuksu
+// Tek evli sayfalarda duran, bakılmayan evler: 5 4
+// 6: açık renkli toprak yama · 7: gübre yığını · 10: üstü açık ağıl · 15: büyük yapının köşesi
+sil 6 7 10 15
+@ -1572 33879   // sayfa 1
+ahir 577,838 681,803 692,832 dam toprak
+@ -1388 33879   // sayfa 2
+ahir 207,565 381,527 386,562 dam toprak
+ahir 76,702 238,733 231,780 dam toprak
+ahir 439,615 472,611 478,690 dam toprak
+ev 513,596 580,571 592,608 dam toprak
+ev 518,398 565,386 572,420 dam toprak
+ev 622,180 664,168 680,226 dam toprak
+yolciz 470 990,585 922,612 850,660 778,703 711,730 640,772 556,815 468,850 300,912 131,978
+@ -1572 34063   // sayfa 4
+ahir 815,546 851,544 854,650 dam toprak
+// 470'in batıya süren bölümü
+yolekle toprak 0,325 60,290 130,238 230,205 420,192 620,182 800,150 909,133
+@ -1388 34063   // sayfa 5
+ahir 378,260 455,265 452,288 dam toprak
+// tek evler toplu bakış
+sil 5 4

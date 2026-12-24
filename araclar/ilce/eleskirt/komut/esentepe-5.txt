@@ -1,0 +1,5 @@
+// esentepe: göbeğin güneyindeki köprü bağlantısı (228, 227) koordinatörün uydudan verdiği eksene; kuzey ucu göbekteki düğümde
+kare 0 0 1
+ek 228 bas 2 - : 229.2,568.6 231.5,575 231.5,585
+tam 227 : 231.5,585 229,593 222,602 213,612 204,625 192,637
+oynat 244 : 214,613.2>216.5,612.2

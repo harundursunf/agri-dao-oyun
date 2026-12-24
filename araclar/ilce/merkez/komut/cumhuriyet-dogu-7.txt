@@ -1,0 +1,3 @@
+// yol 1120, 853,364: bina 116 asfalta 0,6 m giriyordu; yolun iki kosesi 0,9 m kuzeye
+kare 0 0 1
+oynat 1120 : 850.73,360.93>851.05,360 858.13,362.93>858.4,362.1

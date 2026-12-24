@@ -3,20 +3,53 @@
 //   - Doğubayazıt'ın verisi ornek/veri/ kökünde, öbür ilçelerinki ornek/veri/<ilçe>/ altında. İki ilçe aynı anda bellekte durmaz:
 //     ilçe değişince sayfa yeni ilçeyle baştan yüklenir (telefon belleği). Para, araçlar, başarımlar ortak kayıtta kalır.
 //   - Arabayla geçiş: ana yolun harita kenarında bir "kapı" var (kapilar). Araba kapıyı geçince öbür ilçe yüklenir, oyuncu orada aynı yolda,
-//     aynı araçla devam eder (varis). Yeni ilçe yapılınca aradaki kapılar ona bağlanır (Diyadin, Taşlıçay ile Doğubayazıt arasına girecek).
+//     aynı araçla devam eder (varis). Yeni ilçe yapılınca aradaki kapılar ona bağlanır; Diyadin'in iki kapısı gerçek ilçe sınırındadır.
 //   - Yeni ilçe: ILCELER'e bir kayıt + giris.js'te acik: true. Yer tablosu: node araclar/ilce-yer.mjs <ilçe> …
 // ilceYer(ad): Doğubayazıt'ta undefined döner (dosyadaki eski değer geçerli kalır: `ilceYer('galeri') ?? { … }`); başka ilçede tablodaki yer,
 // tabloda yoksa haritanın çok dışında bir nokta (Doğubayazıt koordinatı asla başka ilçeye sızmaz).
 
 const DEPO = 'agrida_ilce_v1', GECIS_DEPO = 'agrida_gecis_v1';
 export const ILCELER = {
+  eleskirt: {
+    ad: 'Eleşkirt', veri: 'veri/eleskirt/', merkez: [100, 170],
+    kapilar: [{ hedef: 'merkez', x: 20394, z: 6646, yon: 1, varis: { x: 19794, z: 6567.6, yon: -1.713 } }],
+    yer: {
+      hedef: { x: 100, z: 167, ad: 'Eleşkirt çarşısı' },
+      sinir: { x0: -41500, x1: 33500, z0: -29500, z1: 25500 },
+      galeri: { x: 621.8, z: 509.7, yon: 0.063 }, taksiDuragi: { x: 32.9, z: 230.4, yon: -0.690 }, akaryakit: { x: 1368.0, z: 465.5, yon: 0.051 }, // akaryakıt: haritadaki gerçek benzinliğin yeri
+      cay: { x: 65.4, z: 83.8, yon: -3.117 }, simit: { x: 15.0, z: 117.1, yon: 1.756 }, bakkal: { x: -144.3, z: 194.1, yon: 1.811 },
+      carsi: { x: 100, z: 167, ad: 'Eleşkirt çarşısı' }, hal: { x: 315.1, z: 440.3, yon: 2.660 }, kurtarma: { x: -887.1, z: 386.9, yon: 2.745 },
+      kavsaklar: [], // ışıklı kavşak uyduda ve videoda görünmüyor
+      minibus: [{ id: 'eleskirt-minibus', x: 77.5, z: 258.5 }], // köy minibüsü durağı: yeri oyun için seçildi, gerçeği bilinmiyor
+      duraklar: [
+        { ad: 'Okullar Durağı', x: 794.0, z: 202.6, yon: -1.576 }, { ad: 'Hastane Durağı', x: 438.8, z: 61.5, yon: 1.659 }, { ad: 'Çarşı Durağı', x: 147.7, z: 137.5, yon: -2.007 },
+        { ad: 'Batı Durağı', x: -214.1, z: 158.7, yon: -3.115 }, { ad: 'Okul Durağı', x: -427.2, z: 121.4, yon: -0.310 },
+      ],
+      hat: [788.5, 200.6, 788.5, 206.6, 787.8, 217.2, 787, 227.8, 787.3, 235.3, 787.7, 242.9, 790.1, 250.2, 792.5, 257.5, 703.4, 243.6, 674.7, 240.1, 602.8, 231.6, 537, 221.1, 481.9, 213, 452.2, 208.9, 455, 201.6, 455.5, 190, 455.5, 174, 455.5, 158, 455, 141, 454.5, 125, 453, 107, 449.5, 95, 447, 85, 445, 75, 443.5, 58, 442, 42, 440, 30, 437.5, 17, 435.5, 4, 433.5, -10, 431.5, -25, 430.5, -40, 433.6, -52.1, 424.8, -48.9, 416.7, -44.7, 410.9, -40.9, 405.1, -37, 398.4, -31.6, 391.8, -26.1, 384.9, -21.3, 378, -16.6, 371.1, -11.8, 364.2, -7, 357.3, -2.2, 349.1, 3.3, 342.3, 7.9, 334.3, 13.2, 326.3, 18.5, 318.3, 23.8, 310.2, 29.1, 304.4, 32.8, 298.5, 36.5, 289.2, 42, 280, 47.5, 276.3, 54.2, 268, 59.6, 259.8, 64, 251.2, 68, 243.3, 71.6, 235.5, 75, 228, 77.9, 220, 80.6, 211.6, 83, 203, 84.3, 190.3, 84.7, 181.2, 84.6, 172.2, 83.6, 160.8, 82.2, 154.9, 80.8, 153.4, 90.2, 150.7, 103.8, 150.2, 106.8, 150.3, 115.1, 147.5, 123, 145, 131.5, 141.5, 139, 138.8, 150, 137.5, 158.8, 133.6, 172.1, 129.5, 171.2, 116.6, 169.1, 108, 168.2, 104.7, 168.3, 89.2, 165.4, 81.4, 164.6, 72.1, 163.8, 63.1, 162, 53.1, 159.7, 43.2, 158.4, 35.4, 157.4, 25.9, 154.8, 20, 155, 12, 154.7, 4, 154.2, -4, 153.6, -12, 152.9, -20, 152.2, -28, 151.6, -36, 151.4, -44, 151.3, -52, 151.2, -60, 151.1, -68.3, 151, -75.8, 151, -83.4, 151, -92.3, 151.2, -101.2, 151.3, -110.2, 151.5, -119.1, 151.6, -128, 151.7, -135.2, 151.9, -142.5, 152, -149.9, 150.7, -157.4, 149.4, -166.3, 150.1, -175.2, 150.8, -178.1, 152.3, -188.5, 152.4, -198.9, 152.5, -208.3, 152.8, -217.7, 153, -227.2, 153.4, -236.7, 153.7, -246.2, 154.1, -255.6, 154.5, -265.1, 154.9, -274.6, 155.2, -284.1, 155.6, -292.8, 155.4, -301.4, 155.3, -310.1, 155.1, -319.3, 154.5, -328.5, 153.8, -337.7, 153.2, -346.9, 152.6, -386.9, 139.8, -521.8, 96.6],
+      sokakHayvani: { x: 60, z: 190 }, suru: { x: 328.3, z: 1329.8 }, cepler: [{ ad: 'Çarşı Park Cebi', x: 168.3, z: 171.0, yon: -0.195 }],
+      taksiHedef: [
+        { ad: 'Eleşkirt çarşısı', x: 165, z: 178.2 }, { ad: 'Büyük cami', x: 22.4, z: 124.9 }, { ad: 'Eleşkirt Devlet Hastanesi', x: 448.9, z: 92.8 },
+        { ad: 'İlçe stadı', x: 696, z: 326 }, { ad: 'TOKİ konutları', x: 965.8, z: 1020.6 }, { ad: 'Batı girişi', x: -887, z: 372 },
+      ],
+      dukkanlar: [{ ad: 'Çarşı Dükkânı 1', x: 113.2, z: 163.0 }, { ad: 'Çarşı Dükkânı 2', x: 197.5, z: 191.3 }, { ad: 'Çarşı Dükkânı 3', x: 225.7, z: 302.1 }],
+      hizliDuraklar: [
+        { id: 'carsi', ad: 'Eleşkirt çarşısı', x: 165, z: 178.2, yon: -1.766, arac: true, not: 'Bulvarın üst ucu' },
+        { id: 'cami', ad: 'Büyük cami', x: 22.4, z: 124.9, yon: -2.981, arac: true, not: 'Kabuk biçimli kubbe, iki minare' },
+        { id: 'kanal', ad: 'Dere kanalı', x: -60, z: 151.1, yon: 1.559, arac: true, not: 'Çarşının içinden geçen dere' },
+        { id: 'hastane', ad: 'Eleşkirt Devlet Hastanesi', x: 448.9, z: 92.8, yon: -2.897, arac: true, not: 'Kasabanın doğusu' },
+        { id: 'stat', ad: 'İlçe stadı', x: 696, z: 326, yon: 2.805, arac: true, not: 'Çevre yolunun kuzeyi' },
+        { id: 'giris', ad: 'Göbekli kavşak', x: 319.9, z: 562.3, yon: -1.451, arac: true, not: 'Çevre yolundan bulvara giriş' },
+      ],
+      isAltYazi: { hal: 'Bulvarın doğusu · ürün taşıma', kis: 'Bulvarın doğusu · kış erzağı (4x4, yalnız kışın)', kurtarma: 'Batı girişi · araç kurtarma (4x4 + vinç)' },
+    },
+  },
   dogubayazit: {
     ad: 'Doğubayazıt', veri: 'veri/', merkez: [-3950, -2860],
-    kapilar: [{ hedef: 'taslicay', x: -39300, z: -9000, yon: -1, varis: { x: -38700, z: -9236.7, yon: 2.279 } }], // yon: haritadan çıkış yönü (x ekseninde)
+    kapilar: [{ hedef: 'diyadin', x: -30960, z: -8463, yon: -1, varis: { x: -30360, z: -7866.2, yon: 0.794 } }], // yon: haritadan çıkış yönü (x ekseninde)
   },
   merkez: {
     ad: 'Ağrı Merkez', veri: 'veri/merkez/', merkez: [100, 100],
-    kapilar: [{ hedef: 'taslicay', x: 22600, z: 5634, yon: 1, varis: { x: 22000, z: 5356, yon: -1.571 } }], // ilçe sınırı (harita daha doğuya sürer)
+    kapilar: [{ hedef: 'eleskirt', x: -11735, z: -2236, yon: -1, varis: { x: -11135, z: -2191.6, yon: 1.584 } }, { hedef: 'taslicay', x: 22600, z: 5634, yon: 1, varis: { x: 22000, z: 5356, yon: -1.571 } }], // ilçe sınırı (harita daha doğuya sürer)
     // yerler haritadan ve boş alan taramasından (araclar/ilce-yer.mjs); yon: yola bakış
     yer: {
       hedef: { x: 166.9, z: 106.2, ad: 'Yeni Merkez Camii' }, // iş yokken üstteki hedef (Doğubayazıt'ta İshak Paşa Sarayı)
@@ -50,8 +83,7 @@ export const ILCELER = {
   },
   taslicay: {
     ad: 'Taşlıçay', veri: 'veri/taslicay/', merkez: [60, -45],
-    // Diyadin yapılınca doğu kapısı ona bağlanır; şimdilik Diyadin'in içinden geçip Doğubayazıt'ın kapısında biter
-    kapilar: [{ hedef: 'merkez', x: -5900, z: -4271, yon: -1, varis: { x: -5300, z: -3821.5, yon: 0.586 } }, { hedef: 'dogubayazit', x: 25300, z: 3510, yon: 1, varis: { x: 24700, z: 3597.5, yon: -1.415 } }],
+    kapilar: [{ hedef: 'merkez', x: -5900, z: -4271, yon: -1, varis: { x: -5300, z: -3821.5, yon: 0.586 } }, { hedef: 'diyadin', x: 14057, z: 2241, yon: 1, varis: { x: 13457, z: 1963.7, yon: -1.994 } }],
     yer: {
       hedef: { x: 58, z: -46, ad: 'Taşlıçay çarşısı' },
       sinir: { x0: -35500, x1: 35500, z0: -33500, z1: 33500 },
@@ -79,6 +111,42 @@ export const ILCELER = {
         { id: 'balikgolu-bati', ad: 'Balık Gölü, batı kıyısı', x: 14330, z: -13593.1, yon: 1.417, arac: true, not: 'Göl kenarındaki toprak yol' },
       ],
       isAltYazi: { hal: 'Çarşı altı · ürün taşıma', kis: 'Çarşı altı · kış erzağı (4x4, yalnız kışın)', kurtarma: 'Güneybatı köprüsü · araç kurtarma (4x4 + vinç)' },
+    },
+  },
+  diyadin: {
+    ad: 'Diyadin', veri: 'veri/diyadin/', merkez: [120, 12],
+    kapilar: [{ hedef: 'taslicay', x: -11283, z: -8084, yon: -1, varis: { x: -10683, z: -7829.7, yon: 1.253 } }, { hedef: 'dogubayazit', x: 8351, z: -6285, yon: 1, varis: { x: 7751, z: -6791.9, yon: -2.115 } }], // Ağrı - Doğubayazıt yolunun ilçe sınırını kestiği yerler
+    yer: {
+      hedef: { x: 120, z: 12, ad: 'Diyadin çarşısı' },
+      sinir: { x0: -35500, x1: 35500, z0: -29500, z1: 38100 },
+      galeri: { x: -371.0, z: -592.6, yon: 2.086 }, taksiDuragi: { x: -111.2, z: -38.3, yon: -2.875 }, akaryakit: { x: -642.1, z: -1055.5, yon: 2.124 },
+      cay: { x: 113.3, z: -40.4, yon: 2.023 }, simit: { x: -43.7, z: 57.2, yon: -1.415 }, bakkal: { x: -113.1, z: -257.9, yon: -0.656 },
+      carsi: { x: 120, z: 12, ad: 'Diyadin çarşısı' }, hal: { x: 361.8, z: 862.9, yon: -1.282 }, kurtarma: { x: 1037.3, z: 2152.7, yon: -2.921 },
+      kavsaklar: [], // ışıklı kavşak uyduda ve videoda görünmüyor
+      minibus: [{ id: 'diyadin-minibus', x: 86.5, z: 73.9 }], // köy minibüsü durağı: yeri oyun için seçildi, gerçek garajın yeri bilinmiyor
+      duraklar: [
+        { ad: 'Hastane Durağı', x: -890.2, z: -1415.0, yon: -0.903 }, { ad: 'Göl Mahallesi Durağı', x: -417.2, z: -696.5, yon: 2.087 },
+        { ad: 'Çarşı Durağı', x: -77.7, z: -110.0, yon: -1.534 }, { ad: 'Ketenpınar Durağı', x: 241.1, z: 540.7, yon: 1.851 }, { ad: 'Güney Durağı', x: 547.0, z: 1392.0, yon: -1.467 },
+      ],
+      // hat çarşının yaya sokağına girmez: batısından güneye döner
+      hat: [-870.5, -1379.6, -800.8, -1293.5, -697, -1164.5, -615, -1039.1, -562.4, -952.7, -528.9, -892.7, -417.3, -709.8, -237.8, -392.7, -207.2, -340.3, -184.3, -307.5, -161.3, -281, -99.9, -235.7, -89.7, -224.3, -85, -214.6, -83.5, -205.7, -85, -130.5, -82.1, -48.6, -76.1, 31.1, -62, 27.5, -48.3, 27.3, -50.6, 48.6, -48.8, 60, -49.3, 70.5, -52.6, 74.4, -58.2, 74, -47.8, 79.7, -29.5, 81.2, -13.5, 81, 1.7, 79.3, 2.9, 125.5, -6.3, 167.2, -12.7, 180.4, 11.9, 195.8, 21.7, 198.7, 67.8, 205, 82.3, 203.8, 90.5, 204.6, 140.6, 290.8, 143.8, 309, 153.5, 327.1, 162.1, 356.7, 175.4, 361.2, 182.8, 360.8, 185.8, 358.6, 216.4, 439.9, 226.2, 470.1, 310, 766.9, 362, 941.4, 396.2, 1032.6, 429.2, 1111.6, 505.8, 1288.5, 526.9, 1351.6, 540.1, 1381.2, 542.8, 1407.2, 540.1, 1438.1],
+      sokakHayvani: { x: 60, z: 110 }, suru: { x: 1250, z: 2350 }, cepler: [{ ad: 'Çarşı Park Cebi', x: 272.5, z: 80.9, yon: -1.665 }],
+      taksiHedef: [
+        { ad: 'Diyadin çarşısı', x: 131, z: 40 }, { ad: 'Diyadin Devlet Hastanesi', x: -763.3, z: -1468.2 }, { ad: 'İlçe Stadı', x: -758.6, z: -1245.3 },
+        { ad: 'TOKİ konutları', x: -104.8, z: -1947.3 }, { ad: 'Ketenpınar camisi', x: 520.4, z: 361.4 }, { ad: 'Kaplıca tesisleri', x: -1569.3, z: 5577.5 },
+      ],
+      dukkanlar: [{ ad: 'Çarşı Dükkânı 1', x: -70.2, z: 22.6 }, { ad: 'Çarşı Dükkânı 2', x: 131, z: 30 }, { ad: 'Çarşı Dükkânı 3', x: 290, z: -5 }],
+      hizliDuraklar: [
+        { id: 'carsi', ad: 'Diyadin çarşısı', x: -74.9, z: 24, yon: -3.066, arac: true, not: 'Taş döşeli yaya sokağının başı' },
+        { id: 'hastane', ad: 'Diyadin Devlet Hastanesi', x: -763.3, z: -1468.2, yon: 2.27, arac: true, not: 'Kasabanın kuzeybatı girişi' },
+        { id: 'kanyon', ad: 'Murat Kanyonu', x: -429, z: 262, yon: -2.71, arac: true, not: 'Kasabanın altında, köprünün üstünden nehir ve kaya duvarları' },
+        { id: 'kopru', ad: 'Köprüçermik ve Kudret köprüleri', x: -2073.4, z: 4769.7, yon: 0.51, arac: true, not: 'Murat Nehri\'nin oyduğu doğal taş köprüler' },
+        { id: 'kaplica', ad: 'Diyadin kaplıcaları', x: -1569.3, z: 5577.5, yon: 2.66, arac: true, not: 'Kaynar gözler, havuzlar ve seralar' },
+        { id: 'meya', ad: 'Meya Mağaraları', x: -10605.9, z: 5819.6, yon: 0, arac: true, not: 'Kayaya oyulmuş odalar · yoldan 500 m doğuda' },
+        { id: 'selale', ad: 'Meya Şelalesi', x: -10913.9, z: 8069.4, yon: -1.25, arac: true, not: 'Yoldan 250 m kuzeyde' },
+        { id: 'toklucak', ad: 'Toklucak kaya sırtı', x: -12171.6, z: 2542.8, yon: 2.41, arac: true, not: 'Kayanın içine inen basamaklı geçit' },
+      ],
+      isAltYazi: { hal: 'Güney girişi · ürün taşıma', kis: 'Güney girişi · kış erzağı (4x4, yalnız kışın)', kurtarma: 'Güneydoğu çıkışı · araç kurtarma (4x4 + vinç)' },
     },
   },
 };
@@ -130,6 +198,26 @@ const YAPILAR = {
     import('./taslicay-dogu.js').then((m) => m.DOGU),
     import('./taslicay-dogu.js').then((m) => m.ISTASYON),
     import('./balikgolu.js').then((m) => ({ yer: [m.BALIKGOLU], veri: m.balikVeri, bos: m.balikBos, kur: m.balikKur })), // görünürlüğünü kendi yönetir: 'grup' listesine girmez
+  ] },
+  eleskirt: { zemin: true, grup: ['eleskirt_giris', 'eleskirt_kanal', 'eleskirt_cami', 'eleskirt_stat', 'eleskirt_kamu', 'eleskirt_carsi'], indir: () => [
+    import('./ilce-cadde.js').then((m) => ({ yer: [{ x: 225, z: 380, r: 190 }], veri: async (sehir) => m.caddeVeri(sehir, await (await fetch('veri/eleskirt/cadde.json')).json()), kur: m.caddeKur })), // önce: bulvarın yollarını yerine oturtur
+    import('./eleskirt-giris.js').then((m) => ({ yer: m.GIRIS_YER, veri: m.girisVeri, bos: m.girisBos, kur: m.girisKur })),
+    import('./eleskirt-kanal.js').then((m) => ({ yer: m.KANAL_YER, veri: m.kanalVeri, bos: m.kanalBos, kur: m.kanalKur })),
+    import('./eleskirt-cami.js').then((m) => ({ yer: m.CAMI_YER, veri: m.camiVeri, bos: m.camiBos, kur: m.camiKur })),
+    import('./eleskirt-stat.js').then((m) => ({ yer: m.STAT_YER, veri: m.statVeri, bos: m.statBos, kur: m.statKur })),
+    import('./eleskirt-kamu.js').then((m) => ({ yer: m.KAMU_YER, veri: m.kamuVeri, bos: m.kamuBos, kur: m.kamuKur })),
+    import('./eleskirt-carsi.js').then((m) => ({ yer: m.CARSI_YER, veri: m.carsiVeri, bos: m.carsiBos, kur: m.carsiKur })), // en son: dükkân adları öteki yapılardan sonra
+  ] },
+  diyadin: { zemin: true, grup: ['diyadin_carsi', 'diyadin_kamu', 'diyadin_stat', 'diyadin_giris', 'diyadin_kanyon', 'diyadin_taskopru', 'diyadin_kaplica', 'diyadin_meya', 'diyadin_toklucak'], indir: () => [
+    import('./diyadin-kanyon.js').then((m) => ({ yer: m.KANYON_YER, veri: m.kanyonVeri, bos: m.kanyonBos, kur: m.kanyonKur })), // önce: nehri ve köprüleri yerine koyar
+    import('./diyadin-kamu.js').then((m) => ({ yer: m.KAMU_YER, veri: m.kamuVeri, bos: m.kamuBos, kur: m.kamuKur })),
+    import('./diyadin-stat.js').then((m) => ({ yer: m.STAT_YER, veri: m.statVeri, bos: m.statBos, kur: m.statKur })),
+    import('./diyadin-giris.js').then((m) => ({ yer: m.GIRIS_YER, veri: m.girisVeri, bos: m.girisBos, kur: m.girisKur })),
+    import('./diyadin-carsi.js').then((m) => ({ yer: [m.CARSI_YER], veri: m.carsiVeri, bos: m.carsiBos, kur: m.carsiKur })),
+    import('./diyadin-kopru.js').then((m) => ({ yer: m.TASKOPRU_YER, veri: m.tasKopruVeri, bos: m.tasKopruBos, kur: m.tasKopruKur })),
+    import('./diyadin-kaplica.js').then((m) => ({ yer: m.KAPLICA_YER, veri: m.kaplicaVeri, bos: m.kaplicaBos, kur: m.kaplicaKur })),
+    import('./diyadin-meya.js').then((m) => ({ yer: m.MEYA_YER, veri: m.meyaVeri, bos: m.meyaBos, kur: m.meyaKur })),
+    import('./diyadin-toklucak.js').then((m) => ({ yer: [m.TOKLUCAK_YER], veri: m.toklucakVeri, bos: m.toklucakBos, kur: m.toklucakKur })),
   ] },
   merkez: { zemin: true, grup: ['bulvar', 'merkez_camiler', 'millet_bahcesi', 'havalimani', 'merkez_stadyum', 'merkez_giris', 'merkez_kultur', 'merkez_carsi', 'altgecit', 'merkez_nehir', 'kamu_adalet', 'kamu_egitim', 'kamu_belediye', 'merkez_bati'], indir: () => [
     import('./ilce-cadde.js').then((m) => ({ yer: [{ x: 0, z: 350, r: 1750 }], veri: async (sehir) => m.caddeVeri(sehir, await (await fetch('veri/merkez/cadde.json')).json()), kur: m.caddeKur })), // önce: yolları yerine oturtur

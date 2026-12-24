@@ -1,0 +1,2 @@
+// carsi: kanal kıyısındaki iki sahte bina
+sil 1039 1044

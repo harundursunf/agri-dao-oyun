@@ -39,6 +39,21 @@ export default {
     { ad: 'Küpkıran Çayı', su: 12, yatak: 26, derin: 0.8 },
     { ad: 'Tükenmez Çayı', su: 7, yatak: 14 },
   ],
+  // yolu kesen hazır tabanlar (uyduya bakıldı, 24 Aralık): null = çizilmez, dizi = kısaltılmış taban
+  binaDuzelt: {
+    'm-974_3120': null, 'm-838_3225': null, // bina değil, toprak yolun kendisi
+    'm-4821_6199': null, 'm18_-2841': null, // yolun içinde kalan küçük kulübe / araç
+    o468341167: null, o376702846: null, // akaryakıt istasyonunun sundurması: altından geçilir, kapalı bina olamaz
+    'm-4494_6378': [-4508.5, 6390.1, -4505.3, 6391, -4498.3, 6387.6, -4497.8, 6385.9, -4496, 6386.4, -4490.5, 6383.7, -4489.2, 6379.2, -4487.1, 6379.8, -4484.9, 6372.4, -4487.9, 6371.6, -4486.6, 6367.1, -4494.7, 6364.8, -4496.6, 6371.2, -4502.5, 6369.5], // köşesi avludan geçen yola taşıyordu
+    o568478470: null, // havalimanı girişindeki kontrol noktasının sundurması: iki yön de altından geçer, kapalı bina yolu kapatıyordu
+    // haritadaki taban komşu yolun üstüne taşıyordu, o kenarı geri çekildi
+    o689211632: [-1436.7, 80.9, -1427.8, 80.5, -1427.8, 107.7, -1435.8, 108.1, -1435.9, 105.5],
+    o689211613: [-1439.5, 20.1, -1427.6, 20.3, -1427.6, 43.9, -1439.8, 43.7],
+    o689211615: [-1436.8, -15.5, -1427.6, -15.5, -1427.6, 12.8, -1436.9, 12.8],
+    o689211633: [-1600.8, -12.3, -1600.2, 15.5, -1575.6, 14.9, -1575.6, -12.9],
+    o689211637: [-1575.2, 20.4, -1575.2, 46.6, -1599, 46.7, -1599.1, 20.5],
+  },
+  kopruYok: [902268398, 902268399], // havalimanı terminalinin önündeki rampalar haritada köprü yazılı; uyduda dolgu üstünde (duz.mjs), altında su yok
   yerDuzelt: { n7010470507: [-1651, 238], n4894230621: [-1668, 206] }, // OSM noktası yanlış yerde: Öğretmenevi ve Milli Eğitim (video + uydu)
   baslangic: { x: -1120, z: 123.4, yon: Math.PI / 2 }, // Millet Bahçesi'nin önü, doğuya (şehre) bakar
 };

@@ -1,0 +1,53 @@
+// Kotanci
+@ -12121 15540   // sayfa 11: yayla çadırları ve branda
+sil 31 37 4 21 62
+@ -11569 14436   // sayfa 2
+sil 3 7 27 44 34 39                             // üstü açık ağıl, gübre yığını, branda
+ev 258,942 286,940 288,984 262,986 dam toprak
+ev 757,762 826,760 828,812 760,810 dam toprak
+@ -11405 14500   // sayfa 2'nin doğusu
+ev 155,385 209,382 213,450 158,455 dam toprak
+@ -11569 14620   // sayfa 3
+sil 23 63 42 33                                 // konteyner, duvar, gübre
+sil 12 56
+ev 622,316 744,318 742,398 dam toprak
+ev 508,424 566,422 572,500 dam toprak
+ev 456,462 506,476 498,510 dam toprak
+ev 578,462 622,444 640,505 598,512 dam toprak
+ev 598,517 664,515 665,539 dam toprak
+ev 558,546 665,542 666,582 dam toprak
+ev 627,622 690,618 692,668 dam toprak
+ev 506,822 562,804 572,845 524,862 dam toprak
+ev 545,877 576,856 598,896 594,925 566,920 dam toprak
+ev 704,722 757,738 748,772 696,760 dam toprak
+ev 838,430 874,450 858,486 812,483 dam toprak
+ev 812,492 862,492 886,528 880,580 830,575 802,535 dam toprak
+ev 626,-4 692,10 676,94 dam gri
+@ -11569 14804   // sayfa 5
+sil 17 50                                       // branda, üstü açık ağıl
+ev 487,243 535,262 512,338 440,322 dam toprak
+ev 540,262 554,235 582,252 570,285 547,296 dam toprak
+ev 640,64 685,52 706,85 706,130 672,150 625,110 dam toprak
+ev 848,361 938,337 975,342 972,358 915,364 875,386 855,385 dam toprak
+ev 440,560 470,560 452,615 428,608 dam toprak
+@ -11385 14804   // sayfa 6
+sil 47
+ev 868,552 975,568 980,615 900,612 870,590 dam toprak
+@ -11201 14804   // sayfa 7
+sil 11 14 25 15 45 1 0 41 35                    // branda, ağıl, gölge; parça parça damlar aşağıda
+ev 575,82 600,48 636,62 632,85 598,108 dam toprak
+ev 505,772 660,808 650,840 500,820 dam toprak
+ev 515,862 545,850 605,885 575,915 515,910 dam toprak
+ev 757,942 795,942 797,980 dam toprak
+@ -11201 14620   // sayfa 4
+sil 24 43                                       // branda
+ev 485,850 590,780 612,802 505,880 dam toprak
+// yollar
+@ -11569 14620   // sayfa 3
+yolciz 316 465,722 476,760 494,820 526,868 556,905 580,940 594,980 606,1020 644,1085 682,1150 700,1204
+yolsil 324                                      // avluların ve gübre yığınlarının içinden geçiyordu
+yolekle toprak 769,173 760,240 772,330 795,400 797,480 793,560 790,640 786,690
+@ -11569 14804   // sayfa 5
+yolciz 325 683,385 740,396 800,410 870,408 940,398
+// tek evler toplu bakış
+sil 55

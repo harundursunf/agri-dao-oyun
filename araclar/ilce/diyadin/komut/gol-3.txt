@@ -1,0 +1,4 @@
+// gol 3: örtülü balyaların kalan ölçümleri; 108'in ucundan 87'ye çıkan toprak yol
+kare 0 0 1
+sil 372 1048 1111
+yeni toprak 4 : -226.92,-648.19 -220,-657.5 -212,-664.5 -201,-666.5 -190,-665.5 -181,-672 -174.25,-685.43

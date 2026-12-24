@@ -5,6 +5,7 @@
 // Tahmin: yükseklikler (gözle oranlandı), direklerin tek tek yeri (aralık 30,5 m ölçüldü), takın arka yüzü, üst geçidin batı ucu, siloların arkası, kırmızı binanın arka yüzleri.
 // Yazı: yalnız "AĞRI" (gerçek takta iki dilde karşılama yazısı var; kurum adı ve arma yok).
 import * as THREE from './lib/three.module.js';
+import { inceEngelEkle } from './ince-engel.js';
 import { AYAR } from './sahne.js';
 import { Ag, tuval, dokuYap } from './stadyum.js';
 
@@ -304,7 +305,11 @@ export function kulturKur(zemin, { mobil = false } = {}) {
   { const z1 = KM.z + AP, alt = (x, z) => Y(x, z) - 0.3, q = (x, y, z) => [KM.x + x, y, z], kut = (x0, x1, za, zb, y, renk) => { S.dort([q(x0, y, za), q(x1, y, za), q(x1, y, zb), q(x0, y, zb)], renk, UST_Y, { uv: KU }); const y0 = alt(KM.x + (x0 + x1) / 2, zb); S.dort([q(x0, y0, zb), q(x1, y0, zb), q(x1, y, zb), q(x0, y, zb)], '#8b8a86', [0, 0, 1], { uv: KU }); for (const [x, s] of [[x0, -1], [x1, 1]]) S.dort([q(x, y0, za), q(x, y0, zb), q(x, y, zb), q(x, y, za)], '#8b8a86', [s, 0, 0], { uv: KU }); };
     kut(-4.4, 4.4, z1, z1 + 2.4, Z0, '#a5a39d'); const yer = Y(KM.x, z1 + 4.6), n = Math.max(1, Math.round((Z0 - yer) / 0.17)); for (let i = 1; i < n; i++) kut(-3.6, 3.6, z1 + 2.4 + (i - 1) * 0.34, z1 + 2.4 + i * 0.34, Z0 - ((Z0 - yer) * i) / n, '#a5a39d');
     for (const s of [1, -1]) { const a = q(4.4 * s, Z0, z1 + 0.4), b = q(12.5 * s, Y(KM.x + 12.5 * s, z1 + 1.4) + 0.05, z1 + 0.4), k = ([x, y, z], d, h = 0) => [x, y + h, z + d]; S.dort([a, b, k(b, 1.8), k(a, 1.8)], '#a5a39d', UST_Y, { uv: KU }); S.dort([k(a, 1.8), k(b, 1.8), k(b, 1.8, -0.5), k(a, 1.8, -1.6)], '#8b8a86', [0, 0, 1], { uv: KU }); cubuk(S, k(a, 1.75, 0.95), k(b, 1.75, 0.95), 0.06, '#c23a44', 0.06, KU); for (let i = 0; i <= (mobil ? 2 : 6); i++) { const t = i / (mobil ? 2 : 6), o = [0, 1, 2].map((j) => a[j] + (b[j] - a[j]) * t); cubuk(S, k(o, 1.75), k(o, 1.75, 0.95), 0.045, '#c23a44', 0.045, KU); } }
-    agriYaz(S, (x, y) => [KM.x + x, Z0 + 6.4 + y, z1 + 0.07], 1.25, '#e9ecee', [0, 0, 1], KU, 0.085); }
+    agriYaz(S, (x, y) => [KM.x + x, Z0 + 6.4 + y, z1 + 0.07], 1.25, '#e9ecee', [0, 0, 1], KU, 0.085);
+    // sahanlığa, basamaklara ve rampalara çıkılır (yoksa oyuncu bir metre betonun içinde yürüyordu); rampa korkuluğu ve silonun merdiven kulesi katı
+    const ucY = [-1, 1].map((s) => Y(KM.x + 12.5 * s, z1 + 1.4) + 0.05), eskiY = zemin.yuzeyY, kapi = (x, z) => { const a = Math.abs(x - KM.x), v = z - z1; if (a > 12.5 || v < -0.6 || v > 2.4 + n * 0.34) return null; if (a <= 4.4 && v <= 2.4) return Z0; if (v > 2.4) return a <= 3.6 ? Z0 - ((Z0 - yer) * Math.ceil((v - 2.4) / 0.34)) / n : null; return v >= 0.4 && v <= 2.2 ? Z0 + ((ucY[x < KM.x ? 0 : 1] - Z0) * (a - 4.4)) / 8.1 : null; };
+    if (eskiY) zemin.yuzeyY = (x, z, ...k) => { const e = eskiY.call(zemin, x, z, ...k), y = kapi(x, z); return y === null ? e : Math.max(e, y); };
+    inceEngelEkle(zemin, { kutu: [...[-1, 1].map((s) => [KM.x + 8.45 * s, z1 + 2.15, Math.PI / 2, 0.06, 4.05]), [...SILO.merdiven, 0, 1.05, 1.05]] }); }
 
   // ---- tahıl siloları ----
   const SK = [-487, Y(-487, 50), 52], E = Object.assign(new Ag(1), { kok: SK }), D = Object.assign(new Ag(1), { kok: SK }), n = mobil ? 12 : 22, SY = Math.max(...[...SILO.bati, ...SILO.dogu].map((q) => Y(...q)));

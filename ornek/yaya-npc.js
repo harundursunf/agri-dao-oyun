@@ -5,6 +5,7 @@
 import { DOGU } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { yayaKalabalikKur } from './yaya-kalabalik.js';
+import { canliKaynagiEkle } from './canli-engel.js'; // araba ve oyuncu içlerinden geçmesin
 
 const ADIM = 4, HUCRE = 32, SERITLER = [-2.3, 0, 2.3];
 // metre başına kişi (yolun bir yanında): çarşı kalabalık, cadde orta, mahalle seyrek
@@ -19,7 +20,8 @@ export function yayaNpcKur(sahne, sehir, zemin, bolgeler, adet = 64, { mobil = f
   const grup = new THREE.Group(); grup.name = 'yaya_npcler'; sahne?.add(grup);
   const R = mobil ? 72 : 135, kk = bolgeler?.carsi?.kutu, r = rasgele, sec = (l) => l[Math.floor(r() * l.length)];
   const kutuda = (x, z, pay) => !!kk && x > kk[0] - pay && x < kk[2] + pay && z > kk[1] - pay && z < kk[3] + pay, yuzey = (x, z) => (zemin.ustYuzey ? zemin.ustYuzey(x, z) : zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
-  const dolu = (x, z) => !!dizin?.icinde?.(x, z) || !!zemin.engelMi?.(x, z) || !!zemin.yayaYok?.(x, z);
+  const doluTam = (x, z) => !!dizin?.icinde?.(x, z) || !!zemin.engelMi?.(x, z) || !!zemin.yayaYok?.(x, z);
+  const dolu = (x, z) => { zemin.inceAtla = true; const d = doluTam(x, z); zemin.inceAtla = false; return d; }; // ağaç, direk ve park etmiş araba hattı kesmez: yürürken yanından dolaşılır (ince-engel.js)
 
   // ---- yürünen hatlar: yolun iki yanında 4 m aralıklı duraklar ----
   const hatlar = [], izgara = new Map(), anah = (x, z) => Math.floor(x / HUCRE) * 65536 + Math.floor(z / HUCRE);
@@ -55,13 +57,13 @@ export function yayaNpcKur(sahne, sehir, zemin, bolgeler, adet = 64, { mobil = f
   const klipGec = (w, ad) => { if (w.klip === ad) return; w.eski = w.klip ? w.k0 : -1; w.gecis = w.klip ? 0 : 1; w.klip = ad; const c = V.yer[w.kisi][ad]; w.f = r() * c.n; };
 
   const yerles = (w, h, i, tur) => { // tur: yuru | bekle | telefon | konus | dinle
-    Object.assign(w, { h, i, tur, gizli: false, gor: 0, kac: 0, kx: 0, kz: 0, es: null, klip: null, sure: 0, dur: false, bek: 0 }); w.x = h.x[i]; w.z = h.z[i]; w.y = yuzey(w.x, w.z); w.yonIs = r() < 0.5 ? -1 : 1; klipGec(w, tur === 'yuru' ? (w.gez ? 'gez' : 'yuru') : tur);
+    Object.assign(w, { h, i, tur, gizli: false, gor: 0, kac: 0, kx: 0, kz: 0, es: null, klip: null, sure: 0, dur: false, bek: 0, kacT: 0 }); w.x = h.x[i]; w.z = h.z[i]; w.y = yuzey(w.x, w.z); w.yonIs = r() < 0.5 ? -1 : 1; klipGec(w, tur === 'yuru' ? (w.gez ? 'gez' : 'yuru') : tur);
     if (tur === 'yuru') { const j = i + w.yonIs; if (h.x[j] === undefined) w.yonIs *= -1; const q = i + w.yonIs; w.yon = Math.atan2(h.x[q] - w.x, h.z[q] - w.z); }
   };
   const kenara = (h, i) => (h.yaya ? 0.6 : h.kaldirim[i] ? 0.42 : 1.1); // duran yaya cepheye yakın
   const dikil = (w, h, i, tur, es) => {
-    const d = kenara(h, i), nx = h.nx[i], nz = h.nz[i], x = h.x[i] + nx * d, z = h.z[i] + nz * d; if (dolu(x, z) || dolu(x + nx * 0.25, z + nz * 0.25) || (h.kaldirim[i] && !h.yaya && zemin.yolUstunde?.(x, z))) return false; const tx = -nz * 0.46, tz = nx * 0.46;
-    if (es) { const E = [x + tx, z + tz, x - tx, z - tz]; if (dolu(E[0], E[1]) || dolu(E[2], E[3])) return false; yerles(w, h, i, 'konus'); yerles(es, h, i, 'dinle'); w.x = E[0]; w.z = E[1]; es.x = E[2]; es.z = E[3]; w.yon = Math.atan2(es.x - w.x, es.z - w.z) + (r() - 0.5) * 0.3; es.yon = Math.atan2(w.x - es.x, w.z - es.z) + (r() - 0.5) * 0.3; w.es = es; es.es = w; w.sira = 5 + r() * 6; w.y = yuzey(w.x, w.z); es.y = yuzey(es.x, es.z); return true; }
+    const d = kenara(h, i), nx = h.nx[i], nz = h.nz[i], x = h.x[i] + nx * d, z = h.z[i] + nz * d; if (doluTam(x, z) || doluTam(x + nx * 0.25, z + nz * 0.25) || (h.kaldirim[i] && !h.yaya && zemin.yolUstunde?.(x, z))) return false; const tx = -nz * 0.46, tz = nx * 0.46;
+    if (es) { const E = [x + tx, z + tz, x - tx, z - tz]; if (doluTam(E[0], E[1]) || doluTam(E[2], E[3])) return false; yerles(w, h, i, 'konus'); yerles(es, h, i, 'dinle'); w.x = E[0]; w.z = E[1]; es.x = E[2]; es.z = E[3]; w.yon = Math.atan2(es.x - w.x, es.z - w.z) + (r() - 0.5) * 0.3; es.yon = Math.atan2(w.x - es.x, w.z - es.z) + (r() - 0.5) * 0.3; w.es = es; es.es = w; w.sira = 5 + r() * 6; w.y = yuzey(w.x, w.z); es.y = yuzey(es.x, es.z); return true; }
     yerles(w, h, i, tur); w.x = x; w.z = z; w.y = yuzey(x, z); w.yon = Math.atan2(-nx, -nz) + (r() - 0.5) * 1.6; return true;
   };
 
@@ -90,19 +92,30 @@ export function yayaNpcKur(sahne, sehir, zemin, bolgeler, adet = 64, { mobil = f
     w.yonIs *= -1; const q = w.i + w.yonIs; if (h.x[q] !== undefined && gecerli(h, q)) w.i = q; else sakla(w);
   }
 
+  // çarpışma: arabanın önünden yana kaçar (duran, konuşan da yürümeye başlar); duvara dayalıysa kaçamaz, araba durur
+  const kaydir = (w) => (dx, dz) => {
+    const nx = w.x + w.kx + dx, nz = w.z + w.kz + dz; if (dolu(nx, nz)) return false;
+    if (w.tur !== 'yuru') { const e = w.es; if (e) { e.es = null; e.tur = 'bekle'; klipGec(e, 'bekle'); w.es = null; } w.tur = 'yuru'; }
+    w.x += dx; w.z += dz; w.kacT = 0.45; w.kacYon = Math.atan2(dx, dz); return true;
+  };
+  canliKaynagiEkle((x, z, R, cb) => { if (V && grup.visible) for (const w of yayalar) if (!w.gizli && w.gor > 0.25 && Math.abs(w.x - x) < R && Math.abs(w.z - z) < R) cb(w.x + w.kx, w.z + w.kz, 0.28, (w._kaydir ??= kaydir(w))); });
+
   let kare = 0;
   function guncelle(dt, oyuncu, araba, arabaEtkin) {
     if (!V) return; dt = Math.min(dt, 0.1); kare++; const goz = kalabalik?.kamera() ?? oyuncu; if ((sayac += dt) > 0.25 || Math.hypot(goz.x - ox, goz.z - oz) > 60) { sayac = 0; tazele(goz.x, goz.z); } // merkez kamera: foto kipinde de çevre dolu
     const hizli = araba ? Math.abs(araba.hiz ?? 0) : 0, arac = kare % 6 === 0 ? araclar() : null;
     for (let n = 0; n < yayalar.length; n++) {
       const w = yayalar[n]; if (w.gizli) continue; w.gor = Math.min(1, w.gor + dt * 1.4); const T = V.yer[w.kisi]; let v = 0;
-      if (w.tur === 'yuru') {
+      if (w.kacT > 0) { // arabadan kaçıyor: yeri canli-engel.js kaydırır, burada yalnız döner ve hızlı adım atar
+        w.kacT -= dt; const f = Math.atan2(Math.sin(w.kacYon - w.yon), Math.cos(w.kacYon - w.yon)); w.yon += Math.max(-9 * dt, Math.min(9 * dt, f)); klipGec(w, 'yuru'); v = T[w.klip].hiz * 1.9;
+      } else if (w.tur === 'yuru') {
         const h = w.h; let dx = h.x[w.i] - w.x, dz = h.z[w.i] - w.z; if (dx * dx + dz * dz < 0.8) { ilerle(w); if (w.gizli) continue; dx = w.h.x[w.i] - w.x; dz = w.h.z[w.i] - w.z; }
         const fark = Math.atan2(Math.sin(Math.atan2(dx, dz) - w.yon), Math.cos(Math.atan2(dx, dz) - w.yon)); w.yon += Math.max(-3.4 * dt, Math.min(3.4 * dt, fark)); const sx = Math.sin(w.yon), cz = Math.cos(w.yon);
         // önündekine (yaya, oyuncu, araba) çarpmadan yana kay
         if ((kare + n) % 3 === 0) {
-          let kac = 0; const bak = (x, z, yari, ileri) => { const ax = x - w.x - w.kx, az = z - w.z - w.kz, on = ax * sx + az * cz, yan = ax * cz - az * sx; if (on > -0.4 && on < ileri && Math.abs(yan) < yari) { const it = yan > 0.04 ? yan - yari : yan < -0.04 ? yan + yari : -yari; if (Math.abs(it) > Math.abs(kac)) kac = it; } return Math.hypot(ax, az); };
+          let kac = 0; const bak = (x, z, yari, ileri, geri = 0.4) => { const ax = x - w.x - w.kx, az = z - w.z - w.kz, on = ax * sx + az * cz, yan = ax * cz - az * sx; if (on > -geri && on < ileri && Math.abs(yan) < yari) { const it = yan > 0.04 ? yan - yari : yan < -0.04 ? yan + yari : -yari; if (Math.abs(it) > Math.abs(kac)) kac = it; } return Math.hypot(ax, az); };
           for (const q of yayalar) if (q !== w && !q.gizli && Math.abs(q.x - w.x) < 2.4 && Math.abs(q.z - w.z) < 2.4) bak(q.x + q.kx, q.z + q.kz, 0.62, 1.9);
+          zemin.inceYakin?.(w.x + w.kx, w.z + w.kz, 1.9, (e) => (e.boy ? bak(e.x, e.z, e.en + 0.3, e.boy + 1.3, e.boy + 0.3) : bak(e.x, e.z, 0.5, 1.7)));
           w.dur = false; if (arabaEtkin && araba) { const d = bak(araba.x, araba.z, 1.75, 5.5); if (d < 6 && hizli > 1.2) w.dur = true; } else if (bak(oyuncu.x, oyuncu.z, 0.8, 2.2) < 0.75) w.dur = true;
           w.kacH = Math.max(-1.5, Math.min(1.5, w.kac + kac)) * (kac ? 1 : 0);
         }

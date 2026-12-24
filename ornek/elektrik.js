@@ -1,12 +1,14 @@
 // Elektrik direkleri ve sarkık teller: kasaba sokaklarında yolun bir yanında ~35 m arayla beton direk + travers,
 // aralarında üç tel (zincir eğrisi gibi sarkık). Direkler InstancedMesh, teller tek LineSegments: 2 çizim çağrısı.
-import { ILCE_MERKEZ } from './ilce.js';
+import { DOGU, ILCE_MERKEZ } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { DIREK_BOY, elektrikDirekCiz, esyaGeo, yakinGiydir } from './sokak-esya.js';
 import { AYAR } from './sahne.js';
+import { inceEngelEkle } from './ince-engel.js';
 
 const H = (x, z, t) => { let h = Math.imul((Math.floor(x * 1.7) | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((Math.floor(z * 2.3) | 0) + t * 911, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 
+const TASIT = (q) => q.sinif !== 'yaya';
 export function elektrikKur(yollar, zemin, malzeme, { merkez = ILCE_MERKEZ, yaricap = 1700, dizin = null, yd = null } = {}) {
   const grup = new THREE.Group(); grup.name = 'elektrik';
   const direkler = [], teller = [], izgara = new Map(), K = 12;
@@ -15,7 +17,11 @@ export function elektrikKur(yollar, zemin, malzeme, { merkez = ILCE_MERKEZ, yari
   const BOY = DIREK_BOY, mobil = !!AYAR.mobil;
   for (const y of yollar) {
     if (y.s !== 'sokak' && y.s !== 'ara') continue;
-    const yan = H(y.p[0], y.p[1], 1) < 0.5 ? 1 : -1, ofs = y.g / 2 + 1.0;
+    if (y.cadde && !DOGU) continue; // bulvarın kendi direkleri var (ilce-cadde.js)
+    let yan = y.cadde ? (y.ty < 0 ? -1 : 1) : H(y.p[0], y.p[1], 1) < 0.5 ? 1 : -1, ofs = y.g / 2 + 1.0; // refüjlü caddenin kolunda hep dış yan (sağ): içeride direk refüjün ortasına düşüyordu
+    // direğin öte yanında 3 m'den yakın başka taşıt yolu varsa orası iki yolun arası (bölünmüş yolun dar aralığı): az olan yan seçilir, direk boş yere kayar
+    const arada = (x, z, nx, nz) => !!yd && [0, -3, 3].every((k) => [0.9, 1.9].some((e) => yd.mesafe(x + nx * e + nz * k, z + nz * e - nx * k, TASIT) < 0)); // yan yana iki yol: 6 m boyunca (kavşak köşesi sayılmaz)
+    if (yd && !y.cadde) { const say = { [-1]: 0, 1: 0 }; for (let i = 2; i < y.p.length; i += 2) { const dx = y.p[i] - y.p[i - 2], dz = y.p[i + 1] - y.p[i - 1], L = Math.hypot(dx, dz); if (L < 0.1) continue; for (let u = Math.min(10, L / 2); u < L; u += 15) for (const w of [-1, 1]) { const nx = (-dz / L) * w, nz = (dx / L) * w; if (arada(y.p[i - 2] + (dx / L) * u + nx * ofs, y.p[i - 1] + (dz / L) * u + nz * ofs, nx, nz)) say[w]++; } } if (say[yan] > say[-yan]) yan = -yan; }
     let s = 0, onceki = null, hedef = 10 + H(y.p[1], y.p[0], 2) * 20;
     for (let i = 2; i < y.p.length; i += 2) {
       const ax = y.p[i - 2], az = y.p[i - 1], bx = y.p[i], bz = y.p[i + 1], L = Math.hypot(bx - ax, bz - az);
@@ -24,8 +30,9 @@ export function elektrikKur(yollar, zemin, malzeme, { merkez = ILCE_MERKEZ, yari
       for (let u = 0; u < L; u += 1) {
         s += 1;
         if (s < hedef) continue;
-        hedef = s + 32 + H(ax + u, az, 3) * 8;
         const x = ax + tx * u - tz * ofs * yan, z = az + tz * u + tx * ofs * yan;
+        if (!y.cadde && arada(x, z, -tz * yan, tx * yan)) continue;
+        hedef = s + 32 + H(ax + u, az, 3) * 8;
         if (Math.hypot(x - merkez[0], z - merkez[1]) > yaricap || !zemin.yakin.icinde(x, z, 80)) { onceki = null; continue; }
         if (dizin?.icinde(x, z) || (yd && yd.mesafe(x, z) < 0.3) || yakinVar(x, z, 14)) { onceki = null; continue; }
         const y0 = zemin.y(x, z) + 0.1, d = { x, z, y: y0, yon: Math.atan2(tx, tz) };
@@ -41,6 +48,7 @@ export function elektrikKur(yollar, zemin, malzeme, { merkez = ILCE_MERKEZ, yari
   const im = new THREE.InstancedMesh(dg, malzeme('bina', { vertexColors: true }), direkler.length);
   im.userData.sadeGeo = sg;
   const o = new THREE.Object3D();
+  inceEngelEkle(zemin, { daire: direkler.map((d) => [d.x, d.z]) });
   direkler.forEach((d, i) => { o.position.set(d.x, d.y, d.z); o.rotation.set(0, d.yon, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
   Object.assign(im, { castShadow: true, receiveShadow: false, name: 'elektrik_direkleri' });
   im.computeBoundingSphere();

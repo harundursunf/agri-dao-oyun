@@ -1,0 +1,35 @@
+{
+ "ilce": "diyadin",
+ "ad": "Diyadin",
+ "lat0": 39.54,
+ "lon0": 43.672,
+ "mlat": 111026,
+ "mlon": 85964,
+ "yakin": {
+  "x0": -2700,
+  "z0": -3100,
+  "dx": 16,
+  "dz": 16,
+  "nx": 341,
+  "nz": 391
+ },
+ "uzak": {
+  "x0": -36000,
+  "z0": -30000,
+  "dx": 200,
+  "dz": 200,
+  "nx": 361,
+  "nz": 344
+ },
+ "ekler": {},
+ "baslangic": {
+  "x": -74.9,
+  "z": 24,
+  "yon": -3.066
+ },
+ "hedef": {
+  "x": -74.9,
+  "z": 24
+ },
+ "atif": "Harita © OpenStreetMap katkıda bulunanları (ODbL) · Bina tabanları: Microsoft (ODbL) · Yükselti: Copernicus GLO-30 ve GLO-90 © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, AB ve ESA tarafından Copernicus kapsamında sağlandı · Arazi örtüsü: ESA WorldCover 2021 (CC BY 4.0)"
+}

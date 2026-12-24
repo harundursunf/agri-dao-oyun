@@ -1,0 +1,5 @@
+// Çarşı camisi (80,211)
+kare 0 0 1
+esil 80,211
+e 1 d 75.6,220.7 90,220.8 92.8,204.4 76.8,202.9 | #8fa0a6 | {"tur":"cami","katYuk":6,"kubbe":11,"kubbeRenk":"#c9ced0","minare":0,"minareYuk":24,"cephe":"#ddd6c6","dukkan":false,"zeminde":1}
+e 1 d 80.1,213.3 76.6,213.3 76.6,209.4 80.1,209.4 | #8fa0a6 | {"tur":"cami","katYuk":2,"kubbe":2,"kubbeRenk":"#c9ced0","minare":1,"minareYuk":28,"cephe":"#cdb892","dukkan":false,"pencere":false,"zeminde":1}
