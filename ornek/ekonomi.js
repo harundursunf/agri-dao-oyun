@@ -13,7 +13,7 @@ const HEPSI_ACIK = typeof location !== 'undefined' && new URLSearchParams(locati
 const KAYIT_SURUM = 2;
 export const ESKI_BAKIYE_SINIRI = 5000; // sınırsız paradan kalan bakiye, eski kayıt ilk açılışta buna indirilir (kullanıcı kararı 2026-12-20)
 const ANA_KAYIT = 'agrida_kayit_v1'; // oyun-ui.js kaydı: varsa oyuncu daha önce oynamıştır
-export const ARAC_FIYAT = { sedan: 0, station: 4500, hatchback: 6000, kamyonet: 9000, panelvan: 11000, taksi: 12000, traktor: 15000, minibus: 18000, bicerdover: 25000, spor: 40000, luks: 60000, sportif: 30000, makam: 32000, pikap: 28000, motor: 35000, suv: 45000, enduro: 22000, naked: 28000, hiper: 55000, kesif: 50000 }; // sedan: baştan oyuncunun (eski taksi); kesif (4x4): artık bedava değil, en üst basamak
+export const ARAC_FIYAT = { sedan: 0, station: 4500, hatchback: 6000, kamyonet: 9000, panelvan: 11000, taksi: 12000, traktor: 15000, minibus: 18000, bicerdover: 25000, spor: 40000, luks: 60000, sportif: 30000, makam: 32000, pikap: 28000, kamyon: 22000, otobus: 48000, motor: 35000, suv: 45000, enduro: 22000, naked: 28000, hiper: 55000, kesif: 50000 }; // sedan: baştan oyuncunun (eski taksi); kesif (4x4): artık bedava değil, en üst basamak
 
 // Araç dışı satın alınanlar (kayıtta aynı 'sahip' listesinde durur). Fiyatlar oyun içi.
 const MAGAZA = "Telefon › Cüzdan'dan"; // mağaza: telefonun Cüzdan sekmesi (mag: true olanlar orada satılır)

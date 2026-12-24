@@ -21,6 +21,7 @@ import { suvOlustur, SUV_SURUS } from './arac-suv.js';
 import { makamOlustur, MAKAM_SURUS } from './arac-makam.js';
 import { pikapOlustur, PIKAP_SURUS } from './arac-pikap.js';
 import { stationOlustur, STATION_SURUS } from './arac-station.js';
+import { kamyonOlustur, KAMYON_SURUS } from './arac-kamyon.js';
 import { motorOlustur, MOTOR_SURUS } from './arac-motor.js';
 import { enduroOlustur, ENDURO_SURUS } from './arac-enduro.js';
 import { hiperOlustur, HIPER_SURUS } from './arac-hiper.js';
@@ -212,6 +213,15 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#a5441b',
     varsayilanPlaka: '04 PK 004',
     surusAyar: { ...PIKAP_SURUS },
+  },
+  {
+    tur: 'kamyon',
+    ad: 'Kasalı Kamyon',
+    etiket: 'Yük · kasalı',
+    aciklama: 'Orta boy köy kamyonu: motoru kabinin altında, arkası çift tekerli, ahşap tabanlı ve kapaklı açık kasa, üstünde parmaklık. Saman balyası, çuval ve güğüm taşır; yük arttıkça kasada görünür. Ağırdır, geç durur. Dizel, 90 km/sa.',
+    varsayilanRenk: KAMYON_SURUS.renk ?? '#3f7fa6',
+    varsayilanPlaka: '04 KA 390',
+    surusAyar: { ...KAMYON_SURUS },
   },
   {
     tur: 'station',
@@ -2251,6 +2261,7 @@ const KURUCULAR = {
   makam: (b, s) => makamOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   pikap: (b, s) => pikapOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   station: (b, s) => stationOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  kamyon: (b, s) => kamyonOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   // 4x4 garajda (vitrin) ve arazi kipinde aynı model; sürüşü kasaba arabası değil arazi kipi yapar (ornek.js)
   kesif: (b, s = {}) => {
     const sec = { mobil: !!s?.mobil, renk: s?.renk ?? b.varsayilanRenk, plaka: s?.plaka ?? b.varsayilanPlaka, plakaMalzemesi };

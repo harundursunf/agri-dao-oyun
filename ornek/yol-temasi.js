@@ -2,7 +2,7 @@ import * as T from './lib/three.module.js';
 import { kirKur } from './arac-kir.js'; // çamur, toz ve kar araca yapışır
 
 // lastik eni (m): yerde bıraktığı izin genişliği
-const LASTIK = { sedan:.185, taksi:.185, station:.165, hatchback:.195, sportif:.225, makam:.235, pikap:.265, suv:.245, luks:.27, spor:.265, kamyonet:.225, panelvan:.225, minibus:.225 };
+const LASTIK = { sedan:.185, taksi:.185, station:.165, hatchback:.195, sportif:.225, makam:.235, pikap:.265, suv:.245, luks:.27, spor:.265, kamyonet:.225, panelvan:.225, minibus:.225, kamyon:.29, otobus:.31 };
 const TOZ_RENK=[.96,.80,.58], KURU_IZ={ renk:[.215,.142,.076], guc:.40, omur:320 }, CAYIR_IZ={ renk:[.20,.14,.075], guc:.24, omur:220 }, CAMUR_IZ={ renk:[.120,.078,.044], guc:.78, omur:700 }, SU_RENK=[.90,.93,.97], DUMAN=[.80,.80,.82], KAUCUK={ renk:[.014,.014,.016], omur:260 };
 
 // Araçların altında ana gölge haritasından bağımsız, yumuşak temas gölgesi.
