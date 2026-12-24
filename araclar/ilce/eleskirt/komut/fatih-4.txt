@@ -1,0 +1,4 @@
+// fatih: beton kanalın girdiği dükkânın arka yarısı kesildi (uyduda bina duruyor, kanal altından geçiyor); caddeye bakan yüzü yerinde
+kare 0 0 1
+esil -65,137
+e 2 k -67.5,139.3 -56.6,139.5 -56.3,144.6 -67.5,142.5

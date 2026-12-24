@@ -1,0 +1,4 @@
+// esentepe: 242'nin kavşak kolu evden uzağa, 45'in ucu 29'un köşesine
+kare 0 0 1
+oynat 242 : 479,1015>480,1018.5 470.7,1021>470.7,1022.3
+uc 45 son 109.81,795.9

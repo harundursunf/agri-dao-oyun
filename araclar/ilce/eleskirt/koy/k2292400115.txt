@@ -1,0 +1,3 @@
+// Kanatgeren
+@ 16368 2905   // sayfa 2
+sil 5        // çakıl, yapı yok

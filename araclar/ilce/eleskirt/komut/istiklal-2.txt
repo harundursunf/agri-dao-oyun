@@ -1,0 +1,4 @@
+// istiklal: 94, 136 nın şimdiki köşesine bağlandı
+kare 0 0 1
+oynat 94 : -8.7,-30.5>-5.5,-31
+sil 1000

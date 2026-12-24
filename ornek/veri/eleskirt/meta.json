@@ -1,0 +1,35 @@
+{
+ "ilce": "eleskirt",
+ "ad": "Eleşkirt",
+ "lat0": 39.8,
+ "lon0": 42.675,
+ "mlat": 111031,
+ "mlon": 85642,
+ "yakin": {
+  "x0": -2800,
+  "z0": -2500,
+  "dx": 16.010498687664043,
+  "dz": 15.972222222222221,
+  "nx": 382,
+  "nz": 289
+ },
+ "uzak": {
+  "x0": -42000,
+  "z0": -30000,
+  "dx": 200,
+  "dz": 200,
+  "nx": 381,
+  "nz": 281
+ },
+ "ekler": {},
+ "baslangic": {
+  "x": 94.9,
+  "z": 166.5,
+  "yon": -1.759
+ },
+ "hedef": {
+  "x": 94.9,
+  "z": 166.5
+ },
+ "atif": "Harita © OpenStreetMap katkıda bulunanları (ODbL) · Bina tabanları: Microsoft (ODbL) · Yükselti: Copernicus GLO-30 ve GLO-90 © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, AB ve ESA tarafından Copernicus kapsamında sağlandı · Arazi örtüsü: ESA WorldCover 2021 (CC BY 4.0)"
+}

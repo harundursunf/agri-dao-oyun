@@ -1,0 +1,29 @@
+// Alaçayır Yaylası
+// --- üstü açık ağıl (kahverengi zemin, güney içinde gölge), gübre/saman yığını, küçük oda
+sil 66 30 34 14 35 25 40 39 12 47 60
+// --- çatısı olan bölümü yeniden çizilenler
+sil 59 20 48 53 6 11 21 51 50 45
+@ -1725 36915   // sayfa 0
+ev 636,848 718,826 724,858 dam toprak
+ahir 788,818 876,812 878,838 dam toprak
+@ -2461 37099   // sayfa 1
+ev 584,459 614,423 640,446 dam mavi
+ev 700,562 746,500 772,521 dam mavi
+ev 759,610 798,570 818,586 dam toprak
+ev 640,761 685,718 704,736 dam toprak
+ahir 765,318 897,213 913,234 dam toprak
+ahir 256,792 298,754 318,778 dam toprak
+yolekle toprak 0,390 60,425 130,465 200,490 250,522 298,555 348,605 398,675 443,740 473,775 518,830 558,880 600,925
+yolekle toprak 205,487 240,458 300,410 370,365 440,330 500,314 553,318 610,353 684,406 737,455 778,493 808,526 855,567
+@ -2277 37099   // sayfa 2
+ahir 328,98 444,-6 466,18 besik gri
+@ -1541 37283   // sayfa 5
+ev 174,40 192,36 196,66 dam beyaz
+ev 227,460 270,455 273,535 dam toprak
+ev 424,670 451,666 454,691 dam beyaz
+yolekle toprak 445,605 540,640 590,690 625,780 640,850
+@ -1541 37467   // sayfa 6
+ahir 361,217 453,235 446,262 dam toprak
+ahir 452,264 408,355 382,342 dam toprak
+ahir 293,211 237,300 268,320 dam toprak
+ahir 250,549 282,547 277,646 dam toprak

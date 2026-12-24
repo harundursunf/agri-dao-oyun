@@ -1,0 +1,20 @@
+// Yazlık çadır yeri: taş ev görünmüyor. Kalanlar dikdörtgen koyu kıl çadır; veri 5 m batıdaydı, yeniden çizildi
+@ 16644 -17151   // sayfa 0
+sil 11        // mavi branda
+sil 12        // beyaz çadır
+sil 1        // beyaz çadır
+sil 2        // beyaz çadır
+sil 3        // beyaz çadır
+sil 0        // beyaz çadır
+sil 10        // beyaz çadır
+sil 8        // beyaz çadır
+sil 7        // beyaz çadır
+sil 4
+sil 5
+sil 6
+sil 9
+ev 215,508 246,522 199,548 dam #3a3632
+ev 337,556 367,571 321,592 dam #3a3632
+ev 297,618 326,634 281,650 dam #3a3632
+ev 578,182 606,152 603,206 dam #3a3632
+ev 129,818 163,816 131,862 dam #3a3632

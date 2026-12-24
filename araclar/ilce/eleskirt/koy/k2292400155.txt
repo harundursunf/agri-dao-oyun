@@ -1,0 +1,30 @@
+// Ramazan
+// --- naylon örtü, sap yığını, küçük leke, siyah örtü
+sil 100 105 106 43 104 73 83 91 116 21
+// --- cami: kubbe ve minare görünüyor, veride yalnız kubbe vardı
+sil 108
+@ -3627 -6080   // sayfa 3
+cami 203,515 303,528 275,625 203,608
+// --- tek parça çizilmiş ayrı yapılar
+sil 70 29 42 6
+ahir 725,303 843,305 842,338 besik #dfe6ea
+ahir 640,368 722,372 718,418 tek #cfd6da
+ahir 692,336 735,338 732,370 tek #b9bcb8
+ev 617,445 755,425 757,545 620,525 kirma #a9b4b2
+ahir 782,740 797,715 935,805 besik galvaniz
+yolekle toprak 485,369 513,369 540,362 560,305 630,262 720,262 840,268 940,285 1015,378
+@ -3443 -6080   // sayfa 4
+ev -8,725 46,722 48,795 kirma #9fb0b0
+ev 54,712 100,712 168,778 98,800 62,782 kirma #b9bcb8
+ev 12,800 72,798 75,858 kirma #b9bcb8
+ev 78,852 110,832 193,848 152,906 kirma #a9b4b2
+@ -3627 -5712   // sayfa 12
+ev 606,360 665,362 660,458 kirma #8fa4ae
+ev 670,364 795,362 797,424 kirma #b9bcb8
+yolekle toprak 470,160 400,265 320,410 240,570 170,720 100,850 40,960 -60,1060
+// --- duvarlı, beton avlulu yerleşke
+tur 26 okul
+@ -3443 -5896   // sayfa 10
+yolekle toprak 592,560 680,600 800,610 920,640 1040,660 1120,690 1250,715 1350,722 1498,732 1620,745 1720,760 1820,780 1920,810 2214,865 2973,1086
+@ -4363 -5896   // sayfa 6
+yolekle toprak 560,672 400,690 250,725 110,780 0,830 -170,930 -338,1050 -600,1180

@@ -1,0 +1,32 @@
+// Adımova
+sil 73 93 142 167 169 243 253 278 280 325       // çıplak toprak, yol kıyısı; yapı yok
+sil 42 294 205 209 314                          // çatısız duvarlar
+sil 17 174 101                                  // branda, tarladaki araç
+sil 245                                         // cami ile iki uzun yapı birleşik çizilmişti
+sil 212                                         // çerçeve binanın gölgesini de almıştı, aşağıda okul olarak yeniden
+@ 4408 -3197   // sayfa 9
+cami 268,674 323,679 316,752 kirma #7fb0aa      // kubbe ve batıya düşen minare gölgesi seçiliyor
+ev 253,536 312,538 307,611 besik #8fb3b8
+ev 250,614 329,618 325,668 besik #9ab8b4
+yolciz 604 377,654 362,615 338,565 300,512 262,462 236,405 212,330 189,263           // 180'in içinden geçiyordu
+@ 4224 -3013   // sayfa 12
+okul 783,48 868,90 808,212 kirma bordo          // büyük yapı, duvarlı bahçe, iki saha
+tur 241 ev
+yolciz 608 1018,269 949,290 890,316 845,352 805,392 755,445 690,502 616,530 515,555
+yolekle toprak 616,530 650,600 700,680 760,740 825,775
+yolekle toprak 409,543 340,640 250,700 195,745 150,830 110,910 50,985 0,1020
+yolekle toprak 583,43 520,50 460,68 400,85 345,80 312,50 290,5 262,-55 215,-115 150,-145 80,-150 20,-140 -40,-120 -84,-98 -125,-78 -185,-53 -330,-25    // 24, 261, 75 ve 194'ün yolu
+@ 4592 -3013   // sayfa 14
+ev 72,250 104,193 136,213 dam toprak
+ahir 56,232 82,168 95,173 besik #7fa8b0
+@ 4776 -2645   // sayfa 19
+ev 505,458 540,420 584,461 kirma #6fa3a0
+ev 411,438 430,418 455,440 dam toprak
+@ 4040 -3381   // sayfa 4
+ahir 668,448 692,411 688,462 besik #8fb0b8
+@ 3856 -3381   // sayfa 3
+ev 846,528 858,497 885,520 kirma galvaniz
+@ 4400 -3381   // sayfa 5-6: doğu yolu 5-8 m kuzeydeydi
+yolciz 600 509,855 587,825 675,775 750,738 825,706 900,690 1040,688 1120,695 1268,738
+@ 4592 -2900   // güney yolu sürüyor
+yolekle toprak 501,1525 500,1660 550,1812 625,1950 700,2075 775,2175 800,2270

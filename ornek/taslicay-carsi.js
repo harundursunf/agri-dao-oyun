@@ -10,6 +10,8 @@ import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { Toplayici, alan, halkaKay, tabanOlcu } from './bina.js';
 import { TIP, kodUV, cepheKayit, cepheMalzemesi, cepheDerinlik } from './bina-cephe.js';
+import { cizilendeYuru, katiEkle } from './taslicay-yuru.js';
+import { kaldirimRampa } from './taslicay-rampa.js';
 
 export const CARSI_YER = [{ ad: 'Çarşı', x: -190, z: -330, r: 700 }, { ad: 'Çarşı', x: 60, z: -40, r: 700 }];
 const PAY = 0.05; // duvarlar tabandan bu kadar dışarıda: alttaki alçak kutu görünmesin
@@ -25,12 +27,14 @@ class Ev {
   constructor(t, zemin, B, taban, mobil, studyo) {
     const p = halkaKay(taban, -PAY), n = p.length / 2, ters = alan(taban) > 0; let yMin = Infinity, yMax = -Infinity;
     for (let i = 0; i < taban.length; i += 2) { const y = zemin.y(taban[i], taban[i + 1]); yMin = Math.min(yMin, y); yMax = Math.max(yMax, y); }
-    Object.assign(this, { t, zemin, B, p, mobil, studyo, yMin, yMax }); this.taban = yMin - 0.6;
+    Object.assign(this, { t, zemin, B, p, mobil, studyo, yMin, yMax, kati: [], yuru: [] }); // kati: içinden geçilmeyen parçalar, yuru: üstünde yürünen kutular
+    this.taban = yMin - 0.6;
     this.E = Array.from({ length: n }, (_, i) => { const j = (i + 1) % n, [a, b] = ters ? [j, i] : [i, j], ax = p[a * 2], az = p[a * 2 + 1], bx = p[b * 2], bz = p[b * 2 + 1], L = Math.hypot(bx - ax, bz - az) || 1, ex = (bx - ax) / L, ez = (bz - az) / L; return { ax, az, L, ex, ez, nx: -ez, nz: ex }; });
     this.kot = yMax; // bina.js ile aynı kural
     if (B.onKot) { const e = this.E[B.on]; this.kot = (zemin.y(e.ax, e.az) + zemin.y(e.ax + e.ex * e.L, e.az + e.ez * e.L)) / 2; }
     this.H = B.H ?? 3; this.n = B.n; this.y0 = this.kot + (B.y0 ?? 3.8); this.yE = this.y0 + this.n * this.H + (B.sacak ?? 0.25);
   }
+  engel(E, s0, o0, s1, o1, r = 0.1) { this.kati.push([...this.yer(E, s0, o0), ...this.yer(E, s1, o1), r]); }
   yer(E, s, o) { return [E.ax + E.ex * s + E.nx * o, E.az + E.ez * s + E.nz * o]; }
   nokta(E, s, o, y, c, tip) { const k = kodUV(0, s, tip, 0, 5); return this.t.nokta(E.ax + E.ex * s + E.nx * o, y, E.az + E.ez * s + E.nz * o, c, k[0], k[1]); }
   // düşey duvar; pen: { c, W, H, alt, katY, kot, cer, stil }: tek pencere sütunu, gölgelendiricide boyanır. y1 dizi ise [sol, sağ] (eğik üst)
@@ -92,6 +96,7 @@ class Ev {
   balkon(E, s0, s1, y, der, renk, o = 0) {
     const d = o + der; this.kutu(E, s0, s1, o, d, y - 0.15, y + 0.02, BETON, ALT | UST | SOL | SAG, TIP.BETON); this.kutu(E, s0, s1, d - 0.1, d, y - 0.15, y + 0.98, renk, ONY | UST | ARKA);
     for (const s of [s0, s1 - 0.1]) this.kutu(E, s, s + 0.1, o, d - 0.1, y + 0.02, y + 0.98, renk, SOL | SAG | UST);
+    if (y - this.zemin.y(...this.yer(E, (s0 + s1) / 2, d)) < 1.9) { this.engel(E, s0, d - 0.05, s1, d - 0.05); for (const s of [s0 + 0.05, s1 - 0.05]) this.engel(E, s, o, s, d - 0.05); } // zemin kat balkonunun içinden geçilmez
   }
   // stüdyo: oyunun zemin katı yokken dükkân bandı (gölgelendiricide boyalı)
   zeminKat(E, k) {
@@ -140,8 +145,9 @@ class Ev {
   // camlı kapı; sacak: rengi, sutun: iki direk. Kapı eşiği y; önü alçaksa basamak iner
   kapi(k, s, y, { W = 1.6, H = 2.2, renk = '#6b4634', sacak = BETON, der = 1.2, sutun = false, en = W + 1 } = {}) {
     const E = this.E[k]; this.kutu(E, s - W / 2 - 0.1, s + W / 2 + 0.1, 0, 0.07, y, y + H + 0.1, renk, KAPAK, TIP.METAL); for (const [a, b] of [[s - W / 2 + 0.06, s - 0.04], [s + 0.04, s + W / 2 - 0.06]]) this.kutu(E, a, b, 0.07, 0.09, y + 0.75, y + H - 0.1, '#27343f', ONY, TIP.METAL);
-    const ys = y + H + 0.35, yer = (o) => this.zemin.y(...this.yer(E, s, o)); this.kutu(E, s - en / 2, s + en / 2, 0, der, ys, ys + 0.18, sacak, HEPSI, TIP.METAL); if (sutun) for (const a of [s - en / 2 + 0.15, s + en / 2 - 0.15]) this.kutu(E, a - 0.1, a + 0.1, der - 0.3, der - 0.1, yer(der) - 0.3, ys, BEYAZ, KAPAK | ARKA);
-    for (let i = 0; i < 9; i++) { const o = 1 + i * 0.32, yy = y - 0.01 - i * 0.17, z = yer(o); this.kutu(E, s - W / 2 - 0.4, s + W / 2 + 0.4, i ? o - 0.32 : 0, o, Math.min(z, yy) - 0.3, yy, BETON, KAPAK, TIP.BETON); if (z >= yy - 0.17) break; }
+    const ys = y + H + 0.35, yer = (o) => this.zemin.y(...this.yer(E, s, o)); this.kutu(E, s - en / 2, s + en / 2, 0, der, ys, ys + 0.18, sacak, HEPSI, TIP.METAL); if (sutun) for (const a of [s - en / 2 + 0.15, s + en / 2 - 0.15]) this.kutu(E, a - 0.1, a + 0.1, der - 0.3, der - 0.1, yer(der) - 0.3, ys, BEYAZ, KAPAK | ARKA), this.engel(E, a, der - 0.2, a, der - 0.2, 0.18);
+    for (let i = 0; i < 9; i++) { const o = 1 + i * 0.32, yy = y - 0.01 - i * 0.17, z = yer(o); this.kutu(E, s - W / 2 - 0.4, s + W / 2 + 0.4, i ? o - 0.32 : 0, o, Math.min(z, yy) - 0.3, yy, BETON, KAPAK, TIP.BETON); if (yy - z > 0.45) for (const a of [s - W / 2 - 0.4, s + W / 2 + 0.4]) this.engel(E, a, i ? o - 0.32 : 0, a, o); /* yüksek sahanlığa yandan çıkılmaz */ if (z >= yy - 0.17) break; }
+    { const u = [-1, 1].flatMap((a) => [0, 4].map((o) => this.yer(E, s + a * (W / 2 + 0.4), o))), X = u.map((v) => v[0]), Z = u.map((v) => v[1]); this.yuru.push([Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)]); }
   }
   // zemin katta açık otopark ya da garaj ağzı: koyu dikdörtgen
   agiz(k, s0, s1, y0, y1, renk = KOYU, o = 0.03) { this.kutu(this.E[k], s0, s1, 0, o, y0, y1, renk, KAPAK, TIP.METAL); }
@@ -324,9 +330,9 @@ function hizala(q, yedek) {
   for (const yon of [1, -1]) for (let k = 0; k < n; k++) { let d = 0; const r = []; for (let i = 0; i < n; i++) { const j = (((k + yon * i) % n) + n) % n; r.push(q[j * 2], q[j * 2 + 1]); d = Math.max(d, Math.hypot(q[j * 2] - yedek[i * 2], q[j * 2 + 1] - yedek[i * 2 + 1])); } if (d < enD) { enD = d; en = { p: r, kenar: (i) => (((yon > 0 ? k + i : k - i - 1) % n) + n) % n }; } }
   return en;
 }
-let veriVar = false;
+let veriVar = false, sehirV = null;
 export function carsiVeri(sehir) {
-  veriVar = true; let bulunan = 0; const eksik = [];
+  veriVar = true; sehirV = sehir; let bulunan = 0; const eksik = [];
   for (const B of YAPI) {
     const b = bul(sehir.binalar, orta(B.p), Math.abs(alan(B.p))), q = b && hizala(b.p, B.p); B.taban = q?.p ?? null; if (!q) { eksik.push(B.ad); continue; } bulunan++;
     // oyunun zemin katı durur (vitrin, kepenk, tabela, iş kaydı); üstünü bu dosya çizer. Dükkânsızın kutusu gövdenin içinde kalır
@@ -339,18 +345,20 @@ const icinde = (x, z, q) => { let c = false; for (let i = 0, j = q.length - 2; i
 let halkalar = null; export const carsiBos = (x, z) => { if (x < -290 || x > 250 || z < -465 || z > 125) return false; halkalar ??= YAPI.map((B) => halkaKay(B.taban ?? B.p, -2.2)); return halkalar.some((q) => icinde(x, z, q)); };
 
 // ---------- kurulum ----------
-export function carsiKur(zemin, { mobil = false } = {}) {
+export function carsiKur(zemin, { mobil = false, dizin = null } = {}) {
   const grup = new THREE.Group(); grup.name = 'taslicay_carsi'; const uGece = { value: 0 }, bos = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); bos.needsUpdate = true; bos.colorSpace = THREE.SRGBColorSpace;
   const oz = { vertexColors: true, map: bos, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 }, m = cepheMalzemesi(AYAR.malzeme?.('bina', oz, THREE) ?? new THREE.MeshStandardMaterial({ ...oz, roughness: 0.88 }), { mobil });
   const once = m.onBeforeCompile, anahtar = m.customProgramCacheKey.bind(m); m.onBeforeCompile = (sh, r) => { once.call(m, sh, r); sh.uniforms.uGece = uGece; }; m.customProgramCacheKey = () => anahtar() + '|carsi'; // cepheMalzemesi geceyi uGece'den okur
-  const top = new Map(), sayi = { cizim: 0, ucgen: 0, bina: 0, yapi: {} };
+  const kati = [], yuru = [], top = new Map(), sayi = { cizim: 0, ucgen: 0, bina: 0, yapi: {} };
   for (const B of YAPI) {
-    const taban = B.taban ?? (veriVar ? null : B.p); if (!taban) continue; if (!top.has(B.par)) top.set(B.par, new Toplayici()); const t = top.get(B.par), i0 = t.ni; B.ciz(new Ev(t, zemin, B, taban, mobil, !veriVar)); sayi.yapi[B.ad] = (t.ni - i0) / 3; sayi.bina++;
+    const taban = B.taban ?? (veriVar ? null : B.p); if (!taban) continue; if (!top.has(B.par)) top.set(B.par, new Toplayici()); const t = top.get(B.par), i0 = t.ni, ev = new Ev(t, zemin, B, taban, mobil, !veriVar); B.ciz(ev); kati.push(...ev.kati); yuru.push(...ev.yuru); sayi.yapi[B.ad] = (t.ni - i0) / 3; sayi.bina++;
   }
   for (const [k, t] of top) { // konum parçanın ortasına göre: uzak koordinatta köşe titremesin
     if (!t.ni) continue; const P = t.p; let x = 0, y = 0, z = 0; for (let i = 0; i < t.n; i++) { x += P[i * 3] / t.n; y += P[i * 3 + 1] / t.n; z += P[i * 3 + 2] / t.n; } x = Math.round(x); y = Math.round(y); z = Math.round(z);
     const g = t.geometri([-x, -y, -z]), o = new THREE.Mesh(g, m); o.name = 'carsi_' + k; o.position.set(x, y, z); o.castShadow = !mobil; o.receiveShadow = true; o.customDepthMaterial = cepheDerinlik(); o.matrixAutoUpdate = false; o.updateMatrix(); grup.add(o); sayi.cizim++; sayi.ucgen += g.index.count / 3;
   }
+  if (sehirV && dizin) { const c = rk('#aaa498'), r = kaldirimRampa(zemin, sehirV, dizin, m, (t, x, y, z) => { const k = kodUV(0, (x + z) * 0.7, TIP.SIVA, 0, 5); return t.nokta(x, y, z, c, k[0], k[1]); }, mobil); sehirV = null; if (r.ag) { grup.add(r.ag); yuru.push(...r.kutular); sayi.cizim++; sayi.ucgen += r.sayi.ucgen; sayi.rampa = r.sayi; } }
+  katiEkle(zemin, kati); cizilendeYuru(zemin, grup, yuru); // kapı basamağı, saçak direği, zemin kat balkonu
   let son = -1; const geceAyarla = (g = 0) => { const v = Math.round(g * 50) / 50; if (v !== son) { son = v; uGece.value = v; } }; geceAyarla(0);
   return { grup, geceAyarla, sayi };
 }

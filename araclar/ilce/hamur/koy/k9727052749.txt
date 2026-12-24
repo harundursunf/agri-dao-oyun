@@ -1,0 +1,10 @@
+// Hatun Komu
+sil 43 63 74 83 27                              // çıplak arazi, yapı yok
+sil 0 22                                        // 22 cami ile bitişik evi tek çerçevede topluyordu, 0 harita noktasından taslak
+@ 329 3672   // sayfa 7
+cami 652,126 718,150 699,205 kirma #5d8a86      // minare gövdesi güney kenarında, uyduda batıya uzanıyor (602-657, 205); kıbleye dönük olan bu yapı
+ev 565,184 613,210 637,150 kirma #5d8a86
+yolciz 536 238,54 380,46 460,66 540,88 590,101 640,114 700,130 735,155 765,190 846,240 923,308 988,392 1052,448 1084,485
+@ 513 3672   // sayfa 8
+yolciz 536 331,958 388,955 412,915 428,830 445,740 460,640
+yolekle toprak 800,152 745,122 693,88 640,70 593,58 540,56 503,61 471,90 430,112 395,120

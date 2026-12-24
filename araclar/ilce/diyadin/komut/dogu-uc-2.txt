@@ -1,0 +1,5 @@
+// dogu-uc 2. düzeltme: eksenler dondurulunca ayrılan uçlar; 307'den güneye inen iz evin duvarından 1,5 m uzağa
+kare 0 0 1
+uc 404 bas 1933.59,-808.36
+uc 430 son 1965.26,-654.08
+yoynat 1236.5,-357>1235.3,-357 1236.5,-347>1235,-347 1238,-335>1236,-335

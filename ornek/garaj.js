@@ -7,6 +7,7 @@
 // altta küçük resimli araç şeridi (resimler aynı stüdyoda, açılışta kare kare çizilir ve saklanır); sağ altta plaka ve tek eylem düğmesi.
 // Oyunun kendi çizimi garaj açıkken durur (ornek.js), bu yüzden yansıma için ikinci geçiş ve kenar yumuşatma telefonda da açık.
 import * as THREE from './lib/three.module.js';
+import { ILCE_AD } from './ilce.js';
 import { ARAC_TURLERI, GARAJ_RENKLERI, aracBilgiAl, aracModeliOlustur, rastgelePlaka } from './araclar-modeller.js';
 
 export const GARAJ_ANAHTAR = 'agrida_garaj_v2';
@@ -540,7 +541,7 @@ export function garajKur(ctx = {}, secenek = {}) {
       <div class="ag-g-perde"></div>
       <header class="ag-g-ust">
         <button type="button" class="ag-g-geri" aria-label="Kapat">${IKON.geri}</button>
-        <div class="ag-g-baslik"><small>DOĞUBAYAZIT</small><b>GARAJ</b></div>
+        <div class="ag-g-baslik"><small>${ILCE_AD.toLocaleUpperCase('tr')}</small><b>GARAJ</b></div>
         <nav class="ag-g-sekme">${KATEGORI.map(([k, ad, l]) => `<button type="button" data-kat="${k}" class="${k === 'tumu' ? 'aktif' : ''}">${ad}<sup>${l ? liste.filter((a) => l.includes(a.tur)).length : liste.length}</sup></button>`).join('')}</nav>
         <div class="ag-g-bakiye"><small>BAKİYE</small><b>0 ₺</b></div>
       </header>

@@ -219,8 +219,8 @@ export function zindanSistemiKur(ctx, { saray, mobil = false } = {}) {
 
   // 3) Çarpışma ve zemin (yerel), kamera sınırı
   const { sahanlik: S, merdiven: MD, koridor: KR, hucreler: HC, kiler: KL } = ZINDAN;
-  const alanlar = [ // [x0, x1, z0, z1, payX, payZ]
-    [S.x0, S.x1, S.z0, MD.z1, 0.3, 0.3], [KR.x0, KR.x1, MD.z1 - 0.5, KR.z1 + 0.5, 0.3, 0.3], [KL.x0, KL.x1, KL.z0, KL.z1, 0.3, 0.3],
+  const alanlar = [ // [x0, x1, z0, z1, payX, payZ]; komşu alanlar paylar düşülünce de en az 0,3 m üst üste binmeli (yürürken bir karede 3 cm gidilir)
+    [S.x0, S.x1, S.z0, MD.z1 + 0.6, 0.3, 0.3], [KR.x0, KR.x1, MD.z1 - 0.5, KR.z1 + 1.1, 0.3, 0.3], [KL.x0, KL.x1, KL.z0, KL.z1, 0.3, 0.3],
   ];
   for (const h of HC) {
     if (h.kapi === 'kilitli') continue;
@@ -228,10 +228,16 @@ export function zindanSistemiKur(ctx, { saray, mobil = false } = {}) {
     const kz = (h.z0 + h.z1) / 2, s = Math.sign(h.x0);
     alanlar.push([s < 0 ? h.x1 - 0.4 : KR.x1 - 0.4, s < 0 ? KR.x0 + 0.4 : h.x0 + 0.4, kz - 0.5, kz + 0.5, 0, 0.32]);
   }
+  // eşya: [x, z, yarı en, yarı boy] kutu (oyuncu payı içinde); hücrelerdeki taş sekinin üstüne çıkılır
+  const ESYA = [[-3.3, 31.2, 0.74, 0.74], [-3.3, 32.6, 0.74, 0.74], [-2.1, 31.4, 0.74, 0.74], [3.3, 35.8, 0.74, 0.74], [3.3, 34.4, 0.74, 0.74], [2.4, 32.1, 1.05, 1.3]], SEKI = [];
+  for (const h of HC) { const s = Math.sign(h.x0), a = s < 0 ? h.x0 : h.x1 - 0.9; SEKI.push([a, a + 0.9, h.z0 + 0.3, h.z1 - 0.3]); if (h.kapi === 'kilitli') continue;
+    ESYA.push([(h.x0 + h.x1) / 2 + s * 0.6, h.z1 - 0.55, 0.44, 0.44], [s < 0 ? KR.x0 - DUVAR - 0.55 : KR.x1 + DUVAR + 0.55, (h.z0 + h.z1) / 2 + 0.53, 0.75, 0.24]); } // kova, açık duran parmaklık kanadı
+  const esyada = (x, z) => ESYA.some(([a, b, en, boy]) => Math.abs(x - a) < en && Math.abs(z - b) < boy);
   const yerel = (wx, wz) => [wx - OX, wz - OZ];
   const serbest = (x, z, pay = 1) => alanlar.some(([x0, x1, z0, z1, px, pz]) => x >= x0 + px * pay && x <= x1 - px * pay && z >= z0 + pz * pay && z <= z1 - pz * pay);
   const zeminYerel = (x, z) => {
     if (x >= S.x0 - 0.1 && x <= S.x1 + 0.1 && z <= MD.z1) return z <= S.z1 ? S.y : S.y * Math.max(0, (MD.z1 - z) / (MD.z1 - MD.z0));
+    for (const [a, b, c, e] of SEKI) if (x >= a && x <= b && z >= c && z <= e) return 0.45;
     return 0;
   };
   const tavanYerel = (x, z) => {
@@ -241,7 +247,7 @@ export function zindanSistemiKur(ctx, { saray, mobil = false } = {}) {
     return ZINDAN.hucreTavan;
   };
   const yuzeyY = (wx, wz) => { const [x, z] = yerel(wx, wz); return ZINDAN_Y + zeminYerel(x, z); };
-  const carpti = (wx, wz) => { const [x, z] = yerel(wx, wz); return !serbest(x, z); };
+  const carpti = (wx, wz) => { const [x, z] = yerel(wx, wz); return !serbest(x, z) || esyada(x, z); };
   function kameraSinir(px, py, pz, hx, hy, hz) { // oyuncudan kameraya ilerle; duvar ya da tavandan önce dur
     const [x0, z0] = yerel(px, pz), [x1, z1] = yerel(hx, hz);
     let son = [px, py + 1.5, pz];
@@ -295,6 +301,7 @@ export function zindanSistemiKur(ctx, { saray, mobil = false } = {}) {
   function guncelle(dt) {
     if (!icerde) return;
     zaman += dt;
+    for (const ad of ['hava_kar', 'hava_yagmur']) { const y = sahne.getObjectByName(ad); if (y) y.visible = false; } // hava.js her karede açar: zindana kar yağmasın
     if (o?.gunes) o.gunes.intensity = 0;
     if (o?.hemi) o.hemi.intensity = 0.11;
     sahne.environmentIntensity = 0.05;

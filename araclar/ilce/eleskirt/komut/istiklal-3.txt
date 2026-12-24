@@ -1,0 +1,4 @@
+// istiklal: 254 kıyısındaki evin damı düzeltildi
+kare 0 0 1
+sil 1011
+e 1 b 292.5,5 299,3.5 302,18 296,21.5

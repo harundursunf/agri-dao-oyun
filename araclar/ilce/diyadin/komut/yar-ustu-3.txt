@@ -1,0 +1,3 @@
+// yar-ustu: eklenen toprak yolun ucu 189 numaralı yolun ucuna oturtuldu
+kare 0 0 1
+yoynat 122.81,673.22>v189:123.3,673.2

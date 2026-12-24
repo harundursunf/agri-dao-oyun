@@ -125,12 +125,12 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           kayaM *= mix(1.0, smoothstep(0.3, 0.36, egim + (kN - 0.5) * 0.1), kar); // karda yalnız dik sırtlar
           float ince = mix(0.5, dkN(cz / 1.9 + 9.1), yakinI);
           float dikey = smoothstep(0.4, 0.7, egim); // ~65° üstü: yatay izdüşümlü desen dikine uzar, çatlak/tümsek söner
-          float catlak = smoothstep(0.9, 0.97, 1.0 - abs(dkN(cz / 3.2 + 1.3) * 2.0 - 1.0)) * yakinI * (1.0 - dikey); // kaya çatlakları
+          float catlak = smoothstep(0.9, 0.97, 1.0 - abs(dkN(cz / 3.2 + 1.3) * 2.0 - 1.0)) * (1.0 - smoothstep(0.05, 0.16, px)) * (1.0 - dikey); // kaya çatlakları: çizgi 10–30 cm, pikselden inceyken söner (yamaçta simsiyah kesik çizgi oluyordu)
           vec3 kayaR = mix(diffuseColor.rgb * vec3(0.62, 0.58, 0.55), vec3(0.15, 0.13, 0.115), 0.42) * (0.78 + 0.45 * ince) * (0.8 + 0.4 * kN) * (1.0 - 0.28 * catlak);
           kayaR = mix(kayaR, vec3(0.055, 0.05, 0.047) * (0.8 + 0.5 * ince) * (0.85 + 0.35 * kN), volkan * 0.65); // koyu bazalt
           diffuseColor.rgb *= 1.0 - 0.12 * yamac * (1.0 - kar) * smoothstep(0.55, 0.25, kN); // yamaçta hafif ton farkı
           diffuseColor.rgb = mix(diffuseColor.rgb, kayaR, kayaM);
-          dkYuk = kayaY * (kN * 1.3 + ince * 0.3 - catlak * 0.2) + dkN(cz / 6.0) * 0.2 * yakinO;
+          dkYuk = kayaY * (kN * 1.3 + ince * 0.3 - catlak * 0.06) + dkN(cz / 6.0) * 0.2 * yakinO;
           dkTumsekK = 0.9 * (1.0 - smoothstep(0.3, 1.1, px)) * (1.0 - dikey);
         }` : ''}
         ${sari ? `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.10, 1.03, 0.80), ${f(sari)} * smoothstep(0.35, 0.65, dkF(vDk.xz / ${f(sariOlcek)} + 3.3)));` : ''}
@@ -219,7 +219,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         if (dkTumsekK > 0.001) normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
     };
   }
-  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's4' : '') + (cayir ? 'ot4' : '');
+  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k8' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's4' : '') + (cayir ? 'ot4' : '');
   return m;
 }
 

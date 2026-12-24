@@ -12,6 +12,7 @@
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { tuval, dokuYap, puruzDoku, bayrakCiz } from './stadyum.js';
+import { cizilendeYuru } from './taslicay-yuru.js';
 
 const AD = 'taslicay_dogu', AD_IST = 'taslicay_istasyon', SAC = 0.55, UST = [0, 1, 0], ALT = [0, -1, 0];
 const icinde = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
@@ -172,7 +173,7 @@ class Orgu {
 }
 
 function kurucu(zemin, mobil, yollar) {
-  const B = { mobil, engel: [], yuru: [], lamba: [], Z: new Orgu(3.2), G: new Orgu(), A: new Orgu(), T: new Orgu(1) };
+  const B = { mobil, engel: [], yuru: [], basamak: [], lamba: [], Z: new Orgu(3.2), G: new Orgu(), A: new Orgu(), T: new Orgu(1) };
   const iz = zemin.yakin ?? { x0: -2600, z0: -3000, dx: 16, dz: 16 }, Y = (B.Y = (x, z) => zemin.y(x, z)); // zemin.y çizilen üçgenlerle birebir (köşegen kuzeydoğu–güneybatı)
   // kaplama: arazinin 7 cm üstünde, yola yaklaşınca yolun yüzeyine çıkar
   const yola = (x, z) => { let e = 1e9; for (const y of yollar) if (x > y.k[0] - 12 && x < y.k[2] + 12 && z > y.k[1] - 12 && z < y.k[3] + 12) e = Math.min(e, uzak(x, z, y.p) - y.g / 2); return e; };
@@ -211,7 +212,7 @@ function kurucu(zemin, mobil, yollar) {
     if (yan) for (const [a, b] of [[s0 - 0.25, s0], [s1, s1 + 0.25]]) { const Q = [[o0, yUst + 0.8], [os, yA + 0.8], [os, yA - 0.6], [o0, yA - 0.6]]; B.G.cok(Q.map(([o, y]) => F(a, y, o)), '#e8e4da', F.e); B.G.cok(Q.map(([o, y]) => F(b, y, o)), '#e8e4da', F.d); B.G.cok([F(a, Q[0][1], o0), F(b, Q[0][1], o0), F(b, Q[1][1], os), F(a, Q[1][1], os)], '#d5d0c4', UST); B.levha(F, a, b, yA - 0.6, yA + 0.8, os, '#e8e4da'); const p = F((a + b) / 2, 0, o0), q = F((a + b) / 2, 0, os); B.engel.push([p[0], p[2], q[0], q[2], 0.15]); }
     B.egim(F, s0, s1, o0, os, yUst, yA); return os; };
   // yürünen eğik yüzey: o0'da y0, o1'de y1
-  B.egim = (F, s0, s1, o0, o1, y0, y1) => { const p = F(0, 0, 0); B.yuru.push((x, z) => { const s = (x - p[0]) * F.d[0] + (z - p[2]) * F.d[2], o = (x - p[0]) * F.n[0] + (z - p[2]) * F.n[2]; return s >= s0 && s <= s1 && o >= o0 && o <= o1 ? y0 + ((y1 - y0) * (o - o0)) / (o1 - o0 || 1) : null; }); };
+  B.egim = (F, s0, s1, o0, o1, y0, y1) => { const p = F(0, 0, 0); B.basamak.push(kutusu([[s0, o0], [s1, o0], [s1, o1], [s0, o1]].map(([s, o]) => { const v = F(s, 0, o); return [v[0], v[2]]; }))); B.yuru.push((x, z) => { const s = (x - p[0]) * F.d[0] + (z - p[2]) * F.d[2], o = (x - p[0]) * F.n[0] + (z - p[2]) * F.n[2]; return s >= s0 && s <= s1 && o >= o0 && o <= o1 ? y0 + ((y1 - y0) * (o - o0)) / (o1 - o0 || 1) : null; }); };
   B.sahanlik = (F, s0, s1, o0, o1, y, renk = '#c4bfb2') => { const a = F(s0, 0, o1), b = F(s1, 0, o1); B.kutu(F, s0, s1, Math.min(Y(a[0], a[2]), Y(b[0], b[2])) - 0.5, y, o0, o1, '#b5afa2', { ustRenk: renk }); B.egim(F, s0, s1, o0, o1, y, y); };
   return B;
 }
@@ -257,10 +258,10 @@ function doguCiz(B, L) { // B: okul ve panel tarafı, L: lojman tarafı
   // ---- okul 1: iki kanadın güney ucunda sahanlık, merdiven ve rampa ----
   { const { D, Y0 } = OKUL1, y = Y0 - 0.03; for (const [a, e, m0, m1, r0, r1, k] of [[1.4, 10.4, 7.8, 10, 1.6, 3.4, 5.6], [28.6, 36.6, 28.9, 31, 34.4, 36.2, 32.6]]) { const F = B.yuz(D(a, -SAC), D(e, -SAC), D((a + e) / 2, -9)), s = (u) => u - a, d = 3.4; B.resim(F, s(k) - 1.1, s(k) + 1.1, Y0, Y0 + 2.6, 0.04, 'kapi'); B.sahanlik(F, 0, s(e), 0, d, y); B.merdiven(F, s(m0), s(m1), y, d);
       B.kutu(F, s(k) - 2, s(k) + 2, Y0 + 2.95, Y0 + 3.13, 0, 2.2, '#d8d1c3', { alt: true }); for (const q of [-1.8, 1.8]) B.boru(F(s(k) + q, Y0, 2), F(s(k) + q, Y0 + 2.95, 2), 0.07, '#dfe1df', 4);
-      { const p = F((s(r0) + s(r1)) / 2, 0, d + 5.4), yA = B.Y(p[0], p[2]) + 0.06, S0 = s(r0), S1 = s(r1); B.G.cok([F(S0, y, d), F(S1, y, d), F(S1, yA, d + 5.4), F(S0, yA, d + 5.4)], '#cdc7b9', UST); for (const [q, n] of [[S0, F.e], [S1, F.d]]) for (const [o, m] of [[0, n], [0.14, n.map((v) => -v)]]) { const t = q === S0 ? q - 0.14 + o : q + 0.14 - o; B.G.cok([F(t, y + 0.7, d), F(t, yA + 0.7, d + 5.4), F(t, yA - 0.5, d + 5.4), F(t, yA - 0.5, d)], '#ece8de', m); } B.egim(F, S0, S1, d, d + 5.4, y, yA); } } } // rampa
+      { const p = F((s(r0) + s(r1)) / 2, 0, d + 5.4), yA = B.Y(p[0], p[2]) + 0.06, S0 = s(r0), S1 = s(r1); B.G.cok([F(S0, y, d), F(S1, y, d), F(S1, yA, d + 5.4), F(S0, yA, d + 5.4)], '#cdc7b9', UST); for (const [q, n] of [[S0, F.e], [S1, F.d]]) for (const [o, m] of [[0, n], [0.14, n.map((v) => -v)]]) { const t = q === S0 ? q - 0.14 + o : q + 0.14 - o; B.G.cok([F(t, y + 0.7, d), F(t, yA + 0.7, d + 5.4), F(t, yA - 0.5, d + 5.4), F(t, yA - 0.5, d)], '#ece8de', m); } for (const q of [S0 - 0.07, S1 + 0.07]) { const a = F(q, 0, d), b = F(q, 0, d + 5.4); B.engel.push([a[0], a[2], b[0], b[2], 0.08]); } B.egim(F, S0, S1, d, d + 5.4, y, yA); } } } // rampa
   // ---- okul 2: önde uzun alçak saçak, geniş merdiven, tabela ----
   { const { D, Y0 } = OKUL2, F = B.yuz(D(24.9, -1.05), D(44.4, -1.05), D(34, -10)), y = Y0 - 0.03, s = (u) => u - 24.9; B.G.cok([F(0, Y0 + 3.75, 0), F(F.L, Y0 + 3.75, 0), F(F.L, Y0 + 3.2, 1.9), F(0, Y0 + 3.2, 1.9)], '#7f2229', UST); B.levha(F, 0, F.L, Y0 + 3.02, Y0 + 3.22, 1.9, '#e3ded3'); B.G.cok([F(0, Y0 + 3.02, 0), F(F.L, Y0 + 3.02, 0), F(F.L, Y0 + 3.02, 1.9), F(0, Y0 + 3.02, 1.9)], '#d6d0c4', ALT); for (const [q, n] of [[0, F.e], [F.L, F.d]]) B.G.cok([F(q, Y0 + 3.02, 0), F(q, Y0 + 3.02, 1.9), F(q, Y0 + 3.22, 1.9), F(q, Y0 + 3.75, 0)], '#e3ded3', n);
-    for (let i = 0; i <= 5; i++) B.boru(F((F.L * i) / 5 + (i ? (i === 5 ? -0.2 : 0) : 0.2), Y0 - 0.1, 1.7), F((F.L * i) / 5 + (i ? (i === 5 ? -0.2 : 0) : 0.2), Y0 + 3.02, 1.7), 0.09, '#dfe1df', 4); B.sahanlik(F, 0, F.L, 0, 2, y); B.merdiven(F, s(30.8), s(38.2), y, 2); for (const u of [33, 36]) B.resim(F, s(u) - 1.2, s(u) + 1.2, Y0, Y0 + 2.7, 0.04, 'kapi'); B.resim(F, s(34.5) - 2, s(34.5) + 2, Y0 + 4.05, Y0 + 5.2, 0.13, 'okulYazi'); B.kutu(F, s(34.5) - 2.03, s(34.5) + 2.03, Y0 + 4.02, Y0 + 5.23, 0, 0.12, '#d8d4c9', { alt: true }); }
+    for (let i = 0; i <= 5; i++) B.boru(F((F.L * i) / 5 + (i ? (i === 5 ? -0.2 : 0) : 0.2), Y0 - 0.1, 1.7), F((F.L * i) / 5 + (i ? (i === 5 ? -0.2 : 0) : 0.2), Y0 + 3.02, 1.7), 0.09, '#dfe1df', 4), B.engel.push([0, 0.01].flatMap((e) => { const p = F((F.L * i) / 5 + (i ? (i === 5 ? -0.2 : 0) : 0.2) + e, 0, 1.7); return [p[0], p[2]]; }).concat(0.12)); B.sahanlik(F, 0, F.L, 0, 2, y); B.merdiven(F, s(30.8), s(38.2), y, 2); for (const u of [33, 36]) B.resim(F, s(u) - 1.2, s(u) + 1.2, Y0, Y0 + 2.7, 0.04, 'kapi'); B.resim(F, s(34.5) - 2, s(34.5) + 2, Y0 + 4.05, Y0 + 5.2, 0.13, 'okulYazi'); B.kutu(F, s(34.5) - 2.03, s(34.5) + 2.03, Y0 + 4.02, Y0 + 5.23, 0, 0.12, '#d8d4c9', { alt: true }); }
   // ---- okul bahçesi ----
   B.ser(OKUL_AVLU, BET); B.ser(KAPI_YOL, BET, 0.01); B.ser(OKUL_SAHA, SAHA, 0.05);
   for (const p of OKUL_GUNEY) B.duvar(p, 1.7, 0.3, '#d9cfb8', { paye: 6 }); B.duvar(OKUL_DOGU, 1.6, 0.26, '#d3c8b0'); B.duvar(OKUL_KUZEY, 2.2, 0.45, '#d8d0bd', { istinat: [850, 30] }); B.telCit(OKUL_BATI, 1.5);
@@ -327,6 +328,7 @@ function kurulum(ad, zemin, mobil, ciz, kume) {
   const yuruY = (x, z) => { let en = null; for (const f of yuru) { const y = f(x, z); if (y !== null && (en === null || y > en)) en = y; } return en; }, eskiY = zemin.yuzeyY, eskiE = zemin.engelMi;
   if (eskiY) zemin.yuzeyY = (x, z, ...k) => { const e = eskiY.call(zemin, x, z, ...k); if (!icte(x, z)) return e; const y = yuruY(x, z); return y === null ? e : Math.max(e, y); };
   zemin.engelMi = (x, z, ...k) => { if (icte(x, z)) for (const i of kova.get(Math.floor(x / H) * 65536 + Math.floor(z / H)) ?? []) { const [a, b, c, d, r] = engel[i], dx = c - a, dz = d - b, t = kis(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1)); if (Math.hypot(a + dx * t - x, b + dz * t - z) < r + 0.1) return true; } return eskiE ? eskiE.call(zemin, x, z, ...k) : false; };
+  cizilendeYuru(zemin, { traverse: (f) => grup.children.filter((o) => o.name.includes('_zemin')).forEach(f), updateMatrixWorld() {} }, KT); cizilendeYuru(zemin, grup, K.flatMap((B) => B.basamak)); // avlu döşemesi ve basamaklar
   const geceAyarla = (g = 0) => { M.atlas.emissiveIntensity = Math.round(g * 20) / 22; }; geceAyarla(0);
   return { grup, geceAyarla, engel, yuruY, sayi: { cizim: grup.children.length, ucgen: Math.round(ucgen), lamba: grup.userData.lambalar.length } };
 }

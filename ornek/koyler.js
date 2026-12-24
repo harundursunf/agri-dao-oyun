@@ -1,6 +1,6 @@
 // Doğubayazıt köyleri (veri: koyler-hazirla.mjs → veri/koyler.json, koyler.bin, koyler-ortu.bin). Açılıştan sonra arka planda yüklenir.
 //  · Köy arazisi: 1 km'lik, 20 m çözünürlüklü karolar. Yakındaki karolar ayrıntılı ağ olur; uzaktakiler tek parça, 100 m'lik sade ağdır
-//    (tek çizim). Kaba arazi (200 m) karoların altında 30 m alçalır; karo bölgesinin dış 200 m'si kaba araziye yumuşakça karışır.
+//    (tek çizim). Kaba arazi (200 m) karoların altında en az 30 m alçalır; karo bölgesinin dış 200 m'si kaba araziye yumuşakça karışır.
 //  · İlçe yolları: asfalt, stabilize, toprak (iki teker izi, ortası otlu). Banket araziye iner. Yer yer çamur (su birikintisi, teker izi).
 //  · Köy tabelaları (mavi zemin, beyaz yazı; ad OSM'den) ve köy yapıları (koy-yapilari.js varsa o, yoksa buradaki sade evler).
 //  · zemin.zeminTuru(x, z) ve zemin.camur(x, z): araç tutunması için. Köy durakları haritadan ışınlanma için. Mini harita çizimi.
@@ -11,6 +11,8 @@ import { SANTIYE_MERKEZ } from './santiye.js';
 import { DOGAL_NOKTALAR } from './dogal.js';
 import { YOL_TUR, koyYolTur } from './yol-malzeme.js';
 import { koyGercekMi, gercekAlanlariKur, gercekAlanGuncelle, gercekAlan } from './koy-gercek.js';
+import { koseleriYumusat } from './yol-yumusat.js';
+import { inceEngelEkle } from './ince-engel.js';
 import { koyAgacKur } from './koy-agac.js'; // alfa kartlı kavak ve söğüt (kışın yapraksız ve karlı)
 
 const smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -375,6 +377,27 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
   await nefes();
   // karo bölgesinin dış 200 m'si kaba araziye karışır (komşu karosu olmayan kenar ve köşelerden uzaklık)
   const KUSAK = U.dx; // 200 m: kaba arazinin bir hücresi (köşesinin dört komşu hücresi bölgedeyse alçaltıldığı için yeter)
+  const ustPay = (dd) => 0.06 + 0.24 * Math.min(1, dd / 20); // kaba ağın üstünde kalma payı; kenarda 6 cm (30 cm'lik payla yol dikişte basamak yapıyordu). sahne.js'teki sınır kuşağıyla aynı
+  // kaba ağın o noktada alçaldığı metre: karoların içinde en az 30, vadi daha derinse köşenin çevresindeki dört hücrenin en alçak karo noktasının 1 m altı (sabit 30 m'de
+  // derin vadide kaba arazi yolun ve evlerin üstünü örtüyordu). Kuşakta vadi kaba araziden alçaksa karo da bu kadar iner; yoksa 200 m boyunca kabada kalıp birden 30–50 m düşüyordu
+  const karoVar = (x, z) => karolar.has(ANAH(Math.floor((x - K.x0) / KB), Math.floor((z - K.z0) / KB))), inikler = new Map(), enAlt = new Float32Array(U.nx * U.nz).fill(Infinity);
+  for (const t of karolar.values()) {
+    if (DOLU()) await nefes();
+    for (let j = 0; j < KN; j++) for (let i = 0; i < KN; i++) { // hücre çizgisine bir adımdan yakın nokta iki hücreye de sayılır (ince üçgen çizgiyi aşar)
+      const fx = (t.x0 + i * KA - U.x0) / U.dx, fz = (t.z0 + j * KA - U.z0) / U.dz, e = KA / U.dx * 0.999, y = t.h[j * KN + i], p1 = Math.min(U.nx - 1, Math.floor(fx + e)), q1 = Math.min(U.nz - 1, Math.floor(fz + e));
+      for (let q = Math.max(0, Math.floor(fz - e)); q <= q1; q++) for (let p = Math.max(0, Math.floor(fx - e)); p <= p1; p++) if (y < enAlt[q * U.nx + p]) enAlt[q * U.nx + p] = y;
+    }
+  }
+  const inikMi = (i, j) => {
+    const a = i * 4096 + j; let v = inikler.get(a); if (v !== undefined) return v; v = 0;
+    const x = U.x0 + i * U.dx, z = U.z0 + j * U.dz, h = U.dx / 2, k = j * U.nx + i;
+    if (i > 0 && j > 0 && i < U.nx && j < U.nz && karoVar(x - h, z - h) && karoVar(x + h, z - h) && karoVar(x - h, z + h) && karoVar(x + h, z + h)) v = Math.max(30, U.h[k] - Math.min(enAlt[k], enAlt[k - 1], enAlt[k - U.nx], enAlt[k - U.nx - 1]) + 1);
+    inikler.set(a, v); return v;
+  };
+  const inis = (x, z) => {
+    const fx = (x - U.x0) / U.dx, fz = (z - U.z0) / U.dz, i = Math.min(U.nx - 2, Math.floor(fx + 1e-9)), j = Math.min(U.nz - 2, Math.floor(fz + 1e-9)), p = fx - i, q = fz - j;
+    const a = inikMi(i, j), b = inikMi(i + 1, j), c = inikMi(i, j + 1), e = inikMi(i + 1, j + 1); return p + q <= 1 ? a + (b - a) * p + (c - a) * q : e + (c - e) * (1 - p) + (b - e) * (1 - q);
+  };
   for (const t of karolar.values()) {
     if (DOLU()) await nefes();
     const yok = (a, b) => !karolar.has(ANAH(t.ti + a, t.tj + b));
@@ -386,8 +409,8 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
       if (W) dd = Math.min(dd, lx); if (E) dd = Math.min(dd, rx); if (N) dd = Math.min(dd, lz); if (S) dd = Math.min(dd, rz);
       if (NW) dd = Math.min(dd, Math.hypot(lx, lz)); if (NE) dd = Math.min(dd, Math.hypot(rx, lz)); if (SW) dd = Math.min(dd, Math.hypot(lx, rz)); if (SE) dd = Math.min(dd, Math.hypot(rx, rz));
       if (dd >= KUSAK) continue;
-      const k = j * KN + i, kaba = U.yukseklik(t.x0 + lx, t.z0 + lz) + 0.3, u = dd / KUSAK, yy = u * u * (3 - 2 * u);
-      t.h[k] = kaba + yy * (Math.max(t.h[k], kaba) - kaba);
+      const k = j * KN + i, kaba = U.yukseklik(t.x0 + lx, t.z0 + lz) + ustPay(dd), u = dd / KUSAK, yy = u * u * (3 - 2 * u), f = t.h[k] - kaba;
+      t.h[k] = kaba + (f >= 0 ? yy * f : Math.max(yy * f, -29 / 30 * inis(t.x0 + lx, t.z0 + lz)));
     }
   }
   // Kasaba kutusuna taşan karolar (Yanoba ve kuzeydeki mezralar): kutunun içinde kasaba ağının altına iner, dışındaki ilk 200 m'de kasabanın
@@ -400,10 +423,10 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
       const x = t.x0 + i * KA, z = t.z0 + j * KA, ax = Math.max(Y.x0 - x, x - Y.x1), az = Math.max(Y.z0 - z, z - Y.z1);
       const dd = ax > 0 && az > 0 ? Math.hypot(ax, az) : Math.max(ax, az);
       if (dd >= KUSAK) continue;
-      const k = j * KN + i, kaba = U.yukseklik(x, z) + 0.3;
-      if (dd < 0) { t.h[k] = kaba - (dd < -KIYI ? 30 : 1.3); continue; }
-      const u = dd / KUSAK, yy = u * u * (3 - 2 * u);
-      t.h[k] = kaba + yy * (Math.max(t.h[k], kaba) - kaba);
+      const k = j * KN + i, kaba = U.yukseklik(x, z) + ustPay(Math.max(0, dd));
+      if (dd < 0) { t.h[k] = kaba - (dd < -KIYI ? Math.max(30, Y.inis?.(x, z) ?? 0) : dd < -KA ? 1 : -0.1 * dd / KA); continue; } // sınıra komşu köşe: kenardan geçen yol 1 m basamak atlamasın
+      const u = dd / KUSAK, yy = u * u * (3 - 2 * u), f = t.h[k] - kaba; if (f < 0 && f > -0.25) continue; // karo bölgesinin kenarı da burada: 6 cm'lik payı bozma
+      t.h[k] = kaba + (f >= 0 ? yy * f : Math.max(yy * f, -29 / 30 * inis(x, z))); // vadi: yukarıdaki gibi
     }
   }
   // zemin: önce kasaba ve diğer ayrıntılı alanlar, sonra köy karosu, en son kaba arazi. Haritanın sınırı artık bütün ilçe.
@@ -411,17 +434,16 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
   zemin.icinde = (x, z, pay = 0) => U.icinde(x, z, pay + 600);
 
   await nefes();
-  // kaba arazi karo bölgesinin içinde 30 m alçalır (köşesinin dört komşu hücresi de bölgedeyse; kenar köşeleri yerinde kalır)
+  // kaba arazi karo bölgesinin içinde alçalır (en az 30 m, yukarıdaki inikMi; köşesinin dört komşu hücresi de bölgedeyse; kenar köşeleri yerinde kalır)
   const uzakM = d.gruplar.arazi[1];
   {
-    const A = uzakM.geometry.attributes.position.array, kap = (x, z) => !!karoAl(x, z), dusuk = new Uint8Array(U.nx * U.nz);
+    const A = uzakM.geometry.attributes.position.array, dusuk = new Uint8Array(U.nx * U.nz);
     for (const t of karolar.values()) {
       const i0 = Math.max(0, Math.round((t.x0 - U.x0) / U.dx)), i1 = Math.min(U.nx - 1, Math.round((t.x1 - U.x0) / U.dx));
       const j0 = Math.max(0, Math.round((t.z0 - U.z0) / U.dz)), j1 = Math.min(U.nz - 1, Math.round((t.z1 - U.z0) / U.dz));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const k = j * U.nx + i, x = U.x0 + i * U.dx, z = U.z0 + j * U.dz, h = U.dx / 2;
-        if (dusuk[k] || !(kap(x - h, z - h) && kap(x + h, z - h) && kap(x - h, z + h) && kap(x + h, z + h))) continue;
-        A[k * 3 + 1] -= 30; dusuk[k] = 1;
+        const k = j * U.nx + i, dus = dusuk[k] ? 0 : inikMi(i, j); if (!dus) continue;
+        A[k * 3 + 1] -= dus; dusuk[k] = 1;
       }
     }
     uzakM.geometry.attributes.position.needsUpdate = true;
@@ -493,10 +515,15 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
 
   await nefes();
   // --- yollar ---
-  const yollar = veri.yollar.map((y) => {
+  const yollar = koseleriYumusat(veri.yollar).map((y) => {
     const gen = y.gen ?? (y.tur === 'ana' ? 9 : y.tur === 'ara' ? 6.6 : y.tur === 'sokak' ? 5 : y.yuzey === 'stabilize' ? 4.6 : 3.6);
     return { ...y, gen, pay: PAY[y.yuzey] ?? 0.2 };
   });
+  // kasaba kapısı: kasabanın yolu kutu kenarından 25–150 m içeride başlar (köy yolunun ucunda). Aradaki parça da köy yolundan çizilir (ucta), kaplama payı son 25 m'de kasabanınkine çıkar
+  const KASABA_PAY = { ana: 0.5, ara: 0.46, sokak: 0.42, servis: 0.4, toprak: 0.36 }; // sahne.js YOL_PAY
+  for (const y of yollar) for (const [a, b] of [y.n[0], y.n.at(-1)]) { const s = Y.icinde(a, b, 2) && zemin.yolUstunde?.(a, b); if (s) (y.uc ??= []).push([a, b, KASABA_PAY[s] ?? 0.42]); }
+  const payi = (y, x, z) => { let v = y.pay; if (y.uc) for (const [a, b, p] of y.uc) v = Math.max(v, y.pay + (p - y.pay) * (1 - smo(0, 25, Math.hypot(x - a, z - b)))); return v; };
+  const ucYaninda = (y, x, z, r) => !!y.uc?.some(([a, b]) => Math.hypot(x - a, z - b) < r);
   const SH = 40, segKova = new Map(), kovaAnah = (a, c) => (a + 4096) * 8192 + (c + 4096);
   for (const y of yollar) for (let i = 1; i < y.n.length; i++) {
     if (DOLU()) await nefes();
@@ -506,17 +533,20 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
         const k = kovaAnah(a, c); let L = segKova.get(k); if (!L) segKova.set(k, (L = [])); L.push(s);
       }
   }
-  // en yakın yol (d < 0: kaplamanın üstünde, 0..BANKET: bankette)
+  // en yakın yol (d < 0: kaplamanın üstünde, 0..BANKET: bankette). Birkaç kaplamanın içindeyse en yükseği (toprak yolun asfalta girdiği ağızda asfalt);
+  // pay: orada bütün yolların en yüksek payı, gor: çizilen şeridin payı. Yalnız en yakına bakılınca ağızda asfaltın üstünde 16–20 cm çukur kalıyordu
   const yolBul = (x, z, enCok = BANKET) => {
     const L = segKova.get(kovaAnah(Math.floor(x / SH), Math.floor(z / SH))); if (!L) return null;
-    let en = null, enD = Infinity, enT = 0;
+    let en = null, enD = Infinity, enT = 0, enS = Infinity, pay = 0, gor = 0;
     for (const s of L) {
       const ex = s.bx - s.ax, ez = s.bz - s.az, L2 = ex * ex + ez * ez || 1, t = Math.min(1, Math.max(0, ((x - s.ax) * ex + (z - s.az) * ez) / L2));
       const dd = Math.hypot(s.ax + ex * t - x, s.az + ez * t - z) - s.yol.gen / 2;
-      if (dd < enD) { enD = dd; en = s; enT = t; }
+      const yp = payi(s.yol, x, z), sira = dd < 0 ? dd - yp * 100 : dd; if (sira < enS) { enS = sira; enD = dd; en = s; enT = t; }
+      if (dd < BANKET) { pay = Math.max(pay, dd < 0 ? yp : yp * (1 - smo(0, BANKET, dd))); gor = Math.max(gor, dd < 0 ? yp : yp - (0.06 + yp) * (dd / BANKET)); }
     }
-    return en && enD < enCok ? { yol: en.yol, d: enD, s: en, t: enT } : null;
+    return en && enD < enCok ? { yol: en.yol, d: enD, s: en, t: enT, pay, gor } : null;
   };
+  const ucta = (x, z, enCok) => { const r = yolBul(x, z, enCok); return r?.yol.uc?.some(([a, b]) => Math.hypot(x - a, z - b) < 160) && !zemin.yolUstunde(x, z) ? r : null; }; // kasaba kutusunun içinde: köy yolunun kasaba yoluna bağlanan ucu
   const puruz = (y, x, z) => y.yuzey === 'asfalt' ? 0 : (y.yuzey === 'toprak' ? 0.045 : 0.022) * (Math.sin(x * 0.9 + z * 0.37) * Math.sin(z * 0.83 - x * 0.29) + 0.5 * Math.sin(x * 2.3 + z * 1.9));
 
   // --- çamur ---
@@ -535,7 +565,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
 
   // --- dereler ve göletler (OSM): suda ve kıyısında araç çamurdaki gibi zorlanır ---
   const DERE_GEN = { river: 7, canal: 3, stream: 2.2, ditch: 1.2, drain: 1.2 };
-  const dereler = (veri.dereler ?? []).filter((r) => r.n.length > 1).map((r) => ({ ...r, gen: DERE_GEN[r.tur] ?? 2 }));
+  const dereler = koseleriYumusat((veri.dereler ?? []).filter((r) => r.n.length > 1), 2).map((r) => ({ ...r, gen: DERE_GEN[r.tur] ?? 2 }));
   const sular = (veri.sular ?? []).map((q) => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of q.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p: q.p, x0, z0, x1, z1 }; });
   const dereKova = new Map();
   for (const r of dereler) for (let i = 1; i < r.n.length; i++) {
@@ -559,10 +589,10 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
   const eskiYuzey = zemin.yuzeyY;
   const kasabada = (x, z) => Y.icinde(x, z, 2); // kasaba ızgarası: yollar ve yüzey sehir.json'dan
   zemin.yuzeyY = (x, z) => {
-    if (kasabada(x, z)) return eskiYuzey(x, z);
-    const y = zemin.y(x, z), r = ozelde(x, z) ? null : yolBul(x, z);
-    if (!r) return y;
-    return y + (r.d < 0 ? r.yol.pay + puruz(r.yol, x, z) : r.yol.pay * (1 - smo(0, BANKET, r.d)));
+    const ic = kasabada(x, z), r = ic ? ucta(x, z) : ozelde(x, z) ? null : yolBul(x, z);
+    if (ic && !(r?.d < 0)) return r ? Math.max(eskiYuzey(x, z), zemin.y(x, z) + r.pay) : eskiYuzey(x, z);
+    const y = zemin.y(x, z); if (!r) return y;
+    return y + r.pay + (r.d < 0 ? puruz(r.yol, x, z) : 0);
   };
   // görünen yüzey (teker teması: teker-temas.js): yol şeridinin çizildiği kesit birebir (ortada 2 cm tepe, toprak yolda
   // teker izleri, bankette eğim), çizilen arazi (gorunenY); yalnız sarsıntı için olan pürüz yok (gövde onunla sarsılır)
@@ -577,15 +607,16 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     return 0.02 * Math.max(0, 1 - o / (yol.gen / 2));
   };
   zemin.gorunurY = (x, z) => {
-    if (kasabada(x, z)) return eskiGorunur ? eskiGorunur(x, z) : eskiYuzey(x, z);
-    const y = gorunenY(x, z), r = ozelde(x, z) ? null : yolBul(x, z);
-    if (!r) return y;
-    return y + (r.d < 0 ? r.yol.pay + kesitDy(r.yol, r.yol.gen / 2 + r.d) : Math.max(0, r.yol.pay + (-0.06 - r.yol.pay) * Math.min(1, r.d / BANKET))); // bankette şerit araziye iner
+    const ic = kasabada(x, z), r = ic ? ucta(x, z) : ozelde(x, z) ? null : yolBul(x, z);
+    if (ic && !r) return eskiGorunur ? eskiGorunur(x, z) : eskiYuzey(x, z);
+    const y = gorunenY(x, z); if (!r) return y;
+    return y + (r.d < 0 && r.gor <= r.yol.pay ? r.yol.pay + kesitDy(r.yol, r.yol.gen / 2 + r.d) : r.gor); // bankette şerit araziye iner
   };
   const donmus = () => (zemin.hava?.kar ?? 0) > 0.5; // kışın dereler ve göletler buz tutar: çamur gibi batırmaz, kaydırır (zemin türü 'buz')
-  zemin.camur = (x, z) => { const c = camur(x, z); if (c > 0.9) return c; const r = yolBul(x, z, 0.5); return (r && r.d < 0) || donmus() ? c : Math.max(c, suIslak(x, z)); }; // köprü yok: yol suyun üstünden geçer
+  zemin.camurLeke = camur; // yalnız çamur lekesi: çamur örtüsü (camur-ortu.js) dereyi kapatmasın
+  zemin.camur = (x, z) => { const c = camur(x, z); if (c > 0.9) return c; const r = yolBul(x, z, 0.5); return (r && r.d < 0) || donmus() ? c : Math.max(c, suIslak(x, z)); }; // yol suyun üstünden geçer (menfezler)
   zemin.zeminTuru = (x, z) => {
-    if (kasabada(x, z)) { const s = zemin.yolUstunde?.(x, z); return s ? (s === 'toprak' ? 'toprak' : 'asfalt') : 'cayir'; }
+    if (kasabada(x, z)) { const s = zemin.yolUstunde?.(x, z); return s ? (s === 'toprak' ? 'toprak' : 'asfalt') : ucta(x, z, 0.2)?.yol.yuzey ?? 'cayir'; }
     if (camur(x, z) > 0.3) return 'camur';
     const r = yolBul(x, z, 0.2); if (r) return r.yol.yuzey;
     if (suIslak(x, z) > 0.3) return donmus() ? (suIslak(x, z) > 0.55 ? 'buz' : 'cayir') : 'camur';
@@ -606,7 +637,8 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, sA = sTop;
       sTop += Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (kasabada(mx, mz) || ozelde(mx, mz)) { curK = null; continue; }
+      // kasaba yolu ucunda düz biter, ama yolUstunde ucun yarım genişlik ilerisini de yol sayar: köy yolunun ilk 8 m'si çizilmiyor, asfaltı toprak şerit kesiyordu (ucYaninda)
+      if ((kasabada(mx, mz) && !ucta(mx, mz, 0) && !ucYaninda(y, mx, mz, 9)) || ozelde(mx, mz)) { curK = null; continue; }
       const k = ANAH(Math.floor((mx - K.x0) / KB), Math.floor((mz - K.z0) / KB));
       if (k !== curK) { cur = { yol: y, pts: [a], s0: sA }; curK = k; let h = hucreler.get(k); if (!h) hucreler.set(k, (h = { k, ti: Math.floor((mx - K.x0) / KB), tj: Math.floor((mz - K.z0) / KB), parca: [], camur: [], mesh: null, durum: null })); h.parca.push(cur); }
       cur.pts.push(b);
@@ -626,6 +658,27 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     }
   }
   for (const q of sular) { const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2; if (!kasabada(cx, cz) && !ozelde(cx, cz)) (hucreAl(cx, cz).su ??= []).push(q); }
+  // menfez ve küçük köprü: derenin yolu kestiği yerde yolun iki yanında beton baş duvarı (ağzı koyu, kanatlı); nehirde ayaklı ve korkuluklu
+  const menfezler = [];
+  for (const r of dereler) for (let i = 1; i < r.n.length; i++) {
+    if (DOLU()) await nefes();
+    const [ax, az] = r.n[i - 1], [bx, bz] = r.n[i], dx = bx - ax, dz = bz - az, dl = Math.hypot(dx, dz), bak = new Set(); if (dl < 0.01) continue;
+    for (let a = Math.floor(Math.min(ax, bx) / SH); a <= Math.floor(Math.max(ax, bx) / SH); a++) for (let c = Math.floor(Math.min(az, bz) / SH); c <= Math.floor(Math.max(az, bz) / SH); c++) for (const y of segKova.get(kovaAnah(a, c)) ?? []) {
+      if (bak.has(y)) continue; bak.add(y);
+      const ex = y.bx - y.ax, ez = y.bz - y.az, el = Math.hypot(ex, ez), D = dx * ez - dz * ex, sin = Math.abs(D) / (dl * el || 1); if (sin < 0.3) continue; // dere yolla yan yana gidiyor
+      const t = ((y.ax - ax) * ez - (y.az - az) * ex) / D, q = ((y.ax - ax) * dz - (y.az - az) * dx) / D; if (t < 0 || t > 1 || q < 0 || q > 1) continue;
+      const x = ax + dx * t, z = az + dz * t; if (kasabada(x, z) || ozelde(x, z) || menfezler.some((m) => m.yol === y.yol && Math.hypot(m.x - x, m.z - z) < 14)) continue;
+      const tx = ex / el, tz = ez / el, w = y.yol.gen / 2, dn = (dx * -tz + dz * tx) / dl, dt = (dx * tx + dz * tz) / dl, yan = [], boy = Math.min(18, r.gen / sin + 1.8);
+      for (const sg of [1, -1]) { // o: yol ekseninden uzaklık, kay: suyun duvara vardığı yerin yol boyunca kayması
+        const o = w + (y.yol.tur === 'ana' ? 1.1 : 0.7), kay = Math.max(-7, Math.min(7, (dt / dn) * sg * (o + 0.3))), cx = x + tx * kay - tz * sg * o, cz = z + tz * kay + tx * sg * o;
+        if ([-0.5, -0.25, 0, 0.25, 0.5].some((f) => { const v = yolBul(cx + tx * boy * f, cz + tz * boy * f, 0.35); return v && v.d < 0.35; })) continue; // başka yolun (ya da kıvrılan yolun) üstüne duvar konmaz
+        yan.push({ sg, cx, cz });
+      }
+      if (!yan.length) continue;
+      const m = { x, z, tx, tz, w, boy, gen: Math.min(r.gen / sin, boy - 0.9), nehir: r.gen >= 5, yol: y.yol, yan }; menfezler.push(m); (hucreAl(x, z).menfez ??= []).push(m);
+    }
+  }
+  inceEngelEkle(zemin, { kutu: menfezler.flatMap((m) => m.yan.map((q) => [q.cx - m.tz * q.sg * 0.22, q.cz + m.tx * q.sg * 0.22, Math.atan2(m.tx, m.tz), 0.4, m.boy / 2])) });
   for (const e of veri.elektrik ?? []) { // OSM hatları: düğümlerde direk/pilon, aralarında sarkık teller
     const n = e.n;
     for (let i = 0; i < n.length; i++) {
@@ -713,13 +766,69 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
       }
     }
   }
+  const R_BETON = RENK('#aaa69c'), R_BETON2 = RENK('#8f8b82'), R_AGIZ = RENK('#17191a');
+  function menfezCiz(T, { tx, tz, w, boy, gen, nehir, yol, yan }) {
+    const D4 = (A, B, C, D, col, n) => { // n: yüzün baktığı yön
+      const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], c = (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2];
+      if (c >= 0) T.dortgen(A, B, C, D, col); else T.dortgen(A, D, C, B, col);
+    };
+    for (const { sg, cx, cz } of yan) {
+      const nx = -tz * sg, nz = tx * sg, K = 0.3, H = boy / 2, us = nehir ? 0.35 : 0.42; // n: yoldan dışarı
+      const P = (u, v, y) => [cx + tx * u + nx * v, y, cz + tz * u + nz * v], yer = (u, v) => gorunenY(cx + tx * u + nx * v, cz + tz * u + nz * v);
+      const yolY = (u) => Math.max(yer(u, 0), yer(u, -0.7)) + yol.pay, tepe = [-H, H].map((u) => yolY(u) + us), dip = [-H, H].map((u) => Math.min(yer(u, 0), yer(u, K + 0.4)) - 0.7);
+      const ara = (d, u) => d[0] + ((d[1] - d[0]) * (u + H)) / boy, U = [tx, 0, tz], N = [nx, 0, nz], ters = (a) => a.map((q) => -q);
+      const duvar = (u0, u1, v0, v1, alt, ust, col) => { // yol boyunca uzanan beton (üstü yolun eğimine uyar)
+        const a0 = alt(u0), a1 = alt(u1), b0 = ust(u0), b1 = ust(u1);
+        D4(P(u0, v1, a0), P(u1, v1, a1), P(u1, v1, b1), P(u0, v1, b0), col, N); D4(P(u0, v0, a0), P(u1, v0, a1), P(u1, v0, b1), P(u0, v0, b0), col, ters(N));
+        D4(P(u0, v0, b0), P(u1, v0, b1), P(u1, v1, b1), P(u0, v1, b0), col, [0, 1, 0]); D4(P(u1, v0, a1), P(u1, v1, a1), P(u1, v1, b1), P(u1, v0, b1), col, U); D4(P(u0, v0, a0), P(u0, v1, a0), P(u0, v1, b0), P(u0, v0, b0), col, ters(U));
+      };
+      duvar(-H, H, 0, K, (u) => ara(dip, u), (u) => ara(tepe, u) - 0.12, R_BETON2);
+      duvar(-H - 0.06, H + 0.06, -0.06, K + 0.06, (u) => ara(tepe, u) - 0.12, (u) => ara(tepe, u), R_BETON); // başlık
+      // suyun girdiği koyu ağız: nehirde ayaklarla bölünür
+      const goz = nehir ? Math.max(2, Math.round(gen / 3.2)) : 1, bo = gen / goz, pay = nehir ? 0.2 : 0;
+      for (let g = 0; g < goz; g++) { const u0 = -gen / 2 + g * bo + pay, u1 = u0 + bo - 2 * pay, y0 = (u) => yer(u, K + 0.05) - 0.1, y1 = (u) => Math.max(y0(u) + 0.3, ara(tepe, u) - 0.24); D4(P(u0, K + 0.015, y0(u0)), P(u1, K + 0.015, y0(u1)), P(u1, K + 0.015, y1(u1)), P(u0, K + 0.015, y1(u0)), R_AGIZ, N); }
+      // kanat duvarları: dere yatağına doğru açılıp alçalır
+      for (const s of [-1, 1]) {
+        const u0 = s * H, k = nehir ? 2 : 1.3, A = [u0, K], B = [u0 + s * k * 0.6, K + k], e = [-0.16 * s, 0.1], t0 = ara(tepe, u0) - 0.14, t1 = yer(...B) + 0.12, d0 = yer(...A) - 0.6, d1 = yer(...B) - 0.6, q = [tx * s * 0.8 - nx * 0.6, 0, tz * s * 0.8 - nz * 0.6];
+        const A2 = [A[0] + e[0], A[1] + e[1]], B2 = [B[0] + e[0], B[1] + e[1]];
+        D4(P(...A, d0), P(...B, d1), P(...B, t1), P(...A, t0), R_BETON2, q); D4(P(...A2, d0), P(...B2, d1), P(...B2, t1), P(...A2, t0), R_BETON2, ters(q)); D4(P(...A, t0), P(...B, t1), P(...B2, t1), P(...A2, t0), R_BETON, [0, 1, 0]);
+      }
+      if (nehir) { // boru korkuluk
+        const n = Math.max(2, Math.round(boy / 2)), y = (u) => ara(tepe, u), bor = (u0, u1, h, r) => { for (const [v, m] of [[K / 2 + r, N], [K / 2 - r, ters(N)]]) D4(P(u0, v, y(u0) + h - r), P(u1, v, y(u1) + h - r), P(u1, v, y(u1) + h + r), P(u0, v, y(u0) + h + r), R_DIREK_B, m); D4(P(u0, K / 2 - r, y(u0) + h + r), P(u1, K / 2 - r, y(u1) + h + r), P(u1, K / 2 + r, y(u1) + h + r), P(u0, K / 2 + r, y(u0) + h + r), R_BARIYER, [0, 1, 0]); };
+        bor(-H, H, 0.42, 0.03); bor(-H, H, 0.8, 0.035);
+        for (let i = 0; i <= n; i++) { const u = -H + 0.05 + ((boy - 0.1) * i) / n; duvar(u - 0.035, u + 0.035, K / 2 - 0.035, K / 2 + 0.035, y, (q) => y(q) + 0.82, R_DIREK_B); }
+      }
+    }
+  }
+  // Şerit (yol, dere) 5–8 m'de bir örneklenir, arazi ağı 20 m'de bir kırılır: kırık iki örneğin arasında kalınca toprak şeridi deliyor, su ve asfalt kesik görünüyordu.
+  // Delinen aralığa kırığın üstünden ek nokta girer (yalnız gereken yere). yan: şeridin iki kenarı (m), pay: araziden yüksekliği.
+  const kirikEkle = (pts, yan, pay) => {
+    for (let tur = 0; tur < 3; tur++) { // nokta eklenince köşedeki kenar çizgisi azıcık kayar: yeniden bakılır
+      const r = [pts[0]], N = pts.map((p, k) => { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
+      for (let k = 1; k < pts.length; k++) {
+        const [ax, az] = pts[k - 1], [bx, bz] = pts[k], L = Math.hypot(bx - ax, bz - az), ek = [];
+        if (L > 0.8) for (const o of [-yan, 0, yan]) {
+          const px = ax + N[k - 1][0] * o, pz = az + N[k - 1][1] * o, dx = bx + N[k][0] * o - px, dz = bz + N[k][1] * o - pz, y0 = gorunenY(px, pz), y1 = gorunenY(px + dx, pz + dz);
+          for (const [a, d] of [[px, dx], [pz, dz], [px + pz, dx + dz]]) for (let q = Math.ceil(Math.min(a, a + d) / KA), s = Math.floor(Math.max(a, a + d) / KA); q <= s; q++) { // karo ağının x, z ve köşegen çizgileri
+            const t = (q * KA - a) / d; if (t * L > 0.4 && (1 - t) * L > 0.4 && gorunenY(px + dx * t, pz + dz * t) > y0 + (y1 - y0) * t + pay - 0.02) ek.push(t);
+          }
+        }
+        let son = 0; for (const t of ek.sort((a, b) => a - b)) if ((t - son) * L > 0.4) { r.push([ax + (bx - ax) * t, az + (bz - az) * t]); son = t; }
+        r.push(pts[k]);
+      }
+      if (r.length === pts.length) break; pts = r;
+    }
+    return pts;
+  };
+  // dörtgenin iki köşegeninden yüksek olanı: arazinin sırtı şeridin altında kalır (son köşe C ya da A: q. sütunun türü)
+  const dortgenKur = (T, A, B, C, D) => { const y = (q) => T.p[q * 3 + 1]; if (y(A) + y(D) > y(B) + y(C) + 0.01) { T.u(B, D, A); T.u(A, D, C); } else { T.u(A, B, C); T.u(B, D, C); } };
   function hucreKur(h) {
     YR ??= RY();
     const T = new Topla(), c = new THREE.Color(), gurul = (col, x, z) => c.copy(col).multiplyScalar(0.93 + 0.14 * karistir(x, z, 7));
     const yeni = !!yolM.userData?.yolCizgiGolgelendirici; // yol-malzeme.js: niteliğe göre doku, çizgi, ıslaklık
-    for (const { yol, pts, s0 = 0 } of h.parca) {
-      const n = pts.length; if (n < 2) continue;
-      const w = yol.gen / 2, pay = yol.pay;
+    for (const { yol, pts: P0, s0 = 0 } of h.parca) {
+      if (P0.length < 2) continue;
+      const w = yol.gen / 2, pay = yol.pay, pts = kirikEkle(P0, w, pay), n = pts.length;
       // kesit: [uzaklık, renk, yükseklik payı]
       const anaRenk = yol.yuzey === 'asfalt' ? YR.asfalt[yol.tur] ?? YR.asfalt.sokak : yol.yuzey === 'stabilize' ? YR.stabilize : YR.toprak;
       const kesit = yol.yuzey === 'toprak'
@@ -735,11 +844,20 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
         const [x, z] = pts[k], nx = -tz, nz = tx;
         if (k) sk += Math.hypot(x - pts[k - 1][0], z - pts[k - 1][1]);
         sYol.push(sk);
-        satir.push(kesit.map(([o, col, dy], q) => { const px = x + nx * o, pz = z + nz * o; return T.k(px, gorunenY(px, pz) + dy, pz, gurul(col === YR.banket && (yol.yuzey === 'toprak' ? koyGercekMi() : gercekAlan(px, pz)) ? BANKET_TOPRAK : col, px, pz), yeni ? [o, sk, sTur[q], w] : null); }));
+        satir.push(kesit.map(([o, col, dy], q) => { const px = x + nx * o, pz = z + nz * o;
+          if (dy > 0 && yol.yuzey !== 'asfalt') { const r = yolBul(px, pz, 0); if (r && r.yol !== yol && r.yol.pay > pay) dy = -0.02; } // ağızda asfaltın altında kalsın (tümsekli yerde toprak şerit asfaltın üstüne çıkıyordu)
+          if (dy > 0 && yol.uc) dy += payi(yol, px, pz) - pay - (ucYaninda(yol, x, z, 6) ? 0.03 : 0); // uçta kasaba asfaltının 3 cm altında: üst üste gelince titremesin
+          return T.k(px, gorunenY(px, pz) + dy, pz, gurul(col === YR.banket && (yol.yuzey === 'toprak' ? koyGercekMi() : gercekAlan(px, pz)) ? BANKET_TOPRAK : col, px, pz), yeni ? [o, sk, sTur[q], w] : null); }));
         satir[k].t = [tx, tz];
       }
-      for (let k = 0; k < n - 1; k++) for (let q = 0; q < kesit.length - 1; q++) { const A = satir[k][q], B = satir[k][q + 1], C = satir[k + 1][q], D = satir[k + 1][q + 1]; T.u(A, B, C); T.u(B, D, C); }
-      if (yeni && yol.yuzey === 'asfalt' && yol.tur === 'ana') anayolDonatisi(T, pts, sYol, w, pay);
+      for (let k = 0; k < n - 1; k++) for (let q = 0; q < kesit.length - 1; q++) { const A = satir[k][q], B = satir[k][q + 1], C = satir[k + 1][q], D = satir[k + 1][q + 1]; dortgenKur(T, A, B, C, D); }
+      // kasaba yoluyla açı yapan uçta dış köşe açık kalmasın: ortak uca yarım genişlikte yuvarlak kaplama (sahne.js'teki gibi)
+      if (yol.uc) for (const [x, z] of [P0[0], P0.at(-1)]) if (ucYaninda(yol, x, z, 0.5)) {
+        const nokta = (px, pz) => T.k(px, gorunenY(px, pz) + payi(yol, px, pz) - 0.03, pz, gurul(anaRenk, px, pz), yeni ? [w * 0.5, s0, yol.yuzey === 'asfalt' ? YOL_TUR.asfalt : yTur, w] : null), m = nokta(x, z), cevre = [];
+        for (let q = 0; q < 16; q++) cevre.push(nokta(x + Math.cos((q * Math.PI) / 8) * w, z + Math.sin((q * Math.PI) / 8) * w));
+        for (let q = 0; q < 16; q++) T.u(m, cevre[(q + 1) % 16], cevre[q]);
+      }
+      if (yeni && yol.yuzey === 'asfalt' && yol.tur === 'ana') { let q = s0; anayolDonatisi(T, P0, P0.map((p, k) => (q += k ? Math.hypot(p[0] - P0[k - 1][0], p[1] - P0[k - 1][1]) : 0)), w, pay); } // donatı eşit aralıklı noktalardan
       // asfaltta çizgiler (gölgelendirici yoksa geometri): anayolda sürekli kenar çizgisi + kesikli orta, ara yolda kesikli orta
       if (!yeni && yol.yuzey === 'asfalt' && (yol.tur === 'ana' || yol.tur === 'ara')) {
         const serit = (o, kesik) => {
@@ -758,7 +876,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     }
     // çamur: düzensiz kenarlı leke (ıslak, koyu), çoğunda ortada su birikintisi; yol üstündeyse teker izleri
     for (const m of h.camur) {
-      const [mx, mz] = m, r = yolBul(mx, mz, 4), ust = (x, z) => { const q = yolBul(x, z); return gorunenY(x, z) + (q ? (q.d < 0 ? q.yol.pay : q.yol.pay * (1 - smo(0, BANKET, q.d))) : 0) + 0.045; };
+      const [mx, mz] = m, r = yolBul(mx, mz, 4), ust = (x, z) => { const q = yolBul(x, z); return gorunenY(x, z) + (q ? q.pay : 0) + 0.045; };
       // dört halka (merkez, %35, %70, kenar): sık köşe, yol tümseği ve arazi yüzeyi altında kalmasın diye 5-9 cm yukarıda
       const N = 28, HALKA = [[0.35, 0.085, YR.camurKoyu], [0.7, 0.075, YR.camur], [1, 0.045, YR.camurAcik]];
       const merkez = T.k(mx, ust(mx, mz) + 0.09, mz, YR.camurKoyu), halkalar = [];
@@ -785,18 +903,26 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
       }
     }
     // dereler: su şeridi ve iki yanda yeşil kıyı (bozkırda dere boyu çimenlidir)
-    for (const { r, pts } of h.dere ?? []) {
-      const n = pts.length; if (n < 2) continue;
-      const w = r.gen / 2, kiyi = r.tur === 'river' ? 3.5 : 2.2;
-      const kesit = [[-w - kiyi, YR.kiyi, -0.04], [-w, YR.kiyiIslak, 0.05], [-w + 0.01, YR.su2, 0.07], [w - 0.01, YR.su2, 0.07], [w, YR.kiyiIslak, 0.05], [w + kiyi, YR.kiyi, -0.04]];
+    for (const { r, pts: P0 } of h.dere ?? []) {
+      if (P0.length < 2) continue;
+      const w = r.gen / 2, pts = kirikEkle(P0, w, 0.07), n = pts.length, kiyi = r.tur === 'river' ? 3.5 : 2.2;
+      const kesit = [[-w - kiyi, YR.kiyi, -0.04], [-w, YR.kiyiIslak, 0.05], [-w + 0.01, YR.su2, 0.07], ...(w > 2 ? [[0, YR.su2, 0.07]] : []), [w - 0.01, YR.su2, 0.07], [w, YR.kiyiIslak, 0.05], [w + kiyi, YR.kiyi, -0.04]];
       const satir = [];
       for (let k = 0; k < n; k++) {
         const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
         const [x, z] = pts[k];
         satir.push(kesit.map(([o, col, dy]) => { const px = x - tz * o, pz = z + tx * o; return T.k(px, gorunenY(px, pz) + dy, pz, gurul(col, px, pz)); }));
       }
-      for (let k = 0; k < n - 1; k++) for (let q = 0; q < kesit.length - 1; q++) { const A = satir[k][q], B = satir[k][q + 1], C = satir[k + 1][q], D = satir[k + 1][q + 1]; T.u(A, B, C); T.u(B, D, C); }
+      // arazinin kırığı suyu yine de deliyorsa (yol şevinin dibi, dar vadi) şerit orada o kadar yükselir
+      const Q = kesit.length - 2, kalk = new Float32Array(n), sutun = w > 2 ? [1, (Q + 1) >> 1, Q] : [1, Q];
+      for (let k = 0; k < n - 1; k++) { let e = 0;
+        for (let q = 0; q < sutun.length - 1; q++) { const A = satir[k][sutun[q]] * 3, B = satir[k][sutun[q + 1]] * 3, C = satir[k + 1][sutun[q]] * 3, D = satir[k + 1][sutun[q + 1]] * 3, P = T.p;
+          for (const u of [0.2, 0.5, 0.8]) for (const v of [0.2, 0.5, 0.8]) { const al = (j) => (P[A + j] * (1 - u) + P[B + j] * u) * (1 - v) + (P[C + j] * (1 - u) + P[D + j] * u) * v; e = Math.max(e, gorunenY(al(0), al(2)) + 0.02 - al(1)); } }
+        if (e > 0) { e = Math.min(e, 0.6); kalk[k] = Math.max(kalk[k], e); kalk[k + 1] = Math.max(kalk[k + 1], e); } }
+      for (let k = 0; k < n; k++) if (kalk[k]) for (let q = 1; q <= Q; q++) T.p[satir[k][q] * 3 + 1] += kalk[k];
+      for (let k = 0; k < n - 1; k++) for (let q = 0; q < kesit.length - 1; q++) { const A = satir[k][q], B = satir[k][q + 1], C = satir[k + 1][q], D = satir[k + 1][q + 1]; dortgenKur(T, A, B, C, D); }
     }
+    for (const m of h.menfez ?? []) menfezCiz(T, m);
     // göletler: düz su yüzeyi (kıyı yüksekliklerinin ortancası)
     for (const q of h.su ?? []) {
       const ys = q.p.map(([x, z]) => gorunenY(x, z)).sort((a, b) => a - b), y = ys[Math.floor(ys.length / 2)] + 0.08;
@@ -837,7 +963,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     if (eS) D.kesisim = (ax, az, bx, bz) => { let en = eS(ax, az, bx, bz); for (const q of aktifDizin) { const v = q.kesisim(ax, az, bx, bz); if (v !== null && (en === null || v < en)) en = v; } return en; };
   }
   zemin.bitkiYok = (x, z) => {
-    if (kasabada(x, z)) return false;
+    if (kasabada(x, z)) return !!ucta(x, z, 0.7);
     if (gercekAlan(x, z)) return true; // gerçekçi köyde ot ve taşı koy-zemin.js çizer
     if (yolBul(x, z, 0.7) || camur(x, z) > 0.45 || suIslak(x, z) > 0.6) return true;
     if (karistir(x, z, 51) < tozYogun(x, z) * 0.9) return true; // köy içi çıplak toprak

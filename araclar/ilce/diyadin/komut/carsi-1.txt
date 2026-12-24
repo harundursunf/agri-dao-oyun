@@ -1,0 +1,204 @@
+// carsi: bitişik dükkân blokları dam rengi, çatı sırtı ve yüksekliğe göre ayrı binalara bölündü; katlar batı-kuzeybatı gölgesinden (dünya metresi, dam köşesi)
+kare 0 0 1
+sil 1 3 5 8 9 10 12 14 16 17 21 22 27 30 32 38 41 42
+sil 44 45 47 48 51 53 54 55 60 62 63 65 70 71 73 74 78 80
+sil 83 85 86 87 89 90 91 92 93 94 98 99 103 104 105 106 111 113
+sil 114 115 117 118 1000 1004 1009 1015 1016 1017 1018 1020 1023 1028 1035 1038
+e 4 k -67.1,-197.9 -43.5,-196 -44.5,-182.5 -68.8,-184.1 | {"tur":"apartman","dukkan":true,"onYuz":[1],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 87a
+e 3 b -69,-184 -48.6,-182.2 -49,-173.8 -70.4,-175.5  // 87b
+e 1 d -48.6,-182.2 -43.5,-182.2 -43.8,-173 -49,-173.5  // 87d
+e 2 b -70.4,-175.2 -54.4,-173.8 -55.4,-163.5 -71.5,-164.8  // 87c
+e 1 d -72.1,-163.5 -58.8,-162.8 -59.1,-155.6 -72.5,-156.2 | {"tur":"apartman","dukkan":true,"onYuz":[3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 51
+e 1 b -74,-156.5 -66.5,-155.8 -67.1,-145.2 -74.4,-145.6 | {"tur":"apartman","dukkan":true,"onYuz":[3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 5a
+e 1 b -74.4,-145.4 -67.1,-145 -67.5,-140.4 -75,-140.8 | {"tur":"apartman","dukkan":true,"onYuz":[3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 5b
+e 1 d -53.8,-166.2 -39.6,-161.6 -43.5,-152.5 -46,-151 -48.1,-143.5 -61,-144  // 1028
+e 2 k -45.4,-151 -35.4,-153.2 -30.2,-131.5 -38.4,-129.5 -40.8,-135 -51.8,-134.6 -52.9,-141.6 -44.2,-144  // 99
+e 2 b 10.8,-171.4 25.8,-166.8 5.2,-130.5 -8.2,-134.8  // 12
+e 5 b -54.2,-123.3 -27,-123.7 -27.3,-107 -53.7,-105.5 | {"tur":"apartman","dukkan":true,"onYuz":[1],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 10
+e 3 d -74.2,-104.2 -57.5,-106.7 -56.7,-97.3 -74.2,-95.7 | {"tur":"apartman","dukkan":true,"onYuz":[3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 108b
+e 4 k -45,-100 -40.3,-100 -40.3,-92.5 -38.3,-89.7 -27,-89.7 -27.3,-72 -43.3,-71.3 -47,-93.3  // 89a
+e 2 d -44.2,-106.7 -28.3,-107 -28.3,-90.8 -38.3,-90.3 -40.3,-95 -40.3,-100.5 -44.7,-101  // 89b
+e 4 b -22.5,-109.7 -7.5,-110 -7.7,-92.5 -22.8,-92.5  // 42
+e 3 d -20.8,-91.7 -10.5,-91.7 -10.7,-71.7 -21.7,-71.7  // 38a
+e 2 k -9.3,-91 9,-91 11.5,-71.8 -10,-71.5  // 38b
+e 5 d -72.1,-95.5 -53.5,-96.2 -53.5,-85.5 -51.1,-79.2 -51.1,-63.9 -60,-61 -71.6,-57 | {"tur":"apartman","dukkan":true,"onYuz":[6],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 92
+e 1 b -74.8,-54.9 -62.2,-58.9 -59.6,-41 -74.8,-41.2 | {"tur":"apartman","dukkan":true,"onYuz":[3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 92b
+e 1 d -62.2,-58.9 -46.2,-63.2 -42.4,-51 -42.8,-40.5 -58.1,-38.5 -59.6,-41  // 92c
+e 2 k -42.1,-57.9 -27.5,-61.1 -24.1,-46.6 -39,-43.5  // 22
+e 3 b -10.6,-69.3 1.3,-69.3 1.1,-58.9 -0.9,-56.9 -3.4,-53.4 -11,-55  // 111a
+e 1 b 1.3,-69.3 9.3,-69.1 8.6,-64.4 8.1,-61.4 1.3,-60  // 111b
+e 2 d -19.9,-68.6 -11.6,-68.7 -11.4,-62.7 -16.9,-61.3  // 111c
+e 2 b -16.9,-61.1 -11.2,-62.6 -11.1,-55.5 -14.4,-57.3  // 111d
+e 2 d -0.9,-57.6 14.5,-64.3 15.7,-60.3 10.6,-57.3 11.5,-52.6 5.2,-49.8 1.6,-45.5 -3.4,-50.5  // 117a
+e 2 d 21.3,-64.8 33.8,-61.9 34,-59.1 28.4,-51.4 22,-50.5 14,-51.4  // 117b
+e 2 b 2.4,-43.2 12,-50.7 25.2,-45.5 21.3,-41.9 9,-35.4  // 117c
+e 2 b -10.6,-43 -3.4,-43.4 0.1,-41.2 -0.1,-32.3 -1.2,-24.8 -10.9,-24.8 | {"tur":"apartman","dukkan":true,"onYuz":[0,1],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 17a
+e 1 d 0.2,-40.9 6.1,-33.9 4,-31.2 2.7,-23.7 -1,-23.7 0,-32.3 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 17b
+e 1 k 6.8,-33.6 14.7,-26.4 14.1,-24.4 3.4,-24.6 4.1,-29.4 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 17c
+e 3 b -71.9,-39.1 -51.5,-38.2 -50.8,-26.7 -57.7,-27.2 -60.7,-29.2 -65,-28.7 -73.5,-28.3 | {"tur":"apartman","dukkan":true,"onYuz":[6],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 45a
+e 1 b -73.8,-28.2 -64.6,-28.7 -64.2,-23.8 -73.8,-20.7 | {"tur":"apartman","dukkan":true,"onYuz":[3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 45b
+e 2 b -51.4,-37.8 -38.8,-37.8 -37.2,-15.3 -55,-11.3 -56.2,-12.6 -57.5,-25.7 -50.7,-26.8  // 45c
+e 2 b -72.5,-19.2 -59.6,-21.5 -57.9,-19.2 -55.8,-18.8 -54.8,-11.3 -72.3,-10.1 | {"tur":"apartman","dukkan":true,"onYuz":[5],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 45d
+e 4 k -34.6,-39.5 -14,-42.5 -12.3,-18.8 -16.2,-18.7 -16.2,-14.7 -34.3,-14  // 3
+e 1 d -30,-14 -15.4,-14.5 -15.4,-6.3 -30,-6.6  // 3b
+e 1 b -55.2,-8.6 -40.8,-8.4 -41,-3 -47.9,-3 -48.1,-4.9 -55.2,-5.1  // w1
+e 1 b -35,-4.7 -23.8,-4.7 -23.8,4.1 -39.6,3.8 -39.6,-0.1 -35,-0.2  // w2
+e 1 b -62.8,-4.6 -56.2,-4.6 -58,6.2 -58,12.2 -61.8,12.2  // w3
+e 1 b -58,6.2 -27.3,5.5 -27.3,12.2 -58,12.2  // w4
+e 1 b -27.3,5.5 -20.5,5.5 -20.2,-5.2 -15.5,-5.2 -15.8,3 -17.3,8.3 -27.3,8.7  // w5
+e 1 b -72.5,-2.6 -62.9,-4 -61.8,12.2 -65.4,12.8 -65.4,21.6 -72.5,13.2 | {"tur":"apartman","dukkan":true,"onYuz":[4,5],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 1016
+e 1 b -65.2,12.8 -52.5,12.8 -52.5,22.4 -64.6,22.4 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 1018
+e 1 d -52.1,12.8 -47.9,12.8 -48.1,22.4 -52.1,22.4 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // g1
+e 1 b -47.8,12.7 -37.3,12.4 -37.5,21.8 -47.8,22.4 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // g2
+e 1 d -36.2,12.4 -27.5,12.3 -27.5,20.8 -36.5,21.2 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // g3
+e 1 d -27.2,9 -18.2,8.8 -18.2,21.3 -24.6,21.3 -27.3,20.8 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // g4
+e 2 b -7.2,-16.8 5.5,-17 8.2,-14.5 8.5,-1.3 -6.8,-0.8 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 118a
+e 1 k -11.7,2.6 -6.5,-0.4 5.8,-0.4 6.5,19.2 -15,19.5 -15,10.6 -11.5,10.4 | {"tur":"apartman","dukkan":true,"onYuz":[2,3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 118b
+e 1 b 16.8,-33 32.9,-33 32.5,-23.2 16.7,-23.2 | {"tur":"apartman","dukkan":true,"onYuz":[0,1,3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 85a
+e 2 b 16.7,-23 32.5,-23 32.2,-12 16.8,-11.5 | {"tur":"apartman","dukkan":true,"onYuz":[1,3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 85b
+e 2 d 18.5,-10.1 33.8,-10.1 33.8,2.8 32.3,3.2 32.2,9.1 18.5,9.3 | {"tur":"apartman","dukkan":true,"onYuz":[1,3,5],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 48
+e 1 b 37.5,-18.8 49.2,-19.2 49.3,-8 47.1,-6.3 37.5,-6.6 | {"tur":"apartman","dukkan":true,"onYuz":[4],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 9
+e 1 d 49.4,-17.5 53.8,-17.4 53.6,-8.8 49.6,-8.2  // 9b
+e 1 b 39.2,-5.1 56.2,-7 53.3,-1.5 39.2,-1.2  // 9c
+e 2 k 36.7,-0.8 52.7,-1.2 52.7,4.5 47.7,5.3 48.6,17.7 37.7,18 | {"tur":"apartman","dukkan":true,"onYuz":[4,5],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 106a
+e 1 d 48.8,5.8 54.6,5.3 56.3,5.5 56.5,17.2 49,17.2 | {"tur":"apartman","dukkan":true,"onYuz":[3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 106b
+e 1 d 53.1,-0.7 67.1,-1.8 67.2,16.6 56.7,17.2 56.4,5.3 53.1,4.5 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 106c
+e 1 b 67.7,0.2 75.8,0.4 75.8,16.1 70.2,16.2 67.7,16.2 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 106d
+e 1 b 76,-0.7 84.6,-1 84.6,9.2 83.8,15.8 76,15.8 | {"tur":"apartman","dukkan":true,"onYuz":[3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 103a
+e 1 d 84,9.3 87.3,9.3 87.1,16 83.8,16 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 103b
+e 1 d 87.9,3.5 93.5,3.3 93.5,15.6 87.5,15.8 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 103c
+e 1 b 93.6,-0.8 100,-0.8 100.3,15.4 93.6,15.4 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 103d
+e 1 b 100.4,3.8 107.7,3.3 108.8,15.4 100.4,15.4 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 103e
+e 1 b 107.7,-0.7 118.3,-0.7 118.5,14.2 109,14.3 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 103f
+e 1 d 120.4,-0.2 127.1,-0.2 127.3,6.7 121.3,6.7  // 21a
+e 1 b 121.3,6.8 127.3,6.8 127.5,14.2 121.3,14.6 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 21b
+e 1 b 111,-17.7 123.5,-17.5 123.5,-10.2 110.8,-10  // 62
+e 2 b 131.2,-14.3 140.8,-16.2 142.3,-10.8 145,7.9 132.9,9 | {"tur":"apartman","dukkan":true,"onYuz":[3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 80a
+e 3 d 142.7,-21 152.3,-21 155.2,-17.3 155.2,-10.7 143.5,-10.2  // 80b
+e 1 d 152.4,-21 160.7,-20.8 161,-9.2 155.2,-9 155.2,-17.3  // 80c
+e 2 b 146.5,-8.5 160,-9.3 161,-5.8 155.3,-4.5 156,7.5 147.5,7.9 | {"tur":"apartman","dukkan":true,"onYuz":[4],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 80d
+e 1 d 156.2,-3.2 161.7,-5.5 163.3,-4.2 163.5,6.8 157.7,7.3 | {"tur":"apartman","dukkan":true,"onYuz":[3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 80e
+e 1 d 163.6,-4 170,-5.2 170.2,5.8 163.8,6.8 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 80f
+e 3 k 162.5,-18.3 170.7,-19.5 173.3,-17.1 175.2,-10.4 173.8,-6 163.2,-4.6  // 60
+e 3 b 180.7,-29.6 197.1,-29.2 197.1,-16.2 181.7,-16 | {"tur":"apartman","dukkan":true,"onYuz":[1],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 78a
+e 2 b 181.2,-15.8 198.2,-16.2 198.8,-7.7 187.1,-7.3 183.3,-7.9 182.1,-10 | {"tur":"apartman","dukkan":true,"onYuz":[1],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 78b
+e 3 b 175.8,-16.7 180.7,-16.7 182.5,-6.7 184.3,3.8 175.4,5.4 174.2,-5 175.8,-6.7  // 78c
+e 1 b 182.8,-6.2 191.7,-7.5 192.9,2.5 184.5,4.3 | {"tur":"apartman","dukkan":true,"onYuz":[1,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 78d
+e 1 b 163.8,-39.2 169.6,-38.8 168.8,-30 162.9,-30.4  // 113
+e 3 k 130.4,-42.5 153.8,-42.3 151.7,-38.3 148.3,-26.7 133.3,-27.1 130.8,-32.5  // 32a
+e 1 b 152.5,-38.8 163.3,-37.1 160.8,-25 150,-26.2  // 32b
+e 1 d 154.6,-42.3 164.2,-41.2 163.3,-37.9 154.6,-39.2  // 32c
+e 3 b 189.8,-155 205.9,-154.1 205.2,-136.8 189,-136.4  // 65a
+e 3 b 185.4,-136.2 205,-136.6 202.5,-127.5 202.2,-118.2 184.8,-118.2  // 65b
+e 3 b 185.6,-118.1 202.2,-118.1 202.1,-100.8 184.8,-100.8  // 65c
+e 2 d 184.8,-99.8 202.1,-99.8 202.1,-90.6 187,-91.5 184.6,-92.4 | {"tur":"apartman","dukkan":true,"onYuz":[1],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 65d
+e 3 b 187,-91.4 202.1,-90.5 200.8,-83.8 186,-83.5 | {"tur":"apartman","dukkan":true,"onYuz":[1],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 65e
+e 2 b 185.8,-83.2 200.8,-83.6 200,-73.1 183.1,-75.9 | {"tur":"apartman","dukkan":true,"onYuz":[1],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 65f
+e 2 b 183,-75.8 199.8,-73 198.2,-65.1 181.6,-70.1 | {"tur":"apartman","dukkan":true,"onYuz":[1],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 65g
+e 3 b 187.8,-58 196.9,-58 196,-30.2 178.5,-34.2 | {"tur":"apartman","dukkan":true,"onYuz":[1],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 65h
+e 3 d 206.9,-86.4 224.5,-85.8 224,-74.5 221,-74.5 220.6,-68.4 206.2,-68.4 | {"tur":"apartman","dukkan":true,"onYuz":[5],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 47a
+e 3 d 206,-68.2 220.6,-68.2 220.6,-64.5 230,-64.2 229.5,-49.5 218.1,-49.5 217.8,-58.2 205.6,-59.5 | {"tur":"apartman","dukkan":true,"onYuz":[7],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 47b
+e 3 b 205.4,-58.2 217.7,-57.5 217.7,-49.6 228.3,-47.9 224.2,-27.7 204.6,-28.8 | {"tur":"apartman","dukkan":true,"onYuz":[5],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 47c
+e 1 b 205.2,-10.7 228.8,-15.2 229.2,-17.9 245,-20 246.5,-6.7 206.7,-0.3 | {"tur":"apartman","dukkan":true,"onYuz":[4,5],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 1a
+e 2 b 238.3,-30.8 249.8,-32.9 252.1,-20.5 240,-19.5 | {"cephe":"#d3ad58"}  // 1b
+e 1 b 245.1,-19.9 253.3,-20.7 254.6,-9.2 246.6,-6.7 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 1c
+e 1 b 204.8,-14.6 211.7,-15.7 213.3,-12.7 205.3,-10.8  // 1d
+e 2 b 249.2,-52.9 271.2,-49.8 270.8,-44.8 267.1,-44.2 253.3,-45.2 248.5,-45.8  // 44a
+e 2 b 248.5,-45.8 253.3,-45.2 252.5,-38.2 247.3,-38.5  // 44b
+e 1 b 267.3,-44.2 270.8,-44.8 270.7,-39.6 267.2,-39.6  // 44c
+e 1 d 253.3,-45 265.8,-44.2 263.8,-32.1 252.9,-32.1 247.9,-38.2 252.5,-38  // 44d
+e 3 b 276.7,-48.2 291,-46.2 290,-39.3 278.3,-38.5  // 16e
+e 1 d 278.2,-38.3 290,-39.2 288.8,-27.9 284.2,-27.3 277.5,-27.9  // 16f
+e 1 b 268.2,-38.3 274.2,-38.3 273.8,-26.4 268.5,-26.4  // 16g
+e 3 b 256,-29.8 268.3,-29.8 267.8,-26.3 269.3,-12.3 258.8,-10.7 | {"tur":"apartman","dukkan":true,"onYuz":[3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","cephe":"#58b5a4"}  // 16h
+e 2 b 267.9,-26 272.5,-26.7 274.2,-12.9 269.3,-12.3 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7,"cephe":"#d99a52"}  // 16i
+e 2 b 273.3,-26.8 277.1,-27.1 278.8,-15.4 274.6,-15 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 16j
+e 1 d 277.2,-27.1 286.7,-27.3 283.3,-15.8 278.8,-15.4 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 16k
+e 2 b 282.2,-103 295.2,-102 293.5,-82 281.2,-83.5  // 16a
+e 1 b 281.2,-83.2 293.5,-81.8 292.9,-72.6 280.6,-72.6  // 16b
+e 1 d 276.9,-72.5 292.8,-72.2 291.5,-58 275.6,-59.5  // 16c
+e 1 b 276,-59.4 291.5,-57.8 290.6,-47.6 275,-49.5  // 16d
+e 2 k 210.2,-135 225.6,-136.5 226.3,-125 212.2,-123  // 53a
+e 3 d 226.5,-136.9 262,-142 263.8,-130.3 227.5,-124.8  // 53b
+e 1 b 222.5,14.3 227.9,13 230.4,22.2 225.8,22.5 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 8a
+e 1 b 227.9,13 241.2,9.7 244.6,26.7 232.1,30 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 8b
+e 1 b 241.2,9.7 251.2,7.2 255,23.9 244.6,26.7 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 8c
+e 1 b 251.2,7.2 260,5 265,21.2 255,23.9 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 8d
+e 1 b 260.8,4.8 266,3.5 270,20.4 265.4,21.5 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 8e
+e 1 b 266,3.5 275.4,1.2 280.4,17.7 270,20.4 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2,"cephe":"#d9c79c"}  // 8f
+e 1 b 229.2,37.5 235,36 235.4,44.6 231.7,45.7 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 55a
+e 1 b 235,36 246.5,33.5 248.8,42.5 236.8,44.8 | {"tur":"apartman","dukkan":true,"onYuz":[0,1],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 55b
+e 1 b 232.1,46.2 248.8,42.9 251.5,51.7 233.8,55.2 | {"tur":"apartman","dukkan":true,"onYuz":[1,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 55c
+e 2 b 248.2,32.5 257.1,31 261.2,49.6 252.9,51 | {"tur":"apartman","dukkan":true,"onYuz":[0,2,3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 90a
+e 2 b 258.8,30.7 269,28.5 272.5,47.1 264.2,48.8 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 90b
+e 1 b 269.2,28.5 277.1,27.3 281.7,43.3 272.5,44.6 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 90c
+e 2 b 279.6,26.2 289.2,24.6 293.8,39.6 282.9,42.5 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 90d
+e 1 d 289.3,24.6 292.1,23.8 295,36.7 293.8,39.3  // 90e
+e 1 b 276.5,1 286.2,-1.3 290,15.7 280.8,17.5 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 8g
+e 1 b 286.2,-1.3 293.3,-3 297.1,14.3 290,15.7 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 8h
+e 1 b 293.3,-3 301.2,-4.8 306.5,12.5 297.1,14.3 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 8i
+e 1 b 301.2,-4.8 311,-7.2 314.8,10.4 306.5,12.5 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 8j
+e 1 b 311,-7.2 319.2,-9.2 323.5,8.6 314.8,10.4 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 8k
+e 2 b 320.8,-9.2 331.7,-11.7 336.5,4.2 325.4,7.7 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 8l
+e 2 k 332.2,-12.1 345.8,-15 349.6,-11.2 351.8,1.2 351.2,2.5 336.8,4.3 | {"tur":"apartman","dukkan":true,"onYuz":[0,4],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 8m
+e 1 b 292.5,24 297.7,22.9 300,30.7 304.2,30.2 304,36.7 295.8,38.8 | {"tur":"apartman","dukkan":true,"onYuz":[0,4],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 70a
+e 1 b 297.7,22.9 310,19.8 312.9,27.3 300,30.7 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 70b
+e 2 b 311.5,18.8 315.4,17.8 318.3,25.7 313.3,27.1 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 70c
+e 4 b 318.8,16.7 326.7,15.4 328.8,22.5 320.8,25 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 70d
+e 4 b 327.1,15.4 336.7,13.3 340.2,20.4 330,22.9 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 70e
+e 2 b 336.7,13.3 344.2,12.5 344.8,19.6 340.2,20.4 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 70f
+e 1 b 335.8,22.5 340,22.1 340.2,30.4 336.7,30.4  // 70g
+e 1 b 342.1,20.8 353.8,20.7 353.3,30 342.1,30 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 70h
+e 1 b 333.3,38.8 341.3,38.3 341.2,44.2 333.3,44.2 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 27a
+e 1 d 341.5,37.5 350,37.5 350,47.5 342.1,47.5 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 27b
+e 3 b 339.4,76.2 349.8,76.5 349.8,85.9 339,85.9  // 114a
+e 2 b 335.5,84.4 338.9,84.4 338.9,86 349.8,86 349.8,93.5 335.2,90.6  // 114b
+e 2 d 333.8,97.8 348.8,99 348.5,106.2 332.8,105.8  // 114c
+e 3 k 321.5,90.6 335.2,91 332.6,105.8 321,105.2  // 114d
+e 3 d 313.1,134.4 314.4,133.1 320.6,133.5 323.1,136.5 326.2,138.1 326.5,140.6 331.2,142.5 338.8,143.1 342.5,145 341.9,148.1 318.1,171.9 312.5,171.9  // 105
+e 5 k 277.8,153.4 291.5,154.6 282.8,179.5 270,175  // 41
+e 4 k 208.4,126.2 222.2,121 232.9,138.1 230.2,146.2 221.9,150.2 | {"tur":"apartman","dukkan":true,"onYuz":[4],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 86
+e 2 b 239.8,106.9 250,108.1 249.4,118.5 238.5,117.2  // 30a
+e 1 b 253.5,108.8 261,109 260,119.4 252.5,118.5  // 30b
+e 2 b 191,97.8 197.8,95.6 215,96.5 215,101.9 216.5,119 202.2,118.5 | {"tur":"apartman","dukkan":true,"onYuz":[5],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 93a
+e 1 b 215.1,99.4 226.5,99.8 226,114 216,114  // 93b
+e 2 b 199.4,70.6 219.5,66.5 220.2,79 201.5,82.5 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 63a
+e 2 d 219.6,66.5 227.5,65 230.2,76.2 220.4,78.1 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 63b
+e 1 b 218.2,79.1 230.2,76.4 231.5,86.5 219.5,88.9  // 63c
+e 3 k 159.6,52.7 171.7,50.2 172.3,57.3 187.1,54.8 191,67.9 172.9,73.7 164.2,59.6 | {"tur":"apartman","dukkan":true,"onYuz":[0,4,5,6],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 54a
+e 1 b 171.8,50.1 175.5,49.3 176,55.2 172.4,57.3 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 54c
+e 3 b 177.9,47.2 185.8,45.2 188.2,54.3 179.3,56 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d"}  // 54d
+e 1 b 187.9,44.8 193.5,44 195.7,52.5 190,53.5 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 54e
+e 1 d 193.6,44 196,43.8 198.3,51.8 195.8,52.5  // 54f
+e 1 b 188.8,54.3 199.8,52.7 202.5,66 191,68.1 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 54g
+e 1 d 146.2,26.2 158.8,24.8 159.6,34.1 148.8,34.3 | {"tur":"apartman","dukkan":true,"onYuz":[0,3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2,"cephe":"#d6bd72"}  // 74a
+e 1 d 158.8,24.8 167.5,23.5 168.2,32.1 159.7,33.8 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 74b
+e 2 b 168.3,22.9 178.5,21 179,29.8 170,31 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 74c
+e 1 b 178.6,21 184,20.7 184.6,27.1 179.1,27.7 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 74d
+e 1 b 184.1,20.7 187.7,20 189.2,29.2 185.2,26.8 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 74e
+e 1 b 187.9,20.2 194.2,20 195.8,27.9 189.3,29.3 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 74f
+e 1 d 194.2,20 197.5,19.8 199.2,27.5 195.9,28.2 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 74g
+e 2 b 150,35 160.8,33.3 162.1,41.7 152.9,43.8 | {"tur":"apartman","dukkan":true,"onYuz":[2,3],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 74h
+e 1 b 160.9,33.2 169.6,32.1 170,41.7 162.2,43.5 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 74i
+e 1 b 170.4,31.5 178.5,30.7 179.3,39.8 171,40.4 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 74j
+e 1 b 179.8,30.4 182.3,30 182.9,38.3 180.4,38.8  // 74k
+e 2 b 182.7,30.2 192.5,28.9 194.2,37.1 183.1,38.5 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":3.7}  // 74l
+e 1 d 192.6,28.7 198.3,27.9 200.2,35.8 194.2,37.1 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 74m
+e 1 b 197.5,19.2 201.7,19 204.8,35.4 200.2,35.7 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 74n
+e 3 b 203.8,18.3 220.4,15.4 223.8,32.9 205.4,35.2 | {"tur":"apartman","dukkan":true,"onYuz":[0,2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","cephe":"#d8b448"}  // 74o
+e 1 d 196.7,44.2 206.5,41.8 206.8,51.7 198.3,52.3 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 94a
+e 1 d 207.1,41.7 216.2,40.4 217.1,45.8 213.8,46.2 215.8,51.7 207.5,52.5 | {"tur":"apartman","dukkan":true,"onYuz":[0],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 94b
+e 1 d 209.8,53.5 217.1,52.6 217.5,58.3 210.4,59.6 | {"tur":"apartman","dukkan":true,"onYuz":[2],"caddeTabela":1,"levha":-1,"tabelaRenk":"#3a3b3d","dYuk":4.2}  // 94c
+e 2 b 56.9,-80.8 72.9,-74.5 71.2,-69.5 68.8,-64.2 65,-61.1 61.2,-62.9 55.6,-70.1 52.8,-71.8  // 73a
+e 1 k 73.5,-73.2 92.5,-65.8 90.2,-61.1 85,-56.8 76.9,-60.1 69.1,-64.4 71.4,-69.4  // 73b
+e 5 k 120,-96.7 139.7,-95.7 140,-101.4 153.7,-100.7 152.2,-77.6 118.5,-80  // 115
+e 5 k 140.8,-71.8 160,-70.1 158.5,-54.2 139.5,-56  // 71
+e 3 b 66,-174 82.9,-174 82.9,-168.8 84.5,-164 84.8,-160 80,-158.5 66,-158.5  // 98
+e 1 b 249.2,140 257,140 256.2,151.7 249.2,160 246.3,161.7 247,155  // 1023
+e 1 d 233.8,116.7 245.7,119 245,129.2 231.3,130 232.5,123.8  // k240
+// sokaklar
+oynat 54 : 11.5,-138.6>12.3,-139 16.2,-146.1>16.8,-146.4 20.5,-154.4>21.3,-154.4 23.9,-161.9>25.2,-161.9
+oynat 300 : 296.4,-74>296.8,-74 292.3,-67>295.6,-67
+oynat 240 : 257.9,127.9>258.6,128 252.5,136>258.4,139 246.4,143.6>257.6,149 244,152.9>253.5,157.5 246.4,162.8>249,164.5
+gen 40:3 240:3.5
+kaldir 244

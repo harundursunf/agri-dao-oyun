@@ -1,0 +1,2 @@
+// yamac: ağaç gölgesinden çıkan sahte ev
+sil 254

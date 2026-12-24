@@ -1,0 +1,2 @@
+// kuzeybati: katlar batı-kuzeybatıdaki koyu şeritten (araclar/diyadin-kat.py)
+kat 9:2 11:3 15:2 29:2 35:2 43:2 55:1 77:1

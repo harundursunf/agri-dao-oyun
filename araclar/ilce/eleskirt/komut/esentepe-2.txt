@@ -1,0 +1,4 @@
+// esentepe: 228'in ucu kuzeye alınan çevre yolunda, 45'in ucu 29'un köşesinde
+kare 0 0 1
+oynat 228 : 229.2,572.1>229.2,568.6
+oynat 45 : 109.81,796.39>109.81,795.9

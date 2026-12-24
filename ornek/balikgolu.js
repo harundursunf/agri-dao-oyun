@@ -10,6 +10,7 @@ import * as THREE from './lib/three.module.js';
 import { doku } from './varlik.js';
 import { AYAR } from './sahne.js';
 import { dokuEkle, HAVA_U, KAR_FOTO, KAR_RENK_GLSL } from './stiller/ortak.js';
+import { cizilendeYuru, katiEkle } from './taslicay-yuru.js';
 
 export const BALIKGOLU = { x: 16300, z: -16450, r: 14000 }; // kurulma uzaklığı: r + 1800 m (telefonda 900): 10 km öteden göl görünür
 // varış: ikisi de yolun göl yanında. Güneyde asfalt (çarşıdan 29 km), batıda toprak yol (son 3 km)
@@ -206,7 +207,7 @@ function regulatorAgi() { // eşik duvarı, üç ayak, üstünde dar geçit, iki
 export function balikKur(zemin, { mobil = false } = {}) {
   const grup = new THREE.Group(); grup.name = 'balikgolu'; if (!V) return { grup, sayi: { cizim: 0, ucgen: 0 } };
   const SU = V.su, R = mobil ? 380 : 640, RE = mobil ? 130 : 240, SAY = mobil ? { hucre: 420, tas: 70, ot: 110 } : { hucre: 1500, tas: 260, ot: 420 }, sayi = { cizim: 0, ucgen: 0 }, nefes = () => new Promise((r) => setTimeout(r, 0));
-  let gece = 0, dunya = null;
+  let gece = 0, dunya = null; const iri = []; // iri: kıyıdaki diz boyu ve daha büyük taşlar [x, z, r], içinden geçilmez
 
   // ---- sürüş: su yüzünün altında sabit zemin, çamur gibi direnç; kışın buz ----
   const donmus = () => (zemin.hava?.kar ?? 0) > DON, icte = (x, z) => (G && x > V.kutu[0] && x < V.kutu[2] && z > V.kutu[1] && z < V.kutu[3] ? G.kiyi(x, z) : -DIS), taban = () => (donmus() ? SU : SU - SIG);
@@ -230,6 +231,9 @@ export function balikKur(zemin, { mobil = false } = {}) {
     const reg = ekle(new THREE.Mesh(regulatorAgi(), dokuEkle(new THREE.MeshStandardMaterial({ color: '#8f8c84', roughness: 0.9, metalness: 0 }), [[0.9, 0.14], [6, 0.12]], { karFoto })), 'regulator', 0), [rx, rz] = V.regulator[0];
     Promise.all([doku('cakil_renk'), mobil ? null : doku('cakil_normal', { renk: false }), doku('cayir_renk'), doku('kaya_renk')]).then(([a, b, c, k]) => { if (!a || !c || !k || (!mobil && !b)) return; U.tKaya.value = k; U.tCakil.value = a; U.tCakilN.value = b ?? bos; U.tOt.value = c; U.uFoto.value = 1; }).catch(() => {});
     dunya = { U, su, kiyi, kg, tas, ot, reg, rx, rz, kP, kN, kY, kI, x: 1e9, z: 1e9, sonra: 0, eksik: 0 }; say();
+    { const [[ax, az], [bx, bz]] = V.regulator, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, duvar = (u, v0, v1) => [ax + ux * u - uz * v0, az + uz * u + ux * v0, ax + ux * u - uz * v1, az + uz * u + ux * v1, 0.35]; // regülatör: kanat duvarları ve ayaklar katı, eşiğin üstünde yürünür
+      katiEkle(zemin, [duvar(0, -11, 14), duvar(L, -11, 14), ...[0.33, 0.5, 0.67].map((q) => duvar(L * q, -1.4, 1.4))]); cizilendeYuru(zemin, reg, [[Math.min(ax, bx) - 14, Math.min(az, bz) - 14, Math.max(ax, bx) + 14, Math.max(az, bz) + 14]]); }
+    const eskiE = zemin.engelMi; zemin.engelMi = (x, z, ...k) => { if (iri.length && Math.abs(x - dunya.x) < RE + 80 && Math.abs(z - dunya.z) < RE + 80) for (const [a, b, r] of iri) if ((x - a) * (x - a) + (z - b) * (z - b) < r * r) return true; return eskiE ? eskiE.call(zemin, x, z, ...k) : false; };
   }
 
   const yolUz = (x, z) => { let e = 40, yan = 1; for (const p of V.yol) for (let i = 2; i < p.length; i += 2) { const ax = p[i - 2], az = p[i - 1], ex = p[i] - ax, ez = p[i + 1] - az; if (Math.min(ax, p[i]) > x + e || Math.max(ax, p[i]) < x - e || Math.min(az, p[i + 1]) > z + e || Math.max(az, p[i + 1]) < z - e) continue; const t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(ax + ex * t - x, az + ez * t - z); if (d < e) { e = d; yan = (x - ax) * ez - (z - az) * ex >= 0 ? 1 : -1; } } return e * yan; }; // işaretli: köşeler arasında doğrusal
@@ -244,11 +248,11 @@ export function balikKur(zemin, { mobil = false } = {}) {
       const a = kose(i, j), b = kose(i + 1, j), c = kose(i, j + 1), d = kose(i + 1, j + 1); if (a < 0 || b < 0 || c < 0 || d < 0) { eksik++; continue; } kI.set([a, c, b, b, c, d], m * 6); m++; }
     D.kg.setDrawRange(0, m * 6); for (const ad of ['position', 'normal', 'aYol']) D.kg.attributes[ad].needsUpdate = true; D.kg.index.needsUpdate = true; D.kg.boundingSphere.center.set(px - MX, 0, pz - MZ);
     // taş ve ot: kıyı parçası boyunca sabit tohum (oyuncu geri gelince aynı yerde)
-    let nt = 0, no_ = 0; const adim = mobil ? 3.2 : 1.6, L0 = G.parca.map((p, q) => [Math.hypot((p[0] + p[2]) / 2 - px, (p[1] + p[3]) / 2 - pz), q]).filter((q) => q[0] < RE + 60).sort((a, b) => a[0] - b[0]);
+    let nt = 0, no_ = 0; iri.length = 0; const adim = mobil ? 3.2 : 1.6, L0 = G.parca.map((p, q) => [Math.hypot((p[0] + p[2]) / 2 - px, (p[1] + p[3]) / 2 - pz), q]).filter((q) => q[0] < RE + 60).sort((a, b) => a[0] - b[0]);
     for (const [, q] of L0) { const [ax, az, bx, bz] = G.parca[q], L = Math.hypot(bx - ax, bz - az) || 1, r = rasgele(q * 7919 + 11); let nx = (bz - az) / L, nz = -(bx - ax) / L; if (G.kiyi((ax + bx) / 2 + nx * 6, (az + bz) / 2 + nz * 6) > 0) { nx = -nx; nz = -nz; }
       for (let u = r() * adim; u < L; u += adim) { const sec = r(), o = r(), b1 = r(), b2 = r(), b3 = r(), tx = ax + ((bx - ax) * u) / L, tz = az + ((bz - az) * u) / L, bitki = G.bitki(tx, tz), taslik = smo(0.42, 0.70, gurultu(tx / 41, tz / 41)); if (Math.hypot(tx - px, tz - pz) > RE) continue;
         if (sec < 0.12 + 0.55 * taslik * (1 - bitki)) { if (nt >= SAY.tas) continue; const d = -4 + 8.5 * o, x = tx + nx * d, z = tz + nz * d, y = araziY(x, z), c = 0.13 + 0.62 * b1 ** 4 + 0.16 * taslik * b2; if (y !== y || y < SU - 0.9 || Math.abs(yolUz(x, z)) < 5.4) continue;
-          _q.setFromAxisAngle(_Y, b2 * 6.28); _p.set(x - MX, y - SU + c * 0.18, z - MZ); _s.set(c * (0.8 + 0.5 * b3), c * (0.65 + 0.5 * b2), c * (0.8 + 0.4 * b1)); dunya.tas.setMatrixAt(nt, _m.compose(_p, _q, _s)); const k = 0.16 + 0.17 * b3; dunya.tas.setColorAt(nt++, _c.setRGB(k * 1.05, k, k * 0.92)); }
+          _q.setFromAxisAngle(_Y, b2 * 6.28); _p.set(x - MX, y - SU + c * 0.18, z - MZ); _s.set(c * (0.8 + 0.5 * b3), c * (0.65 + 0.5 * b2), c * (0.8 + 0.4 * b1)); if (c > 0.45) iri.push([x, z, c * 0.95]); dunya.tas.setMatrixAt(nt, _m.compose(_p, _q, _s)); const k = 0.16 + 0.17 * b3; dunya.tas.setColorAt(nt++, _c.setRGB(k * 1.05, k, k * 0.92)); }
         else if (sec > 0.62 - 0.5 * bitki) { if (no_ >= SAY.ot) continue; const d = bitki > 0.35 ? -3.5 + 6 * o : 2.5 + 9 * o ** 1.4, x = tx + nx * d, z = tz + nz * d, y = araziY(x, z), c = bitki > 0.35 ? 0.65 + 0.5 * b1 : 0.20 + 0.22 * b1; if (y !== y || y < SU - 0.5 || Math.abs(yolUz(x, z)) < 5) continue;
           _q.setFromAxisAngle(_Y, b2 * 6.28); _p.set(x - MX, y - SU - 0.03, z - MZ); _s.set(c * (0.9 + 0.5 * b3), c, c * (0.9 + 0.5 * b3)); dunya.ot.setMatrixAt(no_, _m.compose(_p, _q, _s)); const k = b3 * 0.7; dunya.ot.setColorAt(no_++, _c.setRGB(0.135 + 0.13 * k, 0.165 + 0.055 * k, 0.060 + 0.030 * k)); } } }
     for (const [o, k] of [[D.tas, nt], [D.ot, no_]]) { o.count = k; o.instanceMatrix.needsUpdate = true; o.instanceColor.needsUpdate = true; o.boundingSphere.center.set(px - MX, 0, pz - MZ); }

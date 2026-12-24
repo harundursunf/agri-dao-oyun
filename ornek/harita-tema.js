@@ -5,6 +5,7 @@
 //   miniHaritaKur: oyuncunun çevresindeki 720 m, ekran çözünürlüğünde keskin çizilip saklanır; yalnız uzaklaşınca yeniden çizilir.
 //   yerAdiKur: küçük haritanın altında bulunulan mahalle (ve adı varsa cadde); yeni mahalleye girince ekranda kısa süre büyük yazı.
 // nokta çokgenin içinde mi (p: [x, z, x, z, …])
+import { ILCE_AD } from './ilce.js';
 const icindeMi = (x, z, p) => {
   let ic = false;
   for (let i = 0, n = p.length / 2, j = n - 1; i < n; j = i++) {
@@ -176,7 +177,7 @@ export function yerAdiKur(ctx, { sehir }) {
   let sonAd = null, sonCadde = null, aday = null, adaySay = 0, zaman = 0, kapa = 0;
   let mahalle = null;
   function yer(x, z) {
-    const m = mahalle = mahalleSurdur(sehir, x, z, mahalle); if (m) return { ad: m.tam, ust: 'DOĞUBAYAZIT' };
+    const m = mahalle = mahalleSurdur(sehir, x, z, mahalle); if (m) return { ad: m.tam, ust: ILCE_AD.toLocaleUpperCase('tr') };
     let en = null, d = 700; for (const k of ctx.koyler?.liste ?? []) { const q = Math.hypot(k.x - x, k.z - z); if (q < d) { d = q; en = k; } }
     return en ? { ad: en.ad, ust: en.tur === 'village' ? 'KÖY' : 'MEZRA' } : { ad: '', ust: '' };
   }
