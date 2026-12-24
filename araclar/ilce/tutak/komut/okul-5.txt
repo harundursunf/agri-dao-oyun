@@ -1,0 +1,5 @@
+// Ölçülen ağaç ve bahçe yalnız bugün ağaçlık olan üç yerde geçerli (yıkılan yerleşkenin ağaçları eski karedendi)
+kare 0 0 1
+oto : -826,28 -708,16 -709,60 -715,88 -745,92 -806,101
+oto : -1010,-157 -962,-157 -962,-140 -1010,-140
+oto : -808,-108 -795,-108 -787,-70 -799,-70

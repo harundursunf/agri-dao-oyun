@@ -1,0 +1,11 @@
+// İkigözüm
+@ -8400 6800
+// naylon örtü, damsız çukur, yol kenarındaki düz toprak, damın gölgeli kenarı
+sil 25 30 1 31 18
+// sokaklar
+yolekle toprak 250,160 317,67 417,-83 458,-233 475,-367 495,-467
+yolekle toprak 205,155 100,118 -33,85 -133,25 -183,-67 -203,-217 -207,-600 -190,-790
+yolekle toprak -192,-140 -283,-233 -367,-317 -450,-392 -525,-500 -547,-800 -600,-1050 -660,-1240
+yolekle toprak 253,240 300,290 345,325 400,340 450,358
+yolekle toprak 112,917 267,925 517,930 560,925
+yolekle toprak -58,560 -183,650 -400,755 -633,850
