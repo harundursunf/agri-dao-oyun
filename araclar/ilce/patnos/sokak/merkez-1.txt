@@ -1,0 +1,9 @@
+kapat
+# boş arsanın içinden geçen toprak bağlantı
+e -433,-20 -402,-12 -369,6
+# dükkânların arasındaki geniş beton geçit
+e -272,-66 -250,-60 -225,-52
+# parkın güneyinden geçen, iki yanı araba dolu çarşı sokağı ve ondan ana yola inen dükkân arası
+e g6 -33,73 -4,80 29,88 50,93
+e g5 31,89 32,130 32,176
+e 50,93 55,110 54,135 36,142

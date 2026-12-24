@@ -1,0 +1,6 @@
+kapat
+# ana sokaktan içeri giren parke sokak ve bağlantısı
+e g5 -522,130 -560,120 -600,110
+e -570,118 -572,145 -576,171
+# bahçelerin arasından evlere inen yol
+e -380,182 -380,205 -382,232 -389,276 -400,291
