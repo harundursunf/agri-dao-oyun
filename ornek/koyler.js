@@ -1074,7 +1074,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
         if (Math.hypot(x0 - k.x, z0 - k.z) > Rk) { onceki = null; continue; }
         const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L;
         const o = y.gen / 2 + 2.0, x = x0 - tz * o, z = z0 + tx * o;
-        if (k.dizin.icinde(x, z) || yolBul(x, z, 0)) { onceki = null; continue; }
+        if (k.dizin.icinde(x, z) || yolBul(x, z, 0.9)) { onceki = null; continue; } // 0.9: kavşakta öbür yolun kenarına yapışan direk de dikilmez (araba çarpıyordu); kendi yolu 2 m ötede
         const yy = zemin.y(x, z), egik = (karistir(x, z, 61) - 0.5) * 0.05;
         direkKur(T, x, yy, z, tx, tz, 'ahsap', egik);
         const tepe = [x + tx * egik * 7.8, z + tz * egik * 7.8];
