@@ -1,7 +1,7 @@
 // Ekran işinin oyun içi denemesi: menü, sürüş ekranı, harita, ipuçları, yola dönme, ilçeler arası yol, telefon yerleşimi.
 // GitHub sunucusunda ya da Colab'da koşar (UZAK=1); bu bilgisayarda koşmaz, tarayıcı açar.
 //   DAL=deneme-ekran node araclar/ilce-uzak.mjs kos "node araclar/ekran-dene.mjs acilis surus" "MOBIL=1 node araclar/ekran-dene.mjs yerlesim harita"
-//   node araclar/ekran-dene.mjs <adım ...>     adımlar: acilis surus harita ipucu yoladon ilce yerlesim (birkaçı bir arada olur)
+//   node araclar/ekran-dene.mjs <adım ...>     adımlar: acilis surus harita ipucu yoladon ilce devam yerlesim (birkaçı bir arada olur)
 //   MOBIL=1: 915×412 dokunmatik · KUCUK=1: 667×375 dokunmatik · ikisi de yoksa bilgisayar 1280×720 · DAKIKA=18: bütün koşunun sınırı
 // Her denetim bir satır basar: "tamam  ad  ayrıntı" ya da "HATA   ad  ayrıntı". Son satır toplamı ve kalan HATA adlarını verir. Görüntü: ciktilar/ilce-oyun/ekran/
 // Ekran kartı yok, oyun yavaş: sabit bekleme kullanılmaz, durum beklenir. Görüntü dışında çizim çağrıları boşa gider (oyun hızlanır).
@@ -385,6 +385,24 @@ ADIM.ilce = { dk: 14, async kos() {
   ol('menüsüz sürüyor', !v.menu && v.kip === 'arac', `kip ${v.kip}`); ol('yolun başında', uzak(v, V) < 80, `${Math.round(uzak(v, V))} m`); ol('para aynı', v.para === para, `${para} → ${v.para}`);
   const d = await oldu(s, ([x, z]) => { const d = window.__dene.durum(); return d.aktif && d.nav && Math.hypot(d.nav.x - x, d.nav.z - z) < 700; }, [K2.x, K2.z], secildi ? 60 : 8), e = await durum(s); ol('tarif sıradaki kapıya', d, e.nav ? `${e.nav.ad} · Taşlıçay kapısına ${Math.round(uzak(e.nav, K2))} m` : 'yeni ilçede yol tarifi yok');
   ol('yola devam', await sur(q, 15, 90)); await foto('devam'); acikSayfa.ortak = false; // öbür adımlar Doğubayazıt'ı yeniden açar
+} };
+
+// Kaldığı yer: köyde arabayla ve yaya bırakılan oyun, sayfa yenilenince "Devam et" ile aynı yere, aynı arabaya, aynı yakıta dönüyor mu
+async function menudenBasla(q) {
+  const { s } = q;
+  for (let i = 0; i < 20 && (await durum(s)).menu; i++) { let y = null; for (const [a, k] of [['#girisGec'], ['#girisPerde .girisDugme'], ['#basBasla||.basBasla||#ilceDevam'], ['#menuBasla']]) { y = await dokun(q, a, k); if (y) break; } if (!y && !(await oldu(s, () => !window.__dene.menu(), null, 10))) break; await kareler(s, 4); }
+  return oldu(s, () => !window.__dene.menu() && !window.__dene.gorunur(document.getElementById('durum')), null, 120);
+}
+ADIM.devam = { dk: 12, async kos() {
+  const q = await sayfaAc({ gercekMenu: true, adres: '&intro=0&hikaye=0' }), { s } = q; if (!ol('oyun başladı', await menudenBasla(q))) return;
+  const yer = () => s.evaluate(() => { const S = window.__surus, k = window.__ctx.kip.konum(); return { kip: window.__ctx.kip.aktifAd, x: k.x, z: k.z, ax: S.x, az: S.z, yon: S.yon, yakit: S.yakit, para: window.__oyun.para, saat: window.__ctx.o?.zaman?.saat ?? null, zy: (k.y ?? 0) - (window.__zemin?.yuzeyY?.(k.x, k.z) ?? 0) }; });
+  const yenile = async (ad, once) => {
+    await s.reload({ timeout: 180e3 }); await hazirBekle(s); not(`${ad} menüsü: ${await metin(s, '#menuDugmeler')}`); if (!ol(`${ad} devam edildi`, await menudenBasla(q))) return; await kareler(s, 12); const b = await yer();
+    ol(`${ad} aynı yer`, Math.hypot(b.x - once.x, b.z - once.z) < 6 && b.kip === once.kip, `${once.kip} ${Math.round(once.x)},${Math.round(once.z)} → ${b.kip} ${Math.round(b.x)},${Math.round(b.z)}`); ol(`${ad} araba yerinde`, Math.hypot(b.ax - once.ax, b.az - once.az) < 6, `${Math.hypot(b.ax - once.ax, b.az - once.az).toFixed(1)} m`);
+    ol(`${ad} yakıt ve para`, Math.abs(b.yakit - once.yakit) < 2 && b.para === once.para, `yakıt ${once.yakit.toFixed(1)} → ${b.yakit.toFixed(1)}, para ${once.para} → ${b.para}`); ol(`${ad} yerin üstünde`, Math.abs(b.zy) < 1.5, `yüzeyden ${b.zy.toFixed(2)} m`); await foto(ad);
+    ol(`${ad} kımıldıyor`, await sur(q, 3, 60)); };
+  await s.evaluate(() => window.__oyun.koyGit('Karabulak', 'arac')); await kareler(s, 20); const k0 = await durum(s), Y = await yolYeri(s, k0.x, k0.z); if (Y) await git(s, Y.x, Y.z, 'arac', Y.yon); await sur(q, 8, 60); await s.evaluate(() => { window.__surus.hiz = 0; window.__surus.yakit = 47.3; }); await kareler(s, 6); await yenile('köyde arabada', await yer());
+  const a = await yer(); await s.evaluate(([x, z]) => { window.__surus.hiz = 0; window.__ctx.kip.gec('yaya', { x: x + 9, z: z + 3, yon: 1 }); }, [a.ax, a.az]); await kareler(s, 10); await yenile('köyde yaya', await yer());
 } };
 
 // Yerleşim: üst üste binen, küçük, sıkışık, taşan parçalar
