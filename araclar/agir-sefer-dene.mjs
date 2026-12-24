@@ -32,7 +32,7 @@ if (kip === '--ilce') {
   const dizin = { icinde: (x, z) => !!kova.get(Math.floor(x / H) + ',' + Math.floor(z / H))?.some((p) => ic(x, z, p)) };
   (await al('sahne.js')).AYAR.mobil = !!girdi.mobil;
   const s = { x: 0, z: 0, y: 0, yon: 0, hiz: 0, yanalHiz: 0, yawHiz: 0, sonDarbe: 0, yakit: girdi.oturum && !girdi.birak ? 100 : 37 }, araba = { tur: girdi.tur ?? 'sedan', model: { ad: 'ilk' }, grup: new THREE.Group() }, tuslar = new Set(), bildirim = []; let odenen = 0;
-  const aracUygula = (tur, renk, plaka) => { araba.tur = tur; araba.model = { ad: tur, renk, plaka, kapi: { x: -1.63, z: 5.67 }, kapiAc(t) { this.kt = t; }, bagajAc(t) { this.bt = t; }, yolcuAyarla(n) { this.n = n; }, hatAyarla(h) { this.hat = h; } }; return true; };
+  const aracUygula = (tur, renk, plaka) => { araba.tur = tur; araba.model = { ad: tur, renk, plaka, kapi: { x: -1.63, z: 5.67 }, kapiAc(t) { this.kt = t; }, bagajAc(t) { this.bt = t; }, yolcuAyarla(n) { this.n = n; }, hatAyarla(h) { this.hat = h; }, seferAyarla(b) { (globalThis.__kart ??= []).push(b && { ...b }); } }; return true; };
   if (araba.tur === 'otobus') aracUygula('otobus', '#123456', '04 OZ 001');
   const ctx = { sahne: new THREE.Scene(), kamera: { position: new THREE.Vector3() }, zemin: { y: () => 0, yuzeyY: () => 0.4, yayaMi: () => false }, d: { surus: s, araba, dizin }, ses: { kapiSesi() {} }, girdi: { tusuAldi: (k) => tuslar.has(k) }, etk: [], etkilesim: { ekle: (e) => ctx.etk.push(e) },
     kip: { aktifAd: 'arac', gec(a) { this.aktifAd = a; }, konum: () => ctx.yaya ?? s }, ekonomi: { sahipMi: (t) => t === girdi.tur }, nav: { hedefAyarla(h) { ctx.navH = h; } } };
@@ -88,6 +88,7 @@ if (kip === '--ilce') {
       s.yakit = 37; ctx.ekonomi.sahipMi = () => false; ctx.kip.aktifAd = 'yaya'; ctx.yaya = { x: p.x + 8, z: p.z }; don(3); yaz('seferBasla() peronda yayayken firma otobüsüyle', q0.seferBasla() && araba.tur === 'otobus' && q0._dene.firma() && s.yakit === 100, q0.durum()?.hedefAd); ctx.yaya = null; ctx.kip.aktifAd = 'arac'; const son = araba.model; q0.birak(); don(2); yaz('birak(): kayıtlı araç ve yakıtı geri gelir', !q0.durum() && !q0._dene.firma() && araba.model !== son && s.yakit === 37, bildirim.at(-1));
     }
   } catch (h) { hata = h.stack; }
+  { const L = globalThis.__kart; if (L) { const d = L.filter(Boolean); yaz("orta ekran sefer kartı", d.length > 0 && d.every((b) => b.durak && b.kapasite === 45 && b.not && (b.kalan === null || Number.isFinite(b.kalan))), `${L.length} yazım, ör. ${JSON.stringify(d.find((b) => b.kalan) ?? d[0])}`); } }
   sonuc.enKare = Math.round(enKare); sonuc.hata = hata; sonuc.oturum = sessionStorage.hepsi(); sonuc.yerel = localStorage.hepsi(); sonuc.gidilen = location.gidilen(); sonuc.bildirim = bildirim;
   fs.writeSync(1, 'SONUC ' + JSON.stringify(sonuc) + '\n'); process.exit(0);
 }
