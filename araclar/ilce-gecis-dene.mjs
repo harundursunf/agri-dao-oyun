@@ -22,7 +22,7 @@ try {
   const basla = async () => { await s.locator('#menuBasla')[process.env.UZAK ? 'dispatchEvent' : 'click'](...(process.env.UZAK ? ['click', undefined, { timeout: 120000 * YAVAS }] : [{ timeout: 30000 * YAVAS }])); await bekle(1200); return (await bilgi()).para; };
   const kapidan = async (x, z, yon, hedef) => { // arabayı kapının 160 m önüne koyar, gaza basar
     await s.evaluate(([x, z, yon]) => window.__oyun.testGit(x, z, 'arac', yon), [x, z, yon]); await bekle(1200); await cek(KIP + '-kapi');
-    const son = s.waitForEvent('framenavigated', { timeout: 40000 * YAVAS }); await s.evaluate(() => { window.__surus.hiz = 24; }); await s.keyboard.down('KeyW'); await son; await s.keyboard.up('KeyW'); await acildi(hedef); await s.waitForFunction(() => window.__ilceVardi, null, { timeout: 60000 * YAVAS }); };
+    const son = s.waitForEvent('framenavigated', { timeout: 100000 * YAVAS }); await s.evaluate(() => { window.__surus.hiz = 24; }); await s.keyboard.down('KeyW'); await son; await s.keyboard.up('KeyW'); await acildi(hedef); await s.waitForFunction(() => window.__ilceVardi, null, { timeout: 60000 * YAVAS }); };
   if (menulu) {
     const BAS = JSON.parse(fs.readFileSync(path.join(KOK, 'ornek', ILCELER[HEDEF].veri, 'meta.json'), 'utf8')).baslangic;
     await s.goto(`http://localhost:${PORT}/?fps&intro=0${ek}`); await s.locator('#menuBasla').click({ timeout: 90000 * YAVAS }); console.log('Doğubayazıt menüsü', sn());

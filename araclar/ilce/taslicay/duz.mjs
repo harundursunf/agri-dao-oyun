@@ -12,3 +12,6 @@ export const alanlar = [
   ...serit([[-811, -1389, 1731.4], [-788, -1403, 1734.4], [-768, -1408, 1737]], 4, 4, 8), // ikisini bağlayan kısa kol
 ];
 export const ortu = (x, z, s) => s;
+// alanlardan sonra: yan yatan yollar düzelir (araclar/ilce-yolduz.mjs); elle ölçülen iki alan olduğu gibi kalır
+const icinde = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
+export async function sonra(zemin, m) { const { kasabaYollari, yolDuz } = await import('../../ilce-yolduz.mjs'), S = await kasabaYollari('taslicay'), sular = S.dereler.filter((d) => d.nehir || d.kol || d.g >= 6), dokunma = (x, z) => [KIYI_DUZ, ...DOGU_DUZ].some((a) => icinde(x, z, a.p)), R = []; for (let t = 0; t < 2; t++) R.push(yolDuz(zemin, m, { yollar: S.yollar, sular, dokunma })); return R; }

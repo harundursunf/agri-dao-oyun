@@ -23,7 +23,7 @@ const TOPRAK = new Set(['unpaved', 'gravel', 'dirt', 'ground', 'earth', 'compact
 let hat = []; const kay = yolKaydir(I, osm, xz);
 for (const e of osm) { const t = e.tags ?? {}, S = SINIF[t.highway]; if (e.type !== 'way' || !S || !e.geometry || t.area === 'yes') continue;
   const ters = t.oneway === '-1', tek = ters || t.oneway === 'yes' || t.junction === 'roundabout', n = /^(trunk|primary)$/.test(t.highway) ? cizgi(e.geometry) : kay(cizgi(e.geometry)); if (ters) n.reverse();
-  hat.push({ id: e.id, s: TOPRAK.has(t.surface) ? 'toprak' : TAS.has(t.surface) ? 'tas' : S[0], g: tek ? S[2] : S[1], ty: tek ? 1 : 0, k: t.bridge && t.bridge !== 'no' ? 1 : 0, tunel: t.tunnel && t.tunnel !== 'no' ? 1 : 0, ad: t.name ?? '', n }); }
+  hat.push({ id: e.id, s: TOPRAK.has(t.surface) ? 'toprak' : TAS.has(t.surface) ? 'tas' : S[0], g: tek ? S[2] : S[1], ty: tek ? 1 : 0, k: t.bridge && t.bridge !== 'no' && !I.kopruYok?.includes(e.id) ? 1 : 0, tunel: t.tunnel && t.tunnel !== 'no' ? 1 : 0, ad: t.name ?? '', n }); }
 
 // ---- cadde adları (ayar: cadde): çizgisi boyunca giden köşe dizisi ayrılır, adı ve varsa sınıfı/genişliği değişir ----
 { const uzk = (x, z, p) => { let d = 1e9, yx = 0, yz = 0; for (let i = 2; i < p.length; i += 2) { const ax = p[i - 2], az = p[i - 1], dx = p[i] - ax, dz = p[i + 1] - az, L = dx * dx + dz * dz, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / L)), m = Math.hypot(ax + dx * t - x, az + dz * t - z); if (m < d) { d = m; const l = Math.sqrt(L); yx = dx / l; yz = dz / l; } } return [d, yx, yz]; };
@@ -124,7 +124,9 @@ for (const e of osm) { const t = e.tags ?? {};
 fs.mkdirSync(CIKTI, { recursive: true }); const yaz = (f, v) => fs.writeFileSync(path.join(CIKTI, f), v); if (I.carsi) yaz('bolgeler.json', JSON.stringify({ carsi: I.carsi }));
 for (const [f, v] of [['yakin.bin', Buffer.from(zemin.buffer)], ['yakin-ortu.bin', yOrtu]]) fs.writeFileSync(path.join(KOK, 'ciktilar/onbellek', kod, 'duz-oncesi-' + f), v); await duzle(kod, zemin, yOrtu, yb); // elle verilen düz alanlar
 yaz('yakin.bin', Buffer.from(zemin.buffer)); yaz('uzak.bin', Buffer.from(uzak.buffer)); yaz('yakin-ortu.bin', yOrtu); yaz('uzak-ortu.bin', uOrtu); for (const y of yerler) if (I.yerDuzelt?.[y.id]) [y.x, y.z] = I.yerDuzelt[y.id]; isletmeAdlari(yerler, yollar); yaz('yerler.json', JSON.stringify(yerler));
-yaz('sehir.json', JSON.stringify({ yollar, dereler, binalar, saray: null, alanlar }));
+// ayar: binaDuzelt { kimlik: null (uyduda yok ya da altı açık sundurma: çizilmez) | [x, z, …] (düzeltilmiş taban) }. Arazi çözümünden sonra uygulanır: zemin değişmez
+const BD = I.binaDuzelt ?? {}, sonBina = binalar.filter((b) => BD[b.id] !== null).map((b) => (BD[b.id] ? { ...b, p: BD[b.id] } : b)); for (const k in BD) if (!binalar.some((b) => b.id === k)) console.log('UYARI: binaDuzelt, böyle bina yok:', k);
+yaz('sehir.json', JSON.stringify({ yollar, dereler, binalar: sonBina, saray: null, alanlar }));
 yaz('meta.json', JSON.stringify({ ilce: kod, ad: I.ad, lat0: I.lat0, lon0: I.lon0, mlat: I.mlat, mlon: I.mlon, yakin: yb, uzak: ub, ekler: {}, baslangic: I.baslangic, hedef: { x: I.baslangic.x, z: I.baslangic.z },
   atif: 'Harita © OpenStreetMap katkıda bulunanları (ODbL) · Bina tabanları: Microsoft (ODbL) · Yükselti: Copernicus GLO-30 ve GLO-90 © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, AB ve ESA tarafından Copernicus kapsamında sağlandı · Arazi örtüsü: ESA WorldCover 2021 (CC BY 4.0)' }, null, 1));
 sure(`yazıldı: ${path.relative(KOK, CIKTI)} · dere ${dereler.length}, alan ${alanlar.length}, yer ${yerler.length} · ${fs.readdirSync(CIKTI).map((f) => `${f} ${(fs.statSync(path.join(CIKTI, f)).size / 1048576).toFixed(2)}`).join(', ')} MB`);
