@@ -11,6 +11,7 @@ import * as THREE from './lib/three.module.js';
 import { AYAR, PALET, karistir } from './sahne.js';
 import { YolParcalar, YOL_TUR } from './yol-malzeme.js';
 import { caddeler } from './ilce-cadde.js';
+import { inceEngelEkle } from './ince-engel.js';
 
 export const ALTGECIT = { x: 46, z: 105, r: 170 };
 const ZK = -3.5, PK = 72.5, PG = 137.5, ZG = 214;   // z: kuzey rampa başı, kuzey ağız, güney ağız, güney rampa başı
@@ -221,7 +222,7 @@ export function altGecitKur(zemin, { mobil = false, dizin = null } = {}) {
   }
   // ---- rampa başındaki levhalar: güneyde doğu, kuzeyde batı duvarın ucunda ----
   for (const [z, q] of [[ZG + 0.5, 1], [ZK - 0.5, -1]]) {
-    const x = X(z) + (YARI + 0.25) * q, y0 = yolS(x, z), yuz = z + q * 0.05, l = (d) => x + d * q; boru(A, [[x, y0 - 0.3, z], [x, y0 + 2.1, z]], 0.035, 4, '#a9adb0');
+    const x = X(z) + (YARI + 0.25) * q, y0 = yolS(x, z), yuz = z + q * 0.05, l = (d) => x + d * q; boru(A, [[x, y0 - 0.3, z], [x, y0 + 2.1, z]], 0.035, 4, '#a9adb0'); inceEngelEkle(zemin, { daire: [[x, z, 0.25]] });
     dortgen(A, [l(-0.26), y0 + 0.75, yuz], [l(0.26), y0 + 0.75, yuz], [l(0.26), y0 + 1.27, yuz], [l(-0.26), y0 + 1.27, yuz], [0, 0, q], huc('sevron'));
     const m = y0 + 1.68, R = 0.34, n = mobil ? 8 : 14, uv = (f) => { const h = huc('levha', 0.5 + 0.49 * Math.cos(f), 0, 0.5 + 0.49 * Math.sin(f), 0); return [h[0], h[1]]; }, k = (f) => [l(R * Math.cos(f)), m + R * Math.sin(f), yuz];
     for (let i = 0; i < n; i += 2) { const f = [0, 1, 2].map((j) => ((i + j) / n) * 6.2832), o = huc('levha', 0.5, 0, 0.5, 0); dortgen(A, [x, m, yuz], k(f[0]), k(f[1]), k(f[2]), [0, 0, q], [o[0], o[1], ...uv(f[0]), ...uv(f[1]), ...uv(f[2])]); }

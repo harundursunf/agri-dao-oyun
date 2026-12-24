@@ -9,6 +9,7 @@
 // Kasaba ağı açılışta kurulur; ilçe yolları (veri/koyler.json, tarayıcı önbelleğinde) ilk istekte ya da köyler yüklenince eklenir.
 
 import { DOGU, VERI } from './ilce.js';
+import { koseleriYumusat } from './yol-yumusat.js'; // köy yolu çizimiyle (koyler.js) aynı köşeler
 export class YolAgi {
   constructor() { this.x = []; this.z = []; this.k = []; this.anah = new Map(); this.kova = new Map(); this.H = 60; }
   dugum(x, z) {
@@ -83,17 +84,19 @@ export function yolAgiKur(ctx, { sehir } = {}) {
   });
   yollar.push(...kasaba);
   let ilce = [];
+  // uzun düz parçanın ortasına da düğüm konur: en yakın yol yalnız düğümlerin çevresinde aranır, 1–3 km'lik düzlükte yol tarifi bulunamıyordu
+  const sik = (n) => { const L = [n[0]]; for (let i = 1; i < n.length; i++) { const [ax, az] = n[i - 1], [bx, bz] = n[i], d = Math.hypot(bx - ax, bz - az), k = d > 150 ? Math.ceil(d / 110) : 1; for (let q = 1; q < k; q++) L.push([ax + ((bx - ax) * q) / k, az + ((bz - az) * q) / k]); L.push(n[i]); } return L; };
   const kur = () => {
     const a = new YolAgi();
     for (const y of kasaba) a.hat(y.n, CARPAN[y.tur] ?? 1, y.ty ? 8 : 1);
-    for (const y of ilce) a.hat(y.n, y.yuzey === 'asfalt' ? (y.tur === 'ana' ? 0.85 : 1) : y.yuzey === 'stabilize' ? 1.1 : 1.3);
+    for (const y of ilce) a.hat(sik(y.n), y.yuzey === 'asfalt' ? (y.tur === 'ana' ? 0.85 : 1) : y.yuzey === 'stabilize' ? 1.1 : 1.3, y.ty ? 8 : 1);
     a.bitir(); ag = a; surum++;
   };
   kur();
   // ilçe yolları: koyler.json (köy dünyası aynı dosyayı indirir; tarayıcı önbelleğinden gelir)
   const ilceYukle = () => (ilceYukleniyor ??= Promise.all([fetch(new URL('./' + VERI + 'koyler.json', import.meta.url)).then((r) => r.json()),
     DOGU ? fetch(new URL('./veri/tendurek-yol.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null]).then(([j, dag]) => { // dag: Tendürek 4x4 yolu (koyler.js de aynı dosyayı çizer)
-    ilce = [...(j.yollar ?? []), ...(dag?.yollar ?? []).map((y) => ({ ...y, tur: 'toprak', yuzey: 'toprak' }))].filter((y) => y.n?.length > 1).map((y) => ({ n: y.n, tur: y.tur, yuzey: y.yuzey, ad: y.ad ?? null }));
+    ilce = koseleriYumusat([...(j.yollar ?? []), ...(dag?.yollar ?? []).map((y) => ({ ...y, tur: 'toprak', yuzey: 'toprak' }))].filter((y) => y.n?.length > 1)).map((y) => ({ n: y.n, tur: y.tur, yuzey: y.yuzey, ad: y.ad ?? null, ty: !!y.ty }));
     yollar.push(...ilce); ilceVar = true; kur(); return api;
   }).catch((h) => { console.warn('yol ağı: ilçe yolları eklenemedi', h); ilceYukleniyor = null; return api; }));
 

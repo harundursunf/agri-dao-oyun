@@ -8,6 +8,7 @@
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { Ag, tuval, dokuYap, puruzDoku } from './stadyum.js';
+import { cizilendeYuru } from './taslicay-yuru.js';
 
 const AD = 'taslicay_stat', M = [-304.6, -539.7], U = [0.6635, 0.7482], N = [0.7482, -0.6635];
 const dunya = (a, b) => [M[0] + U[0] * a + N[0] * b, M[1] + U[1] * a + N[1] * b], yerel = (x, z) => [(x - M[0]) * U[0] + (z - M[1]) * U[1], (x - M[0]) * N[0] + (z - M[1]) * N[1]];
@@ -75,6 +76,7 @@ export function statKur(zemin, { mobil = false } = {}) {
   const DZ = (a, b) => p0 + pa * a + pb * b, KOK = [M[0], DZ(0, 0), M[1]]; for (const g of [G, S, A, T]) g.kok = KOK; grup.position.set(...KOK);
   // w: düzlemden h; d3: araziden h; k3: mutlak kot. yn: yerel yön → dünya
   const nk = (a, b, y) => { const [x, z] = dunya(a, b); return [x, y, z]; }, w = (a, b, h = 0) => nk(a, b, DZ(a, b) + h), d3 = (a, b, h = 0) => nk(a, b, Y(a, b) + h), yn = (da, db, dy = 0) => [U[0] * da + N[0] * db, dy, U[1] * da + N[1] * db];
+  const basamak = []; // tribünün uç basamakları (dünya köşeleri)
   const engel = []; // yerel [a0, b0, a1, b1]: araç ve yaya geçmez
   const boru = (ag, p, q, r0, renk, n = 4, r1 = r0) => { const d = q.map((v, i) => v - p[i]), L = Math.hypot(...d) || 1, t = d.map((v) => v / L), y = Math.abs(t[1]) > 0.9 ? [U[0], 0, U[1]] : [0, 1, 0]; let s = [t[1] * y[2] - t[2] * y[1], t[2] * y[0] - t[0] * y[2], t[0] * y[1] - t[1] * y[0]]; const k = Math.hypot(...s); s = s.map((v) => v / k); const r = [t[1] * s[2] - t[2] * s[1], t[2] * s[0] - t[0] * s[2], t[0] * s[1] - t[1] * s[0]];
     const at = (o, e, c) => o.map((v, i) => v + (s[i] * Math.cos(c) + r[i] * Math.sin(c)) * e); for (let i = 0; i < n; i++) { const c0 = ((i - 0.5) * 2 * Math.PI) / n, c1 = ((i + 0.5) * 2 * Math.PI) / n, c = (i * 2 * Math.PI) / n; ag.dort([at(p, r0, c0), at(p, r0, c1), at(q, r1, c1), at(q, r1, c0)], renk, [0, 1, 2].map((j) => s[j] * Math.cos(c) + r[j] * Math.sin(c))); } };
@@ -138,7 +140,7 @@ export function statKur(zemin, { mobil = false } = {}) {
     const HT = H0 + SIRA * R; q4(a0, a1, b1, -1, b1, 6.45, KR, ARKA); q4(a0, a1, b1 - 0.2, HT, b1 - 0.2, 6.4, '#b9b3a5', ONE); // arka duvar çatıya kadar
     for (const [a, s] of [[a0, -1], [a1, 1]]) { for (let i = 0; i < SIRA; i++) { const p = bs + i * D, h = H0 + (i + 1) * R; S.dort([t3(a, p, -1), t3(a, i === SIRA - 1 ? b1 : p + D, -1), t3(a, i === SIRA - 1 ? b1 : p + D, h), t3(a, p, h)], KR, yn(s, 0)); } S.dort([t3(a, b0, -1), t3(a, bs, -1), t3(a, bs, H0), t3(a, b0, H0)], KR, yn(s, 0));
       if (!mobil) for (const k of [0.5, 1]) boru(S, t3(a, bs, H0 + k), t3(a, b1 - 0.2, HT + k), 0.025, CEL, 3);
-      const m = 4; for (let i = 0; i < m; i++) { const c = a + s * (0.3 * (m - i)), h = (H0 * (i + 1)) / (m + 1); kutu(Math.min(a, c), Math.max(a, c), b0, bs, y - 0.6, y + h, i & 1 ? '#c7c9c4' : '#cfd1cc'); } } // iki uçta basamak
+      const m = 4; for (let i = 0; i < m; i++) { const c = a + s * (0.3 * (m - i)), h = (H0 * (i + 1)) / (m + 1); kutu(Math.min(a, c), Math.max(a, c), b0, bs, y - 0.6, y + h, i & 1 ? '#c7c9c4' : '#cfd1cc'); } basamak.push([[a, b0], [a + s * 1.2, b0], [a + s * 1.2, bs], [a, bs]].map((q) => nk(...q, 0))); } // iki uçta basamak
     for (const k of mobil ? [1] : [0.5, 1]) boru(S, t3(a0, b0 + 0.06, H0 + k), t3(a1, b0 + 0.06, H0 + k), 0.025, CEL, 3); { const n = mobil ? 6 : 14; for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n; boru(S, t3(a, b0 + 0.06, H0), t3(a, b0 + 0.06, H0 + 1), 0.025, CEL, 3); } }
     // çatı: 13 çift açık-koyu sac şerit (uyduda ~2,3 m aralık), öne taşan makaslar
     const f0 = 43.2, f1 = 51.05, ch = (b) => 5.6 + ((b - f0) / (f1 - f0)) * 1, n = 13, e = (a1 - a0) / n; for (let i = 0; i < n; i++) { const a = a0 + e * i, m = a + e * 0.62; q4(a, m, f0, ch(f0), f1, ch(f1), '#8fa9b6', yn(0, -0.1, 1)); q4(m, a + e, f0, ch(f0) + 0.03, f1, ch(f1) + 0.03, '#b4c8d0', yn(0, -0.1, 1)); }
@@ -172,6 +174,7 @@ export function statKur(zemin, { mobil = false } = {}) {
   const kati = (a, b) => engel.some(([p, q, r, s]) => { const da = r - p, db = s - q, t = Math.max(0, Math.min(1, ((a - p) * da + (b - q) * db) / (da * da + db * db || 1))); return Math.hypot(a - p - da * t, b - q - db * t) < 0.24; });
   const eskiE = zemin.engelMi; zemin.engelMi = (x, z) => (yakin(x, z) && kati(...yerel(x, z))) || (eskiE ? eskiE(x, z) : false);
   const eskiY = zemin.yuzeyY; if (eskiY) zemin.yuzeyY = (x, z) => { const y = eskiY(x, z); if (!yakin(x, z)) return y; const [a, b] = yerel(x, z); const u = pistten(a, b); return u <= 0.32 ? Math.max(DZ(a, b) + HC, y) : u < 5.32 && icinde(x, z, YERLESKE) ? Math.max(a < -50.4 ? BATI(a, b) : AVLU(a, b), y) : y; }; // sahada, pistte ve kenarındaki rampada çizilen yüzeyin üstünde durulur
+  cizilendeYuru(zemin, grup, basamak.map((q) => [0, 2].map((e) => q.map((v) => v[e])).reduce((t, v, i) => { t[i] = Math.min(...v); t[i + 2] = Math.max(...v); return t; }, [])));
   let sonG = -1; const geceAyarla = (gece = 0) => { const g = Math.round(gece * 20) / 20; if (g === sonG) return; sonG = g; ma.emissiveIntensity = g * 2.2; };
   return { grup, geceAyarla, sayi: { cizim: grup.children.length, ucgen: Math.round(ucgen), kot: [p0, pa, pb].map((v) => Math.round(v * 1e4) / 1e4) } };
 }

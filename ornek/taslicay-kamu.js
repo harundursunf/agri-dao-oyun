@@ -8,6 +8,7 @@
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { tuval, bayrakCiz, puruzDoku } from './stadyum.js';
+import { cizilendeYuru } from './taslicay-yuru.js';
 
 const icinde = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
 const bir = (v) => Math.round(v * 10) / 10, kis = (t) => Math.min(1, Math.max(0, t)), ara = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], orta = (P) => P.reduce((t, q) => [t[0] + q[0] / P.length, t[1] + q[1] / P.length], [0, 0]);
@@ -136,7 +137,7 @@ function kurucu(mobil, Y) { // Y(x, z): arazi kotu
   B.doseme = (P, e, renk, adim = 5) => { const n = Math.max(1, Math.round(uz(P[0], P[1]) / adim)), m = Math.max(1, Math.round(uz(P[1], P[2]) / adim)), q = (i, j) => { const w = ara(ara(P[0], P[1], i / n), ara(P[3], P[2], i / n), j / m); return [w[0], Y(...w) + e, w[1]]; }; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) B.siva([q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)], renk, UST);
     const o = orta(P), et = (a, b) => B.siva([a, b, [b[0], b[1] - e - 0.2, b[2]], [a[0], a[1] - e - 0.2, a[2]]], '#b3ada1', [(a[0] + b[0]) / 2 - o[0], 0, (a[2] + b[2]) / 2 - o[1]]); for (let i = 0; i < n; i++) { et(q(i, 0), q(i + 1, 0)); et(q(i, m), q(i + 1, m)); } for (let j = 0; j < m; j++) { et(q(0, j), q(0, j + 1)); et(q(n, j), q(n, j + 1)); } B.yuru.push((x, z) => (icinde(x, z, P) ? Y(x, z) + e : null)); };
   // giriş sahanlığı ve dışarı inen basamaklar; yürüme yüzeyi rampa gibi
-  B.basamak = (F, s0, s1, der, renk) => { const dip = F.yer((s0 + s1) / 2, der + 1.2), H = Math.max(0.12, -dip), n = Math.max(1, Math.round(H / 0.17)), a = 0.32; B.kutu(F, s0, s1, dip - 0.6, 0, 0, der, renk, { siva: true }); for (let i = 1; i < n; i++) B.kutu(F, s0, s1, dip - 0.6, -(H * i) / n, der + a * (i - 1), der + a * i, renk, { siva: true });
+  B.basamaklar = []; B.basamak = (F, s0, s1, der, renk) => { const dip = F.yer((s0 + s1) / 2, der + 1.2), H = Math.max(0.12, -dip), n = Math.max(1, Math.round(H / 0.17)), a = 0.32; { const u = [s0, s1].flatMap((s) => [0, der + a * n].map((o) => F(s, 0, o))), X = u.map((v) => v[0]), Z = u.map((v) => v[2]); B.basamaklar.push([Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)]); } B.kutu(F, s0, s1, dip - 0.6, 0, 0, der, renk, { siva: true }); for (let i = 1; i < n; i++) B.kutu(F, s0, s1, dip - 0.6, -(H * i) / n, der + a * (i - 1), der + a * i, renk, { siva: true });
     B.yuru.push((x, z) => { const p = F(0, 0, 0), s = (x - p[0]) * F.d[0] + (z - p[2]) * F.d[2], o = (x - p[0]) * F.n[0] + (z - p[2]) * F.n[2], son = der + a * (n - 1) + 0.3; if (s < s0 || s > s1 || o < 0 || o > son) return null; return F.y0 - (o > der ? (H * (o - der)) / (son - der) : 0); }); };
   B.duvar = (P, Q, h, kal, renk, ust, adim = mobil ? 16 : 8) => { // araziye uyan bahçe duvarı
     const F = B.yuz(P, Q), n = Math.max(1, Math.round(F.L / adim)), k = kal / 2; for (let i = 0; i < n; i++) { const a = (F.L * i) / n, b = (F.L * (i + 1)) / n, ya = F.yer(a), yb = F.yer(b); for (const [o, d] of [[k, F.n], [-k, F.arka]]) B.siva([F(a, ya - 0.5, o), F(b, yb - 0.5, o), F(b, yb + h, o), F(a, ya + h, o)], renk, d); B.duz([F(a, ya + h, -k - 0.04), F(b, yb + h, -k - 0.04), F(b, yb + h, k + 0.04), F(a, ya + h, k + 0.04)], ust, UST); }
@@ -277,9 +278,9 @@ function malzemeler(mobil) {
 // ================= kurulum =================
 const BOLUM = { hastane: [['', [-345, -675], hastaneCiz]], karsi: [['_istasyon', [200, -555], istasyonlar], ['_okul', [440, -675], okulCiz]] }; // karşı yakada iki parça: ayrı ayrı elenir
 function kamuKur(ad, zemin, { mobil = false } = {}) {
-  const grup = new THREE.Group(), M = malzemeler(mobil), Yy = (x, z) => zemin.y(x, z), engel = [], yuru = [], lambalar = []; grup.name = 'taslicay_' + ad; let ucgen = 0;
+  const grup = new THREE.Group(), M = malzemeler(mobil), Yy = (x, z) => zemin.y(x, z), engel = [], yuru = [], basamak = [], lambalar = []; grup.name = 'taslicay_' + ad; let ucgen = 0;
   for (const [ek, [ox, oz], ciz] of BOLUM[ad]) {
-    const B = kurucu(mobil, Yy), K = [ox, Yy(ox, oz), oz]; ciz(B); engel.push(...B.engel); yuru.push(...B.yuru); lambalar.push(...B.lamba);
+    const B = kurucu(mobil, Yy), K = [ox, Yy(ox, oz), oz]; ciz(B); engel.push(...B.engel); yuru.push(...B.yuru); basamak.push(...B.basamaklar); lambalar.push(...B.lamba);
     for (const [A, m, k] of [[B.T, M.siva, 'siva'], [B.A, M.atlas, 'atlas']]) { const o = new THREE.Mesh(A.geo(K), m); o.name = `taslicay_${ad}${ek}_${k}`; o.position.set(...K); o.castShadow = !mobil; o.receiveShadow = true; grup.add(o); ucgen += A.i.length / 3; }
   }
   grup.userData.lambalar = lambalar; grup.updateMatrixWorld(true); grup.traverse((o) => { o.matrixAutoUpdate = false; });
@@ -289,7 +290,7 @@ function kamuKur(ad, zemin, { mobil = false } = {}) {
   const icte = (x, z) => x > kutu[0] && x < kutu[2] && z > kutu[1] && z < kutu[3], yuruY = (x, z) => { let en = null; for (const f of yuru) { const y = f(x, z); if (y !== null && (en === null || y > en)) en = y; } return en; }, eskiY = zemin.yuzeyY, eskiE = zemin.engelMi;
   if (eskiY) zemin.yuzeyY = (x, z, ...k) => { const e = eskiY.call(zemin, x, z, ...k); if (!icte(x, z)) return e; const y = yuruY(x, z); return y === null ? e : Math.max(e, y); };
   zemin.engelMi = (x, z, ...k) => { if (icte(x, z)) for (const i of kova.get(Math.floor(x / H) * 65536 + Math.floor(z / H)) ?? []) { const [a, b, c, d, r] = engel[i], dx = c - a, dz = d - b, t = kis(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1)); if (Math.hypot(a + dx * t - x, b + dz * t - z) < r + 0.1) return true; } return eskiE ? eskiE.call(zemin, x, z, ...k) : false; };
-  const geceAyarla = (g = 0) => { M.atlas.emissiveIntensity = Math.round(g * 20) / 22; }; geceAyarla(0); return { grup, geceAyarla, engel, yuruY, sayi: { cizim: grup.children.length, ucgen, lamba: lambalar.length } };
+  cizilendeYuru(zemin, grup, basamak); const geceAyarla = (g = 0) => { M.atlas.emissiveIntensity = Math.round(g * 20) / 22; }; geceAyarla(0); return { grup, geceAyarla, engel, yuruY, sayi: { cizim: grup.children.length, ucgen, lamba: lambalar.length } };
 }
 
 const kayit = (ad, yer) => ({ yer, veri: (sehir) => kamuVeri(ad, sehir), bos: (x, z) => alanda(ad, x, z), kur: (zemin, o) => kamuKur(ad, zemin, o) });

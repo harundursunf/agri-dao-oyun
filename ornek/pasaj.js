@@ -89,7 +89,7 @@ function disGirisKur(g, zemin, maxAniso) {
 }
 
 // Tek dükkân vitrini + raflar + türe özgü kodla mallar + tabela
-function dukkanKur(icGrup, { x, y, z, yan, tur, ad, renk, yaziRenk }, maxAniso) {
+function dukkanKur(icGrup, { x, y, z, yan, tur, ad, renk, yaziRenk, der = 3.1 }, maxAniso) {
   // yan: -1 sol sıra (+X'e bakar), +1 sağ sıra (-X'e bakar)
   const g = new THREE.Group();
   g.position.set(x, y, z);
@@ -100,7 +100,7 @@ function dukkanKur(icGrup, { x, y, z, yan, tur, ad, renk, yaziRenk }, maxAniso) 
   const koyuM = new THREE.MeshLambertMaterial({ color: '#2b2f36' });
   const camM = new THREE.MeshLambertMaterial({ color: '#b7d4e6', transparent: true, opacity: 0.28 });
 
-  const W = 4.6, H = 3.55, D = 3.1;
+  const W = 4.6, H = 3.55, D = der;
   const ekle = (geo, m, px, py, pz, rx = 0, ry = 0, rz = 0) => {
     const mesh = new THREE.Mesh(geo, m);
     mesh.position.set(px, py, pz);
@@ -116,10 +116,16 @@ function dukkanKur(icGrup, { x, y, z, yan, tur, ad, renk, yaziRenk }, maxAniso) 
 
   // Ön cam vitrin (sağda 1,2 m giriş kapısı açık)
   ekle(new THREE.BoxGeometry(W, 0.22, 0.24), koyuM, 0, H - 0.11, D / 2);
+  ekle(new THREE.BoxGeometry(0.10, H, 0.16), koyuM, 2.25, H / 2, D / 2);
   ekle(new THREE.BoxGeometry(3.0, 0.55, 0.16), koyuM, -0.75, 0.275, D / 2);
   ekle(new THREE.BoxGeometry(3.0, 2.35, 0.05), camM, -0.75, 1.72, D / 2);
   ekle(new THREE.BoxGeometry(0.10, H, 0.16), koyuM, 0.78, H / 2, D / 2);
   ekle(new THREE.BoxGeometry(0.10, H, 0.16), koyuM, -2.25, H / 2, D / 2);
+  // Kapı: kapalı cam kanat (dükkâna girilmez, vitrinden bakılır)
+  ekle(new THREE.BoxGeometry(1.36, 2.86, 0.04), camM, 1.51, 1.45, D / 2);
+  ekle(new THREE.BoxGeometry(1.42, 0.14, 0.07), koyuM, 1.52, 0.07, D / 2);
+  ekle(new THREE.BoxGeometry(1.42, 0.10, 0.07), koyuM, 1.52, 2.90, D / 2);
+  ekle(new THREE.BoxGeometry(0.05, 0.62, 0.05), ahsapM, 0.98, 1.12, D / 2 + 0.06);
 
   // Arka duvar rafları (3 kat)
   for (const ry of [0.95, 1.65, 2.35]) {
@@ -314,11 +320,11 @@ function icMekanKur(maxAniso) {
     { x: 5.45,  y: 0, z: 1.6,  yan: 1,  tur: 'hediyelik', ad: 'HEDİYELİK', renk: '#8f2520', yaziRenk: '#f5dc93' },
     { x: 5.45,  y: 0, z: -5.2, yan: 1,  tur: 'cay',       ad: 'ÇAY OCAĞI', renk: '#9c4b28', yaziRenk: '#fff2d4' },
   ];
-  const ustDukkanlar = [
-    { x: -5.45, y: 4.04, z: 6.0,  yan: -1, tur: 'giyim',     ad: 'TERZİ & GİYİM', renk: '#344c63', yaziRenk: '#f5efe2' },
-    { x: -5.45, y: 4.04, z: -2.0, yan: -1, tur: 'hediyelik', ad: 'HALI & KİLİM',  renk: '#7d2824', yaziRenk: '#f5df9c' },
-    { x: 5.45,  y: 4.04, z: 6.0,  yan: 1,  tur: 'kuyumcu',   ad: 'SAAT & TAKI',   renk: '#2a3642', yaziRenk: '#e8c464' },
-    { x: 5.45,  y: 4.04, z: -2.0, yan: 1,  tur: 'ayakkabi',  ad: 'ÇANTA & DERİ',  renk: '#5c3c24', yaziRenk: '#f5ebd8' },
+  const ustDukkanlar = [ // önleri |x| = 4,47: korkulukla araları 1,2 m
+    { x: -5.72, y: 4.04, z: 6.0,  der: 2.5, yan: -1, tur: 'giyim',     ad: 'TERZİ & GİYİM', renk: '#344c63', yaziRenk: '#f5efe2' },
+    { x: -5.72, y: 4.04, z: -2.0, der: 2.5, yan: -1, tur: 'hediyelik', ad: 'HALI & KİLİM',  renk: '#7d2824', yaziRenk: '#f5df9c' },
+    { x: 5.72,  y: 4.04, z: 6.0,  der: 2.5, yan: 1,  tur: 'kuyumcu',   ad: 'SAAT & TAKI',   renk: '#2a3642', yaziRenk: '#e8c464' },
+    { x: 5.72,  y: 4.04, z: -2.0, der: 2.5, yan: 1,  tur: 'ayakkabi',  ad: 'ÇANTA & DERİ',  renk: '#5c3c24', yaziRenk: '#f5ebd8' },
   ];
   for (const dk of [...altDukkanlar, ...ustDukkanlar]) dukkanKur(grup, dk, maxAniso);
 
@@ -328,7 +334,7 @@ function icMekanKur(maxAniso) {
   for (const tz of [-3.4, -6.6]) {
     ekle(new THREE.BoxGeometry(0.75, 0.06, 0.75), ahsapM, 2.75, 0.52, tz);
     ekle(new THREE.BoxGeometry(0.12, 0.52, 0.12), demirM, 2.75, 0.26, tz);
-    ekle(new THREE.BoxGeometry(0.32, 0.36, 0.32), ahsapM, 2.15, 0.18, tz);
+    ekle(new THREE.BoxGeometry(0.32, 0.36, 0.32), ahsapM, 2.75, 0.18, tz + 0.62); // merdivenin yanından arkaya geçiş açık kalsın
   }
   ekle(new THREE.CylinderGeometry(0.18, 0.20, 0.56, 10), bakirM, 2.75, 0.84, -3.4); // parlak semaver
   // Hediyelik & Halı önünde renkli rulo halı/kilim sepeti
@@ -369,8 +375,8 @@ function icMekanKur(maxAniso) {
     { tohum: 101, x: -3.25, y: 0,    z: 9.2,  yon: Math.PI / 2,  faz: 0.4 },
     { tohum: 204, x: 3.25,  y: 0,    z: 2.4,  yon: -Math.PI / 2, faz: 2.1 },
     { tohum: 309, x: 3.10,  y: 0,    z: -4.2, yon: -Math.PI / 2, faz: 3.8 },
-    { tohum: 415, x: -3.25, y: 0,    z: -4.5, yon: Math.PI / 2,  faz: 5.0 },
-    { tohum: 522, x: -3.65, y: 4.04, z: 5.5,  yon: Math.PI / 2,  faz: 1.3 },
+    { tohum: 415, x: -3.25, y: 0,    z: -3.75, yon: Math.PI / 2,  faz: 5.0 },
+    { tohum: 522, x: -4.26, y: 4.04, z: 5.4, yon: Math.PI / 2,  faz: 1.3 },
   ].map((s) => {
     const kar = karakterOlustur(s.tohum);
     kar.grup.position.set(s.x, s.y, s.z);
@@ -381,17 +387,17 @@ function icMekanKur(maxAniso) {
 
   // 7) Pasaj içinde gezen ve vitrinlere bakan 6 müşteri (zemin + 2. kat galerisi)
   const musteriler = [
-    { tohum: 611, x: -1.8, y: 0,    z0: 12.0, z1: -3.0, hiz: 1.15, faz: 0.2 },
-    { tohum: 622, x: 1.7,  y: 0,    z0: -2.5, z1: 11.5, hiz: 1.05, faz: 1.8 },
-    { tohum: 633, x: -2.1, y: 0,    z0: 3.0,  z1: 10.5, hiz: 0.95, faz: 3.1 },
-    { tohum: 644, x: 1.9,  y: 0,    z0: 9.5,  z1: -1.5, hiz: 1.22, faz: 4.5 },
-    { tohum: 655, x: -3.55, y: 4.04, z0: 9.5, z1: -7.0, hiz: 0.92, faz: 0.9 },
-    { tohum: 666, x: 3.55,  y: 4.04, z0: -6.5, z1: 9.0, hiz: 0.98, faz: 2.7 },
+    { tohum: 611, x: -1.8, y: 0,    z0: 12.0, z1: -3.0, hiz: 0.95 },
+    { tohum: 622, x: 1.7,  y: 0,    z0: -2.5, z1: 11.5, hiz: 0.85 },
+    { tohum: 633, x: -2.6, y: 0,    z0: 2.5,  z1: 7.8,  hiz: 0.70 },
+    { tohum: 644, x: 2.45, y: 0,    z0: 9.5,  z1: 3.2,  hiz: 0.75 },
+    { tohum: 655, x: -2.4, y: 4.04, z0: -11.9, z1: -15.6, hiz: 0.80 }, // üst katta köprülerde: yan koridor iki kişiye dar
+    { tohum: 666, x: 2.4,  y: 4.04, z0: 15.6,  z1: 12.6,  hiz: 0.90 },
   ].map((m) => {
     const kar = karakterOlustur(m.tohum);
     kar.grup.position.set(m.x, m.y, m.z0);
     grup.add(kar.grup);
-    return { ...m, kar };
+    return { ...m, z: m.z0 + (m.z1 - m.z0) * 0.4, hedef: m.z1, dur: 0, yon: 0, v: 0, kar };
   });
 
   return { grup, sahipler, musteriler };
@@ -446,27 +452,40 @@ export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
     return IC_Y;
   }
 
-  // İç mekân basit kutu çarpışması (koridor, dükkân önleri, galeri korkuluğu)
+  // İç mekân çarpışması: koridor, vitrinler, korkuluk, merdiven, sütun, eşya, insanlar (oyuncu yarıçapı YR)
+  const YR = 0.27;
+  const ESYA = [ // zemin kat: x, z, yarı en (x), yarı boy (z)
+    [0, 6.2, 0.7, 1.1], [2.75, -3.1, 0.38, 0.7], [2.75, -6.3, 0.38, 0.7], [3.06, 1.08, 0.24, 0.62], [-3.1, -5.3, 0.15, 0.96], // ada vitrini, iki çay masası ve taburesi, kilim ruloları, askılık
+  ];
+  const kisi = (k, wx, wz) => Math.hypot(k.x - wx, k.z - wz) < 0.25 + YR;
   function carpti(wx, wz, mevcutY) {
-    const ly = mevcutY - IC_Y;
+    const ly = mevcutY - IC_Y, ax = Math.abs(wx), ust = ly > 2.3;
     // Dış sınırlar
     if (wz > 16.4 || wz < -16.4) return true;
-    // İkinci katta: galeri koridoru X: -3.9..-3.35 veya +3.35..+3.9 veya ön/arka köprü + merdiven
-    if (ly > 2.3) {
-      if (Math.abs(wx) > 3.95) return true;
+    if (ax < 3.53 + YR && ax > 3.17 - YR) for (const sz of [-10.7, -3.2, 4.2, 11.6]) if (Math.abs(wz - sz) < 0.18 + YR) return true; // sütunlar iki katta da
+    for (const s of sahipler) if (s.y > 2 === ust && kisi(s, wx, wz)) return true;
+    // yürüyen müşteri: yalnız yaklaşırken durdurur (üstüne gelirse oyuncu sıkışmaz)
+    const o = ctx.kip?.konum?.();
+    for (const m of musteriler) if (m.y > 2 === ust && kisi(m, wx, wz) && (!o || Math.hypot(m.x - wx, m.z - wz) < Math.hypot(m.x - o.x, m.z - o.z))) return true;
+    if (ust) {
+      if (ax > 4.12) return true; // vitrinler
       // Ortadaki açık galeri boşluğuna düşmeyi engelle (korkuluk)
-      const kopru = wz <= -10.6 || wz >= 11.5;
-      const merdiven = Math.abs(wx) <= 1.25 && wz <= -4.3 && wz >= -10.9;
-      const yanKoridor = Math.abs(wx) >= 3.25;
-      if (!kopru && !merdiven && !yanKoridor) return true;
-      return false;
+      const kopru = wz <= -11.0 || wz >= 11.9;
+      const merdiven = ax <= 1.25 && wz <= -4.3 && wz >= -11.1;
+      const yanKoridor = ax >= 3.5;
+      return !kopru && !merdiven && !yanKoridor;
     }
     // Zemin katta: vitrin camlarına ve dükkân içlerine girme (koridor X: -3.6..+3.6)
-    if (Math.abs(wx) > 3.55) return true;
-    // Merdiven yan duvarlarına yandan çarpma
-    if (wz < -5.2 && wz > -10.9 && Math.abs(wx) > 1.25 && Math.abs(wx) < 1.65) return true;
+    if (ax > 3.55) return true;
+    if (wz < -5.2 && wz > -11.0 && ax < 1.65) { // merdivenin yanları ve arkası: basamak ayağın çok üstündeyse duvardır
+      if (ax > 1.25 || Math.min(1, (-4.5 - wz) / 6.2) * 4.04 > ly + 0.9) return true;
+    }
+    for (const [ex, ez, hx, hz] of ESYA) if (Math.abs(wx - ex) < hx + YR && Math.abs(wz - ez) < hz + YR) return true;
     return false;
   }
+
+  // hava.js kar ve yağmuru her karede yeniden görünür yapar; iç mekânda çizim katmanı kapatılır
+  const yagisGizle = (gizli) => { for (const ad of ['hava_kar', 'hava_yagmur']) sahne.getObjectByName(ad)?.layers[gizli ? 'disable' : 'enable'](0); };
 
   function gir(pasaj) {
     if (icerde) return;
@@ -483,6 +502,7 @@ export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
         gizlenenler.push(ch);
       }
     }
+    yagisGizle(true);
     icGrup.visible = true;
     oncekiSis = sahne.fog;
     sahne.fog = null;
@@ -498,6 +518,7 @@ export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
   function cik() {
     if (!icerde) return;
     icerde = false;
+    yagisGizle(false);
     icGrup.visible = false;
     for (const ch of gizlenenler) ch.visible = true;
     gizlenenler = [];
@@ -511,6 +532,11 @@ export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
     ctx.kip.gec('yaya', { x: sx, z: sz, yon: Math.atan2(g.nx, g.nz) });
   }
 
+  // İç mekân dünya haritasında (0, 0)'da, yani İshak Paşa Sarayı'nın altında durur: içerideyken yalnız çıkış kapısı sorulur
+  if (etkilesim?.enYakin) {
+    const eski = etkilesim.enYakin.bind(etkilesim);
+    etkilesim.enYakin = (c, x, z) => { const e = eski(c, x, z); return !icerde || e?.id === 'pasaj-cik' ? e : Math.hypot(x, z - 16) <= 3.5 ? cikis : null; };
+  }
   // Etkileşimler: 3 dış giriş + 1 iç çıkış kapısı
   for (const g of PASAJ_GIRISLERI) {
     etkilesim.ekle({
@@ -523,7 +549,7 @@ export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
       eylem: () => gir(g),
     });
   }
-  etkilesim.ekle({
+  const cikis = {
     id: 'pasaj-cik',
     x: 0,
     z: 16.0,
@@ -531,7 +557,8 @@ export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
     yazi: 'F · Çık',
     kosul: () => icerde,
     eylem: () => cik(),
-  });
+  };
+  etkilesim.ekle(cikis);
 
   function guncelle(dt) {
     ctx.ses.ugultuGuncelle(icerde);
@@ -540,18 +567,25 @@ export function pasajSistemiKur(ctx, { maxAniso = 4 } = {}) {
     for (const s of sahipler) {
       s.kar.animasyon(dt, { hiz: 0, elSalla: Math.sin(zaman * 0.9 + s.faz) > 0.45 });
     }
-    for (const m of musteriler) {
-      const s = 0.5 + 0.5 * Math.sin(zaman * 0.24 * m.hiz + m.faz);
-      const ileri = Math.cos(zaman * 0.24 * m.hiz + m.faz) >= 0;
-      const mz = m.z0 + (m.z1 - m.z0) * s;
-      m.kar.grup.position.set(m.x, m.y, mz);
-      m.kar.grup.rotation.y = ileri ? (m.z1 >= m.z0 ? 0 : Math.PI) : (m.z1 >= m.z0 ? Math.PI : 0);
-      m.kar.animasyon(dt, { hiz: m.hiz });
+    const o = ctx.kip?.konum?.(), oyuncuUst = o && o.y - IC_Y > 2.3;
+    for (const m of musteriler) { // vitrin boyunca yürür, uçta durup bakar, önündeki oyuncuyu bekler
+      const y = Math.sign(m.hedef - m.z) || 1, on = o && m.y > 2 === oyuncuUst && Math.abs(o.x - m.x) < 0.6 && (o.z - m.z) * y > 0 && (o.z - m.z) * y < 1.1;
+      let hv = 0;
+      if (m.dur > 0) { m.dur -= dt; if (m.dur <= 0) m.hedef = m.hedef === m.z1 ? m.z0 : m.z1; }
+      else if (Math.abs(m.hedef - m.z) < 0.05) m.dur = 2.5 + (m.tohum % 5) * 0.6;
+      else if (!on) hv = m.hiz;
+      m.v += Math.max(-3 * dt, Math.min(2 * dt, hv - m.v)); if (on) m.v = 0;
+      if (m.dur <= 0) m.z += Math.sign(m.hedef - m.z) * Math.min(Math.abs(m.hedef - m.z), m.v * dt);
+      const hy = m.dur > 0 ? (m.x < 0 ? -Math.PI / 2 : Math.PI / 2) : m.hedef > m.z ? 0 : Math.PI, f = Math.atan2(Math.sin(hy - m.yon), Math.cos(hy - m.yon));
+      m.yon += Math.max(-4 * dt, Math.min(4 * dt, f));
+      m.kar.grup.position.set(m.x, m.y, m.z); m.kar.grup.rotation.y = m.yon;
+      m.kar.animasyon(dt, { hiz: m.dur > 0 ? 0 : m.v });
     }
   }
 
   return {
     get icerde() { return icerde; },
+    get giris() { const g = aktifPasaj ?? PASAJ_GIRISLERI[0]; return { x: g.x, z: g.z }; }, // içerideyken haritada görülecek yer: girilen kapı
     get icGrup() { return icHazirla(); },
     disGrup,
     icHazirla,

@@ -219,7 +219,20 @@ export function nehirKur(zemin, { mobil = false } = {}) {
   const eskiE = zemin.engelMi, eskiY = zemin.yuzeyY;
   zemin.engelMi = (x, z, ...k) => { const l = ek.get(Math.floor(x / H) * 65536 + Math.floor(z / H)); if (l) for (const n of l) { const [a, b, c, d, r] = engel[n]; if (uzak2(x, z, a, b, c, d) < r) return true; } return eskiE ? eskiE.call(zemin, x, z, ...k) : false; };
   zemin.yuzeyY = (x, z, ...k) => { const e = eskiY ? eskiY.call(zemin, x, z, ...k) : Y(x, z); if (x < -1230 || x > 2320 || z < -1210 || z > 1530) return e; const y = yuzey(x, z); return y === null || zemin.yolYuzey?.y(x, z) != null ? e : Math.max(e, y); }; // yolun kotuna dokunma
-  return { grup, sayi: { cizim: parcalar.length, ucgen }, parcalar, bolgeler, engel, yuzey, kopru };
+  // ----- sürüş: suda çamur gibi direnç (kıyı alanındaki ve doğudaki şeritte de); yol ve köprü suyun üstünden geçer -----
+  const SK = 32, serit = new Map(); for (const s of SERIT) if (s.k && s.g > 8) for (let i = 2; i < s.p.length; i += 2) { const o = [s.p[i - 2], s.p[i - 1], s.p[i], s.p[i + 1], s.g / 2], R = o[4]; for (let a = Math.floor((Math.min(o[0], o[2]) - R) / SK); a <= Math.floor((Math.max(o[0], o[2]) + R) / SK); a++) for (let b = Math.floor((Math.min(o[1], o[3]) - R) / SK); b <= Math.floor((Math.max(o[1], o[3]) + R) / SK); b++) { const k = a * 65536 + b, l = serit.get(k); if (l) l.push(o); else serit.set(k, [o]); } }
+  const suda = (x, z) => { // 0..0,9 (koyler.js'teki dereyle aynı)
+    let d = -9; for (const b of Object.values(bolgeler)) if (x > b.kutu[0] && z > b.kutu[1] && x < b.kutu[2] && z < b.kutu[3] && b.setY(x, z) !== null) d = Math.max(d, b.su(x, z));
+    for (const [a, b, c, e, r] of serit.get(Math.floor(x / SK) * 65536 + Math.floor(z / SK)) ?? []) d = Math.max(d, r - uzak2(x, z, a, b, c, e));
+    return d <= 0.3 || zemin.kopruY?.(x, z) != null || zemin.yolUstunde?.(x, z) ? 0 : 0.9 * yum(0.3, 1.8, d);
+  };
+  const SAR = { camur: (e) => (x, z) => Math.max(e(x, z), suda(x, z)), zeminTuru: (e) => (x, z) => (suda(x, z) > 0.3 ? 'camur' : e(x, z)) };
+  // koyler.js sonradan yüklenip bu işlevleri yeniden yazar: her çağrıda bakılır. Sargının yerinde olduğu işlevin kendisinden değil sudaki değerden anlaşılır:
+  // balikgolu.js de aynı işlevleri sarıyor, işleve bakılınca ikisi her karede birbirini sarıp zinciri uzatıyordu (oyun yavaşlayıp "Maximum call stack" ile duruyordu)
+  let sina = null; for (const s of SERIT) { for (let i = 0; i < s.p.length && !sina; i += 2) if (suda(s.p[i], s.p[i + 1]) > 0.8) sina = [s.p[i], s.p[i + 1]]; if (sina) break; }
+  const yerinde = { camur: () => zemin.camur(...sina) >= suda(...sina) - 1e-6, zeminTuru: () => zemin.zeminTuru(...sina) === 'camur' };
+  const konum = () => { if (sina) for (const ad in SAR) { const e = zemin[ad]; if (typeof e === 'function' && !yerinde[ad]()) zemin[ad] = SAR[ad](e.bind(zemin)); } }; konum();
+  return { grup, sayi: { cizim: parcalar.length, ucgen }, parcalar, bolgeler, engel, yuzey, kopru, suda, konum };
 }
 // kıyı alanının şeridi (x < 21): yatak yalnız karşı (kuzeydoğu) yakada, şeridin kenarından başlar → 0..1
 function SERIT_KIYI(x, z) {

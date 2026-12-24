@@ -12,6 +12,7 @@
 //    150 m dışında canlandırma durur, 400 m dışında çizilmez. Yol, bina ve çamur üstüne konmaz.
 
 import { hayvanSesiKur } from './ses-hayvan.js';
+import { canliKaynagiEkle } from './canli-engel.js'; // araba ve oyuncu içlerinden geçmesin
 
 // Konuma bağlı kararlı 0..1 karma sayı
 function H(x, z, s = 0) {
@@ -1279,7 +1280,21 @@ export function koyHayatiKur(koy, zemin, THREE, sec = {}) {
     H3?.bitir();
   }
 
+  // Çarpışma (canli-engel.js): koyun, köpek, kaz ve tavuk kaçar; inek ağır çekilir; eşek ve köylüler yerinde durur (araba önlerinde durur)
+  const kaydir = (a, oran) => (dx, dz, temas) => {
+    if (temas && oran < 1) return false; // inek itilmez, araba önünde durur
+    const nx = a.x + dx * oran, nz = a.z + dz * oran; if (binaMi(nx, nz) || mezarliktaMi(nx, nz)) return false;
+    a.x = nx; a.z = nz; a.y = yer(nx, nz); if (oran === 1) a.yon = Math.atan2(dx, dz); a.otlama = a.gagalama = false; a.durumSure = Math.max(a.durumSure ?? 0, 0.6); return true;
+  };
+  const canliSil = canliKaynagiEkle((x, z, R, cb) => {
+    if (!grup.visible || kapandi || Math.hypot(kx - x, kz - z) > 2500) return;
+    const bak = (L, r, oran, hafif) => { for (const a of L) if (Math.abs(a.x - x) < R && Math.abs(a.z - z) < R) cb(a.x, a.z, a.buzagi ? r * 0.6 : r, oran ? (a._kaydir ??= kaydir(a, oran)) : null, hafif); };
+    bak(koyunlar, 0.34, 1); bak(inekler, 0.62, 0.4); bak(kopekler, 0.3, 1); bak(tavuklar, 0.12, 1, true); bak(kazlar, 0.16, 1, true); bak(esekler, 0.5, 0);
+    if (sonGeceMi) { if (cobanlar.length) bak([cobanlar[0]], 0.3, 0); } else { bak(cobanlar, 0.3, 0); bak(kadinlar, 0.32, 0); bak(yaslilar, 0.34, 0); bak(cocuklar, 0.26, 0); }
+  });
+
   function dispose() {
+    canliSil();
     if (grup.parent) grup.parent.remove(grup);
     // Paylaşılan tür geometrileri ve malzeme önbellekte kalır; yalnız bu köyün örnek/yığın tamponları bırakılır
     kapandi = true; H3?.dispose();
