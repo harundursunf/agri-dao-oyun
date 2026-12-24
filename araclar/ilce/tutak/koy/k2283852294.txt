@@ -1,0 +1,7 @@
+// Alacahan
+@ -18592 15264
+// tarladaki yığın, mavi örtü
+sil 11 14
+// eksik toprak damlılar
+ahir 627,777 650,767 690,858 dam toprak
+ahir 710,1283 738,1267 750,1288 dam toprak

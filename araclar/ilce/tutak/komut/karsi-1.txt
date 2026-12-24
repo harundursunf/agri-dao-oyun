@@ -1,0 +1,13 @@
+kare 0 0 1
+// araç, asfalt, branda, çakıl, ağaç: bina değil
+sil 31 45 52 1001 1002 1006 1010 1012 1018 1019 1024 1026 1027 1032
+// akaryakıt: kanopi (5-6 m) ve arkasındaki yapı; batısında mavi ve kırmızı damlı yapı
+sil 17 53
+e 2 b 70,333.2 88,333 88.2,348.5 71,349 | #dfe3e0
+e 1 b 72.5,350.2 90,349.6 91.5,368.3 82,369 81.2,361 73,361.2 | #d58f82
+e 2 b 30.5,352.3 52.5,351.4 53.5,364.6 33,366.6 | #3f93b0
+e 2 b 52.5,351.4 71,350.6 72,371.6 55.5,372 | #d4776a
+// çitli bahçedeki uzun ahır biçimli yapı
+e 2 b -291.3,468.6 -263.8,467.4 -263.2,478.8 -290.2,480 | #d3d8d3
+// uyduda görünen, haritada olmayan toprak yol: anayoldan evlerin önüne
+yeni toprak 5 : v37:-505.4,553.3 -493,552 -480,545 -466,535.5 -450,523 -436,513.5 -420,508.5 -400,506.5 -385,506.5 -374,509.5 -366,517 v35:-360.3,526.6

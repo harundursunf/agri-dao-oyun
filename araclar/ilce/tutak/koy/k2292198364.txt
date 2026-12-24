@@ -1,0 +1,11 @@
+// Karakuyu
+@ -5750 23700
+// naylon örtü, damsız çukur, tarla ve avlu toprağı
+sil 3 23 10 21 25 7 20 6 22
+// güneydeki küçük küme
+ev 1222,4586 1253,4603 1226,4646 dam toprak
+ahir 1200,4560 1212,4571 1180,4603 dam toprak
+// patikalar
+yolekle toprak 125,-670 75,-650 42,-567 -17,-490 -60,-395 -110,-335
+yolekle toprak 57,-815 -100,-858 -267,-883 -383,-842 -417,-767 -433,-620
+yolekle toprak 299,-70 290,-20 315,80 325,130

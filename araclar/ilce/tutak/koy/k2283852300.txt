@@ -1,0 +1,11 @@
+// Azizler
+@ -10772 14804
+// mavi naylon örtüler (saman, ot yığını)
+sil 1 2 3 4
+// kuzeydeki avlunun toprak damlıları
+ev 690,231 731,232 731,264 749,265 748,289 692,289 dam toprak
+ahir 589,127 662,130 661,171 dam toprak
+// avlu yolu ve ana yola inen kolu
+yolekle toprak 436,300 520,285 600,254 660,225 705,205 748,212 760,245 768,275 769,350 768,420 767,500 756,580 746,640 744,700 755,745
+// güneydeki iki yapının yolu, batıdaki evin önünden dolanır
+yolekle toprak 730,752 690,780 640,822 590,870 550,922 520,975 490,1010 445,1050 412,1080 375,1080 330,1064 270,1034 200,1000 150,970 80,935 0,903 -30,890 -90,830 -125,760 -135,690 -120,610 -95,540 -75,490 -70,468

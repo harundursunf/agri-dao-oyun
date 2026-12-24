@@ -1,0 +1,8 @@
+// Tutak'ta bir kutunun içindeki yol, dere ve binaları (mahalle parçaları işlenmiş, oyundaki hâliyle) yazar: node --import ./araclar/ilce-uc.mjs araclar/tutak-yakin.mjs x0 z0 x1 z1 [yol|bina]
+import fs from 'node:fs'; import path from 'node:path';
+const [x0, z0, x1, z1] = process.argv.slice(2, 6).map(Number), tur = process.argv[6], D = path.join(import.meta.dirname, '../ornek/veri/tutak'), oku = (f) => JSON.parse(fs.readFileSync(path.join(D, f))), ic = ([x, z]) => x > x0 && x < x1 && z > z0 && z < z1;
+const cift = (p) => (Array.isArray(p[0]) ? p : Array.from({ length: p.length / 2 }, (_, i) => [p[i * 2], p[i * 2 + 1]])), yaz = (p) => p.map((q) => q.map((v) => v.toFixed(1)).join(',')).join(' ');
+const gecer = (p) => p.some((q, i, L) => ic(q) || (i && Array.from({ length: 20 }, (_, k) => k / 20).some((t) => ic([L[i - 1][0] + (q[0] - L[i - 1][0]) * t, L[i - 1][1] + (q[1] - L[i - 1][1]) * t]))));
+const s = oku('sehir.json'), { mahalleVeriHazirla } = await import('../ornek/mahalle.js'); mahalleVeriHazirla(s, {}, [...new Set([...oku('mahalle/liste.json'), 'sinirlar', 'yollar'])].map((a) => oku(`mahalle/${a}.json`)));
+if (tur !== 'bina') { s.yollar.forEach((r, i) => { const p = cift(r.p); if (gecer(p)) console.log('yol', i, r.ad ?? '', r.s, r.g, yaz(p.filter((q, k) => gecer(p.slice(Math.max(0, k - 1), k + 2))))); }); s.dereler.forEach((r) => { const p = cift(r.p); if (gecer(p)) console.log('dere', r.ad ?? '', r.g, yaz(p.filter(ic))); }); }
+if (tur !== 'yol') s.binalar.forEach((b) => { if (!b.p) return; const p = cift(b.p); if (p.some(ic)) console.log('bina', b.id ?? '', 'kat', b.kat, b.tip ?? '', yaz(p)); });

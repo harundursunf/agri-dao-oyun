@@ -1,0 +1,38 @@
+// adsız mezra (6142,14646), ırmağın batı kıyısı
+@ 6033 14651
+// köprünün güneybatısındaki toprak damlı küme (11 yeniden, yanındakiler eksikti)
+ev 554,-76 577,-56 513,-25 dam toprak
+ev 588,-93 630,-61 608,-37 575,-76 dam toprak
+ahir 577,-50 605,-30 580,-9 545,-10 dam toprak
+ev 597,-19 618,-3 569,45 539,12 dam toprak
+ev 648,-80 664,-68 672,-85 704,-58 683,-34 634,-64 dam toprak
+ev 618,-36 641,-11 655,-23 687,13 671,33 612,38 602,20 622,-4 608,-26 dam toprak
+ahir 594,26 610,41 580,46 dam toprak
+ev 597,54 622,83 575,74 dam toprak
+ev 657,72 679,77 697,97 690,108 672,105 655,98 dam toprak
+// 14 yeniden: bitişik iki dam ve doğusundaki küçük yapı
+ahir 452,306 476,298 488,316 502,334 498,362 480,369 dam toprak
+ev 502,335 525,326 553,370 521,380 500,363 dam toprak
+ahir 556,381 577,371 588,392 566,402 dam toprak
+// 5'in doğu eki
+ahir 438,-176 455,-187 446,-148 dam toprak
+// mavi branda 19 15, damsız yıkıntı 12, tarla izi 20 21 0, kaya 7
+sil 11 14 19 15 12 20 21 0 7
+// düz toprak damlar
+cati 1 dam toprak
+cati 4 dam toprak
+cati 6 dam toprak
+cati 10 dam toprak
+cati 13 dam toprak
+cati 16 dam toprak
+cati 17 dam toprak
+cati 18 dam toprak
+cati 9 kirma
+// ırmağın batı kıyısı boyunca doğuya giden toprak yol
+yolekle toprak 728,112 800,128 870,140 950,155 1030,185 1100,216 1180,256
+@ 6217 14467
+// 205 ve 206: 4-7 m kayıktı
+yolciz 205 299,-335 318,-270 325,-220 323,-100 315,0 298,100 275,200 245,300 210,400 170,450 125,500 75,550 40,597 13,624
+yolciz 206 496,-205 520,-170 537,-100 560,0 578,100 598,200 628,300 668,400 692,450 735,500 792,550 870,600 955,648 1075,703
+@ 6033 13915
+yolciz 205 365,-105 392,-70 425,0 447,100 459,200 466,300 476,400 489,500 503,600 515,700 533,804
