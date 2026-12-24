@@ -1,0 +1,4 @@
+// Yığıntaş camisi (2303,-1738)
+kare 0 0 1
+esil 2302,-1738
+e 1 d 2298,-1732 2309,-1729.8 2312.1,-1744 2299.8,-1746.9 | #d9d9d4 | {"tur":"cami","katYuk":6,"kubbe":7,"kubbeRenk":"#c3c8ca","minare":1,"minareYuk":25,"cephe":"#ebe5d6","dukkan":false,"zeminde":1}

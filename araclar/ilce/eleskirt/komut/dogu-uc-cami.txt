@@ -1,0 +1,4 @@
+// Doğu camisi (1293,306)
+sil 132
+kare 0 0 1
+e 1 d 1288.3,297.1 1302.8,297.6 1302.3,314.4 1287.7,313.9 | #9fb0b2 | {"tur":"cami","katYuk":6,"kubbe":10.6,"kubbeRenk":"#aeb6b8","minare":1,"minareYuk":26,"cephe":"#e0cbb6","dukkan":false,"zeminde":1}
