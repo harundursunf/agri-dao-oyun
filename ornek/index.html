@@ -20,6 +20,9 @@
   @font-face { font-family: 'Barlow C'; font-weight: 100 900; font-display: swap; src: url(yazi/BarlowCondensed-Bold.ttf) format('truetype'); }
   :root { --bg: rgba(10, 11, 14, 0.8); --bg2: rgba(8, 9, 12, 0.94); --fg: #f4f1ea; --mut: rgba(244, 241, 234, 0.66); --alt: #f5b041; --bd: rgba(255, 255, 255, 0.14);
     --yazi: 'Barlow SC', system-ui, -apple-system, 'Segoe UI', sans-serif; --yaziDar: 'Barlow C', 'Barlow SC', var(--yazi); --golge: 0 1px 8px rgba(0, 0, 0, 0.7), 0 0 2px rgba(0, 0, 0, 0.55); }
+  /* Ortak ekran değişkenleri: yeni ekran parçaları yalnız bunları kullanır (tema tek yerden değişsin). Tuval çizimleri tema-renk.js ile okur. */
+  :root { --panel: rgba(8, 9, 12, 0.94); --cam: rgba(14, 16, 20, 0.52); --cizgi: rgba(255, 255, 255, 0.16); --altYazi: #15110a; --altSoluk: rgba(245, 176, 65, 0.16);
+    --iyi: #3fd47f; --kotu: #e5484d; --rota: #32c5ff; --rotaKenar: rgba(8, 30, 44, 0.85); --isRota: #ff8a1f; --hedef: #ff5a3c; --kose: 8px; --dokun: 44px; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c0f; font: 500 13px/1.35 var(--yazi); color: var(--fg); }
   canvas { display: block; }
@@ -188,6 +191,13 @@
   html.dok-yaya #dokSag, html.dok-diger #dokSag { right: calc(14px + var(--gr)); bottom: calc(14px + var(--gb)); display: grid; grid-auto-flow: column; grid-template-rows: auto auto; align-items: end; justify-items: end; gap: 10px 8px; }
   html.dok-yaya #dokEylem, html.dok-diger #dokEylem { grid-row: 1; grid-column: 1 / span 3; justify-self: end; }
   html.dok-diger #dokEylem { grid-column: 1 / span 1; }
+  /* boks düğmeleri yalnız boks köşesinde (html.boks-acik; Araç sohbeti koyar) */
+  #dokSag button.boks { display: none; }
+  html.dok-yaya.boks-acik #dokSag button.boks { display: flex; }
+  html.dok-yaya.boks-acik #dokSag > button.boks:not(#dokEylem) { grid-row: 3; padding: 0 10px; }
+  html.dok-yaya.boks-acik #dokSag > button#dokTekme.boks { grid-area: 1 / 1; }
+  html.dok-yaya.boks-acik #dokSag > button.boks[data-dok-tik="KeyU"] { grid-column: 1; } html.dok-yaya.boks-acik #dokSag > button.boks[data-dok="KeyI"] { grid-column: 2; } html.dok-yaya.boks-acik #dokSag > button.boks[data-dok-tik="KeyO"] { grid-column: 3; }
+  html.dok-yaya.boks-acik #dokSag #dokEylem { grid-column: 2 / span 2; }
   html.dok-yaya #dokSag > button:not(#dokEylem), html.dok-diger #dokSag > button:not(#dokEylem) { grid-row: 2; }
   /* sürüşte: kamera yuvarlak (eylemin üstünde); el freni frenin üstünde */
   html.dok-arac #dokKamera { order: -1; }
@@ -330,6 +340,7 @@
   html.menu-acik #ust, html.menu-acik #harita, html.menu-acik #sagDugmeler, html.menu-acik #gosterge, html.menu-acik #nefesKutu, html.menu-acik #tuslar, html.menu-acik #etkilesim, html.menu-acik #etiket, html.menu-acik #rotaBilgi, html.menu-acik #santiyeHud { display: none !important; }
   html.foto .panel, html.foto #harita, html.foto #sagDugmeler, html.foto #etiket, html.foto #atif, html.foto #durum, html.foto #haritaModal, html.foto #telefon, html.foto #acilisMenu, html.foto #bildirim, html.foto #fisPanel, html.foto #olcum { display: none !important; }
 </style>
+<link rel="stylesheet" href="ekran-harita.css"><link rel="stylesheet" href="ekran-surus.css"><link rel="stylesheet" href="ekran-menu.css">
 <link rel="stylesheet" href="mobil.css"><!-- telefon menü/panel düzeni (Gemini) -->
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/jsm/" } }</script>
 </head>
@@ -358,7 +369,8 @@
     const P = new URLSearchParams(location.search), d = document.getElementById('durum'), k = document.documentElement;
     let bitir;
     window.__introBitti = new Promise((c) => { bitir = () => { if (window.__introBittiMi) return; window.__introBittiMi = true; d.classList.add('intro-son'); c(); }; });
-    const kapali = P.get('intro') === '0' || P.has('foto') || (navigator.webdriver && P.get('intro') !== '1') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let gecis = false; try { gecis = !!sessionStorage.getItem('agrida_gecis_v1'); } catch {} // ilçe geçişi ya da kaldığı yerden sürme: intro yeniden oynamaz
+    const kapali = gecis || P.get('intro') === '0' || P.has('foto') || (navigator.webdriver && P.get('intro') !== '1') || matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (kapali) { k.classList.add('intro-yok'); bitir(); return; }
     d.querySelector('.iGec').textContent = matchMedia('(pointer: coarse)').matches ? 'Geçmek için dokun' : 'Geçmek için tıkla ya da bir tuşa bas';
     const zaman = setTimeout(bitir, 4400);
@@ -482,6 +494,10 @@
     <button type="button" id="dokElFreni" data-dok="elFreni">El freni</button>
     <button type="button" id="dokKos" data-dok="kos" data-kalici>Koş</button>
     <button type="button" id="dokZipla" data-dok-tik="Space">Zıpla</button>
+    <button type="button" class="boks" data-dok-tik="KeyU" aria-label="Sol yumruk">Sol</button>
+    <button type="button" class="boks" data-dok="KeyI">Gard</button>
+    <button type="button" class="boks" data-dok-tik="KeyO" aria-label="Sağ yumruk">Sağ</button>
+    <button type="button" class="boks" id="dokTekme" data-dok-tik="KeyY">Tekme</button>
   </div>
   <div id="dokMakine">
     <div class="dokGrup" data-makine="yukleyici">
