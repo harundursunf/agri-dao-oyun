@@ -106,5 +106,7 @@ https://github.com/microsoft/Microsoft-Rocketbox `Assets/Avatars/Adults`: `Male_
 resimde toplandı; giysi renkleri oyunda değişir, eldeki telefon kodla eklendi.
 `../yaya/yaya-ek-is.json/.bin` (2026-12-25): süpürme, kar küreme, koli, tepsi ve tezgâh duruşları `araclar/yaya-is-uret.mjs` ile kodla yapıldı
 (aynı paketin yürüme ve bekleme duruşu üstüne); eldeki eşyaları `ornek/yaya-is.js` kodla çizer, dış varlık yok.
+`../yaya/yaya-ek-yumruk.json/.bin` (2026-12-25): koşma `m_run_neutral`, `f_run_neutral` (aynı paket, `Assets/Animations`); düşme, yerde yatma, kalkma ve
+irkilme pakette olmadığı için `araclar/yaya-yumruk-klip.mjs` ile kodla yapıldı.
 
 - Lisans: MIT. Copyright (c) 2020 Microsoft. Tam metin yukarıda, "Rocketbox 2" bölümünde.
