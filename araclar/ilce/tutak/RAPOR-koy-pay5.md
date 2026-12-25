@@ -1,0 +1,20 @@
+# Tutak köyleri, 5 numaralı pay (güneydoğu, 14 yer)
+
+Biten her köyde `ilce-koy-el.mjs tutak denetle` TEMİZ, `tutak-yolev.mjs` 0. Dosyalar: `araclar/ilce/tutak/koy/<no>.txt`. Uydu karosu indirilmedi.
+Koordinatlar dünya x,z.
+
+| Köy | No | Ev | Eklenen / silinen | Cami, okul | Yol |
+|---|---|---|---|---|---|
+| Dorukdibi | k2292198352 | 274 → 270 | +30 / −35 | cami 2 (haritadaki 440,17099 ve uydudan bulunan 413,17151; ikisinde de minarenin kendisi ve gölgesi görünüyor), okul 1 (385,16357) | 512'nin güney yayı 4–6 m kayıktı, düzeltildi; 6 sokak |
+| Bintosun | k2292198343 | 174 → 161 | +13 / −26 (3'ü çitli alanların içinde: ≈(-110,22085) ve ≈(12,22005)) | cami 1 (haritada vardı, 552,22348; minaresi güneybatı köşede görünüyor), okul bulunamadı | 417, 413 doğu yolu 4–5 m kayıktı, düzeltildi; 414 yeniden; 8 sokak |
+| Ataköy | k2292198331 | 157 → 151 | +12 (toprak damlı ahırlar, eksik okunmuş 61 yeniden) / −18 (branda, saman, araç, nehir kumu, çatısız kutu) | cami 1 (haritada vardı, ≈(2070,9645); minaresi görünüyor, damın üstüne oturtuldu), okul bulunamadı | 790 7 m kayıktı, düzeltildi; 791'in kuzey devamı, kuzeydoğu yolu, doğu çevre yolu, güney anayolu, batı yolu ve mahalle kolları (9 sokak) |
+| İpekkuşak | k2292200445 | 154 → 125 | +4 / −33 (branda, saman, araç, gübre çukuru, çatısız yıkıntı) | cami, okul seçilemedi (minare gölgesi yok); köy mezarlığı eklendi (duvarla çevrili, ≈(11446,10087)) | 246 4–6 m kayıktı, düzeltildi; 853 3–4 m kayıktı ve 12 numaralı kulübenin içinden geçiyordu, yeniden çizildi; 11 sokak |
+| Yukarı Karahalit | k2292198384 | 124 → 122 | +12 (toprak damlılar; 50 ikiye ayrıldı) / −14 (kaya, saman, branda, araç) | cami, okul seçilemedi (minare gölgesi yok) | haritadaki yollar yerinde; 9 sokak eklendi (köy içi sokağı, dere geçidi, ırmak kıyısı, kuzeydoğu, doğu evleri) |
+| Aşağı Karahalit | k2292198334 | 118 → 119 | +20 (toprak damlılar; 11 ve 16 yeniden) / −19 (branda, saman, gübre, yıkıntı, yüksek gerilim direği) | cami 1 (uydudan, ≈(6483,8069); minare ve gölgesi açık seçik), okul 1 (uydudan, ≈(6695,8207); duvarlı, beton bahçeli) | 86, 806, 807, 809, 812, 813, 815, 816 4–7 m kayıktı, düzeltildi (807, 31 numaralı evin içinden geçiyordu); 3 sokak |
+| Gölçimen | k9730218301 | 111 → 105 | +6 (toprak damlılar; 11'in toprak damı ayrıldı) / −12 (branda, saman, gübre, çadır) | cami, okul seçilemedi (minare yok; 105 çitle çevrili tek yapı, ne olduğu belli değil) | haritadaki 778 ve 56 yerinde; doğu evlerine giden anayol, batı çevre yolu, güney yolu ve kollar (8 sokak) |
+| Sofukacıl | k9730218299 | 74 → 71 | +8 (toprak damlılar) / −11 (branda, saman, çadır, taş yığını, tarla izi) | cami, okul seçilemedi (minare gölgesi yok) | haritadaki yollar yerinde; 6 toprak yol eklendi (batı kümesinin ana yolu ve kolları, merkez kolları, güneybatı tarla yolu) |
+| Öndül | k2292200442 | 60 → 62 | +11 (toprak damlılar) / −9 (branda, saman, bahçe, kaya, yıkıntı) | cami, okul seçilemedi (minare gölgesi yok) | 777 ile 200 numaralı yollar uydudaki yerine alındı (4–5 m kayıktı); 5 toprak yol eklendi. Köyün 1,2 km güneyinde çitli alan ≈(3531,15216): içindeki ev silindi, 777 çitin dışında bitiyor |
+| Şekerbulak | k2292200447 | 33 → 32 | +14 (toprak damlılar; 6'sı yanlış kutunun yerine) / −15 (yıkıntı, gübrelik, çadır, yanlış kutular) | cami, okul seçilemedi (minare gölgesi yok) | haritadaki yollar yerinde; doğuya, kuzeye ve köy içine 8 toprak yol eklendi |
+
+| Yeniköy | k2292198383 | 75 → 70 | +5 (toprak damlılar) / −10 (branda, saman, kaya, araç, yıkıntı) | cami, okul seçilemedi (minare gölgesi yok) | 86 asfaltı iki yerde (4–6 m), 792 ve 793 uydudaki yerine alındı; 16 toprak yol eklendi; dereden geçiş çizilmedi (köprü yok), batı ve güney yakanın yolları dere kıyısında bitiyor |
+| Aşağı Kargalık | k2292400027 | 55 → 61 | +17 (toprak damlılar; 39 ile 42 tek çatı yapıldı) / −11 (branda, gübrelik, damsız duvar, yanlış kutular) | cami seçilemedi (minare gölgesi yok); okul 1: 21 numara ≈(-12691,10758), duvarlı, beton avlulu yerleşke | 33 asfaltı iki yerde uydudaki yerine alındı (4–6 m); 6 toprak yol eklendi |
