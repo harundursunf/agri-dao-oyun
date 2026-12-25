@@ -256,7 +256,10 @@ ADIM.acilis = { dk: 12, async kos() {
     ol('ilk hedef', n.aktif || !!(await metin(s, '#seKart')), n.nav ? `${n.nav.ad} · ${Math.round(n.nav.kalan ?? 0)} m` : (await metin(s, '#seKart')) || 'ilk kez oynayana hedef gösterilmiyor');
     await foto('ilk-surus');
   }
-  await s.reload({ timeout: 180e3 }); await hazirBekle(s); const iki = await yuru('dönen');
+  await s.reload({ timeout: 180e3 }); await hazirBekle(s);
+  await s.evaluate(() => { window.__perde = { enCok: 0, kare: 0 }; const f = () => { const e = document.getElementById('hkPerde'); if (e && !e.classList.contains('gor')) { const c = getComputedStyle(e); window.__perde.kare++; if (c.visibility !== 'hidden') window.__perde.enCok = Math.max(window.__perde.enCok, +c.opacity); } requestAnimationFrame(f); }; f(); });
+  const iki = await yuru('dönen');
+  await oldu(s, () => window.__perde.kare > 3, null, 40); const prd = await s.evaluate(() => window.__perde); ol('başlarken ekran kararmıyor', prd.kare > 3 && prd.enCok === 0, `hikâye perdesi en çok ${prd.enCok} · ${prd.kare} kare`);
   if (!iki.b.menu) { // duraklat: bilgisayarda Esc, telefonda Telefon › Menü
     if (TEL) { await telefonAc(q); await dokun(q, '#telMenu'); } else { // ortada kapanmakta olan bir pencere varken Esc oyunu durdurmaz (oyun-ui.js baskaAcik): ilk basış tutmazsa ortada ne olduğu yazılır, bir kez daha basılır
       const orta = () => s.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2), acik = ['agridaGaraj', 'avBayi', 'evDuzenPanel', 'bilgiKart', 'durum'].filter((i) => { const d = document.getElementById(i)?.style.display; return d && d !== 'none'; }); return `orta: ${e ? window.__dene.ad(e) : '-'} · açık: ${acik.join(',') || '-'} · telefon ${window.__oyun?.telAcik ?? '?'}`; });
