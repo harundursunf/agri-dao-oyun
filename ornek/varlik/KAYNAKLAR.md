@@ -103,3 +103,8 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 ## ROTA AĞRI TURİZM
 
 `ornek/arac-otobus.js` içindeki özgün otobüs geometrisi, dağ deseni, koltuk ekranı ve tabela grafikleri bu proje için kodla üretildi (CC0). Tasarım referansı, bu oturumdaki ROTA AĞRI TURİZM konseptidir. Görsel dosyası modele gömülmedi. Harici araç modeli veya doku kullanılmadı.
+
+
+## Berfin: B Yüzü (kaset müziği)
+
+`ses/berfin/a.mp3`, `b.mp3`, `son.mp3` (2026-12-25): bu oyun için yazılmış özgün beste; bütün sesler `araclar/berfin-muzik.py` ile kodla üretildi, hazır örnek ses ya da var olan bir ezgi kullanılmadı.

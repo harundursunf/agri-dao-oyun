@@ -1,0 +1,80 @@
+{
+  "ad": "berfin",
+  "kaynak": "Tripo ile üretildi (ücretli plan, berfin.glb); araclar/tripo-donustur.mjs ile oyunun iskeletine bağlandı",
+  "boy_m": 1.762,
+  "adim_hizi_m_sn": {
+    "yuru": 1.096,
+    "kos": 5.908,
+    "hizli_kos": 8.897
+  },
+  "basan_kare_oran": {
+    "yuru": [
+      0,
+      0.5
+    ],
+    "kos": [
+      0.95,
+      0.475
+    ],
+    "hizli_kos": [
+      0.85,
+      0.4
+    ]
+  },
+  "klipler": [
+    {
+      "ad": "bekle",
+      "kaynak": "Quaternius UAL1 Idle_Loop",
+      "sure_s": 2.5
+    },
+    {
+      "ad": "yuru",
+      "kaynak": "Quaternius UAL1 Walk_Loop",
+      "sure_s": 1.3333
+    },
+    {
+      "ad": "kos",
+      "kaynak": "Quaternius UAL1 Jog_Fwd_Loop",
+      "sure_s": 0.9333
+    },
+    {
+      "ad": "hizli_kos",
+      "kaynak": "Quaternius UAL1 Sprint_Loop",
+      "sure_s": 0.6667
+    }
+  ],
+  "ucgen": {
+    "pc": 58068,
+    "mobil": 29696
+  },
+  "cizim": {
+    "pc": 2,
+    "mobil": 2
+  },
+  "lisans": "Gövde ve dokular Tripo (ücretli plan, ticari kullanım hakkı kullanıcıda); animasyonlar Quaternius Universal Animation Library CC0 (LISANSLAR.md)",
+  "yuruyus": {
+    "not": "Koşu klibinin zaman bükmesi için ölçüler (glb-karakter.js hareketMotoru, 2026-12-18). temas: döngü oranı olarak sol ve sağ ayak basışı [başla, bit] (bilek en altın 3 cm, parmak eklemi 2 cm içinde). basis_boyu_m: basarken ayağın geri gittiği yol. kalca_*: pelvis kemiğinin model tabanından yüksekliği.",
+    "kalca_dinlenme_m": 0.989,
+    "klipler": {
+      "kos": {
+        "temas": [
+          [
+            0.008,
+            0.183
+          ],
+          [
+            0.508,
+            0.683
+          ]
+        ],
+        "basis_boyu_m": 0.868,
+        "kalca_ort_m": 0.934
+      }
+    }
+  },
+  "diz_ileri": true,
+  "agiz": {
+    "kemik": "cene",
+    "not": "araclar/agiz-ekle.mjs: x ekseninde + açı ağzı açar (konuşurken en çok ~9°)"
+  }
+}

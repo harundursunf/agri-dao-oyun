@@ -76,6 +76,8 @@ Aynı yolla ve aynı lisansla (kullanıcının Tripo ücretli planı, 2026-12-21
 - `apo.glb` / `apo-mobil.glb`: çay ocağındaki Apo (kasket, kır bıyık, siyah kazak modelin kendisinde), kaynak `Apo.glb`;
   boy 1,724 m (eski Apo'nunki, `BOY=1.724`). 48,4 bin üçgen, telefonda 24,2 bin.
   Ağzı 2026-12-22'de `araclar/agiz-ekle.mjs` ile açılır yapıldı (dudak çizgisi kesildi, çene kemiği, diş ve ağız içi kodla).
+- `berfin.glb` / `-mobil.glb`: "B Yüzü" hikâyesindeki Berfin (2026-12-25; koyun yakalı mont, topuz saç), kaynak `berfin.glb`; boy 1,762 m
+  (topuzla). 58,1 bin üçgen, telefonda 29,7 bin. Ağzı ve yüz şekilleri aynı yolla eklendi. Kişi kurgudur, gerçek birine benzetilmedi.
 
 ## Yaya hareketleri: Microsoft Rocketbox (MIT)
 

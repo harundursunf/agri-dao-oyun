@@ -1192,6 +1192,12 @@ async function basla() {
     const eskiRotaO = oyunUi.etkinRota; oyunUi.etkinRota = () => ctx.otobus.rota() ?? eskiRotaO();
     const kipGuncelleO = ctx.kip.guncelle.bind(ctx.kip); ctx.kip.guncelle = (dt) => { kipGuncelleO(dt); ctx.otobus.guncelle(dt); };
   } catch (h) { console.warn('otobüs seferi kurulamadı', h); }
+  // ---- Berfin: B Yüzü (berfin.js): saray yolunda müzikli yol hikâyesi, yalnız Doğubayazıt. Ayrı yüklenir: açılmazsa oyun etkilenmez ----
+  if (DOGU) import('./berfin.js').then(({ berfinKur }) => {
+    const b = berfinKur(ctx, { mobil: MOBIL, bildir: (y) => oyunUi.bildir(y) }); if (!b) return; ctx.berfin = b;
+    const eskiRotaB = oyunUi.etkinRota; oyunUi.etkinRota = () => b.rota() ?? eskiRotaB();
+    const kipGuncelleB = ctx.kip.guncelle.bind(ctx.kip); ctx.kip.guncelle = (dt) => { kipGuncelleB(dt); b.guncelle(dt); };
+  }).catch((h) => console.warn('Berfin hikâyesi kurulamadı', h));
   console.timeEnd('arayuz');
   acilisIsaret('arayuz');
 
@@ -1379,6 +1385,7 @@ async function basla() {
     const sh = ctx.surusEkran?.hedefBilgi().hedef, isaretler = sh ? [{ x: sh.x, z: sh.z, renk: temaRenk('--hedef'), kenarda: true }] : []; // hedef kartındaki yer
     if (ctx.kip.aktifAd !== 'arac') isaretler.push({ x: surus.x, z: surus.z, renk: '#2458a6', r: 4.5 }); // yayayken arabanın yeri
     const nd = ctx.nav.durum(); if (nd && !(sh && Math.hypot(sh.x - nd.hedef.x, sh.z - nd.hedef.z) < 8)) isaretler.push({ x: nd.hedef.x, z: nd.hedef.z, renk: temaRenk('--rota'), kenarda: true }); // yol tarifi hedefi
+    const bf = ctx.berfin?.isaret?.(); if (bf) isaretler.push({ x: bf.x, z: bf.z, renk: '#e2617a', r: 5 }); // yol kenarında bekleyen Berfin
     miniHarita.ciz(k, { kuzey: miniKuzey, rota: oyunUi.etkinRota(), isaretler }); // rota: etkin kurye işi (turuncu)
     yerAdi.guncelle(k);
   }
