@@ -64,7 +64,7 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
   const kart = kartKur('tasimaKart', (e) => { if (e === 'birak') birak('Taşıma işi bırakıldı'); else if (e.startsWith('teklif')) teklifKabul(+e.slice(6)); else if (e === 'yenile') teklifler = null; });
   const isaret = isaretKur(sahne, { renk: '#7fd46b', ad: 'tasima_hedef' });
   const rota = rotaTakipKur(ctx, { mobil });
-  let teklifler = null, is = null, ozet = null, ozetSure = 0, aktifti = false;
+  let teklifler = null, teklifTur = null, is = null, ozet = null, ozetSure = 0, aktifti = false;
   let isAcik = false, oncelikKoy = null; // hal ya da köy iş tahtasından (is-noktasi.js) "Başla" ile açılır; taşıma aracından inip başka araca geçince kapanır
   const dusenGrup = new THREE.Group(); dusenGrup.name = 'tasima_dusen'; sahne.add(dusenGrup);
 
@@ -140,6 +140,7 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
     }
     if (!aktif && !is) { kart.gizle(); return; }
     if (!is) {
+      if (teklifTur !== ctx.d.araba.tur) { teklifTur = ctx.d.araba.tur; teklifler = null; } // araç değişti: yük sayısı yeni aracın kasasına göre
       teklifler ??= teklifUret(s.x, s.z, 3, oncelikKoy);
       if (!teklifler.length) { teklifler = null; kart.yaz(`<b style="color:#ffe7a8">Ürün taşıma</b><br>${ctx.koyler ? 'Uygun iş yok' : 'Köy verisi yükleniyor…'}`); return; }
       for (let i = 0; i < 3; i++) if (girdi.tusuAldi?.('Digit' + (i + 1))) { teklifKabul(i); return; }
