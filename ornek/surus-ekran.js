@@ -68,6 +68,11 @@ export function yolAdi(n, kum, s, yollar) {
   }
   return ad;
 }
+// rotada (px,pz)'den m metre ilerisi: n[i] oradan sonraki ilk düğüm
+function ilerisi(n, i, px, pz, m) {
+  for (; i < n.length; i++) { const dx = n[i][0] - px, dz = n[i][1] - pz, L = Math.hypot(dx, dz); if (L >= m) return { x: px + (dx * m) / L, z: pz + (dz * m) / L }; m -= L; px = n[i][0]; pz = n[i][1]; }
+  return { x: px, z: pz };
+}
 const ADIM = 6, ORN_N = 170, ORN = new Float64Array(ORN_N * 2);
 export function rotaOlc(n, x, z, yollar = null) {
   if (!Array.isArray(n) || n.length < 3) return null; // iki nokta: kuş uçuşu çizgi, dönüş yok
@@ -77,11 +82,11 @@ export function rotaOlc(n, x, z, yollar = null) {
     const t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / L2)), qx = ax + ex * t, qz = az + ez * t, u = Math.hypot(qx - x, qz - z);
     if (u < enD) { enD = u; enI = i; px = qx; pz = qz; }
   }
-  let kalan = 0, m = 0, t = 0, ax = px, az = pz;
+  let kalan = 0, m = 0, t = 0, ax = px, az = pz; const on = ilerisi(n, enI + 1, px, pz, 35);
   if (yollar?.length && kavsakVar()) {
     for (let i = enI + 1; i < n.length; i++) { kalan += Math.hypot(n[i][0] - ax, n[i][1] - az); ax = n[i][0]; az = n[i][1]; }
-    for (const d of isDonusleri(n, yollar)) if (d.u < kalan + 8) return { kalan, sapma: enD, donus: kalan - d.u < 1000 ? { aci: d.aci, tip: d.tip, sonra: d.sonra, mesafe: Math.max(0, kalan - d.u), ad: (d.ad ??= yolAdi(onb.iz, onb.kum, d.s, yollar)) } : null };
-    return { kalan, sapma: enD, donus: null };
+    for (const d of isDonusleri(n, yollar)) if (d.u < kalan + 8) return { kalan, sapma: enD, on, donus: kalan - d.u < 1000 ? { aci: d.aci, tip: d.tip, sonra: d.sonra, mesafe: Math.max(0, kalan - d.u), ad: (d.ad ??= yolAdi(onb.iz, onb.kum, d.s, yollar)) } : null };
+    return { kalan, sapma: enD, on, donus: null };
   }
   for (let i = enI + 1; i < n.length; i++) {
     const bx = n[i][0], bz = n[i][1], L = Math.hypot(bx - ax, bz - az);
@@ -98,7 +103,7 @@ export function rotaOlc(n, x, z, yollar = null) {
     for (let q = j + 1; q < Math.min(m - 2, j + 4); q++) { const v = aciAt(q); if (Math.abs(v) > Math.abs(a)) a = v; } // dönüşün en keskin yeri
     donus = { aci: a, mesafe: j * ADIM }; break;
   }
-  return { kalan, sapma: enD, donus };
+  return { kalan, sapma: enD, on, donus };
 }
 
 export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi = null, akaryakit = null } = {}) { // sehirHedef da verilebilir: iş yokken artık gösterilmediği için kullanılmıyor
@@ -294,6 +299,12 @@ export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi
     let f = (a - okAci) % (2 * Math.PI); if (f > Math.PI) f -= 2 * Math.PI; else if (f < -Math.PI) f += 2 * Math.PI;
     okAci += f; donme(ok.svg, `rotate(${Math.round((okAci * 180) / Math.PI / 2) * 2}deg)`); // 2° adım: titreme DOM'a yazılmaz; açı birikir, 359°'den 0°'ye ters dönmez
   }
+  // iş rotası aracın arkasına gidiyorsa 1 sn sonra "Geri dön" (oyuncunun kendi yol tarifinde bunu navigasyon.js söyler)
+  let tersBas = null;
+  function tersMi(r, k) {
+    if (!r?.on || !TASIT.has(ctx.kip?.aktifAd) || r.kalan < 60 || Math.abs(aciHesap(k, r.on)) < 2.3) { tersBas = null; return false; }
+    tersBas ??= zaman; return zaman - tersBas > 1;
+  }
   const satir2 = (s, k, nd) => { // ikinci satır: öndeki görevken süren iş ya da oyuncunun kendi yol tarifi
     if (!s?.hedef) return s ? `${s.ad} · ${s.yazi}` : '';
     const r = s.kaynak === 'nav' ? null : rotaOlc(s.rota, k.x, k.z, ctx.yolAgi?.yollar), u = (s.kaynak === 'nav' && sayiMi(nd?.kalan) ? nd.kalan : r?.kalan) ?? Math.hypot(s.hedef.x - k.x, s.hedef.z - k.z);
@@ -320,7 +331,7 @@ export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi
       const r = !h || navde ? null : rotaOlc(s.rota, k.x, k.z, ctx.yolAgi?.yollar), rotada = navde ? sayiMi(nd2?.kalan) && !nd2.sapti && (nd2.nokta ?? 3) > 2 : !!r && r.sapma < 45;
       const uzak = !h ? null : Math.max(kus, navde && sayiMi(nd2?.kalan) ? nd2.kalan : r?.kalan ?? 0), // yol kuş uçuşundan kısa olamaz
         yolYok = navde ? !!nd2?.yolYok : s.rota?.length === 2 && kus > 250, // yol ağından kopuk hedef: çizgi kuş uçuşu
-        donus = yolYok ? { tur: 'yon', ayna: false, yazi: 'Yol yok, oku izle' } : !rotada ? null : navde ? navDonus(nd2) : donusCoz(r.donus, r.donus?.ad);
+        donus = yolYok ? { tur: 'yon', ayna: false, yazi: 'Yol yok, oku izle' } : !rotada ? null : navde ? navDonus(nd2) : donusCoz(tersMi(r, k) ? { tip: 'geri' } : r.donus, r.donus?.ad);
       Object.assign(bilgi, { kaynak: s.kaynak, ad: s.ad, sira: s.sira, yazi: s.yazi, hedef: h, uzaklik: uzak, donus: donus?.yazi ?? null, kalanSure: s.sure, rotada, yon: h ? aciHesap(k, h) : null });
       oznitelik(kart, 'data-kaynak', s.kaynak);
       metin(adEl, s.ad); metin(siraEl, s.sira); goster(siraEl, !!s.sira);

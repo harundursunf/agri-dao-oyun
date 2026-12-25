@@ -140,6 +140,9 @@ durum('19. yürürken kamera yönüne göre ok', (D) => { D.ctx.kip.aktifAd = 'y
 // ---- saf işlevler ----
 { const s = sayfa(); s.kok.bul((e) => e.id === 'ust').id = 'yok'; const c = {}, E = surusEkranKur(c, {}); E.guncelle(0.1, null); bak('#ust yoksa kurulmaz, hikâyenin yedek kartı kalır', !c.ekranHikaye); }
 bak('uzaklık yazısı', uzakYazi(4) === '10 m' && uzakYazi(996) === '1,0 km' && uzakYazi(12345) === '12 km', [uzakYazi(4), uzakYazi(996), uzakYazi(12345)].join(' ')); bak('süre yazısı', sureYazi(105) === '1:45' && sureYazi(-3) === '0:00');
+{ const rota = (z) => [[0, 0], [-60, 0], [-60, z]], kur = (D) => { D.dur = true; D.isler.etkin = { asama: 'teslim', alis: { ad: 'Fırın' }, teslim: { x: -60, z: 500 }, yuk: { ad: 'Ekmek' }, sure: 300 }; D.isler.hedef = () => D.isler.etkin.teslim; D.rota = rota(500); };
+  durum('18. iş rotası arkada: önce geri dön', kur, { n: 300, sonra: (D) => icerir(D, 'son', 'Geri dön') });
+  durum('18b. dönünce söz normale döner', kur, { n: 600, kare: (i, D) => { if (i === 300) { D.a = kartYazi(); D.k.yon = -Math.PI / 2; } }, sonra: (D) => { icerir(D, 'a', 'Geri dön'); bak('artık geri dön demez', !D.son.includes('Geri dön'), D.son); } }); }
 const DY = (d, y, t) => { const q = donusCoz(d); bak(`dönüş "${y}"`, q.yazi === y && q.tur === t, JSON.stringify(q)); };
 DY({ ne: 'hafif sola', mesafe: 120 }, '120 m sonra hafif sola', 'hafif'); DY({ aci: 1.4, mesafe: 12 }, 'Şimdi sağa', 'sag'); DY(null, 'Yolu izle', 'duz'); DY({ aci: 0, tip: 'duz', yazi: 'Yolu izle' }, 'Yolu izle', 'duz');
 DY({ aci: -1.6, tip: 'kavsak', ne: 'sola dön, hemen sağa', mesafe: 310 }, '300 m sonra sola, hemen sağa', 'sag'); DY({ aci: 1.9, tip: 'viraj', ne: 'keskin sağ viraj', mesafe: 200 }, '200 m sonra keskin sağ viraj', 'sag');
