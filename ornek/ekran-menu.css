@@ -132,7 +132,7 @@ html.dok-acik #menuAltPanel .menuGeri, html.dok-acik #menuAltPanel .menuSade, ht
 #girisSira u { width: 22px; height: 3px; background: var(--cizgi); text-decoration: none; }
 #girisSira u.dolu { background: var(--alt); }
 @media (max-height: 520px) { /* telefon: üç iş ve "Yola çık" bir ekrana sığsın */
-  #girisIc { padding-bottom: 14vh; }
+  #girisIc { padding-bottom: max(14vh, calc(9vh + 32px)); } /* ilerleme çizgilerinin (#girisSira) üstünde 13 px boşluk */
   .girisListe { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; gap: 8px; margin-top: 8px; }
   .girisListe div { padding: 8px 10px; column-gap: 10px; }
   .girisDugme { margin-top: 10px; }
