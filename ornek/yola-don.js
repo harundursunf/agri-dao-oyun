@@ -120,7 +120,7 @@ export function yolaDonKur(ctx, { isinlan = null, bildir = () => {}, sehir = nul
     if (!sonDeneme && A && !A.ilceVar && (!y || y.d > 60)) { A.ilceYukle().then(() => yap(true)); return true; } // köy yolları daha ağda değil
     const ortam = { zemin: ctx.zemin, dizin: ctx.d?.dizin, engeller, burun: s.oz?.burun ?? 2.2, yariEn: s.oz?.yariEn ?? 0.95 };
     let q = null; if (A) for (const r of [y ? y.d + 60 : 0, 600, 2500]) if (r && (q = yerBul(A.yollar, s.x, s.z, s.yon, ortam, r))) break;
-    if (q) { koy(ad, s, q); ctx.trafik?.uzaklas?.(q.x, q.z); ctx.kirTrafik?.uzaklas?.(q.x, q.z); } // orada bekleyen trafik aracı yeniden kilitlemesin
+    if (q) { koy(ad, s, q); for (const T of [ctx.trafik, ctx.kirTrafik, ctx.hayat]) T?.uzaklas?.(q.x, q.z); } // orada bekleyen trafik aracı ya da dolmuş yeniden kilitlemesin
     else if (ad === 'arac') { const b = s.bas; koy(ad, s, { x: b.x, z: b.z, yon: b.yon }); } // eski R: ilçenin başlangıç yeri
     else { bildir('Yakında yol bulunamadı'); return false; }
     oneri = null; susT = zaman + 3; sifirla(); bildir(q ? 'Yola döndün' : 'Yakında yol yok: başlangıç yerine döndün');
