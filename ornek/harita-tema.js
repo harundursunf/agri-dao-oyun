@@ -308,7 +308,7 @@ export function yerAdiKur(ctx, { sehir }) {
   let mahalle = null;
   function yer(x, z) {
     const m = mahalle = mahalleSurdur(sehir, x, z, mahalle); if (m) return { ad: m.tam, ust: ILCE_AD.toLocaleUpperCase('tr') };
-    let en = null, d = 700; for (const k of ctx.koyler?.liste ?? []) { const q = Math.hypot(k.x - x, k.z - z); if (q < d) { d = q; en = k; } }
+    let en = null, d = 1; for (const k of ctx.koyler?.liste ?? []) { const n = k.binalar?.length ?? +k.binalar ?? 0, q = Math.hypot(k.x - x, k.z - z) / (700 + Math.min(500, (n || 0) * 0.6)); if (q < d) { d = q; en = k; } } // büyük köyün (800 ev) kenarı ortasından 1 km uzakta
     return en ? { ad: en.ad, ust: en.tur === 'village' ? 'KÖY' : 'MEZRA' } : { ad: '', ust: '' };
   }
   function cadde(x, z) { // adı olan en yakın yol (18 m)
