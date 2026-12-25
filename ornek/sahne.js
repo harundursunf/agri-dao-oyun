@@ -469,9 +469,11 @@ export function yollarOlustur(yollar, dereler, zemin) {
   // (hepsi aynı biriktiricide: parça başına tek ağ; dere, taş ve yaya yolu tür 0 = eski görünüş)
   const yeni = !!m.userData?.yolCizgiGolgelendirici, ypar = yeni ? new YolParcalar(YP) : par;
   for (const d of dereler) serit(ypar, zemin, yenidenOrnekle(d.p, 4), d.g, PALET.su, 0.3, false, false, false, null, yeni ? { tur: 0, s0: 0 } : null);
+  // bölünmüş yolun kolu: şehirlerarası yolun kasaba kutusuna giren kısmı köy tarafındaki gibi çizgili (iki şerit + banket); caddeyi, refüjlü yolu kendi modülü çizer
+  const tekTur = (y) => (!y.ty ? kasabaYolTur(y.s, y.g) : y.s === 'ana' && y.g >= 8 && !y.cadde && !y.ortaRefuj && !y.k ? YOL_TUR.bolunmus : YOL_TUR.asfalt);
   for (const y of yollar) {
     const pts = yenidenOrnekle(y.p, 3);
-    const yb = yeni ? { tur: y.ty ? YOL_TUR.asfalt : kasabaYolTur(y.s, y.g), s0: Math.floor(karistir(y.p[0], y.p[1], 17) * 900) } : null;
+    const yb = yeni ? { tur: tekTur(y), s0: Math.floor(karistir(y.p[0], y.p[1], 17) * 900) } : null;
     const K = serit(ypar, zemin, pts, y.g, y.s === 'toprak' ? kasabaToprak(PALET.yol.toprak) : PALET.yol[y.s], YOL_PAY[y.s], !!y.k, !yb && !y.ty && (y.s === 'ana' || y.s === 'ara'), !yb && y.s === 'ana' && y.g >= 7, y.k ? null : dizin, yb);
     if (y.k) {
       const n = K.map((k) => ({ x: k.x, z: k.z, y: (k.yl + k.yr) / 2 }));
@@ -483,7 +485,7 @@ export function yollarOlustur(yollar, dereler, zemin) {
   const ucl = new Map(); for (const y of yollar) if (!y.k && y.s !== 'yaya') for (const i of [0, y.p.length - 2]) { const a = Math.round(y.p[i] * 2) + ',' + Math.round(y.p[i + 1] * 2); (ucl.get(a) ?? ucl.set(a, []).get(a)).push([y, y.p[i], y.p[i + 1], Math.atan2(y.p[i ? i - 1 : 3] - y.p[i + 1], y.p[i ? i - 2 : 2] - y.p[i])]); }
   for (const L of ucl.values()) {
     if (L.length < 2 || (L.length === 2 && Math.cos(L[0][3] - L[1][3]) < -0.995)) continue; // tek uç ya da dümdüz devam (6 dereceden az)
-    const [y, x, z] = L.reduce((a, b) => (b[0].g < a[0].g ? b : a)), r = y.g / 2, pay = YOL_PAY[y.s] - 0.01, c = y.s === 'toprak' ? kasabaToprak(PALET.yol.toprak) : PALET.yol[y.s], t = ypar.al(x, z), tur = y.ty ? YOL_TUR.asfalt : kasabaYolTur(y.s, y.g);
+    const [y, x, z] = L.reduce((a, b) => (b[0].g < a[0].g ? b : a)), r = y.g / 2, pay = YOL_PAY[y.s] - 0.01, c = y.s === 'toprak' ? kasabaToprak(PALET.yol.toprak) : PALET.yol[y.s], t = ypar.al(x, z), tur = tekTur(y);
     const P = Array.from({ length: 12 }, (_, k) => { const px = x + Math.cos((k * Math.PI) / 6) * r, pz = z + Math.sin((k * Math.PI) / 6) * r; return [px, zemin.y(px, pz) + pay, pz]; }), O = [x, zemin.y(x, z) + pay, z];
     const nk = (q) => (yeni ? t.nokta(q[0], q[1], q[2], c, r * 0.3, 0, tur, r) : t.nokta(q[0], q[1], q[2], c)), o = nk(O), N = P.map(nk); // o = 0,3 r: orta ve kenar çizgisine denk gelmesin
     for (let k = 0; k < 12; k++) { const j = (k + 1) % 12; t.ucgen(o, N[j], N[k]); dizin.ucgen(...O, ...P[j], ...P[k]); }
