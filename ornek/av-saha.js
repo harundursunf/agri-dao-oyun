@@ -19,6 +19,7 @@ import { kekliklerKur } from './av-kus.js';
 import { ayakIziKur } from './av-ayakizi.js';
 import { avSesiKur } from './av-ses.js';
 import { aracModeliOlustur } from './araclar-modeller.js';
+import { aracOturt, gorunenYuzey } from './teker-temas.js';
 import { aracKutusuOlc, sabitAracEkle } from './arac-engel.js';
 import { zeminDokula, kayaDokula } from './av-zemin.js';
 import { dalAtlasi, camKartGeometrisi, camUzakKartGeometrisi, uzakDokuCiz, silindirUV, yaprakKartGeometrisi, kartAtlasi, caliKartGeometrisi } from './av-agac-kart.js';
@@ -381,7 +382,8 @@ export async function avSahasiKur(ctx, { mobil = false, durumYaz = () => {} } = 
   try {
     const tm = aracModeliOlustur('traktor', { ic: false, mobil: true, renk: '#2d5f9e', romork: true });
     const kutu = aracKutusuOlc(tm.grup);
-    tm.grup.position.set(traktorYer.x, yerY(traktorYer.x, traktorYer.z) + 0.02, traktorYer.z); tm.grup.rotation.set(0, traktorYer.yon, 0); tm.grup.updateMatrixWorld(true);
+    const o = aracOturt(gorunenYuzey(zemin), traktorYer.x, traktorYer.z, traktorYer.yon, 1.2, -3.68, 0.85, {}, -0.95); // eğimde tekerleriyle oturur (teker-temas.js)
+    tm.grup.position.set(traktorYer.x, o.y, traktorYer.z); tm.grup.rotation.set(-o.egim, traktorYer.yon, o.yatis, 'YXZ'); tm.grup.updateMatrixWorld(true);
     const B = new AG.Biriktir(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), nn = new THREE.Vector3();
     tm.grup.traverse((o) => {
       if (!o.isMesh || !o.geometry || o.isSkinnedMesh) return;

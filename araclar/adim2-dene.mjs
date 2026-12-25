@@ -30,7 +30,7 @@ try {
     // köyde kaydı olan oyuncu gibi: açılır açılmaz köye, sonra hiç kıpırdamadan bekle
     await s.evaluate(() => window.__oyun.testGit(3115, 9024, 'arac', 0));
     const say = () => s.evaluate(() => { const g = window.__sahne.getObjectByName('bitki'), K = window.__koyler; let n = 0, yolda = 0; for (const m of g.children) for (let i = 0; i < (m.count ?? 0); i++) { const x = m.instanceMatrix.array[i * 16 + 12], z = m.instanceMatrix.array[i * 16 + 14]; n++; if ((K?.yolBul?.(x, z, 0)?.d ?? 1) < -0.3) yolda++; } return { n, yolda, koy: !!K }; });
-    await bekle(2500); console.log('  ilk', JSON.stringify(await say())); await bekle(20000); const b = await say(); await cek('koy'); ol('asfaltta ot yok, çevrede var', b.koy && b.n > 100 && b.yolda === 0, JSON.stringify(b));
+    await bekle(2500); console.log('  ilk', JSON.stringify(await say())); await bekle(20000); const b = await say(); await cek('koy'); ol('köy yüklenince asfaltta ot kalmadı', b.koy && b.yolda === 0, JSON.stringify(b)); // köyün içinde bitki.js hiç ot dikmez (n 0 olur), oranın otunu koy-zemin.js çizer
   }
 } catch (h) { ol('deneme yarıda kaldı', false, (h.stack ?? h.message).slice(0, 500)); } finally { await t?.close(); sunucu.kill(); }
 console.log(kotu ? `${kotu} HATA` : 'hepsi tamam'); process.exit(kotu ? 1 : 0);

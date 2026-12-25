@@ -8,6 +8,7 @@ import * as THREE from './lib/three.module.js';
 import { aracModeliOlustur, rastgeleTirPlaka } from './araclar-modeller.js';
 import { aracKaynagiEkle, kutuCakisma } from './arac-engel.js'; // yaya araçların içinden geçmesin; oyuncunun aracıyla kutu kutuya çarpışma
 import { kilitMi, uzaklasir } from './trafik-kilit.js';
+import { aracOturt, gorunenYuzey } from './teker-temas.js'; // dört tekerin altındaki görünen yüzeyden duruş
 
 const KOVA_BOY = 250;          // Uzamsal yol kovası boyutu (m)
 const DOGUM_MIN = 400;         // Oyuncudan en yakın doğum mesafesi (m)
@@ -21,6 +22,8 @@ const OTOBUS_RENK = ['#f2f0e8', '#e2e5ea', '#d6d4cc'];
 const OTOBUS_SERIT = ['#1e4b82', '#9e2a28', '#285e46', '#c88a24'];
 const BINEK_RENK  = ['#f0eee8', '#c6c9ce', '#5c636e', '#26496e', '#b5382a', '#2f5e48', '#383d46'];
 
+// dingiller: [ön, arka, teker yarı açıklığı, ortadaki dingil] (modellerin teker altlarından ölçüldü: araclar/arac-oturus-dene.mjs model)
+const AKS = { tir: [4.35, -4.45, 1.1, 1.35], otobus: [3.45, -2.85, 1.1], sedan: [1.3, -1.28, 0.72], hatchback: [1.24, -1.24, 0.72], taksi: [1.3, -1.28, 0.72], panelvan: [1.77, -1.38, 0.82], kamyonet: [1.54, -1.46, 0.8], minibus: [1.95, -1.45, 0.82], traktor: [1.2, -3.68, 0.82, -0.95] }, _o = {};
 const ARAC_OLCU = {
   tir:       { yariBoy: 6.5, yariEn: 1.32, agir: true,  mesafe: 26, hizAna: 19.4, hizAra: 15.0, hizKoy: 9.0 },
   otobus:    { yariBoy: 5.8, yariEn: 1.30, agir: true,  mesafe: 22, hizAna: 22.8, hizAra: 16.5, hizKoy: 9.5 },
@@ -289,9 +292,7 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
 
   function yukseklikAl(zemin, x, z) {
     if (!zemin) return 0;
-    if (typeof zemin.yuzeyY === 'function') return zemin.yuzeyY(x, z);
-    if (typeof zemin.y === 'function') return zemin.y(x, z);
-    return 0;
+    return gorunenYuzey(zemin)(x, z); // köyde çizilen karo ve yol kesiti (yuzeyY ondan santimlerce ayrılır)
   }
 
   // ---------------- 3) Doğum / Silme (400–2000 m, görüş dışı) ----------------
@@ -554,18 +555,15 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
       const gorunur = mesKam <= gorMes;
       a.grup.visible = gorunur;
       if (gorunur && ayrintiliKare) {
-        a.y = yukseklikAl(zemin, a.x, a.z);
         const hedefYon = Math.atan2(nk.fx, nk.fz) - (nk.sollar ? yanAci : 0);
         let df = hedefYon - a.yon;
         df = Math.atan2(Math.sin(df), Math.cos(df));
         a.yon += df * Math.min(1, dtC * (uzak ? 14 : 6.5));
 
-        const yOn = yukseklikAl(zemin, a.x + nk.fx * 2.4, a.z + nk.fz * 2.4);
-        const yAr = yukseklikAl(zemin, a.x - nk.fx * 2.4, a.z - nk.fz * 2.4);
-        a.egim = Math.atan2(yOn - yAr, 4.8);
+        const [zOn, zArka, iz, orta] = AKS[a.tur] ?? AKS.sedan; aracOturt(gorunenYuzey(zemin), a.x, a.z, a.yon, zOn, zArka, iz, _o, orta); a.y = _o.y; a.egim = _o.egim;
 
         a.grup.position.set(a.x, a.y, a.z);
-        a.grup.rotation.set(-a.egim, a.yon, 0);
+        a.grup.rotation.set(-a.egim, a.yon, _o.yatis);
 
         const far = geceAcik ? 1 : 0;
         const stop = !!a.fren;

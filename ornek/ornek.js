@@ -37,6 +37,7 @@ import { miniHaritaKur, yerAdiKur, miniDokunKur } from './harita-tema.js';
 import { ilYolculukSurdur } from './harita-il.js'; // ilçeler arası yolculuk
 import { hikayeKur } from './hikaye.js'; // hikâye: Dayının Defteri
 import { yolaDonKur } from './yola-don.js';
+import { duranArabaKur } from './teker-temas.js';
 import { baglamKoruKur, baglamYeri, baglamDon } from './baglam-koru.js';
 import { temaRenk } from './tema-renk.js';
 import { pasajSistemiKur, IC_Y } from './pasaj.js';
@@ -1541,6 +1542,7 @@ async function basla() {
   if (farIlkKare) tersIsikDerle(sahne);
   else renderer.compileAsync?.(sahne, kamera).catch(() => {});
   acilisIsaret('dongu');
+  const duranAraba = duranArabaKur(araba, surus, zemin);
   renderer.setAnimationLoop((zamanDamgasi) => {
     if (KARE_ARALIK) {
       if (zamanDamgasi - sonIslenen < KARE_ARALIK - 4) return;
@@ -1614,6 +1616,8 @@ async function basla() {
       kamera.position.copy(fotoPos);
       kamera.lookAt(fotoPos.x + fx * 10, fotoPos.y + fy * 10, fotoPos.z + fz * 10);
     } else if (!harita.acikMi() && !oyunUi.menuAcik && !garaj?.acikMi()) {
+      if (ctx.kip.aktifAd !== 'arac') duranAraba(dt); // bırakılan araba dört tekeriyle yere oturur (teker-temas.js)
+      if (ctx.kip.aktifAd !== 'arazi') ctx.arazi?.durus?.(dt);
       if (!oyunUi.telAcik) ctx.kip.guncelle(dt);
       else ctx.kip.aktif?.kamera?.(ctx, dt);
       if (surus.sonDarbe > 0) isler.darbe(surus.sonDarbe);

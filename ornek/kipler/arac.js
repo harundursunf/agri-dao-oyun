@@ -2,7 +2,7 @@
 // sarsıntısı; kabin kamerası: sürücü gözü, baş hareketleri, fareyle bakış), direksiyon ve ibreler (garaj modelinde varsa),
 // motor/kayma/vites sesleri, lambalar (ctx.isiklar: far, stop, geri, sinyal), F ile inme. C ile kamera.
 import { surusKamerasiKur } from '../kabin.js';
-import { tekerTemasKur } from '../teker-temas.js';
+import { tekerTemasKur, gorunenYuzey } from '../teker-temas.js';
 import { yolTemasiKur } from '../yol-temasi.js';
 import { aracSurusKur } from '../arac-surus.js'; // dört ayrı yay, kaldırım, kar ve çamur tutuşu
 import { aracSesKur } from '../arac-ses.js'; // türe göre motor, yol, kar, kaldırım sesleri
@@ -16,7 +16,7 @@ const KAMERALAR = [
 // büyük araçlarda kamera biraz daha geride ve yukarıda
 const OLCEK = { minibus: 1.35, panelvan: 1.25, kamyonet: 1.12, pikap: 1.14, kamyon: 1.42, otobus: 1.95, traktor: 1.1, motor: 0.5, enduro: 0.55, hiper: 0.5, naked: 0.52 };
 // tekerin oturduğu görünen yüzey (köy yollarında çizilen kesit; yoksa sürüş yüzeyi)
-const gorunur = (z) => (z._gorunurFn ??= (x, w) => (z.gorunurY ? z.gorunurY(x, w) : z.yuzeyY ? z.yuzeyY(x, w) : z.y(x, w))); // köyler sonradan yüklenir: çağrıda bakılır
+const gorunur = gorunenYuzey; // çukurun derinliği yok: düz leke çizilir (teker-temas.js)
 
 export function aracKipiKur() {
   let kameraKipi = 0;

@@ -10,6 +10,7 @@
 import * as THREE from './lib/three.module.js';
 import { doku } from './varlik.js';
 import { KABUK, DILIM, KESIT } from './arac-kabuk-veri.js';
+import { aracOturt, gorunenYuzey } from './teker-temas.js';
 
 // araç modelleri ve ortam bağı ilk çizimde yüklenir (tarayıcısız denemeler yalnız yerleri kullanır)
 let aracModeliOlustur = null, ortamBagla = null;
@@ -180,7 +181,7 @@ export function aracKalabalikKur(araclar, { mobil = false, ad = 'park', hareketl
   const lekeYaz = (k, a) => { const V = KABUK[a.tur]; leke.setMatrixAt(k, a.m); boy.array[k * 2] = V.en + 0.28; boy.array[k * 2 + 1] = (V.z[1] - V.z[0]) / 2 + 0.25; };
   araclar.forEach((a, i) => lekeYaz(i, a));
   leke.name = `${ad}_govde`; leke.receiveShadow = leke.castShadow = false; leke.renderOrder = 1; leke.frustumCulled = !hareketli; leke.computeBoundingSphere(); grup.add(leke);
-  if (typeof document === 'undefined') return { grup, guncelle() {} }; // tarayıcısız denemeler: yalnız araçların yeri
+  if (typeof document === 'undefined') return { grup, guncelle() {}, tazele() {} }; // tarayıcısız denemeler: yalnız araçların yeri
 
   const o = ortakKur(mobil), R0 = yaricap || (hareketli ? (mobil ? 30 : 90) : mobil ? 17 : 48), SINIR = hareketli ? n : mobil ? 8 : 34, MENZIL = mobil ? 260 : 900, uR = { value: R0 };
   const uGiden = { value: hareketli ? 1 : 0 }, ym = o.yakin(uR, uGiden), um = o.uzak(uR, uGiden), ortam = {};
@@ -196,9 +197,13 @@ export function aracKalabalikKur(araclar, { mobil = false, ad = 'park', hareketl
   });
   let kurulum = false; const sirayla = () => { const h = havuz.find((q) => q && !q.hazir); if (!h) return; h.kur(); sonX = 1e9; setTimeout(sirayla, mobil ? 350 : 60); };
 
-  let sonX = 1e9, sonZ = 1e9, bekleyen = null, golgeSay = 0, anaSay = 0, kX = 1e9, kZ = 1e9; const say = new Int32Array(havuz.length);
+  let sonX = 1e9, sonZ = 1e9, sonT = 0, bekleyen = null, golgeSay = 0, anaSay = 0, kX = 1e9, kZ = 1e9; const say = new Int32Array(havuz.length);
   const uzakYaz = (k, a) => { const V = KABUK[a.tur]; a.m.toArray(uzak.instanceMatrix.array, k * 16); a.renk.toArray(uA.aRenk.array, k * 3); uA.aDurum.array.set(a.durum, k * 4); uA.aTur.array[k] = TIP.get(a.tur); uA.aFar.array.set([V.far[0], V.far[1], 0, 0], k * 4); uA.aStop.array.set([V.stop[0], V.stop[1]], k * 2); };
+  // duran araçlar: ilçe yapıları ve köy karoları yüzeyi sonradan değiştirir; her çağrıda 90 m içindeki üç aracın oturuşuna sırayla bakılır
+  let sorSira = 0;
+  function yenile(x, z) { for (let k = 0, sor = 3; k < n && sor; k++) { const i = sorSira = (sorSira + 1) % n, a = araclar[i], e = a.m.elements; if (!a.yenile || a.gizli || Math.abs(e[12] - x) > 90 || Math.abs(e[14] - z) > 90) continue; sor--; if (a.yenile()) { lekeYaz(i, a); leke.instanceMatrix.needsUpdate = true; } } }
   function topla(x, z) { // yakın havuzu ve uzak listeyi yeniden doldur; sayılar çizimden önce uygulanır
+    if (!hareketli) yenile(x, z);
     const Y = [], U = []; for (let i = 0; i < n; i++) { const a = araclar[i]; if (a.gizli) continue; const e = a.m.elements, d = Math.hypot(e[12] - x, e[14] - z); if (d > MENZIL) continue; if (d < R0 + HAVUZ_PAY && havuz[TIP.get(a.tur)].hazir) Y.push([d, a]); else U.push(a); }
     Y.sort((a, b) => a[0] - b[0]); let R = R0; if (Y.length > SINIR) { R = Math.max(GECIS + 1, Y[SINIR][0] - HAVUZ_PAY * 0.6); for (const q of Y.splice(SINIR)) U.push(q[1]); } uR.value = R;
     const sayi = new Int32Array(havuz.length), ic = [];
@@ -212,13 +217,14 @@ export function aracKalabalikKur(araclar, { mobil = false, ad = 'park', hareketl
   const cizimden = (r, s, kam) => {
     ortam.onBeforeRender?.(r, s); uKar.value = HAVA()?.kar.value ?? 0; kX = kam.matrixWorld.elements[12]; kZ = kam.matrixWorld.elements[14];
     if (!kurulum) { kurulum = true; modeller().then(() => { ortamBagla(ortam, [[ym, 0.7], [um, 0.7]]); setTimeout(sirayla, mobil ? 1500 : 200); }); }
-    if (!hareketli) { if (bekleyen) { uygula(bekleyen); bekleyen = null; } if (Math.hypot(kX - sonX, kZ - sonZ) > R0 * 0.05) { sonX = kX; sonZ = kZ; bekleyen = topla(kX, kZ); } } // tamponlar bir sonraki karede yüklenir
+    if (!hareketli) { if (bekleyen) { uygula(bekleyen); bekleyen = null; } const t = performance.now(); if (Math.hypot(kX - sonX, kZ - sonZ) > R0 * 0.05 || t - sonT > 1500) { sonX = kX; sonZ = kZ; sonT = t; bekleyen = topla(kX, kZ); } } // tamponlar bir sonraki karede yüklenir
     uzak.count = anaSay;
   };
   aoAtla(leke, cizimden); aoAtla(uzak, () => { uzak.count = anaSay; }); uzak.onBeforeShadow = () => { uzak.count = golgeSay; };
   uzak.count = 1; // ilk karede çizim listesine girsin
   return {
     grup, havuz, uR,
+    tazele() { sonX = 1e9; }, // duran listede araç eklendi ya da gizlendi: kamera kıpırdamasa da yeniden toplanır (yoksa yalnız gölgesi görünür)
     // hareketli araçlar (trafik): her karede, çizimden önce
     guncelle(x, z) { if (kX < 1e8) { x = kX; z = kZ; } uygula(topla(x, z)); let k = 0; for (let i = 0; i < n; i++) if (!araclar[i].gizli) lekeYaz(k++, araclar[i]); leke.count = k; leke.instanceMatrix.needsUpdate = boy.needsUpdate = true; },
   };
@@ -232,8 +238,14 @@ const kes = (v) => v - Math.floor(v);
 export function parkAraci([x, y, z, yon], r, zemin = null, yalnizBinek = false) {
   let v = r(71) * (yalnizBinek ? 0.81 : 0.97 + 0.03), tur = 'sedan'; for (const [t, pay] of PARK_TUR) { tur = t; if ((v -= pay) < 0) break; }
   const renk = new THREE.Color(tur === 'taksi' ? '#f0b81a' : /kamyonet|panelvan/.test(tur) && r(72) < 0.7 ? BEYAZ[Math.floor(r(73) * 3)] : RENKLER[Math.floor(r(73) * RENKLER.length)]);
-  const e = yon + (r(74) - 0.5) * 0.07, fx = Math.sin(e), fz = Math.cos(e), m = new THREE.Matrix4(), ust = new THREE.Vector3(0, 1, 0), on = new THREE.Vector3(fx, 0, fz);
-  if (zemin) { const h = (a, b) => zemin.y(x + fx * a + fz * b, z + fz * a - fx * b), dz = (h(1.3, 0) - h(-1.3, 0)) / 2.6, dx = (h(0, 0.75) - h(0, -0.75)) / 1.5; on.set(fx, Math.max(-0.35, Math.min(0.35, dz)), fz).normalize(); ust.crossVectors(on, new THREE.Vector3(fz, Math.max(-0.2, Math.min(0.2, dx)), -fx)).normalize(); if (ust.y < 0) ust.negate(); }
-  m.makeBasis(new THREE.Vector3().crossVectors(ust, on), ust, on).setPosition(x, y, z);
-  return { tur, renk, m, durum: [r(75) * 6.28, r(76) < 0.35 ? (r(77) - 0.5) * 0.9 : 0, 0, 0.02 + 0.96 * kes(r(78) * 3.7)] };
+  const m = new THREE.Matrix4(), a = { tur, renk, m, durum: [r(75) * 6.28, r(76) < 0.35 ? (r(77) - 0.5) * 0.9 : 0, 0, 0.02 + 0.96 * kes(r(78) * 3.7)] }, e = yon + (r(74) - 0.5) * 0.07;
+  return zemin ? parkOturt(a, zemin, x, z, e, y - zemin.y(x, z)) : (m.makeRotationY(e).setPosition(x, y, z), a);
+}
+// kaydı (tur, m) dört tekerin altındaki görünen yüzeye oturtur. pay: yüzeyi zemine yazılmamış döşemenin araziden yüksekliği (m). a.yenile(): ilçe yapısı,
+// köy karosu yüzeyi sonradan değiştirdiyse yeniden oturtur, değiştiyse true (yakındaki araçlara topla() sorar). a.egri: düzlem değil, oraya park edilmez
+const _o = {}, _e = new THREE.Euler(0, 0, 0, 'YXZ');
+export function parkOturt(a, zemin, x, z, yon, pay = 0) {
+  const g = gorunenYuzey(zemin), Y = pay > 0.03 ? (px, pz) => Math.max(g(px, pz), zemin.y(px, pz) + pay) : g, [zOn, zArka] = KABUK[a.tur].aks; let sy = NaN, se = 0, sr = 0;
+  a.yenile = () => { aracOturt(Y, x, z, yon, zOn, zArka, 0.72, _o); if (Math.abs(_o.y - sy) < 0.008 && Math.abs(_o.egim - se) + Math.abs(_o.yatis - sr) < 0.006) return false; sy = _o.y; se = _o.egim; sr = _o.yatis; a.egri = _o.burulma > 0.045 || Math.abs(se) > 0.24 || Math.abs(sr) > 0.17; a.m.makeRotationFromEuler(_e.set(-se, yon, sr)).setPosition(x, sy, z); return true; };
+  a.yenile(); return a;
 }
