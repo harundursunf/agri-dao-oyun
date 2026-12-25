@@ -6,6 +6,7 @@
 //   - İşi telefon başlatmaz; yalnız gösterir. Başlatma ilgili modülü çağırır (taksi.vardiyaAc, tasima.isAc, tarla.koyIsiBaslat, gorevler, av).
 // Çizim: tahta başına 2 ağ (iskelet + ad levhası), ~330 üçgen; geometri, ahşap ve ilan dokusu (tek atlas) bütün tahtalarda ortak, yalnız ad levhası ayrı.
 // Karda çatısı beyazlar (stiller/ortak.js dokuEkle).
+import { ilceYer } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { IS_ARAC } from './ekonomi.js';
 import { GOREV_LISTE } from './gorevler.js';
@@ -13,7 +14,7 @@ import { TL } from './meslek-ortak.js';
 import { yolKm, erzakUcret, ILAC_PRIM } from './kis-fizik.js';
 import { dokuEkle } from './stiller/ortak.js';
 
-const CARSI = { x: -3950, z: -2880 }; // tasima.js ile aynı: çarşı (teslim noktası)
+const CARSI = ilceYer('carsi') ?? { x: -3950, z: -2880 }; // tasima.js ile aynı: çarşı (teslim noktası)
 const GEREKEN_YAKINLIK = 16; // pano açıkken bu kadar uzaklaşınca kapanır (m)
 
 // ---- iş bilgisi: telefonda, haritada ve panoda aynı satırlar ----
@@ -222,7 +223,7 @@ export function isNoktalariKur(ctx, { sahne, zemin, mobil = false, bildir = () =
     },
     tasima: (n) => {
       ctx.tasima?.isAc?.(n.koyId);
-      bildir(['kamyonet', 'panelvan', 'pikap'].includes(arabaTuru()) ? 'Taşıma işleri açıldı: teklifler üst kartta (1/2/3)' : 'Taşıma işleri açıldı: kamyonete, pikaba ya da panelvana bin, teklifler üst kartta çıkar');
+      bildir(['kamyonet', 'panelvan', 'pikap', 'kamyon'].includes(arabaTuru()) ? 'Taşıma işleri açıldı: teklifler üst kartta (1/2/3)' : 'Taşıma işleri açıldı: kamyonete, pikaba ya da panelvana bin, teklifler üst kartta çıkar');
     },
     yolcu: (n) => {
       const d = ctx.sofor?.durak?.();

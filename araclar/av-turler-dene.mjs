@@ -19,7 +19,7 @@ try {
   const s = await baglam.newPage();
   s.on('pageerror', (e) => { hata++; yaz('pageerror', e.message); });
   s.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/favicon|404/.test(t)) { hata++; yaz('console', t.slice(0, 300)); } });
-  await s.goto(`http://localhost:${PORT}/?hayatsiz`);
+  await s.goto(`http://localhost:${PORT}/?hayatsiz&hepsiacik`);
   await s.waitForFunction(() => !!document.getElementById('menuAv'), null, { timeout: 180000 });
   await s.evaluate(() => { localStorage.removeItem('agrida_av_torba_v1'); localStorage.removeItem('agrida_av_fisek_v1'); localStorage.removeItem('agrida_av_ceza_v1'); });
   await s.click('#menuAv');

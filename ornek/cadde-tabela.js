@@ -2,6 +2,7 @@
 // her birine ayrı renkte tabela konur (kaynak: sürüş videoları; Ağrı Cd.'de tabelalar bitişik sıra hâlinde). Yazılar genel iş kolu
 // adlarıdır, gerçek işletme adı değil. T.dukkanlar: ['ECZANE', …] verilirse o bina o adlarla başlar. Tek doku, tek çizim.
 import * as THREE from './lib/three.module.js';
+import { levhaCiz } from './levha-cizim.js';
 
 // [yazı, zemin, yazı rengi, alt satır]
 export const IS_KOLLARI = [
@@ -16,18 +17,17 @@ export const IS_KOLLARI = [
   ['ÇİÇEKÇİ', '#e9f0e4', '#a3275d'], ['SPOR GİYİM', '#101215', '#f2f2f2'], ['ÇOCUK GİYİM', '#f6d7de', '#7d2f63'], ['CAFE', '#232021', '#e8dccb'],
   ['İNŞAAT', '#d8dadb', '#15426f', 'PROJE · TAAHHÜT'], ['SU BAYİİ', '#cfe6f2', '#12589a'], ['TEKSTİL', '#ded8ca', '#352f6b', 'KUMAŞ · TUHAFİYE'], ['DİŞ KLİNİĞİ', '#f3f7f8', '#127e9e'],
 ];
+const BICIM = { ECZANE: 'isikli', 'ÇAY EVİ': 'ahsap', 'KAHVALTI SALONU': 'ahsap', 'KURUYEMİŞ': 'ahsap', FIRIN: 'ahsap', BERBER: 'harf', KUYUMCU: 'harf', LOKANTA: 'harf', CAFE: 'harf', 'GİYİM': 'harf', 'SPOR GİYİM': 'harf', 'TERZİ': 'teneke', 'HALI · PERDE': 'harf' }; // ötekiler sırayla
 const SUTUN = 4, SATIR = 10; // hücre 4:1
 const rast = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 
 function atlas(mobil) {
   const W = mobil ? 1024 : 2048, w = W / SUTUN, h = w / 4, H = W / 2; // 10 satır × (w/4) = 0,625 W → 2'nin kuvveti için W
   const c = document.createElement('canvas'); c.width = W; c.height = H * 2;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H * 2); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H * 2);
   IS_KOLLARI.forEach(([yazi, zemin, renk, alt], i) => {
     const x = (i % SUTUN) * w, y = Math.floor(i / SUTUN) * h;
-    g.fillStyle = zemin; g.fillRect(x, y, w, h);
-    const yaz = (s, cy, px, kalin, r) => { g.font = `${kalin} ${px}px Arial, Helvetica, sans-serif`; const en = g.measureText(s).width; if (en > w * 0.88) g.font = `${kalin} ${(px * w * 0.88) / en}px Arial, Helvetica, sans-serif`; g.fillStyle = r; g.fillText(s, x + w / 2, cy); };
-    if (alt) { yaz(yazi, y + h * 0.4, h * 0.52, 'bold', renk); yaz(alt, y + h * 0.8, h * 0.19, 'bold', renk); } else yaz(yazi, y + h * 0.53, h * 0.6, 'bold', renk);
+    levhaCiz(g, x, y, w, h, { yazi, alt, zemin, renk, bicim: BICIM[yazi] ?? ['isikli', 'harf', 'serit'][i % 3], tohum: i + 1 });
   });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = mobil ? 2 : 8;
   return t;
@@ -55,7 +55,8 @@ export function caddeTabelalari(binalar, zemin, malzemeYap, { mobil = false, kap
       const pay = Array.from({ length: kac }, (_, i) => 0.8 + 0.4 * rast(ax + i * 3.1, az)), topPay = pay.reduce((a, b) => a + b, 0); let s = 0.2;
       for (let i = 0; i < kac; i++) {
         const en = ((L - 0.4) * pay[i]) / topPay, r = rast(ax + s, bz); let k = sira < ozel.length ? ozel[sira] : Math.floor(rast(az + s * 1.7, ax) * IS_KOLLARI.length); if (k === onceki) k = (k + 7) % IS_KOLLARI.length; onceki = k; sira++;
-        const h = en < 3.4 ? 0.72 : r < 0.18 ? 1.15 : 0.78 + r * 0.22, y0 = taban - 0.8 - (r > 0.7 ? 0.06 : 0), y1 = y0 + h, o = 0.2 + rast(s, ax) * 0.1, a = s + 0.05, b = s + en - 0.05;
+        const h = T.balkon ? 0.76 : en < 3.4 ? 0.72 : r < 0.18 ? 1.15 : 0.78 + r * 0.22, y0 = taban - (T.balkon ? 0.95 : 0.8 + (r > 0.7 ? 0.06 : 0)), y1 = y0 + h, // balkonlu binada tabela balkon döşemesinin altında biter
+          o = 0.2 + rast(s, ax) * 0.1, a = s + 0.05, b = s + en - 0.05;
         const q = (t, y, d = o) => [ax + sx * t + nx * d, y, az + sz * t + nz * d], uv = hucre(k), om = (a + b) / 2, yari = Math.min((b - a) / 2, h * 2), n3 = [nx, 0, nz];
         if (kapali?.(ax + sx * om + nx * 0.6, az + sz * om + nz * 0.6)) { s += en; continue; } // önünde başka bina var
         const dar = (b - a) / 2 < h * 2 ? 1 : 0; // dar tabelada yazı hücresi yana sığdırılır

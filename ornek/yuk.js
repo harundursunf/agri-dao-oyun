@@ -15,8 +15,8 @@ const rast = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return
 const paket = (P, C, duz, UV = null) => { const g = new THREE.BufferGeometry(); if (UV) g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); if (duz) g.computeVertexNormals(); return g; };
 
 // Dolu çuval: yastık gibi şişkin, iki ucu dikişle yassılmış, altı düz oturur; doku boydan boya sarılır (u: boy, v: çevre; üst yüz v = 0,75)
-function cuvalGeo(mobil) {
-  const B = mobil ? 7 : 12, A = mobil ? 10 : 16, P = [], C = [], U = [], ix = [];
+export function cuvalGeo(mobil, B = mobil ? 7 : 12, A = mobil ? 10 : 16) { // B: boyuna, A: çevrede dilim (kamyon yükü daha seyrek ister)
+  const P = [], C = [], U = [], ix = [];
   for (let i = 0; i <= B; i++) {
     const t = i / B * 2 - 1, z = t * (1 - 0.05 * Math.abs(t)) * 0.525, s = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 3.4)), 0.5), h = 0.07 + 0.93 * s, w = 0.84 + 0.16 * s;
     for (let j = 0; j <= A; j++) {
@@ -65,7 +65,7 @@ function balyaGeo(mobil) {
 const YAZI = '"Barlow C", "Arial Narrow", system-ui, "Segoe UI", sans-serif';
 const tuval = (T) => { const c = document.createElement('canvas'); c.width = c.height = T; const g = c.getContext('2d'); g.scale(T / 512, T / 512); return [c, g]; };
 const dokuya = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
-function cuvalDoku(kisa, mobil) { // x: çuvalın boyu, y: çevresi (üst yüz y = 128). Patates: kaba jüt, buğday: beyaz örgü ve yeşil şerit
+export function cuvalDoku(kisa, mobil) { // x: çuvalın boyu, y: çevresi (üst yüz y = 128). Patates: kaba jüt, buğday: beyaz örgü ve yeşil şerit
   const [c, g] = tuval(mobil ? 256 : 512), jut = kisa === 'patates', ad = jut ? 1 : 2, a = jut ? 6 : 4;
   g.fillStyle = jut ? '#e9e0d2' : '#f6f4ee'; g.fillRect(0, 0, 512, 512);
   for (let y = 0; y < 512; y += a) { g.fillStyle = `rgba(60,40,20,${(jut ? 0.10 : 0.04) + rast(y) * (jut ? 0.16 : 0.05)})`; g.fillRect(0, y, 512, a * 0.45); }

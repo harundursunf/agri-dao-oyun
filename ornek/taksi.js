@@ -19,6 +19,7 @@ const TUR_AD = {
   'dukkan:supermarket': 'Market', 'dukkan:convenience': 'Bakkal', 'dukkan:department_store': 'Mağaza',
 };
 
+const yonde = (dx, dz) => { const y = yonAdi(dx, dz); return y + (/[ıu]$/.test(y) ? 'da' : 'de'); }; // doğuda, batıda; kuzeyde, güneyde
 export function taksiKur(ctx, { sehir, yerler = [], bildir = () => {} } = {}) {
   const { sahne, zemin, d } = ctx, mobil = !!AYAR.mobil, s = d.surus;
   const yuzey = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
@@ -176,7 +177,7 @@ export function taksiKur(ctx, { sehir, yerler = [], bildir = () => {} } = {}) {
     if (ozetSure <= 0) {
       uyariSure -= dt;
       kart.yaz(en
-        ? `<b style="color:#ffe7a8">Taksi · SERBEST</b><br>Müşteri ${KM(Math.hypot(en.x - s.x, en.z - s.z))} ${yonAdi(en.x - s.x, en.z - s.z)}de, el kaldırıyor (sarı halka): yanında dur`
+        ? `<b style="color:#ffe7a8">Taksi · SERBEST</b><br>Müşteri ${KM(Math.hypot(en.x - s.x, en.z - s.z))} ${yonde(en.x - s.x, en.z - s.z)}, el kaldırıyor (sarı halka): yanında dur`
         : `<b style="color:#ffe7a8">Taksi · SERBEST</b><br>${kasabada(s.x, s.z) ? 'Müşteri aranıyor…' : 'Müşteriler kasabada: çarşıya dön'}`);
     }
   }

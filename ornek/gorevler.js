@@ -6,13 +6,14 @@
 //   5. Kayak slalom (4.450 m yamaçta 10 bayraklı kapı, süre yarışı)
 //   6. Balon turist turu (sepete 2 turist → +140 m yüksel & 25 sn süzül → yumuşak iniş)
 //   7. Ağrı Dağı zirve görevi (Eli → 1. Kamp → 2. Kamp → Zirve, süre ve nefes yönetimi)
+import { DOGU, ilceListe, ilceYer } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { karakterOlustur } from './karakter.js';
 import { DAG_NOKTALAR } from './dag.js';
 import { slalomKapisi } from './dag-yerleri.js';
 import { BALON_ALANI } from './balon.js';
 
-const TAKSI_DURAKLAR = [
+const TAKSI_DURAKLAR = ilceListe('taksiHedef') ?? [
   { ad: 'Ağrı Cd. Merkez',     x: -3970, z: -2730 },
   { ad: 'Doğubayazıt Otogarı', x: -4246, z: -3122 },
   { ad: 'Çarşı Girişi',        x: -4285, z: -3110 },
@@ -22,9 +23,9 @@ const TAKSI_DURAKLAR = [
   { ad: 'İshak Paşa Sarayı',   x: 56,    z: 58    },
 ];
 
-const OTOGAR = { ad: 'Doğubayazıt Otogarı', x: -4246.8, z: -3122.1 };
-const CAY_OCAGI = { ad: 'Çarşı Çay Ocağı', x: -3930, z: -2840 };
-const FIRIN = { ad: 'Çarşı Fırını', x: -3995, z: -2888 };
+const OTOGAR = ilceListe('taksiHedef')?.[0] ?? { ad: 'Doğubayazıt Otogarı', x: -4246.8, z: -3122.1 };
+const CAY_OCAGI = ilceYer('cay') ? { ad: 'Çarşı Çay Ocağı', ...ilceYer('cay') } : { ad: 'Çarşı Çay Ocağı', x: -3930, z: -2840 };
+const FIRIN = ilceYer('simit') ? { ad: 'Çarşı Fırını', ...ilceYer('simit') } : { ad: 'Çarşı Fırını', x: -3995, z: -2888 };
 const SARAY_GIRIS = { ad: 'İshak Paşa Sarayı', x: 56, z: 58 };
 
 export const GOREV_LISTE = [
@@ -35,7 +36,7 @@ export const GOREV_LISTE = [
   { id: 'slalom',     ad: 'Kayak Slalom',           odul: 380, basarim: 'slalom-sampiyonu', ozet: 'Ağrı Dağı kar yamacında 10 bayraklı kapıdan süreyle geç.' },
   { id: 'balonTur',   ad: 'Balon Turist Turu',      odul: 420, basarim: 'balon-kaptani',    ozet: 'Sepete 2 turist al, +140 m yüksel, 25 sn manzara göster ve in.' },
   { id: 'zirveGorev', ad: 'Ağrı Dağı Zirve Görevi', odul: 650, basarim: 'zirve-ustasi',     ozet: 'Eli → 1. Kamp → 2. Kamp → 5.137 m Zirve (süre + nefes yönetimi).' },
-];
+].filter((g) => DOGU || ['taksi', 'cay', 'ekmek'].includes(g.id)); // öbürleri saray, dağ ve balon alanı ister
 
 export function gorevYoneticisiKur(ctx, {
   isler,
@@ -79,23 +80,26 @@ export function gorevYoneticisiKur(ctx, {
     return k;
   }
 
-  function yakinDukkanlar(cx, cz, minR, maxR, adet) {
+  // araba: arabayla gidilen işte kapalı çarşıdaki ve yola uzak dükkânlar seçilmez (varış ölçüsü 11 m)
+  function yakinDukkanlar(cx, cz, minR, maxR, adet, araba = false) {
+    const olur = (d) => !araba || (isler?.arabaVarir?.(d) ?? true);
     const aday = (isler?.dukkanlar ?? [])
       .map((d) => ({ ...d, mes: Math.hypot(d.x - cx, d.z - cz) }))
       .filter((d) => d.mes >= minR && d.mes <= maxR)
       .sort((a, b) => a.mes - b.mes);
     const sec = [];
     for (const d of aday) {
-      if (sec.every((s) => Math.hypot(s.x - d.x, s.z - d.z) > 26)) sec.push(d);
+      if (sec.every((s) => Math.hypot(s.x - d.x, s.z - d.z) > 26) && olur(d)) sec.push(d);
       if (sec.length >= adet) break;
     }
     if (sec.length < adet) {
-      const yedek = [
+      const yedek = ilceListe('dukkanlar') ?? [
         { ad: 'Çarşı Dükkânı 1', x: -3968, z: -2852 },
         { ad: 'Çarşı Dükkânı 2', x: -4018, z: -2825 },
         { ad: 'Çarşı Dükkânı 3', x: -3892, z: -2886 },
       ];
-      while (sec.length < adet) sec.push(yedek[sec.length]);
+      if (araba) for (const d of yedek) { if (sec.length < adet && olur(d)) sec.push(d); }
+      for (const d of araba ? yedek : yedek.slice(sec.length)) { if (sec.length < adet && !sec.includes(d)) sec.push(d); }
     }
     return sec;
   }
@@ -193,12 +197,12 @@ export function gorevYoneticisiKur(ctx, {
         bildir?.('Sabah ekmeği görevi yalnız 06:00–09:00 arasındadır.');
         return false;
       }
-      const bakkallar = yakinDukkanlar(FIRIN.x, FIRIN.z, 180, 950, 3);
+      const bakkallar = yakinDukkanlar(FIRIN.x, FIRIN.z, 180, 950, 3, true);
       aktif = {
         id, ad: tanim.ad, asama: 'firin', sure: 0,
         bakkallar, idx: 0, rotaYol: true,
         bilgi: () => aktif.asama === 'firin'
-          ? 'Çarşı Fırını\'ndan sıcak ekmek kasalarını al'
+          ? (isler?.arabaVarir?.(FIRIN) ?? true) ? 'Çarşı Fırını\'ndan sıcak ekmek kasalarını al' : 'Fırın çarşının içinde: yakınında arabadan in, yürüyerek ekmek kasalarını al'
           : `Ekmek teslimi (${aktif.idx + 1}/${bakkallar.length}): ${bakkallar[aktif.idx].ad}`,
         hedef: () => aktif.asama === 'firin'
           ? { x: FIRIN.x, z: FIRIN.z, ad: FIRIN.ad, tur: 'alis' }

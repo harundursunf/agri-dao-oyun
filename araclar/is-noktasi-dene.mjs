@@ -144,20 +144,42 @@ try {
   if (ister('telefon') || ister('harita')) {
     console.log('--- telefon ve harita ---');
     await git(-3950, -2880); await bekle(1500);
-    await s.evaluate(() => (document.getElementById('telBtn') ?? [...document.querySelectorAll('button')].find((b) => /Telefon/.test(b.textContent)))?.click()); await bekle(800);
-    const tel = await s.evaluate(() => { const e = document.getElementById('telIcerik'); return e?.innerText ?? null; });
-    adim(/İş yerleri/.test(tel ?? '') && /Taksi durağı/.test(tel ?? '') && /Hal/.test(tel ?? '') && /Çay ocağı/.test(tel ?? '') && /Minibüs garajı/.test(tel ?? '') && /Kış deposu/.test(tel ?? '') && /Oto kurtarma/.test(tel ?? ''), 'telefon İşler: altı kasaba noktası listeli');
-    adim(/Bu iş için/.test(tel ?? '') && /gereken|Taksi ya da eski taksi/.test(tel ?? ''), 'ücret, gereken araç ve kilit cümlesi telefonda');
-    adim(!/İşi al/.test((tel ?? '').split('Kasaba kuryesi')[0]), 'iş yerleri bölümünde "İşi al" düğmesi yok (iş iş yerinde alınır)');
-    console.log('  ', (tel ?? '').split('\n').slice(0, 16).join(' | '));
+    const telAc = async () => { await s.evaluate(() => (document.getElementById('telBtn') ?? [...document.querySelectorAll('button')].find((b) => /Telefon/.test(b.textContent)))?.click()); await bekle(800); };
+    // iş yerleri bölümü (Kasaba kuryesi başlığına kadar): başlık, düğme, kartlar. textContent: büyük harf biçimi yazıyı değiştirmesin
+    const isler = () => s.evaluate(() => { const e = document.getElementById('telIcerik'), yazi = (e?.textContent ?? '').split('Kasaba kuryesi')[0]; return {
+      baslik: e?.querySelector('.telUstBar span')?.textContent ?? '', dugme: document.getElementById('isTumBtn')?.textContent ?? '', yazi, al: /İşi al(?!\.)/.test(yazi),
+      kart: [...(e?.querySelectorAll('.isKart') ?? [])].map((k) => ({ ad: k.querySelector('b')?.textContent ?? '', yol: k.querySelector('[data-yol]')?.dataset.yol ?? null, harita: k.querySelector('[data-harita]')?.dataset.harita ?? null, yazi: k.textContent })) }; });
+    await telAc();
+    // 1) ilk açılış: yalnız yapabileceğin en yakın üç iş yeri
+    const beklenen = await s.evaluate(() => { const O = window.__oyun, L = window.__isNoktalari.liste(O.x, O.z); return { n: L.length, yakin: L.filter((n) => n.satirlar.some((q) => q.acik && !q.yakinda)).sort((a, b) => a.uzaklik - b.uzaklik).slice(0, 3).map((n) => n.id), uzak: L.filter((n) => n.uzaklik > 60).map((n) => n.id) }; });
+    const T1 = await isler();
+    adim(/^Yakındaki işler$/.test(T1.baslik) && T1.dugme === `Hepsi (${beklenen.n})`, 'telefon İşler "Yakındaki işler" ile açılır, düğme bütün sayıyı yazar', `${T1.baslik} · ${T1.dugme}`);
+    adim(beklenen.yakin.length > 0 && T1.kart.map((k) => k.yol).join() === beklenen.yakin.join(), 'yapılabilir en yakın üç iş yeri, yakından uzağa', `${T1.kart.map((k) => k.ad).join(', ')} · beklenen ${beklenen.yakin.join(', ')}`);
+    adim(T1.kart.every((k) => k.yol && k.harita && !/Kilitli/.test(k.yazi)), 'yakındakilerde kilitli iş yok, her kartta yol tarifi ve harita düğmesi');
+    adim(!T1.al, 'iş yerleri bölümünde "İşi al" düğmesi yok (iş iş yerinde alınır)');
     await s.screenshot({ path: path.join(CIK, ON + '-telefon.png') }); console.log('→', ON + '-telefon.png');
-    // Hepsi → köyler
+    // 2) "Yol tarifi": telefon kapanır, yol o iş yerine çizilir. Yanı başındaki iş yerine tarif hemen "vardın" der ve biter: 60 m'den uzaktaki denenir
+    const yolId = beklenen.yakin.find((id) => beklenen.uzak.includes(id)) ?? beklenen.yakin.at(-1);
+    await s.evaluate((id) => document.querySelector(`#telIcerik .isKart [data-yol="${id}"]`)?.click(), yolId); await bekle(1500);
+    const yt = await s.evaluate((id) => { const n = window.__isNoktalari.noktalar().find((q) => q.id === id), h = window.__nav?.aktif?.() ? window.__nav.durum?.()?.hedef : null; return { kapali: getComputedStyle(document.getElementById('telefon')).display === 'none', fark: n && h ? Math.hypot(n.x - h.x, n.z - h.z) : null, ad: h?.ad ?? null }; }, yolId);
+    adim(yt.kapali && yt.fark !== null && yt.fark < 1, '"Yol tarifi": telefon kapandı, yol o iş yerine açıldı', JSON.stringify(yt));
+    await s.evaluate(() => window.__nav?.iptal?.()); await bekle(300);
+    // 3) "Hepsi": altı kasaba noktası, köyler, kilit cümlesi ve gereken araç
+    await telAc(); await s.evaluate(() => document.getElementById('isTumBtn')?.click()); await bekle(500);
+    const T2 = await isler(), KASABA = ['Taksi durağı', 'Hal', 'Çay ocağı', 'Minibüs garajı', 'Kış deposu', 'Oto kurtarma'], yok = KASABA.filter((a) => !T2.kart.some((k) => /^kasaba:/.test(k.yol ?? '') && k.ad.startsWith(a)));
+    adim(T2.baslik === 'Bütün iş yerleri' && T2.dugme === 'Yakındakiler', '"Hepsi" bütün iş yerlerine geçer', `${T2.baslik} · ${T2.dugme}`);
+    adim(!yok.length, 'Hepsi: altı kasaba noktası listeli', yok.length ? 'eksik: ' + yok.join(', ') : '');
+    adim(T2.kart.length === beklenen.n && T2.kart.length >= 90, 'Hepsi: köyler de listelendi', `${T2.kart.length} kart · beklenen ${beklenen.n}`);
+    const mb = T2.kart.find((k) => k.yol === 'kasaba:minibus')?.yazi ?? '', ts = T2.kart.find((k) => k.ad.startsWith('Taksi durağı'))?.yazi ?? '';
+    adim(/Kilitli: Bu iş için köy minibüsü lazım/i.test(mb) && /₺/.test(mb), 'kilitli iş: ücret, gereken araç ve kilit cümlesi', mb.slice(0, 160));
+    adim(/Gereken: .*taksi/i.test(ts) && !/Kilitli/.test(ts), 'açık iş: gereken araç yazar, kilit yazmaz', ts.slice(0, 160));
+    adim(!T2.al, 'Hepsi: "İşi al" düğmesi yok');
     await s.evaluate(() => document.getElementById('isTumBtn')?.click()); await bekle(400);
-    const say = await s.evaluate(() => document.querySelectorAll('#telIcerik [data-harita]').length);
-    adim(say >= 90, 'Hepsi: köyler de listelendi', say + ' kart');
+    const T3 = await isler(); adim(T3.baslik === 'Yakındaki işler' && T3.kart.length === T1.kart.length, '"Yakındakiler" kısa listeye döner', `${T3.kart.length} kart`);
+    await s.evaluate(() => document.getElementById('isTumBtn')?.click()); await bekle(400);
     // haritada göster (hal)
     await s.evaluate(() => document.querySelector('#telIcerik [data-harita="kasaba:hal"]').click()); await bekle(1500);
-    const hr = await s.evaluate(() => { const e = document.querySelector('#haritaSecim, .hrSecim'); return { acik: window.__harita?.gorunum?.(), kart: [...document.querySelectorAll('div')].map((d) => d.innerText).find((t) => /^📋 Hal/.test(t ?? '')) ?? null }; });
+    const hr = await s.evaluate(() => { const e = document.querySelector('#haritaSecim, .hrSecim'); return { acik: window.__harita?.gorunum?.(), kart: [...document.querySelectorAll('div')].map((d) => d.innerText).find((t) => /^Hal/.test(t ?? '')) ?? null }; });
     adim(!!hr.kart, 'Haritada göster: harita açıldı, Hal seçildi', (hr.kart ?? '').replace(/\n/g, ' | ').slice(0, 120));
     await s.screenshot({ path: path.join(CIK, ON + '-harita.png') }); console.log('→', ON + '-harita.png');
   }

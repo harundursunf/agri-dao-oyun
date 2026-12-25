@@ -5,13 +5,17 @@
 //   yayaKalabalikKur(kayitlar, { mobil }) → { grup, veri: söz, guncelle() }
 //   kayıt: { kisi, x, y, z, yon, k0, k1, ka (iki kare ve karışım; veri.yer[kisi][klip].bas + kare), boya: [üst, alt, örtü] (Color ya da null), telefon, gizli, gor (0–1 belirme), kx, kz (yana kayma) }
 import * as THREE from './lib/three.module.js';
+import { YAYA_EK } from './yaya-ek.js';
 
 const GEN = 2048, KEM = 22, KOK = new URL('./modeller/yaya/', import.meta.url).href, GECIS = 3, PAY = 2;
+const SATIR = 3872; // kemik dokusunun en çok satırı: telefon ekran kartlarının güvenli sınırı 4096, hikaye-kisi.js el sallama için sona 224 satır ekler
 let VERI = null;
+// ek hareketler (yaya-ek.js listesi): biri yüklenemezse kalabalık onsuz sürer
+const ekKlipler = async () => (await Promise.all(YAYA_EK.map(async (ad) => { try { const al = async (u) => { const y = await fetch(`${KOK}yaya-ek-${ad}.${u}`); if (!y.ok) throw new Error(`${u} ${y.status}`); return y; }; const [j, B] = await Promise.all([al('json').then((r) => r.json()), al('bin').then((r) => r.arrayBuffer())]); return { ad, klip: j.klip, B }; } catch (h) { console.warn('yaya ek klipleri yüklenemedi:', ad, h); return null; } }))).filter(Boolean);
 // ağlar, hareketler ve resim: ilk istekte bir kez yüklenir
 export function yayaVerisi(mobil) {
   return (VERI ??= (async () => {
-    const [J, B] = await Promise.all([fetch(`${KOK}yaya.json`).then((r) => r.json()), fetch(`${KOK}yaya.bin`).then((r) => r.arrayBuffer())]), nefes = () => new Promise((c) => setTimeout(c, 0));
+    const [J, B] = await Promise.all([fetch(`${KOK}yaya.json`).then((r) => r.json()), fetch(`${KOK}yaya.bin`).then((r) => r.arrayBuffer())]), ekler = await ekKlipler(), nefes = () => new Promise((c) => setTimeout(c, 0));
     // köşeler: dizinsiz, köşe başına 2 doku noktası (konum + uv; normal, kemikler, ağırlık, sınıf)
     const top = J.kisi.reduce((a, k) => a + (k.yakin.ucgen + k.uzak.ucgen) * 6, 0), H = Math.ceil(top / GEN), D = new Float32Array(GEN * H * 4); let y = 0; const enCok = { yakin: 0, uzak: 0 };
     for (const k of J.kisi) { for (const ad of ['yakin', 'uzak']) {
@@ -20,11 +24,14 @@ export function yayaVerisi(mobil) {
         D[q + 4] = X[i * 8] * 65536 + X[i * 8 + 1] * 256 + X[i * 8 + 2]; D[q + 5] = X[i * 8 + 3] + X[i * 8 + 4] * 32; D[q + 6] = X[i * 8 + 5] / 255; D[q + 7] = X[i * 8 + 6] + X[i * 8 + 7] * 8; } } await nefes(); }
     const doku = (d, w, h) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
     // kemik matrisleri: satır = kişi × hareket × kare, kemik başına 3 nokta (3×4 matris)
-    const klipAd = Object.keys(J.klip.e), satirSay = J.kisi.reduce((a, k) => a + klipAd.reduce((b, c) => b + J.klip[k.c][c].n, 0), 0), M = new Float32Array(satirSay * KEM * 12), yer = [];
+    const KL = {}; for (const c of ['e', 'k']) { KL[c] = {}; for (const ad in J.klip[c]) KL[c][ad] = { ...J.klip[c][ad], B }; }
+    const satir = () => J.kisi.reduce((a, k) => a + Object.values(KL[k.c]).reduce((b, c) => b + c.n, 0), 0);
+    for (const e of ekler) { const once = { e: { ...KL.e }, k: { ...KL.k } }; for (const c of ['e', 'k']) for (const ad in e.klip[c]) KL[c][ad] = { ...e.klip[c][ad], B: e.B }; if (satir() > SATIR) { Object.assign(KL, once); console.warn('yaya ek klipleri sığmadı (doku', SATIR, 'satır):', e.ad); } }
+    const satirSay = satir(), M = new Float32Array(satirSay * KEM * 12), yer = [];
     const q = new THREE.Quaternion(), q0 = new THREE.Quaternion(), v = new THREE.Vector3(), m4 = new THREE.Matrix4(), W = new Float32Array(KEM * 3), W4 = new Float32Array(KEM * 4); let s = 0;
     for (const k of J.kisi) {
       const ters = [...Array(KEM).keys()].map((b) => new THREE.Quaternion().fromArray(k.q, b * 4).invert()), kay = J.ust.map((u, b) => (u < 0 ? null : new THREE.Vector3(k.p[b * 3] - k.p[u * 3], k.p[b * 3 + 1] - k.p[u * 3 + 1], k.p[b * 3 + 2] - k.p[u * 3 + 2]).applyQuaternion(ters[u]))), y = {};
-      for (const ad of klipAd) { const c = J.klip[k.c][ad], Q = new Int16Array(B, c.q, c.n * KEM * 4), P = new Float32Array(B, c.p, c.n * 3); y[ad] = { bas: s, n: c.n, ks: c.ks, hiz: c.hiz * k.bacak };
+      for (const ad in KL[k.c]) { const c = KL[k.c][ad], Q = new Int16Array(c.B, c.q, c.n * KEM * 4), P = new Float32Array(c.B, c.p, c.n * 3); y[ad] = { bas: s, n: c.n, ks: c.ks, hiz: (c.hiz ?? 0) * k.bacak, tek: !!c.tek };
         for (let f = 0; f < c.n; f++, s++) for (let b = 0; b < KEM; b++) {
           const o = (f * KEM + b) * 4; q.set(Q[o], Q[o + 1], Q[o + 2], Q[o + 3]).normalize(); W4.set([q.x, q.y, q.z, q.w], b * 4); const u = J.ust[b];
           if (u < 0) v.fromArray(P, f * 3).multiplyScalar(k.bacak); else v.copy(kay[b]).applyQuaternion(q0.fromArray(W4, u * 4)).add(_v.fromArray(W, u * 3)); W.set([v.x, v.y, v.z], b * 3);

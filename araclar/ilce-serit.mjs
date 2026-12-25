@@ -1,0 +1,15 @@
+// Çift yolun ortasını izleyen düzleştirilmiş uydu şeridi: refüjün gerçek yeri, eni ve açıklıkları buradan okunur.
+//   node araclar/ilce-serit.mjs <ilçe> <etiket> "x,z x,z …" (kaba eksen; yolların son hâlindeki iki kolun ortasına oturtulur) [piksel/m=6] [satır=240 m]
+//   Çıktı: ciktilar/mahalle/<ilçe>/serit-<etiket>-N.jpg (yatay: eksen boyunca m, dikey: eksenden sağa m) ve serit-<etiket>.json (eksen noktaları)
+import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
+const [ilce, et, kaba, ps = '6', satir = '240'] = process.argv.slice(2), KOK = path.join(import.meta.dirname, '..'), V = path.join(KOK, 'ornek/veri', ilce), CIK = path.join(KOK, 'ciktilar/mahalle', ilce);
+const { mahalleVeriHazirla } = await import('../ornek/mahalle.js'), oku = (f) => JSON.parse(fs.readFileSync(path.join(V, f)));
+const sehir = oku('sehir.json'); mahalleVeriHazirla(sehir, {}, fs.readdirSync(path.join(V, 'mahalle')).filter((f) => f.endsWith('.json')).map((f) => oku('mahalle/' + f)));
+const P = kaba.trim().split(/\s+/).map((q) => q.split(',').map(Number)), E = []; let s = 0;
+for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = (10 - (s % 10)) % 10; t < L; t += 10) E.push([a[0] + ((b[0] - a[0]) * t) / L, a[1] + ((b[1] - a[1]) * t) / L, (b[0] - a[0]) / L, (b[1] - a[1]) / L]); s += L; }
+const S = []; for (const y of sehir.yollar) if (y.ty === 1 && (y.s === 'ana' || y.s === 'ara')) for (let i = 2; i < y.p.length; i += 2) S.push([y.p[i - 2], y.p[i - 1], y.p[i], y.p[i + 1]]);
+const eks = E.map(([x, z, tx, tz]) => { let g = null, d = null; for (const [a, b, c, e] of S) { const ex = c - a, ez = e - b, L = Math.hypot(ex, ez), k = (ex * tx + ez * tz) / L; if (Math.abs(k) < 0.8) continue; const u = Math.max(0, Math.min(1, ((x - a) * ex + (z - b) * ez) / (L * L))), X = a + ex * u - x, Z = b + ez * u - z, h = X * -tz + Z * tx; if (Math.hypot(X, Z) > 26) continue; if (k > 0) { if (g === null || Math.abs(h) < Math.abs(g)) g = h; } else if (d === null || Math.abs(h) < Math.abs(d)) d = h; } const o = g !== null && d !== null ? (g + d) / 2 : null; return { x, z, tx, tz, o, g, d }; });
+for (let i = 0; i < eks.length; i++) if (eks[i].o === null) { const a = eks.slice(0, i).reverse().find((q) => q.o !== null), b = eks.slice(i).find((q) => q.o !== null); eks[i].o = a && b ? (a.o + b.o) / 2 : (a ?? b)?.o ?? 0; }
+const yum = eks.map((q, i) => { let t = 0, n = 0; for (let j = Math.max(0, i - 2); j <= Math.min(eks.length - 1, i + 2); j++) { t += eks[j].o; n++; } const o = t / n; return [q.x - q.tz * o, q.z + q.tx * o, q.g === null ? null : +(q.g - o).toFixed(1), q.d === null ? null : +(q.d - o).toFixed(1)]; });
+fs.writeFileSync(path.join(CIK, `serit-${et}.json`), JSON.stringify(yum.map((q) => q.map((v) => (v === null ? null : Math.round(v * 100) / 100)))));
+const r = spawnSync('python', [path.join(import.meta.dirname, 'ilce-serit.py'), ilce, et, ps, satir], { encoding: 'utf8' }); console.log(r.stdout, r.stderr.slice(-600));

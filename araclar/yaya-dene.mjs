@@ -16,16 +16,16 @@ const J = oku('modeller/yaya/yaya.json'); let bas = 0; const yer = J.kisi.map((k
 let tohum = 7; const rasgele = () => { tohum = (tohum * 1664525 + 1013904223) >>> 0; return tohum / 4294967296; };
 const YER = [['çarşı', -3972, -2863, 60], ['Ağrı Caddesi', -4709, -3032, 30], ['merkez sokağı', -4100, -2900, 15], ['Çiftepınar', -4900, -2900, 4], ['Abdigör', -4350, -2100, 4], ['şehir dışı', -9000, -9000, 0]];
 for (const [ad, X, Z, az] of YER) for (const mobil of ad === 'çarşı' ? [false, true] : [false]) {
-  const N = yayaNpcKur(null, sehir, zemin, bolgeler, mobil ? 30 : 96, { mobil, dizin, veri: { yer }, rasgele }), say = {}, iz = new Map(); let icerde = 0, yolda = 0, kaldirimli = 0, ic = 0, sicrama = 0, ornek = 0, t = 0, enUzun = 0; const D = 1 / 30, SURE = 90;
+  const N = yayaNpcKur(null, sehir, zemin, bolgeler, mobil ? 30 : 96, { mobil, dizin, veri: { yer }, rasgele }), say = {}, iz = new Map(); const govde = [0, 0]; let icerde = 0, yolda = 0, kaldirimli = 0, ic = 0, sicrama = 0, ornek = 0, t = 0, enUzun = 0; const D = 1 / 30, SURE = 90;
   for (let k = 0; k < SURE / D; k++) {
     const once = N.yayalar.map((w) => [w.x, w.z, w.gizli, w.gor]), s = performance.now(); N.guncelle(D, { x: X, z: Z }, null, false); const g = performance.now() - s; t += g; if (k > 30) enUzun = Math.max(enUzun, g);
     N.yayalar.forEach((w, i) => { if (!w.gizli && !once[i][2] && w.gor > once[i][3] && Math.hypot(w.x - once[i][0], w.z - once[i][1]) > 0.12) sicrama++; });
-    if (k % 15 === 0) for (const w of N.yayalar) { if (w.gizli) { iz.delete(w); continue; } ornek++; const x = w.x + w.kx, z = w.z + w.kz; if (dizin.icinde(x, z) || zemin.engelMi?.(x, z)) icerde++;
+    if (k % 15 === 0) for (const w of N.yayalar) { if (w.gizli) { iz.delete(w); continue; } ornek++; const x = w.x + w.kx, z = w.z + w.kz; zemin.inceAtla = true; if (dizin.icinde(x, z) || zemin.engelMi?.(x, z)) icerde++; zemin.inceAtla = false; { let v = 0; zemin.inceYakin?.(x, z, 0.1, (e) => { const dx = x - e.x, dz = z - e.z; if (e.boy ? Math.abs(dx * e.c - dz * e.s) < e.en - 0.1 && Math.abs(dx * e.s + dz * e.c) < e.boy - 0.1 : dx * dx + dz * dz < 0.0625) v = e.boy ? 2 : 1; }); if (v) govde[v - 1]++; }
       if (w.h.kaldirim[w.i] && !w.h.yaya) { kaldirimli++; if (yd.uzerinde(x, z)) yolda++; } for (const q of N.yayalar) if (q !== w && !q.gizli && Math.hypot(q.x + q.kx - x, q.z + q.kz - z) < 0.3) ic++;
       if (w.tur === 'yuru') { const e = iz.get(w); if (!e) iz.set(w, [x, z, k, 0]); else e[3] = Math.max(e[3], Math.hypot(x - e[0], z - e[1])); } }
   }
   for (const w of N.yayalar) if (!w.gizli) say[w.tur] = (say[w.tur] ?? 0) + 1; const top = Object.values(say).reduce((a, b) => a + b, 0), takili = [...iz].filter(([w, e]) => SURE / D - e[2] > 20 / D && e[3] < 3).length;
-  console.log(`${ad}${mobil ? ' (telefon)' : ''}: ${top} kişi ${JSON.stringify(say)} · duvarda ${icerde}/${ornek} · araç yolunda ${yolda}/${kaldirimli} · iç içe ${ic} · sıçrama ${sicrama} · takılı ${takili} · ${(t / (SURE / D)).toFixed(3)} ms/kare, en uzun ${enUzun.toFixed(1)}`);
+  console.log(`${ad}${mobil ? ' (telefon)' : ''}: ${top} kişi ${JSON.stringify(say)} · duvarda ${icerde}/${ornek} · gövdede ${govde[0]}, park eden arabada ${govde[1]} · araç yolunda ${yolda}/${kaldirimli} · iç içe ${ic} · sıçrama ${sicrama} · takılı ${takili} · ${(t / (SURE / D)).toFixed(3)} ms/kare, en uzun ${enUzun.toFixed(1)}`);
   if (top < (mobil ? az * 0.4 : az) || (!az && top)) sorun.push(`${ad}: kişi sayısı ${top}`); if (icerde > ornek * 0.003) sorun.push(`${ad}: duvarda yaya`); if (yolda > kaldirimli * 0.12) sorun.push(`${ad}: araç yolunda yürüyen çok`); if (sicrama) sorun.push(`${ad}: sıçrama`); if (takili > 1) sorun.push(`${ad}: takılı yaya`);
 }
 // araba kalabalığın içine gelince: önündeki yaya yana çekilir, araba gidince yerine döner

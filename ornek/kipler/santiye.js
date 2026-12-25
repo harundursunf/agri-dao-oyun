@@ -15,7 +15,7 @@ import { silindirOlustur, silindirSikistir } from '../makine-silindir.js';
 const KAMERALAR = [
   { geri: 11.5, yuk: 5.0, bakYuk: 2.0 },
   { geri: 18.0, yuk: 8.5, bakYuk: 2.2 },
-  { kabin: true }, // yalnız kabin gözü olan makinede (yükleyici)
+  { kabin: true }, // kabin içinden (modelde kabinGoz varsa)
 ];
 // Yükleyici kova hazır konumları (1–4): [kol yükselişi, kova eğimi]
 const KOVA_HAZIR = { Digit1: [-0.47, 0.0], Digit2: [-0.18, 0.48], Digit3: [0.82, 0.5], Digit4: [null, -0.92] };
@@ -272,26 +272,27 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     const kovaYuzde = Math.round((kp.kovaYuk / kp.maxYuk) * 100);
     const kasaYuzde = Math.round((km.yuk / km.maxYuk) * 100);
     let yardim = '';
+    const T = (dokun, tus) => (document.documentElement.classList.contains('dok-acik') ? dokun : tus); // telefonda tuş adı yerine düğmenin adı
     if (aktif.id === 'silindir') {
-      yardim = `Sıkıştırılan <b>${Math.round(aktif.alan)} m²</b> · ${aktif.titresim ? 'titreşim açık' : 'V ile titreşimi aç'} · dökülen gevşek toprağın üstünden geç`;
+      yardim = `Sıkıştırılan <b>${Math.round(aktif.alan)} m²</b> · ${aktif.titresim ? 'titreşim açık' : T('titreşimi düğmeden aç', 'V ile titreşimi aç')} · dökülen gevşek toprağın üstünden geç`;
     } else if (aktif.id === 'yukleyici') {
-      if (km.yuk >= km.maxYuk - 0.15) yardim = 'Kamyon doldu! F ile in → kamyona bin → döküm alanına götür';
-      else if (kasaUstunde) yardim = 'Kova kamyon kasasının üstünde · 4 ya da X ile boşalt';
-      else if (kp.kovaYuk < 0.3) yardim = '1 ile kovayı yere indir, toprağa ya da yığına doğru sür → kova dolar';
-      else yardim = '3 ile kaldır, kamyonun yanına yanaş, 4 ile boşalt (yere de dökebilirsin)';
+      if (km.yuk >= km.maxYuk - 0.15) yardim = T('Kamyon doldu! Makineden in → kamyona bin → döküm alanına götür', 'Kamyon doldu! F ile in → kamyona bin → döküm alanına götür');
+      else if (kasaUstunde) yardim = T('Kova kamyon kasasının üstünde · "4 Boşalt"a bas', 'Kova kamyon kasasının üstünde · 4 ya da X ile boşalt');
+      else if (kp.kovaYuk < 0.3) yardim = T('"1 Kazı" ile kovayı indir, toprağa ya da yığına doğru sür → kova dolar', '1 ile kovayı yere indir, toprağa ya da yığına doğru sür → kova dolar');
+      else yardim = T('"3 Kaldır"a bas, kamyonun yanına yanaş, "4 Boşalt"a bas (yere de dökebilirsin)', '3 ile kaldır, kamyonun yanına yanaş, 4 ile boşalt (yere de dökebilirsin)');
     } else if (aktif.id === 'kepce') {
-      if (km.yuk >= km.maxYuk - 0.15) yardim = 'Kamyon doldu! F ile in → Kamyona bin → Döküm alanına götür';
-      else if (kp.kovaYuk < 0.25) yardim = 'Kovayı yere indir (I/K veya sağ tık ↓) → otomatik kazar';
-      else if (kasaUstunde) yardim = 'Kamyon kasası üstündesin! M veya fare tekerleğiyle dök';
-      else yardim = 'Kabini yeşil halkalı kamyon kasasına çevir (J/L veya sağ tık)';
+      if (km.yuk >= km.maxYuk - 0.15) yardim = T('Kamyon doldu! Makineden in → Kamyona bin → Döküm alanına götür', 'Kamyon doldu! F ile in → Kamyona bin → Döküm alanına götür');
+      else if (kp.kovaYuk < 0.25) yardim = T('Kovayı "Bom ▼" ile yere indir → otomatik kazar', 'Kovayı yere indir (I/K veya sağ tık ↓) → otomatik kazar');
+      else if (kasaUstunde) yardim = T('Kamyon kasası üstündesin! "Boşalt"a bas', 'Kamyon kasası üstündesin! M veya fare tekerleğiyle dök');
+      else yardim = T('Kabini yeşil halkalı kamyon kasasına çevir', 'Kabini yeşil halkalı kamyon kasasına çevir (J/L veya sağ tık)');
     } else if (aktif.id === 'dozer') {
       yardim = makineler.dozer.model.bicakYuk < 0.15
         ? 'Bıçak zeminde · İleri sürerek toprağı it ve tesviye et'
-        : 'G ile bıçağı zemine indir (R kaldırır)';
+        : T('Bıçağı zemine indir', 'G ile bıçağı zemine indir (R kaldırır)');
     } else {
       const dMes = Math.round(Math.hypot(km.x - donati.dokumAlani.x, km.z - donati.dokumAlani.z));
       if (km.yuk < 0.3) yardim = 'Kasa boş · Yeşil yanaşma halkasına park edip kepçeyle doldur';
-      else if (dMes < donati.dokumAlani.r + 3) yardim = 'Döküm alanındasın! B ile damperi kaldırıp toprağı dök';
+      else if (dMes < donati.dokumAlani.r + 3) yardim = T('Döküm alanındasın! Damper düğmesiyle toprağı dök', 'Döküm alanındasın! B ile damperi kaldırıp toprağı dök');
       else yardim = `Döküm alanına sür (${dMes} m · sarı konili alan)`;
     }
     hudEl.innerHTML =
@@ -417,7 +418,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     },
 
     cik(c) {
-      if (aktif?.model.operator) aktif.model.operator.visible = true;
+      aktif?.model.surucu?.birak(); // inince kabin boş kalır
       if (eskiNear !== null) { c.kamera.near = eskiNear; c.kamera.updateProjectionMatrix(); eskiNear = null; }
       kabinKam = false;
       aktif = null;
@@ -774,13 +775,14 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       hudSayac += dt;
       if (hudSayac > 0.15) { hudSayac = 0; hudGuncelle(); }
 
+      aktif.model.surucu?.guncelle(don, dt); // koltukta oyuncunun kendisi: eller direksiyonda ya da kumanda kollarında
       c.ses.dizelGuncelle(Math.min(1, Math.abs(aktif.hiz) / 10 + (hidroEtkin ? 0.45 : 0)), true);
       c.ses.hidrolikGuncelle(hidroEtkin);
 
-      if (!g.fare.surukle && (aktif.id === 'kamyon' || aktif.id === 'yukleyici' || aktif.id === 'silindir') && (Math.abs(aktif.hiz) > 0.6 || kabinKam)) { // dururken kamera serbest (etrafından bakılır)
-        let fark = aktif.yon - kamYon;
+      if (!g.fare.surukle && (kabinKam || ((aktif.id === 'kamyon' || aktif.id === 'yukleyici' || aktif.id === 'silindir') && Math.abs(aktif.hiz) > 0.6))) { // dururken kamera serbest (etrafından bakılır)
+        let fark = aktif.yon + (aktif.id === 'kepce' ? aktif.model.acilar.kabin : 0) - kamYon; // kepçede bakış dönen kabini izler
         fark = Math.atan2(Math.sin(fark), Math.cos(fark));
-        kamYon += fark * Math.min(1, dt * 3.0);
+        kamYon += fark * Math.min(1, dt * (kabinKam ? 6.0 : 3.0));
       }
     },
 
@@ -790,9 +792,9 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       let K = KAMERALAR[kamKipi];
       if (K.kabin && !aktif.model.kabinGoz) { kamKipi = 0; K = KAMERALAR[0]; }
       const kabin = !!K.kabin;
-      if (kabin !== kabinKam) { // kabin içinden: operatör gizli, yakın kesme düzlemi küçük
+      if (kabin !== kabinKam) { // kabin içinden: sürücünün yalnız kolları ve elleri görünür, yakın kesme düzlemi küçük
         kabinKam = kabin;
-        if (aktif.model.operator) aktif.model.operator.visible = !kabin;
+        aktif.model.surucu?.icGorunum(kabin);
         if (kabin) { eskiNear = kamera.near; kamera.near = 0.2; } else if (eskiNear !== null) { kamera.near = eskiNear; eskiNear = null; }
         kamera.updateProjectionMatrix();
       }

@@ -38,14 +38,15 @@ export function zamanKur(o, { saat = 15, hiz = 1 } = {}) {
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         #ifdef USE_COLOR
         {
-          float camMi = 1.0 - smoothstep(0.015, 0.05, distance(vColor.rgb, uCam));
+          // yalnız dik yüzey yanar: koyu çatı cam rengine yakın olunca damalı ışık veriyordu
+          float camMi = (1.0 - smoothstep(0.015, 0.05, distance(vColor.rgb, uCam))) * (1.0 - smoothstep(0.25, 0.4, abs((vec4(normal, 0.0) * viewMatrix).y)));
           vec3 h = floor(vec3(vZk.x / 1.6, vZk.y / 3.0, vZk.z / 1.6));
           float rs = fract(sin(dot(h, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
           totalEmissiveRadiance += uGece * camMi * step(0.5, rs) * mix(vec3(1.0, 0.72, 0.38), vec3(0.85, 0.9, 1.0), step(0.85, rs)) * 1.4;
         }
         #endif`);
     };
-    binaM.customProgramCacheKey = () => (anahtar ? anahtar() : '') + '|gece';
+    binaM.customProgramCacheKey = () => (anahtar ? anahtar() : '') + '|gece2';
     binaM.needsUpdate = true;
   }
 

@@ -104,5 +104,7 @@ https://github.com/microsoft/Microsoft-Rocketbox `Assets/Avatars/Adults`: `Male_
 `m_cell_phone_textmessage`, `f_cell_phone_textmessage`.
 `araclar/yaya-uret.mjs` ile üretildi: kemik 80'den 22'ye, üçgen kişi başına 7 binden 2.200 ve 620'ye indirildi, dokular tek
 resimde toplandı; giysi renkleri oyunda değişir, eldeki telefon kodla eklendi.
+`../yaya/yaya-ek-is.json/.bin` (2026-12-25): süpürme, kar küreme, koli, tepsi ve tezgâh duruşları `araclar/yaya-is-uret.mjs` ile kodla yapıldı
+(aynı paketin yürüme ve bekleme duruşu üstüne); eldeki eşyaları `ornek/yaya-is.js` kodla çizer, dış varlık yok.
 
 - Lisans: MIT. Copyright (c) 2020 Microsoft. Tam metin yukarıda, "Rocketbox 2" bölümünde.

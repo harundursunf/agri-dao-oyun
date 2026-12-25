@@ -50,7 +50,7 @@ try {
   const gal = await s.evaluate(() => window.__harita.ara('galeri'));
   tamam('arama "galeri" (oto galeri)', gal.some((t) => /Oto Galeri/.test(t)), gal.join(' | '));
   await s.locator('#haritaListe .durakBtn', { hasText: 'Oto Galeri' }).first().click(); await bekle(400);
-  tamam('galeri: yol tarifi + ışınlan', await s.evaluate(() => [...document.querySelectorAll('#haritaSecim button')].map((b) => b.textContent).join(',')) === 'Yol tarifi,Işınlan,✕');
+  tamam('galeri: yol tarifi + ışınlan', await s.evaluate(() => [...document.querySelectorAll('#haritaSecim button')].map((b) => b.textContent).join(',')) === 'Yola çık,Işınlan,Vazgeç');
   const tak = await s.evaluate(() => window.__harita.ara('taksi'));
   tamam('arama "taksi" (taksi durağı)', tak.some((t) => /Taksi Durağı/.test(t)), tak.join(' | '));
   const benz = await s.evaluate(() => window.__harita.ara('benzin'));
@@ -60,10 +60,10 @@ try {
   await s.locator('#haritaListe .durakBtn', { hasText: 'Karabulak' }).first().click(); await bekle(500);
   await s.screenshot({ path: path.join(CIK, '4-karabulak-secim.png') });
   const t0 = Date.now();
-  await s.locator('#haritaSecim button', { hasText: 'Yol tarifi' }).click(); await bekle(800);
+  await s.locator('#haritaSecim button', { hasText: 'Yola çık' }).click(); await bekle(800);
   const nd = await s.evaluate(() => window.__nav.durum());
   tamam('yol tarifi başladı', !!nd && nd.nokta > 10, nd ? `${nd.hedef.ad} · ${Math.round(nd.kalan)} m · ${nd.nokta} nokta (${Date.now() - t0} ms)` : 'yok');
-  tamam('harita kapandı, yön kartı görünür', await s.evaluate(() => document.getElementById('haritaModal').style.display === 'none' && document.getElementById('navKart').style.display === 'flex'), await s.evaluate(() => document.getElementById('navKart').textContent));
+  tamam('harita kapandı, yön kartı görünür', await s.evaluate(() => document.getElementById('haritaModal').style.display === 'none' && document.getElementById('seKart').style.display !== 'none'), await s.evaluate(() => document.getElementById('seKart').textContent));
   await bekle(600);
   await s.screenshot({ path: path.join(CIK, '5-yol-tarifi-baslangic.png') });
   // 5) rota üstünde sür: aracı rotanın 6. noktasına, yönüyle koy; W 5 sn
@@ -72,7 +72,7 @@ try {
   const k0 = (await s.evaluate(() => window.__nav.durum())).kalan;
   await s.keyboard.down('KeyW'); await bekle(5000); await s.keyboard.up('KeyW'); await bekle(600);
   const k1 = (await s.evaluate(() => window.__nav.durum()))?.kalan;
-  tamam('sürdükçe kalan azalıyor', k1 != null && k1 < k0 - 20, `${Math.round(k0)} → ${Math.round(k1)} m · ${await s.evaluate(() => document.getElementById('navKart').textContent)}`);
+  tamam('sürdükçe kalan azalıyor', k1 != null && k1 < k0 - 20, `${Math.round(k0)} → ${Math.round(k1)} m · ${await s.evaluate(() => document.getElementById('seKart').textContent)}`);
   await s.screenshot({ path: path.join(CIK, '6-rota-surus.png') });
   // 6) rotadan sap: 400 m yana ışınlan → yeniden hesap
   const once = await s.evaluate(() => JSON.stringify(window.__nav.rotaNoktalari()[0]));
@@ -94,9 +94,9 @@ try {
   await s.evaluate(() => window.__oyun.koyGit('Karabulak', 'yaya')); await bekle(3000);
   await s.keyboard.press('KeyH'); await bekle(900);
   const tsonuc = await s.evaluate(() => window.__harita.ara('tarla'));
-  const tsay = tsonuc.filter((t) => t.startsWith('🌾')).length;
-  console.log(`${tsay ? 'tamam' : 'bilgi'} tarla işleri katmanı                      ${tsay} iş: ${tsonuc.filter((t) => t.startsWith('🌾')).slice(0, 2).join(' | ') || '(tarla modülü bağlı değil ya da köyde iş yok)'}`);
-  if (tsay) { await s.locator('#haritaListe .durakBtn', { hasText: '🌾' }).first().click(); await bekle(900); await s.waitForFunction(() => window.__harita.ayrintiHazir(), null, { timeout: 15000 }).catch(() => {}); await s.screenshot({ path: path.join(CIK, '7b-tarla.png') }); tamam('tarla seçimi: yol tarifi', await s.evaluate(() => /Yol tarifi/.test(document.getElementById('haritaSecim').textContent)), await s.evaluate(() => document.getElementById('haritaSecim').textContent.slice(0, 80))); }
+  const tsay = tsonuc.filter((t) => /^Tarla/.test(t)).length;
+  console.log(`${tsay ? 'tamam' : 'bilgi'} tarla işleri katmanı                      ${tsay} iş: ${tsonuc.filter((t) => /^Tarla/.test(t)).slice(0, 2).join(' | ') || '(tarla modülü bağlı değil ya da köyde iş yok)'}`);
+  if (tsay) { await s.locator('#haritaListe .durakBtn', { hasText: 'Tarla' }).first().click(); await bekle(900); await s.waitForFunction(() => window.__harita.ayrintiHazir(), null, { timeout: 15000 }).catch(() => {}); await s.screenshot({ path: path.join(CIK, '7b-tarla.png') }); tamam('tarla seçimi: yol tarifi', await s.evaluate(() => /Yola çık/.test(document.getElementById('haritaSecim').textContent)), await s.evaluate(() => document.getElementById('haritaSecim').textContent.slice(0, 80))); }
   await s.keyboard.press('KeyH'); await bekle(400); void tarlaVar;
   // 8) mini harita kuzey yukarı
   await s.locator('#harita').click(); await bekle(400);

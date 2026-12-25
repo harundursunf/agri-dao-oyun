@@ -7,6 +7,7 @@
 // altta küçük resimli araç şeridi (resimler aynı stüdyoda, açılışta kare kare çizilir ve saklanır); sağ altta plaka ve tek eylem düğmesi.
 // Oyunun kendi çizimi garaj açıkken durur (ornek.js), bu yüzden yansıma için ikinci geçiş ve kenar yumuşatma telefonda da açık.
 import * as THREE from './lib/three.module.js';
+import { ILCE_AD } from './ilce.js';
 import { ARAC_TURLERI, GARAJ_RENKLERI, aracBilgiAl, aracModeliOlustur, rastgelePlaka } from './araclar-modeller.js';
 
 export const GARAJ_ANAHTAR = 'agrida_garaj_v2';
@@ -54,14 +55,14 @@ export function garajKayitYaz(veri) {
 // Kategoriler ve şeritteki sıra (listede olmayan türler sona eklenir)
 const KATEGORI = [
   ['tumu', 'TÜMÜ', null],
-  ['oto', 'OTOMOBİL', ['sedan', 'hatchback', 'taksi', 'sportif', 'makam', 'suv', 'kesif', 'spor', 'luks']],
-  ['ticari', 'TİCARİ', ['kamyonet', 'pikap', 'panelvan', 'minibus']],
+  ['oto', 'OTOMOBİL', ['sedan', 'station', 'hatchback', 'taksi', 'sportif', 'makam', 'suv', 'kesif', 'spor', 'luks']],
+  ['ticari', 'TİCARİ', ['kamyonet', 'pikap', 'panelvan', 'kamyon', 'minibus', 'otobus']],
   ['motor', 'MOTOSİKLET', ['enduro', 'naked', 'motor', 'hiper']],
   ['tarim', 'TARIM', ['traktor', 'bicerdover']],
 ];
 const SIRA = KATEGORI.flatMap(([, , l]) => l ?? []);
 // Sınıf satırına ek (açıklamalardaki gerçek bilgiden)
-const SINIF_EK = { kesif: 'DÖRT ÇEKER · 4H / 4L', luks: '2+2 GRAN TURİZMO', sportif: '5 KAPI · OTOMATİK', makam: '4 KAPI · OTOMATİK', pikap: 'ÇİFT KABİN · DÖRT ÇEKER', suv: 'DÖRT ÇEKER', spor: 'ÜSTÜ AÇIK · İKİ KİŞİLİK', motor: '1000 CC', hiper: 'V4 MOTOR', enduro: '450 CC', naked: '900 CC', taksi: 'ŞEHİR TAKSİSİ' };
+const SINIF_EK = { station: 'ESKİ USUL · PORT BAGAJ', kesif: 'DÖRT ÇEKER · 4H / 4L', luks: '2+2 GRAN TURİZMO', sportif: '5 KAPI · OTOMATİK', makam: '4 KAPI · OTOMATİK', pikap: 'ÇİFT KABİN · DÖRT ÇEKER', kamyon: 'KASALI · ARKA ÇİFT TEKER', otobus: '2+1 · 45 YOLCU', suv: 'DÖRT ÇEKER', spor: 'ÜSTÜ AÇIK · İKİ KİŞİLİK', motor: '1000 CC', hiper: 'V4 MOTOR', enduro: '450 CC', naked: '900 CC', taksi: 'ŞEHİR TAKSİSİ' };
 const buyuk = (s) => String(s ?? '').toLocaleUpperCase('tr-TR');
 
 const IKON = {
@@ -253,6 +254,7 @@ export function garajKur(ctx = {}, secenek = {}) {
   let aktifPlaka = kayit.plaka;
   let romorkAcik = false;
   let kapiAcik = false;
+  let yukAcik = false;
   let kapiAnim = 0;
   let kutlamaSure = 0, kutlamaZaman = 0;
   let ekoBirak = null;
@@ -387,7 +389,7 @@ export function garajKur(ctx = {}, secenek = {}) {
     const no = ++yuklemeNo;
     const bilgi = liste.find((a) => a.tur === tur) ?? liste[0];
     aktifTur = bilgi.tur;
-    kapiAcik = false; kapiAnim = 0;
+    kapiAcik = false; kapiAnim = 0; yukAcik = false;
     if (kutlamaSure > 0 || el.kutla?.classList.contains('acik')) { kutlamaSure = 0; el.kutla?.classList.remove('acik'); if (anahtarIsik) anahtarIsik.intensity = 2.3; }
     let m = null;
     try {
@@ -514,6 +516,11 @@ export function garajKur(ctx = {}, secenek = {}) {
       el.ek.style.display = 'inline-flex';
       el.ek.textContent = bilgi.tur === 'minibus' ? (kapiAcik ? 'KAPIYI KAPAT' : 'SÜRGÜLÜ KAPIYI AÇ') : (romorkAcik ? 'RÖMORK TAKILI' : 'RÖMORK TAK');
       el.ek.classList.toggle('aktif', bilgi.tur === 'minibus' ? kapiAcik : romorkAcik);
+    } else if (bilgi.tur === 'otobus' || bilgi.tur === 'kamyon') { // otobüs: yolcu kapıları; kamyon: kasada saman önizlemesi
+      const ac = bilgi.tur === 'otobus' ? kapiAcik : yukAcik;
+      el.ek.style.display = 'inline-flex';
+      el.ek.textContent = bilgi.tur === 'otobus' ? (ac ? 'KAPILARI KAPAT' : 'KAPILARI AÇ') : (ac ? 'KASAYI BOŞALT' : 'SAMAN YÜKLE');
+      el.ek.classList.toggle('aktif', ac);
     } else el.ek.style.display = 'none';
 
     kartlariYaz();
@@ -540,7 +547,7 @@ export function garajKur(ctx = {}, secenek = {}) {
       <div class="ag-g-perde"></div>
       <header class="ag-g-ust">
         <button type="button" class="ag-g-geri" aria-label="Kapat">${IKON.geri}</button>
-        <div class="ag-g-baslik"><small>DOĞUBAYAZIT</small><b>GARAJ</b></div>
+        <div class="ag-g-baslik"><small>${ILCE_AD.toLocaleUpperCase('tr')}</small><b>GARAJ</b></div>
         <nav class="ag-g-sekme">${KATEGORI.map(([k, ad, l]) => `<button type="button" data-kat="${k}" class="${k === 'tumu' ? 'aktif' : ''}">${ad}<sup>${l ? liste.filter((a) => l.includes(a.tur)).length : liste.length}</sup></button>`).join('')}</nav>
         <div class="ag-g-bakiye"><small>BAKİYE</small><b>0 ₺</b></div>
       </header>
@@ -623,7 +630,11 @@ export function garajKur(ctx = {}, secenek = {}) {
 
     // araca özel önizleme düğmesi
     el.ek.addEventListener('click', () => {
-      if (aktifTur === 'minibus') kapiAcik = !kapiAcik;
+      if (aktifTur === 'minibus' || aktifTur === 'otobus') kapiAcik = !kapiAcik;
+      else if (aktifTur === 'kamyon') {
+        yukAcik = !yukAcik;
+        if (yukAcik) aktifModel?.yukKoy?.({ tur: 'saman', adet: 60 }); else aktifModel?.yukBosalt?.();
+      }
       else if (aktifTur === 'traktor') {
         romorkAcik = !romorkAcik;
         aktifModel?.romorkAyarla?.(romorkAcik);
@@ -717,7 +728,7 @@ export function garajKur(ctx = {}, secenek = {}) {
     yaw += (hedefYaw - yaw) * Math.min(1, dt * 7);
     tabla.rotation.y = yaw;
 
-    if (aktifTur === 'minibus' && aktifModel?.kapiAc) {
+    if ((aktifTur === 'minibus' || aktifTur === 'otobus') && aktifModel?.kapiAc) {
       const hedef = kapiAcik ? 1 : 0;
       if (Math.abs(hedef - kapiAnim) > 0.002) {
         kapiAnim += Math.sign(hedef - kapiAnim) * Math.min(Math.abs(hedef - kapiAnim), dt * 1.8);

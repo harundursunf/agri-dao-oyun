@@ -9,6 +9,7 @@ const DORT = [[0, 1], [0.25, 0.92], [0.5, 1.03], [0.75, 0.95]], ALTI = [0, 1, 2,
 const V8 = [[0, 1], [0.125, 0.72], [0.25, 0.95], [0.375, 1.08], [0.5, 0.74], [0.625, 1.02], [0.75, 0.8], [0.875, 0.93]];
 const MOTOR = {
   sedan:     { sira: DORT, rol: 820, max: 5600, rez: [[104, 1, 0.022], [265, 0.42, 0.012], [610, 0.16, 0.006]], sert: 1.0, parlak: [380, 2100], emme: 0.5, ses: 0.92 },
+  station:   { sira: DORT, rol: 840, max: 5400, rez: [[112, 1, 0.026], [240, 0.55, 0.014], [520, 0.22, 0.007]], sert: 1.35, parlak: [420, 1900], emme: 0.85, ses: 1.0 },
   hatchback: { sira: DORT, rol: 860, max: 6300, rez: [[122, 1, 0.019], [330, 0.5, 0.010], [780, 0.2, 0.005]], sert: 1.15, parlak: [430, 2700], emme: 0.65, ses: 0.95 },
   sportif:   { sira: DORT, rol: 880, max: 6800, rez: [[96, 1, 0.024], [290, 0.62, 0.012], [900, 0.24, 0.005]], sert: 1.55, parlak: [460, 3600], emme: 0.8, ses: 1.05, turbo: 1, pat: 0.7 },
   makam:     { sira: DORT, rol: 760, max: 6400, rez: [[90, 1, 0.024], [250, 0.40, 0.012], [640, 0.13, 0.006]], sert: 0.95, parlak: [340, 2300], emme: 0.5, ses: 0.84, turbo: 0.5 },
@@ -16,6 +17,7 @@ const MOTOR = {
   luks:      { sira: V8, rol: 640, max: 6400, rez: [[74, 1, 0.034], [168, 0.62, 0.018], [430, 0.24, 0.008]], sert: 1.6, parlak: [400, 3200], emme: 0.6, ses: 1.1, pat: 0.45 },
   spor:      { sira: ALTI, rol: 900, max: 7900, rez: [[118, 1, 0.020], [372, 0.72, 0.010], [1080, 0.34, 0.005]], sert: 1.9, parlak: [560, 5200], emme: 1.0, ses: 1.12, pat: 1 },
   pikap:     { dizel: 1.04, rol: 760, max: 4200, ses: 0.86, turbo: 0.6 },
+  kamyon:    { dizel: 0.80, rol: 620, max: 2900, ses: 1.0, turbo: 0.8 }, otobus: { dizel: 0.72, rol: 580, max: 2500, ses: 0.92, turbo: 0.9 },
   kamyonet:  { dizel: 1.0, rol: 780, max: 3900, ses: 0.9, turbo: 0.3 }, panelvan: { dizel: 1.06, rol: 800, max: 4100, ses: 0.8, turbo: 0.5 }, minibus: { dizel: 0.92, rol: 740, max: 3700, ses: 0.92, turbo: 0.35 },
 };
 MOTOR.taksi = MOTOR.sedan;

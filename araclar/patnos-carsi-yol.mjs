@@ -1,0 +1,35 @@
+// Patnos çarşısındaki yolların gerçek yeri (ham Esri 2025 karesi, patnos-bak.py KAY 0 çerçevesi; 'uc' = haritadaki uçlar, genel 3 m kuzey kaydırmasından sonra). Yollar numarayla değil YERLE bulunur (iki ucu verilen yere yakın olan), numara kaysa da geçer.
+// Kural: yolun her köşesi yeni eksene dik indirilir; aynı köşeyi paylaşan sokakların ucu birlikte taşınır; genişlik verilmişse değişir.
+//   içe aktararak: import { carsiYol } from './patnos-carsi-yol.mjs'; carsiYol(sehir)      komut: node araclar/patnos-carsi-yol.mjs <sehir.json>  (yalnız sayar)  … yaz (dosyayı değiştirir)
+//   önizleme: NODE_OPTIONS="--import file:///…/patnos-carsi-yol.mjs" CARSI_YOL=1 node …   (sehir.json okunurken düzeltilir, dosya değişmez)
+import fs from 'node:fs';
+const DOGU = [25.0, -45.2, 52.1, -32.5, 79.3, -19.8, 106.5, -7.0, 129.2, 3.6, 148.0, 10.4, 162.1, 15.6, 181.2, 21.9, 192.6, 25.6];
+const BATI = [-579.5, -343.9, -546.5, -327.9, -513.5, -315.9, -483.5, -300.9, -456.5, -286.9, -430.2, -274.5, -408.0, -263.1, -381.1, -249.8, -363.1, -241.0, -344.7, -233.4, -331.0, -227.2, -299.7, -211.6, -259.7, -191.0, -206.7, -162.9, -153.6, -135.0, -127.0, -121.0, -100.1, -107.7, -73.5, -94.0, -20.0, -66.9, 20.5, -47.3]; // dükkân sıralarının tam ortası; x < -459 kısmı cadde.json'dan
+const CADDE = [...BATI, ...DOGU], KOL = 3.7, G = 5.8;
+const kaydir = (p, v) => { const n = p.length / 2, r = []; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), dx = p[b * 2] - p[a * 2], dz = p[b * 2 + 1] - p[a * 2 + 1], l = Math.hypot(dx, dz) || 1; r.push(p[i * 2] - (dz / l) * v, p[i * 2 + 1] + (dx / l) * v); } return r; };
+export const KURAL = [
+  { ad: 'çarşı caddesi güney kol, batı', uc: [-668, -370, 13, -45], g: G, eksen: kaydir(CADDE, KOL), pay: 25, ilk: -590 }, { ad: 'çarşı caddesi kuzey kol, batı', uc: [29, -48, -657, -387], g: G, eksen: kaydir(CADDE, -KOL), pay: 25, ilk: -590 },
+  { ad: 'çarşı caddesi güney kol, doğu', uc: [13, -45, 187, 19], g: G, eksen: kaydir(CADDE, KOL) }, { ad: 'çarşı caddesi kuzey kol, doğu', uc: [187, 19, 29, -48], g: G, eksen: kaydir(CADDE, -KOL) },
+  { ad: 'saat kulesine inen yol', uc: [198, 9, -45, 468], g: 7.5, eksen: [200.5, 15.1, 196.9, 29.7, 193.8, 44.2, 186.5, 73.1, 176.7, 101.1, 170.0, 114.5, 156.5, 141.2, 142.3, 167.6, 127.0, 193.5, 111.3, 219.0, 103.4, 231.7, 88.8, 257.9, 81.7, 271.2, 73.4, 283.7, 56.0, 308.2, 39.4, 333.2, 30.9, 345.6, 14.8, 370.9, -8.1, 409.6, -22.7, 435.7, -31.5, 453.9, -38.5, 467.2, -43.2, 474.9] },
+  { ad: 'ikinci cadde kuzey kol', uc: [95, 239, -907, 90], g: 5.5, eksen: [97.5, 245.6, 79.5, 222.1, 70.5, 214.1, 45.5, 193.1, 27.5, 181.1, 5.5, 173.1, -17.5, 169.1, -43.5, 165.1, -82.5, 160.1, -169.5, 160.1, -215.5, 160.1, -246.5, 161.1, -298.5, 164.6, -327.5, 166.6, -404.5, 170.6, -439.5, 173.1, -497.5, 179.1, -532.5, 184.1], pay: 20, ilk: -535 },
+  { ad: 'ikinci cadde güney kol', uc: [-907, 100, 95, 239], g: 5.5, eksen: [97.5, 245.6, 76.5, 229.1, 42.5, 203.1, 24.5, 190.1, 2.5, 181.1, -17.5, 177.1, -43.5, 172.6, -82.5, 169.1, -169.5, 169.1, -215.5, 169.1, -246.5, 170.1, -298.5, 173.1, -327.5, 175.1, -404.5, 179.1, -439.5, 181.6, -497.5, 187.6, -532.5, 193.1], pay: 20, ilk: -535 },
+  { ad: '(-292, 170) → (-255, 139): (-253, 154) binasının içinden geçiyor, gerçekte yok', uc: [-301, 168, -255, 136], kes: [0, 3] }, { ad: '(164, -25) → (127, -28): beyaz binanın içinden geçiyor, gerçekte yok', uc: [215, -83, 127, -31], kes: [0, 9] },
+  { ad: '(-220, 499) → (-152, 473): (-199, 497) apartmanının tabanından geçiyor, gerçek yol kuzeyde (dz genel kaydırma düşülmüş)', uc: [-220, 496, -152, 470], ote: [2.5, -2] },
+];
+const indir = (x, z, p) => { let en = [1e9]; for (let i = 2; i < p.length; i += 2) { const dx = p[i] - p[i - 2], dz = p[i + 1] - p[i - 1], t = Math.max(0, Math.min(1, ((x - p[i - 2]) * dx + (z - p[i - 1]) * dz) / (dx * dx + dz * dz || 1))), a = p[i - 2] + dx * t, b = p[i - 1] + dz * t, d = Math.hypot(a - x, b - z); if (d < en[0]) en = [d, a, b]; } return en; }, r1 = (v) => Math.round(v * 10) / 10;
+export function carsiYol(S) {
+  const T = new Map(), an = (x, z) => x + ',' + z; let k = 0;
+  for (const R of KURAL) {
+    const u = R.uc, ys = S.yollar.filter((y) => y.p?.length > 3 && Math.hypot(y.p[0] - u[0], y.p[1] - u[1]) < 9 && Math.hypot(y.p.at(-2) - u[2], y.p.at(-1) - u[3]) < 9); if (!ys.length) { console.log('carsiYol: yol bulunamadı', R.ad); continue; }
+    for (const y of ys) { k++; if (R.kes) { y.p = y.p.slice(R.kes[0] * 2, R.kes[1] * 2); continue; } if (R.g) y.g = R.g;
+      if (R.ote) { for (let i = 0; i < y.p.length; i += 2) T.set(an(y.p[i], y.p[i + 1]), [r1(y.p[i] + R.ote[0]), r1(y.p[i + 1] + R.ote[1])]); continue; }
+      const ek = [], n = []; for (let i = 0; i < y.p.length; i += 2) { const x = y.p[i], z = y.p[i + 1], [d, a, b] = indir(x, z, R.eksen); if (x < (R.ilk ?? -1e9) || d > (R.pay ?? 18)) { n.push(x, z); continue; } const q = T.get(an(x, z)) ?? [r1(a), r1(b)]; T.set(an(x, z), q); n.push(...q); }
+      // yeni eksenin köşeleri de yola girsin (seyrek köşeli yol kirişten gitmesin)
+      const S0 = (q) => { let s = 0, en = [1e9, 0]; for (let i = 2; i < R.eksen.length; i += 2) { const dx = R.eksen[i] - R.eksen[i - 2], dz = R.eksen[i + 1] - R.eksen[i - 1], L = Math.hypot(dx, dz), t = Math.max(0, Math.min(1, ((q[0] - R.eksen[i - 2]) * dx + (q[1] - R.eksen[i - 1]) * dz) / (L * L || 1))), d = Math.hypot(R.eksen[i - 2] + dx * t - q[0], R.eksen[i - 1] + dz * t - q[1]); if (d < en[0]) en = [d, s + L * t]; s += L; } return en; }, eS = R.eksen.reduce((L, _, i) => { if (i % 2 === 0) L.push([S0([R.eksen[i], R.eksen[i + 1]])[1], R.eksen[i], R.eksen[i + 1]]); return L; }, []);
+      for (let i = 0; i < n.length; i += 2) { ek.push(n[i], n[i + 1]); if (i + 3 >= n.length) break; const A = S0([n[i], n[i + 1]]), B = S0([n[i + 2], n[i + 3]]); if (A[0] > 1 || B[0] > 1) continue; const ara = eS.filter(([s]) => s > Math.min(A[1], B[1]) + 2 && s < Math.max(A[1], B[1]) - 2); if (B[1] < A[1]) ara.reverse(); for (const [, a, b] of ara) ek.push(r1(a), r1(b)); } y.yeniP = ek; }
+  }
+  for (const y of S.yollar) { if (y.yeniP) { y.p = y.yeniP; delete y.yeniP; continue; } if (!y.p) continue; for (let i = 0; i < y.p.length; i += 2) { const q = T.get(an(y.p[i], y.p[i + 1])); if (q) { y.p[i] = q[0]; y.p[i + 1] = q[1]; } } }
+  return k;
+}
+if (process.env.CARSI_YOL) { const eski = fs.readFileSync; let on = null; fs.readFileSync = function (f, ...a) { const v = eski.call(this, f, ...a), ad = f instanceof URL ? f.pathname : String(f); if (!/veri[\\/]patnos[\\/]sehir\.json$/.test(ad)) return v; if (!on) { const S = JSON.parse(String(v)); carsiYol(S); on = JSON.stringify(S); } return typeof v === 'string' ? on : Buffer.from(on); }; (await import('node:module')).syncBuiltinESMExports(); }
+else if (process.argv[1]?.endsWith('patnos-carsi-yol.mjs') && process.argv[2]) { const S = JSON.parse(fs.readFileSync(process.argv[2])); console.log('düzeltilen yol', carsiYol(S)); if (process.argv[3] === 'yaz') fs.writeFileSync(process.argv[2], JSON.stringify(S)); }

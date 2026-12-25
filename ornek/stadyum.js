@@ -64,7 +64,7 @@ export function stadyumVeriHazirla(sehir) {
 
 // ---- ağ kurucu: köşe renkli, UV'li dörtgenler; yön (normal) verilen dışarı noktasından kendiliğinden bulunur ----
 const _c = new THREE.Color();
-class Ag {
+export class Ag {
   constructor(olcek) { this.p = []; this.n = []; this.c = []; this.u = []; this.i = []; this.k = 0; this.o = olcek; }
   // dört köşe (çevre sırasıyla), renk, dışarı yönü (yaklaşık), uv (isteğe bağlı); iki: iki yüzlü
   dort(q, renk, dis, { uv = null, iki = false, ton = 1 } = {}) {
@@ -86,9 +86,9 @@ class Ag {
   }
 }
 const rasgele = (t) => () => { t = (Math.imul(t, 1664525) + 1013904223) >>> 0; return t / 4294967296; };
-const tuval = (W, H = W) => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
-const dokuYap = (c, tekrar = true) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (tekrar) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
-function puruzDoku() { // çim, tartan ve beton için ortak ince pürüz (köşe rengiyle çarpılır)
+export const tuval = (W, H = W) => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
+export const dokuYap = (c, tekrar = true) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (tekrar) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+export function puruzDoku() { // çim, tartan ve beton için ortak ince pürüz (köşe rengiyle çarpılır)
   const [c, g] = tuval(256), r = rasgele(5), im = g.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = 214 + Math.floor((r() * 0.6 + r() * 0.4) * 41); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; } g.putImageData(im, 0, 0);
   for (let i = 0; i < 26; i++) { const x = r() * 256, y = r() * 256, s = 20 + r() * 44, q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, `rgba(${r() < 0.5 ? '255,255,255' : '150,150,150'},0.10)`); q.addColorStop(1, 'rgba(200,200,200,0)'); g.fillStyle = q; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { g.setTransform(1, 0, 0, 1, ox, oy); g.fillRect(x - s, y - s, 2 * s, 2 * s); } } g.setTransform(1, 0, 0, 1, 0, 0);
   return dokuYap(c);
@@ -96,10 +96,14 @@ function puruzDoku() { // çim, tartan ve beton için ortak ince pürüz (köşe
 function telDoku() { // baklava gözlü tel örgü
   const [c, g] = tuval(128); g.clearRect(0, 0, 128, 128); g.strokeStyle = '#ffffff'; g.lineWidth = 2.6; g.beginPath(); for (let i = -4; i <= 8; i++) { g.moveTo(i * 32 - 32, -32); g.lineTo(i * 32 + 160, 160); g.moveTo(i * 32 + 32, -32); g.lineTo(i * 32 - 160, 160); } g.stroke(); return dokuYap(c);
 }
+// Türk bayrağı, (x0, y0) köşesinden, yüksekliği G piksel (ölçüleri Bayrak Kanunu oranlarında)
+export function bayrakCiz(g, x0, y0, G) {
+  const y = y0 + G / 2; g.fillStyle = '#e30a17'; g.fillRect(x0, y0, 1.5 * G + 4, G); const daire = (x, r, renk) => { g.fillStyle = renk; g.beginPath(); g.arc(x0 + x * G, y, r * G, 0, 2 * Math.PI); g.fill(); }; daire(0.5, 0.25, '#ffffff'); daire(0.5625, 0.2, '#e30a17');
+  g.fillStyle = '#ffffff'; g.beginPath(); for (let i = 0; i < 5; i++) { const t = Math.PI + (i * 4 * Math.PI) / 5; g[i ? 'lineTo' : 'moveTo'](x0 + 0.8208 * G + Math.cos(t) * 0.125 * G, y + Math.sin(t) * 0.125 * G); } g.closePath(); g.fill();
+}
 function yaziDoku() { // atlas: üst yarı tribünün arkasındaki yazı, alt yarı solda Türk bayrağı (ölçüleri Bayrak Kanunu oranlarında)
   const [c, g] = tuval(1024, 256); g.fillStyle = '#1f5fa8'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#ffffff'; g.font = '700 98px "Barlow SC", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '26px'; g.fillText('DOĞUBAYAZIT', 525, 69, 980);
-  const G = 128, y = 192; g.fillStyle = '#e30a17'; g.fillRect(0, 128, 1.5 * G + 4, G); const daire = (x, r, renk) => { g.fillStyle = renk; g.beginPath(); g.arc(x * G, y, r * G, 0, 2 * Math.PI); g.fill(); }; daire(0.5, 0.25, '#ffffff'); daire(0.5625, 0.2, '#e30a17');
-  g.fillStyle = '#ffffff'; g.beginPath(); for (let i = 0; i < 5; i++) { const t = Math.PI + (i * 4 * Math.PI) / 5; g[i ? 'lineTo' : 'moveTo'](0.8208 * G + Math.cos(t) * 0.125 * G, y + Math.sin(t) * 0.125 * G); } g.closePath(); g.fill(); return dokuYap(c, false);
+  bayrakCiz(g, 0, 128, 128); return dokuYap(c, false);
 }
 
 export function stadyumKur(zemin, { mobil = false } = {}) {
@@ -189,11 +193,12 @@ export function stadyumKur(zemin, { mobil = false } = {}) {
   // ===== kortlar =====
   const kose = (k, s, t) => [0, 1].map((e) => (k[0][e] * (1 - s) + k[1][e] * s) * (1 - t) + (k[3][e] * (1 - s) + k[2][e] * s) * t);
   const cizgiC = (k, s0, t0, s1, t1, g = 0.07, renk = CIZGI) => serit(CZ, kose(k, s0, t0), kose(k, s1, t1), g, HC + 0.005, renk, 5);
-  const kapili = (k, h, renk) => { const [A, B, C, D] = k, o = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; cit([o(A, B, 0.62), B, C, D, A, o(A, B, 0.42)], h, { renk }); };
-  for (const { ic, dis } of TENIS) { yama(Z, dis, HZ - 0.012, '#5f8d74'); yama(Z, ic, HZ + 0.004, '#c0604a'); // ic: 0→1 kısa kenar (10,97 m'ye yakın), 0→3 uzun kenar
+  const kapili = (k, h, renk, kenar = 0) => { const [A, B, C, D] = k.map((_, i) => k[(i + kenar) % 4]), o = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], g = 1.7 / Math.hypot(B[0] - A[0], B[1] - A[1]); cit([o(A, B, 0.52 + g), B, C, D, A, o(A, B, 0.52 - g)], h, { renk }); }; // kenar: kapının açıldığı kenar
+  const cevreYama = ({ ic, dis }, renk) => { for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; yama(Z, [dis[i], dis[j], ic[j], ic[i]], HZ - 0.012, renk); } }; // kortun çevresi halka: üst üste iki yüzey arazinin kıvrımında birbirinin içinden çıkıyordu
+  for (const k of TENIS) { const { ic, dis } = k; cevreYama(k, '#5f8d74'); yama(Z, ic, HZ + 0.004, '#c0604a'); // ic: 0→1 kısa kenar (10,97 m'ye yakın), 0→3 uzun kenar
     for (const t of [0, 1]) cizgiC(ic, 0, t, 1, t); for (const s of [0, 1, 0.125, 0.875]) cizgiC(ic, s, 0, s, 1); for (const t of [0.23, 0.77]) cizgiC(ic, 0.125, t, 0.875, t); cizgiC(ic, 0.5, 0.23, 0.5, 0.77);
-    const p = kose(ic, -0.08, 0.5), q = kose(ic, 1.08, 0.5); for (const w of [p, q]) cubuk(S, d3(w), d3(w, 1.1), 0.08, '#2e4a3c'); T.dort([d3(p, 0.08), d3(q, 0.08), d3(q, 1.0), d3(p, 1.0)], '#2b2f2d', [q[1] - p[1], 0, p[0] - q[0]], { uv: [[0, 0], [30, 0], [30, 3], [0, 3]] }); S.dort([d3(p, 0.98), d3(q, 0.98), d3(q, 1.06), d3(p, 1.06)], '#f2f2ee', [q[1] - p[1], 0, p[0] - q[0]], { iki: true }); kapili(dis, 3.4, '#3f6b52'); }
-  for (const { ic, dis } of VOLEY) { yama(Z, dis, HZ - 0.012, '#557f69'); yama(Z, ic, HZ + 0.004, '#c4654c'); for (const s of [0, 1, 0.5, 1 / 3, 2 / 3]) cizgiC(ic, s, 0, s, 1); for (const t of [0, 1]) cizgiC(ic, 0, t, 1, t);
+    const p = kose(ic, -0.08, 0.5), q = kose(ic, 1.08, 0.5); for (const w of [p, q]) cubuk(S, d3(w), d3(w, 1.1), 0.08, '#2e4a3c'); T.dort([d3(p, 0.08), d3(q, 0.08), d3(q, 1.0), d3(p, 1.0)], '#2b2f2d', [q[1] - p[1], 0, p[0] - q[0]], { uv: [[0, 0], [30, 0], [30, 3], [0, 3]] }); S.dort([d3(p, 0.98), d3(q, 0.98), d3(q, 1.06), d3(p, 1.06)], '#f2f2ee', [q[1] - p[1], 0, p[0] - q[0]], { iki: true }); kapili(dis, 3.4, '#3f6b52', k === TENIS[1] ? 3 : 0); } // ikinci kortun kapısı taş yola: ilk kenarı öbür kortun çitine 1 m, araya girilmiyor
+  for (const { ic, dis } of VOLEY) { cevreYama({ ic, dis }, '#557f69'); yama(Z, ic, HZ + 0.004, '#c4654c'); for (const s of [0, 1, 0.5, 1 / 3, 2 / 3]) cizgiC(ic, s, 0, s, 1); for (const t of [0, 1]) cizgiC(ic, 0, t, 1, t);
     const p = kose(ic, 0.5, -0.07), q = kose(ic, 0.5, 1.07); for (const w of [p, q]) cubuk(S, d3(w), d3(w, 2.5), 0.09, '#3a5f96'); T.dort([d3(p, 1.43), d3(q, 1.43), d3(q, 2.38), d3(p, 2.38)], '#f0f0ec', [q[1] - p[1], 0, p[0] - q[0]], { uv: [[0, 0], [16, 0], [16, 1.6], [0, 1.6]] }); S.dort([d3(p, 2.36), d3(q, 2.36), d3(q, 2.43), d3(p, 2.43)], '#f2f2ee', [q[1] - p[1], 0, p[0] - q[0]], { iki: true }); kapili(dis, 3, '#3f6b52'); }
   yama(Z, KUM, HZ - 0.01, '#c9b388', 5); { const p = kose(KUM, -0.02, 0.5), q = kose(KUM, 1.02, 0.5); for (const w of [p, q]) cubuk(S, d3(w), d3(w, 2.5), 0.1, '#7d6a4b'); T.dort([d3(p, 1.43), d3(q, 1.43), d3(q, 2.4), d3(p, 2.4)], '#f0ead6', [q[1] - p[1], 0, p[0] - q[0]], { uv: [[0, 0], [26, 0], [26, 1.6], [0, 1.6]] }); }
   for (const [g, p] of TASYOL) for (let i = 1; i < p.length; i++) serit(Z, p[i - 1], p[i], g, HZ - 0.008, '#c3b69c', 3);
