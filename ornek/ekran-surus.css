@@ -119,3 +119,5 @@ html.dok-acik[data-kip="binek"] #vites, html.dok-acik[data-kip="santiye"] #vites
 html.dok-acik #gosterge.dagda .gRakim, html.dok-acik[data-kip="kayak"] #gosterge .gRakim, html.dok-acik[data-kip="balon"] #gosterge .gRakim, html.dok-acik[data-kip="binek"] #gosterge .gRakim { display: block !important; position: absolute; left: 0; right: 0; top: 122px; text-align: center; font: 600 10px/1.1 var(--yazi); }
 html.dok-acik[data-kip="binek"] #gosterge .gRakim { top: 28px !important; }
 html.dok-acik #nefesKutu { top: calc(8px + env(safe-area-inset-top, 0px)); bottom: auto; right: calc(122px + env(safe-area-inset-right, 0px)); } /* altta koş ve zıpla düğmelerinin üstüne biniyordu */
+/* kısa ekran (375 px ve altı; iPhone'da adres çubuğu açıkken 331–342): "Vur" (yaya-yumruk.js) eylem düğmesinin üstünde Harita ve Daha düğmelerine biniyordu, soluna iner */
+@media (max-height: 379px) { html.dok-acik #dokSag #dokVur { min-width: 82px; right: calc(var(--dEylem) + 8px) !important; bottom: calc(100% - 48px) !important; margin-bottom: 0 !important; } }

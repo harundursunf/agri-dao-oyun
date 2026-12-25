@@ -208,13 +208,14 @@ export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi
       return is('otobusKart', 'Otobüs seferi', d.sonraki || d.hedefAd, d.hedefYer, t.rota?.(), { kartKal: !!d.atlanabilir, detay: `${d.yolcu} yolcu · memnuniyet %${d.memnuniyet} · ~${tl(d.ucret ?? 0)}`, birak: kartBirak('otobusKart') }); // "yolun kalanını geç" düğmesi kendi kartında: o çıkınca kart da görünür
     },
   };
-  let kuryeIs = null, kuryeSn = 0; // teslim süresi: oyun-ui.js ile aynı saat (kare süreleri toplanır)
+  let kuryeIs = null, kuryeSn = 0; // teslim süresi: işin kendi saati (oyun-ui.js etkinBilgi; duraklatınca ve haritada durur). Yoksa burada sayılır
+  const kuryeKalan = (e) => { const b = oyunUi?.etkinBilgi?.(); return b?.tur === 'kurye' && sayiMi(b.sure) ? b.sure : e.sure - kuryeSn; };
   function isOku(k) {
     for (const ad in MESLEK) { const t = ctx[ad]; if (!t?.durum) continue; const s = dene(ad, () => MESLEK[ad](t)); if (s) return s; }
     const e = isler?.etkin;
     if (e) return dene('kurye', () => {
       const al = e.asama === 'alis', h = isler.hedef();
-      return is(null, al ? 'Kurye · alış' : 'Kurye · teslim', al ? `${e.alis.ad} (${e.yuk.ad})` : `${e.yuk.ad} → ${h?.ad || 'müşterinin adresi'}`, h, rotaUygun(oyunUi?.etkinRota?.(), h), { sure: al || !sayiMi(e.sure) ? null : e.sure - kuryeSn });
+      return is(null, al ? 'Kurye · alış' : 'Kurye · teslim', al ? `${e.alis.ad} (${e.yuk.ad})` : `${e.yuk.ad} → ${h?.ad || 'müşterinin adresi'}`, h, rotaUygun(oyunUi?.etkinRota?.(), h), { sure: al || !sayiMi(e.sure) ? null : kuryeKalan(e) });
     });
     const g = gorevler?.();
     if (g?.aktif) { const s = dene('meslek görevi', () => { const h = g.hedef(); return is(null, g.aktif.ad, g.bilgi(), h, g.rotaYol?.() ? rotaUygun(oyunUi?.etkinRota?.(), h) : null); }); if (s) return s; }
@@ -239,7 +240,8 @@ export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi
   let benim = null, biten = null, kapatti = null, sonKurma = -1e9, navDegisti = false; // benim: kurduğum hedef · biten: yolu biten hedef ve biterkenki uzaklık (u) · kapatti: oyuncunun yolunu kapattığı hedef
   function navKur(nd, h, k, adimDegisti) {
     navDegisti = false; const nav = ctx.nav; if (!nav?.hedefAyarla) return false; // döner: çizili yol bu hedefe mi
-    const navH = nd?.hedef ?? null, benimMi = !!benim && ayni(navH, benim, 1);
+    const navH = nd?.hedef ?? null; if (!benim && navH?.gorevYolu) { benim = { x: navH.x, z: navH.z }; biten = null; } // haritada seçim denenirken bırakılan görev yolu geri geldi: yine benim
+    const benimMi = !!benim && ayni(navH, benim, 1);
     if (!h) { if (benimMi) { nav.iptal?.(); navDegisti = true; } benim = null; return false; }
     if (navH && !benimMi) { if (ayni(navH, h)) return true; benim = null; return false; }
     const u = Math.hypot(h.x - k.x, h.z - k.z), an = zaman - sonKurma;
@@ -248,7 +250,7 @@ export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi
     if (ayni(kapatti, h) || (ayni(biten, h) && u < biten.u + 150)) return false; // iyice uzaklaşınca yeniden kurulur
     if (u < 30 || (!adimDegisti && an < (benimMi ? 4 : 2))) return !!benimMi;
     const q = { x: h.x, z: h.z }; benim = q; biten = kapatti = null; sonKurma = zaman; navDegisti = true;
-    nav.hedefAyarla({ ...q, ad: h.ad || 'Görev', varisYazi: '', iptalde: () => { kapatti = q; if (benim === q) benim = null; } }); // varınca sözü görev söyler
+    nav.hedefAyarla({ ...q, ad: h.ad || 'Görev', gorevYolu: true, varisYazi: '', iptalde: () => { kapatti = q; if (benim === q) benim = null; } }); // varınca sözü görev söyler
     return true;
   }
 
@@ -388,7 +390,7 @@ export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi
   const api = {
     // her karede, ctx.nav.guncelle'den sonra ve girdi.kareSonu'ndan önce
     guncelle(dt, k0) {
-      zaman += dt; okuT -= dt; okT -= dt;
+      okuT -= dt; okT -= dt; if (durgun) dt = 0; else zaman += dt; // ekran gizliyken (menü, harita…) süreli yazılar bekler
       const e = isler?.etkin; if (e?.asama === 'teslim') { if (kuryeIs !== e) { kuryeIs = e; kuryeSn = 0; } else kuryeSn += dt; } else kuryeIs = null;
       if (oneriT > 0) { oneriT -= dt; if (oneriT <= 0) oneriKapat(); else if (!durgun && ctx.girdi?.tusuAldi?.('KeyY')) yakitaGit(); }
       const oku = okuT <= 0; if (!oku && (durgun || !okDoner || okT > 0)) return;
