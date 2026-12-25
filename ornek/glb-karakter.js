@@ -47,6 +47,7 @@ const GLB = {
   ana: { dosya: 'ana-erkek', mobilAyri: true }, // telefonda ana-erkek-mobil.glb (23,8 bin üçgen; renk dokusu 1024, öbürleri 512)
   anayaz: { dosya: 'anayaz-erkek', mobilAyri: true },
   apo: { dosya: 'apo', mobilAyri: true }, // çay ocağındaki Apo (oturan-oyuncu.js karakter: 'apo'); oyuncu seçeneği değil. Tripo modeli (2026-12-21)
+  berfin: { dosya: 'berfin', mobilAyri: true }, // B Yüzü hikâyesindeki Berfin (berfin-govde.js, berfin-koltuk.js); oyuncu seçeneği değil. Tripo modeli (2026-12-25)
 };
 const ANAHTAR = 'oyuncuKarakter', VARSAYILAN = 'ana', OLAY = 'oyuncukarakter';
 const gecerli = (k) => KARAKTER_SECENEKLERI.some((s) => s.kod === k);

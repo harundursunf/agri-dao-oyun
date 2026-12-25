@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- ornek/berfin-ekran.js önizlemesi: oyunun kendi ekranı (index.html gövdesi, üslupları, dokunmatik.js, surus-ekran.js) sahte ctx ile kurulur, üç boyutlu dünya açılmaz.
+     Depo kökünden sunulur:  /araclar/berfin-ekran-onizleme.html?dok=1&sahne=sec&zemin=/ciktilar/kis-4x4/B-once-surus.png
+     dok=1 telefon düzeni · sahne: soz | uzun | baba | sec | bolum | gizli (yoksa altta deneme düğmeleri) · zemin: arkaya konacak görüntü -->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<base href="/ornek/">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Berfin ekranı · önizleme</title>
+<style>
+  #zemin { position: fixed; inset: 0; background: linear-gradient(#a9c6e4 0 38%, #b8a67e 38% 46%, #7d8452 46%, #55584a) center / cover; }
+  #deneme { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 90vw; z-index: 40; }
+  #deneme button { padding: 8px 12px; }
+</style>
+</head>
+<body>
+<div id="zemin"></div>
+<script type="module">
+const P = new URLSearchParams(location.search), dok = P.get('dok') === '1', sahne = P.get('sahne'), kok = document.documentElement;
+if (P.get('zemin')) document.getElementById('zemin').style.background = `url("${P.get('zemin')}") center / cover`;
+
+// oyunun sayfası: üslup ve gövde (betikler ve yükleme ekranı alınmaz)
+const sayfa = new DOMParser().parseFromString(await (await fetch('/ornek/index.html')).text(), 'text/html');
+await Promise.all([...sayfa.querySelectorAll('style, link[rel="stylesheet"]')].map((e) => new Promise((ok) => { const k = document.importNode(e, true); if (k.tagName === 'LINK') { k.onload = k.onerror = ok; } document.head.appendChild(k); if (k.tagName !== 'LINK') ok(); })));
+for (const e of [...sayfa.body.children]) if (!['SCRIPT'].includes(e.tagName) && e.id !== 'durum') document.body.appendChild(document.importNode(e, true));
+const $ = (id) => document.getElementById(id), basildi = new Set();
+const ctx = { kip: { aktifAd: 'arac', konum: () => ({ x: 0, y: 1700, z: 0, yon: 0, hiz: 11 }) }, girdi: { basili: {}, basildi, tusuAldi: () => false }, isiklar: { sinyal: 0, farKip: 'oto' }, harita: { acikMi: () => false }, garaj: { acikMi: () => false }, d: { surus: { yakit: 72, x: 0, z: 0 } },
+  nav: { durum: () => ({ hedef: { x: 900, z: 2400, ad: 'İshak Paşa Sarayı' }, kalan: 3240, donus: { aci: -0.6, tip: 'viraj', ne: '', mesafe: 180 } }), kartGizle() {}, iptal() {} } };
+if (dok) try { (await import('/ornek/dokunmatik.js')).dokunmatikKur({ girdi: ctx.girdi, ctx, ses: { baslat() {}, sessiz: false }, $ }); } catch (h) { console.warn('dokunmatik kurulamadı', h); }
+try { const s = (await import('/ornek/surus-ekran.js')).surusEkranKur(ctx, {}); for (let i = 0; i < 6; i++) s.guncelle(0.3, ctx.kip.konum()); } catch (h) { console.warn('sürüş ekranı kurulamadı', h); }
+$('hiz').textContent = '42'; $('vites').textContent = '3';
+$('tuslar').innerHTML = '<kbd>W</kbd><kbd>S</kbd> gaz/fren · <kbd>A</kbd><kbd>D</kbd> yön · <kbd>Boşluk</kbd> el freni · <kbd>C</kbd> kamera (kabin)<br><kbd>J</kbd> far · <kbd>Q</kbd><kbd>E</kbd> sinyal · <kbd>F</kbd> in · <kbd>Fare</kbd> bak · <kbd>M</kbd> ses · <kbd>R</kbd> yola dön';
+$('etkilesim').textContent = 'F · Araçtan in'; $('etkilesim').style.display = 'block';
+{ const c = $('harita').getContext('2d'); c.fillStyle = '#cbbf9c'; c.arc(82, 82, 82, 0, 7); c.fill(); }
+if (P.get('bildirim')) { $('bildirim').textContent = P.get('bildirim'); $('bildirim').style.display = 'block'; }
+
+const { ekranKur } = await import('/ornek/berfin-ekran.js'), ekran = ekranKur(ctx, { mobil: dok }); window.__ekran = ekran; ekran.kasetDokun = () => console.log('kasete dokunuldu');
+const { KISILER: K, YOL, EKRAN } = await import('/ornek/berfin-metin.js'), SATIR = YOL.flatMap((d) => [...d.satirlar, ...(d.secenek ?? []).flatMap((q) => q.cevap)]);
+const de = (kim, i, sn = 60) => { const q = SATIR.filter((q2) => q2.kim === kim).sort((a, b) => a.yazi.length - b.yazi.length).at(i); return ekran.soyle({ ad: kim === 'sen' ? '' : K[kim].ad, renk: K[kim].renk, kim, yazi: q.yazi, sn }); }; // i: kısadan uzuna
+const SORU = YOL.filter((q) => q.secenek).at(-1);
+let kasetSn = 34, yuz = 'a', kasetCal = true, donuk = false;
+const SAHNE = {
+  soz: () => { de('berfin', 4); ekran.ipucu(EKRAN.hedefler.yol); },
+  uzun: () => de('berfin', -1),
+  baba: () => { yuz = 'b'; kasetSn = 71; de('baba', -1); },
+  sec: () => { const q = SORU.satirlar.at(-1); ekran.soyle({ ad: K[q.kim].ad, renk: K[q.kim].renk, kim: q.kim, yazi: q.yazi, sn: 0.1 }); return ekran.sec(SORU.secenek.map((c) => c.yazi), 60).then((i) => console.log('seçildi', i)); },
+  bolum: () => ekran.bolum(EKRAN.bolum[P.get('yuz') ?? 'a'].ust, EKRAN.bolum[P.get('yuz') ?? 'a'].ad, 60),
+  gizli: () => { SAHNE.sec(); $('telefon').style.display = 'flex'; },
+};
+const dongu = (dt) => { if (kasetCal) ekran.kaset({ yuz, ad: 'Saray yolu', sn: donuk ? kasetSn : (kasetSn += dt), sure: 96 }); ekran.guncelle(dt); };
+let once = performance.now(); setInterval(() => { const n = performance.now(); dongu((n - once) / 1000); once = n; }, 33);
+window.__sahne = (ad) => { ekran.kapat(); $('telefon').style.display = 'none'; yuz = 'a'; SAHNE[ad]?.(); };
+await new Promise((ok) => setTimeout(ok, 600)); // dokunmatik.js düzeni 0,25 sn sonra kurar
+if (sahne) window.__sahne(sahne); else {
+  const k = document.createElement('div'); k.id = 'deneme'; document.body.appendChild(k);
+  for (const ad of [...Object.keys(SAHNE), 'kapat']) { const b = document.createElement('button'); b.textContent = ad; b.onclick = () => (ad === 'kapat' ? ekran.kapat() : window.__sahne(ad)); k.appendChild(b); }
+}
+await document.fonts.ready; kok.dataset.onizleme = '1';
+</script>
+</body>
+</html>

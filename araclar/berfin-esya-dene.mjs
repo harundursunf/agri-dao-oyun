@@ -1,0 +1,49 @@
+// "Berfin: B Yüzü" eşyaları (ornek/berfin-esya.js), tarayıcısız, birkaç saniye: üçgen ve çizim bütçesi, yere oturma, alandan ve yola taşmama, iç içe girmeme,
+// evreye göre valiz, engel, birak ve geri alma, teybin makarası ve kapağı. Her satır tamam ya da SORUN; SORUN varsa çıkış kodu 1.
+//   node araclar/berfin-esya-dene.mjs
+import './ilce-uc.mjs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
+const al = (f) => import(pathToFileURL(path.join(import.meta.dirname, '../ornek', f)));
+// ---- sahte tuval: çizim çağrılarını sayar, sayı olmayan (NaN) değeri yakalar ----
+let cagri = 0, nan = 0; const yazilar = new Set();
+const cizer = () => { const h = {}; return new Proxy(h, { get: (o, k) => (k in o ? o[k] : k === 'measureText' ? (s) => ({ width: s.length * 40 }) : /Gradient/.test(String(k)) ? (...a) => { if (a.some((v) => !Number.isFinite(v))) nan++; return { addColorStop() {} }; } : (...a) => { cagri++; if (k === 'fillText') yazilar.add(a[0]); if (a.some((v) => typeof v === 'number' && !Number.isFinite(v))) nan++; }), set: (o, k, v) => { o[k] = v; return true; } }); };
+globalThis.document = { createElement: () => { const c = cizer(); return { width: 1, height: 1, style: {}, getContext: () => c, addEventListener() {} }; }, addEventListener() {}, createElementNS: () => ({ style: {}, addEventListener() {}, removeEventListener() {} }) }; globalThis.window ??= globalThis; globalThis.location ??= { search: '', href: 'http://localhost/' };
+const THREE = await al('lib/three.module.js'), { esyaKur, teypModeli, YERLESIM } = await al('berfin-esya.js'), { DURAK_ALANI: A, BEKLEME } = await al('berfin-yer.js');
+let sorun = 0; const yaz = (ok, ad, ek = '') => { if (!ok) sorun++; console.log(`  ${ok ? 'tamam' : 'SORUN'} ${ad.padEnd(38)} ${ek}`); }, f = (v, n = 2) => v.toFixed(n), ucgen = (m) => m.geometry.attributes.position.count / 3, bekle = (ms) => new Promise((r) => setTimeout(r, ms));
+const saglam = (g) => ['position', 'normal', 'color', 'uv'].every((a) => { const d = g.attributes[a].array; for (let i = 0; i < d.length; i++) if (!Number.isFinite(d[i])) return false; return true; });
+const yerel = (x, z) => { const dx = x - A.x, dz = z - A.z, c = Math.cos(A.yon), s = Math.sin(A.yon); return [dx * c - dz * s, dx * s + dz * c]; }; // dünya → alanın yereli
+const YUZEY = { duz: () => 1600, egim: (x, z) => 1600 + x * 0.06 - z * 0.05, engebe: (x, z) => 1600 + 0.04 * x + 0.08 * Math.sin(x * 1.3) * Math.cos(z * 1.1) };
+
+for (const mobil of [false, true]) for (const [ad, y] of Object.entries(YUZEY)) {
+  const sahne = new THREE.Scene(), zemin = { yuzeyY: y, y, engelMi: () => false }, E = esyaKur({ sahne, zemin }, { mobil }), P = { x: A.x + 350, z: A.z };
+  E.guncelle(0.016, { x: A.x + 5000, z: A.z }, 'bekliyor'); const uzakta = E.durum; E.guncelle(0.016, P, 'bekliyor'); for (let i = 0; i < 60 && !E.hazir && E.durum !== 'bozuk'; i++) await bekle(25);
+  console.log(`== durak · ${mobil ? 'telefon' : 'masaüstü'} · ${ad}`); if (!E.hazir) { yaz(false, 'kurulum', E.durum); continue; }
+  E.guncelle(0.016, P, 'bekliyor'); const gizli = !E.grup.visible; E.guncelle(0.016, { x: A.x + 10, z: A.z }, 'bekliyor'); yaz(uzakta === 'yok' && gizli && E.grup.visible, 'uzakta kurulmaz, 260 m ötede gizli');
+  let cizim = 0; const agSay = new Set(); E.grup.traverse((m) => { if (m.isMesh) { cizim++; agSay.add(m.name); } }); const u = ucgen(E.durak) + ucgen(E.valiz), sinir = mobil ? 4000 : 9000; yaz(u <= sinir && cizim <= 2, 'bütçe', `${ucgen(E.durak)} + valiz ${ucgen(E.valiz)} = ${u} üçgen (sınır ${sinir}), ${cizim} çizim`);
+  yaz(saglam(E.durak.geometry) && saglam(E.valiz.geometry) && ![...agSay].some((n) => /lamba/.test(n)), 'köşe değerleri sağlam, adda lamba yok');
+  // yere oturma: her parçanın altı kendi yerinden aşağıda, üstü yukarıda; havada kalan parça yok
+  const y0 = E.grup.position.y, kotu = E.parcalar.filter((q) => q.alt > (q.yer ?? q.yerMin) + 0.002 || q.ust < (q.yer ?? q.yerMax ?? q.yerMin)), pay = E.parcalar.map((q) => (q.yer ?? q.yerMin) - q.alt); yaz(!kotu.length, 'yere oturma', `${E.parcalar.length} parça, dip yerin ${f(Math.min(...pay) * 100, 1)}–${f(Math.max(...pay) * 100, 0)} cm altında${kotu.length ? ' HAVADA: ' + kotu.map((q) => q.ad).join() : ''}`);
+  const V = E.valiz, vk = V.geometry.boundingBox, tabanY = V.position.y + vk.min.y, fark = E.kaideY - y0 - tabanY; yaz(Math.abs(fark) < 0.02, 'valiz kaidenin üstünde', `${f(fark * 1000, 1)} mm gömülü`);
+  // bütün köşeler alanın içinde
+  E.grup.updateMatrixWorld(true); let en = 0, boy = 0; for (const m of [E.durak, E.valiz]) { const p = m.geometry.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); const [a, b] = yerel(v.x, v.z); en = Math.max(en, Math.abs(a)); boy = Math.max(boy, Math.abs(b)); } } yaz(en <= A.en / 2 + 0.01 && boy <= A.boy / 2 + 0.01, 'alandan (yola) taşmıyor', `en ±${f(en)} / ${f(A.en / 2)}, boy ±${f(boy)} / ${f(A.boy / 2)}`);
+  // iç içe girme: daireler birbirinden ve kaideden ayrı; valiz ile bank ayrı; valiz kaidenin üstünde
+  const D = E.parcalar.filter((q) => q.R > 0.06 && q.ad !== 'ot'), direk = E.parcalar.find((q) => q.ad === 'levha direği'), K = YERLESIM.kaide, cak = []; if (!D.includes(direk)) D.push(direk);
+  for (let i = 0; i < D.length; i++) { const q = D[i], dx = Math.max(0, Math.abs(q.x - K.x) - K.en / 2), dz = Math.max(0, Math.abs(q.z - K.z) - K.boy / 2); if (Math.hypot(dx, dz) < q.R * 0.9) cak.push(`${q.ad} ↔ kaide`); for (let j = i + 1; j < D.length; j++) if (Math.hypot(q.x - D[j].x, q.z - D[j].z) < (q.R + D[j].R) * 0.9) cak.push(`${q.ad} ↔ ${D[j].ad}`); }
+  const Vy = YERLESIM.valiz, B = YERLESIM.bank, r = [Math.cos(Vy.yon) * Vy.en / 2 + Math.sin(Vy.yon) * Vy.boy / 2, Math.sin(Vy.yon) * Vy.en / 2 + Math.cos(Vy.yon) * Vy.boy / 2]; if (Vy.x - r[0] < B.x + B.en / 2) cak.push(`valiz ↔ bank ${f(B.x + B.en / 2 - Vy.x + r[0])} m`); if (Vy.x + r[0] > K.x + K.en / 2 || Math.abs(Vy.z - K.z) + r[1] > K.boy / 2) cak.push('valiz kaideden taşıyor'); yaz(!cak.length, 'parçalar iç içe değil', cak.join(', '));
+  // Berfin'in yeri ve arabaya yürüdüğü çizgi engelsiz; engeller yalnız alanda
+  const [bx, bz] = yerel(BEKLEME.x, BEKLEME.z), [ex, ez] = yerel(BEKLEME.dur.x, BEKLEME.dur.z); let takilan = 0; for (let i = 0; i <= 40; i++) { const x = BEKLEME.x + ((BEKLEME.dur.x - BEKLEME.x) * i) / 40, z = BEKLEME.z + ((BEKLEME.dur.z - BEKLEME.z) * i) / 40; if (zemin.engelMi(x, z)) takilan++; } const [wx, wz] = [E.engel.kutu[0][0], E.engel.kutu[0][1]];
+  yaz(!takilan && zemin.engelMi(wx, wz) && zemin.engelMi(E.engel.daire[0][0], E.engel.daire[0][1]) && [...E.engel.daire, ...E.engel.kutu].every((q) => { const [a, b] = yerel(q[0], q[1]); return Math.abs(a) < A.en / 2 && Math.abs(b) < A.boy / 2; }), 'engel: bank ve direk var, yol açık', `Berfin (${f(bx)}, ${f(bz)}), araba (${f(ex)}, ${f(ez)})`);
+  // evre
+  const gor = (e) => { E.guncelle(0.016, { x: A.x + 8, z: A.z }, e); return E.valiz.visible; }; yaz(gor('bekliyor') && gor('karsilama') && gor('biniyor') && !gor('yol') && !gor('vardi') && !gor('son') && !gor('bitti') && gor('bekliyor') && gor(undefined), 'valiz evreyle gider, başa dönünce gelir');
+  // yer sonradan yüklenirse yeniden oturur
+  zemin.yuzeyY = zemin.y = (x, z) => y(x, z) + 0.3; E.guncelle(2, { x: A.x + 8, z: A.z }, 'bekliyor'); yaz(Math.abs(E.grup.position.y - y0 - 0.3) < 1e-6, 'yer 30 cm değişince yeniden oturur');
+  E.birak(); yaz(!sahne.children.length && !zemin.engelMi(wx, wz), 'birak: sahne ve engel temiz'); E.birak();
+  const E2 = esyaKur({ sahne, zemin }, { mobil }); E2.guncelle(0.016, P, 'bekliyor'); for (let i = 0; i < 60 && !E2.hazir; i++) await bekle(25); yaz(E2.hazir && zemin.engelMi(wx, wz), 'geri alma: yeniden kurulur'); E2.birak();
+}
+for (const mobil of [false, true]) for (const kulp of ['yatik', 'dik']) {
+  const t = teypModeli({ mobil, kulp }); console.log(`== teyp · ${mobil ? 'telefon' : 'masaüstü'} · kulp ${kulp}`); let c = 0; t.grup.traverse((m) => { if (m.isMesh) c++; }); const u = ucgen(t.govde) + ucgen(t.kapakAg), sinir = mobil ? 900 : 1500; yaz(u <= sinir && c <= 2, 'bütçe', `${ucgen(t.govde)} + ${ucgen(t.kapakAg)} = ${u} üçgen (sınır ${sinir}), ${c} çizim`);
+  const b = new THREE.Box3().setFromObject(t.grup); yaz(saglam(t.govde.geometry) && saglam(t.kapakAg.geometry) && Math.abs(b.min.y) < 0.001 && b.max.x < 0.16 && b.min.x > -0.16, 'ölçü ve taban', `x ${f(b.min.x * 100, 1)}…${f(b.max.x * 100, 1)}  y ${f(b.min.y * 100, 1)}…${f(b.max.y * 100, 1)}  z ${f(b.min.z * 100, 1)}…${f(b.max.z * 100, 1)} cm`);
+  yaz(b.max.z <= t.olcu.on + 0.001, 'olcu.on doğru', `${f(t.olcu.on * 100, 1)} cm`); const P = t.kapakAg.geometry.attributes.position, once = P.array.slice(), U = t.kapakAg.geometry.attributes.uv, uo = U.array.slice(); t.makara(0.5); let oynayan = 0; for (let i = 0; i < once.length; i++) if (Math.abs(once[i] - P.array[i]) > 1e-5) oynayan++; for (let i = 0; i < 4; i++) t.makara(-0.125); let geri = 0; for (let i = 0; i < once.length; i++) geri = Math.max(geri, Math.abs(once[i] - P.array[i])); yaz(oynayan > 100 && oynayan < once.length * 0.5, 'yalnız makara döner', `${oynayan} değer oynadı`);
+  t.kapak(1); t.grup.updateMatrixWorld(true); const a = new THREE.Box3().setFromObject(t.kapakAg); yaz(a.max.z > b.max.z + 0.02 && a.max.z <= t.olcu.kapakAcik + 0.02 && a.min.y > 0, 'kapak öne açılır', `z ${f(a.max.z * 100, 1)} cm`); t.kapak(0); t.yuz('b'); const degisti = U.array.some((v, i) => v !== uo[i]); t.yuz('a'); yaz(degisti && U.array.every((v, i) => Math.abs(v - uo[i]) <= 1), 'kaset yüzü A ↔ B'); t.birak(); t.birak();
+}
+console.log('== tuval'); yaz(!nan, 'çizimde bozuk sayı yok', `${cagri} çağrı`); yaz([...yazilar].every((s) => /^(DURAK|FM|AM|SES|PİL|A|B|\d+)$/.test(s)), 'yazılar', [...yazilar].join(' '));
+console.log(sorun ? `\n${sorun} SORUN` : '\nhepsi tamam'); process.exit(sorun ? 1 : 0);
