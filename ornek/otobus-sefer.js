@@ -35,6 +35,7 @@ export function peronYeri(ilce) {
 }
 export const kisaAd = (ilce) => (ilce === 'merkez' ? 'Ağrı' : ilceAdi(ilce));
 export const kapiBul = (ilce, hedef) => ILCELER[ilce]?.kapilar?.find((k) => k.hedef === hedef) ?? null;
+const kapidaMi = (ilce, x, z) => ILCELER[ilce]?.kapilar?.find((k) => Math.abs((k.x - x) * k.yon) < 120 && Math.abs(k.z - z) < 260)?.hedef ?? null; // sınır çizgisinde (ilce.js ilceKapisi)
 
 // ilçeden ilçeye en az kapıyla: ['merkez', 'hamur', 'tutak'] | null
 export function ilceYolu(a, b) {
@@ -100,7 +101,7 @@ export function memnuniyetAdim(o, g, dt) {
 // ---- süren seferin kaydı ----
 const sayiMi = (v, a, b) => typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b;
 const depoSay = (v) => (sayiMi(v, 0, 100) ? Math.round(v * 10) / 10 : null); // yakıt; yoksa null (kayıt yine geçerli)
-export const kayitYaz = (s, ilce, t = Date.now()) => JSON.stringify({ surum: KAYIT_SURUM, t, ilce, bas: s.bas ?? s.yol[0], yol: s.yol, i: s.i, yolcu: s.yolcu, m: Math.round(s.m * 10) / 10, mesafe: s.mesafe, atlanan: Math.round(s.atlanan), kalanBacak: Math.round(s.kalanBacak), sure: Math.round(s.sure), firma: !!s.firma, yakit: depoSay(s.yakit), eskiYakit: depoSay(s.eskiYakit), renk: s.renk ?? null, plaka: s.plaka ?? null });
+export const kayitYaz = (s, ilce, t = Date.now()) => JSON.stringify({ surum: KAYIT_SURUM, t, ilce, bas: s.bas ?? s.yol[0], yol: s.yol, i: s.i, yolcu: s.yolcu, m: Math.round(s.m * 10) / 10, mesafe: s.mesafe, atlanan: Math.round(s.atlanan), kalanBacak: Math.round(s.kalanBacak), sure: Math.round(s.sure), firma: !!s.firma, yakit: depoSay(s.yakit), eskiYakit: depoSay(s.eskiYakit), renk: s.renk ?? null, plaka: s.plaka ?? null, kapida: s.kapida ?? null });
 export function kayitCoz(ham, simdi = Date.now()) { // bozuk, eski ya da başka sürüm: null
   let k; try { k = JSON.parse(ham); } catch { return null; }
   if (!k || typeof k !== 'object' || k.surum !== KAYIT_SURUM || !sayiMi(k.t, simdi - KAYIT_OMUR, simdi + 60e3)) return null;
@@ -108,7 +109,7 @@ export function kayitCoz(ham, simdi = Date.now()) { // bozuk, eski ya da başka 
   if (!Number.isInteger(k.i) || k.i < 0 || k.i >= k.yol.length || k.yol[k.i] !== k.ilce) return null;
   if (!Number.isInteger(k.yolcu) || k.yolcu < 1 || k.yolcu > 45 || !sayiMi(k.m, 0, 100) || !sayiMi(k.mesafe, 1, 1e6) || !sayiMi(k.atlanan, 0, 1e6) || !sayiMi(k.kalanBacak, 0, 1e6) || !sayiMi(k.sure, 0, 1e6)) return null;
   const yazi = (v) => (typeof v === 'string' && v.length < 24 ? v : null);
-  return { bas: typeof k.bas === 'string' && Object.hasOwn(ILCELER, k.bas) ? k.bas : k.yol[0], yol: [...k.yol], i: k.i, yolcu: k.yolcu, m: k.m, mesafe: k.mesafe, atlanan: Math.min(k.atlanan, k.mesafe), kalanBacak: k.kalanBacak, sure: k.sure, firma: k.firma === true, yakit: depoSay(k.yakit), eskiYakit: depoSay(k.eskiYakit), renk: yazi(k.renk), plaka: yazi(k.plaka) };
+  return { bas: typeof k.bas === 'string' && Object.hasOwn(ILCELER, k.bas) ? k.bas : k.yol[0], yol: [...k.yol], i: k.i, yolcu: k.yolcu, m: k.m, mesafe: k.mesafe, atlanan: Math.min(k.atlanan, k.mesafe), kalanBacak: k.kalanBacak, sure: k.sure, firma: k.firma === true, yakit: depoSay(k.yakit), eskiYakit: depoSay(k.eskiYakit), renk: yazi(k.renk), plaka: yazi(k.plaka), kapida: typeof k.kapida === 'string' && kapiBul(k.ilce, k.kapida) ? k.kapida : null };
 }
 // Kayıt bu ilçede sürer mi? Yalnız arabayla (kapıdan ya da haritadan) gelindiyse. Yanlış kapıdan çıkıldıysa yol buradan yeniden kurulur, ücret değişmez.
 // Telefon çizim bağlamını kaybedip sayfa yenilendiyse (baglam-koru.js) sefer olduğu yerden sürer.
@@ -116,7 +117,7 @@ export function kayitDevam(k, ilce, gecis) {
   if (k && gecis?.tur === 'yol' && gecis.baglam) return k.yol[k.i] === ilce && gecis.kip !== 'arazi' ? { ...k, yanlis: false } : null;
   if (!k || gecis?.tur !== 'yol' || (gecis.kip && gecis.kip !== 'arac') || gecis.kapi !== k.yol[k.i]) return null;
   const s = { ...k, yanlis: false };
-  if (k.kalanBacak > 1500) s.atlanan = Math.min(k.mesafe, k.atlanan + k.kalanBacak); // kapıya sürmeden, haritadan geçti
+  if (k.kalanBacak > 1500 && k.kapida !== ilce) s.atlanan = Math.min(k.mesafe, k.atlanan + k.kalanBacak); // kapıya sürmeden, haritadan geçti
   const i = k.yol.indexOf(ilce, k.i + 1);
   if (i > 0) { s.i = i; for (let q = k.i + 1; q < i; q++) s.atlanan = Math.min(k.mesafe, s.atlanan + bacak(k.yol, q)); }
   else { const y = ilceYolu(ilce, k.yol.at(-1)); if (!y || y.length < 2) return null; s.yol = y; s.i = 0; s.yanlis = true; }
@@ -154,13 +155,21 @@ export function peronBul(yer, yollar, dolu, uzakDur = []) {
   return null;
 }
 
-// inen i. yolcu: [bagaj, gideceği yer], otobüsün yerelinde (x: sol +, z: ileri +). kapali(lx, lz): orada bina var mı; aradaki yol da açık olmalı
+// inen i. yolcu: [bagaj, gideceği yer], otobüsün yerelinde (x: sol +, z: ileri +). kapali(lx, lz): orada bina ya da engel var mı; aradaki yol da açık olmalı
+// (20 cm'de bir, önce omuz payıyla: köşeye sürtünmesin; öyle yol yoksa paysız)
 export function inisYolu(i, kapali) {
-  const b = [-2.35, 1.9 - 0.7 * (i % 4)]; if (kapali(...b)) b[0] = -1.7; // duvar dibi: gövdeye yakın yürür
-  const acik = (c) => { const n = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1])); for (let j = 1; j <= n; j++) if (kapali(b[0] + (c[0] - b[0]) * j / n, b[1] + (c[1] - b[1]) * j / n)) return false; return true; };
-  for (let uz = 12 + (i % 3) * 2; uz > 3; uz -= 2) { const c = [-uz, 3 - (i % 5) * 3]; if (acik(c)) return [b, c]; }
+  const b = [-2.35, 1.9 - 0.7 * (i % 4)]; if (kapali(...b) || kapali(b[0] - 0.3, b[1])) b[0] = -1.7; // duvar dibi: gövdeye yakın yürür
+  const acik = (c, omuz) => {
+    const ex = c[0] - b[0], ez = c[1] - b[1], L = Math.hypot(ex, ez) || 1, n = Math.ceil(L / 0.2), ox = (-ez / L) * omuz, oz = (ex / L) * omuz;
+    for (let j = 1; j <= n; j++) { const x = b[0] + ex * j / n, z = b[1] + ez * j / n; if (kapali(x, z) || (omuz && (kapali(x + ox, z + oz) || kapali(x - ox, z - oz)))) return false; }
+    return true;
+  };
   const yan = [[-2.4, -9 - (i % 3)], [-1.7, -9 - (i % 3)], [-2.4, 9 + (i % 3)], [-1.7, 9 + (i % 3)]]; // yan tarafı bina: otobüsün yanından arkaya ya da öne yürür
-  return [b, yan.find(acik) ?? yan[1]];
+  for (const omuz of [0.3, 0]) {
+    for (let uz = 12 + (i % 3) * 2; uz > 3; uz -= 2) { const c = [-uz, 3 - (i % 5) * 3]; if (acik(c, omuz)) return [b, c]; }
+    const c = yan.find((q) => acik(q, omuz)); if (c) return [b, c];
+  }
+  return [b, yan[1]];
 }
 // ---- rota çizgisi: P [[x, z], …]; S: noktadan sona kalan yol ----
 export function kalanlar(P) { const S = new Float64Array(P.length); for (let i = P.length - 2; i >= 0; i--) S[i] = S[i + 1] + Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); return S; }
@@ -209,7 +218,7 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
   let tamam = 0; try { const v = JSON.parse(depo('localStorage')?.getItem(SAYAC) ?? 'null'); if (Number.isInteger(v?.tamam) && v.tamam > 0) tamam = v.tamam; } catch { /* bozuk sayaç: sıfırdan */ }
   const tamamYaz = () => { try { depo('localStorage')?.setItem(SAYAC, JSON.stringify({ tamam })); } catch { /* depolama kapalı */ } };
   const kayitSil = () => { try { depo('sessionStorage')?.removeItem(DEPO); } catch { /* depolama kapalı */ } };
-  const kaydet = () => { if (!sefer || sefer.asama !== 'yolda') return; sefer.yakit = s.yakit; sefer.eskiYakit = eskiYakit; try { depo('sessionStorage')?.setItem(DEPO, kayitYaz(sefer, ILCE)); } catch { /* depolama kapalı: sefer ilçe değişince biter */ } };
+  const kaydet = () => { if (!sefer || sefer.asama !== 'yolda') return; sefer.yakit = s.yakit; sefer.eskiYakit = eskiYakit; sefer.kapida = kapidaMi(ILCE, s.x, s.z); try { depo('sessionStorage')?.setItem(DEPO, kayitYaz(sefer, ILCE)); } catch { /* depolama kapalı: sefer ilçe değişince biter */ } };
 
   // ---- durum ----
   const yer = peronYeri(ILCE);
@@ -314,7 +323,7 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
   function indirBir(i) { // kapıdan iner, bagajdan valizini alır, uzaklaşır
     const k = karAl(); if (!k) return;
     const w = { k, bin: false, bekle: 0, son: false }; dunya(s, kapiX(), kapiZ()); w.x = _a.x; w.z = _a.z;
-    const [b, c] = inisYolu(i, (lx, lz) => { dunya(s, lx, lz); return d.dizin.icinde(_a.x, _a.z); }); dunya(s, ...b); w.hx = _a.x; w.hz = _a.z; dunya(s, ...c);
+    const [b, c] = inisYolu(i, (lx, lz) => { dunya(s, lx, lz); return d.dizin.icinde(_a.x, _a.z) || !!zemin.engelMi?.(_a.x, _a.z); }); dunya(s, ...b); w.hx = _a.x; w.hz = _a.z; dunya(s, ...c);
     w.cx = _a.x; w.cz = _a.z; koy(w); yuruyen.push(w);
   }
   const icerde = () => (!sefer ? 0 : sefer.asama === 'yolda' ? sefer.yolcu : sefer.binen);
@@ -460,7 +469,7 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
       return kart.gizle();
     }
     const ad = B(`${kisaAd(sefer.bas)} - ${kisaAd(sefer.hedef)}`), bir = dugme('birak', 'Bırak (X)');
-    if (sefer.asama === 'binis') return kart.yaz(`${ad} · yolcular biniyor ${sefer.binen}/${sefer.yolcu}<br><small>Kapı açık, bekle</small> ${bir}`);
+    if (sefer.asama === 'binis') return kart.yaz(`${ad} · yolcular biniyor ${sefer.binen}/${sefer.yolcu}<br><small>${kapiHedef ? 'Kapı açık, bekle' : 'Dur, kapı açılsın'}</small> ${bir}`);
     if (sefer.asama === 'inis') return kart.yaz(`${ad} · yolcular iniyor, kalan ${sefer.binen}`);
     const u = rota.kalan;
     kart.yaz(`${ad} · ${sefer.yolcu} yolcu · memnuniyet %${Math.round(sefer.m)}<br>Sıradaki: <b>${hedefYazi()}</b> · ${KM(u)}${sonBacak() ? '' : ` · varışa ${KM(kalanToplam())}`}${sonBacak() && u < 40 ? ' · <span style="color:#9fe39a">perona yanaş ve dur</span>' : ''}<br>Tahminî ücret ~${TL(ucretHesap(sefer).toplam)} ${atlanabilir() ? dugme('atla', 'Yolun kalanını geç (1)') : ''}${bir}`);
@@ -502,8 +511,12 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
     const m = model(); if (m !== sonModel) {
       if (sefer && !otobuste()) { if (sefer.asama === 'inis') bitir(); else { kapat(); bildir('Araç değişti: sefer bırakıldı'); } }
       if (firma && !otobuste()) { firma = false; if (eskiYakit !== null) s.yakit = eskiYakit; firmaOnce = null; eskiYakit = null; } // firma otobüsünün deposu kendi arabasına geçmesin
+      else if (firma) { const e = seciliArac?.(); if (e?.tur === 'otobus') { firma = false; if (sefer) Object.assign(sefer, { firma: false, renk: e.renk ?? null, plaka: e.plaka ?? null, oncekiYakit: eskiYakit ?? sefer.oncekiYakit }); else if (eskiYakit !== null) s.yakit = eskiYakit; firmaOnce = null; eskiYakit = null; } } // garajdan kendi otobüsünü aldı
       if (sefer) { cagir('hatAyarla', `${kisaAd(sefer.bas)} - ${kisaAd(sefer.hedef)}`); yolcuYaz(); }
       if (otobuste() && !sefer) ipucu = 20; sonModel = m; ekranYazi = null; kapiT = kapiHedef; cagir('kapiAc', kapiT);
+    }
+    if (sefer && sefer.asama !== 'yolda') { // yolcu alıp indirirken otobüs yürürse kapılar kapanır, durunca açılır
+      if (kapiHedef && v > 1.2) { kapiHedef = 0; bagajHedef = 0; ses(true); } else if (!kapiHedef && v < 0.6) { kapiHedef = 1; bagajHedef = 1; ses(false); }
     }
     if (kapiT !== kapiHedef) { kapiT += Math.sign(kapiHedef - kapiT) * Math.min(Math.abs(kapiHedef - kapiT), yuk * 1.1); cagir('kapiAc', kapiT); }
     if (bagajT !== bagajHedef) { bagajT += Math.sign(bagajHedef - bagajT) * Math.min(Math.abs(bagajHedef - bagajT), yuk * 0.9); cagir('bagajAc', bagajT); }
@@ -513,6 +526,7 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
 
     if (sefer) seferGuncelle(dt, yuk, v);
     else {
+      if (isaret.grup.visible) isaret.gizle(); // boks salonu sahneyi gizleyip geri açınca biten seferin işareti kalmasın
       if (firma && (ctx.kip.aktifAd !== 'arac' || peronaUzak() > 70)) firmaBirak('Firma otobüsünü bıraktın, kendi aracın yanında');
       const dur = suruyor() && peronda() && v < 0.4;
       if (!dur) { mesgul = false; mesgulSure = 0; } else if ((mesgulSure -= dt) <= 0) { mesgulSure = 0.5; const b = baskaIs(); if (b && !mesgul) bildir('Otobüs seferi için önce elindeki işi bitir'); mesgul = b; } // rakam tuşları çakışmasın
@@ -552,7 +566,7 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
       sozSure = 40; kaydet();
       setTimeout(() => { if (sefer) bildir(k.yanlis ? `Yanlış yoldasın: ${kisaAd(sefer.hedef)} için ${hedefYazi()}` : `Sefer sürüyor: ${sefer.yolcu} yolcu, sıradaki ${hedefYazi()}`); }, 6000);
     } else if (ham) setTimeout(() => bildir('Yarım kalan otobüs seferi kapandı'), 8000);
-    globalThis.addEventListener?.('pagehide', kaydet);
+    globalThis.addEventListener?.('pagehide', () => { if (sefer?.asama === 'inis') bitir(); else kaydet(); }); // yolcular inerken kapanırsa ücret kaybolmasın
   }
 
   const api = {

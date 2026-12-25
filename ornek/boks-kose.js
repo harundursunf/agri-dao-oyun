@@ -48,7 +48,7 @@ export function boksKoseKur(ctx, { bildir = () => {}, paraEkle = null } = {}) {
 
   // ---------------------------------------------------------------- giriş, çıkış
   function hazirla() { if (!salon) { salon = salonKur({ mobil }); salon.grup.position.set(OX, OY, OZ); salon.grup.visible = false; sahne.add(salon.grup); salon.grup.updateMatrixWorld(true); } ekran ??= boksEkranKur(); }
-  const perdeyle = (is) => { if (mesgul) return; mesgul = true; ekran.perde(true); setTimeout(() => { try { is(); } finally { mesgul = false; setTimeout(() => ekran.perde(false), 90); } }, 230); };
+  const perdeyle = (is) => { if (mesgul) return; mesgul = true; ekran.perde(true); const once = icerde; setTimeout(() => { try { if (icerde === once && ctx.kip.aktifAd === 'yaya') is(); } finally { mesgul = false; setTimeout(() => ekran.perde(false), 90); } }, 230); }; // perde inerken oyuncu ışınlandıysa ya da arabaya geçtiyse iş yapılmaz (salona geri çekmesin)
   const IPUCU = mobil ? '' : '<b>Boks Salonu</b> · <kbd>U</kbd> sol yumruk · <kbd>O</kbd> sağ yumruk · <kbd>Y</kbd> tekme · <kbd>I</kbd> gard<br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> gez · <kbd>F</kbd> torba, ring, kapı · <kbd>Fare</kbd> kamera';
   const IPUCU_MAC = mobil ? '' : '<kbd>W</kbd>/<kbd>S</kbd> yaklaş, uzaklaş · <kbd>A</kbd>/<kbd>D</kbd> çevresinde dön<br><kbd>U</kbd> sol · <kbd>O</kbd> sağ · <kbd>Y</kbd> tekme · <kbd>I</kbd> gard (gardda <kbd>A</kbd>/<kbd>D</kbd> yana kaç)';
   const saklanir = (ch) => !(ch === salon.grup || ch === karakter()?.grup || ch.isLight || ch.isCamera);
@@ -56,6 +56,7 @@ export function boksKoseKur(ctx, { bildir = () => {}, paraEkle = null } = {}) {
     if (icerde || mesgul) return; if (ctx.yaya?.tepsiAcik) { bildir('Önce çay servisini bitir, sonra boks'); return; }
     ekran ??= boksEkranKur();
     perdeyle(() => {
+      const k = ctx.kip.konum(); if (Math.hypot(k.x - G.x, k.z - G.z) > 8) return;
       hazirla(); icerde = true; kok.classList.add('boks-acik'); gizlenen = [];
       for (const ch of sahne.children) if (saklanir(ch) && ch.visible) { ch.visible = false; gizlenen.push(ch); }
       salon.grup.visible = true; const o = ctx.o ?? {}, f = sahne.fog;

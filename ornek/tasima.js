@@ -75,7 +75,7 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
     const { kapi, dis } = t.ev, yx = -dis.z, yz = dis.x, en = t.say > 18 ? 8 : 4; // kamyon yükü yana yayılır, kule olmaz
     yiginDiz(m, t.urun, t.say, (k) => { const kat = Math.floor(k / (en * 2)), j = k % (en * 2), sut = j % en, sira = Math.floor(j / en); const x = kapi.x + dis.x * (1.4 + sira * 0.8) + yx * (sut - (en - 1) / 2) * 0.62, z = kapi.z + dis.z * (1.4 + sira * 0.8) + yz * (sut - (en - 1) / 2) * 0.62; return [x, zemin.y(x, z) + kat * katBoyu(t.urun), z, Math.atan2(yx, yz)]; });
     sahne.add(m);
-    is = { ...t, asama: 'alis', yigin: m, kalan: t.say, sure: 0, baslangic: performance.now(), model: d.araba.model, oz: null, kasa: null };
+    is = { ...t, asama: 'alis', yigin: m, kalan: t.say, sure: 0, baslangic: performance.now(), model: d.araba.model, tur: d.araba.tur, oz: null, kasa: null };
     teklifler = null; rota.temizle();
     bildir(`İş alındı: ${t.koy.ad} → ${t.teslim.ad} · ${t.say} ${t.urun.ad}`);
   }
@@ -97,13 +97,21 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
   function birak(neden) { temizle(); if (neden) bildir(neden); }
   function yuklendi() {
     is.yigin.removeFromParent(); is.yigin.dispose(); is.yigin = null;
+    kasayaKoy();
+    is.asama = 'teslim'; is.sure = 0; rota.temizle();
+    bildir(`Yüklendi: ${is.kalan} ${is.urun.ad} (${is.kalan * is.urun.kg} kg) → ${is.teslim.ad}`);
+  }
+  function kasayaKoy() {
     if (d.araba.model?.yukKoy) d.araba.model.yukKoy({ tur: is.urun.kisa, adet: is.kalan });
     else if (d.araba.tur !== 'panelvan') { // kasada görünür (panelvanda kapalı kasa: içeride)
       const m = yigin(is.urun, is.say); kasayaDiz(m, is.urun, is.kalan, d.araba.tur); d.araba.grup.add(m); is.kasa = m;
     }
     agirlikUygula(is.kalan * is.urun.kg);
-    is.asama = 'teslim'; is.sure = 0; rota.temizle();
-    bildir(`Yüklendi: ${is.kalan} ${is.urun.ad} (${is.kalan * is.urun.kg} kg) → ${is.teslim.ad}`);
+  }
+  function yenidenKuruldu() { // aynı araç garajda boyandı: model yeni, iş sürer; yük yeni kasaya konur
+    is.model = d.araba.model; is.oz = null; if (is.asama !== 'teslim') return;
+    if (is.kasa) { is.kasa.removeFromParent(); is.kasa.dispose(); is.kasa = null; }
+    kasayaKoy();
   }
   function dusur() { // sert sarsıntı: bir parça yola düşer
     if (!is || is.kalan <= Math.ceil(is.say * 0.4)) return;
@@ -130,7 +138,7 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
     if (surulen && !uygun && !is) { isAcik = false; oncelikKoy = null; } // taşıma aracından başka bir aracı sürmeye başlayınca iş kapanır (tahtadan sonra araca yürünebilir)
     const aktif = uygun && surulen && isAcik;
     if (aktif !== aktifti) { aktifti = aktif; if (aktif && !is) bildir(`${{ kamyonet: 'Kamyonet', pikap: 'Pikap', kamyon: 'Kamyon' }[araba.tur] ?? 'Panelvan'}: köyden kasabaya ürün taşıma işleri üst kartta`); }
-    if (is && araba.model !== is.model) { birak('Araç değişti: taşıma işi bırakıldı'); }
+    if (is && araba.model !== is.model) { if (araba.tur === is.tur) yenidenKuruldu(); else birak('Araç değişti: taşıma işi bırakıldı'); }
     if (!uygun && ozetSure > 0) { ozetSure = 0; ozet = null; kart.gizle(); }
     if (ozetSure > 0) {
       ozetSure -= dt;

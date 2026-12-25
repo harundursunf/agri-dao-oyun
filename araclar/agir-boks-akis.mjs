@@ -1,4 +1,4 @@
-// agir-boks-dene.mjs'in akış denemeleri: mac (raunt akışı), torba (sarkaç ve antrenman), kose (salon: giriş, torba, maç, çıkış).
+// agir-boks-dene.mjs'in akış denemeleri: mac (raunt akışı), torba (sarkaç ve antrenman), kose (salon: giriş, torba, maç, çıkış), perde (geçiş sırasında ışınlanma).
 import { T, V3, Mac, DT, tohumla, bak, siniflar, yer, ORNEK } from './agir-boks-dene.mjs';
 
 // ---- maç: hayali oyuncular. bos: durur; ezber: hep vurur; usta: gelen vuruşu bloklar, boşlukta vurur
@@ -101,6 +101,19 @@ async function kur() {
   await ctx.yaya.karakter.sec?.('ana'); await ctx.yaya.karakter.hazir; ctx.kip.gec('yaya', { x: BOKS_KAPI.x + BOKS_KAPI.nx * 1.6, z: BOKS_KAPI.z + BOKS_KAPI.nz * 1.6, yon: 0 });
   const surdur = (n) => { for (let i = 0; i < n; i++) { ctx.kip.guncelle(DT); boks.guncelle(DT); const k = ctx.kip.konum(); if (girdi.tusuAldi('KeyF') && ctx.kip.aktifAd === 'yaya') ctx.etkilesim.enYakin(ctx, k.x, k.z)?.eylem(ctx); sahne.updateMatrixWorld(true); olcu.kareSonu?.(); girdi.kareSonu(); } };
   return { ctx, sahne, girdi, olcu, surdur, bas: (k) => { basildi.add(k); }, tut: (k) => { basili[k] = true; }, birak: (k) => { basili[k] = false; } };
+}
+
+// ---- perde: ekran kararırken (230 ms) oyuncu başka yere taşınırsa geç kalan iş onu salona geri çekmez
+export async function perde() {
+  const { ctx, surdur, bas, olcu } = await kur(), K = ctx.boks, d = K.deneme, P = () => ctx.kip.konum(), kapi = () => { ctx.kip.gec('yaya', { x: K.giris.x, z: K.giris.z, yon: 0 }); surdur(2); };
+  const gir = async () => { kapi(); bas('KeyF'); surdur(1); await olcu.bekle(420); surdur(5); await olcu.bekle(900); surdur(5); return K.icerde; };
+  const isinla = async (kip) => { K.kapat(); if (kip === 'arac') ctx.kip.gec('arac'); else ctx.kip.gec('yaya', { x: 100, z: 200, yon: 0 }); surdur(1); await olcu.bekle(420); surdur(3); return kip === 'arac' ? ctx.kip.aktifAd === 'arac' && !K.icerde : !K.icerde && Math.hypot(P().x - 100, P().z - 200) < 0.5 && Math.abs(P().y - 1600) < 1; };
+  const nerede = () => `${ctx.kip.aktifAd} ${P().x?.toFixed(0)}, ${P().y?.toFixed(0)}, ${P().z?.toFixed(0)}`;
+  let ic = await gir(); K.cik(); let ok = await isinla('yaya'); bak(ic && ok, `çıkarken ışınlanan yerinde kalıyor (${nerede()})`);
+  ic = await gir(); ctx.kip.gec('yaya', { x: d.OX + 0.5, z: d.OZ - 0.3, yon: -1.57, y: d.OY }); surdur(5); bas('KeyF'); surdur(1); ok = await isinla('yaya'); bak(ic && ok && !d.mac, `maça çıkarken ışınlanan yerinde kalıyor, maç açılmıyor (${nerede()})`);
+  kapi(); bas('KeyF'); surdur(1); ok = await isinla('arac'); bak(ok, `girerken arabaya geçen içeri çekilmiyor (${nerede()})`);
+  kapi(); bas('KeyF'); surdur(1); ok = await isinla('yaya'); bak(ok, `girerken ışınlanan içeri çekilmiyor (${nerede()})`);
+  ic = await gir(); bak(ic, 'sonra yeniden girilebiliyor'); K.cik(); await olcu.bekle(420); surdur(3); bak(!K.icerde && Math.hypot(P().x - K.giris.x, P().z - K.giris.z) < 0.6, 've çıkılabiliyor');
 }
 
 // ---- resim: salonun ve maçın işlemcide çizilmiş görünüşleri (dokular beyaz: yalnız köşe renkleri ve pişmiş ışık) → ciktilar/gece/boks-salon.png

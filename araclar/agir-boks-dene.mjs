@@ -5,6 +5,7 @@
 //   node araclar/agir-boks-dene.mjs torba     torba sarkacı ve antrenman puanı
 //   node araclar/agir-boks-dene.mjs mesafe [kademe]   gerçek maçta duruş ve temas uzaklıkları, köşeye sıkışma, kamera kadrajı → ciktilar/gece/boks-mac.png (ORAN=2.16 telefon)
 //   node araclar/agir-boks-dene.mjs kose      salon: kapıdan giriş, torba, maç, çıkış (yaya kipiyle birlikte), çizim sayısı
+//   node araclar/agir-boks-dene.mjs perde     kapıdan girerken, çıkarken, maça çıkarken ışınlanma
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { registerHooks } from 'node:module'; import { fileURLToPath } from 'node:url';
 const ORNEK = new URL('../ornek/', import.meta.url).href;
 registerHooks({ resolve(s, c, n) { return s === 'three' ? { url: ORNEK + 'lib/three.module.js', shortCircuit: true } : s.startsWith('three/addons/') ? { url: ORNEK + 'lib/jsm/' + s.slice(13), shortCircuit: true } : n(s, c); } });
