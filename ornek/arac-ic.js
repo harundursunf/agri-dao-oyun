@@ -1230,7 +1230,7 @@ export function aracIciKur(grup, korunan, icAg, lamAg, icM, lambaM, cfg, sec = {
   grup.add(kafa); korunan.add(kafa);
   if (surucuGovde) { grup.add(surucuGovde); korunan.add(surucuGovde); }
   if (glbVar) {
-    surucu = glbSurucuKur({ grup, goz: [ex, ey, ez], yTaban, elKok, R, simit: direksiyon, cizimParcalari: [eller, ...kollar], cizimKafa: kafa, cizimGovde: surucuGovde, mobil });
+    surucu = glbSurucuKur({ grup, goz: [ex, ey, ez], alcalt: cfg.surucuAlcalt ?? 0, yTaban, elKok, R, simit: direksiyon, cizimParcalari: [eller, ...kollar], cizimKafa: kafa, cizimGovde: surucuGovde, mobil });
   }
   kollariGuncelle();
 

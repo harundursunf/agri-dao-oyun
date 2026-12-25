@@ -13,6 +13,7 @@ import { aracModeliOlustur } from './araclar-modeller.js';
 import { aracKaynagiEkle } from './arac-engel.js'; // yaya minibüsün içinden geçmesin
 import { karakterOlustur } from './karakter.js';
 import { durakTabelasi } from './is-esya.js';
+import { ilceListe } from './ilce.js';
 
 const OZ = { max: 24, maxGeri: 6, torkTaban: 3.5, torkEk: 2.3, cekis: 8.8, fren: 12.5, camurMu: 0.2, camurDirenc: 1.0, kazmaCeza: 0.5, burun: 3.1, yariEn: 1.0, aks: 3.4, dikEsik: 0.5 };
 const KAMERALAR = [
@@ -128,7 +129,7 @@ export function soforKur(ctx, { sehir, yerler = [], bildir = () => {}, paraEkle 
   }
   const bos = (x, z, yon) => { const fx = Math.sin(yon), fz = Math.cos(yon); for (const [u, w] of [[3.2, 1.1], [3.2, -1.1], [-3.2, 1.1], [-3.2, -1.1], [0, 1.2], [0, -1.2]]) { const px = x + fx * u + fz * w, pz = z + fz * u - fx * w; if (d.dizin.icinde(px, pz) || zemin.yayaMi?.(px, pz)) return false; } return true; };
   const duraklar = [];
-  for (const y of yerler.filter((q) => q.tur === 'hizmet:bus_station')) {
+  for (const y of [...yerler.filter((q) => q.tur === 'hizmet:bus_station'), ...(ilceListe('minibus') ?? [])]) { // haritada durağı olmayan ilçe: yeri ilce.js'te
     const r = yolaOtur(y.x, y.z); if (!r || r.d > 60) continue;
     const yon = Math.atan2(r.tx, r.tz), sagX = -r.tz, sagZ = r.tx, ofs = Math.max(0, r.g / 2 - 1.3);
     let park = null;

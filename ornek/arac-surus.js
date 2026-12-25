@@ -10,6 +10,7 @@ import { AraziSurus } from './surus.js';
 const TUR = {
   sedan:     { f: 1.50, z: 0.42, v: 0.38, h: 0.50, it: 'on', kar: 0.55, cm: 0.30, cd: 0.42 },
   taksi:     { f: 1.45, z: 0.40, v: 0.36, h: 0.50, it: 'on', kar: 0.55, cm: 0.30, cd: 0.42 },
+  station:   { f: 1.36, z: 0.34, v: 0.28, h: 0.52, it: 'arka', kar: 0.52, cm: 0.29, cd: 0.42 },
   hatchback: { f: 1.62, z: 0.44, v: 0.42, h: 0.50, it: 'on', kar: 0.58, cm: 0.30, cd: 0.43 },
   sportif:   { f: 1.85, z: 0.50, v: 0.62, h: 0.47, it: 'on', kar: 0.70, cm: 0.27, cd: 0.50 },
   makam:     { f: 1.42, z: 0.46, v: 0.46, h: 0.50, it: 'on', kar: 0.60, cm: 0.29, cd: 0.44 },
@@ -20,8 +21,18 @@ const TUR = {
   kamyonet:  { f: 1.78, z: 0.34, v: 0.30, h: 0.62, it: 'arka', kar: 0.48, cm: 0.33, cd: 0.38 },
   panelvan:  { f: 1.50, z: 0.38, v: 0.34, h: 0.90, it: 'on', kar: 0.55, cm: 0.28, cd: 0.44 },
   minibus:   { f: 1.38, z: 0.38, v: 0.34, h: 1.00, it: 'arka', kar: 0.50, cm: 0.30, cd: 0.40 },
+  kamyon:    { f: 1.52, z: 0.36, v: 0.36, h: 0.95, it: 'arka', kar: 0.42, cm: 0.35, cd: 0.34, depo: 3 },   // depo: yakıt deposu, otomobilin kaç katı
+  otobus:    { f: 1.12, z: 0.44, v: 0.46, h: 1.10, it: 'arka', kar: 0.52, cm: 0.27, cd: 0.46, depo: 5 },
 };
 export const yayliMi = (tur) => !!TUR[tur];
+
+// Yaya araca nereden biner: uzun araçta (otobüs, kamyon) gövde ekseninin oyuncuya en yakın yeri, öbür araçlarda aracın ortası.
+// Yoksa 13 metrelik otobüsün ön kapısında "Arabaya bin" yazısı çıkmıyor.
+export function binisYeri(s, px, pz) {
+  const k = (s.oz?.burun ?? 0) - 2.2; if (!(k > 0.8)) return s;
+  const fx = Math.sin(s.yon), fz = Math.cos(s.yon), t = Math.min(k, Math.max(-k, (px - s.x) * fx + (pz - s.z) * fz));
+  return { x: s.x + fx * t, z: s.z + fz * t };
+}
 
 
 // tekerlerin yeri [[x, z] ×4: sol ön, sağ ön, sol arka, sağ arka]; model vermiyorsa ön miller ve dingil aralığından
@@ -29,6 +40,35 @@ function noktalar(m) {
   if (m?.tekerNoktalari?.length === 4) return m.tekerNoktalari.map(([x, z]) => [x, z]);
   const o = (m?.onlar ?? []).map((k) => [k.position.x, k.position.z]).sort((a, b) => b[0] - a[0]), aks = m?.surusAyar?.aks ?? 2.6;
   return o.length === 2 ? [o[0], o[1], [o[0][0], o[0][1] - aks], [o[1][0], o[1][1] - aks]] : null;
+}
+
+// Uzun araç (kamyon, otobüs): gövdenin yanı ve kuyruğu bina köşesinin içinden geçmesin (Surus yalnız gidiş yönündeki üç noktaya bakar).
+// once: bu kareden önceki yer. Önceki yer de doluysa (içeride doğduysa) karışmaz, araç kilitlenmez. Yalnız binaya bakılır; direk ve çit öndeki noktalara kalır.
+function yanDolu(s, B, E, x, z, yon) { // 0: boş, 1: sol yan, -1: sağ yan, 2: ikisi
+  const sn = Math.sin(yon), cs = Math.cos(yon), boy = B - 0.3, n = Math.ceil(2 * boy / 0.85); let sol = 0, sag = 0;
+  for (let i = 0; i <= n; i++) {
+    const u = -boy + (2 * boy * i) / n, ox = x + sn * u, oz = z + cs * u;
+    if (!sol && s.dizin.icinde(ox + cs * E, oz - sn * E)) sol = 1;
+    if (!sag && s.dizin.icinde(ox - cs * E, oz + sn * E)) sag = 1;
+    if (sol && sag) return 2;
+  }
+  return sol - sag;
+}
+function yanDuvar(s, once, B, E) {
+  const y = yanDolu(s, B, E, s.x, s.z, s.yon); if (!y || yanDolu(s, B, E, once.x, once.z, once.yon)) return false;
+  if (y !== 2) { // köşeye sürtünerek kayar
+    const cs = Math.cos(s.yon), sn = Math.sin(s.yon);
+    for (let k = 0.04; k < 0.11; k += 0.06) { const x = s.x - cs * y * k, z = s.z + sn * y * k; if (!yanDolu(s, B, E, x, z, s.yon)) { s.x = x; s.z = z; s.hiz *= 0.96; return false; } }
+  }
+  const v = Math.abs(s.hiz); if (v > 3) s.sonDarbe = Math.max(s.sonDarbe, Math.min(1.5, v / 6)); // dayandı: önceki yerde durur
+  s.x = once.x; s.z = once.z; s.yon = once.yon; s.hiz *= -0.12; s.yanalHiz = 0; s.yawHiz = 0; return true;
+}
+// Dar yerde iki yanından sıkışan araç kilitlenmesin: aynı yerde uzun süre dayanınca (geri viteste 1,2 sn, ileri 5 sn) koruma 2 sn bırakır
+function yanKoru(s, k, dt, once, B, E) {
+  if (k.serbest > 0) { k.serbest -= dt; return; }
+  const geri = s.hiz < 0;
+  if (yanDuvar(s, once, B, E)) { if (Math.hypot(s.x - k.x, s.z - k.z) > 0.7) { k.x = s.x; k.z = s.z; k.sure = 0; } k.son = 0.4; k.geri = geri; }
+  if ((k.son -= dt) > 0) { k.sure += dt; if (k.sure > (k.geri ? 1.2 : 5)) { k.serbest = 2; k.sure = 0; } }
 }
 
 export function aracSurusKur() {
@@ -51,7 +91,7 @@ export function aracSurusKur() {
       lastikSure: 0.022, basEsik: 0.2, basCikis: 1.2, Ip: Math.max(1.2, aks * aks * 0.26), Ir: Math.max(0.34, iz * iz * 0.165), hAgirlik: T.h, batma: 0.34,
     };
     const esas = { cekis: s.oz.cekis, camurMu: s.oz.camurMu, camurDirenc: s.oz.camurDirenc, kazmaCeza: s.oz.kazmaCeza, karDirenc: s.oz.karDirenc, karKayip: s.oz.karKayip };
-    bag = { s, model, T, oz, R, zc, esas, x: Infinity, z: Infinity, yon: 0, izler: N.map(() => ({ y: null, tirman: 0, in: 0, havada: false })), sonOlay: 0 };
+    bag = { s, model, T, oz, R, zc, esas, x: Infinity, z: Infinity, yon: 0, izler: N.map(() => ({ y: null, tirman: 0, in: 0, havada: false })), sonOlay: 0, once: { x: 0, z: 0, yon: 0 }, yan: { x: 1e9, z: 0, sure: 0, son: 0, serbest: 0, geri: false } };
     // karda: yol dışında derin karın direnci ve lastiğin tutunma kaybı (surus.js bu ayarları okur)
     s.oz.karDirenc = T.kar; s.oz.karKayip = T.it === 'dort' ? 0.37 : 0.45; s.oz.camurMu = T.cm; s.oz.camurDirenc = T.cd; s.oz.kazmaCeza = 0.28;
     // çekiş sınırı: motorun çekişi yalnız itilen tekerlerden geçer; kuru yolda yeter, karda ve çamurda patinaj başlar
@@ -149,7 +189,12 @@ export function aracSurusKur() {
       olaylar.length = 0;
       if (!bag || bag.s !== s || bag.model !== model) { if (!yayliMi(tur) || !bagla(s, model, tur)) { coz(); s.guncelle(dt, girdi); return olaylar; } }
       s.oz.cekis = bag.cekis * (s.zeminTur === 'asfalt' ? 1 - 0.32 * (s.zemin.hava?.kar ?? 0) : 1); // karlı asfaltta kalkış ağırdır, teker boşa döner
+      const once = bag.once, yakit0 = s.yakit; once.x = s.x; once.z = s.z; once.yon = s.yon;
       s.guncelle(dt, girdi);
+      if (bag.T.depo) { // kamyon ve otobüs: büyük depo, uzun gövde
+        if (s.yakit < yakit0) s.yakit = yakit0 - (yakit0 - s.yakit) / bag.T.depo;
+        yanKoru(s, bag.yan, dt, once, s.oz.burun, s.oz.yariEn);
+      }
       // kaygan zeminde itiş: arkadan itişte patinaj arkayı dışarı atar (gaz kesince toplar), dört çeker düzgün çeker
       const v = Math.abs(s.hiz), kaygan = Math.max(0, 0.86 - s.mu);
       if (bag.T.it === 'arka' && s.patinaj > 0.08 && v > 1.2 && kaygan > 0 && Math.abs(s.dir) > 0.03) {

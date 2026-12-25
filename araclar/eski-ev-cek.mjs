@@ -1,0 +1,26 @@
+// "Emir kuda çû?" videosunun çekimi: eski köy evi (ornek/eski-ev.js), soba, minder, çay; oda kıştan çocukluğun baharına döner, geri gelir.
+// Kare kare çekilir (saat yok, aynı an hep aynı kare): yavaş sunucuda da video akıcıdır. Ses ve yazı burada yok.
+//   node araclar/eski-ev-cek.mjs --kareler [kapi:2.4,otur:3,...] [--boyut 540x960]     → ciktilar/eski-ev/<cekim>-<sn>.jpg
+//   node araclar/eski-ev-cek.mjs --video kapi,soba:30-60 [--boyut 1080x1920] [--fps 30]  → ciktilar/eski-ev/<cekim>-<ilk kare>.mp4 (ffmpeg ister; kare aralığı verilirse çekim parça parça, yan yana işlerde çekilebilir)
+// GitHub'da: PLAYWRIGHT=playwright-core TARAYICI=chrome (arac-uzak.mjs ve uzak.mjs düzeni)
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+const KOK = path.join(import.meta.dirname, '..'), ORNEK = path.join(KOK, 'ornek'), CIK = path.join(KOK, 'ciktilar', 'eski-ev'); fs.mkdirSync(CIK, { recursive: true });
+const arg = (ad, v) => { const i = process.argv.indexOf(ad), d = process.argv[i + 1]; return i < 0 ? v : d && !d.startsWith('--') ? d : ''; }, VIDEO = process.argv.includes('--video'), FPS = +arg('--fps', 30), [W, H] = arg('--boyut', VIDEO ? '1080x1920' : '540x960').split('x').map(Number);
+const { chromium } = await import(process.env.PLAYWRIGHT ?? 'file:///C:/agrioyun/node_modules/playwright-core/index.mjs');
+const TUR = { js: 'text/javascript', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', css: 'text/css', glb: 'model/gltf-binary', wasm: 'application/wasm' };
+const SAYFA = '<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}</style><script type="importmap">{"imports":{"three":"/lib/three.module.js","three/addons/":"/lib/jsm/"}}</script><script type="module" src="/__sayfa.js"></script>';
+const b = await chromium.launch({ channel: process.env.TARAYICI ?? 'msedge', args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] }); let hata = 0;
+const p = await b.newPage({ viewport: { width: 640, height: 960 } }); p.setDefaultTimeout(0); p.on('pageerror', (e) => { hata++; console.log('HATA', e.message.slice(0, 600)); }); p.on('console', (m) => { if (m.type() === 'error') { hata++; console.log('konsol', m.text().slice(0, 900)); } });
+await p.route('http://ev.test/**', (y) => { const u = decodeURIComponent(new URL(y.request().url()).pathname); if (u === '/') return y.fulfill({ contentType: 'text/html; charset=utf-8', body: SAYFA }); if (u === '/favicon.ico') return y.fulfill({ status: 204 }); const f = u === '/__sayfa.js' ? path.join(import.meta.dirname, 'eski-ev-sayfa.js') : path.join(ORNEK, u); return fs.existsSync(f) ? y.fulfill({ contentType: TUR[u.split('.').pop()] ?? 'application/octet-stream', body: fs.readFileSync(f) }) : y.fulfill({ status: 404, body: '' }); });
+const t0 = Date.now(), sn = () => ((Date.now() - t0) / 1000).toFixed(1) + ' sn', yaz = (f, d) => fs.writeFileSync(f, Buffer.from(d.split(',')[1], 'base64'));
+try {
+  await p.goto('http://ev.test/'); for (let i = 0; i < 240 && !hata && !(await p.evaluate(() => window.__hazir)); i++) await new Promise((q) => setTimeout(q, 1000)); if (!(await p.evaluate(() => window.__hazir))) throw new Error('sayfa hazır olmadı'); console.log('sahne hazır', sn());
+  if (VIDEO) for (const is of arg('--video').split(',')) {
+    const [ad, ar] = is.split(':'), n = Math.round((await p.evaluate((a) => window.__cekim[a], ad)) * FPS), [ilk, son] = ar ? ar.split('-').map(Number) : [0, n], adi = `${ad}-${String(ilk).padStart(4, '0')}`, D = path.join(CIK, 'ham-' + adi); fs.mkdirSync(D, { recursive: true });
+    for (let i = ilk; i < Math.min(son, n); i++) { yaz(path.join(D, String(i - ilk).padStart(4, '0') + '.jpg'), await p.evaluate(([a, t, w, h]) => window.__kare(a, t, w, h, 0.96), [ad, i / FPS, W, H])); if ((i - ilk) % 15 === 0) console.log(ad, i + '/' + n, sn()); }
+    const f = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(D, '%04d.jpg'), '-c:v', 'libx264', '-crf', '10', '-preset', 'fast', '-vf', 'scale=in_color_matrix=bt601:in_range=full:out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', path.join(CIK, adi + '.mp4')], { stdio: 'inherit' }); if (f.status !== 0) { hata++; console.log('ffmpeg olmadı'); } console.log(adi, 'bitti', sn());
+  } else for (const k of (arg('--kareler') || 'kapi:1.4,kapi:3.2,soba:1.5,otur:0.5,otur:4.8,yuz:1.3,oyuncak:1.5,bahar:0.75,bahar:3,esik:0.5,esik:2.5,son:6').split(',')) { const [ad, t] = k.split(':'), z = Date.now(); yaz(path.join(CIK, `${ad}-${t}.jpg`), await p.evaluate(([a, q, w, h]) => window.__kare(a, q, w, h), [ad, +t, W, H])); console.log(k, ((Date.now() - z) / 1000).toFixed(1) + ' sn'); } const kv = await p.evaluate(() => window.__kavrama); if (kv) console.log('kavrama taşması:', kv); const ao = await p.evaluate(() => window.__ayakOlcu); if (ao) console.log('kavrama ayak:', ao); const iz = await p.evaluate(() => window.__iz); if (iz) console.log('kavrama iz:', iz);
+} catch (e) { hata++; console.log('HATA', e.message.slice(0, 500)); }
+await b.close(); console.log(hata ? `TOPLAM ${hata} sorun` : 'TOPLAM: sorun yok', sn()); process.exit(hata ? 1 : 0);

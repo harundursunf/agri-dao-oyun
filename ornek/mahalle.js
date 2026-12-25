@@ -12,7 +12,8 @@
 // Refüjlü çift yollar (dosyanın "caddeler" listesi): aşağıda caddeleriKur.
 // Yanlış yerdeki ya da eksik sokaklar ("sokaklar" listesi): aşağıda sokaklariDuzelt.
 // Araçlar: araclar/mahalle-iz.mjs (döndürülmüş uydu görünümü + çizim denetimi).
-export const MAHALLELER = ['ciftepinar', 'agri-caddesi', 'ciftepinar-guney', 'uluyol', 'kockiran', 'abdigor', 'ishakpasa', 'vatan', 'sarigul', 'ahmedi-hani', 'ahmedi-hani-dogu', 'ahmedi-hani-kuzey', 'ahmedi-hani-kd', 'vatan-bati', 'baris-bati', 'baris', 'sanayi', 'sanayi-orta', 'sanayi-bati', 'buyuk-agri', 'buyuk-agri-orta', 'buyuk-agri-bati', 'buyuk-agri-kuzey', 'buyuk-agri-kb', 'hurriyet', 'hurriyet-orta', 'hurriyet-kuzey', 'yeni-mahalle', 'yeni-mahalle-orta', 'yeni-mahalle-kuzey', 'yeni-mahalle-kk', 'hasankeyf', 'hasankeyf-dogu', 'hasankeyf-kuzey', 'hasankeyf-kd', 'hasankeyf-ky', 'ishakpasa-kd', 'bati-kume', 'yollar']; // yollar.json: parçaya bağlı olmayan yol düzeltmeleri (x, z, dx, dz, g)
+import { DOGU, VERI } from './ilce.js';
+export const MAHALLELER = ['ciftepinar', 'agri-caddesi', 'ciftepinar-guney', 'uluyol', 'kockiran', 'abdigor', 'ishakpasa', 'vatan', 'sarigul', 'ahmedi-hani', 'ahmedi-hani-dogu', 'ahmedi-hani-kuzey', 'ahmedi-hani-kd', 'vatan-bati', 'baris-bati', 'baris', 'sanayi', 'sanayi-orta', 'sanayi-bati', 'buyuk-agri', 'buyuk-agri-orta', 'buyuk-agri-bati', 'buyuk-agri-kuzey', 'buyuk-agri-kb', 'hurriyet', 'hurriyet-orta', 'hurriyet-kuzey', 'yeni-mahalle', 'yeni-mahalle-orta', 'yeni-mahalle-kuzey', 'yeni-mahalle-kk', 'hasankeyf', 'hasankeyf-dogu', 'hasankeyf-kuzey', 'hasankeyf-kd', 'hasankeyf-ky', 'ishakpasa-kd', 'bati-kume', 'toki', 'yollar']; // yollar.json: parçaya bağlı olmayan yol düzeltmeleri (x, z, dx, dz, g)
 
 export function parcaDonusum(parca) {
   const [cx, cz] = parca.merkez, a = (parca.aci * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
@@ -288,6 +289,7 @@ export function merkezdeMi(p, sinirlar, kutu) {
 
 // veri/mahalle/<ad>.json dosyalarını getirir (olmayan atlanır)
 export async function mahalleleriYukle(getir) {
-  const d = await Promise.all([...MAHALLELER, 'sinirlar'].map((ad) => getir(`veri/mahalle/${ad}.json`, true)));
+  const liste = DOGU ? MAHALLELER : (await getir(`${VERI}mahalle/liste.json`, true)) ?? []; // öbür ilçelerin listesi verisiyle gelir
+  const d = await Promise.all([...liste, 'sinirlar'].map((ad) => getir(`${VERI}mahalle/${ad}.json`, true)));
   return d.filter((m) => m && (Array.isArray(m.parcalar) || Array.isArray(m.sinirlar)));
 }

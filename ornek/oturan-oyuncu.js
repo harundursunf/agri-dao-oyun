@@ -9,7 +9,7 @@ import { AYAR } from './sahne.js';
 import { glbKopya, secimDurumu } from './glb-karakter.js';
 import { oyuncuKarakteriOlustur } from './oyuncu-karakter.js';
 import { dunyaKonum, dunyadaDondur, ikiKemikIK, yonelt } from './iskelet-ik.js';
-import { canliKur } from './oturan-canli.js';
+import { canliKur, konusanYuzKur } from './oturan-canli.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
 const _gq = new THREE.Quaternion();
@@ -113,7 +113,7 @@ function oturagaYatir(model, ust, oturakUst, oturakEn) {
 export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYAR.mobil, karakter = null, cizimYok = false, aksesuar = null, canli = false } = {}) {
   const grup = new THREE.Group(); grup.name = 'oturan_oyuncu'; grup.visible = false;
   let tur = null, model = null, kemik = null, temel = null, cizim = null, soz = null, t = 0;
-  let can = null, bakYaw = 0, bakEgim = 0; // canlı karakter: hareket motoru, yumuşak bakış
+  let can = null, oyuncuYuz = null, bakYaw = 0, bakEgim = 0; // canlı karakter: hareket motoru, yumuşak bakış
   const B = (a) => kemik?.[a];
 
   async function hazirla() {
@@ -128,6 +128,7 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
           grup.add(model);
           oturtGlb(k);
           tur = 'glb';
+          if (!canli) oyuncuYuz = konusanYuzKur(model, kemik, temel);
           if (canli) canliKur({ model, grup, kemik, temel }).then((c) => { can = grup.userData.canli = c; }).catch((e) => console.warn('[oturan oyuncu] hareketler yok, kıpırtısız oturuyor:', e?.message ?? e));
           return true;
         } catch (e) { console.warn('[oturan oyuncu] GLB yok, çizim kullanılıyor:', e?.message ?? e); model?.removeFromParent(); model = null; kemik = null; }
@@ -277,6 +278,7 @@ export function oturanOyuncuKur({ oturakUst = 0.45, oturakEn = 0.42, mobil = AYA
     if (tur === 'cizim') { cizim.animasyon(dt, { oturuyor: true }); return; }
     const bas = B('head'), boyun = B('neck_01');
     if (!bas || !temel) return;
+    oyuncuYuz?.(dt, seviye, durum?.dinliyor ?? false, true, durum?.dudak);
     if (can) can.guncelle(dt, { ...durum, seviye }); else for (const b of [boyun, bas]) if (b) b.quaternion.copy(temel.get(b));
     model.updateMatrixWorld(true);
     let yaw = 0, egim = 0;

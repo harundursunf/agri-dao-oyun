@@ -20,6 +20,8 @@ import { sportifOlustur, SPORTIF_SURUS } from './arac-sportif.js';
 import { suvOlustur, SUV_SURUS } from './arac-suv.js';
 import { makamOlustur, MAKAM_SURUS } from './arac-makam.js';
 import { pikapOlustur, PIKAP_SURUS } from './arac-pikap.js';
+import { stationOlustur, STATION_SURUS } from './arac-station.js';
+import { kamyonOlustur, KAMYON_SURUS } from './arac-kamyon.js';
 import { motorOlustur, MOTOR_SURUS } from './arac-motor.js';
 import { enduroOlustur, ENDURO_SURUS } from './arac-enduro.js';
 import { hiperOlustur, HIPER_SURUS } from './arac-hiper.js';
@@ -211,6 +213,33 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#a5441b',
     varsayilanPlaka: '04 PK 004',
     surusAyar: { ...PIKAP_SURUS },
+  },
+  {
+    tur: 'kamyon',
+    ad: 'Kasalı Kamyon',
+    etiket: 'Yük · kasalı',
+    aciklama: 'Orta boy köy kamyonu: motoru kabinin altında, arkası çift tekerli, ahşap tabanlı ve kapaklı açık kasa, üstünde parmaklık. Saman balyası, çuval ve güğüm taşır; yük arttıkça kasada görünür. Ağırdır, geç durur. Dizel, 90 km/sa.',
+    varsayilanRenk: KAMYON_SURUS.renk ?? '#3f7fa6',
+    varsayilanPlaka: '04 KA 390',
+    surusAyar: { ...KAMYON_SURUS },
+  },
+  {
+    tur: 'otobus',
+    ad: 'Şehirlerarası Otobüs',
+    etiket: 'Yolcu · 45',
+    aciklama: '13 metrelik uzun yol otobüsü: 2+1 düzende 45 koltuk, büyük ön cam, öne sarkan aynalar, açılan kapılar ve bagajlar, ışıklı güzergâh tabelası. Otogardan yolcu alıp komşu ilçelere sefer yapar. 95 km/sa.',
+    varsayilanRenk: '#f2f0e8',
+    varsayilanPlaka: '04 AB 404',
+    surusAyar: { maxHiz: 27.8, ivme: 4.6, fren: 11.0, donus: 1.35, agirlik: 14200, yerdenYukseklik: 0.29, tekerYaricap: 0.51, aks: 6.82, burun: 6.5, yariEn: 1.28, oz: { tutunmaG: 0.60, vitesGecis: 0.38 } },
+  },
+  {
+    tur: 'station',
+    ad: 'Emektar Station',
+    etiket: 'Emektar',
+    aciklama: 'Eski usul, köşeli köy station\'ı: krom tamponlar ve ızgara, krom çerçeveli dikdörtgen farlar, sac jantlar, port bagaj, upuzun bagaj. İçeride ibreli gösterge, düz vites, kahverengi dokuma koltuklar. Yavaş ama kaldırımda bile sarsmaz. 104 km/sa.',
+    varsayilanRenk: '#3d8a86',
+    varsayilanPlaka: '04 ES 086',
+    surusAyar: { ...STATION_SURUS },
   },
   {
     tur: 'kesif',
@@ -2209,15 +2238,6 @@ const EK_ARAC_BILGI = {
     varsayilanPlaka: '04 TR 404',
     surusAyar: { maxHiz: 22.5, ivme: 3.8, fren: 10.2, donus: 0.65, agirlik: 18500, yerdenYukseklik: 0.38, tekerYaricap: 0.52, aks: 3.80 },
   },
-  otobus: {
-    tur: 'otobus',
-    ad: 'Şehirlerarası Otobüs',
-    etiket: 'Yolcu · 45',
-    aciklama: 'Yüksek tabanlı şehirlerarası yolcu otobüsü. Geniş panoramik camlar ve uzun yol konforu.',
-    varsayilanRenk: '#f2f0e8',
-    varsayilanPlaka: '04 AB 404',
-    surusAyar: { maxHiz: 26.5, ivme: 4.8, fren: 12.0, donus: 0.72, agirlik: 14200, yerdenYukseklik: 0.34, tekerYaricap: 0.50, aks: 6.30 },
-  },
 };
 
 // Gerçekçi yeniden yapımlar (arac-sedan.js, arac-hatchback.js, arac-ticari.js, arac-koy-minibus.js, arac-traktor.js):
@@ -2240,6 +2260,8 @@ const KURUCULAR = {
   suv: (b, s) => suvOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   makam: (b, s) => makamOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   pikap: (b, s) => pikapOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  station: (b, s) => stationOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  kamyon: (b, s) => kamyonOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   // 4x4 garajda (vitrin) ve arazi kipinde aynı model; sürüşü kasaba arabası değil arazi kipi yapar (ornek.js)
   kesif: (b, s = {}) => {
     const sec = { mobil: !!s?.mobil, renk: s?.renk ?? b.varsayilanRenk, plaka: s?.plaka ?? b.varsayilanPlaka, plakaMalzemesi };

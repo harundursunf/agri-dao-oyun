@@ -28,6 +28,7 @@ import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { dunyaKonum, dunyadaDondur, dunyadaOtele, yonelt, ikiKemikIK } from './iskelet-ik.js';
 import { gecisKur } from './gecis-hareket.js'; // kalkış, duruş, dönüş
+import { boksKur } from './boks-hareket.js'; // boks duruşu ve vuruşları (opts.boks verilince; boks-kose.js)
 
 export const KARAKTER_SECENEKLERI = [
   { kod: 'cizim', ad: 'Çizim' },
@@ -46,6 +47,7 @@ const GLB = {
   ana: { dosya: 'ana-erkek', mobilAyri: true }, // telefonda ana-erkek-mobil.glb (23,8 bin üçgen; renk dokusu 1024, öbürleri 512)
   anayaz: { dosya: 'anayaz-erkek', mobilAyri: true },
   apo: { dosya: 'apo', mobilAyri: true }, // çay ocağındaki Apo (oturan-oyuncu.js karakter: 'apo'); oyuncu seçeneği değil. Tripo modeli (2026-12-21)
+  berfin: { dosya: 'berfin', mobilAyri: true }, // B Yüzü hikâyesindeki Berfin (berfin-govde.js, berfin-koltuk.js); oyuncu seçeneği değil. Tripo modeli (2026-12-25)
 };
 const ANAHTAR = 'oyuncuKarakter', VARSAYILAN = 'ana', OLAY = 'oyuncukarakter';
 const gecerli = (k) => KARAKTER_SECENEKLERI.some((s) => s.kod === k);
@@ -296,20 +298,20 @@ const PARMAK = /^(index|middle|ring|pinky|thumb)_0[123]_[lr]$/;
 const gurultu = (t, s) => (Math.sin(t * 0.61 + s) * 0.5 + Math.sin(t * 1.37 + s * 2.1) * 0.3 + Math.sin(t * 0.23 + s * 3.7) * 0.2);
 
 // Elin dinlenme (düz) ile klipteki yumruk arasında gevşek kıvrımı: { kemik: Quaternion }
-export function gevsekEl(kemik, klipler, oran = 0.35) {
+export function gevsekEl(kemik, klipler, oran = 0.35, basparmak = 0.35) {
   const kaynak = klipler.find((c) => c.name === 'bekle') ?? klipler[0];
   const sonuc = new Map();
   for (const [ad, b] of Object.entries(kemik)) {
     if (!PARMAK.test(ad)) continue;
     const iz = kaynak?.tracks.find((t) => t.name === `${ad}.quaternion`);
     const q = b.quaternion.clone();
-    if (iz) q.slerp(new THREE.Quaternion().fromArray(iz.values, 0), /^thumb/.test(ad) ? oran * 0.35 : oran); // başparmak az kıvrılır (yoksa "tamam" işareti gibi)
+    if (iz) q.slerp(new THREE.Quaternion().fromArray(iz.values, 0), /^thumb/.test(ad) ? oran * basparmak : oran);
     sonuc.set(b, q);
   }
   return sonuc;
 }
 
-export function glbKarakterOlustur({ ad, mobil = AYAR.mobil } = {}) {
+export function glbKarakterOlustur({ ad, mobil = AYAR.mobil, boks = false } = {}) { // boks: animasyon(dt, { boks: boksor() }) ile duruş ve vuruşlar (boks-hareket.js)
   const grup = new THREE.Group();
   grup.name = `oyuncu_glb_${ad}`;
   const ozellikler = { oyuncu: true, glb: ad, boy: 1.8, ucgen: 0, cizim: 0, yuklendi: false };
@@ -321,7 +323,7 @@ export function glbKarakterOlustur({ ad, mobil = AYAR.mobil } = {}) {
     model = k.model;
     Object.assign(ozellikler, { boy: k.bilgi.boy_m ?? 1.8, ucgen: k.ucgen, cizim: k.cizim, kaynak: k.bilgi.kaynak });
     mixer = new THREE.AnimationMixer(model);
-    motor = hareketMotoru(model, mixer, k, hareket);
+    motor = hareketMotoru(model, mixer, k, hareket, boks);
     grup.add(model);
     motor.uygula(0.016, { hiz: 0 });
     ozellikler.yuklendi = true;
@@ -340,12 +342,56 @@ export function glbKarakterOlustur({ ad, mobil = AYAR.mobil } = {}) {
     model = mixer = motor = null;
   }
 
-  return { grup, animasyon, ozellikler, hazir, birak, get model() { return model; }, get gecis() { return motor?.gecis ?? null; } };
+  return { grup, animasyon, ozellikler, hazir, birak, get model() { return model; }, get gecis() { return motor?.gecis ?? null; }, get boks() { return motor?.boks ?? null; } };
 }
 
 // Hız → klip ağırlıkları ve ortak faz; ardından rahat duruş, gevşek eller, nefes/bakınma ve ayak kilidi.
 // bilgi: { adim_hizi_m_sn{yuru,kos,hizli_kos}, basan_kare_oran{klip:[sol,sag]} }
-function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) {
+// Gözler önce hedefe gider, baş gecikerek yetişir. Gövde ve ağız aynı nefes fazını kullanır.
+function yayaMimikKur(model, cene) {
+  const yuzler = [];
+  model.traverse(o => {
+    const d = o.morphTargetDictionary;
+    if (d?.Kirp != null) yuzler.push({ d, w: o.morphTargetInfluences });
+  });
+  const { damp, smoothstep, clamp } = THREE.MathUtils;
+  let kirp = 1.6, bekle = 0.9, hedef = 0, bas = 0, efor = 0, faz = 0;
+  const poz = { nefes: 0, bak: 0, egil: 0 };
+  return (dt, hiz, dur, don, hava) => {
+    kirp -= dt;
+    if (kirp < -0.24) kirp = 2.2 + Math.random() * 3.1;
+    const kapak = smoothstep(-kirp, 0, 0.075) * (1 - smoothstep(-kirp, 0.1, 0.24));
+    if (dur < 0.6 || Math.abs(don) > 0.5) {
+      hedef = 0;
+      bekle = 1;
+    } else if ((bekle -= dt) <= 0) {
+      hedef = hedef ? 0 : (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.5);
+      bekle = hedef ? 0.8 + Math.random() : 2 + Math.random() * 3;
+    }
+    bas = damp(bas, hedef, 4, dt);
+    const kos = smoothstep(hiz, 1.8, 5.6);
+    efor = damp(efor, kos, kos > efor ? 1.2 : 0.42, dt);
+    faz += dt * (1.46 + 2.1 * efor);
+    const soluk = Math.sin(faz);
+    poz.nefes = soluk * (1 + 1.35 * efor);
+    poz.bak = bas * 0.26 * dur;
+    poz.egil = efor * dur * (0.08 - soluk * 0.035);
+    cene?.rotateX(efor * (0.034 - soluk * 0.018));
+    const goz = clamp((hedef - bas * 0.58) * dur + don * 0.33, -0.95, 0.95);
+    for (const { d, w } of yuzler) {
+      w[d.Kirp] = kapak;
+      w[d.Bakis] = damp(w[d.Bakis], goz, 22, dt);
+      w[d.Mutlu] = damp(w[d.Mutlu], dur * (1 - efor) * (0.08 + 0.22 * Math.abs(bas)), 3, dt);
+      w[d.Sinirli] = damp(w[d.Sinirli], kos * 0.27 * (1 - hava), 5, dt);
+      w[d.Saskin] = hava * 0.32 * (1 - kapak);
+      w[d.Yuvarla] = efor * (0.12 - 0.08 * soluk);
+    }
+    return poz;
+  };
+}
+
+function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null, boksVar = false) {
+  const mimik = /^(ana|anayaz)-erkek$/.test(bilgi.ad) ? yayaMimikKur(model, kemik.cene) : null;
   // bilgi.diz_ileri: dururken diz ileri bükülür, kalça az iner (Ana Karakter; durma klibinde sol diz yana kaçıyordu)
   const doruk = bilgi.ad === 'doruk-erkek' || bilgi.ad === 'dorukyaz-erkek' || bilgi.diz_ileri === true;
   const K = Object.fromEntries(klipler.map((c) => [c.name, c]));
@@ -358,6 +404,7 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
   const modelTers = new THREE.Matrix4().copy(model.matrixWorld).invert();
   const yerel = (o) => dunyaKonum(o).applyMatrix4(modelTers); // model uzayında konum
   const solX = Math.sign(yerel(B('upperarm_l')).x) || 1;
+  const boks = boksVar ? boksKur({ kemik, model, yumruk: gevsekEl(kemik, klipler, 1, 0.94) }) : null, boksKare = {}; // model dinlenmedeyken ölçer
   const bilekY = (yerel(B('foot_l')).y + yerel(B('foot_r')).y) / 2; // ayak bileğinin tabandan yüksekliği
   const parmakY = B('ball_l') ? (yerel(B('ball_l')).y + yerel(B('ball_r')).y) / 2 : null; // ayak ucu ekleminin yüksekliği
   const yeni = hareket ? hareketKlipleri(hareket, model, kemik) : null; // null: karakter GLB'sinin kendi klipleri (eski düzen)
@@ -509,7 +556,7 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
   let gx = null, gz = 0, gYon = 0; // kökün önceki yeri ve yönü (geçişler)
   let sonYon = null, sonV = null, wDon = 0, aOn = 0, egimSm = 0; // dönüş hızı (rad/sn), ileri ivme, zemin eğimi (yumuşatılmış)
   return {
-    gecis, // deneme betikleri
+    gecis, boks, // deneme betikleri; boks: eldiven ve nişan (boks-kose.js)
     uygula(dt, opts = {}) {
       if (!(dt > 0)) dt = 0.0001;
       const adim = Math.min(0.1, dt);
@@ -634,7 +681,8 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
       egimSm += (sinir(egim, -1.2, 1.2) - egimSm) * yk(4);
 
       // --- nefes, ağırlık aktarma, bakınma (dururken) ---
-      const nefes = Math.sin(zt * (Math.PI * 2 / 4.3));
+      const poz = mimik?.(adim, v, wDur, wDon, wHava);
+      const nefes = poz?.nefes ?? Math.sin(zt * (Math.PI * 2 / 4.3));
       const agirlik = Math.sin(zt * (Math.PI * 2 / 8.5)) * 0.8 + Math.sin(zt * 0.9) * 0.2;
       if (!yeni && B('pelvis') && wDur > 0.01) { // yeni durma kayıtlarında ağırlık aktarma var
         dunyadaOtele(B('pelvis'), _ofs.copy(_ex).multiplyScalar(0.014 * agirlik * wDur).addScaledVector(_ey, (doruk ? -0.004 : -0.012) * wDur));
@@ -643,7 +691,13 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
       }
       if (B('spine_03')) dunyadaDondur(B('spine_03'), _q.setFromAxisAngle(_ex, -0.012 * nefes * (0.4 + 0.6 * wDur)));
       if (B('neck_01') && B('head') && wDur > 0.01) {
-        const bakK = yeni ? 0.6 : 1, bak = gurultu(zt * 0.55, 1.3) * 0.2 * bakK * wDur, egil = gurultu(zt * 0.4, 5.1) * 0.05 * bakK * wDur;
+        const bakK = yeni ? 0.6 : 1;
+        const bak = (poz?.bak ?? 0) + gurultu(zt * 0.55, 1.3) * 0.2 * bakK * wDur;
+        const egil = (poz?.egil ?? 0) + gurultu(zt * 0.4, 5.1) * 0.05 * bakK * wDur;
+        if (poz && B('spine_03')) {
+          dunyadaDondur(B('spine_03'), _q.setFromAxisAngle(_ey, poz.bak * 0.24));
+          dunyadaDondur(B('spine_03'), _q.setFromAxisAngle(_ex, poz.egil * 0.65));
+        }
         dunyadaDondur(B('neck_01'), _q.setFromAxisAngle(_ey, bak * 0.55));
         dunyadaDondur(B('head'), _q.setFromAxisAngle(_ey, bak * 0.45));
         dunyadaDondur(B('head'), _q.setFromAxisAngle(_ex, egil));
@@ -721,6 +775,10 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null) 
         }
       }
 
+      if (boks && (opts.boks || opts.yumruk || boks.aktif)) { // boks yokken iskelete dokunulmaz (yumruk: salonda eldivenin içinde parmaklar kapalı)
+        Object.assign(boksKare, { ex: _ex, ey: _ey, ez: _ez, kok: _p, mq: _mq, olcek, hiz: v, yumruk: !!opts.yumruk });
+        boks(adim, opts.boks ?? null, boksKare);
+      }
       if (gecis?.aktif) { if (gecis.basti && opts.adimCb) opts.adimCb(!!opts.kosuyor); sonAdim = -1; return; }
       // adım sesi: sol basış f = 0, sağ basış baskın klibin sagFaz'ında
       if (opts.adimCb && v > 0.3 && !havada) {
@@ -747,7 +805,7 @@ export function secimliKarakterKur(cizim, { mobil = AYAR.mobil } = {}) {
     if (glb && yuklenen === kod) return glb.hazir;
     if (glb) { grup.remove(glb.grup); glb.birak(); glb = null; yuklenen = null; }
     if (kod === 'cizim') return Promise.resolve(null);
-    const yeni = glbKarakterOlustur({ ad: kod, mobil });
+    const yeni = glbKarakterOlustur({ ad: kod, mobil, boks: true });
     glb = yeni; yuklenen = kod;
     yeni.grup.visible = false;
     grup.add(yeni.grup);
@@ -805,6 +863,7 @@ export function secimliKarakterKur(cizim, { mobil = AYAR.mobil } = {}) {
     get ozellikler() { return glb?.ozellikler.yuklendi && yuklenen === kiyafet(istenen) ? glb.ozellikler : cizim.ozellikler; },
     cizim,
     get gecis() { return glb?.gecis ?? null; },
+    get model() { return glb?.model ?? null; }, get boks() { return glb?.boks ?? null; }, // boks köşesi
   };
   if (typeof window !== 'undefined') window.__oyuncuKarakter = api; // deneme betikleri
   return api;

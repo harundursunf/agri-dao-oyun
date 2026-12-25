@@ -4,6 +4,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { doku } from '../varlik.js';
 import { SEHIR_U, SEHIR_GLSL, SEHIR_BOYA } from '../sehir-zemin.js';
 import { GERCEK_U, GERCEK_GLSL } from '../koy-gercek.js';
+import { KAR_RENK_GLSL, KAR_FOTO } from './kar-renk.js';
 
 const cayirFoto = { value:null }, cayirHazir = { value:0 };
 let cayirIstek;
@@ -28,19 +29,13 @@ export const HAVA_U = (globalThis.__agridaHavaU ??= {
 // var = 0 iken (doku yok ya da yüklenmedi) eski düz kar rengi kalır.
 // Arazi, yol, kar seti ve teker altındaki katman aynı kar rengini kullanır.
 // Doku yalnız parlaklık ayrıntısı verir, mip seviyesi değişince renk kaymaz.
-export const KAR_RENK_GLSL = `vec3 kisKarRengi(vec2 p) {
-  float parlaklik = 0.55;
-  if (uKarFotoVar > 0.5) {
-    vec3 kf = texture2D(tKarFoto, p / 2.7).rgb * 0.6 + texture2D(tKarFoto, p / 9.3 + vec2(0.37, 0.71)).rgb * 0.4;
-    parlaklik = dot(kf, vec3(0.299, 0.587, 0.114)) * 1.42;
-  }
-  return vec3(1.0, 0.995, 0.985) * parlaklik;
-}`;
-export const KAR_FOTO = (globalThis.__agridaKarFoto ??= {
-  renk: { value: null },
-  normal: { value: null },
-  var: { value: 0 },
-});
+export { KAR_RENK_GLSL, KAR_FOTO }; // kar-renk.js: three'siz dosya, tarayıcısız denemeler de açabilsin
+
+// Arazi verisinin bittiği yer (x0, z0, x1, z1): dağın tepesinden bakınca ova bıçakla kesilmiş gibi bitmesin, puslanıp ufka karışsın.
+// agridagi-uzak.js yazar; yazılmamışsa etkisi yok. Kuzey ve doğuda 12 km, batı ve güneyde (Tendürek yakın) 3,5 km; yalnız kameradan alçak ve uzak yerde.
+export const HARITA_SINIR = (globalThis.__agridaHaritaSinir ??= { value: new THREE.Vector4(-1e6, -1e6, 1e6, 1e6) });
+// sis renginden ufuktaki gök rengine çarpan: açık günde gök sisten aydınlık, kapalı havada ve gece aynı (agridagi-hava.js yazar)
+export const HARITA_UFUK = (globalThis.__agridaHaritaUfuk ??= { value: new THREE.Vector3(1, 1, 1) });
 
 // yolYeni: yol-malzeme.js gölgelendiricisi ekleniyor; yol niteliği taşıyan ağlarda (vYolTur ≥ 1) eski ıslaklık kodu çalışmaz
 // karFoto: karı fotoğraf dokusuyla çiz (KAR_FOTO); varsayılan yalnız arazi. karNormal: kar dokusunun normali (telefonda kapalı)
@@ -60,6 +55,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
     s.uniforms.uHavaIslak = HAVA_U.islaklik;
     s.uniforms.uHavaKar = HAVA_U.kar;
     s.uniforms.uHavaZaman = HAVA_U.zaman;
+    if (havaTur === 'arazi') { s.uniforms.uHaritaSinir = HARITA_SINIR; s.uniforms.uHaritaUfuk = HARITA_UFUK; }
     if (karFoto) { s.uniforms.tKarFoto = KAR_FOTO.renk; s.uniforms.uKarFotoVar = KAR_FOTO.var; }
     if (karNormal) s.uniforms.tKarFotoN = KAR_FOTO.normal;
     if (cayir) Object.assign(s.uniforms, SEHIR_U); // kasaba içi zemin (sehir-zemin.js)
@@ -79,6 +75,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         varying vec3 vDkN;
         uniform float uHavaIslak;
         uniform float uHavaKar;
+        ${havaTur === 'arazi' ? 'uniform vec4 uHaritaSinir; uniform vec3 uHaritaUfuk;' : ''}
         uniform float uHavaZaman;
         ${cayir ? SEHIR_GLSL : ''}
         ${cayir ? 'uniform sampler2D tCayir; uniform float uCayir;\n' + GERCEK_GLSL : ''}
@@ -90,10 +87,12 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           return mix(mix(dkH(i), dkH(i + vec2(1.0, 0.0)), u.x), mix(dkH(i + vec2(0.0, 1.0)), dkH(i + vec2(1.0, 1.0)), u.x), u.y); }
         float dkF(vec2 p) { float t = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { t += a * dkN(p); p = p * 2.03 + 7.1; a *= 0.5; } return t; }
         ${kaya ? `
-        vec3 dkTumsek(vec3 p, vec3 n, float h, float k) { // yükseklik alanından normal bozma (türev tabanlı tümsek)
+        // yükseklik alanından normal bozma (türev tabanlı tümsek). KOŞULSUZ çağrılır: dFdx/dFdy if içinde kalınca sönme çizgisinde tanımsız, siyah nokta (bkz. bina-cephe.js cTumsek)
+        vec3 dkTumsek(vec3 p, vec3 n, float h, float k) {
           vec3 dpx = dFdx(p), dpy = dFdy(p); float dhx = dFdx(h), dhy = dFdy(h);
           vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);
-          return normalize(abs(det) * n - k * sign(det) * (dhx * r1 + dhy * r2));
+          vec3 s = max(abs(det), 1e-12) * n - k * sign(det) * (dhx * r1 + dhy * r2); float b = dot(s, s);
+          return b > 1e-30 ? s * inversesqrt(b) : n;
         }` : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float dkT = 1.0;
@@ -128,12 +127,12 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           kayaM *= mix(1.0, smoothstep(0.3, 0.36, egim + (kN - 0.5) * 0.1), kar); // karda yalnız dik sırtlar
           float ince = mix(0.5, dkN(cz / 1.9 + 9.1), yakinI);
           float dikey = smoothstep(0.4, 0.7, egim); // ~65° üstü: yatay izdüşümlü desen dikine uzar, çatlak/tümsek söner
-          float catlak = smoothstep(0.9, 0.97, 1.0 - abs(dkN(cz / 3.2 + 1.3) * 2.0 - 1.0)) * yakinI * (1.0 - dikey); // kaya çatlakları
+          float catlak = smoothstep(0.9, 0.97, 1.0 - abs(dkN(cz / 3.2 + 1.3) * 2.0 - 1.0)) * (1.0 - smoothstep(0.05, 0.16, px)) * (1.0 - dikey); // kaya çatlakları: çizgi 10–30 cm, pikselden inceyken söner (yamaçta simsiyah kesik çizgi oluyordu)
           vec3 kayaR = mix(diffuseColor.rgb * vec3(0.62, 0.58, 0.55), vec3(0.15, 0.13, 0.115), 0.42) * (0.78 + 0.45 * ince) * (0.8 + 0.4 * kN) * (1.0 - 0.28 * catlak);
           kayaR = mix(kayaR, vec3(0.055, 0.05, 0.047) * (0.8 + 0.5 * ince) * (0.85 + 0.35 * kN), volkan * 0.65); // koyu bazalt
           diffuseColor.rgb *= 1.0 - 0.12 * yamac * (1.0 - kar) * smoothstep(0.55, 0.25, kN); // yamaçta hafif ton farkı
           diffuseColor.rgb = mix(diffuseColor.rgb, kayaR, kayaM);
-          dkYuk = kayaY * (kN * 1.3 + ince * 0.3 - catlak * 0.2) + dkN(cz / 6.0) * 0.2 * yakinO;
+          dkYuk = kayaY * (kN * 1.3 + ince * 0.3 - catlak * 0.06) + dkN(cz / 6.0) * 0.2 * yakinO;
           dkTumsekK = 0.9 * (1.0 - smoothstep(0.3, 1.1, px)) * (1.0 - dikey);
         }` : ''}
         ${sari ? `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.10, 1.03, 0.80), ${f(sari)} * smoothstep(0.35, 0.65, dkF(vDk.xz / ${f(sariOlcek)} + 3.3)));` : ''}
@@ -200,7 +199,9 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           #else
             float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
           #endif
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+          float dkKy = min(min((vDk.x - uHaritaSinir.x) / 3500.0, (uHaritaSinir.z - vDk.x) / 12000.0), min((vDk.z - uHaritaSinir.y) / 12000.0, (uHaritaSinir.w - vDk.z) / 3500.0)); // verinin kenarı: 0, içeride 1
+          float dkUf = (1.0 - smoothstep(0.03, 1.0, dkKy)) * smoothstep(5000.0, 12000.0, vFogDepth) * (1.0 - smoothstep(-500.0, 0.0, vDk.y - cameraPosition.y));
+          gl_FragColor.rgb = mix(mix(gl_FragColor.rgb, fogColor, fogFactor), min(fogColor * uHaritaUfuk, vec3(1.0)), dkUf);
         }
         #endif`);
     if (karNormal) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -217,10 +218,10 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
     m.onBeforeCompile = (s, r) => {
       eski(s, r);
       s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        if (dkTumsekK > 0.001) normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
+        normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
     };
   }
-  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k7' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's2' : '') + (cayir ? 'ot4' : '');
+  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k9' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's4' : '') + (cayir ? 'ot4' : '');
   return m;
 }
 

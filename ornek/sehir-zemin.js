@@ -1,6 +1,7 @@
 // Kasaba içinin zemini: çizilmiş yapı adalarında (veri/mahalle/*.json) evlerin arası çayır değil kuru toprak, çakıllı otopark, bahçe.
 // mahalle.js adaların halkalarını sehir.sehirZemin'e toplar; burada küçük bir haritaya (2 m, telefonda 4 m) boyanır, arazi
 // gölgelendiricisi (stiller/ortak.js) onu okur. Kanallar: r yamaç otu, g otopark/beton, b bahçe, a kasaba içi. Ada çizilmemiş yer eskisi gibi.
+import { ilceZeminBoya } from './ilce.js';
 import { DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter, Vector4 } from './lib/three.module.js';
 const bos = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat); bos.needsUpdate = true;
 export const SEHIR_U = { tSehirZ: { value: bos }, uSehirK: { value: new Vector4(0, 0, 1, 1) } };
@@ -23,7 +24,7 @@ export const SEHIR_BOYA = `
 const TUR = { toprak: [0, 0, 0], yamac: [255, 0, 0], otopark: [0, 255, 0], bahce: [0, 0, 255] };
 
 // alanlar: [{ p: dünya halkası [x, z, …], t: toprak | yamac | otopark | bahce }]; sıra önemli (sonraki öncekinin üstüne)
-export function sehirZeminKur(alanlar, { mobil = false } = {}) {
+export function sehirZeminKur(alanlar, { mobil = false, sinif = null } = {}) {
   if (!alanlar?.length) return null;
   const H = mobil ? 4 : 2; let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const { p } of alanlar) for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); }
@@ -37,6 +38,7 @@ export function sehirZeminKur(alanlar, { mobil = false } = {}) {
       for (let q = 0; q + 1 < kes.length; q += 2) for (let i = Math.max(1, Math.ceil((kes[q] - x0) / H - 0.5)); i <= Math.min(nx - 2, Math.floor((kes[q + 1] - x0) / H - 0.5)); i++) { const o = (k * nx + i) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; }
     }
   }
+  ilceZeminBoya(d, nx, nz, x0, z0, H, sinif); // öbür ilçelerde türü uydudan (ilce.js)
   const T = new DataTexture(d, nx, nz, RGBAFormat, UnsignedByteType); T.magFilter = LinearFilter; T.minFilter = LinearMipmapLinearFilter; T.generateMipmaps = true; T.needsUpdate = true;
   SEHIR_U.tSehirZ.value = T; SEHIR_U.uSehirK.value.set(x0, z0, nx * H, nz * H);
   return { nx, nz, bayt: d.length };

@@ -6,6 +6,7 @@
 //   yan 1: Belediye'ye inerken solda kalan sıra (yol normalinin + yanı), yan -1: karşısı.
 // Caddeye araba konmaz: trafik ve park yeri yaya yolunu atlar, araçları yayaMi durdurur (araclar/carsi-dene.mjs denetler).
 import * as THREE from './lib/three.module.js';
+import { carsiCopCiz, carsiDolapCiz, carsiMasaCiz, esyaGeo } from './sokak-esya.js';
 
 export const CADDE = { yaya: 2.6, bordur: 0.16, desen: 18 }; // yan kaldırım eni, bordür eni, desenin tekrar boyu (m)
 const KAVSAKLAR = [235, 142, 102]; // araç yolunun caddeyi kestiği yerler (babalar bunların iki yanına dizilir)
@@ -213,6 +214,26 @@ export function carsiDirekParcalari() {
   ];
 }
 export const carsiLambaBasi = () => new THREE.BoxGeometry(0.16, 0.04, 0.5).translate(0, 7.22, 2.2);
+// Direğin gece yanan süsleri (Harun'un gece videosu): kolun altında mavi-beyaz kar tanesi, turuncu saray silueti, onun altında açılan altın kafes.
+// Tek çizim; adında 'lamba' geçtiği için zaman.js akşam yakar. Renkler dört pikselli dokudan (parlayan renk zaman.js'in sıcak ışığına göre dengeli).
+let susYer = []; // carsiYerlesim'in koyduğu direkler [x, y, z, yön]
+function carsiSusAgi() {
+  const yer = susYer; susYer = []; if (!yer.length) return null;
+  const p = [], n = [], u = [], dort = (k, a, b, c, d) => { for (const [y, z] of [a, b, c, a, c, d]) { p.push(x0, y, z); n.push(1, 0, 0); u.push((k + 0.5) / 4, 0.5); } }; let x0 = 0;
+  const cizgi = (k, a, b, w) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, y = (-(b[1] - a[1]) / l) * w, z = ((b[0] - a[0]) / l) * w; dort(k, [a[0] - y, a[1] - z], [a[0] + y, a[1] + z], [b[0] + y, b[1] + z], [b[0] - y, b[1] - z]); };
+  for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3 + Math.PI / 6, yon = (t, q) => [5.62 + Math.cos(t) * q, 0.68 + Math.sin(t) * q], dal = (q, d, l) => { const m = yon(a, q), t = a + d; return [m, [m[0] + Math.cos(t) * l, m[1] + Math.sin(t) * l]]; }; cizgi(0, yon(a, 0.05), yon(a, 0.56), 0.018); for (const [q, l] of [[0.22, 0.13], [0.36, 0.17]]) for (const d of [0.85, -0.85]) cizgi(0, ...dal(q, d, l), 0.014); }
+  const SIL = [[-0.5, 0], [0.5, 0], [0.46, 0.1], [0.32, 0.12], [0.3, 0.27], [0.2, 0.36], [0.1, 0.27], [0.06, 0.16], [-0.08, 0.16], [-0.1, 0.33], [-0.16, 0.42], [-0.22, 0.33], [-0.24, 0.14], [-0.46, 0.1]].map((v) => new THREE.Vector2(...v)), UC = THREE.ShapeUtils.triangulateShape(SIL, []);
+  const yari = (t) => 0.05 + 0.25 * t ** 1.4, K = (t, y) => [2.35 + t * 2.3, 0.34 + y * yari(t)];
+  for (x0 of [0.07, -0.07]) {
+    for (const f of UC) for (const i of f) { p.push(x0 * 0.45, 4.75 + SIL[i].y, 0.34 - SIL[i].x); n.push(1, 0, 0); u.push(1.5 / 4, 0.5); }
+    for (const y of [1, -1]) for (let i = 0; i < 6; i++) cizgi(2, K(i / 6, y), K((i + 1) / 6, y), 0.022); for (let i = 1; i < 7; i++) for (const y of [1, -1]) cizgi(2, K((i - 1) / 7 + 0.1, -y * 0.9), K(i / 7 + 0.1, y * 0.9), 0.009);
+  }
+  const doku = (R) => { const t = new THREE.DataTexture(new Uint8Array(R.flatMap(([a, b, c]) => { const h = new THREE.Color(a, b, c).getHex(); return [h >> 16, (h >> 8) & 255, h & 255, 255]; })), 4, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.55, side: THREE.DoubleSide, map: doku([[0.72, 0.79, 0.86], [0.69, 0.25, 0.014], [0.55, 0.3, 0.05], [1, 1, 1]]), emissive: '#ffd9a0', emissiveIntensity: 0, emissiveMap: doku([[0.176, 0.38, 1], [0.8, 0.56, 0.11], [0.62, 0.5, 0.14], [0, 0, 0]]) });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+  const ag = new THREE.InstancedMesh(g, m, yer.length), o = new THREE.Object3D(); ag.name = 'carsi_sus_lamba'; m.userData.outlineParameters = { visible: false };
+  yer.forEach(([x, y, z, yon], i) => { o.position.set(x, y, z); o.rotation.y = yon; o.updateMatrix(); ag.setMatrixAt(i, o.matrix); }); return ag;
+}
 
 // Paslanmaz baba (0,75 m)
 export function carsiBabaParcalari() {
@@ -223,40 +244,14 @@ export function carsiBabaParcalari() {
   ];
 }
 
-export function askiParcalari() {
-  const P = [], R = ['#1d1e22', '#e9e6df', '#2b2d33', '#8d2f35', '#d8d3c6', '#3c4a63', '#1d1e22', '#a9a194', '#27382f', '#f0eee8'];
-  for (const x of [-0.6, 0.6]) {
-    P.push([new THREE.BoxGeometry(0.03, 1.35, 0.03).translate(x, 0.68, 0), '#8f9394']);
-    P.push([new THREE.BoxGeometry(0.04, 0.03, 0.5).translate(x, 0.03, 0), '#8f9394']);
-  }
-  P.push([new THREE.BoxGeometry(1.24, 0.03, 0.03).translate(0, 1.36, 0), '#8f9394']);
-  R.forEach((r, i) => P.push([new THREE.BoxGeometry(0.075, 0.72 + (i % 3) * 0.07, 0.42).translate(-0.52 + i * 0.115, 0.96 - (i % 3) * 0.035, 0), r]));
-  return P;
-}
 // Taksi kulübesi, çöp kutusu, masa, dolap: dünya konumuyla tek listede (tek ağ, tek çizim)
+const ESYA_CIZ = { cop: carsiCopCiz, dolap: carsiDolapCiz, masa: carsiMasaCiz };
 export function carsiEsyaParcalari(yerler) {
-  const P = [], SARI = '#b9a14a', KOYU = '#33383b';
+  const P = [], G = {};
   for (const [tur, x, y, z, yon] of yerler) {
     const ek = (g, renk) => P.push([g.rotateY(yon).translate(x, y, z), renk]);
-    if (tur === 'cop') { // pirinç renkli ayak, yanında çıtalı kova
-      ek(new THREE.CylinderGeometry(0.05, 0.09, 1.0, 7).translate(0, 0.5, 0), SARI);
-      ek(new THREE.SphereGeometry(0.075, 7, 5).translate(0, 1.05, 0), SARI);
-      ek(new THREE.CylinderGeometry(0.2, 0.17, 0.52, 9).translate(0.27, 0.62, 0), '#5d5436');
-      ek(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 9).translate(0.27, 0.885, 0), '#17181a');
-    } else if (tur === 'dolap') {
-      ek(new THREE.BoxGeometry(1.0, 1.35, 0.55).translate(0, 0.72, 0), '#9a9fa1');
-      ek(new THREE.BoxGeometry(1.08, 0.07, 0.63).translate(0, 1.42, 0), '#84898b');
-      ek(new THREE.BoxGeometry(0.02, 1.2, 0.02).translate(0, 0.74, 0.28), '#5f6466');
-    } else if (tur === 'masa') {
-      ek(new THREE.BoxGeometry(0.8, 0.04, 0.8).translate(0, 0.74, 0), '#a8683a');
-      ek(new THREE.CylinderGeometry(0.04, 0.04, 0.72, 6).translate(0, 0.37, 0), KOYU);
-      for (const a of [Math.PI / 2, -Math.PI / 2]) {
-        const s = (g, renk) => ek(g.translate(0, 0, 0.72).rotateY(a), renk);
-        s(new THREE.BoxGeometry(0.42, 0.05, 0.42).translate(0, 0.45, 0), '#2f4470');
-        s(new THREE.BoxGeometry(0.42, 0.45, 0.04).translate(0, 0.72, 0.2), '#2f4470');
-        for (const [i, j] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) s(new THREE.BoxGeometry(0.03, 0.44, 0.03).translate(i, 0.22, j), KOYU);
-      }
-    } else if (tur === 'kulube') { // 2,1 x 2,1 m; alt bant ve saçağın damalı yüzleri tabela atlasından
+    if (ESYA_CIZ[tur]) ek((G[tur] ??= esyaGeo(ESYA_CIZ[tur])).clone(), null); // köşe rengi ve normali hazır
+    else if (tur === 'kulube') { // 2,1 x 2,1 m; alt bant ve saçağın damalı yüzleri tabela atlasından
       ek(new THREE.BoxGeometry(2.08, 1.12, 2.08).translate(0, 0.58, 0), '#c9cd34');
       ek(new THREE.BoxGeometry(1.96, 1.08, 1.96).translate(0, 1.66, 0), '#28333a');
       for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) ek(new THREE.BoxGeometry(0.14, 1.1, 0.14).translate(i * 0.97, 1.66, j * 0.97), '#d6da2e');
@@ -266,15 +261,12 @@ export function carsiEsyaParcalari(yerler) {
   }
   return P;
 }
-export function mankenParcalari() {
-  return [
-    [new THREE.CylinderGeometry(0.15, 0.17, 0.03, 8).translate(0, 0.015, 0), '#5d6062'],
-    [new THREE.BoxGeometry(0.26, 0.8, 0.17).translate(0, 0.44, 0), '#6f7681'],
-    [new THREE.BoxGeometry(0.42, 0.6, 0.23).translate(0, 1.12, 0), '#26282d'],
-    [new THREE.SphereGeometry(0.105, 8, 6).translate(0, 1.6, 0), '#eceae4'],
-  ];
-}
-
+// Yayanın ve arabanın içinden geçemeyeceği çarşı eşyası (ince-engel.js biçimi). Yerler carsiYerlesim'den: baba/aski/manken [x, y, z, yön], esya [tür, x, y, z, yön]
+const KATI = { cop: [0.36, 0.26], dolap: [0.56, 0.33], masa: [0.98, 0.42], kulube: [1.06, 1.06] }; // yarı en, yarı boy
+export const carsiKatilar = ({ baba = [], aski = [], manken = [], esya = [] }) => ({
+  daire: [...baba.map(([x, , z]) => [x, z, 0.22]), ...manken.map(([x, , z]) => [x, z, 0.24])],
+  kutu: [...aski.map(([x, , z, yon]) => [x, z, yon, 0.7, 0.28]), ...esya.filter(([tur]) => KATI[tur]).map(([tur, x, , z, yon]) => [x, z, yon, ...KATI[tur]])],
+});
 // ---------- cadde ölçüsü ve cephe ----------
 // K: caddenin örnek noktaları { x, z, s, tx, tz, nx, nz }. s'deki nokta.
 function noktaAl(K, s) {
@@ -302,6 +294,7 @@ export function carsiYerlesim(K, { genislik, kot, binaIcinde, uygun, binaKot }) 
     const yan = i % 2 ? -1 : 1;
     koy(cik.direk, s, yan * (kenar + 0.45), caddeye(yan));
   }
+  susYer = susYer.concat(cik.direk);
   const sira = (s) => { for (let b = 0; b < 4; b++) koy(cik.baba, s, (b / 3 - 0.5) * (kenar * 2 - 1.6), () => 0); };
   for (const k of KAVSAKLAR) { sira(k - 6.5); sira(k + 6.5); }
   sira(4); sira(L - 4);
@@ -421,5 +414,6 @@ export function carsiTabelaAgi(liste, malzemeYap, { mobil = false } = {}) {
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = mobil ? 4 : 8;
   const m = new THREE.Mesh(g, malzemeYap(map));
   m.name = 'carsi_tabela'; m.castShadow = !mobil; m.receiveShadow = true;
+  const sus = carsiSusAgi(); if (sus) m.add(sus);
   return m;
 }

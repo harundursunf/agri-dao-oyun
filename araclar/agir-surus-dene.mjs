@@ -1,0 +1,71 @@
+// Kamyon ve otobüsün sürüşü (ornek/surus.js + ornek/arac-surus.js), tarayıcısız, saniyeler: hızlanma, fren, dönüş yarıçapı, dar kavşakta 90° dönüş,
+// kaldırım, viraj yatışı, yokuş, kar, engebeye konma. Kıyas için minibüs ve kamyonet de aynı ölçülerle yazılır.
+//   node araclar/agir-surus-dene.mjs [kamyon,otobus,minibus,kamyonet] [--donus=0.8,1,1.2] [--model]
+//   --donus: dönüş çarpanı denemesi (yalnız dönüş ölçüleri)      --model: sayıları gerçek modelin surusAyar'ından al (araclar-modeller.js)
+import { registerHooks } from 'node:module';
+registerHooks({ resolve: (s, c, n) => (s === 'three' ? { url: new URL('../ornek/lib/three.module.js', import.meta.url).href, shortCircuit: true } : n(s, c)) });
+import { Surus, surusAyarindan } from '../ornek/surus.js';
+import { aracSurusKur, yayliMi } from '../ornek/arac-surus.js';
+
+// surusAyar ve teker yerleri: [ayar, teker x, ön dingil z]. Kamyon ve otobüs önerilen değerler (oz: Surus ayarının üstüne yazılanlar)
+const AYAR = {
+  kamyon: [{ maxHiz: 25, ivme: 5.4, fren: 11.5, donus: 1.05, agirlik: 7500, yerdenYukseklik: 0.26, tekerYaricap: 0.42, aks: 3.9, burun: 3.35, yariEn: 1.15, oz: { tutunmaG: 0.66, vitesGecis: 0.42 } }, 0.93, 1.95],
+  otobus: [{ maxHiz: 27.8, ivme: 4.6, fren: 11.0, donus: 1.35, agirlik: 14200, yerdenYukseklik: 0.29, tekerYaricap: 0.51, aks: 6.82, burun: 6.5, yariEn: 1.28, oz: { tutunmaG: 0.60, vitesGecis: 0.38 } }, 1.06, 3.64],
+  minibus: [{ maxHiz: 26, ivme: 6.2, fren: 13, donus: 0.82, agirlik: 2850, tekerYaricap: 0.36, aks: 3.4 }, 0.86, 1.95], kamyonet: [{ maxHiz: 27, ivme: 6.8, fren: 14, donus: 0.88, agirlik: 1950, tekerYaricap: 0.39, aks: 3.2 }, 0.84, 1.62],
+};
+const arg = process.argv.slice(2), turler = (arg.find((a) => !a.startsWith('--')) ?? 'kamyon,otobus,minibus,kamyonet').split(','), DON = arg.find((a) => a.startsWith('--donus='))?.slice(8).split(',').map(Number);
+if (arg.includes('--model')) {
+  const vekil = () => new Proxy(function () {}, { get: (h, k) => k === Symbol.toPrimitive ? () => 0 : k === 'width' || k === 'height' ? 10 : k === 'data' ? new Uint8ClampedArray(4) : vekil(), apply: () => vekil(), set: () => true, construct: () => vekil() });
+  globalThis.document = { createElement: () => ({ width: 1, height: 1, style: {}, getContext: () => vekil(), addEventListener() {} }), createElementNS: () => ({ style: {}, addEventListener() {}, removeEventListener() {} }), addEventListener() {} }; globalThis.requestAnimationFrame ??= () => 0; globalThis.Path2D ??= class {}; console.warn = () => {};
+  const { aracModeliOlustur } = await import('../ornek/araclar-modeller.js'); for (const t of turler) { const m = aracModeliOlustur(t, { mobil: true }), n = m.tekerNoktalari ?? (m.onlar?.length === 2 ? [[m.onlar[0].position.x, m.onlar[0].position.z]] : null); AYAR[t] = [m.surusAyar, Math.abs(n?.[0][0] ?? AYAR[t][1]), n?.[0][1] ?? AYAR[t][2]]; console.log('model', t, JSON.stringify(m.surusAyar)); }
+}
+let hata = 0; const kontrol = (ad, ok, ek = '') => { if (!ok) hata++; console.log(`  ${ok ? 'tamam' : 'HATA '} ${ad.padEnd(44)} ${ek}`); }, dr = (r) => (r * 57.3).toFixed(1) + '°', KM = 3.6;
+const bosDizin = { icinde: () => false };
+const zeminKur = ({ y = () => 0, tur = 'asfalt', camur = 0, kar = 0, islak = 0 } = {}) => ({ yuzeyY: y, yolY: y, y, zeminTuru: () => tur, camur: () => camur, icinde: () => true, hava: { kar, islaklik: islak } });
+function kur(tur, z, hiz = 0, { ayar, dizin = bosDizin, bas = { x: 0, z: 0, yon: 0 } } = {}) {
+  const [a0, x, on] = AYAR[tur], a = { ...a0, ...ayar }, s = new Surus(zeminKur(z), dizin, bas, { ...surusAyarindan(a, tur), ...a.oz }), e = aracSurusKur();
+  const model = { surusAyar: a, tekerYaricap: a.tekerYaricap, tekerNoktalari: [[x, on], [-x, on], [x, on - a.aks], [-x, on - a.aks]] }; e.guncelle(1 / 60, s, model, tur, {}); s.hiz = hiz; return { s, e, model, tur, a };
+}
+const adimla = (A, dt, g) => A.e.guncelle(dt, A.s, A.model, A.tur, g);
+function sur(A, sn, girdi = () => ({}), dt = 1 / 60) {
+  const o = { cik: 0, in: 0, vur: 0, sid: 0, egim: 0, yatis: 0, hava: 0, yEn: A.s.y }; for (let t = 0; t < sn; t += dt) { for (const k of adimla(A, dt, girdi(t, A.s))) { o[k.tur]++; o.sid = Math.max(o.sid, k.siddet); } const s = A.s; o.egim = Math.max(o.egim, Math.abs(s.egim)); o.yatis = Math.max(o.yatis, Math.abs(s.yatis)); if (!s.temas) o.hava += dt; o.yEn = Math.max(o.yEn, s.y); if (![s.x, s.y, s.z, s.egim, s.yatis, s.hiz].every(Number.isFinite)) { o.nan = true; break; } } return o;
+}
+const sure = (A, kmh, g = { gaz: true }, en = 60) => { let t = 0; while (t < en && A.s.hiz * KM < kmh) { adimla(A, 1 / 60, g); t += 1 / 60; } return t >= en ? null : t; }, sn = (t) => (t === null ? 'çıkamaz' : t.toFixed(1) + ' sn');
+const ayarDene = (tur, ayar) => ({ R0: donus(tur, 5, ayar), R20: donus(tur, 20, ayar), R40: donus(tur, 40, ayar) });
+function donus(tur, kmh, ayar) { const A = kur(tur, {}, kmh / KM, { ayar }), v = kmh / KM; for (let t = 0; t < 6; t += 1 / 60) adimla(A, 1 / 60, { gaz: A.s.hiz < v, sol: true }); const s = A.s; return { R: Math.abs(s.hiz / s.yawHiz), g: Math.abs(s.hiz * s.yawHiz) / 9.81, hiz: s.hiz * KM }; }
+
+// Kavşak: yol eni W, iki yanında kaldırım K, sonra bina. +z yönünde gelir, sola (+x) ya da sağa döner. Sürücü: başlangıç kayması, kırma yeri ve hızı aranır;
+// gövdenin dış çizgisinin yoldan kaldırıma en çok taşması ve bina çizgisini geçmesi ölçülür. En iyi deneme döner.
+function kavsak(tur, W, K, ayar, yon = 1) {
+  const [a0] = AYAR[tur], a = { ...a0, ...ayar }, B = a.burun ?? a.aks / 2 + 0.85, E = a.yariEn ?? 0.9, h = W / 2, bina = h + K, nok = []; for (const u of [-B, -B * 0.6, -B * 0.2, B * 0.2, B * 0.6, B]) for (const w of [E, -E]) nok.push([u, w]);
+  const disari = (x, z, q) => Math.max(0, Math.min(Math.abs(x) - q, Math.max(Math.abs(z) - q, -(yon * x) - q))), dizin = { icinde: (x, z) => disari(x, z, bina) > 0, enYakinKenar: () => null }; let iyi = null;
+  for (const kay of [-1, -0.6, -0.2, 0.2]) for (const v of [6, 10, 14]) for (let z0 = -14; z0 <= 4; z0 += 0.5) {
+    const A = kur(tur, {}, v / KM, { ayar, dizin, bas: { x: yon * kay * (h - E - 0.1), z: -26, yon: 0 } }), s = A.s; let tas = 0, bin = 0, vur = false, t = 0, dondu = false;
+    for (; t < 30; t += 1 / 20) { const yn = yon * s.yon; let g = { gaz: s.hiz < v / KM }; if (s.z > z0) { const hed = Math.PI / 2 - Math.max(-0.5, Math.min(0.5, s.z * 0.10)), f = hed - yn; g.direksiyon = yon * Math.max(-1, Math.min(1, f * 3.2 - yon * s.yawHiz * 1.1)) || 0; if (yn > 1.45) dondu = true; }
+      const hz = Math.abs(s.hiz); adimla(A, 1 / 20, g); if (hz > 0.8 && Math.abs(s.hiz) < hz * 0.5) { vur = true; break; } const sn_ = Math.sin(s.yon), cs = Math.cos(s.yon); for (const [u, w] of nok) { const x = s.x + sn_ * u + cs * w, z = s.z + cs * u - sn_ * w; tas = Math.max(tas, disari(x, z, h)); bin = Math.max(bin, disari(x, z, bina)); } if (iyi && !vur && tas > iyi.tas + 0.02 && bin >= iyi.bin) break; if (yon * s.x > 16) break; }
+    if (vur || !dondu || yon * s.x <= 16) continue; if (!iyi || bin < iyi.bin - 0.01 || (Math.abs(bin - iyi.bin) <= 0.01 && tas < iyi.tas)) iyi = { tas, bin, kay, v, z0, t };
+  } return iyi;
+}
+const kvs = (k) => (k ? `taşma ${(k.tas * 100).toFixed(0)} cm${k.bin > 0.01 ? `, BİNAYA ${(k.bin * 100).toFixed(0)} cm` : ''} (${k.v} km/sa, ${k.t.toFixed(0)} sn)` : 'DÖNEMİYOR');
+
+if (DON) { for (const tur of turler) { console.log(`== ${tur}: dönüş çarpanı`); for (const d of DON) { const a = { donus: d }, r = ayarDene(tur, a); console.log(`  donus ${d.toFixed(2)}: yarıçap 5 km/sa ${r.R0.R.toFixed(1)} m, 20 km/sa ${r.R20.R.toFixed(1)} m, 40 km/sa ${r.R40.R.toFixed(1)} m (${r.R40.g.toFixed(2)} g) | 7 m yol + 1,5 m kaldırım: sol ${kvs(kavsak(tur, 7, 1.5, a))}, sağ ${kvs(kavsak(tur, 7, 1.5, a, -1))} | 9 m yol: ${kvs(kavsak(tur, 9, 1.5, a))}`); } } process.exit(0); }
+for (const tur of turler) {
+  const agir = tur === 'kamyon' || tur === 'otobus'; console.log(`== ${tur}${yayliMi(tur) ? '' : ' (arac-surus.js TUR satırı YOK)'}`); if (!yayliMi(tur)) { hata++; continue; }
+  { const A = kur(tur, {}); sur(A, 3); kontrol('düz yolda kıpırdamadan durur', Math.abs(A.s.y) < 0.004 && Math.abs(A.s.egim) < 0.003, `y ${(A.s.y * 1000).toFixed(1)} mm`); }
+  { const a = [30, 50, 80].map((k) => sure(kur(tur, {}), k)), B = kur(tur, {}); sur(B, 70, () => ({ gaz: true })); kontrol('hızlanma', !agir || (a[1] > 5 && a[1] < 14 && B.s.hiz * KM > 70), `0-30 ${sn(a[0])}, 0-50 ${sn(a[1])}, 0-80 ${sn(a[2])}, tepe ${(B.s.hiz * KM).toFixed(0)} km/sa`); }
+  { const dur = (kmh, z = {}) => { const A = kur(tur, z, kmh / KM), z0 = A.s.z; let t = 0; for (; t < 25 && A.s.hiz > 0.3; t += 1 / 60) adimla(A, 1 / 60, { fren: true }); return [A.s.z - z0, t]; }, a = dur(50), b = dur(80), c = dur(50, { kar: 1 }), d = dur(50, { islak: 1 }); kontrol('fren', !agir || (a[0] > 11 && a[0] < 22 && c[0] > a[0] * 1.1), `50'den ${a[0].toFixed(1)} m, 80'den ${b[0].toFixed(1)} m, ıslakta 50'den ${d[0].toFixed(1)} m, karda ${c[0].toFixed(1)} m`); }
+  { const r = ayarDene(tur, {}); kontrol('dönüş yarıçapı (gövdenin ortası)', !agir || r.R0.R < 11, `5 km/sa ${r.R0.R.toFixed(1)} m, 20 km/sa ${r.R20.R.toFixed(1)} m, 40 km/sa ${r.R40.R.toFixed(1)} m (${r.R40.g.toFixed(2)} g, hız ${r.R40.hiz.toFixed(0)})`); }
+  { const a = kavsak(tur, 7, 1.5), b = kavsak(tur, 7, 1.5, {}, -1), c = kavsak(tur, 9, 1.5), d = kavsak(tur, 5.5, 1); kontrol('7 m sokakta 90° (kaldırım 1,5 m, sonra bina)', !!a && !!b && a.bin < 0.01 && b.bin < 0.01, `sola ${kvs(a)}; sağa ${kvs(b)}`); console.log(`        ${'9 m yolda'.padEnd(44)} ${kvs(c)};  5,5 m sokak + 1 m kaldırım: ${kvs(d)}`); }
+  for (const [kmh, dt] of [[12, 1 / 60], [30, 1 / 60], [50, 1 / 60], [30, 1 / 20]]) { const A = kur(tur, { y: (x, z) => (z > 8 && z < 22 ? 0.15 : 0) }, kmh / KM), o = sur(A, 34 / (kmh / KM) + 1, (t, s) => ({ gaz: s.hiz < kmh / KM }), dt); kontrol(`kaldırım 15 cm, ${kmh} km/sa, ${Math.round(1 / dt)} kare`, !o.nan && o.cik >= 2 && o.in >= 2 && o.yEn < 0.28 && o.egim < 0.115 && Math.abs(A.s.y) < 0.02, `çıkış ${o.cik} iniş ${o.in} vuruş ${o.vur} şiddet ${o.sid.toFixed(2)} en yüksek ${(o.yEn * 100).toFixed(0)} cm eğim ${dr(o.egim)} havada ${o.hava.toFixed(2)} sn hız ${(A.s.hiz * KM).toFixed(0)}`); }
+  { const A = kur(tur, { y: (x, z) => (x > 0 && z > 6 && z < 18 ? 0.15 : 0) }, 6), o = sur(A, 2.2, () => ({ gaz: true })); kontrol('tek yan kaldırıma çıkar', o.yatis > 0.03 && o.yatis < 0.2, `yatış ${dr(o.yatis)}`); }
+  { const A = kur(tur, { y: (x, z) => (z > 9 ? 0.45 : 0) }, 40 / KM), o = sur(A, 3, () => ({ gaz: true })); kontrol('45 cm dik kenar: fırlamaz', o.yEn < 0.95 && !o.nan, `en yüksek ${(o.yEn * 100).toFixed(0)} cm eğim ${dr(o.egim)} havada ${o.hava.toFixed(2)} sn hız ${(A.s.hiz * KM).toFixed(0)}`); }
+  { const A = kur(tur, {}, 50 / KM), o = sur(A, 3, () => ({ gaz: true, sol: true })), B = kur(tur, {}, 60 / KM), p = sur(B, 1.6, () => ({ fren: true })), C = kur(tur, {}, 70 / KM); let sal = 0; sur(C, 1, () => ({ sol: true })); sur(C, 1, () => ({ sag: true })); for (let t = 0; t < 5; t += 1 / 60) { adimla(C, 1 / 60, {}); if (t > 1.6) sal = Math.max(sal, Math.abs(C.s.yatis)); } kontrol('viraj yatışı, fren dalışı, makas sonrası durulma', o.yatis > 0.012 && o.yatis < 0.13 && p.egim > 0.008 && p.egim < 0.1 && sal < 0.012, `yatış ${dr(o.yatis)} (${(Math.abs(A.s.hiz * A.s.yawHiz) / 9.81).toFixed(2)} g), dalış ${dr(p.egim)}, 70 km/sa makastan 1,6 sn sonra ${dr(sal)}`); }
+  { const yok = (e, z = {}) => { const A = kur(tur, { ...z, y: (x, zz) => zz * e }); sur(A, 25, () => ({ gaz: true })); return A.s.hiz * KM; }, a = [0.06, 0.1, 0.15, 0.2].map((e) => yok(e)), k = [0.04, 0.08].map((e) => yok(e, { kar: 1 })); kontrol('yokuş (25 sn gaz)', a[1] > 25 && a[2] > 12, `%6 ${a[0].toFixed(0)}, %10 ${a[1].toFixed(0)}, %15 ${a[2].toFixed(0)}, %20 ${a[3].toFixed(0)} km/sa; karda %4 ${k[0].toFixed(0)}, %8 ${k[1].toFixed(0)}`); }
+  { const hiz = (z) => { const A = kur(tur, z); sur(A, 8, () => ({ gaz: true })); return A.s.hiz * KM; }, a = hiz({}), b = hiz({ kar: 1 }), c = hiz({ kar: 1, tur: 'cayir' }), d = hiz({ tur: 'camur', camur: 0.8 }), e = hiz({ tur: 'toprak' }); kontrol('8 sn hız: kuru > karlı yol > derin kar', a >= b - 0.5 && b > c && c > 5, `kuru ${a.toFixed(0)}, toprak ${e.toFixed(0)}, karlı yol ${b.toFixed(0)}, derin kar ${c.toFixed(0)}, çamur ${d.toFixed(0)} km/sa`); }
+  { const A = kur(tur, { y: (x, z) => 0.05 * Math.sin(z * 2.1), tur: 'toprak' }, 50 / KM), o = sur(A, 5, (t, s) => ({ gaz: s.hiz < 14 })); kontrol('tırtıklı toprak yol, 50 km/sa', o.hava < 1.2 && o.yEn < 0.4 && !o.nan, `en yüksek ${(o.yEn * 100).toFixed(0)} cm havada ${o.hava.toFixed(2)} sn vuruş ${o.vur}`); }
+  { const kaya = (x, z) => 0.45 * Math.sin(x * 1.9 + 0.7) * Math.cos(z * 1.3) + 0.2 * Math.sin(z * 3.1 + x), Y = { 'burulmuş zemin': (x, z, a, b) => 0.35 * (x - a) * (z - b), 'kaya engebe': kaya, 'dik yamaç 40°': (x, z) => 0.84 * z, 'yan yamaç 35°': (x) => 0.7 * x, 'yarısı kenarda': (x, z) => (x + z > 0.4 ? 0.6 : 0) }; let kotu = 0, ad0 = '';
+    for (const [ad, yy] of Object.entries(Y)) for (let k = 0; k < 12; k++) for (const dt of [1 / 60, 1 / 20]) { const px = k * 1.37 - 7, pz = k * 2.11 - 11, y = (x, z) => yy(x, z, px, pz), A = kur(tur, { y, tur: 'cayir' }, 0, { bas: { x: px, z: pz, yon: k * 0.7 } }), s = A.s; for (let t = 0; t < 2.5; t += dt) { adimla(A, dt, {}); let z0 = -1e9; for (const w of s.tk) z0 = Math.max(z0, y(s.x + Math.sin(s.yon) * w.wz + Math.cos(s.yon) * w.wx, s.z + Math.cos(s.yon) * w.wz - Math.sin(s.yon) * w.wx)); if (s.y - z0 > kotu) { kotu = s.y - z0; ad0 = `${ad} ${k} ${Math.round(1 / dt)} kare`; } } }
+    let sic = 0, ad1 = ''; for (const der of [25, 35, 45]) for (const kmh of der === 25 ? [25, 43] : [25, 43, 60]) { const m = Math.tan(der / 57.3), y = (x, z) => Math.min(3, Math.max(0, (z - 12) * m)), A = kur(tur, { y, tur: 'cayir' }, kmh / KM), yz = A.model.tekerNoktalari[0][1]; let en = 0; sur(A, 4, (t, s) => { en = Math.max(en, s.y - Math.max(y(0, s.z), y(0, s.z + yz), y(0, s.z - yz))); return {}; }); if (en > sic) { sic = en; ad1 = `${der}° ${kmh} km/sa`; } }
+    kontrol('engebeye konunca ve şeve vurunca fırlamaz', kotu < 0.45 && sic < 0.5, `konunca ${(kotu * 100).toFixed(0)} cm (${ad0}), şevde ${(sic * 100).toFixed(0)} cm (${ad1})`); }
+}
+console.log(hata ? `TOPLAM: ${hata} sorun` : 'TOPLAM: sorun yok'); process.exit(hata ? 1 : 0);

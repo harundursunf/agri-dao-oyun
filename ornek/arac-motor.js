@@ -995,7 +995,7 @@ export function sporOnTakim(ustY, altY, L, SEG, { kaliperRenk = KIRMIZI, diskR =
       silindir(y, ic2, ekle(ic2, dir, 0.125), 0.0175, SEG + 2);
       y.ayar('#c9ccd1', M.ALU);
       silindir(y, ekle(ic2, dir, 0.128), ekle(ic2, dir, 0.148), 0.016, SEG);
-      elcikYerel.push(ekle(ic2, dir, 0.065));
+      elcikYerel.push(Object.assign(ekle(ic2, dir, 0.065), { eksen: dir })); // eksen: elciğin dış ucuna doğru (sürücünün eli buna göre döner)
       // şalter kutusu
       y.ayar('#131416', M.PLASTIK);
       kutuM(y, ekle(ic2, dir, -0.02), [0.05, 0.05, 0.055], 0.012, [0, 0, 0]);
@@ -1159,7 +1159,7 @@ export function motorBirlestir(p) {
   const salincak = new THREE.Group(); salincak.name = `${ad}_salincak`; salincak.position.set(...PIVOT);
   const arkaTekerG = new THREE.Group(); arkaTekerG.position.set(...pv([0, R_ARKA, ARKA_AKS])); salincak.add(arkaTekerG);
   const sehpa = new THREE.Group(); sehpa.position.set(...sehpaPivot);
-  const elcikler = elcikYerel.map((p) => { const o = new THREE.Object3D(); o.position.set(...p); dirGrup.add(o); return o; }); // [sol, sağ]
+  const elcikler = elcikYerel.map((p) => { const o = new THREE.Object3D(); o.position.set(...p); o.userData.eksen = new THREE.Vector3(...p.eksen); dirGrup.add(o); return o; }); // [sol, sağ]
 
   let gosterge = null, plakaMesh = null;
   const ortamListe = [[boyaM, 1.0], [ayrM, 1.0], [camM, 2.0]];

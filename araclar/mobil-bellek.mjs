@@ -1,12 +1,12 @@
 // Telefon profilinde bellek: şehirde 12 noktayı gezer, her durakta canlı JS belleğini, dizi belleğini ve ekran kartına yüklenen tamponları (MB) yazar.
 // Sayılar gezdikçe büyüyorsa bir şey birikiyor demektir (2026-12-23: ev ayrıntısı hiç silinmiyordu, telefonda sayfa kapanıyordu).
-// Kullanım: node araclar/mobil-bellek.mjs [oyun klasörünün kökü, varsayılan bu depo]    DUR=7000: durak başına ms    ~100 sn sürer
+// Kullanım: node araclar/mobil-bellek.mjs [oyun klasörünün kökü, varsayılan bu depo]    DUR=7000: durak başına ms    DURAK="x,z;x,z": yalnız bu duraklar    ~100 sn sürer
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 const KOK = process.argv[2] ?? path.join(import.meta.dirname, '..'), PORT = +(process.env.PORT ?? 8272), DUR = +(process.env.DUR ?? 7000), bekle = (ms) => new Promise((c) => setTimeout(c, ms)), MB = (v) => ((v ?? 0) / 1048576).toFixed(0);
 const { chromium } = await import(new URL('file:///' + (process.env.AGRI_ESKI ?? 'C:/agrioyun') + '/node_modules/playwright-core/index.mjs').href);
 const sunucu = spawn(process.execPath, [path.join(KOK, 'ornek', 'sunucu.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' }); let tarayici;
-const GEZ = [[-3710, -2663], [-4000, -2950], [-4300, -3500], [-4900, -3600], [-5600, -4300], [-4300, -5000], [-3000, -4600], [-1900, -5200], [-5900, -3200], [-6900, -3700], [-5400, -2300], [-3710, -2663]];
+const GEZ = process.env.DURAK?.split(';').map((q) => q.split(',').map(Number)) ?? [[-3710, -2663], [-4000, -2950], [-4300, -3500], [-4900, -3600], [-5600, -4300], [-4300, -5000], [-3000, -4600], [-1900, -5200], [-5900, -3200], [-6900, -3700], [-5400, -2300], [-3710, -2663]];
 try {
   for (let i = 0; i < 50; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await bekle(150); }
   tarayici = await chromium.launch({ channel: 'msedge', args: ['--ignore-gpu-blocklist'] });

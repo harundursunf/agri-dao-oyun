@@ -1,7 +1,7 @@
-// Çamur örtüsü: fiziğin çamur dediği her yerde (zemin.camur 0..1; köy karolarındaki çamur ve ıslak yerler) fotoğraf dokulu
+// Çamur örtüsü: köyün çamur lekelerinde (zemin.camurLeke 0..1; dere kıyısında değil: orada suyu ve yolu örtüyordu) fotoğraf dokulu
 // ıslak çamur (CC0 camur_renk/normal, Gemini). Kameranın çevresinde 2 m ızgaralı, 160 m'lik bir pencere; kamera 25 m kayınca
 // yeniden kurulur (ağın kendi onBeforeRender'ı: kipten bağımsız, her araçta görünür). Kenar saydam; çok çamurda koyu, parlak,
-// su birikintili. Teker izleri (renderOrder 1) üstüne çizilir. Dokular yoksa ya da zemin.camur tanımsızsa hiçbir şey yapmaz.
+// su birikintili. Teker izleri (renderOrder 1) üstüne çizilir. Dokular yoksa ya da zemin.camurLeke tanımsızsa hiçbir şey yapmaz.
 import * as THREE from './lib/three.module.js';
 import { doku } from './varlik.js';
 import { GERCEK_YOL_GLSL } from './koy-gercek.js';
@@ -37,7 +37,7 @@ export async function camurOrtuKur(sahne, zemin, { mobil = false } = {}) {
         cmKar = smoothstep(0.0, 0.4, uHavaKar) * (1.0 - smoothstep(0.78, 0.96, cmYog + (cmG - 0.5) * 0.25));
         diffuseColor.rgb *= mix(1.0, 0.7, uHavaKar);
       }`)
-      .replace('#include <color_fragment>', 'diffuseColor.a = smoothstep(0.04, 0.3, cmYog + (cmG - 0.5) * 0.24) * (1.0 - cmKar); // köyün düz çamur lekesini kenarına dek örter')
+      .replace('#include <color_fragment>', 'diffuseColor.a = smoothstep(0.04, 0.3, cmYog + (cmG - 0.5) * 0.24) * smoothstep(0.0, 0.05, cmYog) * (1.0 - cmKar); // köyün düz çamur lekesini kenarına dek örter')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.6, 0.16, smoothstep(0.75, 1.0, cmYog)); // su birikintisi parlar\nroughnessFactor = mix(roughnessFactor, mix(0.92, 0.42, smoothstep(0.9, 1.05, cmYog + (cmG - 0.5) * 0.5)), cmGm);')
       .replace('#include <normal_fragment_maps>', `#ifdef USE_NORMALMAP
       { vec3 cn = texture2D(normalMap, vCmW / 3.2).xyz * 2.0 - 1.0; cn.xy *= 0.9 * (1.0 - smoothstep(0.85, 1.0, cmYog));
@@ -45,15 +45,24 @@ export async function camurOrtuKur(sahne, zemin, { mobil = false } = {}) {
         normal = normalize(cT * cn.x + cB * cn.y + normal * max(0.25, cn.z)); }
       #endif`);
   };
-  m.customProgramCacheKey = () => 'camurOrtu4';
+  m.customProgramCacheKey = () => 'camurOrtu5';
   const mesh = new THREE.Mesh(g, m); mesh.name = 'camur_ortusu'; mesh.frustumCulled = false; mesh.renderOrder = 0.5; mesh.receiveShadow = true;
   sahne.add(mesh);
   const yuzey = (x, z) => Math.max(zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z), zemin.gorunurY?.(x, z) ?? -1e9); // görünen arazi (köy karosunun ağı)
   let mx = 1e9, mz = 1e9, bos = true, sonDeneme = 0;
+  // normal yalnız görünen komşuların yüksekliğinden: -1e4'e inen gizli üçgenler hesaba girince örtünün kenarı simsiyah çıkıyordu
+  function normaller() {
+    const n = g.attributes.normal, h = (i, j, y) => { if (i < 0 || j < 0 || i >= N || j >= N) return y; const v = P[(j * N + i) * 3 + 1]; return v > -1e3 ? v : y; };
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const k = j * N + i, y = P[k * 3 + 1]; if (y < -1e3) { n.setXYZ(k, 0, 1, 0); continue; }
+      const a = (h(i - 1, j, y) - h(i + 1, j, y)) / (2 * A), b = (h(i, j - 1, y) - h(i, j + 1, y)) / (2 * A), u = Math.hypot(a, 1, b); n.setXYZ(k, a / u, 1 / u, b / u);
+    }
+    n.needsUpdate = true;
+  }
   function kur(cx, cz) {
     mx = Math.round(cx / A) * A; mz = Math.round(cz / A) * A;
     const x0 = mx - ((N - 1) / 2) * A, z0 = mz - ((N - 1) / 2) * A; let var_ = false;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; Cc[k] = zemin.camur?.(x0 + i * A, z0 + j * A) ?? 0; }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; Cc[k] = zemin.camurLeke?.(x0 + i * A, z0 + j * A) ?? 0; }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       // yoğunluk bir göz (2 m) genişletilir: köyün çamur lekesi (koyler.js) camur=0 olan kenarına dek çizilir; örtü onu tümüyle kapatsın
       const x = x0 + i * A, z = z0 + j * A, k = j * N + i, c = Cc[k]; let a = c;
@@ -67,11 +76,11 @@ export async function camurOrtuKur(sahne, zemin, { mobil = false } = {}) {
       if (kom) { P[k * 3 + 1] = yuzey(P[k * 3], P[k * 3 + 2]) + 0.11; C[k * 4 + 3] = 0; }
     }
     bos = !var_; void var_; // ağ hep görünür kalır (onBeforeRender çağrılsın); çamursuz üçgenler tam saydam ya da yerin altında
-    g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
+    g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true; normaller(); g.computeBoundingSphere();
   }
   // çamursuz üçgenler -1e4'e iner: kırpılır (görünmez); her karede kamera yeterince kaydıysa yeniden kur
   mesh.onBeforeRender = (r, s, kamera) => { // kamera 25 m kayınca; çamur bulunamadıysa (köy verisi yükleniyor olabilir) 3 sn'de bir yeniden
-    if (!zemin.camur) return;
+    if (!zemin.camurLeke) return;
     const simdi = performance.now();
     if (Math.hypot(kamera.position.x - mx, kamera.position.z - mz) > 25 || (bos && simdi - sonDeneme > 3000)) { sonDeneme = simdi; kur(kamera.position.x, kamera.position.z); }
   };

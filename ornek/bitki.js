@@ -4,12 +4,14 @@
 // Uydu örtüsüne göre (ESA WorldCover): çalılıkta sık, çayırda orta, kasaba içinde ve çıplakta seyrek; yol ve binaya girmez.
 // Şantiyede (kazi.js) toprağın çim örtüsüne bakar: kazılan, dökülen, palet geçen yerde bitki kalkar.
 // Yaprak normalleri yukarı bakar (arazi gibi aydınlanır, arka yüz kararmaz). Gölgesiz.
+import { ILCE_MERKEZ } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { otMesafe } from './ot-mesafe.js';
 
 const H = (x, z, t) => { let h = Math.imul((Math.floor(x * 1.31) | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((Math.floor(z * 1.77) | 0) + t * 613, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 // Kar arttıkça kısa çim gömülür, uzun saplar saman rengine döner.
 const yerKar = () => globalThis.__agridaHavaU?.kar.value ?? 0;
+const KAR_GEVEN = new THREE.Color(2.6, 2.4, 5); // köşe rengiyle (#9aa070) çarpılınca kar beyazı
 const smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // yeşil çim lekeleri (şantiye dışı): düşük frekanslı dalgalar, alanın ~%25'i
 const yesilLeke = (x, z) => Math.sin(x * 0.043 + z * 0.017) * 0.5 + Math.sin(x * 0.013 - z * 0.051) * 0.5 + Math.sin(x * 0.17 + z * 0.13) * 0.22;
@@ -94,7 +96,7 @@ function uzakOt(adet) {
   return geometri(p,c);
 }
 
-export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez = [-3950, -2860], kazi = null, bos = [] } = {}) {
+export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez = ILCE_MERKEZ, kazi = null, bos = [] } = {}) {
   // bos: [[x, z, r], ...] bitki konmayan daireler (ör. Meteor Çukuru: zemin.y çukuru bilmez, ot havada kalmasın)
   const grup = new THREE.Group();
   grup.name = 'bitki';
@@ -182,7 +184,7 @@ export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez =
       if (T.ad === 'cicek') c.copy(CICEK[Math.floor(H(x, z, 9) * CICEK.length)]);
       else if (T.yerlesim === otYerlesim) c.setHSL(0.12 + H(x, z, 7) * 0.05 * (1 - kar), 0.25 + kar * 0.12, 0.8 + v * 0.35 - kar * 0.12); // kuru sarıdan zeytine; karda saman
       else if (cim) c.setRGB(0.88 + v * 0.22, 0.92 + v * 0.18, 0.85 + v * 0.15).multiply(kisTonu);
-      else c.setRGB(0.9 + v * 0.2, 0.92 + v * 0.16, 0.9 + v * 0.14);
+      else c.setRGB(0.9 + v * 0.2, 0.92 + v * 0.16, 0.9 + v * 0.14).lerp(KAR_GEVEN, smo(0.1, 0.5, kar)); // karda geven yeşil leke gibi kalmasın
       m.setColorAt(say, c);
       say++;
     }

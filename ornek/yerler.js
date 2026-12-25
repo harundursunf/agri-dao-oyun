@@ -4,6 +4,7 @@
 import * as THREE from './lib/three.module.js';
 import { kesmeTasDokusu } from './saray.js';
 import { aracKalabalikKur, parkAraci } from './arac-kalabalik.js';
+import { inceEngelEkle, parkKutulari } from './ince-engel.js';
 import { YERLER_ATLA, CEVRE_HARIC, PARK_YERLERI, MEYDAN_UST } from './saray-cevre-veri.js'; // saray meydanı ve kafe saray-cevre.js'te
 
 const SARAY_YARICAP = 1250; // m: saray çevresindeki yerler
@@ -832,6 +833,7 @@ export function yerlerKur(yerler, zemin, malzeme, PALET, d = null) {
   if (parkArabalar.length) {
     const liste = parkArabalar.map((p) => parkAraci([p.x, zemin.y(p.x, p.z) + 0.02 + (p.ust ?? 0), p.z, p.yon], (t) => hash(p.x, p.z, t), zemin, true)), k = aracKalabalikKur(liste, { mobil: !!d?.mobil, ad: 'yerler_park' });
     if (k) grup.add(k.grup);
+    inceEngelEkle(zemin, { kutu: parkKutulari(liste) });
   }
 
   // 5) Saray çevresi yamaç kayalıkları ve taşlar (eğimli yamaçta sıklaşır, yol/bina hariç)

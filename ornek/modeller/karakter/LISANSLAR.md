@@ -76,6 +76,8 @@ Aynı yolla ve aynı lisansla (kullanıcının Tripo ücretli planı, 2026-12-21
 - `apo.glb` / `apo-mobil.glb`: çay ocağındaki Apo (kasket, kır bıyık, siyah kazak modelin kendisinde), kaynak `Apo.glb`;
   boy 1,724 m (eski Apo'nunki, `BOY=1.724`). 48,4 bin üçgen, telefonda 24,2 bin.
   Ağzı 2026-12-22'de `araclar/agiz-ekle.mjs` ile açılır yapıldı (dudak çizgisi kesildi, çene kemiği, diş ve ağız içi kodla).
+- `berfin.glb` / `-mobil.glb`: "B Yüzü" hikâyesindeki Berfin (2026-12-25; koyun yakalı mont, topuz saç), kaynak `berfin.glb`; boy 1,762 m
+  (topuzla). 58,1 bin üçgen, telefonda 29,7 bin. Ağzı ve yüz şekilleri aynı yolla eklendi. Kişi kurgudur, gerçek birine benzetilmedi.
 
 ## Yaya hareketleri: Microsoft Rocketbox (MIT)
 
@@ -104,5 +106,9 @@ https://github.com/microsoft/Microsoft-Rocketbox `Assets/Avatars/Adults`: `Male_
 `m_cell_phone_textmessage`, `f_cell_phone_textmessage`.
 `araclar/yaya-uret.mjs` ile üretildi: kemik 80'den 22'ye, üçgen kişi başına 7 binden 2.200 ve 620'ye indirildi, dokular tek
 resimde toplandı; giysi renkleri oyunda değişir, eldeki telefon kodla eklendi.
+`../yaya/yaya-ek-is.json/.bin` (2026-12-25): süpürme, kar küreme, koli, tepsi ve tezgâh duruşları `araclar/yaya-is-uret.mjs` ile kodla yapıldı
+(aynı paketin yürüme ve bekleme duruşu üstüne); eldeki eşyaları `ornek/yaya-is.js` kodla çizer, dış varlık yok.
+`../yaya/yaya-ek-yumruk.json/.bin` (2026-12-25): koşma `m_run_neutral`, `f_run_neutral` (aynı paket, `Assets/Animations`); düşme, yerde yatma, kalkma ve
+irkilme pakette olmadığı için `araclar/yaya-yumruk-klip.mjs` ile kodla yapıldı.
 
 - Lisans: MIT. Copyright (c) 2020 Microsoft. Tam metin yukarıda, "Rocketbox 2" bölümünde.
