@@ -784,7 +784,9 @@ export function binaKumesiOlustur(liste) {
   const yakin = new THREE.Group();
   yakin.position.set(-cx, -cy, -cz); // parçalar dünya konumlarıyla kalır
   let r = 0;
-  for (const p of liste) { r = Math.max(r, Math.hypot(p.position.x - cx, p.position.z - cz)); p.parent?.remove(p); yakin.add(p); }
+  // görünürlük artık kümenin işi: küme kurulurken oyuncu uzaktaysa parça gizlenmiş oluyordu (ornek.js uzakGizleGuncelle), küme içinde bir
+  // daha açan olmadığından yaklaşınca binalar kayboluyordu
+  for (const p of liste) { r = Math.max(r, Math.hypot(p.position.x - cx, p.position.z - cz)); p.parent?.remove(p); p.visible = true; yakin.add(p); }
   const lod = new THREE.LOD();
   lod.name = 'bina_kumesi';
   lod.position.set(cx, cy, cz);
