@@ -10,7 +10,7 @@ const YAZI = {
   merkez: { alt: 'İlin kalbi, Murat Nehri\'nin yanında', kim: 'Otogar emanetçisi Gülizar Abla' },
   diyadin: { alt: 'Kaplıcaların ve Murat Kanyonu\'nun yurdu', kim: 'Kaplıca bekçisi Hıdır Emmi' },
   taslicay: { alt: 'Balık Gölü\'ne çıkan yolun başı', kim: 'Balıkçı Sülo' },
-  eleskirt: { alt: 'İlin batı kapısı', kim: 'Yol işçisi Karcı Yusuf' },
+  eleskirt: { alt: 'İlin batı kapısı', kim: 'Kar küreyici Karcı Yusuf' },
   hamur: { alt: 'Merkezin güneyinde, yol üstünde', kim: 'Kilimci Bese Nine' },
   tutak: { alt: 'Murat Nehri\'nin kıyısında', kim: 'Davulcu Sait Usta' },
   patnos: { alt: 'Süphan Dağı\'nın eteğinde', kim: 'Kantarcı Mirza' },
@@ -25,7 +25,7 @@ export function girisKartlari(basladi) {
       kartlar: basladi ? [`Dayının defterinde bu ilçenin de bir satırı var: ${soz[3]}.`] : [
         'Yıllar sonra gurbetten Ağrı\'ya döndün.',
         `Rıza Dayı'n sana eski arabasını bıraktı. ${Y.kim} arabanın yanında bekliyor.`,
-        'Torpidoda bir defter var. İçinde tutulmamış sekiz söz yazılı.',
+        'Torpidoda eski bir defter duruyor. Kapağında "ROTA AĞRI" yazıyor.',
       ],
     };
   }

@@ -18,7 +18,7 @@ export const HIKAYE = {
     riza: { ad: 'Rıza Dayı', is: 'Eski taksici', govde: 4, boya: ['#6b4a33', '#3a3f4a', null], renk: '#f2c14e', ilce: 'merkez', yer: { ...YER.merkez.inisKisi } }, // Çarşı Durağı
     gulizar: { ad: 'Gülizar Abla', is: 'Otogar emanetçisi', govde: 6, boya: ['#5d4468', '#3c3a40', '#d8cfe0'], renk: '#c79bdc', ilce: 'merkez', yer: { x: -4006, z: 672.6, yon: 3.14 } },
     bese: { ad: 'Bese Nine', is: 'Kilimci', govde: 6, boya: ['#7a2f3a', '#40343a', '#e8dfcf'], renk: '#e2a24a', ilce: 'hamur', yer: { ...YER.hamur.inisKisi } },
-    sait: { ad: 'Sait Usta', is: 'Davulcu', govde: 0, boya: ['#7c3b2e', '#33363d', null], renk: '#e07f5f', ilce: 'tutak', yer: { ...YER.tutak.inisKisi } },
+    sait: { ad: 'Sait Usta', is: 'Davulcu', govde: 5, boya: ['#7c3b2e', '#33363d', null], renk: '#e07f5f', ilce: 'tutak', yer: { ...YER.tutak.inisKisi } },
     apo: { ad: 'Apo', is: 'Çaycı', govde: null, renk: '#f0b64a', ilce: 'dogubayazit', yer: { x: -63.5, z: -21522.5, yon: -2.06 } }, // gövdesini cay-ocagi.js çizer
     mirza: { ad: 'Mirza', is: 'Kantarcı', govde: 3, boya: ['#4b5563', '#2f3238', null], renk: '#b9c86a' },
     kenan: { ad: 'Kenan Hoca', is: 'Köy öğretmeni', govde: 0, boya: ['#6d6a5a', '#3a3f4a', null], renk: '#a9c98f' },
@@ -191,8 +191,8 @@ export const HIKAYE = {
       { kim: 'dayi', yazi: 'Yeğenim! Defterde imza varmış. Haberi bana çaydan önce geldi.' },
       { kim: 'sen', yazi: 'Kim söyledi dayı?' },
       { kim: 'dayi', yazi: 'Ağrı\'da haber arabadan hızlı gider. Kırk yıl denedim, sollayamadım.' },
-      { kim: 'sen', yazi: 'Öbürleri duruyor daha.' },
-      { kim: 'dayi', yazi: 'Olsun. İlki zordur. Gerisi de zordur ama ilki zordur.' },
+      { kim: 'sen', yazi: 'Öbür ilçeler duruyor daha.' },
+      { kim: 'dayi', yazi: 'Dursun, ilki zordur. Gerisi de zordur ama ilki zordur. Haritadan birini seç, görürsün.' },
       { kim: 'dayi', yazi: 'Güneşliğin arkasına bak, acil durum parası koymuştum.' },
       { kim: 'sen', yazi: 'Yüz lira var dayı.' },
       { kim: 'dayi', yazi: 'Yüz mü? Ben koyduğumda onunla depo doluyordu. Neyse, çay içersin.' },

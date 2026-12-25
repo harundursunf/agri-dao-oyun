@@ -45,6 +45,7 @@
 //   yolcu     { tur: 'yolcu', kisi: 'bese', yer: 'kumbet', sohbet: [ …satırlar… ] }     kişi arabaya biner, yolda konuşur, varınca iner.
 //             kisi dizi olabilir. yer yazılmazsa yalnız biner (arada başka adımlar olabilir). memnuniyet: true → sert sürüşte
 //             bayrak '<görev id>-memnun' false olur, sakin sürüşte true.
+//             sohbet git adımında da olur. Satırda ara: 40 → önceki sözden sonra 40 sn daha beklenir (uzun yolda sözler yola yayılsın)
 //   indir     { tur: 'indir', kisi: 'bese', yer: 'kumbet', sohbet: [ … ] }              önceki adımda binen kişi burada iner
 //   yukle     { tur: 'yukle', yer: 'depo', yuk: { tur: 'un', adet: 6, ad: '6 çuval un' } }  arabayla yanaş, dur, F; 2–8 sn sürer
 //   bosalt    { tur: 'bosalt', yer: 'koy' }                                              yük aynı yolla iner
@@ -183,6 +184,7 @@ export function kayitCoz(yazi) { // bozuk ya da eski kayıt oyunu durdurmaz
 //   konusma({ tur: 'yuz' | 'telefon', id, kisi, kisiler, satirlar, bayrak }, bitti(secimler)) → true: başladı
 //   konusuyorMu() → konuşma ekranda mı (motorun kilitlenmemesi için)
 //   altyazi({ kim, ad, renk, yazi }) · bildir(yazi) · odul(tl, gorev) · ses(ad)
+//   yaziVar() → alt yazı ya da görev kartı hâlâ ekranda mı (telefon onu bekler)
 //   kisaltir → true: dünya "Yolu kısalt"ı yapabiliyor (motor.kisalt() yeri verir, iş bitince motor.kisaldi())
 //   vardiyaKapat() → [kapanan işlerin adı] · mesgul() → başka bir iş açık mı (öneri gösterilmez)
 //   aracVar(tur) → bu araç türü oyunda var mı · emanetYenile(tur) → emaneti yeniden ver
@@ -276,7 +278,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
     Object.assign(E, { adim: i, evre: 0, sayac: 0, ilerleme: [], kaldi: false, sohbet: 0, _soz: 0, gecti: [...(E.gecti ?? []).filter((q) => q < i), i] }); sayAd = ''; sureKur(a); sohbetT = 0; uyariT = 0;
     for (const k in a.kisiler ?? {}) delete E.yerlesim[k]; // inen yolcunun yeri: yeni adım başka yer söylüyorsa o geçer
     if (burada(a) && ['yolcu', 'indir', 'yukle', 'bosalt', 'sefer'].includes(a.tur)) vardiya();
-    if (a.depo || (i === 0 && burada(a))) dunya.depoDoldur?.();
+    if (a.depo || (i === 0 && burada(a))) { E.bidon = 0; dunya.depoDoldur?.(); }
     kaydet(); tazele();
   }
   function vardiya() { const L = dunya.vardiyaKapat?.() ?? []; if (L.length) dunya.bildir?.(`${L.join(' ve ')} kapandı: önce hikâye işi`); }
@@ -320,7 +322,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
     sohbetT -= dt; if (E.sohbet === 0 && !E._soz) { E._soz = 1; sohbetT = 3; }
     if (sohbetT > 0) return;
     while (E.sohbet < L.length && !bayrakUyar(L[E.sohbet].bayrakVarsa, S.bayrak)) E.sohbet++;
-    const s = L[E.sohbet++]; if (!s) return; soz(g, s); sohbetT = 2.6 + s.yazi.length * 0.075;
+    const s = L[E.sohbet++]; if (!s) return; soz(g, s); sohbetT = 2.6 + s.yazi.length * 0.075 + (L[E.sohbet]?.ara ?? 0);
   }
 
   // ---- F eylemi: { yazi, x, z, r, yap } | null. hikaye.js tek bir etkileşim kaydıyla gösterir ----
@@ -353,6 +355,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
       }
       case 'telefon': {
         const ad = kisiBilgi(g, liste(a.kisi)[0] ?? 'dayi')?.ad ?? 'Telefon', ac = () => { const e = E.evre; E.evre = 1; if (!konusmaAc(g, { ...a, kisi: liste(a.kisi)[0] ?? 'dayi' }, 'telefon', adimBitir)) { E.evre = e; E.sayac = 4; } };
+        if (E.sayac <= 1.2 && dunya.yaziVar?.()) return { yazi: 'Telefon birazdan çalacak', hedef: null }; // önceki söz ve "Görev tamam" kartı ekrandan kalkmadan çalmaz
         if (tasitta || yaya) { E.sayac += dt; if (E.sayac > 1.2) { eylemKur('Telefonu aç', K, 4, ac); if (E.sayac > 9) ac(); } }
         return { yazi: a.yazi ?? `${ad} arıyor. Telefonu aç`, hedef: null, telefon: E.sayac > 1.2 ? { kisi: ad, ac } : null };
       }
@@ -555,6 +558,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
     konusuyor: () => !!mesgul,
     kisalt: (zorla = false) => { const h = durumNesne?.hedef, a = adimAl(); return h && a && !mesgul && (ayak.acik || (zorla && burada(a))) ? { x: h.x, z: h.z, ad: h.ad, kala: KISA.kala } : null; }, kisaldi, // zorla: deneme
     kayit: () => S,
+    bidon(v) { if (S.etkin) { S.etkin.bidon = v ? 1 : 0; kaydet(); } }, // dayının yedek bidonu (hikaye.js): 1 kullanıldı; görev başında ve her depo doldurmada 0
     adim: adimAl, gorev,
     kisiBilgi: (id) => kisiBilgi(gorev() ?? [...G.values()][0], id),
     sec(id) { if (!G.has(id) || S.bitti[id]) return false; S.secili = id; S.ertele = false; durumT = 0; kaydet(); tazele(); return true; },

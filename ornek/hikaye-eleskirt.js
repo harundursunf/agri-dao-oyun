@@ -4,7 +4,7 @@
 // Üç görevde de mevsim kış, hava kar (bitince eskisi döner); araç emanet 4x4. Birinci görevin ilk konuşmasında hava açıktır, Yusuf "bugün açık" der demez kar başlar;
 // üçüncü görevin sonunda hava gerçekten açar. Motorda günün saati seçilemiyor: sözlerde gece ya da sabah denmez.
 // Bayraklar: eleskirtTanis (Yusuf'la önsözde tanışıldı) · eleskirtNurten (veterinerle önsözde tanışıldı) · eleskirtRapor 'soyledi' | 'sakladi' · eleskirtYuk 'kizak' | 'boru' · eleskirtKurek 'ben' | 'beraber'.
-import { YER } from './hikaye-onsoz.js';
+import { YER, KOY_YOLU } from './hikaye-onsoz.js';
 
 const Y = YER.eleskirt;
 const CIP = { arac: 'kesif', aracYazi: 'Emanet 4x4\'e geç', hava: 'kar', mevsim: 'kis' };
@@ -278,7 +278,7 @@ export const HIKAYE = {
         adimlar: [
           { tur: 'telefon', kisi: 'dayi', konusma: 'ilac', bozukAraba: 'nurten-araba', kisiler: { yusuf: null } },
           { tur: 'yukle', yer: 'eczane', yuk: { tur: 'ilac', adet: 1, ad: 'ilaç paketi' }, eylem: 'İlaç paketini al', sn: 2, yazi: 'Eczaneden ilaç paketini al' },
-          { tur: 'git', yer: 'uzunyazi', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'İlacı yetiştir: Uzunyazı köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'İki kalem pile yetişmeye çalışan tek taksi benimdir herhâlde.' }] },
+          { tur: 'git', yer: 'uzunyazi', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'İlacı yetiştir: Uzunyazı köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'İki kalem pile yetişmeye çalışan tek taksi benimdir herhâlde.' }, ...KOY_YOLU] },
           { tur: 'konus', kisi: 'bahri', konusma: 'ilac-teslim' },
           { tur: 'telefon', kisi: 'dayi', konusma: 'sekiz-soz' },
         ],

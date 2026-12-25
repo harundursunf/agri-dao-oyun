@@ -4,6 +4,8 @@
 // Merak: balığı gerçekten gören var mı, Sülo neden gidip sormuyor?
 // Yol: çarşıdan gölün güney kıyısına asfalttan 30 km (kuş uçuşu 20). Bu yüzden göle yalnız son görevde, iki molayla gidilir; ilk görevde balık yarı yoldadır.
 
+import { KOY_YOLU } from './hikaye-onsoz.js';
+
 export const HIKAYE = {
   ilce: 'taslicay',
   kisi: 'sulo',
@@ -308,7 +310,7 @@ export const HIKAYE = {
         adimlar: [
           { tur: 'telefon', kisi: 'dayi', konusma: 'merhem', bozukAraba: { x: -8.6, z: -257.2, yon: 2.14, arac: 'hatchback' } },
           { tur: 'yukle', yer: 'eczane', yuk: { tur: 'ilac', adet: 1, ad: 'merhem' }, eylem: 'Merhemi al', sn: 2, yazi: 'Eczaneden merhemi al' },
-          { tur: 'git', yer: 'gecitveren', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'Merhemi yetiştir: Geçitveren köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'Buzağının adı Kablo. Bunu gurbette anlatsam kimse inanmaz.', bayrakVarsa: { hocaYoldas: true } }, { kim: 'sen', yazi: 'Yarım saat önce işim yoktu. Şimdi arıcıya merhem götürüyorum.', bayrakVarsa: { hocaYoldas: false } }] },
+          { tur: 'git', yer: 'gecitveren', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'Merhemi yetiştir: Geçitveren köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'Buzağının adı Kablo. Bunu gurbette anlatsam kimse inanmaz.', bayrakVarsa: { hocaYoldas: true } }, { ara: 35, kim: 'sen', yazi: 'Yarım saat önce işim yoktu. Şimdi arıcıya merhem götürüyorum.', bayrakVarsa: { hocaYoldas: false } }, ...KOY_YOLU] },
           { tur: 'konus', kisi: 'cemal', konusma: 'merhem-teslim' },
           { tur: 'telefon', kisi: 'dayi', konusma: 'sekiz-soz' },
         ],

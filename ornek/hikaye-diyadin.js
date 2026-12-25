@@ -3,6 +3,8 @@
 // "Polat" = traverten köprüleri makalesi (araclar/ilce/diyadin/KAYNAKLAR.md).
 // Merak: otuz yıllık bekçinin sırtı neden hep suya dönük? (diyadin-2'de ressam fark eder, diyadin-3'te çözülür)
 
+import { KOY_YOLU } from './hikaye-onsoz.js';
+
 const KANYON_INIS = { x: -513.5, z: 142.5, yon: 2.6 }; // asma köprünün başı, nehrin yanı (diyadin-kanyon.js ASMA, DURAK)
 
 export const HIKAYE = {
@@ -301,7 +303,7 @@ export const HIKAYE = {
         adimlar: [
           { tur: 'telefon', kisi: 'dayi', konusma: 'damla', bozukAraba: { x: -77.6, z: -81.9, yon: -3.11, arac: 'kamyonet' } },
           { tur: 'yukle', yer: 'eczane', yuk: { tur: 'ilac', adet: 1, ad: 'göz damlası' }, eylem: 'Göz damlasını al', sn: 2, yazi: 'Eczaneden göz damlasını al' },
-          { tur: 'git', yer: 'halit-ev', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'Damlayı yetiştir: Göğebakan köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'Kanyonun dibinden, taş köprünün üstünden… Dayım bu yolu çok gitmiştir.' }] },
+          { tur: 'git', yer: 'halit-ev', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'Damlayı yetiştir: Göğebakan köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'Torunu ne yazmış acaba? Damladan çok onu merak ediyorum.' }, ...KOY_YOLU] },
           { tur: 'konus', kisi: 'halit', konusma: 'damla-teslim' },
           { tur: 'telefon', kisi: 'dayi', konusma: 'sekiz-soz' },
         ],
@@ -356,7 +358,7 @@ export const HIKAYE = {
         { kim: 'dayi', yazi: 'Halit aradı, mektubu bana da okudu. Üç kere. İlk sözü tuttun yeğenim.' },
         { kim: 'sen', yazi: 'Dayı, defterde sekiz ilçe, sekiz söz daha var.' },
         { kim: 'dayi', yazi: 'Var. Hepsine "yarın" dedim. Sonra dizim "bugün" dedi.' },
-        { kim: 'dayi', yazi: 'Arabaya gözün gibi bakacakmışsın. Halit\'in gözü gibi olmasın da.', bayrakVarsa: { arabaSozu: 'bakarim' } },
+        { kim: 'dayi', yazi: 'Arabaya gözün gibi bakacakmışsın. Halit duydu, "damlasını da unutma" dedi.', bayrakVarsa: { arabaSozu: 'bakarim' } },
         { kim: 'dayi', yazi: 'Hıdır söyledi, arabadan önce beni sormuşsun. Dizim duydu, sevindi.', bayrakVarsa: { arabaSozu: 'dayim' } },
         { kim: 'sen', yazi: 'Hangisinden başlayayım?' },
         { kim: 'dayi', yazi: 'Yakınındakinden. Söz tutulunca deftere imza attır. Hıdır kaplıcada, bir adım ötende.' },

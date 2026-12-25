@@ -3,6 +3,8 @@
 // (onsoz-1, onsoz-2, onsoz-3) ve şu bayraklar her ilçede aynı kalmalı: arabaSozu ('bakarim' | 'dayim'), hocaPara, hocaYoldas; toplam ödül iki kolda da 770 ₺.
 // İlçenin kendi görevleri `gorevler` dizisine yazılır; o zaman `kisi: 'apo'` ve kisiler.apo eklenir (Apo'nun gövdesi oyunda var: govde: null).
 
+import { KOY_YOLU } from './hikaye-onsoz.js';
+
 // Son görev kamyonla: her adımda yazılır (kamyon Şerif Usta'nın yanında verilir, Karakent'te bırakılır). Deposu otomobilin üç katı.
 const KAMYON = { arac: ['kamyon', 'kamyonet'], aracYazi: 'Emanet kamyona geç' };
 // Rıfat'a yolda balya bırakma seçimi: ikisinde de saman ona ulaşır, yolu değişir
@@ -16,7 +18,7 @@ export const HIKAYE = {
     'apo-tel': { ad: 'Apo', is: 'Çaycı', renk: '#f0b64a', telefon: true }, // son görev telefonla başlar ve biter: ocak 21 km kuzeyde, yayla 28 km güneyde
     gulsum: { ad: 'Gülsüm Teyze', is: 'Suyun başında', govde: 6, boya: ['#5b4a7a', '#37323c', '#f0e3c4'], renk: '#c9a7e8', yer: { x: -6670, z: -16200, kenar: true } },
     ceyda: { ad: 'Ceyda', is: 'Misafir', govde: 7, boya: ['#b5563f', '#2f3c4f', null], renk: '#f29a7e', yer: 'otel-kisi' },
-    serif: { ad: 'Şerif Usta', is: 'Tamirci', govde: 4, boya: ['#3f5872', '#3a3a3c', null], renk: '#7fb4e0', yer: { x: -4048.9, z: -3038.5, yon: 2.36 } }, // önsözdeki yeri ve giysisi
+    serif: { ad: 'Şerif Usta', is: 'Tamirci', govde: 4, boya: ['#3f5872', '#3a3a3c', null], renk: '#7fb4e0', yer: { x: -4050, z: -3039.5, yon: 2.29 } }, // önsözdeki yeri ve giysisi
     rifat: { ad: 'Rıfat', is: 'Çoban', govde: 5, boya: ['#6a5a3c', '#3d3a34', null], renk: '#d9c07a', yer: { x: -13313, z: 9160.6, kenar: true } },
     cemal: { ad: 'Cemal', is: 'Sürü sahibi', govde: 0, boya: ['#4a5a48', '#39352f', null], renk: '#9fc8a0', yer: { x: -14306.7, z: 14877.4, kenar: true } },
   },
@@ -240,7 +242,7 @@ export const HIKAYE = {
       { kim: 'ceyda', yazi: 'Ama burası değil. Fotoğrafta yer toprak, burada her yer taş.' },
       { kim: 'sen', yazi: 'Dağ da fotoğraftaki yerinde değil.' }, // dağın saraydan görünüp görünmediği kaynakla doğrulanmadı: kesin söz yok
       { kim: 'ceyda', yazi: 'Düşünelim. Sandalye en çok nerede olur?' },
-      { kim: 'sen', yazi: 'Çay olan yerde. Yukarıda, türbenin yanında çay bahçesi var.' },
+      { kim: 'sen', yazi: 'Çay olan yerde. Yukarıda, türbenin yanında çay bahçesi var.' }, // Kaynak: OSM n14109840701 (veri/yerler.json)
     ],
     seyir: [
       { kim: 'ceyda', yazi: 'İşte dağ! Tıpkısı. Yalnız babam ona biraz daha yakınmış.' }, // dağ buradan 28, çay ocağından 15 km
@@ -311,7 +313,7 @@ export const HIKAYE = {
 
   onsoz: {
     kisiler: {
-      serif: { ad: 'Şerif Usta', is: 'Tamirci', govde: 4, boya: ['#3f5872', '#3a3a3c', null], renk: '#7fb4e0', yer: { x: -4048.9, z: -3038.5, yon: 2.36 } }, // AVM'nin önü, arabanın yanı
+      serif: { ad: 'Şerif Usta', is: 'Tamirci', govde: 4, boya: ['#3f5872', '#3a3a3c', null], renk: '#7fb4e0', yer: { x: -4050, z: -3039.5, yon: 2.29 } }, // AVM'nin önü, arabanın yanı
       kenan: { ad: 'Kenan Hoca', is: 'Köy öğretmeni', govde: 0, boya: ['#6d6a5a', '#3a3f4a', null], renk: '#a9c98f', yer: { x: -4477.2, z: -3205.1, yon: 2.36 } },
       zeyno: { ad: 'Zeyno Ana', is: 'İlacını bekliyor', govde: 6, boya: ['#46603f', '#3f3a44', '#efe8da'], renk: '#e7a7a0', yer: { x: -8453.7, z: -4384.3, yon: 2.62 } },
     },
@@ -359,7 +361,7 @@ export const HIKAYE = {
         adimlar: [
           { tur: 'telefon', kisi: 'dayi', konusma: 'ilac', bozukAraba: 'hoca-araba' },
           { tur: 'yukle', yer: 'eczane', yuk: { tur: 'ilac', adet: 1, ad: 'ilaç paketi' }, eylem: 'İlaç paketini al', sn: 2, yazi: 'Eczaneden ilaç paketini al' },
-          { tur: 'git', yer: 'yanoba', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'İlacı yetiştir: Yanoba köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'Dayım bu yolu gözü kapalı giderdi.' }] },
+          { tur: 'git', yer: 'yanoba', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'İlacı yetiştir: Yanoba köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'Dayım bu yolu gözü kapalı giderdi.' }, ...KOY_YOLU] },
           { tur: 'konus', kisi: 'zeyno', konusma: 'ilac-teslim' },
           { tur: 'telefon', kisi: 'dayi', konusma: 'sekiz-soz' },
         ],

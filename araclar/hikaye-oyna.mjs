@@ -31,12 +31,12 @@ belge(); globalThis.getComputedStyle = () => ({ getPropertyValue: () => '#f5b041
 let depo = {}; globalThis.localStorage = { getItem: (k) => (k in depo ? depo[k] : null), setItem: (k, v) => { depo[k] = String(v); }, removeItem: (k) => { delete depo[k]; } }; globalThis.sessionStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const eskiFetch = globalThis.fetch; globalThis.fetch = async (u) => { if (/konusma\/.*mp3/.test(String(u))) sorun.push(`ses dosyası istendi: ${u}`); if (/\.(glb|webp|png|jpg)/.test(String(u?.url ?? u))) throw new Error('model yok (deneme)'); return eskiFetch(u); };
 
-let kisaltSay = 0; const sorun = [], uyarilar = []; const E0 = console.error, W0 = console.warn; console.error = (...a) => { sorun.push(`console.error: ${a.map((x) => x?.stack ?? x).join(' ')}`); }; console.warn = (...a) => { const y = a.map((x) => x?.message ?? x).join(' '); if (/hikâye|konuşma/.test(y)) sorun.push(`console.warn: ${y}`); else uyarilar.push(y); };
+let kisaltSay = 0, bidonSay = 0; const sorun = [], uyarilar = []; const E0 = console.error, W0 = console.warn; console.error = (...a) => { sorun.push(`console.error: ${a.map((x) => x?.stack ?? x).join(' ')}`); }; console.warn = (...a) => { const y = a.map((x) => x?.message ?? x).join(' '); if (/hikâye|konuşma/.test(y)) sorun.push(`console.warn: ${y}`); else uyarilar.push(y); };
 const THREE = await import('../ornek/lib/three.module.js'), { kipYoneticisiKur, etkilesimSistemiKur, girdiKur } = await import('../ornek/kip.js'), { hikayeKur } = await import('../ornek/hikaye.js'), { YER } = await import('../ornek/hikaye-onsoz.js');
 const bekle = () => new Promise((r) => setImmediate(r)), ORNEK = process.env.HIKAYE_EK ? (await import('./hikaye-ornek-icerik.mjs')).ornekIcerik(ilce) : null, ICERIK = ORNEK ?? (await import(`../ornek/hikaye-${ilce}.js`)).HIKAYE, EK = ICERIK?.gorevler?.length ? ICERIK : null, ODUL = 770 + (EK ? EK.gorevler.reduce((t, g) => t + g.odul, 0) : 0); // HIKAYE_EK=1: bütün adım türleri de oynanır
 if (ORNEK) window.__hikayeEk = { [ilce]: ORNEK };
 
-async function oyun({ ad, garaj = 'sedan', secim = 0, gecKonus = false, ekran = true, kapatAc = false, sacma = false, kisalt = false, kayit = {} }) {
+async function oyun({ ad, garaj = 'sedan', secim = 0, gecKonus = false, ekran = true, kapatAc = false, sacma = false, kisalt = false, bidon = false, kayit = {} }) {
   pencere = []; belge(); depo = { agrida_garaj_v2: JSON.stringify({ tur: garaj, renk: '#aa3322', plaka: '04 AGR 04' }), ...kayit }; if (garaj === 'kesif') depo.agrida_sehir_araci_v1 = JSON.stringify({ tur: 'hatchback', renk: '#aa3322' });
   const kendi = garaj === 'kesif' ? 'hatchback' : garaj, G = []; let ctx, s, s2, para = 0; const yaz = (...a) => { G.push(a.join(' ')); if (VAR) console.log('   ', ...a); };
   const ac = () => { // sayfa açılışı
@@ -64,6 +64,11 @@ async function oyun({ ad, garaj = 'sedan', secim = 0, gecKonus = false, ekran = 
       yaz(`yol kısaldı: ${(L / 1000).toFixed(1)} km → ${u | 0} m, yola ${yol.toFixed(1)} m, yön ${yonF.toFixed(2)}, yakıt ${once.yakit.toFixed(0)} → ${s.yakit.toFixed(0)}`);
       if (Math.hypot(A.x - bx, 0) < 1 && L > 3000) sorun.push(`${ad}: "Yolu kısalt" yer değiştirmedi (${D.yazi})`); if (u < 350 || u > 1500) sorun.push(`${ad}: kısalan yol ${u | 0} m (${D.yazi})`); if (yol > 6 || V.bina.icinde(A.x, A.z)) sorun.push(`${ad}: kısalınca araba yolda değil (${A.x | 0}, ${A.z | 0})`); if (en > 9) sorun.push(`${ad}: kısalınca araba yol tarifinin dışında (${A.x | 0}, ${A.z | 0})`); if (yonF < 0.7) sorun.push(`${ad}: kısalınca araba ters yönde (${A.x | 0}, ${A.z | 0}, ${yonF.toFixed(2)})`); if (A.hiz) sorun.push(`${ad}: kısalınca araba duruyor olmalı`);
       if (JSON.stringify(E?.yuk) !== once.yuk || E?.binen.join() !== once.binen) sorun.push(`${ad}: kısalınca yük ya da yolcu kayboldu`); if (s.yakit > once.yakit || (once.yakit >= 25 && s.yakit < 25)) sorun.push(`${ad}: yakıt ${once.yakit} → ${s.yakit}`); continue; }
+    if (bidon && ctx.kip.aktifAd === 'arac' && M.kayit().etkin && !M.konusuyor() && !M.kayit().etkin.bidon) { // dayının bidonu: bir kez dolar, ikinci kez dolmaz, kayıttan açılınca da dolmaz, depo dolunca hak yenilenir
+      bidon = false; const say = () => ctx.bildiri.filter((y) => /yedek bidon/.test(y)).length, dene = (y, bek, ne) => { s.yakit = y; ctx.kip.guncelle(dt); if ((s.yakit === 60) !== bek) sorun.push(`${ad}: bidon, ${ne}: yakıt ${y} → ${s.yakit}`); }, n0 = say();
+      dene(12, false, 'depo 12'); dene(9, true, 'ilk kez'); if (say() !== n0 + 1) sorun.push(`${ad}: bidon yazısı çıkmadı`); dene(8, false, 'ikinci kez'); dene(100, false, 'depo doldu'); dene(7, true, 'depo dolduktan sonra'); if (JSON.parse(depo.agrida_hikaye_v1).etkin?.bidon !== 1) sorun.push(`${ad}: bidon kayda yazılmadı`);
+      ctx.taksi = { durum: () => ({ vardiya: true }) }; M.bidon(false); dene(6, false, 'taksi vardiyasında'); ctx.taksi = null; M.araVer(true); dene(6, false, 'hikâyeye ara verilmişken'); M.araVer(false); M.bidon(true);
+      ac(); for (let i = 0; i < 30; i++) await bekle(); dene(5, false, 'sayfa yeniden açılınca'); s.yakit = 40; yaz('(bidon denendi)'); bidonSay++; continue; }
     fBekle -= dt; const sis = ctx.konusma, tel = window.__hikaye.defter.gorusuyor();
     if (sis?.aktif) { if (sis.ekran && /undefined|null/.test(sis.ekran.ad + sis.ekran.ku)) sorun.push(`${ad}: konuşma ekranı "${sis.ekran.ad}: ${sis.ekran.ku}"`); if (fBekle < 0) { fBekle = 0.3; if (gecKonus) tus('Escape'); else if (sis.ekran?.secenek.length) tus(`Digit${secim + 1}`); else { tus('KeyF', true); tus('KeyF'); } } }
     else if (tel) { if (fBekle < 0) { fBekle = 0.3; const e = window.__hikaye.defter.ekran(); if (e?.secenekler) tus(`Digit${secim + 1}`); else tus('KeyF'); } }
@@ -86,7 +91,7 @@ async function oyun({ ad, garaj = 'sedan', secim = 0, gecKonus = false, ekran = 
 }
 console.log(`\n${ilce}`);
 await oyun({ ad: 'yeni oyuncu, ilk seçenekler' });
-await oyun({ ad: 'eski oyuncu (hatchback), ikinci seçenekler, yedek kart', garaj: 'hatchback', secim: 1, ekran: false });
+await oyun({ ad: 'eski oyuncu (hatchback), ikinci seçenekler, yedek kart', garaj: 'hatchback', secim: 1, ekran: false, bidon: true }); if (!bidonSay) sorun.push('yedek bidon denenemedi');
 await oyun({ ad: 'son aracı 4x4, konuşmaları geçen', garaj: 'kesif', gecKonus: true });
 await oyun({ ad: 'sayfayı sürekli kapatıp açan', kapatAc: true, secim: 1 });
 await oyun({ ad: 'saçma davranan', sacma: true });

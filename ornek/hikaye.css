@@ -94,17 +94,21 @@ html.menu-acik #hkKart, html.menu-acik #hkAlt, html.menu-acik #hkTel, html.menu-
 /* telefon (dokunmatik): direksiyonla düğmelerin arasında dar bir şerit kalır */
 html.dok-acik #hkKart { left: calc(10px + env(safe-area-inset-left, 0px)); top: calc(64px + env(safe-area-inset-top, 0px)); width: min(240px, 34vw); padding: 6px 10px 7px; }
 html.dok-acik #hkKart b { font-size: 14px; }
-html.dok-acik #hkAlt { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); max-width: min(440px, 46vw); padding: 6px 12px; font-size: 15px; }
+/* alt yazı ve telefon kartı: direksiyonun (185 px) sağı, pedal ile kameranın (235 px) solu, eylem düğmesinin üstü */
+html.dok-acik #hkAlt, html.dok-acik #hkTel { left: calc(185px + env(safe-area-inset-left, 0px)); right: calc(235px + env(safe-area-inset-right, 0px)); bottom: calc(66px + env(safe-area-inset-bottom, 0px)); margin: 0 auto; }
+html.dok-acik #hkAlt { transform: none; width: fit-content; max-width: 440px; padding: 6px 12px; font-size: 15px; }
 html.dok-acik #hkOran { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); width: 160px; }
-html.dok-acik #hkTel { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: min(400px, 46vw); padding: 9px 11px; }
+html.dok-acik #hkTel { transform: translateY(16px); width: auto; max-width: 420px; padding: 9px 11px; }
+html.dok-acik #hkTel.gor { transform: none; }
+html.hk-telefon #ipucu { display: none; }
 html.dok-acik #hkTel .hkSoz { font-size: 15px; min-height: 40px; margin-top: 7px; }
 html.dok-acik #hkTel .hkSec kbd { display: none; }
 html.dok-acik #hkDefter { padding: calc(8px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px)); }
 html.dok-acik #hkDefter .hkSayfa { padding: 14px 16px 16px; }
 html.dok-acik #hkDefter button { min-height: var(--dokun); }
 @media (orientation: portrait) {
-  html.dok-acik #hkAlt { max-width: calc(100vw - 32px); bottom: 210px; }
-  html.dok-acik #hkTel { width: calc(100vw - 24px); bottom: 200px; }
+  html.dok-acik #hkAlt { left: 16px; right: 16px; max-width: none; bottom: 210px; }
+  html.dok-acik #hkTel { left: 12px; right: 12px; max-width: none; bottom: 200px; }
   html.dok-acik #hkKart { width: min(260px, 60vw); }
 }
 @media (prefers-reduced-motion: reduce) { #hkTel, #hkTel.caliyor .hkYuz, #hkBitti, #hkAlt { transition: none; animation: none; } }

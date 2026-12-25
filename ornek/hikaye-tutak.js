@@ -3,10 +3,10 @@
 // İlçe: Davul nerede? (arama) · Gelin konvoyu (yolcular, duraklar) · Vaktinde (süreli, imza). Sait Usta'nın bahaneleri: gecikmesinin asıl nedeni yolda kimi görse
 // durup yardım etmesi; ilk iki görevde yalnız izi görünür (dana, çamurlu paça), üçüncüde öğrenilir. Düğün anlatımı kurgudur, "yörede böyledir" denmez.
 // Köyler: Gültepe 4,3 · Sincan 5,6 · Daldalık 5,7 km; hiçbirinin yolunda dik yer yok. Aşağı Külecik'e gelen yol, köyün 300 m batısındaki dik yerden geçmez (DEVAM.md).
-import { YER } from './hikaye-onsoz.js';
+import { YER, KOY_YOLU } from './hikaye-onsoz.js';
 const Y = YER.tutak;
 
-const SAIT = { ad: 'Sait Usta', is: 'Davulcu', govde: 0, boya: ['#7c3b2e', '#33363d', null], renk: '#e07f5f' };
+const SAIT = { ad: 'Sait Usta', is: 'Davulcu', govde: 5, boya: ['#7c3b2e', '#33363d', null], renk: '#e07f5f' };
 const DURDUGU = { ...Y.inisKisi, ad: 'Sait Usta' }, KOPRU_BASI = { x: Y.inis.x, z: Y.inis.z, ad: 'Köprü başı', r: 15 }; // önsözde indiği yer: sonra da hep orada durur
 const SELMA_ARABA = { ...Y.araba, arac: 'hatchback' }, IHSAN_ARABA = { x: 581.7, z: 2370.4, yon: 0.09, arac: 'sedan' }; // Daldalık yolunun sağı, asfaltın dışı
 const DAVUL = { tur: 'davul', adet: 1, ad: 'davul' };
@@ -328,7 +328,7 @@ export const HIKAYE = {
         adimlar: [
           { tur: 'telefon', kisi: 'dayi', konusma: 'ilac', bozukAraba: SELMA_ARABA, kisiler: { sait: 'sait-yeri' } },
           { tur: 'yukle', yer: 'eczane', yuk: { tur: 'ilac', adet: 1, ad: 'ilaç paketi' }, eylem: 'İlaç paketini al', sn: 2, yazi: 'Eczaneden ilaç paketini al' },
-          { tur: 'git', yer: 'kulecik', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'İlacı yetiştir: Aşağı Külecik köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'Dayım "tok gitme" dedi. Sabahtan beri bir çayla duruyorum zaten.' }] },
+          { tur: 'git', yer: 'kulecik', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'İlacı yetiştir: Aşağı Külecik köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'Dayım "tok gitme" dedi. Sabahtan beri bir çayla duruyorum zaten.' }, ...KOY_YOLU] },
           { tur: 'konus', kisi: 'kadriye', konusma: 'ilac-teslim' },
           { tur: 'telefon', kisi: 'dayi', konusma: 'sekiz-soz' },
         ],
