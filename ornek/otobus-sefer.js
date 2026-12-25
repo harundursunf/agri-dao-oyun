@@ -154,6 +154,14 @@ export function peronBul(yer, yollar, dolu, uzakDur = []) {
   return null;
 }
 
+// inen i. yolcu: [bagaj, gideceği yer], otobüsün yerelinde (x: sol +, z: ileri +). kapali(lx, lz): orada bina var mı; aradaki yol da açık olmalı
+export function inisYolu(i, kapali) {
+  const b = [-2.35, 1.9 - 0.7 * (i % 4)]; if (kapali(...b)) b[0] = -1.7; // duvar dibi: gövdeye yakın yürür
+  const acik = (c) => { const n = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1])); for (let j = 1; j <= n; j++) if (kapali(b[0] + (c[0] - b[0]) * j / n, b[1] + (c[1] - b[1]) * j / n)) return false; return true; };
+  for (let uz = 12 + (i % 3) * 2; uz > 3; uz -= 2) { const c = [-uz, 3 - (i % 5) * 3]; if (acik(c)) return [b, c]; }
+  const yan = [[-2.4, -9 - (i % 3)], [-1.7, -9 - (i % 3)], [-2.4, 9 + (i % 3)], [-1.7, 9 + (i % 3)]]; // yan tarafı bina: otobüsün yanından arkaya ya da öne yürür
+  return [b, yan.find(acik) ?? yan[1]];
+}
 // ---- rota çizgisi: P [[x, z], …]; S: noktadan sona kalan yol ----
 export function kalanlar(P) { const S = new Float64Array(P.length); for (let i = P.length - 2; i >= 0; i--) S[i] = S[i + 1] + Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); return S; }
 export function sondanGeri(P, S, uzak) { // sona `uzak` metre kala yolun üstündeki yer ve gidiş yönü
@@ -306,8 +314,7 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
   function indirBir(i) { // kapıdan iner, bagajdan valizini alır, uzaklaşır
     const k = karAl(); if (!k) return;
     const w = { k, bin: false, bekle: 0, son: false }; dunya(s, kapiX(), kapiZ()); w.x = _a.x; w.z = _a.z;
-    dunya(s, -2.35, 1.9 - 0.7 * (i % 4)); w.hx = _a.x; w.hz = _a.z;
-    let uz = 12 + (i % 3) * 2; for (; uz > 4; uz -= 2) { dunya(s, -uz, 3 - (i % 5) * 3); if (!d.dizin.icinde(_a.x, _a.z)) break; }
+    const [b, c] = inisYolu(i, (lx, lz) => { dunya(s, lx, lz); return d.dizin.icinde(_a.x, _a.z); }); dunya(s, ...b); w.hx = _a.x; w.hz = _a.z; dunya(s, ...c);
     w.cx = _a.x; w.cz = _a.z; koy(w); yuruyen.push(w);
   }
   const icerde = () => (!sefer ? 0 : sefer.asama === 'yolda' ? sefer.yolcu : sefer.binen);
