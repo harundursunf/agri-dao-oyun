@@ -108,7 +108,7 @@ html.dok-acik #sagDugmeler.acik { z-index: 17; } /* açık menü bildirimin üst
 html.dok-acik #sagAyar { position: fixed; top: calc(6px + var(--m-top)); right: calc(120px + var(--m-sag)); width: 316px; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px; border: 1px solid var(--bd); border-radius: 12px; background: var(--panel); z-index: 1; }
 html.dok-acik #sagAyar.acik { display: grid; }
 html.dok-acik #sagAyar button { height: 52px; min-width: 0; padding: 0 4px; border-radius: 10px; border: 1px solid var(--cizgi); background: rgba(255, 255, 255, 0.05); color: var(--fg); box-shadow: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 700 10px var(--yazi); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; touch-action: manipulation; }
-html.dok-acik #sagAyar #durakBtn { grid-column: 1 / span 3; flex-direction: row; gap: 8px; height: 48px; }
+html.dok-acik #sagAyar #durakBtn { order: 1; grid-column: 1 / span 3; flex-direction: row; gap: 8px; height: 48px; }
 html.dok-acik #sagAyar button svg, html.dok-acik #havaBtn::before { width: 20px; height: 20px; flex: none; }
 html.dok-acik #sagAyar button svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 /* hava düğmesinin yazısını ornek.js her basışta baştan yazar: simgesi bu yüzden burada */
