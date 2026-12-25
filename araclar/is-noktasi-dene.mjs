@@ -151,16 +151,17 @@ try {
       kart: [...(e?.querySelectorAll('.isKart') ?? [])].map((k) => ({ ad: k.querySelector('b')?.textContent ?? '', yol: k.querySelector('[data-yol]')?.dataset.yol ?? null, harita: k.querySelector('[data-harita]')?.dataset.harita ?? null, yazi: k.textContent })) }; });
     await telAc();
     // 1) ilk açılış: yalnız yapabileceğin en yakın üç iş yeri
-    const beklenen = await s.evaluate(() => { const O = window.__oyun, L = window.__isNoktalari.liste(O.x, O.z); return { n: L.length, yakin: L.filter((n) => n.satirlar.some((q) => q.acik && !q.yakinda)).sort((a, b) => a.uzaklik - b.uzaklik).slice(0, 3).map((n) => n.id) }; });
+    const beklenen = await s.evaluate(() => { const O = window.__oyun, L = window.__isNoktalari.liste(O.x, O.z); return { n: L.length, yakin: L.filter((n) => n.satirlar.some((q) => q.acik && !q.yakinda)).sort((a, b) => a.uzaklik - b.uzaklik).slice(0, 3).map((n) => n.id), uzak: L.filter((n) => n.uzaklik > 60).map((n) => n.id) }; });
     const T1 = await isler();
     adim(/^Yakındaki işler$/.test(T1.baslik) && T1.dugme === `Hepsi (${beklenen.n})`, 'telefon İşler "Yakındaki işler" ile açılır, düğme bütün sayıyı yazar', `${T1.baslik} · ${T1.dugme}`);
     adim(beklenen.yakin.length > 0 && T1.kart.map((k) => k.yol).join() === beklenen.yakin.join(), 'yapılabilir en yakın üç iş yeri, yakından uzağa', `${T1.kart.map((k) => k.ad).join(', ')} · beklenen ${beklenen.yakin.join(', ')}`);
     adim(T1.kart.every((k) => k.yol && k.harita && !/Kilitli/.test(k.yazi)), 'yakındakilerde kilitli iş yok, her kartta yol tarifi ve harita düğmesi');
     adim(!T1.al, 'iş yerleri bölümünde "İşi al" düğmesi yok (iş iş yerinde alınır)');
     await s.screenshot({ path: path.join(CIK, ON + '-telefon.png') }); console.log('→', ON + '-telefon.png');
-    // 2) "Yol tarifi": telefon kapanır, yol o iş yerine çizilir
-    await s.evaluate(() => document.querySelector('#telIcerik .isKart [data-yol]')?.click()); await bekle(1500);
-    const yt = await s.evaluate((id) => { const n = window.__isNoktalari.noktalar().find((q) => q.id === id), h = window.__nav?.aktif?.() ? window.__nav.durum?.()?.hedef : null; return { kapali: getComputedStyle(document.getElementById('telefon')).display === 'none', fark: n && h ? Math.hypot(n.x - h.x, n.z - h.z) : null, ad: h?.ad ?? null }; }, beklenen.yakin[0]);
+    // 2) "Yol tarifi": telefon kapanır, yol o iş yerine çizilir. Yanı başındaki iş yerine tarif hemen "vardın" der ve biter: 60 m'den uzaktaki denenir
+    const yolId = beklenen.yakin.find((id) => beklenen.uzak.includes(id)) ?? beklenen.yakin.at(-1);
+    await s.evaluate((id) => document.querySelector(`#telIcerik .isKart [data-yol="${id}"]`)?.click(), yolId); await bekle(1500);
+    const yt = await s.evaluate((id) => { const n = window.__isNoktalari.noktalar().find((q) => q.id === id), h = window.__nav?.aktif?.() ? window.__nav.durum?.()?.hedef : null; return { kapali: getComputedStyle(document.getElementById('telefon')).display === 'none', fark: n && h ? Math.hypot(n.x - h.x, n.z - h.z) : null, ad: h?.ad ?? null }; }, yolId);
     adim(yt.kapali && yt.fark !== null && yt.fark < 1, '"Yol tarifi": telefon kapandı, yol o iş yerine açıldı', JSON.stringify(yt));
     await s.evaluate(() => window.__nav?.iptal?.()); await bekle(300);
     // 3) "Hepsi": altı kasaba noktası, köyler, kilit cümlesi ve gereken araç
