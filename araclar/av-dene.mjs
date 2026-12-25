@@ -23,27 +23,29 @@ try {
   s.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/favicon|404/.test(t)) { hata++; console.log('console', t.slice(0, 300)); } if (/av sahası|av-/.test(t)) console.log('  [konsol]', t.slice(0, 200)); });
   const oldu = (f, arg = null, sn = 30) => s.waitForFunction(f, arg, { timeout: sn * 1000, polling: 100 }).then(() => true, () => false);
   const bildirim = async (re, sn = 12) => { await oldu((k) => window.__bildirimler.some((b) => new RegExp(k, 'i').test(b)), re.source, sn); return (await s.evaluate(() => window.__bildirimler)).filter((b) => re.test(b)).at(-1) ?? ''; }; // bildirimler sıraya girer: beklenir
+  // Gerçek fare tıklaması: düğmenin ortası başka bir şeyle örtülüyse hata. s.click'in "kıpırdamıyor mu" beklemesi yavaş makinede bitmiyor
+  const bas = async (sec) => { await s.waitForSelector(sec, { state: 'visible', timeout: 60000 }); const y = await s.evaluate((q) => { const e = document.querySelector(q); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, u = document.elementFromPoint(x, y); return { x, y, ustte: !!u && (u === e || e.contains(u)), ne: u ? u.id || u.className || u.tagName : 'hiçbir şey' }; }, sec); if (!y.ustte) throw new Error(`${sec} üstünü ${y.ne} örtüyor`); await s.mouse.click(y.x, y.y); };
   const etk = () => s.evaluate(() => window.__oyun.etkilesim);
-  const foto = async (ad, ms = 900) => { await bekle(ms); await s.screenshot({ path: path.join(CIK, `${ETIKET}-${ad}.png`) }); };
+  const foto = async (ad, ms = 900) => { await bekle(ms); await s.screenshot({ timeout: 120000, path: path.join(CIK, `${ETIKET}-${ad}.png`) }); };
   const rapor = async () => s.evaluate(() => window.__cizimRaporu?.().split(' · ').filter((x) => /^av_|koy|arazi/.test(x)).join(' · '));
 
   console.log('--- 1. menü: tüfek kilidi ---');
   await s.goto(`http://localhost:${PORT}/?hayatsiz${process.env.MOBIL ? '&mobil' : ''}`, { timeout: 180000 });
   await s.waitForSelector('#menuAv', { state: 'visible', timeout: 180000 });
   await s.waitForFunction(() => !!window.__ctx?.ekonomi, null, { timeout: 120000 });
-  await s.click('#menuAv');
+  await bas('#menuAv');
   const k0 = await s.evaluate(() => ({ yazi: document.getElementById('avBasla')?.textContent ?? '', kapali: !!document.getElementById('avBasla')?.disabled }));
   adim(k0.kapali && /8\.000 ₺/.test(k0.yazi), 'tüfek yokken "Ava çık" kapalı, fiyat yazıyor', k0.yazi);
   const al = await s.evaluate(() => { const E = window.__ctx.ekonomi; E.kazan(Math.max(0, 9000 - E.para()), 'deneme'); const once = E.para(), ok = E.satinAl('tufek'); return { ok, fark: once - E.para() }; });
   adim(al.ok && al.fark === 8000, 'tüfek 8.000 ₺ karşılığı alındı', JSON.stringify(al));
-  await s.click('#menuAv');
+  await bas('#menuAv');
   await s.evaluate(([m, h]) => { for (const [g, k] of [['mevsim', m], ['saat', h]]) document.querySelector(`#menuAltPanel .basSecim[data-grup="${g}"] button[data-k="${k}"]`)?.click(); }, [MEVSIM, SAAT]);
   const sec = await s.evaluate(() => ({ etkin: [...document.querySelectorAll('#menuAltPanel .basSecim button.etkin')].map((b) => b.dataset.k), kapali: document.getElementById('avBasla')?.disabled }));
   adim(sec.etkin.join() === `${MEVSIM},${SAAT}` && sec.kapali === false, 'mevsim ve saat seçildi, "Ava çık" açıldı', sec.etkin.join(', '));
 
   console.log('--- 2. ava çıkış ---');
   const t0 = Date.now();
-  await s.click('#avBasla');
+  await bas('#avBasla');
   const cikti = await oldu(() => document.documentElement.classList.contains('av-kip') && getComputedStyle(document.getElementById('durum')).display === 'none', null, 240);
   if (!adim(cikti, 'av kipi açıldı', `${((Date.now() - t0) / 1000).toFixed(1)} sn`)) throw new Error('av kipi açılmadı: ' + JSON.stringify(await s.evaluate(() => ({ kip: window.__oyun?.kip, durum: document.getElementById('durum')?.textContent?.slice(0, 120), bildirim: window.__bildirimler.slice(-3) }))));
   await bekle(2500);
@@ -162,7 +164,7 @@ try {
   adim(await oldu(() => /avını sat/.test(window.__oyun.etkilesim), null, 40), 'bayide "avını sat" yazıyor', await etk());
   const p0 = await s.evaluate(() => ({ para: window.__ctx.ekonomi.para(), torba: window.__avKip.durum().torbaListe.map((k) => k.fiyat) })), deger = p0.torba.reduce((a, f) => a + f, 0);
   await s.keyboard.press('KeyF'); await oldu(() => document.getElementById('avBayi')?.style.display === 'block', null, 10); await foto('bayi', 400);
-  await s.click('#avBayi button[data-e="sat"]'); await bekle(500);
+  await bas('#avBayi button[data-e="sat"]'); await bekle(500);
   const p1 = await s.evaluate(() => ({ para: window.__ctx.ekonomi.para(), torba: window.__avKip.durum().torbaListe.length }));
   adim(p0.torba.length > 0 && deger > 0 && p1.torba === 0 && Math.abs(p1.para - p0.para - deger) <= p0.torba.length, 'av satıldı: para torbanın değeri kadar arttı, torba boş', `${p0.torba.length} av · ${p0.para} → ${p1.para} ₺ (değer ${Math.round(deger)})`);
   const sb = await bildirim(/satıldı/, 6); adim(!!sb, 'satış bildirimi', sb);
