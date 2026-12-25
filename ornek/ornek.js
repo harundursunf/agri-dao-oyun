@@ -1341,7 +1341,7 @@ async function basla() {
     import('./yol-yansima.js').then(({ yolYansimaKur }) => { ctx.yolYansima = yolYansimaKur(ctx, { mobil: MOBIL, araclar: () => [...(trafik?.araclar ?? []), ...(ctx.kirTrafik?.araclar ?? [])] }); }).catch((h) => console.warn('yol yansıması kurulamadı', h));
   });
   sonra('hayat', () => {
-    hayat = hayatKur(ctx, {
+    ctx.hayat = hayat = hayatKur(ctx, {
       sehir, maxAniso,
       paraHarca: (tl) => { const ode = Math.min(isler.para, tl); isler.para -= ode; return ode; },
       bildir: oyunUi.bildir,
@@ -1611,7 +1611,7 @@ async function basla() {
       yayalar?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
       const ar = ctx.kip.aktifAd === 'arazi' ? ctx.arazi?.surus : null; trafik?.guncelle(dt, k, ar ?? surus, !!ar || ctx.kip.aktifAd === 'arac'); // 4x4 de trafiğe çarpar
       ctx.kirTrafik?.guncelle(dt, kamera);
-      hayat?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
+      hayat?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac', ar);
       santiyeKip?.guncelleArkaPlan(dt, k.x, k.z);
       if (ctx.kip.aktifAd === 'arac') santiyeKip?.arabaCarpismaCoz?.(surus);
       const canliArac = ctx.kip.aktifAd === 'arac' ? surus : ctx.kip.aktifAd === 'arazi' ? ctx.arazi?.surus : null; // insan ve hayvan: içlerinden geçilmez (canli-engel.js)
