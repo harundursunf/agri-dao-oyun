@@ -75,14 +75,16 @@ export async function yolOrtuKur(sahne, zemin, { mobil = false, yolBul, R = mobi
   const DILIM = mobil ? 5 : 8, ara = () => new Promise((c) => setTimeout(c, 0));
   async function kur(cx, cz) {
     mx = cx; mz = cz;
-    const yollar = new Set();
+    const yollar = new Set(); let asfaltVar = false;
     let t0 = performance.now();
     for (let x = cx - R; x <= cx + R; x += 12) {
-      for (let z = cz - R; z <= cz + R; z += 12) { const r = yolBul(x, z, 6); if (r && r.yol.yuzey !== 'asfalt') yollar.add(r.yol); }
+      for (let z = cz - R; z <= cz + R; z += 12) { const r = yolBul(x, z, 6); if (!r) continue; if (r.yol.yuzey === 'asfalt') asfaltVar = true; else yollar.add(r.yol); }
       if (performance.now() - t0 > DILIM) { await ara(); t0 = performance.now(); }
     }
     const P = [], U = [], C = [], K = [], I = [], SUT = [-1, -0.62, 0, 0.62, 1];
     seti.bas();
+    // Toprak yolun ucu asfalt yolun ortasına dek sürer: dokulu şerit asfaltın üstünde keskin kesiliyordu. Asfaltın kenarından 0,8 m içeride söner
+    const asfaltta = (x, z) => { const q = asfaltVar ? yolBul(x, z, 0) : null; return q?.yol.yuzey === 'asfalt' ? Math.max(0, 1 + q.d / 0.8) : 1; };
     const paylar = [];
     ornek.bas();
     for (const y of yollar) {
@@ -97,7 +99,7 @@ export async function yolOrtuKur(sahne, zemin, { mobil = false, yolBul, R = mobi
       seti.yol(nk, kapW, (x, z) => ustY(x, z, 0, 1), (x, z) => { const q = yolBul(x, z, 0.4); return (q && q.yol !== y) || !!zemin.engelMi?.(x, z); },
         (i) => Math.hypot(nk[i][0] - cx, nk[i][1] - cz) < R, (nk[0][0] * 0.013 + nk[0][1] * 0.007) % 97,
         (i) => Math.hypot(nk[i][0] - cx, nk[i][1] - cz) < 170); // yakında ince ayrıntı (1 m satır, kar topakları)
-      let s = 0, onceki = null;
+      let s = 0, onceki = null, oncekiAlfa = 0;
       for (let i = 0; i < nk.length; i++) {
         const [x, z] = nk[i], a = nk[Math.max(0, i - 1)], b = nk[Math.min(nk.length - 1, i + 1)];
         let tx = b[0] - a[0], tz = b[1] - a[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
@@ -106,7 +108,7 @@ export async function yolOrtuKur(sahne, zemin, { mobil = false, yolBul, R = mobi
         // Pencerenin dışındaki satır hiç yazılmaz: uzun bir yolun kilometrelerce süren kalanı köşe üretmesin.
         if (!ici) { onceki = null; continue; }
         if ((i & 15) === 15 && performance.now() - t0 > DILIM) { await ara(); t0 = performance.now(); } // uzun yolda da araya gir
-        const satir = P.length / 3;
+        const satir = P.length / 3; let alfa = 0;
         const oran = dene && ici ? 1 : 0;
         for (const f of sutun) {
           paylar.push(dene ? oran : 2); // 2: stabilize (toprak-yol.js: sıkışmış çakıl rengi, kesit düz)
@@ -114,13 +116,13 @@ export async function yolOrtuKur(sahne, zemin, { mobil = false, yolBul, R = mobi
           const dy = oran ? oran * ornek.kabarti(px,pz,o) : 0;
           P.push(px, ici ? ustY(px, pz, pay, ban) + 0.08 - ban * 0.02 + dy : -1e4, pz);
           U.push(o / 4 + 0.5, s / 4); K.push(o, kapW, s);
-          C.push(1, 1, 1, (Math.abs(o) <= kapW ? 1 : Math.max(0, 1 - (Math.abs(o) - kapW) / (yarim - kapW))) * sonum);
+          const al = (Math.abs(o) <= kapW ? 1 : Math.max(0, 1 - (Math.abs(o) - kapW) / (yarim - kapW))) * sonum; C.push(1, 1, 1, al && al * asfaltta(px, pz)); alfa = Math.max(alfa, C.at(-1));
         }
-        if (onceki !== null && ici) {
+        if (onceki !== null && ici && (alfa || oncekiAlfa)) { // bütünü asfaltın üstünde (saydam) kalan parça çizilmez
           for (let c = 0; c < sutun.length - 1; c++) { const a0 = onceki + c, b0 = satir + c; I.push(a0, a0 + 1, b0, a0 + 1, b0 + 1, b0); }
           if (oran && dm < ornek.menzil + 132) ornek.serp(P,onceki,satir,oran,yolBul);
         }
-        onceki = satir;
+        onceki = satir; oncekiAlfa = alfa;
       }
     }
     // Üç ağ ayrı karelerde değişir (kar yığını, taş ve ot, yol): hepsi aynı karede ekran kartına yüklenince takılıyordu.

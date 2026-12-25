@@ -1,3 +1,0 @@
-// müftüselim: 233 (kanal boyundaki toprak yol) yeni beton kanalın korkuluğundan 1,8 m uzağa (koordinatörün isteği)
-kare 0 0 1
-oynat 233 : 366.6,468.1>367.8,467.4 372.2,475.3>373.6,474.4

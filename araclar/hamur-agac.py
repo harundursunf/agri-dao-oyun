@@ -27,6 +27,7 @@ for ad in arg:
         if v<.62: break
         if dolu[y,x]: continue
         genis=float(yum(tac[max(0,y-9):y+10,max(0,x-9):x+10],9)[min(9,y),min(9,x)]);rr=int((4.3+rs.rand()*2.2+(1.2 if genis>.7 else 0))*Q);dolu[max(0,y-rr):y+rr+1,max(0,x-rr):x+rr+1]=1;ag.append([round(x/Q+X0,1),round(y/Q+Z0,1),round(max(.8,float(v)),2),0.0])
+    import re; DUR=[tuple(map(float,m)) for m in re.findall(r"ad: '[^']*Durağı', x: (-?[\d.]+), z: (-?[\d.]+)",open('araclar/ilce/hamur/ilce-kaydi.mjs',encoding='utf-8').read())];ag=[q for q in ag if all(np.hypot(q[0]-a,q[1]-b)>6 for a,b in DUR)] # otobüs durağını ağaç örtmesin
     j=json.load(open(K+'yesil.json'));e=len(j['agac']);j['agac']=ag;json.dump(j,open(K+'yesil.json','w'));print(ad.ljust(11),'ağaç',e,'→',len(ag))
     if bak and bak[0]==ad:
         x0,z0,x1,z1=map(float,bak[1].split(','));o=Image.fromarray(np.asarray(M[int((z0-Z0)*PS):int((z1-Z0)*PS),int((x0-X0)*PS):int((x1-X0)*PS)]));s=1600/o.width;o=o.resize((1600,int(o.height*s)));d=ImageDraw.Draw(o);s*=PS

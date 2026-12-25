@@ -1,4 +1,0 @@
-// köşedeki kırmızı ev kırpılıp üçgen kalmıştı: bütün hâliyle 3 m güneye
-kare 0 0 1
-esil -220,-489
-e 1 k -225.7,-496.5 -214,-491.8 -218.9,-481.3 -229,-491.3 | #b5484e

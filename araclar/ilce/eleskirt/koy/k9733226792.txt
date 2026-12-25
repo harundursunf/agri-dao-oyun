@@ -1,7 +1,0 @@
-// Yeşil
-@ 17257 -10864   // sayfa 0
-sil 1        // çukur
-sil 3        // boş avlu
-sil 0        // üstü açık ağıl
-sil 8        // küçük branda
-yolciz 350 65,612 105,685 142,750 165,800 182,850 184,905

@@ -5,6 +5,7 @@ import { doku } from '../varlik.js';
 import { SEHIR_U, SEHIR_GLSL, SEHIR_BOYA } from '../sehir-zemin.js';
 import { GERCEK_U, GERCEK_GLSL } from '../koy-gercek.js';
 import { KAR_RENK_GLSL, KAR_FOTO } from './kar-renk.js';
+import { gurultuU, GURULTU_GLSL } from '../gurultu-doku.js';
 
 const cayirFoto = { value:null }, cayirHazir = { value:0 };
 let cayirIstek;
@@ -39,12 +40,14 @@ export const HARITA_UFUK = (globalThis.__agridaHaritaUfuk ??= { value: new THREE
 
 // yolYeni: yol-malzeme.js gölgelendiricisi ekleniyor; yol niteliği taşıyan ağlarda (vYolTur ≥ 1) eski ıslaklık kodu çalışmaz
 // karFoto: karı fotoğraf dokusuyla çiz (KAR_FOTO); varsayılan yalnız arazi. karNormal: kar dokusunun normali (telefonda kapalı)
+const GURULTU_HESAP = typeof location !== 'undefined' && new URLSearchParams(location.search).get('gurultu') === 'hesap'; // telefonda eski yol (önce/sonra kıyası)
 export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null, kaya = false, havaTur = 'genel', yolYeni = false, karFoto = havaTur === 'arazi' } = {}) {
   if (PROFIL.mobil && PROFIL.kalite === 'dusuk') kaya = false; // düşük kalitede piksel başına gürültü hesabı yok
   const f = (v) => v.toFixed(4);
   const yolMu = havaTur === 'yol';
   const binaMu = havaTur === 'bina';
   const karNormal = karFoto && !PROFIL.mobil;
+  const resimden = PROFIL.mobil && !GURULTU_HESAP; // telefonda pürüz hazır resimden okunur (gurultu-doku.js)
   const cayir = havaTur === 'arazi' && !(PROFIL.mobil && PROFIL.kalite === 'dusuk');
   if (cayir && typeof document !== 'undefined') {
     cayirIstek ??= doku('cayir_renk').then(t => {
@@ -55,6 +58,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
     s.uniforms.uHavaIslak = HAVA_U.islaklik;
     s.uniforms.uHavaKar = HAVA_U.kar;
     s.uniforms.uHavaZaman = HAVA_U.zaman;
+    if (resimden) Object.assign(s.uniforms, gurultuU());
     if (havaTur === 'arazi') { s.uniforms.uHaritaSinir = HARITA_SINIR; s.uniforms.uHaritaUfuk = HARITA_UFUK; }
     if (karFoto) { s.uniforms.tKarFoto = KAR_FOTO.renk; s.uniforms.uKarFotoVar = KAR_FOTO.var; }
     if (karNormal) s.uniforms.tKarFotoN = KAR_FOTO.normal;
@@ -83,14 +87,16 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         ${karNormal ? 'uniform sampler2D tKarFotoN;' : ''}
         ${karFoto ? KAR_RENK_GLSL : ''}
         float dkH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-        float dkN(vec2 p) { vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
+        ${resimden ? GURULTU_GLSL : `float dkN(vec2 p) { vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
           return mix(mix(dkH(i), dkH(i + vec2(1.0, 0.0)), u.x), mix(dkH(i + vec2(0.0, 1.0)), dkH(i + vec2(1.0, 1.0)), u.x), u.y); }
-        float dkF(vec2 p) { float t = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { t += a * dkN(p); p = p * 2.03 + 7.1; a *= 0.5; } return t; }
+        float dkF(vec2 p) { float t = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { t += a * dkN(p); p = p * 2.03 + 7.1; a *= 0.5; } return t; }`}
         ${kaya ? `
-        vec3 dkTumsek(vec3 p, vec3 n, float h, float k) { // yükseklik alanından normal bozma (türev tabanlı tümsek)
+        // yükseklik alanından normal bozma (türev tabanlı tümsek). KOŞULSUZ çağrılır: dFdx/dFdy if içinde kalınca sönme çizgisinde tanımsız, siyah nokta (bkz. bina-cephe.js cTumsek)
+        vec3 dkTumsek(vec3 p, vec3 n, float h, float k) {
           vec3 dpx = dFdx(p), dpy = dFdy(p); float dhx = dFdx(h), dhy = dFdy(h);
           vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);
-          return normalize(abs(det) * n - k * sign(det) * (dhx * r1 + dhy * r2));
+          vec3 s = max(abs(det), 1e-12) * n - k * sign(det) * (dhx * r1 + dhy * r2); float b = dot(s, s);
+          return b > 1e-30 ? s * inversesqrt(b) : n;
         }` : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float dkT = 1.0;
@@ -130,8 +136,8 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           kayaR = mix(kayaR, vec3(0.055, 0.05, 0.047) * (0.8 + 0.5 * ince) * (0.85 + 0.35 * kN), volkan * 0.65); // koyu bazalt
           diffuseColor.rgb *= 1.0 - 0.12 * yamac * (1.0 - kar) * smoothstep(0.55, 0.25, kN); // yamaçta hafif ton farkı
           diffuseColor.rgb = mix(diffuseColor.rgb, kayaR, kayaM);
-          dkYuk = kayaY * (kN * 1.3 + ince * 0.3 - catlak * 0.06) + dkN(cz / 6.0) * 0.2 * yakinO;
           dkTumsekK = 0.9 * (1.0 - smoothstep(0.3, 1.1, px)) * (1.0 - dikey);
+          ${resimden ? `if (dkTumsekK > 0.001) { dkYuk = dkNh(cz / 6.0) * 0.2 * yakinO; if (kayaY > 0.001) dkYuk += kayaY * (dkFh(cz / 11.0 + 5.3) * 1.3 + mix(0.5, dkNh(cz / 1.9 + 9.1), yakinI) * 0.3 - catlak * 0.06); }` : 'dkYuk = kayaY * (kN * 1.3 + ince * 0.3 - catlak * 0.06) + dkN(cz / 6.0) * 0.2 * yakinO;'}
         }` : ''}
         ${sari ? `diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.10, 1.03, 0.80), ${f(sari)} * smoothstep(0.35, 0.65, dkF(vDk.xz / ${f(sariOlcek)} + 3.3)));` : ''}
         ${cayir ? SEHIR_BOYA : ''}
@@ -216,10 +222,10 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
     m.onBeforeCompile = (s, r) => {
       eski(s, r);
       s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        if (dkTumsekK > 0.001) normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
+        normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
     };
   }
-  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k8' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's4' : '') + (cayir ? 'ot4' : '');
+  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k9' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's4' : '') + (cayir ? 'ot4' : '') + (resimden ? 'gr1' : '');
   return m;
 }
 

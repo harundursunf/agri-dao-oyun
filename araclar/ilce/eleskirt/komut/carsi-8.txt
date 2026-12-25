@@ -1,3 +1,0 @@
-// carsi: çevre yolu (8) taşındı, 17 onun yeni köşesine bağlandı
-kare 0 0 1
-uc 17 bas 80.7,552.9

@@ -6,6 +6,7 @@ import * as THREE from './lib/three.module.js';
 import { aracModeliOlustur } from './araclar-modeller.js';
 import { AYAR } from './sahne.js';
 import { aracKaynagiEkle, aracKutusuOlc, kutuCakisma } from './arac-engel.js'; // yaya araçların içinden geçmesin; oyuncunun arabasıyla kutu kutuya çarpışma
+import { kilitMi, uzaklasir } from './trafik-kilit.js';
 import { aracKalabalikKur, kalabalikOlcu, kalabalikTuru } from './arac-kalabalik.js';
 
 const RENKLER = ['#f2f1ed', '#8b9096', '#eceae4', '#17181a', '#a3271f', '#f4f4f2', '#1f3352', '#c3c7ca', '#474c52', '#b9a988'];
@@ -237,15 +238,14 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
       if (arabaEtkin && surus && Math.abs(surus.y - a.y) < 3 && Math.hypot(surus.x - a.x, surus.z - a.z) < 9) {
         const k = (a.grup.userData._yayaKutu ??= aracKutusuOlc(a.grup) ?? { cx: 0, cz: 0, hx: 0.85, hz: 2.1 }), sn = Math.sin(a.yon), cs = Math.cos(a.yon); // kutunun ortası aracın kendi ekseninde biraz önde ya da arkada olabilir
         const c = kutuCakisma(surus.x, surus.z, surus.yon, surus.oz?.yariEn ?? 0.8, surus.oz?.burun ?? 2.15, a.x + cs * k.cx + sn * k.cz, a.z - sn * k.cx + cs * k.cz, a.yon, k.hx, k.hz);
-        a.sikis = c && c.d > 0.35 ? (a.sikis ?? 0) + dt : 0; // iki trafik aracının arasında kalınca ikisi de geri itip iç içe kilitleniyordu: bir saniye sürerse bu araç başka yere gider
-        if (a.sikis > 1) { a.sikis = 0; a.aktif = false; a.grup.visible = false; continue; }
+        if (kilitMi(a, c, surus.hiz, dt)) { a.aktif = false; a.grup.visible = false; continue; } // birbirini kilitlediler: bu araç başka yere gider
         if (c) {
           surus.x += c.nx * c.d; surus.z += c.nz * c.d;
           const onden = Math.sin(surus.yon) * c.nx + Math.cos(surus.yon) * c.nz, v = Math.abs(surus.hiz); // |onden| 1: burun ya da kuyruk, 0: yan
           if (v > 4.5 && a.darbeBekle <= 0 && (Math.abs(onden) > 0.4 || v > 9)) { darbeCb?.(Math.min(3, (v * Math.max(0.35, Math.abs(onden))) / 5)); a.darbeBekle = 1.2; }
           if (Math.abs(onden) > 0.4) { if (onden * surus.hiz < 0) { surus.hiz = 0; surus.yanalHiz = 0; } a.hiz = 0; } else { surus.hiz *= Math.exp(-1.5 * dt); surus.yanalHiz = 0; a.hiz *= Math.exp(-3 * dt); }
         }
-      }
+      } else if (a.dayali) a.dayali = 0;
       a.fren = onEngel && a.hiz > 0.3;
     }
     // gece ve fren: her aracın kendi far ve stop lambaları (lambalar() ile)
@@ -268,5 +268,8 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
     kalabalik?.guncelle(oyuncu.x, oyuncu.z);
   }
 
-  return { grup, araclar, guncelle, sinirla, hazirla };
+  // R ile yola dönülen yerdeki araçlar başka yere gider (yola-don.js)
+  function uzaklas(x, z) { for (const a of araclar) if (a.aktif && uzaklasir(a, x, z)) { a.aktif = false; a.grup.visible = false; } }
+
+  return { grup, araclar, guncelle, sinirla, hazirla, uzaklas };
 }

@@ -12,18 +12,21 @@
 // Telefonda tümsek ve oda içi yok (piksel maliyeti). Gölgelendirici bir kez derlenir.
 import * as THREE from './lib/three.module.js';
 import { doku } from './varlik.js';
+import { DOGU } from './ilce.js';
 
 // desen numaraları (köşe başına; Uint8)
 export const D = {
   DUZ: 0, TAS: 1, BRIKET: 2, SIVA: 3, TEZEK: 4, SAC: 5, OT: 6, TOPRAK: 7, TUGLA: 8, CAM: 9,
   KERPIC: 10, BRANDA: 11, BETON: 12, KEPENK: 13,
   KURU: 14, // kuru taş duvar ve taşları (yalnız gerçekçi görünümde: fotoğraf yüzey)
+  CAMUR: 15, // moloz taş üstüne çamur sıva: sıvası yer yer dökülmüş (yalnız gerçekçi görünümde; ilçe köyleri)
   PEN: 16, // 16..31: pencere (+ çerçeve 0..3 + 4 × üslup 0..3)
   KAPI: 32, // 32..47: kapı (+ tür)
+  SACPAS: 48, // paslı saç: SAC gibi çizilir, pas lekesi ve pas kahvesi levha eklenir (yalnız gerçekçi görünümde)
 };
 export const PEN_CER = { beyaz: 0, mavi: 1, ahsap: 2, yesil: 3 };
 export const PEN_STIL = { eski: 0, yeni: 1, ahir: 2, okul: 3 };
-export const KAPI_TUR = { ahsap: 0, metal: 1, mavi: 2, ahir: 3, okul: 4, cami: 5 };
+export const KAPI_TUR = { ahsap: 0, metal: 1, mavi: 2, ahir: 3, okul: 4, cami: 5, yesil: 6, kahve: 7 };
 
 // pencere ölçü kodu (köşe renginin mavi kanalı): en ve boy 0,3–1,8 m, 10 cm adım
 export function penOlcuKodu(w, h) {
@@ -35,6 +38,42 @@ export function kapiOlcuKodu(w, h) {
   const kw = Math.max(0, Math.min(15, Math.round((w - 0.6) / 0.12))), kh = Math.max(0, Math.min(15, Math.round((h - 1.6) / 0.06)));
   return (kw * 16 + kh) / 255;
 }
+// ---------- köyün üslubu (verisi boş evler için tohumlu çeşit) ----------
+// Tek tek evin duvarı bilinmiyor. Çatı evin eskisini yenisini ayırır (toprak dam → eski, boyalı saç → yeni, galvaniz → arada);
+// duvar o grubun dağılımından seçilir. Dağılım Esnemez'in fotoğraflardan derlenen üslubundan ("uslup", araclar/koy-uslup.mjs) gelir;
+// Dostali fotoğraflarındaki badana ve toprak sıva ile Esnemez'deki "cephesi sıvalı, yanı taş" evler eklendi. Bu ilçelerin kendi
+// köylerinden ölçülmüş duvar verisi yoktur: hangi evin hangi duvar olduğu tahmindir; köyden köye yalnız ağırlıklar oynar.
+// Ayrıntı dosyasında "uslup" varsa o geçerlidir. [duvar türü, renk, pay]
+//   tas, briket, siva, kerpic, tugla: bütün gövde · camur: çamur sıvalı moloz taş · taskerpic: alt sıra taş, üstü kerpiç
+//   onsiva: yalnız kapı cephesi sıvalı, yanlar taş · yarimsiva: kapı cephesi sıvalı, yanlar çıplak briket ya da tuğla
+const KOY_USLUP = {
+  eski: [['tas', '#57504a', 13], ['tas', '#756a5c', 13], ['tas', '#8b7e6a', 9], ['camur', '#9c8a6c', 12], ['camur', '#a89a80', 6], ['kerpic', '#9a8366', 8], ['taskerpic', '#9a8366', 6], ['briket', '#8e8d88', 7],
+    ['onsiva', '#b5a78e', 3], ['onsiva', '#d9ccb0', 3], ['onsiva', '#dc9f80', 2], ['onsiva', '#ddd8cc', 6], ['siva', '#ddd8cc', 7], ['siva', '#a39279', 2], ['siva', '#d9ccb0', 2], ['siva', '#a2c2da', 2]],
+  yeni: [['siva', '#a8a7a1', 15], ['briket', '#8f8e89', 16], ['siva', '#dc9f80', 8], ['siva', '#d9ccb0', 10], ['siva', '#d7b74f', 4], ['siva', '#d49ea0', 3], ['siva', '#a7cbb1', 3], ['siva', '#a2c2da', 5],
+    ['siva', '#ddd8cc', 18], ['yarimsiva', '#a8a7a1', 6], ['yarimsiva', '#d9ccb0', 3], ['tas', '#6a6157', 6]],
+  galvaniz: [['briket', '#8f8e89', 25], ['tas', '#57504a', 12], ['tas', '#7f7464', 12], ['camur', '#a08f73', 6], ['siva', '#a8a7a1', 7], ['siva', '#ddd8cc', 14], ['siva', '#d9ccb0', 4], ['siva', '#dc9f80', 3], ['siva', '#a2c2da', 2],
+    ['siva', '#d7b74f', 2], ['yarimsiva', '#a8a7a1', 4], ['yarimsiva', '#d9ccb0', 1], ['onsiva', '#ddd8cc', 3], ['onsiva', '#dc9f80', 1]],
+  ahir: [['briket', '#8f8e89', 38], ['tas', '#57504a', 26], ['tas', '#7f7464', 14], ['camur', '#9c8a6c', 13], ['kerpic', '#9a8366', 9]],
+  // çatı rengi (veride yoksa): gri %65, kırmızı 12, mavi 8, yeşilimsi gri 8, paslı 7 (iletisim/ilce-ev-kaynak.md, tahmin; köy fotoğraflarında gri sac ağır basıyor)
+  sac: [['#9da1a3', 38], ['#85868a', 27], ['#7f302b', 8], ['#8a3a30', 4], ['#3f6d9c', 5], ['#5b7f99', 3], ['#7d8a80', 8], ['#8f8174', 7]],
+};
+// Çatısı veride olmayan ev: düz / beşik / kırma payı. Eleşkirt, Hamur, Patnos: köy fotoğraflarından tahmin. Öbürleri (veri neredeyse tam): köylerinde ölçülen ortalama.
+const KOY_CATI = { eleskirt: [25, 25, 50], hamur: [40, 35, 25], patnos: [40, 25, 35] }, KOY_CATI_ORTA = [52, 28, 20];
+// t: köyden gelen 0..1 sayı üreteci (t(1), t(2), …)
+export function koyUslubu(uslup, t, ilce = null) {
+  const agirlik = (L, s) => L.map((q, i) => [...q.slice(0, -1), q[q.length - 1] * (0.55 + 1.1 * t(s + i))]), [dz, bs, kr] = KOY_CATI[ilce] ?? KOY_CATI_ORTA;
+  const U = { duz: Math.max(0.1, dz / 100 + 0.2 * (t(1) - 0.5)), kirma: (kr / (bs + kr)) * (0.8 + 0.4 * t(3)), tasTon: t(2), pas: ilce === 'hamur' || ilce === 'tutak' ? 0.3 : 0.2 };
+  ['eski', 'yeni', 'galvaniz', 'ahir', 'sac'].forEach((g, i) => { U[g] = Array.isArray(uslup?.[g]) ? uslup[g] : agirlik(KOY_USLUP[g], 20 + i * 20); });
+  return U;
+}
+// ağırlıklı seçim: L'nin son sütunu pay, r 0..1
+export function paydanSec(L, r) { let s = 0; for (const q of L) s += q[q.length - 1]; s *= r; for (const q of L) { s -= q[q.length - 1]; if (s <= 0) return q; } return L[L.length - 1]; }
+// çatı renginden evin grubu: boyalı saç → yeni, gri ve paslı → galvaniz
+export function sacGrubu(renk) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(renk ?? ''); if (!m) return renk && !/gr[ae]y|silver|white/i.test(renk) ? 'yeni' : 'galvaniz';
+  const c = m.slice(1).map((h) => parseInt(h, 16)), en = Math.max(...c); return en && (en - Math.min(...c)) / en > 0.3 ? 'yeni' : 'galvaniz';
+}
+
 // dörtgenin köşe renkleri (sıra: sol alt, sağ alt, sağ üst, sol üst)
 export const yerelRenk = (b) => [[0, 0, b], [1, 0, b], [1, 1, b], [0, 1, b]];
 
@@ -144,7 +183,8 @@ vec3 kPalet(float r, vec3 a, vec3 b, vec3 c, vec3 d) { return r < 0.25 ? a : r <
 vec3 kTumsek(vec3 p, vec3 n, float h, float k) {
   vec3 dpx = dFdx(p), dpy = dFdy(p); float dhx = dFdx(h), dhy = dFdy(h);
   vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);
-  return normalize(abs(det) * n - k * sign(det) * (dhx * r1 + dhy * r2));
+  vec3 s = abs(det) * n - k * sign(det) * (dhx * r1 + dhy * r2); float b = dot(s, s);
+  return b > 1e-30 ? s * inversesqrt(b) : n; // üçgen kenarında sıfır vektör: siyah nokta olmasın
 }
 // camda gök yansıması; gece söner
 vec3 kGokYansi(vec3 V, vec3 N, float gece) {
@@ -179,7 +219,7 @@ const RENK_KODU = /* glsl */ `
 float kRough = -1.0, kMetal = 0.0, kYuk = 0.0, kBumpK = 0.0, kCam = 0.0, kIslakK = 1.0;
 vec3 kEmis = vec3(0.0);
 vec2 kEg = vec2(0.0); vec3 kTu = vec3(0.0), kTv = vec3(0.0); // gerçekçi görünüm: kabartı eğimi ve yüzey eksenleri
-float kD = floor(vDesen + 0.5);
+float kD = floor(vDesen + 0.5), kPasli = step(47.5, kD); if (kPasli > 0.5) kD = 5.0;
 vec3 kN = normalize(vDN);
 bool kYatay = abs(kN.y) > 0.72;
 vec2 kP;
@@ -314,11 +354,11 @@ if (kD > 15.5 && kD < 31.5) {
   float code = floor(vColor.b * 255.0 + 0.5), kw = floor(code / 16.0), kh = code - kw * 16.0;
   float W = 0.6 + 0.12 * kw, Hh = 1.6 + 0.06 * kh, hw = W * 0.5;
   float x = (vColor.r - 0.5) * W, y = vColor.g * Hh, ax = abs(x);
-  vec3 mrk = vDP - vec3(0.0, y, 0.0);
+  vec3 mrk = vDP - normalize(vec3(kN.z, 0.0, -kN.x) + vec3(1e-5, 0.0, 0.0)) * x - vec3(0.0, y, 0.0); // kapının ortası (yoksa tek kapı iki üç renge bölünür)
   float r1 = kdH(floor(mrk.xz * 2.0 + 0.5) + 3.3);
   float ke = min(hw - ax, Hh - y);
   kRough = 0.6; kIslakK = 0.6;
-  if (tur < 0.5 || tur > 4.5) { // ahşap: dikey tahtalar (cami: çift kanat paneller)
+  if (tur < 0.5 || (tur > 4.5 && tur < 5.5)) { // ahşap: dikey tahtalar (cami: çift kanat paneller)
     vec3 ah = kPalet(r1, vec3(0.2, 0.11, 0.05), vec3(0.14, 0.08, 0.045), vec3(0.24, 0.15, 0.08), vec3(0.1, 0.13, 0.17));
     float tg = fract((x + hw) / 0.12);
     float damar = 0.82 + 0.3 * kdG(vec2(x * 30.0, y * 2.2)) + 0.12 * kdG(vec2(x * 90.0, y * 9.0));
@@ -335,8 +375,8 @@ if (kD > 15.5 && kD < 31.5) {
     }
     kR *= 1.0 - 0.25 * (1.0 - kA3.b) ; // yıpranma
     kR = mix(kR, kR * vec3(1.15, 1.1, 1.0), smoothstep(0.5, 1.0, grain) * 0.4);
-  } else if (tur < 2.5) { // saç kapı: kabartma paneller, perçin, dipte pas
-    vec3 boya = tur < 1.5 ? vec3(0.17, 0.22, 0.27) : vec3(0.05, 0.16, 0.42);
+  } else if (tur < 2.5 || tur > 5.5) { // saç kapı: kabartma paneller, perçin, dipte pas
+    vec3 boya = tur < 1.5 ? vec3(0.17, 0.22, 0.27) : tur < 2.5 ? vec3(0.05, 0.16, 0.42) : tur < 6.5 ? vec3(0.07, 0.15, 0.1) : vec3(0.15, 0.065, 0.045);
     vec2 pp = vec2(ax, y);
     float pan = step(0.12, hw - ax) * (step(0.15, y) * step(y, Hh * 0.46) + step(Hh * 0.52, y) * step(y, Hh - 0.15));
     float kenarP = pan * (1.0 - smoothstep(0.0, 0.02, min(min(hw - 0.12 - ax, y - 0.15), 0.1)));
@@ -372,7 +412,17 @@ if (kD > 15.5 && kD < 31.5) {
   bool kEski = false;
   if (kYatay) { kTu = vec3(1.0, 0.0, 0.0); kTv = vec3(0.0, 0.0, 1.0); } else { kTu = normalize(vec3(-kN.z, 0.0, kN.x) + vec3(1e-5, 0.0, 0.0)); kTv = vec3(0.0, 1.0, 0.0); }
   float buyuk = 0.86 + 0.28 * blot; // metrelerce süren ton farkı: tekrar görünmesin
-  if (kD > 13.5) { // kuru taş duvar: bazalt
+  if (kD > 14.5) { // moloz taş üstüne çamur sıva: sıvanın döküldüğü yerde taş görünür
+    vec4 t = kFoto(1.0, kP, 2.2), f = kFoto(3.0, kP, 1.6);
+    float dg = kA3.b * 0.6 + kOtL * 0.4 + (kdG(kP * 4.0) - 0.5) * 0.14 + (kdG(kP * 15.0) - 0.5) * 0.05, siva = 1.0 - smoothstep(0.52, 0.56, dg);
+    kR = mix(mix(vec3(0.2, 0.175, 0.145), kR, 0.3) * t.rgb * (0.94 + 0.1 * grain), kR * f.rgb * (0.88 + 0.2 * grain), siva) * buyuk;
+    kR *= 1.0 - 0.32 * (smoothstep(0.52, 0.55, dg) - smoothstep(0.55, 0.6, dg)); // sıva kalınlığının gölgesi
+    kR *= 1.0 - (1.0 - kAk) * 0.28;
+#ifndef KOY_MOBIL
+    kEg = mix(kEgim(1.0, kP, 2.2, t.a, kPx) * 0.03, kEgim(3.0, kP, 1.6, f.a, kPx) * 0.014, siva);
+#endif
+    kRough = 0.96;
+  } else if (kD > 13.5) { // kuru taş duvar: bazalt
     vec4 f = kFoto(0.0, kP, 2.3);
     kR *= f.rgb * (0.62 + 0.55 * f.a) * buyuk;
     kR = mix(kR, kR * vec3(1.35, 1.3, 1.02), smoothstep(0.62, 0.9, kOtL) * 0.35); // liken, tozlu taş
@@ -402,20 +452,40 @@ if (kD > 15.5 && kD < 31.5) {
   } else if (kD < 3.5 || (kD > 11.5 && kD < 12.5)) { // sıva, badana, beton
     vec4 f = kFoto(2.0, kP, 1.7), f2 = kFoto(2.0, kP + 1.1, 5.3);
     float bet = step(11.5, kD);
+#ifdef KOY_DOGU
     kR *= mix(vec3(1.0), f.rgb * f2.rgb, 0.85) * (0.9 + 0.2 * blot);
+#else
+    // Fotoğraftaki siyah delikler kırpılır (5,3 m'lik katta 20 cm'lik göz gibi okunuyordu); 1,7 m'de yineleyen yatay dalga, başka boyda ters örnekle öbek öbek karışır.
+    vec3 fr = f.rgb;
+#ifndef KOY_MOBIL
+    vec2 p2 = vec2(-kP.x - 0.83, kP.y + 0.37); vec4 g2 = kFoto(2.0, p2, 2.3); float kg = smoothstep(0.36, 0.64, kdG(kP * vec2(0.8, 0.95) + vec2(3.7, 1.9))); fr = mix(fr, g2.rgb, kg);
+#endif
+    kR *= mix(vec3(1.0), clamp(fr, 0.74, 1.35) * clamp(f2.rgb, 0.86, 1.16), 0.85) * (0.9 + 0.2 * blot);
+#endif
     kR = mix(kR, kR * vec3(0.84, 0.79, 0.7), smoothstep(0.5, 0.9, blot) * 0.6 * (1.0 - bet));
     kR *= 1.0 - (1.0 - kAk) * 0.24;                                         // saçaktan inen su izi
     kR *= 1.0 - (1.0 - kA3.a) * 0.4 * kYakin;                               // kılcal çatlak
 #ifndef KOY_MOBIL
+#ifdef KOY_DOGU
     kEg = kEgim(2.0, kP, 1.7, f.a, kPx) * 0.012;
+#else
+    kEg = mix(kEgim(2.0, kP, 1.7, f.a, kPx), kEgim(2.0, p2, 2.3, g2.a, kPx) * vec2(-1.0, 1.0), kg) * 0.008;
+#endif
 #endif
     kRough = 0.93;
+#ifdef KOY_DOGU
     float dg = kA3.b * 0.7 + kOtL * 0.3 + (kdG(kP * 5.0) - 0.5) * 0.07 + (kdG(kP * 17.0) - 0.5) * 0.03, dok = smoothstep(0.785, 0.795, dg) * (1.0 - bet);
-    if (dok > 0.001) { // dökülen sıva: altında harçlı taş, kenarında sıva kalınlığının gölgesi
+    if (dok > 0.001) { // dökülen sıva: altında harçlı taş, kenarında sıva kalınlığının gölgesi (Doğubayazıt: Dostali fotoğrafları)
       vec4 t = kFoto(1.0, kP, 2.2);
       kR = mix(kR, mix(vec3(0.24, 0.205, 0.165), kR, 0.25) * t.rgb * buyuk, dok);
       kR *= 1.0 - 0.45 * (smoothstep(0.785, 0.792, dg) - smoothstep(0.792, 0.815, dg));
     }
+#else
+    // geniş, soluk nem izi: metrelerce süren yumuşak koyuluk, kurumuş kenarında belli belirsiz çizgi (küçük koyu dökük lekeler kurşun deliği gibi okunuyordu)
+    float nm = kdG(kP * vec2(0.42, 0.55) + vDP.xz * 0.013 + 7.7) * 0.6 + kdG(kP * vec2(1.3, 1.1) + 2.9) * 0.24 + kOtL * 0.16, nem = smoothstep(0.5, 0.72, nm) * (1.0 - 0.6 * bet);
+    kR *= mix(vec3(1.0), vec3(0.87, 0.84, 0.78), nem);
+    kR *= 1.0 - 0.06 * smoothstep(0.5, 0.535, nm) * (1.0 - smoothstep(0.535, 0.6, nm)) * kYakin;
+#endif
   } else if (kD > 6.5 && kD < 7.5) { // toprak dam
     vec4 f = kFoto(3.0, kP, 2.1), f2 = kFoto(3.0, kP + 3.1, 7.7);
     kR *= f.rgb * f2.rgb * buyuk;
@@ -427,6 +497,9 @@ if (kD > 15.5 && kD < 31.5) {
     kRough = 0.98;
   } else if (kD > 9.5 && kD < 10.5) { // kerpiç: çamur sıva, yer yer kerpiç sıraları
     vec4 f = kFoto(3.0, kP, 1.6), f2 = kFoto(2.0, kP, 3.1);
+#ifndef KOY_DOGU
+    f2.rgb = clamp(f2.rgb, 0.8, 1.25);
+#endif
     vec2 qq = kP / vec2(0.34, 0.13); float sira = floor(qq.y); qq.x += mod(sira, 2.0) * 0.5 + (kdG(vec2(kP.y * 3.0, sira)) - 0.5) * 0.2;
     vec2 fr = fract(qq), kn = min(fr, 1.0 - fr) * vec2(0.34, 0.13);
     float acik = 1.0 - smoothstep(0.4, 0.5, kA3.b);                         // sıvası gitmiş yer
@@ -448,8 +521,13 @@ if (kD > 15.5 && kD < 31.5) {
     kR *= (0.9 + 0.16 * kdH(vec2(lev, 1.7))) * (0.86 + 0.28 * pt.b) * (1.0 - 0.3 * ek * kAA);
     kR = mix(kR, vec3(dot(kR, vec3(0.3, 0.5, 0.2))) * vec3(1.12, 1.03, 0.94), (1.0 - galv) * (0.12 + 0.3 * smoothstep(0.45, 0.8, pt.b))); // güneşte solmuş boya, toz
     kR *= mix(1.0 - 0.3 * abs(yan) * aaT, 0.93 + 0.07 * sin(s * 6.2832 / 0.076) * aaG, galv);
-    float pas = clamp((1.0 - pr.g) * 1.2 + smoothstep(0.66, 0.86, pr.b) * 0.6, 0.0, 1.0) * (0.22 + 0.6 * galv);
-    kR = mix(kR, vec3(0.2, 0.085, 0.035) * (0.7 + 0.6 * grain), pas * 0.7);
+    float pasL = smoothstep(0.66, 0.86, pr.b) * 0.6;
+#ifndef KOY_DOGU
+    pasL *= smoothstep(0.5, 0.68, kdG(vec2(s, u) * 0.27 + 5.1)); // aynı leke her 2,8 m'de yinelenmesin (gri sac bu köylerde çok)
+#endif
+    float pas = clamp((1.0 - pr.g) * 1.2 + pasL, 0.0, 1.0) * (0.22 + 0.6 * galv);
+    pas = max(pas, kPasli * clamp(smoothstep(0.44, 0.66, pt.b * 0.62 + pr.b * 0.38) * 0.75 + step(0.84, kdH(vec2(lev, 5.3))) * 0.6, 0.0, 1.0)); // eski dam: geniş pas lekesi, araya konmuş kahverengi levha
+    kR = mix(kR, vec3(0.2, 0.085, 0.035) * (0.7 + 0.6 * grain), pas * (0.7 + 0.14 * kPasli));
     kTu = yS; kTv = vec3(0.0);
     kEg = vec2(mix(-yan * 0.9 * aaT, ol * 0.62 * aaG, galv), 0.0);
     kRough = mix(0.62, 0.46, galv) + pas * 0.35; kMetal = mix(0.05, 0.5, galv) * (1.0 - pas);
@@ -623,19 +701,23 @@ export function koyMalzemesiKur({ mobil = false, gercek = false } = {}) {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float desen;\nvarying float vDesen;\nvarying vec3 vDP;\nvarying vec3 vDN;\nvarying float vUz;\nvarying vec3 vKW;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vDesen = desen;
+        // +128 / +64: yüz 512 m'lik dilim çizgisini kesiyor (koy-yapilari.js Kurucu.dilim), desen koordinatı yarım dilim kayar
+        float kdZ = step(127.5, desen), kdX = step(63.5, desen - 128.0 * kdZ);
+        vDesen = desen - 128.0 * kdZ - 64.0 * kdX;
         #ifdef USE_INSTANCING
         mat4 kdM = modelMatrix * instanceMatrix;
+        #elif defined(USE_BATCHING)
+        mat4 kdM = modelMatrix * batchingMatrix;
         #else
         mat4 kdM = modelMatrix;
         #endif
         vec4 kdW = kdM * vec4(transformed, 1.0);
         vKW = kdW.xyz;
         vUz = length(kdW.xyz - cameraPosition);
-        vDP = vec3(mod(kdW.x, 512.0), mod(kdW.y, 512.0), mod(kdW.z, 512.0)); // büyük koordinatta karma sayı bozulmasın
+        vDP = vec3(mod(kdW.x + 256.0 * kdX, 512.0), kdW.y - 1536.0, mod(kdW.z + 256.0 * kdZ, 512.0)); // büyük koordinatta karma sayı bozulmasın
         vDN = normalize(mat3(kdM) * normal);`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + (KOY.mobil ? '#define KOY_MOBIL\n' : '') + (gercek ? '#define KOY_GERCEK\n' : '') + ORTAK)
+      .replace('#include <common>', '#include <common>\n' + (KOY.mobil ? '#define KOY_MOBIL\n' : '') + (gercek ? '#define KOY_GERCEK\n' : '') + (DOGU ? '#define KOY_DOGU\n' : '') + ORTAK)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + RENK_KODU + (gercek ? '\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.98, 1.0, 1.04), 0.3 * uKar * (1.0 - kdKarM)); // karlı kapalı havada taş soğuk görünür' : ''))
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         if (kRough >= 0.0) roughnessFactor = kRough;
@@ -643,13 +725,15 @@ export function koyMalzemesiKur({ mobil = false, gercek = false } = {}) {
         roughnessFactor = mix(roughnessFactor, kD > 4.5 && kD < 5.5 ? 0.18 : 0.42, kIs);
         if (kdKarM > 0.01) roughnessFactor = mix(roughnessFactor, 0.9, kdKarM);`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = max(metalnessFactor, kMetal * (1.0 - kdKarM));')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifndef KOY_MOBIL\nif (kBumpK > 0.001 && kdKarM < 0.5) normal = kTumsek(-vViewPosition, normal, kYuk, kBumpK);\n#endif' + (gercek ? '\nif (dot(kEg, kEg) > 1e-8) normal = normalize(normal - mat3(viewMatrix) * (kTu * kEg.x + kTv * kEg.y) * (1.0 - 0.8 * kdKarM));' : ''))
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifndef KOY_MOBIL\nnormal = kTumsek(-vViewPosition, normal, kYuk, kBumpK * (1.0 - step(0.5, kdKarM))); // koşula alma: dal sınırında türev tanımsız, siyah nokta çıkar\n#endif' + (gercek ? '\nif (dot(kEg, kEg) > 1e-8) normal = normalize(normal - mat3(viewMatrix) * (kTu * kEg.x + kTv * kEg.y) * (1.0 - 0.8 * kdKarM));' : ''))
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += kEmis;${gercek ? `
         // yerden duvara vuran ışık (yazın sıcak toprak, kışın soğuk kar): gölgedeki yüzler yalnız mavi gökle aydınlanıp lacivert kalmasın
         totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(0.17, 0.145, 0.115), vec3(0.125, 0.14, 0.165), uKar) * (0.62 - 0.5 * vDN.y) * (1.0 - uGece) * (1.0 - 0.6 * uIslak) * (1.0 - metalnessFactor);` : ''}
-        if (kdKarM > 0.01) totalEmissiveRadiance += vec3(0.14, 0.16, 0.19) * kdKarM;`);
+        if (kdKarM > 0.01) totalEmissiveRadiance += vec3(0.14, 0.16, 0.19) * kdKarM;`)
+      // son güvenlik: ışık hesabından bozuk değer çıkarsa siyah nokta yerine yüzeyin düz rengi
+      .replace('#include <opaque_fragment>', 'float kSon = dot(outgoingLight, vec3(1.0));\nif (isnan(kSon) || isinf(kSon) || kSon < 0.0) outgoingLight = diffuseColor.rgb * 0.5;\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'koy-yapilari-8' + (KOY.mobil ? 'm' : '') + (gercek ? 'g5' : '');
+  m.customProgramCacheKey = () => 'koy-yapilari-9' + (KOY.mobil ? 'm' : '') + (gercek ? 'g8' : '') + (DOGU ? 'd' : '');
   return m;
 }

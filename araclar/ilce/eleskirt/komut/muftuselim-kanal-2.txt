@@ -1,3 +1,0 @@
-// müftüselim: çevre yolu kuzeye alındı, 233'ün ucu yeni köşede
-kare 0 0 1
-oynat 233 : 418.1,543.4>418.1,538.9

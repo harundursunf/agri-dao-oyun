@@ -1,3 +1,0 @@
-// guney-bati: çevre yolu sehir.json'da 2,7 m kuzeye alındı, 22'nin ucu yeni köşede
-kare 0 0 1
-oynat 22 : -723.6,424.1>-723.6,421.4

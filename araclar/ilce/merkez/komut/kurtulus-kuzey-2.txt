@@ -1,4 +1,0 @@
-// 1004'ün başı elle yazılan 986'nın köşesinde kalsın; avlu parçası
-kare 0 0 1
-uc 1004 bas -243.48,677.27
-sil 254

@@ -1,3 +1,0 @@
-// mavi branda, bina degil
-kare 0 0 1
-sil 1020

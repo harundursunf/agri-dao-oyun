@@ -1,3 +1,0 @@
-{ "ad": "", "serit": "kopruyolu", "refuj": 0.9, "g": 5.6, "kaldirim": 1.6, "bol": 1, "tek": 1, "orta": { "ara": 28, "yuk": 6 },
-  "not": "çarşıdan köprüye inen yolun başı (adı bilinmiyor, haritada tek çizgi). s: ana caddeden güneye metre. Refüj ve açıklıklar uydudan; direk aralığı gölgelerden.",
-  "parcalar": [{ "s": [6, 191], "bosluk": [[32, 42], [124, 139]] }] }

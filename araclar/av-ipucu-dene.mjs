@@ -10,8 +10,8 @@ try {
   s.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('console', m.text().slice(0, 300)); });
   s.on('pageerror', (e) => console.log('pageerror', e.message));
   await s.goto(`http://localhost:${PORT}/?hayatsiz&hepsiacik&mevsim=kis`);
-  await s.waitForFunction(() => !!document.getElementById('menuAv'), null, { timeout: 180000 });
-  await s.evaluate(() => { document.getElementById('menuAv').click(); }); await bekle(500); await s.evaluate(() => { document.getElementById('avBasla').click(); });
+  await s.waitForFunction(() => !!document.getElementById('avBtn') && !!document.getElementById('menuBasla'), null, { timeout: 180000 });
+  await s.evaluate(() => document.getElementById('menuBasla').click()); await s.waitForFunction(() => !document.documentElement.classList.contains('menu-acik'), null, { timeout: 120000 }); await s.evaluate(() => document.getElementById('avBtn').click()); await bekle(500); await s.evaluate(() => { document.getElementById('avBasla').click(); });
   await s.waitForFunction(() => document.documentElement.classList.contains('av-kip'), null, { timeout: 180000 });
   await bekle(4000);
   console.log('dbg2', JSON.stringify(await s.evaluate(async () => {

@@ -14,6 +14,7 @@ import { refujParcalari, refujYakin, refujKur, refujDirekParcalari, refujLambaPa
 import { caddeTabelalari } from './cadde-tabela.js';
 import { icindeMi } from './mahalle.js';
 import { bahceDuvarKur } from './bahce-duvar.js';
+import { binaKapilari } from './bina.js';
 import { agParcala } from './ag-parcala.js';
 import { mezarlikKur } from './mezarlik.js';
 import { girisDirekleri, girisYoluAgi } from './giris-yolu.js';
@@ -552,7 +553,7 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
     grup.add(m);
   }
 
-  const mDuvar = bahceDuvarKur(sehir.mahalleDuvar, zemin, { mobil, binaIcinde, malzemeYap: (map) => malzeme('bina', { vertexColors: true, map }) }); // mahallelerin bahçe duvarları (uydudan)
+  const mDuvar = bahceDuvarKur(sehir.mahalleDuvar, zemin, { mobil, binaIcinde: dizin?.icinde ?? binaIcinde, kapilar: binaTanim && yolDiziniObj ? { tanimlar: binaTanim.values(), bul: (T) => binaKapilari(T, { yolMesafe: (x, z) => yolDiziniObj.mesafe(x, z) }) } : null, malzemeYap: (map) => malzeme('bina', { vertexColors: true, map }) }); // mahallelerin bahçe duvarları (uydudan)
   if (mDuvar) { grup.add(mDuvar.ag); const eskiE = zemin.engelMi; zemin.engelMi = (x, z) => mDuvar.engelMi(x, z) || (eskiE ? eskiE(x, z) : false); }
 
   const mezarlik = mezarlikKur(sehir.mezarliklar, zemin, { mobil, malzeme, binaIcinde });

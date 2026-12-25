@@ -2,7 +2,7 @@
 //   1) D965'in (Ağrı – Tutak) ışıklı Hamur kavşağı: iki yöne boru portal sinyal, yandan direkli yön tabelaları, orta refüjde kenar dikmeleri, taş istinat duvarı.
 //   2) Ana caddede, Patnos çatalının önündeki mavi tak.
 //   GIRIS_YER | girisVeri(sehir): iş yapmaz (yollar haritadan) | girisBos(x, z) | girisKur(zemin, { mobil }) → { grup, geceAyarla, sayi, engel, yuruY }
-// Kaynak: kavşak Harun'un yeni-yol videosu (40–68. ve 176–179. sn); yerleri haritadaki şeritlere göre. Takın iki ucu uydudan (dam kayması düşüldü), biçimi ilce videosundan (24–25. sn).
+// Kaynak: kavşak kullanıcının verdiği yeni-yol videosu (40–68. ve 176–179. sn); yerleri haritadaki şeritlere göre. Takın iki ucu uydudan (dam kayması düşüldü), biçimi ilce videosundan (24–25. sn).
 //   Videodaki kavşak, D965'in sırtı aştığı kuzeydoğudaki kavşaktır: iki yanı yarma, Ağrı'ya giderken sağda duvar (arazi kotuyla uyuşuyor).
 // TAHMİN: portalın ve direklerin yola göre santimetresi, duvarın tam boyu ve arkasındaki dolgunun eni, takın yüksekliği. Takın üstündeki yazı videoda okunmuyor: yalnız ilçe adı yazıldı, arma yok.
 // Eksik: videoda karşı şeridin yanındaki ikinci yarma, geçici sarı levhalar. Işıklar videodaki gibi aralıklı yanar (kavşak kuralı işletilmez).

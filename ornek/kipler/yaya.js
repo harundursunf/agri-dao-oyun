@@ -5,6 +5,7 @@ import { oyuncuKarakteriOlustur } from '../oyuncu-karakter.js'; // oyuncu: kulla
 import { secimliKarakterKur } from '../glb-karakter.js'; // seçilen GLB karakter (MakeHuman), yüklenene kadar çizim
 import { aracEngelCoz } from '../arac-engel.js'; // araçların içinden geçmesin
 import { DOGU } from '../ilce.js';
+import { binisYeri } from '../arac-surus.js'; // uzun aracın her yerinden binilsin
 import { canliIt } from '../canli-engel.js'; // insanların ve hayvanların içinden de
 import { cayTepsisi } from '../is-esya.js';
 import { PROFIL } from '../stiller/ortak.js';
@@ -47,8 +48,8 @@ export function yayaKipiKur(ctx) {
   // Arabaya geri binme etkileşimi (araba bırakıldığı yerde durur)
   ctx.etkilesim.ekle({
     id: 'arabaya-bin',
-    x: (c) => c.d.surus.x,
-    z: (c) => c.d.surus.z,
+    x: (c) => binisYeri(c.d.surus, x, z).x,
+    z: (c) => binisYeri(c.d.surus, x, z).z,
     r: 4.8,
     yazi: 'F · Arabaya bin',
     kosul: (c) => c.kip.aktifAd === 'yaya',
@@ -60,8 +61,8 @@ export function yayaKipiKur(ctx) {
 
   // İshak Paşa Sarayı çevresinde engelMi yalnız araç içindir (kaya adasına yürünür); yaya orada sabit kutularla (arac-engel.js) ve ince engellerle (ağaç, direk, park etmiş araba: ince-engel.js) durur
   const sarayda = (px, pz) => DOGU && px > -150 && px < 700 && pz > -280 && pz < 300;
-  // ayrı kattaki iç mekân (pasaj, zindan): kendi zemini ve çarpışması; { yuzeyY, carpti, kameraSinir? }
-  const icMekan = (c) => (c.pasaj?.icerde ? c.pasaj : c.zindan?.icerde ? c.zindan : null);
+  // ayrı kattaki iç mekân (pasaj, zindan, boks salonu): kendi zemini ve çarpışması; { yuzeyY, carpti, kameraSinir? }
+  const icMekan = (c) => (c.pasaj?.icerde ? c.pasaj : c.zindan?.icerde ? c.zindan : c.boks?.icerde ? c.boks : null);
   const yuzey = (c, px, pz, mevcutY = y) => {
     const ic = icMekan(c);
     if (ic) return ic.yuzeyY(px, pz, mevcutY);
@@ -79,6 +80,7 @@ export function yayaKipiKur(ctx) {
     karakter,
     karakterSec(kod) { return karakter.sec?.(kod); }, // 'cizim' | 'makehuman'
     tepsiGoster(acik) { tepsiGrup.visible = !!acik; },
+    get tepsiAcik() { return tepsiGrup.visible; },
 
     gir(c, veri) {
       const s = c.d.surus;
@@ -96,8 +98,7 @@ export function yayaKipiKur(ctx) {
       karakter.grup.visible = true;
 
       c.hud.ipucuAyarla(
-        '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yürü · <kbd>Shift</kbd> koş · <kbd>Boşluk</kbd> zıpla<br>' +
-        '<kbd>U</kbd>/<kbd>O</kbd> sol/sağ yumruk · <kbd>Y</kbd> tekme · <kbd>I</kbd> gard<br>' +
+        '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yürü · <kbd>Shift</kbd> koş · <kbd>Boşluk</kbd> zıpla · <kbd>Q</kbd> yumruk<br>' +
         '<kbd>Fare</kbd> kamera · <kbd>C</kbd> açı · <kbd>F</kbd> etkileşim · <kbd>H</kbd> harita · <kbd>M</kbd> ses',
       );
     },
@@ -109,7 +110,7 @@ export function yayaKipiKur(ctx) {
     guncelle(c, dt) {
       const g = c.girdi;
       if (g.tusuAldi('KeyC')) kameraKipi = (kameraKipi + 1) % KAMERALAR.length;
-      if (g.tusuAldi('KeyR')) {
+      if (g.tusuAldi('KeyR') && !(c.boks?.icerde || c.pasaj?.icerde || c.zindan?.icerde)) { // iç mekândan arabaya sıçranmaz
         const s = c.d.surus;
         x = s.x + Math.cos(s.yon) * 2.2;
         z = s.z - Math.sin(s.yon) * 2.2;
@@ -134,6 +135,15 @@ export function yayaKipiKur(ctx) {
         ileri = (b.gaz ? 1 : 0) - (b.fren ? 1 : 0);
         yan = (b.sol ? 1 : 0) - (b.sag ? 1 : 0);
         itis = ileri !== 0 || yan !== 0 ? 1 : 0;
+      }
+      // Boks salonu (boks-kose.js): torba başında ve ringde yeri, yönü ve hareketi o verir. Sokakta Q yumruk atar (yaya-yumruk.js); vuruş yokken ikisi de null, yürüme aynen sürer
+      const bk = c.boks?.icerde ? c.boks.yayaKare(dt, { x, z, yon, ileri, yan, kamYon }) : c.yayaYumruk?.yayaKare(dt, { x, y, z, yon, ileri, yan, hiz, havada }) ?? null;
+      if (bk) {
+        x = bk.x; z = bk.z; yon = bk.yon; y = bk.y; vy = 0; havada = false; hiz = 0; donW = 0;
+        karakter.grup.position.set(x, y, z);
+        karakter.grup.rotation.set(0, yon, 0);
+        karakter.animasyon(dt, bk.opts);
+        return;
       }
       const girdiVar = itis > 0;
       if (nefes <= 8) yorgun = true; else if (nefes > 35) yorgun = false; // nefesi biten, toparlanana kadar yürür (Shift basılıyken topallamasın)
@@ -263,10 +273,7 @@ export function yayaKipiKur(ctx) {
 
       karakter.grup.position.set(x, y, z);
       karakter.grup.rotation.set(0, yon, 0);
-      const solVur = g.tusuAldi('KeyU'), sagVur = g.tusuAldi('KeyO');
-      const boks = !tepsiGrup.visible && !havada && hiz < 2.2;
-      const vurus = g.tusuAldi('KeyY') ? 'tekme' : solVur ? 'l' : sagVur ? 'r' : null;
-      karakter.animasyon(dt, { vurus: boks && vurus, gard: boks && b.KeyI, hiz, kosuyor: hiz > 2.2, havada, girdi: girdiVar, hedef: istenen, fark: donecek, kalan: girdiVar ? 0 : durmaYolu(hiz), adimCb: (k) => { c.ses.adimSesi(k); if (!icMekan(c)) c.yayaAdim?.(x, z, yon); }, zeminY: (px, pz) => yuzey(c, px, pz) }); // yayaAdim: av sahasında ayak izi
+      karakter.animasyon(dt, { yumruk: c.boks?.icerde, hiz, kosuyor: hiz > 2.2, havada, girdi: girdiVar, hedef: istenen, fark: donecek, kalan: girdiVar ? 0 : durmaYolu(hiz), adimCb: (k) => { c.ses.adimSesi(k); if (!icMekan(c)) c.yayaAdim?.(x, z, yon); }, zeminY: (px, pz) => yuzey(c, px, pz) }); // yayaAdim: av sahasında ayak izi
       if (tepsiGrup.visible) { // dönüşte gövde kökten biraz kayar (gecis-hareket.js O): tepsi elle birlikte gider
         const O = karakter.gecis?.O, a = O?.x ?? 0, b2 = O?.y ?? 0;
         tepsiGrup.position.set(0.24 + a * dz - b2 * dx, 1.02, 0.36 + a * dx + b2 * dz);
@@ -276,6 +283,7 @@ export function yayaKipiKur(ctx) {
     kamera(c, dt) {
       const { THREE, kamera, d } = c;
       const K = KAMERALAR[kameraKipi];
+      if (c.boks?.icerde && c.boks.kamera(c, dt)) { kamPos?.copy(kamera.position); return; } // ringde omuz arkası kamera
 
       // Yaya FOV: sakin 60° (koşarken 63°)
       const hedefFov = hiz > 4.2 ? 63 : 60;
@@ -292,6 +300,8 @@ export function yayaKipiKur(ctx) {
       // Bina içine girmeme (pasaj içindeyken dar galeriye sığsın)
       if (c.zindan?.icerde) {
         [hx, hy, hz] = c.zindan.kameraSinir(x, y, z, hx, hy, hz);
+      } else if (c.boks?.icerde) {
+        [hx, hy, hz] = c.boks.kameraSinir(x, y, z, hx, hy, hz);
       } else if (c.pasaj?.icerde) {
         hx = Math.max(-6.4, Math.min(6.4, hx));
         hz = Math.max(-16.2, Math.min(16.2, hz));

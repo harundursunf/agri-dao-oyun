@@ -13,6 +13,7 @@ import { AYAR, yenidenOrnekle } from './sahne.js';
 import { karakterOlustur } from './karakter.js';
 import { tabelaMesh } from './tabela.js';
 import { aracKalabalikKur, kalabalikOlcu } from './arac-kalabalik.js';
+import { kilitMi, uzaklasir } from './trafik-kilit.js';
 import { benzinlikCiz, cayOcagiCiz, durakCiz, esyaGeo, manavCiz, simitArabasiCiz, trafikDirekCiz } from './sokak-esya.js';
 import { yuzey } from './makine-orgu.js';
 import { inceEngelEkle } from './ince-engel.js';
@@ -146,7 +147,7 @@ function trafikIsiklariKur(zemin) {
 }
 
 // 4) Dolmuş durakları + hatta çalışan beyaz dolmuş minibüsleri
-function dolmusSistemiKur(sehir, zemin, maxAniso) {
+export function dolmusSistemiKur(sehir, zemin, maxAniso) {
   const g = new THREE.Group();
   const duraklar = ilceListe('duraklar') ?? [
     // İshak Paşa Sarayı yolunun kaldırımında (kaldırımsız yerde yol kenarında), yüzü yola dönük
@@ -246,26 +247,39 @@ function dolmusSistemiKur(sehir, zemin, maxAniso) {
     kalabalik?.guncelle(oyuncu.x, oyuncu.z);
   }
 
-  // oyuncunun arabası dolmuşa çarparsa içinden geçmez: dolmuşun kutusundan (6,1 × 2 m + araç payı) en kısa yoldan dışarı itilir, durur
-  function carpisma(surus) {
+  // dolmuş hattın oyuncuya en uzak, öbür dolmuşlardan ayrı yerine geçer
+  function baskaYere(dm, x, z) {
+    let en = dm.s, enD = -1;
+    for (let s = 5; s < HAT_L - 5; s += 12) { if (dolmuslar.some((q) => q !== dm && Math.abs(q.s - s) < 15)) continue; const n = nokta(s, dm.yon), d = Math.hypot(n.x - x, n.z - z); if (d > enD) { enD = d; en = s; } }
+    Object.assign(dm, { s: en, v: 0, bekle: 0, sonDurak: -1, aci: null });
+  }
+  // R ile yola dönülen yerdeki dolmuş gider (yola-don.js)
+  function uzaklas(x, z) { for (const dm of dolmuslar) if (uzaklasir(dm.model.position, x, z, 3)) baskaYere(dm, x, z); }
+
+  // oyuncunun arabası dolmuşa çarparsa içinden geçmez: dolmuşun kutusundan (6,1 × 2 m + araç payı) en kısa yoldan dışarı itilir. Dolmuşa doğru
+  // giderken durur, yandan değince sürtünür, uzaklaşırken yavaşlamaz (trafik.js gibi)
+  const degme = { d: 0 };
+  function carpisma(surus, dt = 1 / 60) {
     for (const dm of dolmuslar) {
       if (dm.aci === null) continue;
       const p = dm.model.position, fx = Math.sin(dm.aci), fz = Math.cos(dm.aci);
       const rx = surus.x - p.x, rz = surus.z - p.z, boy = rx * fx + rz * fz, yan = rx * fz - rz * fx;
       const pb = 5.3 - Math.abs(boy), py = 2.0 - Math.abs(yan); // yarı boy 3,05 + ~2,25; yarı en 1,0 + ~1,0
-      if (pb <= 0 || py <= 0) continue;
-      if (py < pb) { const k = (yan < 0 ? -1 : 1) * py; surus.x += fz * k; surus.z -= fx * k; }
-      else { const k = (boy < 0 ? -1 : 1) * pb; surus.x += fx * k; surus.z += fz * k; }
-      surus.hiz = 0;
-      surus.yanalHiz = 0;
+      degme.d = Math.min(pb, py); const degdi = degme.d > 0;
+      if (kilitMi(dm, degdi ? degme : null, surus.hiz, dt)) { baskaYere(dm, surus.x, surus.z); continue; } // birbirini kilitlediler: dolmuş gider
+      if (!degdi) continue;
+      const yanda = py < pb, k = (yanda ? yan : boy) < 0 ? -1 : 1, nx = (yanda ? fz : fx) * k, nz = (yanda ? -fx : fz) * k; // dolmuştan dışarı
+      surus.x += nx * degme.d; surus.z += nz * degme.d;
+      const onden = Math.sin(surus.yon) * nx + Math.cos(surus.yon) * nz; // 1: burun ya da kuyruk, 0: yan
+      if (Math.abs(onden) <= 0.4) { surus.hiz *= Math.exp(-1.5 * dt); surus.yanalHiz = 0; } else if (onden * surus.hiz < 0) { surus.hiz = 0; surus.yanalHiz = 0; }
     }
   }
 
-  return { grup: g, duraklar, guncelle, carpisma };
+  return { grup: g, duraklar, guncelle, carpisma, uzaklas, dolmuslar };
 }
 
 // 5) Sokak kedileri, köpekleri ve kasaba kenarında yolu kesen çobanlı koyun sürüsü
-function hayvanlarKur(zemin, dizin) {
+export function hayvanlarKur(zemin, dizin) {
   const g = new THREE.Group();
   const R = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
   const yer = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z)), dolu = (x, z) => !!dizin?.icinde?.(x, z) || !!zemin.engelMi?.(x, z);
@@ -354,7 +368,7 @@ function hayvanlarKur(zemin, dizin) {
       k.x = suruMerkez.x + nx * (salinim + sal) + k.dx;
       k.z = suruMerkez.z + nz * (salinim + sal) + k.dz;
       if (H3) { don(k, yon + Math.sin(t * 0.4 + k.faz) * 0.16); k.v = suruHiz; durus(k, dt, Math.hypot(k.x - oyuncu.x, k.z - oyuncu.z), suruHiz < 0.45 && k.n % 3 ? 1 : 0, 0.05 * Math.sin(t * 1.7 + k.faz), 0.12 * Math.sin(t * 5 + k.faz)); }
-      if (arabaEtkin && surus && Math.hypot(k.x - surus.x, k.z - surus.z) < 4.8) yolKesildi = true;
+      if (arabaEtkin && surus && Math.hypot(k.x - surus.x, k.z - surus.z) < 4.8 && ((k.x - surus.x) * Math.sin(surus.yon) + (k.z - surus.z) * Math.cos(surus.yon)) * surus.hiz > 0) yolKesildi = true; // yalnız gittiği yöndeki koyun: geri çıkabilir
     }
     const cx = suruMerkez.x + nx * (salinim - 5.5), cz = suruMerkez.z + nz * (salinim - 5.5);
     coban.grup.position.set(cx, zemin.yuzeyY ? zemin.yuzeyY(cx, cz) : zemin.y(cx, cz), cz);
@@ -452,7 +466,7 @@ export function hayatKur(ctx, { sehir, maxAniso = 4, paraHarca = null, bildir = 
     if (surus.yakit < 15 && yakitUyari < 1) {
       yakitUyari = 1;
       const m = Math.hypot(surus.x - AKARYAKIT_YER.x, surus.z - AKARYAKIT_YER.z);
-      bildir?.(`Benzin azalıyor: akaryakıt istasyonu ${m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`} uzakta`);
+      if (!ctx.surusEkran) bildir?.(`Benzin azalıyor: akaryakıt istasyonu ${m < 950 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`} uzakta`);
     }
   }
 
@@ -515,13 +529,13 @@ export function hayatKur(ctx, { sehir, maxAniso = 4, paraHarca = null, bildir = 
   });
 
   let sure = 0;
-  function guncelle(dt, oyuncu, surus, arabaEtkin) {
+  function guncelle(dt, oyuncu, surus, arabaEtkin, arazi = null) { // arazi: 4x4 kullanılıyorsa onun surus'u
     sure += dt;
     isiklar.guncelle(sure);
     dolmus.guncelle(dt, oyuncu);
-    if (arabaEtkin && surus) { dolmus.carpisma(surus); yakitBak(surus); }
-    hayvanlar.guncelle(dt, oyuncu, surus, arabaEtkin);
+    if (arabaEtkin && surus) { dolmus.carpisma(surus, dt); yakitBak(surus); } else if (arazi) dolmus.carpisma(arazi, dt);
+    hayvanlar.guncelle(dt, oyuncu, arazi ?? surus, arabaEtkin || !!arazi);
   }
 
-  return { grup, isiklar: isiklar.isiklar, guncelle };
+  return { grup, isiklar: isiklar.isiklar, guncelle, uzaklas: dolmus.uzaklas };
 }

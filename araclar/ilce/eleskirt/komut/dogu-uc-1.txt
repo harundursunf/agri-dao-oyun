@@ -1,3 +1,0 @@
-// dogu-uc: çevre yolu sehir.json'da kuzeye alındı, 247'nin ucu yeni köşede
-kare 0 0 1
-uc 247 bas 1069.5,502.5

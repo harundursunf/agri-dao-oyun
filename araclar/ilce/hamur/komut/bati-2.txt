@@ -1,5 +1,0 @@
-// bati: katlar 41. saniyedeki video karesinden (araclar/hamur-kamera.mjs)
-kare 0 0 1
-kat 119:2 118:1 78:1 15:1
-esil -258,187
-e 2 d -271.9,189.4 -251.3,174.4 -243.8,182.5 -263.8,199.4 | #55595c

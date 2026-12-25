@@ -24,12 +24,10 @@ const binekIs = (b) => (b.tur === 'at' ? 'at' : 'esek');
 const AT_ADLARI = ['Rüzgâr', 'Doru', 'Kırat', 'Ağrı', 'Şahbaz', 'Yıldız', 'Poyraz', 'Bozkır', 'Alaca', 'Karayel'];
 const KAYIT_AD = 'agrida_binek_v1';
 
-function binekKayitOku() {
-  if (typeof localStorage === 'undefined') return {};
+function binekKayitOku() { // site verisi kapalı tarayıcıda localStorage'ın adını anmak bile hata verir
   try { return JSON.parse(localStorage.getItem(KAYIT_AD) || '{}') || {}; } catch { return {}; }
 }
 function binekKayitYaz(v) {
-  if (typeof localStorage === 'undefined') return;
   try { localStorage.setItem(KAYIT_AD, JSON.stringify(v)); } catch {}
 }
 
@@ -588,7 +586,7 @@ export function binekKipiKur(ctx) {
         kar.grup.rotation.set(-aktif.egim * 0.5, aktif.yon, 0);
         kar.animasyon(dt, { hiz, kosuyor: Math.abs(hiz) > 6.5, binici: true });
         donYum += (don - donYum) * Math.min(1, dt * 5);
-        kar.grup.visible = !binici.poz(dt, m, { hiz, don: donYum, gecis: binisGecis });
+        kar.grup.visible = binici.poz(dt, m, { hiz, don: donYum, gecis: binisGecis }) === false;
       }
 
       // ---- Yarış kapı kontrolü ----

@@ -1,6 +1,6 @@
 // Hamur Kümbeti ve çevresi: 2025 onarımından sonraki hâli (kodla çizim; yeni dosya yok).
 //   KUMBET_YER | kumbetVeri(sehir): dunyaKur'dan önce, haritadaki kutu binayı kaldırır | kumbetBos(x, z): ot, kaya, ağaç konmaz | kumbetKur(zemin, { mobil }) → { grup, hazir, geceAyarla, sayi, engel, yuruY }
-// Kaynak (araclar/ilce/hamur/KAYNAKLAR.md): yeri ve ekseni uydudan; ölçüleri Harun'un kumbet-a ve kumbet-b videolarındaki karelerden perspektifle ölçüldü (kareye geri izdüşüm hatası 1–2 piksel).
+// Kaynak (araclar/ilce/hamur/KAYNAKLAR.md): yeri ve ekseni uydudan; ölçüleri kullanıcının verdiği kumbet-a ve kumbet-b videolarındaki karelerden perspektifle ölçüldü (kareye geri izdüşüm hatası 1–2 piksel).
 //   Boy 11,50 m [ÇD, T, Ç]. EN 5,50 m: metinlerde 4,70 yazıyor; aynı makalenin plan çizimi 5,50 yazıyor, videodan ölçüm de 5,48 veriyor. Ölçü değişecekse yalnız EN sabiti değişir.
 //   Videodan: kuşaklar, kapı, kitabe, fenerler, balıksırtı örtü, bazalt meydan, halatlı korkuluk, tabela, taş duvar, küre lambalar, demir kapı, ana caddeye giden korkuluklu yürüyüş yolu, eski sundurmanın bazalt ayakları.
 // TAHMİN: doğu ve kuzey yüzlerin taş sıraları (doğudaki üç pencerenin yeri makalenin çiziminden), yürüyüş yolunun cadde ucu (yönü ve boyu perspektiften, ±10 m), direk aralarının santimetresi,

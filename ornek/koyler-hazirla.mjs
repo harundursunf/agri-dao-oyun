@@ -191,7 +191,7 @@ for (const k of koyler) {
 const karolar = [], parcalar = [], ortuParcalar = [];
 for (const K of [...karoMap.values()].sort((a, b) => a.tj - b.tj || a.ti - b.ti)) {
   const h = new Float32Array(KN * KN);
-  for (let j = 0; j < KN; j++) for (let i = 0; i < KN; i++) { const [la, lo] = latlon(K.x0 + i * ADIM, K.z0 + j * ADIM); const v = yukseklik(la, lo); h[j * KN + i] = Number.isFinite(v) ? v : 1700; }
+  for (let j = 0; j < KN; j++) for (let i = 0; i < KN; i++) { const [la, lo] = latlon(K.x0 + i * ADIM, K.z0 + j * ADIM); let v = yukseklik(la, lo); if (!Number.isFinite(v)) { const [a, b] = [-ADIM, ADIM].map((d) => yukseklik(...latlon(K.x0 + i * ADIM + d, K.z0 + j * ADIM))).filter(Number.isFinite); v = b === undefined ? a : (a + b) / 2; } h[j * KN + i] = Number.isFinite(v) ? v : 1700; } // iki yükselti karosunun dikişinde değer yok: yanındakilerin ortalaması (yoksa 900 m'lik yarık)
   karolar.push([K.ti, K.tj]); parcalar.push(h); ortuParcalar.push(await ortuIzgarasi({ x0: K.x0, z0: K.z0, nx: KN, nz: KN }));
 }
 for (const k of koyler) { const ti = Math.floor((k.x - KX0) / KARO), tj = Math.floor((k.z - KZ0) / KARO); k.ayrintili = karoMap.has(ti + ',' + tj); }

@@ -82,7 +82,12 @@ export function havaKur(ctx = {}, sec = {}) {
   const renderer = sec.renderer ?? o?.renderer ?? null;
   const gunes = sec.gunes ?? o?.gunes ?? null;
   const mobil = !!(sec.mobil ?? ctx?.mobil);
-  const gecisSn = Math.max(5, Number(sec.gecisSn) || 120); // varsayılan ~2 dk yumuşak geçiş
+  // Hava, saatin akışına uyar (zaman.js hiz: 1 sn = kaç oyun dakikası). "Gerçek" akışta hava 45–90 dakikada bir değişir ve değişmesi
+  // ~15 dakika sürer; "Normal"de 6–12 dakikada bir, ~2,5 dakikada. "Durgun"da kendiliğinden değişmez.
+  const sabitGecis = Number(sec.gecisSn) > 0 ? Math.max(5, Number(sec.gecisSn)) : 0;
+  const aralik = () => { const h = o?.zaman?.hiz ?? 0.5; return h > 0 ? Math.min(2700, Math.max(210, 180 / h)) : Infinity; }; // sn
+  let hizliGecis = 0; // hikâye ve "Oto" düğmesi: bu geçişe özel süre (sn); hava yerine oturunca sıfırlanır
+  const gecisSuresi = () => hizliGecis || sabitGecis || Math.min(1200, Math.max(150, aralik() / 3));
 
   // Başlangıç mevsimi ve havası (?mevsim= / ?hava= varsa ona uyar, yoksa gerçek ay)
   const urlMevsim = urlOku('mevsim');
@@ -96,7 +101,7 @@ export function havaKur(ctx = {}, sec = {}) {
     : (HAVA_TURLERI.includes(urlHava) ? urlHava : (mevsim === 'kis' ? 'kar' : 'acik'));
   let aktifTur = hedefTur;
   let otomatik = sec.otomatik !== false && !urlHava && !urlMevsim;
-  let sonrakiDegisim = 210 + Math.random() * 150; // ~3,5–6 dk sonra doğal değişim
+  let kalanAralik = 1 + Math.random(); // doğal değişime kaç aralık kaldı (saat hızı değişince süre kendiliğinden uyar)
 
   // Sürekli durum değişkenleri (0..1)
   const bas = HAVA_HEDEF[hedefTur] ?? HAVA_HEDEF.acik;
@@ -141,6 +146,7 @@ export function havaKur(ctx = {}, sec = {}) {
   // Kapalı havada bulutlu gök kubbesi (düz renkli arka plan yerine; bulut-gok.js)
   const bulutGok = sahne ? bulutGokKur({ mobil }) : null;
   if (bulutGok) sahne.add(bulutGok.mesh);
+  const gokSira = o?.gokMesh?.renderOrder ?? 0;
 
   function uniformlariYaz(dt) {
     HAVA_U.islaklik.value = islaklik;
@@ -185,9 +191,11 @@ export function havaKur(ctx = {}, sec = {}) {
     // Gök: açıkta fiziksel Sky görünür, kapalı/yağmur/kar/siste yumuşak kapalı gök + şimşek parıltısı
     _cGok.copy(_cA);
     if (simsek > 0.01) _cGok.lerp(_cB.set('#eef4ff'), simsek * 0.72);
+    // Gök kapanırken bulut örtüsü açık göğün üstünde belirir; tam örtünce açık gök çizilmez. Eskiden 0,55'te bir karede değişiyordu
+    const q = Math.min(1, Math.max(0, (kapali - 0.15) / 0.4)), ort = q * q * (3 - 2 * q), gokAcik = ort < 1;
     if (o?.gokMesh) {
-      const gokAcik = kapali < 0.55;
       o.gokMesh.visible = gokAcik;
+      o.gokMesh.renderOrder = ort > 0 && gokAcik ? -1001 : gokSira; // geçişte örtünün altına (yalnız o sırada en önce çizilir)
       if (gokAcik && o.gokMesh.material?.uniforms?.turbidity) {
         o.gokMesh.material.uniforms.turbidity.value = 2.4 + kapali * 8.0;
       }
@@ -201,11 +209,11 @@ export function havaKur(ctx = {}, sec = {}) {
       sahne.background.copy(_cGok);
     }
     if (bulutGok) { // kapalı gök: bulut örtüsü (kapalılık arttıkça belirir; yoğun siste düz renk kalır)
-      const gokKapali = kapali >= 0.55;
+      const gokKapali = ort > 0.002;
       if (gokKapali && gunes) _gunesYon.copy(gunes.position).sub(gunes.target.position).normalize();
       bulutGok.ayarla(gokKapali, {
         sis: _cGok, gunes: gunes ? _gunesYon : null,
-        kontrast: Math.min(1, (kapali - 0.55) / 0.15) * Math.max(0, 1 - sisY * 1.3), parlak: 1 - gece,
+        kontrast: Math.max(0, 1 - sisY * 1.3), parlak: 1 - gece, ort,
       });
     }
 
@@ -230,6 +238,7 @@ export function havaKur(ctx = {}, sec = {}) {
     if (!HAVA_TURLERI.includes(tur)) return durum();
     if (secenek.mevsim && MEVSIMLER.includes(secenek.mevsim)) mevsim = secenek.mevsim;
     hedefTur = tur;
+    hizliGecis = !secenek.aninda && secenek.sure > 0 ? Math.max(5, secenek.sure) : 0; // sure (sn): bir anda değil ama bekletmeden
     if (secenek.otomatik !== undefined) otomatik = !!secenek.otomatik;
     if (secenek.aninda) {
       const h = HAVA_HEDEF[tur];
@@ -263,6 +272,7 @@ export function havaKur(ctx = {}, sec = {}) {
   }
 
   function otomatikAyarla(acik) {
+    if (acik && !otomatik) { hedefTur = mevsimdenHavaSec(mevsim, o?.zaman?.saat ?? 12, hedefTur); kalanAralik = 1 + Math.random(); hizliGecis = 60; } // elle seçilen hava bir sonraki değişime kadar kalmasın
     otomatik = !!acik;
   }
 
@@ -274,35 +284,37 @@ export function havaKur(ctx = {}, sec = {}) {
       karMesh?.userData?.kameraAyarla?.(kam);
     }
 
-    // Doğal hava döngüsü (isteğe bağlı, birkaç dakikada bir mevsim eğilimine göre yumuşak geçiş)
+    // Doğal hava döngüsü (isteğe bağlı, saatin akışına göre arada bir, mevsim eğilimine göre yumuşak geçiş)
     if (otomatik) {
-      sonrakiDegisim -= dtC;
-      if (sonrakiDegisim <= 0) {
+      kalanAralik -= dtC / aralik();
+      if (kalanAralik <= 0) {
         const saat = o?.zaman?.saat ?? 12;
         hedefTur = mevsimdenHavaSec(mevsim, saat, hedefTur);
-        sonrakiDegisim = 210 + Math.random() * 180;
+        kalanAralik = 1 + Math.random(); hizliGecis = 0;
       }
     }
 
     const h = HAVA_HEDEF[hedefTur] ?? HAVA_HEDEF.acik;
-    const hiz = Math.min(1, dtC / (gecisSn * 0.25)); // üstel yumuşak geçiş (~2 dk içinde tam oturur)
+    const sure = gecisSuresi(), agir = Math.min(8, Math.max(1, sure / 120)); // agir: uzun geçişte yer de ağır ağır ıslanır, karlanır
+    const hiz = Math.min(1, dtC / (sure * 0.25)); // üstel yumuşak geçiş (süre bitince tam oturur)
     bulut += (h.bulut - bulut) * hiz;
     yagmurY += (h.yagmur - yagmurY) * hiz;
     karY += (h.kar - karY) * hiz;
     sisY += (h.sis - sisY) * hiz;
     ruzgar += (h.ruzgar - ruzgar) * hiz;
 
-    // Islaklık: yağmurda hızla ıslanır (~30 sn), kurak havada yavaşça kurur (~90 sn)
+    // Islaklık: yağmurda ıslanır (~30 sn), kurak havada yavaşça kurur (~90 sn); ağır geçişte daha uzun
     const hedefIslak = yagmurY > 0.1 ? Math.min(1, yagmurY * 1.15) : (sisY * 0.2);
-    const islakHiz = hedefIslak > islaklik ? dtC / 28 : dtC / 85;
+    const islakHiz = hedefIslak > islaklik ? dtC / (28 * Math.min(3, agir)) : dtC / (85 * Math.min(3, agir));
     islaklik += (hedefIslak - islaklik) * Math.min(1, islakHiz);
     if (Math.abs(hedefIslak - islaklik) < 0.002) islaklik = hedefIslak;
 
-    // Kar birikimi: karda birikir (~45 sn), yağmurda veya sıcak mevsimde yavaşça erir
+    // Kar birikimi: karda birikir (~45 sn; "Gerçek" akışta ~6 dk), yağmurda veya sıcak mevsimde yavaşça erir
     const hedefKar = karY > 0.1 ? 1.0 : (mevsim === 'kis' && yagmurY < 0.2 ? Math.max(0.7, karKalinlik) : 0.0);
-    const karHiz = hedefKar > karKalinlik ? dtC / 45 : (yagmurY > 0.2 ? dtC / 35 : dtC / 110);
+    const karHiz = (hedefKar > karKalinlik ? dtC / 45 : (hizliGecis ? dtC / 30 : yagmurY > 0.2 ? dtC / 35 : dtC / 110)) / agir;
     karKalinlik += (hedefKar - karKalinlik) * Math.min(1, karHiz);
     if (Math.abs(hedefKar - karKalinlik) < 0.002) karKalinlik = hedefKar;
+    if (hizliGecis && Math.max(Math.abs(h.bulut - bulut), Math.abs(h.yagmur - yagmurY), Math.abs(h.kar - karY), Math.abs(h.sis - sisY), Math.abs(hedefKar - karKalinlik)) < 0.02) hizliGecis = 0;
 
     // Baskın tür ve genel yoğunluk (0..1)
     yogunluk = Math.max(yagmurY, karY, sisY, bulut * 0.65);

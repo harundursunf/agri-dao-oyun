@@ -272,26 +272,27 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
     const kovaYuzde = Math.round((kp.kovaYuk / kp.maxYuk) * 100);
     const kasaYuzde = Math.round((km.yuk / km.maxYuk) * 100);
     let yardim = '';
+    const T = (dokun, tus) => (document.documentElement.classList.contains('dok-acik') ? dokun : tus); // telefonda tuş adı yerine düğmenin adı
     if (aktif.id === 'silindir') {
-      yardim = `Sıkıştırılan <b>${Math.round(aktif.alan)} m²</b> · ${aktif.titresim ? 'titreşim açık' : 'V ile titreşimi aç'} · dökülen gevşek toprağın üstünden geç`;
+      yardim = `Sıkıştırılan <b>${Math.round(aktif.alan)} m²</b> · ${aktif.titresim ? 'titreşim açık' : T('titreşimi düğmeden aç', 'V ile titreşimi aç')} · dökülen gevşek toprağın üstünden geç`;
     } else if (aktif.id === 'yukleyici') {
-      if (km.yuk >= km.maxYuk - 0.15) yardim = 'Kamyon doldu! F ile in → kamyona bin → döküm alanına götür';
-      else if (kasaUstunde) yardim = 'Kova kamyon kasasının üstünde · 4 ya da X ile boşalt';
-      else if (kp.kovaYuk < 0.3) yardim = '1 ile kovayı yere indir, toprağa ya da yığına doğru sür → kova dolar';
-      else yardim = '3 ile kaldır, kamyonun yanına yanaş, 4 ile boşalt (yere de dökebilirsin)';
+      if (km.yuk >= km.maxYuk - 0.15) yardim = T('Kamyon doldu! Makineden in → kamyona bin → döküm alanına götür', 'Kamyon doldu! F ile in → kamyona bin → döküm alanına götür');
+      else if (kasaUstunde) yardim = T('Kova kamyon kasasının üstünde · "4 Boşalt"a bas', 'Kova kamyon kasasının üstünde · 4 ya da X ile boşalt');
+      else if (kp.kovaYuk < 0.3) yardim = T('"1 Kazı" ile kovayı indir, toprağa ya da yığına doğru sür → kova dolar', '1 ile kovayı yere indir, toprağa ya da yığına doğru sür → kova dolar');
+      else yardim = T('"3 Kaldır"a bas, kamyonun yanına yanaş, "4 Boşalt"a bas (yere de dökebilirsin)', '3 ile kaldır, kamyonun yanına yanaş, 4 ile boşalt (yere de dökebilirsin)');
     } else if (aktif.id === 'kepce') {
-      if (km.yuk >= km.maxYuk - 0.15) yardim = 'Kamyon doldu! F ile in → Kamyona bin → Döküm alanına götür';
-      else if (kp.kovaYuk < 0.25) yardim = 'Kovayı yere indir (I/K veya sağ tık ↓) → otomatik kazar';
-      else if (kasaUstunde) yardim = 'Kamyon kasası üstündesin! M veya fare tekerleğiyle dök';
-      else yardim = 'Kabini yeşil halkalı kamyon kasasına çevir (J/L veya sağ tık)';
+      if (km.yuk >= km.maxYuk - 0.15) yardim = T('Kamyon doldu! Makineden in → Kamyona bin → Döküm alanına götür', 'Kamyon doldu! F ile in → Kamyona bin → Döküm alanına götür');
+      else if (kp.kovaYuk < 0.25) yardim = T('Kovayı "Bom ▼" ile yere indir → otomatik kazar', 'Kovayı yere indir (I/K veya sağ tık ↓) → otomatik kazar');
+      else if (kasaUstunde) yardim = T('Kamyon kasası üstündesin! "Boşalt"a bas', 'Kamyon kasası üstündesin! M veya fare tekerleğiyle dök');
+      else yardim = T('Kabini yeşil halkalı kamyon kasasına çevir', 'Kabini yeşil halkalı kamyon kasasına çevir (J/L veya sağ tık)');
     } else if (aktif.id === 'dozer') {
       yardim = makineler.dozer.model.bicakYuk < 0.15
         ? 'Bıçak zeminde · İleri sürerek toprağı it ve tesviye et'
-        : 'G ile bıçağı zemine indir (R kaldırır)';
+        : T('Bıçağı zemine indir', 'G ile bıçağı zemine indir (R kaldırır)');
     } else {
       const dMes = Math.round(Math.hypot(km.x - donati.dokumAlani.x, km.z - donati.dokumAlani.z));
       if (km.yuk < 0.3) yardim = 'Kasa boş · Yeşil yanaşma halkasına park edip kepçeyle doldur';
-      else if (dMes < donati.dokumAlani.r + 3) yardim = 'Döküm alanındasın! B ile damperi kaldırıp toprağı dök';
+      else if (dMes < donati.dokumAlani.r + 3) yardim = T('Döküm alanındasın! Damper düğmesiyle toprağı dök', 'Döküm alanındasın! B ile damperi kaldırıp toprağı dök');
       else yardim = `Döküm alanına sür (${dMes} m · sarı konili alan)`;
     }
     hudEl.innerHTML =

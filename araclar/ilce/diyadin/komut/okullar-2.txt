@@ -1,6 +1,0 @@
-// okullar 2: 303'ün iki kavşağı yeniden bağlandı
-kare 0 0 1
-bagla 296 k303 788.51,-55.49
-oynat 303 : 788.51,-55.49>k303
-bagla 303 k304 800.6,-110.91
-uc 304 son k304

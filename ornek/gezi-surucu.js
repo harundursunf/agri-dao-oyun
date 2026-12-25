@@ -4,7 +4,7 @@
 //   d: { kalca: [x, y, z], egim: { kemik: [rx, ry, rz] }, ayak: [sol, sağ] { yer, uc, diz }, el: [sol, sağ] { yer, F, S, dirsek } }  (kökün eksenlerinde: +Z ileri, +X sol, +Y yukarı)
 //     yer: bileğin/tutulan şeyin noktası · uc: ayak ucu · F: bilekten parmaklara · S: serçeden işarete · diz, dirsek: büküldüğü yön
 //   biniciKur() → { poz(dt, binek, { hiz, don, gecis }), gizle() } · kayakciKur(takim) → { poz(dt, { yatis, comel, fren, havada, hiz }), gizle() }
-//   Karakter 'cizim' seçiliyse ya da GLB yüklenemezse poz() false döner; çağıran eski çizim karakterini gösterir.
+//   Karakter 'cizim' seçiliyse ya da GLB yüklenemezse poz() false döner; çağıran eski çizim karakterini gösterir. Model inerken null döner: kimse görünmez.
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { glbKopya, gevsekEl, secimDurumu } from './glb-karakter.js';
@@ -53,7 +53,7 @@ export function geziSurucuKur(kok, { kask = false } = {}) {
   const yon = (a, v) => v.set(a[0], a[1], a[2]).applyQuaternion(_gq).normalize();
   function poz(dt, d) {
     const istenen = secimDurumu.kod; if (istenen === 'cizim') { if (model) model.visible = false; return false; }
-    if (kod !== istenen && durum !== 'yukleniyor') { if (model) { kok.remove(model); model = null; } kollar.length = 0; bacaklar.length = 0; durum = 'bos'; } if (durum === 'bos') yukle(istenen); if (durum !== 'hazir' || !model) return false;
+    if (kod !== istenen && durum !== 'yukleniyor') { if (model) { kok.remove(model); model = null; } kollar.length = 0; bacaklar.length = 0; durum = 'bos'; } if (durum === 'bos') yukle(istenen); if (durum !== 'hazir' || !model) return durum === 'hata' ? false : null; // null: model iniyor
     model.visible = true; for (const [b, [q, p]] of temel) { b.quaternion.copy(q); b.position.copy(p); }
     kok.updateWorldMatrix(true, false); model.updateMatrixWorld(true); _v.copy(dunyaKonum(kemik.pelvis, _w)); kok.worldToLocal(_v); model.position.x += d.kalca[0] - _v.x; model.position.y += d.kalca[1] - _v.y; model.position.z += d.kalca[2] - _v.z; model.updateMatrixWorld(true); kok.matrixWorld.decompose(_p, _gq, _s);
     for (const ad in d.egim) { const b = kemik[ad], a = d.egim[ad]; if (b) for (let i = 0; i < 3; i++) if (a[i]) { _ax.set(+(i === 0), +(i === 1), +(i === 2)).applyQuaternion(_gq); dunyadaDondur(b, _q.setFromAxisAngle(_ax, a[i])); } }
@@ -76,7 +76,7 @@ export function biniciKur() {
     d.kalca = [0, 1.595 * o + 0.088 + kalk + (at ? 0 : 0.03), (-0.06 + 0.05 * g01) * o]; d.egim = { pelvis: [e * 0.5 - 0.02, 0, 0], spine_01: [e * 0.35, 0, 0], spine_02: [e * 0.25 + nef, bak * 0.12, 0], neck_01: [-e * 0.55, bak * 0.2, 0], head: [-e * 0.4, bak * 0.28, 0] };
     for (const s of [1, -1]) { const i = s > 0 ? 0 : 1; d.el[i] = { yer: [s * (0.075 + 0.02 * g01) - bak * 0.05, (1.66 + 0.02 * g01) * o + (at ? 0.02 : 0.1), (0.27 + 0.1 * g01 + 0.02 * Math.sin(f + 0.6) * (g01 + t01 * 0.5)) * o + (at ? 0.02 : 0.08)], F: [-s * 0.28, -0.12, 1], S: [-s * 0.34, 1, 0.12], dirsek: [s * 0.55, -0.9, -0.55] };
       d.ayak[i] = at ? { yer: [s * 0.318, 0.905, 0.0], uc: [s * 0.345, 0.858, 0.145], diz: [s * 0.62, 0.35, 1] } : { yer: [s * (0.33 * o + 0.035), 1.595 * o - 0.66, 0.05], uc: [s * (0.33 * o + 0.06), 1.595 * o - 0.735, 0.17], diz: [s * 0.55, 0.35, 1] }; }
-    const tamam = S.poz(dt, d); kayis.mesh.visible = tamam; if (tamam) kayis.kur(d.el[0].yer, d.el[1].yer, o); return tamam;
+    const tamam = S.poz(dt, d); kayis.mesh.visible = !!tamam; if (tamam) kayis.kur(d.el[0].yer, d.el[1].yer, o); return tamam;
   } };
 }
 // elden boynun yanındaki dizgine inen kayış (dizginin öbür ucu hayvanın takımında, araclar/hayvan-uret.mjs); iki el arasında gevşek sarkar

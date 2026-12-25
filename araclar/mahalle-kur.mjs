@@ -7,6 +7,8 @@ const ad = process.argv[2], EL = await import(`./mahalle-el/${ad}.mjs`), K = new
 const oku = (f) => JSON.parse(fs.readFileSync(new URL(f, VERI), 'utf8')), ara = (f) => JSON.parse(fs.readFileSync(new URL(f, K), 'utf8'));
 const ham = oku('sehir.json').yollar, r2 = (v) => Math.round(v * 100) / 100, r1 = (v) => Math.round(v * 10) / 10;
 const onceki = M.MAHALLELER.filter((q) => q !== ad && q !== 'yollar').map((q) => oku(`mahalle/${q}.json`)), S0 = { yollar: structuredClone(ham) }; M.yollariDuzelt(S0, structuredClone(onceki));
+// SO: oyunda bu mahalleden önce uygulananların hâli. Sonraki bir mahalle aynı yolu değiştirdiyse S0'ın köşe sayısı tutmaz; 'sil' az kalırsa yolun eski ucu geri gelir
+const SO = { yollar: structuredClone(ham) }; { const n = M.MAHALLELER.indexOf(ad); M.yollariDuzelt(SO, structuredClone(n < 0 ? onceki : M.MAHALLELER.slice(0, n).map((q) => oku(`mahalle/${q}.json`)))); }
 // S1: refüjlü caddeler kurulmadan önceki hâl. Caddeye bağlanan uç bu hâliyle yazılır; caddeleriKur onu kolla birlikte taşır
 const S1 = { yollar: structuredClone(ham) }; M.yollariDuzelt(S1, structuredClone(onceki).map((m) => ({ ...m, caddeler: [] })));
 const cift = (p) => { const o = []; for (let i = 0; i < p.length; i += 2) o.push([p[i], p[i + 1]]); return o; };
@@ -22,7 +24,7 @@ for (const y of ara('olculen.json')) {
   for (const a of cift(EL.ARAYA[y.i] ?? [])) { let en = [Infinity]; for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], dx = p[i][0] - ax, dz = p[i][1] - az, t = Math.max(0, Math.min(1, ((a[0] - ax) * dx + (a[1] - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(ax + dx * t - a[0], az + dz * t - a[1]); if (d < en[0]) en = [d, i]; } p.splice(en[1], 0, a); if (en[0] > 3) console.warn('araya eklenen köşe eksenden', en[0].toFixed(1), 'm uzakta:', y.i); }
   { const a = S0.yollar[y.i].p, b = S1.yollar[y.i].p; for (const [k, i] of [[0, 0], [a.length - 2, p.length - 1]]) { const l = k ? b.length - 2 : 0; if (Math.hypot(a[k] - b[l], a[k + 1] - b[l + 1]) > 0.02 && Math.hypot(p[i][0] - a[k], p[i][1] - a[k + 1]) < 0.3) p[i] = [b[l], b[l + 1]]; } }
   const g = EL.GENIS?.[y.i] ?? EL.ASFALT[y.i] ?? (y.guven > 0.5 ? Math.max(3.5, Math.min(7, Math.round(y.gOlc * 2) / 2)) : y.g);
-  sokaklar.push({ not: `yol ${y.i}`, eski: uc(y.i), uc: 'bas', sil: S0.yollar[y.i].p.length / 2, p: p.flat().map(r2), ...(g !== y.g ? { g } : {}), ...(EL.YUZEY?.[y.i] ? { s: EL.YUZEY[y.i] } : {}), sabit: 1 });
+  sokaklar.push({ not: `yol ${y.i}`, eski: uc(y.i), uc: 'bas', sil: Math.max(S0.yollar[y.i].p.length, ham[y.i].p.length, SO.yollar[y.i].p.length) / 2, p: p.flat().map(r2), ...(g !== y.g ? { g } : {}), ...(EL.YUZEY?.[y.i] ? { s: EL.YUZEY[y.i] } : {}), sabit: 1 });
 }
 for (const e of EL.EK) sokaklar.push({ ...e, not: `yol ${e.eski}`, eski: uc(e.eski) });
 for (const n of EL.KALDIR ?? []) { const i = sokaklar.findIndex((e) => e.not === `yol ${n}`); if (i >= 0) sokaklar.splice(i, 1); }

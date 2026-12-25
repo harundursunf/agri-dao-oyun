@@ -1,7 +1,0 @@
-// Kokulupınar
-sil 11 13 5 6   // sarı ve mavi örtü, boş toprak
-sil 12 14       // üst üste binen iki çerçeve tek yapı olarak yeniden çizildi
-cati 2 dam toprak
-@ 3795 -11079   // sayfa 0
-ev 230,482 322,509 313,535 272,523 262,566 210,552 kirma galvaniz
-yolekle toprak 712,329 760,290 842,258 974,216 1237,184 1500,105 1763,-13

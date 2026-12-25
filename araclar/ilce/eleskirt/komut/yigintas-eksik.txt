@@ -1,3 +1,0 @@
-// yigintas: araclar/eleskirt-eksik.py üretti
-kare 0 0 1
-kat 25:1 48:1 56:1 58:1 61:1 69:1

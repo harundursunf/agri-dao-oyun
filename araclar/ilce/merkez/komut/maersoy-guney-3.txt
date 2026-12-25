@@ -1,5 +1,0 @@
-// silinen lekelerin altından çıkan mavi branda lekeleri; 242 iki ayrı eve bölündü
-kare 0 0 1
-sil 1014 1021 1022 242
-e 1 k 968.5,1153 984.5,1156.5 982,1168.5 966.5,1165.5 | #a3bbbe
-e 1 k 987,1145.5 999.8,1147.5 997,1162 985,1160 | #a9bfc1

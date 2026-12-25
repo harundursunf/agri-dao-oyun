@@ -172,7 +172,7 @@ export class Surus {
     const oncekiHiz = this.hiz;
     const yakitVar = this.yakit > 0.05;
     const gaz = !!g.gaz && yakitVar, fren = !!g.fren, elFreni = !!g.elFreni;
-    if (gaz) this.yakit = Math.max(0, this.yakit - (0.09 + Math.abs(this.hiz) * 0.005) * dt);
+    if (gaz) this.yakit = Math.max(0, this.yakit - (0.0225 + Math.abs(this.hiz) * 0.00125) * dt); // dolu depo hıza göre 56–86 km: komşu ilçeye gidiş dönüş (hikaye.js aynı ölçüyü kullanır)
     this.gazOrani += ((gaz ? 1 : 0) - this.gazOrani) * Math.min(1, dt * 8);
 
     // çekiş sınırı: tutunma × lastik; patinajda çamuru kazıyan teker daha da tutunamaz (4L kontrollü döner: ceza az)

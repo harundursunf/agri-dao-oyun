@@ -1,3 +1,0 @@
-{ "ad": "Mareşal Fevzi Çakmak Caddesi", "serit": "anacadde", "refuj": 1.8, "g": 6.6, "kaldirim": 2.4, "bol": 1, "orta": { "ara": 14, "yuk": 6, "parmaklik": 0.75 },
-  "not": "s: kuzeybatı uçtan (x -862, z -1100) güneydoğuya metre. Refüjün yeri ve açıklıkları uydudan (ilce-serit, ilce-refuj-olc); çift yol çarşıda (s 1485) biter.",
-  "parcalar": [{ "s": [64, 1486], "bosluk": [[140, 151], [375, 386], [491, 498], [586, 598], [675, 688], [874, 885], [983, 995], [1158, 1187], [1395, 1433]] }] }

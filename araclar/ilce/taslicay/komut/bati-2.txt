@@ -1,6 +1,0 @@
-// 1046, güneybatı parçasındaki uzun damla aynı yapı
-sil 1046
-ozel 154 {"tur":"resmi","cephe":"#e6e2e0"}
-ozel 85 {"cephe":"#dfe4ea"}
-ozel 91 {"cephe":"#dfe4ea"}
-ozel 51 {"cephe":"#dfe7ee"}

@@ -107,7 +107,7 @@ try {
   });
   console.log('1. sohbet satırları:', g1.join(' '));
   await bekle(1500);
-  console.log('bitti, kip:', await s.evaluate(() => window.__oyun.kip), '· kayıt:', JSON.stringify(await kayit()), '· yol tarifi:', await s.evaluate(() => document.getElementById('rotaBilgi')?.textContent?.slice(0, 80) ?? ''));
+  console.log('bitti, kip:', await s.evaluate(() => window.__oyun.kip), '· kayıt:', JSON.stringify(await kayit()), '· yol tarifi:', await s.evaluate(() => document.getElementById('seKart')?.textContent?.slice(0, 80) ?? ''));
   await foto('12-sonra');
   const k1 = await kayit(); if (k1?.seker !== 'istendi' || k1?.ziyaret !== 1) sorun('kayıt beklenmedik: ' + JSON.stringify(k1));
 

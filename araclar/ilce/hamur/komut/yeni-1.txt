@@ -1,5 +1,0 @@
-// yeni: sahte binalar (asfalt, ağaç, bahçe, duvar gölgesi), katlar; 55. yolun kuzey dönüşü toprak yola oturtuldu
-kare 0 0 1
-sil 0 52 1001 1010 1011 1013 1018 1019 1020 1024 1026 1032 1035 1036 1037 1041 1043 1044
-kat 63:1 22:2 8:2 16:1
-oynat 55 : -278,472.5>-279,476 -268,477>-270.5,481.5 -259,490>-262.5,492 -259,497>-261.8,499

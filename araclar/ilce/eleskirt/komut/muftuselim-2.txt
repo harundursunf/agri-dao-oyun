@@ -1,4 +1,0 @@
-// muftuselim: bulvarın iki kolunun güney ucu çevre yolunun yeni köşelerine
-kare 0 0 1
-oynat 223 : 229.1,547.2>229.1,542.1
-oynat 237 : 253.3,545.3>253.3,540.1

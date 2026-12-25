@@ -7,6 +7,7 @@
 import * as THREE from './lib/three.module.js';
 import { aracModeliOlustur, rastgeleTirPlaka } from './araclar-modeller.js';
 import { aracKaynagiEkle, kutuCakisma } from './arac-engel.js'; // yaya araçların içinden geçmesin; oyuncunun aracıyla kutu kutuya çarpışma
+import { kilitMi, uzaklasir } from './trafik-kilit.js';
 
 const KOVA_BOY = 250;          // Uzamsal yol kovası boyutu (m)
 const DOGUM_MIN = 400;         // Oyuncudan en yakın doğum mesafesi (m)
@@ -61,7 +62,10 @@ function yolSinifi(tur, yuzey) {
   return 'koy';
 }
 
-function seritKaymasi(sinif) {
+// tek: bölünmüş yolun bir kolu (veride ty). Sağ şeridin ortası eksenin 1,05 m sağında, sol şerit ondan 3,4 m solda (yol-malzeme.js çizgileriyle aynı)
+const SOL_SERIT = 3.4;
+function seritKaymasi(sinif, tek) {
+  if (tek) return sinif === 'ana' ? 1.05 : 0.6;
   if (sinif === 'ana') return 2.4;
   if (sinif === 'ara') return 1.85;
   return 0.95; // dar köy/toprak yolunda ortaya yakın
@@ -144,7 +148,7 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
     for (const y of kirYollar) {
       const sinif = yolSinifi(y.tur, y.yuzey);
       const yuzey = y.yuzey ?? (sinif === 'koy' ? 'toprak' : 'asfalt');
-      const serit = seritKaymasi(sinif);
+      const tek = !!y.ty, serit = seritKaymasi(sinif, tek); // bölünmüş yolda yalnız gidiş yönü (eskiden iki yön de giriyordu: ters yönden tır geliyordu)
       const pts = y.n;
       let u = dugumAl(pts[0][0], pts[0][1]);
       for (let i = 1; i < pts.length; i++) {
@@ -155,13 +159,12 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
         const L = Math.hypot(dx, dz);
         if (L < 4) { u = v; continue; }
         const fx = dx / L, fz = dz / L;
-        const k1 = { u, v, ax, az, bx, bz, L, fx, fz, sinif, yuzey, serit };
+        const k1 = { u, v, ax, az, bx, bz, L, fx, fz, sinif, yuzey, serit, sollar: tek && sinif === 'ana' };
         const k2 = { u: v, v: u, ax: bx, az: bz, bx: ax, bz: az, L, fx: -fx, fz: -fz, sinif, yuzey, serit };
         komsu[u].push(k1);
-        komsu[v].push(k2);
         kovayaEkle(k1);
-        kovayaEkle(k2);
-        kenarSayisi += 2;
+        kenarSayisi++;
+        if (!tek) { komsu[v].push(k2); kovayaEkle(k2); kenarSayisi++; }
         u = v;
       }
     }
@@ -234,6 +237,7 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
       engelSure: 0,
       kornaBekle: 0,
       darbeBekle: 0,
+      o: 0, sol: 0, solSure: 0, // eksenden uzaklık (sağ +); sol şeride geçiş (sollama)
       uzakSay: idx & 3,
       _sonFar: -1,
       _sonFren: null,
@@ -371,6 +375,7 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
     a.fren = false;
     a.engelSure = 0;
     a.darbeBekle = 0;
+    a.o = k.serit; a.sol = 0; a.solSure = 0;
     a.grup.position.set(a.x, a.y, a.z);
     a.grup.rotation.set(0, a.yon, 0);
     a.grup.visible = Math.hypot(x - ox, z - oz) <= gorMes;
@@ -409,7 +414,7 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
 
     const zemin = sec.zemin ?? ctx?.zemin ?? ctx?.d?.zemin;
     const surus = ctx?.d?.surus ?? null;
-    const arazi = ctx?.arazi ?? null;
+    const arazi = ctx?.arazi?.surus ?? null; // ctx.arazi kipin kendisi; yeri ve hızı surus'ta (eskiden 4x4 kamyonların içinden geçiyordu)
     const kipAd = ctx?.kip?.aktifAd ?? 'arac';
 
     // Oyuncu/kamera konumu ve bakış yönü
@@ -465,7 +470,17 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
         // Oyuncu kontrolü (ön şeritteyse güvenli mesafede yavaşla / dur)
         const oex = oyuncuX - a.x, oez = oyuncuZ - a.z;
         const oIleri = oex * k.fx + oez * k.fz;
-        const oYan = Math.abs(oex * (-k.fz) + oez * k.fx);
+        const oYanI = oex * (-k.fz) + oez * k.fx, oYan = Math.abs(oYanI);
+        // sollama: önümdeki belirgin yavaş ve sol şerit boşsa sola geç; sağ boşalınca dön
+        let onYavas = false, solDolu = false, sagDolu = false;
+        const seritBak = (il, yan, hiz, boy) => { // yan: bana göre sağa uzaklık
+          const o = a.o + yan, pay = a.olcu.yariBoy + boy; if (o < -4.6 || o > 3.6) return; // başka kol ya da banket
+          const soldaki = Math.abs(o - (k.serit - SOL_SERIT)) < 1.75, sagdaki = Math.abs(o - k.serit) < 1.75;
+          if (soldaki && il > -pay - 16 && il < pay + 24) solDolu = true;
+          if (sagdaki && il > -pay - 6 && il < pay + 34) sagDolu = true;
+          if (il > 1 && il < pay + 48 && sagdaki && hiz < a.hedefHiz - 2.2) onYavas = true;
+        };
+        if (k.sollar && oyuncuArac) seritBak(oIleri, oYanI, Math.abs(oyuncuArac.hiz ?? 0), 2.3);
         if (oIleri > a.olcu.yariBoy * 0.6 && oIleri < guv + a.olcu.yariBoy && oYan < a.olcu.yariEn + 1.2) { // karşı şeritten geçene durmaz
           onEngelHiz = 0;
         }
@@ -477,17 +492,23 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
           if (k.fx * b.kenar.fx + k.fz * b.kenar.fz < 0.5) continue; // karşı şeridi etkileme
           const ex = b.x - a.x, ez = b.z - a.z;
           const il = ex * k.fx + ez * k.fz;
+          if (k.sollar) seritBak(il, ex * (-k.fz) + ez * k.fx, b.hiz, b.olcu.yariBoy);
           const minMes = a.olcu.yariBoy + b.olcu.yariBoy + guv * 0.65;
           if (il > 1 && il < minMes) {
             const yan = Math.abs(ex * (-k.fz) + ez * k.fx);
-            if (yan < a.olcu.yariEn + b.olcu.yariEn + 0.9) {
+            if (yan < a.olcu.yariEn + b.olcu.yariEn + (k.sollar ? 0.3 : 0.9)) { // yan şeritteki tır (3,4 m) önümde sayılmaz
               const lim = il < a.olcu.yariBoy + b.olcu.yariBoy + 5 ? 0 : Math.min(b.hiz * 0.95, a.hedefHiz);
               if (onEngelHiz < 0 || lim < onEngelHiz) onEngelHiz = lim;
             }
           }
         }
         a.hedefHiz = hedefHizHesapla(a, zemin);
+        if (!k.sollar) a.sol = 0;
+        else if (!a.sol) { if (onYavas && !solDolu) { a.sol = 1; a.solSure = 0; } }
+        else if (a.solSure > 2.5 && !sagDolu) a.sol = 0;
+        if (a.sol && onEngelHiz === 0 && !solDolu && Math.abs(a.o - k.serit) < SOL_SERIT - 0.6 && oIleri > a.olcu.yariBoy + 7) onEngelHiz = 4; // duran aracın arkasında kalmaz: yavaşça sola çıkar
       }
+      a.solSure += dtC;
 
       // Uzun süre önü kapalı tır korna çalsın (yakındaysa)
       if (onEngelHiz === 0 && mesKam < 60 && a.tur === 'tir') {
@@ -501,7 +522,7 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
         a.engelSure = 0;
       }
 
-      const hedef = onEngelHiz >= 0 ? Math.min(a.hedefHiz, onEngelHiz) : a.hedefHiz;
+      const serbestHiz = a.sol ? a.hedefHiz * 1.08 : a.hedefHiz, hedef = onEngelHiz >= 0 ? Math.min(a.hedefHiz, onEngelHiz) : serbestHiz;
       const ivme = hedef < a.hiz ? (a.olcu.agir ? 3.8 : 6.0) : (a.olcu.agir ? 1.3 : 2.4);
       a.hiz += (hedef - a.hiz) * Math.min(1, dtC * ivme);
       if (onEngelHiz === 0 && a.hiz < 0.12) a.hiz = 0;
@@ -524,15 +545,17 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
       }
 
       const nk = a.kenar;
-      a.x = nk.ax + (nk.bx - nk.ax) * a.t - nk.fz * nk.serit;
-      a.z = nk.az + (nk.bz - nk.az) * a.t + nk.fx * nk.serit;
+      const oHedef = nk.serit - (nk.sollar && a.sol ? SOL_SERIT : 0), oEn = Math.min(1.3, 0.25 + a.hiz * 0.1) * dtC, oFark = nk.sollar || k.sollar ? Math.max(-oEn, Math.min(oEn, oHedef - a.o)) : oHedef - a.o;
+      a.o += oFark; const yanAci = Math.atan2(oFark / dtC, Math.max(3, a.hiz)); // şerit değiştirirken burun hafifçe döner
+      a.x = nk.ax + (nk.bx - nk.ax) * a.t - nk.fz * a.o;
+      a.z = nk.az + (nk.bz - nk.az) * a.t + nk.fx * a.o;
 
       // Görünürlük + 3B konum/eğim/ışıklar (150 m dışında seyrek güncellenir)
       const gorunur = mesKam <= gorMes;
       a.grup.visible = gorunur;
       if (gorunur && ayrintiliKare) {
         a.y = yukseklikAl(zemin, a.x, a.z);
-        const hedefYon = Math.atan2(nk.fx, nk.fz);
+        const hedefYon = Math.atan2(nk.fx, nk.fz) - (nk.sollar ? yanAci : 0);
         let df = hedefYon - a.yon;
         df = Math.atan2(Math.sin(df), Math.cos(df));
         a.yon += df * Math.min(1, dtC * (uzak ? 14 : 6.5));
@@ -558,24 +581,26 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
       // Oyuncu aracıyla çarpışma (150 m içinde; ağır tır/otobüs itilmez!)
       if (!uzak && oyuncuArac && mesKam < a.olcu.yariBoy + 5.0) {
         const c = kutuCakisma(oyuncuArac.x, oyuncuArac.z, oyuncuArac.yon ?? 0, oyuncuArac.oz?.yariEn ?? 0.85, oyuncuArac.oz?.burun ?? 2.15, a.x, a.z, Math.atan2(nk.fx, nk.fz), a.olcu.yariEn, a.olcu.yariBoy);
-        a.sikis = c && c.d > 0.35 ? (a.sikis ?? 0) + dtC : 0; // trafik.js'teki gibi: oyuncuyla bir saniyedir iç içeyse (iki aracın arasında sıkıştı) bu araç kalkar
-        if (a.sikis > 1) { a.sikis = 0; aracSil(i); continue; }
+        if (kilitMi(a, c, oyuncuArac.hiz ?? 0, dtC)) { aracSil(i); continue; } // trafik.js'teki gibi: birbirini kilitlediler, bu araç kalkar
         if (c) {
           oyuncuArac.x += c.nx * c.d; oyuncuArac.z += c.nz * c.d;
-          const onden = Math.abs(Math.sin(oyuncuArac.yon ?? 0) * c.nx + Math.cos(oyuncuArac.yon ?? 0) * c.nz); // 1: burun buruna, 0: yan yana sürtünme
+          const itis = Math.sin(oyuncuArac.yon ?? 0) * c.nx + Math.cos(oyuncuArac.yon ?? 0) * c.nz, onden = Math.abs(itis); // onden 1: burun buruna, 0: yan yana sürtünme
           const carpHiz = Math.abs(oyuncuArac.hiz ?? 0);
           if (carpHiz > 4.0 && a.darbeBekle <= 0) {
             darbeCb?.(Math.min(3.5, (carpHiz * Math.max(0.4, onden)) / 4.5));
             a.darbeBekle = 1.2;
           }
-          if (typeof oyuncuArac.hiz === 'number') oyuncuArac.hiz *= onden > 0.4 ? 0.15 : Math.exp(-2 * dtC);
+          if (typeof oyuncuArac.hiz === 'number' && (onden <= 0.4 || itis * oyuncuArac.hiz < 0)) oyuncuArac.hiz *= onden > 0.4 ? 0.15 : Math.exp(-2 * dtC); // araçtan uzaklaşırken frenlenmez
           if (typeof oyuncuArac.yanalHiz === 'number') oyuncuArac.yanalHiz = 0;
           // Ağır tır/otobüs itilmez, yalnız hafifçe fren yapar
           a.hiz = a.olcu.agir ? Math.max(0, a.hiz * 0.4) : 0;
         }
-      }
+      } else if (a.dayali) a.dayali = 0;
     }
   }
+
+  // R ile yola dönülen yerdeki araçlar kalkar (yola-don.js)
+  function uzaklas(x, z) { for (let i = aktifler.length - 1; i >= 0; i--) if (uzaklasir(aktifler[i], x, z, aktifler[i].olcu.yariBoy)) aracSil(i); }
 
   function sayi() {
     return aktifler.length;
@@ -598,7 +623,7 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
         tur: a.tur,
         sinif: a.kenar?.sinif ?? null,
         hizKmh: Math.round(a.hiz * 3.6),
-        serit: a.kenar?.serit ?? 0,
+        serit: a.o, tek: !!a.kenar?.sollar, solda: !!a.sol,
         x: Math.round(a.x),
         z: Math.round(a.z),
       })),
@@ -628,6 +653,7 @@ export function kirTrafikKur(ctx = {}, sec = {}) {
     guncelle,
     dispose,
     sayi,
+    uzaklas,
     araclar: aktifler,
     durum,
   };

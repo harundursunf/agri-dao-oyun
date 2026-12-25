@@ -1,3 +1,0 @@
-// 295'in 318 ile ortak köşesi yeniden ölçülen yerine oturdu
-kare 0 0 1
-oynat 295 : 58.44,1895.6>57.96,1895.61

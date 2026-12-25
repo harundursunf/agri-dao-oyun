@@ -14,7 +14,7 @@ const KAMERALAR = [
   { ad: 'Kabin', kabin: true },
 ];
 // büyük araçlarda kamera biraz daha geride ve yukarıda
-const OLCEK = { minibus: 1.35, panelvan: 1.25, kamyonet: 1.12, pikap: 1.14, traktor: 1.1, motor: 0.5, enduro: 0.55, hiper: 0.5, naked: 0.52 };
+const OLCEK = { minibus: 1.35, panelvan: 1.25, kamyonet: 1.12, pikap: 1.14, kamyon: 1.42, otobus: 1.95, traktor: 1.1, motor: 0.5, enduro: 0.55, hiper: 0.5, naked: 0.52 };
 // tekerin oturduğu görünen yüzey (köy yollarında çizilen kesit; yoksa sürüş yüzeyi)
 const gorunur = (z) => (z._gorunurFn ??= (x, w) => (z.gorunurY ? z.gorunurY(x, w) : z.yuzeyY ? z.yuzeyY(x, w) : z.y(x, w))); // köyler sonradan yüklenir: çağrıda bakılır
 
@@ -36,7 +36,7 @@ export function aracKipiKur() {
       kam.sifirla();
       ctx.hud.ipucuAyarla(
         '<kbd>W</kbd><kbd>S</kbd> gaz/fren · <kbd>A</kbd><kbd>D</kbd> yön · <kbd>Boşluk</kbd> el freni · <kbd>C</kbd> kamera (kabin)<br>' +
-        '<kbd>J</kbd> far · <kbd>Q</kbd><kbd>E</kbd> sinyal · <kbd>F</kbd> in · <kbd>Fare</kbd> bak · <kbd>M</kbd> ses · <kbd>R</kbd> başa dön',
+        '<kbd>J</kbd> far · <kbd>Q</kbd><kbd>E</kbd> sinyal · <kbd>F</kbd> in · <kbd>Fare</kbd> bak · <kbd>M</kbd> ses · <kbd>R</kbd> yola dön',
       );
       if (!etkId) {
         etkId = ctx.etkilesim.ekle({
@@ -81,8 +81,7 @@ export function aracKipiKur() {
 
       if (g.tusuAldi('KeyC')) kameraKipi = (kameraKipi + 1) % KAMERALAR.length;
       if (g.tusuAldi('KeyR')) {
-        surus.sifirla();
-        kam.sifirla();
+        if (ctx.yolaDon) ctx.yolaDon.don(); else { surus.sifirla(); kam.sifirla(); } // en yakın yola (yola-don.js); eskiden sormadan ilçenin başına
         ctx.hud.varisSifirla();
       }
 
@@ -123,7 +122,7 @@ export function aracKipiKur() {
       ctx.ses.yolGuncelle?.(Math.abs(surus.hiz), surus.zeminTur, !yeniSes);
       if (surus.vitesOlay) { if (!sesP) ctx.ses.vitesSesi?.(surus.vitesOlay, surus.oz.agirlik ?? 1080); surus.vitesOlay = 0; }
       ctx.ses.elFreniGuncelle?.(!!g.basili.elFreni && Math.abs(surus.hiz) < 40);
-      ctx.isiklar?.surus(dt, { s: surus, model: araba.model ?? araba, grup: araba.grup, tur: araba.tur });
+      ctx.isiklar?.surus(dt, { s: surus, model: araba.model ?? araba, grup: araba.grup, tur: araba.tur, spot: araba.model?.spot ?? null }); // spot: kamyon ve otobüsün gündüz elle yakılan farı (gece bütün araçlar GECE_FAR: arac-isiklari.js)
     },
 
     kamera(ctx, dt) {

@@ -2,7 +2,7 @@ import * as T from './lib/three.module.js';
 import { kirKur } from './arac-kir.js'; // çamur, toz ve kar araca yapışır
 
 // lastik eni (m): yerde bıraktığı izin genişliği
-const LASTIK = { sedan:.185, taksi:.185, station:.165, hatchback:.195, sportif:.225, makam:.235, pikap:.265, suv:.245, luks:.27, spor:.265, kamyonet:.225, panelvan:.225, minibus:.225 };
+const LASTIK = { sedan:.185, taksi:.185, station:.165, hatchback:.195, sportif:.225, makam:.235, pikap:.265, suv:.245, luks:.27, spor:.265, kamyonet:.225, panelvan:.225, minibus:.225, kamyon:.29, otobus:.31 };
 const TOZ_RENK=[.96,.80,.58], KURU_IZ={ renk:[.215,.142,.076], guc:.40, omur:320 }, CAYIR_IZ={ renk:[.20,.14,.075], guc:.24, omur:220 }, CAMUR_IZ={ renk:[.120,.078,.044], guc:.78, omur:700 }, SU_RENK=[.90,.93,.97], DUMAN=[.80,.80,.82], KAUCUK={ renk:[.014,.014,.016], omur:260 };
 
 // Araçların altında ana gölge haritasından bağımsız, yumuşak temas gölgesi.
@@ -29,11 +29,12 @@ function temasGolge(sahne) {
   ag.name='surulen_arac_golgesi';ag.frustumCulled=false;ag.renderOrder=2;
   sahne.add(ag);
   const p=geo.attributes.position,u=geo.attributes.uv;
-  let x=Infinity,z=Infinity,yon=0;
+  let x=Infinity,z=Infinity,yon=0,bicim=0;
   return { ag, guncelle(s, noktalar, zemin) {
     ag.visible=true;
-    if(Math.hypot(x-s.x,z-s.z)<.07 && Math.abs(yon-s.yon)<.02)return;
-    x=s.x;z=s.z;yon=s.yon;
+    const b0=noktalar[0][0]*1e4+noktalar[0][1]*1e2+noktalar[2][1]; // araç dururken değişirse gölge de değişsin
+    if(b0===bicim && Math.hypot(x-s.x,z-s.z)<.07 && Math.abs(yon-s.yon)<.02)return;
+    x=s.x;z=s.z;yon=s.yon;bicim=b0;
     const sx=Math.sin(yon),cz=Math.cos(yon),en=Math.abs(noktalar[0][0]),boy=(noktalar[0][1]-noktalar[2][1])*.5;
     const w=2*en+2.1,h=2*boy+3.7;
     m.uniforms.lastik.value.set(en/w,boy/h);

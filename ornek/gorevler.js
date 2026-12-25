@@ -80,14 +80,16 @@ export function gorevYoneticisiKur(ctx, {
     return k;
   }
 
-  function yakinDukkanlar(cx, cz, minR, maxR, adet) {
+  // araba: arabayla gidilen işte kapalı çarşıdaki ve yola uzak dükkânlar seçilmez (varış ölçüsü 11 m)
+  function yakinDukkanlar(cx, cz, minR, maxR, adet, araba = false) {
+    const olur = (d) => !araba || (isler?.arabaVarir?.(d) ?? true);
     const aday = (isler?.dukkanlar ?? [])
       .map((d) => ({ ...d, mes: Math.hypot(d.x - cx, d.z - cz) }))
       .filter((d) => d.mes >= minR && d.mes <= maxR)
       .sort((a, b) => a.mes - b.mes);
     const sec = [];
     for (const d of aday) {
-      if (sec.every((s) => Math.hypot(s.x - d.x, s.z - d.z) > 26)) sec.push(d);
+      if (sec.every((s) => Math.hypot(s.x - d.x, s.z - d.z) > 26) && olur(d)) sec.push(d);
       if (sec.length >= adet) break;
     }
     if (sec.length < adet) {
@@ -96,7 +98,8 @@ export function gorevYoneticisiKur(ctx, {
         { ad: 'Çarşı Dükkânı 2', x: -4018, z: -2825 },
         { ad: 'Çarşı Dükkânı 3', x: -3892, z: -2886 },
       ];
-      while (sec.length < adet) sec.push(yedek[sec.length]);
+      if (araba) for (const d of yedek) { if (sec.length < adet && olur(d)) sec.push(d); }
+      for (const d of araba ? yedek : yedek.slice(sec.length)) { if (sec.length < adet && !sec.includes(d)) sec.push(d); }
     }
     return sec;
   }
@@ -194,12 +197,12 @@ export function gorevYoneticisiKur(ctx, {
         bildir?.('Sabah ekmeği görevi yalnız 06:00–09:00 arasındadır.');
         return false;
       }
-      const bakkallar = yakinDukkanlar(FIRIN.x, FIRIN.z, 180, 950, 3);
+      const bakkallar = yakinDukkanlar(FIRIN.x, FIRIN.z, 180, 950, 3, true);
       aktif = {
         id, ad: tanim.ad, asama: 'firin', sure: 0,
         bakkallar, idx: 0, rotaYol: true,
         bilgi: () => aktif.asama === 'firin'
-          ? 'Çarşı Fırını\'ndan sıcak ekmek kasalarını al'
+          ? (isler?.arabaVarir?.(FIRIN) ?? true) ? 'Çarşı Fırını\'ndan sıcak ekmek kasalarını al' : 'Fırın çarşının içinde: yakınında arabadan in, yürüyerek ekmek kasalarını al'
           : `Ekmek teslimi (${aktif.idx + 1}/${bakkallar.length}): ${bakkallar[aktif.idx].ad}`,
         hedef: () => aktif.asama === 'firin'
           ? { x: FIRIN.x, z: FIRIN.z, ad: FIRIN.ad, tur: 'alis' }

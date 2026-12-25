@@ -1,5 +1,0 @@
-// Övündük
-@ 14497 -12244   // sayfa 0
-sil 9        // kaya
-@ 15417 -11140   // sayfa 2
-sil 3        // kaya

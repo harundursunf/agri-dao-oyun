@@ -1,2 +1,0 @@
-// 435'in ucu elle düzeltilen 434'ün köşesine
-uc 435 son -2100.65,-2262.99

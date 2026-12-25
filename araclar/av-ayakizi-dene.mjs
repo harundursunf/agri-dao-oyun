@@ -14,9 +14,9 @@ try {
   const s = await (await t.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   s.on('pageerror', (e) => { hata++; console.log('pageerror', e.message); });
   s.on('console', (m) => { if (m.type() === 'error' && !/404|favicon/.test(m.text())) { hata++; console.log('console', m.text().slice(0, 300)); } });
-  await s.goto(`http://localhost:${PORT}/?hayatsiz&hava=acik`);
-  await s.waitForFunction(() => !!document.getElementById('menuAv'), null, { timeout: 180000 });
-  await s.click('#menuAv');
+  await s.goto(`http://localhost:${PORT}/?hayatsiz&hepsiacik&hava=acik`);
+  await s.waitForFunction(() => !!document.getElementById('avBtn') && !!document.getElementById('menuBasla'), null, { timeout: 180000 });
+  await s.evaluate(() => document.getElementById('menuBasla').click()); await s.waitForFunction(() => !document.documentElement.classList.contains('menu-acik'), null, { timeout: 120000 }); await s.evaluate(() => document.getElementById('avBtn').click());
   await s.evaluate(([m, h]) => { for (const b of document.querySelectorAll('#menuAltPanel .basSecim button')) if (b.dataset.k === m || b.dataset.k === h) b.click(); }, [MEVSIM, SAAT]);
   await s.click('#avBasla');
   await s.waitForFunction(() => document.documentElement.classList.contains('av-kip') && getComputedStyle(document.getElementById('durum')).display === 'none', null, { timeout: 120000 });

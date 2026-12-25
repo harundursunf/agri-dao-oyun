@@ -1,5 +1,5 @@
 // Telefon uygulamalarını (APK + IPA) GitHub'da derletir ve indirir (.github/workflows/uygulama.yml).
-// Kullanım: node araclar/uygulama.mjs [--baslat] [--bekle-dk 40]
+// Kullanım: node araclar/uygulama.mjs [--baslat] [--bekle-dk 40]   (DAL=deneme-telefon: main yerine o daldan derler)
 //   Son commit için koşu varsa onu bekler, yoksa (ya da --baslat ile) yeni koşu başlatır. Bitince ekleri
 //   ciktilar/uygulama/<koşu>/ altına açar; APK ve IPA'ları ornek/indir/ altına kopyalar (telefondan ev ağıyla indirilir:
 //   http://<bilgisayar>:8080/indir/). Kimlik: kayıtlı GitHub girişi (git credential), ekrana yazılmaz.
@@ -33,7 +33,7 @@ async function kosuBul() {
 let kosu = baslat ? null : await kosuBul();
 if (!kosu) {
   const once = Date.now();
-  await ist('/actions/workflows/uygulama.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main' }) });
+  await ist('/actions/workflows/uygulama.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: process.env.DAL ?? 'main' }) });
   for (let i = 0; i < 30 && !kosu; i++) {
     await bekle(4000);
     const j = await (await ist('/actions/workflows/uygulama.yml/runs?event=workflow_dispatch&per_page=5')).json();
