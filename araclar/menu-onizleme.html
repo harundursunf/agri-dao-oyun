@@ -1,0 +1,164 @@
+﻿<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ROTA AĞRI — Ana menü önizlemesi</title>
+<style>
+@font-face{font-family:B;src:url(../ornek/yazi/BarlowCondensed-Bold.ttf)}
+@font-face{font-family:S;src:url(../ornek/yazi/BarlowSemiCondensed-SemiBold.ttf)}
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{--tur:#ffb128;--k:#101d27;--metin:clamp(16px,2.45vmin,28px);color-scheme:dark}
+body{margin:0;background:#0c1822;color:#f7faf8;font:var(--metin) S,Arial,sans-serif;overflow:hidden}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible,select:focus-visible{outline:3px solid white;outline-offset:3px}
+button:active{filter:brightness(.85)}
+h1,h2,h3,p{margin:0}
+section{position:absolute;inset:0;overflow:auto;animation:giris .26s ease-out}
+@keyframes giris{from{opacity:.5;transform:translateY(5px)}}
+#fon{position:fixed;inset:0;background:#acc0cd url(../ciktilar/kis-4x4/B-once-koy-on.png) left 54%/136% auto no-repeat;filter:saturate(.85) contrast(1.09)}
+#ana{background:linear-gradient(90deg,#081622fa 0%,#0b1b2bdf 22%,#112c4352 52%,transparent 78%),linear-gradient(0deg,#061421d9,transparent 22%)}
+#baslik{position:absolute;top:12%;left:7%;transform:skew(-8deg)}
+h1{font:normal min(10.8vw,17vh)/.95 B;letter-spacing:-.035em;text-shadow:0 4px 18px #14253133}
+h1 em{font-style:normal;color:var(--tur)}
+.serit{display:flex;align-items:center;gap:.6em;margin:.8em 0 0 .35em;letter-spacing:.26em;font-size:.81em}
+.serit:before,.serit:after{content:"";width:2.6em;height:4px;background:repeating-linear-gradient(105deg,var(--tur) 0 7px,transparent 7px 10px)}
+nav{position:absolute;left:6.7%;top:39%;width:min(32vw,45vh);display:grid;gap:1vh}
+nav button,.ileri{display:flex;align-items:center;gap:.85em;font:normal clamp(19px,3.55vh,42px) B;letter-spacing:.04em;text-align:left;min-height:clamp(40px,8.1vh,96px);padding:0 1em;transition:background .15s,transform .15s;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);background:#102334cb}
+nav button svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+nav button:is(:hover,:focus-visible),.ileri:hover{transform:translateX(6px);background:white;color:#0a1924}
+nav button:first-child,.ileri{background:var(--tur);color:#121c22}
+nav button:first-child:after,.ileri:after{content:'››';font:italic bold 1.25em Arial;margin-left:auto;letter-spacing:-.1em;padding-right:.25em}
+footer{position:absolute;bottom:4%;left:7%;right:5%;display:flex;align-items:center;justify-content:space-between;font-size:max(13px,.8em);letter-spacing:.1em}
+footer b{border-left:4px solid var(--tur);padding-left:.7em}
+#rota,#yan{background:#0c1923}
+header{height:13%;display:flex;align-items:center;gap:2.4vw;padding:0 4%;border-bottom:1px solid #ffffff2b;background:#0c1923}
+.geri{padding:.55em .85em;border:1px solid #81919d;border-radius:4px}
+.geri:hover{background:#304451}
+h2{font:normal clamp(24px,5vh,58px) B;letter-spacing:.02em}
+header small{margin-left:auto;color:#b6c7d3;letter-spacing:.12em}
+#alan{display:grid;grid-template-columns:65% 35%;height:87%}
+#harita{position:relative;isolation:isolate;background:radial-gradient(ellipse at 73% 44%,#294553,#12232f);overflow:hidden}
+#harita>svg,#harita canvas{position:absolute;width:100%;height:100%;z-index:-1}
+#harita:before{content:'';position:absolute;inset:0;background:linear-gradient(#deeeff09 1px,transparent 1px),linear-gradient(90deg,#deeeff09 1px,transparent 1px);background-size:8% 12%}
+#harita:after{content:'▲\A K';white-space:pre;text-align:center;position:absolute;right:5%;top:6%;color:#ffbd44}
+.nokta{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;min-width:44px;height:44px}
+.nokta i{width:1em;height:1em;background:#fff;border:.2em solid #132633;border-radius:50%;box-shadow:0 0 0 2px white}
+.nokta span{position:absolute;top:calc(50% + .95em);white-space:nowrap;background:#0a1620e8;padding:.18em .6em .28em;border-radius:3px;line-height:1.2;font-size:clamp(16px,1.85vw,34px)}
+.ust span{top:auto;bottom:calc(50% + .95em)}
+.nokta[disabled]{cursor:default;color:#b6c2ca}
+.nokta[disabled] i{background:#5b6f7d;box-shadow:0 0 0 1px #a5b4bd}
+.nokta[disabled] span{background:transparent;text-shadow:0 2px 3px #000}
+.nokta[aria-pressed=true] i{background:var(--tur);box-shadow:0 0 0 3px var(--tur),0 0 0 10px #ffb12833}
+.nokta[aria-pressed=true] span{background:var(--tur);color:#0a1823}
+.nokta:enabled:hover span{outline:2px solid white}
+#bilgi{position:absolute;bottom:4%;left:5%;font-size:max(13px,.9em);color:#d2e0e7}
+#bilgi b{color:var(--tur)}
+aside{display:flex;flex-direction:column;padding:3vh 2.5vw;gap:1.7vh;border-left:1px solid #ffffff29;overflow:auto}
+#resim{background-size:cover;background-position:center 25%;min-height:11vh;flex:1;position:relative;overflow:hidden}
+#resim:after{content:'';position:absolute;inset:0;background:inherit;transform:scale(1.23);transform-origin:30% 30%;z-index:-1}
+#resim{isolation:isolate}
+#resim:before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 20%,#06111cec)}
+h3{font:normal clamp(24px,5.2vh,64px)/1 B}
+#resim h3{position:absolute;bottom:10%;left:5%;text-shadow:0 2px 6px black}
+#not{color:#e2ebf2;min-height:1.4em}
+label,.satir{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:clamp(38px,6.7vh,80px);border-top:1px solid #ffffff22}
+select{padding:.43em .5em;background:#233746;border-radius:3px;max-width:61%;color:#fff}
+.ileri{width:100%;margin-top:.3em;flex-shrink:0}
+#yan{background:linear-gradient(90deg,#091825 20%,#0c1c2af2 48%,#0d1c3066)}
+#govde{width:min(560px,58%);margin:5vh 6%;display:grid;gap:1.5vh}
+#govde p{line-height:1.6}
+#govde strong,.satir b{color:var(--tur)}
+#govde h3{margin-bottom:.3em}
+@media(max-height:500px) and (orientation:landscape){
+ #baslik{top:7%}nav{top:33%;width:32vw;gap:.5vh}nav button{min-height:10.2vh;font-size:19px}
+ #alan{grid-template-columns:63% 37%}aside{padding:2vh 2vw;gap:.6vh}
+ #not{font-size:14px}select{padding:.28em}#govde{margin-top:2.5vh}
+ header{min-height:44px}.geri{padding:.3em .7em}.ileri{min-height:39px}
+}
+@media(max-aspect-ratio:6/5){
+ #fon{background-size:auto 102%;background-position:40% center}
+ #ana{background:linear-gradient(100deg,#0b1d30c9,transparent 75%),linear-gradient(0deg,#071524ed,transparent 56%)}
+ h1{font-size:16vw}#baslik{top:8%}nav{top:auto;bottom:11%;width:min(70vw,375px)}
+ nav button{min-height:6.6vh;font-size:clamp(20px,3vh,29px)}
+ header{height:9%;min-height:54px}header small{display:none}
+ #alan{height:91%;grid-template-columns:1fr;grid-template-rows:44% 56%}
+ aside{padding:1.3vh 5%;gap:.55vh}
+ #harita:after{display:none}#bilgi{bottom:2%}.nokta span{font-size:15px}
+ #govde{width:88%}h2{font-size:30px}footer{letter-spacing:.04em}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body><div id="fon"></div>
+<section id="ana">
+<div id="baslik"><h1>ROTA <em>AĞRI</em></h1><div class="serit">04 &nbsp; / &nbsp; TÜRKİYE</div></div>
+<nav aria-label="Ana menü"></nav>
+<footer><b>ANA MENÜ</b><span>ÖNİZLEME</span></footer>
+</section>
+<section id="rota" hidden>
+<header><button class="geri">‹ Geri</button><h2>İLÇENİ SEÇ</h2><small>ROTA AĞRI &nbsp; / &nbsp; 04</small></header>
+<div id="alan"><div id="harita"><canvas width="980" height="680"></canvas>
+<svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke-linejoin="round">
+<path d="M0 20 L13 23 20 25 25 30 34 32 31 47 21 54 18 63 25 77 23 100 M87 51 L95 57 102 67" stroke="#8095a2" stroke-width=".54" stroke-dasharray="1.2 1"/>
+<defs><path id="yol" d="M34 32 L39 35 44 35 51 42 56 43 60 49 64 48 69 53 77 52 81 49 87 51"/></defs>
+<use href="#yol" stroke="#0a1521" stroke-width="1.7"/>
+<use href="#yol" stroke="#ffbf4a" stroke-width=".72"/></svg>
+<div id="bilgi"><b>●</b> Seçili &nbsp; ○ Açık &nbsp; · &nbsp; Gri ilçeler henüz kapalı</div></div>
+<aside><div id="resim"><h3></h3></div><p id="not"></p><div id="secim"></div><button class="ileri" id="basla">BAŞLA</button></aside></div>
+</section>
+<section id="yan" hidden><header><button class="geri">‹ Geri</button><h2></h2></header><div id="govde"></div></section>
+<script>
+const $=s=>document.querySelector(s),ana=$('#ana'),rota=$('#rota'),yan=$('#yan'),govde=$('#govde');
+const menuler=['OYNA','AVA ÇIK','AYARLAR','KONTROLLER','KÜNYE'];
+const ikon=['M6 3L21 12L6 21Z','M12 2V7M12 17V22M2 12H7M17 12H22M20 12A8 8 0 1 1 4 12A8 8 0 1 1 20 12','M3 5H8M12 5H21M8 3V7H12V3ZM3 12H14M18 12H21M14 10V14H18V10ZM3 19H6M10 19H21M6 17V21H10V17Z','M3 9Q4 5 8 6H16Q20 5 21 9L23 17Q22 22 16 16H8Q2 22 1 17ZM5 11H10M7.5 8.5V13.5M16 12H16.4M19 10H19.4','M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3M12 11V16M12 7V8'];
+let ekran=ana,once=ana,secili=3;
+function goster(e){ekran.hidden=true;e.hidden=false;ekran=e;e.scrollTop=0}
+function geri(){goster(ekran===yan?once:ana)}
+document.querySelectorAll('.geri').forEach(b=>b.onclick=geri);
+function panel(ad,html){once=ekran;$('#yan h2').textContent=ad;govde.innerHTML=html;goster(yan)}
+const ayarlar={};
+function liste(ad,ogeler,ilk){return '<label>'+ad+'<select name="'+ad+'">'+ogeler.map(o=>'<option '+(o===(ayarlar[ad]??ilk)?'selected':'')+'>'+o+'</option>').join('')+'</select></label>'}
+const saat=()=>liste('Gün saati',['07.00 Sabah','13.00 Öğle','16.00 İkindi','19.00 Gün batımı','22.00 Gece','Şimdiki saat','Kaldığım yer'],'16.00 İkindi');
+$('#secim').innerHTML=saat()+liste('Mevsim',['Takvime göre','İlkbahar','Yaz','Sonbahar','Kış'],'Takvime göre')+liste('Zaman akışı',['Durgun','Gerçek','Yavaş','Normal','Hızlı','Çok hızlı'],'Normal');
+function bitir(ad,metin){panel(ad,'<h3>'+metin+'</h3><p>Önizleme burada bitiyor. Oyun kaydın değişmedi.</p><button class="ileri">ANA MENÜ</button>');$('#govde button').onclick=()=>goster(ana)}
+function ac(i){
+ if(!i)return goster(rota);
+ if(i===1){panel(menuler[i],saat()+'<button class="ileri">AVA ÇIK</button>');$('#govde button').onclick=()=>{goster(ana);bitir('AVA ÇIK','Av sahası')}}
+ if(i===2){panel(menuler[i],liste('Görüntü kalitesi',['Otomatik','Normal','Düşük'],'Otomatik')+liste('Hava',['Açık','Yağmur','Kar'],'Açık')+'<label>Menü sesi<input aria-label="Menü sesi" type="range" value="'+(ayarlar.ses??65)+'"></label><button class="ileri">UYGULA</button>');$('#govde button').onclick=()=>{for(const s of govde.querySelectorAll('select'))ayarlar[s.name]=s.value;ayarlar.ses=$('#govde input').value;geri()}}
+ if(i===3)panel(menuler[i],[['Hareket','W A S D'],['Araca bin / in','F'],['Harita','H'],['Kamera','C'],['Telefon','T'],['Geri','Esc']].map(a=>'<div class="satir">'+a[0]+'<b>'+a[1]+'</b></div>').join(''));
+ if(i===4)panel(menuler[i],'<h3>ROTA AĞRI</h3><p>Oyun içi görüntüler · ROTA AĞRI<br>Yol verileri · © OpenStreetMap katkıda bulunanlar<br>Yazı ailesi · Barlow</p>')
+}
+menuler.forEach((ad,i)=>{let b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+ikon[i]+'"/></svg>'+ad;b.onclick=()=>ac(i);$('nav').append(b)});
+</script>
+<script>
+// İlçe sırası ve içerik oyunun giris.js dosyasından. Çizgiler şematiktir.
+const yerler=[
+ ['Ağrı Merkez',34,32,1,'Murat Nehri','ilce-oyun/merkez/yapi-3.jpg'],
+ ['Taşlıçay',51,42,0,'Balık Gölü · Murat Nehri','ilce-oyun/taslicay/a-kiyi-2.jpg'],
+ ['Diyadin',69,53,1,'Kaplıcalar · Murat Kanyonu','ilce-oyun/diyadin/kanyon-1.jpg'],
+ ['Doğubayazıt',87,51,0,'İshak Paşa Sarayı · Ağrı Dağı','saray/son-guney.png'],
+ ['Eleşkirt',13,23,1],['Hamur',31,47,0],['Tutak',18,63,0],['Patnos',25,77,0]];
+const dugmeler=yerler.map(([ad,x,y,ust,not],i)=>{
+ const b=document.createElement('button');b.className='nokta'+(ust?' ust':'');b.style.left=x+'%';b.style.top=y+'%';b.disabled=!not;
+ b.innerHTML='<i></i><span>'+ad+'</span>';b.onclick=()=>sec(i);$('#harita').append(b);return b
+});
+function sec(i){
+ secili=i;dugmeler.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ const [ad,,,,not,resim]=yerler[i];$('#resim h3').textContent=ad;$('#not').textContent=not;$('#resim').style.backgroundImage='url(../ciktilar/'+resim+')'
+}
+sec(3);
+$('#basla').onclick=()=>bitir(yerler[secili][0],Array.from(document.querySelectorAll('#secim select'),e=>e.value).join(' · '));
+onkeydown=e=>{
+ if(e.key==='Escape')return geri();
+ if(e.target.tagName==='SELECT')return;
+ if(ekran===ana&&['ArrowUp','ArrowDown'].includes(e.key)){
+ e.preventDefault();const a=[...document.querySelectorAll('nav button')],i=a.indexOf(document.activeElement);a[i<0?0:(i+(e.key==='ArrowUp'?4:1))%5].focus()}
+ if(ekran===rota&&['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();sec((secili+(e.key==='ArrowRight'?1:3))%4);dugmeler[secili].focus()}
+};
+// Arka plandaki dekoratif çizgiler yükselti verisi değildir.
+const g=$('#harita canvas').getContext('2d');
+for(const [x,y,r] of [[70,-55,213],[830,5,168],[620,734,315],[-50,570,154]]){
+ for(let j=20;j<r;j+=9){
+ g.beginPath();g.strokeStyle=j%45===20?'#91b9ca3a':'#91b9ca20';
+ for(let t=0;t<=6.3;t+=.022){
+ const d=j*(1+.11*Math.cos(t*3+j/180)+.06*Math.cos(t*7)+.035*Math.sin(13*t+j/80));
+ g.lineTo(x+d*Math.cos(t)*1.36,y+d*Math.sin(t))}g.stroke()
+ }}
+</script></body></html>
