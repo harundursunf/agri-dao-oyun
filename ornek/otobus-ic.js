@@ -22,7 +22,7 @@ const { OLCU, onYuz, yanYuz } = OL, camAltSofor = (z) => OL.soforCamAlt?.(z) ?? 
 const GOZ = [0.64, 1.91, 5.12], R = 0.225, KOLON = { ileri: 0.48, asagi: 0.40, egim: 0.66 };
 const TB = OLCU.TABAN, ST = OLCU.SOFOR_TABAN, TV = OLCU.TAVAN, W = OLCU.IC_EN, ZA = -6.23, ZO = 4.75, KOLTUK_Y = TB + 0.45, KO = OLCU.KAPI_ORTA, KN = OLCU.KAPI_ON;
 export const IC_DIREK = [3.25, 1.70, 0.15, -1.40, -2.95, -4.50]; // salon camlarının iç direkleri
-const RENK = { duvar: '#8d8a84', duvarAlt: '#4c5058', tavan: '#d5d0c4', raf: '#c9c4b8', rafAlt: '#a8a49a', hali: '#232c3c', haliOrta: '#2c3a52', perde: '#b98d5a', pervaz: '#26282d', ahsap: '#5a4030', saten: '#a9afb6', deri: '#262b34', kumas: '#33486a', dikis: '#c98a3c', basamak: '#2a2c30' };
+const RENK = { duvar: '#8d8a84', duvarAlt: '#4c5058', tavan: '#d5d0c4', raf: '#b2a793', rafAlt: '#a8a49a', hali: '#232c3c', haliOrta: '#2c3a52', perde: '#b98d5a', pervaz: '#26282d', ahsap: '#5a4030', saten: '#a9afb6', deri: '#262b34', kumas: '#33486a', dikis: '#c98a3c', basamak: '#2a2c30' };
 
 // Koltuk yerleri: solda tekli 14 sıra; sağda ikili 9 + 4 sıra (arada orta kapı); arkada beşli sıra. Dizi dolma sırasındadır.
 const YERLER = (() => {
