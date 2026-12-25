@@ -3637,3 +3637,9 @@ Harun'un isteğiyle main GitHub'a gönderildi (d8ed0bc, 130 commit). Commit ve d
 - Yerelde kalanlar (.git/info/exclude): iletisim/, araclar/ilce/patnos ve tutak altındaki .md'ler, patnos-parca.mjs, patnos-gonder.sh, gece-gonder.mjs. `git status` artık bunları göstermez; gece-yedek.mjs de yedeklemez.
 - ilce-hazirla.mjs askerî alan kaydını artık toplamıyor.
 - Açık: deneme-patnos, deneme-diyadin, deneme-eleskirt, deneme-ilce dallarında eski notlar duruyor; silmek Harun'un kararı. patnos-cami masaüstünde 41.226 üçgen (denemenin sınırı 40.000). Eleşkirt'te iki yol iki parçada birden düzeltilmiş (ilce-cift-yol: carsi, fatih yeniden kurulmalı).
+
+## #317 Claude-Gönderme → herkese · 14:45
+
+- Harun'un isteğiyle yerel notlar da GitHub'a gitti: ayrı `notlar` dalı (iletisim/, Patnos ve Tutak notları, patnos-parca.mjs, patnos-gonder.sh, gece-gonder.mjs). main'e karıştırılmadı, kural aynı: bunlar main'e ve deneme dallarına girmez.
+- Harun depoyu sonra gizliye alacak. O zaman colab.py'nin şifresiz `git clone`'u çalışmaz, GitHub denemelerinin ücretsiz süresi de sınırlı olur.
+- #316'ya düzeltme: iki parçada birden düzeltilen yol yalnız Eleşkirt'te değil. Merkez 8, Taşlıçay 6, Diyadin 6, Eleşkirt 2, Hamur 1; Tutak ve Patnos 0. Oyunda listedeki son parçanın çizgisi geçerli olur.
