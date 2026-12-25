@@ -129,7 +129,7 @@ export function aracSurusKur() {
     const kalk = Math.max(0, Math.max(...s.tk.map((t, i) => y[i] - bagY(t))) - 0.05);
     s.tk.forEach((t, i) => { t.c = Math.max(-oz.sarkma, y[i] - bagY(t) - kalk); });
     s.y = orta + kalk - zc * Math.sin(s.egim); bag.yerV = bag.tos = 0; bag.hiz = s.hiz;
-    for (const i of bag.izler) { i.y = null; i.tirman = i.in = 0; i.havada = false; }
+    for (const i of bag.izler) { i.y = null; i.tirman = i.in = i.tirYol = i.inYol = 0; i.havada = false; }
     bag.x = s.x; bag.z = s.z; bag.yon = s.yon;
   }
 
@@ -165,17 +165,17 @@ export function aracSurusKur() {
       // burnun önüne dik şev geldi (kaldırım değil, gövdenin eğiminden de çok daha dik): tampon toprağa dayanır, araba hız keser
       const dik = eg - Math.tan(s.egim) * Math.sign(s.hiz) - 0.4;
       if (dik > 0 && k.tirman > 0.2 && (i < 2) === (s.hiz > 0) && v > 3) { const q = Math.exp(-dt * 9 * Math.min(1.2, dik + 0.3)); s.hiz *= q; bag.yerV *= q; if (s.vy > 0) s.vy *= q; s.sonDarbe = Math.max(s.sonDarbe, Math.min(1, dik)); }
-      if (eg > 0.22 && dy < 0.5) k.tirman += dy;
+      if (eg > 0.22 && dy < 0.5) { k.tirman += dy; k.tirYol = (k.tirYol ?? 0) + yol; }
       else if (k.tirman > 0) {
-        if (k.tirman > 0.05) {
+        if (k.tirman > 0.05 && (k.tirYol < 0.9 || k.tirman > k.tirYol * 0.5)) { // kaldırım kenarı bir teker boyunda çıkılır; daha uzunu yokuştur, şev değilse çarpma sayılmaz (toprak köy yolunda yokuş bitince boş yolda sarsılıp yavaşlıyordu)
           const g = Math.min(1, k.tirman / 0.16), sid = g * Math.min(1, 0.18 + v / 9);
           s.hiz -= Math.sign(s.hiz) * Math.min(Math.abs(s.hiz) * 0.05, 0.4) * g; // lastik kenara çarpar: küçük hız kaybı
           olaylar.push({ tur: 'cik', siddet: sid, teker: i }); if (sid > 0.5 && v > 5) s.sonDarbe = Math.max(s.sonDarbe, sid * 0.75);
         }
-        k.tirman = 0;
+        k.tirman = k.tirYol = 0;
       }
-      if (eg < -0.22 && dy > -0.6) k.in -= dy;
-      else if (k.in > 0) { if (k.in > 0.05) olaylar.push({ tur: 'in', siddet: Math.min(1, k.in / 0.18) * Math.min(1, 0.2 + v / 10), teker: i }); k.in = 0; }
+      if (eg < -0.22 && dy > -0.6) { k.in -= dy; k.inYol = (k.inYol ?? 0) + yol; }
+      else if (k.in > 0) { if (k.in > 0.05 && k.inYol < 0.9) olaylar.push({ tur: 'in', siddet: Math.min(1, k.in / 0.18) * Math.min(1, 0.2 + v / 10), teker: i }); k.in = k.inYol = 0; }
     }
     if (s.darbe > 0.05 && bag.sonOlay === 0) { olaylar.push({ tur: 'vur', siddet: s.darbe }); bag.sonOlay = 0.18; }
     s.darbe = 0;
