@@ -46,8 +46,13 @@ export class YolAgi {
     return en;
   }
   // A*: düz dizilerle, ikili yığın (öncelik = g + kuş uçuşu)
-  bul(ax, az, bx, bz) {
-    const s = this.enYakin(ax, az), h = this.enYakin(bx, bz);
+  // uzak: verilirse yola 600 m'den uzak uçlar için bu sınıra kadar yol aranır (dağdaki yere: önce en yakın yola kadar); yolsuz gitmek daha kısaysa null
+  bul(ax, az, bx, bz, uzak = 0) {
+    let s = this.enYakin(ax, az), h = this.enYakin(bx, bz);
+    if (uzak && (s < 0 || h < 0)) {
+      if (s < 0) s = this.enYakin(ax, az, uzak); if (h < 0) h = this.enYakin(bx, bz, uzak);
+      if (s >= 0 && h >= 0 && Math.hypot(this.x[s] - ax, this.z[s] - az) + Math.hypot(this.x[h] - bx, this.z[h] - bz) >= Math.hypot(ax - bx, az - bz)) return null;
+    }
     if (s < 0 || h < 0 || !this._g) return null;
     const X = this.x, Z = this.z, K = this.k, g = this._g, once = this._once, kapali = this._kapali, Y = this._yigin, A = this._anahtar;
     g.fill(Infinity); once.fill(-1); kapali.fill(0);
@@ -124,7 +129,7 @@ export function yolAgiKur(ctx, { sehir } = {}) {
     hazir: null,
     ilceYukle,
     rota(ax, az, bx, bz) {
-      const r = ag?.bul(ax, az, bx, bz);
+      const r = ag?.bul(ax, az, bx, bz, 4000);
       return r ? { noktalar: r.nokta, uzunluk: r.uzunluk } : null;
     },
     bul(ax, az, bx, bz) { return ag?.bul(ax, az, bx, bz) ?? null; }, // sofor.js uyumu: { nokta, uzunluk }

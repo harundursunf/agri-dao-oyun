@@ -206,7 +206,7 @@ const yolYeri = (s, x, z) => s.evaluate(([x, z]) => {
   for (let k = 0; k < 72; k++) { const a = (k * Math.PI) / 36, q = A.enYakinYol(p.x + Math.sin(a) * 14, p.z + Math.cos(a) * 14); if (q && q.d < en) { en = q.d; yon = a; } } return { x: p.x, z: p.z, yon };
 }, [x, z]);
 const git = (s, x, z, kip = 'arac', yon = 0) => s.evaluate(([x, z, k, y]) => { window.__oyun.testGit(x, z, k, y); return window.__dene.kare(4); }, [x, z, kip, yon]);
-const IL_DUGME = 'yazi:^(ağrı\\s*[iİ]li|[iİ]l( haritası)?|ağrı)$'; // büyük haritadaki "İlçe / Ağrı ili" anahtarı
+const IL_DUGME = 'yazi:^tüm ilçeler$'; // büyük haritadaki "İlçe / Tüm ilçeler" anahtarı
 const uzak = (a, b) => Math.hypot((a?.x ?? 1e9) - (b?.x ?? 0), (a?.z ?? 1e9) - (b?.z ?? 0));
 
 // ---- harita açma: oyuncu gibi ----
@@ -347,7 +347,7 @@ ADIM.yoladon = { dk: 8, async kos() {
   const oneri = () => s.evaluate(() => { const y = window.__ctx?.yolaDon ?? window.__yolaDon; let o = false; try { o = !!y?.onerilir?.(); } catch {} return { var: !!y, o, dugme: !!window.__dene.bul('yazi:yola dön|yola koy|yola al') }; });
   const bekleOneri = (sn) => oldu(s, () => { const y = window.__ctx?.yolaDon ?? window.__yolaDon; try { if (y?.onerilir?.()) return true; } catch {} return !!window.__dene.bul('yazi:yola dön|yola koy|yola al'); }, null, sn);
   const don = async (ad) => {
-    const o = await oneri(), once = await durum(s); ol(`${ad} düğme`, o.dugme, o.dugme ? '' : 'öneri var ama ekranda "yola dön" düğmesi ya da yazısı yok'); if (ad === 'tarla') await foto('oneri');
+    const o = await oneri(), once = await durum(s); if (!o.dugme) { await oldu(s, () => !!window.__dene.bul('yazi:yola dön|yola koy|yola al'), null, 12); o.dugme = (await oneri()).dugme; } ol(`${ad} düğme`, o.dugme, o.dugme ? '' : 'öneri var ama ekranda "yola dön" düğmesi ya da yazısı yok'); if (ad === 'tarla') await foto('oneri');
     const y = await dokun(q, 'yazi:yola dön|yola koy|yola al'); await kareler(s, 6); const yolda = () => s.evaluate(() => { const S = window.__surus, A = window.__yolAgi, p = A?.enYakinYol?.(S.x, S.z), n = A?.enYakinYol?.(S.x + Math.sin(S.yon) * 9, S.z + Math.cos(S.yon) * 9); return { d: p?.d ?? 999, n: n?.d ?? 999, hiz: S.hiz, yakit: S.yakit, para: window.__oyun.para }; });
     let r = (await yolda()) ?? {}; if (!(r.d < 8) && o.var) { ol(`${ad} dokunuş`, false, `${y ? y.ad + ' basıldı, araba yerinde' : 'düğme yok'}; don() ile sürdürülüyor`); await s.evaluate(() => (window.__ctx?.yolaDon ?? window.__yolaDon).don()); await kareler(s, 6); r = (await yolda()) ?? {}; }
     ol(`${ad} yolda`, r.d < 8, `yola ${r.d?.toFixed?.(1)} m`); ol(`${ad} yol yönünde`, r.n < 4.5, `9 m önü yola ${r.n?.toFixed?.(1)} m`); ol(`${ad} duruyor`, Math.abs(r.hiz ?? 9) < 1, `${r.hiz} m/sn`); ol(`${ad} ücretsiz`, r.para === once.para && Math.abs((r.yakit ?? 0) - (once.yakit ?? 0)) < 2, `para ${once.para} → ${r.para}, yakıt ${once.yakit?.toFixed?.(0)} → ${r.yakit?.toFixed?.(0)}`);

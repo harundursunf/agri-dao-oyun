@@ -286,9 +286,9 @@ export function miniDokunKur(canvas, { dokun, tut }) {
 // ---- ekrandaki yer adı ----
 export function yerAdiKur(ctx, { sehir }) {
   const stil = document.createElement('style');
-  // Yazı haritanın üstüne binmez: bilgisayarda Harita, Telefon, Garaj ve Hava düğmelerinin altında, telefonda dairenin hemen altında tek satır.
+  // Yazı haritanın üstüne binmez: bilgisayarda sağ üstteki düğmelerin (#sagDugmeler; sonradan eklenenlerin de) altında, telefonda dairenin hemen altında tek satır.
   stil.textContent = `
-  #yerAdi{position:fixed;top:274px;right:10px;width:164px;z-index:5;pointer-events:none;display:flex;justify-content:center}
+  #yerAdi{flex:1 0 100%;order:99;margin-top:2px;pointer-events:none;display:flex;justify-content:center}
   #yerAdi>span{max-width:164px;box-sizing:border-box;padding:3px 10px 4px;border-radius:var(--kose);background:var(--cam);color:var(--fg);font:700 13px/1.2 var(--yazi);text-align:center;text-shadow:var(--golge)}
   #yerAdi>span:empty{display:none}
   #yerAdi small{display:block;font:600 11.5px/1.25 var(--yazi);color:var(--alt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -296,14 +296,14 @@ export function yerAdiKur(ctx, { sehir }) {
   #yerGiris.acik{opacity:1;transform:translate(-50%,0)}
   #yerGiris b{display:block;font:700 clamp(24px,4.2vw,42px)/1.05 var(--yaziDar);letter-spacing:.03em}
   #yerGiris small{font:600 clamp(12px,1.5vw,15px)/1.4 var(--yazi);letter-spacing:.22em;color:var(--alt)}
-  html.dok-acik #yerAdi{top:calc(113px + env(safe-area-inset-top,0px));right:calc(2px + env(safe-area-inset-right,0px));width:116px}
+  html.dok-acik #yerAdi{position:fixed;margin:0;top:calc(113px + env(safe-area-inset-top,0px));right:calc(2px + env(safe-area-inset-right,0px));width:116px}
   html.dok-acik #yerAdi>span{max-width:116px;padding:0 7px;font-size:12px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} html.dok-acik #yerAdi small{display:none}
   html.dok-acik #yerGiris{top:27%}
-  html.menu-acik #yerAdi,html.menu-acik #yerGiris,html.foto-mod #yerAdi,html.foto-mod #yerGiris,html.foto #yerAdi,html.foto #yerGiris,.konusma-acik #yerAdi,.konusma-acik #yerGiris{display:none!important}`;
+  html.menu-acik #yerAdi,html.menu-acik #yerGiris,html[data-kip="santiye"] #yerGiris,html.foto-mod #yerAdi,html.foto-mod #yerGiris,html.foto #yerAdi,html.foto #yerGiris,.konusma-acik #yerAdi,.konusma-acik #yerGiris{display:none!important}`;
   document.head.appendChild(stil);
   const kutu = document.createElement('div'); kutu.id = 'yerAdi'; const ic = document.createElement('span'); kutu.appendChild(ic);
   const giris = document.createElement('div'); giris.id = 'yerGiris'; const bas = document.createElement('b'), alt = document.createElement('small'); giris.append(alt, bas);
-  document.body.append(kutu, giris);
+  (document.getElementById('sagDugmeler') ?? document.body).append(kutu); document.body.append(giris);
   let sonAd = null, sonCadde = null, aday = null, adaySay = 0, zaman = 0, kapa = 0;
   let mahalle = null;
   function yer(x, z) {
@@ -322,7 +322,7 @@ export function yerAdiKur(ctx, { sehir }) {
     if (y.ad !== aday) { aday = y.ad; adaySay = 0; } else adaySay++;
     if (y.ad !== sonAd && adaySay >= 1) { // sınırda ileri geri titremesin: iki ölçüm üst üste
       sonAd = y.ad; sonCadde = null;
-      if (y.ad) { alt.textContent = y.ust; bas.textContent = y.ad; giris.classList.add('acik'); clearTimeout(kapa); kapa = setTimeout(() => giris.classList.remove('acik'), 3600); }
+      if (y.ad) { alt.textContent = y.ust; bas.textContent = y.ad; const u = document.getElementById('ustOrta')?.getBoundingClientRect().bottom ?? 0; giris.style.top = u > innerHeight * 0.2 ? `${Math.round(u + 14)}px` : ''; /* üstteki iş kartının ve bildirimin altında */ giris.classList.add('acik'); clearTimeout(kapa); kapa = setTimeout(() => giris.classList.remove('acik'), 3600); }
     }
     if (c !== sonCadde) { sonCadde = c; ic.textContent = (sonAd ?? '').replace(/ Mahallesi$/, ' Mah.'); if (c && sonAd) { const s = document.createElement('small'); s.textContent = c; ic.appendChild(s); } }
   }
