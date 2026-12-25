@@ -93,11 +93,13 @@ const AD = { KeyW: 'gaz', KeyS: 'fren', KeyA: 'sol', KeyD: 'sag', Space: 'elFren
 function aracVer(yeni, x, z, yon) {
   const yakit = S && tur === yeni ? S.yakit : 100; tur = yeni; yayli.coz(); const bas = { x, z, yon };
   if (yeni === 'kesif') S = new AraziSurus(zemin, dizin, bas); else { const a = aracBilgiAl(yeni).surusAyar, iz = { kamyon: 0.93, kamyonet: 0.84, panelvan: 0.84, minibus: 0.86 }[yeni] ?? 0.74, on = yeni === 'kamyon' ? 1.95 : (a.aks ?? 2.6) / 2; S = new Surus(zemin, dizin, bas, { ...surusAyarindan(a, yeni), ...a.oz }); model = { surusAyar: a, tekerYaricap: a.tekerYaricap, tekerNoktalari: [[iz, on], [-iz, on], [iz, on - (a.aks ?? 2.6)], [-iz, on - (a.aks ?? 2.6)]] }; }
+  if (d.surusDizin) S.dizin = d.surusDizin(S); // ana yolun bariyeri (anayol.js) da engel
   S.yakit = yakit; ctx.d.surus = S; ctx.kip.aktifAd = yeni === 'kesif' ? 'arazi' : 'arac'; ctx.kip.aktif = { surus: S, konumla: (x2, z2, y2) => { S.bas = { x: x2, z: z2, yon: y2 }; const q = S.yakit; S.sifirla(); S.yakit = q; } };
 }
 const ortam = () => ({ zemin, dizin, engeller: [], burun: S?.oz.burun ?? 2.2, yariEn: S?.oz.yariEn ?? 0.95 });
 function koy(x, z, yon) { const y = yolAgi.enYakinYol(x, z, 600), q = yerBul(yolAgi.yollar, x, z, yon, ortam(), (y?.d ?? 0) + 60); ctx.kip.aktif.konumla(q?.x ?? x, q?.z ?? z, q?.yon ?? yon); }
-const adimla = (dt) => (tur === 'kesif' ? S.guncelle(dt, g) : yayli.guncelle(dt, S, model, tur, g));
+let bariyerSay = 0; // bariyer parçaları arabanın çevresinde kurulur (oyundaki gibi)
+const adimla = (dt) => (bariyerSay++ % 90 === 0 && koyD.anayol?.guncelle(S.x, S.z, true), tur === 'kesif' ? S.guncelle(dt, g) : yayli.guncelle(dt, S, model, tur, g));
 
 // ---- ölçüm ----
 const yuv = (q) => `${q.x.toFixed(0)}, ${q.z.toFixed(0)}`;
@@ -105,6 +107,7 @@ const yolDisi = (x, z) => (zemin.yolUstunde?.(x, z) ? -1 : Math.min(V.arabaYol.m
 function neVar(s) { // arabanın çevresinde yolu kapatan ne (ileri ve geri burun, iki yan)
   const fx = Math.sin(s.yon), fz = Math.cos(s.yon), B = s.oz.burun + 0.25, L = new Set(), y0 = zemin.yuzeyY(s.x, s.z);
   for (const [u, ad] of [[B, 'önde'], [B + 0.8, 'önde'], [-B, 'arkada']]) for (const w of [0, s.oz.yariEn, -s.oz.yariEn]) { const x = s.x + fx * u + fz * w, z = s.z + fz * u - fx * w;
+    if (koyD.anayol?.carp(s.x, s.z, x, z)) L.add(`${ad} ana yol bariyeri`);
     if (zemin.yayaMi?.(x, z)) L.add(`${ad} araca kapalı çarşı`); if (dizin.icinde(x, z)) { const kasaba = V.bina.icinde(x, z), ev = !kasaba && V.koyD.icinde(x, z); L.add(`${ad} ${kasaba ? 'bina' : ev ? 'köy evi' : 'köy duvarı, direği, ağacı ya da özel yapı'}`); } else if (zemin.inceMi?.(x, z)) { let e = null; zemin.inceYakin(x, z, 6, (q) => { const m = Math.hypot(q.x - x, q.z - z); if (!e || m < e.m) e = { m, q }; }); L.add(`${ad} ${e?.q.boy > 1 ? 'park etmiş araç' : e?.q.boy ? 'eşya' : 'direk ya da ağaç'}${e ? ` (${e.q.x.toFixed(1)}, ${e.q.z.toFixed(1)})` : ''}`); } else if (zemin.engelMi?.(x, z)) L.add(`${ad} duvar, çit ya da korkuluk`);
     if (!w && u > 0 && (zemin.yuzeyY(x, z) - y0) / u > s.oz.dikEsik) L.add('önde dik set'); if (!zemin.icinde(x, z, 60)) L.add('harita sınırı'); }
   const e = (zemin.yuzeyY(s.x + fx * 3, s.z + fz * 3) - zemin.yuzeyY(s.x - fx * 3, s.z - fz * 3)) / 6; if (Math.abs(e) > 0.18) L.add(`eğim %${(e * 100).toFixed(0)}`); if ((zemin.camur?.(s.x, s.z) ?? 0) > 0.3) L.add('çamur ya da dere'); return [...L].join(' + ') || 'görünür engel yok';
@@ -178,4 +181,4 @@ for (const A of AYAK) {
 }
 sesli(); if (SURUCU.size) yaz(`sürücünün takıldığı, başka çizgiyle temiz geçilen ${SURUCU.size} yer: ${[...SURUCU].map(([k, y]) => `(${k}) ${y.split(': ')[1].split(';')[0]}`).slice(0, 14).join(' · ')}`);
 for (const n of [...new Set([...not, ...eksik.map((e) => 'kurulamadı ' + e)])].slice(0, 12)) yaz('  not:', n);
-yaz(`${ilce}: ${TOP.ayak} ayak, ${(TOP.m / 1000).toFixed(1)} km, ${(TOP.t / 60).toFixed(0)} dk sürüş · KIRMIZI ${KIRMIZI.length}, sarı ${ZOR.length} · ${gecen()} sn, ${(process.memoryUsage().rss / 1e6).toFixed(0)} MB`); process.exit(KIRMIZI.length ? 1 : 0);
+yaz(`${ilce}: ${TOP.ayak} ayak, ${(TOP.m / 1000).toFixed(1)} km, ${(TOP.t / 60).toFixed(0)} dk sürüş · ana yol bariyeri ${koyD.anayol ? koyD.anayol.sayac().parca + ' parça' : 'YOK'} · KIRMIZI ${KIRMIZI.length}, sarı ${ZOR.length} · ${gecen()} sn, ${(process.memoryUsage().rss / 1e6).toFixed(0)} MB`); process.exit(KIRMIZI.length ? 1 : 0);

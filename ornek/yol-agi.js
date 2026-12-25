@@ -9,6 +9,7 @@
 // Kasaba ağı açılışta kurulur; ilçe yolları (veri/koyler.json, tarayıcı önbelleğinde) ilk istekte ya da köyler yüklenince eklenir.
 
 import { DOGU, VERI } from './ilce.js';
+import { refujBagla } from './refuj-acik.js';
 import { koseleriYumusat } from './yol-yumusat.js'; // köy yolu çizimiyle (koyler.js) aynı köşeler
 // Araca kapalı parça (adlı çarşı caddesi ve onu kesen sokakların ağzı; zemin.yayaMi, surus.js orada arabayı durdurur) ayrı bir kenardır ve
 // uzunluğuna KAPALI eklenir: araba başka yol varken oradan geçmez, ağ da kopmaz. Yaya bu eki ödemez. Hiçbir gerçek yol bu kadar uzun değil.
@@ -65,6 +66,15 @@ export class YolAgi {
     }
     return en;
   }
+  // (x, z) 9 m içinde tek yönlü bir kolun üstündeyse o kenar: { u, v, t } (u → v gidiş yönü); en yakın kenar iki yönlüyse null
+  _kol(x, z) {
+    const H = this.H, a0 = Math.floor(x / H), c0 = Math.floor(z / H); let en = null, d = 9;
+    for (let a = a0 - 2; a <= a0 + 2; a++) for (let c = c0 - 2; c <= c0 + 2; c++) for (const u of this.kova.get(this._K(a, c)) ?? []) { const K = this.k[u]; for (let q = 0; q < K.length; q += 2) {
+      const v = K[q], ux = this.x[u], uz = this.z[u], ex = this.x[v] - ux, ez = this.z[v] - uz, L2 = ex * ex + ez * ez || 1, t = Math.min(1, Math.max(0, ((x - ux) * ex + (z - uz) * ez) / L2)), m = Math.hypot(ux + ex * t - x, uz + ez * t - z);
+      if (m >= d - 0.01) continue; let g = null; const T = this.k[v]; for (let r = 0; r < T.length; r += 2) if (T[r] === u) g = T[r + 1]; d = m; en = g !== null && g > K[q + 1] * 3 ? { u, v, t } : g !== null && K[q + 1] > g * 3 ? { u: v, v: u, t: 1 - t } : null;
+    } }
+    return en;
+  }
   // A*: düz dizilerle, ikili yığın (öncelik = g + kuş uçuşu)
   // uzak: verilirse yola 600 m'den uzak uçlar için bu sınıra kadar yol aranır (dağdaki yere: önce en yakın yola kadar); yolsuz gitmek daha kısaysa null
   // yaya: araca kapalı yerden de geçer
@@ -76,6 +86,10 @@ export class YolAgi {
       if (s >= 0 && h >= 0 && Math.hypot(this.x[s] - ax, this.z[s] - az) + Math.hypot(this.x[h] - bx, this.z[h] - bz) >= Math.hypot(ax - bx, az - bz)) return null;
     }
     if (s < 0 || h < 0 || !this._g) return null;
+    if (!yaya) { // tek yönlü kolun üstündeyse: gidiş yönündeki köşeden başlar, hedefe gidiş yönünden varır (en yakın köşe bariyerin öbür yanındaki kolda olabiliyordu)
+      const p = this._kol(ax, az), q = this._kol(bx, bz); if (p && q && p.u === q.u && p.v === q.v && q.t >= p.t) return { nokta: [[ax, az], [bx, bz]], kapali: 0, uzunluk: Math.hypot(bx - ax, bz - az) };
+      if (p && !this.kapD.has(p.v)) s = p.v; if (q && !this.kapD.has(q.u)) h = q.u;
+    }
     const X = this.x, Z = this.z, K = this.k, g = this._g, once = this._once, kapali = this._kapali, Y = this._yigin, A = this._anahtar;
     g.fill(Infinity); once.fill(-1); kapali.fill(0);
     const hx = X[h], hz = Z[h];
@@ -119,7 +133,9 @@ export function yolAgiKur(ctx, { sehir } = {}) {
       const c = CARPAN[y.tur] ?? 1, t = y.ty ? 8 : 1;
       if (!K || y.acikMi === K) a.hat(y.n, c, t); else if (a.hatKapali(y.n, c, t)) y.acikMi = K;
     }
-    for (const y of ilce) a.hat(sik(y.n), y.yuzey === 'asfalt' ? (y.tur === 'ana' ? 0.85 : 1) : y.yuzey === 'stabilize' ? 1.1 : 1.3, y.ty ? 8 : 1);
+    // bölünmüş yolda karşı kola refüj açıklığından geçilir (ortasında bariyer var, anayol.js): açıklıklar kenar olur, ters yön pahalı
+    const R = refujBagla(ilce); for (const y of R.yollar) a.hat(sik(y.n), y.yuzey === 'asfalt' ? (y.tur === 'ana' ? 0.85 : 1) : y.yuzey === 'stabilize' ? 1.1 : 1.3, y.ty ? (y.tur === 'ana' ? 25 : 8) : 1);
+    for (const [p, q] of R.baglar) a.kenar(a.dugum(...p), a.dugum(...q), 1.5, 1, 15);
     a.bitir(); ag = a; surum++;
   };
   kur();
