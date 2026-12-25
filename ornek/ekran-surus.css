@@ -9,7 +9,7 @@ html.se-var #saatGosterge { margin: 0; }
 
 /* ---- hedef kartı ---- */
 #seKart { --seRenk: var(--alt); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; width: max-content; min-width: 190px; max-width: 320px; box-sizing: border-box;
-  margin: -4px 0 0 -8px; padding: 6px 22px 7px 10px; border-left: 2px solid var(--seRenk); background: linear-gradient(90deg, var(--cam) 55%, transparent); text-shadow: var(--golge); }
+  margin: -4px 0 0 -8px; padding: 6px 22px 7px 10px; border-left: 2px solid var(--seRenk); background: linear-gradient(90deg, var(--bg) 50%, var(--cam)); border-radius: 0 var(--kose) var(--kose) 0; text-shadow: var(--golge); }
 #seKart[data-kaynak="nav"] { --seRenk: var(--rota); }
 #seKart[data-kaynak="is"] { --seRenk: var(--isRota); }
 #seKart > * { grid-column: 1; min-width: 0; }
