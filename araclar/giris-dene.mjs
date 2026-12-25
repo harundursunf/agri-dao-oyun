@@ -29,7 +29,7 @@ try {
   const ilce = await s.evaluate(() => ({ n: document.querySelectorAll('#ilceHarita .ilce').length, acik: document.querySelectorAll('#ilceHarita .ilce.acik').length, secili: document.querySelector('#ilceHarita .ilce.secili')?.dataset.ilce, devam: !document.querySelector('#ilceDevam')?.disabled }));
   kontrol('ilçe haritası: 8 ilçe açık, Doğubayazıt seçili', ilce.n === 8 && ilce.acik === 8 && ilce.secili === 'dogubayazit' && ilce.devam, JSON.stringify(ilce));
   await s.screenshot({ path: dosya('ilce') });
-  await s.click('#menuGeri, .menuGeri'); await bekle(200); await s.click('#menuSaat'); await bekle(300);
+  if (await s.locator('#menuGeri').isVisible()) { await s.click('#menuGeri'); await bekle(200); } await s.click('#menuSaat'); await bekle(300);
   kontrol('saat ve mevsim seçenekleri', await s.evaluate(() => !!document.querySelector('#basBasla') && /Saat ve mevsim/i.test(document.querySelector('#menuAltPanel h3')?.textContent ?? '')));
   await s.screenshot({ path: dosya('saat') });
 
