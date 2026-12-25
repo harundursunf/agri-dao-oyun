@@ -6,6 +6,7 @@
 import * as THREE from '../lib/three.module.js';
 import { AraziSurus } from '../surus.js';
 import { AYAR } from '../sahne.js';
+import { araziTekerleri, gorunenYuzey } from '../teker-temas.js';
 import { aracModeliOlustur } from '../araclar-modeller.js'; // keşif 4x4'ü (arac-kesif.js; garajdakiyle aynı model, Türk plakası, plakaAyarla)
 import { surusKamerasiKur } from '../kabin.js';
 import { aracKaynagiEkle } from '../arac-engel.js'; // inip yürürken yaya arazi aracının içinden geçmesin
@@ -139,6 +140,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
   let karTeker = 0, karSicrama = 0, kardaTeker = 0; // karda sürüş: dişe dolan ve alt gövdeye sıçrayan kar; kalın kara basan teker oranı
   const guvenli = []; // çamurda değilken her saniye kaydedilen konumlar (R ile kurtarma)
   const yuzey = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
+  const gorunen = gorunenYuzey(zemin); let durusBekle = 0;
   const sicrama = camurSicramaKur(sahne, { mobil, yerY: (x, z) => yuzey(x, z) + 0.12 }); // çamur örtüsünün hizasında yere düşer
   // İki sürüş kipi aynı anda etkin olmaz. Ortak izler ve kar, araç değişince de yerde kalır.
   ctx.yerEtkileri = { ez, tekerIz, sicrama, karToz, mobil, get seti() { return yolOrtu?.seti; } };
@@ -157,9 +159,9 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
 
   let simit = 0, simitHiz = 0, simitHedef = 0; // direksiyon simidi açısı (rad): teker açısı × 19, ±540° (bir buçuk tur), kısa ataletle
   function modelGuncelle(dt) {
-    model.grup.position.set(s.x, s.y, s.z);
+    model.grup.position.set(s.x, s.y + araziTekerleri(s, model.R, gorunen, ytler), s.z); // tekerler görünen yüzeye değer (teker-temas.js)
     model.grup.rotation.set(-s.egim, s.yon, s.yatis);
-    for (let i = 0; i < 4; i++) { ytler[i] = s.tk[i].yt; aci[i] = (s.tekerHizi * dt) / model.R; }
+    for (let i = 0; i < 4; i++) aci[i] = (s.tekerHizi * dt) / model.R;
     const tekerAci = Math.max(-0.68, Math.min(0.68, s.dir * 1.7)), sonSimit = Math.max(-9.42, Math.min(9.42, -tekerAci * 19)), hedefSimit = simitHedef += Math.max(-12.5 * dt, Math.min(12.5 * dt, sonSimit - simitHedef)); // elin çevirebileceği hız (kabin.js SIMIT_HIZ)
     // kritik sönümlü yay, kapalı çözüm: adım adım tümlemede düşük FPS'te merkezde karede bir yön değiştirip titriyordu
     { const sdt = Math.min(dt, 0.1), e = simit - hedefSimit, a = simitHiz + 16 * e, u = Math.exp(-16 * sdt);
@@ -379,6 +381,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
     model,
     konumla,
     engelCoz,
+    durus(dt) { if ((durusBekle -= dt) < 0) { durusBekle = 1.5; modelGuncelle(0); } }, // park hâlinde: köy karosu ve yapılar sonradan yüklenince tekerler yeniden yere değer
     farlariAl(liste) { farlar = liste; },
     yukAyarla: (kaynak, kg) => yuk.ayarla(kaynak, kg), // kış işleri: yük kaynağı → kg (toplam kütle; 0 kaldırır)
     get yuk() { return yuk.toplam(); },

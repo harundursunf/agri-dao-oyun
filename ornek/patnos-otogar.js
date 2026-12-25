@@ -5,6 +5,7 @@
 //   girişteki çitli ada, kulübe ve takın gölgesi, duran iki otobüsün ve arabaların yeri (±1,5 m). Araç kamerası (Nisan 2025) yalnız mavi damı uzaktan gösterir.
 // TAHMİN: kat sayısı (gölgeden iki kat, saçak 6,8 m), bütün cepheler (pencere, vitrin, duvar rengi), yazının yeri, takın biçimi, peron çizgileri (uyduda okunmuyor), avlu direkleri.
 import * as THREE from './lib/three.module.js';
+import { aracOturt } from './teker-temas.js';
 import { AYAR } from './sahne.js';
 import { TIP, kodUV, cepheKayit, cepheMalzemesi } from './bina-cephe.js';
 import { Orgu, bolumKur as hamKur, icinde, sirala, uz, ara, SICAK, cerceve, dik, dunya, yuz, yuzler, levha, kare, kaydir, patnosMi, duzYaz, yerAc, duvarAyikla, renkAl } from './patnos-park.js';
@@ -134,7 +135,7 @@ async function otobusler(R, zemin, mobil) {
   try {
     const { aracModeliOlustur } = await import('./araclar-modeller.js'), { grup } = aracModeliOlustur('otobus', { ic: false, mobil, renk: '#f2f0e8', seritRenk: '#1e4b82' }), L = []; grup.updateMatrixWorld(true); grup.traverse((o) => { if (o.isMesh && o.visible) L.push(o); });
     const ucgen = L.reduce((t, o) => t + (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3, 0); if (L.length > 4 || ucgen > 5000) return; // model değişip ağırlaşırsa peron boş kalır
-    const M = OTOBUS.map(([x, z, yon]) => { const s = Math.sin(yon), c = Math.cos(yon), h = (d) => zemin.y(x + s * d, z + c * d) + E, eg = Math.atan2(h(-3) - h(3), 6); return new THREE.Matrix4().compose(new THREE.Vector3(x, (h(3) + h(-3)) / 2 + 0.01, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(eg, yon, 0, 'YXZ')), new THREE.Vector3(1, 1, 1)); });
+    const M = OTOBUS.map(([x, z, yon]) => { const o = aracOturt((a, b) => zemin.y(a, b) + E, x, z, yon, 3.45, -2.85, 1.1); return new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-o.egim, yon, o.yatis, 'YXZ')).setPosition(x, o.y + 0.01, z); });
     for (const o of L) { const a = new THREE.InstancedMesh(o.geometry, o.material, M.length); M.forEach((q, i) => a.setMatrixAt(i, q.clone().multiply(o.matrixWorld))); a.name = 'patnos_otogar_otobus'; a.castShadow = !mobil && o.castShadow; a.receiveShadow = true; a.computeBoundingSphere(); R.grup.add(a); a.updateMatrixWorld(true); R.sayi.cizim++; R.sayi.ucgen += (ucgen * M.length) / L.length; } R.sayi.ucgen = Math.round(R.sayi.ucgen);
   } catch (h) { console.warn('patnos-otogar: otobüs modeli yüklenemedi', h?.message); }
 }

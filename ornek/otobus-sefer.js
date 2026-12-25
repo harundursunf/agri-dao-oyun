@@ -12,6 +12,7 @@ import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { ILCE, ILCELER, ILCE_GECIS, ILCE_MERKEZ, ilceAdi } from './ilce.js';
 import { aracModeliOlustur } from './araclar-modeller.js';
+import { aracOturt, gorunenYuzey } from './teker-temas.js';
 import { aracKaynagiEkle } from './arac-engel.js'; // yaya duran otobüsün içinden geçmesin
 import { karakterOlustur } from './karakter.js';
 import { TL, KM, kartKur, dugme, isaretKur } from './meslek-ortak.js';
@@ -359,8 +360,8 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
     }
     if (!firmaM) return;
     if (olsun && !gorunur) { // zemine otur
-      const on = dunya(peron, 0, 3), a = yuzey(on.x, on.z), ar = dunya(peron, 0, -3), b = yuzey(ar.x, ar.z);
-      firmaM.position.set(peron.x, (a + b) / 2, peron.z); firmaM.rotation.set(-Math.atan2(a - b, 6), peron.yon, 0, 'YXZ'); firmaM.updateMatrixWorld(true);
+      const o = aracOturt(gorunenYuzey(zemin), peron.x, peron.z, peron.yon, 3.64, -3.18, 0.95); // dört teker görünen yüzeye
+      firmaM.position.set(peron.x, o.y, peron.z); firmaM.rotation.set(-o.egim, peron.yon, o.yatis, 'YXZ'); firmaM.updateMatrixWorld(true);
     }
     firmaM.visible = olsun;
   }

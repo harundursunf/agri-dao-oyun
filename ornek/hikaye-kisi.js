@@ -84,8 +84,8 @@ export function kisilerKur(ctx, { mobil = false } = {}) {
     if (bozuk) { if (bozuk.kalabalik) { sahne.remove(bozuk.kalabalik.grup); bozuk.kalabalik.grup.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); } bozuk = null; }
     if (!y) return; bozuk = { x: y.x, z: y.z, yon: y.yon ?? 0, kalabalik: null };
     import('./arac-kalabalik.js').then((m) => {
-      if (no !== bozukSira) return; const tur = m.kalabalikTuru(y.arac) ? y.arac : 'sedan', fx = Math.sin(y.yon ?? 0), fz = Math.cos(y.yon ?? 0), on = new THREE.Vector3(fx, Math.max(-0.35, Math.min(0.35, (yuzey(y.x + fx * 1.3, y.z + fz * 1.3) - yuzey(y.x - fx * 1.3, y.z - fz * 1.3)) / 2.6)), fz).normalize(), ust = new THREE.Vector3().crossVectors(on, new THREE.Vector3(fz, 0, -fx)).normalize(); if (ust.y < 0) ust.negate();
-      const mt = new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(ust, on), ust, on).setPosition(y.x, yuzey(y.x, y.z), y.z), k = m.aracKalabalikKur([{ tur, renk: new THREE.Color(y.renk ?? '#aeb3b8'), m: mt, durum: [0.4, 0.25, 0, 0.6] }], { mobil, ad: 'hikaye' });
+      if (no !== bozukSira) return; const tur = m.kalabalikTuru(y.arac) ? y.arac : 'sedan', arac = { tur, renk: new THREE.Color(y.renk ?? '#aeb3b8'), m: new THREE.Matrix4(), durum: [0.4, 0.25, 0, 0.6] };
+      m.parkOturt(arac, zemin, y.x, y.z, y.yon ?? 0); const k = m.aracKalabalikKur([arac], { mobil, ad: 'hikaye' });
       if (k) { bozuk.kalabalik = k; sahne.add(k.grup); }
     }).catch((h) => console.warn('yolda kalan araba kurulamadı', h));
   }

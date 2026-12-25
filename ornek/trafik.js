@@ -8,6 +8,7 @@ import { AYAR } from './sahne.js';
 import { aracKaynagiEkle, aracKutusuOlc, kutuCakisma } from './arac-engel.js'; // yaya araçların içinden geçmesin; oyuncunun arabasıyla kutu kutuya çarpışma
 import { kilitMi, uzaklasir } from './trafik-kilit.js';
 import { aracKalabalikKur, kalabalikOlcu, kalabalikTuru } from './arac-kalabalik.js';
+import { aracOturt, gorunenYuzey, yolaCek } from './teker-temas.js'; // dört tekerin altındaki görünen yüzeyden duruş
 
 const RENKLER = ['#f2f1ed', '#8b9096', '#eceae4', '#17181a', '#a3271f', '#f4f4f2', '#1f3352', '#c3c7ca', '#474c52', '#b9a988'];
 const TRAFIK_TURLER = [
@@ -28,8 +29,8 @@ const TRAFIK_RENK = {
 // derle (isteğe bağlı): (nesne) → söz; kademeli kurulan model gölgelendiricileri derlenince yerine konur (ilk çizimde beklenmez)
 // kalabalıkta çizilen aracın yer tutucusu: görünmez kutu (yaya çarpışması ve ıslak yol yansıması ölçüsünü bundan alır), far ve stop yerleri
 function topluModel(tur) {
-  const o = kalabalikOlcu(tur), grup = new THREE.Group(), kutu = new THREE.Mesh(new THREE.BoxGeometry(o.en * 2, o.boy, o.z1 - o.z0).translate(0, o.boy / 2, (o.z0 + o.z1) / 2)); kutu.visible = false; grup.add(kutu);
-  return { grup, R: o.R, farNoktalari: o.far, stopNoktalari: o.stop, lambalar() {} };
+  const o = kalabalikOlcu(tur), grup = new THREE.Group(); grup.rotation.order = 'YXZ'; const kutu = new THREE.Mesh(new THREE.BoxGeometry(o.en * 2, o.boy, o.z1 - o.z0).translate(0, o.boy / 2, (o.z0 + o.z1) / 2)); kutu.visible = false; grup.add(kutu);
+  return { grup, R: o.R, aks: o.aks, farNoktalari: o.far, stopNoktalari: o.stop, lambalar() {} };
 }
 
 export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, geceAl = null, mobil = null, kademeli = false, derle = null } = {}) {
@@ -107,6 +108,8 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
   const kayitlar = araclar.filter((a) => a.kayit).map((a) => a.kayit), kalabalik = aracKalabalikKur(kayitlar, { mobil: isMobil, ad: 'trafik', hareketli: true });
   if (kalabalik) grup.add(kalabalik.grup);
 
+  const TRAKTOR_AKS = [1.075, -1.075], _o = {}; let _a = null;
+  const gorunen = gorunenYuzey(zemin), yuzeyAl = (x, z) => (zemin.yuzeyKat ? yolaCek(zemin, x, z, zemin.yuzeyKat(_a, x, z)) : gorunen(x, z)); // yuzeyKat: alt geçit ve viyadükte aracın kendi katı
   let ilkYerlesim = false;
   let aktifAdet = araclar.length;
   aracKaynagiEkle((cb) => { for (let i = 0; i < aktifAdet; i++) if (araclar[i].grup.visible) cb(araclar[i].grup); });
@@ -176,7 +179,8 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
       if (!onEngel) {
         for (let j = 0; j < aktifAdet; j++) {
           if (i === j || !araclar[j].aktif) continue;
-          if (bak(araclar[j].x, araclar[j].z, araclar[j].y)) { onEngel = true; break; }
+          const b = araclar[j], dar = (a.enYan < 1.5 || b.enYan < 1.5) && a.yan > 0 && b.yan > 0 && Math.cos(a.yon - b.yon) < -0.5; // dar yolda karşıdan gelen: iki şerit birbirine yakın, durup kilitlenmezler
+          if (bak(b.x, b.z, b.y, dar ? Math.max(1.2, Math.min(2.6, a.yan + b.yan - 0.15)) : 2.6)) { onEngel = true; break; }
         }
       }
 
@@ -209,15 +213,18 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
       // iki yönlü yolda sağ şerit; tek yönlü kolda refüj tarafı (sağda park eden araçlar var). Kola girip çıkarken yumuşak geçer
       const tekYon = yolAgi.tek?.has(a.u + '>' + a.v);
       if (!tekYon && zemin.engelMi && (a.parkBak = (a.parkBak ?? Math.random() * 0.3) - dt) <= 0) { // şeridinde park etmiş araba (ya da direk) varsa ortaya açılır, geçince döner
-        a.parkBak = 0.3; const mx = nuX + ndx * a.t, mz = nuZ + ndz * a.t; a.acil = false;
-        for (let s = -2; s <= 11 && !a.acil; s += 1.6) for (const q of [0.7, 1.5, 2.35]) if (zemin.engelMi(mx + nfx * s - nfz * q, mz + nfz * s + nfx * q)) { a.acil = true; break; }
+        a.parkBak = 0.3; const mx = nuX + ndx * a.t, mz = nuZ + ndz * a.t; a.acil = 0; // 2: park eden araba yolun ortasına dek geliyor (dar sokak), öbür yandan geçilir
+        for (let s = -2; s <= 11 && a.acil < 2; s += 1.6) for (const q of [0.7, 1.5, 2.35]) if (zemin.engelMi(mx + nfx * s - nfz * q, mz + nfz * s + nfx * q)) { a.acil = Math.max(a.acil, q < 1 ? 2 : 1); break; }
       }
-      const yanHedef = tekYon ? -1 : a.acil ? 0.1 : 1.5;
+      if (!tekYon && (a.enBak = (a.enBak ?? 0) - dt) <= 0) { // dar yolda sağ teker asfaltın dışına (kaldırıma, toprağa) taşmasın: çizilen yola göre ortaya yaklaşır
+        a.enBak = 0.25; const yol = zemin.yolYuzey, yolda = (q, s) => yol.y(nuX + ndx * a.t + nfx * s - nfz * q, nuZ + ndz * a.t + nfz * s + nfx * q) !== null; a.enYan = 1.5;
+        if (yol && yolda(0, 0)) while (a.enYan > 0.65 && !(yolda(a.enYan + 0.85, 1) && yolda(a.enYan + 0.85, 5))) a.enYan -= 0.2;
+      }
+      const yanHedef = tekYon ? -1 : a.acil ? (a.acil > 1 ? -0.7 : 0.1) : a.enYan ?? 1.5;
       const donuyor = Math.sin(a.yon) * nfx + Math.cos(a.yon) * nfz < 0.75; // köşeyi dönerken şeride hemen geçer (yoksa köşede park eden araca sürtüyor)
       a.yan = a.yan === undefined || donuyor ? yanHedef : a.yan + (yanHedef - a.yan) * Math.min(1, dt * 1.5);
       a.x = nuX + ndx * a.t - nfz * a.yan;
       a.z = nuZ + ndz * a.t + nfx * a.yan;
-      a.y = zemin.yuzeyKat ? zemin.yuzeyKat(a, a.x, a.z) : zemin.yuzeyY ? zemin.yuzeyY(a.x, a.z) : zemin.yolY(a.x, a.z);
 
       const hedefYon = Math.atan2(nfx, nfz);
       let fark = hedefYon - a.yon;
@@ -227,12 +234,9 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
         const d = a.kayit.durum; d[0] = (d[0] + (a.hiz * dt) / a.kayit.R) % (Math.PI * 2); d[1] += (Math.max(-0.5, Math.min(0.5, fark * 1.6)) - d[1]) * Math.min(1, dt * 8);
       }
 
-      const yOn = zemin.yuzeyKat ? zemin.yuzeyKat(a, a.x + nfx * 1.4, a.z + nfz * 1.4) : zemin.yuzeyY ? zemin.yuzeyY(a.x + nfx * 1.4, a.z + nfz * 1.4) : zemin.yolY(a.x + nfx * 1.4, a.z + nfz * 1.4);
-      const yAr = zemin.yuzeyKat ? zemin.yuzeyKat(a, a.x - nfx * 1.4, a.z - nfz * 1.4) : zemin.yuzeyY ? zemin.yuzeyY(a.x - nfx * 1.4, a.z - nfz * 1.4) : zemin.yolY(a.x - nfx * 1.4, a.z - nfz * 1.4);
-      const egim = Math.atan2(yOn - yAr, 2.8);
-
+      _a = a; const [zOn, zArka] = a.model.aks ?? TRAKTOR_AKS; aracOturt(yuzeyAl, a.x, a.z, a.yon, zOn, zArka, 0.72, _o); a.y = _o.y;
       a.grup.position.set(a.x, a.y, a.z);
-      a.grup.rotation.set(-egim, a.yon, 0);
+      a.grup.rotation.set(-_o.egim, a.yon, _o.yatis);
 
       // Oyuncu aracıyla çarpışma: sekmez; önden vurunca durur (hızlıysa kurye darbe bildirir), yandan değince sürtünüp geçer
       if (arabaEtkin && surus && Math.abs(surus.y - a.y) < 3 && Math.hypot(surus.x - a.x, surus.z - a.z) < 9) {

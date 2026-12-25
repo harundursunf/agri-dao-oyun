@@ -13,6 +13,7 @@ import { AYAR, yenidenOrnekle } from './sahne.js';
 import { karakterOlustur } from './karakter.js';
 import { tabelaMesh } from './tabela.js';
 import { aracKalabalikKur, kalabalikOlcu } from './arac-kalabalik.js';
+import { aracOturt, gorunenYuzey } from './teker-temas.js'; // dört tekerin altındaki görünen yüzeyden duruş
 import { kilitMi, uzaklasir } from './trafik-kilit.js';
 import { benzinlikCiz, cayOcagiCiz, durakCiz, esyaGeo, manavCiz, simitArabasiCiz, trafikDirekCiz } from './sokak-esya.js';
 import { yuzey } from './makine-orgu.js';
@@ -194,7 +195,7 @@ export function dolmusSistemiKur(sehir, zemin, maxAniso) {
     const kayit = { tur: 'minibus', renk: new THREE.Color(['#f2f1ed', '#eceae4', '#f4f4f2'][idx]), m: model.matrix, durum: [0, 0, 0, 0.2 + idx * 0.27], gizli: false };
     return { model, kayit, s: oran * HAT_L, yon: idx % 2 ? -1 : 1, v: VMAX * 0.6, bekle: 0, sonDurak: -1, aci: null, egim: 0 };
   });
-  const TEKER = kalabalikOlcu('minibus').R, kalabalik = aracKalabalikKur(dolmuslar.map((d) => d.kayit), { mobil: !!AYAR.mobil, ad: 'dolmus', hareketli: true });
+  const { R: TEKER, aks: AKS } = kalabalikOlcu('minibus'), gorunen = gorunenYuzey(zemin), _o = {}, kalabalik = aracKalabalikKur(dolmuslar.map((d) => d.kayit), { mobil: !!AYAR.mobil, ad: 'dolmus', hareketli: true });
   if (kalabalik) g.add(kalabalik.grup);
 
   // hattın s noktasında konum ve gidiş yönü (yon: +1 hattın sonuna doğru, -1 başına doğru)
@@ -209,15 +210,12 @@ export function dolmusSistemiKur(sehir, zemin, maxAniso) {
   function yerlestir(dm, dt) {
     const n = nokta(dm.s, dm.yon);
     const x = n.x - n.fz * SERIT, z = n.z + n.fx * SERIT; // gidiş yönünün sağı
-    const y = zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.yolY(x, z);
-    dm.model.position.set(x, y, z);
     const hedef = Math.atan2(n.fx, n.fz);
     if (dm.aci === null) dm.aci = hedef;
     dm.aci += Math.atan2(Math.sin(hedef - dm.aci), Math.cos(hedef - dm.aci)) * Math.min(1, dt * 5); // köşelerde yumuşak dönüş
-    // yokuşta burnu kalkar; ön teker dönüşe kırılır, frende stop yanar
-    const yy = (k) => (zemin.yuzeyY ? zemin.yuzeyY(x + n.fx * k, z + n.fz * k) : zemin.yolY(x + n.fx * k, z + n.fz * k)), eg = Math.max(-0.3, Math.min(0.3, Math.atan2(yy(-1.7) - yy(1.7), 3.4))), D = dm.kayit.durum;
-    dm.egim += (eg - dm.egim) * Math.min(1, dt * 6);
-    dm.model.rotation.set(dm.egim, dm.aci, 0); dm.model.updateMatrix();
+    // dört teker yere oturur (yokuşta burnu kalkar, yan eğimde yatar); ön teker dönüşe kırılır, frende stop yanar
+    aracOturt(gorunen, x, z, dm.aci, AKS[0], AKS[1], 0.72, _o); const D = dm.kayit.durum;
+    dm.model.position.set(x, _o.y, z); dm.model.rotation.set(-_o.egim, dm.aci, _o.yatis); dm.model.updateMatrix();
     D[0] = (D[0] + (dm.v * dt) / TEKER) % (Math.PI * 2); D[1] = Math.max(-0.5, Math.min(0.5, Math.atan2(Math.sin(hedef - dm.aci), Math.cos(hedef - dm.aci)) * 1.5)); D[2] = dm.v < 0.1 || dm.fren ? 2 : 0;
     return { x, z, fx: n.fx, fz: n.fz };
   }

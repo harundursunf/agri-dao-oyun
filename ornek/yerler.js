@@ -756,7 +756,7 @@ export function yerlerKur(yerler, zemin, malzeme, PALET, d = null) {
 
   // saray çevresi (saray-cevre.js): meydan ve kafe terasına taş saçılmaz; meydanın park yerlerine arabalar (döşeme kotunda)
   for (const p of CEVRE_HARIC) haricPoliler.push(p.flat());
-  for (const p of PARK_YERLERI) if (hash(p.x, p.z, 55) > 0.22) parkArabalar.push({ x: p.x, z: p.z, yon: p.yon + (hash(p.x, p.z, 56) > 0.6 ? Math.PI : 0), ust: MEYDAN_UST });
+  for (const p of PARK_YERLERI) if (hash(p.x, p.z, 55) > 0.22) parkArabalar.push({ x: p.x, z: p.z, yon: p.yon + (hash(p.x, p.z, 56) > 0.6 ? Math.PI : 0), ust: p.z > 130 ? 0 : MEYDAN_UST }); // Seyir Teras Kafe'nin sırasında döşeme yok
   for (const yer of yerler) {
     if (Math.hypot(yer.x, yer.z) > SARAY_YARICAP) continue;
     if (YERLER_ATLA.has(yer.id)) continue; // seyir noktası, meydan otoparkı, bilet gişesi: saray-cevre.js çizer
@@ -831,7 +831,7 @@ export function yerlerKur(yerler, zemin, malzeme, PALET, d = null) {
 
   // 4) Otopark arabaları (arac-kalabalik.js: yakında gerçek model, uzakta kabuk)
   if (parkArabalar.length) {
-    const liste = parkArabalar.map((p) => parkAraci([p.x, zemin.y(p.x, p.z) + 0.02 + (p.ust ?? 0), p.z, p.yon], (t) => hash(p.x, p.z, t), zemin, true)), k = aracKalabalikKur(liste, { mobil: !!d?.mobil, ad: 'yerler_park' });
+    const liste = parkArabalar.map((p) => parkAraci([p.x, zemin.y(p.x, p.z) + (p.ust ?? 0), p.z, p.yon], (t) => hash(p.x, p.z, t), zemin, true)).filter((a) => !a.egri) /* dik şeve park edilmez */, k = aracKalabalikKur(liste, { mobil: !!d?.mobil, ad: 'yerler_park' });
     if (k) grup.add(k.grup);
     inceEngelEkle(zemin, { kutu: parkKutulari(liste) });
   }

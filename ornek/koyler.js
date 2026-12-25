@@ -14,6 +14,7 @@ import { anayolZinciri, anayolKur } from './anayol.js';
 import { koyGercekMi, gercekAlanlariKur, gercekAlanGuncelle, gercekAlan } from './koy-gercek.js';
 import { koseleriYumusat } from './yol-yumusat.js';
 import { inceEngelEkle } from './ince-engel.js';
+import { dosemeliGorunur } from './teker-temas.js';
 import { koyAgacKur } from './koy-agac.js'; // alfa kartlı kavak ve söğüt (kışın yapraksız ve karlı)
 
 const smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -627,6 +628,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     const y = gorunenY(x, z); if (!r) return y;
     const o = ortuPay(r); return y + (r.d < 0 && r.gor <= r.yol.pay + o ? Math.max(r.gor - 0.035, r.yol.pay + kesitDy(r.yol, r.yol.gen / 2 + r.d) + o) : r.gor + (r.d < 0 ? 0 : o)); // bankette şerit araziye iner
   };
+  zemin.gorunurY = dosemeliGorunur(zemin, zemin.gorunurY); // köylerden sonra kurulan ilçe yapılarının döşemesi (teker-temas.js)
   const donmus = () => (zemin.hava?.kar ?? 0) > 0.5; // kışın dereler ve göletler buz tutar: çamur gibi batırmaz, kaydırır (zemin türü 'buz')
   zemin.camurLeke = camur; // yalnız çamur lekesi: çamur örtüsü (camur-ortu.js) dereyi kapatmasın
   zemin.camur = (x, z) => { const c = camur(x, z); if (c > 0.9) return c; const r = yolBul(x, z, 0.5); return (r && r.d < 0) || donmus() ? c : Math.max(c, suIslak(x, z)); }; // yol suyun üstünden geçer (menfezler)

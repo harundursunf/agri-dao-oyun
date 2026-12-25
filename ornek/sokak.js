@@ -406,9 +406,9 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
     }
 
     // 5) Park etmiş araçlar: tüm sokak/ara yollarından adayları topla (sonra eşit dağıtım)
-    if (((y.s === 'sokak' || y.s === 'ara') && y.g >= 4.4) || (DOGU && cadde)) { // dar sokakta park eden araba yolu kapatır // caddede dış kenar boydan boya dolu (video: ~%65)
+    if (((y.s === 'sokak' || y.s === 'ara') && y.g >= 5.4) || (DOGU && cadde)) { // dar sokakta park eden araba yolu kapatır: yanında ~3,5 m geçit kalsın // caddede dış kenar boydan boya dolu (video: ~%65)
       const dPark = Math.max(0.8, dIc - 0.92);
-      const yanlar = y.g >= 6.4 && !cadde ? [1, -1] : [1];
+      const yanlar = y.g >= 7.2 && !cadde ? [1, -1] : [1];
       for (const yan of yanlar) {
         for (let mes = cadde ? 24 : 13; mes < toplamL - 13; mes += 6.5) { // caddenin başında şerit değiştiren trafiğe yer
           const P = K.find((q) => q.s >= mes);
@@ -418,26 +418,24 @@ export function sokakKur(sehir, zemin, bolgeler, malzeme, PALET, dizin = null, b
           if (karistir(px, pz, 41) > (cadde ? 0.68 : 0.30)) continue; // ~%30 doluluk
           if (kavsakKova.yakinMi(px, pz, cadde ? 10 : 12) || parkKova.yakinMi(px, pz, 5.8)) continue;
           if (binaIcinde(px, pz) || binaIcinde(px + P.tx * 2.1, pz + P.tz * 2.1) || binaIcinde(px - P.tx * 2.1, pz - P.tz * 2.1)) continue;
-          if (yolDiziniObj && (yolDiziniObj.mesafe(px, pz, tasit) < -1.3 || yolDiziniObj.mesafe(px, pz, (q) => tasit(q) && q.g < 4.4) < 0.9)) continue; // yandaki yolun ortasına ya da dar servis yoluna taşar
+          if (yolDiziniObj && (yolDiziniObj.mesafe(px, pz, tasit) < -1.3 || yolDiziniObj.mesafe(px, pz, (q) => tasit(q) && q.g < 4.4) < 0.9 || yolDiziniObj.mesafe(px, pz, (q) => tasit(q) && q.g < 5.4) < -0.4)) continue; // yandaki yolun ortasına ya da dar servis yoluna taşar
           parkKova.ekle(px, pz);
           const yonX = yan > 0 ? P.tx : -P.tx, yonZ = yan > 0 ? P.tz : -P.tz;
           const rot = Math.atan2(yonX, yonZ);
-          parkAday.push({ yer: [px, zemin.y(px, pz) + pay, pz, rot], sira: karistir(px, pz, 53) - (cadde ? 1 : 0) });
+          parkAday.push({ yer: [px, zemin.y(px, pz), pz, rot], sira: karistir(px, pz, 53) - (cadde ? 1 : 0) });
         }
       }
     }
   }
 
   // Tüm sokaklardan toplanan adaylar bütçe sınırını aşarsa tüm alana eşit (rastgele-deterministik) seyrelt
-  const secilenPark = parkAday.length <= MAX_PARK
-    ? parkAday
-    : parkAday.sort((a, b) => a.sira - b.sira).slice(0, MAX_PARK);
-  for (const { yer } of secilenPark) parkArac.push(parkAraci(yer, (t) => karistir(yer[0], yer[2], t), zemin));
+  if (parkAday.length > MAX_PARK) parkAday.sort((a, b) => a.sira - b.sira);
+  for (const { yer } of parkAday) { if (parkArac.length >= MAX_PARK) break; const a = parkAraci(yer, (t) => karistir(yer[0], yer[2], t), zemin); if (!a.egri) parkArac.push(a); } // dört tekeri bir düzleme oturmayan yere park edilmez
 
   // çizilmiş otoparklar (veri/mahalle/*.json "araclar"): uyduda araçların durduğu sıralar; telefonda yarısı
   (sehir.otoparkArac ?? []).forEach(([x, z, yon], i) => {
-    if ((mobil && i % 2) || binaIcinde(x, z) || (yolDiziniObj && yolDiziniObj.mesafe(x, z, tasit) < -0.8)) return; const r = karistir(x, z, 61); if (r < 0.12) return; // boş yer; yolun ortasına düşen araç da konmaz
-    parkArac.push(parkAraci([x, zemin.y(x, z) + 0.02, z, yon + (r - 0.5) * 0.08 + (karistir(z, x, 62) < 0.4 ? Math.PI : 0)], (t) => karistir(x, z, t), zemin, true));
+    if ((mobil && i % 2) || binaIcinde(x, z) || (yolDiziniObj && (yolDiziniObj.mesafe(x, z, tasit) < -0.8 || yolDiziniObj.mesafe(x, z, (q) => tasit(q) && q.g < 5) < -0.2))) return; const r = karistir(x, z, 61); if (r < 0.12) return; // boş yer; yolun ortasına düşen araç da konmaz
+    const a = parkAraci([x, zemin.y(x, z), z, yon + (r - 0.5) * 0.08 + (karistir(z, x, 62) < 0.4 ? Math.PI : 0)], (t) => karistir(x, z, t), zemin, true); if (!a.egri) parkArac.push(a);
   });
 
   // ---- 6) Bahçe duvarı (0,6 m) + demir parmaklık (1,0 m dikey çubuklar InstancedMesh) ----

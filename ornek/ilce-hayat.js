@@ -477,7 +477,7 @@ export function ilceHayatKur(ctx, { d, sehir, sahne, zemin, bolgeler = null, mob
 
   // ---- park etmiş araçlar: sabit havuz, yakındaki evlere dağıtılır ----
   const araclar = mobil ? [] : Array.from({ length: ARAC }, (_, i) => { const a = parkAraci([0, -500, 0, 0], () => 0.5); return Object.assign(a, { tur: i < 11 ? 'sedan' : 'kamyonet', gizli: true, sahip: -1 }); }), K = araclar.length ? aracKalabalikKur(araclar, { mobil, ad: 'avlu' }) : null, aracLeke = K?.grup.children[0]; if (aracLeke) aracLeke.frustumCulled = false;
-  const aracYaz = (i) => { if (!aracLeke) return; aracLeke.setMatrixAt(i, araclar[i].gizli ? M.makeScale(0, 0, 0) : araclar[i].m); aracLeke.instanceMatrix.needsUpdate = true; }; araclar.forEach((_, i) => aracYaz(i));
+  const aracYaz = (i) => { if (!aracLeke) return; aracLeke.setMatrixAt(i, araclar[i].gizli ? M.makeScale(0, 0, 0) : araclar[i].m); aracLeke.instanceMatrix.needsUpdate = true; K.tazele(); }; araclar.forEach((_, i) => aracYaz(i));
 
   const grup = new THREE.Group(); grup.name = 'ilce_hayat'; grup.add(leke, ag); if (K) grup.add(K.grup); (derle ?? ((g) => sahne.add(g)))(grup);
 
@@ -495,7 +495,7 @@ export function ilceHayatKur(ctx, { d, sehir, sahne, zemin, bolgeler = null, mob
       ornekler.set(i, L);
       if (!engelli.has(i)) { engelli.add(i); const kutu = p.esya.filter((e) => ESYA[e.t].kati).map((e) => [e.x, e.z, e.yon, e.q.hw, Math.max(0.1, e.q.hd)]); if (p.arac) kutu.push([p.arac.x, p.arac.z, p.arac.yon, 0.95, p.arac.q.hd - 0.2]); if (kutu.length) inceEngelEkle(zemin, { kutu }); }
     }
-    if (p.arac && K) { const n = araclar.findIndex((a) => a.sahip === i); if (!k && n >= 0) { araclar[n].gizli = true; araclar[n].sahip = -1; aracYaz(n); } else if (k && n < 0) { const q = p.arac, b = araclar.findIndex((a) => a.sahip < 0 && a.tur === q.tur); if (b >= 0) { const v = parkAraci([q.x, q.y + 0.02, q.z, q.yon], (t) => rast(q.x, q.z, t), zemin, true), a = araclar[b]; a.m.copy(v.m); a.renk.copy(v.renk); a.durum = v.durum; if (v.tur === 'taksi') a.renk.set('#e7e5df'); a.gizli = false; a.sahip = i; aracYaz(b); } } }
+    if (p.arac && K) { const n = araclar.findIndex((a) => a.sahip === i); if (!k && n >= 0) { araclar[n].gizli = true; araclar[n].sahip = -1; aracYaz(n); } else if (k && n < 0) { const q = p.arac, b = araclar.findIndex((a) => a.sahip < 0 && a.tur === q.tur); if (b >= 0) { const v = parkAraci([q.x, zemin.y(q.x, q.z), q.z, q.yon], (t) => rast(q.x, q.z, t), zemin, true), a = araclar[b]; a.m.copy(v.m); a.renk.copy(v.renk); a.durum = v.durum; if (v.tur === 'taksi') a.renk.set('#e7e5df'); a.gizli = false; a.sahip = i; aracYaz(b); } } }
     return true;
   }
   function lekeDiz() {
