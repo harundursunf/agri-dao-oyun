@@ -422,8 +422,9 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
   E.ekle({ id: 'av-arabaya-bin', r: 4.6, yazi: 'F · Arabaya bin', x: (c) => binisYeri(c.d.surus, x, z).x, z: (c) => binisYeri(c.d.surus, x, z).z,
     kosul: (c) => c.kip.aktifAd === 'av' && !kule,
     eylem: (c) => { c.ses.kapiSesi?.(false); c.kip.gec('arac'); } });
+  const kuyruk = (c) => { const b = c.d.surus.oz?.burun ?? 0; return b > 3 ? b : 2.4; }; // bagajın yeri: otobüs ve kamyonda aracın arkası, yoksa "Arabaya bin" hep öne geçer
   E.ekle({ id: 'av-fisek-al', r: 2.2, yazi: 'F · Arabadan fişek al',
-    x: (c) => c.d.surus.x - Math.sin(c.d.surus.yon) * 2.4, z: (c) => c.d.surus.z - Math.cos(c.d.surus.yon) * 2.4,
+    x: (c) => c.d.surus.x - Math.sin(c.d.surus.yon) * kuyruk(c), z: (c) => c.d.surus.z - Math.cos(c.d.surus.yon) * kuyruk(c),
     kosul: (c) => c.kip.aktifAd === 'av' && !kule && (yedek < SILAH[silah].yedek || cephane[silah === 'tufek' ? 'cifte' : 'tufek'].yedek < SILAH[silah === 'tufek' ? 'cifte' : 'tufek'].yedek),
     eylem: () => { // arabadaki kutulardan fişekliği doldur (kutu yoksa Av Bayii'ne)
       cephane[silah] = { sarjor, yedek };
@@ -434,7 +435,7 @@ export function avKipiKur(ctx, av, { bildir = () => {}, basarimAc = () => {}, ek
       else bildir('Arabada fişek kalmadı · kasabadaki Av Bayii\'nden al');
     } });
   E.ekle({ id: 'av-tufek-al', r: 2.2, yazi: 'F · Tüfeği al (ava başla)',
-    x: (c) => c.d.surus.x - Math.sin(c.d.surus.yon) * 2.4, z: (c) => c.d.surus.z - Math.cos(c.d.surus.yon) * 2.4,
+    x: (c) => c.d.surus.x - Math.sin(c.d.surus.yon) * kuyruk(c), z: (c) => c.d.surus.z - Math.cos(c.d.surus.yon) * kuyruk(c),
     kosul: (c) => c.kip.aktifAd === 'yaya' && av.icerdeMi(c.d.surus.x, c.d.surus.z),
     eylem: (c) => { const k = c.kip.konum(); c.kip.gec('av', { x: k.x, z: k.z, yon: k.yon }); } });
   const enYakinKule = () => { let en = null, ed = 3; for (const k of av.kuleler) { const d = Math.hypot(k.merdiven.x - x, k.merdiven.z - z); if (d < ed) { ed = d; en = k; } } return en; };

@@ -77,7 +77,7 @@ export function boksKoseKur(ctx, { bildir = () => {}, paraEkle = null } = {}) {
 
   // ---------------------------------------------------------------- maç
   function macBasla() {
-    if (mesgul || mac) return; if (!rakip.eld) { bildir('Rakip ısınıyor, bir saniye'); return; }
+    if (mesgul || mac) return; if (!rakip.eld) { if (rakip.kademe === -1) rakipYukle(kayit.kademe); bildir('Rakip ısınıyor, bir saniye'); return; } // -1: indirme düşmüş, yeniden dene
     perdeyle(() => { antrenman = null; durus = null; macSon = 0; sonucAcik = false; ekran.sonucKapat();
       mac = macKur({ kademe: kayit.kademe, merkez: { x: R.x, z: R.z }, olay: macOlay }); ctx.hud?.ipucuAyarla?.(IPUCU_MAC); kamera0 = false; ekran.yazi('Selam', 1.6); });
   }
