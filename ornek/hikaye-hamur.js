@@ -1,7 +1,7 @@
 // Hikâye içeriği: Hamur (ilçenin kişisi: Bese Nine). Biçim hikaye-motor.js'in başında; denetim: node araclar/hikaye-denetle.mjs hamur
 // Önsöz: aynı üç görev, aynı kimlik ve bayraklar; arabanın yanında Bese Nine, yolda kalan Arıcı Bekir, ilaç bekleyen Musa Dede (Sarıbuğday).
 // İlçe: Yedi renk (ip toplama) · Kilimdeki yerler (misafir gezdirme) · Boş düğüm (imza). Bilmece Bese Nine'nin kendi sözüdür, yöreden derlenmedi; cevabı "yol".
-// Şoşik Kalesi'ne arabayla gidilmez: kasabadan 27,8 km, tek yönlü yol yüzünden dönüş 39,5 km (dolu depo 16–20 km). Kaleyi misafir anlatır.
+// Şoşik Kalesi'ne arabayla gidilmez: kasabadan 27,8 km, tek yönlü yol yüzünden dönüş 39,5 km. Kaleyi misafir anlatır.
 // Köyler: Buzhane 6,4 km ve Hatun Komu 5,4 km, gidiş dönüş aynı yol. Adımova ve Yoğunhisar seçilmedi (tek yön yüzünden bir yanı 18–20 km).
 import { YER, KOY_YOLU } from './hikaye-onsoz.js';
 const Y = YER.hamur;

@@ -209,7 +209,7 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
       for (const m of [q.kala, q.kala + 60, q.kala - 80, q.kala + 140, q.kala + 240, q.kala - 180, q.kala + 400]) {
         const n = m < top - 300 ? geri(m) : null; if (!n) continue; ctx.koyler?.hazirla?.(n.x, n.z); // yerin arazisi ve engelleri önce gelir
         const y = yerBul(ctx.yolAgi.yollar, n.x, n.z, n.yon, { zemin, dizin: d.dizin, burun: s.oz?.burun ?? 2.2, yariEn: s.oz?.yariEn ?? 0.95 }, 45); if (!y || !yolda(y)) continue;
-        const yakit = surus.yakit; isinlan({ x: y.x, z: y.z, yon: y.yon, arac: true, ad: 'Yol' }, kip); if (kip === 'arac' && Number.isFinite(yakit)) surus.yakit = Math.max(Math.min(yakit, 25), yakit - (((top - m) / 2 / 16000) * 100) / (DEPO[d.araba.tur] ?? 1)); // yarı yolun yakıtı; dolu depo ~16 km
+        const yakit = surus.yakit; isinlan({ x: y.x, z: y.z, yon: y.yon, arac: true, ad: 'Yol' }, kip); if (kip === 'arac' && Number.isFinite(yakit)) surus.yakit = Math.max(Math.min(yakit, 25), yakit - (((top - m) / 2 / 64000) * 100) / (DEPO[d.araba.tur] ?? 1)); // yarı yolun yakıtı; dolu depo ~64 km
         oldu = true; break;
       }
       if (oldu) { motor.kisaldi(); navA = ''; } await bekleSn(oldu ? 1.1 : 0.2); for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r));
