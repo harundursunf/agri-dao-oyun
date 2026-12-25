@@ -1,2 +1,0 @@
-// karede bina olmayan otomatik adaylar
-sil 1018 1020 1021 1029 1030 1032 1033

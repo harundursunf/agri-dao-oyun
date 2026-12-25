@@ -1,2 +1,0 @@
-// hastane: katlar batı-kuzeybatıdaki koyu şeritten (araclar/diyadin-kat.py)
-kat 2:2 13:2 14:2 18:3 24:2 35:4 36:2 38:2 41:5

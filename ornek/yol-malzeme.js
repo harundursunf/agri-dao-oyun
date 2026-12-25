@@ -6,11 +6,12 @@
 //
 // Yol ağları köşe başına `yolB` niteliği taşır: (o: eksenden yanal uzaklık m, s: yol boyu m, tur, w: yarı genişlik m).
 // tur: 0 eski görünüş (nitelik yok) · 1 asfalt · 2 asfalt + kesikli orta çizgi · 3 + kenar çizgileri · 4 stabilize ·
-//      5 toprak · 6 banket çakılı · 7 çelik bariyer · 8 dikme gövdesi · 9 dikme bandı · 10 reflektör
+//      5 toprak · 6 banket çakılı · 7 çelik bariyer · 8 dikme gövdesi · 9 dikme bandı · 10 reflektör ·
+//      11 bölünmüş yolun bir kolu (iki şerit + sağda kaplı banket; o > 0 sağ) · 12 tek şeritli tek yön (yalnız kenar çizgisi)
 // Dokular dünya koordinatlı (gölgelendiricide, uv gerekmez). Tek derleme: değişen her şey uniform.
 import * as THREE from './lib/three.module.js';
 
-export const YOL_TUR = { eski: 0, asfalt: 1, asfaltOrta: 2, asfaltKenar: 3, stabilize: 4, toprak: 5, banket: 6, bariyer: 7, dikme: 8, dikmeBant: 9, reflektor: 10 };
+export const YOL_TUR = { eski: 0, asfalt: 1, asfaltOrta: 2, asfaltKenar: 3, stabilize: 4, toprak: 5, banket: 6, bariyer: 7, dikme: 8, dikmeBant: 9, reflektor: 10, bolunmus: 11, tekYon: 12 };
 
 // her karede yol-yansima.js günceller (bağlı değilse gök yansıması ve gece parlaması kapalı kalır)
 export const YOL_U = (globalThis.__agridaYolU ??= {
@@ -207,6 +208,7 @@ varying vec2 vYolOS; flat varying float vYolTur; varying float vYolW;
 float yolK21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 int yTur = int(vYolTur + 0.5);
+bool yolBol = yTur == 11, yolTek = yTur == 12; if (yTur >= 11) yTur = 3; // şehirlerarası yol: çizgileri ve izleri ayrı, gerisi asfalt
 float yolIz = 0.0, yolSuT = 0.0, yolCizgi = 0.0, yolKatran = 0.0, yolPuruz = -1.0, yolMetal = 0.0, yolRefl = 0.0, yolDnK = 0.0;
 float yolKarKap = -1.0, yolKisIslak = 0.0; // kışın asfalt: kar örtüsü oranı (−1: bilinmiyor, düz örtü), karı erimiş ıslaklık
 vec3 yolKarTon = vec3(1.0);
@@ -222,17 +224,38 @@ if (yTur >= 1) {
     if (yW > 0.5) {
       float serit = yW > 2.6 ? yW * 0.5 : 0.0;
       float dIz = min(abs(yAo - max(serit - 0.8, 0.0)), abs(yAo - (serit + 0.8)));
+      if (yolBol) dIz = abs(abs(abs(yO + 0.65) - 1.7) - 0.8); // iki şeridin ortası −2,35 ve +1,05
       yolIz = exp(-(dIz * dIz) / 0.1);
       vec4 mk = texture2D(uYolMakro, vec2(clamp((yO + 6.0) / 12.0, 0.0, 1.0), ySs / 96.0));
       yolKatran = mk.a * step(yAo, yW - 0.15);
       diffuseColor.rgb *= 1.0 - 0.45 * mk.g;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035), yolKatran * 0.75);
       diffuseColor.rgb *= mix(1.0, 0.86, yolIz);
+      float yolEski = 0.0, yolYama = 0.0;
+      if (yolBol) { // uzun yol tek renk değil: 500–700 m'lik taze (koyu) ve eski (açık, boz) kaplama bölümleri, ek yerinde koyu derz, şeritte dörtgen yamalar
+        float bB = ySs / 640.0, bN = floor(bB), bR = yolK21(vec2(bN, 3.7)), bU = (bB - bN) * 640.0;
+        yolEski = bR < 0.34 ? -1.0 : (bR > 0.68 ? 1.0 : 0.0);
+        float seN = yO < -0.65 ? 1.0 : 2.0, yB = ySs / 52.0 + seN * 0.37, yN = floor(yB), yR = yolK21(vec2(yN, seN * 9.1)), yU = (yB - yN) * 52.0, yBoy = 7.0 + 30.0 * yolK21(vec2(yN, seN + 21.3));
+        float yYan = yO + 0.65 + (seN < 1.5 ? 1.7 : -1.7); // şerit ortasından uzaklık
+        if (yR < (yolEski > 0.5 ? 0.2 : (yolEski < -0.5 ? 0.0 : 0.09))) yolYama = step(4.0, yU) * step(yU, 4.0 + yBoy) * step(abs(yYan), 1.55);
+        float yKe = yolYama * (1.0 - step(0.05, min(min(yU - 4.0, 4.0 + yBoy - yU), 1.55 - abs(yYan))));
+        float yTon = yolEski > 0.5 ? 1.16 + 0.1 * dkF(vDk.xz * 0.11 + 3.3) : (yolEski < -0.5 ? 0.74 : 0.97);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(1.05, 1.0, 0.94), 0.8); // videolardaki gri-boz asfalt (kasaba asfaltı maviye çalıyor)
+        diffuseColor.rgb *= mix(yTon, 0.7, yolYama) * (yolEski > 0.5 && yolYama < 0.5 ? vec3(1.03, 1.0, 0.94) : vec3(1.0));
+        yolKatran = max(yolKatran * (yolEski < -0.5 ? 0.0 : 1.0), max(yKe, 1.0 - step(0.09, min(bU, 640.0 - bU))) * 0.8);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035), max(yKe, 1.0 - step(0.09, min(bU, 640.0 - bU))) * 0.6);
+      }
       float kenar = smoothstep(yW - 1.1, yW - 0.15, yAo);
       yolSuT = clamp((mk.r * (0.45 + 0.6 * kenar + 0.35 * yolIz) - 0.28) * 2.6, 0.0, 1.0);
       float fo = max(fwidth(yO), 0.002);
-      if (yTur >= 2) yolCizgi = (1.0 - smoothstep(0.06 - fo, 0.06 + fo, yAo)) * step(fract(ySs / 12.0), 0.3333);
-      if (yTur == 3) yolCizgi = max(yolCizgi, 1.0 - smoothstep(0.075 - fo, 0.075 + fo, abs(yAo - (yW - 0.35))));
+      if (yolBol) { // solda ve sağda düz çizgi, iki şeridin arasında 6 m çizgi + 12 m boşluk; sağdaki çizginin dışı kaplı banket
+        yolCizgi = (1.0 - smoothstep(0.065 - fo, 0.065 + fo, abs(yO + 0.65))) * step(fract(ySs / 18.0), 0.3333);
+        yolCizgi = max(yolCizgi, 1.0 - smoothstep(0.075 - fo, 0.075 + fo, min(abs(yO + yW - 0.45), abs(yO - yW + 1.75))));
+        if (yolEski > 0.5) yolCizgi *= smoothstep(0.18, 0.5, dkF(vDk.xz * 2.7 + 0.9) + 0.12); // eski kaplamada çizgi aşınmış
+        yolCizgi *= 1.0 - yolYama * step(0.5, yolK21(vec2(floor(ySs / 52.0), 5.5)));
+      } else if (yolTek) yolCizgi = 1.0 - smoothstep(0.075 - fo, 0.075 + fo, abs(yAo - (yW - 0.35)));
+      else if (yTur >= 2) yolCizgi = (1.0 - smoothstep(0.06 - fo, 0.06 + fo, yAo)) * step(fract(ySs / 12.0), 0.3333);
+      if (yTur == 3 && !yolBol && !yolTek) yolCizgi = max(yolCizgi, 1.0 - smoothstep(0.075 - fo, 0.075 + fo, abs(yAo - (yW - 0.35))));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.83, 0.79) * (0.88 + 0.24 * a.g), yolCizgi * 0.93);
       // Karda asfalt bembeyaz kalmaz: araçların geçtiği teker izlerinde kar erir (ıslak koyu asfalt, kenarı düzensiz),
       // izlerin arasında ve şerit ortasında yer yer çiğnenmiş kirli kar, kenarlarda kar (düzensiz sınır)
@@ -353,7 +376,7 @@ material.clearcoatRoughness = mix(0.12, 0.025, clamp(yolSu + yolIz * yolIslak * 
 #endif`);
   };
   const eskiAnahtar = m.customProgramCacheKey?.bind(m);
-  m.customProgramCacheKey = () => (eskiAnahtar ? eskiAnahtar() : '') + '|yol7';
+  m.customProgramCacheKey = () => (eskiAnahtar ? eskiAnahtar() : '') + '|yol8';
   return m;
 }
 
@@ -381,4 +404,4 @@ export class YolParcalar {
 // kasaba yol sınıfı → tur
 export const kasabaYolTur = (s, g) => (s === 'ana' ? (g >= 7 ? YOL_TUR.asfaltKenar : YOL_TUR.asfaltOrta) : s === 'ara' ? YOL_TUR.asfaltOrta : s === 'sokak' || s === 'servis' ? YOL_TUR.asfalt : s === 'toprak' ? YOL_TUR.toprak : YOL_TUR.eski);
 // köy yolu (yuzey, tur) → tur
-export const koyYolTur = (yol) => (yol.yuzey === 'asfalt' ? (yol.tur === 'ana' ? YOL_TUR.asfaltKenar : yol.tur === 'ara' ? YOL_TUR.asfaltOrta : YOL_TUR.asfalt) : yol.yuzey === 'stabilize' ? YOL_TUR.stabilize : YOL_TUR.toprak);
+export const koyYolTur = (yol) => (yol.yuzey === 'asfalt' ? (yol.tur === 'ana' ? (yol.ty ? (yol.bolunmus ? YOL_TUR.bolunmus : YOL_TUR.tekYon) : YOL_TUR.asfaltKenar) : yol.tur === 'ara' ? YOL_TUR.asfaltOrta : YOL_TUR.asfalt) : yol.yuzey === 'stabilize' ? YOL_TUR.stabilize : YOL_TUR.toprak);

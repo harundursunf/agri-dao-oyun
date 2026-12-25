@@ -1,4 +1,0 @@
-// kazim-karabekir: 46 toprak yolun ortasına, 16'nın ucu 9'un yeni köşesine
-kare 0 0 1
-tam 46 : * -1991,-146 -1989,-130 -1987.3,-110 -1986.5,-90 -1987.5,-60 -1985,-40 -1982.5,-20
-uc 16 bas -1814.00,340.50

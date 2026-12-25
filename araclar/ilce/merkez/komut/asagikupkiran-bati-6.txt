@@ -1,4 +1,0 @@
-// silinen lekelerin altından çıkan branda ve tramplen lekeleri; doğudaki toprak yol (238'den güneydeki eve)
-kare 0 0 1
-sil 1024 1031
-yeni toprak 4 : 248.88,1506.4 249.8,1518 249.3,1532 248,1550 245,1570 240,1588 233.5,1603 231.3,1620 231,1640

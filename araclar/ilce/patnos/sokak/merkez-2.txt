@@ -1,3 +1,0 @@
-kapat
-# apartmanların önündeki otoparklı çıkmaz
-e -321,-405 -320,-375 -321,-345

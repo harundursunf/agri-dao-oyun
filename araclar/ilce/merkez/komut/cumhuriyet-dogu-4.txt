@@ -1,3 +1,0 @@
-// 957'nin güney ucu: iki yandaki tabanların (murat 252 ve 193) ortası; 945 düğümü 713.3,834 (ilce-dugum, bkz. cumhuriyet-5.txt)
-kare 0 0 1
-oynat 957 : 711.8,818.3>713.2,818.3 712.9,827>713.9,827

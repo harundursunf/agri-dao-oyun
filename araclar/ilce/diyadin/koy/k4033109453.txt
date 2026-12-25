@@ -1,9 +1,0 @@
-// mezra (Yuva ile Delihasan arası)
-sil 20 5 7 8 14 3 12 21                  // kaya
-sil 13 6 1 2 9 19 10 15 0                // üstü açık ağıl, yıkıntı, ot balyası
-sil 18 16 17                             // ağılıyla birlikte çizilmiş dam (aşağıda yeniden)
-@ -19696 9560   // sayfa 5
-ev 0,288 67,278 72,302 0,318 dam toprak
-ev 113,596 150,588 186,602 199,628 142,652 dam toprak
-@ -19512 9560   // sayfa 6
-ev 262,520 345,520 342,572 dam toprak

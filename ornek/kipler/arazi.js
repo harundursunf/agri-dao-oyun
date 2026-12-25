@@ -109,6 +109,7 @@ export function araziKipiKur(ctx, { park = null, bildir = null, renk = null, pla
   const mobil = !!AYAR.mobil;
   const bas = park ?? araziParkYeri(zemin, d.dizin, d.surus.bas);
   const s = new AraziSurus(zemin, d.dizin, bas);
+  if (d.surusDizin) s.dizin = d.surusDizin(s); // ana yolun bariyeri (anayol.js)
   const model = aracModeliOlustur('kesif', { mobil, ...(renk ? { renk } : {}), ...(plaka ? { plaka } : {}) });
   s.oz.R = model.R ?? s.oz.R; // fizikte teker yarıçapı modelinkiyle aynı (yeni gövde 0,43; eski 0,40)
   const yuk = yukDefteri(s.oz); // erzak.js, kurtarma.js: yukAyarla(kaynak, kg)

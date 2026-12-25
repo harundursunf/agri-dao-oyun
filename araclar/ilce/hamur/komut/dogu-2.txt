@@ -1,4 +1,0 @@
-// dogu: 86. yolun başı 44. yolun bugünkü köşesine; yolun üstündeki sahte bina (67)
-kare 0 0 1
-sil 67 1027
-oynat 86 : 157.62,224.62>157.97,224.95

@@ -1,3 +1,0 @@
-// Meydan
-kare 0 0 1
-e 1 d 169.3,276.2 169.3,272.8 173.2,272.7 173.2,276.2 | #8f8a84 | {"tur":"cami","katYuk":2,"kubbe":2,"kubbeRenk":"#8a9397","minare":1,"minareYuk":22,"cephe":"#e4ded0","dukkan":false,"pencere":false,"zeminde":1}

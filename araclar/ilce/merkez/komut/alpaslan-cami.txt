@@ -1,5 +1,0 @@
-// (268,841)
-sil 186
-kare 0 0 1
-e 1 k 259.1,834.1 273.8,833.6 272.8,854.1 258.6,853.6 | #cf4a35 | {"tur":"resmi","katYuk":6,"cephe":"#e4ded0","pEn":1.1,"pBoy":2.4,"pAlt":1.3,"pAralik":3.2,"dukkan":false,"balkon":false,"silme":true,"zeminde":1}
-e 1 d 259.2,837 259.3,833.1 262.8,833.2 262.7,837.1 | #8f8a84 | {"tur":"cami","katYuk":2,"kubbe":2,"kubbeRenk":"#8a9397","minare":1,"minareYuk":24,"cephe":"#e4ded0","dukkan":false,"pencere":false,"zeminde":1}

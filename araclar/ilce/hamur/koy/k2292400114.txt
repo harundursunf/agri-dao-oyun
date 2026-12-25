@@ -1,9 +1,0 @@
-// Kamışlı (baraj yanında; ayakta kalan yapı az)
-sil 0 1 13 15 6 5 3 12 14 7 17 2 9 11           // kazı alanı, çayır, kaya, havuz ve baraj seti
-sil 4 10
-@ -3320 -2615   // sayfa 3: ahırlar
-ahir 692,910 612,985 636,1019 dam gri
-ahir 800,845 722,925 755,962 besik beyaz
-ahir 718,951 744,976 720,996 dam gri
-@ -3320 -2431   // sayfa 4
-yolciz 126 535,-150 495,-26 470,30 432,100 380,200 335,290 285,405 240,505 150,665 55,825 -10,905

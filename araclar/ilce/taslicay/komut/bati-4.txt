@@ -1,6 +1,0 @@
-// 52 numaralı yol eski yerinde kalır, dar ara sokaktır
-geri tam 52
-gen 52:4
-kare -790 -800 8
-esil 100,262
-e 1 b 50,258 128,207 160,278 92,322

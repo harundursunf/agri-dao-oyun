@@ -39,6 +39,7 @@ function minibusKipiKur(ctx, { bildir, park }) {
   aracKaynagiEkle((cb) => { if (model.grup.visible) cb(model.grup); });
   // ağır araç: güç, fren, tutunma, ağırlık ve yatış garajdaki minibüs ayarından (surus.js: surusAyarindan)
   const s = new Surus(zemin, d.dizin, park, { ...OZ, ...surusAyarindan(model.surusAyar ?? { maxHiz: 24, ivme: 6.2, fren: 13, donus: 0.82, agirlik: 2850, aks: 3.4 }, 'minibus'), burun: 3.1, yariEn: 1.0 });
+  if (d.surusDizin) s.dizin = d.surusDizin(s); // ana yolun bariyeri (anayol.js)
   const yuzey = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y(x, z));
   const gorunurY = (x, z) => zemin.gorunurY(x, z); // tekerin oturduğu görünen yüzey (koyler.js)
   let kameraKipi = 0, yatisEk = 0, temas = null;

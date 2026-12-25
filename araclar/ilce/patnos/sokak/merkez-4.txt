@@ -1,6 +1,0 @@
-kapat
-# evlere giden ortak çıkmaz
-e 123,430 117,440 108,460 110,470
-# haritadaki sokağın güneye, ana yola inişi
-e 0,638 1,655 -2,680 -3,692 -8,703 -14,713 -19,727
-e 0,656 -8,660 -20,672 -30,687

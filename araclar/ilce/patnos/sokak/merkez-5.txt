@@ -1,5 +1,0 @@
-kapat
-# evlerin arasındaki ortak çıkmaz
-e -399,578 -402,560 -405,545
-# otoparktan güneye, evlerin arkasındaki toprak araba yolu
-e -25,224 -33,221 -40,226 -42,245 -47,268 -53,290 -60,302 -61,315 -65,330

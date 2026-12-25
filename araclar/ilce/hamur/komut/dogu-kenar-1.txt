@@ -1,7 +1,0 @@
-// dogu-kenar: gölge ve bahçe sanılan sahte binalar; 1000 numaralı evin yeri; evlere inen iki toprak yol
-kare 0 0 1
-sil 14 1000 1002 1005 1006 1008 1010 1011
-e 1 k 470,606.5 486.5,611.5 482.5,625 466,620
-bagla 104 d104 663,211
-yeni toprak 3.5 : d104 656,233 651,250 646,270 645,290
-yeni toprak 4 : s109 516,468 507,487 499,510 489,526 482.5,555 477,574 465,598 461,630

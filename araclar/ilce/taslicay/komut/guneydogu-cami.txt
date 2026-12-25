@@ -1,3 +1,0 @@
-// Güneydoğu camisi (115,234)
-kare 0 0 1
-e 1 d 108.7,225.4 109.1,221.7 112.7,222.1 112.3,225.8 | #8f8a84 | {"tur":"cami","katYuk":2,"kubbe":2,"kubbeRenk":"#8a9397","minare":1,"minareYuk":31,"cephe":"#cfc4ad","dukkan":false,"pencere":false,"zeminde":1}
