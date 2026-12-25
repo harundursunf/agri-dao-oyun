@@ -593,7 +593,7 @@ async function basla() {
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
   const ctx = { THREE, renderer, sahne, kamera, d, zemin, girdi, hud, ses, etkilesim, o, kip: null, yaya: null, pasaj: null, zindan: null };
-  ctx.isNoktalari = isNoktalariKur(ctx, { sahne, zemin, mobil: MOBIL, bildir: (y) => oyunUi.bildir(y) }); // iş tahtaları: kasabada dört nokta, her köyde bir tahta (köyler.js ve aşağıdaki kasaba noktaları ekler)
+  ctx.isNoktalari = isNoktalariKur(ctx, { sahne, zemin, mobil: MOBIL, bildir: (y) => oyunUi.bildir(y, true) }); // iş tahtaları: kasabada dört nokta, her köyde bir tahta (köyler.js ve aşağıdaki kasaba noktaları ekler)
   ctx.kip = kipYoneticisiKur(ctx);
   ctx.yolAgi = yolAgiKur(ctx, { sehir }); // ortak yol ağı + A* (yol tarifi, harita, şoförlük, taksi)
   window.__yolAgi = ctx.yolAgi; // deneme
@@ -1001,7 +1001,7 @@ async function basla() {
   //      arabasının yerine geçer (aynı araba nesnesi: farlar, kipler, çarpışma bozulmaz); sürüş ayarları surus.oz'a işlenir.
   let garaj = null;
   // ---- Ekonomi (ekonomi.js): para (isler.para), araç sahipliği ve fiyatlar; garaj, taksi ve taşıma kullanır ----
-  ctx.ekonomi = ekonomiKur({ isler, kaydet: () => oyunUi.kaydet(), bildir: (y) => oyunUi.bildir(y), mevcutTur: garajKayitOku()?.tur });
+  ctx.ekonomi = ekonomiKur({ isler, kaydet: () => oyunUi.kaydet(), bildir: (y) => oyunUi.bildir(y, true), mevcutTur: garajKayitOku()?.tur });
   // GEÇİCİ DENEME PARASI (2026-12-20, kullanıcı istedi; sonra kaldırılacak: bellek notu "gecici-deneme-parasi").
   // Yalnız bu bilgisayarda ve ev ağında (localhost, 192.168.*, 10.*, 172.16–31.*): her açılışta bakiye 1.000.000 ₺'ye tamamlanır
   // (kazanç türü 'deneme'; kaldırırken kayıttan bu kadar düşülebilir). ?denemeparasiz ile kapalı açılır (denemeler 0 ₺ ister).
@@ -1127,7 +1127,7 @@ async function basla() {
     // oto galeri ve taksi durağı (Gemini: galeri.js): F · Galeriye gir → garaj satın alma kipinde; 600 m dışında gizli
     try { ctx.galeri = galeriKur(ctx, { sahne, zemin, dizin: d.dizin, mobil: MOBIL, garaj }); } catch (h) { console.warn('galeri kurulamadı', h); }
     // Av Bayii (av-bayii.js): kasabada torbadaki avı sat (Rıfkı Başkaya Cd.); açılıştan 3 sn sonra yüklenir
-    if (DOGU) setTimeout(() => import('./av-bayii.js').then(({ avBayiKur }) => { ctx.avBayi = avBayiKur(ctx, { sahne, zemin, mobil: MOBIL, bildir: (y) => oyunUi.bildir(y) }); }).catch((h) => console.warn('av bayii kurulamadı', h)), 3000);
+    if (DOGU) setTimeout(() => import('./av-bayii.js').then(({ avBayiKur }) => { ctx.avBayi = avBayiKur(ctx, { sahne, zemin, mobil: MOBIL, bildir: (y) => oyunUi.bildir(y, true) }); }).catch((h) => console.warn('av bayii kurulamadı', h)), 3000);
     // köyde traktörle tarla (Gemini: tarla.js, tarim-aletleri.js): uydu örtüsünün ekili alanlarından parseller; F alet tak, V indir/kaldır
     try { ctx.tarla = tarlaKur(ctx, { mobil: MOBIL, sahne, bildir: (y) => oyunUi.bildir(y), paraEkle: (tl) => { isler.para += tl; } }); window.__tarla = ctx.tarla; } catch (h) { console.warn('tarla kurulamadı', h); }
     window.__garaj = { garaj, aracUygula }; // deneme
