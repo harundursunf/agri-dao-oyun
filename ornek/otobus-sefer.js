@@ -216,7 +216,7 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
   let peron = null, peronKesin = false, sefer = null, teklif = null, donus = null, istek = null, ozet = null, ozetSure = 0;
   let firma = false, firmaOnce = null, eskiYakit = null; // firma otobüsündeyim; önceki aracım ve deposu (yakıt bütün araçlarda aynı sayı: s.yakit)
   let kapiT = 0, kapiHedef = 0, bagajT = 0, bagajHedef = 0, durSure = 0, kayitSure = 0, kartSure = 0, sozSure = 60, uyariSure = 0, binisSure = 0, ipucu = 0, sonModel = null;
-  let sonX = null, sonZ = 0, sonHiz = 0, frenO = 0, kendimTasidim = false;
+  let sonX = null, sonZ = 0, sonHiz = 0, frenO = 0, kendimTasidim = false, birakT = -1e9;
   let cikisSure = 0, mesgul = false, mesgulSure = 0; const olcu = { v: 0, yanal: 0, fren: 0, darbe: 0, kasabada: false, bekliyor: 0, sakin: 0 }, mem = { m: 100, neden: null };
 
   // ---- rota (ortak yol ağı); noktalar atılmaz, sapma parçaya göre ölçülür ----
@@ -399,6 +399,12 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
     ozetSure = 0; firmaBirak(); if (vardi && neden) bildir(f ? `${neden} · kendi aracın yanında` : neden); else if (f) bildir('Firma otobüsünü bıraktın, kendi aracın yanında');
     return vardi || f;
   }
+  function birakIste() { // X tuşu ve karttaki düğme: yoldayken yanlışlıkla basınca sefer gitmesin, inişte ise ücret ödensin
+    if (!sefer) return birak(null);
+    if (sefer.asama === 'inis') return bitir();
+    if (sefer.asama === 'yolda' && performance.now() - birakT > 2500) { birakT = performance.now(); return bildir('Seferi bırakmak için bir daha bas (yolculara para iade edilir)'); }
+    birakT = -1e9; birak();
+  }
   function bitir() {
     const o = ucretHesap(sefer), nereden = kisaAd(sefer.bas);
     tamam++; tamamYaz(); paraEkle(o.toplam);
@@ -440,7 +446,7 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
 
   // ---- kart ----
   const B = (s) => `<b style="color:#ffe7a8">${s}</b>`;
-  const kart = kartKur('otobusKart', (e) => { if (e === 'birak') birak(sefer ? undefined : null); else if (e === 'atla') atla(); else if (e === 'yol') yolTarifi(); else if (e.startsWith('teklif')) basla(teklif?.[+e.slice(6)]); });
+  const kart = kartKur('otobusKart', (e) => { if (e === 'birak') birakIste(); else if (e === 'atla') atla(); else if (e === 'yol') yolTarifi(); else if (e.startsWith('teklif')) basla(teklif?.[+e.slice(6)]); });
   const yolTarifi = () => ctx.nav?.hedefAyarla?.({ x: peron?.x ?? yer.x, z: peron?.z ?? yer.z, ad: yer.ad });
   const ozetYazi = () => `${B(`Sefer tamam · ${ozet.nereden} - ${kisaAd(ILCE)}`)}<br>${ozet.yolcu} yolcu · <b>${TL(ozet.toplam)}</b>${ozet.bahsis ? ` (bahşiş ${TL(ozet.bahsis)})` : ''}${ozet.kesinti ? ` · kesinti ${TL(ozet.kesinti)}` : ''} · ${ozet.dk} dk · memnuniyet %${ozet.m}`;
   function kartCiz() {
@@ -494,7 +500,8 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
     if (peron && !peronKesin && Math.hypot(peron.x - kx, peron.z - kz) < 290) { peronKesin = true; peronKur(true); }
     // aracın değişmesi (garaj): otobüs değilse sefer biter; yeni boyalı otobüsse yazı ve yolcular yeniden
     const m = model(); if (m !== sonModel) {
-      if (sefer && !otobuste()) { firma = false; kapat(); bildir('Araç değişti: sefer bırakıldı'); } else if (firma && !otobuste()) firma = false;
+      if (sefer && !otobuste()) { if (sefer.asama === 'inis') bitir(); else { kapat(); bildir('Araç değişti: sefer bırakıldı'); } }
+      if (firma && !otobuste()) { firma = false; if (eskiYakit !== null) s.yakit = eskiYakit; firmaOnce = null; eskiYakit = null; } // firma otobüsünün deposu kendi arabasına geçmesin
       if (sefer) { cagir('hatAyarla', `${kisaAd(sefer.bas)} - ${kisaAd(sefer.hedef)}`); yolcuYaz(); }
       if (otobuste() && !sefer) ipucu = 20; sonModel = m; ekranYazi = null; kapiT = kapiHedef; cagir('kapiAc', kapiT);
     }
@@ -516,7 +523,7 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
   }
   function seferGuncelle(dt, yuk, v) {
     sefer.sure += dt;
-    if (suruyor() && ctx.girdi?.tusuAldi?.('KeyX')) return void birak();
+    if (suruyor() && ctx.girdi?.tusuAldi?.('KeyX')) { birakIste(); if (!sefer) return; }
     if (sefer.asama === 'binis') return binisGuncelle(dt, v);
     if (sefer.asama === 'inis') return inisGuncelle(dt, v);
     const h = hedefNokta(), eski = sefer.kalanBacak, sicradi = sonX !== null && Math.hypot(s.x - sonX, s.z - sonZ) > 60 + v * dt * 3; sonX = s.x; sonZ = s.z;

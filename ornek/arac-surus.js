@@ -26,6 +26,14 @@ const TUR = {
 };
 export const yayliMi = (tur) => !!TUR[tur];
 
+// Yaya araca nereden biner: uzun araçta (otobüs, kamyon) gövde ekseninin oyuncuya en yakın yeri, öbür araçlarda aracın ortası.
+// Yoksa 13 metrelik otobüsün ön kapısında "Arabaya bin" yazısı çıkmıyor.
+export function binisYeri(s, px, pz) {
+  const k = (s.oz?.burun ?? 0) - 2.2; if (!(k > 0.8)) return s;
+  const fx = Math.sin(s.yon), fz = Math.cos(s.yon), t = Math.min(k, Math.max(-k, (px - s.x) * fx + (pz - s.z) * fz));
+  return { x: s.x + fx * t, z: s.z + fz * t };
+}
+
 
 // tekerlerin yeri [[x, z] ×4: sol ön, sağ ön, sol arka, sağ arka]; model vermiyorsa ön miller ve dingil aralığından
 function noktalar(m) {
