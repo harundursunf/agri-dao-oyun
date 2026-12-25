@@ -112,10 +112,10 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
   }
 
   // ---- öbür işler ----
-  const ISLER = [['Taksi vardiyası', () => ctx.taksi, (o) => o.vardiya || o.sefer, (i) => { i.birak(); i.vardiyaKapat(); }], ['Taşıma işi', () => ctx.tasima, (o) => o.isAcik || o.is, (i) => { i.birak(); i.isKapat(); }], ['Kış erzağı işi', () => ctx.erzak, (o) => o.isAcik || o.is, (i) => { i.birak(); i.isKapat(); }], ['Kurtarma işi', () => ctx.kurtarma, (o) => o.isAcik || o.is, (i) => { i.birak(); i.isKapat(); }], ['Otobüs seferi', () => ctx.otobus, (o) => !!o.asama, (i) => i.birak()]];
+  const ISLER = [['Taksi vardiyası', () => ctx.taksi, (o) => o.vardiya || o.sefer, (i) => { i.birak(); i.vardiyaKapat(); }], ['Taşıma işi', () => ctx.tasima, (o) => o.isAcik || o.is, (i) => { i.birak(); i.isKapat(); }], ['Kış erzağı işi', () => ctx.erzak, (o) => o.isAcik || o.is, (i) => { i.birak(); i.isKapat(); }], ['Kurtarma işi', () => ctx.kurtarma, (o) => o.isAcik || o.is, (i) => { i.birak(); i.isKapat(); }], ['Otobüs seferi', () => ctx.otobus, (o) => !!o.asama, (i) => i.birak()], ['Kurye işi', () => ctx.kurye, (o) => !!o.is, (i) => i.birak()]];
   const isAcik = ([, al, var_]) => { try { const i = al(), o = i?.durum?.(); return !!o && !!var_(o); } catch { return false; } };
   function vardiyaKapat() { const L = []; for (const i of ISLER) if (isAcik(i)) { try { i[3](i[1]()); L.push(i[0]); } catch (h) { console.warn('hikâye: iş kapatılamadı', i[0], h); } } if (ctx.gorevler?.aktif) { ctx.gorevler.iptal(); L.push('Eldeki görev'); } return L; }
-  const mesgul = () => ISLER.some(isAcik) || !!ctx.gorevler?.aktif || !!ctx.sofor?.durum?.()?.asama || !!ctx.oyunUi?.isVar?.();
+  const mesgul = () => ISLER.some(isAcik) || !!ctx.gorevler?.aktif || !!ctx.sofor?.durum?.()?.asama;
 
   const OTURAN_YUZ = 1.12; // Apo'nun kendi sohbetindeki bakış yüksekliği (cay-ocagi.js onden: baş 1,2 m, bakış az altı)
   // yolcu arabada otururken: kamera camın dışından, oturduğu yana (ön sağ); duvar varsa öbür yan, o da kapalıysa ön cam

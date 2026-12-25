@@ -432,7 +432,7 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
   const onYer = () => { let y = -Infinity; if (evMi(T) && !dukkan) for (const e of E) if (on.has(e.k)) for (let i = 0; i < 5; i++) y = Math.max(y, zemin.y(e.ax + (e.ex * e.L * i) / 4 + e.nx * 0.8, e.az + (e.ez * e.L * i) / 4 + e.nz * 0.8)); return Math.min(yMax + 1, y + 0.9 - T.pAlt); };
   // onKot: zemin kat, ön yüzün önündeki yerden başlar (arkası yamaca gömülü dükkânlar); yoksa tabanın en yüksek köşesinden
   const onE = T.onKot ? E.filter((e) => on.has(e.k)) : [];
-  const kot = onE.length ? onE.reduce((a, e) => a + zemin.y(e.ax, e.az) + zemin.y(e.bx, e.bz), 0) / (2 * onE.length) : Math.max(yMax, onYer()), taban = yMin - 0.6, govde = kot + zYuk + (kat - 1) * T.katYuk;
+  const kot = onE.length ? onE.reduce((a, e) => a + zemin.y(e.ax, e.az) + zemin.y(e.bx, e.bz), 0) / (2 * onE.length) : Math.max(yMax, onYer()), taban = E.reduce((a, e) => { for (let i = 1, n = Math.ceil(e.L / 3); i < n; i++) a = Math.min(a, zemin.y(e.ax + (e.ex * e.L * i) / n, e.az + (e.ez * e.L * i) / n)); return a; }, yMin) - 0.6, govde = kot + zYuk + (kat - 1) * T.katYuk;
   const duz = T.cati === 'duz' || cami || tarihi;
   const ust = govde + (duz ? 0.5 : 0); // düz çatıda korkuluk duvarı
   const cephe = rk(T.cephe, '#ddd2bd'), zRenk = rk(T.zemin ?? T.cephe, '#cfc4af');
