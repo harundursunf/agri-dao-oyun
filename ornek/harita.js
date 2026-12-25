@@ -26,7 +26,7 @@ import { simgeYerlestir, yaziYerlestir, egikParcalar } from './harita-yazi.js';
 const HARITA_SINIR = ilceYer('sinir') ?? { x0: -39500, x1: 27000, z0: -30000, z1: 24600 }; // bütün ilçe (köyler ve güneyde Tendürek Dağı dahil)
 
 export const HIZLI_DURAKLAR = ilceListe('hizliDuraklar') ?? [
-  { id: 'carsi',         ad: 'Doğubayazıt Çarşısı',          x: -3950, z: -2880, yon: 0.9,  arac: true,  not: 'İlçe merkezi (~1.600 m)' },
+  { id: 'carsi',         ad: 'Doğubayazıt Çarşısı',          x: -3919.8, z: -2856.8, yon: -0.65, arac: true,  not: 'İlçe merkezi (~1.600 m)' },
   { id: 'balon',         ad: 'Balon Alanı',                  x: BALON_ALANI.x - 10, z: BALON_ALANI.z + 10, yon: 0.7, arac: true, not: 'Sıcak hava balonu kalkışı (~1.620 m)' },
   { id: 'saray',         ad: 'İshak Paşa Sarayı',            x: 56,    z: 58,    yon: -2.0, arac: true,  not: 'Doğu girişi önü (~1.935 m)' },
   { id: 'santiye',       ad: 'Şantiye (Kepçe / Dozer)',      x: SANTIYE_MERKEZ.x - 16, z: SANTIYE_MERKEZ.z + 12, yon: 0.7, arac: true, not: 'Ağrı Dağı eteği kazı alanı (~1.955 m)' },
