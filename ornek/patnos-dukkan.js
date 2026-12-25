@@ -1,4 +1,5 @@
 // Patnos çarşısının dükkân cepheleri: tabela kuşağı, inik kepenk, tente, yandan çıkan levha, kaldırıma konan mal ve küçük pazar yeri.
+// Vitrini, kepengi, tenteyi, alnı ve klimayı merkez-cephe.js'in ortak dükkân düzeni çizer (aynı bölme: E.bolme); buradaki çizimleri yalnız o düzen yokken kullanılır.
 // Hangi binanın dükkân olduğu elle listelenmez: mahalle verisindeki tabanların caddeye ya da çarşı sokağına bakan yüzünden HESAPLANIR (parçalar yeniden
 // kurulunca da çalışır). Vitrini ve yarı inik kepengi ortak bina üreticisi çizer (bina.js, ek.dukkan + ek.onYuz); buradaki parçalar onun önüne oturur.
 // Yazılar genel iş kolu adıdır, gerçek işletme adı değildir; hangi dükkânın hangi iş kolu olduğu TAHMİN. Görünüş: 2025 sürüş videosu ve drone videosu.
@@ -8,6 +9,7 @@ import * as THREE from './lib/three.module.js';
 import { AYAR, binaDizini } from './sahne.js';
 import { levhaCiz } from './levha-cizim.js';
 import { dukkanOnuKur, IS_ONU } from './sokak-esya.js';
+import { kapiOnunde, malYan, KANCA } from './merkez-cephe.js';
 
 // Koordinatlar ham Esri 2025 karesinden (patnos-bak.py, KAY 0: oyunun kasabadaki çerçevesi).
 export const PATNOS_DUKKAN_YER = {
@@ -76,10 +78,24 @@ export function patnosDukkanVeri(sehir) {
   }
   for (const [b, on, ana, kat] of adaylar) {
     b.dukkan = true; const E = (b.ek ??= {}), L0 = kenar(b.p, on[0]).L;
-    Object.assign(E, { dukkan: true, onYuz: on, onKot: true, dYuk: kat > 1 ? 3.7 : 3.4, levha: -1, tabela: '', tente: false, caddeTabela: 0, parmaklik: false, tabelaRenk: '#3a3b3d', giris: kat > 2 && on.length === 1 && L0 >= 9 ? 0 : false, patnosDukkan: ana ? 1 : 2 });
+    Object.assign(E, { dukkan: true, onYuz: on, onKot: true, dYuk: kat > 1 ? 3.7 : 3.4, levha: -1, tabela: '', tente: false, caddeTabela: 0, parmaklik: false, malBaska: 1, tabelaRenk: '#3a3b3d', giris: kat > 2 && on.length === 1 && L0 >= 9 ? 0 : false, patnosDukkan: ana ? 1 : 2 });
     if (E.tur === 'depo') E.tur = 'mustakil'; n++;
   }
-  return n;
+  bolmeKur(adaylar.map((q) => q[0]), (x, z) => !!evler.icinde(x, z)); return n;
+}
+// Cephelerin dükkânlara bölünmesi ve iş kolları → E.bolme: { kenar: [{ s, en, i (bölme sırası), k (iş kolu), ad, kapali, r2, r3, r4 }] }. Bölmeler bina.js ile aynı:
+// (L − 0,6) / 4 vitrin; apartman girişi varsa soldan 2,4 m. İş kolu komşusuyla aynı olmaz, caddede sokak işi seyrektir.
+function bolmeKur(L, evde) {
+  const onceki = [-1, -1, -1];
+  for (const b of L) { const E = b.ek, A = alan2(b.p), B = {};
+    for (const n of E.onYuz) { const e = kenar(b.p, n, A), S = (B[n] = []), kac = Math.max(1, Math.round((e.L - 0.6) / 4)), gir = E.giris === 0 && e.L >= 9 ? 2.4 : 0, w = (e.L - 0.6 - gir) / kac;
+      for (let i = 0; i < kac;) {
+        const r = rast(e.ax + i * 3.1, e.az), kacB = i + 1 < kac && (w < 3.2 || r < 0.42) ? 2 : 1, s0 = 0.3 + gir + i * w, en = kacB * w; i += kacB; const om = s0 + en / 2, ox = e.ax + e.ex * om + e.nx * 0.8, oz = e.az + e.ez * om + e.nz * 0.8; if (evde(ox, oz)) continue;
+        const r2 = rast(oz, ox), r3 = rast(ox * 1.3, oz * 0.7), r4 = rast(oz * 1.9, ox * 0.4); let k = Math.floor(r2 * IS.length);
+        for (let a = 0; a < 6 && (onceki.includes(k) || (E.patnosDukkan === 1 && YAN_SOKAK.has(IS[k][0]) && r3 > 0.25)); a++) k = (k + 7) % IS.length; onceki.shift(); onceki.push(k);
+        S.push({ s: s0, en, k, ad: IS[k][0], kapali: r3 < 0.13, r2, r3, r4 });
+      } }
+    E.bolme = B; }
 }
 
 // ---- tek doku: üstte 40 tabela (4 × 10), altta levha, meyve, kepenk, raf, tente ----
@@ -116,24 +132,22 @@ const renkle = (h, k) => { const c = new THREE.Color(h); return [c.r * k, c.g * 
 export function patnosDukkanKur(zemin, { mobil = false } = {}) {
   if (!SEHIR?.binalar) return null; const Y = PATNOS_DUKKAN_YER, K = Y.kutu, cevre = SEHIR.binalar.filter((b) => duzMu(b) && b.p[0] > K[0] - 80 && b.p[0] < K[2] + 80 && b.p[1] > K[1] - 80 && b.p[1] < K[3] + 80), L = cevre.filter((b) => b.ek?.patnosDukkan && b.ek.dukkan && Array.isArray(b.ek.onYuz)); if (!L.length) return null;
   const evler = binaDizini(cevre), evde = (x, z) => !!evler.icinde(x, z), yakinYol = yolDizini(SEHIR.yollar ?? [], K), yolda = (x, z, pay) => yakinYol(x, z).some(([ax, az, bx, bz, g]) => parcaya(x, z, ax, az, bx, bz)[0] < g + pay), su = (SEHIR.dereler ?? []).map((d) => [d.p ?? [], (d.g ?? 6) / 2 + 1]), suda = (x, z) => su.some(([p, g]) => hatta(x, z, p) < g);
-  const T = toplayici(), M = toplayici(), liste = [], ince = [], engeller = [], lambalar = [], say = { bina: L.length, tabela: 0, kepenk: 0, tente: 0, yanLevha: 0, mal: 0, tezgah: 0 }, onceki = [-1, -1, -1];
-  const bos = (x, z, gecit) => !evde(x, z) && !yolda(x, z, gecit ? 0.05 : 0.5) && !zemin.engelMi?.(x, z);
+  const T = toplayici(), M = toplayici(), liste = [], ince = [], engeller = [], lambalar = [], say = { bina: L.length, tabela: 0, kepenk: 0, tente: 0, yanLevha: 0, mal: 0, tezgah: 0 };
+  const bos = (x, z, gecit) => !evde(x, z) && !kapiOnunde(x, z) && !yolda(x, z, gecit ? 0.4 : 0.5) && !zemin.engelMi?.(x, z);
   for (const b of L) {
     const p = b.p, E = b.ek, A = alan2(p), kat = E.kat ?? b.kat ?? 1, zY = E.dYuk ?? 3.7, H = E.onYuz.map((i) => kenar(p, i, A)), kot = E.onKot ? H.reduce((t, e) => t + zemin.y(e.ax, e.az) + zemin.y(e.bx, e.bz), 0) / (2 * H.length) : Math.max(...Array.from({ length: p.length / 2 }, (_, i) => zemin.y(p[i * 2], p[i * 2 + 1])));
     for (const e of H) {
-      // bölmeler bina.js ile aynı: (L − 0,6) / 4 vitrin; apartman girişi varsa soldan 2,4 m
-      const kac = Math.max(1, Math.round((e.L - 0.6) / 4)), gir = E.giris === 0 && e.L >= 9 ? 2.4 : 0, w = (e.L - 0.6 - gir) / kac, q = (s, y, o) => [e.ax + e.ex * s + e.nx * o, kot + y, e.az + e.ez * s + e.nz * o];
-      for (let i = 0; i < kac;) {
-        const r = rast(e.ax + i * 3.1, e.az), kacB = i + 1 < kac && (w < 3.2 || r < 0.42) ? 2 : 1, s0 = 0.3 + gir + i * w + 0.04, s1 = 0.3 + gir + (i + kacB) * w - 0.04, om = (s0 + s1) / 2, en = s1 - s0; i += kacB;
-        const [ox, , oz] = q(om, 0, 0.8); if (evde(ox, oz)) continue; const r2 = rast(oz, ox), r3 = rast(ox * 1.3, oz * 0.7), r4 = rast(oz * 1.9, ox * 0.4); let k = Math.floor(r2 * IS.length); // iş kolu: komşusuyla aynı olmaz, caddede sokak işi seyrek
-        for (let a = 0; a < 6 && (onceki.includes(k) || (E.patnosDukkan === 1 && YAN_SOKAK.has(IS[k][0]) && r3 > 0.25)); a++) k = (k + 7) % IS.length; onceki.shift(); onceki.push(k);
+      const q = (s, y, o) => [e.ax + e.ex * s + e.nx * o, kot + y, e.az + e.ez * s + e.nz * o];
+      for (const D of E.bolme?.[e.i] ?? []) {
+        const { k, r2, r3, r4 } = D, s0 = D.s + 0.04, s1 = D.s + D.en - 0.04, om = (s0 + s1) / 2, en = s1 - s0, [ox, , oz] = q(om, 0, 0.8);
         const [ad, zemRenk] = IS[k], tekDuz = kat === 1 && E.cati === 'duz', y0 = zY - (tekDuz ? 0.86 : 0.98), boy = E.balkon && kat > 2 ? 0.78 : tekDuz ? 1.05 + r4 * 0.25 : 0.86 + r4 * 0.1, y1 = y0 + boy, o = 0.2 + r4 * 0.08, uv = tabelaUV(k), yari = en < boy * 6.2 ? en / 2 : boy * 2.4, kn = uvAl(HUCRE.renk(k), 0.06), yan = renkle(zemRenk, 0.6);
         T.dort(q(om - yari, y0, o), q(om + yari, y0, o), q(om + yari, y1, o), q(om - yari, y1, o), uv); if (en / 2 > yari + 0.02) { T.dort(q(s0, y0, o), q(om - yari, y0, o), q(om - yari, y1, o), q(s0, y1, o), kn); T.dort(q(om + yari, y0, o), q(s1, y0, o), q(s1, y1, o), q(om + yari, y1, o), kn); }
         M.dort(q(s0, y0, 0), q(s1, y0, 0), q(s1, y0, o), q(s0, y0, o), BEYAZ, yan); if (!mobil) M.dort(q(s0, y1, o), q(s1, y1, o), q(s1, y1, 0), q(s0, y1, 0), BEYAZ, yan); if (!mobil || E.patnosDukkan === 1) { M.dort(q(s0, y0, 0), q(s0, y0, o), q(s0, y1, o), q(s0, y1, 0), BEYAZ, yan); M.dort(q(s1, y0, o), q(s1, y0, 0), q(s1, y1, 0), q(s1, y1, o), BEYAZ, yan); } say.tabela++; // telefonda sokak tabelasının yanı ve üstü çizilmez
-        const [mx, , mz] = q(om, 0, 0), kapali = r3 < 0.13; liste.push({ x: mx, z: mz, nx: e.nx, nz: e.nz, en, ad, ana: E.patnosDukkan === 1, kapali });
+        const [mx, , mz] = q(om, 0, 0), kapali = D.kapali; liste.push({ x: mx, z: mz, nx: e.nx, nz: e.nz, en, ad, ana: E.patnosDukkan === 1, kapali });
+        if (kapali && KANCA) { say.kepenk++; continue; }
         if (kapali) { M.dort(q(s0 + 0.06, 0.02, 0.12), q(s1 - 0.06, 0.02, 0.12), q(s1 - 0.06, y0, 0.12), q(s0 + 0.06, y0, 0.12), uvAl(HUCRE.kepenk), [[0.62, 0.65, 0.68], [0.8, 0.8, 0.8], [0.42, 0.5, 0.6], [0.55, 0.47, 0.4]][Math.floor(r4 * 4)]); say.kepenk++; continue; }
         const genis = [0.2, 0.5, 0.8].every((t) => { const [x, , z] = q(s0 + en * t, 0, 1.45); return !evde(x, z) && !yolda(x, z, 0.25); });
-        if (r4 > 0.74 && genis) { // çizgili tente
+        if (!KANCA && r4 > 0.74 && genis) { // çizgili tente
           const c = uvAl(HUCRE.tente(Math.floor(r2 * 97) % 4), 0.02), a0 = s0 + 0.05, a1 = s1 - 0.05, yT = y0 - 0.02, yU = yT - 0.38, d = 1.25, tk = Math.min(1, en / 5), cc = [c[0], c[1], c[0] + (c[2] - c[0]) * tk, c[3]];
           M.dort(q(a0, yU, d), q(a1, yU, d), q(a1, yT, 0.1), q(a0, yT, 0.1), cc); M.dort(q(a0, yU - 0.2, d), q(a1, yU - 0.2, d), q(a1, yU, d), q(a0, yU, d), cc, 0.92); say.tente++;
         }
@@ -157,8 +171,8 @@ export function patnosDukkanKur(zemin, { mobil = false } = {}) {
   };
   for (const q of liste) {
     if (q.kapali) continue; const r = rast(q.x * 0.7, q.z), ayrintili = !mobil && IS_ONU[q.ad] && !['MANAV', 'MARKET', 'TOPTAN GIDA'].includes(q.ad), tur = MAL[q.ad]; if (ayrintili) { ince.push(q); continue; } if (!tur || r > (q.ana ? 0.85 : 0.6)) continue;
-    const { en, der, ciz } = CIZ[tur]; if (q.en < en + 1.1) continue; const sx = q.nz, sz = -q.nx, bas = r < 0.42 ? -q.en / 2 + 0.2 : q.en / 2 - en - 0.2, N2 = (u, d) => [q.x + sx * (bas + u) + q.nx * (0.3 + d), q.z + sz * (bas + u) + q.nz * (0.3 + d)];
-    if (![0, en / 2, en].every((u) => bos(...N2(u, 0.15)) && bos(...N2(u, der)) && bos(...N2(u, der + 0.7), 1))) continue; // önünden bir kişi geçer
+    const { en, der, ciz } = CIZ[tur]; if (q.en < en + 1.1) continue; const sx = q.nz, sz = -q.nx, bas = (KANCA ? malYan(q.x, q.z) < 0 : r < 0.42) ? -q.en / 2 + 0.2 : q.en / 2 - en - 0.2, N2 = (u, d) => [q.x + sx * (bas + u) + q.nx * (0.3 + d), q.z + sz * (bas + u) + q.nz * (0.3 + d)];
+    if (![0, en / 2, en].every((u) => bos(...N2(u, 0.15)) && bos(...N2(u, der)) && bos(...N2(u, der + 0.85), 1))) continue; // önünden bir kişi geçer
     const y = Math.max(...[[0, 0], [en, 0], [0, der], [en, der]].map(([u, d]) => { const [x, z] = N2(u, d); return zemin.yuzeyY?.(x, z) ?? zemin.y(x, z); })), X = (u, h, d) => { const [x, z] = N2(u, d); return [x, y + h, z]; }; ciz(X, r); say.mal++; const [cx, cz] = N2(en / 2, der / 2); engeller.push([cx, cz, sx, sz, en / 2, der / 2]);
   }
   { // küçük açık pazar: tahta tezgâh, üstünde kasalar, branda

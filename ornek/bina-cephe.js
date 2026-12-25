@@ -11,6 +11,7 @@
 // dokusundan (bina başına değil, ölçü takımı başına bir kayıt). Kodla üretilen tek doku atlası (R benek, G akıntı,
 // B leke, A çatlak; döşenebilir; bilgisayarda 512², telefonda 256²). Gölgelendirici bir kez derlenir.
 import * as THREE from './lib/three.module.js';
+import { ILCE } from './ilce.js';
 
 export const CEPHE = { mobil: false };
 export const TIP = { SIVA: 1, BRIKET: 2, TAS: 3, BOS: 4, SAC: 5, DAM: 6, MERMER: 7, PVC: 8, METAL: 9, BETON: 10, KORKULUK: 11, VITRIN: 12, KEPENK: 13, TENTE: 14, IS: 15 };
@@ -116,19 +117,28 @@ uniform float uGeceK;
 varying vec3 vBk;
 varying vec3 vBkN;
 varying vec4 vCep;
+varying vec4 vEvA;
+varying vec4 vEvB;
 float cHs(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float cHs3(vec3 p) { return cHs(p.xz * 1.37 + vec2(p.y * 7.13, -p.y * 3.1)); }
 vec4 cOn(float K, float i) { return texture2D(uCepheOn, vec2((K * 2.0 + i + 0.5) / uCepheOnN, 0.5)); }
-// KOŞULSUZ çağrılır: dFdx/dFdy bir if içinde kalırsa 2×2 pikselin yarısı dala girmediğinde sonuç tanımsızdır. Eskiden
-// "if (cBumpK > 0.001)" içindeydi: kabartının söndüğü uzaklık çizgisi boyunca duvarda simsiyah noktalar (NaN) çıkıyordu
+// Türevler ÇAĞIRAN YERDE, koşulsuz alınır: dFdx/dFdy bir if içinde kalırsa 2×2 pikselin yarısı dala girmediğinde sonuç tanımsızdır. Eskiden bu
+// işlev "if (cBumpK > 0.001)" içinde kendi türevini alıyordu: kabartının söndüğü uzaklık çizgisi boyunca duvarda simsiyah noktalar (NaN) çıkıyordu
 // (25 Aralık 2026; kanıt ve denetim: araclar/ilce-ev-cephe.mjs). Eğim ~56° ile sınırlı; sonuç bozuksa düz normal kalır.
-vec3 cTumsek(vec3 p, vec3 n, float h, float k) {
-  vec3 dpx = dFdx(p), dpy = dFdy(p); float dhx = dFdx(h), dhy = dFdy(h);
+vec3 cTumsek(vec3 dpx, vec3 dpy, float dhx, float dhy, vec3 n, float k) {
   vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1), da = max(abs(det), 1e-12);
   vec3 g = k * sign(det) * (dhx * r1 + dhy * r2);
   g *= da / max(da, length(g) * 0.67);
   vec3 s = da * n - g; float b = dot(s, s);
   return b > 1e-30 ? s * inversesqrt(b) : n;
+}
+// dal içinde doku: düzey piksel boyundan (m = dokunun bir tekrarının kapladığı metre)
+float cDuzey(float px, float m) { return max(0.0, log2(max(px, 1e-4) * CEPHE_DOKU / m) - 0.6); }
+// örgü (briket, tuğla): w (m), b taş boyu → x: harç (0..1), y: taşın tonu (0..1); harç uzakta söner
+vec2 cOrgu(vec2 w, vec2 b, float px) {
+  float sra = floor((w.y + 2.0) / b.y), bx = (w.x + mod(sra, 2.0) * b.x * 0.5) / b.x;
+  vec2 f = vec2(fract(bx), fract((w.y + 2.0) / b.y)); f = min(f, 1.0 - f) * b;
+  return vec2((1.0 - smoothstep(0.004, 0.012 + px * 0.5, min(f.x, f.y))) * (1.0 - smoothstep(b.y * 0.1, b.y * 0.35, px)), cHs(vec2(floor(bx), sra)));
 }
 vec3 cPalet(float r, vec3 a, vec3 b, vec3 c, vec3 d) { return r < 0.25 ? a : r < 0.5 ? b : r < 0.75 ? c : d; }
 // camda gök yansıması (sahnenin ortam ışığı zayıf: camlar gökyüzünü göstersin); gece söner
@@ -140,9 +150,91 @@ vec3 cGokYansi(vec3 V, vec3 N, float gece) {
 }
 `;
 
+// Köşe gölgelendiricisi: bina boyunca sabit kalan her şey (tohum, ton, gri sıva, solma, yarım sıva, subasman türü, damın pası) burada, köşe başına bir kez.
+// vEvA: duvarda (ev mi, eskilik, gri sıva, tohum kayması) · sac damda (konut mu, pürüz, pas, farklı levha payı)
+// vEvB: duvarda (yarım sıva payı; eksiyse tuğla, örgünün başladığı yükseklik, subasman −1 boyalı · 0 taş · 1 çimento, leke genliği)
+const TEPE = /* glsl */ `
+uniform sampler2D uCepheAtlas;
+uniform sampler2D uCepheOn;
+uniform float uCepheOnN;
+varying vec4 vEvA;
+varying vec4 vEvB;
+float cLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+// Ağrı'nın soluk ev boyaları, bina tohumuna göre yumuşak geçişli (dört yüz ayrı renge düşmesin): pembe, krem, açık sarı, yeşil, mavi
+vec3 cBoya(float r) {
+  vec3 b = mix(vec3(0.76, 0.56, 0.47), vec3(0.78, 0.66, 0.47), smoothstep(0.392, 0.41, r));
+  b = mix(b, vec3(0.8, 0.67, 0.38), smoothstep(0.448, 0.468, r)); b = mix(b, vec3(0.49, 0.62, 0.43), smoothstep(0.502, 0.518, r));
+  return mix(b, vec3(0.46, 0.61, 0.73), smoothstep(0.542, 0.558, r));
+}
+vec3 cTepe(vec3 p, vec3 nw, vec2 kod, vec3 c) {
+  vEvA = vec4(0.0); vEvB = vec4(0.0, 0.0, 0.0, 0.75);
+  float x = kod.x - 2.0, K = floor(x / 400.0), s = x - K * 400.0 - 50.0, tip = floor(kod.y / 10000.0), y = kod.y - tip * 10000.0, nB = floor(y / 100.0), h = y - nB * 100.0 - 10.0;
+  if (kod.x < 1.5 || (tip > 2.5 && tip < 3.5) || (tip > 5.5 && tip < 14.5)) return c;
+  vec3 N = normalize(nw + vec3(1e-6, 0.0, 0.0));
+  if (tip > 4.5 && tip < 5.5) { // sac dam. Kalıp ve resmî yapı h = 1, nB = 0 verir: temiz kalır
+    if (h > 0.5 && nB < 0.5) return c;
+    vec4 t = textureLod(uCepheAtlas, p.xz / 110.0, CEPHE_LOD);
+    float eb = max(c.r, max(c.g, c.b)), boyali = smoothstep(0.15, 0.45, (eb - min(c.r, min(c.g, c.b))) / max(eb, 0.02));
+    // boyanın güneşte solması (soluk, tebeşirimsi); mahyaya doğru biraz daha açık (h = saçaktan yukarı metre, nB = eğim boyu × 5)
+    c = mix(c, vec3(cLum(c) * 1.35 + 0.05) * vec3(1.12, 0.98, 0.93), boyali * (0.3 + 0.32 * smoothstep(0.45, 0.75, t.b)));
+    if (nB > 0.5) c = mix(c, vec3(cLum(c) * 1.15 + 0.03), 0.22 * clamp(h * 5.0 / nB, 0.0, 1.0));
+    vEvA = vec4(1.0, mix(0.55, 0.8, max(boyali * 0.7, smoothstep(0.5, 0.75, t.b))), smoothstep(CEPHE_P, CEPHE_P + 0.075, t.r), 0.06 * smoothstep(0.7, 0.73, t.b));
+    return c;
+  }
+  // Yaşanmışlık yalnız konutta: pencere ön ayarı konut üslubunda ya da konutun sağır yüzü (K = 0, nB > 0). Resmî yapı ve cami (stil 1, 2),
+  // depo ve tarihî yapı (3), kalıp yapılar (zemin çizgisi 0,5 m) ve söve, silme gibi ekler (K = 0, nB = 0) temiz kalır.
+  float P = 3.2, zY = 3.0; bool yan = true, dolu = false; // yan: sokağa bakmadığı kesin yüz (sağır ya da bina.js'in seyrek pencereli yan ve arka yüzü, PEN_SEYREK)
+  if (K < 0.5) { if (nB < 0.5) return c; }
+  else {
+    vec4 o1 = texture2D(uCepheOn, vec2((K * 2.0 + 1.5) / uCepheOnN, 0.5));
+    if (o1.z > 255.5 || o1.y < 0.6) return c; // stil = o1.z / 256
+    vec4 o0 = texture2D(uCepheOn, vec2((K * 2.0 + 0.5) / uCepheOnN, 0.5));
+    P = max(o0.x, 0.5); zY = o1.y; dolu = mod(floor(o1.z / 2.0), 4.0) > 0.5; // dükkân ya da balkon
+    yan = mod(o1.z, 8.0) < 0.5 && abs(o0.y - 1.1) < 0.02 && (abs(o0.x - 4.2) < 0.02 || abs(o0.x - 5.2) < 0.02); // kapı, dükkân, balkon yok ve ölçü PEN_SEYREK (4,2 ya da 5,2 × 1,1)
+  }
+  // binanın tohumu: yüzün ortasından 5 m içerisi (dört yüzde de yaklaşık binanın ortası) → düşük sıklıklı üç sayı
+  vec2 T = normalize(vec2(N.z, -N.x) + vec2(1e-5, 0.0));
+  vec4 t = textureLod(uCepheAtlas, (p.xz - T * (s - nB * P * 0.5) - N.xz * 5.0) / 110.0, CEPHE_LOD);
+  float yas = smoothstep(0.6, 0.7, t.b), gri = 0.0;
+  if (tip < 1.5 || tip > 14.5) {
+    float yL = cLum(c), eb = max(c.r, max(c.g, c.b)), dS = 1.0 - min(c.r, min(c.g, c.b)) / max(eb, 0.02);
+    float solgun = (1.0 - smoothstep(0.15, 0.165, dS)) * smoothstep(0.13, 0.18, yL); // verisi gri ya da beyaz ev (koyu modern cephe değil). Geçiş dar: yarım karışım iki rengi griye söndürür
+#ifdef CEPHE_RENK
+    // altı ilçede: evin kendi rengi korunur ve biraz canlanır, aşırı canlıya tavan konur. Gri evler soluk bir renge boyanır, beyazlar kirli beyaz olur
+    // (Tutak'ın renkleri ölçülü, Doğubayazıt'ın görünümü onaylı: dokunulmaz)
+    c = max(mix(vec3(yL), c, 1.0 + 0.25 * (1.0 - smoothstep(0.3, 0.55, dS)) - 0.5 * max(0.0, dS - 0.64)), vec3(0.0));
+    c = mix(c, mix(cBoya(t.r), vec3(0.74, 0.69, 0.6), smoothstep(0.5, 0.508, yL)) * (0.55 + 0.7 * yL), 0.85 * solgun);
+#endif
+    // boyasız gri çimento sıva: yan yüzlerin küçük bir payı, daha çok gri ve beyaz evde. Ön yüz yalnız verisi gri olan evin eskisinde; renkli ve beyaz evin ön yüzü hep boyalı
+    gri = smoothstep(0.0, 0.006, t.r - mix(CEPHE_G2, CEPHE_G1, solgun)) * (yan ? 1.0 : dolu ? 0.0 : solgun * smoothstep(0.66, 0.67, t.b) * (1.0 - smoothstep(0.495, 0.515, yL)));
+    c = mix(c, vec3(0.46, 0.425, 0.365) * (0.72 + 0.42 * t.b), gri);
+    // binadan binaya küçük ton ve sıcaklık sapması; üst yarı güneşte solar: griye değil, kendi renginin açığına
+    c *= (1.0 + (t.r - 0.48) * 0.55) * mix(vec3(1.02, 1.0, 0.955), vec3(0.985, 1.0, 1.03), smoothstep(0.42, 0.74, t.b));
+    c = mix(c, mix(c, vec3(cLum(c)), 0.12) * 1.26 + 0.02, (0.22 + 0.32 * yas) * (0.65 + 0.35 * clamp(N.z * 0.8 + abs(N.x) * 0.35, 0.0, 1.0)) * clamp(h / 3.2, 0.0, 1.0));
+    // yarım kalmış sıva (küçük bir pay): ya zemin katın üstü ya yan ve arka yüzün tamamı örgü
+    float yarim = (1.0 - smoothstep(CEPHE_Y, CEPHE_Y + 0.004, t.r)) * (t.g < 0.85 ? -1.0 : 1.0);
+    float etek = smoothstep(CEPHE_E, CEPHE_E + 0.005, t.b), alt = smoothstep(CEPHE_S, CEPHE_S + 0.005, t.b) * (1.0 - etek) - etek; if (gri > 0.5) alt = abs(alt); // boyasız yüzde boyalı etek olmaz: çimento
+    vEvB = vec4(yarim, t.b < 0.6 ? max(zY, 2.6) : (yan ? -20.0 : 99.0), alt, 0.7 + 0.65 * yas);
+  } else {
+#ifdef CEPHE_RENK
+    // briket: çoğu sıcak, topraklı gri; verideki en sıcak tonlu olanlar (dörtte biri) badanalı: krem, açık sarı, soluk pembe
+    float bd = 0.8 * smoothstep(0.22, 0.25, 1.0 - c.b / max(c.r, 0.02));
+    c = mix(c * mix(vec3(1.14, 1.05, 0.9), vec3(1.04, 1.02, 0.97), smoothstep(0.42, 0.74, t.b)), cBoya(min(t.r, 0.49)) * (0.5 + 0.8 * cLum(c)), bd);
+#endif
+    c *= 1.0 + (t.r - 0.48) * 0.8; // binadan binaya ton
+  }
+  vEvA = vec4(1.0, yas, gri, t.b * 7.0 + t.r * 11.0);
+  return c;
+}
+// tepe sonu
+`;
+
 // renk dönüşümü: bu sabitler doğrusal (linear) uzayda
 const RENK_KODU = /* glsl */ `
 float cRough = -1.0, cMetal = 0.0, cYuk = 0.0, cBumpK = 0.0, cCam = 0.0;
+#ifndef CEPHE_MOBIL
+vec3 cDx = dFdx(vViewPosition), cDy = dFdy(vViewPosition);
+#endif
 vec3 cEmis = vec3(0.0);
 #ifdef USE_MAP
 vec2 cU = vMapUv;
@@ -152,30 +244,79 @@ vec2 cU = vec2(0.0);
 if (cU.x > 1.5) {
   float cxx = cU.x - 2.0, cK = floor(cxx / 400.0), cS = cxx - cK * 400.0 - 50.0;
   float cTip = floor(cU.y / 10000.0), cyy = cU.y - cTip * 10000.0, cNB = floor(cyy / 100.0), cH = cyy - cNB * 100.0 - 10.0;
-  vec3 cN = normalize(vBkN);
-  float cPx = length(fwidth(vViewPosition)); // görüş uzayı: dünya konumu (binlerce metre) float32'de kaba, titriyordu
+  vec3 cN = vBkN; // köşede birim boyda, yüz düz
+#ifdef CEPHE_MOBIL
+  float cPx = length(fwidth(vViewPosition));
+#else
+  float cPx = length(abs(cDx) + abs(cDy));
+#endif
+  // görüş uzayı: dünya konumu (binlerce metre) float32'de kaba, titriyordu
   float cYakin = 1.0 - smoothstep(0.012, 0.05, cPx);
   vec3 cR = diffuseColor.rgb;
   vec2 cW = vec2(cS, cH);
-  float grain = texture2D(uCepheAtlas, cW / 1.3).r;
-  vec4 cA2 = texture2D(uCepheAtlas, cW / vec2(7.3, 5.9) + 0.37);
-  float blot = cA2.b;
+  float grain = 0.5, blot = 0.5, orta = 0.5;
+  if (cTip < 4.5 || (cTip > 5.5 && cTip < 10.5) || cTip > 12.5) { grain = texture2D(uCepheAtlas, cW / 1.3).r; vec4 q = texture2D(uCepheAtlas, cW / vec2(7.3, 5.9) + 0.37); blot = q.b; orta = q.r; } // sac dam, korkuluk ve vitrin kullanmaz
   bool duvar = cTip < 4.5 || cTip > 14.5;
   if (duvar) {
-#ifdef CEPHE_MOBIL
-    float crack = 1.0;
-#else
-    float crack = texture2D(uCepheAtlas, cW / 3.2 + 0.71).a;
-#endif
+    float ev = vEvA.x, yas = vEvA.y, gri = vEvA.z, ham = 0.0; // ham: örgüsü görünen (sıvasız) yer
+    vec4 o0 = vec4(0.0), o1 = vec4(0.0); if (cK > 0.5) { o0 = cOn(cK, 0.0); o1 = cOn(cK, 1.0); } // pencere ön ayarı
     if (cTip < 1.5 || cTip > 14.5) { // sıva
-      cR *= 0.93 + 0.14 * grain;
-      cR *= 0.86 + 0.26 * blot;
-      cR = mix(cR, cR * vec3(0.92, 0.88, 0.8), smoothstep(0.58, 0.9, blot) * 0.6);
-      cR *= 1.0 - (1.0 - crack) * 0.4 * cYakin;
-      float spl = (1.0 - smoothstep(0.0, 1.0, cH)) * (0.5 + 0.5 * grain);
-      cR = mix(cR, cR * vec3(0.58, 0.51, 0.43), spl * 0.6);
-      cYuk = grain * 0.3 + crack * 0.3; cBumpK = 0.07 * cYakin; cRough = 0.93;
-      if (cH < 0.45) { // taş subasman
+      vec3 cB = cR; // kirden önceki boya: etek buradan
+      cR *= (0.93 + 0.14 * grain) * (1.0 + (0.3 * blot - 0.13 + 0.15 * (orta - 0.5)) * vEvB.w);
+      if (blot > 0.589) cR *= 1.0 - vec3(0.048, 0.072, 0.12) * min(blot * 3.4 - 2.0, 1.0);
+      cRough = 0.93;
+#ifndef CEPHE_MOBIL
+      cYuk = grain * 0.3; cBumpK = (0.014 + 0.012 * yas) * cYakin;
+      if (cYakin > 0.0) { // ince çatlak ve gri sıvada mala izi: yalnız yakında
+        float crack = textureLod(uCepheAtlas, cW / 3.2 + 0.71, cDuzey(cPx, 3.2)).a;
+        cR *= (1.0 - (1.0 - crack) * mix(0.4, 0.1 + 0.55 * yas, ev) * cYakin) * (1.0 + gri * (orta - 0.5) * 0.3 * cYakin);
+      }
+#endif
+      if (ev > 0.5) {
+        float ayr = clamp(2.17 - cPx * 16.7, 0.0, 1.0); // yama ve akıntı ~50 m'den sonra söner, ~90 m'den sonra hesaplanmaz
+        if (ayr > 0.0) {
+          // yama ve rötuş: hücre başına en çok bir, kenarı düzensiz; bakımlı evde seyrek. Tek tük eski evde sıva dökülmüş, örgü görünür
+          vec2 yq = cW / vec2(2.9, 2.3) + vec2(vEvA.w, vEvA.w * 0.7), yi = floor(yq);
+          float yh = cHs(yi + 7.0);
+          if (yh < 0.05 + 0.2 * yas) {
+            float y2 = fract(yh * 173.0); vec2 yd = (abs(yq - yi - vec2(0.44 + 0.12 * y2, 0.5)) - vec2(0.12 + 0.2 * y2, 0.1 + 0.2 * fract(y2 * 13.7))) * vec2(2.9, 2.3);
+            float kenar = max(yd.x, yd.y) + (blot - 0.5) * 0.9 + (orta - 0.5) * 0.5 + (grain - 0.5) * 0.2, yama = ayr * (1.0 - smoothstep(-0.02, 0.03 + cPx, kenar));
+            if (yh < 0.03 * yas) ham = yama; else cR = mix(cR, y2 < 0.3 ? vec3(0.43, 0.395, 0.335) : cR * (y2 < 0.65 ? vec3(0.89, 0.875, 0.86) : vec3(1.16, 1.15, 1.13)), yama * (y2 < 0.3 ? 0.4 : 0.85)); // çimento yama ya da aynı boyanın koyusu, açığı
+          }
+#ifndef CEPHE_MOBIL
+          // yağmur izi: kör yüzde duvar boyunca, pencereli yüzde kat çizgisinin altında
+          float kD = cK > 0.5 ? (cH < o1.y ? o1.y - cH : o1.x - mod(cH - o1.y, max(o1.x, 0.5))) : fract(cH / 5.3) * 5.3;
+          if (kD < 2.6) cR *= 1.0 - vec3(0.86, 1.0, 1.14) * ayr * (1.0 - textureLod(uCepheAtlas, vec2(cS / 3.4 + vEvA.w, kD / 3.1), cDuzey(cPx, 3.4)).g) * (0.1 + 0.28 * yas + 0.16 * gri) * smoothstep(0.0, 0.14, kD) * (1.0 - smoothstep(0.3, 2.6, kD));
+#endif
+        }
+        if (cH < 1.6) { // yerden sıçrayan toprak ve nem: subasmanın üstünde 0,4–0,7 m; eskide daha yüksek, nem çizgisinin ucu ağarık
+          float spl = 1.0 - smoothstep(0.25, 0.75 + 0.4 * orta + 0.25 * yas, cH - (blot - 0.5) * 0.4);
+          cR *= 1.0 - vec3(0.4, 0.47, 0.55) * (spl * (0.5 + 0.33 * yas) * (0.6 + 0.4 * grain));
+          cR = mix(cR, vec3(0.34, 0.265, 0.175), spl * spl * 0.27);
+          if (yas > 0.02) {
+            float nU = 0.35 + 0.7 * orta + 0.5 * blot, nem = smoothstep(nU - 0.1, nU, cH);
+            cR = mix(cR * (1.0 - 0.15 * yas * (1.0 - nem)), vec3(0.6, 0.58, 0.53), 0.22 * yas * nem * (1.0 - smoothstep(nU, nU + 0.07, cH)));
+          }
+        }
+        if (vEvB.x != 0.0) ham = max(ham, abs(vEvB.x) * smoothstep(-0.02, 0.04 + cPx, cH - vEvB.y + (blot - 0.5) * 0.5 + (grain - 0.5) * 0.2));
+        if (ham > 0.004) {
+          bool tugla = vEvB.x < 0.0; vec2 og = cOrgu(cW, tugla ? vec2(0.2, 0.19) : vec2(0.4, 0.2), cPx);
+          vec3 oR = (tugla ? vec3(0.4, 0.175, 0.095) : vec3(0.31, 0.295, 0.265)) * ((0.87 + 0.26 * og.y) * (0.82 + 0.3 * grain) * (0.88 + 0.24 * blot));
+          cR = mix(cR, mix(oR, vec3(0.34, 0.32, 0.285), og.x * 0.75) * (0.75 + 0.25 * smoothstep(0.2, 0.9, cH)), ham); cYuk = mix(cYuk, -og.x * 0.5, ham); cBumpK = mix(cBumpK, 0.03 * cYakin, ham);
+        }
+      } else {
+        float spl = (1.0 - smoothstep(0.0, 1.0, cH)) * (0.5 + 0.5 * grain);
+        cR = mix(cR, cR * vec3(0.58, 0.51, 0.43), spl * 0.6);
+      }
+      // subasman: iri taş sıra, düz çimento ya da boyalı etek (bina tohumundan); yokuşta taş 0,6 m iner, altı çimento sıva
+      if (cH < 0.8) if (cH < (vEvB.z < -0.5 ? 0.8 : 0.45) && ham < 0.5) {
+        if (vEvB.z < -0.5 && cH > -0.65) { // evin renginin koyusu; beyaza yakın evde kiremit, kahve, petrol ya da yeşil. Dibi tozlu
+          float eB = max(cB.r, max(cB.g, cB.b)); vec3 kB = cB * cB / max(eB, 0.02);
+          cR = eB < 0.3 || eB - min(cB.r, min(cB.g, cB.b)) > 0.08 ? mix(kB, vec3(dot(kB, vec3(0.2126, 0.7152, 0.0722))), 0.32) * 0.56 + cB * 0.05 : cPalet(fract(vEvA.w * 1.7), vec3(0.27, 0.1, 0.07), vec3(0.22, 0.145, 0.09), vec3(0.1, 0.165, 0.22), vec3(0.11, 0.18, 0.12));
+          cR = mix(cR * (0.86 + 0.28 * blot), vec3(0.34, 0.265, 0.175), 0.45 * (1.0 - smoothstep(-0.1, 0.45 + 0.3 * (orta - 0.5), cH))); if (cH > 0.78) cR *= 0.85; cRough = 0.7;
+        }
+        else if (vEvB.z > 0.5 || cH < -0.65) { cR = vec3(0.235, 0.225, 0.205) * (0.75 + 0.35 * grain) * (0.8 + 0.4 * blot); if (cH > 0.42) cR *= 0.8; cRough = 0.95; }
+        else {
         float sra = floor((cH + 2.0) / 0.22), sx = cS + sra * 0.37, bi = floor(sx / 0.55);
         float fx = fract(sx / 0.55), fy = fract((cH + 2.0) / 0.22);
         float harc = 1.0 - smoothstep(0.004, 0.012, min(min(fx, 1.0 - fx) * 0.55, min(fy, 1.0 - fy) * 0.22));
@@ -183,7 +324,8 @@ if (cU.x > 1.5) {
         vec3 tas = vec3(0.16, 0.15, 0.14) * (0.65 + 0.7 * ton) * (0.85 + 0.3 * grain);
         cR = mix(tas, vec3(0.3, 0.29, 0.27), harc * cYakin);
         if (cH > 0.42) cR *= 0.7;
-        cYuk = ton * 0.3 - harc * 0.5; cBumpK = 0.4 * cYakin; cRough = 0.85;
+        cYuk = ton * 0.3 - harc * 0.5; cBumpK = 0.05 * cYakin; cRough = 0.85;
+        }
       }
     } else if (cTip < 2.5 || cTip > 3.5) { // briket (sıvasız ya da bitmemiş kat)
       float sra = floor((cH + 2.0) / 0.2), bx = cS + mod(sra, 2.0) * 0.2, bi = floor(bx / 0.4);
@@ -192,9 +334,10 @@ if (cU.x > 1.5) {
       float ton = 0.86 + 0.28 * cHs(vec2(bi, sra));
       cR *= ton * (0.82 + 0.3 * grain) * (0.9 + 0.2 * blot);
       cR = mix(cR, cR * 0.6, harc);
+      cR = mix(cR, vec3(0.47, 0.455, 0.42), ev * smoothstep(0.6, 0.85, blot) * 0.22); // tuz ağarması
       float spl = (1.0 - smoothstep(0.0, 0.8, cH));
       cR = mix(cR, cR * vec3(0.62, 0.55, 0.47), spl * 0.5);
-      cYuk = -harc * 0.7; cBumpK = 0.4 * cYakin; cRough = 0.96;
+      cYuk = -harc * 0.7; cBumpK = 0.035 * cYakin; cRough = 0.96;
     } else { // kesme taş (tarihî yapı)
       float sra = floor((cH + 2.0) / 0.36), sx = cS + cHs(vec2(sra, 3.1)) * 0.9, bw = 0.55 + 0.35 * cHs(vec2(sra, 1.7)), bi = floor(sx / bw);
       float fx = fract(sx / bw), fy = fract((cH + 2.0) / 0.36);
@@ -202,20 +345,19 @@ if (cU.x > 1.5) {
       float ton = cHs(vec2(bi, sra));
       cR *= (0.8 + 0.35 * ton) * (0.85 + 0.25 * grain) * (0.88 + 0.2 * blot);
       cR = mix(cR, cR * 0.7, harc * cYakin);
-      cYuk = ton * 0.4 - harc * 0.6; cBumpK = 0.4 * cYakin; cRough = 0.9;
+      cYuk = ton * 0.4 - harc * 0.6; cBumpK = 0.06 * cYakin; cRough = 0.9;
     }
     // soba borusu isi (yerel çıkartma)
     if (cTip > 14.5 && vCep.w > 0.01) {
       float u = vCep.x / max(vCep.z, 0.01) - 0.5, v = vCep.y / vCep.w;
       float m = exp(-u * u * 10.0) * smoothstep(0.0, 0.15, v) * (1.0 - v) * (0.7 + 0.3 * grain);
+      if (cK < 0.5 && m < 0.06) discard; // çıkartma duvarın tonunu bilmiyor: isin dışı çizilmez
       cR *= 1.0 - 0.8 * m;
     }
     // ----- boyalı pencereler -----
     if (cK > 0.5) {
-      vec4 o0 = cOn(cK, 0.0), o1 = cOn(cK, 1.0);
-      float P = o0.x, Wn = o0.y, Hn = o0.z, Alt = o0.w, katY = o1.x, zY = o1.y;
+      float P = max(o0.x, 0.5), Wn = o0.y, Hn = o0.z, Alt = o0.w, katY = max(o1.x, 0.5), zY = o1.y;
       float stil = floor(o1.z / 256.0), bAr = floor(mod(o1.z, 256.0) / 16.0), fl = mod(o1.z, 16.0);
-      vec3 cerc = vec3(floor(o1.w / 65536.0), mod(floor(o1.w / 256.0), 256.0), mod(o1.w, 256.0)) / 255.0;
       float fKapi = mod(fl, 2.0), fDuk = mod(floor(fl / 2.0), 2.0), fBal = mod(floor(fl / 4.0), 2.0), fPenYok = mod(floor(fl / 8.0), 2.0);
       float f = cH < zY ? 0.0 : 1.0 + floor((cH - zY) / katY);
       float yT = f < 0.5 ? 0.0 : zY + (f - 1.0) * katY, fH = f < 0.5 ? zY : katY;
@@ -231,19 +373,21 @@ if (cU.x > 1.5) {
       if (balkonK) y0 = yT + 0.05;
       bool bos = cTip > 3.5 && cTip < 4.5;
       float lx = cS - sc, ly = cH - y0, oh = y1 - y0, hw = w * 0.5;
-      vec3 cT = normalize(vec3(cN.z, 0.0, -cN.x) + vec3(1e-5, 0.0, 0.0));
-      vec3 merkez = vBk - cT * lx - vec3(0.0, ly - oh * 0.5, 0.0);
-      float r1 = cHs3(floor(merkez * 2.0 + 0.5)), r2 = fract(r1 * 7.31 + 0.13), r3 = fract(r1 * 13.7 + 0.51), r4 = fract(r1 * 3.17 + 0.77);
-      bool penc = !kapi && !bos;
-      float ak = texture2D(uCepheAtlas, vec2(lx / 2.6 + r2, (-ly - 0.1) / 1.8 * 0.6 + r3 * 0.4)).g; // akıntı (koşul dışında: türev)
       if (var && oh > 0.2) {
+        vec3 cT = normalize(vec3(cN.z, 0.0, -cN.x) + vec3(1e-5, 0.0, 0.0)), merkez = vBk - cT * lx - vec3(0.0, ly - oh * 0.5, 0.0);
+        float r1 = cHs3(floor(merkez * 2.0 + 0.5)), r2 = fract(r1 * 7.31 + 0.13), r3 = fract(r1 * 13.7 + 0.51), r4 = fract(r1 * 3.17 + 0.77);
+        bool penc = !kapi && !bos;
+        vec3 cerc = vec3(floor(o1.w / 65536.0), mod(floor(o1.w / 256.0), 256.0), mod(o1.w, 256.0)) / 255.0;
         // Söve kenarlarında ve çıkmanın altında yumuşak temas gölgesi.
         if (stil < 0.5 && !bos) {
           vec2 dis = max(vec2(abs(lx) - hw, abs(ly - oh * 0.5) - oh * 0.5), 0.0);
+          // sıvasız duvarda pencere çevresi çimentoyla çevrilir (evlerin bir bölümünde)
+          bool orgu = cTip > 1.5 && cTip < 4.5;
+          if (ev > 0.5 && (ham > 0.01 || orgu) && fract(vEvA.w) < 0.6) cR = mix(cR, vec3(0.37, 0.35, 0.315) * (0.85 + 0.3 * grain), (orgu ? 0.85 : 0.85 * ham) * (1.0 - smoothstep(0.1, 0.12 + cPx, max(dis.x, dis.y) + (grain - 0.5) * 0.08)));
           float temas = 1.0 - smoothstep(0.02, 0.28, max(dis.x, dis.y));
           cR *= 1.0 - 0.26 * temas;
           if (balkonK) cR *= 0.75 + 0.25 * smoothstep(0.0, 0.55, fH - (cH - yT));
-          if (kapi) cR *= 0.68 + 0.32 * smoothstep(0.0, 0.48, abs(ly - oh));
+          if (kapi) cR *= 1.0 - 0.32 * (1.0 - smoothstep(0.0, 0.48, abs(ly - oh))) * (1.0 - smoothstep(hw + 0.1, hw + 0.75, abs(lx)));
         }
         // denizlik (boyalı; yakında geometri üstünü örter), altında gölge; panjur kutusu; akıntılar
         if (penc && !balkonK && abs(lx) < hw + 0.1 && ly < 0.0 && ly > -0.055) { cR = vec3(0.7, 0.68, 0.64) * (0.9 + 0.1 * grain); cRough = 0.35; cBumpK = 0.0; }
@@ -251,7 +395,8 @@ if (cU.x > 1.5) {
         if (penc && stil < 0.5 && abs(lx) < hw + 0.03 && ly > oh && ly < oh + 0.2) { cR = cerc * (ly < oh + 0.025 ? 0.62 : 0.92); cRough = 0.45; cBumpK = 0.0; }
         if (penc && !balkonK && cTip < 1.5 && abs(lx) < hw + 0.14 && ly < -0.1 && ly > -1.9) {
           float yay = (1.0 - smoothstep(0.0, 1.8, -ly - 0.1)) * (1.0 - smoothstep(hw, hw + 0.14, abs(lx)));
-          cR *= 1.0 - (1.0 - ak) * yay * (0.35 + 0.65 * r4) * 0.9;
+          float ak = textureLod(uCepheAtlas, vec2(lx / 2.6 + r2, (-ly - 0.1) / 3.0 + r3 * 0.4), cDuzey(cPx, 2.6)).g;
+          cR *= 1.0 - (1.0 - ak) * yay * (0.35 + 0.65 * r4) * mix(0.9, 0.62 + 0.33 * yas, ev) * vec3(0.9, 1.0, 1.1);
         }
         if (abs(lx) < hw && ly > 0.0 && ly < oh) {
           vec3 V = normalize(vBk - cameraPosition);
@@ -384,17 +529,27 @@ if (cU.x > 1.5) {
       }
     }
   } else if (cTip < 5.5) { // saç çatı: trapez nervür, pas akıntısı
-    vec3 tR = normalize(cross(vec3(0.0, 1.0, 0.0), cN) + vec3(1e-5));
-    float rib = dot(vBk, tR), dn = dot(vBk.xz, normalize(cN.xz + vec2(1e-5)));
-    float pr = fract(rib / 0.25);
-    float prof = smoothstep(0.0, 0.1, pr) * (1.0 - smoothstep(0.32, 0.42, pr));
-    float uzak = smoothstep(0.02, 0.06, cPx);
-    prof = mix(prof, 0.35, uzak);
-    float pas = texture2D(uCepheAtlas, vec2(rib / 3.0, dn / 2.5)).g;
-    float bl = texture2D(uCepheAtlas, vec2(rib, dn) / 6.5 + 0.3).b;
+    vec2 dY = normalize(cN.xz + vec2(1e-5)); float rib = dot(vBk.xz, vec2(dY.y, -dY.x)), dn = dot(vBk.xz, dY);
+    // oluk (25 cm): kenarı, bir pikselin oluk yönünde kapladığı yere göre yumuşar; oluk 3–6 piksele inerken düz tona söner (moiré yok)
+    float oluk = rib / 0.25, ow = fwidth(oluk), prof = 0.32;
+    if (ow < 0.42) { float oe = 0.05 + 0.5 * ow, uzak = smoothstep(0.16, 0.42, ow); prof = mix(1.0 - smoothstep(0.16 - oe, 0.16 + oe, abs(fract(oluk + 0.29) - 0.5)), 0.32, uzak); cBumpK = 0.09 * (1.0 - uzak) * (1.0 - smoothstep(0.02, 0.06, cPx)); }
+    float pas = texture2D(uCepheAtlas, vec2(rib / 3.0, dn / 2.5)).g, bl = texture2D(uCepheAtlas, vec2(rib, dn) / 6.5 + 0.3).b;
     cR *= (0.82 + 0.26 * prof) * (0.84 + 0.28 * bl);
-    cR = mix(cR, cR * vec3(0.7, 0.5, 0.36), (1.0 - pas) * 0.4);
-    cYuk = prof * 0.6; cBumpK = 0.9 * (1.0 - uzak); cRough = 0.48; cMetal = 0.3;
+    cYuk = prof * 0.6; cMetal = 0.25; cRough = 0.55;
+    if (vEvA.x > 0.5) { // konut damı
+      cRough = vEvA.y; cR *= 1.0 - (1.0 - pas) * 0.28;
+      float ek = 0.0, ince = 1.0 - smoothstep(0.05, 0.16, cPx);
+      if (ince > 0.0 || vEvA.w > 0.001) { // levhalar: 1 m en, 3,1 m boy; ek yeri ince koyu çizgi, levhadan levhaya hafif ton, tek tük sonradan değişmiş levha
+        vec2 lv = vec2(rib, dn / 3.1 + 0.37), li = floor(lv), lf = min(fract(lv), 1.0 - fract(lv)); float lh = cHs(li + 5.0);
+        ek = ince * max(1.0 - smoothstep(0.012, 0.02 + cPx, lf.y * 3.1), 0.6 * (1.0 - smoothstep(0.008, 0.015 + cPx, lf.x)));
+        cR *= 1.0 + (lh - 0.5) * 0.12 * ince;
+        if (lh < vEvA.w) cR = mix(cR, vec3(0.36, 0.365, 0.355) * (0.8 + 0.3 * bl), 0.7);
+        cR *= 1.0 - ek * 0.35;
+      }
+      // pas: damların küçük bir bölümünde, ek yerinden aşağı
+      if (vEvA.z > 0.001) cR = mix(cR, vec3(0.2, 0.098, 0.052) * (0.75 + 0.5 * bl), min(0.8, vEvA.z * (smoothstep(0.5, 0.78, bl + (0.5 - pas) * 0.35 + ek * 0.12) + (1.0 - pas) * 0.45)));
+      if (cNB > 0.5 && cH < 0.5) cR *= 1.0 - 0.18 * (1.0 - smoothstep(0.0, 0.5, cH)) * (1.4 - 0.8 * pas); // saçak ucu kirli
+    } else cR *= 1.0 - vec3(0.12, 0.2, 0.256) * (1.0 - pas);
   } else if (cTip < 6.5) { // düz dam (beton / izolasyon)
     cR *= (0.78 + 0.34 * blot) * (0.88 + 0.2 * grain);
     float crack = texture2D(uCepheAtlas, cW / 3.1 + 0.2).a;
@@ -412,19 +567,24 @@ if (cU.x > 1.5) {
     cYuk = grain * 0.2; cBumpK = 0.12 * cYakin; cRough = 0.95;
   } else if (cTip < 11.5) { // demir korkuluk: çubuklar dışı atılır
     float u = vCep.x, v = vCep.y, Hk = max(vCep.w, 0.3);
-    bool dolu = v > Hk - 0.045 || v < 0.04 || abs(v - Hk * 0.5) < 0.012 || abs(fract(u / 0.12) - 0.5) * 0.12 < 0.009 || cPx > 0.06;
+    bool dolu = v > Hk - 0.045 || v < 0.04 || abs(v - Hk * 0.5) < 0.012 || abs(fract(u / 0.12) - 0.5) * 0.12 < 0.009;
+    if (cPx > 0.06) dolu = mod(floor(gl_FragCoord.x) + 2.0 * floor(gl_FragCoord.y), 4.0) < 1.0; // çubuk pikselden ince: dörtte biri dolu (hepsi dolu olunca uzakta kapkara levhaydı)
     if (!dolu) discard;
     cRough = 0.5; cMetal = 0.45;
   } else if (cTip < 12.5) { // dükkân vitrini: içi
-    float u = vCep.x, v = vCep.y, Wv = max(vCep.z, 0.3), Hv = max(vCep.w, 0.3);
+    // Dükkân türü köşe renginden: r = 1 kapı solda, r = 2 kapı sağda; g × 8 = tip (0 raf · 1 tezgâh ve ayna · 2 manken · 3 boş dükkân, camı kâğıtlı ·
+    // 4 cam önünde yığılı mal · 5 camlı alçak tezgâh), b = tohum. r < 0,9: tür bilinmiyor, eski görünüm.
+    float vTip = cR.r > 0.9 ? floor(cR.g * 8.0 + 0.5) : -1.0, vToh = cR.b; bool vSag = cR.r > 1.5;
+    float u = vCep.x, v = vCep.y, Wv = max(vCep.z, 0.3), Hv = max(vCep.w, 0.3), uk = vSag ? Wv - u : u;
     vec3 cT = normalize(vec3(cN.z, 0.0, -cN.x) + vec3(1e-5, 0.0, 0.0));
     float r1 = cHs(floor((vBk.xz - cT.xz * u) * 0.5 + 0.3)), gece = uGeceK, acik = step(r1, 0.62);
+    float rv = vTip < -0.5 ? r1 : (vTip > 0.5 && vTip < 1.5 ? 0.2 + 0.25 * vToh : 0.8);
     float kapi = min(1.08, Wv * 0.48), ust = min(2.14, Hv - 0.15);
     float bolme = (Wv - kapi) / max(1.0, floor((Wv - kapi) / 1.55 + 0.5));
-    bool kol = abs(u - kapi + 0.14) < 0.023 && v > 0.82 && v < 1.37;
-    bool profil = u > kapi && abs(fract((u - kapi) / bolme + 0.5) - 0.5) * bolme < 0.026;
-    if (kol || profil || abs(u - kapi) < 0.048 || abs(v - ust) < 0.038 ||
-        u < 0.06 || u > Wv - 0.06 || v < (u < kapi ? 0.11 : 0.19) || v > Hv - 0.06) {
+    bool kol = abs(uk - kapi + 0.14) < 0.023 && v > 0.82 && v < 1.37;
+    bool profil = uk > kapi && abs(fract((uk - kapi) / bolme + 0.5) - 0.5) * bolme < 0.026;
+    if (kol || profil || abs(uk - kapi) < 0.048 || abs(v - ust) < 0.038 ||
+        u < 0.06 || u > Wv - 0.06 || v < (uk < kapi ? 0.11 : 0.19) || v > Hv - 0.06) {
       cR = kol ? vec3(0.83, 0.72, 0.52) : vec3(0.065, 0.073, 0.08);
       cRough = 0.34; cMetal = 0.45;
     } else {
@@ -442,7 +602,7 @@ if (cU.x > 1.5) {
         float urun = cHs(floor(hucre) + r1 * 31.0);
         vec2 f = fract(hucre);
         ic = vec3(0.17, 0.13, 0.10);
-        if (r1 < 0.55) {
+        if (rv < 0.55) {
           // Ahşap tezgâh ve düşey panolar. Bazı dükkânlarda ayna, bazılarında niş.
           float panel = abs(fract(x / 1.45) - 0.5);
           ic = mix(vec3(0.19, 0.13, 0.10), vec3(0.49, 0.40, 0.31), step(0.96, hp.y));
@@ -451,7 +611,7 @@ if (cU.x > 1.5) {
           if (panel < 0.36 && hp.y > 1.1 && hp.y < 2.22) {
             ic = vec3(0.08, 0.065, 0.052);
             if (panel < 0.33 && hp.y > 1.15 && hp.y < 2.17)
-              ic = r1 < 0.3 ? vec3(0.28, 0.38, 0.44) * (hp.y - 0.6) : vec3(0.18, 0.14, 0.12);
+              ic = rv < 0.3 ? vec3(0.28, 0.38, 0.44) * (hp.y - 0.6) : vec3(0.18, 0.14, 0.12);
           }
         } else if (hp.y > 0.22 && hp.y < 2.18) {
           if (f.y < 0.075) ic = vec3(0.56, 0.36, 0.19);
@@ -466,8 +626,29 @@ if (cU.x > 1.5) {
       else if (dl.y > 0.0) ic = vec3(1.0, 0.88, 0.72) * (0.42 + 2.2 * step(0.89, fract(hp.z / 1.2)));
       else ic = vec3(0.42, 0.4, 0.37) * (0.85 + 0.15 * step(0.5, fract((hp.x + hp.z) / 0.6)));
       ic *= 1.0 - 0.45 * clamp(hp.z / 4.0, 0.0, 1.0);
+      if (vTip > 1.5) { // camın 0,5 m gerisindeki düzlem
+        vec2 q = vec2(u, v) + dl.xy / dl.z * 0.5; float tk = floor(vToh * 64.0);
+        bool ici = q.x > 0.05 && q.x < Wv - 0.05 && q.y > 0.0, camda = ici && (vSag ? Wv - q.x : q.x) > kapi;
+        if (vTip < 2.5 && camda) { // manken
+          float h = cHs(vec2(floor(q.x / 0.8) + 3.0, tk));
+          vec2 m = vec2((fract(q.x / 0.8) - 0.5) * 0.8, q.y - 0.22);
+          float govde = m.y > 0.78 && m.y < 1.42 ? mix(0.15, 0.2, smoothstep(0.85, 1.35, m.y)) : 0.0;
+          float bacak = m.y > 0.05 && m.y < 0.8 && abs(m.x) > 0.012 ? 0.115 : 0.0;
+          if (h > 0.22) {
+            if (length((m - vec2(0.0, 1.6)) / vec2(0.075, 0.105)) < 1.0) ic = vec3(0.72, 0.68, 0.62);
+            else if (abs(m.x) < govde) ic = cPalet(fract(h * 7.0), vec3(0.07, 0.07, 0.09), vec3(0.42, 0.09, 0.1), vec3(0.62, 0.58, 0.5), vec3(0.1, 0.16, 0.3));
+            else if (abs(m.x) < bacak) ic = cPalet(fract(h * 13.0), vec3(0.06, 0.07, 0.09), vec3(0.12, 0.17, 0.27), vec3(0.3, 0.26, 0.2), vec3(0.05, 0.05, 0.05));
+          }
+        } else if (vTip > 3.5 && vTip < 4.5 && camda) { // üst üste kutu, çuval
+          float s = floor(q.x / 0.36);
+          if (q.y < 0.45 + 0.75 * cHs(vec2(s, tk + 7.0))) ic = cPalet(cHs(vec2(s, floor(q.y / 0.27) + 11.0)), vec3(0.5, 0.37, 0.22), vec3(0.62, 0.6, 0.54), vec3(0.42, 0.12, 0.09), vec3(0.16, 0.27, 0.36)) * (0.6 + 0.4 * step(0.09, fract(q.y / 0.27)) * step(0.05, fract(q.x / 0.36)));
+        } else if (vTip > 4.5 && ici && q.y < 1.22) { // camlı tezgâh
+          ic = q.y < 0.55 ? vec3(0.66, 0.65, 0.62) : (q.y > 1.17 ? vec3(0.75, 0.75, 0.74) : cPalet(cHs(vec2(floor(q.x / 0.19), tk + floor(q.y / 0.31))), vec3(0.46, 0.13, 0.1), vec3(0.62, 0.42, 0.2), vec3(0.6, 0.55, 0.42), vec3(0.32, 0.2, 0.12)) * (0.55 + 0.45 * smoothstep(0.0, 0.2, fract(q.y / 0.31))));
+        }
+      }
       cR = vec3(0.02, 0.024, 0.028);
       cEmis = ic * mix(0.55, mix(0.02, 1.4, acik), gece) + cGokYansi(V, cN, gece) * 0.44;
+      if (vTip > 2.5 && vTip < 3.5 && v < Hv - 0.35) { cR = vec3(0.5, 0.47, 0.4) * (0.85 + 0.15 * cHs(floor(vec2(u / 0.62, v / 0.9)) + vToh)); cEmis = vec3(0.0); cCam = 0.0; } // boş dükkân: cam kâğıtla kapalı
     }
   } else if (cTip < 13.5) { // kepenk: yatay lameller
     float v = vCep.y;
@@ -480,9 +661,18 @@ if (cU.x > 1.5) {
     cR *= 0.9 + 0.15 * grain;
     cRough = 0.9;
   }
-  diffuseColor.rgb = isnan(cR.r + cR.g + cR.b) ? vec3(0.4) : max(cR, vec3(0.0));
+  diffuseColor.rgb = max(cR, vec3(0.0));
 }
 `;
+
+// Eşikler bina tohumunun (atlasın R ve B kanalı, bulanık) yüzdeliklerinden: R %5 = 0,374 · %10 = 0,394 · %20 = 0,419 · %33 = 0,446 · %67 = 0,511 · %80 = 0,544;
+// B %50 = 0,593 · %67 = 0,65 · %80 = 0,703. Doğubayazıt'ta paylar küçük (görünümü onaylı). G2 (gri ya da beyaz evde G1) üstü: gri sıvalı yan yüz.
+// Verisinde rengi olan ev renginde kalır (briket evler zaten verinin beşte biri). Gerçek yapılarda ölçü: node araclar/ilce-ev-cephe-renk.mjs <ilçe>. Paslı dam Hamur ve Tutak'ta daha çok.
+function tanimlar() {
+  const dogu = ILCE === 'dogubayazit', E = dogu ? { Y: 0.374, G1: 0.545, G2: 0.6, S: 0.61, P: 0.525, E: 0.655 } : { Y: 0.386, G1: 0.48, G2: 0.532, S: 0.575, E: 0.632, P: ILCE === 'hamur' || ILCE === 'tutak' ? 0.485 : 0.51 };
+  return (CEPHE.mobil ? '#define CEPHE_MOBIL\n' : '') + (dogu || ILCE === 'tutak' ? '' : '#define CEPHE_RENK\n') + `#define CEPHE_LOD ${CEPHE.mobil ? '3.0' : '4.0'}\n#define CEPHE_DOKU ${CEPHE.mobil ? '256.0' : '512.0'}\n`
+    + Object.entries(E).map(([k, v]) => `#define CEPHE_${k} ${v.toFixed(3)}\n`).join('');
+}
 
 export function cepheMalzemesi(m, { mobil = false } = {}) {
   CEPHE.mobil = !!mobil;
@@ -496,20 +686,20 @@ export function cepheMalzemesi(m, { mobil = false } = {}) {
     // gece: zaman.js aynı derlemede uGece'yi ekler (sonra); yoksa 0 (düzenleyici, fotoğraf)
     sh.uniforms.uGeceK = { get value() { return sh.uniforms.uGece ? sh.uniforms.uGece.value : 0; } };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aCep;\nvarying vec3 vBk;\nvarying vec3 vBkN;\nvarying vec4 vCep;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBkN = normalize(mat3(modelMatrix) * objectNormal);\nvBk = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvCep = aCep;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCep;\nvarying vec3 vBk;\nvarying vec3 vBkN;\nvarying vec4 vCep;\n' + tanimlar() + TEPE)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBkN = normalize(mat3(modelMatrix) * objectNormal);\nvBk = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvCep = aCep;\n#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\nvColor.rgb = cTepe(vBk, vBkN, uv, vColor.rgb);\n#else\nvEvA = vEvB = vec4(0.0);\n#endif');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + (CEPHE.mobil ? '#define CEPHE_MOBIL\n' : '') + ORTAK)
+      .replace('#include <common>', '#include <common>\n' + tanimlar() + ORTAK)
       .replace('#include <map_fragment>', '#ifdef USE_MAP\nif (vMapUv.x < 1.5) { vec4 sampledDiffuseColor = texture2D(map, vMapUv); diffuseColor *= sampledDiffuseColor; }\n#endif')
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + RENK_KODU)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (cRough >= 0.0) roughnessFactor = cRough;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = max(metalnessFactor, cMetal);\nif (cCam > 0.5) roughnessFactor = mix(0.05, roughnessFactor, 0.12);')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifndef CEPHE_MOBIL\nnormal = cTumsek(-vViewPosition, normal, cYuk, cBumpK);\n#endif') // koşula alma (cTumsek notu)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifndef CEPHE_MOBIL\nfloat cHx = dFdx(cYuk), cHy = dFdy(cYuk);\nif (cBumpK > 0.001) normal = cTumsek(-cDx, -cDy, cHx, cHy, normal, cBumpK);\n#endif') // türevler koşulun dışında kalsın (cTumsek notu)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += cEmis;')
-      // son güvenlik: ışık hesabından bozuk değer çıkarsa siyah nokta yerine duvarın düz rengi
-      .replace('#include <opaque_fragment>', 'float cSon = dot(outgoingLight, vec3(1.0));\nif (isnan(cSon) || isinf(cSon) || cSon < 0.0) outgoingLight = diffuseColor.rgb * 0.5;\n#include <opaque_fragment>');
+      // son güvenlik: ışık hesabından bozuk değer çıkarsa siyah nokta yerine duvarın düz rengi (telefonda kabartı yok, gerekmez)
+      .replace('#include <opaque_fragment>', '#ifndef CEPHE_MOBIL\nfloat cSon = dot(outgoingLight, vec3(1.0));\nif (isnan(cSon) || isinf(cSon)) outgoingLight = diffuseColor.rgb * 0.5;\n#endif\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + '|cephe5' + (CEPHE.mobil ? 'm' : '');
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + '|cephe8' + (CEPHE.mobil ? 'm' : '');
   m.userData.cephe = true;
   m.needsUpdate = true;
   return m;
