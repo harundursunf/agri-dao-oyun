@@ -408,7 +408,7 @@ try {
     await s.locator('#mKarakter').selectOption('makehuman');
     const kayit = await s.evaluate(() => localStorage.getItem('oyuncuKarakter'));
     if (kayit !== 'makehuman') sorun(`menü kaydetmedi (${kayit})`);
-    await s.locator('#menuBasla').click();
+    await s.locator('#menuBasla').click(); await s.locator('#ilceDevam').click(); await s.locator('#basBasla').click(); if (await s.locator('#girisGec').count()) await s.locator('#girisGec').click();
     await bekle(2000);
     await s.evaluate(() => { const b = window.__surus.bas, fx = Math.sin(b.yon), fz = Math.cos(b.yon); window.__oyun.testGit(b.x + fz * 6, b.z - fx * 6, 'yaya', b.yon); });
     await s.waitForFunction(() => window.__oyuncuKarakter, null, { timeout: 30000 });

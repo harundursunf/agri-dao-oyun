@@ -1,7 +1,7 @@
 // İlçe seçimi ve hikâyeli giriş (omurga işi 6).
 //  - İlçe seçimi: açılış menüsünde "İlçe değiştir"e basınca Ağrı'nın şematik rota haritası (sekiz ilçe merkezi gerçek enlem/boylamla,
 //    aralarında ana yollar, Ağrı Dağı) ve yanında ilçe düğmeleri. Sınır çizgisi çizilmez (şema).
-//  - Giriş: ilçe ilk kez oynanırken, "Oyna"dan sonra canlı sahnenin üstünde sinema şeritli birkaç kart (başlık, kısa
+//  - Giriş: ilçe ilk kez oynanırken, "Başla"dan sonra canlı sahnenin üstünde sinema şeritli birkaç kart (başlık, kısa
 //    cümleler, ilk işler). Okuma süresi dolunca kendiliğinden, tıkla / Enter ile hemen ilerler; son kartta "Yola çık" beklenir.
 //    "Geç" ile atlanır; bir kez gösterilir (localStorage). Görünüş: ekran-menu.css.
 // GİRİŞ METNİ GEÇİCİDİR: senaryoyu kullanıcı yazacak. Yalnız GIRIS nesnesini değiştirmek yeter (ilçe başına bir kayıt).
@@ -73,7 +73,7 @@ function haritaSvg(secili) {
 
 // Menü panelinde ilçe seçimi. sec.ilce yazılır; devam(): seçilen ilçeye git (ya da açık ilçede başla); geri(): menüye dön.
 // uyari: yarım kalacak iş varsa kartta yazan cümle. Haritada en yakın ilçe seçilir: merkezler sık, parmak tam denk gelmez.
-export function ilceSecimCiz(altEl, sec, { devam, geri = null, uyari = '' }) {
+export function ilceSecimCiz(altEl, sec, { devam, geri = null, uyari = '', yeni = false }) { // yeni: açılıştaki "Başla"nın ilk adımı
   let secili = ilceBul(sec.ilce) ? sec.ilce : ILCE_VARSAYILAN;
   const enYakin = (svg, e) => {
     const m = svg.getScreenCTM?.(); if (!m || !e.clientX) return null;
@@ -84,10 +84,10 @@ export function ilceSecimCiz(altEl, sec, { devam, geri = null, uyari = '' }) {
   };
   const ciz = () => {
     const q = ilceBul(secili), burada = q.id === ILCE;
-    altEl.innerHTML = `<div class="menuBaslik">${geri ? '<button type="button" class="menuGeri" id="menuGeri">Geri</button>' : ''}<h3>İlçe değiştir</h3></div>`
+    altEl.innerHTML = `<div class="menuBaslik">${geri ? '<button type="button" class="menuGeri" id="menuGeri">Geri</button>' : ''}<h3>${yeni ? 'İlçe seç' : 'İlçe değiştir'}</h3></div>`
       + `<div class="ilceSecim">${haritaSvg(secili)}<div class="ilceListe">${ILCELER.map((v) => `<button type="button" data-ilce="${v.id}" class="${v.id === secili ? 'etkin' : ''}"${v.acik ? '' : ' disabled'}>${v.ad}</button>`).join('')}</div></div>`
-      + `<div class="ilceAlt"><div class="ilceKart${q.acik ? '' : ' kilitli'}"><div><b>${q.ad}</b><span>${q.acik ? (!burada && uyari) || q.not : (q.not ? q.not + ' · ' : '') + 'Bu ilçe henüz hazır değil'}</span></div><i>${q.acik ? (burada ? 'Buradasın' : 'Yüklenecek') : 'Yakında'}</i></div>`
-      + `<button type="button" id="ilceDevam" class="basBasla"${q.acik ? '' : ' disabled'}>${q.acik ? (burada ? 'Devam' : 'Buraya git') : 'Yakında'}</button></div>`;
+      + `<div class="ilceAlt"><div class="ilceKart${q.acik ? '' : ' kilitli'}"><div><b>${q.ad}</b><span>${q.acik ? (!burada && uyari) || q.not : (q.not ? q.not + ' · ' : '') + 'Bu ilçe henüz hazır değil'}</span></div><i>${q.acik ? (burada ? (yeni ? 'Hazır' : 'Buradasın') : 'Yüklenecek') : 'Yakında'}</i></div>`
+      + `<button type="button" id="ilceDevam" class="basBasla"${q.acik ? '' : ' disabled'}>${q.acik ? (burada || yeni ? 'Devam' : 'Buraya git') : 'Yakında'}</button></div>`;
     const svg = altEl.querySelector('#ilceHarita');
     svg?.addEventListener('click', (e) => { const id = enYakin(svg, e) ?? e.target.closest?.('.ilce')?.dataset.ilce; if (id && id !== secili) { secili = id; ciz(); } });
     for (const b of altEl.querySelectorAll('.ilceListe button')) b.addEventListener('click', () => { secili = b.dataset.ilce; ciz(); });

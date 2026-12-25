@@ -25,6 +25,7 @@ const IKON = {
   garaj: svg('M3 10.2 12 4l9 6.2 M5.2 9v11 M18.8 9v11 M8 17.6h8 M8.6 17.6l.9-3.3h5l.9 3.3 M7.8 17.6v2 M16.2 17.6v2'),
   yakit: svg('M5 20V5.5A1.5 1.5 0 0 1 6.5 4h6A1.5 1.5 0 0 1 14 5.5V20M3.5 20h12M7.5 8h4M14 10h1.8a1.5 1.5 0 0 1 1.5 1.5v4.2a1.4 1.4 0 0 0 2.8 0V8.6L17.5 6'),
   daha: svg('M5 10.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z M12 10.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z M19 10.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z'),
+  av: svg('M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M12 2.5v5 M12 16.5v5 M2.5 12h5 M16.5 12h5'),
   duraklat: svg('M8.5 5v14 M15.5 5v14'),
   ses: svg('M3.5 9.5v5h3.6l4.9 4v-13l-4.9 4z M15.5 9a4.2 4.2 0 0 1 0 6 M18 6.5a7.8 7.8 0 0 1 0 11'),
   grafik: svg('M4 4.5V19h16 M8.5 15.5v-3 M12.5 15.5v-7 M16.5 15.5v-5'),
@@ -206,21 +207,21 @@ export function dokunmatikKur({ girdi, ctx, ses, $ }) {
   const ikonla = (id, ikon, yazi = '') => { const b2 = $(id); if (b2) { b2.innerHTML = ikon + (yazi ? `<span>${yazi}</span>` : ''); if (!yazi) b2.setAttribute('aria-label', id.replace('dok', '')); } };
   ikonla('dokKamera', IKON.kamera); ikonla('dokElFreni', IKON.elFreni); ikonla('dokKos', IKON.kos, 'Koş'); ikonla('dokZipla', IKON.zipla, 'Zıpla');
 
-  // ---- sağ üst: Harita bir dokunuşta; Telefon, Garaj, Far, Hava, Ses, Grafik, Duraklat "Daha"nın açılır kutusunda (#sagAyar) ----
+  // ---- sağ üst: Harita bir dokunuşta; Telefon, Garaj, Ava çık, Far, Hava, Ses, Grafik, Duraklat "Daha"nın açılır kutusunda (#sagAyar) ----
   let farBtn = null, sesBtn = null, menuKapat = () => {};
   if (sag) {
     const kutu = (b2, ikon, yazi) => { if (b2) b2.innerHTML = `${ikon}<span>${yazi}</span>`; };
     const yeni = (id, ikon, yazi, tus) => { const b2 = document.createElement('button'); b2.type = 'button'; b2.id = id; kutu(b2, ikon, yazi); if (tus) b2.addEventListener('click', () => { girdi.basildi.add(tus); setTimeout(denetle, 60); }); return b2; };
-    kutu($('haritaBtn'), IKON.harita, 'HARİTA'); kutu($('telBtn'), IKON.telefon, 'Telefon'); kutu($('garajBtn'), IKON.garaj, 'Garaj');
+    kutu($('haritaBtn'), IKON.harita, 'HARİTA'); kutu($('telBtn'), IKON.telefon, 'Telefon'); kutu($('garajBtn'), IKON.garaj, 'Garaj'); kutu($('avBtn'), IKON.av, 'Ava çık');
     const ayarBtn = yeni('ayarBtn', IKON.daha, 'DAHA'), acilir = document.createElement('div'); acilir.id = 'sagAyar';
     farBtn = yeni('farBtn', IKON.far, 'Far: Oto', 'KeyJ'); sesBtn = yeni('sesBtn', IKON.ses, 'Ses: Açık', 'KeyM');
     const durakBtn = yeni('durakBtn', IKON.duraklat, 'Duraklat'); // oyunu durdurur (oyun-ui.js); ctx.oyunUi.duraklat bağlı değilse telefondaki Duraklat düğmesinin işi
     durakBtn.addEventListener('click', () => { menuKapat(); const f = ctx.oyunUi?.duraklat; if (f) f(); else $('telMenu')?.click(); });
-    for (const b2 of [$('telBtn'), $('garajBtn'), farBtn, $('havaBtn'), sesBtn, $('kaliteBtn'), durakBtn]) if (b2) acilir.appendChild(b2); // hava yazısını ornek.js yazar, simgesi mobil.css'te
+    for (const b2 of [$('telBtn'), $('garajBtn'), $('avBtn'), farBtn, $('havaBtn'), sesBtn, $('kaliteBtn'), durakBtn]) if (b2) acilir.appendChild(b2); // hava yazısını ornek.js yazar, simgesi mobil.css'te
     const menuAc = (a) => { for (const e of [sag, acilir, ayarBtn]) e.classList.toggle('acik', a); };
     menuKapat = () => { if (acilir.classList.contains('acik')) menuAc(false); };
     ayarBtn.addEventListener('click', (e) => { e.stopPropagation(); menuAc(!acilir.classList.contains('acik')); });
-    acilir.addEventListener('click', (e) => { if (e.target.closest?.('#telBtn, #garajBtn')) menuKapat(); }); // öbürlerinde kutu açık kalır: art arda basılır
+    acilir.addEventListener('click', (e) => { if (e.target.closest?.('#telBtn, #garajBtn, #avBtn')) menuKapat(); }); // öbürlerinde kutu açık kalır: art arda basılır
     addEventListener('pointerdown', (e) => { if (!acilir.contains(e.target) && !ayarBtn.contains(e.target)) menuKapat(); }, true);
     sag.append(ayarBtn, acilir);
   }

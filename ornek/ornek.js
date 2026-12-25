@@ -47,7 +47,7 @@ import { AGRIDAGI, kutuUzak as agridagiUzaklik } from './agridagi-yer.js';
 import { IsYoneticisi } from './is.js';
 import { yayaNpcKur } from './yaya-npc.js';
 import { trafikKur } from './trafik.js';
-import { oyunUiKur, kayitOku } from './oyun-ui.js';
+import { baslangicOku, oyunUiKur, kayitOku } from './oyun-ui.js';
 import { ipucuKur } from './ipucu.js'; // ilk oyunda ve gerektiğinde kısa ipuçları
 import { gorevYoneticisiKur } from './gorevler.js';
 import { zamanKur } from './zaman.js';
@@ -875,19 +875,20 @@ async function basla() {
   if (kayit.garaj?.plaka) araba.plakaAyarla?.(kayit.garaj.plaka);
   let zaman = o.zaman ?? null;
   if (!zaman && STIL.kod === 'canli' && MEVSIM !== 'kis' && o.gokMesh) {
-    zaman = zamanKur(o, { saat: kayit.saat ?? 16.0, hiz: 1 });
+    zaman = zamanKur(o, { saat: Number.isFinite(+ILCE_GECIS?.saat) ? +ILCE_GECIS.saat : kayit.saat ?? 16.0, hiz: Number(baslangicOku().hiz) }); // seçilen saat ve akışla kurulur: menüden oyuna geçerken ışık değişmez
     o.zaman = zaman;
   }
 
   // ---- Hava ve mevsim (Gemini: hava.js): açık, bulutlu, yağmur, kar, sis; yumuşak geçiş; mevsim gerçek tarihten.
   //      Fizik: zemin.hava = { islaklik, kar } → surus.js tutunma ve çamur. Sağ üstte "Hava" düğmesi: Oto → Açık → … → Sis
   try {
-    ctx.hava = havaKur(ctx, { mobil: MOBIL });
+    const m = ILCE_GECIS?.mevsim ?? baslangicOku().mevsim; // son seçilen mevsimle kurulur: menüden oyuna geçerken bir anda değişmesin
+    ctx.hava = havaKur(ctx, { mobil: MOBIL, ...(P.has('mevsim') || P.has('hava') ? {} : { mevsim: m === 'takvim' ? varsayilanMevsim() : m }) });
     karakterMevsimi(ctx.hava.durum().mevsim);
     zemin.hava = { islaklik: 0, kar: 0 };
     window.__hava = ctx.hava;
   } catch (h) { console.warn('hava kurulamadı', h); }
-  // Başlangıç seçimi (Oyna → Başla, oyun-ui.js): gün saati, mevsim, zaman akışı. Adreste ?saat= / ?mevsim= / ?hava= varsa onlar geçer.
+  // Başlangıç seçimi (Başla → ilçe → saat ve mevsim, oyun-ui.js): gün saati, mevsim, zaman akışı. Adreste ?saat= / ?mevsim= / ?hava= varsa onlar geçer.
   const baslangicUygula = (sec) => {
     if (!sec) return;
     if (zaman && !P.has('saat')) {
@@ -897,6 +898,7 @@ async function basla() {
     }
     if (ctx.hava && !P.has('mevsim') && !P.has('hava')) {
       const m = sec.mevsim === 'takvim' ? varsayilanMevsim() : sec.mevsim, d0 = ctx.hava.durum();
+      if (m === d0.mevsim) return; // mevsim aynı: süren hava olduğu gibi sürer
       ctx.hava.mevsimAyarla(m, { aninda: true });
       karakterMevsimi(m);
       if (m !== 'kis') ctx.hava.ayarla(d0.hedefTur === 'kar' ? 'acik' : d0.hedefTur, { aninda: true, mevsim: m }); // kış dışında kar örtüsü kalkar
@@ -1106,6 +1108,9 @@ async function basla() {
       dugmeler.style.flexWrap = 'wrap';
       b.addEventListener('click', () => { if (harita.acikMi()) harita.kapat(); garaj.acikMi() ? garaj.kapat() : garaj.ac(); });
       dugmeler.appendChild(b);
+      const av = document.createElement('button'); av.type = 'button'; av.id = 'avBtn'; av.textContent = 'Ava çık'; av.style.flexBasis = '100%';
+      av.addEventListener('click', () => { if (harita.acikMi()) harita.kapat(); if (garaj.acikMi()) garaj.kapat(); oyunUi.avAc(); }); // av paneli duraklatma ekranında açılır (oyun-ui.js avCiz)
+      dugmeler.appendChild(av);
       // hava düğmesi: Oto (mevsime göre kendiliğinden) → Açık → Bulutlu → Yağmur → Kar → Sis
       const HAVA_SIRA = [['oto', 'Oto'], ['acik', 'Açık'], ['bulutlu', 'Bulutlu'], ['yagmur', 'Yağmur'], ['kar', 'Kar'], ['sis', 'Sis']];
       let havaI = 0;
@@ -1581,7 +1586,7 @@ async function basla() {
 
     // Akan gün saati ve gece araç farları
     if (zaman && !pasaj.icerde) {
-      if (!fotoMod && !oyunUi.duraklatAcik) zaman.guncelle(dt);
+      if (!fotoMod && !oyunUi.menuAcik) zaman.guncelle(dt); // menüde ve duraklatmada saat durur
       ctx.isiklar.kare(); // sürülmeyen araçta farlar gece otomatik (arac-isiklari.js)
       isikHavuzu.guncelle(dt, kamera, zaman.gece);
       stadyum?.guncelle(zaman.gece); hastaneCevre?.guncelle(zaman.gece); bazitPark?.guncelle?.(zaman.gece); avm?.guncelle(zaman.gece); // tabela, vitrin ve kule pencereleri (yalnız değişince)

@@ -13,14 +13,18 @@ html #acilisMenu #menuDugmeler button { display: block; min-height: 34px; paddin
 html #acilisMenu #menuDugmeler button::before { content: none; }
 html #acilisMenu #menuDugmeler button::after { left: 0; right: -24px; background: linear-gradient(90deg, var(--alt) 60%, transparent); }
 html #acilisMenu #menuDugmeler button:hover, html #acilisMenu #menuDugmeler button.etkin { color: var(--fg); }
-html #acilisMenu #menuDugmeler button.kilitli { opacity: 0.62; }
-.menuKilit { width: 0.8em; height: 0.8em; margin-left: 0.4em; vertical-align: -0.06em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
-/* tek büyük düğme: Oyna / Devam et */
+/* büyük düğme: Başla (duraklatmada Devam et) */
 html #acilisMenu #menuDugmeler #menuBasla { display: flex; flex-direction: column; justify-content: center; gap: 3px; width: 100%; min-height: 76px; margin-bottom: 14px; padding: 8px 20px; border-radius: var(--kose); background: var(--alt); color: var(--altYazi); text-shadow: none; transition: filter 0.12s; }
 html #acilisMenu #menuDugmeler #menuBasla::after { content: none; }
 html #acilisMenu #menuDugmeler #menuBasla:hover { filter: brightness(1.08); }
 html #acilisMenu #menuDugmeler #menuBasla span { font: 700 clamp(26px, 2.6vw, 36px)/1 var(--yaziDar); letter-spacing: 0.08em; }
 html #acilisMenu #menuDugmeler #menuBasla small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 600 14px/1.2 var(--yazi); letter-spacing: 0.02em; text-transform: none; opacity: 0.82; }
+/* açılışta, kayıt varsa: Devam et (kaldığı yer) */
+html #acilisMenu #menuDugmeler #menuDevam { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 48px; margin: -6px 0 14px; padding: 4px 20px; border: 1px solid var(--cizgi); border-radius: var(--kose); background: var(--cam); color: var(--fg); text-shadow: none; }
+html #acilisMenu #menuDugmeler #menuDevam::after { content: none; }
+html #acilisMenu #menuDugmeler #menuDevam:hover { border-color: var(--alt); }
+html #acilisMenu #menuDugmeler #menuDevam span { flex: none; font: 700 clamp(19px, 1.8vw, 24px)/1 var(--yaziDar); letter-spacing: 0.06em; }
+html #acilisMenu #menuDugmeler #menuDevam small { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 600 13px/1.2 var(--yazi); letter-spacing: 0.02em; text-transform: none; color: var(--mut); }
 html #acilisMenu #menuAlt, html #acilisMenu #menuSurum { color: var(--mut); text-shadow: var(--golge); letter-spacing: 0.16em; }
 
 /* ---- açılan bölüm ---- */
@@ -87,6 +91,8 @@ html #acilisMenu #menuAltPanel { flex: 0 1 640px; width: auto; min-width: 0; max
   html #acilisMenu #menuDugmeler #menuBasla { grid-column: 1 / -1; min-height: 58px; margin: 0; padding: 6px 16px; border: 0; }
   html #acilisMenu #menuDugmeler #menuBasla span { font-size: 25px; }
   html #acilisMenu #menuDugmeler #menuBasla small { font-size: 13px; }
+  html #acilisMenu #menuDugmeler #menuDevam { grid-column: 1 / -1; margin: 0; padding: 4px 16px; border: 1px solid var(--cizgi); }
+  html #acilisMenu #menuDugmeler #menuDevam span { font-size: 19px; } html #acilisMenu #menuDugmeler #menuDevam small { font-size: 12.5px; }
   html #acilisMenu.panelli { justify-content: center; }
   html #acilisMenu.panelli #menuSol, html #acilisMenu.panelli #menuAlt, html #acilisMenu.panelli #menuSurum { display: none; }
   html #acilisMenu #menuAltPanel { flex: 1 1 auto; max-width: 780px; max-height: calc(100vh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding: 8px 12px 10px; }

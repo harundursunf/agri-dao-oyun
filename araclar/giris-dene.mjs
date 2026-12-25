@@ -32,16 +32,15 @@ try {
     const bas = async (sec) => { await s.waitForSelector(sec, { state: 'visible', timeout: 60000 }); const y = await s.evaluate((q) => { const e = document.querySelector(q); e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, u = document.elementFromPoint(x, y); return { x, y, ustte: !!u && (u === e || e.contains(u)), ne: u ? u.id || u.className || u.tagName : 'hiçbir şey' }; }, sec); if (!y.ustte) throw new Error(`${sec} üstünü ${y.ne} örtüyor`); await s.mouse.click(y.x, y.y); };
     const perde = () => s.evaluate(() => ({ perde: !!document.querySelector('#girisPerde'), menu: document.documentElement.classList.contains('menu-acik') }));
 
-    // 1) ilçe seçimi ("Oyna" doğrudan başlatır; ilçe ile saat ayrı düğmede)
+    // 1) Başla → ilçe → saat, mevsim, akış
     await ac();
+    await bas('#menuBasla'); await bekle(400);
     if (!eski) {
-      await bas('#menuIlce'); await bekle(400);
       const ilce = await s.evaluate(() => ({ n: document.querySelectorAll('#ilceHarita .ilce').length, acik: document.querySelectorAll('#ilceHarita .ilce.acik').length, secili: document.querySelector('#ilceHarita .ilce.secili')?.dataset.ilce, devam: !document.querySelector('#ilceDevam')?.disabled }));
       kontrol('ilçe haritası: 8 ilçe açık, Doğubayazıt seçili', ilce.n === 8 && ilce.acik === 8 && ilce.secili === 'dogubayazit' && ilce.devam, JSON.stringify(ilce));
       await s.screenshot({ timeout: 120000, path: dosya('ilce') });
-      if (await s.locator('#menuGeri').isVisible()) { await bas('#menuGeri'); await bekle(200); } // geniş ekranda Geri yok: menü paneli yanında duruyor
     }
-    await bas('#menuSaat'); await bekle(300);
+    await bas('#ilceDevam'); await bekle(300);
     kontrol('saat ve mevsim seçenekleri', await s.evaluate(() => !!document.querySelector('#basBasla') && /Saat ve mevsim/i.test(document.querySelector('#menuAltPanel h3')?.textContent ?? '')));
     if (!eski) await s.screenshot({ timeout: 120000, path: dosya('saat') });
 
@@ -87,9 +86,9 @@ try {
 
     // 3) ikinci açılış: giriş yeniden oynamaz, hikâye kaldığı yerden sürer
     await ac();
-    const dugme = await s.evaluate(() => document.querySelector('#menuBasla span')?.textContent ?? '');
-    kontrol('ikinci açılışta düğme "Devam et"', dugme === 'Devam et', dugme);
-    await bas('#menuBasla'); await oldu(() => !document.documentElement.classList.contains('menu-acik'), null, 30); await bekle(1200);
+    const dugme = await s.evaluate(() => document.querySelector('#menuDevam span')?.textContent ?? '');
+    kontrol('ikinci açılışta "Devam et" düğmesi de var', dugme === 'Devam et', dugme);
+    await bas('#menuDevam'); await oldu(() => !document.documentElement.classList.contains('menu-acik'), null, 30); await bekle(1200);
     const iki = await perde(); kontrol('ikinci açılış: giriş yok, oyun doğrudan başlar', !iki.perde && !iki.menu, JSON.stringify(iki));
     if (!eski) kontrol('ikinci açılış: görev sürüyor', await oldu(() => !!window.__hikaye?.durum()?.ad, null, 60), await s.evaluate(() => window.__hikaye?.durum()?.ad ?? 'görev yok'));
     await bag.close();

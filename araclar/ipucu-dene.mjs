@@ -127,7 +127,8 @@ async function oyun(ad, S = {}) {
   if (S.ekonomi) ctx.ekonomi = S.ekonomi(isler);
   ui.menuGoster(); return { M, ctx, isler, ui, basla, uygulanan, k, zaman };
 }
-const basla = () => { dokun('#menuBasla'); if (el('#girisPerde')) dokun('#girisGec'); };
+const sec3 = () => { dokun('#menuBasla'); dokun('#ilceDevam'); dokun('#basBasla'); }; // Başla → ilçe → saat, mevsim, akış
+const basla = () => { sec3(); if (el('#girisPerde')) dokun('#girisGec'); };
 
 // ================= 1) AKIŞ =================
 if (kos('akis')) {
@@ -137,26 +138,37 @@ if (kos('akis')) {
   const A = await ac('eski', eskiYol(() => { while (el('#girisPerde')) dokun(el('.girisDugme') ? '.girisDugme' : '#girisIc'); }));
   const A2 = await ac('eski', eskiYol(() => dokun('#girisGec')));
   const C = await ac('eski', eskiYol(), false);
-  const B = await ac('yeni', () => { dokun('#menuBasla'); while (!el('.girisDugme')) ilerlet(500); dokun('.girisDugme'); });
-  const B2 = await ac('yeni', () => { dokun('#menuBasla'); dokun('#girisGec'); });
-  let yazi = ''; const D = await ac('yeni', () => { yazi = el('#menuBasla').textContent; dokun('#menuBasla'); }, false);
+  const B = await ac('yeni', () => { sec3(); while (!el('.girisDugme')) ilerlet(500); dokun('.girisDugme'); });
+  const B2 = await ac('yeni', () => { sec3(); dokun('#girisGec'); });
+  let yazi = ''; const D = await ac('yeni', () => { yazi = el('#menuDevam').textContent; dokun('#menuDevam'); }, false);
   console.log(`  ilk oyun   önce: ${A.n} (kartları okuyan), ${A2.n} (Geç)   sonra: ${B.n} (kartlar ${B.sn.toFixed(0)} sn'de kendi akar), ${B2.n} (Geç)`);
   console.log(`  ikinci oyun önce: ${C.n}   sonra: ${D.n}   düğme: "${yazi}"`);
   bak('altı yolda da oyun bir kez başladı', [A, A2, B, B2, C, D].every((q) => q.O.basla.length === 1), [A, A2, B, B2, C, D].map((q) => q.O.basla.length).join());
   bak('ilk oyun 16:00, ilkGiris', B.O.basla[0].saat === '16' && B.O.basla[0].ilkGiris === true, JSON.stringify(B.O.basla[0]));
   bak('ikinci oyun tek dokunuş, kaldığı saat, girişsiz', D.n === 1 && D.O.basla[0].saat === 'kayit' && !D.O.basla[0].ilkGiris && yazi.startsWith('Devam et'));
-  { const O = await oyun('yeni', sayfa()); tus('Enter'); bak('Enter da başlatır', O.basla.length === 1); }
-  { yeniDepo(); await oyun('yeni', sayfa()); bak('ilk açılışta düğme "Oyna"', el('#menuBasla span').textContent === 'Oyna'); }
+  { const O = await oyun('yeni', sayfa()); tus('Enter'); bak('kayıt varken Enter kaldığı yerden sürdürür', O.basla.length === 1 && O.basla[0].saat === 'kayit'); }
+  { yeniDepo(); const O = await oyun('yeni', sayfa()); bak('ilk açılışta yalnız "Başla", "Devam et" yok', el('#menuBasla span').textContent === 'Başla' && !el('#menuDevam')); tus('Enter'); tus('Enter'); tus('Enter'); if (el('#girisPerde')) dokun('#girisGec'); bak('Enter üç adımı da geçer', O.basla.length === 1); }
+  // Başla → ilçe → saat, mevsim, akış: sıra, Geri, önizleme, seçilenle başlama
+  { yeniDepo(); const O = await oyun('yeni', sayfa()); basla(); const O2 = await oyun('yeni', sayfa()), ad = () => el('#menuAltPanel h3').textContent; const s = [];
+    dokun('#menuBasla'); s.push(ad()); dokun('#ilceDevam'); s.push(ad()); dokun('#menuGeri'); s.push(ad()); dokun('#menuGeri'); bak('sıra: ilçe → saat ve mevsim; Geri bir adım geri gider', s.join(' | ') === 'İlçe seç | Doğubayazıt · Saat ve mevsim | İlçe seç' && !el('#acilisMenu').sinif.has('panelli'), s.join(' | '));
+    dokun('#menuBasla'); dokun('#ilceDevam'); dokun('.basSecim[data-grup="saat"] button[data-k="7"]'); dokun('.basSecim[data-grup="mevsim"] button[data-k="yaz"]'); dokun('.basSecim[data-grup="hiz"] button[data-k="0.0166667"]');
+    bak('seçilen saat ve mevsim menü arkasında hemen görünür', O2.uygulanan.at(-1)?.saat === '7' && O2.uygulanan.at(-1)?.mevsim === 'yaz' && !O2.basla.length, JSON.stringify(O2.uygulanan.at(-1)));
+    dokun('#basBasla'); const b = O2.basla[0]; bak('oyun seçilen saat, mevsim ve akışla, ilçenin başında açılır', O2.basla.length === 1 && b.saat === '7' && b.mevsim === 'yaz' && b.hiz === '0.0166667' && !b.yer, JSON.stringify(b)); }
+  { const O = await oyun('yeni', sayfa()); dokun('#menuBasla'); dokun('#ilceDevam'); dokun('.basSecim[data-grup="saat"] button[data-k="22"]'); dokun('#menuGeri'); dokun('#menuGeri'); dokun('#menuDevam'); bak('saate bakıp vazgeçince "Devam et" kaldığı saatle açar', O.basla[0]?.saat === '16', JSON.stringify(O.basla[0])); }
+  { yeniDepo(); const O = await oyun('yeni', sayfa()); basla(); bak('hiç seçilmediyse akış "Gerçek"', O.basla[0].hiz === '0.0166667'); }
   { yeniDepo(); const O = await oyun('yeni', sayfa({ webdriver: true })); dokun('#menuBasla'); bak('navigator.webdriver: tek tık, girişsiz', O.basla.length === 1 && !el('#girisPerde')); tus('Escape'); bak('navigator.webdriver: boşta Esc duraklatmaz', !O.ui.menuAcik); }
   { await oyun('yeni', sayfa()); const hata = [];
-    for (const id of ['menuIlce', 'menuSaat', 'menuAv', 'menuAyarlar', 'menuKontroller', 'menuKunye']) { try { dokun('#' + id); if (!el('#acilisMenu').sinif.has('panelli') || !el('#menuGeri')) hata.push(id + ' açılmadı'); tus('Escape'); if (el('#acilisMenu').sinif.has('panelli')) hata.push(id + ' kapanmadı'); } catch (h) { hata.push(`${id}: ${h.message}`); } }
-    bak('altı bölüm açılır, Esc ile kapanır', !hata.length, hata.join(' · '));
+    for (const id of ['menuBasla', 'menuAyarlar', 'menuKontroller', 'menuKunye']) { try { dokun('#' + id); if (!el('#acilisMenu').sinif.has('panelli') || !el('#menuGeri')) hata.push(id + ' açılmadı'); tus('Escape'); if (el('#acilisMenu').sinif.has('panelli')) hata.push(id + ' kapanmadı'); } catch (h) { hata.push(`${id}: ${h.message}`); } }
+    bak('dört bölüm açılır, Esc ile kapanır; ilçe, saat ve av ayrı düğme değil', !hata.length && !['menuIlce', 'menuSaat', 'menuAv'].some((id) => el('#' + id)), hata.join(' · '));
     dokun('#menuAyarlar'); for (const s of ['ses', 'goruntu', 'dunya']) dokun(`[data-as="${s}"]`); dokun('#mIpucu');
     dokun('#menuKontroller'); const s1 = el('.kontrolGrid').children.length / 2; dokun('#tusHepsi'); const s2 = el('.kontrolGrid').children.length / 2; bak('kontroller: 8 satır, "Hepsi" ile çoğu', s1 === 8 && s2 > 8, `${s1} → ${s2}`); }
-  { await oyun('yeni', sayfa()); const v = ['#menuBasla']; dokun('#menuIlce'); v.push(el('#ilceDevam') && '#ilceDevam', document.querySelectorAll('#ilceHarita .ilce').length === 8 && '#ilceHarita .ilce'); dokun('#menuSaat'); v.push(el('#basBasla') && '#basBasla'); bak('eski kimlikler duruyor', v.every(Boolean), v.join(' ')); }
-  { yeniDepo(); const perde = []; const S = sayfa(); S.secenek = { gecisPerdesi: (ad) => perde.push(ad) }; await oyun('yeni', S); dokunus = 0; dokun('#menuIlce'); dokun('.ilceListe button[data-ilce="tutak"]'); const d = el('#ilceDevam').textContent; dokun('#ilceDevam'); const once = yenilenen.length; ilerlet(100);
+  { await oyun('yeni', sayfa()); const v = ['#menuBasla']; dokun('#menuBasla'); v.push(el('#ilceDevam') && '#ilceDevam', document.querySelectorAll('#ilceHarita .ilce').length === 8 && '#ilceHarita .ilce'); dokun('#ilceDevam'); v.push(el('#basBasla') && '#basBasla'); bak('eski kimlikler duruyor', v.every(Boolean), v.join(' ')); }
+  { yeniDepo(); const perde = []; const S = sayfa(); S.secenek = { gecisPerdesi: (ad) => perde.push(ad) }; await oyun('yeni', S); dokunus = 0; dokun('#menuBasla'); dokun('.ilceListe button[data-ilce="tutak"]'); dokun('#ilceDevam'); dokun('.basSecim[data-grup="saat"] button[data-k="7"]'); dokun('.basSecim[data-grup="mevsim"] button[data-k="ilkbahar"]'); dokun('#basBasla'); const once = yenilenen.length; ilerlet(100);
+    const O = await oyun('yeni', sayfa({ adres: yenilenen[0] ?? 'https://ornek.invalid/' })); if (el('#girisPerde')) dokun('#girisGec'); const b = O.basla[0];
+    bak('başka ilçe: seçimler bitince perde → yenilenir → oyun kendiliğinden başlar', perde.join() === 'Tutak' && once === 0 && O.basla.length === 1 && b.ilce === 'tutak' && b.saat === '7' && b.mevsim === 'ilkbahar', `${dokunus} dokunuş, ${JSON.stringify(b)}`); }
+  { yeniDepo(); const perde = []; const S = sayfa(); S.secenek = { gecisPerdesi: (ad) => perde.push(ad) }; await oyun('yeni', S); basla(); tus('Escape'); dokunus = 0; dokun('#menuIlce'); dokun('.ilceListe button[data-ilce="tutak"]'); const d = el('#ilceDevam').textContent; dokun('#ilceDevam'); const once = yenilenen.length; ilerlet(100);
     const O = await oyun('yeni', sayfa({ adres: yenilenen[0] ?? 'https://ornek.invalid/' })), hazir = el('#acilisMenu').sinif.has('hazir'), n = document.querySelectorAll('#basBasla').length; dokun('#basBasla'); if (el('#girisPerde')) dokun('#girisGec');
-    bak('ilçe değiştir → perde → yenilenir → tek "Başla" → oyun', d === 'Buraya git' && perde.join() === 'Tutak' && once === 0 && hazir && n === 1 && O.basla[0]?.ilce === 'tutak', `${dokunus} dokunuş, perde "${perde.join()}", ilçe ${O.basla[0]?.ilce}`); }
+    bak('duraklatmada ilçe değiştir → perde → yenilenir → tek "Başla" → oyun', d === 'Buraya git' && perde.join() === 'Tutak' && once === 0 && hazir && n === 1 && O.basla[0]?.ilce === 'tutak', `${dokunus} dokunuş, perde "${perde.join()}", ilçe ${O.basla[0]?.ilce}`); }
   // duraklatma
   { yeniDepo(); const S = sayfa(), O = await oyun('yeni', S); basla(); tus('Escape');
     bak('Esc duraklatır, pedal bırakılır', O.ui.duraklatAcik && O.ui.menuAcik && S.html.sinif.has('menu-acik') && O.ctx.girdi.basili.gaz === false && el('#menuBasla span').textContent === 'Devam et');
@@ -165,17 +177,19 @@ if (kos('akis')) {
     O.ctx.harita = { acikMi: () => true }; tus('Escape'); bak('harita açıkken Esc duraklatmaz', !O.ui.menuAcik); O.ctx.harita = null;
     document.elementFromPoint = () => S.body.children[1]; tus('Escape'); bak('tanınmayan pencere açıkken Esc duraklatmaz', !O.ui.menuAcik); document.elementFromPoint = () => S.tuval;
     dokun('#telBtn'); dokun('#telMenu'); bak('telefonda "Duraklat" düğmesi', el('#telMenu').textContent === 'Duraklat' && O.ui.duraklatAcik && !O.ui.telAcik); dokun('#menuBasla');
-    const O2 = await oyun('yeni', sayfa()); dokun('#menuBasla'); bak('sonraki açılışta mevsim kayıtlı hâliyle', O2.basla[0].mevsim === 'yaz' && O2.basla[0].saat === 'kayit'); }
+    const O2 = await oyun('yeni', sayfa()); dokun('#menuDevam'); bak('sonraki açılışta mevsim kayıtlı hâliyle', O2.basla[0].mevsim === 'yaz' && O2.basla[0].saat === 'kayit'); }
   // av kilidi: gerçek ekonomi.js
-  { yeniDepo(); const { ekonomiKur } = await import('../ornek/ekonomi.js'); const S = sayfa(); S.ekonomi = (isler) => ekonomiKur({ isler }); const O = await oyun('yeni', S); const kilitli = el('#menuAv').sinif.has('kilitli') && !!el('#menuAv .menuKilit'); dokun('#menuAv'); const b = el('#avBasla'); b.olay('click');
-    bak('tüfek yokken "Ava çık" kilitli, basılamaz', kilitli && b.disabled && b.textContent === 'Av tüfeği gerekir · 8.000 ₺' && !O.basla.length && !yenilenen.length, `"${b.textContent}"`);
-    O.isler.para = 9000; O.ctx.ekonomi.satinAl('tufek'); tus('Escape'); dokun('#menuAv'); dokun('#avBasla'); bak('tüfek alınınca açılır', O.basla[0]?.av === true); }
+  { yeniDepo(); const { ekonomiKur } = await import('../ornek/ekonomi.js'); const S = sayfa(); S.ekonomi = (isler) => ekonomiKur({ isler }); const O = await oyun('yeni', S); let av = 0; O.ctx.avaCik = () => av++; basla(); O.ui.avAc(); const b = el('#avBasla'); b.olay('click');
+    bak('tüfek yokken "Ava çık" kilitli, basılamaz', b.disabled && b.textContent === 'Av tüfeği gerekir · 8.000 ₺' && !av && !yenilenen.length, `"${b.textContent}"`);
+    dokun('#menuGeri'); bak('av bölümünde "Geri" doğrudan oyuna döner', !O.ui.menuAcik && !O.uygulanan.length);
+    O.isler.para = 9000; O.ctx.ekonomi.satinAl('tufek'); O.ui.avAc(); dokun('#avBasla'); const u = O.uygulanan.at(-1); bak('tüfek alınınca açılır; dokunulmayan saat ve mevsim değişmez', av === 1 && !O.ui.menuAcik && u.saat === 'kayit' && u.mevsim === 'kis', JSON.stringify(u));
+    O.ctx.kip.aktifAd = 'av'; bak('av sahasındayken yeniden açılmaz', O.ui.avAc() === false && !O.ui.menuAcik); O.ctx.kip.aktifAd = 'binek'; bak('at üstünde açılmaz', O.ui.avAc() === false && !O.ui.menuAcik); }
   // kaldığı yer, kapanırken kayıt
   { yeniDepo(); let yer = { kip: 'arac', x: 10.123, z: 20, yon: 1, araba: { x: 10.123, z: 20, yon: 1 }, yakit: 63.4 }; const S = sayfa(); S.secenek = { yerAl: () => yer }; const O = await oyun('yeni', S), oku = () => JSON.parse(localStorage.getItem('agrida_kayit_v1') ?? 'null');
     O.ui.kaydet(); bak('Oyna denmeden yer yazılmaz', !oku().yer); basla(); O.isler.para = 77; olay('pagehide'); bak('pagehide kaydeder', oku().para === 77 && oku().yer?.x === 10.12 && oku().yer.ilce === 'dogubayazit' && oku().yer.yakit === 63.4, JSON.stringify(oku().yer));
     yer = { kip: 'balon', x: 1, z: 1 }; O.ui.kaydet(); bak('güvensiz kipte son güvenli yer kalır', oku().yer.x === 10.12); yer = null; O.isler.para = 78; document.hidden = true; for (const f of belge.visibilitychange) f(); bak('arka plana geçince kaydeder', oku().para === 78 && oku().yer.x === 10.12);
     const v = oku(); localStorage.setItem('agrida_kayit_v1', JSON.stringify({ ...v, para: 500 })); olay('pagehide'); bak('başka sekmenin yeni kaydı ezilmez', oku().para === 500);
-    const O2 = await oyun('yeni', sayfa()); dokun('#menuBasla'); bak('"Devam et" yeri verir', O2.basla[0].yer?.kip === 'arac' && O2.basla[0].yer.araba.z === 20);
+    const O2 = await oyun('yeni', sayfa()); dokun('#menuDevam'); bak('"Devam et" yeri verir', O2.basla[0].yer?.kip === 'arac' && O2.basla[0].yer.araba.z === 20);
     const O3 = await oyun('yeni', sayfa({ adres: 'https://ornek.invalid/?ilce=tutak' })); basla(); bak('başka ilçede eski yer verilmez', O3.basla.length === 1 && !O3.basla[0].yer); }
   // telefon: işler, teklif yenileme, hikâye, yol tarifi, etkin iş
   { yeniDepo(); const nokta = [900, 300, 5000, 1500, 60].map((x, i) => ({ id: 'n' + i, ad: 'Yer ' + i, x, z: 0, tur: i === 2 ? 'koy' : 'kasaba', uzaklik: x, satirlar: [{ ad: 'İş', ucret: '100 ₺', acik: i !== 4, mesaj: "Paran yetiyor: Garaj'dan (K) al." }] }));
@@ -297,10 +311,10 @@ if (kos('yer')) {
     };
     const { ekonomiKur } = await import('../ornek/ekonomi.js');
     for (const [W, H, sol, sag, alt] of EKR) {
-      yeniDepo(); const S = sayfa({ dokunma: true, W, H }); S.ekonomi = (isler) => ekonomiKur({ isler }); await oyun('yeni', S); const kural = Y.css(W, H), M = el('#acilisMenu'), satir = [], yer = H - 20 - alt;
+      yeniDepo(); const S = sayfa({ dokunma: true, W, H }); S.ekonomi = (isler) => ekonomiKur({ isler }); const OY = await oyun('yeni', S); const kural = Y.css(W, H), satir = [], yer = H - 20 - alt;
       const olc = (ad, kap) => {
         const menu = kap === '#menuSol', genis = menu ? Math.min(360, W * 0.44) : Math.min(780, W - 22 - 14 - sol - sag), ic = genis - 24, a = (ic - 10) * 1.25 / 2.25, p = cevir(el(kap));
-        const kok = Y.E('html.dok-acik.dok-arac.menu-acik', {}), kk = Y.E('#acilisMenu' + (M.sinif.has('panelli') ? '.panelli' : ''), { satirIci: { display: 'block', position: 'fixed', left: '0', top: '0', width: W + 'px', height: H + 'px', padding: '0' } });
+        const kok = Y.E('html.dok-acik.dok-arac.menu-acik', {}), kk = Y.E('#acilisMenu' + (el('#acilisMenu').sinif.has('panelli') ? '.panelli' : ''), { satirIci: { display: 'block', position: 'fixed', left: '0', top: '0', width: W + 'px', height: H + 'px', padding: '0' } });
         p.satirIci = { ...p.satirIci, display: 'block', position: 'absolute', left: '0', top: '0', maxHeight: 'none', height: 'auto', width: genis + 'px', ...(menu ? { padding: '0' } : {}) };
         const gez = (e, f) => { f(e); e.cocuk.forEach((c) => gez(c, f)); };
         gez(p, (e) => { // yerleşim hesabının bilmediği üç şey: kesirli sütun, sütunca akan ızgara, resmin kendi boyu
@@ -309,14 +323,16 @@ if (kos('yer')) {
           if (e.id === 'ilceHarita') { const [, , vw, vh] = e.oznit.viewBox.split(' ').map(Number); e.ic = [a, a * vh / vw]; }
           if (e.sinif.includes('menuLogo')) e.ic = [genis, genis * 213 / 960];
           if (e.sinif.includes('menuKilit')) e.ic = [13, 13];
-          if (e.id === 'menuBasla') e.satirIci.gridColumn = 'span 2'; // 1 / -1
+          if (['menuBasla', 'menuDevam'].includes(e.id)) e.satirIci.gridColumn = 'span 2'; // 1 / -1
         });
         const bagla = (e) => { for (const c of e.cocuk) { c.ust = e; bagla(c); } }; kk.cocuk = [p]; kok.cocuk = [kk]; bagla(kok);
         const L = Y.Yerlesim(kural, W, H, { top: 0, left: sol, right: sag, bottom: alt }); L.yerlestir(kok, null); const h = L.kutu.get(p).h, kucuk = [], tasan = [];
         gez(p, (e) => { const b = L.kutu.get(e); if (e.tur !== 'dok' || !b || !L.gorunur(e)) return; const y = e.id || (e.yazi ?? e.cocuk[0]?.yazi); if (Math.min(b.w, b.h) < 43.9) kucuk.push(`${y} ${b.w.toFixed(0)}×${b.h.toFixed(0)}`); if (e.etiket === 'button' && L.sigmaz(e) > 1) tasan.push(`${y} +${L.sigmaz(e).toFixed(0)}`); });
         satir.push(`${ad} ${h.toFixed(0)}`); if (h > yer + 0.5) bak(`${W}×${H} ${ad} sığmıyor`, false, `${h.toFixed(0)} > ${yer}`); if (kucuk.length) bak(`${W}×${H} ${ad}: 44 px altı`, false, kucuk.join(' · ')); if (tasan.length) bak(`${W}×${H} ${ad}: düğmesine sığmayan yazı`, false, tasan.join(' · '));
       };
-      olc('menü', '#menuSol'); for (const [ad, id] of [['ilçe', 'menuIlce'], ['saat', 'menuSaat'], ['av', 'menuAv'], ['ayarlar', 'menuAyarlar'], ['kontroller', 'menuKontroller']]) { dokun('#' + id); olc(ad, '#menuAltPanel'); tus('Escape'); }
+      olc('menü', '#menuSol'); dokun('#menuBasla'); olc('ilçe', '#menuAltPanel'); dokun('#ilceDevam'); olc('saat', '#menuAltPanel'); tus('Escape'); tus('Escape');
+      for (const [ad, id] of [['ayarlar', 'menuAyarlar'], ['kontroller', 'menuKontroller']]) { dokun('#' + id); olc(ad, '#menuAltPanel'); tus('Escape'); }
+      basla(); OY.ui.avAc(); olc('av', '#menuAltPanel'); tus('Escape'); tus('Escape'); olc('duraklat', '#menuSol'); { const S2 = sayfa({ dokunma: true, W, H }); await oyun('yeni', S2); } olc('menü (kayıtlı)', '#menuSol');
       console.log(`  ${W}×${H}, yer ${yer} px: ${satir.join(' · ')}`);
     }
     console.log('\nYERLEŞİM: ipucu kutusunun alttan uzaklığı (px), düğmelerin gerçek yeriyle');

@@ -14,8 +14,8 @@ try {
   s.on('pageerror', (e) => { hata++; console.log('pageerror', e.message); });
   s.on('console', (m) => { if (m.type() === 'error' && !/404|favicon/.test(m.text())) { hata++; console.log('console', m.text().slice(0, 300)); } });
   await s.goto(`http://localhost:${PORT}/?hayatsiz&hepsiacik`);
-  await s.waitForFunction(() => !!document.getElementById('menuAv'), null, { timeout: 180000 });
-  await s.click('#menuAv'); await s.click('#avBasla');
+  await s.waitForFunction(() => !!document.getElementById('avBtn') && !!document.getElementById('menuBasla'), null, { timeout: 180000 });
+  await s.evaluate(() => document.getElementById('menuBasla').click()); await s.waitForFunction(() => !document.documentElement.classList.contains('menu-acik'), null, { timeout: 120000 }); await s.evaluate(() => document.getElementById('avBtn').click()); await s.click('#avBasla');
   await s.waitForFunction(() => document.documentElement.classList.contains('av-kip') && getComputedStyle(document.getElementById('durum')).display === 'none', null, { timeout: 120000 });
   await bekle(1200);
   const hedefler = await s.evaluate(() => {

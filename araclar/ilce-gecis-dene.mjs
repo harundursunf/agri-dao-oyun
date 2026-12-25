@@ -1,5 +1,5 @@
 // İlçe seçme ve ilçeler arası geçiş denemesi (oyunu gerçekten oynar). node araclar/ilce-gecis-dene.mjs menu [ilçe] | gecis <nereden> <nereye> | harita [ilçe] | av [TUFEKSIZ=1] [MOBIL=1] [FOTO=1] [HAM=1: yamalar işlendikten sonra asıl sunucu]
-//   menu: Oyna → haritadan ilçe (yazılmazsa merkez) → Devam (sayfa o ilçeyle yüklenir) → Başla.   gecis: arabayla kapıdan öbür ilçeye (gecis merkez taslicay).
+//   menu: Başla → haritadan ilçe (yazılmazsa merkez) → saat ve mevsim → Başla (sayfa o ilçeyle yüklenir, oyun kendiliğinden başlar).   gecis: arabayla kapıdan öbür ilçeye (gecis merkez taslicay).
 //   harita: hızlı yolculukla öbür ilçe.   av: Merkez'deyken "Ava çık" → Doğubayazıt'ın av sahası.
 import path from 'node:path'; import fs from 'node:fs'; import { spawn } from 'node:child_process'; import { siraAl } from './ilce-sira.mjs'; import { ILCELER } from '../ornek/ilce.js';
 const KIP = process.argv[2] ?? 'menu', KOK = path.join(import.meta.dirname, '..'), PORT = +(process.env.PORT ?? 8262), MOBIL = !!process.env.MOBIL, CIK = path.join(KOK, 'ciktilar/ilce-oyun/gecis'); fs.mkdirSync(CIK, { recursive: true });
@@ -25,10 +25,10 @@ try {
     const son = s.waitForEvent('framenavigated', { timeout: 100000 * YAVAS }); await s.evaluate(() => { window.__surus.hiz = 24; }); await s.keyboard.down('KeyW'); await son; await s.keyboard.up('KeyW'); await acildi(hedef); await s.waitForFunction(() => window.__ilceVardi, null, { timeout: 60000 * YAVAS }); };
   if (menulu) {
     const BAS = JSON.parse(fs.readFileSync(path.join(KOK, 'ornek', ILCELER[HEDEF].veri, 'meta.json'), 'utf8')).baslangic;
-    await s.goto(`http://localhost:${PORT}/?fps&intro=0${ek}`); await s.locator('#menuIlce').click({ timeout: 90000 * YAVAS }); console.log('Doğubayazıt menüsü', sn());
+    await s.goto(`http://localhost:${PORT}/?fps&intro=0${ek}`); await s.locator('#menuBasla').click({ timeout: 90000 * YAVAS }); console.log('Doğubayazıt menüsü', sn());
     await s.locator(`#ilceHarita .ilce[data-ilce="${HEDEF}"]`).click({ force: true }); await bekle(300); await cek('menu-secim');
-    ol(AD(HEDEF) + ' seçilebiliyor', await s.locator('#ilceDevam').isEnabled(), await s.locator('.ilceKart').innerText()); const gez = s.waitForEvent('framenavigated', { timeout: 20000 * YAVAS }); await s.locator('#ilceDevam').click(); await gez; await acildi(AD(HEDEF)); console.log(AD(HEDEF), 'yüklendi', sn());
-    await s.locator('#basBasla').waitFor({ timeout: 45000 * YAVAS }); await cek('menu-' + HEDEF); ol('ilçe açıldı, saat seçimi geldi', true, JSON.stringify(await bilgi())); await s.locator('#basBasla').click(); await bekle(1500); const b = await bilgi(); await cek('menu-basladi'); ol('oyun başladı', !b.menu && Math.hypot(b.x - BAS.x, b.z - BAS.z) < 60, JSON.stringify(b));
+    ol(AD(HEDEF) + ' seçilebiliyor', await s.locator('#ilceDevam').isEnabled(), await s.locator('.ilceKart').innerText()); await s.locator('#ilceDevam').click(); await s.locator('.basSecim[data-grup="saat"] button[data-k="13"]').click(); await cek('menu-saat'); const gez = s.waitForEvent('framenavigated', { timeout: 20000 * YAVAS }); await s.locator('#basBasla').click(); await gez; await acildi(AD(HEDEF)); console.log(AD(HEDEF), 'yüklendi', sn());
+    await s.waitForFunction(() => document.getElementById('girisPerde') || !document.documentElement.classList.contains('menu-acik'), null, { timeout: 45000 * YAVAS }); if (await s.locator('#girisGec').count()) await s.locator('#girisGec').click(); await bekle(1500); const b = await bilgi(); await cek('menu-basladi'); ol('oyun kendiliğinden başladı', !b.menu && Math.hypot(b.x - BAS.x, b.z - BAS.z) < 60, JSON.stringify(b)); ol('seçilen saatle', Math.abs(b.saat - 13) < 0.2, String(b.saat));
     await s.reload(); await acildi(AD(HEDEF)); ol('yenileyince son ilçe açılıyor', true, sn());
   } else if (KIP === 'gecis') {
     const A = HEDEF, B = process.argv[4] ?? 'taslicay', K = ILCELER[A].kapilar.find((k) => k.hedef === B), V = ILCELER[B].kapilar.find((k) => k.hedef === A).varis;

@@ -31,14 +31,16 @@ try {
 
   console.log('--- 1. menü: tüfek kilidi ---');
   await s.goto(`http://localhost:${PORT}/?hayatsiz${process.env.MOBIL ? '&mobil' : ''}`, { timeout: 180000 });
-  await s.waitForSelector('#menuAv', { state: 'visible', timeout: 180000 });
+  await s.waitForSelector('#menuBasla', { state: 'visible', timeout: 180000 });
   await s.waitForFunction(() => !!window.__ctx?.ekonomi, null, { timeout: 120000 });
-  await bas('#menuAv');
+  await bas('#menuBasla'); await oldu(() => !document.documentElement.classList.contains('menu-acik'), null, 120); // "Ava çık" oyunun içinde, Garaj'ın yanında
+  const avAc = async () => { if (process.env.MOBIL) await bas('#ayarBtn'); await bas('#avBtn'); };
+  await avAc();
   const k0 = await s.evaluate(() => ({ yazi: document.getElementById('avBasla')?.textContent ?? '', kapali: !!document.getElementById('avBasla')?.disabled }));
   adim(k0.kapali && /8\.000 ₺/.test(k0.yazi), 'tüfek yokken "Ava çık" kapalı, fiyat yazıyor', k0.yazi);
   const al = await s.evaluate(() => { const E = window.__ctx.ekonomi; E.kazan(Math.max(0, 9000 - E.para()), 'deneme'); const once = E.para(), ok = E.satinAl('tufek'); return { ok, fark: once - E.para() }; });
   adim(al.ok && al.fark === 8000, 'tüfek 8.000 ₺ karşılığı alındı', JSON.stringify(al));
-  await bas('#menuAv');
+  await s.keyboard.press('Escape'); await avAc();
   await s.evaluate(([m, h]) => { for (const [g, k] of [['mevsim', m], ['saat', h]]) document.querySelector(`#menuAltPanel .basSecim[data-grup="${g}"] button[data-k="${k}"]`)?.click(); }, [MEVSIM, SAAT]);
   const sec = await s.evaluate(() => ({ etkin: [...document.querySelectorAll('#menuAltPanel .basSecim button.etkin')].map((b) => b.dataset.k), kapali: document.getElementById('avBasla')?.disabled }));
   adim(sec.etkin.join() === `${MEVSIM},${SAAT}` && sec.kapali === false, 'mevsim ve saat seçildi, "Ava çık" açıldı', sec.etkin.join(', '));

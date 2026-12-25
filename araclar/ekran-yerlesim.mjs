@@ -263,7 +263,7 @@ function agac(kip, o) {
       E('.dokGrup', { oznit: { 'data-makine': 'arazi' }, satirIci: { display: o.makine === 'arazi' ? 'grid' : 'none' } }, DY('', '4L ⇄ 4H', { satirIci: { gridColumn: 'span 2' } }), DY('', 'Kurtar', { satirIci: { gridColumn: 'span 2' } }))),
     E('#dokSurus', { satirIci: { display: surus ? 'flex' : 'none' } }, D('.dIk.sinyal', SVG()), ...(ESKI ? [D('.dIk.far', SVG())] : []), D('.dIk', SVG()), D('.dIk.sinyal', SVG())));
   const kucuk = (id, y) => D('#' + id, SVG(), YZ(y));
-  const menuIc = ['telBtn', 'garajBtn', 'farBtn', 'havaBtn', 'sesBtn', 'kaliteBtn', ...(ESKI ? [] : ['durakBtn'])].map((id, i) => kucuk(id, ['TELEFON', 'GARAJ', 'FAR: OTO', 'HAVA: BULUTLU', 'SES: AÇIK', 'GRAFİK: YÜKSEK', 'DURAKLAT'][i]));
+  const menuIc = [['telBtn', 'TELEFON'], ['garajBtn', 'GARAJ'], ...(ESKI ? [] : [['avBtn', 'AVA ÇIK']]), ['farBtn', 'FAR: OTO'], ['havaBtn', 'HAVA: BULUTLU'], ['sesBtn', 'SES: AÇIK'], ['kaliteBtn', 'GRAFİK: YÜKSEK'], ...(ESKI ? [] : [['durakBtn', 'DURAKLAT']])].map(([id, y]) => kucuk(id, y));
   const av = E('#avHud', {}, E('#avPusula', { tur: 'dok', satirIci: { display: 'block' } }), E('#avIz', { tur: 'bilgi', yazi: 'İz: yaban domuzu · 12 dk önce', satirIci: { display: 'block' } }),
     E('#avPanel', { tur: 'bilgi' }, E('.fsAd', { yazi: 'Tüfek · Kurşun' }), E('.fs', { yazi: '5/ 30' }), E('.torba', { yazi: 'Torba: 1 tavşan' })), DY('#avSoru', '?'),
     E('#avDok', {}, ...['ates', 'nisan', 'doldur', 'comel', 'kos', 'silah'].map((s) => DY('.' + s, s, { oznit: { 'data-av': s } }))));
