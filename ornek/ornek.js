@@ -1,4 +1,5 @@
 // Tarayıcı tarafı: çizici, kipler (arac/yaya), ses, gösterge ve mini harita. Dünyanın kendisi sahne.js'te.
+import { DOGU, ILCE as ILCE_KOD, ILCE_AD, ILCE_GECIS, ILCE_MERKEZ, VERI, ilceKapisi, ILCE_YAPI_GRUP, ilceVaris, ilceYapiGece, ilceYapiKur, ilceYapiVeri, ilceYer, ilceyeGit } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { dunyaKur, dunyaKurIsciyle, araziIsciHazirla, gokOlustur, yenidenOrnekle, AYAR, binaKumeGrupla, binaKumesiOlustur } from './sahne.js';
 import { surusAyarindan } from './surus.js';
@@ -14,6 +15,7 @@ import { tabelaGrupKur } from './tabela.js';
 import { karakterOlustur } from './karakter.js';
 import { sesSistemiKur } from './ses.js';
 import { etkilesimSistemiKur, girdiKur, kipYoneticisiKur } from './kip.js';
+import { canliArabaCoz } from './canli-engel.js';
 import { aracKipiKur } from './kipler/arac.js';
 import { yayaKipiKur } from './kipler/yaya.js';
 import { karakterMevsimi } from './glb-karakter.js';
@@ -26,17 +28,27 @@ import { balonOlustur, BALON_ALANI } from './balon.js';
 import { KaziAlani } from './kazi.js';
 import { kepceOlustur, dozerOlustur, kamyonOlustur, santiyeDonatiKur, SANTIYE_MERKEZ } from './santiye.js';
 import { dogalYerlerKur, DOGAL_NOKTALAR } from './dogal.js';
-import { hayatKur } from './hayat.js';
+import { TENDUREK } from './tendurek-yer.js';
+import { hayatKur, AKARYAKIT_YER } from './hayat.js';
+import { surusEkranKur } from './surus-ekran.js'; // hedef kartı, yakıt önerisi, üst orta sıra
 import { binekOlustur } from './binek.js';
 import { haritaSistemiKur } from './harita.js';
-import { miniHaritaKur, yerAdiKur } from './harita-tema.js';
+import { miniHaritaKur, yerAdiKur, miniDokunKur } from './harita-tema.js';
+import { ilYolculukSurdur } from './harita-il.js'; // ilçeler arası yolculuk
+import { hikayeKur } from './hikaye.js'; // hikâye: Dayının Defteri
+import { yolaDonKur } from './yola-don.js';
+import { baglamKoruKur, baglamYeri, baglamDon } from './baglam-koru.js';
+import { temaRenk } from './tema-renk.js';
 import { pasajSistemiKur, IC_Y } from './pasaj.js';
 import { zindanSistemiKur } from './zindan.js';
+import { boksKoseKur } from './boks-kose.js'; // çarşıdaki boks salonu
 import { DAG_NOKTALAR } from './dag.js';
+import { AGRIDAGI, kutuUzak as agridagiUzaklik } from './agridagi-yer.js';
 import { IsYoneticisi } from './is.js';
 import { yayaNpcKur } from './yaya-npc.js';
 import { trafikKur } from './trafik.js';
 import { oyunUiKur, kayitOku } from './oyun-ui.js';
+import { ipucuKur } from './ipucu.js'; // ilk oyunda ve gerektiğinde kısa ipuçları
 import { gorevYoneticisiKur } from './gorevler.js';
 import { zamanKur } from './zaman.js';
 import { koylerKur } from './koyler.js';
@@ -44,6 +56,7 @@ import { yolKenariGuncelle } from './yol-kenari.js';
 import { cayOcagiKur, cayOcagiGorevKur, CAY_OCAGI, CAY_ISTAHTASI } from './cay-ocagi.js';
 import { avmVeriHazirla, avmKur, AVM } from './avm.js';
 import { stadyumZeminDuzle, stadyumVeriHazirla, stadyumKur, STADYUM } from './stadyum.js';
+import { hastaneCevreKur, HASTANE } from './hastane-cevre.js';
 import { mahalleleriYukle, mahalleVeriHazirla } from './mahalle.js';
 import { sarayCevreVeriHazirla, sarayCevreKur, SARAY_CEVRE } from './saray-cevre.js';
 import { yolAgiKur } from './yol-agi.js';
@@ -55,6 +68,7 @@ import { garajKur, garajKayitOku } from './garaj.js';
 import { ekonomiKur } from './ekonomi.js';
 import { taksiKur } from './taksi.js';
 import { tasimaKur } from './tasima.js';
+import { otobusSeferKur } from './otobus-sefer.js';
 import { erzakKur } from './erzak.js';
 import { kurtarmaKur } from './kurtarma.js';
 import { isNoktalariKur, bosNokta } from './is-noktasi.js';
@@ -118,11 +132,11 @@ const getirIstegeBagli = async (yol, json = false) => {
 };
 
 async function bolgeVeDuzenYukle() {
-  const bolgeler = await getirIstegeBagli('veri/bolgeler.json', true);
+  const bolgeler = await getirIstegeBagli(`${VERI}bolgeler.json`, true);
   if (!bolgeler || typeof bolgeler !== 'object') return { bolgeler: null, duzen: null };
   const kodlar = Object.keys(bolgeler).filter((k) => /^[a-z0-9-]+$/.test(k));
   if (!kodlar.length) return { bolgeler, duzen: null };
-  const dosyalar = await Promise.all(kodlar.map((k) => getirIstegeBagli(`veri/duzen/${k}.json`, true)));
+  const dosyalar = await Promise.all(kodlar.map((k) => getirIstegeBagli(`${VERI}duzen/${k}.json`, true)));
   const binalar = {}, silinen = new Set();
   for (const d of dosyalar) {
     if (!d || typeof d !== 'object') continue;
@@ -166,6 +180,16 @@ async function basla() {
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
   document.body.prepend(renderer.domElement);
+  // telefon çizim bağlamını geri alırsa (arka plan, bellek): kaydet, sayfayı bir kez yenile, aynı yere dön
+  if (!FOTO) baglamKoruKur({
+    renderer, kaydet: () => oyunUi.kaydet(), yukleniyor: () => ilkKare,
+    geldi: () => { const s = zaman.saat; for (const e of [5, 11, 0]) zaman.ayarla(s + e); }, // ortam ışığı yeniden üretilsin
+    konum: () => {
+      if (oyunUi.menuAcik) return null;
+      const k = ctx.kip.konum(), g = pasaj.icerde ? pasaj.giris : zindan?.icerde ? zindan.giris : ctx.boks?.icerde ? ctx.boks.giris : k;
+      return { kip: ctx.kip.aktifAd, x: g.x, z: g.z, yon: k.yon ?? 0, araba: { x: surus.x, z: surus.z, yon: surus.yon } };
+    },
+  });
 
   const sahne = new THREE.Scene();
   const UFUK = new THREE.Color('#e3dfd2');
@@ -189,12 +213,12 @@ async function basla() {
   sahne.add(gunes, gunes.target);
 
   const mahalleSoz = mahalleleriYukle(getirIstegeBagli); // gerçek mahalle çizimleri (veri/mahalle/*.json)
-  const sarayAraziSoz = P.get('sarayarazi') === '0' ? null : getirIstegeBagli('veri/saray-arazi.bin'); // saray bölgesinin ince arazisi (saray-arazi.js)
+  const sarayAraziSoz = !DOGU || P.get('sarayarazi') === '0' ? null : getirIstegeBagli('veri/saray-arazi.bin'); // saray bölgesinin ince arazisi (saray-arazi.js)
   const [meta, yakinB, uzakB, sehir, yakinOrtu, uzakOrtu, { bolgeler, duzen }, yerler, bilgiler, yolDuzen] = await Promise.all([
-    getir('veri/meta.json', true), getir('veri/yakin.bin'), getir('veri/uzak.bin'), getir('veri/sehir.json', true),
-    getirIstegeBagli('veri/yakin-ortu.bin'), getirIstegeBagli('veri/uzak-ortu.bin'), bolgeVeDuzenYukle(),
-    getirIstegeBagli('veri/yerler.json', true), getirIstegeBagli('veri/bilgiler.json', true),
-    getirIstegeBagli('veri/duzen/yollar.json', true),
+    getir(`${VERI}meta.json`, true), getir(`${VERI}yakin.bin`), getir(`${VERI}uzak.bin`), getir(`${VERI}sehir.json`, true),
+    getirIstegeBagli(`${VERI}yakin-ortu.bin`), getirIstegeBagli(`${VERI}uzak-ortu.bin`), bolgeVeDuzenYukle(),
+    getirIstegeBagli(`${VERI}yerler.json`, true), DOGU ? getirIstegeBagli('veri/bilgiler.json', true) : null,
+    DOGU ? getirIstegeBagli('veri/duzen/yollar.json', true) : null,
   ]);
   if (yolDuzen?.adlar && sehir?.yollar) {
     for (const r of sehir.yollar) {
@@ -206,16 +230,19 @@ async function basla() {
   // mahalle.js: uydudan çizilmiş alanlarda eski binalar (dolgu, Microsoft, OSM) yerine gerçek binalar; AVM'den önce (?mahalle=0 kapatır)
   if (sehir && P.get('mahalle') !== '0') { const m = mahalleVeriHazirla(sehir, duzen, await mahalleSoz); if (m.eklenen) console.log('mahalle çizimi', m); }
   // Doğubayazıt AVM (avm.js): yerindeki dolgu binalar silinir, tabanı çarpışma dizinine ve haritaya girer; yapı yaklaşınca kurulur
-  if (sehir) avmVeriHazirla(sehir, duzen);
+  if (DOGU && sehir) avmVeriHazirla(sehir, duzen);
   // ilçe stadı (stadyum.js): sahanın altı düzleştirilir, tribün tabanı çarpışma dizinine girer; yapı yaklaşınca kurulur
-  const yakinH = new Float32Array(yakinB); if (sehir) { stadyumVeriHazirla(sehir); stadyumZeminDuzle(meta.yakin, yakinH); }
+  const yakinH = new Float32Array(yakinB); if (DOGU && sehir) { stadyumVeriHazirla(sehir); stadyumZeminDuzle(meta.yakin, yakinH); }
   // İshak Paşa Sarayı çevresi (saray-cevre.js): kafenin yerindeki dolgu binalar silinir; köşk, büfe ve gişe tabanları dizine girer
-  if (sehir) sarayCevreVeriHazirla(sehir, duzen);
+  if (DOGU && sehir) sarayCevreVeriHazirla(sehir, duzen);
+  if (sehir) await ilceYapiVeri(sehir, meta.yakin, yakinOrtu); // açık ilçenin kendi büyük yapıları (ilce.js)
   { const b = await sarayAraziSoz; if (sehir && b) sehir.sarayArazi = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }
-  meta.baslangic = { ...AVM.baslangic }; // oyun AVM'nin önünde başlar (kullanıcı isteği; veri hazırlığının başlangıcı İshak Paşa yolundaydı)
+  if (DOGU) meta.baslangic = { ...AVM.baslangic }; // oyun AVM'nin önünde başlar (kullanıcı isteği; veri hazırlığının başlangıcı İshak Paşa yolundaydı)
+  { const v = ilceVaris() ?? baglamYeri(ILCE_GECIS); if (v) meta.baslangic = { ...meta.baslangic, ...v }; document.title = `ROTA AĞRI · ${ILCE_AD}`; const hb = document.querySelector('#haritaBaslik b'); if (hb) hb.textContent = `${ILCE_AD} Haritası`;
+    const h = ilceYer('hedef'); if (h) { meta.hedef = { x: h.x, z: h.z }; for (const q of ['#ust small', '#etiket']) { const e = document.querySelector(q); if (e) e.textContent = h.ad ?? ILCE_AD; } } } // başka ilçeden arabayla gelindiyse (ilce.js) yolun başında
   const ekler = Object.fromEntries((await Promise.all(
     Object.entries(meta.ekler ?? {}).map(async ([k, b]) => {
-      const buf = await getirIstegeBagli('veri/' + b.dosya);
+      const buf = await getirIstegeBagli(VERI + b.dosya);
       return buf ? [k, new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4)] : null;
     }),
   )).filter(Boolean));
@@ -223,7 +250,7 @@ async function basla() {
   acilisIsaret('veriler');
 
   console.time('dunyaKur');
-  yukle(45, 'Doğubayazıt arazisi ve yapılar kuruluyor…');
+  yukle(45, `${ILCE_AD} arazisi ve yapılar kuruluyor…`);
   // tema yazı tipleri hazır olsun: plaka ve gösterge dokuları kanvasa Barlow ile çizilir (yüklenmeden çizilen sistem yazısında kalır)
   await Promise.race([Promise.all(['500 20px "Barlow SC"', '600 20px "Barlow SC"', '700 20px "Barlow SC"', '700 20px "Barlow C"'].map((f) => document.fonts?.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
   const ortu = yakinOrtu || uzakOrtu ? { yakin: yakinOrtu, uzak: uzakOrtu } : null;
@@ -573,7 +600,7 @@ async function basla() {
   // ilçenin girişi (giris.js) bitince: ilk iş için taksi durağına yol tarifi
   const ilkIsYonlendir = () => {
     const n = ctx.isNoktalari?.noktalar().find((q) => q.tur === 'kasaba' && q.isler.includes('taksi'));
-    if (n) ctx.nav?.hedefAyarla({ x: n.x, z: n.z, ad: n.ad });
+    if (n) ctx.nav?.hedefAyarla({ x: n.x, z: n.z, ad: n.ad, varisYazi: 'Arabadan in, iş tahtasına yürü' });
     oyunUi.bildir('İlk iş: taksi durağı. Yol tarifini izle; öbür işler telefonda (İşler).');
   };
   ctx.nav = navigasyonKur(ctx, { bildir: (y) => oyunUi.bildir(y) }); // yol tarifi: haritadan hedef, rota, yön kartı, 3B ok şeridi
@@ -588,8 +615,9 @@ async function basla() {
   const yayaKip = yayaKipiKur(ctx);
   const kayakKip = kayakKipiKur(ctx);
   const pasaj = pasajSistemiKur(ctx, { maxAniso }); // iç mekân ilk girişte tembel kurulur
-  const zindan = zindanSistemiKur(ctx, { saray: d.gruplar.saray, mobil: MOBIL }); // İshak Paşa zindanı (zindan.js; ayrı kat, ilk girişte kurulur)
+  const zindan = !DOGU ? null : zindanSistemiKur(ctx, { saray: d.gruplar.saray, mobil: MOBIL }); // İshak Paşa zindanı (zindan.js; ayrı kat, ilk girişte kurulur)
   ctx.zindan = zindan;
+  const boksKose = boksKoseKur(ctx, { bildir: (y) => oyunUi.bildir(y), paraEkle: (tl, neden) => ctx.ekonomi?.kazan(tl, neden) }); window.__boks = ctx.boks; // çarşıdaki boks salonu (boks-kose.js); ctx.boks olur, __boks deneme
   ctx.yaya = yayaKip;
   ctx.pasaj = pasaj;
   ctx.kip.kaydet('arac', aracKipiKur());
@@ -598,9 +626,10 @@ async function basla() {
   ctx.kip.gec('arac');
 
   // Tembel (lazy) alt sistemler: açılış süresini <7 sn tutmak için bölgeye yaklaşınca / ilk kareden sonra kurulur
-  let binekKip = null, balonKip = null, santiyeKip = null, dogalYerler = null, cayOcagi = null, cayOcagiGorev = null, avm = null, stadyum = null, sarayCevre = null;
+  let binekKip = null, balonKip = null, santiyeKip = null, dogalYerler = null, cayOcagi = null, cayOcagiGorev = null, avm = null, stadyum = null, hastaneCevre = null, sarayCevre = null, bazitPark = null;
   const cayUi = { bildir: (y) => oyunUi.bildir(y), basarimAc: (id) => oyunUi.basarimAc(id) }; // oyunUi aşağıda kurulur: yalnız çağrılınca okunur
   let yayalar = null, trafik = null, hayat = null;
+  let tendurek = null; // Tendürek Dağı bölgesi (tendurek.js): yaklaşınca yüklenir, uzaklaşınca silinir
   // Köyler (koyler.js): açılıştan sonra arka planda yüklenir; ızgara, yol, çamur, tabela ve yapılar kameraya göre gelir/gider
   let koyDunya = null, koyZaman = 0, koyYukleniyor = null;
   const koyleriYukle = () => (koyYukleniyor ??= koylerKur({ d, sahne, renderer, kamera, mobil: MOBIL, ctx })
@@ -612,7 +641,7 @@ async function basla() {
   const BINA_UZAK = MOBIL ? 3200 : 9000;
   const KOK_UZAK = MOBIL ? 3500 : 9000;
   const YOL_AYRINTI_UZAK = MOBIL ? 1000 : 3000; // çatlak, yama, rögar, kasis, tekerlek izi (yolayrinti.js): daha uzakta bir pikselden küçük
-  const KASABA_GRUP = new Set(['sokak', 'yerler', 'pasaj_girisleri', 'balon_alani', 'elektrik', 'gundelik_hayat', 'saray', 'avm', 'stadyum', 'saray_cevre']); // kökteki durağan ağlar bu uzaklıktan (küre yüzeyinden) sonra çizilmez // bina parçaları (LOD) bu uzaklıktan sonra çizilmez (ekranda nokta kadar, her biri bir çizim)
+  const KASABA_GRUP = new Set(['sokak', 'yerler', 'pasaj_girisleri', 'balon_alani', 'elektrik', 'gundelik_hayat', 'saray', 'avm', 'stadyum', 'hastane_cevre', 'saray_cevre', 'bazit_park', ...ILCE_YAPI_GRUP]); // kökteki durağan ağlar bu uzaklıktan (küre yüzeyinden) sonra çizilmez // bina parçaları (LOD) bu uzaklıktan sonra çizilmez (ekranda nokta kadar, her biri bir çizim)
   const uzakGizleGuncelle = () => {
     const kx = kamera.position.x, kz = kamera.position.z;
     for (const c of sahne.children) if (c.isLOD) c.visible = Math.hypot(c.position.x - kx, c.position.z - kz) - (c.userData.yaricap ?? 0) < BINA_UZAK; // yaricap: bina kümesi (sahne.js)
@@ -647,7 +676,7 @@ async function basla() {
           if (!k) { _uzKutu.setFromObject(c); _uzKutu.getBoundingSphere(_uzS); k = { x: _uzS.center.x, z: _uzS.center.z, r: Number.isFinite(_uzS.radius) ? _uzS.radius : 0 }; _uzKure.set(c, k); }
           ({ x, z, r } = k);
         }
-        c.visible = Math.hypot(x - kx, z - kz) - r < UZAK_MENZIL;
+        c.visible = Math.hypot(x - kx, z - kz) - r < UZAK_MENZIL && !c.userData.agridagiGizli; // agridagi: yenisi kurulan eski ağ gizli kalır
       }
     }
   };
@@ -656,6 +685,9 @@ async function basla() {
   window.__sahne = sahne; window.__zemin = zemin; // deneme betikleri (sahne ve zemin sorgusu)
   // fotoğraf dokulu asfalt ve kaldırım (foto-zemin.js, CC0): yol dokuları üretilince asfalt, kaldırım kilit taşı + bordür
   import('./foto-zemin.js').then(async (fz) => { await fz.yolAsfaltFoto({ mobil: AYAR.mobil }); await fz.kaldirimFoto(sahne); }).catch((h) => console.warn('fotoğraf dokulu yol kurulamadı', h));
+  // Ağrı Dağı'nın uzaktan görünüşü (uydudaki gerçek renk, zirve bulutu): açılıştan sonra bir kez; yakın ayrıntı bolgeHazirla'da
+  let agridagi = null, agridagiUzak = null; // agridagi.js
+  if (DOGU) setTimeout(() => import('./agridagi.js').then((m) => m.agridagiUzakKur({ ctx, sahne, zemin, mobil: MOBIL, araziDag: d.gruplar.araziDag, dagUzak: d.gruplar.arazi.find((q) => q.name === 'arazi_dag_uzak') ?? null })).then((u) => { agridagiUzak = window.__agridagiUzak = u; }).catch((h) => console.warn('agridagi uzak görünüş kurulamadı', h)), 1500);
   window.__cizimRaporu = () => {
     const r = {};
     for (const ust of sahne.children) {
@@ -668,8 +700,8 @@ async function basla() {
   };
 
   const bolgeHazirla = (px, pz) => {
-    if (pasaj.icerde || zindan?.icerde) return;
-    const dagda = px > 3500 || pz < -6000;
+    if (pasaj.icerde || zindan?.icerde || ctx.boks?.icerde) return;
+    const dagda = DOGU && (px > 3500 || pz < -6000);
     if (d.gruplar.araziDag) d.gruplar.araziDag.visible = dagda;
     if (d.gruplar.dag) d.gruplar.dag.visible = dagda;
     if (dagda && !binekKip) {
@@ -677,7 +709,13 @@ async function basla() {
       ctx.kip.kaydet('binek', binekKip);
     }
     if (binekKip) binekKip.grup.visible = dagda;
-    if (!santiyeKip && Math.hypot(px - SANTIYE_MERKEZ.x, pz - SANTIYE_MERKEZ.z) < 2200) {
+    if (agridagi?.silindi) agridagi = window.__agridagi = null;
+    if (DOGU && !agridagi && agridagiUzaklik(px, pz) < AGRIDAGI.yukle) {
+      agridagi = {}; // yüklenirken ikinci kez istenmesin
+      import('./agridagi.js').then((m) => m.agridagiKur(ctx, { sahne, zemin, mobil: MOBIL, maxAniso, uzakAg: d.gruplar.araziDag ?? null }))
+        .then((t) => { agridagi = window.__agridagi = t; }).catch((h) => { console.error('agridagi yüklenemedi', h); setTimeout(() => { agridagi = null; }, 15000); });
+    }
+    if (DOGU && !santiyeKip && Math.hypot(px - SANTIYE_MERKEZ.x, pz - SANTIYE_MERKEZ.z) < 2200) {
       santiyeKip = santiyeKipiKur(ctx, {
         maxAniso,
         paraEkle: (tl) => { isler.para += tl; },
@@ -686,27 +724,38 @@ async function basla() {
       ctx.kip.kaydet('santiye', santiyeKip);
       ctx.santiye = santiyeKip;
     }
-    if (!dogalYerler && (Math.hypot(px - DOGAL_NOKTALAR.meteor.x, pz - DOGAL_NOKTALAR.meteor.z) < 3200 || Math.hypot(px - DOGAL_NOKTALAR.nuh.x, pz - DOGAL_NOKTALAR.nuh.z) < 3200)) {
+    if (tendurek?.silindi) tendurek = window.__tendurek = null;
+    if (DOGU && !tendurek && Math.hypot(px - TENDUREK.x, pz - TENDUREK.z) < TENDUREK.yukle) {
+      tendurek = {}; // yüklenirken ikinci kez istenmesin
+      import('./tendurek.js').then((m) => m.tendurekKur(ctx, { sahne, zemin, mobil: MOBIL, maxAniso, uzakAg: d.gruplar.arazi.find((q) => q.name === 'arazi_tendurek') ?? null }))
+        .then((t) => { tendurek = window.__tendurek = t; }).catch((h) => { console.error('Tendürek yüklenemedi', h); setTimeout(() => { tendurek = null; }, 15000); });
+    }
+    if (DOGU && !dogalYerler && (Math.hypot(px - DOGAL_NOKTALAR.meteor.x, pz - DOGAL_NOKTALAR.meteor.z) < 3200 || Math.hypot(px - DOGAL_NOKTALAR.nuh.x, pz - DOGAL_NOKTALAR.nuh.z) < 3200)) {
       dogalYerler = dogalYerlerKur(zemin, maxAniso);
       sahne.add(dogalYerler.grup);
     }
-    if (!cayOcagi && Math.hypot(px - CAY_OCAGI.x, pz - CAY_OCAGI.z) < 3000) { // Iğdır yolundaki "Starbucks Doğubayazıt" çay ocağı
+    if (DOGU && !cayOcagi && Math.hypot(px - CAY_OCAGI.x, pz - CAY_OCAGI.z) < 3000) { // Iğdır yolundaki "Starbucks Doğubayazıt" çay ocağı
       cayOcagi = cayOcagiKur(zemin, { maxAniso, ctx, oyunUi: cayUi }); // Apo ile Kurmancî sohbet (konusma.js)
       sahne.add(cayOcagi.grup);
     }
     cayOcagi?.guncelle(px, pz);
-    if (!avm && Math.hypot(px - AVM.x, pz - AVM.z) < (MOBIL ? 2000 : 3500)) { // Rıfkı Başkaya Cd.'deki Doğubayazıt AVM
+    if (DOGU && !avm && Math.hypot(px - AVM.x, pz - AVM.z) < (MOBIL ? 2000 : 3500)) { // Rıfkı Başkaya Cd.'deki Doğubayazıt AVM
       avm = avmKur(zemin, { maxAniso, mobil: MOBIL }); // gece ışıkları aşağıda, gün saatiyle
       sahne.add(avm.grup);
     }
-    if (!stadyum && sehir && Math.hypot(px - STADYUM.x, pz - STADYUM.z) < (MOBIL ? 900 : 1800)) { // Ahmedi Hani'deki ilçe stadı ve kortlar
+    if (DOGU && !stadyum && sehir && Math.hypot(px - STADYUM.x, pz - STADYUM.z) < (MOBIL ? 900 : 1800)) { // Ahmedi Hani'deki ilçe stadı ve kortlar
       stadyum = stadyumKur(zemin, { mobil: MOBIL }); sahne.add(stadyum.grup);
     }
-    if (!sarayCevre && Math.hypot(px - SARAY_CEVRE.x, pz - SARAY_CEVRE.z) < (MOBIL ? 1500 : 2500)) { // saray meydanı, yollar, Seyir Teras Kafe
+    if (DOGU && !hastaneCevre && sehir && Math.hypot(px - HASTANE.x, pz - HASTANE.z) < (MOBIL ? 900 : 1800)) { // hastanenin çiti, takı, otoparkı; TOKİ parkı, akaryakıt istasyonu
+      hastaneCevre = hastaneCevreKur(zemin, { mobil: MOBIL }); sahne.add(hastaneCevre.grup);
+    }
+    if (DOGU && !sarayCevre && Math.hypot(px - SARAY_CEVRE.x, pz - SARAY_CEVRE.z) < (MOBIL ? 1500 : 2500)) { // saray meydanı, yollar, Seyir Teras Kafe
       sarayCevre = sarayCevreKur(zemin, { maxAniso, mobil: MOBIL, yollar: sehir?.yollar ?? [] });
       sahne.add(sarayCevre.grup);
     }
-    cayOcagiGorev ??= cayOcagiGorevKur(ctx, cayUi); // şeker görevi: çarşıdaki bakkal
+    if (DOGU && !bazitPark && sehir && Math.hypot(px + 3789, pz + 2689) < (MOBIL ? 800 : 1600)) { bazitPark = {}; import('./bazit-park.js').then((m) => { bazitPark = m.bazitParkKur(zemin, { mobil: MOBIL }); sahne.add(bazitPark.grup); }).catch((h) => console.warn('çarşı parkı kurulamadı', h)); } // eski belediyenin yerindeki park
+    ilceYapiKur(px, pz, zemin, sahne, MOBIL, d.dizin);
+    if (DOGU) cayOcagiGorev ??= cayOcagiGorevKur(ctx, cayUi); // şeker görevi: çarşıdaki bakkal
     const kt = performance.now();
     if (koyDunya && kt - koyZaman > 250) { koyZaman = kt; koyDunya.guncelle(px, pz); }
   };
@@ -717,15 +766,41 @@ async function basla() {
   const harita = ctx.harita = haritaSistemiKur(ctx, {
     yerler, sehir,
     isinlan(durak, hedefKip) {
+      if (durak.ilce) { ilceGecisPerdesi(); oyunUi.kaydet(); setTimeout(() => ilceyeGit(durak.ilce, { tur: 'yol', kapi: ILCE_KOD, kip: hedefKip === 'arazi' ? 'arazi' : 'arac' }), 60); return; } // haritadan öbür ilçeye
       if (hedefKip === 'av') { avaCikKontrollu(); return; } // av sahası: ilk seferde kurulur (kendi yükleme ekranı)
       // ağır kurulum (bölge, kip) öncesi "yükleniyor" ekranı bir kez çizilsin: donmuş gibi görünmesin
       durum.style.display = 'flex'; yukle(100, `${durak.ad ?? 'Hedef'} yükleniyor…`);
       requestAnimationFrame(() => setTimeout(() => { try { isinlanHemen(durak, hedefKip); } finally { durum.style.display = 'none'; } }, 0));
     },
   });
+  const ilceGecisPerdesi = (ad) => { durum.style.display = 'flex'; yukle(100, ad ? `${ad} yükleniyor…` : 'İlçe yükleniyor…'); };
+  // başka ilçeden arabayla varış: kasaba dışındaki yol ve arazi köy karolarında; onlar gelene kadar perde açık kalır (araba boş arazide görünmesin)
+  const ilceVarisHazirla = async () => {
+    const b = meta.baslangic; AYAR.arkaBekle = 0; durum.style.display = 'flex'; yukle(100, `${ILCE_AD} yolu hazırlanıyor…`);
+    try {
+      await koyleriYukle(); koyDunya?.hazirla(b.x, b.z);
+      if (ILCE_GECIS.kip === 'arazi' && ctx.arazi) { ctx.arazi.konumla(b.x, b.z, b.yon); ctx.kip.gec('arazi'); }
+      else { Object.assign(surus, { x: b.x, z: b.z, yon: b.yon, hiz: 0, yanalHiz: 0, dir: 0 }); surus.y = zemin.yuzeyY(b.x, b.z); araba.grup.position.set(surus.x, surus.y, surus.z); araba.grup.rotation.set(0, surus.yon, 0); }
+      baglamDon(ILCE_GECIS, { surus, araba, zemin, kip: ctx.kip });
+    } finally { durum.style.display = 'none'; ilceVardi = true; oyunUi.bildir(ILCE_GECIS.baglam ? 'Kaldığın yerden sürüyor' : `${ILCE_AD} ilçesindesin`); window.__ilceVardi = true; /* deneme */ }
+  };
+  let ilceVardi = ILCE_GECIS?.tur !== 'yol';
+  // menüde "Devam et": kayıttaki yere, aynı araçla ve aynı yakıtla (oyun-ui.js kayit.yer)
+  const kaldigiYer = async (y) => {
+    if (![y.x, y.z].every(Number.isFinite)) return;
+    AYAR.arkaBekle = 0; durum.style.display = 'flex'; yukle(100, 'Kaldığın yere dönülüyor…');
+    try {
+      if (Math.hypot(y.x - ILCE_MERKEZ[0], y.z - ILCE_MERKEZ[1]) > 2000) await koyleriYukle(); // kasaba dışındaki yol ve arazi köy karolarında
+      const a = y.kip === 'arac' ? y : y.araba; // yayayken araba bırakıldığı yerde
+      if (a && [a.x, a.z].every(Number.isFinite)) { Object.assign(surus, { x: a.x, z: a.z, yon: a.yon ?? 0, hiz: 0, yanalHiz: 0, dir: 0 }); surus.y = zemin.yuzeyY(a.x, a.z); araba.grup.position.set(surus.x, surus.y, surus.z); araba.grup.rotation.set(0, surus.yon, 0); }
+      if (Number.isFinite(y.yakit)) surus.yakit = Math.max(5, Math.min(100, y.yakit));
+      isinlanHemen({ x: y.x, z: y.z, yon: y.yon ?? 0, arac: true }, y.kip === 'arazi' ? 'arazi' : y.kip === 'arac' ? 'arac' : 'yaya');
+    } catch (h) { console.warn('kaldığı yere dönülemedi', h); } finally { durum.style.display = 'none'; }
+  };
   function isinlanHemen(durak, hedefKip) {
       if (pasaj.icerde) pasaj.cik();
       if (zindan?.icerde) zindan.cik();
+      ctx.boks?.kapat?.();
       if (durak.id === 'balon' && !balonKip) {
         balonKip = balonKipiKur(ctx);
         ctx.kip.kaydet('balon', balonKip);
@@ -748,6 +823,7 @@ async function basla() {
         ctx.kip.gec('yaya', { x: durak.x, z: durak.z, yon: durak.yon ?? 0 });
       }
   }
+  ctx.yolaDon = yolaDonKur(ctx, { isinlan: isinlanHemen, bildir: (y) => oyunUi.bildir(y), sehir }); // R ve telefondaki "Yola dön"
   // ---- Av (av-saha.js, kipler/av.js): haritadan ya da açılış menüsünden "Ava çık". Yiğityatağı dağındaki saha ilk seferde kurulur
   //      (modüller de o zaman yüklenir: açılışa yük yok). Araba açıklığa park edilir; av kipinde F ile binilir.
   let avKurulum = null;
@@ -767,6 +843,7 @@ async function basla() {
       const s = await avHazirla();
       if (pasaj.icerde) pasaj.cik();
       if (zindan?.icerde) zindan.cik();
+      ctx.boks?.kapat?.();
       bolgeHazirla(s.baslangic.x, s.baslangic.z);
       koyDunya?.hazirla(s.baslangic.x, s.baslangic.z);
       Object.assign(surus, { x: s.park.x, z: s.park.z, yon: s.park.yon, hiz: 0, yanalHiz: 0, dir: 0 });
@@ -781,7 +858,7 @@ async function basla() {
     finally { durum.style.display = 'none'; }
   }
   // kullanıcı yolu (menü, harita): av tüfeği satın alınmadan saha açılmaz; fiyat ve eksik para söylenir. __avaCik (deneme) denetimsiz
-  function avaCikKontrollu() { if (ctx.ekonomi && !ctx.ekonomi.kilitBildir('av')) return false; avaCik(); return true; }
+  function avaCikKontrollu() { if (ctx.ekonomi && !ctx.ekonomi.kilitBildir('av')) return false; if (!DOGU) { ilceGecisPerdesi('Doğubayazıt'); oyunUi.kaydet(); setTimeout(() => ilceyeGit('dogubayazit', { tur: 'av' }), 60); return true; } avaCik(); return true; }
   window.__avaCik = avaCik; // deneme
   ctx.avaCik = avaCikKontrollu; // iş tahtası (köy av işi)
   window.__avaCikKontrollu = avaCikKontrollu; // deneme (araclar/para-dene.mjs)
@@ -877,10 +954,13 @@ async function basla() {
   window.__araziLod = araziLod; // deneme
 
   // ---- Kurye işleri, meslek görevleri ve oyun arayüzü ----
-  const isler = new IsYoneticisi(d, { yollar: sehir.yollar });
+  const isler = new IsYoneticisi(d, { yollar: [...sehir.yollar, ...(sehir.altYollar ?? [])] });
+  let yerHazir = false; // kaldığı yere konmadan önce yer yazılmaz (kaldigiYer sürerken kayıt bozulmasın)
   const oyunUi = oyunUiKur(ctx, {
+    uygula: baslangicUygula, gecisPerdesi: ilceGecisPerdesi,
+    yerAl: () => { if (!yerHazir || pasaj.icerde || zindan?.icerde || ctx.boks?.icerde) return null; const k = ctx.kip.konum(); return { kip: ctx.kip.aktifAd, x: k.x, z: k.z, yon: k.yon ?? 0, araba: { x: surus.x, z: surus.z, yon: surus.yon }, yakit: surus.yakit }; }, // Devam et buradan sürer
     isler, stiller: STILLER, aktifStil: STIL, zaman, mevsim: MEVSIM, hava: HAVA, kalite: KALITE, meta, ses, kayit, yollar: sehir.yollar,
-    onBasla: (secim) => { baslangicUygula(secim); ses.baslat(); AYAR.arkaBekle = performance.now() + 1500; if (secim?.av) avaCikKontrollu(); if (secim?.ilkGiris) ilkIsYonlendir(); }, // Başla'dan sonraki 1,5 sn arka plan işleri bekler (geçiş akıcı); menüde "Ava çık" seçildiyse av sahası
+    onBasla: (secim) => { baslangicUygula(secim); ses.baslat(); AYAR.arkaBekle = performance.now() + 1500; if (secim?.av) avaCikKontrollu(); const hikayede = ctx.hikaye?.basla?.(secim); if (secim?.ilkGiris && !hikayede) ilkIsYonlendir(); const surdur = () => { yerHazir = true; return ilYolculukSurdur(ctx, { bildir: (y) => oyunUi.bildir(y) }); }; if (ILCE_GECIS?.tur === 'yol') ilceVarisHazirla().finally(surdur); else if (secim?.yer) kaldigiYer(secim.yer).finally(surdur); else surdur(); }, // Başla'dan sonraki 1,5 sn arka plan işleri bekler (geçiş akıcı); menüde "Ava çık" seçildiyse av sahası
   });
   const gorevler = gorevYoneticisiKur(ctx, {
     isler, zaman,
@@ -895,7 +975,11 @@ async function basla() {
     },
   });
   oyunUi.baglaGorevler(gorevler);
+  window.__ctx = ctx; // deneme (ekran-dene.mjs)
+  ctx.oyunUi = { duraklat: () => oyunUi.duraklat?.(), bildir: (y) => oyunUi.bildir(y), paraEkle: (tl, acik) => { isler.para += tl; oyunUi.kaydet(); oyunUi.bildir(`${acik} (+${tl} ₺)`); } }; // agridagi: at yarışı ve katır ikmali (binek.js) ödülü ve iletisi buradan gider
   ctx.gorevler = gorevler; // iş noktaları çay servisini buradan başlatır
+  ctx.etkinRota = () => oyunUi.etkinRota?.() ?? null; // büyük harita: etkin iş rotası
+  ctx.ipucu = ipucuKur(ctx, { bildir: (y) => oyunUi.bildir(y), telAcik: () => oyunUi.telAcik, hikayedeTemel: true });
   window.__isNoktalari = ctx.isNoktalari; // deneme (araclar/is-noktasi-dene.mjs)
   // ---- 4x4 arazi aracı (kipler/arazi.js): başlangıç arabasının arkasında park, F ile bin; gece farları 4x4'e taşınır;
   //      kasaba arabasıyla çarpışma (iki araç birbirinin içinden geçmez). Işınlanma: ctx.arazi.konumla(x, z, yon) + kip.gec('arazi')
@@ -932,7 +1016,7 @@ async function basla() {
       let m;
       try { m = aracModeliOlustur(tur, { mobil: MOBIL, renk, romork: !!ek.romork }); } catch (h) { console.warn('araç kurulamadı', tur, h); return false; }
       for (const c of [...araba.grup.children]) if (!c.isLight && !farHedef.has(c)) araba.grup.remove(c); // eski görünüş (farlar kalır)
-      araba.grup.add(m.grup);
+      araba.grup.add(m.grup); delete araba.grup.userData._yayaKutu; // yürüyenin çarptığı kutu yeni araca göre yeniden ölçülsün (arac-engel.js)
       araba.tekerler.length = 0; araba.tekerler.push(...(m.tekerler ?? []));
       araba.onlar.length = 0; araba.onlar.push(...(m.onlar ?? []));
       araba.renkAyarla = m.renkAyarla?.bind(m) ?? (() => {}); araba.plakaAyarla = m.plakaAyarla?.bind(m) ?? (() => {});
@@ -940,22 +1024,25 @@ async function basla() {
       if (plaka) araba.plakaAyarla(plaka);
       const a = m.surusAyar ?? {}, aks = a.aks ?? 2.6, olcek = (a.ivme ?? 8.6) / 8.6;
       araba.tekerYaricap = a.tekerYaricap ?? 0.34; araba.tur = tur;
-      Object.assign(surus.oz, { torkTaban: 5.4 * olcek, torkEk: 4.0 * olcek }, surusAyarindan(a, tur)); // güç, ilk ivme, fren, tutunma, ağırlık (surus.js)
+      Object.assign(surus.oz, { torkTaban: 5.4 * olcek, torkEk: 4.0 * olcek }, surusAyarindan(a, tur), a.oz); // a.oz: kamyon ve otobüsün kendi tutunma ve yatış değerleri; güç, ilk ivme, fren, tutunma, ağırlık (surus.js)
       araba.model = m; // kabin kamerası, direksiyon, ibreler, lambalar (araclar-modeller.js arayüzü)
       ctx.isiklar?.aracDegisti(); // farlar yeni aracın far noktalarına (arac-isiklari.js)
       return true;
     };
     // garajda seçilen araç oyuncunun yanına gelir ve sürülür: köyde 4x4'teyken (4x4 olduğu yerde park kalır) ya da yürürken.
     // Zaten araçtaysa yerinde değişir; minibüs, at, balon, şantiye gibi işlerde araç kasabadaki yerinde değişir.
+    const icMekanda = () => !!(pasaj.icerde || zindan?.icerde || ctx.boks?.icerde); // çarşı içi, zindan, boks salonu: araç içeri gelmesin, park yerinde değişsin
     const aracYanaGetir = () => {
       const kip = ctx.kip.aktifAd;
-      if (kip !== 'arazi' && kip !== 'yaya') return;
+      if ((kip !== 'arazi' && kip !== 'yaya') || icMekanda()) return;
       const k = ctx.kip.konum(), yon = k.yon ?? 0, fx = Math.sin(yon), fz = Math.cos(yon), sx = -fz, sz = fx; // sağ yön
-      const bos = (x, z) => [[2.3, 1.0], [2.3, -1.0], [-2.3, 1.0], [-2.3, -1.0], [0, 0]].every(([u, w]) => {
+      const uB = surus.oz.burun > 3 ? surus.oz.burun + 0.3 : 2.3, uE = surus.oz.burun > 3 ? surus.oz.yariEn + 0.15 : 1.0, uz = uB > 3; // kamyon ve otobüs uzun: boyu boş yer aranır
+      const bos = (x, z) => [[uB, uE], [uB, -uE], [-uB, uE], [-uB, -uE], [0, 0], ...(uz ? [[uB / 2, uE], [uB / 2, -uE], [-uB / 2, uE], [-uB / 2, -uE]] : [])].every(([u, w]) => {
         const px = x + fx * u + sx * w, pz = z + fz * u + sz * w;
         return !d.dizin.icinde(px, pz) && !zemin.engelMi?.(px, pz);
       });
       const adaylar = kip === 'arazi' ? [[0, 3.6], [0, -3.6], [-7, 0], [7, 0], [-7, 3.6]] : [[0, 2.6], [0, -2.6], [3.5, 0], [-4, 0], [0, 4.5]];
+      if (uz) adaylar.push([0, 6], [0, -6], [10, 3], [-10, 3], [10, -3], [-10, -3], [16, 4], [-16, 4], [0, 10], [0, -10]);
       let yer = null;
       for (const [u, w] of adaylar) { const x = k.x + fx * u + sx * w, z = k.z + fz * u + sz * w; if (bos(x, z)) { yer = [x, z]; break; } }
       if (!yer) { const [u, w] = adaylar[0]; yer = [k.x + fx * u + sx * w, k.z + fz * u + sz * w]; }
@@ -970,7 +1057,7 @@ async function basla() {
     const araziYanaGetir = () => {
       const kip = ctx.kip.aktifAd;
       if (kip === 'arazi' || !ctx.arazi) return true;
-      if (kip !== 'arac' && kip !== 'yaya') return false;
+      if ((kip !== 'arac' && kip !== 'yaya') || icMekanda()) return false;
       const k = ctx.kip.konum(), yon = k.yon ?? 0, fx = Math.sin(yon), fz = Math.cos(yon), sx = -fz, sz = fx; // sağ yön
       const bos = (x, z) => [[2.5, 1.1], [2.5, -1.1], [-2.5, 1.1], [-2.5, -1.1], [0, 1.1], [0, -1.1], [0, 0]].every(([u, w]) => {
         const px = x + fx * u + sx * w, pz = z + fz * u + sz * w;
@@ -1040,7 +1127,7 @@ async function basla() {
     // oto galeri ve taksi durağı (Gemini: galeri.js): F · Galeriye gir → garaj satın alma kipinde; 600 m dışında gizli
     try { ctx.galeri = galeriKur(ctx, { sahne, zemin, dizin: d.dizin, mobil: MOBIL, garaj }); } catch (h) { console.warn('galeri kurulamadı', h); }
     // Av Bayii (av-bayii.js): kasabada torbadaki avı sat (Rıfkı Başkaya Cd.); açılıştan 3 sn sonra yüklenir
-    setTimeout(() => import('./av-bayii.js').then(({ avBayiKur }) => { ctx.avBayi = avBayiKur(ctx, { sahne, zemin, mobil: MOBIL, bildir: (y) => oyunUi.bildir(y) }); }).catch((h) => console.warn('av bayii kurulamadı', h)), 3000);
+    if (DOGU) setTimeout(() => import('./av-bayii.js').then(({ avBayiKur }) => { ctx.avBayi = avBayiKur(ctx, { sahne, zemin, mobil: MOBIL, bildir: (y) => oyunUi.bildir(y) }); }).catch((h) => console.warn('av bayii kurulamadı', h)), 3000);
     // köyde traktörle tarla (Gemini: tarla.js, tarim-aletleri.js): uydu örtüsünün ekili alanlarından parseller; F alet tak, V indir/kaldır
     try { ctx.tarla = tarlaKur(ctx, { mobil: MOBIL, sahne, bildir: (y) => oyunUi.bildir(y), paraEkle: (tl) => { isler.para += tl; } }); window.__tarla = ctx.tarla; } catch (h) { console.warn('tarla kurulamadı', h); }
     window.__garaj = { garaj, aracUygula }; // deneme
@@ -1073,11 +1160,12 @@ async function basla() {
         IN.yapiKur('kasaba:' + id);
       };
       kas('taksi', 'Taksi durağı', 'Kasaba · taksi işi', TAKSI_DURAGI, ['taksi'], TAKSI_DURAGI);
-      kas('cay', 'Çay ocağı', 'Iğdır yolu · çay servisi', CAY_ISTAHTASI, ['cay']);
+      if (DOGU) kas('cay', 'Çay ocağı', 'Iğdır yolu · çay servisi', CAY_ISTAHTASI, ['cay']); else kas('cay', 'Çay ocağı', 'Çarşı · çay servisi', { ...ilceYer('cay'), uzak: 8 }, ['cay'], ilceYer('cay'));
       const md = ctx.sofor?.durak?.(); if (md) kas('minibus', 'Minibüs garajı', 'Kasaba · yolcu seferi', { ...md, uzak: 11 }, ['yolcu'], md);
-      kas('hal', 'Hal', 'Çarşı · ürün taşıma', { x: -3950, z: -2880, uzak: 12 }, ['tasima'], { x: -3950, z: -2880 });
-      kas('kis', 'Kış deposu', 'Çarşı · kış erzağı (4x4, yalnız kışın)', { x: -3950, z: -2880, uzak: 24, enCok: 90, yolaYakin: 7 }, ['kis'], { x: -3950, z: -2880 }); // erzak.js: 4x4 tahtanın yanında durabilsin diye yola en çok 7 m
-      kas('kurtarma', 'Oto kurtarma', 'Batı çıkışı · araç kurtarma (4x4 + vinç)', { x: -5785, z: -3694, uzak: 14, enCok: 90, yolaYakin: 7 }, ['cekme'], { x: -5785, z: -3694 }); // kurtarma.js: benzinliğin yanı
+      const HAL = ilceYer('hal') ?? { x: -3950, z: -2880 }, KURTARMA = ilceYer('kurtarma') ?? { x: -5785, z: -3694 }, ALT = ilceYer('isAltYazi') ?? {};
+      kas('hal', 'Hal', ALT.hal ?? 'Çarşı · ürün taşıma', { x: HAL.x, z: HAL.z, uzak: 12 }, ['tasima'], HAL);
+      kas('kis', 'Kış deposu', ALT.kis ?? 'Çarşı · kış erzağı (4x4, yalnız kışın)', { x: HAL.x, z: HAL.z, uzak: 24, enCok: 90, yolaYakin: 7 }, ['kis'], HAL); // erzak.js: 4x4 tahtanın yanında durabilsin diye yola en çok 7 m
+      kas('kurtarma', 'Oto kurtarma', ALT.kurtarma ?? 'Batı çıkışı · araç kurtarma (4x4 + vinç)', { x: KURTARMA.x, z: KURTARMA.z, uzak: 14, enCok: 90, yolaYakin: 7 }, ['cekme'], KURTARMA); // kurtarma.js: benzinliğin yanı
     } // deneme (araclar/meslek-dene.mjs)
     // kış erzağı (erzak.js, 4x4): depodan dağ köyüne erzak, odun, ilaç
     const erzak = erzakKur(ctx, { bildir: (y) => oyunUi.bildir(y) });
@@ -1092,16 +1180,26 @@ async function basla() {
     const kipGuncelleM = ctx.kip.guncelle.bind(ctx.kip);
     ctx.kip.guncelle = (dt) => { kipGuncelleM(dt); taksi.guncelle(dt); tasima.guncelle(dt); erzak.guncelle(dt); kurtarma.guncelle(dt); };
   }
+  try { surusEkranKur(ctx, { isler, gorevler: () => gorevler, oyunUi, sehirHedef: hedef, akaryakit: AKARYAKIT_YER }); } catch (h) { console.warn('sürüş ekranı kurulamadı', h); } // ctx.surusEkran
+  try { hikayeKur(ctx, { mobil: MOBIL, bildir: (y) => oyunUi.bildir(y), isinlan: isinlanHemen }); } catch (h) { console.warn('hikâye kurulamadı', h); } // ctx.hikaye (deneme tarayıcısında yalnız ?hikaye ile; yoksa hiçbir şey kurulmaz)
+  // ---- Otobüs seferi (otobus-sefer.js): ilçeler arası yolcu; kip 'arac', araç 'otobus' ----
+  try {
+    ctx.otobus = otobusSeferKur(ctx, { sehir, yerler, bildir: (y) => oyunUi.bildir(y), paraEkle: (tl) => ctx.ekonomi.kazan(tl, 'otobus'),
+      seciliArac: () => { let k = garajKayitOku(); if (k?.tur === 'kesif') k = yerelOku(SEHIR_ANAHTAR); return k && ctx.ekonomi.sahipMi(k.tur) ? k : { tur: 'sedan' }; } });
+    window.__otobus = ctx.otobus; // deneme (araclar/agir-oyun-dene.mjs)
+    const eskiRotaO = oyunUi.etkinRota; oyunUi.etkinRota = () => ctx.otobus.rota() ?? eskiRotaO();
+    const kipGuncelleO = ctx.kip.guncelle.bind(ctx.kip); ctx.kip.guncelle = (dt) => { kipGuncelleO(dt); ctx.otobus.guncelle(dt); };
+  } catch (h) { console.warn('otobüs seferi kurulamadı', h); }
   console.timeEnd('arayuz');
   acilisIsaret('arayuz');
 
   // ---- Tarihi yer bilgi kartları (yaya kipinde F · Bilgi) ----
   const bilgiKart = $('bilgiKart');
-  let acikBilgiId = null;
+  let acikBilgiId = null, bilgiYer = null; // bilgiYer: kart nerede açıldı (oyuncu uzaklaşınca kapanır)
   const bilgiKapat = () => { acikBilgiId = null; bilgiKart.style.display = 'none'; };
   const bilgiAc = (id, b) => {
     if (acikBilgiId === id) { bilgiKapat(); return; }
-    acikBilgiId = id;
+    acikBilgiId = id; { const k = ctx.kip.konum(); bilgiYer = [k.x, k.z]; }
     $('bilgiBaslik').textContent = b.baslik;
     $('bilgiMetin').textContent = b.metin;
     $('bilgiKaynak').textContent = b.kaynak ?? '';
@@ -1111,6 +1209,7 @@ async function basla() {
     bilgiKart.style.display = 'block';
     gorevler.bilgiOkundu(id);
   };
+  ctx.tendurekUi = { bildir: (y) => oyunUi.bildir(y), basarimAc: (id) => oyunUi.basarimAc(id), bilgiAc: (id) => { if (bilgiler?.[id]) bilgiAc(id, bilgiler[id]); }, kurye: () => !!isler.etkin }; // Tendürek görevi (tendurek-gorev.js)
   if (bilgiler && Array.isArray(yerler)) {
     const yerHarita = new Map(yerler.map((y) => [y.id, y]));
     const yaricaplar = { r1382693: 24, w304043708: 24, w361317175: 26, n1502162942: 38, n12862758801: 20, w95822701: 48 };
@@ -1158,7 +1257,7 @@ async function basla() {
 
   // ---- küçük harita ve bulunulan mahallenin adı: harita-tema.js (ilk kareden sonra kurulur, açılış donmaz) ----
   let miniHarita = null, yerAdi = null;
-  const miniHaritaHazirla = () => { miniHarita = miniHaritaKur(ctx, { canvas: $('harita'), sehir, mobil: MOBIL }); yerAdi = yerAdiKur(ctx, { sehir }); window.__yerAdi = yerAdi; };
+  const miniHaritaHazirla = () => { miniHarita = miniHaritaKur(ctx, { canvas: $('harita'), sehir, mobil: MOBIL, yerler }); yerAdi = yerAdiKur(ctx, { sehir }); window.__yerAdi = yerAdi; };
 
   // ertelenen uzak bina parçaları: ilk kareden sonra her adımda birkaç ms (kameraya en yakından), kare hızını bozmadan
   // Telefonda bütün bina parçaları kurulunca uzak binalar 1 km'lik kümelerde tek çizime toplanır (sahne.js binaKumesiOlustur;
@@ -1227,7 +1326,7 @@ async function basla() {
   // kurulum dokunuşun içindeydi: telefonda Başla'da ~0,15 sn takılma.
   sonra('ses', () => ses.baslat());
   sonra('trafik', () => {
-    trafik = trafikKur(sahne, isler.ag, zemin, { adet: MOBIL ? 8 : KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => { isler.darbe(s); kivilcim?.aracDarbe(s); }, geceAl: () => zaman?.gece ?? 0, kademeli: MOBIL, derle });
+    trafik = trafikKur(sahne, isler.ag, zemin, { adet: MOBIL ? 8 : KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => { isler.darbe(s); kivilcim?.aracDarbe(s); }, geceAl: () => zaman?.gece ?? 0, kademeli: MOBIL, derle }); ctx.trafik = trafik;
     if (kalabalikOran < 1) trafik.sinirla(kalabalikOran);
     const aracHazirla = () => { if (trafik?.hazirla?.()) sonra('trafikArac', aracHazirla); }; // telefonda kalan araç modelleri birer birer
     if (MOBIL) sonra('trafikArac', aracHazirla);
@@ -1254,7 +1353,7 @@ async function basla() {
     if (kalabalikOran < 1) yayalar.sinirla(kalabalikOran);
   });
   sonra('balon', () => {
-    if (!balonKip) {
+    if (DOGU && !balonKip) {
       balonKip = balonKipiKur(ctx);
       ctx.kip.kaydet('balon', balonKip);
     }
@@ -1263,15 +1362,18 @@ async function basla() {
   sonra('binalar', binaDevam); // ertelenen uzak binalar (kendi zamanlayıcısıyla dilim dilim), sonra bina kümeleri
 
   const mc = $('harita');
-  // mini harita: dokununca araç yönü ↔ kuzey yukarı (kayıtlı)
+  // mini harita: dokununca büyük harita; basılı tutunca araç yönü ↔ kuzey yukarı (kayıtlı)
   let miniKuzey = localStorage.getItem('agrida_mini_kuzey') === '1';
-  mc.style.cursor = 'pointer'; mc.title = 'Dokun: kuzey yukarı / araç yönü';
-  mc.addEventListener('click', () => { miniKuzey = !miniKuzey; try { localStorage.setItem('agrida_mini_kuzey', miniKuzey ? '1' : '0'); } catch {} oyunUi.bildir(miniKuzey ? 'Mini harita: kuzey yukarı' : 'Mini harita: araç yönü'); });
+  mc.style.cursor = 'pointer'; mc.title = 'Dokun: harita · basılı tut: kuzey yukarı / araç yönü';
+  miniDokunKur(mc, {
+    dokun: () => $('haritaBtn').click(),
+    tut: () => { miniKuzey = !miniKuzey; try { localStorage.setItem('agrida_mini_kuzey', miniKuzey ? '1' : '0'); } catch {} oyunUi.bildir(miniKuzey ? 'Küçük harita: kuzey yukarı' : 'Küçük harita: araç yönü'); },
+  });
   function haritaCiz(k) {
     if (!miniHarita) return;
-    const isaretler = [{ x: hedef.x, z: hedef.z, renk: '#e5383b', kenarda: true }]; // saray / görev hedefi
+    const sh = ctx.surusEkran?.hedefBilgi().hedef, isaretler = sh ? [{ x: sh.x, z: sh.z, renk: temaRenk('--hedef'), kenarda: true }] : []; // hedef kartındaki yer
     if (ctx.kip.aktifAd !== 'arac') isaretler.push({ x: surus.x, z: surus.z, renk: '#2458a6', r: 4.5 }); // yayayken arabanın yeri
-    const nd = ctx.nav.durum(); if (nd) isaretler.push({ x: nd.hedef.x, z: nd.hedef.z, renk: '#32c5ff', kenarda: true }); // yol tarifi hedefi
+    const nd = ctx.nav.durum(); if (nd && !(sh && Math.hypot(sh.x - nd.hedef.x, sh.z - nd.hedef.z) < 8)) isaretler.push({ x: nd.hedef.x, z: nd.hedef.z, renk: temaRenk('--rota'), kenarda: true }); // yol tarifi hedefi
     miniHarita.ciz(k, { kuzey: miniKuzey, rota: oyunUi.etkinRota(), isaretler }); // rota: etkin kurye işi (turuncu)
     yerAdi.guncelle(k);
   }
@@ -1345,6 +1447,7 @@ async function basla() {
   let sonKareMs = 0;
   const konumu = () => ctx.kip.konum();
   const oyunDurum = {
+    get is() { return isOrt; }, // kare içi iş süreleri (ms; ekran-yuk.mjs)
     get menu() { return oyunUi.menuAcik ? 'acik' : 'kapali'; },
     get kip() { return ctx.kip.aktifAd; },
     get zaman() { return zaman ? { saat: zaman.saat, hiz: zaman.hiz, gece: zaman.gece } : null; }, // deneme: gün saati ve akış hızı
@@ -1387,6 +1490,7 @@ async function basla() {
     testGit(x, z, kip = 'yaya', yon = 0) {
       if (pasaj.icerde) pasaj.cik();
       if (zindan?.icerde) zindan.cik();
+      ctx.boks?.kapat?.();
       bolgeHazirla(x, z);
       koyDunya?.hazirla(x, z);
       if (kip === 'arac') {
@@ -1429,7 +1533,8 @@ async function basla() {
     const dt = Math.min(saat.getDelta(), 0.05);
     let it = kareBas; // kare içi iş ölçümü (isOlc)
 
-    if (girdi.tusuAldi('KeyM')) {
+    const makinede = ctx.kip.aktifAd === 'santiye'; // kepçede K bom, M kova: garaj ve ses kısayolu orada çalışmaz
+    if (!makinede && girdi.tusuAldi('KeyM')) {
       const kapali = ses.sessizDegistir();
       $('sesDurum').textContent = kapali ? 'Sessiz' : 'Ses';
     }
@@ -1452,7 +1557,7 @@ async function basla() {
           harita.acKapa();
         } else if (harita.acikMi() && girdi.tusuAldi('Escape')) {
           harita.kapat();
-        } else if (girdi.tusuAldi('KeyK') && garaj) { // garaj: araç seçimi
+        } else if (!makinede && girdi.tusuAldi('KeyK') && garaj) { // garaj: araç seçimi
           if (harita.acikMi()) harita.kapat();
           if (oyunUi.telAcik) oyunUi.telefonKapat();
           garaj.acikMi() ? garaj.kapat() : garaj.ac();
@@ -1462,11 +1567,11 @@ async function basla() {
 
     // Akan gün saati ve gece araç farları
     if (zaman && !pasaj.icerde) {
-      if (!fotoMod) zaman.guncelle(dt);
+      if (!fotoMod && !oyunUi.duraklatAcik) zaman.guncelle(dt);
       ctx.isiklar.kare(); // sürülmeyen araçta farlar gece otomatik (arac-isiklari.js)
       isikHavuzu.guncelle(dt, kamera, zaman.gece);
-      stadyum?.guncelle(zaman.gece); avm?.guncelle(zaman.gece); // tabela, vitrin ve kule pencereleri (yalnız değişince)
-      sarayCevre?.guncelle(zaman.gece); // fenerler ve kafe pencereleri
+      stadyum?.guncelle(zaman.gece); hastaneCevre?.guncelle(zaman.gece); bazitPark?.guncelle?.(zaman.gece); avm?.guncelle(zaman.gece); // tabela, vitrin ve kule pencereleri (yalnız değişince)
+      sarayCevre?.guncelle(zaman.gece); ilceYapiGece(zaman.gece); // fenerler ve kafe pencereleri
       d.gruplar.saray?.userData.guncelle?.(zaman.gece); // saray gece projektörü (saray.js)
     }
 
@@ -1486,7 +1591,7 @@ async function basla() {
       fotoPos.x += (fx * il + rx * yn) * hiz;
       fotoPos.y += (fy * il + yk) * hiz;
       fotoPos.z += (fz * il + rz * yn) * hiz;
-      if (!pasaj.icerde && !zindan?.icerde) fotoPos.y = Math.max(fotoPos.y, zemin.y(fotoPos.x, fotoPos.z) + 0.8); // iç mekânda arazi yok
+      if (!pasaj.icerde && !zindan?.icerde && !ctx.boks?.icerde) fotoPos.y = Math.max(fotoPos.y, zemin.y(fotoPos.x, fotoPos.z) + 0.8); // iç mekânda arazi yok
       kamera.position.copy(fotoPos);
       kamera.lookAt(fotoPos.x + fx * 10, fotoPos.y + fy * 10, fotoPos.z + fz * 10);
     } else if (!harita.acikMi() && !oyunUi.menuAcik && !garaj?.acikMi()) {
@@ -1502,21 +1607,28 @@ async function basla() {
     }
     it = isOlc('kip', it); // etkin kip: sürüş fiziği, yürüme, kamera
     const k = ctx.kip.konum();
-    if (!pasaj.icerde) {
+    if (!pasaj.icerde && !oyunUi.duraklatAcik) { // duraklatınca trafik ve yayalar da durur
       yayalar?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
-      trafik?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
+      const ar = ctx.kip.aktifAd === 'arazi' ? ctx.arazi?.surus : null; trafik?.guncelle(dt, k, ar ?? surus, !!ar || ctx.kip.aktifAd === 'arac'); // 4x4 de trafiğe çarpar
       ctx.kirTrafik?.guncelle(dt, kamera);
       hayat?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
       santiyeKip?.guncelleArkaPlan(dt, k.x, k.z);
       if (ctx.kip.aktifAd === 'arac') santiyeKip?.arabaCarpismaCoz?.(surus);
+      const canliArac = ctx.kip.aktifAd === 'arac' ? surus : ctx.kip.aktifAd === 'arazi' ? ctx.arazi?.surus : null; // insan ve hayvan: içlerinden geçilmez (canli-engel.js)
+      if (canliArac) canliArabaCoz(canliArac, dt, (v) => { isler.darbe(Math.min(2, v / 6)); oyunUi.bildir('Dikkat, yavaşla! Önünde can var'); });
       dogalYerler?.guncelle(k.x, k.z);
+      tendurek?.guncelle?.(dt, k, kamera, zaman?.gece ?? 0, zaman?.saat ?? 12);
       if (d.gruplar.dag?.visible) d.gruplar.dag.userData.guncelle?.(dt, kamera);
+      agridagi?.guncelle?.(dt, k, kamera, zaman?.gece ?? 0, zaman?.saat ?? 12); agridagiUzak?.guncelle(dt, kamera, zaman?.gece ?? 0, zaman?.saat ?? 12);
     }
     it = isOlc('kalabalik', it); // yaya, trafik, kır trafiği, gündelik hayat, şantiye arka planı, doğal yerler, dağ
     oyunUi.guncelle(dt, k);
-    gorevler.guncelle(dt, k);
+    ses.kis?.(oyunUi.duraklatAcik || harita.acikMi());
+    if (!oyunUi.duraklatAcik) gorevler.guncelle(dt, k);
     evDuzen.guncelle(dt);
     ctx.nav.guncelle(dt);
+    ctx.surusEkran?.guncelle(dt, k);
+    if (!oyunUi.duraklatAcik) { ctx.yolaDon?.guncelle(dt, k); ctx.ipucu?.guncelle(dt, k); }
     it = isOlc('ui', it); // arayüz, görevler, ev düzeni, yol tarifi
     koyDunya?.kare(dt, kamera, zaman?.gece ?? 0);
     if (koyDunya) yolKenariGuncelle(ctx, k.x, k.z, MOBIL);
@@ -1528,12 +1640,14 @@ async function basla() {
     it = isOlc('koy', it); // köyler, galeri, tarla
     if (ctx.hava) { ctx.hava.guncelle(dt, kamera); const hd = ctx.hava.durum(); karakterMevsimi(hd.mevsim); zemin.hava.islaklik = hd.islaklik ?? 0; zemin.hava.kar = hd.karKalinlik ?? 0; }
     zindan?.guncelle(dt); // zindandayken dış ışıkları kısar (hava ve zamandan sonra)
+    boksKose.guncelle(dt);
     it = isOlc('hava', it);
     bolgeHazirla(k.x, k.z);
+    if (ilceVardi && !pasaj.icerde && !zindan?.icerde && !ctx.boks?.icerde) ilceKapisi(k, ctx.kip.aktifAd, { bildir: oyunUi.bildir, kaydet: oyunUi.kaydet, isVar: () => !ctx.otobus?.durum() && !!oyunUi.etkinRota?.(), kapanis: ilceGecisPerdesi }); // ana yolun ucunda öbür ilçe
     if (ctx.kip.aktifAd !== 'balon') ses.ruzgarGuncelle(pasaj.icerde ? 1600 : k.y);
     ses.ortamGuncelle(dt, {
       saat: zaman?.saat ?? 15,
-      carsida: Math.hypot(k.x + 3980, k.z + 2920) < 900,
+      carsida: (DOGU ? Math.hypot(k.x + 3980, k.z + 2920) : Math.hypot(k.x - ILCE_MERKEZ[0], k.z - ILCE_MERKEZ[1])) < 900,
       pasajda: pasaj.icerde,
       rakim: k.y,
     });
@@ -1543,13 +1657,13 @@ async function basla() {
     if (ctx.kip.aktifAd === 'yaya' && k.nefes !== undefined && (k.nefes < 99 || k.y > 2300)) {
       nefesKutu.style.display = 'flex';
       nefesDolgu.style.width = `${Math.round(k.nefes)}%`;
-      nefesDolgu.style.background = k.nefes < 25 ? '#e05a3f' : k.nefes < 55 ? '#e2b74a' : '#6cc97a';
+      nefesDolgu.style.background = k.nefes < 25 ? 'var(--kotu)' : k.nefes < 55 ? 'var(--hedef)' : 'var(--iyi)';
     } else {
       nefesKutu.style.display = 'none';
     }
 
     // Açık bilgi kartını Esc veya F ile kapat; yaya kipinden çıkılırsa otomatik kapat
-    if (acikBilgiId && ctx.kip.aktifAd !== 'yaya') bilgiKapat();
+    if (acikBilgiId && (ctx.kip.aktifAd !== 'yaya' || Math.hypot(k.x - bilgiYer[0], k.z - bilgiYer[1]) > 15)) bilgiKapat();
     if (acikBilgiId && (girdi.tusuAldi('Escape') || girdi.tusuAldi('KeyF'))) {
       bilgiKapat();
       if (_hudSon.etkDisp !== 'none') { _hudSon.etkDisp = 'none'; etkilesimEl.style.display = 'none'; }
@@ -1560,7 +1674,7 @@ async function basla() {
         const etkYazi = typeof yakinEtk.yazi === 'function' ? yakinEtk.yazi(ctx) : yakinEtk.yazi; // yazı durumdan gelebilir (kilitli araç: fiyat)
         if (_hudSon.etkYazi !== etkYazi) { _hudSon.etkYazi = etkYazi; etkilesimEl.textContent = etkYazi; }
         if (_hudSon.etkDisp !== 'block') { _hudSon.etkDisp = 'block'; etkilesimEl.style.display = 'block'; }
-        if (girdi.tusuAldi('KeyF')) yakinEtk.eylem(ctx);
+        if (girdi.tusuAldi('KeyF') && !(harita.acikMi() || oyunUi.telAcik || oyunUi.menuAcik || garaj?.acikMi?.())) yakinEtk.eylem(ctx); // açık ekranın arkasında arabadan inilmez
       } else if (_hudSon.etkDisp !== 'none') {
         _hudSon.etkDisp = 'none';
         etkilesimEl.style.display = 'none';
@@ -1579,7 +1693,7 @@ async function basla() {
       it = isOlc('arazi', it);
     }
     // garaj açıkken (opak, tam ekran, kendi çizicisi var) arkadaki şehir görünmez: çizilmez, telefon iki sahneyi birden çizmez
-    if (ilkKare || !garaj?.acikMi?.()) o.ciz(sahne, kamera);
+    if (ilkKare || !(garaj?.acikMi?.() || (harita.acikMi() && AYAR.kare % 30))) o.ciz(sahne, kamera); // büyük harita açıkken arka seyrek çizilir
     if (ctx.ustCiz && !fotoMod && !garaj?.acikMi?.()) ctx.ustCiz(); // av kipinde tüfek (ayrı derinlik)
     it = isOlc('ciz', it); // çizime hazırlık ve gönderim (işlemci tarafı; içinde bina ayrıntısı üretimi, bitki/kaya dizme)
     if (ilkKare) {
@@ -1613,11 +1727,13 @@ async function basla() {
     SONRA.onceki = zamanDamgasi;
 
     // Gösterge
-    const mesafe = Math.hypot(hedef.x - k.x, hedef.z - k.z), simdi = performance.now();
+    // pasaj ve zindan dünyanın başka yerinde durur: harita, uzaklık ve rakım girilen kapıya göre
+    const kapi = pasaj.icerde ? pasaj.giris : zindan?.icerde ? zindan.giris : ctx.boks?.icerde ? ctx.boks.giris : null, kd = kapi ? { ...k, x: kapi.x, z: kapi.z, y: zemin.y(kapi.x, kapi.z) } : k;
+    const mesafe = Math.hypot(hedef.x - kd.x, hedef.z - kd.z), simdi = performance.now();
     // hedefin dünyada her yerden görünen yüzen adı (#etiket) kaldırıldı (kullanıcı isteği, 2026-12-18); hedef sol üstte yazar
 
     if (!varildi && mesafe < 35) varildi = true; // eski prototipin "saraya ulaştın" kutusu kaldırıldı (kullanıcı isteği)
-    if (simdi - haritaZamani > (MOBIL ? 100 : 33)) { haritaZamani = simdi; haritaCiz(k); }
+    if (simdi - haritaZamani > (MOBIL ? 100 : 33) && !oyunUi.menuAcik && !fotoMod && !garaj?.acikMi?.() && !harita.acikMi()) { haritaZamani = simdi; haritaCiz(kd); }
     kareSay++;
     // 3 sn açılış FPS ölçümü + FPS'e göre yaya/trafik kalabalık ölçeği
     if (!otoOlcumBitti) {
@@ -1647,7 +1763,7 @@ async function basla() {
       sonFps = fps;
       hudYazi('vites', k.vites ?? '');
       hudYazi('hiz', Math.round(k.hiz * 3.6));
-      hudYazi('rakim', Math.round(k.y).toLocaleString('tr-TR'));
+      hudYazi('rakim', Math.round(kd.y).toLocaleString('tr-TR'));
       if ($('yakitSpan')) {
         const yDisp = ctx.kip.aktifAd === 'arac' ? 'inline' : 'none';
         if (_hudSon.yakitDisp !== yDisp) { _hudSon.yakitDisp = yDisp; $('yakitSpan').style.display = yDisp; }
@@ -1657,7 +1773,7 @@ async function basla() {
         hudYazi('saatGosterge', `${String(Math.floor(zaman.saat)).padStart(2, '0')}:${String(Math.floor((zaman.saat % 1) * 60)).padStart(2, '0')}`);
       }
       uzakGizleGuncelle();
-      hudYazi('mesafe', mesafe > 1000 ? (mesafe / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(mesafe) + ' m');
+      if (!ctx.surusEkran) hudYazi('mesafe', mesafe > 1000 ? (mesafe / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(mesafe) + ' m');
       const pr = renderer.getPixelRatio();
       const prYazi = pr < 0.99 || MOBIL ? ` · PR ${pr.toFixed(2)}` : '';
       hudYazi('olcum', `${fps} FPS · ${i.calls} çizim · ${(i.triangles / 1e6).toFixed(2)} M üçgen${prYazi}`);

@@ -12,6 +12,60 @@ import * as THREE from './lib/three.module.js';
 import { dunyaKonum, ikiKemikIK } from './iskelet-ik.js';
 
 const CENE_ACI = 7.5 * Math.PI / 180; // en açık hâl
+// Yüz şekilleri gövdede ve ağız içinde birlikte sürülür. Ses şiddetinden
+// hece vurgusu alınır; sesbirim bilgisi olmadığından dudak biçimi yaklaşık.
+function yuzKur(model) {
+  const yuzler = [];
+  model.traverse(o => {
+    const d = o.morphTargetDictionary;
+    if (d?.Kirp != null && d.Yuvarla != null) yuzler.push({ d, w: o.morphTargetInfluences });
+  });
+  if (!yuzler.length) return null;
+  let kirp = 1.4, bak = 1.8, yon = 0, once = 0, hece = 0, yuvarla = 0, vurgu = 0;
+  const { smoothstep, damp } = THREE.MathUtils;
+  return (dt, acik, dinliyor, sohbet, dudak) => {
+    kirp -= dt;
+    if (kirp < -0.27) kirp = 2.1 + Math.random() * 3.3;
+    const kapak = smoothstep(-kirp, 0, 0.085) * (1 - smoothstep(-kirp, 0.12, 0.26));
+    if ((bak -= dt) <= 0) {
+      yon = yon ? 0 : (Math.random() - 0.5) * (sohbet ? 0.85 : 1.7);
+      bak = yon ? 0.35 + Math.random() * 0.5 : 1.5 + Math.random() * 2;
+    }
+    hece -= dt;
+    if (!dudak && acik > 0.15 && hece <= 0 && acik > once) {
+      hece = 0.14 + Math.random() * 0.1;
+      yuvarla = Math.random();
+    }
+    vurgu = damp(vurgu, acik, 6, dt);
+    once = acik;
+    for (const { d, w } of yuzler) {
+      w[d.Kirp] = kapak;
+      w[d.Bakis] = damp(w[d.Bakis], yon * (1 - kapak), 24, dt);
+      w[d.Mutlu] = damp(w[d.Mutlu], dinliyor ? 0.4 : sohbet ? 0.15 : 0, 4, dt);
+      w[d.Saskin] = vurgu * 0.36 * (1 - kapak);
+      w[d.Yuvarla] = damp(w[d.Yuvarla], dudak?.yuvarla ?? yuvarla * acik, 17, dt);
+      w[d.Yay] = damp(w[d.Yay], dudak?.yay ?? (1 - yuvarla) * acik, 17, dt);
+    }
+  };
+}
+// Oyuncu ve Apo aynı çene denetimini kullanır. Oturuş hareketi bundan bağımsızdır.
+export function konusanYuzKur(model, kemik, temel) {
+  if (!kemik.cene) return null;
+  const cene = { b: kemik.cene, temel: temel.get(kemik.cene) };
+  const yuz = yuzKur(model), X = new THREE.Vector3(1, 0, 0), _q = new THREE.Quaternion();
+  let acik = 0, tepe = 0, dip = 0;
+  return (dt, seviye, dinliyor, sohbet, dudak) => {
+    // ses cümle boyunca yüksek kalır; heceler görünsün diye şiddet yakın geçmişin en yükseği ile en alçağı arasına yayılır
+    tepe = Math.max(seviye, tepe - tepe * dt * 1.5); dip = Math.min(seviye, dip + (tepe - dip) * dt * 2);
+    const hedef = tepe > 0.04 ? Math.max(0, (seviye - dip * 0.8) / (tepe - dip * 0.8 + 0.05)) * Math.min(1, 0.35 + tepe) : 0;
+    if (dudak) acik = THREE.MathUtils.damp(acik, dudak.acik, 32, dt);
+    else acik += (hedef - acik) * Math.min(1, dt * (hedef > acik ? 32 : 24));
+    cene.b.quaternion.copy(cene.temel).multiply(_q.setFromAxisAngle(X, CENE_ACI * acik));
+    yuz?.(dt, acik, dinliyor, sohbet, dudak);
+    return acik;
+  };
+}
+
 let veriP = null;
 function otururVeri() {
   veriP ??= (async () => {
@@ -71,10 +125,10 @@ export async function canliKur({ model, grup, kemik, temel }) {
   const kemikler = adlar.map((ad, i) => ({ b: kemik[ad], temel: temel.get(kemik[ad]), govde: i < nG, kol: /_l$/.test(ad) ? 0 : 1, poz: new THREE.Quaternion(), fark: new THREE.Quaternion() }));
   if (kemikler.some((k) => !k.b || !k.temel)) throw new Error('oturan karakterde kemik eksik');
   const parmak = veri.parmaklar.map((ad, i) => ({ b: kemik[ad], temel: temel.get(kemik[ad]), poz: new THREE.Quaternion().copy(temel.get(kemik[ad]) ?? { x: 0, y: 0, z: 0, w: 1 }), kol: /_l$/.test(ad) ? 0 : 1, i })).filter((p) => p.b);
-  const cene = kemik.cene ? { b: kemik.cene, temel: temel.get(kemik.cene) } : null;
+  const konusanYuz = konusanYuzKur(model, kemik, temel);
   const tur = (t) => veri.klipler.filter((k) => k.tur === t);
   const KONUS = tur('konus'), DINLE = tur('dinle'), BEKLE = tur('bekle'), OLAY = tur('olay');
-  const _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), BIR = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
+  const _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), BIR = new THREE.Quaternion();
 
   const _p = new THREE.Vector3(), _w = new THREE.Vector3(), _qe = new THREE.Quaternion(), _qu = new THREE.Quaternion(), _s = new THREE.Vector3();
   const yuzey = yuzeyKur(model, grup, grup.worldToLocal(dunyaKonum(kemik.pelvis, _p)).y);
@@ -111,7 +165,7 @@ export async function canliKur({ model, grup, kemik, temel }) {
     }
   }
 
-  let k = BEKLE[0], kt = 0, gecT = 0, gecS = 0.8, ilk = true, basOlcek = 1, sus = 9, ara = 0, olayS = 6, dinleS = -1, dinledi = false, acik = 0, tepe = 0, dip = 0;
+  let k = BEKLE[0], kt = 0, gecT = 0, gecS = 0.8, ilk = true, basOlcek = 1, sus = 9, ara = 0, olayS = 6, dinleS = -1, dinledi = false, acik = 0;
   const agir = [0, 0], son = new Map(), bekleT = new Map(BEKLE.map((b) => [b, 0]));
   for (const x of kemikler) x.poz.copy(x.temel);
 
@@ -142,7 +196,7 @@ export async function canliKur({ model, grup, kemik, temel }) {
   }
   function bekle(sure) { const b = k.tur === 'bekle' ? BEKLE[(BEKLE.indexOf(k) + 1) % BEKLE.length] : BEKLE.reduce((a, x) => (bekleT.get(x) > 0 ? x : a), BEKLE[0]); gec(b, sure, bekleT.get(b) % (b.sure_s - 0.1)); }
 
-  function guncelle(dt, { seviye = 0, konusuyor = false, kalan = Infinity, dinliyor = false, sohbet = false } = {}) {
+  function guncelle(dt, { seviye = 0, konusuyor = false, kalan = Infinity, dinliyor = false, sohbet = false, dudak = null } = {}) {
     if (ilk) { ilk = false; gec(BEKLE[Math.floor(Math.random() * BEKLE.length)], 0.8, Math.random() * 20); }
     kt += dt; gecT += dt;
     basOlcek += ((sohbet ? 0.5 : 1) - basOlcek) * Math.min(1, dt * 2); // sohbette gözü başka yere kaymaz
@@ -175,13 +229,7 @@ export async function canliKur({ model, grup, kemik, temel }) {
     const h = Math.min(1, dt * 7);
     for (const p of parmak) p.b.quaternion.copy(p.poz.slerp(_q.copy(p.temel).slerp(_r.fromArray(k.el, p.i * 4).normalize(), agir[p.kol]), h));
     elleriYerlestir(dt);
-    if (cene) {
-      // ses cümle boyunca yüksek kalır; heceler görünsün diye şiddet yakın geçmişin en yükseği ile en alçağı arasına yayılır
-      tepe = Math.max(seviye, tepe - tepe * dt * 1.5); dip = Math.min(seviye, dip + (tepe - dip) * dt * 2);
-      const hedef = tepe > 0.04 ? Math.max(0, (seviye - dip * 0.8) / (tepe - dip * 0.8 + 0.05)) * Math.min(1, 0.35 + tepe) : 0;
-      acik += (hedef - acik) * Math.min(1, dt * (hedef > acik ? 32 : 24));
-      cene.b.quaternion.copy(cene.temel).multiply(_q.setFromAxisAngle(X, CENE_ACI * acik));
-    }
+    if (konusanYuz) acik = konusanYuz(dt, seviye, dinliyor, sohbet, dudak);
   }
   return {
     guncelle,

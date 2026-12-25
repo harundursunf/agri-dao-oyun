@@ -1,13 +1,15 @@
 // Kamyonetle ürün taşıma: garajdaki kamyonet, çift kabin pikap ya da panelvanla ('arac' kipi) köydeki bir evden ürünü (çuval, güğüm, balya)
 // al, kasabadaki bir dükkâna (veriden adlı market; yoksa çarşı) götür. Yük kasada görünür, aracı ağırlaştırır; toprak ve
 // çamurda sert sarsıntıda bir kısmı düşer, ücret kalan yüke göre. İş teklifleri üst kartta (1/2/3 ya da düğme).
+import { ilceYer } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { URUNLER, yukKur } from './yuk.js';
 import { TL, KM, kartKur, dugme, isaretKur, rotaTakipKur } from './meslek-ortak.js';
 
-const ARACLAR = new Set(['kamyonet', 'panelvan', 'pikap']);
-const CARSI = { x: -3950, z: -2880, ad: 'Doğubayazıt çarşısı' };
+const ARACLAR = new Set(['kamyonet', 'panelvan', 'pikap', 'kamyon']);
+const KAMYON_KAT = 3; // kamyon üç kat yük alır (en çok 54 parça; kasası 60 güğüm, 90 çuval, 94 balya)
+const CARSI = ilceYer('carsi') ?? { x: -3950, z: -2880, ad: 'Doğubayazıt çarşısı' };
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
 export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
@@ -46,7 +48,7 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
       let ev = null;
       for (let j = 0; j < 12 && !ev; j++) { const e = evler[Math.floor(Math.random() * evler.length)]; const n = e && evNoktasi(e.b); if (n) ev = { ...n, no: e.i + 1 }; }
       if (!ev) continue;
-      const urun = URUNLER[Math.floor(Math.random() * URUNLER.length)], say = rnd(urun.adet[0], urun.adet[1]), kg = say * urun.kg;
+      const urun = URUNLER[Math.floor(Math.random() * URUNLER.length)], say = rnd(urun.adet[0], urun.adet[1]) * (d.araba?.tur === 'kamyon' ? KAMYON_KAT : 1), kg = say * urun.kg;
       const teslim = teslimYeri(px, pz);
       const km = (Math.hypot(ev.dur.x - teslim.x, ev.dur.z - teslim.z) * 1.3) / 1000;
       const ucret = Math.round((150 + 42 * km + kg * 0.12) / 5) * 5;
@@ -62,7 +64,7 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
   const kart = kartKur('tasimaKart', (e) => { if (e === 'birak') birak('Taşıma işi bırakıldı'); else if (e.startsWith('teklif')) teklifKabul(+e.slice(6)); else if (e === 'yenile') teklifler = null; });
   const isaret = isaretKur(sahne, { renk: '#7fd46b', ad: 'tasima_hedef' });
   const rota = rotaTakipKur(ctx, { mobil });
-  let teklifler = null, is = null, ozet = null, ozetSure = 0, aktifti = false;
+  let teklifler = null, teklifTur = null, is = null, ozet = null, ozetSure = 0, aktifti = false;
   let isAcik = false, oncelikKoy = null; // hal ya da köy iş tahtasından (is-noktasi.js) "Başla" ile açılır; taşıma aracından inip başka araca geçince kapanır
   const dusenGrup = new THREE.Group(); dusenGrup.name = 'tasima_dusen'; sahne.add(dusenGrup);
 
@@ -70,8 +72,8 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
     const t = teklifler?.[i]; if (!t || is) return;
     const m = yigin(t.urun, t.say);
     // evin önüne yığın: kapının dışında 2 sıra
-    const { kapi, dis } = t.ev, yx = -dis.z, yz = dis.x;
-    yiginDiz(m, t.urun, t.say, (k) => { const kat = Math.floor(k / 8), j = k % 8, sut = j % 4, sira = Math.floor(j / 4); const x = kapi.x + dis.x * (1.4 + sira * 0.8) + yx * (sut - 1.5) * 0.62, z = kapi.z + dis.z * (1.4 + sira * 0.8) + yz * (sut - 1.5) * 0.62; return [x, zemin.y(x, z) + kat * katBoyu(t.urun), z, Math.atan2(yx, yz)]; });
+    const { kapi, dis } = t.ev, yx = -dis.z, yz = dis.x, en = t.say > 18 ? 8 : 4; // kamyon yükü yana yayılır, kule olmaz
+    yiginDiz(m, t.urun, t.say, (k) => { const kat = Math.floor(k / (en * 2)), j = k % (en * 2), sut = j % en, sira = Math.floor(j / en); const x = kapi.x + dis.x * (1.4 + sira * 0.8) + yx * (sut - (en - 1) / 2) * 0.62, z = kapi.z + dis.z * (1.4 + sira * 0.8) + yz * (sut - (en - 1) / 2) * 0.62; return [x, zemin.y(x, z) + kat * katBoyu(t.urun), z, Math.atan2(yx, yz)]; });
     sahne.add(m);
     is = { ...t, asama: 'alis', yigin: m, kalan: t.say, sure: 0, baslangic: performance.now(), model: d.araba.model, oz: null, kasa: null };
     teklifler = null; rota.temizle();
@@ -87,6 +89,7 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
     if (!is) return;
     if (is.yigin) { is.yigin.removeFromParent(); is.yigin.dispose(); }
     if (is.kasa) { is.kasa.removeFromParent(); is.kasa.dispose(); }
+    if (is.asama === 'teslim') is.model?.yukBosalt?.(); // kamyonun yükü modelin kendisinde
     for (const c of [...dusenGrup.children]) { c.removeFromParent(); c.dispose?.(); }
     agirlikGeri();
     is = null; rota.temizle(); isaret.gizle();
@@ -94,7 +97,8 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
   function birak(neden) { temizle(); if (neden) bildir(neden); }
   function yuklendi() {
     is.yigin.removeFromParent(); is.yigin.dispose(); is.yigin = null;
-    if (d.araba.tur !== 'panelvan') { // kasada görünür (panelvanda kapalı kasa: içeride)
+    if (d.araba.model?.yukKoy) d.araba.model.yukKoy({ tur: is.urun.kisa, adet: is.kalan });
+    else if (d.araba.tur !== 'panelvan') { // kasada görünür (panelvanda kapalı kasa: içeride)
       const m = yigin(is.urun, is.say); kasayaDiz(m, is.urun, is.kalan, d.araba.tur); d.araba.grup.add(m); is.kasa = m;
     }
     agirlikUygula(is.kalan * is.urun.kg);
@@ -104,7 +108,7 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
   function dusur() { // sert sarsıntı: bir parça yola düşer
     if (!is || is.kalan <= Math.ceil(is.say * 0.4)) return;
     is.kalan--;
-    if (is.kasa) kasayaDiz(is.kasa, is.urun, is.kalan, d.araba.tur);
+    if (is.kasa) kasayaDiz(is.kasa, is.urun, is.kalan, d.araba.tur); else is.model?.yukKoy?.({ tur: is.urun.kisa, adet: is.kalan });
     agirlikUygula(is.kalan * is.urun.kg);
     const fx = Math.sin(s.yon), fz = Math.cos(s.yon), x = s.x - fx * 3.2 + (Math.random() - 0.5) * 1.5, z = s.z - fz * 3.2 + (Math.random() - 0.5) * 1.5;
     const m = yigin(is.urun, 1); yiginDiz(m, is.urun, 1, () => [x, zemin.y(x, z) - 0.05, z, Math.random() * 3]); dusenGrup.add(m);
@@ -125,7 +129,7 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
     const araba = d.araba, uygun = ARACLAR.has(araba?.tur), surulen = ctx.kip.aktifAd === 'arac';
     if (surulen && !uygun && !is) { isAcik = false; oncelikKoy = null; } // taşıma aracından başka bir aracı sürmeye başlayınca iş kapanır (tahtadan sonra araca yürünebilir)
     const aktif = uygun && surulen && isAcik;
-    if (aktif !== aktifti) { aktifti = aktif; if (aktif && !is) bildir(`${{ kamyonet: 'Kamyonet', pikap: 'Pikap' }[araba.tur] ?? 'Panelvan'}: köyden kasabaya ürün taşıma işleri üst kartta`); }
+    if (aktif !== aktifti) { aktifti = aktif; if (aktif && !is) bildir(`${{ kamyonet: 'Kamyonet', pikap: 'Pikap', kamyon: 'Kamyon' }[araba.tur] ?? 'Panelvan'}: köyden kasabaya ürün taşıma işleri üst kartta`); }
     if (is && araba.model !== is.model) { birak('Araç değişti: taşıma işi bırakıldı'); }
     if (!uygun && ozetSure > 0) { ozetSure = 0; ozet = null; kart.gizle(); }
     if (ozetSure > 0) {
@@ -136,6 +140,7 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
     }
     if (!aktif && !is) { kart.gizle(); return; }
     if (!is) {
+      if (teklifTur !== ctx.d.araba.tur) { teklifTur = ctx.d.araba.tur; teklifler = null; } // araç değişti: yük sayısı yeni aracın kasasına göre
       teklifler ??= teklifUret(s.x, s.z, 3, oncelikKoy);
       if (!teklifler.length) { teklifler = null; kart.yaz(`<b style="color:#ffe7a8">Ürün taşıma</b><br>${ctx.koyler ? 'Uygun iş yok' : 'Köy verisi yükleniyor…'}`); return; }
       for (let i = 0; i < 3; i++) if (girdi.tusuAldi?.('Digit' + (i + 1))) { teklifKabul(i); return; }

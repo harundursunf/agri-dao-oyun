@@ -1,0 +1,8 @@
+// Tutak kasabasında yol ekseninin içinden geçtiği binalar (dış veri asfaltı dam sanabiliyor; ilce-yolda bunu yakalamıyor). Değiştirmez, saniyeler sürer.
+//   node araclar/tutak-yol-bina.mjs [parça …]      satır: bina kimliği, içinden geçen uzunluk (m), yeri, yolun sınıfı
+import { kasabaYollari } from './ilce-yolduz.mjs';
+const S = await kasabaYollari('tutak'), istenen = process.argv.slice(2), C = (b) => (Array.isArray(b.p[0]) ? b.p : Array.from({ length: b.p.length / 2 }, (_, i) => [b.p[i * 2], b.p[i * 2 + 1]]));
+const ic = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
+const B = S.binalar.map((b) => ({ id: String(b.id), p: C(b) })).filter((b) => !istenen.length || istenen.some((a) => new RegExp(`^g-${a}-\\d+$`).test(b.id))), say = new Map();
+for (const y of S.yollar) { if (y.k || y.tunel) continue; for (let i = 2; i < y.p.length; i += 2) { const [a, b, c, d] = y.p.slice(i - 2, i + 2), L = Math.hypot(c - a, d - b); for (let t = 0; t < L; t += 1) { const x = a + ((c - a) * t) / L, z = b + ((d - b) * t) / L; for (const e of B) if (Math.abs(e.p[0][0] - x) < 70 && Math.abs(e.p[0][1] - z) < 70 && ic(x, z, e.p)) { const s = say.get(e.id) ?? [0, Math.round(x), Math.round(z), y.s]; s[0]++; say.set(e.id, s); } } } }
+for (const [k, v] of [...say].sort((a, b) => (a[0] < b[0] ? -1 : 1))) console.log(k.padEnd(18), `${v[0]} m`.padEnd(6), `(${v[1]},${v[2]})`, v[3]); console.log('yol ekseni içinden geçen bina', say.size, '/', B.length);

@@ -6,6 +6,9 @@ import { AYAR } from '../sahne.js';
 import { KAR_SINIR_Y } from '../dag.js';
 import { Parca } from '../gezi-parca.js';
 import { kayakciKur } from '../gezi-surucu.js';
+import { govdeIlerle, govdeDon, onden, dolanKur } from '../govde-engel.js'; // kayaların içinden geçmesin
+
+const GOVDE = [0.75, 0.1, -0.55], GOVDE_R = 0.32, dolan = dolanKur(); // kayaya çarpan noktalar: kayak burnu, gövde, kayak kuyruğu (m) ve yarı en
 
 const KAMERALAR = [
   { geri: 6.0, yuk: 2.5, bakYuk: 1.35 },
@@ -126,7 +129,7 @@ export function kayakKipiKur(ctx) {
   // 3.900 m üstü karlı yamaçta "F · Kayak tak"
   etkilesim.ekle({
     id: 'kayak-tak',
-    x: (c) => c.kip.konum().x,
+    x: (c) => c.kip.konum().x + 3.5, // yeri oyuncunun kendisi olursa yakındaki zirve defteri, kamp ateşi hiç seçilemez (agridagi)
     z: (c) => c.kip.konum().z,
     r: 10,
     yazi: (c) => (c.ekonomi && !c.ekonomi.isAcikMi('kayak') ? `F · Kayak takımı (${c.ekonomi.fiyat('kayak').toLocaleString('tr-TR')} ₺)` : 'F · Kayak tak'),
@@ -149,7 +152,7 @@ export function kayakKipiKur(ctx) {
     eylem: (c) => c.kip.gec('yaya', { x, z, yon }),
   });
 
-  let x = 0, y = 0, z = 0, yon = 0, vx = 0, vz = 0, vy = 0, havada = false;
+  let x = 0, y = 0, z = 0, yon = 0, vx = 0, vz = 0, vy = 0, havada = false, tirman = 0;
   let yatis = 0, kamYon = 0, kamEgim = 0.24, kameraKipi = 0, ilkKare = true, kamPos = null;
   const yuzey = (c, px, pz) => (c.zemin.yuzeyY ? c.zemin.yuzeyY(px, pz) : c.zemin.y(px, pz));
 
@@ -168,7 +171,7 @@ export function kayakKipiKur(ctx) {
       yon = Math.hypot(gx, gz) > 0.05 ? Math.atan2(-gx, -gz) : (veri?.yon ?? 0);
       vx = Math.sin(yon) * 1.8;
       vz = Math.cos(yon) * 1.8;
-      vy = 0; havada = false; yatis = 0;
+      vy = 0; havada = false; yatis = 0; tirman = 0;
       kamYon = yon; kamEgim = 0.24; ilkKare = true;
       takim.grup.visible = true;
       toz.sifirla(); iz.kes();
@@ -205,7 +208,7 @@ export function kayakKipiKur(ctx) {
       // Dönüş ve kayakçı yana yatışı
       const hiz = Math.hypot(vx, vz);
       const donHiz = 1.65 + Math.min(0.75, hiz * 0.035);
-      yon += don * donHiz * dt;
+      yon = govdeDon(c.engelIt, x, z, yon, yon + don * donHiz * dt, GOVDE, GOVDE_R);
       yatis += (don * Math.min(0.38, 0.14 + hiz * 0.012) - yatis) * Math.min(1, dt * 8);
 
       // Kar sapanı açısı (S basılıyken kayak burunları içeri kapanır)
@@ -222,10 +225,15 @@ export function kayakKipiKur(ctx) {
       const gz = (c.zemin.y(x, z + 4) - c.zemin.y(x, z - 4)) / 8;
       const karda = y >= KAR_SINIR_Y - 30;
 
+      // Kayaya dayanıp durunca kenar basarak birkaç adım atar: W ileri (yokuş yukarı da), S geri; taşlık çukurda kapalı kalmaz
+      tirman = Math.max(0, tirman - dt);
+      const adimla = tirman > 0 && hiz < 2.2 && (egil || fren);
       if (karda) {
         // Yamaç yerçekimi ivmesi
-        vx += -gx * 9.81 * 0.92 * dt;
-        vz += -gz * 9.81 * 0.92 * dt;
+        if (!adimla) {
+          vx += -gx * 9.81 * 0.92 * dt;
+          vz += -gz * 9.81 * 0.92 * dt;
+        }
         // W ile baton itişi (düzlükte hareket edebilsin)
         if (egil && hiz < 14) {
           vx += fx * 3.6 * dt;
@@ -243,6 +251,7 @@ export function kayakKipiKur(ctx) {
 
         vx = fx * vIleri + rx * vYanal;
         vz = fz * vIleri + rz * vYanal;
+        if (adimla && fren && !egil) { vx = -fx * 1.2; vz = -fz * 1.2; }
       } else {
         // Kar dışına çıkınca güçlü kaya sürtünmesiyle durur
         vx *= Math.exp(-8.5 * dt);
@@ -251,10 +260,21 @@ export function kayakKipiKur(ctx) {
       }
 
       // Konum güncelleme
-      const nx = x + vx * dt, nz = z + vz * dt;
-      const icinde = c.zemin.icinde ? c.zemin.icinde(nx, nz, 55) : c.zemin.yakin.icinde(nx, nz, 55);
-      if (icinde) { x = nx; z = nz; }
-      else { vx *= -0.2; vz *= -0.2; }
+      const e = govdeIlerle(c.engelIt, x, z, vx * dt, vz * dt, fx, fz, GOVDE, GOVDE_R, (px, pz) => (c.zemin.icinde ? c.zemin.icinde(px, pz, 55) : c.zemin.yakin.icinde(px, pz, 55)));
+      x = e.x; z = e.z;
+      if (don) dolan.birak(); else dolan.gec(dt);
+      if (e.sinir) { vx *= -0.2; vz *= -0.2; }
+      else if (e.carpti) { // kaya: içeri giden hız geri teper, yana giden kalır. Tuşa basılmıyorsa kayak burnu kayanın yanına, yokuş aşağıya döner (kayada asılı kalmaz)
+        const vn = vx * e.nx + vz * e.nz, d = onden(fx, fz, e.nx, e.nz);
+        if (hiz < 1.5) tirman = 3;
+        if (vn < 0) { vx -= vn * e.nx * 1.25; vz -= vn * e.nz * 1.25; }
+        if (vn < -3) { vx *= 0.7; vz *= 0.7; if (karda) toz.yay(x - e.nx * 0.5, y + 0.2, z - e.nz * 0.5, e.nx * 2.5, 1.6, e.nz * 2.5, 16); }
+        if (don === 0) {
+          const eski = yon, yukari = fx * gx + fz * gz > 0, yan = yukari ? (fx * gz - fz * gx > 0 ? 1 : -1) : d > 0.05 ? dolan.sec(fx, fz, e.nx, e.nz) : 0;
+          yon = govdeDon(c.engelIt, x, z, eski, eski + yan * (yukari ? 1 : Math.min(1, d * 2)) * 1.8 * dt, GOVDE, GOVDE_R);
+          if (yan && yon === eski) dolan.ters();
+        }
+      }
 
       // Sıçrama + zemin teması
       const zeminY = yuzey(c, x, z);

@@ -41,10 +41,40 @@
     "kaynak": "T.C. Kültür ve Turizm Bakanlığı Ağrı İl Kültür ve Turizm Müdürlüğü",
     "adres": "https://agri.ktb.gov.tr"
   },
+  "agridagiKucuk": {
+    "baslik": "Küçük Ağrı",
+    "metin": "Büyük Ağrı'nın güneydoğusunda yükselen ikinci volkan konisidir. Yüksekliği 3.896 metredir. İki dağın arasında Serdarbulak Geçidi yer alır. Doruğunda, içindeki gölet yazın kuruyan bir krater vardır.",
+    "kaynak": "Serhat Kalkınma Ajansı, Ağrı Turizm Keşif Rehberi (2012) · H. Doğanay, Ağrı Dağı ve Turistik Önemi",
+    "adres": "https://www.serka.gov.tr/assets/upload/dosyalar/agri-turizm-kesif-rehberi.pdf"
+  },
+  "agridagiBuzul": {
+    "baslik": "Ağrı Dağı Buzulu",
+    "metin": "Büyük Ağrı'nın doruğunu bir takke buzulu örter. Uydu görüntülerine göre buzul alanı 1977'de 9,3 km² iken 46 yılda 4,9 km²'ye indi. Taş ve moloz altında kalan dört buzul da sayılınca bugünkü alan 8,11 km² olarak veriliyor.",
+    "kaynak": "C. Kaya ve A. Karataş, Türk Coğrafya Dergisi, sayı 87 (2025)",
+    "adres": "https://dergipark.org.tr/tr/pub/tcd/article/1585308"
+  },
+  "agridagiAhura": {
+    "baslik": "Ahura Vadisi (Cehennem Deresi)",
+    "metin": "Büyük Ağrı'nın kuzeydoğu yüzündeki derin vadidir. 2 Temmuz 1840'taki depremin ardından dağdan kopan kütle, vadideki Ahura köyünü neredeyse bütünüyle yok etti. Köy kısa süre sonra yeniden kuruldu; bugünkü adı Yenidoğan'dır.",
+    "kaynak": "A. Yulu, Doğu Coğrafya Dergisi 29 (52), 2024 · DHA (14 Eylül 2026)",
+    "adres": "https://dergipark.org.tr/tr/pub/ataunidcd/article/1561945"
+  },
   "nuh": {
     "baslik": "Durupınar Oluşumu (Nuh'un Gemisi İzi)",
     "metin": "Telçeker ve Üzengili köyleri arasında yer alan, yaklaşık 160 metre uzunluğunda gemi silüetini andıran doğal jeolojik oluşumdur. 1959 yılında Harita Yüzbaşı İlhan Durupınar tarafından hava fotoğrafları incelenirken fark edilmiş olup yörenin en çok ziyaret edilen noktalarındandır.",
     "kaynak": "T.C. Ağrı Valiliği · Ağrı İl Kültür ve Turizm Müdürlüğü",
     "adres": "https://www.agri.gov.tr"
+  },
+  "tendurek": {
+    "baslik": "Tendürek Dağı",
+    "metin": "Ağrı ile Van illerinin sınırında yer alan kalkan tipi bir yanardağdır. Zirvesi 3.533 metredir. En son 1855 yılında püskürmüştür. Zirvedeki büyük kraterde sıcak gaz çıkan bacalar vardır; 2026'da kratere inenler bazı bacalarda 84 °C ölçmüştür.",
+    "kaynak": "MTA, Türkiye Volkanları · DHA (5 Eylül 2026)",
+    "adres": "https://www.dha.com.tr/foto-galeri/tendurek-daginin-kraterine-indiler-adeta-cehennem-cukuru-gibi-2939462"
+  },
+  "tendurekGol": {
+    "baslik": "Küçük Tendürek Krateri ve Gölü",
+    "metin": "Zirvedeki büyük kraterin doğusunda yer alan ikinci ve daha küçük kraterdir. MTA'ya göre yüksekliği 3.291 metredir. İçinde küçük bir göl bulunur.",
+    "kaynak": "MTA, Türkiye Volkanları · Wikipedia (Mount Tendürek)",
+    "adres": "https://en.wikipedia.org/wiki/Mount_Tend%C3%BCrek"
   }
 }

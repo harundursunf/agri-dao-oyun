@@ -12,7 +12,7 @@ export function sesSistemiKur() {
   let dizelOsc = null, dizelFiltre = null, dizelKazanc = null, hidroOsc = null, hidroKazanc = null;
   let yolFiltre = null, yolKazanc = null, yolFiltre2 = null, elFreniOnce = false, sinyalSon = 0;
   let surtFiltre = null, surtFiltre2 = null, surtKazanc = null, carpmaSon = 0; // çarpma ve duvara sürtünme (kivilcim.js çağırır)
-  let sessiz = false, hazir = false;
+  let sessiz = false, hazir = false, kisik = false;
 
   function baslat() {
     if (hazir) {
@@ -24,7 +24,7 @@ export function sesSistemiKur() {
     try {
       ctx = new AC();
       ana = ctx.createGain();
-      ana.gain.value = sessiz ? 0 : 0.45;
+      ana.gain.value = sessiz || kisik ? 0 : 0.45;
       ana.connect(ctx.destination);
 
       // 1) Motor sentezi: iki hafif detune osilatör (testere + üçgen) → dinamik alçak geçiren filtre
@@ -519,8 +519,14 @@ export function sesSistemiKur() {
 
   function sessizDegistir() {
     sessiz = !sessiz;
-    if (hazir && ana && ctx) ana.gain.setTargetAtTime(sessiz ? 0 : 0.45, ctx.currentTime, 0.04);
+    if (hazir && ana && ctx) ana.gain.setTargetAtTime(sessiz || kisik ? 0 : 0.45, ctx.currentTime, 0.04);
     return sessiz;
+  }
+  // Duraklatınca ve büyük harita açıkken sürüş durur, motor sesi son hâlinde takılı kalmasın (her karede çağrılabilir)
+  function kis(acik) {
+    if (kisik === !!acik) return;
+    kisik = !!acik;
+    if (hazir && ana && ctx) ana.gain.setTargetAtTime(sessiz || kisik ? 0 : 0.45, ctx.currentTime, 0.08);
   }
 
   return {
@@ -545,7 +551,7 @@ export function sesSistemiKur() {
     elFreniGuncelle,
     sinyalTik,
     korna,
-    sessizDegistir,
+    sessizDegistir, kis,
     get sessiz() { return sessiz; },
     get baglam() { return hazir ? { ctx, ana, gurultu: gurultuBuf } : null; }, // arac-ses.js aynı bağlamı kullanır
   };

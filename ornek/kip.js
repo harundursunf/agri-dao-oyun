@@ -18,8 +18,8 @@ export function etkilesimSistemiKur() {
         if (e.kosul && !e.kosul(ctx)) continue;
         const ex = typeof e.x === 'function' ? e.x(ctx) : e.x;
         const ez = typeof e.z === 'function' ? e.z(ctx) : e.z;
-        const d = Math.hypot(ex - x, ez - z);
-        if (d <= (e.r ?? 4) && d < enD) { enD = d; en = e; }
+        const m = Math.hypot(ex - x, ez - z), d = m - (e.one?.(ctx) ?? 0); // one: şu kadar metre daha yakın sayılır (arabadayken "Araçtan in" hep 0 m'dedir)
+        if (m <= (e.r ?? 4) && d < enD) { enD = d; en = e; }
       }
       return en;
     },

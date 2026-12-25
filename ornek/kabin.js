@@ -101,6 +101,7 @@ export function surusKamerasiKur() {
         d.pos.addScaledVector(d.hiz, Math.min(dt, 0.05));
       }
       d.pos.y = Math.max(d.pos.y, yuzey(d.pos.x, d.pos.z) + yerPay - 0.1);
+      const tavan = c?.zemin?.tavanY?.(d.pos.x, d.pos.z) ?? null; if (tavan !== null) d.pos.y = Math.min(d.pos.y, tavan - 0.3); // alt geçidin içinde kamera tavanın altında
       if (K.enYakin) { // yay gecikmesiyle ya da fareyle kamera gövdeye girmesin
         const ex = d.pos.x - s.x, ez = d.pos.z - s.z, L = Math.hypot(ex, ez);
         if (L < K.enYakin && L > 1e-3) { d.pos.x = s.x + (ex / L) * K.enYakin; d.pos.z = s.z + (ez / L) * K.enYakin; }

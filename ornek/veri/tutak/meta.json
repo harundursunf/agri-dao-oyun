@@ -1,0 +1,35 @@
+{
+ "ilce": "tutak",
+ "ad": "Tutak",
+ "lat0": 39.539,
+ "lon0": 42.773,
+ "mlat": 111026,
+ "mlon": 85965,
+ "yakin": {
+  "x0": -2400,
+  "z0": -2096,
+  "dx": 16,
+  "dz": 16,
+  "nx": 301,
+  "nz": 257
+ },
+ "uzak": {
+  "x0": -38000,
+  "z0": -26000,
+  "dx": 200,
+  "dz": 200,
+  "nx": 321,
+  "nz": 311
+ },
+ "ekler": {},
+ "baslangic": {
+  "x": 0,
+  "z": 0,
+  "yon": 0
+ },
+ "hedef": {
+  "x": 0,
+  "z": 0
+ },
+ "atif": "Harita © OpenStreetMap katkıda bulunanları (ODbL) · Bina tabanları: Microsoft (ODbL) · Yükselti: Copernicus GLO-30 ve GLO-90 © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, AB ve ESA tarafından Copernicus kapsamında sağlandı · Arazi örtüsü: ESA WorldCover 2021 (CC BY 4.0)"
+}

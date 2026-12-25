@@ -1,0 +1,50 @@
+// İlçe seçme ve ilçeler arası geçiş denemesi (oyunu gerçekten oynar). node araclar/ilce-gecis-dene.mjs menu [ilçe] | gecis <nereden> <nereye> | harita [ilçe] | av [TUFEKSIZ=1] [MOBIL=1] [FOTO=1] [HAM=1: yamalar işlendikten sonra asıl sunucu]
+//   menu: Oyna → haritadan ilçe (yazılmazsa merkez) → Devam (sayfa o ilçeyle yüklenir) → Başla.   gecis: arabayla kapıdan öbür ilçeye (gecis merkez taslicay).
+//   harita: hızlı yolculukla öbür ilçe.   av: Merkez'deyken "Ava çık" → Doğubayazıt'ın av sahası.
+import path from 'node:path'; import fs from 'node:fs'; import { spawn } from 'node:child_process'; import { siraAl } from './ilce-sira.mjs'; import { ILCELER } from '../ornek/ilce.js';
+const KIP = process.argv[2] ?? 'menu', KOK = path.join(import.meta.dirname, '..'), PORT = +(process.env.PORT ?? 8262), MOBIL = !!process.env.MOBIL, CIK = path.join(KOK, 'ciktilar/ilce-oyun/gecis'); fs.mkdirSync(CIK, { recursive: true });
+const HEDEF = process.argv[3] ?? 'merkez', AD = (k) => ILCELER[k].ad;
+const YAVAS = process.env.UZAK ? 9 : 1; // GitHub sunucusunda ekran kartı yok (1–2 FPS): bütün beklemeler uzar
+const bekle = (ms) => new Promise((r) => setTimeout(r, ms > 1000 ? ms * YAVAS : ms)), { chromium } = await import(process.env.PLAYWRIGHT ?? 'file:///C:/agrioyun/node_modules/playwright-core/index.mjs');
+await siraAl(2); const su = spawn(process.execPath, [path.join(KOK, process.env.HAM ? 'ornek/sunucu.mjs' : 'araclar/ilce-sunucu.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: ['ignore', 'ignore', 'inherit'] });
+let kotu = 0, t; const ol = (ad, ok, ek = '') => { console.log(ok ? 'TAMAM' : 'HATA ', ad, ek); if (!ok) kotu++; };
+try {
+  for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await bekle(150); }
+  t = await chromium.launch({ channel: process.env.TARAYICI ?? 'msedge', args: [...(process.env.UZAK ? ['--enable-unsafe-swiftshader'] : []), '--ignore-gpu-blocklist'] });
+  const c = await t.newContext({ viewport: MOBIL ? { width: 860, height: 400 } : { width: 820, height: 460 } }), s = await c.newPage(), ek = MOBIL ? '&mobil' : '&kalite=dusuk', menulu = KIP === 'menu';
+  s.on('pageerror', (e) => ol('sayfa hatası', false, (e.stack ?? e.message).split('\n').slice(0, 3).join(' | ').slice(0, 300))); s.on('console', (m) => { if (m.type() === 'error' && !/favicon|404|Failed to load resource/.test(m.text())) ol('konsol', false, m.text().slice(0, 200)); });
+  s.on('crash', () => { console.log('HATA  tarayıcı sekmesi çöktü (bellek?)'); su.kill(); process.exit(2); });
+  if (menulu) await s.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false })); // menü gerçekten çıksın
+  await s.addInitScript((TUFEK) => { if (!localStorage.getItem('dene_kuruldu')) { localStorage.setItem('dene_kuruldu', '1'); localStorage.setItem('agrida_kayit_v1', JSON.stringify({ para: 1234567, gecmis: [], damgalar: [], basarimlar: [], gorevler: [], saat: 9.5, ayarlar: {}, garaj: { renk: '#d9842b', plaka: '04 AGR 04' } })); localStorage.setItem('agrida_giris_v1', '{"dogubayazit":true}'); if (TUFEK) localStorage.setItem('agrida_av_torba_v1', '[]'); } }, KIP === 'av' && !process.env.TUFEKSIZ);
+  const acildi = (baslik, sure = 90000) => s.waitForFunction((b) => document.title.includes(b) && window.__oyun && window.__surus && /FPS/.test(document.getElementById('olcum')?.textContent ?? ''), baslik, { timeout: sure * YAVAS, polling: 250 });
+  const bilgi = () => s.evaluate(() => ({ baslik: document.title, x: Math.round(window.__surus.x), z: Math.round(window.__surus.z), menu: !!document.getElementById('acilisMenu') && document.documentElement.classList.contains('menu-acik'), para: JSON.parse(localStorage.getItem('agrida_kayit_v1')).para, saat: +(document.getElementById('saatGosterge').textContent.split(':').reduce((h, d, i) => h + d / 60 ** i, 0)).toFixed(1) }));
+  const cek = (ad) => process.env.FOTO ? s.screenshot({ path: path.join(CIK, ad + (MOBIL ? '-mobil' : '') + '.jpg'), type: 'jpeg', quality: 82 }) : null, b0 = Date.now(), sn = () => ((Date.now() - b0) / 1000).toFixed(0) + ' sn';
+  const basla = async () => { await s.locator('#menuBasla')[process.env.UZAK ? 'dispatchEvent' : 'click'](...(process.env.UZAK ? ['click', undefined, { timeout: 120000 * YAVAS }] : [{ timeout: 30000 * YAVAS }])); await bekle(1200); return (await bilgi()).para; };
+  const kapidan = async (x, z, yon, hedef) => { // arabayı kapının 160 m önüne koyar, gaza basar
+    await s.evaluate(([x, z, yon]) => window.__oyun.testGit(x, z, 'arac', yon), [x, z, yon]); await bekle(1200); await cek(KIP + '-kapi');
+    const son = s.waitForEvent('framenavigated', { timeout: 100000 * YAVAS }); await s.evaluate(() => { window.__surus.hiz = 24; }); await s.keyboard.down('KeyW'); await son; await s.keyboard.up('KeyW'); await acildi(hedef); await s.waitForFunction(() => window.__ilceVardi, null, { timeout: 60000 * YAVAS }); };
+  if (menulu) {
+    const BAS = JSON.parse(fs.readFileSync(path.join(KOK, 'ornek', ILCELER[HEDEF].veri, 'meta.json'), 'utf8')).baslangic;
+    await s.goto(`http://localhost:${PORT}/?fps&intro=0${ek}`); await s.locator('#menuIlce').click({ timeout: 90000 * YAVAS }); console.log('Doğubayazıt menüsü', sn());
+    await s.locator(`#ilceHarita .ilce[data-ilce="${HEDEF}"]`).click({ force: true }); await bekle(300); await cek('menu-secim');
+    ol(AD(HEDEF) + ' seçilebiliyor', await s.locator('#ilceDevam').isEnabled(), await s.locator('.ilceKart').innerText()); const gez = s.waitForEvent('framenavigated', { timeout: 20000 * YAVAS }); await s.locator('#ilceDevam').click(); await gez; await acildi(AD(HEDEF)); console.log(AD(HEDEF), 'yüklendi', sn());
+    await s.locator('#basBasla').waitFor({ timeout: 45000 * YAVAS }); await cek('menu-' + HEDEF); ol('ilçe açıldı, saat seçimi geldi', true, JSON.stringify(await bilgi())); await s.locator('#basBasla').click(); await bekle(1500); const b = await bilgi(); await cek('menu-basladi'); ol('oyun başladı', !b.menu && Math.hypot(b.x - BAS.x, b.z - BAS.z) < 60, JSON.stringify(b));
+    await s.reload(); await acildi(AD(HEDEF)); ol('yenileyince son ilçe açılıyor', true, sn());
+  } else if (KIP === 'gecis') {
+    const A = HEDEF, B = process.argv[4] ?? 'taslicay', K = ILCELER[A].kapilar.find((k) => k.hedef === B), V = ILCELER[B].kapilar.find((k) => k.hedef === A).varis;
+    let ON = null; for (const y of JSON.parse(fs.readFileSync(path.join(KOK, 'ornek', ILCELER[A].veri, 'koyler.json'), 'utf8')).yollar) if (y.tur === 'ana') for (let i = 1; i < y.n.length; i++) { // kapının 160 m önündeki yol noktası, yönü dışarı
+      const [ax, az] = y.n[i - 1], [bx, bz] = y.n[i], L = Math.hypot(bx - ax, bz - az), yn = Math.sign((bx - ax) * K.yon) || 1; for (let t = 0; t < L; t += 2) { const x = ax + ((bx - ax) * t) / L, z = az + ((bz - az) * t) / L; if (Math.abs((K.x - x) * K.yon - 160) < 1.5 && Math.abs(z - K.z) < 500) ON ??= [x, z, Math.atan2((bx - ax) * yn, (bz - az) * yn)]; } }
+    await s.goto(`http://localhost:${PORT}/?fps&ilce=${A}${ek}`); await acildi(AD(A)); const para = await basla(), saat0 = (await bilgi()).saat; console.log('açıldı', sn(), para, '₺', ON.map((q) => +q.toFixed(2)).join(','));
+    await kapidan(...ON, AD(B)); await bekle(1500); const b = await bilgi(); await cek(`${A}-${B}-varis`); console.log('geçti', sn()); const vx = V.x, vz = V.z;
+    ol('karşı ilçede yolun başında', Math.hypot(b.x - vx, b.z - vz) < 60, JSON.stringify(b)); ol('menü çıkmadı', !b.menu); ol('para korundu', b.para === para, `${b.para} ₺`); ol('saat korundu', Math.abs(b.saat - saat0) < 1.5, `${saat0} → ${b.saat}`);
+    const y = await s.evaluate(() => { const q = window.__surus, Z = window.__zemin; return { y: +(q.y - Z.yuzeyY(q.x, q.z)).toFixed(2), yon: q.yon }; }); ol('araba yolda duruyor', Math.abs(y.y) < 0.6, JSON.stringify(y));
+    await s.evaluate(() => { window.__surus.hiz = 12; }); await s.keyboard.down('KeyW'); await bekle(4000); await cek(`${A}-${B}-surus`); await s.keyboard.up('KeyW'); const b2 = await bilgi(); ol('yola devam ediyor', Math.hypot(b2.x - b.x, b2.z - b.z) > 15, `${Math.hypot(b2.x - b.x, b2.z - b.z).toFixed(0)} m`);
+  } else if (KIP === 'av') {
+    await s.goto(`http://localhost:${PORT}/?fps&ilce=merkez${ek}`); await acildi('Ağrı Merkez'); await basla(); const gez = s.waitForEvent('framenavigated', { timeout: 20000 * YAVAS }), r = await s.evaluate(() => { const E = window.__meslek?.ekonomi; const once = E?.sahipMi?.('av'); return { once, don: window.__avaCikKontrollu() }; }); console.log('av', JSON.stringify(r));
+    if (r.don) { await gez; await acildi('Doğubayazıt'); await s.waitForFunction(() => window.__av, null, { timeout: 60000 * YAVAS }); await bekle(1500); await cek('av-varis'); ol('av sahası Doğubayazıt\'ta açıldı', true, sn()); } else { gez.catch(() => {}); ol('tüfek yokken av açılmıyor (kilit iletisi)', !!process.env.TUFEKSIZ); }
+  } else if (KIP === 'harita') {
+    await s.goto(`http://localhost:${PORT}/?fps&ilce=${HEDEF}${ek}`); await acildi(AD(HEDEF)); await basla(); await s.keyboard.press('KeyH'); await bekle(1200); await cek('harita-' + HEDEF); const m = await s.evaluate(() => document.getElementById('haritaModal').innerText.replace(/\s+/g, ' ').slice(0, 700)); console.log(m); ol('harita başlığı', m.toLocaleLowerCase('tr').includes(AD(HEDEF).toLocaleLowerCase('tr') + ' haritası'));
+    const E = await s.evaluate(() => { const L = window.__oyun?.ctx?.etkilesim ?? window.__etkilesim; return L?.liste?.length ?? null; }); console.log('etkileşim', E);
+  }
+} catch (e) { try { const p = t?.contexts()[0]?.pages()[0]; await p?.screenshot({ path: path.join(CIK, 'hata.jpg'), type: 'jpeg', quality: 80 }); console.log('durum', JSON.stringify(await p?.evaluate(() => ({ baslik: document.title, adres: location.href, menu: document.getElementById('acilisMenu')?.innerText?.slice(0, 200), depo: { ...sessionStorage }, ilce: localStorage.getItem('agrida_ilce_v1') })))); } catch {} ol('deneme', false, e.message.split('\n').slice(0, 3).join(' | ').slice(0, 400)); } finally { await t?.close().catch(() => {}); su.kill(); }
+console.log(kotu ? `${kotu} sorun` : 'hepsi tamam'); process.exit(kotu ? 1 : 0);

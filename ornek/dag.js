@@ -1,13 +1,11 @@
 // Ağrı Dağı dünyası (kodla): güney tırmanış rotası (Eli/Çevirme yakını → Kamp 1 → Kamp 2 → Zirve),
 // Küçük Ağrı eteği, taş rüzgârlıklı kamp çadırları, bayraklar, taş işaretli patika,
 // "Ağrı Dağı 5137 m" zirve levhası (HGM / TDF resmî yüksekliği) ve volkanik kaya serpintisi.
-// Yerlerin eşyası (çiftlik, kamplar, zirve, taş babalar, ateşler) dag-yerleri.js'te kurulur; burada noktalar, kayalar, dağcılar ve buzul yarıkları.
+// Yerlerin eşyası (çiftlik, kamplar, zirve, taş babalar, ateşler) dag-yerleri.js'te kurulur; burada noktalar, kayalar, ikmal katırı ve buzul yarıkları.
+// Seyis, dağcılar ve bölge kurulunca eklenen ayrıntı: agridagi-kamp.js
 import * as THREE from './lib/three.module.js';
-import { karakterOlustur } from './karakter.js';
 import { binekOlustur } from './binek.js';
-import { birlestirStatik } from './birlestir.js';
-import { Parca, GOZ, rastgele } from './gezi-parca.js';
-import { dagYerleriKur, sirtCantasi } from './dag-yerleri.js';
+import { dagYerleriKur } from './dag-yerleri.js';
 
 // Eli At Çiftliği ve 1. Kamp at alanı sabit etkileşim noktaları
 export const AT_YERI = {
@@ -123,37 +121,7 @@ export function dagKur(zemin, malzeme, PALET) {
     grup.add(inst);
   }
 
-  // 9) Seyis (Eli at çiftliği), dağcılar/rehberler ve yüklü ikmal katırları (durağan parçalar birleştirildi, 80 m dışında durur!)
-  const dagcilar = [];
-  const cantaRenk = ['#c93b24', '#2663a8', '#d98a1c', '#2e7d52'];
-  const dagciNoktalar = [
-    // Eli at çiftliği seyisi (hayvanlara bakan görevli)
-    { x: AT_YERI.eliSeyis.x, z: AT_YERI.eliSeyis.z, yon: 0.9, tohum: 6104, yuru: false, seyis: true },
-    // 1. Kamp dağcıları ve rehber
-    { x: DAG_NOKTALAR.kamp1.x - 2.2, z: DAG_NOKTALAR.kamp1.z + 0.6, yon: 0.9,  tohum: 6101, yuru: false },
-    { x: DAG_NOKTALAR.kamp1.x - 5.5, z: DAG_NOKTALAR.kamp1.z - 2.0, yon: 0.4,  tohum: 6103, yuru: true  },
-    // 2. Kamp yüksek irtifa dağcısı
-    { x: DAG_NOKTALAR.kamp2.x - 1.5, z: DAG_NOKTALAR.kamp2.z + 1.2, yon: 0.3,  tohum: 6105, yuru: false },
-    // Kamp 1 → Kamp 2 patikasında tırmanan dağcı
-    { x: (DAG_NOKTALAR.kamp1.x + DAG_NOKTALAR.kamp2.x) * 0.5, z: (DAG_NOKTALAR.kamp1.z + DAG_NOKTALAR.kamp2.z) * 0.5, yon: -0.38, tohum: 6107, yuru: true },
-  ];
-  dagciNoktalar.forEach((dn, idx) => {
-    const k = karakterOlustur(dn.tohum);
-    if (!dn.seyis) {
-      const P = new Parca();
-      sirtCantasi(P, 0, 0.94, -0.2, Math.PI, cantaRenk[idx % cantaRenk.length], rastgele(idx + 3), { yas: 0 });
-      P.boru([[0.32, 0.02, 0.32], [0.32, 1.18, 0.16]], 0.011, '#cfd4da', { seg: 6, g: GOZ.maden });
-      P.boru([[0.32, 1.08, 0.174], [0.32, 1.24, 0.152]], 0.018, '#23272b', { seg: 6, g: GOZ.deri });
-      k.grup.add(P.ag('dagci_canta'));
-    }
-    birlestirStatik(k.grup);
-    k.grup.position.set(dn.x, zemin.y(dn.x, dn.z), dn.z);
-    k.grup.rotation.y = dn.yon;
-    grup.add(k.grup);
-    dagcilar.push({ k, ...dn, faz: idx * 1.1 });
-  });
-
-  // Yüklü dağ ikmal katırı (1. Kamp'ta; sade düşük çizimli)
+  // 9) Yüklü dağ ikmal katırı (1. Kamp'ta; sade düşük çizimli)
   const km = binekOlustur('katir', '#5a3f2d', { yuklu: true, sade: true });
   km.grup.position.set(DAG_NOKTALAR.kamp1.x + 5.2, zemin.y(DAG_NOKTALAR.kamp1.x + 5.2, DAG_NOKTALAR.kamp1.z - 4.2), DAG_NOKTALAR.kamp1.z - 4.2);
   km.grup.rotation.y = -0.8;
@@ -186,35 +154,15 @@ export function dagKur(zemin, malzeme, PALET) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     g.setIndex(I);
     g.computeVertexNormals();
-    grup.add(new THREE.Mesh(g, m));
+    const yarik = new THREE.Mesh(g, m); yarik.name = 'dag_buzul_yarik'; // agridagi-buzul.js kendi yarıklarını kurunca bu ikisini gizler
+    grup.add(yarik);
   }
 
-  // Canlı animasyon kancası (85 m mesafe sınırı ile: uzakta sıfır işlem yükü!)
-  let tAnim = 0;
-  grup.userData.guncelle = (dt, kamera = null) => {
-    tAnim += dt;
-    yerler.guncelle(dt, kamera);
-    const kx = kamera?.position?.x, kz = kamera?.position?.z;
-    const yakinMi = (px, pz, lim = 85) => kx === undefined || Math.hypot(px - kx, pz - kz) < lim;
+  // uzaktaki yerleri gizler, çiçekleri mevsime göre açar
+  grup.userData.guncelle = (dt, kamera = null) => yerler.guncelle(dt, kamera);
+  grup.userData.tasBabalar = yerler.grup.userData.tasBabalar; // agridagi-kamp.js bunları gerçek patikaya dizilenlerle değiştirir
 
-    for (const d of dagcilar) {
-      if (!yakinMi(d.x, d.z, 85)) continue;
-      if (d.yuru) {
-        const kay = Math.sin(tAnim * 0.24 + d.faz) * 5.0;
-        const nx = d.x + Math.sin(d.yon) * kay, nz = d.z + Math.cos(d.yon) * kay;
-        const ileri = Math.cos(tAnim * 0.24 + d.faz) >= 0;
-        d.k.grup.position.set(nx, zemin.y(nx, nz), nz);
-        d.k.grup.rotation.y = ileri ? d.yon : d.yon + Math.PI;
-        d.k.animasyon(dt, { hiz: 1.25 });
-      } else {
-        d.k.animasyon(dt, { hiz: 0 });
-      }
-      d.k.grup.traverse((o) => o.updateMatrix());
-      d.k.grup.updateMatrixWorld(true);
-    }
-  };
-
-  // Durağan dağ donatısı matrislerini dondur (hareketli ateş/dağcılar yalnız <95 m iken yukarıda güncellenir)
+  // Durağan dağ donatısı matrislerini dondur (ateş gölgelendiricide canlanır)
   grup.updateMatrixWorld(true);
   grup.traverse((o) => { o.matrixAutoUpdate = false; });
 
