@@ -34,7 +34,7 @@ try {
   await s.waitForSelector('#menuBasla', { state: 'visible', timeout: 180000 });
   await s.waitForFunction(() => !!window.__ctx?.ekonomi, null, { timeout: 120000 });
   await bas('#menuBasla'); await oldu(() => !document.documentElement.classList.contains('menu-acik'), null, 120); // "Ava çık" oyunun içinde, Garaj'ın yanında
-  const avAc = async () => { if (process.env.MOBIL) await bas('#ayarBtn'); await bas('#avBtn'); };
+  const avAc = async () => { if (await s.locator('#ayarBtn').count()) await bas('#ayarBtn'); await bas('#avBtn'); };
   await avAc();
   const k0 = await s.evaluate(() => ({ yazi: document.getElementById('avBasla')?.textContent ?? '', kapali: !!document.getElementById('avBasla')?.disabled }));
   adim(k0.kapali && /8\.000 ₺/.test(k0.yazi), 'tüfek yokken "Ava çık" kapalı, fiyat yazıyor', k0.yazi);
