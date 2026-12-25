@@ -12,6 +12,7 @@ import { Orgu, yuzey } from './makine-orgu.js';
 import { caddeTabelalari } from './cadde-tabela.js';
 import { dukkanOnuKur } from './sokak-esya.js';
 import { varsayilanTanim } from './bina.js';
+import { kapiOnunde } from './merkez-cephe.js';
 import { sabitAracEkle } from './arac-engel.js';
 import { tuval, dokuYap } from './stadyum.js';
 
@@ -127,7 +128,7 @@ export function carsiVeri(sehir) {
   (sehir.mahalleAgac ??= []).push(...AGAC.map(agacYeri));
   // tabelalar: Diyadin'de orta refüj olmadığı için sokak.js cadde tabelası çizmez; dükkânlı binaların tabelası bu modülde (caddeTabela 0: iki kez çizilmesin)
   const yakin = (sehir.binalar ?? []).filter((b) => Array.isArray(b.p) && typeof b.p[0] === 'number' && Math.hypot(b.p[0] - 60, b.p[1]) < 700), L = []; let n = 0;
-  for (const b of yakin) { const E = b.ek; if (!E?.caddeTabela || !E.dukkan || !Array.isArray(E.onYuz)) continue; const m = b.p.length / 2, [s, v] = carsiSv(b.p.reduce((t, q, i) => t + (i % 2 ? 0 : q), 0) / m, b.p.reduce((t, q, i) => t + (i % 2 ? q : 0), 0) / m); if (Math.abs(v) < 26 && !E.dukkanlar) { const i = Math.round(s / 6) * 5 + (v > 0 ? 0 : 3); E.dukkanlar = [0, 1, 2, 3].map((q) => IS[(i + q * 7) % IS.length]); } L.push({ ...varsayilanTanim(b), ...E, taban: b.p }); E.caddeTabela = 0; n++; }
+  for (const b of yakin) { const E = b.ek; if (!E?.caddeTabela || !E.dukkan || !Array.isArray(E.onYuz)) continue; const m = b.p.length / 2, [s, v] = carsiSv(b.p.reduce((t, q, i) => t + (i % 2 ? 0 : q), 0) / m, b.p.reduce((t, q, i) => t + (i % 2 ? q : 0), 0) / m); if (Math.abs(v) < 26 && !E.dukkanlar) { const i = Math.round(s / 6) * 5 + (v > 0 ? 0 : 3); E.dukkanlar = [0, 1, 2, 3].map((q) => IS[(i + q * 7) % IS.length]); } L.push({ ...varsayilanTanim(b), ...E, taban: b.p, ek: E }); E.caddeTabela = 0; E.tabelaVar = Math.hypot(b.p[0] - 40, b.p[1] + 10) < 270 ? 1 : 2; n++; }
   DUKKAN = { liste: L, dizin: binaDizini(yakin) }; sehir.diyadinCarsi = true; return n + 1;
 }
 
@@ -279,11 +280,11 @@ export function carsiKur(zemin, { mobil = false } = {}) {
   const icinde = (e, x, z, p) => { const dx = x - e.x, dz = z - e.z; return Math.abs(dx * e.c - dz * e.n) < e.a + p && Math.abs(dx * e.n + dz * e.c) < e.b + p; };
   let tm = null, tabela = null, onu = null;
   if (DUKKAN?.liste.length) {
-    tabela = caddeTabelalari(DUKKAN.liste.filter((T) => !mobil || Math.hypot(T.taban[0] - 40, T.taban[1] + 10) < 270).map((T) => ({ ...T, caddeTabela: 1 })), zemin, (map) => (tm = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0, emissiveMap: map })), { mobil, kapali: evde });
+    tabela = caddeTabelalari(DUKKAN.liste.filter((T) => !mobil || Math.hypot(T.taban[0] - 40, T.taban[1] + 10) < 270).map((T) => ({ ...T, ...T.ek, taban: T.taban, caddeTabela: 1 })), zemin, (map) => (tm = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0, emissiveMap: map })), { mobil, kapali: evde });
     if (tabela) { if (mobil) { const g = tabela.ag.geometry, n = g.attributes.normal, ix = g.index, I = []; for (let i = 0; i < ix.count; i += 3) if (n.getY(ix.getX(i)) < 0.5) I.push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); g.setIndex(I); } // telefonda tabelanın üst yüzü yok (yerden görünmez)
       { const U = tabela.ag.geometry.attributes.uv, C = tabela.ag.geometry.attributes.color; let u = 0, v = 0; for (let i = 0; i < U.count; i += 4) { if (U.getX(i) !== 0.5 || U.getY(i) >= 0.06) { u = U.getX(i); v = U.getY(i); continue; } for (let k = i; k < i + 4; k++) { U.setXY(k, u + 0.004, v + 0.002); C.setXYZ(k, 0.8, 0.8, 0.8); } } } // kutunun yanları kendi zemin renginde: gece beyaz parlamasın
       tm.userData.outlineParameters = { visible: false }; tabela.ag.name = 'diyadin_carsi_tabela'; tabela.ag.position.set(-KOK[0], -KOK[1], -KOK[2]); grup.add(tabela.ag);
-      const serbest = (x, z) => carsiBos(x, z) && !evde(x, z) && !engel.some((e) => Math.abs(e.x - x) < 9 && Math.abs(e.z - z) < 9 && icinde(e, x, z, 0.1)); // yalnız yürüme sokağında: ana yolda kaldırım dar
+      const serbest = (x, z) => carsiBos(x, z) && !evde(x, z) && !kapiOnunde(x, z) && !zemin.engelMi?.(x, z) && !engel.some((e) => Math.abs(e.x - x) < 9 && Math.abs(e.z - z) < 9 && icinde(e, x, z, 0.1)); // yalnız yürüme sokağında: ana yolda kaldırım dar
       let kalan = 3200; const ucuz = mobil ? [] : tabela.liste.filter((q) => { const u = ONU[q.ad]; if (!u || !kutuda(q.x, q.z) || !carsiBos(q.x + q.nx * 1.5, q.z + q.nz * 1.5) || kalan < u) return false; kalan -= u; return true; }); // hazır eşyanın pahalı türleri (manav, çiçekçi…) bütçeye sığmaz; tezgâhlar kendi çizimimiz
       onu = dukkanOnuKur(ucuz, zemin, mal({ vertexColors: true }), { mobil, bos: serbest }); if (onu) { onu.ag.name = 'diyadin_carsi_dukkan_onu'; onu.ag.position.copy(tabela.ag.position); onu.ag.material.userData.outlineParameters = { visible: false }; grup.add(onu.ag); } }
   }

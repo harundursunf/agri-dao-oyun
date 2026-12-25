@@ -273,7 +273,7 @@ const YAPI = [
       C.kapi(2, 11.3, C.zemin.y(...C.yer(C.E[2], 11.3, 0.5)) + 0.1, { W: 1.5, der: 1.4 }); const y = C.yE; C.kirma(C.p, y, 0.4, '#8a2433'); for (const [a, b] of [[7, 8], [12, 9.5], [17, 8]]) C.baca(2, a, b, y + 2, y + 5, 0.8, BEYAZ);
     } },
   // ===== çarşının doğusu =====
-  { ad: 'kanatMavi', par: 4, p: [151.8, 26.5, 145.5, 21.1, 152.2, 12.3, 159.7, 16.3], on: 0, onKot: true,
+  { ad: 'kanatMavi', par: 4, p: [151.8, 26.5, 145.5, 21.1, 152.2, 12.3, 159.7, 16.3], on: 0, onKot: true, tenteUst: 2.8, // tentesini kendi çizer; üst noktası tabelanın alt kenarının altında
     sagir: [1, 3], sagirR: '#b0d3da', n: 2, sacak: 1.5, renk: '#b9dce2', zemin: '#8db9c4',
     ciz(C) {
       const G = '#a5cbd3'; C.yuz(0, [[0.3], [3.75, ...p(1, { kr: ['#cfe6ea', '#b9dce2'], W: 3, PH: 1.5, alt: 0.95 })], [0.2], [3.75, 'l', { der: 1, son: 1, dis: 'p', W: 3, PH: 1.5, alt: 0.95 }], [0.3]]); C.yuz(1, [[11.1]]); C.yuz(3, [[12.9]], { r: G }); C.yuz(2, [[8.5]]); this.saft(C);
@@ -281,7 +281,7 @@ const YAPI = [
     },
     // çatı arası: beyaz dikmeler arasında koyu açıklık
     saft(C) { const E = C.E[0], y = C.yE; C.agiz(0, 0.25, E.L - 0.25, y - 1.15, y - 0.25, '#3a3d42', 0.02); for (let s = 0.25; s < E.L - 0.2; s += C.mobil ? 1.2 : 0.6) C.kutu(E, s, s + 0.2, 0.02, 0.09, y - 1.15, y - 0.25, '#f4f3ef', ONY | SOL | SAG); },
-    tente(C, s, en, renk) { const E = C.E[0], y = C.kot + 2.95, q = (a, o, yy) => [...C.yer(E, a, o), yy], v = [q(s - en / 2, 0.05, y), q(s + en / 2, 0.05, y), q(s + en / 2, 0.85, y - 0.4), q(s - en / 2, 0.85, y - 0.4)]; C.sac(v, renk, 1, TIP.SIVA); C.sac(v.map((a) => [a[0], a[1], a[2] - 0.02]), renk, -1, TIP.SIVA); } },
+    tente(C, s, en, renk) { const E = C.E[0], y = C.kot + this.tenteUst, q = (a, o, yy) => [...C.yer(E, a, o), yy], v = [q(s - en / 2, 0.05, y), q(s + en / 2, 0.05, y), q(s + en / 2, 0.85, y - 0.4), q(s - en / 2, 0.85, y - 0.4)]; C.sac(v, renk, 1, TIP.SIVA); C.sac(v.map((a) => [a[0], a[1], a[2] - 0.02]), renk, -1, TIP.SIVA); } },
   { ad: 'kanatAra', par: 4, p: [153.2, 8.7, 159.5, 2.9, 175.3, 16.5, 171.2, 22.6],
     n: 3, y0: -0.8, sacak: 0.3, renk: '#c3d8e0', altR: '#a9bfc8',
     ciz(C) { C.yuz(3, [[22.7, ...p(6)]]); C.yuz(1, [[20.8, ...p(5, { T })]]); C.yuz(0, [[8.6]]); C.yuz(2, [[7.3]]); C.kapi(1, 10.4, C.zemin.y(...C.yer(C.E[1], 10.4, 0.5)) + 0.1, { W: 1.5 }); C.besik(C.uc4(2), C.yE, 1.9, '#8f2335', { alin: C.B.renk }); C.panel(3, 9, 2.2, C.yE + 1); } },
@@ -336,7 +336,7 @@ export function carsiVeri(sehir) {
   for (const B of YAPI) {
     const b = bul(sehir.binalar, orta(B.p), Math.abs(alan(B.p))), q = b && hizala(b.p, B.p); B.taban = q?.p ?? null; if (!q) { eksik.push(B.ad); continue; } bulunan++;
     // oyunun zemin katı durur (vitrin, kepenk, tabela, iş kaydı); üstünü bu dosya çizer. Dükkânsızın kutusu gövdenin içinde kalır
-    b.ek = { ...b.ek, cati: 'duz', silme: false, filiz: false, yarim: false, sove: null, kat: 1, cephe: B.renk, zemin: B.zemin ?? B.renk, sagir: (B.sagir ?? []).map(q.kenar), sagirRenk: B.sagirR ?? B.renk, ...(B.on != null ? { balkon: true, giris: true, onKot: !!B.onKot } : { katYuk: 2, pencere: false, balkon: false, onYuz: [] }) };
+    b.ek = { ...b.ek, cati: 'duz', silme: false, filiz: false, yarim: false, sove: null, kat: 1, cephe: B.renk, zemin: B.zemin ?? B.renk, sagir: (B.sagir ?? []).map(q.kenar), sagirRenk: B.sagirR ?? B.renk, ...(B.on != null ? { balkon: true, giris: true, onKot: !!B.onKot, ustYapi: 1, ...(B.tenteUst ? { tenteKendi: B.tenteUst } : {}) } : { katYuk: 2, pencere: false, balkon: false, onYuz: [] }) };
   }
   for (const B of BOYA) { const b = bul(sehir.binalar, B.m); if (b) b.ek = { ...b.ek, ...B.ek }; }
   if (eksik.length) console.warn('taşlıçay çarşı: yerinde bulunamadı, mahalle kutusu kalıyor', eksik.join(', ')); return { bulunan, eksik };
