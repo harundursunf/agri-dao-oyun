@@ -122,7 +122,7 @@ export function aracKipiKur() {
       ctx.ses.yolGuncelle?.(Math.abs(surus.hiz), surus.zeminTur, !yeniSes);
       if (surus.vitesOlay) { if (!sesP) ctx.ses.vitesSesi?.(surus.vitesOlay, surus.oz.agirlik ?? 1080); surus.vitesOlay = 0; }
       ctx.ses.elFreniGuncelle?.(!!g.basili.elFreni && Math.abs(surus.hiz) < 40);
-      ctx.isiklar?.surus(dt, { s: surus, model: araba.model ?? araba, grup: araba.grup, tur: araba.tur, spot: araba.model?.spot ?? null }); // spot: kamyon ve otobüsün farı daha uzağı aydınlatır
+      ctx.isiklar?.surus(dt, { s: surus, model: araba.model ?? araba, grup: araba.grup, tur: araba.tur, spot: araba.model?.spot ?? null }); // spot: kamyon ve otobüsün gündüz elle yakılan farı (gece bütün araçlar GECE_FAR: arac-isiklari.js)
     },
 
     kamera(ctx, dt) {
