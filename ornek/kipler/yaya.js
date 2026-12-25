@@ -98,7 +98,7 @@ export function yayaKipiKur(ctx) {
       karakter.grup.visible = true;
 
       c.hud.ipucuAyarla(
-        '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yürü · <kbd>Shift</kbd> koş · <kbd>Boşluk</kbd> zıpla<br>' +
+        '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yürü · <kbd>Shift</kbd> koş · <kbd>Boşluk</kbd> zıpla · <kbd>Q</kbd> yumruk<br>' +
         '<kbd>Fare</kbd> kamera · <kbd>C</kbd> açı · <kbd>F</kbd> etkileşim · <kbd>H</kbd> harita · <kbd>M</kbd> ses',
       );
     },
@@ -136,8 +136,8 @@ export function yayaKipiKur(ctx) {
         yan = (b.sol ? 1 : 0) - (b.sag ? 1 : 0);
         itis = ileri !== 0 || yan !== 0 ? 1 : 0;
       }
-      // Boks salonu (boks-kose.js): torba başında ve ringde yeri, yönü ve hareketi o verir; dışarıda yumruk yok (icerde değilken hep null)
-      const bk = c.boks?.icerde ? c.boks.yayaKare(dt, { x, z, yon, ileri, yan, kamYon }) : null;
+      // Boks salonu (boks-kose.js): torba başında ve ringde yeri, yönü ve hareketi o verir. Sokakta Q yumruk atar (yaya-yumruk.js); vuruş yokken ikisi de null, yürüme aynen sürer
+      const bk = c.boks?.icerde ? c.boks.yayaKare(dt, { x, z, yon, ileri, yan, kamYon }) : c.yayaYumruk?.yayaKare(dt, { x, y, z, yon, ileri, yan, hiz, havada }) ?? null;
       if (bk) {
         x = bk.x; z = bk.z; yon = bk.yon; y = bk.y; vy = 0; havada = false; hiz = 0; donW = 0;
         karakter.grup.position.set(x, y, z);

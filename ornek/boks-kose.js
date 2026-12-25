@@ -1,6 +1,6 @@
 // BOKS KÖŞESİ: çarşıdaki "BOKS SALONU" kapısından F ile girilen küçük salon (ayrı kat, pasaj.js ve zindan.js düzeni; ilk girişte kurulur).
 // İçeride zincirli torba (serbest vuruş ya da 30 sn antrenman) ve ringde üç kademe rakiple 3 kısa raunt. Yumruk, tekme ve gard yalnız burada
-// işler: yaya.js tuşları buraya sorar (ctx.boks.yayaKare), salonun dışında hiçbir şey olmaz; sokakta kimseye vurulmaz.
+// işler: yaya.js tuşları buraya sorar (ctx.boks.yayaKare), salonun dışında işlemez. Sokaktaki yumruk ayrıdır (Q; yaya-yumruk.js).
 //   boksKoseKur(ctx, { bildir, paraEkle }) → { guncelle(dt), acikMi(), durum() }   (ctx.boks aynı nesne: icerde, giris, yuzeyY, carpti, kameraSinir, yayaKare, kamera)
 // Kurallar boks-mac.js, hareket boks-hareket.js, çizim boks-salon.js, ses boks-ses.js, ekran boks-ekran.js.
 import * as THREE from './lib/three.module.js';

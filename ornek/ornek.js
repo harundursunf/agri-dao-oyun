@@ -1351,6 +1351,7 @@ async function basla() {
     yayalar = yayaNpcKur(sahne, sehir, zemin, bolgeler, MOBIL ? 40 : KALITE === 'dusuk' ? 56 : 96, { mobil: MOBIL, derle, dizin: d.dizin, geceAl: () => zaman?.gece ?? 0, araclar: () => trafik?.araclar ?? [] });
     window.__yayalar = yayalar; // deneme
     if (kalabalikOran < 1) yayalar.sinirla(kalabalikOran);
+    import('./yaya-yumruk.js').then(({ yayaYumrukKur }) => { ctx.yayaYumruk = window.__yayaYumruk = yayaYumrukKur(yayalar, ctx); }).catch((h) => console.warn('yaya yumruğu kurulamadı', h)); // sokakta yumruk: Q ya da "Vur"
     import('./yaya-sohbet.js').then(({ yayaSohbetKur }) => yayaSohbetKur(yayalar, { ctx, zemin, dizin: d.dizin, mobil: MOBIL, saat: () => zaman?.saat ?? 12 })).catch((h) => console.warn('yaya sohbeti kurulamadı', h)); // yayalar kendi aralarında konuşur
     import('./yaya-is.js').then(({ yayaIsKur }) => { window.__yayaIs = yayaIsKur(yayalar, { dukkanlar: isler.dukkanlar, zemin, dizin: d.dizin, mobil: MOBIL, derle, hava: () => ctx.hava?.durum(), geceAl: () => zaman?.gece ?? 0 }); }).catch((h) => console.warn('çalışan yayalar kurulamadı', h)); // dükkân önünde süpüren, koli taşıyan, tezgâh düzelten, çay götüren
   });
