@@ -68,7 +68,8 @@ export async function yolOrtuKur(sahne, zemin, { mobil = false, yolBul, R = mobi
   bos.setAttribute('aToprakYol', new THREE.Float32BufferAttribute([0,0,0],1));
   const seti = karSetiKur(sahne, { mobil }); // kar yığınları (yalnız karda görünür)
   // görünen yüzey: köyde gorunurY yol kesitini (pay, banket inişi) zaten içerir; yoksa arazi + pay
-  const ustY = (x, z, pay, ban) => (zemin.gorunurY ? Math.max(zemin.gorunurY(x, z), zemin.y(x, z)) : zemin.y(x, z) + pay * (1 - ban));
+  // gorunurY tekerin bastığı yerdir ve bu örtünün kalınlığını da sayar: örtü kurulurken ortusuz ile alttaki kaplama sorulur (yoksa örtü kendi üstüne binerdi)
+  const ustY = (x, z, pay, ban) => { if (!zemin.gorunurY) return zemin.y(x, z) + pay * (1 - ban); zemin.ortusuz = true; const v = Math.max(zemin.gorunurY(x, z), zemin.y(x, z)); zemin.ortusuz = false; return v; };
   let mx = 1e9, mz = 1e9, kuruluyor = false;
   // Kurulum karelere bölünür: tek seferde yapılınca (yol tarama + doku ağı + kar yığınları) telefonda 150–250 ms'lik takılma
   // oluyordu. Her birkaç ms'de bir araya girilir (çizim devam eder); ağ en sonda bir kerede değişir.
