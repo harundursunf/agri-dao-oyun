@@ -1031,9 +1031,10 @@ async function basla() {
     };
     // garajda seçilen araç oyuncunun yanına gelir ve sürülür: köyde 4x4'teyken (4x4 olduğu yerde park kalır) ya da yürürken.
     // Zaten araçtaysa yerinde değişir; minibüs, at, balon, şantiye gibi işlerde araç kasabadaki yerinde değişir.
+    const icMekanda = () => !!(pasaj.icerde || zindan?.icerde || ctx.boks?.icerde); // çarşı içi, zindan, boks salonu: araç içeri gelmesin, park yerinde değişsin
     const aracYanaGetir = () => {
       const kip = ctx.kip.aktifAd;
-      if (kip !== 'arazi' && kip !== 'yaya') return;
+      if ((kip !== 'arazi' && kip !== 'yaya') || icMekanda()) return;
       const k = ctx.kip.konum(), yon = k.yon ?? 0, fx = Math.sin(yon), fz = Math.cos(yon), sx = -fz, sz = fx; // sağ yön
       const uB = surus.oz.burun > 3 ? surus.oz.burun + 0.3 : 2.3, uE = surus.oz.burun > 3 ? surus.oz.yariEn + 0.15 : 1.0, uz = uB > 3; // kamyon ve otobüs uzun: boyu boş yer aranır
       const bos = (x, z) => [[uB, uE], [uB, -uE], [-uB, uE], [-uB, -uE], [0, 0], ...(uz ? [[uB / 2, uE], [uB / 2, -uE], [-uB / 2, uE], [-uB / 2, -uE]] : [])].every(([u, w]) => {
@@ -1056,7 +1057,7 @@ async function basla() {
     const araziYanaGetir = () => {
       const kip = ctx.kip.aktifAd;
       if (kip === 'arazi' || !ctx.arazi) return true;
-      if (kip !== 'arac' && kip !== 'yaya') return false;
+      if ((kip !== 'arac' && kip !== 'yaya') || icMekanda()) return false;
       const k = ctx.kip.konum(), yon = k.yon ?? 0, fx = Math.sin(yon), fz = Math.cos(yon), sx = -fz, sz = fx; // sağ yön
       const bos = (x, z) => [[2.5, 1.1], [2.5, -1.1], [-2.5, 1.1], [-2.5, -1.1], [0, 1.1], [0, -1.1], [0, 0]].every(([u, w]) => {
         const px = x + fx * u + sx * w, pz = z + fz * u + sz * w;
