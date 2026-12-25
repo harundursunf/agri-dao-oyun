@@ -9,6 +9,7 @@
 import * as THREE from './lib/three.module.js';
 import { ILCE_AD } from './ilce.js';
 import { ARAC_TURLERI, GARAJ_RENKLERI, aracBilgiAl, aracModeliOlustur, rastgelePlaka } from './araclar-modeller.js';
+import { aracKaydet, aracBirak } from './arac-birak.js';
 
 export const GARAJ_ANAHTAR = 'agrida_garaj_v2';
 
@@ -190,15 +191,9 @@ function stilEkle() {
   document.head.appendChild(s);
 }
 
-function modelSil(model) {
-  if (!model?.grup) return;
-  const matSet = new Set();
-  model.grup.traverse((o) => {
-    if (o.geometry) o.geometry.dispose();
-    if (o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m) matSet.add(m);
-  });
-  for (const m of matSet) m.dispose(); // plaka CanvasTexture önbellekte kalır; yalnız malzeme bırakılır
-}
+// Vitrin modeli: yalnız kendisinin olanlar bırakılır. Sonradan içine yüklenen GLB sürücü ile motosiklet plakası oyundaki
+// karakter ve araçla ortaktır; bırakılınca oyunun çizicisi onları yeniden derleyip yüklüyordu.
+function modelSil(model, renderer) { aracBirak(model, { renderer, malzeme: true }); }
 
 function aracListesiniDuzenle(araclar) {
   const ham = !Array.isArray(araclar) || !araclar.length ? ARAC_TURLERI : araclar.map((a) => {
@@ -393,7 +388,7 @@ export function garajKur(ctx = {}, secenek = {}) {
     if (kutlamaSure > 0 || el.kutla?.classList.contains('acik')) { kutlamaSure = 0; el.kutla?.classList.remove('acik'); if (anahtarIsik) anahtarIsik.intensity = 2.3; }
     let m = null;
     try {
-      m = aracModeliOlustur(aktifTur, { renk: aktifRenk, plaka: aktifPlaka, mobil: false, romork: aktifTur === 'traktor' && romorkAcik });
+      m = aracKaydet(aracModeliOlustur(aktifTur, { renk: aktifRenk, plaka: aktifPlaka, mobil: false, romork: aktifTur === 'traktor' && romorkAcik }));
       surucuGizle(m.grup);
     } catch (h) { console.warn('garaj: araç kurulamadı', aktifTur, h); m = null; }
     arayuzGuncelle(m?.surusAyar);
@@ -405,8 +400,8 @@ export function garajKur(ctx = {}, secenek = {}) {
         await Promise.all([p1, renderer.compileAsync(m.grup, kamera, sahne)]);
       } catch { renderer.clippingPlanes = []; }
     }
-    if (no !== yuklemeNo || !renderer) { if (m) modelSil(m); return; } // bu arada başka araç seçildi
-    if (aktifModel) { tabla.remove(aktifModel.grup); modelSil(aktifModel); aktifModel = null; }
+    if (no !== yuklemeNo || !renderer) { if (m) modelSil(m, renderer); return; } // bu arada başka araç seçildi
+    if (aktifModel) { tabla.remove(aktifModel.grup); modelSil(aktifModel, renderer); aktifModel = null; }
     aktifModel = m;
     if (aktifModel?.grup) {
       aktifModel.renkAyarla?.(aktifRenk); aktifModel.plakaAyarla?.(aktifPlaka); // derleme sırasında değişmiş olabilir
@@ -426,7 +421,7 @@ export function garajKur(ctx = {}, secenek = {}) {
     const a = liste.find((q) => q.tur === tur);
     if (!a || !renderer) return;
     let m = null;
-    try { m = aracModeliOlustur(a.tur, { renk: a.varsayilanRenk, plaka: a.varsayilanPlaka, mobil: true }); } catch { return; }
+    try { m = aracKaydet(aracModeliOlustur(a.tur, { renk: a.varsayilanRenk, plaka: a.varsayilanPlaka, mobil: true })); } catch { return; }
     surucuGizle(m.grup);
     const g = new THREE.Group(); g.add(m.grup);
     const bb = yerlestir(m.grup);
@@ -449,7 +444,7 @@ export function garajKur(ctx = {}, secenek = {}) {
     const img = el.serit?.querySelector(`.ag-g-kart[data-tur="${tur}"] img`);
     if (img) { img.src = url; img.classList.add('var'); }
     resimSahne.remove(g);
-    modelSil(m);
+    modelSil(m, renderer);
   }
 
   // ---- arayüz ----
@@ -789,7 +784,7 @@ export function garajKur(ctx = {}, secenek = {}) {
 
   function yokEt() {
     kapat();
-    if (aktifModel) { tabla?.remove(aktifModel.grup); modelSil(aktifModel); aktifModel = null; }
+    if (aktifModel) { tabla?.remove(aktifModel.grup); modelSil(aktifModel, renderer); aktifModel = null; }
     if (yansima) { tabla?.remove(yansima); yansima = null; }
     ortam?.dispose();
     renderer?.dispose();

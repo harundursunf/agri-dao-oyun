@@ -73,6 +73,7 @@ import { erzakKur } from './erzak.js';
 import { kurtarmaKur } from './kurtarma.js';
 import { isNoktalariKur, bosNokta } from './is-noktasi.js';
 import { aracModeliOlustur, aracBilgiAl } from './araclar-modeller.js';
+import { aracKaydet, aracBirak } from './arac-birak.js';
 import { galeriKur, TAKSI_DURAGI } from './galeri.js';
 import { tarlaKur } from './tarla.js';
 import { kirTrafikKur } from './kir-trafik.js';
@@ -1013,8 +1014,8 @@ async function basla() {
   {
     const farHedef = new Set(farIsiklari.map((f) => f.target));
     const aracUygula = (tur, renk, plaka, ek = {}) => {
-      let m;
-      try { m = aracModeliOlustur(tur, { mobil: MOBIL, renk, romork: !!ek.romork }); } catch (h) { console.warn('araç kurulamadı', tur, h); return false; }
+      let m; const eskiModel = araba.model;
+      try { m = aracKaydet(aracModeliOlustur(tur, { mobil: MOBIL, renk, romork: !!ek.romork })); } catch (h) { console.warn('araç kurulamadı', tur, h); return false; }
       for (const c of [...araba.grup.children]) if (!c.isLight && !farHedef.has(c)) araba.grup.remove(c); // eski görünüş (farlar kalır)
       araba.grup.add(m.grup); delete araba.grup.userData._yayaKutu; // yürüyenin çarptığı kutu yeni araca göre yeniden ölçülsün (arac-engel.js)
       araba.tekerler.length = 0; araba.tekerler.push(...(m.tekerler ?? []));
@@ -1027,6 +1028,7 @@ async function basla() {
       Object.assign(surus.oz, { torkTaban: 5.4 * olcek, torkEk: 4.0 * olcek }, surusAyarindan(a, tur), a.oz); // a.oz: kamyon ve otobüsün kendi tutunma ve yatış değerleri; güç, ilk ivme, fren, tutunma, ağırlık (surus.js)
       araba.model = m; // kabin kamerası, direksiyon, ibreler, lambalar (araclar-modeller.js arayüzü)
       ctx.isiklar?.aracDegisti(); // farlar yeni aracın far noktalarına (arac-isiklari.js)
+      aracBirak(eskiModel, { sahne, renderer }); // eski aracın ekran kartı belleği geri verilir; ortak olanlar kalır (arac-birak.js)
       return true;
     };
     // garajda seçilen araç oyuncunun yanına gelir ve sürülür: köyde 4x4'teyken (4x4 olduğu yerde park kalır) ya da yürürken.
