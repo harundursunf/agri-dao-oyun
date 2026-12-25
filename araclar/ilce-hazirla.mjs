@@ -113,7 +113,7 @@ for (const { p: p0 } of msHam) { const p = kaydir(p0, TK.ms); hamBina.push({ id:
   sure(`zemin hazır, nehir çevresinde ${oyulan} hücre`); }
 
 // ---- alanlar ve yerler ----
-const alanlar = [], yerler = [], ALAN = { leisure: ['park', 'stadium', 'pitch', 'track', 'playground'], landuse: ['cemetery', 'forest', 'military', 'industrial'], natural: ['water', 'wood'], aeroway: ['runway', 'taxiway', 'apron', 'terminal'] };
+const alanlar = [], yerler = [], ALAN = { leisure: ['park', 'stadium', 'pitch', 'track', 'playground'], landuse: ['cemetery', 'forest', 'industrial'], natural: ['water', 'wood'], aeroway: ['runway', 'taxiway', 'apron', 'terminal'] };
 for (const e of osm) { const t = e.tags ?? {};
   for (const a in ALAN) if (ALAN[a].includes(t[a]) && e.type === 'way' && e.geometry) { const n = cizgi(e.geometry); if (n.some((q) => ic(...q, 30))) alanlar.push({ tur: t[a], ad: t.name ?? '', ...(Number(t.width) ? { g: Number(t.width) } : {}), p: n.flat() }); }
   const tur = t.historic ? 'tarihi:' + t.historic : t.tourism ? 'turizm:' + t.tourism : t.amenity && /^(cafe|restaurant|place_of_worship|school|hospital|clinic|townhall|bus_station|fuel|parking|pharmacy|post_office|police|courthouse|bank|marketplace|university|taxi|library|community_centre)$/.test(t.amenity) ? 'hizmet:' + t.amenity : t.leisure ? 'bos:' + t.leisure : t.office === 'government' ? 'hizmet:resmi' : t.natural === 'peak' ? 'doga:tepe' : t.shop ? 'dukkan:' + t.shop : t.place && /^(suburb|neighbourhood|village)$/.test(t.place) ? 'yer:' + t.place : null; if (!tur) continue;
