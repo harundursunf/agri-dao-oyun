@@ -274,7 +274,7 @@ export function navigasyonKur(ctx, { bildir = () => {} } = {}) {
       if (uzak < 22 || (yolda && kalan < 12) || (yolSonu && disari <= 60 && !YAYAN.has(ctx.kip.aktifAd))) {
         const h = hedef, y = h.varisYazi ?? `${h.ad}: vardın`; iptal(); varis = { ad: h.ad, x: h.x, z: h.z, sure: 0 }; varisT = zaman; if (y) bildir(y); return;
       }
-      if (yolSonu && disari > 60 && !sonuDendi) { sonuDendi = true; bildir(`En yakın yol burası, hedef ${KM(uzak)}`); }
+      if (yolSonu && disari > 60 && !sonuDendi) { sonuDendi = true; bildir(`En yakın yol burası, hedef ${KM(uzak)}${uzak < 400 && !YAYAN.has(ctx.kip.aktifAd) ? ': inip yürü' : ''}`); }
       // Rotadan sapma: 24 m'den uzak 0,4 sn (50 m'den uzakta hemen) kalırsa yeniden hesap. Arka arkaya saparsa aralık açılır (yolda en çok 3 sn,
       // tarlada 12 sn) ve araç yer değiştirmeden yinelenmez: tarlada dolaşırken ya da dururken rota titremesin, telefon takılmasın.
       sapmaSure = sapma > SAPMA ? sapmaSure + 0.2 : 0; sapti = sapmaSure > 0.3;
