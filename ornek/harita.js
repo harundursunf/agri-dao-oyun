@@ -137,7 +137,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
   cerceve.append(dugmeler, katmanEl, olcekEl, altEl);
   if (kipSecEl) { kipSecEl.title = 'Işınlanınca nasıl gidilsin'; kipSecEl.setAttribute('aria-label', 'Işınlanma kipi'); secimEl.appendChild(kipSecEl); }
   // üst şerit: ilçe / il anahtarı, arama ve liste, kapat
-  const gorunumEl = yap('div', { id: 'haritaGorunum' }, `<button type="button" data-g="ilce" class="secili">İlçe</button><button type="button" data-g="il">Ağrı ili</button>`); gorunumEl.style.display = 'none';
+  const gorunumEl = yap('div', { id: 'haritaGorunum' }, `<button type="button" data-g="ilce" class="secili">İlçe</button><button type="button" data-g="il">Tüm ilçeler</button>`); gorunumEl.style.display = 'none';
   const listeBtn = yap('button', { id: 'haritaListeBtn', type: 'button' }, `${ikon('ara')}<span>Ara</span>`);
   baslikEl?.insertBefore(gorunumEl, baslikEl.lastElementChild ?? null);
   if (kapatBtn) { kapatBtn.innerHTML = `${ikon('kapat')}<span>Kapat</span>`; kapatBtn.title = 'Kapat (H)'; kapatBtn.parentElement.insertBefore(listeBtn, kapatBtn); }
@@ -692,7 +692,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
   }
 
   // ---- ilçe / Ağrı ili anahtarı: il haritası (harita-il.js) ayrı dosyada; yüklenemezse anahtar görünmez ----
-  let ilModul = null, ilSozu = null, ilHarita = null;
+  let ilModul = null, ilSozu = null, ilHarita = null, ilceBaslik = null;
   const ilYukle = () => (ilSozu ??= import('./harita-il.js').then((m) => { if (typeof m.ilHaritasiKur !== 'function') throw new Error('ilHaritasiKur yok'); ilModul = m; gorunumEl.style.display = ''; kaplama = null; if (acik) yenile(); }).catch(() => { gorunumEl.style.display = 'none'; }));
   // il haritasından seçim: ilçe kimliği, kapı durağı ya da {x, z, ad} → ilçe haritasında o yere (kapıya) hedef
   const ilSec = (h) => {
@@ -702,7 +702,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
   function gorunumSec(ad) {
     const il = ad === 'il' && !!ilModul; if (il) { katmanEl.classList.remove('acik'); if (secili) vazgec(); }
     kutuEl.classList.toggle('ilGorunum', il); for (const b of gorunumEl.querySelectorAll('button')) b.classList.toggle('secili', (b.dataset.g === 'il') === il);
-    ilEl.style.display = il ? 'block' : 'none';
+    ilEl.style.display = il ? 'block' : 'none'; const bas = baslikEl?.querySelector('b'); if (bas) { ilceBaslik ??= bas.textContent; bas.textContent = il ? "Ağrı'nın ilçeleri" : ilceBaslik; }
     try { if (il) { ilHarita ??= ilModul.ilHaritasiKur(ilEl, { ctx, sec: ilSec }); ilHarita?.ciz?.(); } else ilHarita?.kapat?.(); } catch (h) { console.warn('il haritası açılamadı', h); ilModul = null; gorunumEl.style.display = 'none'; if (il) gorunumSec('ilce'); return; }
     if (!il && acik) { navDurum(); yenile(); } // il haritası yol tarifi kurmuş olabilir
   }
