@@ -179,6 +179,7 @@ export function tasimaKur(ctx, { yerler = [], bildir = () => {} } = {}) {
     birak: () => birak(null),
     isAc(koyId = null) { isAcik = true; oncelikKoy = koyId; teklifler = null; }, // hal / köy iş tahtasından
     isKapat() { isAcik = false; oncelikKoy = null; },
+    kasada: () => is?.asama === 'teslim', // işin yükü araçta (hikâyenin yükü beklesin)
     // deneme kancaları (araclar/meslek-dene.mjs)
     durum: () => ({ isAcik, aktif: aktifti, teklif: teklifler?.map((t) => ({ koy: t.koy.ad, urun: t.urun.kisa, say: t.say, teslim: t.teslim.ad, ucret: t.ucret })) ?? null, is: is ? { asama: is.asama, koy: is.koy.ad, ev: is.ev, teslim: is.teslim, kalan: is.kalan, say: is.say, ucret: is.ucret, agirlik: Math.round(s.oz.agirlik) } : null, ozet }),
     teklifSec: (i) => teklifKabul(i),

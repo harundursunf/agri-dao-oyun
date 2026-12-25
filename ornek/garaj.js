@@ -22,8 +22,7 @@ function plakaBicimle(yazi, yedek = '04 AGR 04') {
 
 export function garajKayitOku() {
   const varsayilan = { tur: 'sedan', renk: ARAC_TURLERI[0].varsayilanRenk, plaka: '04 AGR 04' };
-  if (typeof localStorage === 'undefined') return varsayilan;
-  try {
+  try { // site verisi kapalı tarayıcıda localStorage'ın adını anmak bile hata verir
     const ham = localStorage.getItem(GARAJ_ANAHTAR);
     if (!ham) return varsayilan;
     const v = JSON.parse(ham);
@@ -39,7 +38,6 @@ export function garajKayitOku() {
 }
 
 export function garajKayitYaz(veri) {
-  if (typeof localStorage === 'undefined') return;
   try {
     const bilgi = aracBilgiAl(veri?.tur);
     const kayit = {
@@ -193,7 +191,7 @@ function stilEkle() {
 
 // Vitrin modeli: yalnız kendisinin olanlar bırakılır. Sonradan içine yüklenen GLB sürücü ile motosiklet plakası oyundaki
 // karakter ve araçla ortaktır; bırakılınca oyunun çizicisi onları yeniden derleyip yüklüyordu.
-function modelSil(model, renderer) { aracBirak(model, { renderer, malzeme: true }); }
+function modelSil(model, renderer, malzeme = true) { aracBirak(model, { renderer, malzeme }); }
 
 function aracListesiniDuzenle(araclar) {
   const ham = !Array.isArray(araclar) || !araclar.length ? ARAC_TURLERI : araclar.map((a) => {
@@ -368,8 +366,11 @@ export function garajKur(ctx = {}, secenek = {}) {
     kamera.updateProjectionMatrix();
   }
 
+  function yansimaSil() { // geometrisi modelinkidir; yalnız kopyalanan ağların (teker) kendi tamponu var
+    if (!yansima) return; tabla?.remove(yansima); yansima.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); yansima = null;
+  }
   function yansimaYenile() {
-    if (yansima) { tabla.remove(yansima); yansima = null; }
+    yansimaSil();
     if (!aktifModel?.grup) return;
     yansima = aktifModel.grup.clone(true);
     yansima.scale.y = -1;
@@ -779,13 +780,19 @@ export function garajKur(ctx = {}, secenek = {}) {
     window.removeEventListener('resize', pencereBoyut);
     window.removeEventListener('keydown', tusDinle, true);
     if (document.activeElement && kok?.contains(document.activeElement)) document.activeElement.blur();
+    // vitrin modeli kapalıyken ekran kartında durmasın; ac() aynı aracı yeniden kurar. Malzemeler bırakılmaz: gölgelendiriciler kalsın, yeniden açılış derleme beklemesin
+    yuklemeNo++; // süren yükleme kendi modelini bırakır
+    if (aktifModel) { tabla?.remove(aktifModel.grup); modelSil(aktifModel, renderer, false); aktifModel = null; }
+    yansimaSil();
+    renderer?.renderLists?.dispose(); // son çizim listesi modeli tutuyordu
+    hazir = false; sahneKutu?.classList.remove('hazir');
     onKapat?.();
   }
 
   function yokEt() {
     kapat();
     if (aktifModel) { tabla?.remove(aktifModel.grup); modelSil(aktifModel, renderer); aktifModel = null; }
-    if (yansima) { tabla?.remove(yansima); yansima = null; }
+    yansimaSil();
     ortam?.dispose();
     renderer?.dispose();
     renderer = null;

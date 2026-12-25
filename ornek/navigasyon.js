@@ -43,6 +43,26 @@ export function ucDuzelt(n) {
   const k = n.length - 1; if (k >= 2) { const q = cek(n[k], n[k - 1], n[k - 2], 60); if (q) n[k - 1] = q; }
   return n;
 }
+// rotanın ilk ~40 m'si aracın arkasına mı gidiyor
+export const arkayaMi = (n, k) => { const [x, z] = noktaBul(n, kumHesapla(n.length > 40 ? n.slice(0, 40) : n), 40), dx = x - k.x, dz = z - k.z; return (dx * Math.sin(k.yon) + dz * Math.cos(k.yon)) / (Math.hypot(dx, dz) || 1) < -0.5; };
+// Duran uzun araç (perondaki otobüs) yerinde dönemez: rota P arkaya gidiyorsa öndeki sokaklardan dolanıp P'ye bağlanan en kısa yol (en çok 500 m uzar); yoksa null.
+const DOLAN = [[0, 25], [60, 25], [-60, 25], [0, 80], [60, 80], [-60, 80], [120, 80], [-120, 80]]; // aday sokaklar: aracın sağı, önü (m)
+export function ondenDolan(ag, k, P) {
+  const sn = Math.sin(k.yon), cs = Math.cos(k.yon), kumP = kumHesapla(P), boy = (n) => kumHesapla(n)[n.length - 1], gorulen = []; let en = null;
+  const uzak = (n) => { for (let i = 1; i < n.length; i++) { const [ax, az] = n[i - 1], ex = n[i][0] - ax, ez = n[i][1] - az, t = Math.min(1, Math.max(0, ((k.x - ax) * ex + (k.z - az) * ez) / (ex * ex + ez * ez || 1))); if (Math.hypot(ax + ex * t - k.x, az + ez * t - k.z) < 25) return false; } return true; }; // peronun önünden geri geçmesin
+  const donusOlur = (n) => { let a = null; for (let i = 1; i < n.length; i++) { const x = n[i][0] - n[i - 1][0], z = n[i][1] - n[i - 1][1], L = Math.hypot(x, z); if (L < 1) continue; if (a && (a[0] * x + a[1] * z) / L < -0.7) return false; a = [x / L, z / L]; } return true; }; // 135 dereceden keskin dönüş yok
+  for (const [sag, on] of DOLAN) { if (en?.fazla < 320) break; // kısa bir dolanma yeter: her arama telefonda birkaç ms
+    const hx = k.x - cs * sag + sn * on, hz = k.z + sn * sag + cs * on, r = ag.rota(k.x, k.z, hx, hz); if (!r || r.kapali) continue;
+    const g = r.noktalar, V = g[g.length - 2]; g[g.length - 1] = V; ucDuzelt(g).pop(); if (Math.hypot(V[0] - hx, V[1] - hz) > 45 || gorulen.some((q) => Math.hypot(q[0] - V[0], q[1] - V[1]) < 8)) continue; gorulen.push(V);
+    const [wx, wz] = noktaBul(g, kumHesapla(g), 40), dx = wx - k.x, dz = wz - k.z, gb = boy(g); if ((dx * sn + dz * cs) / (Math.hypot(dx, dz) || 1) < 0.3) continue;
+    for (const uz of [120, 300]) { // P'ye bağlandığı yer. V de J de ağın düğümüdür: ara nokta verilirse arama başka sokağa atlayıp binanın içinden geçirebilir
+      const ji = kumP.findIndex((q) => q >= uz), J = P[ji], j = kumP[ji]; if (ji < 2 || ji > P.length - 3 || en?.fazla < 320) continue; const o = ag.rota(V[0], V[1], J[0], J[1]); if (!o || o.kapali) continue;
+      const n = o.noktalar.slice(1, -1), fazla = gb + boy(n) - j; if (fazla > 500 || (en && fazla >= en.fazla) || !uzak(n)) continue;
+      const T = [...g, ...n.slice(1), ...P.slice(ji + 1)]; if (donusOlur(T.slice(0, g.length + n.length + 2))) en = { fazla, T };
+    }
+  }
+  return en?.T ?? null;
+}
 const anahtar = (x, z) => (Math.round(x * 2) + 262144) * 524288 + (Math.round(z * 2) + 262144); // yol-agi.js düğüm anahtarı ile aynı
 const ONEM = { ana: 5, ara: 4, sokak: 3, tas: 3, servis: 2, toprak: 1 }, onemi = (y) => (y.yuzey === 'toprak' ? 1 : y.yuzey === 'stabilize' ? Math.min(2, ONEM[y.tur] ?? 2) : ONEM[y.tur] ?? 3);
 // Rotanın her köşesinden çıkan yollar: köşe sırası → [{ x, z (birim yön), onem }]. Ağın kendisi dışarı açık değil; çizilen yolların ortak köşeleri aynı bilgiyi verir.
@@ -162,8 +182,6 @@ export function navigasyonKur(ctx, { bildir = () => {} } = {}) {
     kum = kumHesapla(r.noktalar);
     disari = r.disari ?? 0;
   }
-  // rotanın ilk ~40 m'si aracın arkasına mı gidiyor
-  const arkayaMi = (n, k) => { const [x, z] = noktaBul(n, kumHesapla(n.length > 40 ? n.slice(0, 40) : n), 40), dx = x - k.x, dz = z - k.z; return (dx * Math.sin(k.yon) + dz * Math.cos(k.yon)) / (Math.hypot(dx, dz) || 1) < -0.5; };
   // Hedefin yola en yakın noktası rotaya girer (son düğüm hedefin gerisinde kalabilir); döner: oradan hedefe kaç metre yol dışı
   function sonuBagla(n) {
     const t = n[n.length - 1], u = n[n.length - 2], d = Math.hypot(u[0] - t[0], u[1] - t[1]), y = ctx.yolAgi.enYakinYol?.(t[0], t[1], 150);

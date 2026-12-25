@@ -3,6 +3,7 @@
 // Yalnız öğe ağacı (AGAC) elle yazılıdır; yazı genişliği Barlow yazı tipinin kendi ölçüsünden.
 //   node araclar/ekran-yerlesim.mjs                  bütün ekranlar ve kipler: çakışma, 44 px'ten küçük dokunma alanı, taşma, başparmak altındaki bilgi
 //   node araclar/ekran-yerlesim.mjs 667x375 arac     bir ekran, bir kip: bütün kutular
+//   node araclar/ekran-yerlesim.mjs 844x331,47,47,21      listede olmayan ekran (ölçü, isteğe bağlı sol, sağ, alt çentik payı)
 //   node araclar/ekran-yerlesim.mjs --eski           gece işinden önceki yerleşim (dosyalar 9d7259c kaydından okunur)
 //   node araclar/ekran-yerlesim.mjs dokun            dokunmatik.js: sahte DOM'da basılı kalma, bırakma, çok parmak denemesi
 import { readFileSync, existsSync } from 'node:fs';
@@ -256,7 +257,7 @@ function agac(kip, o) {
       DY('#dokVinc', '⟲ Vinç (basılı tut)', { kosul: !!o.vinc }),
       D('#dokEylem.hazir' + (uzun ? '.uzun' : ''), ...(aracli && !o.eylem ? [SVG()] : []), YZ(eylemYazi)), D('#dokKamera', SVG()), D('#dokElFreni', SVG()),
       D('#dokKos', SVG(), YZ('Koş')), D('#dokZipla', SVG(), YZ('Zıpla')),
-      ...(ESKI ? [] : [DY('.boks', 'Sol'), DY('.boks', 'Gard'), DY('.boks', 'Sağ'), DY('#dokTekme.boks', 'Tekme')]),
+      ...(ESKI ? [] : [DY('.boks', 'Sol', { oznit: { 'data-dok-tik': 'KeyU' } }), DY('.boks', 'Gard', { oznit: { 'data-dok': 'KeyI' } }), DY('.boks', 'Sağ', { oznit: { 'data-dok-tik': 'KeyO' } }), DY('#dokTekme.boks', 'Tekme', { oznit: { 'data-dok-tik': 'KeyY' } })]),
       ...(ESKI ? [] : [D('#dokYola', SVG(), YZ('Yola dön')), D('#dokBrulor', SVG(), YZ('Brülör'))].map((e) => (e.id === 'dokYola' ? { ...e, kosul: !!o.yola } : e)))),
     E('#dokMakine', {}, grup('yukleyici', '1 Kazı', '2 Taşı', '3 Kaldır', '4 Boşalt', 'Kol ▲', 'Kol ▼', 'Kova ⤴', 'Kova ⤵'), grup('kepce', 'Kabin ◀', 'Kabin ▶', 'Bom ▲', 'Bom ▼', 'Kol aç', 'Kol kapa', 'Kürekle', 'Boşalt'), grup('dozer', 'Bıçak ▲', 'Bıçak ▼'), grup('silindir', 'Titreşim'), grup('kamyon', 'Damper'),
       E('.dokGrup', { oznit: { 'data-makine': 'arazi' }, satirIci: { display: o.makine === 'arazi' ? 'grid' : 'none' } }, DY('', '4L ⇄ 4H', { satirIci: { gridColumn: 'span 2' } }), DY('', 'Kurtar', { satirIci: { gridColumn: 'span 2' } }))),
@@ -341,9 +342,10 @@ function denetle(ekran, [baslik, kip, o]) {
 
 if (ARG.includes('dokun')) await dokunDene();
 else {
-  const secE = ARG.find((a) => /^\d+x\d+$/.test(a)), secK = ARG.find((a) => !/^--|^\d+x\d+$/.test(a));
+  const sec = ARG.find((a) => /^\d+x\d+/.test(a))?.split(','), secE = sec?.[0], secK = ARG.find((a) => !/^--|^\d+x\d+/.test(a));
+  const EKR = secE && (sec[1] || !EKRANLAR.some((e) => e[0] === secE)) ? [[secE, +(sec[1] ?? 0), +(sec[2] ?? 0), +(sec[3] ?? 0)]] : EKRANLAR; // listede olmayan ölçü de denenebilir
   const SIFIR = { cakisma: 0, kucuk: 0, tasan: 0, basparmak: 0, komsu: 0, yazi: 0 }, T = { ...SIFIR }, ADLAR = { cakisma: 'çakışan', kucuk: '44 px altı', tasan: 'taşan', basparmak: 'başparmak altında bilgi', komsu: 'komşuya taşan dokunma', yazi: 'düğmeye sığmayan yazı' };
-  for (const ek of EKRANLAR) {
+  for (const ek of EKR) {
     if (secE && ek[0] !== secE) continue;
     const E0 = { ...SIFIR };
     for (const k of KIPLER) {

@@ -959,7 +959,7 @@ async function basla() {
   let yerHazir = false; // kaldığı yere konmadan önce yer yazılmaz (kaldigiYer sürerken kayıt bozulmasın)
   const oyunUi = oyunUiKur(ctx, {
     uygula: baslangicUygula, gecisPerdesi: ilceGecisPerdesi,
-    yerAl: () => { if (!yerHazir || pasaj.icerde || zindan?.icerde || ctx.boks?.icerde) return null; const k = ctx.kip.konum(); return { kip: ctx.kip.aktifAd, x: k.x, z: k.z, yon: k.yon ?? 0, araba: { x: surus.x, z: surus.z, yon: surus.yon }, yakit: surus.yakit }; }, // Devam et buradan sürer
+    yerAl: () => { if (!yerHazir || pasaj.icerde || zindan?.icerde || ctx.boks?.icerde) return null; const k = ctx.kip.konum(); return { kip: ctx.kip.aktifAd, x: k.x, z: k.z, yon: k.yon ?? 0, araba: { x: surus.x, z: surus.z, yon: surus.yon }, yakit: ctx.otobus?.kendiYakit?.() ?? surus.yakit }; }, // Devam et buradan sürer; firma otobüsünün deposu yazılmaz
     isler, stiller: STILLER, aktifStil: STIL, zaman, mevsim: MEVSIM, hava: HAVA, kalite: KALITE, meta, ses, kayit, yollar: sehir.yollar,
     onBasla: (secim) => { baslangicUygula(secim); ses.baslat(); AYAR.arkaBekle = performance.now() + 1500; if (secim?.av) avaCikKontrollu(); const hikayede = ctx.hikaye?.basla?.(secim); if (secim?.ilkGiris && !hikayede) ilkIsYonlendir(); const surdur = () => { yerHazir = true; return ilYolculukSurdur(ctx, { bildir: (y) => oyunUi.bildir(y) }); }; if (ILCE_GECIS?.tur === 'yol') ilceVarisHazirla().finally(surdur); else if (secim?.yer) kaldigiYer(secim.yer).finally(surdur); else surdur(); }, // Başla'dan sonraki 1,5 sn arka plan işleri bekler (geçiş akıcı); menüde "Ava çık" seçildiyse av sahası
   });
@@ -1368,7 +1368,7 @@ async function basla() {
 
   const mc = $('harita');
   // mini harita: dokununca büyük harita; basılı tutunca araç yönü ↔ kuzey yukarı (kayıtlı)
-  let miniKuzey = localStorage.getItem('agrida_mini_kuzey') === '1';
+  let miniKuzey = false; try { miniKuzey = localStorage.getItem('agrida_mini_kuzey') === '1'; } catch { /* site verisi kapalı */ }
   mc.style.cursor = 'pointer'; mc.title = 'Dokun: harita · basılı tut: kuzey yukarı / araç yönü';
   miniDokunKur(mc, {
     dokun: () => $('haritaBtn').click(),
@@ -1659,12 +1659,11 @@ async function basla() {
 
     it = isOlc('bolge', it); // bölge hazırlığı ve ortam sesi
     // Nefes / dayanıklılık çubuğu (yaya kipinde tırmanışta veya nefes azalınca)
-    if (ctx.kip.aktifAd === 'yaya' && k.nefes !== undefined && (k.nefes < 99 || k.y > 2300)) {
-      nefesKutu.style.display = 'flex';
+    const nefesDisp = ctx.kip.aktifAd === 'yaya' && k.nefes !== undefined && (k.nefes < 99 || k.y > 2300) ? 'flex' : 'none';
+    if (_hudSon.nefesDisp !== nefesDisp) { _hudSon.nefesDisp = nefesDisp; nefesKutu.style.display = nefesDisp; } // yalnız değişince
+    if (nefesDisp === 'flex') {
       nefesDolgu.style.width = `${Math.round(k.nefes)}%`;
       nefesDolgu.style.background = k.nefes < 25 ? 'var(--kotu)' : k.nefes < 55 ? 'var(--hedef)' : 'var(--iyi)';
-    } else {
-      nefesKutu.style.display = 'none';
     }
 
     // Açık bilgi kartını Esc veya F ile kapat; yaya kipinden çıkılırsa otomatik kapat

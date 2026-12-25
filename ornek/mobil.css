@@ -221,3 +221,17 @@ html.dok-acik body #binekHud .bhBar { flex: 1; margin: 0; }
 html.dok-acik body #binekHud button { min-height: var(--dokun); }
 /* nefes çubuğu bildirimin altında (ikisi de sağ üstte, haritanın solunda) */
 html.dok-acik #nefesKutu { top: calc(56px + var(--m-top)); }
+
+/* ---- 10) Çok basık ekran (331–342 px; adres çubuğu açık yan telefon): sağdaki Harita ve Ayar düğmeleriyle soldaki sinyal sırası için yer kalmıyordu ---- */
+@media (max-height: 342px) {
+  html.dok-acik.dok-arac #dokunmatik #dokElFreni { right: calc(120px + var(--gr)); } /* Harita düğmesinin solunda */
+  html.dok-acik #dokunmatik .dIk { width: 44px; height: 44px; }
+  html.dok-acik #tarlaHud { top: calc(95px + var(--m-top)); padding: 2px 10px; } /* görev kartı ile sinyal sırasının arası 24 px */
+  /* boks düğmeleri üç yerine iki satır: üstte kamera ve eylem, altta Tekme, Sol, Gard, Sağ */
+  html.dok-acik.dok-yaya.boks-acik #dokSag > button#dokTekme.boks { grid-area: 3 / 1; }
+  html.dok-acik.dok-yaya.boks-acik #dokSag > button#dokKamera { grid-column: 2; }
+  html.dok-acik.dok-yaya.boks-acik #dokSag > button.boks[data-dok-tik="KeyU"] { grid-column: 2; }
+  html.dok-acik.dok-yaya.boks-acik #dokSag > button.boks[data-dok="KeyI"] { grid-column: 3; }
+  html.dok-acik.dok-yaya.boks-acik #dokSag > button.boks[data-dok-tik="KeyO"] { grid-column: 4; }
+  html.dok-acik.dok-yaya.boks-acik #dokSag > button#dokEylem { grid-row: 2; grid-column: 3 / span 2; }
+}

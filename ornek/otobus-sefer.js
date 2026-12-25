@@ -7,7 +7,7 @@
 //   ya da kayıt bozuksa atılır. Tamamlanan sefer sayısı localStorage'da.
 // Dosyanın ilk bölümü saf hesaptır (DOM ve three yok): yol planı, uzunluk, ücret, memnuniyet, kayıt, peron yeri. Denemesi: araclar/agir-sefer-dene.mjs
 // API (ctx.otobus): guncelle(dt), rota(), durum() → { asama: 'binis'|'yolda'|'inis', hedefIlce, hedefAd, yolcu, kalan, … } | null, seferBasla(hedefIlce?) → bool,
-//   birak(), tamamlanan, peron() → { x, z, yon, ad } | null
+//   birak(), tamamlanan, peron() → { x, z, yon, ad } | null, kendiYakit() → oyuncunun kendi aracının deposu (kayda bu yazılır)
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { ILCE, ILCELER, ILCE_GECIS, ILCE_MERKEZ, ilceAdi } from './ilce.js';
@@ -15,6 +15,7 @@ import { aracModeliOlustur } from './araclar-modeller.js';
 import { aracKaynagiEkle } from './arac-engel.js'; // yaya duran otobüsün içinden geçmesin
 import { karakterOlustur } from './karakter.js';
 import { TL, KM, kartKur, dugme, isaretKur } from './meslek-ortak.js';
+import { ucDuzelt, arkayaMi, ondenDolan } from './navigasyon.js';
 
 // ================= saf hesap =================
 export const KAYIT_SURUM = 1, KAYIT_OMUR = 15 * 60e3;
@@ -235,7 +236,9 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
     rota.bekle -= dt; const surum = ctx.yolAgi?.surum ?? 0;
     if (!rota.P || rota.hx !== h.x || rota.hz !== h.z || rota.surum !== surum || (rota.o.sapma > 60 && rota.bekle <= 0)) {
       const r = ctx.yolAgi?.rota?.(s.x, s.z, h.x, h.z);
-      rota.P = r?.noktalar?.length > 1 ? r.noktalar : [[s.x, s.z], [h.x, h.z]]; rota.S = kalanlar(rota.P); rota.cizim = null; rota.o.j = 1; rota.o.sapma = 0;
+      rota.P = r?.noktalar?.length > 1 ? ucDuzelt(r.noktalar) : [[s.x, s.z], [h.x, h.z]];
+      if (r && sefer.gidilen < 700 && arkayaMi(rota.P, s)) rota.P = ondenDolan(ctx.yolAgi, s, rota.P) ?? rota.P; // kalkışta otobüs yerinde dönemez: tarif önden dolanır
+      rota.S = kalanlar(rota.P); rota.cizim = null; rota.o.j = 1; rota.o.sapma = 0;
       rota.hx = h.x; rota.hz = h.z; rota.surum = surum; rota.bekle = mobil ? 9 : 5;
     }
     const j0 = rota.o.j; rotadaIlerle(rota.P, s.x, s.z, rota.o); const j = rota.o.j;
@@ -584,6 +587,7 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
     },
     get tamamlanan() { return tamam; },
     peron: () => (peron ? { x: peron.x, z: peron.z, yon: peron.yon, ad: yer.ad } : null),
+    kendiYakit: () => (firma && eskiYakit !== null ? eskiYakit : sefer?.asama === 'binis' ? Math.min(s.yakit, sefer.oncekiYakit) : s.yakit), // birak() ile aynı hesap: firma otobüsünün ya da kalkmamış seferin dolu deposu kayda geçmez
     // deneme (araclar/agir-sefer-dene.mjs)
     _dene: { firmaBin, teklifSec: (i) => basla(teklif?.[i]), sefer: () => sefer, konumla, teklif: () => teklif, firma: () => firma, sayi: () => ({ havuz: havuz.length, yuruyen: yuruyen.length, bekleyen: bekleyen.length }) },
   };
