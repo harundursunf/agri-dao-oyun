@@ -74,7 +74,7 @@
 //   esya          [{ tur: 'sandalye' | 'tabure', x, z, yon }, …] bu adımdan sonra yerde duran eşya (en çok 12; hepsi tek çizim, çarpması yok). Liste
 //                 bir önceki listenin yerine geçer: eklemek için eskileri de yaz. null: kalkar. tabure'de kapali: true → katlanmış, yerde yatar.
 //                 yon: oturanın baktığı yön (kişilerdeki gibi)
-//   depo          true: adım başlarken arabanın deposu dolar (kişi doldurur; bitince.soz ile söylet). Dolu depo 16–20 km gider. Görev
+//   depo          true: adım başlarken arabanın deposu dolar (kişi doldurur; bitince.soz ile söylet). Dolu depo 56–86 km gider. Görev
 //                 başlarken ve emanet araç verilince depo zaten dolar; iki dolum arası yol 13 km'yi geçmesin (denetim uyarır)
 //   bitince       { bayrak: { … }, bildir: '…', soz: { kim, yazi } }  adım bitince (soz: alt yazı olarak geçer)
 //
