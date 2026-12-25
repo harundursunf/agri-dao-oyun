@@ -17,7 +17,7 @@
 //     gorevler: [ { id: 'hamur-1', … } ],
 //   };
 //
-// GÖVDELER (yaya modelleri): 0–5 erkek (0 orta yaş, 1 genç, 2 genç, 3 orta yaş, 4 yaşlıca, 5 orta yaş), 6 başörtülü kadın, 7 başı açık kadın.
+// GÖVDELER (yaya modelleri): 0–5 erkek (0 genç, kazak · 1 kır saçlı, ceket · 2 kır sakallı, yelek · 3 orta yaş, ceket · 4 saçı dökülmüş, gömlek · 5 genç, kapüşonlu; oyun görüntüsünden), 6 başörtülü kadın, 7 başı açık kadın.
 //   null: gövdesi oyunda zaten var (Apo gibi), motor yeniden çizmez; yer yine yazılır (hedef ve konuşma için).
 // yon: baktığı yön (radyan; 0 = +z, π/2 = +x). Kişi oyuncu yaklaşınca zaten oyuncuya döner.
 //
@@ -71,6 +71,9 @@
 //                 sart ile atlanan adımdaki kisiler de geçerli sayılır: böyle adıma kisiler yazma
 //   bozukAraba    { x, z, yon, arac: 'hatchback', renk: '#8a2f2b' } ya da yerler anahtarı (arac ve renk orada da yazılabilir): bu adımdan sonra
 //                 orada kaputu açılmayan, duran bir araba görünür (null: kalkar). arac: sedan, hatchback, sportif, suv, kamyonet, panelvan, minibus, taksi
+//   esya          [{ tur: 'sandalye' | 'tabure', x, z, yon }, …] bu adımdan sonra yerde duran eşya (en çok 12; hepsi tek çizim, çarpması yok). Liste
+//                 bir önceki listenin yerine geçer: eklemek için eskileri de yaz. null: kalkar. tabure'de kapali: true → katlanmış, yerde yatar.
+//                 yon: oturanın baktığı yön (kişilerdeki gibi)
 //   depo          true: adım başlarken arabanın deposu dolar (kişi doldurur; bitince.soz ile söylet). Dolu depo 16–20 km gider. Görev
 //                 başlarken ve emanet araç verilince depo zaten dolar; iki dolum arası yol 13 km'yi geçmesin (denetim uyarır)
 //   bitince       { bayrak: { … }, bildir: '…', soz: { kim, yazi } }  adım bitince (soz: alt yazı olarak geçer)
@@ -111,12 +114,12 @@
 // ────────────────────────────────────────────────────────────────────
 
 export const KAYIT_ANAHTARI = 'agrida_hikaye_v1';
-export const SINIR = { yazi: 56, ad: 32, satir: 110, secenek: 60, konusma: 8, kisi: 6, topla: 12, odul: 1500 };
+export const SINIR = { yazi: 56, ad: 32, satir: 110, secenek: 60, konusma: 8, kisi: 6, topla: 12, esya: 12, odul: 1500 };
 export const TASIT = ['arac', 'arazi', 'minibus'];          // arabayla sayılan kipler
 const YURUR = ['yaya'];
 export const ADIM_TURLERI = ['konus', 'telefon', 'git', 'yolcu', 'indir', 'yukle', 'bosalt', 'topla', 'islem', 'bekle', 'gez', 'sefer', 'sart', 'ver'];
 const GIZLI_ADIM = new Set(['sart', 'ver']);               // sayılmaz, ekranda görünmez
-const R = { git: 14, kisiYaya: 3.4, kisiAraba: 9, binme: 13, yuk: 12, islem: 7, topla: 2.8, gez: 16 };
+export const R = { git: 14, kisiYaya: 3.4, kisiAraba: 9, binme: 13, yuk: 12, islem: 7, topla: 2.8, gez: 16 };
 const KISA = { tur: ['git', 'yolcu', 'indir', 'yukle', 'bosalt', 'konus', 'islem'], yol: 6000, sur: 1000, kala: 700 }; // "Yolu kısalt" (metre)
 export const HIZ = 13;                                       // m/sn: süre hesabında "normal" sürüş (47 km/sa)
 export const sureHesap = (uzunluk, bolluk = 1) => Math.round(45 + (uzunluk / HIZ) * 2 * Math.max(1, bolluk));
@@ -179,6 +182,7 @@ export function kayitCoz(yazi) { // bozuk ya da eski kayıt oyunu durdurmaz
 //   tasitYeri(kip) → { x, z } | null      o kipin park ettiği/sürdüğü araç
 //   yer(y, neSorulur) → { x, z, yon, ad, r } | null   koy ve kenar çözümü ('kisi' | 'arac'); null: henüz hazır değil
 //   yol(a, b) → metre | null              yol ağıyla uzunluk (null: hesaplanamadı)
+//   yolaUzak(yer) → arabanın çıkabildiği en yakın yola metre (araca kapalı çarşıdaki kişi için "Arabadan in" daha uzakta çıkar)
 //   ilceYolu(ilce) → { x, z, ad } | null  öbür ilçeye geçiş yeri
 //   depoDoldur() · klavye() → tuş adı yazılsın mı (telefonda hayır)
 //   konusma({ tur: 'yuz' | 'telefon', id, kisi, kisiler, satirlar, bayrak }, bitti(secimler)) → true: başladı
@@ -188,7 +192,7 @@ export function kayitCoz(yazi) { // bozuk ya da eski kayıt oyunu durdurmaz
 //   kisaltir → true: dünya "Yolu kısalt"ı yapabiliyor (motor.kisalt() yeri verir, iş bitince motor.kisaldi())
 //   vardiyaKapat() → [kapanan işlerin adı] · mesgul() → başka bir iş açık mı (öneri gösterilmez)
 //   aracVar(tur) → bu araç türü oyunda var mı · emanetYenile(tur) → emaneti yeniden ver
-//   sahne(s)  bildirimsel sahne: { kisiler: [{ id, kisi, x, z, yon, hedefte }], emanet, hava, mevsim, yuk, telefon, noktalar, yigin, binen }
+//   sahne(s)  bildirimsel sahne: { kisiler: [{ id, kisi, x, z, yon, hedefte }], emanet, hava, mevsim, yuk, telefon, noktalar, yigin, esya, binen }
 //   kaydet(kayit) · bitti({ gorev, odul, imza, neden })
 export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null, kayit = null }) {
   const S = kayitCoz(kayit), G = new Map(), ONSOZ = [];
@@ -341,6 +345,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
     const arabaya = (yer) => { const t = dunya.tasitYeri?.(E.tasit ?? (gerek.includes('kesif') ? 'arazi' : 'arac')); return t ? { ...t, ad: 'Araba' } : yer; };
     if (E.kaldi) { eylemKur('Yeniden dene', K, 4, yenidenDene); return { yazi: 'Süre doldu. Yeniden dene', hedef: yerCoz(g, liste(a.yer)[0]) }; }
 
+    const inilir = (y, d) => tasitta && d <= Math.max(30, (dunya.yolaUzak?.(y) ?? 0) + 14); // yürünecek yere arabayla gelindi: buradan sonrası yaya
     switch (a.tur) {
       case 'konus': {
         const id = liste(a.kisi)[0], b = kisiBilgi(g, id), ad = b?.ad ?? '', yolcu = E.binen.includes(id);
@@ -350,7 +355,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
         }
         const y = kisiYeri(g, id); if (!y) return { yazi: a.yazi ?? `${ad} ile konuş`, hedef: null };
         const d = uzak(K, y); if ((yaya && d <= R.kisiYaya) || (tasitta && dur && d <= R.kisiAraba)) eylemKur(`${ad} ile konuş`, y, R.kisiAraba, () => konusmaAc(g, a, 'yuz', adimBitir));
-        if (tasitta && !eylemNesne && d <= 30) return { yazi: `Arabadan in, ${ad} ile konuş`, hedef: { x: y.x, z: y.z, ad, kisi: true } };
+        if (!eylemNesne && inilir(y, d)) return { yazi: `Arabadan in, ${ad} ile konuş`, hedef: { x: y.x, z: y.z, ad, kisi: true } };
         return { yazi: a.yazi ?? `${ad} ile konuş`, hedef: { x: y.x, z: y.z, ad, kisi: true } };
       }
       case 'telefon': {
@@ -380,6 +385,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
         yolSohbeti(g, a, dt, tasitta || yaya);
         const r = a.r ?? y.r ?? R.git, d = uzak(K, y), icte = d <= r, tasitGerek = kimler.length || a.kip === 'arac', durGerek = a.dur || kimler.length;
         const hedef = { x: y.x, z: y.z, ad: y.ad ?? a.ad ?? 'Hedef' }, yazi = a.yazi ?? (kimler.length ? `${ad} yolcun: ${hedef.ad}` : `${hedef.ad} yerine git`);
+        if (a.kip === 'yaya' && inilir(y, d)) return { yazi: 'Arabadan in', hedef };
         if (!icte) return { yazi, hedef };
         if (!tasitta && !yaya && K.kip !== 'binek') return { yazi, hedef };
         if (tasitGerek && !tasitta) return { yazi: 'Buraya arabayla gel', hedef };
@@ -415,6 +421,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
           E.sayac += dt; if (E.sayac < sn) return { yazi: a.surerken ?? 'Bekle, sürüyor', hedef, oran: E.sayac / sn };
           dunya.ses?.('islem'); adimBitir(); return null;
         }
+        if (a.kip === 'yaya' && inilir(y, d)) return { yazi: 'Arabadan in', hedef };
         if (d <= rr && uygun) eylemKur(a.eylem, y, rr + 2, () => { E.evre = 1; E.sayac = 0; });
         return { yazi: d <= rr && !uygun ? (a.kip === 'yaya' ? 'Arabadan in' : 'Burada dur') : yazi, hedef };
       }
@@ -425,6 +432,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
         if (!en) { if (E.ilerleme.length >= L.length) { adimBitir(); return null; } return { yazi: a.yazi ?? 'Yol tarifi hazırlanıyor', hedef: null }; }
         const al = () => { if (E.ilerleme.includes(en.i)) return; E.ilerleme.push(en.i); dunya.ses?.(topla ? 'al' : 'varis'); if (L[en.i].soz) soz(g, L[en.i].soz); if (E.ilerleme.length >= L.length) adimBitir(); else { kaydet(); tazele(); } };
         const hedef = { x: en.y.x, z: en.y.z, ad: en.y.ad ?? a.ad ?? 'Hedef' }, yazi = `${a.yazi ?? (topla ? `${a.ad ?? 'Eşya'} topla` : 'Yerlere uğra')} (${say})`;
+        if ((topla || a.kip === 'yaya') && inilir(en.y, en.d)) return { yazi: 'Arabadan in', hedef, oran: E.ilerleme.length / L.length };
         if (en.d > (L[en.i].r ?? a.r ?? (topla ? r0 : en.y.r ?? r0))) return { yazi, hedef, oran: E.ilerleme.length / L.length };
         if (topla) { if (!yaya) return { yazi: 'Arabadan in', hedef }; eylemKur(a.eylem ?? `${a.ad ?? 'Eşya'} al`, en.y, R.topla + 1, al); return { yazi, hedef }; }
         if (!(tasitta || yaya || K.kip === 'binek') || (a.kip === 'yaya' && !yaya)) return { yazi: a.kip === 'yaya' ? 'Buraya yürüyerek gel' : yazi, hedef };
@@ -433,6 +441,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
       }
       case 'bekle': {
         const y = a.yer ? yerCoz(g, a.yer) : null, sn = a.sn ?? 5, hedef = y && { x: y.x, z: y.z, ad: y.ad ?? 'Hedef' };
+        if (y && a.kip === 'yaya' && inilir(y, uzak(K, y))) return { yazi: 'Arabadan in', hedef };
         if (y && uzak(K, y) > (a.r ?? y.r ?? R.git)) return { yazi: a.yazi ?? `${hedef.ad} yanında bekle`, hedef };
         if (a.kip === 'yaya' && !yaya) return { yazi: tasitta ? 'Arabadan in' : a.yazi ?? 'Biraz bekle', hedef };
         E.sayac += dt; if (E.sayac >= sn) { adimBitir(); return null; }
@@ -461,6 +470,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
 
   // ---- bildirimsel sahne: dünya farkı kendisi uygular; kayıttan açılınca da aynı sahne kurulur ----
   const bozukYer = (g, E) => { const b = g.adimlar.slice(0, E.adim + 1).reverse().find((q) => q.bozukAraba !== undefined && bayrakUyar(q.bayrakVarsa, S.bayrak))?.bozukAraba, y = b && yerCoz(g, b), kay = b && (typeof b === 'string' ? b : b.yer) ? g.ic.yerler?.[b.yer ?? b] ?? icerik?.yerler?.[b.yer ?? b] : null; return y ? { ...y, arac: b.arac ?? kay?.arac ?? null, renk: b.renk ?? kay?.renk ?? null } : null; };
+  const esyalar = (g, E) => (g.adimlar.slice(0, E.adim + 1).reverse().find((q) => q.esya !== undefined && bayrakUyar(q.bayrakVarsa, S.bayrak))?.esya ?? []).slice(0, SINIR.esya);
   // önündeki kar yığınları (islem adımında yigin: 'kar'): ilki sıradaki. Şartı daha belli olmayan (seçimi yapılmamış) adımınki de görünür; biten adımınki kalkar
   function yiginlar(g, E) {
     const L = []; for (let i = E.adim; i < g.adimlar.length && L.length < 4; i++) { const q = g.adimlar[i]; if (!q.yigin || Object.entries(q.bayrakVarsa ?? {}).some(([k, d]) => k in S.bayrak && !bayrakUyar({ [k]: d }, S.bayrak))) continue; const y = yerCoz(g, q.yigin.yer ?? q.yer, 'kisi'); if (y && !L.some((o) => uzak(o, y) < 1)) L.push({ x: y.x, z: y.z, r: q.yigin.r ?? 3, tur: q.yigin.tur ?? q.yigin, simdi: i === E.adim }); }
@@ -475,7 +485,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
     const s = {
       kisiler: [...K.values()], emanet: gerek.length ? gerek : null, hava: acik ? oku(a, 'hava') ?? null : null, mevsim: acik ? oku(a, 'mevsim') ?? null : null,
       yuk: acik ? E.yuk : null, binen: acik ? E.binen : [], bozukAraba: acik ? bozukYer(g, E) : null,
-      yigin: acik ? yiginlar(g, E) : [],
+      yigin: acik ? yiginlar(g, E) : [], esya: acik ? esyalar(g, E) : [],
       noktalar: acik && a.tur === 'topla' ? a.yerler.map((y, i) => (E.ilerleme.includes(i) ? null : yerCoz(g, y, 'kisi'))).filter(Boolean).map((y) => ({ x: y.x, z: y.z })) : [],
     };
     const y = JSON.stringify(s); if (y !== sonSahne) { sonSahne = y; try { dunya.sahne?.(s); } catch (h) { dunya.uyari?.('sahne', h); } }

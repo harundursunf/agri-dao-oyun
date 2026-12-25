@@ -20,7 +20,7 @@ export const HIKAYE = {
     ceyda: { ad: 'Ceyda', is: 'Misafir', govde: 7, boya: ['#b5563f', '#2f3c4f', null], renk: '#f29a7e', yer: 'otel-kisi' },
     serif: { ad: 'Şerif Usta', is: 'Tamirci', govde: 4, boya: ['#3f5872', '#3a3a3c', null], renk: '#7fb4e0', yer: { x: -4050, z: -3039.5, yon: 2.29 } }, // önsözdeki yeri ve giysisi
     rifat: { ad: 'Rıfat', is: 'Çoban', govde: 5, boya: ['#6a5a3c', '#3d3a34', null], renk: '#d9c07a', yer: { x: -13313, z: 9160.6, kenar: true } },
-    cemal: { ad: 'Cemal', is: 'Sürü sahibi', govde: 0, boya: ['#4a5a48', '#39352f', null], renk: '#9fc8a0', yer: { x: -14306.7, z: 14877.4, kenar: true } },
+    cemal: { ad: 'Cemal', is: 'Sürü sahibi', govde: 2, boya: ['#4a5a48', '#39352f', null], renk: '#9fc8a0', yer: { x: -14306.7, z: 14877.4, kenar: true } },
   },
   yerler: {
     bakkal: { x: -3913.1, z: -3133, ad: 'Bakkal', r: 14 },                       // cay-ocagi.js BAKKAL'ın önündeki yol

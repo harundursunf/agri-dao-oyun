@@ -11,11 +11,11 @@ export const HIKAYE = {
   ilce: 'patnos', kisi: 'mirza',
   kisiler: {
     mirza: { ad: 'Mirza', is: 'Kantarcı', govde: 3, boya: ['#4b5563', '#2f3238', null], renk: '#b9c86a', yer: { x: 462.2, z: 88.4, yon: -1.57 } },
-    hamdi: { ad: 'Fırıncı Hamdi', is: 'Fırıncı', govde: 1, boya: ['#e4ddcf', '#4a4f5c', null], renk: '#e8b27a' },
+    hamdi: { ad: 'Fırıncı Hamdi', is: 'Fırıncı', govde: 2, boya: ['#e4ddcf', '#4a4f5c', null], renk: '#e8b27a' },
     zuhre: { ad: 'Bakkal Feride', is: 'Bakkal', govde: 7, boya: ['#8a4f3d', '#39404a', null], renk: '#e59a9a' },
     fikret: { ad: 'Bekçi Fikret', is: 'Stat bekçisi', govde: 4, boya: ['#2f5a46', '#33373d', null], renk: '#86c9a0' },
     delal: { ad: 'Delal Abla', is: 'Sütçü', govde: 6, boya: ['#3f6a78', '#463a44', '#f0e6d2'], renk: '#8ed0dc', yer: { x: 3518.6, z: 4638.1, yon: -0.52 } },
-    sabri: { ad: 'Sabri Amca', is: 'Çiftçi', govde: 4, boya: ['#7a6440', '#45403a', null], renk: '#d8b46a', yer: { x: -4279.4, z: 3386.4, yon: 1.83 } },
+    sabri: { ad: 'Sabri Amca', is: 'Çiftçi', govde: 1, boya: ['#7a6440', '#45403a', null], renk: '#d8b46a', yer: { x: -4279.4, z: 3386.4, yon: 1.83 } },
   },
   yerler: {
     kantar: { x: 457.7, z: 88.4, ad: 'Kantar', r: 13 },
@@ -189,7 +189,7 @@ export const HIKAYE = {
   onsoz: {
     kisiler: {
       mirza: { ad: 'Mirza', is: 'Kantarcı', govde: 3, boya: ['#4b5563', '#2f3238', null], renk: '#b9c86a', yer: { x: -56, z: -93.3, yon: -0.79 } }, // arabanın yanı
-      hamdi: { ad: 'Fırıncı Hamdi', is: 'Fırıncı', govde: 1, boya: ['#e4ddcf', '#4a4f5c', null], renk: '#e8b27a', yer: { x: 266.8, z: -314.1, yon: -1.57 } },
+      hamdi: { ad: 'Fırıncı Hamdi', is: 'Fırıncı', govde: 2, boya: ['#e4ddcf', '#4a4f5c', null], renk: '#e8b27a', yer: { x: 266.8, z: -314.1, yon: -1.57 } },
       makbule: { ad: 'Makbule Teyze', is: 'Göz damlasını bekliyor', govde: 6, boya: ['#5b4a72', '#3a3640', '#ece4ee'], renk: '#cbb0e6', yer: { x: 849.7, z: -4022.7, yon: 0.26 } },
     },
     yerler: {

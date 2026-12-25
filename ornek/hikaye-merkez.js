@@ -13,11 +13,11 @@ export const HIKAYE = {
   kisi: 'gulizar',
   kisiler: {
     gulizar: { ad: 'Gülizar Abla', is: 'Otogar emanetçisi', govde: 6, boya: ['#5d4468', '#3c3a40', '#d8cfe0'], renk: '#c79bdc', yer: { x: -4006, z: 672.6, yon: 3.14 } }, // otogar binasının önü (merkez-bati.js OTOGAR)
-    pompaci: { ad: 'Pompacı', is: 'Benzinlik', govde: 1, boya: ['#2f6b4f', '#2f3238', null], renk: '#8fd18a', yer: 'benzinlik' },
+    pompaci: { ad: 'Pompacı', is: 'Benzinlik', govde: 5, boya: ['#2f6b4f', '#2f3238', null], renk: '#8fd18a', yer: 'benzinlik' },
     cemil: { ad: 'Cemil Amca', is: 'Uçak yolcusu', govde: 4, boya: ['#6b5a45', '#40403c', null], renk: '#b7c98a', yer: { x: -2497.7, z: 7244.6, yon: -1.31 } }, // terminalin önü (havalimani.js)
     zelal: { ad: 'Zelal', is: 'Yeni anne', govde: 7, boya: ['#8fa9b8', '#4a4550', null], renk: '#a9cfe6', yer: { x: -4059.9, z: 350, yon: 3.14 } }, // hastanenin ön yolu (merkez-bati.js HASTANE)
-    halil: { ad: 'Halil', is: 'Yeni baba', govde: 2, boya: ['#58724f', '#3b3f4a', null], renk: '#9fd0a0', yer: { x: -6115, z: -1293.6, yon: -2.09 } },
-    nuri: { ad: 'Nuri Bey', is: 'Emekli biletçi', govde: 5, boya: ['#5a5f6e', '#3a3a3c', null], renk: '#e0c27a', yer: { x: -1396.9, z: 57.4, yon: -1.57 } }, // Millet Bahçesi'nin otoparkı (millet-bahcesi.js)
+    halil: { ad: 'Halil', is: 'Yeni baba', govde: 5, boya: ['#58724f', '#3b3f4a', null], renk: '#9fd0a0', yer: { x: -6115, z: -1293.6, yon: -2.09 } },
+    nuri: { ad: 'Nuri Bey', is: 'Emekli biletçi', govde: 1, boya: ['#5a5f6e', '#3a3a3c', null], renk: '#e0c27a', yer: { x: -1396.9, z: 57.4, yon: -1.57 } }, // Millet Bahçesi'nin otoparkı (millet-bahcesi.js)
     perihan: { ad: 'Perihan Usta', is: 'Valizci', govde: 7, boya: ['#9a4a3c', '#33363d', null], renk: '#f0a27a', yer: { x: 156.7, z: 39.2, yon: 1.28 } }, // Cumhuriyet Caddesi'nde dükkân önündeki valizlerin yanı (merkez-carsi.js carsiYer(62, -4.4))
     nevin: { ad: 'Nevin Hanım', is: 'Kütüphaneci', govde: 7, boya: ['#3f5f7f', '#2f3238', null], renk: '#8fb8ea', yer: { x: -4840.8, z: -311.9, yon: -0.52 } }, // üniversitenin haritadaki yeri (yerler.json)
   },

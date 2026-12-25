@@ -11,9 +11,9 @@ export const HIKAYE = {
   ilce: 'diyadin',
   kisi: 'hidir',
   kisiler: {
-    hidir: { ad: 'Hıdır Emmi', is: 'Kaplıca bekçisi', govde: 4, boya: ['#5f6b4a', '#4a4036', null], renk: '#8fd0c4', yer: { x: -1896.5, z: 5192, yon: -1.31 } }, // Köprüçermik kaplıcasının yolu (diyadin-kaplica.js KAPLICA_YER)
-    bedir: { ad: 'Bedir Amca', is: 'Tavlada altı diyen', govde: 5, boya: ['#7b5a3c', '#3c4048', null], renk: '#e0a96d', yer: { x: -1514.2, z: 5781.8, yon: -0.52 } }, // Göğebakan
-    sakir: { ad: 'Şakir Amca', is: 'Tavlada bir diyen', govde: 3, boya: ['#4a5f7a', '#46423c', null], renk: '#8db4e2', yer: { x: -4425.5, z: 6087.4, yon: -0.52 } }, // Taşbasamak
+    hidir: { ad: 'Hıdır Emmi', is: 'Kaplıca bekçisi', govde: 1, boya: ['#5f6b4a', '#4a4036', null], renk: '#8fd0c4', yer: { x: -1896.5, z: 5192, yon: -1.31 } }, // Köprüçermik kaplıcasının yolu (diyadin-kaplica.js KAPLICA_YER)
+    bedir: { ad: 'Bedir Amca', is: 'Tavlada altı diyen', govde: 4, boya: ['#7b5a3c', '#3c4048', null], renk: '#e0a96d', yer: { x: -1514.2, z: 5781.8, yon: -0.52 } }, // Göğebakan
+    sakir: { ad: 'Şakir Amca', is: 'Tavlada bir diyen', govde: 2, boya: ['#4a5f7a', '#46423c', null], renk: '#8db4e2', yer: { x: -4425.5, z: 6087.4, yon: -0.52 } }, // Taşbasamak
     leman: { ad: 'Leman', is: 'Ressam, misafir', govde: 7, boya: ['#b5533c', '#2f3b46', null], renk: '#f0a58f', yer: { x: -1909.1, z: 5149, yon: -1.31 } },
   },
   yerler: {
@@ -255,9 +255,9 @@ export const HIKAYE = {
   // ───── önsöz: ilk üç görev. Yerler hikaye-onsoz.js YER.diyadin ile aynı (denetlenmiş); köy Göğebakan: yolu kanyonu ve taş köprüyü görür, Hıdır Emmi'ye 1 km
   onsoz: {
     kisiler: {
-      hidir: { ad: 'Hıdır Emmi', is: 'Kaplıca bekçisi', govde: 4, boya: ['#5f6b4a', '#4a4036', null], renk: '#8fd0c4', yer: { x: -70.9, z: 25, yon: -1.82 } }, // çarşının başı, arabanın yanı
+      hidir: { ad: 'Hıdır Emmi', is: 'Kaplıca bekçisi', govde: 1, boya: ['#5f6b4a', '#4a4036', null], renk: '#8fd0c4', yer: { x: -70.9, z: 25, yon: -1.82 } }, // çarşının başı, arabanın yanı
       songul: { ad: 'Songül Abla', is: 'Domates taşır', govde: 6, boya: ['#a8443a', '#3b3a40', '#f0d9a8'], renk: '#f08f7a', yer: { x: -77.2, z: -85.5, yon: -1.31 } },
-      halit: { ad: 'Halit Dede', is: 'Eski çoban', govde: 4, boya: ['#8a8478', '#3d3a35', null], renk: '#c9c19a', yer: { x: -1452.3, z: 5809.6, yon: -0.26 } },
+      halit: { ad: 'Halit Dede', is: 'Eski çoban', govde: 2, boya: ['#8a8478', '#3d3a35', null], renk: '#c9c19a', yer: { x: -1452.3, z: 5809.6, yon: -0.26 } },
     },
     yerler: {
       durak: { x: -411.8, z: -700.1, ad: 'Göl Mahallesi Durağı', r: 15 },

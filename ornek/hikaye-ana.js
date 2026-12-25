@@ -4,12 +4,17 @@
 // Bayraklar: anaBilmece 'davul' | 'dayi' · anaSonSoz 'sordu' | 'bakariz' · anaOnuncu 'getir' | 'araba' · anaYeniSoz 'seneye' | 'tabure'.
 //   merkezBavul, dogubayazitFoto ve taslicayBalik öbür dosyalardan gelir; kurulmamışsa da konuşmalar tamdır.
 // Son bölümde Apo'nun önünde altı kişi görünür (motorun sınırı); Hıdır, Sülo ve Yusuf içeriden seslenir, bu yüzden yerleri yoktur.
-// Çay ocağında iki sandalye çizili: herkes ayakta durur, sözler de öyle yazıldı ("Şoför ayakta", sonra "Oturmadan bir fotoğraf").
+// Sekiz sandalye Apo'nun masasının çevresinde yay biçiminde, dağa dönük dizili (SEKIZ); kimse oturmaz: herkes ayakta durur, sözler de öyle
+// yazıldı ("Şoför ayakta", sonra "Oturmadan bir fotoğraf"). Dokuzuncu Apo'nun sözünden, tabure bavul açıldıktan sonra belirir.
 import { YER } from './hikaye-onsoz.js';
 
 const HAMUR = { ilce: 'hamur' }, TUTAK = { ilce: 'tutak' }, MERKEZ = { ilce: 'merkez' }, DOGU = { ilce: 'dogubayazit', hava: 'acik' };
 const YOLDA = { ...DOGU, r: 30, yazi: 'Apo\'nun çay ocağına sür' }; // ara nokta: durmadan geçilir, yol sohbeti yenilenir
 const HOCA_ARABA = { x: -7505.9, z: -12850.7, yon: -2.91, ad: 'Hocanın arabası', arac: 'sedan' }; // yolun sağı, asfaltın dışı
+
+// Yayın ortası masa, yarıçapı 2,7 m; kişilerin durduğu yerler ve kapıdan yola giden beton boş kalır, ortadaki aralık dokuzuncu ile taburenin
+const SEKIZ = [[-62.93, -21524.21, 0.95], [-63.58, -21524.15, 1.03], [-64.66, -21523.63, 1.19], [-65.07, -21523.23, 1.27], [-65.67, -21521.58, 1.51], [-65.59, -21520.89, 1.6], [-64.91, -21519.69, 1.78], [-64.41, -21519.28, 1.87]].map(([x, z, yon]) => ({ tur: 'sandalye', x, z, yon }));
+const DOKUZ = [...SEKIZ, { tur: 'sandalye', x: -65.39, z: -21522.74, yon: 1.35 }], TABURE = { tur: 'tabure', x: -65.6, z: -21522.17, yon: 1.43 };
 
 export const HIKAYE = {
   ilce: null,
@@ -18,13 +23,13 @@ export const HIKAYE = {
     riza: { ad: 'Rıza Dayı', is: 'Eski taksici', govde: 4, boya: ['#6b4a33', '#3a3f4a', null], renk: '#f2c14e', ilce: 'merkez', yer: { ...YER.merkez.inisKisi } }, // Çarşı Durağı
     gulizar: { ad: 'Gülizar Abla', is: 'Otogar emanetçisi', govde: 6, boya: ['#5d4468', '#3c3a40', '#d8cfe0'], renk: '#c79bdc', ilce: 'merkez', yer: { x: -4006, z: 672.6, yon: 3.14 } },
     bese: { ad: 'Bese Nine', is: 'Kilimci', govde: 6, boya: ['#7a2f3a', '#40343a', '#e8dfcf'], renk: '#e2a24a', ilce: 'hamur', yer: { ...YER.hamur.inisKisi } },
-    sait: { ad: 'Sait Usta', is: 'Davulcu', govde: 5, boya: ['#7c3b2e', '#33363d', null], renk: '#e07f5f', ilce: 'tutak', yer: { ...YER.tutak.inisKisi } },
+    sait: { ad: 'Sait Usta', is: 'Davulcu', govde: 1, boya: ['#7c3b2e', '#33363d', null], renk: '#e07f5f', ilce: 'tutak', yer: { ...YER.tutak.inisKisi } },
     apo: { ad: 'Apo', is: 'Çaycı', govde: null, renk: '#f0b64a', ilce: 'dogubayazit', yer: { x: -63.5, z: -21522.5, yon: -2.06 } }, // gövdesini cay-ocagi.js çizer
     mirza: { ad: 'Mirza', is: 'Kantarcı', govde: 3, boya: ['#4b5563', '#2f3238', null], renk: '#b9c86a' },
     kenan: { ad: 'Kenan Hoca', is: 'Köy öğretmeni', govde: 0, boya: ['#6d6a5a', '#3a3f4a', null], renk: '#a9c98f' },
-    hidir: { ad: 'Hıdır Emmi', is: 'Kaplıca bekçisi', govde: 4, renk: '#8fd0c4' },
-    sulo: { ad: 'Sülo', is: 'Balıkçı', govde: 0, renk: '#79c8e6' },
-    yusuf: { ad: 'Karcı Yusuf', is: 'Kar küreyici', govde: 5, renk: '#e39a63' },
+    hidir: { ad: 'Hıdır Emmi', is: 'Kaplıca bekçisi', govde: 1, renk: '#8fd0c4' },
+    sulo: { ad: 'Sülo', is: 'Balıkçı', govde: 2, renk: '#79c8e6' },
+    yusuf: { ad: 'Karcı Yusuf', is: 'Kar küreyici', govde: 2, renk: '#e39a63' },
   },
   yerler: {
     otogar: { x: -4003, z: 667.5, ad: 'Otogar', r: 15 },
@@ -123,7 +128,7 @@ export const HIKAYE = {
           ],
         },
         {
-          ...YOLDA, tur: 'git', yer: 'yol-3', kisiler: { sait: null, kenan: null, bese: 'ocak-bese', mirza: 'ocak-mirza' }, bozukAraba: null,
+          ...YOLDA, tur: 'git', yer: 'yol-3', kisiler: { sait: null, kenan: null, bese: 'ocak-bese', mirza: 'ocak-mirza' }, bozukAraba: null, esya: SEKIZ,
           sohbet: [
             { kim: 'riza', yazi: 'Bak, dağ da sağdan bizimle geliyor. O da davetli.' }, // zirve buradan sağ önde kalır (dag.js YER.zirve)
             { kim: 'gulizar', yazi: 'Rıza, söyle artık. Yirmi yıl tozunu aldım ben bu bavulun.' },
@@ -150,10 +155,10 @@ export const HIKAYE = {
           ],
         },
         { ...DOGU, tur: 'konus', kisi: 'apo', konusma: 'dokuzuncu' },
-        { ...DOGU, tur: 'bosalt', yer: 'ocak', eylem: 'Bavulu indir', yazi: 'Bavulu masanın yanına indir', bitince: { soz: { kim: 'gulizar', yazi: 'Yine tıkırdadı! Bu sefer hepiniz duydunuz.' } } },
+        { ...DOGU, tur: 'bosalt', yer: 'ocak', eylem: 'Bavulu indir', yazi: 'Bavulu masanın yanına indir', esya: DOKUZ, bitince: { soz: { kim: 'gulizar', yazi: 'Yine tıkırdadı! Bu sefer hepiniz duydunuz.' } } },
         { ...DOGU, tur: 'konus', kisi: 'riza', konusma: 'onuncu' },
-        { ...DOGU, tur: 'islem', yer: 'tabure', kip: 'yaya', eylem: 'Taburenin ayaklarını aç', surerken: 'Yirmi yıl sonra ilk kez açılıyor', sn: 5 },
-        { ...DOGU, tur: 'konus', kisi: 'apo', konusma: 'fotograf' },
+        { ...DOGU, tur: 'islem', yer: 'tabure', kip: 'yaya', eylem: 'Taburenin ayaklarını aç', surerken: 'Yirmi yıl sonra ilk kez açılıyor', sn: 5, esya: [...DOKUZ, { ...TABURE, kapali: true }] },
+        { ...DOGU, tur: 'konus', kisi: 'apo', konusma: 'fotograf', esya: [...DOKUZ, TABURE] },
         {
           ...DOGU, tur: 'islem', yer: 'masa', kip: 'yaya', eylem: 'Telefonu şekerliğe daya', surerken: 'On saniye! Kimse gözünü kırpmasın', sn: 9, kisiler: { sait: 'ocak-sait' },
           bitince: { soz: { kim: 'sulo', yazi: 'Kırptım! Bir daha!' } },

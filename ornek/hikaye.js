@@ -12,6 +12,7 @@ import { KAYIT_ANAHTARI, TASIT, kayitCoz, konusmaYuru, motorKur } from './hikaye
 import { YER, onsozKur } from './hikaye-onsoz.js';
 import { kenarBul, yayaBasla } from './hikaye-yer.js';
 import { kisilerKur } from './hikaye-kisi.js';
+import { esyaKur } from './hikaye-esya.js';
 import { yerBul } from './yola-don.js';
 import { defterKur } from './hikaye-defter.js';
 import { aracBilgiAl } from './araclar-modeller.js';
@@ -22,7 +23,7 @@ import { girisKartlari } from './hikaye-giris.js';
 const KOMSU = { eleskirt: ['merkez'], merkez: ['eleskirt', 'taslicay', 'hamur'], taslicay: ['merkez', 'diyadin'], diyadin: ['taslicay', 'dogubayazit'], dogubayazit: ['diyadin'], hamur: ['merkez', 'tutak'], tutak: ['hamur', 'patnos'], patnos: ['tutak'] };
 const ilkKomsu = (hedef) => { const once = { [ILCE]: null }, S = [ILCE]; while (S.length) { const a = S.shift(); if (a === hedef) { let b = a; while (once[b] !== ILCE && once[b]) b = once[b]; return b === ILCE ? null : b; } for (const k of KOMSU[a] ?? []) if (!(k in once)) { once[k] = a; S.push(k); } } return null; };
 // konuşma kutusundaki küçük resim: kişinin gövdesine ve giysi rengine göre
-const PORTRE = (b) => { const [u, , o] = b?.boya ?? [], kadin = b?.govde >= 6, yasli = b?.govde === 4 || b?.govde === 3 || b?.govde === 0, ten = '#d9a97f', ust = u ?? '#55606e', sac = yasli ? '#8b8a86' : '#2c2320';
+const PORTRE = (b) => { const [u, , o] = b?.boya ?? [], kadin = b?.govde >= 6, yasli = [1, 2, 4].includes(b?.govde), ten = '#d9a97f', ust = u ?? '#55606e', sac = yasli ? '#8b8a86' : '#2c2320';
   return `<svg viewBox="0 0 100 100"><path d="M12 100C15 78 32 70 50 70s35 8 38 30Z" fill="${ust}"/><rect x="42" y="58" width="16" height="16" fill="${ten}"/>${b?.govde === 6 ? `<path d="M22 78C18 40 28 14 50 14s32 26 28 64C68 86 32 86 22 78Z" fill="${o ?? '#d8d2c6'}"/>` : kadin ? `<path d="M26 66C22 34 32 16 50 16s28 18 24 50Z" fill="${sac}"/>` : ''}<ellipse cx="50" cy="43" rx="17" ry="21" fill="${ten}"/>${kadin ? '' : `<path d="M32 40c-1-16 8-22 18-22s19 6 18 22c-4-8-8-10-18-10s-14 2-18 10Z" fill="${sac}"/>${yasli ? `<path d="M40 53q10-6 20 0q-10 4-20 0Z" fill="${sac}"/>` : ''}`}<path d="M42 44h3M55 44h3" stroke="#2a201a" stroke-width="3" stroke-linecap="round"/></svg>`; };
 
 export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = null } = {}) { // isinlan(durak, kip): ornek.js isinlanHemen ("Yolu kısalt"); verilmezse düğme çıkmaz
@@ -53,6 +54,8 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
     if (!A.ilceVar && kus > 500) { if (!ilceIstek) { ilceIstek = performance.now(); A.ilceYukle(); } if (performance.now() - ilceIstek < 8000) return null; }
     return A.rota(a.x, a.z, b.x, b.z)?.uzunluk ?? kus * 1.4;
   }
+
+  const uzakYol = new Map(); function yolaUzak(y) { const a = `${Math.round(y.x)},${Math.round(y.z)},${ctx.yolAgi?.surum}`; if (!uzakYol.has(a)) uzakYol.set(a, ctx.yolAgi?.enYakinYol(y.x, y.z, 200, true)?.d ?? 0); return uzakYol.get(a); }
 
   // ---- oyuncu ve araçlar ----
   const icerde = () => !!(ctx.pasaj?.icerde || ctx.zindan?.icerde || ctx.boks?.icerde);
@@ -127,10 +130,14 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
     const sis = konusmaSistemi(ctx), kip = ctx.kip.aktifAd; if (sis.aktif || !['yaya', ...TASIT].includes(kip) || icerde()) return false;
     const A = t.arabada ? (t.arabada === 'arazi' ? arazi() : surus) : null, k = ctx.kip.konum(), oy = { x: k.x, y: k.y, z: k.z, yon: k.yon ?? 0 }, p = A ? { x: A.x, z: A.z, y: A.y ?? yuzey(A.x, A.z) } : kisiler.yer(t.kisi) ?? { x: t.yer.x, z: t.yer.z, y: yuzey(t.yer.x, t.yer.z) }; const s = kip === 'arac' ? surus : kip === 'arazi' ? arazi() : null; if (s) { s.hiz = 0; s.yanalHiz = 0; }
     // kamera: kişinin yüzüne, oyuncunun geldiği yandan; araba, duvar ya da eşya varsa çevresinde boş açı aranır
-    const yon0 = Math.atan2(oy.x - p.x, oy.z - p.z), arabada = (x, z) => [surus, arazi()].some((a) => { if (!a) return false; const dx = x - a.x, dz = z - a.z, fx = Math.sin(a.yon), fz = Math.cos(a.yon); return Math.abs(dx * fx + dz * fz) < 2.7 && Math.abs(dx * fz - dz * fx) < 1.25; });
-    const cek = (aci, uz, y, fov, bakY) => { for (const e of [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2, -2]) { const a = yon0 + aci + e, x = p.x + Math.sin(a) * uz, z = p.z + Math.cos(a) * uz; let bos = true; for (let q = 0.35; q <= 1.01 && bos; q += 0.16) { const px = p.x + (x - p.x) * q, pz = p.z + (z - p.z) * q; if (d.dizin.icinde(px, pz) || arabada(px, pz)) bos = false; } if (bos || e === -2) return { poz: new THREE.Vector3(x, Math.max(p.y + (bos ? y : 2.5), yuzey(x, z) + 0.5), z), bak: new THREE.Vector3(p.x, p.y + bakY, p.z), fov, kayma: new THREE.Vector3(Math.cos(a) * 0.02, 0, -Math.sin(a) * 0.02) }; } return null; };
+    const yanlar = kisiler.gorunen(), arabada = (x, z) => [surus, arazi()].some((a) => { if (!a) return false; const dx = x - a.x, dz = z - a.z, fx = Math.sin(a.yon), fz = Math.cos(a.yon); return Math.abs(dx * fx + dz * fz) < 2.7 && Math.abs(dx * fz - dz * fx) < 1.25; });
+    const kapatan = (x, z, P) => yanlar.some((w) => Math.hypot(w.x - x, w.z - z) < 0.35 && Math.hypot(w.x - P.x, w.z - P.z) > 0.5); // araya giren başka kişi
+    const cek = (aci, uz, y, fov, bakY, P = p) => { const yon0 = Math.atan2(oy.x - P.x, oy.z - P.z); for (const e of [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2, -2]) { const a = yon0 + aci + e, x = P.x + Math.sin(a) * uz, z = P.z + Math.cos(a) * uz; let bos = true; for (let q = 0.35; q <= 1.01 && bos; q += 0.16) { const px = P.x + (x - P.x) * q, pz = P.z + (z - P.z) * q; if (d.dizin.icinde(px, pz) || arabada(px, pz) || kapatan(px, pz, P)) bos = false; } if (bos || e === -2) return { poz: new THREE.Vector3(x, Math.max(P.y + (bos ? y : 2.5), yuzey(x, z) + 0.5), z), bak: new THREE.Vector3(P.x, P.y + bakY, P.z), fov, kayma: new THREE.Vector3(Math.cos(a) * 0.02, 0, -Math.sin(a) * 0.02) }; } return null; };
     const yuzY = t.kisiler[t.kisi]?.govde === null ? OTURAN_YUZ : 1.52; // gövdesi oyunda olan kişi (Apo) sandalyesinde oturur
     const CEKIM = A ? arabaCekimi(A, t.arabada) : { genis: cek(0.55, 3.4, 1.9, 42, Math.min(1.3, yuzY + 0.05)), kisi: cek(0.28, yuzY < 1.5 ? 2 : 1.75, yuzY + 0.08, 40, yuzY), oyuncu: cek(-0.5, 2.6, 1.7, 40, 1.42) };
+    // konuşan başka biriyse kamera ona döner; yanımızda değilse (telefonun ekranından, arabadan sesleniyorsa) geniş çekim. Kişi başına bir kez hesaplanır
+    const yakinYer = (id) => { const b = t.kisiler[id], q = kisiler.yer(id) ?? (b?.govde === null && Number.isFinite(b.yer?.x) ? { x: b.yer.x, z: b.yer.z, y: yuzey(b.yer.x, b.yer.z) } : null); return q && Math.min(Math.hypot(q.x - p.x, q.z - p.z), Math.hypot(q.x - oy.x, q.z - oy.z)) < 12 ? q : null; };
+    const cekimler = new Map([[t.kisi, CEKIM.kisi]]), kisiCekimi = (id) => { if (!cekimler.has(id)) { const P = yakinYer(id), Y = t.kisiler[id]?.govde === null ? OTURAN_YUZ : 1.52; cekimler.set(id, P ? cek(0.28, Y < 1.5 ? 2 : 1.75, Y + 0.08, 40, Y, P) : CEKIM.genis); } return cekimler.get(id); };
     const KISILER = { oyuncu: { ad: 'Sen', renk: t.kisiler.sen?.renk ?? '#e9e4d8', portre: 'genc' } }, CUMLELER = {}, secimler = [], y = konusmaYuru(t.satirlar, t.bayrak), kim = (q) => (q === 'sen' ? 'oyuncu' : q);
     for (const id in t.kisiler) if (id !== 'sen') KISILER[id] = { ad: t.kisiler[id].ad, renk: t.kisiler[id].renk, svg: PORTRE(t.kisiler[id]) };
     t.satirlar.forEach((q, i) => { if (q.yazi) CUMLELER[`s${i}`] = { kim: kim(q.kim), ku: q.yazi, tr: '' }; });
@@ -138,7 +145,7 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
     yuzKonus = true; defter.sustur();
     return sis.baslat({
       ad: 'hikaye', sessiz: true, veri: { KISILER, CUMLELER, AKIS }, durum: {},
-      sahne: { konum: oy, cekim: (ad) => (ad === 'genis' ? CEKIM.genis : ad === 'oyuncu' ? CEKIM.oyuncu : CEKIM.kisi), konusuyor: (q) => kisiler.konus(q && q !== 'oyuncu' ? q : '-'), basKonum: (q, v) => { const w = q !== 'oyuncu' && (A && q === t.kisi ? p : kisiler.yer(q)); return w ? v.set(w.x, w.y + 1.85, w.z) : null; } },
+      sahne: { konum: oy, cekim: (ad) => (ad === 'genis' ? CEKIM.genis : ad === 'oyuncu' ? CEKIM.oyuncu : kisiCekimi(ad)), konusuyor: (q) => kisiler.konus(q && q !== 'oyuncu' ? q : '-'), basKonum: (q, v) => { const w = q !== 'oyuncu' && (A && q === t.kisi ? p : kisiler.yer(q)); return w ? v.set(w.x, w.y + 1.85, w.z) : null; } },
       bitince: () => { yuzKonus = false; kisiler.konus(null); if (ctx.kip.aktifAd === 'konusma') ctx.kip.gec(kip, kip === 'yaya' ? { x: oy.x, y: oy.y, z: oy.z, yon: Math.atan2(p.x - oy.x, p.z - oy.z) } : null); bitti(secimler); },
     });
   }
@@ -186,6 +193,8 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
     const olc = (yiginT -= dt) < 0; if (olc || Math.abs(f) > 0.002) { if (olc) yiginT = 0.8; yiginYaz(yiginOran, olc); } // yer yüksekliği arazi yüklendikçe tazelenir
   }
 
+  const esya = esyaKur({ sahne: S3, yuzey, golge: !mobil, hazirla: (ag) => ctx.renderer?.compileAsync?.(ag, ctx.kamera, S3) }); // sandalye, tabure (adımda esya)
+
   // ---- "Yolu kısalt": ekran kararır, araba rotanın üstünde hedefe ~700 m kala, sağ şeritte durur hâlde belirir (yer: R'nin yerBul'u, ışınlama: haritanınki) ----
   const DEPO = { kamyon: 3, otobus: 5 }, bekleSn = (sn) => new Promise((r) => setTimeout(r, sn * 1000)); // DEPO: arac-surus.js, otomobilin kaç katı
   const kisaltilir = () => !kisaliyor && !!isinlan && ['arac', 'arazi'].includes(ctx.kip.aktifAd) && !mesgul() && !icerde();
@@ -227,13 +236,13 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
 
   // ---- dünya arayüzü (açıklaması hikaye-motor.js'te) ----
   const dunya = {
-    konum, tasitYeri, yer: yerDunya, yol: yolUzun, aracVar, emanetYenile, vardiyaKapat, mesgul, depoDoldur, kaydet, bildir, kisaltir: !!isinlan,
+    konum, tasitYeri, yer: yerDunya, yol: yolUzun, yolaUzak, aracVar, emanetYenile, vardiyaKapat, mesgul, depoDoldur, kaydet, bildir, kisaltir: !!isinlan,
     ilceYolu(hedef) { const n = ilkKomsu(hedef), q = n && ILCE_KAPI_DURAK.find((r) => r.ilce === n); return q ? { x: q.x, z: q.z, ad: q.ad, ilceAd: ilceAdi(hedef) } : { x: surus.x, z: surus.z, ad: ilceAdi(hedef), ilceAd: ilceAdi(hedef) }; },
     klavye: () => !document.documentElement.classList.contains('dok-acik'),
     konusma: (t, bitti) => (t.tur === 'telefon' ? defter.telefonBasla(t, bitti) : yuzyuze(t, bitti)), konusuyorMu: () => (yuzKonus && !!ctx.konusma?.aktif) || !!defter?.gorusuyor(),
     altyazi: (s) => defter.altyazi(s), yaziVar: () => !!defter?.yaziVar(), odul: (tl) => ctx.ekonomi?.kazan(tl, 'hikaye'),
     ses(ad) { if (ad === 'kapi') ctx.ses?.kapiSesi?.(false); },
-    sahne(s) { kisiler.ayarla(s.kisiler, ctx.kip.konum()); kisiler.bozukAraba(s.bozukAraba); noktalar(s.noktalar); yiginlar(s.yigin ?? []); havaAyarla(s.hava, s.mevsim); emanetAyarla(s.emanet); yukGoster(s.yuk); },
+    sahne(s) { kisiler.ayarla(s.kisiler, ctx.kip.konum()); kisiler.bozukAraba(s.bozukAraba); noktalar(s.noktalar); yiginlar(s.yigin ?? []); esya.ayarla(s.esya); havaAyarla(s.hava, s.mevsim); emanetAyarla(s.emanet); yukGoster(s.yuk); },
     bitti({ gorev, odul, imza, neden }) { defter.bitti({ ad: gorev.ad, odul, imza, neden, kisi: motor?.kisiBilgi(gorev.veren)?.ad }); },
     onsozBitti() { defterAcT = 5; }, sureDoldu() { bildir('Süre doldu. Sorun değil, yeniden deneyebilirsin'); }, uyari: (ad, h) => console.warn('hikâye:', ad, h),
   };
@@ -247,7 +256,7 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
     id: 'hikaye-4x4', x: () => arazi()?.x ?? 1e9, z: () => arazi()?.z ?? 1e9, r: 4.6, one: () => 1, yazi: 'F · Emanet 4x4\'e bin', kosul: (c) => !!motor && c.kip.aktifAd === 'yaya' && !!gerek4x4() && !c.ekonomi?.isAcikMi?.('kis'), eylem: (c) => { c.ses.kapiSesi(false); c.kip.gec('arazi'); },
   });
   const gerek4x4 = () => { const a = motor.adim(), g = motor.gorev(), t = a?.arac ?? g?.arac; return t && [].concat(t).includes('kesif') && !motor.kayit().ertele; };
-  function boz(h) { if (!bozuldu) console.error('hikâye durdu, oyun sürüyor', h); bozuldu = true; isaret.visible = false; sutunGizle(false); try { defter?.kart(null); defter?.oran(null); defter?.cal(null); defter?.kisalt(false); noktalar([]); yiginlar([]); havaAyarla(null, null); emanetAyarla(null); } catch {} } // hikâyedeki hata oyunu durdurmaz
+  function boz(h) { if (!bozuldu) console.error('hikâye durdu, oyun sürüyor', h); bozuldu = true; isaret.visible = false; sutunGizle(false); try { defter?.kart(null); defter?.oran(null); defter?.cal(null); defter?.kisalt(false); noktalar([]); yiginlar([]); esya.ayarla([]); havaAyarla(null, null); emanetAyarla(null); } catch {} } // hikâyedeki hata oyunu durdurmaz
 
   // ---- her kare (kip güncellemesinden sonra; menü, harita, garaj ve telefon açıkken çağrılmaz: süre ve konuşma da bekler) ----
   function guncelle(dt) {
@@ -255,7 +264,7 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
     try {
       if ((darbeBekle -= dt) < 0) { const s = ctx.kip.aktifAd === 'arazi' ? arazi() : surus; if (s && TASIT.includes(ctx.kip.aktifAd) && (s.sonDarbe ?? 0) > 0.9) { darbeSay++; darbeBekle = 0.8; } }
       if (girdi.tusuAldi('KeyZ') && !girdi.basili.ControlLeft && !girdi.basili.ControlRight && ['yaya', ...TASIT].includes(ctx.kip.aktifAd)) defter.ac(); // şantiyede Z kepçe, düzenlemede Ctrl+Z geri al
-      motor.guncelle(dt); defter.guncelle(dt); const s = motor.durum(), konusuyor = motor.konusuyor(); kisiler.guncelle(dt, ctx.kip.konum()); isaretle(konusuyor ? null : s?.hedef, dt); sutunGizle(konusuyor || !!s?.hedef); bidonBak(konusuyor); yiginGuncelle(s, dt);
+      motor.guncelle(dt); defter.guncelle(dt); const s = motor.durum(), konusuyor = motor.konusuyor(); kisiler.guncelle(dt, ctx.kip.konum()); isaretle(konusuyor ? null : s?.hedef, dt); sutunGizle(konusuyor || !!s?.hedef); bidonBak(konusuyor); yiginGuncelle(s, dt); esya.guncelle(ctx.kip.konum(), dt);
       if (kisaltGor && girdi.tusuAldi('KeyU')) yoluKisalt();
       if ((kartT -= dt) < 0) { kartT = 0.2; defter.kart(s, !ctx.ekranHikaye && !konusuyor); defter.oran(s?.oran !== null && s?.oran !== undefined && s.oran > 0 && motor.adim()?.tur !== 'topla' && motor.adim()?.tur !== 'gez' ? s.oran : null); defter.cal(s?.telefon ?? null); if (!konusuyor) navGuncelle(s); defter.dugmeYerlestir(); defter.kisalt(kisaltGor = !!s?.kisalt && !konusuyor && kisaltilir()); }
       if (defterAcT > 0 && !konusuyor && ctx.kip.konum().hiz < 1 && (defterAcT -= dt) <= 0) defter.ac(); // önsöz bitti: sekiz söz (araba dururken açılır)
@@ -279,6 +288,8 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
   }
   const api = {
     acik: true, durum: () => (bozuldu ? null : motor?.durum() ?? null),
+    // Apo'nun da bulunduğu görev sürüyor ya da görevin hedefi oyuncunun yanı başında: Apo'nun eski sohbeti (cay-ocagi.js) F'yi kapmasın
+    oncelikli() { if (bozuldu || !motor?.kayit().etkin || motor.kayit().ertele) return false; if (motor.gorev()?.adimlar.some((a) => [].concat(a.kisi ?? []).includes('apo'))) return true; const h = motor.durum()?.hedef; if (!h) return false; const k = ctx.kip.konum(); return Math.hypot(h.x - k.x, h.z - k.z) < 60; },
     basla(secim) { if (basladi) return true; if (secim?.av) return false; basladi = true; kur(!secim?.yer).catch(boz); return true; },
     defterAc: () => defter?.ac(),
   };

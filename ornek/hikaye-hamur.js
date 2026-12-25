@@ -16,7 +16,7 @@ export const HIKAYE = {
   kisiler: {
     bese: { ...BESE, yer: EV },
     rasim: { ad: 'Terzi Rasim', is: 'Terzi', govde: 4, boya: ['#4a5a6b', '#2f3136', null], renk: '#8fb7d9', yer: { x: 77.6, z: -83.7, kenar: true } }, // ilce.js: Çarşı Dükkânı 1
-    yakup: { ad: 'Berber Yakup', is: 'Berber', govde: 1, boya: ['#dfe3e6', '#39404d', null], renk: '#9fd6b0', yer: { x: -257.5, z: 221.5, kenar: true } }, // ilce.js: Yeni Mahalle
+    yakup: { ad: 'Berber Yakup', is: 'Berber', govde: 3, boya: ['#dfe3e6', '#39404d', null], renk: '#9fd6b0', yer: { x: -257.5, z: 221.5, kenar: true } }, // ilce.js: Yeni Mahalle
     sultan: { ad: 'Sultan Hala', is: 'Yün eğirir', govde: 6, boya: ['#3f5e6e', '#35373f', '#d9c7a8'], renk: '#7fc3cf', yer: { x: -2137, z: 2882, kenar: true } },
     suna: { ad: 'Suna Hanım', is: 'Desen çizer', govde: 7, boya: ['#5b6f4a', '#3b3f52', null], renk: '#c9d27a', yer: { x: 598.1, z: -472.2, yon: 0.79 } }, // kasabanın kuzey girişi (ilce.js: giris)
     hazal: { ad: 'Hazal Nine', is: 'Bese\'nin tezgâh arkadaşı', govde: 6, boya: ['#5a4a72', '#3a3440', '#cfe0d6'], renk: '#c3a6e6', yer: { x: 535.3, z: 3754, kenar: true } },
@@ -263,8 +263,8 @@ export const HIKAYE = {
   onsoz: {
     kisiler: {
       bese: { ...BESE, yer: Y.kisi },
-      bekir: { ad: 'Arıcı Bekir', is: 'Arıcı', govde: 5, boya: ['#d9cda6', '#4a4d55', null], renk: '#f0c890', yer: Y.kalanKisi },
-      musa: { ad: 'Musa Dede', is: 'Eski çoban', govde: 4, boya: ['#5c5140', '#3b3a36', null], renk: '#b7c79a', yer: Y.koyKisi },
+      bekir: { ad: 'Arıcı Bekir', is: 'Arıcı', govde: 2, boya: ['#d9cda6', '#4a4d55', null], renk: '#f0c890', yer: Y.kalanKisi },
+      musa: { ad: 'Musa Dede', is: 'Eski çoban', govde: 1, boya: ['#5c5140', '#3b3a36', null], renk: '#b7c79a', yer: Y.koyKisi },
     },
     yerler: {
       durak: { ...EV_YOLU },

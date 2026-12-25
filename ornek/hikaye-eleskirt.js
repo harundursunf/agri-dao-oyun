@@ -8,7 +8,7 @@ import { YER, KOY_YOLU } from './hikaye-onsoz.js';
 
 const Y = YER.eleskirt;
 const CIP = { arac: 'kesif', aracYazi: 'Emanet 4x4\'e geç', hava: 'kar', mevsim: 'kis' };
-const YUSUF = { ad: 'Karcı Yusuf', is: 'Kar küreyici', govde: 5, boya: ['#a8562c', '#3b3f4a', null], renk: '#e39a63' };
+const YUSUF = { ad: 'Karcı Yusuf', is: 'Kar küreyici', govde: 2, boya: ['#a8562c', '#3b3f4a', null], renk: '#e39a63' };
 const NURTEN = { ad: 'Nurten Hanım', is: 'Veteriner', govde: 7, boya: ['#3f7a6a', '#3a3f46', null], renk: '#86d3b8' };
 
 export const HIKAYE = {
@@ -16,7 +16,7 @@ export const HIKAYE = {
   kisi: 'yusuf',
   kisiler: {
     yusuf: { ...YUSUF, yer: { x: 250.9, z: 501.6, yon: -1.57 } }, // göbekli kavşağın kuzeyi, bulvarın başı (eleskirt-giris.js)
-    serhat: { ad: 'Serhat', is: 'Nişana gidiyor', govde: 1, boya: ['#33507a', '#2c2f36', null], renk: '#8fb4ea', yer: { x: 1820.8, z: 485.9, yon: -2.6 } }, // çevre yolunun doğusu
+    serhat: { ad: 'Serhat', is: 'Nişana gidiyor', govde: 3, boya: ['#33507a', '#2c2f36', null], renk: '#8fb4ea', yer: { x: 1820.8, z: 485.9, yon: -2.6 } }, // çevre yolunun doğusu
     songul: { ad: 'Meryem Öğretmen', is: 'Yolda kalan öğretmen', govde: 7, boya: ['#8a3f5e', '#3a3440', null], renk: '#eaa0c0', yer: { x: 273.7, z: 1797.3, yon: 1.99 } }, // güney köy yolu
     muhtar: { ad: 'Muhtar Zöhre', is: 'Dolutaş muhtarı', govde: 6, boya: ['#5a4a7a', '#3f3a44', '#e6dcc8'], renk: '#c3b0ee', yer: { x: -43, z: 5869, yon: -2.62 } },
     nurten: { ...NURTEN, yer: { x: 258.1, z: 312.3, yon: 3.14 } }, // evinin önü

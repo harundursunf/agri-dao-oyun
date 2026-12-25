@@ -544,7 +544,7 @@ export function cayOcagiKur(zemin, { maxAniso = 4, ctx = null, oyunUi = null } =
   ctx?.etkilesim?.ekle({
     id: 'cay-ocagi', x: ex, z: ez, r: 4.5,
     yazi: 'F · Apo ile sohbet et',
-    kosul: (c) => c.kip.aktifAd === 'yaya' && !c.konusma?.aktif,
+    kosul: (c) => c.kip.aktifAd === 'yaya' && !c.konusma?.aktif && !c.hikaye?.oncelikli?.(), // hikâye görevi buradayken eski sohbet açılmaz
     eylem: () => { sohbetBaslat(); },
   });
 
