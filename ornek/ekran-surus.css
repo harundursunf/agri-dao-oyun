@@ -80,6 +80,9 @@ html body #evDuzenPanel .renk.on { outline-color: var(--alt); }
 html body #evDuzenPanel .alt, html body #evDuzenPanel label { color: var(--mut); }
 
 /* ---- hız göstergesi: önce hız, sonra vites; rakım yalnız dağda ve işe yaradığı kipte, sönük ---- */
+html:not(.dok-acik) #gosterge { right: 8px; bottom: 16px; padding: 7px 10px 6px 26px; border-radius: 4px; background: linear-gradient(270deg, var(--cam) 70%, transparent); } /* karda rakamlar okunsun */
+html:not(.dok-acik)[data-kip="santiye"] #gosterge { background: none; }
+html:not(.dok-acik) #yakitSpan, html:not(.dok-acik) #gosterge .birim { color: var(--fg); }
 #gosterge .gRakim { display: none; opacity: 0.7; }
 #gosterge.dagda .gRakim, html[data-kip="yaya"] #gosterge .gRakim, html[data-kip="binek"] #gosterge .gRakim, html[data-kip="kayak"] #gosterge .gRakim, html[data-kip="balon"] #gosterge .gRakim { display: inline; }
 #gosterge.yakitAz #yakitSpan, #gosterge.yakitAz #yakit { color: var(--kotu); font-size: 13px; }
