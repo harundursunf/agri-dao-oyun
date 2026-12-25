@@ -10,10 +10,10 @@ export const HIKAYE = {
   ilce: 'taslicay',
   kisi: 'sulo',
   kisiler: {
-    sulo: { ad: 'Sülo', is: 'Balıkçı', govde: 0, boya: ['#2f5d5a', '#37414d', null], renk: '#79c8e6', yer: { x: -128.1, z: -251.5, yon: 2.36 } }, // caddedeki lokantanın önü
-    sinan: { ad: 'Sinan', is: 'Sülo\'nun kaynı', govde: 1, boya: ['#6b6f58', '#2e3440', null], renk: '#b7c79a', yer: { x: 3018.4, z: -4146.7, yon: 1.31 } }, // Aşağı Toklu
+    sulo: { ad: 'Sülo', is: 'Balıkçı', govde: 2, boya: ['#2f5d5a', '#37414d', null], renk: '#79c8e6', yer: { x: -128.1, z: -251.5, yon: 2.36 } }, // caddedeki lokantanın önü
+    sinan: { ad: 'Sinan', is: 'Sülo\'nun kaynı', govde: 5, boya: ['#6b6f58', '#2e3440', null], renk: '#b7c79a', yer: { x: 3018.4, z: -4146.7, yon: 1.31 } }, // Aşağı Toklu
     gullu: { ad: 'Güllü Teyze', is: 'Semaverin sahibi', govde: 6, boya: ['#7d3f5e', '#3a3540', '#f1e3ea'], renk: '#eba3c4', yer: { x: 65.3, z: 4306.9, yon: -1.83 } }, // Yardımcılar
-    dervis: { ad: 'Derviş Emmi', is: 'Göl başında oturur', govde: 4, boya: ['#6e6a62', '#45403a', null], renk: '#d9cfa6', yer: { x: 16415, z: -11302, yon: 0.26 } }, // Sülo'nun durduğu yerden 60 m ötede: konuşulan duyulmaz
+    dervis: { ad: 'Derviş Emmi', is: 'Göl başında oturur', govde: 1, boya: ['#6e6a62', '#45403a', null], renk: '#d9cfa6', yer: { x: 16415, z: -11302, yon: 0.26 } }, // Sülo'nun durduğu yerden 60 m ötede: konuşulan duyulmaz
   },
   yerler: {
     lokanta: { x: -125.4, z: -254.4, ad: 'Lokantanın önü', r: 14 },
@@ -262,9 +262,9 @@ export const HIKAYE = {
   // ───── önsöz: ilk üç görev. Yerler hikaye-onsoz.js YER.taslicay ile aynı (denetlenmiş)
   onsoz: {
     kisiler: {
-      sulo: { ad: 'Sülo', is: 'Balıkçı', govde: 0, boya: ['#2f5d5a', '#37414d', null], renk: '#79c8e6', yer: { x: 5.2, z: -105.2, yon: 2.09 } }, // cadde, arabanın yanı
+      sulo: { ad: 'Sülo', is: 'Balıkçı', govde: 2, boya: ['#2f5d5a', '#37414d', null], renk: '#79c8e6', yer: { x: 5.2, z: -105.2, yon: 2.09 } }, // cadde, arabanın yanı
       dilan: { ad: 'Dilan', is: 'Veteriner', govde: 7, boya: ['#4f7f72', '#30363f', null], renk: '#9fdcc0', yer: { x: -5.3, z: -258.7, yon: -2.36 } },
-      cemal: { ad: 'Arıcı Veysel', is: 'Merhemini bekliyor', govde: 3, boya: ['#b08a3e', '#443f38', null], renk: '#f0cd6a', yer: { x: -3667.2, z: -1917.1, yon: 1.05 } },
+      cemal: { ad: 'Arıcı Veysel', is: 'Merhemini bekliyor', govde: 4, boya: ['#b08a3e', '#443f38', null], renk: '#f0cd6a', yer: { x: -3667.2, z: -1917.1, yon: 1.05 } },
     },
     yerler: {
       durak: { x: -303, z: -467, ad: 'Stat Durağı', r: 15 },

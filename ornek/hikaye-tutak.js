@@ -6,7 +6,7 @@
 import { YER, KOY_YOLU } from './hikaye-onsoz.js';
 const Y = YER.tutak;
 
-const SAIT = { ad: 'Sait Usta', is: 'Davulcu', govde: 5, boya: ['#7c3b2e', '#33363d', null], renk: '#e07f5f' };
+const SAIT = { ad: 'Sait Usta', is: 'Davulcu', govde: 1, boya: ['#7c3b2e', '#33363d', null], renk: '#e07f5f' };
 const DURDUGU = { ...Y.inisKisi, ad: 'Sait Usta' }, KOPRU_BASI = { x: Y.inis.x, z: Y.inis.z, ad: 'Köprü başı', r: 15 }; // önsözde indiği yer: sonra da hep orada durur
 const SELMA_ARABA = { ...Y.araba, arac: 'hatchback' }, IHSAN_ARABA = { x: 581.7, z: 2370.4, yon: 0.09, arac: 'sedan' }; // Daldalık yolunun sağı, asfaltın dışı
 const DAVUL = { tur: 'davul', adet: 1, ad: 'davul' };
@@ -16,13 +16,13 @@ export const HIKAYE = {
   kisi: 'sait',
   kisiler: {
     sait: { ...SAIT, yer: DURDUGU },
-    remzi: { ad: 'Çaycı Remzi', is: 'Çaycı', govde: 3, boya: ['#e4e0d6', '#2f3338', null], renk: '#9ec7a4', yer: { x: -74, z: -92, kenar: true } }, // çarşı caddesi, ilce.js "cay" yerinin yanı
+    remzi: { ad: 'Çaycı Remzi', is: 'Çaycı', govde: 0, boya: ['#e4e0d6', '#2f3338', null], renk: '#9ec7a4', yer: { x: -74, z: -92, kenar: true } }, // çarşı caddesi, ilce.js "cay" yerinin yanı
     nazife: { ad: 'Nazife Yenge', is: 'Tavuk besler', govde: 6, boya: ['#7a5a2f', '#3a3a40', '#e6d9e4'], renk: '#e8c06a', yer: { x: -2840, z: 2196, kenar: true } },
     berfin: { ad: 'Berfin', is: 'Gelin', govde: 7, boya: ['#f6f3ec', '#f6f3ec', null], renk: '#f3d9e2', yer: { x: 2300, z: 3358, kenar: true } },
     safiye: { ad: 'Safiye Nine', is: 'Gelinin ninesi', govde: 6, boya: ['#46506e', '#343238', '#f0ead8'], renk: '#a9b8ea', yer: { x: 2296, z: 3352, kenar: true } },
-    serhat: { ad: 'Kerem', is: 'Damat', govde: 1, boya: ['#23262e', '#23262e', null], renk: '#b4c0cc', yer: 'damat-yeri' },
+    serhat: { ad: 'Kerem', is: 'Damat', govde: 3, boya: ['#23262e', '#23262e', null], renk: '#b4c0cc', yer: 'damat-yeri' },
     ihsan: { ad: 'İhsan Emmi', is: 'Yolda kalan', govde: 4, boya: ['#5d6b52', '#3d3a36', null], renk: '#c4b98a', yer: { x: 580.8, z: 2374.2, yon: 0.9 } },
-    selim: { ad: 'Selim', is: 'Damat, Sait Usta\'nın kardeşi', govde: 2, boya: ['#2b2f3a', '#2b2f3a', null], renk: '#8ec5d8', yer: { x: -799, z: 4703, kenar: true } },
+    selim: { ad: 'Selim', is: 'Damat, Sait Usta\'nın kardeşi', govde: 3, boya: ['#2b2f3a', '#2b2f3a', null], renk: '#8ec5d8', yer: { x: -799, z: 4703, kenar: true } },
   },
   yerler: {
     'sait-yolu': KOPRU_BASI,
