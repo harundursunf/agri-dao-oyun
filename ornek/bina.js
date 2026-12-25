@@ -953,8 +953,11 @@ function evBalkonu(t, e, s0, s1, { T, B, kot, yT, fH, son, govde, sove, solda, c
 }
 // Çanak anten: güneye, 45° yukarı bakar (yayın uydusu güneyde, ufkun ~44° üstünde); (x, y, z) çanağın ortası, (ax, ay, az) tutunduğu yer
 function canak(t, x, y, z, ax, ay, az, r, c, K) {
-  const D = [0, 0.695, 0.719], n = 8, nokta = (q, m, der) => t.nokta(x + Math.cos(q) * r * m, y + D[2] * Math.sin(q) * r * m + D[1] * der, z - D[1] * Math.sin(q) * r * m + D[2] * der, c);
-  for (const g of [1, -1]) { const m = nokta(0, 0, -0.1), b = t.n; for (let i = 0; i < n; i++) nokta((i / n) * 2 * Math.PI, 1, 0); for (let i = 0; i < n; i++) t.yonlu(m, b + i, b + ((i + 1) % n), 0, D[1] * g, D[2] * g); }
+  const D = [0, 0.695, 0.719], n = CEPHE.mobil ? 10 : 16, nokta = (q, m, der, k) => t.nokta(x + Math.cos(q) * r * m, y + D[2] * Math.sin(q) * r * m + D[1] * der, z - D[1] * Math.sin(q) * r * m + D[2] * der, { r: c.r * k, g: c.g * k, b: c.b * k });
+  // çukur yüzde gölge köşe renginden gelir: üst yarı koyu, alt yarı açık; ağız kenarı parlak bir halka, arkası düz gri
+  const h = CEPHE.mobil ? [[0, -0.1], [1, 0]] : [[0, -0.1], [0.55, -0.07], [0.94, -0.012], [1, 0]], H = h.map(([m, der], j) => { const b = t.n; for (let i = 0; i < (m ? n : 1); i++) { const q = (i / n) * 2 * Math.PI; nokta(q, m, der, j === h.length - 1 ? 0.98 : 0.74 + 0.1 * m - 0.12 * m * Math.sin(q)); } return b; });
+  for (let i = 0; i < n; i++) { const q = (i + 1) % n; t.yonlu(H[0], H[1] + i, H[1] + q, 0, D[1], D[2]); for (let j = 1; j + 1 < H.length; j++) { t.yonlu(H[j] + i, H[j + 1] + i, H[j + 1] + q, 0, D[1], D[2]); t.yonlu(H[j] + i, H[j + 1] + q, H[j] + q, 0, D[1], D[2]); } }
+  { const m = nokta(0, 0, -0.12, 0.66), b = t.n; for (let i = 0; i < n; i++) nokta((i / n) * 2 * Math.PI, 1, -0.004, 0.74); for (let i = 0; i < n; i++) t.yonlu(m, b + i, b + ((i + 1) % n), 0, -D[1], -D[2]); }
   const lx = x, ly = y + D[1] * 0.36 - 0.1, lz = z + D[2] * 0.36; // alıcı kolu ve ayak: ince iki yüzlü şeritler
   for (const [p, q] of [[[x, y - r * 0.65, z + r * 0.6], [lx, ly, lz]], [[ax, ay, az], [x, y - D[1] * 0.1, z - D[2] * 0.1]]]) dortlu(t, [p, q, [q[0] + 0.03, q[1] + 0.03, q[2]], [p[0] + 0.03, p[1] + 0.03, p[2]]], K, 1, 0.3, 0.2, true);
 }
