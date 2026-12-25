@@ -1063,6 +1063,9 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
     const f = (q) => q.sinif !== 'yaya' && q.sinif !== 'toprak' && !q.k, d = yd.mesafe(x, z, f); // köprünün (k) kaldırımı çizilmez (sokak.js): yanında görünmez basamak kalmasın
     return d >= 0 && d < 3.4 && (d < 1.8 || duvarOnu(x, z, d, 3.4, f));
   };
+  // yaya çarşısının iki yanında cepheye kadar döşenen şerit (sokak.js EK = 2,4 m): çizilen döşemenin kotu. Bilinmeyince dükkân önünde yürüyen 52 cm gömülüyordu
+  const yayaYol = (q) => q.sinif === 'yaya', aracYolu = (q) => q.sinif !== 'yaya';
+  const carsiSeridi = (x, z) => { if (!kk || x < kk[0] - KP || x > kk[2] + KP || z < kk[1] - KP || z > kk[3] + KP) return false; const d = yd.mesafe(x, z, yayaYol); return d >= 0 && d < 2.4 && yd.mesafe(x, z, aracYolu) > 1.15; };
   zemin.yuzeyY = (x, z) => {
     const sy = saray?.userData?.yuzeyY?.(x, z);
     if (sy !== null && sy !== undefined) return sy;
@@ -1073,6 +1076,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
     const s = yd.uzerinde(x, z);
     if (s) return zemin.y(x, z) + (YOL_PAY[s] ?? YOL_UST) + yolAyrinti.duzensizlik(x, z);
     if (kaldirimda(x, z)) return zemin.y(x, z) + YOL_UST + 0.15; // teker bordürü tırmanır, kaldırıma gömülmez
+    if (carsiSeridi(x, z)) return zemin.y(x, z) + YOL_PAY.yaya + 0.04;
     return zemin.y(x, z);
   };
   const baglam = { PALET, yolMesafe: (x, z) => yd.mesafe(x, z) };
