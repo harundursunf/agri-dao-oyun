@@ -3,6 +3,7 @@
 //   node araclar/agir-boks-dene.mjs serit <ad> <senaryo,…> [öneki]   işlemcide çizilmiş poz şeridi → ciktilar/gece/<önek>.png (KAM=derece, YAKIN=1, HIZ=ara sn)
 //   node araclar/agir-boks-dene.mjs mac       raunt akışı: kazanma, kaybetme, bırakma, kademeler (binlerce maç, saniyeler)
 //   node araclar/agir-boks-dene.mjs torba     torba sarkacı ve antrenman puanı
+//   node araclar/agir-boks-dene.mjs mesafe [kademe]   gerçek maçta duruş ve temas uzaklıkları, köşeye sıkışma, kamera kadrajı → ciktilar/gece/boks-mac.png (ORAN=2.16 telefon)
 //   node araclar/agir-boks-dene.mjs kose      salon: kapıdan giriş, torba, maç, çıkış (yaya kipiyle birlikte), çizim sayısı
 import fs from 'node:fs'; import zlib from 'node:zlib'; import { registerHooks } from 'node:module'; import { fileURLToPath } from 'node:url';
 const ORNEK = new URL('../ornek/', import.meta.url).href;

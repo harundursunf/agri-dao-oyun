@@ -7,16 +7,17 @@
 // çöker, hakem sayar; ikinci kez çökerse maç biter.
 
 // t = 0: yumruğun yola çıktığı an. hz: öncesindeki hazırlık (oyuncu; rakipte okunabilsin diye uzar), v: temas, d: duraklamanın
-// sonu, s: gard yerine dönüş. yak: temasın en iyi uzaklığı, menzil: en uzağı (iki kök arası, m); vuran oraya doğru adım alır
+// sonu, s: gard yerine dönüş. yak: temasın en iyi uzaklığı (kol tam uzanmış, eldiven yüzde), menzil: en uzağı (iki kök arası, m); vuran
+// durma aralığından (ARA) oraya kısa adımla girer, vurunca geri çekilir. Ölçüsü: araclar/agir-boks-dene.mjs mesafe
 export const VURUS = {
-  ld: { ad: 'Sol direkt', el: 'l', hz: 0.05, v: 0.13, d: 0.165, s: 0.4, yak: 0.93, menzil: 1.04, guc: 4.2, nefes: 4.5, puan: 1, tur: 'direkt', it: 0.35 },
-  rd: { ad: 'Sağ direkt', el: 'r', hz: 0.08, v: 0.17, d: 0.215, s: 0.5, yak: 0.94, menzil: 1.05, guc: 7, nefes: 7, puan: 1, tur: 'direkt', it: 0.6 },
-  lk: { ad: 'Sol kroşe', el: 'l', hz: 0.1, v: 0.19, d: 0.24, s: 0.56, yak: 0.75, menzil: 0.88, guc: 9, nefes: 9, puan: 2, tur: 'krose', it: 0.55 },
-  rk: { ad: 'Sağ kroşe', el: 'r', hz: 0.11, v: 0.2, d: 0.25, s: 0.6, yak: 0.75, menzil: 0.88, guc: 10, nefes: 10, puan: 2, tur: 'krose', it: 0.6 },
-  la: { ad: 'Sol aparkat', el: 'l', hz: 0.11, v: 0.19, d: 0.235, s: 0.56, yak: 0.72, menzil: 0.85, guc: 9, nefes: 10, puan: 2, tur: 'aparkat', it: 0.4 },
-  ra: { ad: 'Sağ aparkat', el: 'r', hz: 0.12, v: 0.2, d: 0.245, s: 0.6, yak: 0.72, menzil: 0.85, guc: 10.5, nefes: 11, puan: 2, tur: 'aparkat', it: 0.45 },
-  tekme: { ad: 'Düz tekme', el: 't', hz: 0.08, v: 0.36, d: 0.42, s: 0.86, yak: 1.05, menzil: 1.2, guc: 8, nefes: 15, puan: 2, tur: 'tekme', it: 1.3 },
-  yantekme: { ad: 'Alçak yan tekme', el: 't', hz: 0.08, v: 0.34, d: 0.39, s: 0.84, yak: 0.98, menzil: 1.12, guc: 8, nefes: 14, puan: 2, tur: 'tekme', it: 0.7 },
+  ld: { ad: 'Sol direkt', el: 'l', hz: 0.05, v: 0.13, d: 0.185, s: 0.42, yak: 0.98, menzil: 1.08, guc: 4.2, nefes: 4.5, puan: 1, tur: 'direkt', it: 0.35 },
+  rd: { ad: 'Sağ direkt', el: 'r', hz: 0.08, v: 0.17, d: 0.235, s: 0.52, yak: 0.98, menzil: 1.08, guc: 7, nefes: 7, puan: 1, tur: 'direkt', it: 0.6 },
+  lk: { ad: 'Sol kroşe', el: 'l', hz: 0.1, v: 0.19, d: 0.25, s: 0.57, yak: 0.84, menzil: 0.97, guc: 9, nefes: 9, puan: 2, tur: 'krose', it: 0.55 },
+  rk: { ad: 'Sağ kroşe', el: 'r', hz: 0.11, v: 0.2, d: 0.26, s: 0.61, yak: 0.84, menzil: 0.97, guc: 10, nefes: 10, puan: 2, tur: 'krose', it: 0.6 },
+  la: { ad: 'Sol aparkat', el: 'l', hz: 0.11, v: 0.19, d: 0.245, s: 0.57, yak: 0.82, menzil: 0.95, guc: 9, nefes: 10, puan: 2, tur: 'aparkat', it: 0.4 },
+  ra: { ad: 'Sağ aparkat', el: 'r', hz: 0.12, v: 0.2, d: 0.255, s: 0.61, yak: 0.82, menzil: 0.95, guc: 10.5, nefes: 11, puan: 2, tur: 'aparkat', it: 0.45 },
+  tekme: { ad: 'Düz tekme', el: 't', hz: 0.08, v: 0.36, d: 0.45, s: 0.89, yak: 1.1, menzil: 1.25, guc: 8, nefes: 15, puan: 2, tur: 'tekme', it: 1.3 },
+  yantekme: { ad: 'Alçak yan tekme', el: 't', hz: 0.08, v: 0.34, d: 0.42, s: 0.87, yak: 1.06, menzil: 1.2, guc: 8, nefes: 14, puan: 2, tur: 'tekme', it: 0.7 },
 };
 const HALKA = 0.62; // bu süre içinde gelen vuruş aynı zincirin devamıdır (sn)
 
@@ -33,6 +34,7 @@ export function boksor(x = 0, z = 0, yon = 0) {
     yorgun: 0,
     nisan: { x: 0, y: 1.58, z: 1, r: 0.12, var: false }, // eldivenin değeceği yer (dünya; kose doldurur)
     zincir: 0, zincirT: 0, tekmeNo: 0,
+    giris: 0, girisT: 0,                        // vururken içeri attığı adım (m): vuruştan sonra bu kadar geri çekilir
   };
 }
 
@@ -121,26 +123,38 @@ export function antrenmanKur({ sure = 30, rekor = 0, rastgele = Math.random } = 
 // tepki: gardı kaldırma gecikmesi, toparla: üst üste yiyince kapanma olasılığı, sert: vuruşlarının gücü, dayanik: aldığı darbenin çarpanı
 export const RAKIPLER = [
   { ad: 'Çırak', karakter: 'makehuman', eldiven: '#2f6fb4', odul: 100, hiz: 0.75, hazirlik: 0.55, ara: [1.3, 2.3], gard: 0.22, kacis: 0, tepki: 0.16, toparla: 0.45, sert: 0.75, dayanik: 1.25, diziler: [['ld'], ['rd'], ['ld', 'rd']] },
-  { ad: 'Kalfa', karakter: 'rocketbox2', eldiven: '#2f8f57', odul: 200, hiz: 0.9, hazirlik: 0.42, ara: [0.8, 1.5], gard: 0.45, kacis: 0.08, tepki: 0.12, toparla: 0.65, sert: 1.15, dayanik: 0.85, diziler: [['ld'], ['ld', 'rd'], ['ld', 'ld', 'rd'], ['ld', 'lk'], ['rk']] },
-  { ad: 'Usta', karakter: 'dorukyaz', eldiven: '#c9992e', odul: 350, hiz: 1.05, hazirlik: 0.33, ara: [0.75, 1.4], gard: 0.56, kacis: 0.16, tepki: 0.09, toparla: 0.8, sert: 1.02, dayanik: 0.85, diziler: [['ld', 'rd'], ['ld', 'rd', 'lk'], ['ld', 'ra'], ['ld', 'ld', 'rd'], ['lk', 'rd'], ['tekme'], ['ld', 'rd', 'la', 'rd']] },
+  { ad: 'Kalfa', karakter: 'rocketbox2', eldiven: '#2f8f57', odul: 200, hiz: 0.9, hazirlik: 0.42, ara: [0.8, 1.5], gard: 0.45, kacis: 0.08, tepki: 0.12, toparla: 0.65, sert: 1.09, dayanik: 0.85, diziler: [['ld'], ['ld', 'rd'], ['ld', 'ld', 'rd'], ['ld', 'lk'], ['rk']] },
+  { ad: 'Usta', karakter: 'dorukyaz', eldiven: '#c9992e', odul: 350, hiz: 1.05, hazirlik: 0.33, ara: [0.75, 1.4], gard: 0.56, kacis: 0.16, tepki: 0.09, toparla: 0.8, sert: 1.05, dayanik: 0.85, diziler: [['ld', 'rd'], ['ld', 'rd', 'lk'], ['ld', 'ra'], ['ld', 'ld', 'rd'], ['lk', 'rd'], ['tekme'], ['ld', 'rd', 'la', 'rd']] },
 ];
 export const RAUNT = { sayi: 3, sure: 40, ara: 7, selam: 3.2 };
-export const RING = 1.62; // boksörün merkezi halattan içeride kalır (ringin ortasından ±)
+export const RING = 1.45, KOSE = 2.4; // boksörün merkezi halattan gövde payı kadar (0,49 m) içeride kalır: ringin ortasından ±; köşelerde |x| + |z| ≤ KOSE
+export const ARA = 1.08;   // durma aralığı (iki kök arası): kol uzanınca eldiven yüze yetişir, bedenler ayrı durur. Yürüyerek bundan yakına girilmez
 const HASAR = 0.62, TEMIZ = 0.55; // TEMIZ: bundan güçsüz (nefessiz) vuruş sayı getirmez
-const YAKIN = 0.7;       // iki boksör bundan yakın duramaz
+const YAKIN = 0.78;      // vuruşa girerken bile bundan yakın olunmaz
 // Vuruşla gelen adım: temas anına dek ideal uzaklığa kapanır (hız sınırlı; çok uzaktan vurulursa boşa gider). d: hedefe uzaklık → bu karede ilerleme (m)
 export function hamleAdimi(b, d, dt, hizK = 1) {
   const a = b.eylem.l ?? b.eylem.r ?? b.eylem.t; if (!a || a.vurdu) return 0;
   const V = VURUS[a.ad], ac = d - V.yak, kalan = Math.max(dt, V.v - a.t);
+  if (a.t < -0.13) return 0; // uzun hazırlık yerinde yapılır, adım vuruşla birlikte gelir
+  if (ac < -0.02 && V.tur === 'tekme') return Math.max(ac, -0.9 * dt); // tekme için bacağa yer açar
   return ac <= 0.01 ? 0 : Math.min(ac, Math.min(1.9 * hizK, ac / kalan) * dt);
 }
+// Vuruştan sonra: içeri attığı adımı geri alır (m, bu karede). d: hedefe uzaklık. Yeni vuruş başladıysa bekler
+export function geriAdim(b, d, dt) {
+  const e = b.eylem, a = e.l ?? e.r ?? e.t;
+  if ((e.l && !e.l.vurdu) || (e.r && !e.r.vurdu) || (e.t && !e.t.vurdu)) { b.girisT = 0.05; return 0; }
+  if (b.giris <= 0 || d >= ARA) { b.giris = 0; return 0; }
+  if (a && a.t < VURUS[a.ad].d) return 0; b.girisT -= dt; if (b.girisT > 0) return 0;
+  const g = Math.min(b.giris, ARA - d, 1.35 * dt); b.giris -= g; return g;
+}
+export const ringde = (x, z, pay = 0) => Math.abs(x) <= RING - pay && Math.abs(z) <= RING - pay && Math.abs(x) + Math.abs(z) <= KOSE - pay * 1.4; // ringin ortasına göre
 
 const kis = (x, a, b) => Math.max(a, Math.min(b, x));
 const fark = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // oyuncu, rakip: boksor(). olay(ad, veri): 'yazi' | 'zil' | 'temas' | 'say' | 'bitti'
 export function macKur({ kademe = 0, merkez = { x: 0, z: 0 }, olay = () => {}, rastgele = Math.random } = {}) {
-  const R = RAKIPLER[kademe], C = merkez, u = RING - 0.75;
+  const R = RAKIPLER[kademe], C = merkez, u = 0.87;
   const o = boksor(C.x, C.z + u, Math.PI), r = boksor(C.x, C.z - u, 0);
   const m = { kademe, R, oyuncu: o, rakip: r, durum: 'selam', t: 0, raunt: 1, kalan: RAUNT.sure, sonuc: null, sebep: '', sayi: 0, raporlar: [], olcu: { blok: 0, iska: 0 } };
   const ai = { bekle: 1.2, dizi: null, no: 0, gardT: 0, tepki: -1, tepkiTur: null, yon: 1, yonT: 0, uzak: 1.25 };
@@ -183,12 +197,16 @@ export function macKur({ kademe = 0, merkez = { x: 0, z: 0 }, olay = () => {}, r
   // ---- iki boksörün yeri ----
   function yerlestir(b, dt) {
     const s = Math.exp(-7 * dt); b.x += b.vx * dt; b.z += b.vz * dt; b.vx *= s; b.vz *= s;
-    b.x = kis(b.x, C.x - RING, C.x + RING); b.z = kis(b.z, C.z - RING, C.z + RING);
+    let x = kis(b.x - C.x, -RING, RING), z = kis(b.z - C.z, -RING, RING); const t = Math.abs(x) + Math.abs(z) - KOSE; if (t > 0) { x -= Math.sign(x) * t / 2; z -= Math.sign(z) * t / 2; } // köşe pahlı: köşe minderine girilmez
+    b.x = C.x + x; b.z = C.z + z;
   }
-  function ayir() {
+  function ayir(dt) {
     let dx = r.x - o.x, dz = r.z - o.z, d = Math.hypot(dx, dz);
     if (d < 1e-4) { dx = 0; dz = -1; d = 1; }
-    if (d < YAKIN) { const k = (YAKIN - d) / 2 / d; o.x -= dx * k; o.z -= dz * k; r.x += dx * k; r.z += dz * k; yerlestir(o, 0); yerlestir(r, 0); }
+    // vuruş yokken durma aralığına açılırlar; hiçbir zaman YAKIN'dan yakın olmazlar. Halata dayanan gidemezse kalanını öbürü alır
+    const vuran = (b) => [b.eylem.l, b.eylem.r, b.eylem.t].some((a) => a && a.t < VURUS[a.ad].d + 0.05);
+    let ac = Math.max(YAKIN - d, m.durum === 'raunt' && !vuran(o) && !vuran(r) ? Math.min(ARA - d, 0.8 * dt) : 0);
+    for (let i = 0; i < 2 && ac > 1e-5; i++) { const k = ac / d, p = i ? 1 : 0.5, d0 = d; for (const [b, s] of [[o, -1], [r, 1]]) { b.x += dx * k * p * s; b.z += dz * k * p * s; yerlestir(b, 0); } dx = r.x - o.x; dz = r.z - o.z; d = Math.hypot(dx, dz) || 1e-4; ac -= d - d0; }
     if (m.durum !== 'bitti') { const a = Math.atan2(r.x - o.x, r.z - o.z); m.aci = a; }
   }
   const don = (b, hedef, dt, w = 9) => { b.yon += fark(hedef - b.yon) * (1 - Math.exp(-w * dt)); };
@@ -208,12 +226,14 @@ export function macKur({ kademe = 0, merkez = { x: 0, z: 0 }, olay = () => {}, r
     ai.gardT -= dt;
     r.gard += ((ai.gardT > 0 && !vuruyor ? 1 : 0) - r.gard) * (1 - Math.exp(-16 * dt));
     // mesafe: uzaktayken yaklaşır, atak yoksa hafifçe çevrelenir
-    ai.yonT -= dt; if (ai.yonT <= 0) { ai.yonT = 1.4 + rastgele() * 2; ai.yon = rastgele() < 0.5 ? -1 : 1; ai.uzak = 1.18 + rastgele() * 0.35 + r.yorgun * 0.25; }
-    const hedefUzak = ai.dizi ? VURUS[ai.dizi[Math.min(ai.no, ai.dizi.length - 1)]].yak + 0.06 : ai.uzak, hata = d - hedefUzak;
-    let v = kis(hata * 2.6, -1, 1) * R.hiz * (1 - 0.4 * r.yorgun), y = ai.dizi || vuruyor ? 0 : ai.yon * 0.32 * R.hiz;
-    if (r.sars > 0 || r.gard > 0.6) { v *= 0.35; y *= 0.4; }
+    ai.yonT -= dt; if (ai.yonT <= 0) { ai.yonT = 1.4 + rastgele() * 2; ai.yon = rastgele() < 0.5 ? -1 : 1; ai.uzak = 1.2 + rastgele() * 0.33 + r.yorgun * 0.25; }
+    const gx = r.x - C.x, gz = r.z - C.z, sikisik = !ringde(gx - fx * 0.22, gz - fz * 0.22); // arkası halat: yana kayıp çıkar
+    if (sikisik) { const yon = fx * gz - fz * gx; if (Math.abs(yon) > 0.2) ai.yon = Math.sign(yon); ai.yonT = Math.max(ai.yonT, 0.7); ai.cikis = 1.3; } ai.cikis = (ai.cikis ?? 0) - dt; const cikar = ai.cikis > 0;
+    const hedefUzak = ai.dizi || cikar ? ARA + 0.02 : ai.uzak, hata = d - hedefUzak;
+    let v = kis(hata * 2.6, -1, 1) * R.hiz * (1 - 0.4 * r.yorgun), y = vuruyor ? 0 : cikar ? ai.yon * 0.9 * R.hiz : ai.dizi ? 0 : ai.yon * 0.32 * R.hiz;
+    if (r.sars > 0 || r.gard > 0.6) { v *= 0.35; y *= cikar ? 0.75 : 0.4; }
     if (vuruyor && hata < 0) v = 0;
-    const ham = hamleAdimi(r, d, dt, 0.75 * R.hiz), iv = ham > 0 ? ham : v * dt;
+    const ham = hamleAdimi(r, d, dt, 0.75 * R.hiz), iv = ham ? ham : v * dt - geriAdim(r, d, dt); if (ham > 0) r.giris += ham;
     r.x += fx * iv + fz * y * dt; r.z += fz * iv - fx * y * dt;
     // atak: aralarda dizi seçer; ilk vuruşun hazırlığı uzundur (okunsun), sonrakiler kısa
     if (!ai.dizi) {
@@ -221,8 +241,8 @@ export function macKur({ kademe = 0, merkez = { x: 0, z: 0 }, olay = () => {}, r
       if (ai.bekle <= 0 && r.nefes > 22) { ai.dizi = R.diziler[Math.floor(rastgele() * R.diziler.length)]; ai.no = 0; ai.sabir = 1.6; }
     } else {
       ai.sabir -= dt;
-      const ad = ai.dizi[ai.no], V = VURUS[ad], hz = ai.no === 0 ? R.hazirlik : Math.max(0.09, R.hazirlik * 0.3);
-      if (ai.no > 0 || d < V.yak + 0.24) { if (r.gard < 0.4 && vur(r, ad, hz)) { ai.no++; ai.sabir = 1.2; } }
+      const ad = ai.dizi[ai.no], hz = ai.no === 0 ? R.hazirlik : Math.max(0.09, R.hazirlik * 0.3);
+      if (ai.no > 0 || d < ARA + 0.12) { if (r.gard < 0.4 && vur(r, ad, hz)) { ai.no++; ai.sabir = 1.2; } }
       if (ai.no >= ai.dizi.length || ai.sabir <= 0) { ai.dizi = null; ai.bekle = R.ara[0] + rastgele() * (R.ara[1] - R.ara[0]) + r.yorgun * 0.5; ai.gardT = 0; }
     }
   }
@@ -253,8 +273,8 @@ export function macKur({ kademe = 0, merkez = { x: 0, z: 0 }, olay = () => {}, r
       const fx = Math.sin(o.yon), fz = Math.cos(o.yon), d = Math.hypot(o.x - r.x, o.z - r.z);
       const k = (o.sars > 0 ? 0.3 : g.gard ? 0.6 : 1) * (vuruyor ? 0.55 : 1) * (1 - 0.35 * o.yorgun);
       let v = kis(g.v ?? 0, -1, 1) * (g.v > 0 ? 1.25 : 1.0) * k; const y = kis(g.y ?? 0, -1, 1) * 0.95 * k;
-      if (v > 0 && d < 0.86) v = 0;
-      const ham = hamleAdimi(o, d, dt), iv = ham > 0 ? ham : v * dt;
+      if (v > 0) v = Math.min(v, Math.max(0, (d - ARA) / dt)); // durma aralığından yakına yürünmez
+      const ham = hamleAdimi(o, d, dt), iv = ham ? ham : v * dt - geriAdim(o, d, dt); if (ham > 0) o.giris += ham;
       o.x += fx * iv + fz * y * dt; o.z += fz * iv - fx * y * dt;
       rakipGuncelle(dt);
       m.kalan = Math.max(0, m.kalan - dt);
@@ -262,7 +282,7 @@ export function macKur({ kademe = 0, merkez = { x: 0, z: 0 }, olay = () => {}, r
       o.gard += -o.gard * (1 - Math.exp(-12 * dt)); r.gard += -r.gard * (1 - Math.exp(-12 * dt));
     }
     boksorIlerle(o, dt, temas); boksorIlerle(r, dt, temas);
-    yerlestir(o, dt); yerlestir(r, dt); ayir();
+    yerlestir(o, dt); yerlestir(r, dt); ayir(dt);
     if (m.durum !== 'ara') { don(o, m.aci, dt); don(r, m.aci + Math.PI, dt); }
 
     if (m.durum === 'selam') {
@@ -276,7 +296,7 @@ export function macKur({ kademe = 0, merkez = { x: 0, z: 0 }, olay = () => {}, r
       }
     } else if (m.durum === 'ara') { // köşelere çekilir, soluklanırlar
       for (const [b, s] of [[o, 1], [r, -1]]) {
-        const hx = C.x + s * 1.35 - b.x, hz = C.z + s * 1.35 - b.z, L = Math.hypot(hx, hz), geri = m.t < RAUNT.ara - 1.6;
+        const hx = C.x + s * 1.19 - b.x, hz = C.z + s * 1.19 - b.z, L = Math.hypot(hx, hz), geri = m.t < RAUNT.ara - 1.6;
         if (geri && L > 0.03) { const v = Math.min(1.05 * dt, L); b.x += (hx / L) * v; b.z += (hz / L) * v; }
         don(b, Math.atan2(C.x - b.x, C.z - b.z), dt, 5);
         b.poz = geri && L < 0.25 ? 'dinlen' : null; b.guc = Math.min(100, b.guc + 1.6 * dt); b.nefes = Math.min(100, b.nefes + 9 * dt);
