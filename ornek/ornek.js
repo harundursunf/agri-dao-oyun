@@ -1351,6 +1351,7 @@ async function basla() {
     yayalar = yayaNpcKur(sahne, sehir, zemin, bolgeler, MOBIL ? 40 : KALITE === 'dusuk' ? 56 : 96, { mobil: MOBIL, derle, dizin: d.dizin, geceAl: () => zaman?.gece ?? 0, araclar: () => trafik?.araclar ?? [] });
     window.__yayalar = yayalar; // deneme
     if (kalabalikOran < 1) yayalar.sinirla(kalabalikOran);
+    import('./yaya-sohbet.js').then(({ yayaSohbetKur }) => yayaSohbetKur(yayalar, { ctx, zemin, dizin: d.dizin, mobil: MOBIL, saat: () => zaman?.saat ?? 12 })).catch((h) => console.warn('yaya sohbeti kurulamadı', h)); // yayalar kendi aralarında konuşur
   });
   sonra('balon', () => {
     if (DOGU && !balonKip) {
