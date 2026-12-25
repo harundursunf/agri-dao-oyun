@@ -73,34 +73,132 @@ function koltukCiz(Y, az) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Oturan yolcu. isaret (aKisi): 1 üst giysi, 2 alt giysi, 3 ten, 4 kısa saç, 5 başörtüsü, 6 ayakkabı. Taban renk gridir; gerçek renk
-// örnekten gelir (GRI'ye bölünerek çarpılır), saç ile başörtüsünden biri çizilir.
+// Oturan yolcu. isaret (aKisi): 1 üst giysi, 2 alt giysi, 3 ten, 6 kendi rengi (ayakkabı), 7 baş, 8 kasket siperi, 9 kulak. Taban renk
+// gridir; gerçek renk örnekten gelir (GRI'ye bölünerek çarpılır). Baş tek ağdır: saç, kasket, başörtüsü ve uzun saç aynı köşelerin
+// gölgelendiricide şişirilmesidir (basYer), yüz ile saç çizgisi pikselde boyanır (yuzBoya); ek üçgen ve çizim yoktur.
+// tip: 0 kısa saç, 1 başörtüsü, 2 kasket, 3 uzun saç. Baş merkezi (0; 0,690; -0,115).
 // ---------------------------------------------------------------------------------------------
 const GRI = '#808080';
 function yolcuCiz(Y, az, isaret) {
-  const n = az ? 5 : 6, geri = (y) => -0.055 - 0.155 * y, kum = () => Y.ayar(GRI, M.KUMAS, K.YOK, MALZ.KUMAS), D = MALZ.DUZ;
-  const halka = (L) => yuzeyOr(Y, L.length, n, (r, c) => { const [y, w, d, z = geri(y)] = L[r], f = (c + 0.5) / n * Math.PI * 2; return [Math.cos(f) * w, y, z + Math.sin(f) * d]; }, { kapali: true });
-  // eklemli uzuv: merkezler boyunca halka; eklemde halka iki yönün ortasına dik durur, dirsek ve diz kırılmaz
-  const uzuv = (L, k) => { const P = L.map((p) => new THREE.Vector3(p[0], p[1], p[2])), yon = P.map((p, i) => P[Math.min(P.length - 1, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize()); yuzeyOr(Y, L.length, k, (r, c) => { const f = c / k * Math.PI * 2, u = new THREE.Vector3(1, 0, 0).addScaledVector(yon[r], -yon[r].x).normalize(), v = new THREE.Vector3().crossVectors(yon[r], u); return P[r].clone().addScaledVector(u, Math.cos(f) * L[r][3]).addScaledVector(v, Math.sin(f) * L[r][3]).toArray(); }, { kapali: true }); };
+  const geri = (y) => -0.055 - 0.155 * y, kum = () => Y.ayar(GRI, M.KUMAS, K.YOK, MALZ.KUMAS), D = MALZ.DUZ;
+  // koltuğa bakan yüz açık bırakılır: 0…1 arası sütunlar önden dolanır
+  const yay = (c, n, pay) => (-pay + (1 + 2 * pay) * c / (n - 1)) * Math.PI;
+  // eklemli uzuv: merkezler boyunca halka; eklemde halka iki yönün ortasına dik durur, dirsek ve diz kırılmaz. acik: yalnız üst/ön yarı
+  const uzuv = (L, k, acik = false) => { const P = L.map((p) => new THREE.Vector3(p[0], p[1], p[2])), yon = P.map((p, i) => P[Math.min(P.length - 1, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize()); yuzeyOr(Y, L.length, k, (r, c) => { const f = acik ? yay(c, k, 0.14) : c / k * Math.PI * 2, u = new THREE.Vector3(1, 0, 0).addScaledVector(yon[r], -yon[r].x).normalize(), v = new THREE.Vector3().crossVectors(yon[r], u); return P[r].clone().addScaledVector(u, Math.cos(f) * L[r][3]).addScaledVector(v, Math.sin(f) * L[r][3]).toArray(); }, acik ? { bak: [L[0][0], 1.2, 1.6] } : { kapali: true }); };
   isaret(1); kum();
-  halka(az ? [[0, 0.178, 0.125], [0.36, 0.192, 0.112], [0.485, 0.130, 0.080], [0.54, 0.052, 0.050]] : [[0, 0.170, 0.128], [0.33, 0.190, 0.120], [0.45, 0.184, 0.098], [0.507, 0.112, 0.072], [0.54, 0.056, 0.052]]);
-  for (const s of [1, -1]) uzuv(az ? [[s * 0.172, 0.455, -0.120, 0.052], [s * 0.232, 0.185, -0.030, 0.052], [s * 0.100, 0.118, 0.185, 0.036]] : [[s * 0.166, 0.468, -0.124, 0.050], [s * 0.214, 0.395, -0.110, 0.057], [s * 0.232, 0.172, -0.010, 0.050], [s * 0.098, 0.118, 0.190, 0.035]], az ? 3 : 4);
-  isaret(2); kum(); for (const s of [1, -1]) uzuv(az ? [[s * 0.088, 0.055, -0.08, 0.088], [s * 0.100, 0.075, 0.290, 0.070], [s * 0.100, -0.415, 0.200, 0.050]] : [[s * 0.088, 0.055, -0.09, 0.086], [s * 0.099, 0.066, 0.290, 0.074], [s * 0.100, -0.390, 0.195, 0.046]], az ? 3 : 4);
-  if (!az) { isaret(6); Y.ayar('#1c1c1f', M.LASTIK); for (const s of [1, -1]) { const a = s * 0.100 - 0.043, b = s * 0.100 + 0.043, u = -0.372, y = -0.402, d = -0.449, z0 = 0.130, z1 = 0.260, z2 = 0.345; yuz(Y, [a, u, z0], [b, u, z0], [b, u, z1], [a, u, z1], [0, 1, 0]); yuz(Y, [a, u, z1], [b, u, z1], [b, y, z2], [a, y, z2], [0, 1, 0.3]); yuz(Y, [a, y, z2], [b, y, z2], [b, d, z2], [a, d, z2], [0, 0, 1]); for (const [x, q] of [[a, -1], [b, 1]]) yuz(Y, [x, d, z0], [x, u, z0], [x, y, z2], [x, d, z2], [q, 0, 0]); } }
-  isaret(3); Y.ayar(GRI, [0.62, 0], K.YOK, D); Y.geo(new THREE.SphereGeometry(0.098, az ? 6 : 7, az ? 4 : 5).scale(0.84, 1.17, 1).translate(0, 0.690, -0.115));
-  if (!az) {
-    Y.geo(new THREE.CylinderGeometry(0.047, 0.052, 0.12, 4, 1, true).translate(0, 0.565, -0.132)); Y.geo(new THREE.ConeGeometry(0.013, 0.036, 3, 1, true).rotateX(1.25).translate(0, 0.682, -0.014)); for (const s of [1, -1]) Y.geo(new THREE.SphereGeometry(0.038, 4, 2).rotateX(0.5).translate(s * 0.090, 0.114, 0.214));
-    isaret(6); for (const s of [1, -1]) { const q = (x, y, z) => [s * x, y, z]; Y.ayar('#16110e', M.PLASTIK, K.YOK, D); yuz(Y, q(0.018, 0.700, -0.0170), q(0.044, 0.700, -0.0285), q(0.044, 0.709, -0.0285), q(0.018, 0.711, -0.0165), [0, 0, 1]); Y.ayar('#2a1c14', M.PLASTIK, K.YOK, D); yuz(Y, q(0.014, 0.726, -0.0165), q(0.050, 0.724, -0.0325), q(0.050, 0.731, -0.0330), q(0.014, 0.734, -0.0165), [0, 0, 1]); } Y.ayar('#6e3a30', M.PLASTIK, K.YOK, D); yuz(Y, [-0.022, 0.640, -0.0215], [0.022, 0.640, -0.0215], [0.022, 0.646, -0.0205], [-0.022, 0.646, -0.0205], [0, 0, 1]);
-  }
-  else { isaret(6); Y.ayar('#16110e', M.PLASTIK, K.YOK, D); for (const s of [1, -1]) yuz(Y, [s * 0.016, 0.700, -0.0160], [s * 0.044, 0.700, -0.0260], [s * 0.044, 0.716, -0.0260], [s * 0.016, 0.716, -0.0160], [0, 0, 1]); }
-  isaret(4); Y.ayar(GRI, [0.88, 0], K.YOK, D); Y.geo(new THREE.SphereGeometry(0.113, az ? 6 : 7, az ? 2 : 3, 0, Math.PI * 2, 0, Math.PI * 0.58).scale(0.90, 1.14, 1.04).rotateX(-0.75).translate(0, 0.699, -0.127));
-  isaret(5); kum();
-  { // başörtüsü: yüzü açıkta bırakan başlık ve omza inen örtü
-    const nb = az ? 5 : 7, L = az ? [[0.470, 0.150, 0.115, -0.120, 0.4], [0.62, 0.100, 0.104, -0.142, 0.62], [0.78, 0.090, 0.104, -0.132, 0.62], [0.826, 0.02, 0.02, -0.125, 0.6]] : [[0.455, 0.168, 0.122, -0.120, 0.30], [0.580, 0.106, 0.100, -0.134, 0.50], [0.745, 0.096, 0.110, -0.136, 0.63], [0.828, 0.028, 0.032, -0.122, 0.6]];
-    const nokta = (r, c) => { const [y, w, d, z, a] = L[r], f = Math.PI * (0.5 + a * 0.62) + (2 * Math.PI - Math.PI * a * 1.24) * (c / (nb - 1)); return [Math.cos(f) * w, y, z + Math.sin(f) * d]; };
-    yuzeyOr(Y, L.length, nb, nokta, { bak: [0, 0.7, 3], icbukey: true }); if (!az) yuzeyOr(Y, 2, nb, nokta, { bak: [0, 0.7, 3] }); // omza inen etek içten de görünür
-  }
+  { const L = az ? [[0, 0.178, 0.125], [0.34, 0.188, 0.112], [0.470, 0.150, 0.086], [0.536, 0.058, 0.052]] : [[0, 0.172, 0.128], [0.31, 0.184, 0.120], [0.432, 0.178, 0.102], [0.496, 0.128, 0.078], [0.536, 0.060, 0.056]], n = az ? 4 : 6; yuzeyOr(Y, L.length, n, (r, c) => { const [y, w, d] = L[r], f = yay(c, n, 0.14); return [Math.cos(f) * w, y, geri(y) + Math.sin(f) * d]; }, { bak: [0, 0.3, 4] }); }
+  for (const s of [1, -1]) uzuv(az ? [[s * 0.120, 0.436, -0.122, 0.032], [s * 0.222, 0.215, -0.050, 0.054], [s * 0.100, 0.118, 0.185, 0.034]] : [[s * 0.120, 0.468, -0.126, 0.028], [s * 0.180, 0.408, -0.114, 0.053], [s * 0.229, 0.180, -0.016, 0.049], [s * 0.098, 0.118, 0.186, 0.032]], 4);
+  isaret(2); kum(); for (const s of [1, -1]) uzuv(az ? [[s * 0.088, 0.055, -0.06, 0.086], [s * 0.100, 0.070, 0.290, 0.070], [s * 0.100, -0.415, 0.200, 0.050]] : [[s * 0.088, 0.055, -0.05, 0.084], [s * 0.099, 0.064, 0.288, 0.072], [s * 0.100, -0.392, 0.195, 0.047]], az ? 3 : 4, true);
+  if (!az) { isaret(6); Y.ayar('#1c1c1f', M.LASTIK); for (const s of [1, -1]) { const a = s * 0.100 - 0.043, b = s * 0.100 + 0.043, u = -0.372, d = -0.449, z0 = 0.130, z2 = 0.345, y = -0.412; yuz(Y, [a, u, z0], [b, u, z0], [b, y, z2], [a, y, z2], [0, 1, 0.3]); yuz(Y, [a, y, z2], [b, y, z2], [b, d, z2], [a, d, z2], [0, 0, 1]); for (const [x, q] of [[a, -1], [b, 1]]) yuz(Y, [x, d, z0], [x, u, z0], [x, y, z2], [x, d, z2], [q, 0, 0]); } }
+  isaret(3); Y.ayar(GRI, [0.62, 0], K.YOK, D);
+  for (const s of [1, -1]) if (az) Y.geo(new THREE.ConeGeometry(0.036, 0.085, 3, 1, true).rotateX(1.45).translate(s * 0.092, 0.112, 0.218)); else Y.geo(new THREE.SphereGeometry(0.038, 4, 2).scale(0.86, 0.80, 1.25).rotateX(0.35).translate(s * 0.090, 0.113, 0.214));
+  // baş ve boyun: önde sık, arkada seyrek sütunlar; burun ortadaki sütundur
+  isaret(7); Y.ayar(GRI, [0.66, 0], K.YOK, D);
+  const AC = (az ? [0, 32, 78, 135] : [0, 13, 36, 66, 100, 145]).map((g) => g * Math.PI / 180), N0 = AC.length, nk = N0 * 2 - 1, aci = (c) => (c < N0 ? AC[c] : -AC[nk - c]);
+  // [yükseklik, yarı en, ön derinlik, arka derinlik, eksen kayması, burun payı]
+  const HL = az ? [[0.118, 0, 0, 0, -0.008], [0.086, 0.057, 0.060, 0.068, 0], [0.024, 0.079, 0.089, 0.094, 0], [-0.034, 0.074, 0.087, 0.080, 0, 0.014], [-0.098, 0.040, 0.074, 0.054, 0], [-0.112, 0.050, 0.034, 0.050, -0.016], [-0.200, 0.055, 0.036, 0.052, -0.016]]
+    : [[0.118, 0, 0, 0, -0.008], [0.099, 0.046, 0.046, 0.056, 0], [0.062, 0.073, 0.078, 0.087, 0], [0.016, 0.079, 0.088, 0.094, 0, -0.001], [-0.034, 0.074, 0.087, 0.082, 0, 0.017], [-0.058, 0.066, 0.085, 0.068, 0], [-0.100, 0.037, 0.074, 0.054, 0], [-0.113, 0.049, 0.034, 0.050, -0.016], [-0.200, 0.055, 0.036, 0.052, -0.016]];
+  const nokta = (r, c) => { const [h, w, on, ar, ek, bur = 0] = HL[r], a = aci(c), cs = Math.cos(a), cene = h < -0.09 && h > -0.105 ? 0.026 * Math.min(1, Math.abs(a) / 1.7) : 0; return [Math.sin(a) * w * (cene ? 1 + 0.75 * Math.min(1, Math.abs(a) / 1.6) : 1), 0.690 + h + cene, -0.115 + ek + cs * (cs > 0 ? on : ar) + (Math.abs(a) < 0.01 ? bur : 0)]; };
+  const V = HL.map((_, r) => Array.from({ length: nk }, (_, c) => nokta(r, c))), NO = V.map((s) => s.map(() => [0, 0, 0])), uc = [], ort = new THREE.Vector3();
+  const ekle = (...q) => { const [a, b, c] = q.map(([r, k]) => V[r][k]), n = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(new THREE.Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2])); ort.set((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3 - 0.68, (a[2] + b[2] + c[2]) / 3 + 0.122); if (q[0][0] > 4 || q[2][0] > 4) ort.y = 0; if (n.dot(ort) < 0) { q = [q[0], q[2], q[1]]; n.negate(); } for (const [r, k] of q) for (const t of r ? [[r, k]] : V[0].map((_, i) => [0, i])) { NO[t[0]][t[1]][0] += n.x; NO[t[0]][t[1]][1] += n.y; NO[t[0]][t[1]][2] += n.z; } uc.push(q); };
+  for (let r = 0; r < HL.length - 1; r++) for (let c = 0; c < nk; c++) { const d = (c + 1) % nk; if (r) ekle([r, c], [r + 1, d], [r, d]); ekle([r, c], [r + 1, c], [r + 1, d]); }
+  for (const s of NO) for (const n of s) { const L = Math.hypot(...n) || 1; n[0] /= L; n[1] /= L; n[2] /= L; }
+  for (const q of uc) Y.ucgen(...q.map(([r, k]) => V[r][k]), ...q.map(([r, k]) => NO[r][k]));
+  // kasket siperi (alt yüzü masaüstünde), kulaklar
+  isaret(8); Y.ayar(GRI, [0.9, 0], K.YOK, D);
+  { const S = [-0.92, 0, 0.92], ic = (a) => [Math.sin(a) * 0.083, 0.690 + 0.054, -0.115 + Math.cos(a) * 0.088], dis = (a) => [Math.sin(a) * 0.092, 0.690 + 0.030 - 0.006 * Math.cos(a), -0.115 + 0.022 + Math.cos(a) * 0.128]; for (let i = 0; i < 2; i++) { const [a, b] = [S[i], S[i + 1]]; yuz(Y, ic(a), ic(b), dis(b), dis(a), [0, 1, 0]); if (!az) yuz(Y, ic(a), ic(b), dis(b), dis(a), [0, -1, 0]); } }
+  if (!az) { isaret(9); Y.ayar(GRI, [0.66, 0], K.YOK, D); for (const s of [1, -1]) { const p = (x, h, z) => [s * x, 0.690 + h, -0.115 + z], u = p(0.0925, 0.014, -0.016), a = p(0.0755, 0.018, 0.010), b = p(0.0700, -0.034, 0.006), c = p(0.0760, 0.010, -0.022), n = [s * 0.9, 0, 0.4], uc3 = (q, w, e, m) => { const k = new THREE.Vector3(w[0] - q[0], w[1] - q[1], w[2] - q[2]).cross(new THREE.Vector3(e[0] - q[0], e[1] - q[1], e[2] - q[2])); if (k.x * m[0] + k.y * m[1] + k.z * m[2] < 0) Y.ucgen(q, e, w, m); else Y.ucgen(q, w, e, m); }; uc3(u, a, b, n); uc3(u, b, c, [s * 0.5, -0.1, -0.85]); uc3(u, c, a, [s * 0.4, 0.9, 0]); } }
 }
+// Yolcunun gölgelendirici işlevleri (yalnız tek sayılarla yazılır: deneme betiği aynı metni JS'e çevirip çizer)
+const SAC_GLSL = `
+float sacSinir(float a, float uzun) {
+  float k = mix(0.067, 0.044, smoothstep(0.45, 1.00, a)); k = mix(k, -0.014, smoothstep(1.06, 1.24, a)); k = mix(k, -0.062, smoothstep(1.72, 2.00, a));
+  float u = mix(0.076, -0.300, smoothstep(0.42, 1.12, a));
+  return mix(k, u, uzun);
+}
+float yuzOval(float x, float h, float z) {
+  float e = x * x / 0.0037 + (h + 0.013) * (h + 0.013) / 0.0066;
+  return z < 0.0 ? 4.0 : e;
+}`;
+const BAS_GLSL = `
+vec3 basYer(vec3 p, vec3 n, float tip) {
+  float x = p.x, h = p.y - 0.690, z = p.z + 0.115, a = atan(abs(x), z), d = 0.0;
+  float b = 1.0 - smoothstep(-0.112, -0.106, h), e = 1.0 - smoothstep(-0.190, -0.120, h), y = p.y, zk = p.z + 0.131, w = 0.0;
+  if (tip < 0.5) d = 0.013 * smoothstep(-0.004, 0.036, h - sacSinir(a, 0.0));
+  else if (tip < 1.5) { d = 0.013 * smoothstep(0.70, 1.40, yuzOval(x, h, z)); w = b; float o = max(cos(a), 0.0); x *= mix(1.0, mix(1.55, 3.35, e), w); zk *= mix(1.0, mix(1.70, 3.45, e), w); y -= w * (mix(0.0, 0.018, e) + mix(0.004, 0.036, e) * o * o); }
+  else if (tip < 2.5) { d = 0.005 * smoothstep(-0.004, 0.030, h - sacSinir(a, 0.0)) + 0.015 * smoothstep(0.020, 0.060, h); y -= 0.014 * smoothstep(0.092, 0.118, h); }
+  else { d = 0.015 * smoothstep(-0.004, 0.036, h - sacSinir(a, 1.0)); w = b * smoothstep(0.70, 1.15, a); x *= mix(1.0, mix(1.60, 2.10, e), w); zk *= mix(1.0, mix(1.35, 1.70, e), w); }
+  d *= 1.0 - b;
+  return vec3(x + n.x * d, y + n.y * d, zk - 0.131 + n.z * d);
+}
+vec3 basYon(vec3 p, vec3 n, float tip) {
+  float h = p.y - 0.690, z = p.z + 0.115, a = atan(abs(p.x), z), b = 1.0 - smoothstep(-0.112, -0.106, h), zk = p.z + 0.131, L = max(sqrt(p.x * p.x + zk * zk), 0.001);
+  float w = tip > 0.5 && tip < 1.5 ? b : tip > 2.5 ? b * smoothstep(0.70, 1.15, a) : 0.0;
+  return normalize(vec3(mix(n.x, p.x / L * 0.82, w), mix(n.y, 0.50, w), mix(n.z, zk / L * 0.82, w)));
+}`;
+const YUZ_GLSL = `
+vec3 kat(vec3 c, float k) { return c * k; }
+float can(float d, float s) { return exp(-d * d / (s * s)); }
+vec3 yuzBoya(vec3 p, vec3 ten, vec3 alt, float tip, float sakal, float uyku, float pk) {
+  float x = p.x, ax = abs(x), h = p.y - 0.690, z = p.z + 0.115, a = atan(ax, z), on = smoothstep(0.012, 0.045, z);
+  float kadin = tip > 0.5 && tip < 1.5 ? 1.0 : tip > 2.5 ? 1.0 : 0.0;
+  vec3 kil = tip > 0.5 && tip < 1.5 ? vec3(0.040, 0.026, 0.019) : tip > 1.5 && tip < 2.5 ? vec3(0.120, 0.112, 0.104) : kat(alt, 0.85), c = ten;
+  // yanak pembesi, göz çukuru, burun kenarları, burun ve dudak altı, çene altı
+  c = mix(c, vec3(ten.x * 1.08, ten.y * 0.84, ten.z * 0.82), 0.55 * can(ax - 0.043, 0.020) * can(h + 0.027, 0.018) * on);
+  c = kat(c, 1.0 - 0.26 * can(ax - 0.028, 0.019) * can(h - 0.012, 0.011) * on);
+  c = kat(c, 1.0 - 0.17 * can(ax - 0.0135, 0.006) * can(h + 0.014, 0.022) * on);
+  c = kat(c, 1.0 - 0.38 * can(ax, 0.015) * can(h + 0.0425, 0.005) * on);
+  c = kat(c, 1.0 - 0.20 * can(ax, 0.017) * can(h + 0.0725, 0.006) * on);
+  c = kat(c, 1.0 - 0.30 * smoothstep(0.094, 0.112, -h));
+  // sakal: 1 bıyık, 2 kirli sakal, 3 sakal
+  if (sakal > 0.5) {
+    float ust = mix(-0.050, 0.004, smoothstep(0.45, 1.15, a)), alan = smoothstep(-0.006, 0.006, ust - h) * smoothstep(-0.124, -0.104, h) * (1.0 - smoothstep(1.45, 1.70, a));
+    alan *= 1.0 - (1.0 - smoothstep(0.016, 0.024, ax)) * smoothstep(-0.074, -0.066, h);
+    float biyik = (1.0 - smoothstep(0.024, 0.033, ax)) * (1.0 - smoothstep(0.0040, 0.0075, abs(h + 0.0485 + 0.12 * ax)));
+    float g = sakal < 1.5 ? 0.85 * biyik : sakal < 2.5 ? 0.34 * max(alan, biyik) : 0.86 * max(alan, biyik);
+    c = mix(c, kil, g * (0.95 + 0.05 * sin(ax * 900.0) * sin(h * 700.0)));
+  }
+  // dudaklar: ince ağız çizgisi, uçları hafif yukarı
+  float hm = -0.0585 + 6.0 * ax * ax, dk = 1.0 - smoothstep(0.018, 0.024, ax), dt = 0.0068 * (1.0 - ax * ax / 0.00068);
+  c = mix(c, vec3(ten.x * 0.80, ten.y * mix(0.62, 0.50, kadin), ten.z * mix(0.66, 0.56, kadin)), 0.72 * dk * on * (1.0 - smoothstep(dt - 0.002 - pk, dt + 0.002 + pk, abs(h - hm + 0.0012))));
+  c = mix(c, vec3(ten.x * 0.30, ten.y * 0.20, ten.z * 0.20), 0.80 * dk * on * (1.0 - smoothstep(0.0002, 0.0022 + pk, abs(h - hm))));
+  // gözler
+  float gx = (ax - 0.0295) / 0.0150, hy = h - 0.003, kp = 1.0 - min(gx * gx, 1.0), ust2 = 0.0064 * kp, alt2 = -0.0046 * kp, en = 1.0 - smoothstep(0.88, 1.06, abs(gx));
+  if (uyku < 0.5) {
+    float ic2 = smoothstep(alt2 - 0.0008 - pk, alt2 + 0.0008 + pk, hy) * (1.0 - smoothstep(ust2 - 0.0008 - pk, ust2 + 0.0008 + pk, hy)) * en * on, r = sqrt((ax - 0.0290) * (ax - 0.0290) + (hy - 0.0008) * (hy - 0.0008));
+    c = mix(c, vec3(0.560, 0.520, 0.480), ic2); c = mix(c, vec3(0.040, 0.022, 0.014), ic2 * (1.0 - smoothstep(0.0050, 0.0066 + pk, r)));
+    c = mix(c, vec3(0.030, 0.019, 0.015), (0.62 + 0.24 * kadin) * en * on * (1.0 - smoothstep(0.0006, 0.0022 + pk, abs(hy - ust2 - 0.0003))));
+  } else c = mix(c, vec3(ten.x * 0.26, ten.y * 0.20, ten.z * 0.20), 0.85 * en * on * (1.0 - smoothstep(0.0004, 0.0020 + pk, abs(hy - alt2 * 0.75))));
+  // kaşlar: iç ucu yüksek, dışa doğru iner (yumuşak bakış)
+  float bx = (ax - 0.0310) / 0.0180, hb = 0.0225 + 0.0042 * (1.0 - bx * bx) - 0.075 * (ax - 0.0310), kt = mix(0.0034, 0.0020, kadin) * (1.0 - 0.45 * smoothstep(0.0, 1.0, bx));
+  c = mix(c, kil, mix(0.78, 0.66, kadin) * on * (1.0 - smoothstep(0.80, 1.06, abs(bx))) * (1.0 - smoothstep(kt - 0.0012, kt + 0.0018 + pk, abs(h - hb))));
+  if (tip > 0.5 && tip < 1.5) {
+    // başörtüsü: yüzü saran kenar, kıvrımlar, küçük çiçek deseni
+    float e = yuzOval(x, h, z), s = 0.030 + pk * 24.0, m = smoothstep(1.0 - s, 1.0 + s, e), boy = smoothstep(-0.112, -0.100, h);
+    c = kat(c, 1.0 - 0.40 * smoothstep(0.70, 1.0, e));
+    float kiv = 1.0 + 0.09 * sin(a * 7.0 + h * 60.0) + mix(0.16 * sin(a * 11.0 + 0.6), 0.05 * sin(a * 17.0 - h * 38.0), boy), kenar = 1.0 - 0.16 * can(e - 1.32, 0.10);
+    float qx = fract(a * 4.2) - 0.5, qy = fract(h * 46.0 + 0.5 * floor(a * 4.2)) - 0.5, cic = (1.0 - smoothstep(0.10, 0.20 + pk * 40.0, sqrt(qx * qx + qy * qy))) * boy * step(1.6, e) * step(0.5, fract(alt.x * 37.0 + alt.z * 11.0));
+    c = mix(c, mix(kat(alt, kiv * kenar), vec3(0.520, 0.440, 0.300), 0.45 * cic), m);
+  } else {
+    float uz = tip > 2.5 ? 1.0 : 0.0, tel = 0.0022 * sin(ax * 310.0 + a * 40.0), fh = h - sacSinir(a, uz) + tel, m = smoothstep(-0.0030 - pk, 0.0040 + pk, fh);
+    vec3 sac = tip > 1.5 && tip < 2.5 ? vec3(0.130, 0.122, 0.115) : alt;
+    c = kat(c, 1.0 - 0.24 * smoothstep(-0.020, 0.0, fh) * smoothstep(-0.080, -0.060, h));
+    c = mix(c, kat(sac, 0.98 + 0.16 * sin(a * 47.0 + h * 21.0) + 0.12 * sin(a * 83.0 - h * 34.0)), m * (1.0 - 0.35 * step(1.5, tip) * step(tip, 2.5)));
+    if (tip > 1.5 && tip < 2.5) { float k = smoothstep(0.0445 - pk, 0.0465 + pk, h); c = kat(c, 1.0 - 0.45 * smoothstep(0.020, 0.044, h)); c = mix(c, kat(alt, (0.94 + 0.10 * sin(a * 8.0) * smoothstep(0.075, 0.110, h)) * (1.0 - 0.32 * can(h - 0.0600, 0.0022))), k); }
+  }
+  return c;
+}
+vec3 giysiBoya(vec3 p, vec3 c, float tur, float pk) {
+  float ax = abs(p.x), y = p.y, on = smoothstep(-0.090, -0.060, p.z + 0.06 * smoothstep(0.38, 0.52, y)) * step(ax, 0.150);
+  vec3 g = kat(c, 1.0 - 0.22 * smoothstep(0.508, 0.522, y) * step(ax, 0.075)); // yaka
+  if (tur > 0.5 && tur < 1.5) { // önü açık ceket, içinde açık renk gömlek
+    float w = 0.012 + 0.140 * max(y - 0.200, 0.0), m = (1.0 - smoothstep(w - 0.0015 - pk, w + 0.0015 + pk, ax)) * step(0.200, y) * on;
+    g = kat(g, 1.0 - 0.40 * on * step(0.200, y) * can(ax - w - 0.004, 0.007)); g = mix(g, kat(mix(vec3(0.480, 0.470, 0.440), c, 0.18), 1.0 - 0.35 * can(ax, 0.0022 + pk)), m);
+    g = kat(g, 1.0 - 0.45 * on * can(ax, 0.0024 + pk) * step(y, 0.200) * step(0.060, y));
+  } else if (tur > 1.5 && tur < 2.5) g = kat(g, 1.0 - 0.60 * on * can(ax, 0.0030 + pk) * step(0.060, y)); // fermuarlı mont
+  else if (tur > 2.5) g = mix(g, kat(mix(c, vec3(0.500, 0.480, 0.440), 0.60), 1.0), (smoothstep(0.300 - pk, 0.304 + pk, y) - smoothstep(0.330 - pk, 0.334 + pk, y)) + (smoothstep(0.342 - pk, 0.346 + pk, y) - smoothstep(0.350 - pk, 0.354 + pk, y))); // göğsü çizgili kazak
+  return g;
+}`;
 
 // ---------------------------------------------------------------------------------------------
 // Kaplama: her yüzü içeriye bakar; dış gövde tek yüzlüdür, kabini tek başına bu ağ kapatır
@@ -249,30 +347,56 @@ function salonIsigi(mat, ad) {
 }
 const GRI_D = C(GRI).r.toFixed(5);
 function koltukMalzemesi(lamba, uSabit, kabin, uYolcu) {
-  const mat = salonIsigi(fotoIcMalzemesi(lamba.uL, uSabit, { kabin }), 'otobus-koltuk-v1'), eski = mat.onBeforeCompile;
+  const mat = salonIsigi(fotoIcMalzemesi(lamba.uL, uSabit, { kabin }), 'otobus-koltuk-v2'), eski = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     eski(sh, r); sh.uniforms.uYolcu = uYolcu;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-attribute float aKisi; attribute vec4 aYolcu; attribute vec3 aGiysi; attribute vec3 aAlt; uniform float uYolcu;
+attribute float aKisi; attribute vec4 aYolcu; attribute vec4 aGiysi; attribute vec4 aAlt; uniform float uYolcu;
 vec3 yolcuDon(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, c * v.z - s * v.x); }
-float yolcuBas(float y) { return smoothstep(0.50, 0.58, y); }`)
+vec3 basEg(vec3 v, float t) { float c = cos(aGiysi.w * t), s = sin(aGiysi.w * t); v = vec3(v.x, c * v.y - s * v.z, s * v.y + c * v.z); c = cos(aAlt.w * t); s = sin(aAlt.w * t); return vec3(c * v.x - s * v.y, s * v.x + c * v.y, v.z); }
+float yolcuBas(float y) { return smoothstep(0.50, 0.58, y); }${SAC_GLSL}${BAS_GLSL}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-if (aKisi > 0.5) objectNormal = yolcuDon(objectNormal, aYolcu.y + aYolcu.z * yolcuBas(position.y));`)
+if (aKisi > 0.5) {
+  float yt = yolcuBas(position.y); if (aKisi > 6.5) { if (aKisi < 7.5) objectNormal = basYon(position, objectNormal, mod(aYolcu.w, 4.0)); objectNormal = basEg(objectNormal, yt); }
+  objectNormal = yolcuDon(objectNormal, aYolcu.y + aYolcu.z * yt);
+}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 if (aKisi > 0.5) {
-  int kisi = int(aKisi + 0.5); bool ortulu = aYolcu.w > 0.5;
-  vec3 q = transformed; q.z += 0.13; q = yolcuDon(q, aYolcu.y + aYolcu.z * yolcuBas(position.y)) * aYolcu.x; q.z -= 0.13;
-  transformed = q;
-  if (float(gl_InstanceID) + 0.5 > uYolcu || (kisi == 4 && ortulu) || (kisi == 5 && !ortulu)) transformed = vec3(0.0, -0.2, 0.0);
+  int kisi = int(aKisi + 0.5); float yt = yolcuBas(position.y), tip = mod(aYolcu.w, 4.0); vec3 q = transformed;
+  if (kisi >= 7) { // baş: biçim, çocukta büyük baş, eğilme
+    if (kisi == 7) q = basYer(position, normal, tip); const vec3 y0 = vec3(0.0, 0.52, -0.13), y1 = vec3(0.0, 0.585, -0.128);
+    q = y0 + (q - y0) * (1.0 + max(0.0, 0.92 - aYolcu.x) * 0.9); q = y1 + basEg(q - y1, yt);
+  }
+  q.z += 0.13; q = yolcuDon(q, aYolcu.y + aYolcu.z * yt) * aYolcu.x; q.z -= 0.13; transformed = q;
+  if (float(gl_InstanceID) + 0.5 > uYolcu || (kisi == 8 && (tip < 1.5 || tip > 2.5)) || (kisi == 9 && (tip > 2.5 || (tip > 0.5 && tip < 1.5)))) transformed = vec3(0.0, -0.2, 0.0);
   vec3 ten = mix(vec3(0.58, 0.34, 0.22), vec3(0.40, 0.22, 0.135), fract(float(gl_InstanceID) * 0.37));
-  vec3 kr = kisi == 1 ? aGiysi : kisi == 2 ? mix(vec3(0.028, 0.034, 0.052), aGiysi, 0.10) : kisi == 3 ? ten : kisi == 6 ? vColor.rgb : aAlt;
+  vec3 kr = kisi == 1 ? aGiysi.rgb : kisi == 2 ? mix(vec3(0.028, 0.034, 0.052), aGiysi.rgb, 0.10) : kisi == 6 ? vColor.rgb : kisi == 8 ? aAlt.rgb * 0.8 : ten;
   if (kisi != 6) vColor.rgb *= kr / ${GRI_D};
 }`)
+      // yeni varying açılmaz (telefonda sınır dar): başta nesne normali saç/örtü rengini, malzeme no'su kişinin çeşidini taşır
+      .replace('vObjN = normalize(normal);', `vObjN = normalize(normal);
+if (aKisi > 6.5 && aKisi < 7.5) { vObjN = aAlt.rgb; vMalz = 20.0 + mod(aYolcu.w, 32.0); }
+if (aKisi > 0.5 && aKisi < 1.5) vKanal = -1.0 - floor(aYolcu.w / 32.0);`)
       .replace('vKabP = (uKabinM * vec4(position, 1.0)).xyz;\nvKabN = mat3(uKabinM) * normal;', 'vKabP = (uKabinM * (instanceMatrix * vec4(transformed, 1.0))).xyz;\nvKabN = mat3(uKabinM) * (mat3(instanceMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `${SAC_GLSL}${YUZ_GLSL}
+void main() {`).replace('#include <color_fragment>', `#include <color_fragment>
+{
+  vec3 yF = fwidth(vObjP); float yPk = 0.6 * max(yF.x, max(yF.y, yF.z)), yV = floor(vMalz - 19.5), yG = floor(-vKanal - 0.5);
+  if (yV > -0.5) diffuseColor.rgb = yuzBoya(vObjP, diffuseColor.rgb, vObjN, mod(yV, 4.0), mod(floor(yV / 4.0), 4.0), floor(yV / 16.0), yPk);
+  else if (yG > -0.5) diffuseColor.rgb = giysiBoya(vObjP, diffuseColor.rgb, yG, yPk);
+}`);
   };
   return mat;
 }
-const GIYSI = ['#7d2a2a', '#2c4a72', '#3d5a3c', '#b8ad98', '#3a3c42', '#8a6236', '#5d3a63', '#c7c9cc', '#23424a', '#a34e2a', '#4c5a6e', '#6f7a4a', '#1f2430', '#93806a'], SAC = ['#17130f', '#2a1d14', '#0f0f12', '#5a5a5c', '#3a281a'], ORTU = ['#d8cfc0', '#5b3a55', '#2d4f63', '#9c5b4a', '#3f5a48', '#c9b27a', '#e6e2da', '#33333c'];
+const GIYSI = ['#6b2f2f', '#2c4a72', '#3d5a3c', '#b8ad98', '#3a3c42', '#7c5c3a', '#543a58', '#b9bbbe', '#23424a', '#8a4a30', '#4c5a6e', '#6a7050', '#1f2430', '#93806a'], SAC = ['#17130f', '#2a1d14', '#0f0f12', '#6a6a6a', '#3a281a'], ORTU = ['#d8cfc0', '#5b3a55', '#2d4f63', '#8a5a4c', '#3f5a48', '#bfa974', '#dedad2', '#33333c'], KASKET = ['#3b3d42', '#4a3f33', '#23262d', '#5a564e'];
+// i. yolcunun çeşidi: [ölçek, gövde yönü, baş yönü, tip + 4·sakal + 16·uyku + 32·giysi, öne eğik, yana eğik, saç/örtü rengi, giysi rengi]
+function yolcuCesit(i, x) {
+  const rs = (k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, sec = (L, k) => L[Math.floor(rs(k) * L.length)], t = rs(1), cocuk = t > 0.86 && x < -0.6 && x > -0.94; // çocuk cam kenarında, yanında büyüğü oturur
+  const tip = cocuk ? (rs(13) < 0.5 ? 0 : 3) : t < 0.42 ? 0 : t < 0.54 ? 2 : t < 0.80 ? 1 : 3, sakal = cocuk || tip % 2 ? 0 : tip === 2 ? (rs(3) < 0.7 ? 1 : 3) : [0, 0, 2, 2, 1, 3][Math.floor(rs(3) * 6)];
+  const cam = x > 0 ? 1 : -1, hal = rs(4), uyku = hal > 0.86 ? 1 : 0; let yon = (rs(5) - 0.5) * 0.36, one = 0.03 + rs(6) * 0.09, yan = (rs(7) - 0.5) * 0.08;
+  if (uyku) { one = 0.20 + rs(6) * 0.14; yan = -cam * (0.10 + rs(7) * 0.14); yon = cam * 0.15; } else if (hal > 0.62) yon = cam * (0.40 + rs(5) * 0.35); else if (hal > 0.50) yon = -cam * (0.30 + rs(5) * 0.35); else if (hal > 0.38) one = 0.26 + rs(6) * 0.10;
+  return [cocuk ? 0.72 + rs(8) * 0.10 : (tip % 2 ? 0.94 : 0.98) + rs(8) * 0.07, (rs(9) - 0.5) * 0.10, yon, tip + 4 * sakal + 16 * uyku + 32 * (tip === 1 ? (rs(10) < 0.5 ? 0 : 1) : Math.floor(rs(10) * 4)), one, yan, tip === 1 ? sec(ORTU, 11) : tip === 2 ? sec(KASKET, 11) : cocuk ? SAC[Math.floor(rs(11) * 2)] : sec(SAC, 11), GIYSI[(i * 5 + Math.floor(rs(12) * 4)) % GIYSI.length]];
+}
 
 // Uzak ve sade gövde için birkaç kutuluk salon: camın ardı boş görünmez
 function sadeSalon(grup, malz) {
@@ -307,9 +431,9 @@ export function otobusIcKur({ mobil = false, sade = false, grup, lamba, uSabit =
   // koltuklar ve yolcular: tek örnekli ağ. Boşken aynı öznitelikleri paylaşan, yalnız koltuğu sayan geometri kullanılır
   const Y = icYiginHazirla(new Yigin()), sinir = [[0, 0]]; koltukCiz(Y, az); const nKoltuk = Y.P.length / 3; yolcuCiz(Y, az, (k) => sinir.push([Y.P.length / 3, k]));
   const dolu = Y.geometri(), nTop = Y.P.length / 3, kisi = new Uint8Array(nTop); sinir.forEach(([b, k], i) => kisi.fill(k, b, sinir[i + 1]?.[0] ?? nTop)); dolu.setAttribute('aKisi', new THREE.BufferAttribute(kisi, 1));
-  const n = YERLER.length, aY = new Float32Array(n * 4), aG = new Float32Array(n * 3), aA = new Float32Array(n * 3), rs = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
-  for (let i = 0; i < n; i++) { const ort = rs(i, 1) < 0.30 ? 1 : 0, g = C(GIYSI[(i * 5 + Math.floor(rs(i, 2) * 3)) % GIYSI.length]), s = C(ort ? ORTU[Math.floor(rs(i, 3) * ORTU.length)] : SAC[Math.floor(rs(i, 3) * SAC.length)]); aY.set([0.95 + rs(i, 4) * 0.10 - (rs(i, 7) < 0.08 ? 0.17 : 0), (rs(i, 5) - 0.5) * 0.10, (rs(i, 6) - 0.5) * 1.1, ort], i * 4); aG.set([g.r, g.g, g.b], i * 3); aA.set([s.r, s.g, s.b], i * 3); }
-  dolu.setAttribute('aYolcu', new THREE.InstancedBufferAttribute(aY, 4)); dolu.setAttribute('aGiysi', new THREE.InstancedBufferAttribute(aG, 3)); dolu.setAttribute('aAlt', new THREE.InstancedBufferAttribute(aA, 3));
+  const n = YERLER.length, aY = new Float32Array(n * 4), aG = new Float32Array(n * 4), aA = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { const [olcek, govde, bas, kod, one, yan, sac, giysi] = yolcuCesit(i, YERLER[i].x), g = C(giysi), s = C(sac); aY.set([olcek, govde, bas, kod], i * 4); aG.set([g.r, g.g, g.b, one], i * 4); aA.set([s.r, s.g, s.b, yan], i * 4); }
+  dolu.setAttribute('aYolcu', new THREE.InstancedBufferAttribute(aY, 4)); dolu.setAttribute('aGiysi', new THREE.InstancedBufferAttribute(aG, 4)); dolu.setAttribute('aAlt', new THREE.InstancedBufferAttribute(aA, 4));
   const bosG = new THREE.BufferGeometry(); for (const [ad, a] of Object.entries(dolu.attributes)) bosG.setAttribute(ad, a); bosG.setIndex(new THREE.BufferAttribute(Uint16Array.from({ length: nKoltuk }, (_, i) => i), 1)); bosG.computeBoundingSphere();
   const uYolcu = { value: 0 }, kM = koltukMalzemesi(lamba, uSabit, uIc, uYolcu), kAg = new THREE.InstancedMesh(bosG, kM, n); kAg.name = 'otobus_koltuk_ic'; kAg.castShadow = false; kAg.receiveShadow = true;
   { const m = new THREE.Matrix4(), q = new THREE.Quaternion(); YERLER.forEach((k, i) => kAg.setMatrixAt(i, m.compose(new THREE.Vector3(k.x, k.y, k.z), q, new THREE.Vector3(k.e, 1, 1)))); kAg.instanceMatrix.needsUpdate = true; kAg.computeBoundingBox(); kAg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2.3, -0.8), 5.9); }

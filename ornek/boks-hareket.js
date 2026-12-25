@@ -30,6 +30,7 @@ const DURUS = { kalca: -0.42, gogus: -0.62, egim: 0.1, cok: 0.078 };            
 const AYAK = [{ x: 0.12, z: 0.27, yaw: -0.22, p: 0.05 }, { x: -0.15, z: -0.16, yaw: -0.82, p: 0.3 }]; // ayak ucu ekleminin yeri: sol önde, sağın topuğu kalkık
 const ELDIVEN = 0.082;        // el bileğinden eldivenin ortasına
 export const ELDIVEN_R = 0.074; // eldivenin vuran yüzü ortasından bu kadar önde
+const TEKME_PAY = 0.22;       // tekmede ayak bileğinden nişana (gövdenin ortası): taban payı + gövdenin yarı kalınlığı
 
 export function boksKur({ kemik, model, yumruk }) {
   const B = kemik, gerek = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'];
@@ -92,7 +93,7 @@ export function boksKur({ kemik, model, yumruk }) {
   const yay = { bp: 0, by: 0, br: 0, gp: 0, gy: 0, geri: 0 }, hizY = { bp: 0, by: 0, br: 0, gp: 0, gy: 0, geri: 0 };
   const kn = { kalca: 0, gogus: 0, ileri: 0, egim: 0, on: 0, arka: 0, cok: 0, yat: 0 };
   const kol = [0, 1].map(() => ({ kur: 0, git: 0, omuz: 0, ad: null, eksik: 0, hamle: 0 }));
-  const tk = { w: 0, git: 0, tasi: 0, ad: 'tekme', al: V() };
+  const tk = { w: 0, git: 0, tasi: 0, ad: 'tekme', al: V(), uz: 0.86 }; // uz: ayak bileğinin varacağı ileri uzaklık (nişan varsa rakibin gövdesinin önü)
   let kokX = 0, kokZ = 0, hizX = 0, hizZ = 0;
 
   const _avuc = V(), kalcaH = V(), kalcaKlip = V();
@@ -222,6 +223,7 @@ export function boksKur({ kemik, model, yumruk }) {
     K += (((b?.gard ?? 0)) - K) * yk(18); yorgun += ((b?.yorgun ?? 0) - yorgun) * yk(3); kacYum += ((b?.kac ?? 0) - kacYum) * yk(b?.kac ? 15 : 8);
     for (const p in poz) poz[p] += ((b?.poz === p ? 1 : 0) - poz[p]) * yk(p === 'pes' ? 4.2 : 6);
     kanallar(b); yaylar(b, dt);
+    if (tk.tasi > 0) { const n = b?.nisan; tk.uz = n?.var ? clamp(v1.set(n.x, n.y, n.z).sub(kok).dot(ez) / olcek - TEKME_PAY, 0.6, 0.98) : 0.86; }
     const D = S(poz.pes, 0.02, 0.98), SEL = poz.selam, ZAF = poz.zafer, DIN = poz.dinlen, TK = tk.w, mesgul = Math.max(kol[0].kur, kol[0].git, kol[1].kur, kol[1].git, TK);
     faz += dt * (1.75 - 0.6 * yorgun) * Math.PI * 2; sek += (((1 - 0.65 * yorgun) * (1 - mesgul) * (1 - D) * (1 - SEL) * (1 - 0.7 * K) * (1 - DIN)) - sek) * yk(6);
     const ziy = Math.sin(faz) * sek, agX = Math.sin(faz * 0.31) * 0.013 * (1 - D), agZ = Math.sin(faz * 0.47 + 1) * 0.014 * (1 - D), soluk = Math.sin(faz * (0.22 + 0.2 * yorgun)) * (0.35 + yorgun);
@@ -231,9 +233,9 @@ export function boksKur({ kemik, model, yumruk }) {
     const yan = tk.ad === 'yantekme' ? 1 : 0;
     const kalcaY = (DURUS.kalca * yuzD * dur + kn.kalca + yay.gy * 0.4) + TK * (yan ? 0.95 : 0.42);
     const gogusY = (DURUS.gogus * yuzD * dur + kn.gogus + yay.gy) + TK * (yan ? 0.6 : 0.5);
-    const egim = DURUS.egim * (1 - SEL) + 0.04 * K + 0.12 * yorgun * dur + kn.egim + yay.gp + 0.05 * Math.abs(kacYum) - TK * (yan ? 0.16 : 0.24) + 0.3 * D + SEL * (0.05 + 0.16 * S(SEL, 0.6, 1)) - 0.1 * ZAF + 0.22 * DIN;
+    const egim = DURUS.egim * (1 - SEL) + 0.12 * K + 0.12 * yorgun * dur + kn.egim + yay.gp + 0.05 * Math.abs(kacYum) - TK * (yan ? 0.16 : 0.24) + 0.3 * D + SEL * (0.05 + 0.16 * S(SEL, 0.6, 1)) - 0.1 * ZAF + 0.22 * DIN;
     const yat = kn.yat + 0.3 * kacYum + TK * (yan ? 0.26 : 0.08); // + sola
-    const bk = birim, cok = (DURUS.cok * (1 - 0.6 * Math.max(SEL, ZAF)) + kn.cok + 0.05 * Math.abs(kacYum) + 0.025 * yorgun + 0.02 * K) * (1 - 0.35 * TK) - 0.009 * ziy;
+    const bk = birim, cok = (DURUS.cok * (1 - 0.6 * Math.max(SEL, ZAF)) + kn.cok + 0.05 * Math.abs(kacYum) + 0.025 * yorgun + 0.062 * K) * (1 - 0.35 * TK) - 0.009 * ziy;
     const pX = (agX + 0.07 * kacYum) * dur + TK * 0.085, pZ = P0.pelvis.z + (agZ + kn.ileri + yay.geri - 0.01) * dur + TK * 0.09 - 0.02 * D;
     const pY = (P0.pelvis.y - cok * bk) * dur + (0.5 * bk + (P0.pelvis.y - P0.thigh_l.y)) * D;
     ayaklarGuncelle(b, dt, yon, hiz);
@@ -252,7 +254,7 @@ export function boksKur({ kemik, model, yumruk }) {
     egik(kalcaY + fg * 0.6, egim * 0.85 + 0.02, -yat * 0.9, q1).multiply(Q0.spine_02); donus(B.spine_02, q1, G);
     egik(gogusY, egim + 0.05 + 0.05 * K - sol, -yat, gogusQ); q1.copy(gogusQ).multiply(Q0.spine_03); donus(B.spine_03, q1, G);
     // baş: hep rakibe bakar, çene içeride; darbede savrulur
-    const cene = (0.13 + 0.1 * K + 0.08 * yorgun) * (1 - ZAF) + 0.42 * D + 0.2 * DIN + SEL * 0.24 * S(SEL, 0.6, 1) - 0.12 * ZAF, basY = gogusY * 0.12 + yay.by + 0.1 * kn.gogus, basR = -yat * 0.35 + yay.br;
+    const cene = (0.13 + 0.14 * K + 0.08 * yorgun) * (1 - ZAF) + 0.42 * D + 0.2 * DIN + SEL * 0.24 * S(SEL, 0.6, 1) - 0.12 * ZAF, basY = gogusY * 0.12 + yay.by + 0.1 * kn.gogus, basR = -yat * 0.35 + yay.br;
     egik(gogusY * 0.55 + basY * 0.45, (egim + cene) * 0.6 + yay.bp * 0.45, -yat * 0.65 + yay.br * 0.4, q1).multiply(Q0.neck_01); donus(B.neck_01, q1, G);
     egik(basY, cene + yay.bp, basR, q1); kafa.copy(kafa0).multiplyScalar(olcek).applyQuaternion(q1); q1.multiply(Q0.head); donus(B.head, q1, G);
     kafa.add(yer(B.head, v2)); // kafanın ortası (dünya)
@@ -267,7 +269,7 @@ export function boksKur({ kemik, model, yumruk }) {
       q2.setFromUnitVectors(v3.normalize(), v2.normalize()); q1.premultiply(q2); donus(c.kopru, q1, G);
       // gard: önde sol, çenenin yanında sağ; kapalı gardda iki eldiven yüzün önünde
       const on = i === 0, dus = 0.085 * yorgun, oyna = Math.sin(faz * 0.5 + i * 2.1) * 0.008 * sek;
-      const gx = (on ? 0.095 : 0.1) * (1 - K) + 0.086 * K, gy = ((on ? -0.075 : -0.1) - dus) * (1 - K) + (-0.045 - dus * 0.4) * K, gz = (on ? 0.31 : 0.2) * (1 - K) + 0.205 * K;
+      const gx = (on ? 0.1 : 0.105) * (1 - K) + 0.074 * K, gy = ((on ? -0.095 : -0.12) - dus) * (1 - K) + (0.012 - dus * 0.4) * K, gz = (on ? 0.32 : 0.2) * (1 - K) + 0.19 * K;
       const h = c.hedef.copy(kafa).addScaledVector(ex, s * gx * olcek).addScaledVector(ey, (gy + oyna) * olcek).addScaledVector(ez, gz * olcek);
       const kutup = v4.copy(ey).negate().addScaledVector(ex, s * (0.42 - 0.2 * K)).addScaledVector(ez, 0.12 * K); // dirsek aşağıda, kaburganın yanında
       const avuc = _avuc.copy(ex).multiplyScalar(-s).addScaledVector(ez, -0.55 - 0.5 * K);           // avuçlar birbirine ve yüze bakar
@@ -288,8 +290,8 @@ export function boksKur({ kemik, model, yumruk }) {
         } else if (tur === 'krose') {
           const r = ((n?.var ? n.r : 0) + ELDIVEN_R) * olcek;
           v3.copy(v1).addScaledVector(ex, s * r * 0.92).addScaledVector(ez, -r * 0.38);                 // yandan değer
-          v2.subVectors(v3, c.omuz); const L = v2.length(), en = 0.46 * olcek; a.eksik = n?.var ? clamp(L - en + a.hamle, 0, 0.1) : 0; if (L > en) v3.copy(c.omuz).addScaledVector(v2, en / L);
-          v2.copy(c.omuz).addScaledVector(ex, s * 0.24 * olcek).addScaledVector(ey, 0.09 * olcek).addScaledVector(ez, 0.24 * olcek); // yayın tepesi: dışarı açılır
+          v2.subVectors(v3, c.omuz); const L = v2.length(), en = 0.53 * olcek; a.eksik = n?.var ? clamp(L - en + a.hamle, 0, 0.1) : 0; if (L > en) v3.copy(c.omuz).addScaledVector(v2, en / L);
+          v2.copy(c.omuz).addScaledVector(ex, s * 0.27 * olcek).addScaledVector(ey, 0.09 * olcek).addScaledVector(ez, 0.24 * olcek); // yayın tepesi: dışarı açılır
           h.addScaledVector(ex, s * 0.06 * kur * olcek).addScaledVector(ey, -0.05 * kur * olcek).addScaledVector(ez, -0.06 * kur * olcek);
           const k = git, u = 1 - k; h.multiplyScalar(u * u).addScaledVector(v2, 2 * u * k).addScaledVector(v3, k * k);
           kutup.multiplyScalar(1 - git).addScaledVector(ex, s * (1.0 * git + 0.4 * kur)).addScaledVector(ey, 0.42 * git + 0.35 * kur).addScaledVector(ez, -0.35 * git); // dirsek omuz hizasına kalkar
@@ -297,7 +299,7 @@ export function boksKur({ kemik, model, yumruk }) {
         } else { // aparkat: diz bükümünden yükselir, çenenin altına
           const r = ((n?.var ? n.r : 0) + ELDIVEN_R) * olcek;
           v3.copy(v1).addScaledVector(ey, -r * 0.62).addScaledVector(ez, -r * 0.72);
-          v2.subVectors(v3, c.omuz); const L = v2.length(), en = 0.46 * olcek; a.eksik = n?.var ? clamp(L - en + a.hamle, 0, 0.1) : 0; if (L > en) v3.copy(c.omuz).addScaledVector(v2, en / L);
+          v2.subVectors(v3, c.omuz); const L = v2.length(), en = 0.52 * olcek; a.eksik = n?.var ? clamp(L - en + a.hamle, 0, 0.1) : 0; if (L > en) v3.copy(c.omuz).addScaledVector(v2, en / L);
           v2.copy(c.omuz).addScaledVector(ex, s * 0.02 * olcek).addScaledVector(ey, -0.3 * olcek).addScaledVector(ez, 0.3 * olcek);
           h.addScaledVector(ey, -0.17 * kur * olcek).addScaledVector(ez, 0.02 * kur * olcek).addScaledVector(ex, s * 0.02 * kur * olcek);
           const k = git, u = 1 - k; h.multiplyScalar(u * u).addScaledVector(v2, 2 * u * k).addScaledVector(v3, k * k);
@@ -342,7 +344,7 @@ export function boksKur({ kemik, model, yumruk }) {
     if (D > 0.001 && f.i) f.dizYon.multiplyScalar(1 - D).addScaledVector(ez, D).addScaledVector(ey, -0.5 * D);
     if (f.i && tk.tasi > 0) { // tekme: yer → diz çekili → uzanış
       const yan = tk.ad === 'yantekme';
-      if (yan) { M(-0.34, 0.5 * birim, 0.02, v1); M(0.1, 0.56 * birim, 0.8, v2); } else { M(-0.1, 0.62 * birim, 0.3, v1); M(-0.02, 0.94 * birim, 0.84, v2); }
+      if (yan) { M(-0.34, 0.5 * birim, 0.02, v1); M(0.1, 0.56 * birim, tk.uz - 0.02, v2); } else { M(-0.1, 0.62 * birim, 0.3, v1); M(-0.02, 0.94 * birim, tk.uz, v2); }
       v1.lerp(v2, tk.git); v1.y += Math.sin(Math.PI * tk.tasi) * 0.03; f.hedef.lerp(v1, tk.tasi);
       if (yan) f.dizYon.multiplyScalar(1 - tk.tasi).addScaledVector(ex, -0.7 * tk.tasi).addScaledVector(ez, 0.6 * tk.tasi).addScaledVector(ey, 0.55 * tk.tasi);
       else f.dizYon.multiplyScalar(1 - tk.tasi).addScaledVector(ey, 0.9 * tk.tasi).addScaledVector(ez, 0.55 * tk.tasi);
