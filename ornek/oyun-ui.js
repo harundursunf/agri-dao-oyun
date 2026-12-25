@@ -272,16 +272,22 @@ export function oyunUiKur(ctx, {
   }
 
   // ---- Bildirim şeridi (damga / başarım / kurye olayı): kısa sıra, üst üste gelenler birbirini silmez, aynı yazı tekrarlanmaz ----
+  // Oyuncunun bastığı şeyin cevabı (cevap: kilit, para yetmiyor, satın alındı) sıra beklemez: hemen görünür, yarıda kestiği yazı ondan sonra yeniden çıkar.
   const bildirimEl = $('bildirim'), bildirimSira = [];
   const BIL_SURE = 3.8, BIL_KISA = 1.8, BIL_ENCOK = 3; // tek başına · arkasında bekleyen varken · bekleyen sayısı (fazlasında en eskisi düşer)
-  let bildirimGecen = 0, bildirimYazi = '';
-  function bildirimGoster(yazi) {
-    bildirimYazi = yazi; bildirimGecen = 0;
+  let bildirimGecen = 0, bildirimYazi = '', bildirimCevap = false;
+  function bildirimGoster(yazi, cevap = false) {
+    bildirimYazi = yazi; bildirimGecen = 0; bildirimCevap = cevap;
     bildirimEl.textContent = yazi; bildirimEl.style.display = yazi ? 'block' : 'none';
   }
-  function bildir(yazi) {
+  function bildir(yazi, cevap = false) {
     if (!bildirimEl) return;
     const y = yaziCevir(String(yazi ?? '').trim()); if (!y) return;
+    if (cevap) {
+      const i = bildirimSira.indexOf(y); if (i >= 0) bildirimSira.splice(i, 1);
+      if (bildirimYazi && y !== bildirimYazi && bildirimGecen < (bildirimCevap ? 0.3 : BIL_KISA)) { bildirimSira.unshift(bildirimYazi); if (bildirimSira.length > BIL_ENCOK) bildirimSira.pop(); } // eski cevap geri gelmez (aynı anda gelen iki cevap dışında)
+      bildirimGoster(y, true); return;
+    }
     if (y === bildirimYazi) { if (!bildirimSira.length) bildirimGecen = Math.min(bildirimGecen, BIL_SURE - BIL_KISA); return; } // ekranda duruyor: biraz uzar, yeniden yazılmaz
     if (bildirimSira.includes(y)) return;
     if (!bildirimYazi) { bildirimGoster(y); return; }
