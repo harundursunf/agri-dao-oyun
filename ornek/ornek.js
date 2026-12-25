@@ -1326,7 +1326,7 @@ async function basla() {
   // kurulum dokunuşun içindeydi: telefonda Başla'da ~0,15 sn takılma.
   sonra('ses', () => ses.baslat());
   sonra('trafik', () => {
-    trafik = trafikKur(sahne, isler.ag, zemin, { adet: MOBIL ? 8 : KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => { isler.darbe(s); kivilcim?.aracDarbe(s); }, geceAl: () => zaman?.gece ?? 0, kademeli: MOBIL, derle });
+    trafik = trafikKur(sahne, isler.ag, zemin, { adet: MOBIL ? 8 : KALITE === 'dusuk' ? 14 : 22, darbeCb: (s) => { isler.darbe(s); kivilcim?.aracDarbe(s); }, geceAl: () => zaman?.gece ?? 0, kademeli: MOBIL, derle }); ctx.trafik = trafik;
     if (kalabalikOran < 1) trafik.sinirla(kalabalikOran);
     const aracHazirla = () => { if (trafik?.hazirla?.()) sonra('trafikArac', aracHazirla); }; // telefonda kalan araç modelleri birer birer
     if (MOBIL) sonra('trafikArac', aracHazirla);
@@ -1609,7 +1609,7 @@ async function basla() {
     const k = ctx.kip.konum();
     if (!pasaj.icerde && !oyunUi.duraklatAcik) { // duraklatınca trafik ve yayalar da durur
       yayalar?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
-      trafik?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
+      const ar = ctx.kip.aktifAd === 'arazi' ? ctx.arazi?.surus : null; trafik?.guncelle(dt, k, ar ?? surus, !!ar || ctx.kip.aktifAd === 'arac'); // 4x4 de trafiğe çarpar
       ctx.kirTrafik?.guncelle(dt, kamera);
       hayat?.guncelle(dt, k, surus, ctx.kip.aktifAd === 'arac');
       santiyeKip?.guncelleArkaPlan(dt, k.x, k.z);
