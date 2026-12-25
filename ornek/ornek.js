@@ -1355,6 +1355,8 @@ async function basla() {
       bildir: oyunUi.bildir,
     });
   });
+  // öbür ilçelerin kasabalarında evin çevresi (ilce-hayat.js): ot, avlu, bahçe, odun, çamaşır, park etmiş araç
+  sonra('ilceHayat', () => { if (!DOGU && sehir) import('./ilce-hayat.js').then((m) => { ctx.ilceHayat = window.__ilceHayat = m.ilceHayatKur(ctx, { d, sehir, sahne, zemin, bolgeler, mobil: MOBIL, derle: sahneyeDerleyerekEkle }); }).catch((h) => console.warn('ev çevresi kurulamadı', h)); });
   sonra('yayalar', () => {
     yayalar = yayaNpcKur(sahne, sehir, zemin, bolgeler, MOBIL ? 40 : KALITE === 'dusuk' ? 56 : 96, { mobil: MOBIL, derle, dizin: d.dizin, geceAl: () => zaman?.gece ?? 0, araclar: () => trafik?.araclar ?? [] });
     window.__yayalar = yayalar; // deneme
@@ -1648,6 +1650,7 @@ async function basla() {
     ctx.galeri?.guncelle?.(dt, kamera);
     ctx.avBayi?.guncelle?.(dt, kamera);
     ctx.tarla?.guncelle?.(dt, kamera);
+    ctx.ilceHayat?.guncelle(kamera);
     ctx.yolYansima?.guncelle(dt);
     it = isOlc('koy', it); // köyler, galeri, tarla
     if (ctx.hava) { ctx.hava.guncelle(dt, kamera); const hd = ctx.hava.durum(); karakterMevsimi(hd.mevsim); zemin.hava.islaklik = hd.islaklik ?? 0; zemin.hava.kar = hd.karKalinlik ?? 0; }
