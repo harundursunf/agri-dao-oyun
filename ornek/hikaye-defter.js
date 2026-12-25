@@ -44,11 +44,12 @@ export function defterKur({ veri, komut, klavye = () => true } = {}) {
   let gorusme = null, calan = null; // gorusme: { y (yürütücü), kisiler, bitti, t, secimler }
   const telBaslik = (ad, alt) => { if (tAd.dataset.a === ad + alt) return; tAd.dataset.a = ad + alt; tAd.textContent = ad; tAd.append(el('small', { yazi: alt })); };
   function cal(t) { // { kisi, ac } | null
-    calan = t; if (gorusme) return; if (t) { sinif(telEl, 'caliyor', true); telBaslik(t.kisi, 'Arıyor'); tAc.style.display = ''; tGec.style.display = 'none'; } sinif(telEl, 'gor', !!t);
+    calan = t; if (gorusme) return; if (t) { sinif(telEl, 'caliyor', true); telBaslik(t.kisi, 'Arıyor'); tAc.style.display = ''; tGec.style.display = 'none'; } telGor(!!t);
   }
+  const telGor = (v) => { sinif(telEl, 'gor', v); sinif(document.documentElement, 'hk-telefon', v); }, sustur = () => { altT = 0; sinif(altEl, 'gor', false); }; // hk-telefon: ipucu kutusu telefonun arkasında kalmasın (hikaye.css)
   function telefonBasla({ kisi, kisiler, satirlar, bayrak }, bitti) {
     if (gorusme) return false; gorusme = { y: konusmaYuru(satirlar, bayrak), kisiler, bitti, t: 0, sn: 0, secimler: [] };
-    sinif(telEl, 'caliyor', false); sinif(telEl, 'gor', true); telBaslik(kisiler[kisi]?.ad ?? 'Telefon', 'Telefonda'); tAc.style.display = 'none'; tGec.style.display = ''; satirKur(); return true;
+    sustur(); bittiT = 0; sinif(bittiEl, 'gor', false); sinif(telEl, 'caliyor', false); telGor(true); telBaslik(kisiler[kisi]?.ad ?? 'Telefon', 'Telefonda'); tAc.style.display = 'none'; tGec.style.display = ''; satirKur(); return true;
   }
   function satirKur() {
     const g = gorusme, s = g?.y.simdi; if (!g) return; if (!s) { kapatTel(); return; }
@@ -58,7 +59,7 @@ export function defterKur({ veri, komut, klavye = () => true } = {}) {
   }
   function ilerle() { if (gorusme?.y.simdi?.tur === 'satir') { gorusme.y.ilerle(); satirKur(); } }
   function secTel(i) { const g = gorusme; if (g?.y.simdi?.tur !== 'sec' || i < 0 || i >= g.y.simdi.secenekler.length) return; g.secimler.push(i); g.y.sec(i); satirKur(); }
-  function kapatTel() { const g = gorusme; if (!g) return; gorusme = null; sinif(telEl, 'gor', false); sinif(tSec, 'gor', false); g.bitti(g.secimler); }
+  function kapatTel() { const g = gorusme; if (!g) return; gorusme = null; telGor(false); sinif(tSec, 'gor', false); g.bitti(g.secimler); }
   tAc.addEventListener('click', () => calan?.ac?.()); tGec.addEventListener('click', kapatTel); tSoz.addEventListener('click', ilerle);
   for (const o of ['pointerdown', 'touchstart']) telEl.addEventListener(o, (e) => e.stopPropagation()); // telefon kartına dokunuş kamerayı çevirmesin
   addEventListener('keydown', (e) => { // telefon açıkken F satır ilerletir (arabadan indirmez), 1–3 seçer
@@ -93,9 +94,9 @@ export function defterKur({ veri, komut, klavye = () => true } = {}) {
     if (E) sayfa.append(el('div', { sinif: 'hkEtkin' }, el('div', {}, el('b', { yazi: E.ad }), el('span', { yazi: v.ertele ? 'Ara verildi, kaldığı yerde bekliyor' : E.kaldi ? 'Süre doldu, yeniden denenebilir' : `${E.ozet} (${E.adim}/${E.adimSayisi})` })), v.ertele ? dugme('Sürdür', yap('surdur'), true) : E.kaldi ? dugme('Yeniden dene', yap('dene'), true) : dugme('Ara ver', yap('ara')), dugme('Bırak, baştan al', yap('birak'))));
     else if (v.ertele) sayfa.append(el('div', { sinif: 'hkEtkin' }, el('div', {}, el('b', { yazi: 'Hikâyeye ara verdin' }), el('span', { yazi: 'İstediğin zaman sürdür.' })), dugme('Sürdür', yap('surdur'), true)));
     if (v.onsozBitti) sayfa.append(el('ul', { sinif: 'hkSozler' }, ...SOZLER.map(([id, ilce, kisi, soz]) => el('li', { sinif: `${v.imza[id] ? 'imzali' : ''} ${id === v.ilce ? 'burada' : ''}`.trim() }, el('b', { yazi: ilce }), document.createTextNode(soz), v.imza[id] ? el('span', { sinif: 'hkImzaAt', yazi: kisi }) : id === v.ilce ? el('small', { sinif: 'hkBurada', yazi: 'Şimdi buradasın' }) : null))));
-    const L = v.gorevler.filter((g) => (v.onsozBitti ? g.kaynak !== 'onsoz' : g.kaynak === 'onsoz') && g.durum !== 'kapali'), kalan = v.gorevler.filter((g) => g.kaynak !== 'onsoz' && g.durum === 'kapali').length;
+    const L = v.gorevler.filter((g) => (v.onsozBitti ? g.kaynak === 'ilce' || (g.kaynak === 'ana' && g.durum !== 'bitti') : g.kaynak === 'onsoz') && g.durum !== 'kapali'), kalan = v.gorevler.filter((g) => g.kaynak === 'ilce' && g.durum === 'kapali').length; // ana: ilçeler arası görev, bitince bu ilçenin listesinde durmaz
     if (L.length) sayfa.append(el('h3', { yazi: v.onsozBitti ? 'Bu ilçede' : 'İlk işler' }), el('ul', { sinif: 'hkIsler' }, ...L.map((g) => el('li', { sinif: g.durum }, el('div', {}, document.createTextNode(g.ad), el('small', { yazi: g.durum === 'bitti' ? 'Tamam' : g.veren ? `${g.ozet} (${g.veren})` : g.ozet })), el('em', { yazi: g.durum === 'bitti' ? '✓' : TL(g.odul) }), g.durum === 'acik' && !E && v.onsozBitti ? dugme('Yol göster', yap('sec', g.id)) : null))));
-    if (v.onsozBitti && !L.length && !E) sayfa.append(el('p', { yazi: 'Bu ilçede bekleyen söz yok. Haritadan başka ilçeye geçebilirsin.' })); else if (v.onsozBitti && kalan) sayfa.append(el('p', { sinif: 'hkAcik', yazi: `Bu ilçede ${kalan} iş daha var, sırası gelince açılır.` }));
+    if (v.onsozBitti && !E && !L.some((g) => g.durum === 'acik')) sayfa.append(el('p', { yazi: 'Bu ilçede bekleyen söz yok. Haritadan başka ilçeye geçebilirsin.' })); else if (v.onsozBitti && kalan) sayfa.append(el('p', { sinif: 'hkAcik', yazi: `Bu ilçede ${kalan} iş daha var, sırası gelince açılır.` }));
     if (v.bekleyen.length) sayfa.append(el('p', { sinif: 'hkAcik', yazi: `Yarım kalan iş: ${v.bekleyen.map((i) => SOZLER.find((s) => s[0] === i)?.[1] ?? i).join(', ')}` }));
   }
   function ac() { if (acik) return; acik = true; ciz(); sinif(panel, 'gor', true); sayfa.scrollTop = 0; }
@@ -115,6 +116,6 @@ export function defterKur({ veri, komut, klavye = () => true } = {}) {
       if (gorusme?.y.simdi?.tur === 'satir' && (gorusme.t += dt) > gorusme.sn) ilerle();
       if (altT > 0 && (altT -= dt) <= 0) sinif(altEl, 'gor', false); if (bittiT > 0 && (bittiT -= dt) <= 0) sinif(bittiEl, 'gor', false);
     },
-    sustur() { altT = 0; sinif(altEl, 'gor', false); },
+    sustur, yaziVar: () => altT > 0 || bittiT > 0,
   };
 }

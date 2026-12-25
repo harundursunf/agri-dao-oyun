@@ -1,23 +1,26 @@
 // Önsözün yerlerini gerçek veriden hesaplar (ornek/hikaye-onsoz.js içindeki YER tablosunun satırı): node araclar/hikaye-yer-uret.mjs hamur
 // Harita verisi değişip denetim yer hatası verirse yeniden koşulur; çıktı satırı tabloya elle yazılır.
 import { hikayeVeriKur } from './hikaye-veri.mjs';
-import { kenarBul, yayaBasla, bakisKapali } from '../ornek/hikaye-yer.js'; import { engelKur } from './hikaye-engel.mjs';
+import { kenarBul, yayaBasla, yuruAcik, bakisKapali } from '../ornek/hikaye-yer.js'; import { engelKur } from './hikaye-engel.mjs';
 const SEC = { // [ad, x, z] iniş (ilce.js'teki adlı duraklar) · köy adı
   dogubayazit: [['Taksi durağı', -3916.4, -2787.7], 'Yanoba'], merkez: [['Çarşı Durağı', 84, 101], 'Yoncalı'], diyadin: [['Göl Mahallesi Durağı', -412, -700], 'Boyalan'],
   taslicay: [['Stat Durağı', -303, -467], 'Geçitveren'], eleskirt: [['Hastane Durağı', 444, 61], 'Süzgeçli'], hamur: [['Hamur Kümbeti', 390, -82], 'Sarıbuğday'],
   tutak: [['Köprü Başı Durağı', 119, 302], 'Aşağı Külecik'], patnos: [['Taksi durağı', -350.1, -233.7], 'Gökoğlu'],
 };
 const V = await hikayeVeriKur(process.argv[2]), Z = await engelKur(V), [[inAd, ix, iz], koyAd] = SEC[V.ilce], B = V.baslangic;
-const D = { yolda: (x, z) => V.arabaYol.mesafe(x, z) < 0.25, dolu: (x, z) => V.bina.icinde(x, z) || V.koyD.icinde(x, z) || V.su(x, z) || Z.engelMi(x, z), ince: Z.inceYakin };
+const D = { yolda: (x, z) => V.arabaYol.mesafe(x, z) < 0.25, dolu: (x, z) => V.bina.icinde(x, z) || V.koyD.icinde(x, z) || V.su(x, z) || Z.engelMi(x, z), ince: Z.inceYakin, yuk: V.yuk };
+const genis = (q, r = 0.9) => Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8).every((a) => [0.4, 0.65, r].every((u) => !D.dolu(q.x + Math.sin(a) * u, q.z + Math.cos(a) * u)) && Math.abs(V.yuk(q.x + Math.sin(a) * 0.5, q.z + Math.cos(a) * 0.5) - V.yuk(q.x, q.z)) < 0.25), // duvara, direğe yapışık, basamağın kıyısında durmasın
+  arabaya = (q) => { const L = Math.hypot(q.x - B.x, q.z - B.z) || 1; return yuruAcik({ dolu: D.dolu }, q, { x: B.x + ((q.x - B.x) / L) * 1.2, z: B.z + ((q.z - B.z) / L) * 1.2 }); }; // kişiyle araba arasında duvar yok
 // U: yol uzunluğu; yol ağı çıkmaz uçları 30 m içindeki yola bağlar, bu kısayol binanın içinden ya da yolsuz yerden geçiyorsa yol yok sayılır
 const saglam = (N) => { for (let i = 1; i < N.length - 1; i++) { const L = Math.hypot(N[i][0] - N[i - 1][0], N[i][1] - N[i - 1][1]); for (let s = 0; s < L; s += 1.5) { const x = N[i - 1][0] + ((N[i][0] - N[i - 1][0]) * s) / L, z = N[i - 1][1] + ((N[i][1] - N[i - 1][1]) * s) / L; if (V.bina.icinde(x, z) || (i > 1 && V.arabaYol.mesafe(x, z) > 4)) return false; } } return true; };
 const U = (a, b) => { const r = V.yolAgi.rota(a.x, a.z, b.x, b.z); return r && saglam(r.noktalar) ? r.uzunluk : 1e9; }, Y = (p, r = 300) => V.yolAgi.enYakinYol(p.x, p.z, r), y1 = (v) => Math.round(v * 10) / 10, N = (q) => ({ x: y1(q.x), z: y1(q.z), ...(q.yon === undefined ? {} : { yon: Math.round(q.yon * 100) / 100 }) });
 const fx = Math.sin(B.yon), fz = Math.cos(B.yon), sag = { x: B.x - fz * 3, z: B.z + fx * 3 };
 const arabaDis = { ...D, dolu: (x, z) => { const dx = x - B.x, dz = z - B.z; return (Math.abs(dx * fx + dz * fz) < 2.9 && Math.abs(dx * fz - dz * fx) < 1.75) || D.dolu(x, z); } };
 let kisi = kenarBul(arabaDis, { x: B.x + fx * 1.2, z: B.z + fz * 1.2 }, { yakin: sag, enAz: 2.4 }), oyuncu = yayaBasla(D, kisi, B);
-if (!oyuncu || D.yolda(oyuncu.x, oyuncu.z) || bakisKapali(D, oyuncu, kisi) > 0.15) { // oyuncu yolda kalıyor ya da önünde direk var: kişi arabanın çevresinde başka yere alınır
-  let enP = 1e9; for (let a = -6; a <= 6; a += 0.5) for (let b = -6; b <= 6; b += 0.5) { const q = { x: B.x + a, z: B.z + b, yon: Math.atan2(-a, -b) }, d = Math.hypot(a, b); if (d < 2.6 || d > 6 || D.yolda(q.x, q.z) || [[0, 0], [0.55, 0], [-0.55, 0], [0, 0.55], [0, -0.55]].some(([u, w]) => arabaDis.dolu(q.x + u, q.z + w))) continue; const p = yayaBasla(D, q, B); if (!p || D.yolda(p.x, p.z)) continue; const puan = bakisKapali(D, p, q) * 10 + Math.abs(d - 4.2) * 0.5; if (puan < enP) { enP = puan; kisi = q; oyuncu = p; } }
+if (!oyuncu || !genis(kisi) || !arabaya(kisi) || !yuruAcik(D, oyuncu, kisi) || D.yolda(oyuncu.x, oyuncu.z) || bakisKapali(D, oyuncu, kisi) > 0.15) { // oyuncu yolda kalıyor, önünde direk, duvar ya da basamak var: kişi arabanın çevresinde başka yere alınır
+  let enP = 1e9; for (let a = -8; a <= 8; a += 0.5) for (let b = -8; b <= 8; b += 0.5) { const q = { x: B.x + a, z: B.z + b, yon: Math.atan2(-a, -b) }, d = Math.hypot(a, b); if (d < 2.6 || d > 8 || !genis(q) || !arabaya(q) || D.yolda(q.x, q.z) || [[0, 0], [0.55, 0], [-0.55, 0], [0, 0.55], [0, -0.55]].some(([u, w]) => arabaDis.dolu(q.x + u, q.z + w))) continue; const p = yayaBasla(D, q, B); if (!p || D.yolda(p.x, p.z) || !yuruAcik(D, p, q)) continue; const puan = bakisKapali(D, p, q) * 10 + Math.abs(d - 4.2) * 0.5; if (puan < enP) { enP = puan; kisi = q; oyuncu = p; } }
 }
+if (process.argv[3] === 'baslangic') { console.log(`  ${V.ilce}: ${JSON.stringify({ kisi: N(kisi), oyuncu: oyuncu && N(oyuncu) })}`, 'arabaya', Math.hypot(kisi.x - B.x, kisi.z - B.z).toFixed(1), 'yolda', D.yolda(oyuncu.x, oyuncu.z), 'düz yürür', yuruAcik(D, oyuncu, kisi), 'bakış', bakisKapali(D, oyuncu, kisi).toFixed(2)); process.exit(0); } // yalnız açılış yerleri
 const inis = Y({ x: ix, z: iz }), inisKisi = kenarBul(D, inis, { yakin: { x: ix, z: iz } });
 // yolda kalan araba: inişten 500–1200 m ötede, geniş yolun kenarında, binadan uzak, yanında kişi duracak yer var
 let en = null; const GEVSEK = V.ilce === 'taslicay'; const E = V.yerler.filter((q) => /pharmacy/.test(q.tur)).map((q) => Y(q)).filter((q) => q && q.d < 40);

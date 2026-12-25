@@ -4,7 +4,7 @@
 // Dayı bu ilçede kızının yanında kalır ama yüz yüze görünmez, yalnız telefondadır (nedeni 'tanis' konuşmasında: "Önce defter, sonra çay").
 // Öbür bayraklar: merkezTanis (Gülizar'la önsözde tanışıldı) · merkezFidan 'ikisi' | 'raf' · merkezBebek 'umut' | 'bahar' · 'merkez-2-memnun'.
 // Yakıt: havalimanı otogara gidiş 9,9 + dönüş 9,7 km; bu yüzden yol üstündeki benzinlikte dolum var (sonrası 12,7 km).
-import { YER } from './hikaye-onsoz.js';
+import { YER, KOY_YOLU } from './hikaye-onsoz.js';
 
 const Y = YER.merkez;
 
@@ -17,7 +17,7 @@ export const HIKAYE = {
     cemil: { ad: 'Cemil Amca', is: 'Uçak yolcusu', govde: 4, boya: ['#6b5a45', '#40403c', null], renk: '#b7c98a', yer: { x: -2497.7, z: 7244.6, yon: -1.31 } }, // terminalin önü (havalimani.js)
     zelal: { ad: 'Zelal', is: 'Yeni anne', govde: 7, boya: ['#8fa9b8', '#4a4550', null], renk: '#a9cfe6', yer: { x: -4059.9, z: 350, yon: 3.14 } }, // hastanenin ön yolu (merkez-bati.js HASTANE)
     halil: { ad: 'Halil', is: 'Yeni baba', govde: 2, boya: ['#58724f', '#3b3f4a', null], renk: '#9fd0a0', yer: { x: -6115, z: -1293.6, yon: -2.09 } },
-    nuri: { ad: 'Nuri Bey', is: 'Emekli biletçi', govde: 0, boya: ['#5a5f6e', '#3a3a3c', null], renk: '#e0c27a', yer: { x: -1396.9, z: 57.4, yon: -1.57 } }, // Millet Bahçesi'nin otoparkı (millet-bahcesi.js)
+    nuri: { ad: 'Nuri Bey', is: 'Emekli biletçi', govde: 5, boya: ['#5a5f6e', '#3a3a3c', null], renk: '#e0c27a', yer: { x: -1396.9, z: 57.4, yon: -1.57 } }, // Millet Bahçesi'nin otoparkı (millet-bahcesi.js)
     perihan: { ad: 'Perihan Usta', is: 'Valizci', govde: 7, boya: ['#9a4a3c', '#33363d', null], renk: '#f0a27a', yer: { x: 156.7, z: 39.2, yon: 1.28 } }, // Cumhuriyet Caddesi'nde dükkân önündeki valizlerin yanı (merkez-carsi.js carsiYer(62, -4.4))
     nevin: { ad: 'Nevin Hanım', is: 'Kütüphaneci', govde: 7, boya: ['#3f5f7f', '#2f3238', null], renk: '#8fb8ea', yer: { x: -4840.8, z: -311.9, yon: -0.52 } }, // üniversitenin haritadaki yeri (yerler.json)
   },
@@ -283,7 +283,7 @@ export const HIKAYE = {
         adimlar: [
           { tur: 'telefon', kisi: 'dayi', konusma: 'ilac', bozukAraba: 'hoca-araba', kisiler: { gulizar: null } },
           { tur: 'yukle', yer: 'eczane', yuk: { tur: 'ilac', adet: 1, ad: 'ilaç paketi' }, eylem: 'İlaç paketini al', sn: 2, yazi: 'Eczaneden ilaç paketini al' },
-          { tur: 'git', yer: 'ozanlar', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'İlacı yetiştir: Ozanlar köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: '"Kazlardan korkma, koşma yeter." Sağ ol dayı, çok rahatladım.' }] },
+          { tur: 'git', yer: 'ozanlar', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'İlacı yetiştir: Ozanlar köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: '"Kazlardan korkma, koşma yeter." Sağ ol dayı, çok rahatladım.' }, ...KOY_YOLU] },
           { tur: 'konus', kisi: 'fadime', konusma: 'ilac-teslim' },
           { tur: 'telefon', kisi: 'dayi', konusma: 'sekiz-soz' },
         ],

@@ -3,7 +3,7 @@
 // İlçe: Yedi renk (ip toplama) · Kilimdeki yerler (misafir gezdirme) · Boş düğüm (imza). Bilmece Bese Nine'nin kendi sözüdür, yöreden derlenmedi; cevabı "yol".
 // Şoşik Kalesi'ne arabayla gidilmez: kasabadan 27,8 km, tek yönlü yol yüzünden dönüş 39,5 km (dolu depo 16–20 km). Kaleyi misafir anlatır.
 // Köyler: Buzhane 6,4 km ve Hatun Komu 5,4 km, gidiş dönüş aynı yol. Adımova ve Yoğunhisar seçilmedi (tek yön yüzünden bir yanı 18–20 km).
-import { YER } from './hikaye-onsoz.js';
+import { YER, KOY_YOLU } from './hikaye-onsoz.js';
 const Y = YER.hamur;
 
 const BESE = { ad: 'Bese Nine', is: 'Kilimci', govde: 6, boya: ['#7a2f3a', '#40343a', '#e8dfcf'], renk: '#e2a24a' };
@@ -88,7 +88,7 @@ export const HIKAYE = {
         {
           tur: 'yolcu', kisi: 'suna', yer: 'kopru', inis: 'kopru-basi', yazi: 'Kanyonun öbür ucuna git',
           sohbet: [
-            { kim: 'suna', yazi: 'Üçüncü nakış Şoşik Kalesi. Dün oradaydım, Karlıca köyünde.' },
+            { kim: 'suna', yazi: 'Üçüncü nakış Şoşik Kalesi. Dün oradaydım, Karlıca köyünde.' }, // Kaynak: KAYNAKLAR.md, Şoşik Kalesi (Karlıca köyü)
             { kim: 'sen', yazi: 'Orası epey yol.' },
             { kim: 'suna', yazi: 'Değdi ama. Durunca anlatayım, ben elimle kolumla anlatırım.' },
           ],
@@ -311,7 +311,7 @@ export const HIKAYE = {
         adimlar: [
           { tur: 'telefon', kisi: 'dayi', konusma: 'ilac', bozukAraba: ARI_ARABASI, kisiler: { bese: 'nine-evi' } },
           { tur: 'yukle', yer: 'eczane', yuk: { tur: 'ilac', adet: 1, ad: 'ilaç paketi' }, eylem: 'İlaç paketini al', sn: 2, yazi: 'Eczaneden ilaç paketini al' },
-          { tur: 'git', yer: 'saribugday', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'İlacı yetiştir: Sarıbuğday köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'Saati olmayan adama geç kalınmaz sanıyordum.' }] },
+          { tur: 'git', yer: 'saribugday', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'İlacı yetiştir: Sarıbuğday köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'Saati olmayan adama geç kalınmaz sanıyordum.' }, ...KOY_YOLU] },
           { tur: 'konus', kisi: 'musa', konusma: 'ilac-teslim' },
           { tur: 'telefon', kisi: 'dayi', konusma: 'sekiz-soz' },
         ],

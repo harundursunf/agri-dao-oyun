@@ -3,6 +3,8 @@
 // Bilerek geçilmeyen yerler: batı girişi (trafik duruyor, kanal #283–284), saat kulesinin yanındaki dar sokak, (19709, 919) köy yolu.
 // Mirza kısa keser: satırı üç dört kelimeyi geçince durup bir daha bak.
 
+import { KOY_YOLU } from './hikaye-onsoz.js';
+
 const HAMDI_ARABA = { x: 265.9, z: -310.7, yon: 3.01, ad: 'Hamdi\'nin arabası', arac: 'panelvan' }; // ekmek arabası; motor türü yalnız nesneden okur
 
 export const HIKAYE = {
@@ -10,7 +12,7 @@ export const HIKAYE = {
   kisiler: {
     mirza: { ad: 'Mirza', is: 'Kantarcı', govde: 3, boya: ['#4b5563', '#2f3238', null], renk: '#b9c86a', yer: { x: 462.2, z: 88.4, yon: -1.57 } },
     hamdi: { ad: 'Fırıncı Hamdi', is: 'Fırıncı', govde: 1, boya: ['#e4ddcf', '#4a4f5c', null], renk: '#e8b27a' },
-    zuhre: { ad: 'Bakkal Zühre', is: 'Bakkal', govde: 7, boya: ['#8a4f3d', '#39404a', null], renk: '#e59a9a' },
+    zuhre: { ad: 'Bakkal Feride', is: 'Bakkal', govde: 7, boya: ['#8a4f3d', '#39404a', null], renk: '#e59a9a' },
     fikret: { ad: 'Bekçi Fikret', is: 'Stat bekçisi', govde: 4, boya: ['#2f5a46', '#33373d', null], renk: '#86c9a0' },
     delal: { ad: 'Delal Abla', is: 'Sütçü', govde: 6, boya: ['#3f6a78', '#463a44', '#f0e6d2'], renk: '#8ed0dc', yer: { x: 3518.6, z: 4638.1, yon: -0.52 } },
     sabri: { ad: 'Sabri Amca', is: 'Çiftçi', govde: 4, boya: ['#7a6440', '#45403a', null], renk: '#d8b46a', yer: { x: -4279.4, z: 3386.4, yon: 1.83 } },
@@ -232,7 +234,7 @@ export const HIKAYE = {
         adimlar: [
           { tur: 'telefon', kisi: 'dayi', konusma: 'damla', bozukAraba: HAMDI_ARABA, kisiler: { mirza: 'kantar-kisi' } },
           { tur: 'yukle', yer: 'eczane', yuk: { tur: 'ilac', adet: 1, ad: 'göz damlası' }, eylem: 'Göz damlasını al', sn: 2, yazi: 'Eczaneden göz damlasını al' },
-          { tur: 'git', yer: 'karatoklu', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'Damlayı yetiştir: Karatoklu köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'Küçücük şişe, koca yol. Dayım bunu kaç kere gitmiştir.' }] },
+          { tur: 'git', yer: 'karatoklu', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'Damlayı yetiştir: Karatoklu köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'Küçücük şişe, koca yol. Dayım bunu kaç kere gitmiştir.' }, ...KOY_YOLU] },
           { tur: 'konus', kisi: 'makbule', konusma: 'damla-teslim' },
           { tur: 'telefon', kisi: 'dayi', konusma: 'sekiz-soz' },
         ],
@@ -293,7 +295,7 @@ export const HIKAYE = {
         { kim: 'dayi', yazi: 'Arabaya gözün gibi bakacakmışsın, duydum. Defter de o arabanın içinde.', bayrakVarsa: { arabaSozu: 'bakarim' } },
         { kim: 'dayi', yazi: 'Arabadan önce beni sormuşsun. Mirza söyledi, üç kelime harcadı.', bayrakVarsa: { arabaSozu: 'dayim' } },
         { kim: 'sen', yazi: 'Nereden başlayayım?' },
-        { kim: 'dayi', yazi: 'Kim yakınsa ondan. Sözü tutunca defteri imzalat. Acelesi yok, yirmi yıl beklediler.' },
+        { kim: 'dayi', yazi: 'Kim yakınsa ondan. Sözü tutunca defteri imzalat. Acelesi yok, bunca yıl beklediler.' },
       ],
     },
   },
