@@ -96,9 +96,9 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
     if (ctx.kip.aktifAd !== 'arac') yaninaKoy(); if (d.araba.tur !== tur) emanetVer(tur); if (ctx.kip.aktifAd !== 'arac') ctx.kip.gec('arac');
   }
 
-  let yukVar = false, yukSon = null, yukModel = null;
-  function yukGoster(y) { // kasası olan araçta (kamyon) yük görünür; öbürlerinde yalnız yazıda. Araç garajdan değişip dönünce model yenidir: guncelle yeniden koyar
-    const m = d.araba.model; yukSon = y; yukModel = m; if (y && m?.yukKoy) { m.yukKoy({ tur: y.tur, adet: y.adet ?? 1 }); yukVar = true; } else if (yukVar) { yukVar = false; m?.yukBosalt?.(); }
+  let yukVar = false, yukSon = null, yukModel = null, yukIs = false; const kasadaIs = () => !!ctx.tasima?.kasada?.(); // kasada taşıma işinin yükü var
+  function yukGoster(y) { // kasası olan araçta (kamyon) yük görünür; öbürlerinde yalnız yazıda. Araç garajdan değişip dönünce model yenidir: guncelle yeniden koyar. Taşıma işinin yükü kasadayken kasaya dokunulmaz, iş bitince guncelle hikâyeninkini koyar
+    const m = d.araba.model; yukSon = y; yukModel = m; yukIs = kasadaIs(); if (yukIs) yukVar = false; else if (y && m?.yukKoy) { m.yukKoy({ tur: y.tur, adet: y.adet ?? 1 }); yukVar = true; } else if (yukVar) { yukVar = false; m?.yukBosalt?.(); }
   }
 
   // ---- hava: adım isterse kurar, bitince oyuncununkini geri verir ----
@@ -266,7 +266,7 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
       if (girdi.tusuAldi('KeyZ') && !girdi.basili.ControlLeft && !girdi.basili.ControlRight && ['yaya', ...TASIT].includes(ctx.kip.aktifAd)) defter.ac(); // şantiyede Z kepçe, düzenlemede Ctrl+Z geri al
       motor.guncelle(dt); defter.guncelle(dt); const s = motor.durum(), konusuyor = motor.konusuyor(); kisiler.guncelle(dt, ctx.kip.konum()); isaretle(konusuyor ? null : s?.hedef, dt); sutunGizle(konusuyor || !!s?.hedef); bidonBak(konusuyor); yiginGuncelle(s, dt); esya.guncelle(ctx.kip.konum(), dt);
       if (kisaltGor && girdi.tusuAldi('KeyU')) yoluKisalt();
-      if ((kartT -= dt) < 0) { kartT = 0.2; if (yukSon && d.araba.model !== yukModel) yukGoster(yukSon); defter.kart(s, !ctx.ekranHikaye && !konusuyor); defter.oran(s?.oran !== null && s?.oran !== undefined && s.oran > 0 && motor.adim()?.tur !== 'topla' && motor.adim()?.tur !== 'gez' ? s.oran : null); defter.cal(s?.telefon ?? null); if (!konusuyor) navGuncelle(s); defter.dugmeYerlestir(); defter.kisalt(kisaltGor = !!s?.kisalt && !konusuyor && kisaltilir()); }
+      if ((kartT -= dt) < 0) { kartT = 0.2; if (yukSon && (d.araba.model !== yukModel || kasadaIs() !== yukIs)) yukGoster(yukSon); defter.kart(s, !ctx.ekranHikaye && !konusuyor); defter.oran(s?.oran !== null && s?.oran !== undefined && s.oran > 0 && motor.adim()?.tur !== 'topla' && motor.adim()?.tur !== 'gez' ? s.oran : null); defter.cal(s?.telefon ?? null); if (!konusuyor) navGuncelle(s); defter.dugmeYerlestir(); defter.kisalt(kisaltGor = !!s?.kisalt && !konusuyor && kisaltilir()); }
       if (defterAcT > 0 && !konusuyor && ctx.kip.konum().hiz < 1 && (defterAcT -= dt) <= 0) defter.ac(); // önsöz bitti: sekiz söz (araba dururken açılır)
     } catch (h) { boz(h); }
   }
