@@ -679,8 +679,14 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     }
   }
   inceEngelEkle(zemin, { kutu: menfezler.flatMap((m) => m.yan.map((q) => [q.cx - m.tz * q.sg * 0.22, q.cz + m.tx * q.sg * 0.22, Math.atan2(m.tx, m.tz), 0.4, m.boy / 2])) });
+  // hattın direği yola denk gelirse yolun kenarına çekilir (çelik direğin ayakları 2,6 m açık)
+  const yoldanCek = ([x, z], pay) => {
+    const q = yolBul(x, z, pay); if (!q) return [x, z];
+    const { ax, az, bx, bz } = q.s, L = Math.hypot(bx - ax, bz - az) || 1, ox = ax + (bx - ax) * q.t, oz = az + (bz - az) * q.t, nx = -(bz - az) / L, nz = (bx - ax) / L, o = q.yol.gen / 2 + pay + 0.3, yan = (x - ox) * nx + (z - oz) * nz < 0 ? -1 : 1;
+    return [yan, -yan].map((w) => [ox + nx * o * w, oz + nz * o * w]).find(([a, b]) => !yolBul(a, b, pay)) ?? [x, z];
+  };
   for (const e of veri.elektrik ?? []) { // OSM hatları: düğümlerde direk/pilon, aralarında sarkık teller
-    const n = e.n;
+    const n = e.n.map((p) => (ozelde(...p) ? p : yoldanCek(p, e.tur === 'line' ? 3 : 0.9)));
     for (let i = 0; i < n.length; i++) {
       const [x, z] = n[i]; if (ozelde(x, z)) continue; // kasabanın içinden geçen hat da burada çizilir (şehir verisinde yok)
       const a = n[Math.max(0, i - 1)], b = n[Math.min(n.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
@@ -970,6 +976,9 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     for (const q of aktifDizin) if (q.icinde(x, z)) return true;
     return false;
   };
+  // Köyün toprak lekeleri (koy-zemin.js) seyrek köşeli ağ: asfaltın üstündeki görünen yüzeye oturtulunca üçgenleri yolu keskin kenarlı
+  // yamalarla örtüyordu. Asfaltta ona arazinin kendisi verilir, leke kaplamanın altında kalır (toprak yolda örtü, av-yol.js, zaten lekenin üstüne çizilir)
+  const lekeZemini = Object.create(zemin, { gorunurY: { value: (x, z) => (yolBul(x, z)?.yol.yuzey === 'asfalt' ? gorunenY(x, z) : zemin.gorunurY(x, z)) } });
   // üreteç: köy sürüş sırasında karelere bölünerek kurulur (kurmayiSurdur); ışınlanmada ve düzenlemede hepsi birden (koyKur)
   function* koyKurAdim(k) {
     const g = new THREE.Group(); g.name = 'koy_' + (k.ad ?? k.id);
@@ -1003,7 +1012,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     g.add(yapi.grup);
     let yerEk = null;
     if (koyGercekMi(girdi.uslup) && zeminMod && k.binalar.length >= 3) {
-      try { yerEk = yield* zeminMod.koyZeminAdim({ x: k.x, z: k.z, R: zeminYaricap(k, Rk) - 20, zemin, mobil, binalar: k.binalar, yolMu: (x, z, p = 0.8) => !!yolBul(x, z, p), binaMi: (x, z) => k.dizin.icinde(x, z), engelMi: (x, z) => !!k.engelDizin?.icinde(x, z) || !!apiRef?.ekiliMi?.(x, z) }); g.add(yerEk.grup); } catch (h) { console.warn('köy zemini kurulamadı', h); }
+      try { yerEk = yield* zeminMod.koyZeminAdim({ x: k.x, z: k.z, R: zeminYaricap(k, Rk) - 20, zemin: lekeZemini, mobil, binalar: k.binalar, yolMu: (x, z, p = 0.8) => !!yolBul(x, z, p), binaMi: (x, z) => k.dizin.icinde(x, z), engelMi: (x, z) => !!k.engelDizin?.icinde(x, z) || !!apiRef?.ekiliMi?.(x, z) }); g.add(yerEk.grup); } catch (h) { console.warn('köy zemini kurulamadı', h); }
     }
     yield 'ağaç';
     let agac = null; try { agac = koyAgaclari(k); if (agac) g.add(agac); } catch (h) { console.warn('köy ağaçları kurulamadı', h); }
@@ -1061,32 +1070,82 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     }
     return liste;
   }
-  // köy içi elektrik: köy yollarının bir yanında 38 m'de bir ahşap direk, aralarında iki tel; bazı evlere direkten tel iner
-  const _elM = { dir: null };
+  // köy içi elektrik: köy yollarının bir yanında ~38 m'de bir ahşap direk, aralarında iki tel; bazı evlere direkten tel iner.
+  // Direğin yeri yol boyunca yürünerek seçilir (eskiden yolun her köşesine de dikiliyordu, kıvrımlı yolda 8 m'de bir): ev cephesinin
+  // önüne geleni evlerin arasına kayar, başka yolun direği yakınsa ona bağlanır. Yol başına bir kez hesaplanır; direği en yakın köy çizer.
+  const DIREK = { ara: 38, geri: 16, ileri: 22, on: 5.5, yakin: 16 }, ONAYLI_SIRA = 'k1496516734'; // Dostali: onaylı görünüş, direk sırası eskisi gibi; yalnız ev önündeki kayar
+  const evKova = new Map(), EH = 24, direkKova = new Map(); let evSira = 0;
+  const evEkle = (k) => { for (const b of k.binalar) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [x, z] of b.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } const P = DIREK.on; for (let a = Math.floor((x0 - P) / EH); a <= Math.floor((x1 + P) / EH); a++) for (let c = Math.floor((z0 - P) / EH); c <= Math.floor((z1 + P) / EH); c++) { const n = kovaAnah(a, c); if (!evKova.has(n)) evKova.set(n, []); evKova.get(n).push(b.p); } } };
+  const evler = (x, z) => evKova.get(kovaAnah(Math.floor(x / EH), Math.floor(z / EH))) ?? [];
+  const evOnu = (x, z) => { // 0: boş yer · büyüdükçe cephenin ortasına ve duvara yakın · Infinity: binanın içi ya da dibi
+    let v = 0;
+    for (const p of evler(x, z)) { if (icindeCokgen(x, z, p)) return Infinity;
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const ex = p[i][0] - p[j][0], ez = p[i][1] - p[j][1], L = Math.hypot(ex, ez); if (L < 0.5) continue; const u = ((x - p[j][0]) * ex + (z - p[j][1]) * ez) / L, w = Math.abs((x - p[j][0]) * ez - (z - p[j][1]) * ex) / L; if (u < -0.4 || u > L + 0.4 || w > DIREK.on) continue; if (w < 0.7) return Infinity; if (L > 2 && u > 0.4 && u < L - 0.4) v = Math.max(v, 8 + 3 * Math.min(u, L - u) * (1.2 - w / DIREK.on)); } }
+    return v;
+  };
+  const evUstu = (a, x, z) => { const L = Math.hypot(x - a.x, z - a.z), n = Math.ceil(L / 3); let v = 0; for (let i = 1; i < n; i++) { const px = a.x + ((x - a.x) * i) / n, pz = a.z + ((z - a.z) * i) / n; if (evler(px, pz).some((p) => icindeCokgen(px, pz, p))) v++; } return v; }; // telin üstünden geçtiği ev (3 m'lik adım)
+  const yakinDirek = (x, z, r) => { let en = null; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const q of direkKova.get(kovaAnah(Math.floor(x / EH) + a, Math.floor(z / EH) + c)) ?? []) { const m = Math.hypot(q.x - x, q.z - z); if (m < r) { r = m; en = q; } } return en; };
+  const direkSahibi = (x, z) => { let en = null, enD = Infinity; for (const k of koyler) { const m = Math.hypot(k.x - x, k.z - z); if (m < enD && k.binalar.length && m <= (k.yaricap ??= koyYaricap(k))) { enD = m; en = k; } } return en; };
+  function* yolDirekleri(y) { // üreteç (telefonda karelere bölünür) → { direk: [{ x, z, tx, tz, yan, koy }], tel: [[a, b]] }
+    const S = [0], n = y.n, sonuc = { direk: [], tel: [] }; for (let i = 1; i < n.length; i++) S.push(S[i - 1] + Math.hypot(n[i][0] - n[i - 1][0], n[i][1] - n[i - 1][1]));
+    const boy = S.at(-1); let q = 1; if (boy < 1) return sonuc;
+    const nokta = (s) => { s = Math.max(0, Math.min(boy, s)); while (q > 1 && S[q - 1] > s) q--; while (q < n.length - 1 && S[q] < s) q++; const t = (s - S[q - 1]) / (S[q] - S[q - 1] || 1); return [n[q - 1][0] + (n[q][0] - n[q - 1][0]) * t, n[q - 1][1] + (n[q][1] - n[q - 1][1]) * t]; };
+    const yer = (s, yan) => { const [x, z] = nokta(s), a = nokta(s - 3), b = nokta(s + 3), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L, o = (y.gen / 2 + 2.0) * yan; return { x: x - tz * o, z: z + tx * o, tx, tz, yan, s }; };
+    const olur = (d) => !yolBul(d.x, d.z, 0.9) && !(kasabada(d.x, d.z) && zemin.yolUstunde?.(d.x, d.z)); // 0.9: kavşakta öbür yolun kenarına yapışan direk de dikilmez (araba çarpıyordu); kendi yolu 2 m ötede
+    const dik = (d, once) => { sonuc.direk.push(d); const a = kovaAnah(Math.floor(d.x / EH), Math.floor(d.z / EH)); if (!direkKova.has(a)) direkKova.set(a, []); direkKova.get(a).push(d); if (once) sonuc.tel.push([once, d]); };
+    const D0 = koyler.find((k) => k.id === ONAYLI_SIRA);
+    if (D0 && n.some(([x, z]) => Math.hypot(x - D0.x, z - D0.z) < (D0.yaricap ??= koyYaricap(D0)))) { // onaylı köyün yolu
+      let s = 0, once = null; const P = ornekle(n, DIREK.ara);
+      for (let i = 0; i < P.length; i++) { if (i) s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); let en = null, enV = Infinity;
+        for (const e of [0, 2, -2, 4, -4, 6, -6]) { const d = yer(s + e, 1);
+          if (!e) { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, o = y.gen / 2 + 2; d.tx = (b[0] - a[0]) / L; d.tz = (b[1] - a[1]) / L; d.x = P[i][0] - d.tz * o; d.z = P[i][1] + d.tx * o; }
+          const v = olur(d) ? evOnu(d.x, d.z) + Math.abs(e) * 0.1 : Infinity; if (v < enV) { enV = v; en = d; } if (!enV || (!e && !olur(d))) break; }
+        en &&= Object.assign(en, { koy: direkSahibi(en.x, en.z) }); if (!en?.koy) { once = null; continue; } if (enV >= 8 && once) continue; dik(en, once); once = en; if (i % 8 === 7) yield; }
+      return sonuc;
+    }
+    // hangi yan: evlerin önüne daha az gelen (belirgin fark yoksa sağ)
+    const say = [0, 0]; for (let s = 4; s < boy; s += 6) for (const w of [1, -1]) { const d = yer(s, w); if (evOnu(d.x, d.z)) say[w > 0 ? 0 : 1]++; }
+    const yan = say[1] < say[0] * 0.75 - 1 ? -1 : 1; let once = null, hedef = 6, yedek = null;
+    const enYakinKoy = (x, z) => { let en = Infinity; for (const k of koyler) if (k.binalar.length) en = Math.min(en, Math.hypot(k.x - x, k.z - z) - (k.yaricap ??= koyYaricap(k))); return en; };
+    while (hedef - DIREK.geri < boy) {
+      const uzak = enYakinKoy(...nokta(hedef)) - 50; if (uzak > 0) { once = yedek = null; hedef += Math.max(DIREK.ileri, uzak); continue; } // köyün dışı
+      yield;
+      let en = null, enV = Infinity;
+      for (let s = Math.max(once ? once.s + 20 : 2, hedef - DIREK.geri); s <= Math.min(boy - 1, hedef + DIREK.ileri); s += 2) {
+        const d = yer(s, yan); d.koy = direkSahibi(d.x, d.z); if (!d.koy) continue;
+        const komsu = yakinDirek(d.x, d.z, DIREK.yakin); let v = Math.abs(s - hedef) * 0.12; // başka yolun direği: yenisi dikilmez, tel ona bağlanır
+        if (komsu) { if (komsu === once?.d) continue; d.ortak = komsu; } else { if (!olur(d)) continue; v += d.ev = evOnu(d.x, d.z); }
+        if (once) v += evUstu(once.d, (d.ortak ?? d).x, (d.ortak ?? d).z) * 4;
+        if (v < enV) { enV = v; en = d; }
+      }
+      if (en?.ev && once && !yedek) { yedek = en; hedef += DIREK.ileri; continue; } // evler bitişik: 20 m daha ileri bakılır, orada da boş yer yoksa bulunan en iyisi
+      if (yedek) { if (!en || en.ev) en = yedek; yedek = null; }
+      if (!en) { if (once && hedef + DIREK.ileri - once.s > 70) once = null; hedef += DIREK.ileri; continue; }
+      const d = en.ortak ?? en, bag = once && once.d !== d && Math.hypot(once.d.x - d.x, once.d.z - d.z) < 84 ? once.d : null;
+      if (en.ortak) { if (bag) sonuc.tel.push([bag, d]); } else dik(en, bag);
+      once = { d, s: en.s }; hedef = en.s + DIREK.ara;
+    }
+    return sonuc;
+  }
   function* koyElektrigi(k, Rk) {
-    const T = new Topla(), tel = [], direkler = [], lambalar = []; // lambalar: üç direkte bir, yola uzanan kolda lamba (isik-havuzu.js gece yakar)
+    const T = new Topla(), tel = [], direkler = [], lambalar = []; // lambalar: direğin yola uzanan kolunda (isik-havuzu.js gece yakar)
+    while (evSira < koyler.length) { evEkle(koyler[evSira++]); if (evSira % 4 === 0) yield 'elektrik'; }
+    const tepe = (d) => (d.tepe ??= (() => { const y = zemin.y(d.x, d.z), egik = (karistir(d.x, d.z, 61) - 0.5) * 0.05; return { p: [d.x + d.tx * egik * 7.8, d.z + d.tz * egik * 7.8], y, egik }; })());
     for (const y of yollar) {
       if (!y.n.some(([x, z]) => Math.hypot(x - k.x, z - k.z) < Rk)) continue;
       yield 'elektrik';
-      const pts = ornekle(y.n, 38); let onceki = null;
-      for (let i = 0; i < pts.length; i++) {
-        const [x0, z0] = pts[i];
-        if (Math.hypot(x0 - k.x, z0 - k.z) > Rk) { onceki = null; continue; }
-        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L;
-        const o = y.gen / 2 + 2.0, x = x0 - tz * o, z = z0 + tx * o;
-        if (k.dizin.icinde(x, z) || yolBul(x, z, 0.9)) { onceki = null; continue; } // 0.9: kavşakta öbür yolun kenarına yapışan direk de dikilmez (araba çarpıyordu); kendi yolu 2 m ötede
-        const yy = zemin.y(x, z), egik = (karistir(x, z, 61) - 0.5) * 0.05;
-        direkKur(T, x, yy, z, tx, tz, 'ahsap', egik);
-        const tepe = [x + tx * egik * 7.8, z + tz * egik * 7.8];
-        if (onceki) telKur(tel, onceki.p, tepe, 'ahsap', null, onceki.y, yy);
-        onceki = { p: tepe, y: yy }; direkler.push({ x: tepe[0], z: tepe[1], y: yy });
-        if (direkler.length % 3 === 1) { // lamba kolu yola doğru (direk yolun sağ yanında: yol −n yönünde)
-          const lx = tepe[0] + tz * 1.2, lz = tepe[1] - tx * 1.2;
-          yonluKutu(T, (tepe[0] + lx) / 2, yy + 7.05, (tepe[1] + lz) / 2, tz, -tx, 0.62, 0.03, 0.05, R_AHSAP);
-          yonluKutu(T, lx, yy + 6.88, lz, tx, tz, 0.12, 0.22, 0.12, R_IZOL);
+      while (!y.elektrik) { const q = (y.elektrikAdim ??= yolDirekleri(y)).next(); if (q.done) { y.elektrik = q.value; y.elektrikAdim = null; } else yield 'elektrik'; } // yarım kalan sıra sonraki köyün kurulumunda sürer
+      for (const d of y.elektrik.direk) {
+        if (d.koy !== k) continue; const { p, y: yy, egik } = tepe(d);
+        direkKur(T, d.x, yy, d.z, d.tx, d.tz, 'ahsap', egik); direkler.push({ x: p[0], z: p[1], y: yy });
+        if (k.id === ONAYLI_SIRA ? direkler.length % 3 === 1 : direkler.length % 3) { // lamba kolu yola doğru; üç direkten ikisinde (direk seyrekleşti, köyün gece ışığı aynı kaldı)
+          const lx = p[0] + d.tz * 1.2 * d.yan, lz = p[1] - d.tx * 1.2 * d.yan;
+          yonluKutu(T, (p[0] + lx) / 2, yy + 7.05, (p[1] + lz) / 2, d.tz, -d.tx, 0.62, 0.03, 0.05, R_AHSAP);
+          yonluKutu(T, lx, yy + 6.88, lz, d.tx, d.tz, 0.12, 0.22, 0.12, R_IZOL);
           lambalar.push([lx, yy + 6.86, lz]);
         }
       }
+      for (const [a, b] of y.elektrik.tel) if (b.koy === k) { const A = tepe(a), B = tepe(b); telKur(tel, A.p, B.p, 'ahsap', null, A.y, B.y); }
     }
     // evlere inen teller (direğin 30 m çevresindeki evlerin bir kısmı)
     for (const [i, dk] of direkler.entries()) { if (i % 24 === 0) yield 'teller'; for (const b of k.binalar) {

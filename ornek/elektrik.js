@@ -22,6 +22,12 @@ export function elektrikKur(yollar, zemin, malzeme, { merkez = ILCE_MERKEZ, yari
     // direğin öte yanında 3 m'den yakın başka taşıt yolu varsa orası iki yolun arası (bölünmüş yolun dar aralığı): az olan yan seçilir, direk boş yere kayar
     const arada = (x, z, nx, nz) => !!yd && [0, -3, 3].every((k) => [0.9, 1.9].some((e) => yd.mesafe(x + nx * e + nz * k, z + nz * e - nx * k, TASIT) < 0)); // yan yana iki yol: 6 m boyunca (kavşak köşesi sayılmaz)
     if (yd && !y.cadde) { const say = { [-1]: 0, 1: 0 }; for (let i = 2; i < y.p.length; i += 2) { const dx = y.p[i] - y.p[i - 2], dz = y.p[i + 1] - y.p[i - 1], L = Math.hypot(dx, dz); if (L < 0.1) continue; for (let u = Math.min(10, L / 2); u < L; u += 15) for (const w of [-1, 1]) { const nx = (-dz / L) * w, nz = (dx / L) * w; if (arada(y.p[i - 2] + (dx / L) * u + nx * ofs, y.p[i - 1] + (dz / L) * u + nz * ofs, nx, nz)) say[w]++; } } if (say[yan] > say[-yan]) yan = -yan; }
+    // evin tam önüne gelen direk yol boyunca en çok 10,5 m kayıp evlerin arasına ya da köşesine geçer; bitişik cephede yerinde kalır (sıra ve öbür direkler değişmez)
+    const nokta = (i, u) => { // i. parçanın u. metresi; u parçanın dışındaysa komşu parçada sürer
+      for (;;) { const dx = y.p[i] - y.p[i - 2], dz = y.p[i + 1] - y.p[i - 1], L = Math.hypot(dx, dz); if (u < 0 && i > 2) { i -= 2; u += Math.hypot(y.p[i] - y.p[i - 2], y.p[i + 1] - y.p[i - 1]); continue; } if (u > L && i + 2 < y.p.length) { i += 2; u -= L; continue; } if (u < 0 || u > L || L < 0.1) return null;
+        const tx = dx / L, tz = dz / L; return { tx, tz, x: y.p[i - 2] + tx * u - tz * ofs * yan, z: y.p[i - 1] + tz * u + tx * ofs * yan }; } };
+    const evOnu = (q) => { let v = 0; for (const o of [-1.2, 0, 1.2]) if ([1.6, 3.2, 4.8].some((d) => dizin.icinde(q.x + q.tx * o - q.tz * yan * d, q.z + q.tz * o + q.tx * yan * d))) v++; return v; };
+    const uygun = (q) => !dizin.icinde(q.x, q.z) && !(yd && yd.mesafe(q.x, q.z) < 0.3) && !yakinVar(q.x, q.z, 14) && (y.cadde || !arada(q.x, q.z, -q.tz * yan, q.tx * yan));
     let s = 0, onceki = null, hedef = 10 + H(y.p[1], y.p[0], 2) * 20;
     for (let i = 2; i < y.p.length; i += 2) {
       const ax = y.p[i - 2], az = y.p[i - 1], bx = y.p[i], bz = y.p[i + 1], L = Math.hypot(bx - ax, bz - az);
@@ -30,12 +36,14 @@ export function elektrikKur(yollar, zemin, malzeme, { merkez = ILCE_MERKEZ, yari
       for (let u = 0; u < L; u += 1) {
         s += 1;
         if (s < hedef) continue;
-        const x = ax + tx * u - tz * ofs * yan, z = az + tz * u + tx * ofs * yan;
+        let x = ax + tx * u - tz * ofs * yan, z = az + tz * u + tx * ofs * yan, yx = tx, yz = tz;
         if (!y.cadde && arada(x, z, -tz * yan, tx * yan)) continue;
         hedef = s + 32 + H(ax + u, az, 3) * 8;
         if (Math.hypot(x - merkez[0], z - merkez[1]) > yaricap || !zemin.yakin.icinde(x, z, 80)) { onceki = null; continue; }
         if (dizin?.icinde(x, z) || (yd && yd.mesafe(x, z) < 0.3) || yakinVar(x, z, 14)) { onceki = null; continue; }
-        const y0 = zemin.y(x, z) + 0.1, d = { x, z, y: y0, yon: Math.atan2(tx, tz) };
+        let on = dizin ? evOnu({ x, z, tx, tz }) : 0;
+        for (let e = 1.5; on && e < 11; e += 1.5) for (const w of [e, -e]) { const q = nokta(i, u + w), v = q && uygun(q) ? evOnu(q) : 3; if (v < on) { on = v; x = q.x; z = q.z; yx = q.tx; yz = q.tz; } }
+        const y0 = zemin.y(x, z) + 0.1, d = { x, z, y: y0, yon: Math.atan2(yx, yz) };
         direkler.push(d); ekle(x, z);
         if (onceki && Math.hypot(onceki.x - x, onceki.z - z) < 60) teller.push([onceki, d]);
         onceki = d;

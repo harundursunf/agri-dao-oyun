@@ -1,0 +1,31 @@
+// Köy yolunda asfaltın üstüne taşan toprak (keskin kenarlı yamalar), tarayıcısız. Ağların kendisi üst üste konup 0,5 m'de bir kıyaslanır. İlçe başına 45–120 sn (PARCA ile bölünür).
+//   node araclar/koy-yol-ortu-dene.mjs <ilçe> [köy] [--eski HEAD] [--mobil] [--harita x,z]     PARCA=0/3: köylerin üçte biri · --harita: o noktanın çevresi (A asfalt, t toprak lekesi, y yol örtüsü, . yolsuz; kuzey üstte)
+//   leke: evlerin toprak lekesi (koy-zemin.js koy_basik_toprak) · örtü: toprak yolun dokulu şeridi (av-yol.js yol_dokusu). Sayılan: asfalt ağının üstünde ve en az %15 örten yer. Patika (koy-hayati.js) kurulmaz.
+import fs from 'node:fs'; import { koyDunya, surumdenAl, ILCELER } from './koy-dunya.mjs';
+const A = process.argv.slice(2), al = (b) => { const i = A.indexOf(b); return i < 0 ? null : A.splice(i, 2)[1]; }, ESKI = al('--eski'), HAR = al('--harita')?.split(',').map(Number), mobil = A.includes('--mobil'), [ilce, KOY] = A.filter((a) => !a.startsWith('--')), G = 0.5;
+if (!ILCELER.includes(ilce)) { console.error('kullanım: node araclar/koy-yol-ortu-dene.mjs <ilçe> [köy] [--eski HEAD] [--harita x,z]'); process.exit(2); }
+console.info = console.warn = () => {}; const { ic, THREE } = await koyDunya(ilce, { surum: ESKI, mobil, evsiz: true }), { yolOrtuKur } = await surumdenAl('av-yol.js', ESKI);
+for (const t of ic.karolar.values()) t.ince ??= {}; // yakındaki karo ince: yol ve leke aynı araziye oturur
+const no = (i, j) => (i + 1e5) * 262144 + (j + 1e5);
+// üçgenleri G metrelik noktalara işler: f(anahtar, y, u, v, w, a, b, c)
+function tara(g, f, sec = null) { const P = g.attributes.position.array, I = g.index.array; for (let q = 0; q < I.length; q += 3) { const a = I[q], b = I[q + 1], c = I[q + 2]; if (sec && !sec(a)) continue; const ax = P[a * 3], az = P[a * 3 + 2], bx = P[b * 3], bz = P[b * 3 + 2], cx = P[c * 3], cz = P[c * 3 + 2], D = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(D) < 1e-6) continue;
+  for (let i = Math.ceil(Math.min(ax, bx, cx) / G); i <= Math.floor(Math.max(ax, bx, cx) / G); i++) for (let j = Math.ceil(Math.min(az, bz, cz) / G); j <= Math.floor(Math.max(az, bz, cz) / G); j++) { const x = i * G, z = j * G, u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / D, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / D, w = 1 - u - v; if (u < 0 || v < 0 || w < 0) continue; f(no(i, j), P[a * 3 + 1] * u + P[b * 3 + 1] * v + P[c * 3 + 1] * w, u, v, w, a, b, c, x, z); } } }
+const sahne = new THREE.Scene(), ortu = await yolOrtuKur(sahne, ic.zemin, { mobil, yolBul: ic.yolBul }), T = { koy: 0, asfalt: 0, leke: 0, ortu: 0, lekeKoy: 0, lekeIc: 0, ortuIc: 0, ortuKoy: 0, ortuMs: 0, ucgen: 0 }, satir = [];
+const [PI, PN] = (process.env.PARCA ?? '0/1').split('/').map(Number);
+for (const [sira, k] of ic.koyler.entries()) {
+  if ((KOY && k.ad !== KOY) || k.binalar.length < 3 || sira % PN !== PI) continue; const R = ic.koyYaricap(k); if (!ic.yollar.some((y) => y.yuzey === 'asfalt' && y.n.some(([x, z]) => Math.hypot(x - k.x, z - k.z) < R))) continue;
+  // asfaltın üst yüzü: yol hücrelerinin ağından (yolB.tur 1–3); leke köyün R'sinde
+  const asf = new Map(); for (const h of ic.hucreler.values()) { if (!h.parca.some((p) => p.yol.yuzey === 'asfalt' && p.pts.some(([x, z]) => Math.hypot(x - k.x, z - k.z) < R + 40))) continue; h.__ag ??= ic.hucreKur(h)?.geometry; if (!h.__ag) continue; const B = h.__ag.attributes.yolB?.array; tara(h.__ag, (n, y, u, v, w, a, b, c, x, z) => { if (Math.hypot(x - k.x, z - k.z) < R && !(asf.get(n) > y)) asf.set(n, y); }, (a) => B[a * 4 + 2] >= 1 && B[a * 4 + 2] <= 3); }
+  if (!asf.size) continue; T.koy++;
+  const g = ic.koyKurAdim(k); let r; do r = g.next(); while (!r.done && r.value !== 'ağaç'); const Z = k.__yerEk, leke = new Set(), ort = new Set();
+  if (Z) { await Z.hazir; const bol = new Set(k.binalar.map((b) => Math.floor(b.p[0][0] / 220) + ',' + Math.floor(b.p[0][1] / 220))), say = () => Z.grup.children.filter((c) => c.name === 'koy_basik_toprak'); for (const s of bol) { const [i, j] = s.split(',').map(Number); for (let q = 0, n = say().length; q < 400 && say().length === n && n < bol.size; q++) Z.guncelle((i + 0.5) * 220, (j + 0.5) * 220); }
+    for (const m of say()) { const C = m.geometry.attributes.color.array; tara(m.geometry, (n, y, u, v, w, a, b, c) => { const h = asf.get(n); if (h !== undefined && y > h && C[a * 4 + 3] * u + C[b * 4 + 3] * v + C[c * 4 + 3] * w > 0.17) leke.add(n); }); } }
+  const t0 = performance.now(); await ortu.kur(k.x, k.z); T.ortuMs += performance.now() - t0; const OG = ortu.mesh.geometry; if (OG.index) { T.ucgen += OG.index.count / 3; const C = OG.attributes.color.array; tara(OG, (n, y, u, v, w, a, b, c) => { const h = asf.get(n); if (h !== undefined && y > h && C[a * 4 + 3] * u + C[b * 4 + 3] * v + C[c * 4 + 3] * w > 0.15) ort.add(n); }); }
+  const s = [asf.size, leke.size, ort.size].map((q) => q * G * G); T.asfalt += s[0]; T.leke += s[1]; T.ortu += s[2]; if (s[1] > 2) T.lekeKoy++; if (s[2] > 2) T.ortuKoy++; satir.push([k, ...s]);
+  const ic8 = (S) => { let n = 0; for (const q of S) { const i = Math.floor(q / 262144) - 1e5, j = (q % 262144) - 1e5, r = ic.yolBul(i * G, j * G, 0); if (r?.yol.yuzey === 'asfalt' && r.d < -0.8) n++; } return n * G * G; }; T.lekeIc += ic8(leke); T.ortuIc += ic8(ort); // asıl yama: kaplamanın kenarından 0,8 m'den içeride
+  if (HAR) for (let j = -14; j <= 14; j++) { let l = ''; for (let i = -40; i <= 40; i++) { const n = no(Math.round(HAR[0] / G) + i, Math.round(HAR[1] / G) + j * 2); l += !i && !j ? '@' : !asf.has(n) ? '.' : ort.has(n) ? 'y' : leke.has(n) ? 't' : 'A'; } console.log(l); }
+  k.dizin = null;
+}
+const m2 = (v) => v.toFixed(0) + ' m²'; satir.sort((a, b) => b[2] + b[3] - a[2] - a[3]);
+for (const [k, a, l, o] of satir.slice(0, KOY ? 1 : 3)) fs.writeSync(1, `   ${k.ad ?? k.id} (${Math.round(k.x)},${Math.round(k.z)}): asfalt ${m2(a)} · leke altında ${m2(l)} · örtü altında ${m2(o)}\n`);
+fs.writeSync(1, `${ilce}${ESKI ? ' [' + ESKI + ']' : ''}: asfaltlı köy ${T.koy}, asfalt ${m2(T.asfalt)} · leke ${m2(T.leke)}, kenardan 0,8 m içeride ${m2(T.lekeIc)} (${T.lekeKoy} köy) · yol örtüsü ${m2(T.ortu)}, içeride ${m2(T.ortuIc)} (${T.ortuKoy} köy) · örtü kurulumu ${(T.ortuMs / Math.max(1, T.koy)).toFixed(0)} ms, ${T.ucgen} üçgen\n`); process.exit(0);
