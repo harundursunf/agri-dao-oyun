@@ -49,7 +49,7 @@ const GLB = {
   apo: { dosya: 'apo', mobilAyri: true }, // çay ocağındaki Apo (oturan-oyuncu.js karakter: 'apo'); oyuncu seçeneği değil. Tripo modeli (2026-12-21)
   berfin: { dosya: 'berfin', mobilAyri: true }, // B Yüzü hikâyesindeki Berfin (berfin-govde.js, berfin-koltuk.js); oyuncu seçeneği değil. Tripo modeli (2026-12-25)
 };
-const ANAHTAR = 'oyuncuKarakter', VARSAYILAN = 'ana', OLAY = 'oyuncukarakter';
+const ANAHTAR = 'oyuncuKarakter', VARSAYILAN = 'ana', OLAY = 'oyuncukarakter', KIYAFET_OLAY = 'oyuncukiyafet';
 const gecerli = (k) => KARAKTER_SECENEKLERI.some((s) => s.kod === k);
 
 export function karakterSecimi() {
@@ -63,8 +63,10 @@ let tercih = karakterSecimi();
 const YAZLIK = { doruk: 'dorukyaz', ana: 'anayaz' };
 const kiyafet = kod => yazlik && YAZLIK[kod] ? YAZLIK[kod] : kod;
 export const secimDurumu = { get kod() { return kiyafet(tercih); } };
-export function karakterMevsimi(mevsim) {
-  yazlik = mevsim === 'yaz';
+export function karakterMevsimi(mevsim) { // her karede çağrılabilir: yalnız değişince haber verir
+  if (yazlik === (mevsim === 'yaz')) return;
+  yazlik = !yazlik;
+  globalThis.dispatchEvent?.(new CustomEvent(KIYAFET_OLAY));
 }
 
 // Ayarlar menüsü çağırır: kaydeder ve açık karakteri (yaya ve sürücü) hemen değiştirir.
@@ -796,23 +798,33 @@ function hareketMotoru(model, mixer, { klipler, bilgi, kemik }, hareket = null, 
 export function secimliKarakterKur(cizim, { mobil = AYAR.mobil } = {}) {
   const grup = cizim.grup;
   const cizimGovde = [...grup.children];
-  let istenen = karakterSecimi(), glb = null, yuklenen = null, basladi = false;
+  // glb: ekrandaki hazır model · siradaki: inmekte olan { kod, k }. Kıyafet değişince eldeki model yenisi hazır olana dek kalır;
+  // ilk model inerken kimse görünmez. Çizim karakter yalnız seçilmişse ya da hiçbir model yüklenemezse çıkar.
+  let istenen = karakterSecimi(), glb = null, yuklenen = null, siradaki = null, olmadi = false, basladi = false, derleCtx = null;
   let oncekiP = null, vOlc = 0, sonKiyafet = null;
 
+  const at = (k) => { grup.remove(k.grup); k.birak(); };
+  const siradakiBirak = () => { if (siradaki) { at(siradaki.k); siradaki = null; } };
   const yukle = (kod) => {
     sonKiyafet = kiyafet(kod);
     kod = sonKiyafet;
-    if (glb && yuklenen === kod) return glb.hazir;
-    if (glb) { grup.remove(glb.grup); glb.birak(); glb = null; yuklenen = null; }
-    if (kod === 'cizim') return Promise.resolve(null);
+    if (glb && yuklenen === kod) { siradakiBirak(); return glb.hazir; }
+    if (siradaki?.kod === kod) return siradaki.k.hazir;
+    siradakiBirak();
+    if (kod === 'cizim') { if (glb) at(glb); glb = null; yuklenen = null; return Promise.resolve(null); }
     const yeni = glbKarakterOlustur({ ad: kod, mobil, boks: true });
-    glb = yeni; yuklenen = kod;
+    siradaki = { kod, k: yeni };
     yeni.grup.visible = false;
     grup.add(yeni.grup);
-    yeni.hazir.catch((e) => {
-      if (glb !== yeni) return;
-      console.warn(`[karakter] ${kod} yüklenemedi, çizim karaktere dönülüyor:`, e?.message ?? e);
-      if (glb === yeni) { grup.remove(yeni.grup); yeni.birak(); glb = null; yuklenen = null; }
+    yeni.hazir.then(async () => {
+      if (glb && derleCtx) await onDerle(yeni.grup, derleCtx).catch(() => {}); // eldeki görünürken arka planda derlenir
+      if (siradaki?.k !== yeni) return;
+      if (glb) at(glb);
+      glb = yeni; yuklenen = kod; siradaki = null; olmadi = false;
+    }).catch((e) => {
+      if (siradaki?.k !== yeni) return;
+      console.warn(`[karakter] ${kod} yüklenemedi, ${glb ? 'eldeki model kalıyor' : 'çizim karaktere dönülüyor'}:`, e?.message ?? e);
+      siradakiBirak(); olmadi = true;
     });
     return yeni.hazir;
   };
@@ -824,20 +836,22 @@ export function secimliKarakterKur(cizim, { mobil = AYAR.mobil } = {}) {
     return yukle(kod);
   };
   addEventListener(OLAY, (e) => sec(e.detail));
+  addEventListener(KIYAFET_OLAY, () => { if (basladi) yukle(istenen); }); // mevsim değişince hemen: arabadan inmeyi beklemesin
 
   // Açılıştan sonra boşta: indir, derle, dokuları yükle (yaya kipine ilk geçişte donmasın)
   let onYuklendi = false;
   function onYukle(ctx) {
     if (onYuklendi) return; onYuklendi = true;
-    basladi = true;
+    basladi = true; derleCtx = ctx;
     const hedef = yukle(istenen);
-    hedef?.then?.(() => { if (glb?.model) return onDerle(glb.grup, ctx); }).catch(() => {});
+    hedef?.then?.(() => { const k = siradaki?.k ?? glb; if (k?.model) return onDerle(k.grup, ctx); }).catch(() => {});
   }
 
   function animasyon(dt, opts = {}) {
     if (!basladi || sonKiyafet !== kiyafet(istenen)) { basladi = true; yukle(istenen); }
-    const glbAktif = !!(glb && glb.ozellikler.yuklendi && yuklenen === kiyafet(istenen) && !opts.binici && !opts.oturuyor);
-    for (const c of cizimGovde) c.visible = !glbAktif;
+    const glbAktif = !!glb && !opts.binici && !opts.oturuyor;
+    const cizimAcik = !glbAktif && (istenen === 'cizim' || olmadi || !!opts.binici || !!opts.oturuyor); // binici: çağıran (binek.js) grubu kendisi gizler
+    for (const c of cizimGovde) c.visible = cizimAcik;
     if (glb) glb.grup.visible = glbAktif;
     // gerçekten alınan yol (duvara takılınca ayak yerinde saymasın; balon/kayakta hız 0 gelir)
     const p = grup.position, adim = Math.max(1e-4, dt || 0);
@@ -858,9 +872,9 @@ export function secimliKarakterKur(cizim, { mobil = AYAR.mobil } = {}) {
     sec,
     onYukle,
     get secili() { return istenen; },
-    get gorunen() { return glb && glb.ozellikler.yuklendi && yuklenen === kiyafet(istenen) ? istenen : 'cizim'; },
-    get hazir() { return glb ? glb.hazir : Promise.resolve(null); },
-    get ozellikler() { return glb?.ozellikler.yuklendi && yuklenen === kiyafet(istenen) ? glb.ozellikler : cizim.ozellikler; },
+    get gorunen() { return glb ? istenen : 'cizim'; },
+    get hazir() { return siradaki?.k.hazir ?? glb?.hazir ?? Promise.resolve(null); },
+    get ozellikler() { return glb ? glb.ozellikler : cizim.ozellikler; },
     cizim,
     get gecis() { return glb?.gecis ?? null; },
     get model() { return glb?.model ?? null; }, get boks() { return glb?.boks ?? null; }, // boks köşesi

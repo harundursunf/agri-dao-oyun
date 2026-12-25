@@ -586,7 +586,7 @@ export function binekKipiKur(ctx) {
         kar.grup.rotation.set(-aktif.egim * 0.5, aktif.yon, 0);
         kar.animasyon(dt, { hiz, kosuyor: Math.abs(hiz) > 6.5, binici: true });
         donYum += (don - donYum) * Math.min(1, dt * 5);
-        kar.grup.visible = !binici.poz(dt, m, { hiz, don: donYum, gecis: binisGecis });
+        kar.grup.visible = binici.poz(dt, m, { hiz, don: donYum, gecis: binisGecis }) === false;
       }
 
       // ---- Yarış kapı kontrolü ----

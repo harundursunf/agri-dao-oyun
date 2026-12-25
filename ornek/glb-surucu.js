@@ -313,7 +313,7 @@ export function glbSurucuKur({ grup, goz, alcalt = 0, yTaban, elKok, R, simit = 
       durum = 'bos';
     }
     if (durum === 'bos') { yukle(istenen); }
-    if (durum !== 'hazir' || !model) { cizimGoster(true); return; }
+    if (durum !== 'hazir' || !model) { cizimGoster(durum === 'hata'); return; } // model inerken koltuk boş: eski çizim adam bir an görünmesin
     cizimGoster(false);
     model.visible = true;
     kollar();
@@ -334,7 +334,7 @@ export function glbSurucuKur({ grup, goz, alcalt = 0, yTaban, elKok, R, simit = 
 
   function icGorunum(acik) {
     icte = !!acik;
-    const cizimde = !(durum === 'hazir' && model?.visible);
+    const cizimde = durum === 'hata' || secimDurumu.kod === 'cizim';
     if (cizimKafa) cizimKafa.visible = !icte && cizimde;
     if (cizimGovde) cizimGovde.visible = !icte && cizimde;
     basGizle();
