@@ -2,6 +2,7 @@
 // yerine: iki ölçekli, rüzgârla ağır ağır kayan bulut örtüsü (koyu bulut altları, aralarda açık gri boşluklar), güneşin
 // bulunduğu yönde bulutun arkasından sızan parlaklık, ufka doğru pusa karışma. Ufukta renk tam sis rengidir: arazinin sisi
 // gökle dikişsiz birleşir, yükseklik sisinin üstünde kalan dağlar (Ağrı Dağı) bulutların önünde görünür.
+// Hava kapanırken örtü açık göğün üstünde yavaşça belirir (ort 0..1): mavi gök bir karede griye dönmez.
 // Kamerayı izleyen kubbe; derinlik yazmaz/okumaz, en önce çizilir. Renk ekran rengidir (ton eşleme yok): sahne.fog ve
 // sahne.background ile aynı uzay. hava.js kurar ve sürer (ayarla).
 import * as THREE from './lib/three.module.js';
@@ -9,15 +10,17 @@ import * as THREE from './lib/three.module.js';
 export function bulutGokKur({ mobil = false } = {}) {
   const u = {
     uSis: { value: new THREE.Color('#d2dae2') }, uGunes: { value: new THREE.Vector3(0.3, 0.6, 0.5) },
-    uZaman: { value: 0 }, uKontrast: { value: 1 }, uParlak: { value: 1 },
+    uZaman: { value: 0 }, uKontrast: { value: 1 }, uParlak: { value: 1 }, uOrt: { value: 1 },
   };
   const m = new THREE.ShaderMaterial({
     uniforms: u, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false,
+    // yarı saydamken de opak sırada (her şeyden önce) çizilir: transparent açılmaz, yalnız karıştırma değişir (ayarla)
+    blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     vertexShader: 'varying vec3 vY; void main(){ vY = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
 varying vec3 vY;
 uniform vec3 uSis, uGunes;
-uniform float uZaman, uKontrast, uParlak;
+uniform float uZaman, uKontrast, uParlak, uOrt;
 float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -39,7 +42,7 @@ void main() {
     g = mix(uSis, g, uKontrast);
     c = mix(g, uSis, pow(1.0 - y, 5.0));              // ufukta pus
   }
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(c, uOrt);
   #include <colorspace_fragment>
 }`,
   });
@@ -48,13 +51,15 @@ void main() {
   mesh.matrixAutoUpdate = true;
   return {
     mesh,
-    // gorunur: kapalı hava; sis: sis/arka plan rengi; gunes: ışık yönü (dünya); kontrast: 0 düz renk (yoğun sis) .. 1 belirgin bulut
-    ayarla(gorunur, { sis = null, gunes = null, kontrast = 1, parlak = 1 } = {}) {
+    // gorunur: kapalı hava; sis: sis/arka plan rengi; gunes: ışık yönü (dünya); kontrast: 0 düz renk (yoğun sis) .. 1 belirgin bulut;
+    // ort: örtünün görünürlüğü (1: gök tamamen kapalı)
+    ayarla(gorunur, { sis = null, gunes = null, kontrast = 1, parlak = 1, ort = 1 } = {}) {
       mesh.visible = !!gorunur;
       if (!gorunur) return;
       if (sis) u.uSis.value.copy(sis);
       if (gunes) u.uGunes.value.copy(gunes);
-      u.uKontrast.value = kontrast; u.uParlak.value = parlak;
+      u.uKontrast.value = kontrast; u.uParlak.value = parlak; u.uOrt.value = ort;
+      m.blending = ort < 1 ? THREE.CustomBlending : THREE.NormalBlending; // tam kapalıyken karıştırma yok (telefonda ucuz)
     },
     guncelle(dt, kamera, ruzgar = 0.5) {
       u.uZaman.value += dt * (0.4 + ruzgar * 1.6);

@@ -101,13 +101,14 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
     const m = d.araba.model; yukSon = y; yukModel = m; yukIs = kasadaIs(); if (yukIs) yukVar = false; else if (y && m?.yukKoy) { m.yukKoy({ tur: y.tur, adet: y.adet ?? 1 }); yukVar = true; } else if (yukVar) { yukVar = false; m?.yukBosalt?.(); }
   }
 
-  // ---- hava: adım isterse kurar, bitince oyuncununkini geri verir ----
+  // ---- hava: adım isterse kurar, bitince oyuncununkini geri verir. Oyun açılırken hemen, sürerken yaklaşık bir dakikada yumuşakça değişir ----
   let havaEski = null, havaSimdi = '';
   function havaAyarla(tur, mevsim) {
-    const H = ctx.hava, a = `${tur ?? ''}|${mevsim ?? ''}`; if (!H || a === havaSimdi) return; havaSimdi = a;
-    if (!tur && !mevsim) { if (havaEski) { H.mevsimAyarla(havaEski.mevsim, { aninda: true }); H.ayarla(havaEski.tur, { aninda: true, otomatik: havaEski.oto, mevsim: havaEski.mevsim }); havaEski = null; } return; }
+    const H = ctx.hava, a = `${tur ?? ''}|${mevsim ?? ''}`; if (!H || a === havaSimdi) return;
+    const nasil = havaSimdi ? { sure: 60 } : { aninda: true }; havaSimdi = a;
+    if (!tur && !mevsim) { if (havaEski) { H.mevsimAyarla(havaEski.mevsim, nasil); H.ayarla(havaEski.tur, { ...nasil, otomatik: havaEski.oto, mevsim: havaEski.mevsim }); havaEski = null; } return; }
     if (!havaEski) { const h = H.durum(); let k = null; try { k = localStorage.getItem('agrida_hava_v1'); } catch {} havaEski = { tur: h.hedefTur, mevsim: h.mevsim, oto: !k || k === 'oto' }; }
-    if (mevsim) H.mevsimAyarla(mevsim, { aninda: true }); H.ayarla(tur ?? (mevsim === 'kis' ? 'kar' : havaEski.tur), { aninda: true, otomatik: false, ...(mevsim ? { mevsim } : {}) });
+    if (mevsim) H.mevsimAyarla(mevsim, nasil); H.ayarla(tur ?? (mevsim === 'kis' ? 'kar' : havaEski.tur), { ...nasil, otomatik: false, ...(mevsim ? { mevsim } : {}) });
   }
 
   // ---- öbür işler ----
