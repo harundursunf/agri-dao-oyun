@@ -184,7 +184,7 @@ export function konusmaSistemi(ctx) {
   function konusan(kim) {
     const kisi = aktif.tanim.veri.KISILER[kim] ?? {};
     kutuEl.style.setProperty('--renk', kisi.renk ?? '#f0b64a');
-    adEl.textContent = kisi.ad ?? kim.toUpperCase();
+    adEl.textContent = kisi.ad ?? kim.toUpperCase(); adEl.style.visibility = '';
     portreEl.innerHTML = kisi.svg ?? PORTRE[kisi.portre] ?? PORTRE.genc;
   }
   // Kurmancî satır bir kerede, olduğu gibi görünür (kullanıcı: harf harf değil, kelime büyümesi de yok).
@@ -326,7 +326,8 @@ export function konusmaSistemi(ctx) {
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); sec(i); });
       secEl.appendChild(b);
     });
-    konusan('oyuncu'); if (tema === 'balon') kutuEl.classList.add('serbest');
+    konusan('oyuncu'); if (tanim.sessiz) adEl.style.visibility = 'hidden'; // hikâyede "Sen" yazısı karşıdakinin yüzüne düşmesin (yer değişmez)
+    if (tema === 'balon') kutuEl.classList.add('serbest');
     kuEl.textContent = ''; trEl.textContent = ''; devamEl.classList.remove('gor'); secEl.classList.add('gor');
     return new Promise((cozum) => { secim = { cozum, sayi: idler.length }; });
   }
