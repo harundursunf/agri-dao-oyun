@@ -150,8 +150,8 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
     });
   }
 
-  // oyunun açılış hedefindeki 3 m'lik sarı ışık sütunu (sahne.js isik): hikâyenin kendi hedefi varken gizlenir (Eleşkirt'te başlangıcın 6 m yanında, ekranın yarısını kaplıyordu)
-  let sutunGizli = false; const sutunGizle = (g) => { const q = d.gruplar?.isik; if (q && g !== sutunGizli) { sutunGizli = g; q.visible = !g; } };
+  // oyunun açılış hedefindeki 3 m'lik sarı ışık sütunu (sahne.js isik): hikâyenin kendi hedefi varken gizlenir (Eleşkirt'te başlangıcın 6 m yanında, ekranın yarısını kaplıyordu). Ağın değil malzemenin görünürlüğü değişir: ornek.js uzakGizleGuncelle kökteki ağların visible değerini saniyede iki kez yeniden yazar
+  let sutunGizli = false; const sutunGizle = (g) => { const q = d.gruplar?.isik; if (q && g !== sutunGizli) { sutunGizli = g; q.material.visible = !g; } };
 
   // ---- hedef halkası (tek çizim) ve toplanacak nokta halkaları (tek çizim) ----
   const renk = new THREE.Color((getComputedStyle(document.documentElement).getPropertyValue('--alt') || '#f5b041').trim() || '#f5b041');
