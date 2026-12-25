@@ -469,7 +469,7 @@ export function otobusOlustur(sec = {}, bilgi = {}) {
     kapi: { x: -1.63, z: (KO.z0 + KO.z1) / 2 }, kapiAc, bagajAc,
     kabinGoz: ic.kabinGoz ?? ((v) => v.copy(goz).applyMatrix4(grup.matrixWorld)),
     icGorunum(acik) { camM.opacity = acik ? 0.34 : 1; ic.icGorunum?.(acik); },
-    farNoktalari, stopNoktalari, lambalar, farlar(gece) { lambalar({ far: gece ? 1 : 0, ic: !!gece }); },
+    farNoktalari, spot: { sonum: 1.5, kisa: 70, uzun: 130 }, stopNoktalari, lambalar, farlar(gece) { lambalar({ far: gece ? 1 : 0, ic: !!gece }); },
     renkAyarla(css) { if (css) doku.boya?.(css); }, plakaAyarla(p) { doku.plaka?.(String(p ?? '').toUpperCase().trim().slice(0, 12) || '04 AB 404'); },
     hatAyarla(ad) { const h = String(ad).toLocaleUpperCase('tr-TR').slice(0, 32); doku.hat?.(h); ic.degis?.('hat', h); },
     seferAyarla(b) { ic.degis?.('sefer', b ?? null); }, // orta ekrandaki sefer kartı: { durak, kalan (m), varis, kapasite, not } ya da null
