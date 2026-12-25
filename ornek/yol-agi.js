@@ -127,9 +127,9 @@ export function yolAgiKur(ctx, { sehir } = {}) {
   }).catch((h) => { console.warn('yol ağı: ilçe yolları eklenemedi', h); ilceYukleniyor = null; return api; }));
 
   // en yakın yol parçası üstündeki nokta (düğüm kovasından başlayıp komşu kenarlara izdüşüm)
-  function enYakinYol(x, z, sinir = 600) {
+  function enYakinYol(x, z, sinir = 600, arac = !yayan()) { // arac: araca kapalı yol sayılmaz
     if (!ag) return null;
-    const yy = yayan(), i = ag.enYakin(x, z, sinir, yy || !ag.kapD.size ? null : (q) => !ag.kapD.has(q)); if (i < 0) return null;
+    const yy = !arac, i = ag.enYakin(x, z, sinir, yy || !ag.kapD.size ? null : (q) => !ag.kapD.has(q)); if (i < 0) return null;
     let en = { x: ag.x[i], z: ag.z[i], d: Math.hypot(ag.x[i] - x, ag.z[i] - z) };
     // düğümün 120 m çevresindeki düğümlerin kenarları
     const H = ag.H, a0 = Math.floor(x / H), c0 = Math.floor(z / H);

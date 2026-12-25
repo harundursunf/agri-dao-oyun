@@ -7,7 +7,9 @@ if (ist.length !== 1) { let hata = 0; for (const i of ist.length ? ist : HEPSI) 
 const ilce = ist[0], oku = (f) => JSON.parse(readFileSync(new URL(f, KOK))); globalThis.location = new URL(`http://x/?ilce=${ilce}`);
 globalThis.fetch = async (u) => new Response(readFileSync(new URL(String(u))));
 const { VERI } = await import(new URL('ilce.js', KOK)), { yolAgiKur } = await import(new URL('yol-agi.js', KOK)), { yolDizini } = await import(new URL('sahne.js', KOK));
-const sehir = oku(VERI + 'sehir.json'), yd = yolDizini(sehir.yollar), kip = { aktifAd: 'arac' }; let tohum = 7; const R = () => (tohum = (tohum * 16807) % 2147483647) / 2147483647;
+const sehir = oku(VERI + 'sehir.json'), M = await import(new URL('mahalle.js', KOK));
+M.mahalleVeriHazirla(sehir, {}, await M.mahalleleriYukle(async (y) => { try { return oku(y); } catch { return null; } })); // uydudan çizilen mahalleler yolları da değiştirir
+const yd = yolDizini(sehir.yollar), kip = { aktifAd: 'arac' }; let tohum = 7; const R = () => (tohum = (tohum * 16807) % 2147483647) / 2147483647;
 const kur = async (zemin) => { const t = performance.now(), A = yolAgiKur({ zemin, kip }, { sehir }), ms = performance.now() - t; await A.ilceYukle(); return [A, ms]; };
 const [E, msE] = await kur({}), [Y, msY] = await kur({ yayaMi: yd.yaya });
 const kes = (a, b) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2)); for (let i = 0; i <= n; i++) if (yd.yaya(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n)) return true; return false; };

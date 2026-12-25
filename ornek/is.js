@@ -49,6 +49,12 @@ export class IsYoneticisi {
     }
     this.etkin = null; this.gecmis = []; this.para = 0;
   }
+  // araba kapıya 6 m yaklaşabilir mi (varış ölçüsü): kapalı çarşıdaki ve yola uzak kapılar iş olmaz. Ağ genişleyince yeniden bakılır
+  arabaVarir(p) {
+    const A = this.tarif; if (!A?.enYakinYol) return true;
+    if (p.surum !== A.surum) { p.surum = A.surum; p.varir = (A.enYakinYol(p.x, p.z, 200, true)?.d ?? Infinity) < 8; }
+    return p.varir;
+  }
   // oyuncunun çevresinden alış, uzağından teslim noktası seçerek teklifler
   teklifler(x, z, adet = 5) {
     const sonuc = [], yakin = this.dukkanlar.filter((d) => Math.hypot(d.x - x, d.z - z) < 900);
@@ -56,6 +62,7 @@ export class IsYoneticisi {
     for (let deneme = 0; sonuc.length < adet && deneme < adet * 8; deneme++) {
       const alis = havuz[Math.floor(this.r() * havuz.length)], teslim = this.konutlar[Math.floor(this.r() * this.konutlar.length)];
       if (!alis || !teslim) break;
+      if (!this.arabaVarir(alis) || !this.arabaVarir(teslim)) continue;
       const kus = Math.hypot(teslim.x - alis.x, teslim.z - alis.z);
       if (kus < 250 || kus > 2600) continue;
       const rota = this.tarif ? this.tarif.bul(alis.x, alis.z, teslim.x, teslim.z, true) : this.ag.bul(alis.x, alis.z, teslim.x, teslim.z); // true: yayayken de araba yolu ölçülür
