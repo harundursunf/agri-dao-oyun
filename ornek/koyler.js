@@ -709,7 +709,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     cizgi: PALET.cizgi, camur: RENK('#4a3a29'), camurKoyu: RENK('#33281d'), camurAcik: RENK('#5f4c38'), su: RENK('#3c4243'),
   });
   let YR = null;
-  const R_DIREK_B = RENK('#8d9397'); // galvaniz boru (köprü korkuluğu); ana yolun bariyeri, levhası ve dikmesi: anayol.js
+  const R_BARIYER = RENK('#a9afb3'), R_DIREK_B = RENK('#8d9397'); // galvaniz boru (köprü korkuluğu); ana yolun bariyeri, levhası ve dikmesi: anayol.js
   const R_BETON = RENK('#aaa69c'), R_BETON2 = RENK('#8f8b82'), R_AGIZ = RENK('#17191a');
   function menfezCiz(T, { tx, tz, w, boy, gen, nehir, yol, yan }) {
     const D4 = (A, B, C, D, col, n) => { // n: yüzün baktığı yön
