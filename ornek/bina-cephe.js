@@ -119,10 +119,16 @@ varying vec4 vCep;
 float cHs(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float cHs3(vec3 p) { return cHs(p.xz * 1.37 + vec2(p.y * 7.13, -p.y * 3.1)); }
 vec4 cOn(float K, float i) { return texture2D(uCepheOn, vec2((K * 2.0 + i + 0.5) / uCepheOnN, 0.5)); }
+// KOŞULSUZ çağrılır: dFdx/dFdy bir if içinde kalırsa 2×2 pikselin yarısı dala girmediğinde sonuç tanımsızdır. Eskiden
+// "if (cBumpK > 0.001)" içindeydi: kabartının söndüğü uzaklık çizgisi boyunca duvarda simsiyah noktalar (NaN) çıkıyordu
+// (25 Aralık 2026; kanıt ve denetim: araclar/ilce-ev-cephe.mjs). Eğim ~56° ile sınırlı; sonuç bozuksa düz normal kalır.
 vec3 cTumsek(vec3 p, vec3 n, float h, float k) {
   vec3 dpx = dFdx(p), dpy = dFdy(p); float dhx = dFdx(h), dhy = dFdy(h);
-  vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);
-  return normalize(abs(det) * n - k * sign(det) * (dhx * r1 + dhy * r2));
+  vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1), da = max(abs(det), 1e-12);
+  vec3 g = k * sign(det) * (dhx * r1 + dhy * r2);
+  g *= da / max(da, length(g) * 0.67);
+  vec3 s = da * n - g; float b = dot(s, s);
+  return b > 1e-30 ? s * inversesqrt(b) : n;
 }
 vec3 cPalet(float r, vec3 a, vec3 b, vec3 c, vec3 d) { return r < 0.25 ? a : r < 0.5 ? b : r < 0.75 ? c : d; }
 // camda gök yansıması (sahnenin ortam ışığı zayıf: camlar gökyüzünü göstersin); gece söner
@@ -147,7 +153,7 @@ if (cU.x > 1.5) {
   float cxx = cU.x - 2.0, cK = floor(cxx / 400.0), cS = cxx - cK * 400.0 - 50.0;
   float cTip = floor(cU.y / 10000.0), cyy = cU.y - cTip * 10000.0, cNB = floor(cyy / 100.0), cH = cyy - cNB * 100.0 - 10.0;
   vec3 cN = normalize(vBkN);
-  float cPx = length(fwidth(vBk));
+  float cPx = length(fwidth(vViewPosition)); // görüş uzayı: dünya konumu (binlerce metre) float32'de kaba, titriyordu
   float cYakin = 1.0 - smoothstep(0.012, 0.05, cPx);
   vec3 cR = diffuseColor.rgb;
   vec2 cW = vec2(cS, cH);
@@ -474,7 +480,7 @@ if (cU.x > 1.5) {
     cR *= 0.9 + 0.15 * grain;
     cRough = 0.9;
   }
-  diffuseColor.rgb = cR;
+  diffuseColor.rgb = isnan(cR.r + cR.g + cR.b) ? vec3(0.4) : max(cR, vec3(0.0));
 }
 `;
 
@@ -498,10 +504,12 @@ export function cepheMalzemesi(m, { mobil = false } = {}) {
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + RENK_KODU)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (cRough >= 0.0) roughnessFactor = cRough;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = max(metalnessFactor, cMetal);\nif (cCam > 0.5) roughnessFactor = mix(0.05, roughnessFactor, 0.12);')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifndef CEPHE_MOBIL\nif (cBumpK > 0.001) normal = cTumsek(-vViewPosition, normal, cYuk, cBumpK);\n#endif')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += cEmis;');
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifndef CEPHE_MOBIL\nnormal = cTumsek(-vViewPosition, normal, cYuk, cBumpK);\n#endif') // koşula alma (cTumsek notu)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += cEmis;')
+      // son güvenlik: ışık hesabından bozuk değer çıkarsa siyah nokta yerine duvarın düz rengi
+      .replace('#include <opaque_fragment>', 'float cSon = dot(outgoingLight, vec3(1.0));\nif (isnan(cSon) || isinf(cSon) || cSon < 0.0) outgoingLight = diffuseColor.rgb * 0.5;\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + '|cephe4' + (CEPHE.mobil ? 'm' : '');
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + '|cephe5' + (CEPHE.mobil ? 'm' : '');
   m.userData.cephe = true;
   m.needsUpdate = true;
   return m;
