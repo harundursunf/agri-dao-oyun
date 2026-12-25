@@ -11,6 +11,7 @@ const sehir = oku(VERI + 'sehir.json'), M = await import(new URL('mahalle.js', K
 M.mahalleVeriHazirla(sehir, {}, await M.mahalleleriYukle(async (y) => { try { return oku(y); } catch { return null; } })); // uydudan çizilen mahalleler yolları da değiştirir
 const yd = yolDizini(sehir.yollar), kip = { aktifAd: 'arac' }; let tohum = 7; const R = () => (tohum = (tohum * 16807) % 2147483647) / 2147483647;
 const kur = async (zemin) => { const t = performance.now(), A = yolAgiKur({ zemin, kip }, { sehir }), ms = performance.now() - t; await A.ilceYukle(); return [A, ms]; };
+await kur({}); await kur({ yayaMi: yd.yaya }); // ısınma: süreler kıyaslanabilsin
 const [E, msE] = await kur({}), [Y, msY] = await kur({ yayaMi: yd.yaya });
 const kes = (a, b) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2)); for (let i = 0; i <= n; i++) if (yd.yaya(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n)) return true; return false; };
 const gecen = (n) => { let s = 0; for (let i = 2; i < n.length - 1; i++) if (kes(n[i - 1], n[i])) s++; return s; }, boy = (n) => n.reduce((t, p, i) => (i ? t + Math.hypot(p[0] - n[i - 1][0], p[1] - n[i - 1][1]) : 0), 0);

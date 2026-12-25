@@ -24,14 +24,14 @@ export class YolAgi {
   kenar(a, b, carpan = 1, ters = 1, ek = 0) { if (a === b) return; const L = Math.hypot(this.x[b] - this.x[a], this.z[b] - this.z[a]) * carpan; this.k[a].push(b, L + ek); this.k[b].push(a, L * ters + ek); }
   // ters: yolun tersine gitmenin ek çarpanı (tek yönlü kol: yol tarifi ters yöne sokmasın; kenar yine durur, ağ kopmaz)
   hat(noktalar, carpan = 1, ters = 1) { let o = this.dugum(noktalar[0][0], noktalar[0][1]); for (let i = 1; i < noktalar.length; i++) { const s = this.dugum(noktalar[i][0], noktalar[i][1]); this.kenar(o, s, carpan, ters); o = s; } }
-  // hat gibi, ama yol 2 m aralıkla yoklanır; kapalı bölümün iki ucuna (açık tarafa) düğüm konur
+  // hat gibi, ama yol 2 m aralıkla yoklanır; kapalı bölümün iki ucuna (açık tarafa) düğüm konur. Döner: yolun hiçbir yeri kapalı değil mi
   hatKapali(noktalar, carpan = 1, ters = 1) {
-    const K = this.kapaliMi; let [ax, az] = noktalar[0], o = this.dugum(ax, az), kap = K(ax, az); if (kap) this.kapD.add(o);
+    const K = this.kapaliMi; let [ax, az] = noktalar[0], o = this.dugum(ax, az), kap = K(ax, az), acik = !kap; if (kap) this.kapD.add(o);
     const git = (x, z, kapali) => { const s = this.dugum(x, z); this.kenar(o, s, carpan, ters, kapali ? KAPALI : 0); if (s !== o) o = s; };
     for (let i = 1; i < noktalar.length; i++) {
       const [bx, bz] = noktalar[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2));
       for (let q = 1; q <= n; q++) {
-        const x = ax + ((bx - ax) * q) / n, z = az + ((bz - az) * q) / n, y = K(x, z); if (y === kap) continue;
+        const x = ax + ((bx - ax) * q) / n, z = az + ((bz - az) * q) / n, y = K(x, z); if (y === kap) continue; acik = false;
         if (y) git(ax + ((bx - ax) * (q - 1)) / n, az + ((bz - az) * (q - 1)) / n, false); else if (q < n) git(x, z, true); // girişte son açık, çıkışta ilk açık nokta
         if (!y && q === n) { git(bx, bz, true); }
         kap = y;
@@ -39,6 +39,7 @@ export class YolAgi {
       const s = this.dugum(bx, bz); if (s !== o) git(bx, bz, kap); if (kap) this.kapD.add(s);
       ax = bx; az = bz;
     }
+    return acik;
   }
   _K(a, c) { return a * 100003 + c; }
   bitir() {
@@ -114,7 +115,10 @@ export function yolAgiKur(ctx, { sehir } = {}) {
   const sik = (n) => { const L = [n[0]]; for (let i = 1; i < n.length; i++) { const [ax, az] = n[i - 1], [bx, bz] = n[i], d = Math.hypot(bx - ax, bz - az), k = d > 150 ? Math.ceil(d / 110) : 1; for (let q = 1; q < k; q++) L.push([ax + ((bx - ax) * q) / k, az + ((bz - az) * q) / k]); L.push(n[i]); } return L; };
   const kur = () => {
     const K = kurulan = ctx.zemin?.yayaMi ?? null, a = new YolAgi(K); // çarşı döşemeleri yayaMi'yi sonradan sarabilir: değişince ağ bir kez yeniden kurulur (tazeMi)
-    for (const y of kasaba) a[K ? 'hatKapali' : 'hat'](y.n, CARPAN[y.tur] ?? 1, y.ty ? 8 : 1);
+    for (const y of kasaba) { // baştan sona açık çıkan yol sonraki kurulumda yeniden yoklanmaz (ilçe yolları gelince ağ oyun sırasında kurulur)
+      const c = CARPAN[y.tur] ?? 1, t = y.ty ? 8 : 1;
+      if (!K || y.acikMi === K) a.hat(y.n, c, t); else if (a.hatKapali(y.n, c, t)) y.acikMi = K;
+    }
     for (const y of ilce) a.hat(sik(y.n), y.yuzey === 'asfalt' ? (y.tur === 'ana' ? 0.85 : 1) : y.yuzey === 'stabilize' ? 1.1 : 1.3, y.ty ? 8 : 1);
     a.bitir(); ag = a; surum++;
   };
