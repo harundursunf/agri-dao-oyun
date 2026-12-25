@@ -43,29 +43,41 @@ export function isaretKur(sahne, { renk = '#f2c14e', ic = 3.2, dis = 3.9, sutun 
   };
 }
 
-// rota: ctx.yolAgi.rota (A*, kasaba + ilçe yolları); sapınca ya da hedef değişince yeniden; geçilen noktalar atılır
+// rota: ctx.yolAgi.rota (A*, kasaba + ilçe yolları); sapınca ya da hedef değişince yeniden; geçilen noktalar atılır.
+// Hesaplanan çizgi sabit durur, sapma onun kesitlerine izdüşümle ölçülür (oyuncunun konumu çizgiye katılmaz: katılırsa sapma hiç büyümez).
 export function rotaTakipKur(ctx, { mobil = false } = {}) {
-  let rota = null, hedef = null, zaman = 0;
+  const SAPMA = 45, ARALIK = mobil ? 6 : 2.5, ILERI = 40; // m, sn, önde bakılan kesit sayısı
+  let sabit = null, kum = null, sira = 0, gorunen = null, hedef = null, zaman = 0, yolsuz = false, surum = null, hesapYer = null, aralik = ARALIK;
+  function izle(x, z) { // en yakın kesit (sira) ve ona uzaklık; geriye yalnız iki kesit bakılır
+    let en = Infinity, k = sira;
+    for (let i = Math.max(0, sira - 2), son = Math.min(sabit.length - 1, sira + ILERI); i < son; i++) {
+      const [ax, az] = sabit[i], ex = sabit[i + 1][0] - ax, ez = sabit[i + 1][1] - az, L2 = ex * ex + ez * ez, t = L2 ? Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / L2)) : 0, m = Math.hypot(ax + ex * t - x, az + ez * t - z);
+      if (m <= en) { en = m; k = i; }
+    }
+    if (k !== sira || !gorunen) { sira = k; gorunen = [[x, z], ...sabit.slice(k + 1)]; }
+    gorunen[0][0] = x; gorunen[0][1] = z;
+    return en;
+  }
+  function hesapla(x, z, hx, hz) {
+    const r = ctx.yolAgi?.rota?.(x, z, hx, hz); yolsuz = !(r?.noktalar?.length >= 2);
+    sabit = yolsuz ? [[x, z], [hx, hz]] : r.noktalar.map((p) => [p[0], p[1]]);
+    kum = [0]; for (let i = 1; i < sabit.length; i++) kum.push(kum[i - 1] + Math.hypot(sabit[i][0] - sabit[i - 1][0], sabit[i][1] - sabit[i - 1][1]));
+    sira = 0; gorunen = null; hedef = [hx, hz]; hesapYer = [x, z]; zaman = aralik; surum = ctx.yolAgi?.surum;
+    izle(x, z);
+  }
   return {
-    get noktalar() { return rota?.noktalar ?? null; },
-    temizle() { rota = null; hedef = null; },
+    get noktalar() { return gorunen; },
+    temizle() { sabit = null; gorunen = null; hedef = null; },
     guncelle(dt, x, z, hx, hz) {
       zaman -= dt;
-      const degisti = !hedef || hedef[0] !== hx || hedef[1] !== hz;
-      let sapma = 0;
-      if (rota && !degisti) {
-        sapma = Infinity; const N = Math.min(rota.noktalar.length, 40);
-        for (let i = 0; i < N; i++) sapma = Math.min(sapma, Math.hypot(rota.noktalar[i][0] - x, rota.noktalar[i][1] - z));
-        while (rota.noktalar.length > 2 && Math.hypot(rota.noktalar[1][0] - x, rota.noktalar[1][1] - z) < 25) rota.noktalar.shift();
-        rota.noktalar[0] = [x, z];
-      }
-      if (degisti || (sapma > 45 && zaman <= 0)) {
-        const r = ctx.yolAgi?.rota?.(x, z, hx, hz);
-        rota = r ? { noktalar: r.noktalar.map((p) => [p[0], p[1]]), uzunluk: r.uzunluk } : { noktalar: [[x, z], [hx, hz]], uzunluk: Math.hypot(hx - x, hz - z) };
-        hedef = [hx, hz]; zaman = mobil ? 6 : 2.5;
+      if (!sabit || !hedef || hedef[0] !== hx || hedef[1] !== hz) { aralik = ARALIK; hesapla(x, z, hx, hz); return; }
+      const sapma = izle(x, z);
+      // dururken ya da olduğu yerde dönerken yinelenmez; yol ağı sonradan büyüdüyse yolsuz (düz) çizgi yenilenir
+      if (zaman <= 0 && ((sapma > SAPMA && Math.hypot(x - hesapYer[0], z - hesapYer[1]) > 25) || (yolsuz && surum !== ctx.yolAgi?.surum))) {
+        aralik = aralik - zaman < 14 ? Math.min(12, aralik * 2) : ARALIK; hesapla(x, z, hx, hz); // arka arkaya saparsa (tarlada dolaşırken) aralık açılır
       }
     },
-    kalan() { if (!rota) return 0; let L = 0; for (let i = 1; i < rota.noktalar.length; i++) L += Math.hypot(rota.noktalar[i][0] - rota.noktalar[i - 1][0], rota.noktalar[i][1] - rota.noktalar[i - 1][1]); return L; },
+    kalan() { return sabit ? Math.hypot(sabit[sira + 1][0] - gorunen[0][0], sabit[sira + 1][1] - gorunen[0][1]) + kum[kum.length - 1] - kum[sira + 1] : 0; },
   };
 }
 

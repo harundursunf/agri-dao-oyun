@@ -137,12 +137,12 @@ export function taksiKur(ctx, { sehir, yerler = [], bildir = () => {} } = {}) {
         if (dd < 140) m.k.animasyon(dt, { hiz: 0, elSalla: aktif && !sefer });
         m.halka.visible = aktif && !sefer;
         // durdu ve yakın: müşteri kapıya yürür
-        if (aktif && !sefer && dd < 11 && Math.abs(s.hiz) < 1.2) { m.durum = 'biniyor'; m.halka.visible = false; }
+        if (aktif && !sefer && dd < 11 && Math.abs(s.hiz) < 1.2 && !musteriler.some((q) => q.durum === 'biniyor')) { m.durum = 'biniyor'; m.halka.visible = false; }
         continue;
       }
+      if (m.durum === 'biniyor' && (!aktif || sefer || Math.abs(s.hiz) > 2.5)) { m.durum = 'bekliyor'; continue; } // vardiya kapandı, taksiden inildi, koltuk doldu ya da araç kaçtı
       const hedefP = m.durum === 'biniyor' ? kapiNoktasi() : { x: m.hx, z: m.hz };
       const dx = hedefP.x - m.x, dz = hedefP.z - m.z, L = Math.hypot(dx, dz);
-      if (m.durum === 'biniyor' && Math.abs(s.hiz) > 2.5) { m.durum = 'bekliyor'; continue; } // araç kaçtı
       if (L < 0.45) { if (m.durum === 'biniyor') seferBaslat(m); else musteriSil(m); continue; }
       const adim = Math.min(L, 1.45 * dt); m.x += (dx / L) * adim; m.z += (dz / L) * adim;
       m.k.grup.position.set(m.x, zemin.y(m.x, m.z), m.z); m.k.grup.rotation.y = Math.atan2(dx, dz);

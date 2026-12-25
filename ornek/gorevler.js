@@ -130,11 +130,19 @@ export function gorevYoneticisiKur(ctx, {
   }
 
   function baslat(id) {
-    temizle();
+    // önce yeni görevin bütün koşulları: biri tutmazsa eldeki göreve, yolcuya ve kurye işine dokunulmaz
     const tanim = GOREV_LISTE.find((g) => g.id === id);
     if (!tanim) return false;
     // kayak takımı ve balon bileti satın alınmadan bu görevler başlamaz (fiyat ve eksik para söylenir)
     if ((id === 'slalom' || id === 'balonTur') && ctx.ekonomi && !ctx.ekonomi.kilitBildir(id === 'slalom' ? 'kayak' : 'balon')) return false;
+    if (id === 'ekmek') {
+      const sSaat = zaman?.saat ?? 7.0;
+      if (sSaat < 6.0 || sSaat >= 9.0) {
+        bildir?.('Sabah ekmeği görevi yalnız 06:00–09:00 arasındadır.');
+        return false;
+      }
+    }
+    temizle(); aktif = null;
     if (isler?.etkin) isler.etkin = null;
 
     if (id === 'taksi') {
@@ -192,11 +200,6 @@ export function gorevYoneticisiKur(ctx, {
     }
 
     if (id === 'ekmek') {
-      const sSaat = zaman?.saat ?? 7.0;
-      if (sSaat < 6.0 || sSaat >= 9.0) {
-        bildir?.('Sabah ekmeği görevi yalnız 06:00–09:00 arasındadır.');
-        return false;
-      }
       const bakkallar = yakinDukkanlar(FIRIN.x, FIRIN.z, 180, 950, 3, true);
       aktif = {
         id, ad: tanim.ad, asama: 'firin', sure: 0,
