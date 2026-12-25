@@ -326,7 +326,7 @@ export function oyunUiKur(ctx, {
   rotaGrup.add(hedefHalka);
 
   const MAX_OK = 22;
-  const okMat = new THREE.MeshBasicMaterial({ color: '#f5c542', side: THREE.DoubleSide, transparent: true, opacity: 0.88, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const okMat = new THREE.MeshBasicMaterial({ color: temaRenk('--isRota', '#ff8a1f'), side: THREE.DoubleSide, transparent: true, opacity: 0.88, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   okMat.userData.outlineParameters = { visible: false };
   const okInst = new THREE.InstancedMesh(okGeometrisi(), okMat, MAX_OK);
   okInst.count = 0;
@@ -397,7 +397,7 @@ export function oyunUiKur(ctx, {
       `<div><span>Süre</span><b>${fis.gecen} sn ${fis.zamaninda ? '(Zamanında)' : '(Geç)'}</b></div>` +
       `<div><span>Temel ücret</span><b>${fis.is.ucret} ₺</b></div>` +
       `<div><span>Zamanında primi</span><b style="color:var(--iyi)">+${fis.prim} ₺</b></div>` +
-      `<div><span>Hasar kesintisi</span><b style="color:var(--kotu)">-${fis.kesinti} ₺</b></div>` +
+      `<div><span>Hasar kesintisi</span><b${fis.kesinti ? ' style="color:var(--kotu)"' : ''}>${fis.kesinti ? '-' : ''}${fis.kesinti} ₺</b></div>` +
       `<div class="toplam"><span>Toplam kazanç</span><b>${fis.toplam} ₺</b></div>`;
     fisEl.style.display = 'block';
   }

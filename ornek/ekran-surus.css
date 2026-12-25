@@ -67,7 +67,8 @@ html:not(.dok-acik) #tarlaHud { bottom: 64px; } /* alt ortadaki F yazısının �
 #ustOrta [style*="color:#ff9d8a"], #isPano [style*="color:#ff9d8a"] { color: var(--kotu) !important; }
 #ustOrta [style*="color:#9fe39a"] { color: var(--iyi) !important; }
 #ustOrta [data-is], #ustOrta [data-sofor] { background: var(--cam) !important; border: 1px solid var(--cizgi) !important; border-radius: var(--kose) !important; color: var(--fg) !important; }
-#isPano [data-bas] { min-height: 38px !important; padding: 4px 22px !important; border: 0 !important; border-radius: var(--kose) !important; background: var(--alt) !important; color: var(--altYazi) !important; }
+#isPano button, #ustOrta button { font-family: var(--yazi) !important; }
+#isPano [data-bas] { min-height: 38px !important; font-size: 15px; padding: 4px 22px !important; border: 0 !important; border-radius: var(--kose) !important; background: var(--alt) !important; color: var(--altYazi) !important; }
 #isPano [data-kapat] { min-width: 38px; min-height: 38px; color: var(--mut) !important; }
 #isPano [style*="border-top"] { border-top-color: var(--bd) !important; }
 /* at göstergesi, tarla göstergesi ve ev düzenleme: kendi dosyalarındaki sabit renkler yerine tema */
