@@ -322,6 +322,6 @@ export function ilceKapisi(k, kip, ui) {
       gidiyor = true; ui.kaydet?.(); ui.kapanis?.(ad);
       setTimeout(() => ilceyeGit(q.hedef, { tur: 'yol', kapi: ILCE, kip }), 60); // perde bir kez çizilsin
       return;
-    } else if (!uyarilan?.yaya) { uyarilan = { q, yaya: true }; ui.bildir(`${ad} ilçesine geçmek için arabana bin`); }
+    } else if (!uyarilan?.yaya) { uyarilan = { q, yaya: true }; ui.bildir(kip === 'minibus' ? `Köy minibüsü ${ad} ilçesine gitmez, kendi arabanla geç` : `${ad} ilçesine geçmek için arabana bin`); }
   }
 }
