@@ -313,8 +313,8 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
   // köyün kendi üslubu (ayrıntılı köy dosyası "uslup"): ör. Esnemez'de avlu duvarları koyu bazalt
   const AVLU = girdi.uslup?.avlu ? (gercek ? K2(R(girdi.uslup.avlu), R('#83766a'), 0.45) : R(girdi.uslup.avlu)) : C.avlu;
   const kuruDuvar = (ax, az, bx, bz, yuk, kal, c = AVLU) => {
-    const kirik = zengin && Math.hypot(bx - ax, bz - az) > 3; // yolda bölünen duvardan artan kısa parça tek başına kalmasın
-    duvariBol(ax, az, bx, bz, yolMu, (x, z, u, v) => { if (!kirik || Math.hypot(u - x, v - z) > 2.6) duvarParcasi(x, z, u, v, yuk, kal, c); });
+    const kirik = zengin && Math.hypot(bx - ax, bz - az) > 4; // yolda bölünen duvardan artan kısa parça tek başına kalmasın
+    duvariBol(ax, az, bx, bz, yolMu, (x, z, u, v) => { if (!kirik || Math.hypot(u - x, v - z) > 3.9) duvarParcasi(x, z, u, v, yuk, kal, c); });
   };
   // Duvar yalnız bir evin avlusunda durur (kullanıcı kararı 2026-12-22): boş arazide ya da yol kenarında tek başına duvar yok.
   // Her metre için: P çokgenlerinden birine en çok `uzak` m (haritadaki duvarda 5, evin kendi avlusunda köşe payıyla 7) ve arada yol yok; uymayan kısım ve kırpılınca kalan kısa artık çizilmez.
@@ -441,10 +441,10 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
   const baca = (x, y, z, ux, uz, c, d, yuk = 0.9, sade = false) => {
     if (gercek) { // sıvalı ya da boyalı gövde, üstte dört ayaklı saç külah (Esnemez'deki bacalar)
       const g = d === D_TAS ? c : K2(C.tuglaR, C.baca, H(x, z, 27) < 0.55 ? 0.1 : 0.85), vx = -uz, vz = ux;
-      kutu(x, z, ux, uz, 0.27, 0.27, y - 0.25, y + yuk + 0.1, g, d === D_TAS ? D_TAS : D_SIVA); kutu(x, z, ux, uz, 0.32, 0.32, y + yuk + 0.1, y + yuk + 0.17, T(g, 0.85), D_BETON, true);
+      const r = zengin ? 0.21 : 0.27; kutu(x, z, ux, uz, r, r, y - 0.25, y + yuk + 0.1, g, d === D_TAS ? D_TAS : D_SIVA); kutu(x, z, ux, uz, r + 0.05, r + 0.05, y + yuk + 0.1, y + yuk + 0.17, T(g, 0.85), D_BETON, true);
       if (sade) return;
-      if (!mobil) for (const [u, v] of [[-0.24, -0.24], [0.24, -0.24], [0.24, 0.24], [-0.24, 0.24]]) inceCiz(() => kutu(x + ux * u + vx * v, z + uz * u + vz * v, ux, uz, 0.018, 0.018, y + yuk + 0.17, y + yuk + 0.4, C.siyah, D_DUZ));
-      kutu(x, z, ux, uz, 0.36, 0.36, y + yuk + 0.4, y + yuk + 0.43, R('#4a4340'), D_DUZ, true);
+      if (!mobil) for (const [u, v] of [[0.03 - r, 0.03 - r], [r - 0.03, 0.03 - r], [r - 0.03, r - 0.03], [0.03 - r, r - 0.03]]) inceCiz(() => kutu(x + ux * u + vx * v, z + uz * u + vz * v, ux, uz, 0.018, 0.018, y + yuk + 0.17, y + yuk + 0.4, C.siyah, D_DUZ));
+      kutu(x, z, ux, uz, r + 0.09, r + 0.09, y + yuk + 0.4, y + yuk + 0.43, R('#4a4340'), D_DUZ, true);
       return;
     }
     kutu(x, z, ux, uz, 0.24, 0.24, y - 0.1, y + yuk, c, d);
@@ -460,6 +460,8 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
     const y = yer(x, z) - 0.12, c = T(C.tezek, 0.85 + 0.3 * H(x, z, 81));
     torna(x, y, z, mobil ? [[r, 0], [r * 0.92, h * 0.55], [r * 0.45, h * 0.9], [0, h]] : [[r, 0], [r * 1.02, h * 0.3], [r * 0.86, h * 0.65], [r * 0.45, h * 0.9], [0, h]], 6, c, D_TEZEK, H(z, x, 82) * 6);
   };
+  // branda rengi: yedi ilçede güneşte solmuş (koy-hayati.js'teki yığınlarla aynı tonlar)
+  const BR = zengin ? { beyaz: R('#a39f90'), mavi: R('#5d7488'), haki: R('#857a5a') } : { beyaz: T(C.brandaBeyaz, 0.9), mavi: K2(C.brandaMavi, C.griSiva, 0.2) };
   // gerçekçi ot yığını: yanları dik, tepesi yuvarlak, çevresi düzensiz (köşe başına oynar); branda tepeyi ve yanların bir kısmını örter
   const otKume = (x, y, z, ra, rb, ux, uz, h, branda = null) => {
     const n = mobil ? 8 : 14, PR = [[1.02, 0], [1.0, 0.34], [0.9, 0.66], [0.62, 0.9], [0.26, 1.0]], vx = -uz, vz = ux, c0 = T(K2(C.ot, R('#8f8160'), 0.55), 0.85 + 0.25 * H(x, z, 94)), S = [];
@@ -469,7 +471,7 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
     for (let i = 0; i < n; i++) B.yuz([S[PR.length - 1][i], S[PR.length - 1][(i + 1) % n], tepe], branda ?? c0, branda ? D_BRANDA : D_OT, ic);
   };
   const otYigini = (x, z, r, h, branda) => {
-    if (gercek) { engelDaire(x, z, r * 0.95); const a = H(x, z, 93) * 3.14; otKume(x, yer(x, z) - 0.15, z, r * 1.25, r * 0.85, Math.cos(a), Math.sin(a), h * 0.82, branda === 1 ? T(C.brandaBeyaz, 0.9) : branda === 2 ? K2(C.brandaMavi, C.griSiva, 0.2) : null); return; }
+    if (gercek) { engelDaire(x, z, r * 0.95); const a = H(x, z, 93) * 3.14; otKume(x, yer(x, z) - 0.15, z, r * 1.25, r * 0.85, Math.cos(a), Math.sin(a), h * 0.82, branda === 1 ? BR.beyaz : branda === 2 ? BR.mavi : null); return; }
     engelDaire(x, z, r * 0.95);
     const y = yer(x, z) - 0.15, c = T(K2(C.ot, C.ot2, H(x, z, 91)), 0.9 + 0.2 * H(z, x, 92));
     const bc = branda === 1 ? C.brandaBeyaz : branda === 2 ? C.brandaMavi : null;
@@ -551,7 +553,8 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
   // ---- ilçe köylerinin evleri (Doğubayazıt dışı): verisi boş olan eve tohumlu çeşit; veride ya da "Evini düzenle"de verilen alan üstündür ----
   // Köşeler [x, z, kaynak]: kaynak, o köşeden çıkan kenarın tabandaki sırası; −1 = iki bölüm arasındaki iç kenar.
   const US = zengin ? koyUslubu(girdi.uslup, (s) => H(girdi.x, girdi.z, 300 + s), secenek.ilce ?? ILCE) : null;
-  const seciliEv = new Map(); // 24 m'lik kova → [x, z, görünüş]: komşusunun aynısı çıkan ev yeniden seçilir
+  const seciliEv = new Map(); // 24 m'lik kova → [x, z, görünüş, taşlı mı, taşlı komşu sayısı]: komşusunun aynısı çıkan ev yeniden seçilir
+  const TASLI = new Set(['tas', 'camur', 'taskerpic']);
   const alanBul = (P) => { let a = 0; for (let i = 0; i < P.length; i++) { const q = P[(i + 1) % P.length]; a += P[i][0] * q[1] - q[0] * P[i][1]; } return Math.abs(a) / 2; };
   const enDar = (P) => { const q = enKucukDikdortgen(P); return q ? Math.min(q.a, q.b) * 2 : 0; };
   const duzKes = (P, nx, nz, c) => { // dışbükey tabanı n·p = c doğrusuyla ikiye böler
@@ -588,12 +591,12 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
     }
     return en?.B ?? null;
   };
-  const cubuk = (A, Z, r, c, d = D_DUZ) => { // iki nokta arasında üç yüzlü ince çubuk
+  const cubuk = (A, Z, r, c, d = D_DUZ, yuz = 3) => { // iki nokta arasında ince çubuk (boruda altı yüz)
     const dx = Z[0] - A[0], dy = Z[1] - A[1], dz = Z[2] - A[2], L = Math.hypot(dx, dy, dz) || 1, yx = Math.abs(dy) / L > 0.9 ? 1 : 0, yy = 1 - yx; // iki dik eksen
     let ux = (dy * 0 - dz * yy) / L, uy = (dz * yx - dx * 0) / L, uz = (dx * yy - dy * yx) / L; const U = Math.hypot(ux, uy, uz) || 1; ux /= U; uy /= U; uz /= U;
     const vx = (dy * uz - dz * uy) / L, vy = (dz * ux - dx * uz) / L, vz = (dx * uy - dy * ux) / L, ic = [(A[0] + Z[0]) / 2, (A[1] + Z[1]) / 2, (A[2] + Z[2]) / 2];
-    const N = [0, 1, 2].map((i) => { const a = i * 2.0944 + 0.5, c1 = Math.cos(a) * r, s1 = Math.sin(a) * r; return [ux * c1 + vx * s1, uy * c1 + vy * s1, uz * c1 + vz * s1]; }), P = (q, o) => [q[0] + o[0], q[1] + o[1], q[2] + o[2]];
-    for (let i = 0; i < 3; i++) { const j = (i + 1) % 3; B.yuz([P(A, N[i]), P(Z, N[i]), P(Z, N[j]), P(A, N[j])], c, d, ic); }
+    const N = Array.from({ length: yuz }, (_, i) => { const a = (i * 6.2832) / yuz + 0.5, c1 = Math.cos(a) * r, s1 = Math.sin(a) * r; return [ux * c1 + vx * s1, uy * c1 + vy * s1, uz * c1 + vz * s1]; }), P = (q, o) => [q[0] + o[0], q[1] + o[1], q[2] + o[2]];
+    for (let i = 0; i < yuz; i++) { const j = (i + 1) % yuz; B.yuz([P(A, N[i]), P(Z, N[i]), P(Z, N[j]), P(A, N[j])], c, d, ic); }
   };
   const kenarDuvar = (a, b, y0, y1, c, d, kir = 0.8) => { const ca = T(K2(c, C.toz, 0.25), kir); B.yuz([[a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]]], kir < 1 ? [ca, ca, c, c] : c, d); };
   // sokaktaki öbür evlerle aynı gerçekçi ton (yukarıdaki eski yolda da bu dönüşüm var)
@@ -620,12 +623,13 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
     const betonDam = cati === 'dam' && !ahir && (b.catiRenk ? (() => { const q = R(b.catiRenk), M = Math.max(...q), m = Math.min(...q); return M > 0.3 && (M - m) / M < 0.16; })() : kat > 1 && h(5) < 0.7);
     // --- duvar: grubun dağılımından; en yakın komşular aynıysa yeniden ---
     let duvar = b.duvar && DUVAR_D[b.duvar] !== undefined ? b.duvar : null, renk = b.duvarRenk ?? null, tek = ''; const kx = Math.floor(cx / 24), kz = Math.floor(cz / 24);
-    if (!duvar) for (let q = 0; q < 4; q++) {
-      [duvar, renk] = paydanSec(US[betonDam || (kat > 1 && grup === 'eski') ? 'yeni' : grup], h(10 + q)); tek = duvar + renk; let ayni = false;
-      for (let a = kx - 1; a <= kx + 1 && !ayni; a++) for (let c = kz - 1; c <= kz + 1 && !ayni; c++) for (const s of seciliEv.get(a * 65536 + c) ?? []) if (s[2] === tek && Math.hypot(s[0] - cx, s[1] - cz) < 26) { ayni = true; break; }
-      if (!ayni) break;
+    const komsu = []; for (let a = kx - 1; a <= kx + 1; a++) for (let c = kz - 1; c <= kz + 1; c++) for (const s of seciliEv.get(a * 65536 + c) ?? []) if (Math.hypot(s[0] - cx, s[1] - cz) < 26) komsu.push(s);
+    const tasK = komsu.filter((s) => s[3]); // çıplak taşlı komşular; yan yana üç taş ev gelmesin, ikisi de az olsun
+    if (!duvar) {
+      let L = US[betonDam || (kat > 1 && grup === 'eski') ? 'yeni' : grup]; if (tasK.length > 1 || tasK.some((s) => s[4] > 0) || (tasK.length && h(9) < 0.65)) L = L.filter((q) => !TASLI.has(q[0]));
+      for (let q = 0; q < 4; q++) { [duvar, renk] = paydanSec(L, h(10 + q)); tek = duvar + renk; if (!komsu.some((s) => s[2] === tek)) break; }
     }
-    { const an = kx * 65536 + kz; let L = seciliEv.get(an); if (!L) seciliEv.set(an, (L = [])); L.push([cx, cz, tek]); }
+    { const an = kx * 65536 + kz, t = TASLI.has(duvar); let L = seciliEv.get(an); if (!L) seciliEv.set(an, (L = [])); if (t) for (const s of tasK) s[4]++; L.push([cx, cz, tek, t, t ? tasK.length : 0]); }
     const tas = tonla(T(K2(R('#57504a'), R('#8f826e'), 0.15 + 0.55 * US.tasTon + 0.25 * (h(15) - 0.5)), 0.92 + 0.16 * h(16)), D_TAS), parlak = 0.93 + 0.13 * h(17);
     const dD = DUVAR_D[duvar], dC = tonla(T(renk ? (dD === D_TAS && !b.duvarRenk ? K2(R(renk), R(US.tasTon > 0.5 ? '#8f826e' : '#5b544d'), 0.3) : R(renk)) : (DUVAR_TUR[duvar]?.c ?? C.griSiva), parlak), dD);
     const yan = duvar === 'onsiva' ? { c: tas, d: D_TAS } : duvar === 'yarimsiva' ? (h(18) < 0.72 ? { c: tonla(C.briket, D_BRIKET), d: D_BRIKET } : { c: tonla(T(C.tuglaR, 0.95), D_TUGLA), d: D_TUGLA }) : { c: dC, d: dD };
@@ -772,11 +776,14 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
         if (canak) inceCiz(() => { const [x, y, z, dx, dz] = canak; anten(x, y, z, 0.36 + 0.12 * h(62), (h(64) - 0.5) * 0.5); if (dx !== undefined) cubuk([dx, y + 0.12, dz], [x, y + 0.12, z], 0.028, C.metal); });
       }
       const yon = h(65) < 0.5 ? 1 : -1;
-      if (!ahir) for (let k = 0, m = mobil ? (h(66) < 0.36 ? 1 : 0) : kat > 1 ? 2 + Math.floor(2.4 * h(66)) : h(66) < 0.2 ? 2 : h(66) < 0.72 ? 1 : 0; k < m; k++) { // kısa bacalar: mahyada değil, yamacın ortasında
-        const u = (0.24 + 0.34 * h(67 + k * 5)) * (k % 2 ? -yon : yon), v = (cati === 'tek' ? 0 : dam ? 0.35 : 0.42) * (((k >> 1) + (h(68) < 0.5 ? 1 : 0)) % 2 ? 1 : -1); if (dam && !bosluk(u, v)) continue; const [x, z] = nokta(u, v);
+      const bacaYer = []; if (!ahir) for (let k = 0, m = mobil ? (h(66) < 0.36 ? 1 : 0) : kat > 1 ? 2 + Math.floor(2.4 * h(66)) : h(66) < 0.2 ? 2 : h(66) < 0.72 ? 1 : 0; k < m; k++) { // kısa bacalar: mahyada değil, yamacın ortasında
+        const u = (0.24 + 0.34 * h(67 + k * 5)) * (k % 2 ? -yon : yon), v = (cati === 'tek' ? 0 : dam ? 0.35 : 0.42) * (((k >> 1) + (h(68) < 0.5 ? 1 : 0)) % 2 ? 1 : -1); if (dam && !bosluk(u, v)) continue; const [x, z] = nokta(u, v); bacaYer.push([x, z]);
         baca(x, damY(u, v), z, q.ux, q.uz, yan.d === D_TAS ? tas : C.baca, yan.d === D_TAS ? D_TAS : D_SIVA, (dam ? 0.45 : 0.6) + 0.35 * h(69 + k), k > 0);
       }
-      if (!ahir && !mobil && h(70) < 0.34) { const u = -0.5 * yon, v = dam ? -0.35 : -0.5; if (!dam || bosluk(u, v)) { const [x, z] = nokta(u, v); inceCiz(() => soba(x, damY(u, v), z, q.ux, q.uz)); } }
+      if (!ahir && !mobil && h(70) < 0.34) for (const v of dam ? [-0.35, 0.35] : [-0.5, 0.5]) { // soba borusu: ince, ucu dirsekli; bacanın dibinde değil
+        const u = -0.5 * yon, [x, z] = nokta(u, v), y = damY(u, v), c = K2(C.siyah, C.metal, 0.35), e = h(82) < 0.5 ? 0.2 : -0.2; if ((dam && !bosluk(u, v)) || bacaYer.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.7)) continue;
+        inceCiz(() => { cubuk([x, y - 0.1, z], [x, y + 0.82, z], 0.045, c, D_DUZ, 6); cubuk([x - q.ux * e * 0.2, y + 0.82, z - q.uz * e * 0.2], [x + q.ux * e, y + 0.85, z + q.uz * e], 0.045, c, D_DUZ, 6); }); break;
+      }
       if (!ahir && !mobil && cati !== 'tek' && h(71) < (yeniEv ? 0.13 : 0.06)) { // güneş enerjisi: güneye eğik panel, arkasında yatık depo
         const [x, z] = dam ? nokta(-0.15 * yon, 0.1) : nokta(0.05 * yon, 0), y = dam ? yd : sirtY - 0.1, pc = R('#1d2a3a'), mc = T(C.galvaniz, 1.05), g = 0.95;
         inceCiz(() => {
@@ -787,7 +794,7 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
       }
       if (dam && !betonDam) {
         const dr = h(72);
-        if (ahir ? dr < 0.34 : dr < 0.07) { const [x, z] = nokta(0.1 * yon, 0.05); if (bosluk(0.1 * yon, 0.05)) otKume(x, yd - 0.02, z, Math.min(q.a * 0.55, 2.4), Math.min(q.b * 0.55, 1.5), q.ux, q.uz, 1.1, dr < 0.03 ? K2(C.brandaMavi, C.griSiva, 0.35) : null); }
+        if (ahir ? dr < 0.34 : dr < 0.07) { const [x, z] = nokta(0.1 * yon, 0.05); if (bosluk(0.1 * yon, 0.05)) otKume(x, yd - 0.02, z, Math.min(q.a * 0.55, 2.4), Math.min(q.b * 0.55, 1.5), q.ux, q.uz, 1.1, dr < 0.03 ? (zengin ? BR.mavi : K2(C.brandaMavi, C.griSiva, 0.35)) : null); }
         if (!mobil) for (const S of BL) inceCiz(() => { // kenarda biten ot; damın suyunu atan oluk
           for (let i = 0; i < S.P.length; i++) {
             const [ax, az, kay] = S.P[i], [bx, bz] = S.P[(i + 1) % S.P.length], L = Math.hypot(bx - ax, bz - az); if (kay < 0 || L < 3) continue;
@@ -808,7 +815,7 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
       }
       if (!ahir && !mobil && kat === 1 && h(81) < 0.14) { // duvardan çıkıp saçağı aşan soba borusu
         const i = A.P.findIndex((r, k) => r[2] >= 0 && k !== kj && Math.hypot(A.P[(k + 1) % A.P.length][0] - r[0], A.P[(k + 1) % A.P.length][1] - r[1]) > 2.6);
-        if (i >= 0) inceCiz(() => { const [ax, az] = A.P[i], [bx, bz] = A.P[(i + 1) % A.P.length], L = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / L, tz = (bz - az) / L, nx = -tz, nz = tx, o = dam ? 0.36 : 0.55, x = ax + tx * 0.7 + nx * o, z = az + tz * 0.7 + nz * o; if (canak && Math.hypot(canak[0] - x, canak[2] - z) < 1.1) return; kutu(ax + tx * 0.7 + nx * o * 0.5, az + tz * 0.7 + nz * o * 0.5, nx, nz, o * 0.5, 0.05, temelUst + 1.95, temelUst + 2.05, C.siyah, D_DUZ, true); kutu(x, z, tx, tz, 0.055, 0.055, temelUst + 1.93, ust + 0.95, C.siyah, D_DUZ); });
+        if (i >= 0) inceCiz(() => { const [ax, az] = A.P[i], [bx, bz] = A.P[(i + 1) % A.P.length], L = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / L, tz = (bz - az) / L, nx = -tz, nz = tx, o = dam ? 0.36 : 0.55, x = ax + tx * 0.7 + nx * o, z = az + tz * 0.7 + nz * o; if (canak && Math.hypot(canak[0] - x, canak[2] - z) < 1.1) return; const c = K2(C.siyah, C.metal, 0.35); cubuk([ax + tx * 0.7, temelUst + 2, az + tz * 0.7], [x + nx * 0.03, temelUst + 2, z + nz * 0.03], 0.045, c, D_DUZ, 6); cubuk([x, temelUst + 1.96, z], [x, ust + 0.9, z], 0.045, c, D_DUZ, 6); });
       }
     }
     b.gorunus = { duvar, renk: renk ?? '-', cati: cati === 'dam' && betonDam ? 'beton dam' : cati, grup, cerceve: cerC === C.cerBeyaz ? 'beyaz' : cerC === C.cerMavi ? 'mavi' : 'ahşap', pas: pasli, canak: !!canak, bolum: String(BL.length), sundurma: !!sundurma };
@@ -1011,10 +1018,10 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
       if (!ahir && !mobil && r6 > 0.62) { const [x, z] = damNokta(-0.5 * (r5 < 0.5 ? 1 : -1), catiTur === 'dam' ? -0.35 : -0.5); inceCiz(() => soba(x, catiTur === 'dam' ? ust + 0.22 : ust + 0.3, z, rc.ux, rc.uz)); }
       if (catiTur === 'dam') { // damda ot, tezek ya da branda
         const yy = ust + 0.2, dr = H(cx, cz, 17);
-        if (gercek && (ahir ? dr < 0.5 : dr < 0.12)) { const [x, z] = damNokta(0.15, 0.05); otKume(x, yy, z, Math.min(rc.a * 0.6, 2.6), Math.min(rc.b * 0.62, 1.7), rc.ux, rc.uz, 1.25, dr < 0.05 ? K2(C.brandaMavi, C.griSiva, 0.2) : null); }
+        if (gercek && (ahir ? dr < 0.5 : dr < 0.12)) { const [x, z] = damNokta(0.15, 0.05); otKume(x, yy, z, Math.min(rc.a * 0.6, 2.6), Math.min(rc.b * 0.62, 1.7), rc.ux, rc.uz, 1.25, dr < 0.05 ? BR.mavi : null); }
         else if (ahir ? dr < 0.6 : dr < 0.16) { const [x, z] = damNokta(0.15, 0.05); torna(x, yy, z, [[Math.min(rc.b * 0.7, 1.9), 0], [Math.min(rc.b * 0.66, 1.8), 0.5], [Math.min(rc.b * 0.45, 1.3), 1.0], [0, 1.35]], mobil ? 6 : 8, T(C.ot, 0.9 + 0.2 * dr), D_OT); }
         else if (!ahir && dr < 0.24) { const [x, z] = damNokta(-0.2, 0.1); kutu(x, z, rc.ux, rc.uz, Math.min(1.6, rc.a * 0.4), Math.min(0.8, rc.b * 0.4), yy, yy + 0.9, C.tezek2, D_TEZEK); }
-        else if (!ahir && dr < 0.32) { const [x, z] = damNokta(0.25, -0.15); kutu(x, z, rc.ux, rc.uz, Math.min(1.1, rc.a * 0.35), Math.min(0.7, rc.b * 0.4), yy, yy + 0.55, dr < 0.28 ? C.brandaMavi : C.brandaTuruncu, D_BRANDA); }
+        else if (!ahir && dr < 0.32) { const [x, z] = damNokta(0.25, -0.15); kutu(x, z, rc.ux, rc.uz, Math.min(1.1, rc.a * 0.35), Math.min(0.7, rc.b * 0.4), yy, yy + 0.55, dr < 0.28 ? (zengin ? BR.mavi : C.brandaMavi) : zengin ? BR.haki : C.brandaTuruncu, D_BRANDA); }
       }
     }
     }
@@ -1053,7 +1060,7 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
       if (parca.length) { // köşe dönmeyen kısa parça ve ucu açık tek duvar çizilmez
         const N = parca.length, zincir = []; let bas = 0; for (let k = 0; k < N; k++) { const q = parca[k], o = parca[(k + N - 1) % N]; if (!(N > 1 && q[1] < 0.01 && o[2] > o[3] - 0.01 && (o[0] + 1) % 4 === q[0])) { bas = k; break; } }
         for (let k = 0; k < N; k++) { const q = parca[(bas + k) % N], o = zincir.at(-1)?.at(-1); if (o && q[1] < 0.01 && o[2] > o[3] - 0.01 && (o[0] + 1) % 4 === q[0]) zincir.at(-1).push(q); else zincir.push([q]); }
-        for (const Z of zincir) if (b.avlu === true || (Z.length > 1 ? Z.reduce((t, q) => t + q[2] - q[1], 0) > 4.5 : Z[0][2] - Z[0][1] > Math.max(5, Z[0][3] * 0.6))) for (const [i, s0, s1, L] of Z) { const [ax, az] = K4[i], [bx, bz] = K4[(i + 1) % 4], tx = (bx - ax) / L, tz = (bz - az) / L; evDuvari(ax + tx * s0, az + tz * s0, ax + tx * s1, az + tz * s1, [p], 7, 1.4); }
+        for (const Z of zincir) if (b.avlu === true || (Z.length > 1 ? Z.reduce((t, q) => t + q[2] - q[1], 0) > 4.5 : Z[0][2] - Z[0][1] > Math.max(5, Z[0][3] * 0.6))) for (const [i, s0, s1, L] of Z) { const [ax, az] = K4[i], [bx, bz] = K4[(i + 1) % 4], tx = (bx - ax) / L, tz = (bz - az) / L; evDuvari(ax + tx * s0, az + tz * s0, ax + tx * s1, az + tz * s1, [p], 7, Math.max(1.4, Math.min(4, s1 - s0 - 0.4))); }
       }
       avlu = { pay };
     }
@@ -1090,7 +1097,7 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
         const x = kx + (H(kx + q, kz, 54) - 0.5) * 16, z = kz + (H(kz, kx + q, 55) - 0.5) * 16, r = 1.7 + H(x, z, 56) * 1.1;
         if (yolMu(x, z) || binaMi(x, z) || Math.abs(yer(x + r, z) - yer(x - r, z)) > r * 0.9) continue;
         if (zengin && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => yolMu(x + a * r * 1.3, z + c * r * 1.3))) continue; // yığının kenarı da yola girmesin
-        const br = H(z, x, 57); otYigini(x, z, r, r * (1.3 + H(x, z, 58) * 0.6), br < (zengin ? 0.4 : 0.18) ? 1 : br < (zengin ? 0.75 : 0.26) ? 2 : 0);
+        const br = H(z, x, 57); otYigini(x, z, r, r * (1.3 + H(x, z, 58) * 0.6), br < (zengin ? 0.25 : 0.18) ? 1 : br < (zengin ? 0.45 : 0.26) ? 2 : 0);
       }
     }
   }
@@ -1157,7 +1164,7 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
     let say = 0;
     for (let u = -rc.a + 1.2; u < rc.a - 0.8 && say < sinir; u += 1.7) for (let v = -rc.b + 1.5; v < rc.b - 1.0 && say < sinir; v += 2.7) {
       const x = rc.cx + rc.ux * u + vx * v + (H(u, v, 61) - 0.5) * 0.3, z = rc.cz + rc.uz * u + vz * v + (H(v, u, 62) - 0.5) * 0.3;
-      if (!icindeMi(x, z, q) || H(x, z, 63) > 0.72) continue;
+      if (!icindeMi(x, z, q) || H(x, z, 63) > 0.72 || yolMu(x, z) || yolMu(x - vx * 1.8, z - vz * 1.8)) continue; // haritada yol mezarlığın içinden geçebiliyor
       const y = yer(x, z), h = 0.5 + 0.45 * H(z, x, 64), yan = (H(x, z, 65) - 0.5) * 0.16, ux = rc.ux * Math.cos(yan) - rc.uz * Math.sin(yan), uz2 = rc.uz * Math.cos(yan) + rc.ux * Math.sin(yan);
       kutu(x, z, ux, uz2, 0.24, 0.06, y - 0.2, y + h, H(x, z, 66) < 0.3 ? C.mezarMermer : T(C.mezarTas, 0.9 + 0.2 * H(z, x, 67)), D_BETON);
       if (!mobil && H(x, z, 68) < 0.55) kutu(x - vx * 0.95, z - vz * 0.95, ux, uz2, 0.32, 0.85, y - 0.2, y + 0.16, C.mezarToprak, D_TAS);

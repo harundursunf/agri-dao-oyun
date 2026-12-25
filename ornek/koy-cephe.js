@@ -47,12 +47,12 @@ export function kapiOlcuKodu(w, h) {
 //   tas, briket, siva, kerpic, tugla: bütün gövde · camur: çamur sıvalı moloz taş · taskerpic: alt sıra taş, üstü kerpiç
 //   onsiva: yalnız kapı cephesi sıvalı, yanlar taş · yarimsiva: kapı cephesi sıvalı, yanlar çıplak briket ya da tuğla
 const KOY_USLUP = {
-  eski: [['tas', '#57504a', 17], ['tas', '#756a5c', 13], ['tas', '#8b7e6a', 9], ['camur', '#9c8a6c', 14], ['camur', '#a89a80', 7], ['kerpic', '#9a8366', 10], ['taskerpic', '#9a8366', 7],
-    ['onsiva', '#b5a78e', 6], ['onsiva', '#c7a79c', 3], ['onsiva', '#ddd8cc', 5], ['briket', '#8e8d88', 7], ['siva', '#ddd8cc', 5], ['siva', '#a39279', 3]],
-  yeni: [['siva', '#a8a7a1', 17], ['briket', '#8f8e89', 13], ['siva', '#dc9f80', 11], ['siva', '#d9ccb0', 13], ['siva', '#d7b74f', 7], ['siva', '#d49ea0', 5], ['siva', '#a7cbb1', 5], ['siva', '#a2c2da', 6],
-    ['siva', '#ddd8cc', 9], ['yarimsiva', '#a8a7a1', 7], ['yarimsiva', '#d9ccb0', 4], ['tas', '#6a6157', 5]],
-  galvaniz: [['briket', '#8f8e89', 24], ['tas', '#57504a', 13], ['tas', '#7f7464', 9], ['camur', '#a08f73', 5], ['siva', '#a8a7a1', 13], ['siva', '#ddd8cc', 9], ['siva', '#d9ccb0', 8], ['siva', '#dc9f80', 4],
-    ['siva', '#8fa9bf', 4], ['yarimsiva', '#a8a7a1', 7], ['onsiva', '#ddd8cc', 4]],
+  eski: [['tas', '#57504a', 13], ['tas', '#756a5c', 13], ['tas', '#8b7e6a', 9], ['camur', '#9c8a6c', 12], ['camur', '#a89a80', 6], ['kerpic', '#9a8366', 8], ['taskerpic', '#9a8366', 6], ['briket', '#8e8d88', 7],
+    ['onsiva', '#b5a78e', 3], ['onsiva', '#d9ccb0', 3], ['onsiva', '#dc9f80', 2], ['onsiva', '#ddd8cc', 6], ['siva', '#ddd8cc', 7], ['siva', '#a39279', 2], ['siva', '#d9ccb0', 2], ['siva', '#a2c2da', 2]],
+  yeni: [['siva', '#a8a7a1', 15], ['briket', '#8f8e89', 16], ['siva', '#dc9f80', 8], ['siva', '#d9ccb0', 10], ['siva', '#d7b74f', 4], ['siva', '#d49ea0', 3], ['siva', '#a7cbb1', 3], ['siva', '#a2c2da', 5],
+    ['siva', '#ddd8cc', 18], ['yarimsiva', '#a8a7a1', 6], ['yarimsiva', '#d9ccb0', 3], ['tas', '#6a6157', 6]],
+  galvaniz: [['briket', '#8f8e89', 25], ['tas', '#57504a', 12], ['tas', '#7f7464', 12], ['camur', '#a08f73', 6], ['siva', '#a8a7a1', 7], ['siva', '#ddd8cc', 14], ['siva', '#d9ccb0', 4], ['siva', '#dc9f80', 3], ['siva', '#a2c2da', 2],
+    ['siva', '#d7b74f', 2], ['yarimsiva', '#a8a7a1', 4], ['yarimsiva', '#d9ccb0', 1], ['onsiva', '#ddd8cc', 3], ['onsiva', '#dc9f80', 1]],
   ahir: [['briket', '#8f8e89', 38], ['tas', '#57504a', 26], ['tas', '#7f7464', 14], ['camur', '#9c8a6c', 13], ['kerpic', '#9a8366', 9]],
   // çatı rengi (veride yoksa): gri %65, kırmızı 12, mavi 8, yeşilimsi gri 8, paslı 7 (iletisim/ilce-ev-kaynak.md, tahmin; köy fotoğraflarında gri sac ağır basıyor)
   sac: [['#9da1a3', 38], ['#85868a', 27], ['#7f302b', 8], ['#8a3a30', 4], ['#3f6d9c', 5], ['#5b7f99', 3], ['#7d8a80', 8], ['#8f8174', 7]],
@@ -452,12 +452,25 @@ if (kD > 15.5 && kD < 31.5) {
   } else if (kD < 3.5 || (kD > 11.5 && kD < 12.5)) { // sıva, badana, beton
     vec4 f = kFoto(2.0, kP, 1.7), f2 = kFoto(2.0, kP + 1.1, 5.3);
     float bet = step(11.5, kD);
+#ifdef KOY_DOGU
     kR *= mix(vec3(1.0), f.rgb * f2.rgb, 0.85) * (0.9 + 0.2 * blot);
+#else
+    // Fotoğraftaki siyah delikler kırpılır (5,3 m'lik katta 20 cm'lik göz gibi okunuyordu); 1,7 m'de yineleyen yatay dalga, başka boyda ters örnekle öbek öbek karışır.
+    vec3 fr = f.rgb;
+#ifndef KOY_MOBIL
+    vec2 p2 = vec2(-kP.x - 0.83, kP.y + 0.37); vec4 g2 = kFoto(2.0, p2, 2.3); float kg = smoothstep(0.36, 0.64, kdG(kP * vec2(0.8, 0.95) + vec2(3.7, 1.9))); fr = mix(fr, g2.rgb, kg);
+#endif
+    kR *= mix(vec3(1.0), clamp(fr, 0.74, 1.35) * clamp(f2.rgb, 0.86, 1.16), 0.85) * (0.9 + 0.2 * blot);
+#endif
     kR = mix(kR, kR * vec3(0.84, 0.79, 0.7), smoothstep(0.5, 0.9, blot) * 0.6 * (1.0 - bet));
     kR *= 1.0 - (1.0 - kAk) * 0.24;                                         // saçaktan inen su izi
     kR *= 1.0 - (1.0 - kA3.a) * 0.4 * kYakin;                               // kılcal çatlak
 #ifndef KOY_MOBIL
+#ifdef KOY_DOGU
     kEg = kEgim(2.0, kP, 1.7, f.a, kPx) * 0.012;
+#else
+    kEg = mix(kEgim(2.0, kP, 1.7, f.a, kPx), kEgim(2.0, p2, 2.3, g2.a, kPx) * vec2(-1.0, 1.0), kg) * 0.008;
+#endif
 #endif
     kRough = 0.93;
 #ifdef KOY_DOGU
@@ -484,6 +497,9 @@ if (kD > 15.5 && kD < 31.5) {
     kRough = 0.98;
   } else if (kD > 9.5 && kD < 10.5) { // kerpiç: çamur sıva, yer yer kerpiç sıraları
     vec4 f = kFoto(3.0, kP, 1.6), f2 = kFoto(2.0, kP, 3.1);
+#ifndef KOY_DOGU
+    f2.rgb = clamp(f2.rgb, 0.8, 1.25);
+#endif
     vec2 qq = kP / vec2(0.34, 0.13); float sira = floor(qq.y); qq.x += mod(sira, 2.0) * 0.5 + (kdG(vec2(kP.y * 3.0, sira)) - 0.5) * 0.2;
     vec2 fr = fract(qq), kn = min(fr, 1.0 - fr) * vec2(0.34, 0.13);
     float acik = 1.0 - smoothstep(0.4, 0.5, kA3.b);                         // sıvası gitmiş yer
@@ -718,6 +734,6 @@ export function koyMalzemesiKur({ mobil = false, gercek = false } = {}) {
       // son güvenlik: ışık hesabından bozuk değer çıkarsa siyah nokta yerine yüzeyin düz rengi
       .replace('#include <opaque_fragment>', 'float kSon = dot(outgoingLight, vec3(1.0));\nif (isnan(kSon) || isinf(kSon) || kSon < 0.0) outgoingLight = diffuseColor.rgb * 0.5;\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'koy-yapilari-9' + (KOY.mobil ? 'm' : '') + (gercek ? 'g7' : '') + (DOGU ? 'd' : '');
+  m.customProgramCacheKey = () => 'koy-yapilari-9' + (KOY.mobil ? 'm' : '') + (gercek ? 'g8' : '') + (DOGU ? 'd' : '');
   return m;
 }
