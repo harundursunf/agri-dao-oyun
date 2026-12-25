@@ -29,11 +29,12 @@ function temasGolge(sahne) {
   ag.name='surulen_arac_golgesi';ag.frustumCulled=false;ag.renderOrder=2;
   sahne.add(ag);
   const p=geo.attributes.position,u=geo.attributes.uv;
-  let x=Infinity,z=Infinity,yon=0;
+  let x=Infinity,z=Infinity,yon=0,bicim=0;
   return { ag, guncelle(s, noktalar, zemin) {
     ag.visible=true;
-    if(Math.hypot(x-s.x,z-s.z)<.07 && Math.abs(yon-s.yon)<.02)return;
-    x=s.x;z=s.z;yon=s.yon;
+    const b0=noktalar[0][0]*1e4+noktalar[0][1]*1e2+noktalar[2][1]; // araç dururken değişirse gölge de değişsin
+    if(b0===bicim && Math.hypot(x-s.x,z-s.z)<.07 && Math.abs(yon-s.yon)<.02)return;
+    x=s.x;z=s.z;yon=s.yon;bicim=b0;
     const sx=Math.sin(yon),cz=Math.cos(yon),en=Math.abs(noktalar[0][0]),boy=(noktalar[0][1]-noktalar[2][1])*.5;
     const w=2*en+2.1,h=2*boy+3.7;
     m.uniforms.lastik.value.set(en/w,boy/h);
