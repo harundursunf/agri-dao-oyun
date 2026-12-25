@@ -60,6 +60,8 @@ export function yerSuz(y, ilce = y?.ilce) {
   return { ilce, kip: y.kip, x: k2(y.x), z: k2(y.z), yon: yon(y.yon), araba: a && say(a.x) && say(a.z) ? { x: k2(a.x), z: k2(a.z), yon: yon(a.yon) } : null, yakit: say(y.yakit) ? Math.max(0, Math.min(100, k2(y.yakit))) : null };
 }
 
+// Eski ya da elle bozulmuş kayıttaki teslimat fişi: yıldız 0–3, sayılar sayı (Cüzdan sekmesi açılırken hata vermesin)
+const fisSuz = (f) => { const s = (v) => (Number.isFinite(v) ? v : 0); return { ...f, yildiz: Math.max(0, Math.min(3, Math.round(s(f.yildiz)))), toplam: s(f.toplam), prim: s(f.prim), gecen: s(f.gecen) }; };
 let sonHam = null; // bu sayfanın son okuduğu ya da yazdığı kayıt: kapanırken, başka sekmenin yazdığı daha yeni kaydın üstüne yazılmaz
 export function kayitOku() {
   try {
@@ -67,15 +69,15 @@ export function kayitOku() {
     if (!ham) return { para: 0, gecmis: [], damgalar: [], basarimlar: [], gorevler: [], saat: 16, ayarlar: {}, garaj: { renk: '#d9842b', plaka: '04 AGR 04' } };
     const v = JSON.parse(ham);
     return {
-      para: Number(v.para) || 0,
-      gecmis: Array.isArray(v.gecmis) ? v.gecmis.slice(-15) : [],
+      para: Number.isFinite(Number(v.para)) ? Number(v.para) : 0,
+      gecmis: Array.isArray(v.gecmis) ? v.gecmis.filter((f) => f && typeof f === 'object').slice(-15).map(fisSuz) : [],
       damgalar: Array.isArray(v.damgalar) ? v.damgalar : [],
       basarimlar: Array.isArray(v.basarimlar) ? v.basarimlar : [],
       gorevler: Array.isArray(v.gorevler) ? v.gorevler : [],
-      saat: Number.isFinite(v.saat) ? v.saat : 16,
+      saat: Number.isFinite(v.saat) && v.saat >= 0 && v.saat < 24 ? v.saat : 16,
       yer: yerSuz(v.yer),
       ayarlar: v.ayarlar && typeof v.ayarlar === 'object' ? v.ayarlar : {},
-      garaj: v.garaj && typeof v.garaj === 'object' ? v.garaj : { renk: '#d9842b', plaka: '04 AGR 04' },
+      garaj: { renk: typeof v.garaj?.renk === 'string' ? v.garaj.renk : '#d9842b', plaka: typeof v.garaj?.plaka === 'string' ? v.garaj.plaka : '04 AGR 04' },
     };
   } catch {
     return { para: 0, gecmis: [], damgalar: [], basarimlar: [], gorevler: [], saat: 16, ayarlar: {}, garaj: { renk: '#d9842b', plaka: '04 AGR 04' } };
@@ -767,11 +769,16 @@ export function oyunUiKur(ctx, {
     const e = document.elementFromPoint?.(innerWidth / 2, innerHeight / 2); // tanımadığımız bir pencere ortada duruyor olabilir
     return !!e && e !== document.body && e !== kok && e !== ctx.renderer?.domElement;
   }
+  // Seçim kutusu, sürgü ya da onay kutusu odakta kalınca kip.js bütün tuşları yazı sanıp yutuyordu (Esc, H, T, W…): fareyle ya da
+  // parmakla değişince odak bırakılır; klavyeyle gezende kalır
+  const YAZI_DEGIL = (e) => e?.tagName === 'SELECT' || (e?.tagName === 'INPUT' && ['checkbox', 'range'].includes(e.type));
+  document.addEventListener('change', (e) => { if (!menuAcik && YAZI_DEGIL(e.target) && !e.target.matches?.(':focus-visible')) e.target.blur?.(); });
   addEventListener('keydown', (e) => {
     if ($('girisPerde')) return; // girişin kendi tuşları var
+    if (e.code === 'Escape' && !menuAcik) { const o = document.activeElement; if (YAZI_DEGIL(o) || o?.id === 'garajPlakaGirdi') o.blur(); } // Esc her zaman kapatır
     if (menuAcik) {
       if (!menuEl || menuEl.style.display === 'none') return;
-      if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); if (menuEl.classList.contains('panelli')) panelKapat(); else if (durak) menuKapat(); }
+      if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); if (menuEl.classList.contains('panelli')) panelKapat(); else if (durak) basla(); } // "Devam et" ile aynı: menüde seçilen saat ve mevsim uygulanır
       else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !['BUTTON', 'SELECT', 'INPUT'].includes(document.activeElement?.tagName)) { e.preventDefault(); basla(); }
       return;
     }

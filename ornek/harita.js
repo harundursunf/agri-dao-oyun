@@ -331,7 +331,7 @@ export function haritaSistemiKur(ctx, { isinlan, yerler = [], sehir = null } = {
   function yolaCik() {
     const s = secili; if (!s) return;
     if (onizleme && !onizleme.kuruldu && ctx.nav) { const h = hedefYeri(s); hesapSira++; navKur({ x: h.x, z: h.z, ad: s.yerAd ?? s.ad }); } // hesap daha başlamadıysa şimdi
-    onizleme?.onceki?.iptalde?.(); // yeni yer seçildi: süren ilçeler arası yolculuk biter
+    if (!onizleme?.onceki?.gorevYolu) onizleme?.onceki?.iptalde?.(); // yeni yer seçildi: süren ilçeler arası yolculuk biter; görevin yolu bitmez, buraya varınca geri gelir (surus-ekran.js)
     onizleme = null; kapat();
   }
   const durakSecim = (d) => ({ tur: 'durak', simge: durakTuru(d), ad: d.ad, alt: d.not, x: d.x, z: d.z, av: !!d.av, kipli: !!d.arac && !d.sofor && !d.av, isinla: () => git(d) });
