@@ -84,7 +84,7 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
   }
   function emanetAyarla(L) {
     const kip = ctx.kip.aktifAd;
-    if (!L && emanetTur === 'kesif') { emanetTur = null; if (kip === 'arazi' && !ctx.ekonomi?.isAcikMi?.('kis')) { yaninaKoy(); ctx.kip.gec('arac'); bildir('Emanet 4x4 geri verildi, kendi araban yanında'); } return; }
+    if (!L && emanetTur === 'kesif') { emanetTur = null; const k = ctx.kip.konum(), uzakta = kip === 'yaya' && !icerde() && Math.hypot(surus.x - k.x, surus.z - k.z) > 40; if ((kip === 'arazi' || uzakta) && !ctx.ekonomi?.isAcikMi?.('kis')) { yaninaKoy(); if (kip === 'arazi') ctx.kip.gec('arac'); bildir('Emanet 4x4 geri verildi, kendi araban yanında'); } return; } // yayayken biterse 4x4 kilitlenir: kasabada kalan araba da gelir
     if (!L) { if (emanetTur && d.araba.tur === emanetTur) { const k = sehirArac(); if (k.tur !== emanetTur && aracUygula(k.tur, k.renk, k.plaka)) bildir(`Emanet araç geri verildi, ${aracBilgiAl(k.tur)?.ad ?? 'kendi aracın'} sende`); } emanetTur = null; return; }
     if (L[0] === 'kesif' && emanetTur !== 'kesif') { // 4x4 ayrı araçtır: uzaktaysa oyuncunun yanına gelir, kasaba arabası yerinde kalır
       if (emanetTur && d.araba.tur === emanetTur) { const o = sehirArac(); aracUygula(o.tur, o.renk, o.plaka); } emanetTur = 'kesif'; const s = arazi(), k = ctx.kip.konum(); if (s && kip !== 'arazi' && Math.hypot(s.x - k.x, s.z - k.z) > 40) { const q = bosYan(); ctx.arazi.konumla(q.x, q.z, q.yon); } depoDoldur(); if (kip !== 'arazi') bildir('Emanet araç: Keşif 4x4, yanında'); return;
@@ -96,9 +96,9 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
     if (ctx.kip.aktifAd !== 'arac') yaninaKoy(); if (d.araba.tur !== tur) emanetVer(tur); if (ctx.kip.aktifAd !== 'arac') ctx.kip.gec('arac');
   }
 
-  let yukVar = false;
-  function yukGoster(y) { // kasası olan araçta (kamyon) yük görünür; öbürlerinde yalnız yazıda
-    const m = d.araba.model; if (y && m?.yukKoy) { m.yukKoy({ tur: y.tur, adet: y.adet ?? 1 }); yukVar = true; } else if (yukVar) { yukVar = false; m?.yukBosalt?.(); }
+  let yukVar = false, yukSon = null, yukModel = null;
+  function yukGoster(y) { // kasası olan araçta (kamyon) yük görünür; öbürlerinde yalnız yazıda. Araç garajdan değişip dönünce model yenidir: guncelle yeniden koyar
+    const m = d.araba.model; yukSon = y; yukModel = m; if (y && m?.yukKoy) { m.yukKoy({ tur: y.tur, adet: y.adet ?? 1 }); yukVar = true; } else if (yukVar) { yukVar = false; m?.yukBosalt?.(); }
   }
 
   // ---- hava: adım isterse kurar, bitince oyuncununkini geri verir ----
@@ -266,7 +266,7 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
       if (girdi.tusuAldi('KeyZ') && !girdi.basili.ControlLeft && !girdi.basili.ControlRight && ['yaya', ...TASIT].includes(ctx.kip.aktifAd)) defter.ac(); // şantiyede Z kepçe, düzenlemede Ctrl+Z geri al
       motor.guncelle(dt); defter.guncelle(dt); const s = motor.durum(), konusuyor = motor.konusuyor(); kisiler.guncelle(dt, ctx.kip.konum()); isaretle(konusuyor ? null : s?.hedef, dt); sutunGizle(konusuyor || !!s?.hedef); bidonBak(konusuyor); yiginGuncelle(s, dt); esya.guncelle(ctx.kip.konum(), dt);
       if (kisaltGor && girdi.tusuAldi('KeyU')) yoluKisalt();
-      if ((kartT -= dt) < 0) { kartT = 0.2; defter.kart(s, !ctx.ekranHikaye && !konusuyor); defter.oran(s?.oran !== null && s?.oran !== undefined && s.oran > 0 && motor.adim()?.tur !== 'topla' && motor.adim()?.tur !== 'gez' ? s.oran : null); defter.cal(s?.telefon ?? null); if (!konusuyor) navGuncelle(s); defter.dugmeYerlestir(); defter.kisalt(kisaltGor = !!s?.kisalt && !konusuyor && kisaltilir()); }
+      if ((kartT -= dt) < 0) { kartT = 0.2; if (yukSon && d.araba.model !== yukModel) yukGoster(yukSon); defter.kart(s, !ctx.ekranHikaye && !konusuyor); defter.oran(s?.oran !== null && s?.oran !== undefined && s.oran > 0 && motor.adim()?.tur !== 'topla' && motor.adim()?.tur !== 'gez' ? s.oran : null); defter.cal(s?.telefon ?? null); if (!konusuyor) navGuncelle(s); defter.dugmeYerlestir(); defter.kisalt(kisaltGor = !!s?.kisalt && !konusuyor && kisaltilir()); }
       if (defterAcT > 0 && !konusuyor && ctx.kip.konum().hiz < 1 && (defterAcT -= dt) <= 0) defter.ac(); // önsöz bitti: sekiz söz (araba dururken açılır)
     } catch (h) { boz(h); }
   }
@@ -280,7 +280,7 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
   }
   async function kur(yerinde) {
     const [icerik, ana] = await Promise.all([getir(ILCE), getir('ana')]);
-    defter = defterKur({ veri: () => motor?.defter(), klavye: dunya.klavye, komut: (ad, id) => { if (!motor) return; if (ad === 'birak') motor.birak(); else if (ad === 'dene') motor.yenidenDene(); else if (ad === 'ara') motor.araVer(true); else if (ad === 'surdur') motor.araVer(false); else if (ad === 'sec') motor.sec(id); else if (ad === 'kisalt') yoluKisalt(); } });
+    defter = defterKur({ veri: () => motor?.defter(), klavye: dunya.klavye, komut: (ad, id) => { if (!motor) return; if (ad === 'birak') { motor.birak(); defter.telefonKapat(); } else if (ad === 'dene') motor.yenidenDene(); else if (ad === 'ara') motor.araVer(true); else if (ad === 'surdur') motor.araVer(false); else if (ad === 'sec') motor.sec(id); else if (ad === 'kisalt') yoluKisalt(); } });
     kisiler = kisilerKur(ctx, { mobil }); defter.dugmeYerlestir();
     try { motor = motorKur({ dunya, ilce: ILCE, icerik, ana, onsoz: onsozKur(ILCE), kayit: oku() }); }
     catch (h) { console.warn('hikâye: ilçe içeriği kurulamadı, hazır önsözle sürüyor', h); motor = motorKur({ dunya, ilce: ILCE, onsoz: onsozKur(ILCE), kayit: oku() }); }

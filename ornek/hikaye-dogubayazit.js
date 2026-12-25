@@ -356,7 +356,7 @@ export const HIKAYE = {
       },
       {
         id: 'onsoz-3', ad: 'İlk söz', veren: 'serif', ozet: 'Zeyno Ana\'nın ilacını eczaneden al, Yanoba\'ya yetiştir.', odul: 450,
-        odulSec: [{ bayrakVarsa: { hocaYoldas: true }, odul: 650, neden: 'Kenan Hoca borcunu ödedi: +200 ₺' }],
+        odulSec: [{ bayrakVarsa: { hocaYoldas: true, onsoz2Burada: true }, odul: 650, neden: 'Kenan Hoca borcunu ödedi: +200 ₺' }, { bayrakVarsa: { hocaYoldas: true }, odul: 650, neden: 'Yolda yaptığın iyilik geri döndü: +200 ₺' }],
         arac: 'sedan', aracYazi: 'Dayının arabasına geç',
         adimlar: [
           { tur: 'telefon', kisi: 'dayi', konusma: 'ilac', bozukAraba: 'hoca-araba' },
@@ -379,8 +379,10 @@ export const HIKAYE = {
         { kim: 'serif', yazi: 'Al anahtarı. Hadi, beni de durağa bırakıver.' },
       ],
       'yolda-kalan': [
-        { kim: 'dayi', yazi: 'Yeğenim, ben Rıza Dayın. Şerif arabayı teslim etti mi?' },
-        { kim: 'sen', yazi: 'Etti dayı. Sesin iyi geliyor.' },
+        { kim: 'dayi', yazi: 'Yeğenim, ben Rıza Dayın. Şerif arabayı teslim etti mi?', bayrakVarsa: { onsoz1Burada: true } },
+        { kim: 'dayi', yazi: 'Yeğenim, ben Rıza Dayın. Arabaya bindin mi, ısındınız mı birbirinize?', bayrakVarsa: { onsoz1Burada: false } },
+        { kim: 'sen', yazi: 'Etti dayı. Sesin iyi geliyor.', bayrakVarsa: { onsoz1Burada: true } },
+        { kim: 'sen', yazi: 'Bindim dayı. Sesin iyi geliyor.', bayrakVarsa: { onsoz1Burada: false } },
         { kim: 'dayi', yazi: 'Ses iyi, diz kötü. Dinle: Kenan Hoca aradı, aküsü bitmiş, yolda kalmış.' },
         { kim: 'dayi', yazi: 'Bagajda takviye kablosu var. Yolda kalanı bırakmayız biz, bir el atıver.' },
       ],
@@ -396,7 +398,8 @@ export const HIKAYE = {
         { etiket: 'yoldas', kim: 'kenan', yazi: 'Olur mu öyle şey? Peki. Ama ben borcu unutan adam değilim.' },
       ],
       ilac: [
-        { kim: 'dayi', yazi: 'Hoca aradı, araba çalışmış. Eline sağlık yeğenim.' },
+        { kim: 'dayi', yazi: 'Hoca aradı, araba çalışmış. Eline sağlık yeğenim.', bayrakVarsa: { onsoz2Burada: true } },
+        { kim: 'dayi', yazi: 'Yolda kalan yoluna gitmiş, eline sağlık yeğenim.', bayrakVarsa: { onsoz2Burada: false } },
         { kim: 'dayi', yazi: 'Bir iş daha var, bu acele. Zeyno Ana\'nın ilacı eczanede kaldı, köyden inemiyor.' },
         { kim: 'sen', yazi: 'Alır götürürüm. Hangi köy?' },
         { kim: 'dayi', yazi: 'Yanoba. Eczaneye söyledim, paket hazır. Oyalanmadan eline değsin.' },
@@ -406,7 +409,8 @@ export const HIKAYE = {
         { kim: 'sen', yazi: 'İlacın burada Zeyno Ana.' },
         { kim: 'zeyno', yazi: 'Dayın bana yıllar önce "ilacın bende" dedi. Bir kere aksatmadı.' },
         { kim: 'sen', yazi: 'Ben de aksatmam.' },
-        { kim: 'zeyno', yazi: 'Kenan Hoca haber etti, "borcum var" dedi. Şu iki yüz lira senin.', bayrakVarsa: { hocaYoldas: true } },
+        { kim: 'zeyno', yazi: 'Kenan Hoca haber etti, "borcum var" dedi. Şu iki yüz lira senin.', bayrakVarsa: { hocaYoldas: true, onsoz2Burada: true } },
+        { kim: 'zeyno', yazi: 'Yolda çalıştırdığın arabanın sahibi aradı, "borcumu ona ver" dedi. Al, iki yüz lira.', bayrakVarsa: { hocaYoldas: true, onsoz2Burada: false } },
         { kim: 'zeyno', yazi: 'Spas, evlat. Yolun açık olsun.' },
       ],
       'sekiz-soz': [

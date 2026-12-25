@@ -99,6 +99,8 @@
 // METİN: hitap "yeğenim", "evlat", "kardeşim". "abi", "oğlum", "kızım" ve oyuncunun adı yok. Aynı kişi üst üste üç satır söylemez.
 //
 // BAYRAK: bütün ilçelerde ortaktır; adı ilçeyle başlat ('hamurKilim'). Harf ve rakam; değer true ya da kısa yazı.
+//   onsoz1Burada, onsoz2Burada: motor kurar. Önsözün o görevi bu ilçede oynandıysa true; başka ilçeden önsözün ortasında gelen oyuncuda false:
+//   orada tanışılan kişinin adını anan sözü bununla şarta bağla, yanına { … false } ile adsız karşılığını yaz.
 //
 // KAYIT: localStorage 'agrida_hikaye_v1'. Her adımda yazılır. Sayfa kapanınca görev aynı adımdan sürer; oyuncu ilçenin başlangıç yerinde
 //   açılır, süre yeniden hesaplanır, yük ve yolcu arabada sayılır. İlçe değişince ilçenin görevi bekler, geri gelince sürer;
@@ -115,6 +117,7 @@
 
 export const KAYIT_ANAHTARI = 'agrida_hikaye_v1';
 export const SINIR = { yazi: 56, ad: 32, satir: 110, secenek: 60, konusma: 8, kisi: 6, topla: 12, esya: 12, odul: 1500 };
+const ILCELER = ['dogubayazit', 'merkez', 'diyadin', 'taslicay', 'eleskirt', 'hamur', 'tutak', 'patnos']; // imza ve bekleyen görev yalnız bunlarda sayılır
 export const TASIT = ['arac', 'arazi', 'minibus'];          // arabayla sayılan kipler
 const YURUR = ['yaya'];
 export const ADIM_TURLERI = ['konus', 'telefon', 'git', 'yolcu', 'indir', 'yukle', 'bosalt', 'topla', 'islem', 'bekle', 'gez', 'sefer', 'sart', 'ver'];
@@ -165,15 +168,18 @@ export function konusmaSonucu(satirlar, bayrak, secimler = []) {
   return y.bayraklar;
 }
 
+const saglamYer = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, y]) => Number.isFinite(y?.x) && Number.isFinite(y?.z))); // kişi → indiği yer
 export const bosKayit = () => ({ v: 1, bayrak: {}, bitti: {}, imza: {}, etkin: null, bekleyen: {}, ertele: false, secili: null, odenecek: null, onsozYer: null });
 export function kayitCoz(yazi) { // bozuk ya da eski kayıt oyunu durdurmaz
   let k = null; try { k = typeof yazi === 'string' ? JSON.parse(yazi) : yazi; } catch {}
   const b = bosKayit(); if (!k || typeof k !== 'object' || Array.isArray(k) || k.v !== 1) return b;
   for (const ad of ['bayrak', 'bitti', 'imza', 'bekleyen']) if (k[ad] && typeof k[ad] === 'object' && !Array.isArray(k[ad])) b[ad] = k[ad];
+  b.imza = Object.fromEntries(ILCELER.filter((i) => b.imza[i]).map((i) => [i, true])); // final sekiz gerçek imza ister: boş ya da tanınmayan satır sayılmaz
+  b.bekleyen = Object.fromEntries(ILCELER.filter((i) => typeof b.bekleyen[i]?.id === 'string').map((i) => [i, b.bekleyen[i]]));
   if (k.etkin && typeof k.etkin.id === 'string') b.etkin = k.etkin;
   b.ertele = !!k.ertele; b.secili = typeof k.secili === 'string' ? k.secili : null;
   if (k.odenecek && Number.isFinite(k.odenecek.tl)) b.odenecek = k.odenecek;
-  if (k.onsozYer && typeof k.onsozYer.ilce === 'string' && k.onsozYer.yer && typeof k.onsozYer.yer === 'object') b.onsozYer = k.onsozYer;
+  if (k.onsozYer && typeof k.onsozYer.ilce === 'string' && k.onsozYer.yer && typeof k.onsozYer.yer === 'object') b.onsozYer = { ilce: k.onsozYer.ilce, yer: saglamYer(k.onsozYer.yer) };
   return b;
 }
 
@@ -206,6 +212,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
   for (const g of ana?.gorevler ?? []) ekle(g, ana, 'ana');
   const kisiBilgi = (g, id) => g?.ic.kisiler?.[id] ?? icerik?.kisiler?.[id] ?? O?.kisiler?.[id] ?? ana?.kisiler?.[id] ?? ORTAK_KISILER[id] ?? null;
   const onsozBitti = () => ONSOZ.every((id) => S.bitti[id]);
+  const onsozYeri = () => { for (const n of [1, 2]) S.bayrak[`onsoz${n}Burada`] = S.bitti[`onsoz-${n}`]?.ilce === ilce; }; // önsözün ortasında ilçe değişince: orada tanışılan kişi burada anılmaz
   const sartUyar = (s) => !s || (liste(s.bitti).every((id) => S.bitti[id]) && bayrakUyar(s.bayrak, S.bayrak) && Object.keys(S.imza).length >= (s.imza ?? 0));
   function adaylar() { // başlatılabilecek görevler
     if (!onsozBitti()) { const id = ONSOZ.find((q) => !S.bitti[q]); return id ? [G.get(id)] : []; }
@@ -299,11 +306,12 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
     const { tl, neden } = odulBul(g), yeniImza = !!g.imza && !S.imza[ilce];
     // önce "bitti ve ödenecek" yazılır, sonra ödenir, sonra silinir: sayfa tam bu anda kapansa ödül ne yok olur ne iki kez verilir
     S.bitti[g.id] = { t: Date.now(), ilce, odul: tl }; if (g.imza) S.imza[g.kaynak === 'ana' ? g.imzaIlce ?? ilce : ilce] = true;
+    if (g.kaynak === 'onsoz') onsozYeri();
     S.onsozYer = g.kaynak === 'onsoz' && !onsozBitti() ? { ilce, yer: kopya(S.etkin.yerlesim ?? {}) } : null; // önsözde inen kişi sonraki görevde de indiği yerdedir
     S.etkin = null; S.odenecek = tl > 0 ? { id: g.id, ad: g.ad, tl } : null; kaydet();
     odemeYap(); dunya.bitti?.({ gorev: g, odul: tl, imza: yeniImza, neden });
     bosSn = 0; const s = G.get(ONSOZ.find((id) => !S.bitti[id])); if (g.kaynak === 'onsoz' && s) { baslat(s.id); return; } // önsözde ara yok (emanet araba da geri alınıp yeniden verilmez)
-    tazele(); if (g.kaynak === 'onsoz') dunya.onsozBitti?.();
+    bekleyenAl(); tazele(); if (g.kaynak === 'onsoz') dunya.onsozBitti?.();
   }
   function odemeYap() { const o = S.odenecek; if (!o) return; try { dunya.odul?.(o.tl, { id: o.id, ad: o.ad }); } catch {} S.odenecek = null; kaydet(); }
 
@@ -537,26 +545,35 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
     if (k >= 0 && k < E.adim) { E.binen = []; E.yuk = null; E.tasit = null; adimGir(k); return true; }
     E.kaldi = false; E.evre = 0; E.sayac = 0; sureKur(a); kaydet(); tazele(); return true;
   }
-  function birak() { if (!S.etkin) return false; mesgul = 0; S.etkin = null; S.ertele = true; bosSn = 0; durumNesne = null; kaydet(); tazele(); return true; }
+  function birak() { if (!S.etkin) return false; mesgul = 0; S.etkin = null; S.ertele = true; bosSn = 0; durumNesne = null; bekleyenAl(); kaydet(); tazele(); return true; }
   function araVer(v = true) { S.ertele = !!v; bosSn = 0; durumNesne = null; kaydet(); tazele(); }
 
   // ---- kayıttan açılış ----
+  function onar(E, g) { // kayıttaki görevin bozuk ya da eksik alanı oyunu durdurmasın. false: adımı okunmuyor ya da içerik değişmiş, görev baştan başlar
+    if (E.say !== g.adimlar.length || !Number.isInteger(E.adim) || E.adim < 0 || E.adim > g.adimlar.length) return false;
+    const dizi = (v, uygun) => (Array.isArray(v) ? v.filter(uygun) : []), no = (i) => Number.isInteger(i) && i >= 0;
+    Object.assign(E, { binen: dizi(E.binen, (k) => !!kisiBilgi(g, k)), ilerleme: dizi(E.ilerleme, no), gecti: dizi(E.gecti, no), yerlesim: saglamYer(E.yerlesim), yuk: E.yuk && typeof E.yuk === 'object' ? E.yuk : null, sohbet: no(E.sohbet) ? E.sohbet : 0, kalan: Number.isFinite(E.kalan) ? E.kalan : null, sars: Number.isFinite(E.sars) ? E.sars : 0 });
+    return true;
+  }
+  function acilis() { // yeni açılış: süre yeniden hesaplanır, yarım çubuk baştan; yük ve yolcu oyuncunun arabasında
+    const Y = S.etkin; Object.assign(Y, { evre: 0, sayac: 0, tasit: null, darbe: 0 }); delete Y._soz; const a = adimAl();
+    if (!a) adimGir(Y.adim); else if (!Y.kaldi) sureKur(a);
+  }
+  function bekleyenAl() { // bu ilçede yarım kalan görev kaldığı adımdan sürer. İlçeler arası görev sürerken bekler: o bitince ya da bırakılınca sıra buna gelir
+    const B = S.bekleyen[ilce]; if (!B || S.etkin) return; delete S.bekleyen[ilce];
+    const g = G.get(B.id); if (g && !S.bitti[B.id] && onar(B, g)) { S.etkin = B; acilis(); } kaydet();
+  }
   (function ac() {
-    const E = S.etkin;
+    onsozYeri(); const E = S.etkin;
     if (E) {
-      const g = G.get(E.id);
-      if (E.kaynak === 'onsoz' && !S.bitti[E.id]) { if (!g) S.etkin = null; else if (E.ilce !== ilce || E.say !== g.adimlar.length) { S.etkin = null; const er = S.ertele; baslat(E.id); S.ertele = er; } }
+      const g = G.get(E.id), bastan = () => { S.etkin = null; const er = S.ertele; baslat(E.id); S.ertele = er; };
+      if (E.kaynak === 'onsoz' && !S.bitti[E.id]) { if (!g) S.etkin = null; else if (E.ilce !== ilce || !onar(E, g)) bastan(); }
       else if (S.bitti[E.id]) S.etkin = null;
-      else if (E.kaynak === 'ilce' && E.ilce !== ilce) { S.bekleyen[E.ilce] = E; S.etkin = null; }
+      else if (E.kaynak === 'ilce' && E.ilce !== ilce) { if (ILCELER.includes(E.ilce)) S.bekleyen[E.ilce] = E; S.etkin = null; }
       else if (!g) S.etkin = null;
-      else if (E.say !== g.adimlar.length) { S.etkin = null; const er = S.ertele; baslat(E.id); S.ertele = er; } // içerik değişmiş: baştan
+      else if (!onar(E, g)) bastan();
     }
-    if (!S.etkin && S.bekleyen[ilce]) { const B = S.bekleyen[ilce], g = G.get(B.id); if (g && !S.bitti[B.id] && B.say === g.adimlar.length) S.etkin = B; }
-    delete S.bekleyen[ilce];
-    if (S.etkin) { // yeni açılış: süre yeniden hesaplanır, yarım çubuk baştan; yük ve yolcu oyuncunun arabasında
-      const Y = S.etkin; Object.assign(Y, { evre: 0, sayac: 0, tasit: null, darbe: 0 }); Y.binen ??= []; Y.ilerleme ??= []; Y.yerlesim ??= {}; delete Y._soz; const a = adimAl();
-      if (!a) adimGir(Y.adim); else if (!Y.kaldi) sureKur(a);
-    }
+    if (S.etkin) acilis(); else bekleyenAl();
     odemeYap(); kaydet(); tazele();
   })();
 

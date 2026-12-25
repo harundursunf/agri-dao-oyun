@@ -63,8 +63,8 @@ export function defterKur({ veri, komut, klavye = () => true } = {}) {
   tAc.addEventListener('click', () => calan?.ac?.()); tGec.addEventListener('click', kapatTel); tSoz.addEventListener('click', ilerle);
   for (const o of ['pointerdown', 'touchstart']) telEl.addEventListener(o, (e) => e.stopPropagation()); // telefon kartına dokunuş kamerayı çevirmesin
   addEventListener('keydown', (e) => { // telefon açıkken F satır ilerletir (arabadan indirmez), 1–3 seçer
-    if (acik && (e.code === 'Escape' || (e.code === 'KeyZ' && !e.repeat))) { e.preventDefault(); e.stopImmediatePropagation(); kapat(); return; }
-    if (!gorusme || document.documentElement.classList.contains('menu-acik') || acik) return; const n = /^(?:Digit|Numpad)([1-3])$/.exec(e.code), sec = gorusme.y.simdi?.tur === 'sec';
+    if (acik) { const kap = e.code === 'Escape' || (e.code === 'KeyZ' && !e.repeat); if (kap || e.code === 'KeyF') { e.preventDefault(); e.stopImmediatePropagation(); } if (kap) kapat(); return; } // defterin arkasında F arabadan indirmez
+    const c = document.documentElement.classList; if (!gorusme || c.contains('menu-acik') || c.contains('ekran-ortulu') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return; const n = /^(?:Digit|Numpad)([1-3])$/.exec(e.code), sec = gorusme.y.simdi?.tur === 'sec';
     if (e.code === 'KeyF' || e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) ilerle(); } else if (sec && n) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) secTel(Number(n[1]) - 1); }
   }, true);
 

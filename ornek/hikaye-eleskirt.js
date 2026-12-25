@@ -334,7 +334,8 @@ export const HIKAYE = {
         { kim: 'bahri', yazi: 'Rıza bana söz vermişti: "Radyon susmadan gelirim." Bir kere susmadı.' },
         { kim: 'bahri', yazi: 'Yolda çalıştırdığın arabanın sahibi aradı, "borcumu ona ver" dedi. Al, iki yüz lira.', bayrakVarsa: { hocaYoldas: true } },
         { kim: 'sen', yazi: 'Ben de susturmam.' },
-        { kim: 'bahri', yazi: 'Yolun açık olsun evlat. Havayı radyodan dinle, Yusuf\'tan değil.' },
+        { kim: 'bahri', yazi: 'Yolun açık olsun evlat. Havayı radyodan dinle, Yusuf\'tan değil.', bayrakVarsa: { eleskirtTanis: true } },
+        { kim: 'bahri', yazi: 'Yolun açık olsun evlat. Havayı radyodan dinle.', bayrakVarsa: { eleskirtTanis: false } },
       ],
       'sekiz-soz': [
         { kim: 'dayi', yazi: 'Bahri aradı, arkada radyo bağırıyordu. Demek piller yerini buldu.' },
