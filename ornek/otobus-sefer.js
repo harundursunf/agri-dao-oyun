@@ -26,10 +26,10 @@ const EN_AZ = 8, EN_COK = 24;
 export function peronYeri(ilce) {
   const I = ILCELER[ilce]; if (!I) return null;
   if (ilce === 'dogubayazit') return { ad: 'Doğubayazıt Otogarı', x: -4246, z: -3122, otogar: true };
-  if (ilce === 'merkez') return { ad: 'Ağrı Otogarı', x: -4012, z: 756, otogar: true };
+  if (ilce === 'merkez') return { ad: 'Ağrı Otogarı', x: -4012, z: 750, otogar: true }; // z 756 olursa otobüs avlunun çıkmaz ucuna bakar (agir-peron-dene.mjs)
   const o = I.yer?.hizliDuraklar?.find((q) => q.id === 'otogar');
   if (o) return { ad: `${I.ad} Otogarı`, x: o.x, z: o.z, otogar: true };
-  const m = I.yer?.minibus?.[0];
+  const m = ilce === 'eleskirt' ? { x: 91, z: 264 } : I.yer?.minibus?.[0]; // Eleşkirt: durağın karşı şeridi, 6 m sokakta çıkışa baksın
   return m ? { ad: `${I.ad} minibüs durağı`, x: m.x, z: m.z, otogar: false } : null;
 }
 export const kisaAd = (ilce) => (ilce === 'merkez' ? 'Ağrı' : ilceAdi(ilce));
@@ -368,7 +368,7 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
   function basla(p) {
     if (sefer || !p) return false;
     if (baskaIs()) { bildir('Önce elindeki işi bitir'); return false; }
-    const e = seciliArac?.();
+    const g = seciliArac?.(), e = g?.tur === 'otobus' ? g : null; // garajda başka araç seçiliyken (emanet otobüs) onun rengi otobüse geçmesin
     sonX = null;
     sefer = { asama: 'binis', hedef: p.hedef, bas: ILCE, yol: p.yol, i: 0, mesafe: p.mesafe, yolcu: p.yolcu, binen: 0, cikan: 0, oncekiYakit: s.yakit ?? 100, m: 100, atlanan: 0, kalanBacak: bacak(p.yol, 0), sonraki: yolUzunluk(p.yol, 1), gidilen: 0, sure: 0, firma, renk: firma ? FIRMA.renk : e?.renk ?? null, plaka: firma ? FIRMA.plaka : e?.plaka ?? null };
     s.yakit = 100; // sefer dolu depoyla başlar (otobüsün deposu en uzun sefere yeter, arac-surus.js)
