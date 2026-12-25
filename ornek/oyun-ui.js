@@ -1065,6 +1065,7 @@ export function oyunUiKur(ctx, {
     fisKapat,
     etkinRota: () => sonRota?.nokta ?? null,
     etkinBilgi,
+    isIptal() { if (isler.etkin) { isler.etkin = null; bildir('İş bırakıldı'); } else gorevler?.iptal(); rotaYenile(0, 0); }, // hedef kartındaki ✕ (surus-ekran.js)
     duraklat: () => duraklatAc(),
     get duraklatAcik() { return durak; },
     baglaGorevler(g) { gorevler = g; },

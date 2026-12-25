@@ -546,6 +546,9 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
     E.kaldi = false; E.evre = 0; E.sayac = 0; sureKur(a); kaydet(); tazele(); return true;
   }
   function birak() { if (!S.etkin) return false; mesgul = 0; S.etkin = null; S.ertele = true; bosSn = 0; durumNesne = null; bekleyenAl(); kaydet(); tazele(); return true; }
+  function kapatGorev() { // hedef kartındaki ✕: görev, kartı ve yol çizgisi kalkar; adım kaybolmaz, defterden sürer. Süren konuşma sayılmaz, sonra baştan açılır
+    const E = S.etkin; if (!E) return false; if (mesgul) { mesgul = 0; mesgulSn = 0; E.evre = 0; E.sayac = 0; } eylemNesne = null; araVer(true); return true;
+  }
   function araVer(v = true) { S.ertele = !!v; bosSn = 0; durumNesne = null; kaydet(); tazele(); }
 
   // ---- kayıttan açılış ----
@@ -579,7 +582,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
 
   return {
     ilce, gorevler: G, onsozSirasi: ONSOZ,
-    guncelle, baslat, yenidenDene, birak, araVer, tazele,
+    guncelle, baslat, yenidenDene, birak, araVer, kapatGorev, tazele,
     durum: () => durumNesne,
     eylem: () => eylemNesne,
     konusuyor: () => !!mesgul,

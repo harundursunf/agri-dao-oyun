@@ -292,6 +292,7 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
     oncelikli() { if (bozuldu || !motor?.kayit().etkin || motor.kayit().ertele) return false; if (motor.gorev()?.adimlar.some((a) => [].concat(a.kisi ?? []).includes('apo'))) return true; const h = motor.durum()?.hedef; if (!h) return false; const k = ctx.kip.konum(); return Math.hypot(h.x - k.x, h.z - k.z) < 60; },
     basla(secim) { if (basladi) return true; if (secim?.av) return false; basladi = true; kur(!secim?.yer).catch(boz); return true; },
     defterAc: () => defter?.ac(),
+    bitir() { if (!motor?.kapatGorev()) return; defter?.telefonKapat(); defter?.cal(null); bildir('Görev kapandı. Defterden sürdürebilirsin'); }, // hedef kartındaki ✕ (surus-ekran.js)
   };
   ctx.hikaye = api;
 

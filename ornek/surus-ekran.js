@@ -175,7 +175,7 @@ export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi
     const ad = yaziMi(d.ad); if (!ad && !yazi && !hedef) return null;
     if (ilce !== ILCE) { const q = kapiBul(ilce); hedef = nokta(q); yazi = q ? `${ilceAdi(q.ilce ?? ilce)} yoluna git` : `${ilceAdi(ilce)} ilçesine git`; if (q?.ilce && q.ilce !== ilce) detay = `Görev yeri: ${ilceAdi(ilce)}`; }
     const sira = sayiMi(d.adimSayisi) && d.adimSayisi > 1 && sayiMi(d.adim) ? `${Math.min(d.adimSayisi, Math.max(1, d.adim))}/${d.adimSayisi}` : '';
-    return { kaynak: 'hikaye', ad: ad || 'Görev', sira, yazi, hedef, rota: null, sure: sayiMi(d.kalanSure) ? d.kalanSure : null, detay, birak: null, kart: null, oran: sayiMi(d.oran) ? Math.min(1, Math.max(0, d.oran)) : null, oneri: !!d.oneri };
+    return { kaynak: 'hikaye', ad: ad || 'Görev', sira, yazi, hedef, rota: null, sure: sayiMi(d.kalanSure) ? d.kalanSure : null, detay, birak: d.oneri ? null : () => ctx.hikaye?.bitir?.(), kart: null, oran: sayiMi(d.oran) ? Math.min(1, Math.max(0, d.oran)) : null, oneri: !!d.oneri };
   }
   const is = (kart2, ad, yazi, hedef, rota, ek) => ({ kaynak: 'is', ad, sira: '', yazi, hedef: nokta(hedef), rota: rota ?? null, sure: null, detay: '', birak: null, kart: kart2, ...ek });
   // iş yerinin kendi kartı ayrıntıyı (yükleniyor, vinç, dur) yalnız hedefe yaklaşınca gösterir; uzaktayken bu kart yeter
@@ -215,10 +215,10 @@ export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi
     const e = isler?.etkin;
     if (e) return dene('kurye', () => {
       const al = e.asama === 'alis', h = isler.hedef();
-      return is(null, al ? 'Kurye · alış' : 'Kurye · teslim', al ? `${e.alis.ad} (${e.yuk.ad})` : `${e.yuk.ad} → ${h?.ad || 'müşterinin adresi'}`, h, rotaUygun(oyunUi?.etkinRota?.(), h), { sure: al || !sayiMi(e.sure) ? null : kuryeKalan(e) });
+      return is(null, al ? 'Kurye · alış' : 'Kurye · teslim', al ? `${e.alis.ad} (${e.yuk.ad})` : `${e.yuk.ad} → ${h?.ad || 'müşterinin adresi'}`, h, rotaUygun(oyunUi?.etkinRota?.(), h), { sure: al || !sayiMi(e.sure) ? null : kuryeKalan(e), birak: () => oyunUi?.isIptal?.() });
     });
     const g = gorevler?.();
-    if (g?.aktif) { const s = dene('meslek görevi', () => { const h = g.hedef(); return is(null, g.aktif.ad, g.bilgi(), h, g.rotaYol?.() ? rotaUygun(oyunUi?.etkinRota?.(), h) : null); }); if (s) return s; }
+    if (g?.aktif) { const s = dene('meslek görevi', () => { const h = g.hedef(); return is(null, g.aktif.ad, g.bilgi(), h, g.rotaYol?.() ? rotaUygun(oyunUi?.etkinRota?.(), h) : null, { birak: () => oyunUi?.isIptal?.() }); }); if (s) return s; }
     // vardiya açık, sefer yok: en yakın müşteri ya da minibüs durağı
     const kip = ctx.kip?.aktifAd;
     if (kip === 'arac' && ctx.taksi?.durum) { const s = dene('taksi', () => {
