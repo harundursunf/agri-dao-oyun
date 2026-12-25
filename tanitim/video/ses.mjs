@@ -88,7 +88,26 @@ const REELS5 = [
 // 5. Reels'in tek diyaloğu (Kurmancî): birkaç söyleyiş okunur, en doğalı videoya girer. Kısa i → ı okunuşuyla yazılır.
 const REELS5_APO = ['Lawo, hêdî bajo!', 'Lawo! Hêdî bajo, hêdî!', 'Hêdî bajo, lawo!'];
 const REELS5_ADAM = ['Temam, apo!', 'Temam, temam, apo!', 'Temam, apo, temam!']; // kullanıcı: "erê erê" değil "temam apo"
-export const CUMLELER = { starbucks: STARBUCKS, reels3: REELS3, reels4: REELS4, reels5: REELS5, 'reels5-apo': REELS5_APO, 'reels5-adam': REELS5_ADAM }[LISTE] ?? ILK;
+// 6. Reels (2026-12-25, kullanıcı "Hepsini yaptık!" senaryosunu seçti): sekiz ilçe + Dayının Defteri
+// 6. Reels'in yeni girişi (2026-12-25, Harun: "ağrıda oyun yaptık ile başlasın"): aynı ses ve tonla ayrı okunur; ses-reels6'daki öbür cümleler değişmez
+const REELS6_GIRIS = ["Ağrı'da oyun yaptık!", 'Senin ilçen hangisi demiştik?', 'Hepsini yaptık!', "Doğubayazıt'ta sarayın önünden kalk,"];
+// Harun (2026-12-25): "camiye meydan mı deniyor?" → yanlış anlaşılıyordu, "meydana in" yerine "merkeze in"; öbür iki cümle yalnız akış ve ton için okunur
+const REELS6_MERKEZ = ["Eleşkirt'te kar bastırsın, sen durma!", "Hamur'da kümbeti gör, Tutak'ta köprüyü geç, Patnos'ta merkeze in!", 'Üstelik artık bir hikâyesi var!'];
+const REELS6 = [
+  'Senin ilçen hangisi demiştik?',
+  'Hepsini yaptık!',
+  "Doğubayazıt'ta sarayın önünden kalk,",
+  "Diyadin'de kanyonun içine dal!",
+  "Taşlıçay'da Balık Gölü'nün kıyısından geç,",
+  "Merkez'de Murat'ı aş, şehre gir!",
+  "Eleşkirt'te kar bastırsın, sen durma!",
+  "Hamur'da kümbeti gör, Tutak'ta köprüyü geç, Patnos'ta merkeze in!",
+  'Üstelik artık bir hikâyesi var!',
+  'Dayından sana sekiz ilçe, sekiz söz kaldı. Tutabilir misin?',
+  'Önce hangi ilçeye gidersin? Yorumlara yaz!',
+  'Rota Ağrı. Çok yakında.',
+];
+export const CUMLELER = { starbucks: STARBUCKS, reels3: REELS3, reels4: REELS4, reels5: REELS5, reels6: REELS6, 'reels6-giris': REELS6_GIRIS, 'reels6-merkez': REELS6_MERKEZ, 'reels5-apo': REELS5_APO, 'reels5-adam': REELS5_ADAM }[LISTE] ?? ILK;
 const STILLER = {
   dogal: 'Doğal konuşan, 25-32 yaşlarında, Türkçe konuşan genç bir adam. Spiker gibi değil, metin okuyor gibi değil: '
     + 'yaptığı bir şeyi arkadaşına heyecanla gösterir gibi, içten konuşuyor. Vurgular doğal, abartısız. '
@@ -149,6 +168,19 @@ STILLER.reels5genc = 'Türkçe konuşan, 22-26 yaşlarında, güler yüzlü gen�
   + 'İlk cümle "Ağrı\'da oyun yaptık!" sevinçten yerinde duramayan, müjde veren bir coşkuyla. Ortadaki sıralama giderek yükselir. '
   + '"kendi evinin önünde dur" sıcak ve gülümseyerek. "Gece oldu mu yak farları, şehir senin!" havalı ve muzip. "Daha bitmedi, gece gündüz çalışıyoruz!" samimi ve heyecanlı. '
   + '"Sen hangi köydensin? Yorumlara yaz!" doğrudan izleyiciye, sıcak. Son cümle "Rota Ağrı. Çok yakında." parlak, net ve iddialı; sesi kalınlaştırma.';
+// 6. Reels: ilk Reels'in reklam tonu (ilk) ve 5. Reels'te seçilen genç, parlak ton (genc)
+const REELS6_AKIS = '"Senin ilçen hangisi demiştik?" merak uyandıran, gülümseyen bir soru; "Hepsini yaptık!" hiç beklemeden hemen ardından, gururlu ve patlayan bir coşkuyla. '
+  + 'İlçe sıralaması (Doğubayazıt, Diyadin, Taşlıçay, Merkez, Eleşkirt) tek solukta akan, her ilçede bir basamak yükselen bir yolculuk gibi; ilçe adları vurgulu ve tertemiz söylenir, cümleler arasında duraksama yok. '
+  + '"Hamur\'da kümbeti gör, Tutak\'ta köprüyü geç, Patnos\'ta merkeze in!" üç hızlı vuruş, sonu zirve. "Üstelik artık bir hikâyesi var!" müjde verir gibi. '
+  + '"Dayından sana sekiz ilçe, sekiz söz kaldı." sıcak ve merak uyandıran; "Tutabilir misin?" kışkırtan kısa bir soru. '
+  + '"Önce hangi ilçeye gidersin? Yorumlara yaz!" doğrudan izleyiciye, sıcak ve davetkâr. ';
+STILLER.reels6ilk = 'Türkçe konuşan profesyonel bir reklam ve oyun fragmanı seslendirmeni. Enerjik, tempolu, heyecan veren; her cümle bir vuruş gibi. ' + REELS6_AKIS
+  + 'Son cümle "Rota Ağrı. Çok yakında." güçlü ve iddialı, bir fragman kapanışı gibi.';
+STILLER['reels6-giris'] = 'Türkçe konuşan profesyonel bir reklam ve oyun fragmanı seslendirmeni. Enerjik, tempolu, heyecan veren; her cümle bir vuruş gibi. '
+  + '"Ağrı\'da oyun yaptık!" videonun açılışı: gururlu, güçlü ve coşkulu bir müjde. ' + REELS6_AKIS.split('İlçe sıralaması')[0];
+STILLER.reels6genc = 'Türkçe konuşan, 22-26 yaşlarında, güler yüzlü genç bir adam; sesi GENÇ, PARLAK ve İNCE tarafta (tenor), kalın ya da boğuk değil, önden ve gülümseyerek konuşuyor. '
+  + 'Reklam seslendirmeni gibi enerjik, HIZLI ve heyecanlı; her cümle bir vuruş gibi, cümle sonları yukarıda kalır, heceleri uzatmaz. ' + REELS6_AKIS
+  + 'Son cümle "Rota Ağrı. Çok yakında." parlak, net ve iddialı; sesi kalınlaştırma.';
 const KURMANCI = 'native speaker of Northern Kurdish (Kurmanji) from the Serhed region (Bazîd / Doğubayazıt) with a natural Kurmanji village accent, not a Turkish accent.';
 STILLER['reels5-apo'] = `A Kurdish man of about 60 who runs a small roadside tea stall, a ${KURMANCI} He has just knocked on the window of a young man's new car and tells him, like a caring father, to drive slowly. `
   + 'Clear, well articulated, full voice, warm and slightly teasing; natural lively speed, not slow, never whispering.';

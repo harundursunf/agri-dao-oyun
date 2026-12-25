@@ -165,3 +165,23 @@ Rota Ağrı · Çok yakında · Web, Android, iPhone
 #RotaAğrı #Ağrı #Doğubayazıt #AğrıDağı #İshakPaşaSarayı #oyun
 ```
 YouTube Shorts başlığı: `Ağrı'da oyun yaptık! 🏔️ Rota Ağrı #Shorts`
+
+## 6. Reels: "Hepsini yaptık!" (2026-12-25)
+Video: `video/cikti/reels6/rota-agri-reels6.mp4` (39 sn; müzik yok, Instagram'da %20 civarı ekle) · Kapak: `video/cikti/reels6/kapak.jpg`
+Ses: Orus, ilk Reels tonu (`node tanitim/video/ses.mjs`, metin `REELS6`; açılış cümlesi `REELS6_GIRIS`). Kurgunun okuduğu 13 cümle `video/ses-reels6b/` içinde.
+Yeniden üretmek: klipler `node araclar/reels6-cek.mjs <ilçe> <sahne,sahne> --video` (hikâye sahneleri r08, r09 ayrı koşuda, `--ek "hikaye"` ile), harita bölümü `ciktilar/reels6/harita/kod/oynayan.py`, kurgu `node tanitim/video/reels6.mjs tanitim/video/ses-reels6b`
+Beyaz aile vanı (Merkez, Tutak) şimdilik yalnız videoda, oyuna eklenecek; adı seste de yazıda da geçmez. Araba gölgeleri videoda oyundakinden keskin. Haritadaki ilçe sınırları OpenStreetMap verisidir, paylaşım metnindeki kaynak satırı silinmez.
+```
+Ağrı'da oyun yaptık! 🏔️
+Senin ilçen hangisi demiştik… Hepsini yaptık!
+
+Doğubayazıt, Diyadin, Taşlıçay, Merkez, Eleşkirt, Hamur, Tutak, Patnos.
+Üstelik artık bir hikâyesi var: dayından sana sekiz ilçe, sekiz söz kaldı. Tutabilir misin? 📖
+
+Önce hangi ilçeye gidersin? Yorumlara yaz 👇
+
+Rota Ağrı · Çok yakında · Web, Android, iPhone
+#RotaAğrı #Ağrı #Doğubayazıt #Patnos #Diyadin #Eleşkirt #Taşlıçay #Hamur #Tutak #oyun
+Harita: © OpenStreetMap katkıda bulunanları
+```
+YouTube Shorts başlığı: `Ağrı'nın sekiz ilçesini oyuna yaptık! 🏔️ Rota Ağrı #Shorts`

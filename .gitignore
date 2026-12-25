@@ -23,3 +23,6 @@ tanitim/video/ses-*/ornek-*.wav
 tanitim/video/ses-*/orus-*.wav
 tanitim/video/ses-*/anlatim-ham-eski.wav
 __pycache__/
+tanitim/video/ses-*/deneme-*.wav
+tanitim/video/ses-*/eski-*.wav
+tanitim/video/ses-*/c[0-9].wav
