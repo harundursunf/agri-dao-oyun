@@ -357,6 +357,18 @@ export function kanyonKur(zemin, { mobil = false } = {}) {
   }).filter(Boolean);
 
   adim('asma');
+  // nehir yolun hemen yanından akıyorsa boru korkuluk: araba orada nehre inmiyor (KIYI_R), korkuluk çizilmeyince görünmez duvara dayanmış gibi duruyordu
+  if (KANYON_SEHIR) for (const o of [1, -1]) {
+    const f = (q) => { const x = q.x - q.tz * o * (q.w + KIYI - 0.7), z = q.z + q.tx * o * (q.w + KIYI - 0.7); return { x, z, t: tabanY(x, z), y: Math.max(tabanY(x, z), zemin.yuzeyY?.(x, z) ?? -1e9) }; };
+    for (let i = 1; i < Q.length; i++) {
+      const a = Q[i - 1], b = Q[i]; if (Math.min(a.yl, a.yr) - a.y < 0.9) continue; const p = f(a), r = f(b), x = (p.x + r.x) / 2, z = (p.z + r.z) / 2;
+      if ((KOPRU && uzak(x, z, ...KOP_A, ...KOP_B) <= 9) || !KANYON_SEHIR.yollar.some((y) => { const u = uzakDuz(x, z, y.p) - y.g / 2; return u > 0.2 && u < 5; })) continue;
+      const D = mobil ? 2 : 3, k = (s, h) => [ara(p.x, r.x, s), ara(p.y, r.y, s) + h, ara(p.z, r.z, s)];
+      for (let n = 0; n <= D; n++) { const d = k(n / D, 1.02); O.cubuk([d[0], ara(p.t, r.t, n / D) - 0.35, d[2]], d, 0.04, '#7d8083', true); }
+      for (const h of [1, 0.55]) O.cubuk(k(0, h), k(1, h), 0.032, '#9a9da0', mobil || h < 1);
+    }
+  }
+  adim('korkuluk');
   // ----- mesire: çardaklar, büfe, oyun yerleri, çit -----
   const yerY = (x, z) => altY(x, z) + TB; CARDAK.forEach(([x, z], i) => { const al = rast(i, 3) * 1.2 - 0.3, t = [Math.cos(al), Math.sin(al)], y = yerY(x, z), r = 1.45, k = (a, b, h) => [x + t[0] * a - t[1] * b, y + h, z + t[1] * a + t[0] * b], KO = [[-1, -1], [1, -1], [1, 1], [-1, 1]], cati = ['#3f3a37', '#4a403a', '#39403f'][i % 3];
     for (const [a, b] of KO) { const p = k(a * r, b * r, 0); O.cubuk(k(a * r, b * r, -0.3), k(a * r, b * r, 2.15), 0.07, '#5e4634', mobil); engel.push([p[0], p[2], p[0], p[2], 0.25]); } KO.forEach(([a, b], n) => { const [c, d] = KO[(n + 1) % 4], e = 1.95; O.yuz([k(a * e, b * e, 2.05), k(c * e, d * e, 2.05), k(0, 0, 3.05)], cati, [t[0] * (a + c) - t[1] * (b + d), 1, t[1] * (a + c) + t[0] * (b + d)], { ton: 0.9 + 0.2 * rast(i, n) }); if (!mobil) O.yuz([k(a * e, b * e, 2.05), k(c * e, d * e, 2.05), k(0, 0, 3.0)], '#6b5442', [0, -1, 0]); });
