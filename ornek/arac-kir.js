@@ -50,7 +50,7 @@ const KIR_GLSL = (cam, mobil) => `
     roughnessFactor = mix(roughnessFactor, mix(0.93, mix(0.86, 0.34, nem), step(0.001, mC) * (1.0 - mK)), krK); metalnessFactor *= 1.0 - krK;
     totalEmissiveRadiance *= 1.0 - 0.75 * max(mC, mK);
     ${cam ? 'diffuseColor.a = max(diffuseColor.a, mix(diffuseColor.a, 1.0, max(max(mC, mK), mT * 0.75)));' : ''}
-    ${mobil ? '' : `if (max(kab, mK) > 0.05) { float yk = max(kab, mK) * (0.62 * n2 + 0.38 * n3); vec3 dx = dFdx(vViewPosition), dy = dFdy(vViewPosition); float hx = dFdx(yk), hy = dFdy(yk); vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float dt = dot(dx, r1); normal = normalize(abs(dt) * normal - sign(dt) * (hx * r1 + hy * r2) * 0.010); }`}
+    ${mobil ? '' : `{ float km = max(kab, mK), yk = km * (0.62 * n2 + 0.38 * n3); vec3 dx = dFdx(vViewPosition), dy = dFdy(vViewPosition); float hx = dFdx(yk), hy = dFdy(yk); vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float dt = dot(dx, r1); vec3 kn = abs(dt) * normal - sign(dt) * (hx * r1 + hy * r2) * 0.010; if (km > 0.05 && dot(kn, kn) > 1e-20) normal = normalize(kn); }`}
   }
 `;
 const BAS = `
@@ -87,7 +87,7 @@ export function kirKur(model, { mobil = false } = {}) {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float kirTur; varying vec3 vKrP; varying vec3 vKrN; varying float vKrT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKrP = position; vKrN = normal; vKrT = kirTur;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + BAS).replace('#include <lights_physical_fragment>', KIR_GLSL(cam, mobil) + '\n#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1.0 - krK;\n#endif');
     };
-    m.customProgramCacheKey = () => (an ? an() : '') + '|kir2' + (cam ? 'c' : '') + (mobil ? 'm' : ''); m.needsUpdate = true; sayi++;
+    m.customProgramCacheKey = () => (an ? an() : '') + '|kir3' + (cam ? 'c' : '') + (mobil ? 'm' : ''); m.needsUpdate = true; sayi++;
   }
   const d = { camur: 0, toz: 0.10, kar: 0, sicrama: 0, islak: 0 };
   const yaz = () => { U.uKr.value.set(d.camur, d.toz, d.kar); U.uKrE.value.set(d.sicrama, d.islak); };
