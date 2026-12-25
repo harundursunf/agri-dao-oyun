@@ -5,6 +5,7 @@ import { oyuncuKarakteriOlustur } from '../oyuncu-karakter.js'; // oyuncu: kulla
 import { secimliKarakterKur } from '../glb-karakter.js'; // seçilen GLB karakter (MakeHuman), yüklenene kadar çizim
 import { aracEngelCoz } from '../arac-engel.js'; // araçların içinden geçmesin
 import { DOGU } from '../ilce.js';
+import { binisYeri } from '../arac-surus.js'; // uzun aracın her yerinden binilsin
 import { canliIt } from '../canli-engel.js'; // insanların ve hayvanların içinden de
 import { cayTepsisi } from '../is-esya.js';
 import { PROFIL } from '../stiller/ortak.js';
@@ -47,8 +48,8 @@ export function yayaKipiKur(ctx) {
   // Arabaya geri binme etkileşimi (araba bırakıldığı yerde durur)
   ctx.etkilesim.ekle({
     id: 'arabaya-bin',
-    x: (c) => c.d.surus.x,
-    z: (c) => c.d.surus.z,
+    x: (c) => binisYeri(c.d.surus, x, z).x,
+    z: (c) => binisYeri(c.d.surus, x, z).z,
     r: 4.8,
     yazi: 'F · Arabaya bin',
     kosul: (c) => c.kip.aktifAd === 'yaya',
