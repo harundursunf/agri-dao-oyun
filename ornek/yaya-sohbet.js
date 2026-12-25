@@ -1,14 +1,18 @@
 // Sokaktaki yayalar kendi aralarında konuşur; oyuncu yanlarından geçerken sözleri başlarının üstünde kısa yazıyla çıkar (yaya-sozler.js).
 // 1) Duran çiftler: altyapı (yaya-npc.js) zaten konuşturur, burada yalnız söz eklenir ve sıra sözün boyuna uydurulur.
 // 2) Karşılaşanlar: yolda karşı karşıya gelen iki yaya devralınır, durup selamlaşır, kısa konuşur, vedalaşıp yoluna gider. Bazen üçüncü biri katılır.
+// 3) Tenha yer: bir süredir söz duyulmadıysa oyuncunun yanından geçen biri durup bekler, yakındaki bir yürüyen ona gelir, konuşurlar (aynı anda en çok bir çift).
+// 4) Tenha yerde çalışanın (yaya-is.js) yanından geçen "kolay gelsin" der, kimse durmaz.
 // Oyuncunun yayalarla konuşması yok. Yeni çizim yok: yazı HTML katmanında, en çok iki balon. Uzaktaki yaya için hesap yapılmaz.
 //   yayaSohbetKur(N, { ctx, zemin, dizin, mobil, saat }) → mod (N.ekle ile bağlanır)      deneme (tarayıcısız): node araclar/yaya-sohbet-dene.mjs
 import * as THREE from './lib/three.module.js';
 import { ILCE } from './ilce.js';
-import { SELAM, SOHBET, VEDA } from './yaya-sozler.js';
+import { BULUSMA, KOLAY, SELAM, SOHBET, VEDA } from './yaya-sozler.js';
 
 const DUYMA = 9, DUYMA_CIK = 10.5; // m: söz bu yakınlıkta çıkar, bunun ötesinde kaybolur
 const BOY = [1.76, 1.74, 1.72, 1.78, 1.71, 1.79, 1.62, 1.65]; // yaya.json 'boy'
+const SESSIZ = 20; // sn: tenha yerde bu kadar söz duyulmayınca buluşma aranır
+const SERIT = 2.6; // m: kaldırımsız sokakta yolun ortasına bundan yakın durulmaz (karşıdan gelen araba 2,4 m'ye kadar yer tutar)
 const SURE = (s) => Math.min(4.4, Math.max(1.7, 1.1 + s.length * 0.055)), ARA = 0.3; // satırın ekranda kalma süresi, iki satır arası (sn)
 const aci = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -24,7 +28,7 @@ const doldur = (s, kim, kime) => { const t = s.replace('{h}', hitap(kim, kime));
 
 // o anki ilçe, mevsim, hava ve saate uyan sözler; son söylenenler yeniden seçilmez
 export function uygunMu(q, o, n = 2) {
-  return (q.n ?? 2) === n && (!q.i || q.i.includes(o.ilce)) && (!q.m || q.m.split(' ').includes(o.mevsim)) && (!q.h || q.h.split(' ').includes(o.hava)) && (!q.s || (o.saat >= q.s[0] && o.saat < q.s[1]));
+  return (q.n ?? 2) === n && (!q.is || q.is.split(' ').includes(o.is)) && (!q.i || q.i.includes(o.ilce)) && (!q.m || q.m.split(' ').includes(o.mevsim)) && (!q.h || q.h.split(' ').includes(o.hava)) && (!q.s || (o.saat >= q.s[0] && o.saat < q.s[1]) || o.saat + 24 < q.s[1]);
 }
 export function sozSecici(liste, sakla, r = Math.random) {
   const son = [];
@@ -39,10 +43,10 @@ export function sozSecici(liste, sakla, r = Math.random) {
 
 export function yayaSohbetKur(N, { ctx = null, zemin = null, dizin = null, mobil = false, saat = () => 12, rasgele = Math.random, ortam = null, ekran = null } = {}) {
   const r = rasgele, EN_COK = mobil ? 2 : 3, uyeler = new Map(), ciftler = new Map(), kendi = new Set(); // uyeler: devralınan yaya → sohbet · ciftler: altyapının çifti → sohbet
-  const sohbetSec = sozSecici(SOHBET, 26, r), selamSec = sozSecici(SELAM, 4, r), vedaSec = sozSecici(VEDA, 3, r);
+  const sohbetSec = sozSecici(SOHBET, 26, r), selamSec = sozSecici(SELAM, 4, r), vedaSec = sozSecici(VEDA, 3, r), kolaySec = sozSecici(KOLAY, 4, r), bulusSec = sozSecici(BULUSMA, 3, r);
   const an = ortam ?? (() => { const h = ctx?.hava?.durum?.(); return { ilce: ILCE, mevsim: h?.mevsim ?? 'yaz', hava: h?.hedefTur ?? 'acik', saat: saat() }; });
   const E = ekran ?? (typeof document === 'undefined' ? null : balonlar(ctx));
-  let zaman = 0, tara = 0, bul = 0;
+  let zaman = 0, tara = 0, bul = 0, duyuldu = 0, bekler = null, cagirT = 0; const laflar = new Set(); // duyuldu: son yazının vakti · bekler: tenhada tanıdığını bekleyen { S, w, gelen, son }
 
   const X = (w) => w.x + w.kx, Z = (w) => w.z + w.kz, uzak = (w, q) => Math.hypot(X(w) - q.x, Z(w) - q.z);
   const bosta = (w, tur = 'yuru') => !w.gizli && !w.sahip && w.tur === tur && !w.es && !(w.kacT > 0) && !w.bek && w.gor > 0.9 && (w.sohbetT ?? 0) < zaman;
@@ -78,16 +82,20 @@ export function yayaSohbetKur(N, { ctx = null, zemin = null, dizin = null, mobil
     }
     return null;
   }
+  // araba şeridi mi: çevredeki bütün yollara bakar (köşede durulan yer öbür sokağın ortası olabilir). Hat, kaldırımda yolun kenarından 0,95 m dışarıda, kaldırımsızda 0,45 m içeride
+  const serit = (p) => { let ic = false; N.cevre(p.x, p.z, 10, (g, k) => { if (ic || g.yaya) return; const dx = p.x - g.x[k], dz = p.z - g.z[k]; if (Math.abs(dx * g.nz[k] - dz * g.nx[k]) < 3 && Math.abs(g.en / 2 + (g.kaldirim[k] ? 0.95 : -0.45) + dx * g.nx[k] + dz * g.nz[k]) < SERIT) ic = true; }); return ic; };
   function yerIyi(M, Y, uye, h, i) {
+    if (Y.some(serit)) return false;
     const y0 = N.yuzey(M.x, M.z); for (const p of [M, ...Y]) if (!bos(p.x, p.z) || Math.abs(N.yuzey(p.x, p.z) - y0) > 0.12 || (h.kaldirim[i] && !h.yaya && zemin?.yolUstunde?.(p.x, p.z))) return false;
     return !N.yayalar.some((w) => !w.gizli && !uye.includes(w) && uzak(w, M) < 1.25);
   }
-  const ucuncuYer = (M, c, uye, h, i) => { for (const s of [-1, 1]) { const p = { x: M.x + M.nx * 0.82 * s, z: M.z + M.nz * 0.82 * s }; if (yerIyi(M, [p], uye, h, i) && yolAcik({ x: X(c), z: Z(c) }, p)) return p; } return null; };
+  // üçüncünün yeri: konuşan iki kişinin (Y) tam karşısı, ikisine de eşit uzak
+  const ucuncuYer = (M, c, uye, h, i, [a, b]) => { const e = Math.hypot(b.x - a.x, b.z - a.z) || 1, y = (b.z - a.z) * M.nx - (b.x - a.x) * M.nz < 0 ? -1 : 1, nx = ((b.z - a.z) / e) * y, nz = (-(b.x - a.x) / e) * y; for (const s of [-1, 1]) { const p = { x: M.x + nx * 0.82 * s, z: M.z + nz * 0.82 * s }; if (yerIyi(M, [p], uye, h, i) && yolAcik({ x: X(c), z: Z(c) }, p)) return p; } return null; };
 
-  function basla(uye, yer, M) {
+  function basla(uye, yer, M, ilkSec = selamSec) {
     const S = { uye, yer, M, asama: 'yaklas', t: 0, soz: null, kalan: 0, ara: 0, no: -1, satir: null, eski: uye.map((w) => [w.h, w.yonIs]) };
     for (const w of uye) if (!N.al(w, mod)) { for (const q of uye) if (q.sahip === mod) N.birak(q); return null; }
-    const o = an(), q = sohbetSec(o, uye.length) ?? sohbetSec(o, 2); S.satir = satirla(selamSec(o, 2), uye); const sirada = () => (S.satir.at(-1).k + 1) % uye.length;
+    const o = an(), q = sohbetSec(o, uye.length) ?? sohbetSec(o, 2); S.satir = satirla(ilkSec(o, 2), uye); const sirada = () => (S.satir.at(-1).k + 1) % uye.length;
     S.satir.push(...satirla(q, uye, uye.length === 3 ? 0 : sirada())); S.satir.push(...satirla(vedaSec(o, 2), uye, sirada())); // üçlüde ilk söz sonradan gelenin
     for (const w of uye) uyeler.set(w, S); kendi.add(S); return S;
   }
@@ -100,7 +108,7 @@ export function yayaSohbetKur(N, { ctx = null, zemin = null, dizin = null, mobil
     const L = N.yayalar.filter((w) => bosta(w) && uzak(w, oy) < 34 && !(w.h.kaldirim[w.i] && !w.h.yaya && zemin?.yolUstunde?.(X(w), Z(w)))); // yolun ortasındakini durdurma
     // konuşan iki kişinin yanından geçen üçüncü katılır: gelince lafa o girer
     for (const S of kendi) { if (S.uye.length !== 2 || S.asama !== 'konus' || S.soruldu || S.no < 1) continue; const c = L.find((w) => { const d = uzak(w, S.M); return d > 1.6 && d < 7 && (Math.sin(w.yon) * (S.M.x - X(w)) + Math.cos(w.yon) * (S.M.z - Z(w))) / d > 0.3; }); if (!c) continue;
-      S.soruldu = true; if (r() > 0.7) continue; const h = c.h, yon = c.yonIs, p = ucuncuYer(S.M, c, [...S.uye, c], S.uye[0].h, S.uye[0].i); if (!p || !N.al(c, mod)) continue;
+      S.soruldu = true; if (r() > 0.7) continue; const h = c.h, yon = c.yonIs, p = ucuncuYer(S.M, c, [...S.uye, c], S.uye[0].h, S.uye[0].i, S.yer); if (!p || !N.al(c, mod)) continue;
       S.uye.push(c); S.yer.push(p); S.eski.push([h, yon]); S.gelen = c; S.gelT = 0; uyeler.set(c, S); const o = an(); S.satir = [...S.satir.slice(0, S.no + 1), ...satirla(sohbetSec(o, 3) ?? sohbetSec(o, 2), S.uye, 2)]; S.satir.push(...satirla(vedaSec(o, 2), S.uye, (S.satir.at(-1).k + 1) % 3)); return; }
     if (kendi.size >= EN_COK) return;
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
@@ -108,7 +116,7 @@ export function yayaSohbetKur(N, { ctx = null, zemin = null, dizin = null, mobil
       if ((Math.sin(a.yon) * dx + Math.cos(a.yon) * dz) / d < 0.5 || (Math.sin(b.yon) * dx + Math.cos(b.yon) * dz) / d > -0.5) continue; // karşı karşıya geliyorlar
       if (r() > 0.8) { a.sohbetT = b.sohbetT = zaman + 9; continue; } // her karşılaşan durmaz
       const Y = yerBul(a, b, oy); if (!Y) { a.sohbetT = b.sohbetT = zaman + 3; continue; } let uye = [a, b];
-      if (r() < 0.5) { const c = L.find((w) => w !== a && w !== b && uzak(w, Y.M) < 7); if (c) { const p = ucuncuYer(Y.M, c, [a, b, c], a.h, a.i); if (p) { uye = [c, a, b]; Y.Y.unshift(p); } } }
+      if (r() < 0.5) { const c = L.find((w) => w !== a && w !== b && uzak(w, Y.M) < 7); if (c) { const p = ucuncuYer(Y.M, c, [a, b, c], a.h, a.i, Y.Y); if (p) { uye = [c, a, b]; Y.Y.unshift(p); } } }
       if (basla(uye, Y.Y, Y.M)) return;
     }
     // kaldırımda bekleyen birinin yanından geçen durup hâl hatır sorar: bekleyen yerinden kımıldamaz
@@ -117,11 +125,44 @@ export function yayaSohbetKur(N, { ctx = null, zemin = null, dizin = null, mobil
       for (const [u, v] of [[0.8, 0.5], [0.95, 0], [0.3, 0.9]]) { const p = { x: B.x + tx * u * s - h.nx[i] * v, z: B.z + tz * u * s - h.nz[i] * v }, M = { x: (p.x + B.x) / 2, z: (p.z + B.z) / 2, nx: h.nx[i], nz: h.nz[i] }; if (Math.hypot(p.x - oy.x, p.z - oy.z) < 1.4 || !yerIyi(M, [p], [a, b], h, i) || !yolAcik({ x: X(a), z: Z(a) }, p)) continue; if (basla([a, b], [p, B], M)) return; break; } }
     // duran çiftin yanından geçen tanıdık katılır: üçü birlikte devralınır, çift yerinden kımıldamaz
     for (const [l, C] of ciftler) { if (!(C.bekle > 0) || C.katil || uzak(l, oy) < 2.5) continue; const e = l.es, M = { x: (l.x + e.x) / 2, z: (l.z + e.z) / 2, nx: l.h.nx[l.i], nz: l.h.nz[l.i] }, c = L.find((w) => uzak(w, M) < 5 && Math.sin(w.yon) * (M.x - X(w)) + Math.cos(w.yon) * (M.z - Z(w)) > 0); if (!c) continue;
-      C.katil = true; if (r() > 0.4) continue; const p = ucuncuYer(M, c, [l, e, c], l.h, l.i); if (!p) continue; const uye = [c, l, e]; if (basla(uye, [p, { x: l.x, z: l.z }, { x: e.x, z: e.z }], M)) { ciftler.delete(l); return; } }
+      C.katil = true; if (r() > 0.4) continue; const p = ucuncuYer(M, c, [l, e, c], l.h, l.i, [l, e]); if (!p) continue; const uye = [c, l, e]; if (basla(uye, [p, { x: l.x, z: l.z }, { x: e.x, z: e.z }], M)) { ciftler.delete(l); return; } }
+  }
+  // ---- 3) tenha yer: oyuncunun yanından geçen durur, tanıdığı gelir ----
+  // bekleyenin yeri: biraz ileride, yolun kenarında
+  function kenarYer(w) {
+    const h = w.h, i = w.i, nx = h.nx[i], nz = h.nz[i], simdi = (X(w) - h.x[i]) * nx + (Z(w) - h.z[i]) * nz, d0 = h.yaya ? 0.6 : h.kaldirim[i] ? 0.42 : 1.1;
+    for (const d of [d0, d0 / 2, 0]) for (const on of [0.9, 0.3]) { const p = { x: X(w) + nx * (d - simdi) + Math.sin(w.yon) * on, z: Z(w) + nz * (d - simdi) + Math.cos(w.yon) * on, nx, nz }; if (yerIyi(p, [p], [w], h, i) && yolAcik({ x: X(w), z: Z(w) }, p)) return p; } return null;
+  }
+  // gelenin yeri: bekleyenin yanında, ona dönük. h, i: bekleyenin durağı
+  function yaninaYer(a, b, h, i, oy) {
+    const tx = -h.nz[i], tz = h.nx[i], s = Math.sign((X(a) - X(b)) * tx + (Z(a) - Z(b)) * tz) || 1, B = { x: X(b), z: Z(b) };
+    for (const [u, v] of [[0.8, 0.5], [0.95, 0], [0.3, 0.9]]) { const p = { x: B.x + tx * u * s - h.nx[i] * v, z: B.z + tz * u * s - h.nz[i] * v }, M = { x: (p.x + B.x) / 2, z: (p.z + B.z) / 2, nx: h.nx[i], nz: h.nz[i] }; if (Math.hypot(p.x - oy.x, p.z - oy.z) >= 1.4 && yerIyi(M, [p], [a, b], h, i) && yolAcik({ x: X(a), z: Z(a) }, p)) return { p, B, M }; } return null;
+  }
+  function tenha(oy) {
+    if (bekler) { const { S, w, gelen, son } = bekler, u = uzak(gelen, w); if (!kendi.has(S)) { bekler = null; return; } // itildi, vuruldu, gizlendi
+      const Y = u < 6.5 && bosta(gelen) ? yaninaYer(gelen, w, w.h, w.i, oy) : null; if (Y) { bekler = null; kendi.delete(S); uyeler.delete(w); if (!basla([gelen, w], [Y.p, Y.B], Y.M, r() < 0.6 ? bulusSec : selamSec)) kapat(S); return; }
+      if (zaman > son || uzak(w, oy) > 16 || gelen.gizli || gelen.sahip || gelen.tur !== 'yuru' || (u > 7 && !gelen.cag)) { bekler = null; kapat(S); duyuldu = Math.max(duyuldu, zaman - SESSIZ + 6); } return; }
+    if (!N.tenha || kendi.size || zaman - duyuldu < 5) return;
+    if (zaman - duyuldu > SESSIZ) for (const w of N.yayalar) { const d = uzak(w, oy), durur = bosta(w, 'bekle') || bosta(w, 'telefon'); if (d > 7.5 || (d < 2 && !durur) || (!durur && !bosta(w)) || duvarVar(oy, w)) continue; if (!w.h.yaya && w.h.kaldirim[w.i] && zemin?.yolUstunde?.(X(w), Z(w))) continue;
+      const p = durur ? { x: X(w), z: Z(w), nx: w.h.nx[w.i], nz: w.h.nz[w.i] } : kenarYer(w); if (!p) continue; const g = N.davet(p.x, p.z, 70, (q) => q !== w && q.gor > 0.9 && (q.sohbetT ?? 0) < zaman, w.h, w.i); if (!g) return; // gelecek kimse yok
+      if (!N.al(w, mod)) continue; const S = { uye: [w], yer: [p], M: p, asama: 'bekliyor', t: 0, soz: null, kalan: 0, ara: 0, no: -1, satir: [], eski: [[w.h, w.yonIs]], gelir: g[0], tel: g[1] > 30 || r() < 0.4 }; uyeler.set(w, S); kendi.add(S); bekler = { S, w, gelen: g[0], son: zaman + g[1] / 0.9 + 8 }; return; }
+    if (zaman > cagirT) { cagirT = zaman + 7; if (N.yayalar.reduce((n, w) => n + (!w.gizli && w.cag && uzak(w, oy) < 60 ? 1 : 0), 0) < 2) N.davet(oy.x, oy.z, 150, (q) => !q.cag && uzak(q, oy) > 9 && (q.sohbetT ?? 0) < zaman); } // yanından geçen yoksa biri bu sokağa sapar
+  }
+
+  // ---- 4) çalışana "kolay gelsin": geçen yürür, çalışan işini sürdürür ----
+  function kolayGelsin(oy) {
+    if (!N.tenha || laflar.size || zaman - duyuldu < 12) return;
+    for (const w of N.yayalar) { if (w.gizli || w.sahip?.ad !== 'is' || uzak(w, oy) > DUYMA || (w.kolayT ?? 0) > zaman) continue; const g = N.yayalar.find((q) => bosta(q) && uzak(q, { x: X(w), z: Z(w) }) < 3.2 && Math.sin(q.yon) * (X(w) - X(q)) + Math.cos(q.yon) * (Z(w) - Z(q)) > 0.2); if (!g) continue;
+      const q = kolaySec({ ...an(), is: w._is?.kis ? 'kurek' : w._is?.tur }, 2); w.kolayT = zaman + 45; if (!q) continue; const S = { uye: [g, w], satir: satirla(q, [g, w]), no: -1, soz: null, kalan: 0, ara: 0 }; laflar.add(S); soyle(S, 0); return; }
+  }
+  function lafSurer(S, dt) {
+    const [g, w] = S.uye; if (g.gizli || g.sahip || w.gizli || w.sahip?.ad !== 'is' || uzak(g, { x: X(w), z: Z(w) }) > 8) { laflar.delete(S); return; }
+    if (S.kalan > 0) { if ((S.kalan -= dt) <= 0) { S.soz = null; S.ara = ARA; } return; } if ((S.ara -= dt) > 0) return; if (S.satir[S.no + 1]) soyle(S, S.no + 1); else laflar.delete(S);
   }
   function kendiSohbeti(S, dt, araba, arabaEtkin) {
     S.t += dt; if (arabaEtkin && araba && Math.abs(araba.hiz ?? 0) > 2 && Math.hypot(araba.x - S.M.x, araba.z - S.M.z) < 4.5) return kapat(S); // araba geliyor: dağılırlar
-    let en = 0; S.uye.forEach((w, k) => { const u = Math.hypot(w.x - S.yer[k].x, w.z - S.yer[k].z); if (w !== S.gelen) en = Math.max(en, u); else if (u < 0.2) S.gelen = null; else if ((S.gelT += dt) > 9) en = 99; });
+    if (S.asama === 'bekliyor') { if (S.t > 4 && Math.hypot(S.uye[0].x - S.M.x, S.uye[0].z - S.M.z) > 1.3) kapat(S); return; }
+    let en = 0; S.uye.forEach((w, k) => { const u = Math.hypot(w.x - S.yer[k].x, w.z - S.yer[k].z); if (w !== S.gelen) en = Math.max(en, u); else if (u < 0.2 && Math.abs(aci(Math.atan2(S.M.x - w.x, S.M.z - w.z) - w.yon)) < 0.6) S.gelen = null; else if ((S.gelT += dt) > 9) en = 99; }); // gelen: yerine varıp yüzünü dönünce
     if (S.asama === 'yaklas') { if (en < 0.3) { S.asama = 'konus'; S.ara = 0.15; } else if (S.t > 9) return kapat(S); return; }
     if (en > 1.3) return kapat(S); // itilen oldu
     if (S.kalan > 0) { if ((S.kalan -= dt) <= 0) { S.soz = null; S.ara = ARA; } return; }
@@ -134,23 +175,26 @@ export function yayaSohbetKur(N, { ctx = null, zemin = null, dizin = null, mobil
       zaman += dt; const yaya = ctx ? ctx.kip.aktifAd === 'yaya' : !arabaEtkin;
       if ((tara += dt) > 0.3) { tara = 0; for (const [l, S] of ciftler) if (!yaya || l.gizli || l.sahip || l.es !== S.uye[1] || uzak(l, oyuncu) > 14) ciftler.delete(l);
         if (yaya) for (const w of N.yayalar) if (!w.gizli && !w.sahip && w.tur === 'konus' && w.es && !ciftler.has(w) && uzak(w, oyuncu) < DUYMA + 2) ciftler.set(w, { uye: [w, w.es], soz: null, bekle: 0.2 + r() * 1.5, kalan: 0, ara: 0, no: -1, satir: [], kac: 0, ayril: false }); }
-      if ((bul += dt) > 0.5) { bul = 0; bulusma(oyuncu); }
+      if ((bul += dt) > 0.5) { bul = 0; bulusma(oyuncu); if (yaya || bekler) tenha(oyuncu); if (yaya) kolayGelsin(oyuncu); }
+      for (const S of laflar) lafSurer(S, dt);
       for (const [l, S] of ciftler) { if (l.gizli || l.es !== S.uye[1]) ciftler.delete(l); else ciftSohbeti(S, dt); }
       for (const S of [...kendi]) kendiSohbeti(S, dt, araba, arabaEtkin);
       if (!E) return; const L = []; // en yakın iki söz
-      if (yaya) for (const S of [...ciftler.values(), ...kendi]) { if (!S.soz) continue; const w = S.uye[S.soz.k], d = uzak(w, oyuncu); if (d < (S.gorunur ? DUYMA_CIK : DUYMA) && !duvarVar(oyuncu, w)) { S.gorunur = true; L.push({ S, w, d, yazi: S.soz.yazi, x: X(w), y: w.y + BOY[w.kisi] + 0.16, z: Z(w) }); } else S.gorunur = false; }
-      L.sort((a, b) => a.d - b.d); L.length = Math.min(2, L.length); E.ciz(L, dt);
+      if (yaya) for (const S of [...ciftler.values(), ...kendi, ...laflar]) { if (!S.soz) continue; const w = S.uye[S.soz.k], d = uzak(w, oyuncu); if (d < (S.gorunur ? DUYMA_CIK : DUYMA) && !duvarVar(oyuncu, w)) { S.gorunur = true; L.push({ S, w, d, yazi: S.soz.yazi, x: X(w), y: w.y + BOY[w.kisi] + 0.16, z: Z(w) }); } else S.gorunur = false; }
+      if (L.length) duyuldu = zaman; L.sort((a, b) => a.d - b.d); L.length = Math.min(2, L.length); E.ciz(L, dt);
     },
     // devralınan yaya: yerine yürür, sonra konuşana (konuşan ötekilere) döner
     sur(w, dt) {
       const S = uyeler.get(w); if (!S) { N.birak(w); return 0; } const k = S.uye.indexOf(w), p = S.yer[k], dx = p.x - w.x, dz = p.z - w.z, d = Math.hypot(dx, dz);
-      if (d > (S.asama === 'yaklas' || S.gelen === w ? 0.12 : 0.35)) { const T = N.veri().yer[w.kisi].yuru, f = aci(Math.atan2(dx, dz) - w.yon); w.yon += Math.max(-5 * dt, Math.min(5 * dt, f)); const v = Math.min(T.hiz * w.tempo, 0.35 + d * 1.6) * Math.max(0.15, Math.cos(f)), a = Math.min(d, v * dt); w.x += (dx / d) * a; w.z += (dz / d) * a; N.klip(w, 'yuru'); return v; }
+      if (d > (S.asama !== 'konus' || S.gelen === w ? 0.12 : 0.35)) { const T = N.veri().yer[w.kisi].yuru, f = aci(Math.atan2(dx, dz) - w.yon); w.yon += Math.max(-5 * dt, Math.min(5 * dt, f)); const v = Math.min(T.hiz * w.tempo, 0.35 + d * 1.6) * Math.max(0.15, Math.cos(f)), a = Math.min(d, v * dt); w.x += (dx / d) * a; w.z += (dz / d) * a; N.klip(w, 'yuru'); return v; }
+      if (S.asama === 'bekliyor') { const f = aci(Math.atan2(X(S.gelir) - w.x, Z(S.gelir) - w.z) - w.yon); w.yon += Math.max(-3 * dt, Math.min(3 * dt, f)) * Math.min(1, Math.abs(f) * 4); N.klip(w, S.tel && uzak(S.gelir, S.M) > 9 ? 'telefon' : 'bekle'); return 0; } // tanıdığını bekliyor
       const kon = S.soz?.k ?? S.satir[Math.max(0, S.no)]?.k ?? 0; let hx = 0, hz = 0; if (k !== kon) { hx = S.uye[kon].x - w.x; hz = S.uye[kon].z - w.z; } else for (const q of S.uye) if (q !== w) { hx += q.x - w.x; hz += q.z - w.z; }
       const f = aci(Math.atan2(hx, hz) - w.yon); w.yon += Math.max(-3 * dt, Math.min(3 * dt, f)) * Math.min(1, Math.abs(f) * 4); N.klip(w, S.asama === 'yaklas' ? 'bekle' : k === kon ? 'konus' : 'dinle'); return 0;
     },
+    itildi(w) { const S = uyeler.get(w); if (S) kapat(S); else N.birak(w); }, // araba geldi: konuşur duruşta kaymaz, herkes yürüyüp çekilir
     birak(w) { const S = uyeler.get(w); if (S) kapat(S, w); }, // başka iş aldı ya da yaya gizlendi
     durum: () => ({ cift: ciftler.size, kendi: [...kendi].map((S) => ({ n: S.uye.length, asama: S.asama, soz: S.soz?.yazi ?? null })), sozler: [...ciftler.values(), ...kendi].filter((S) => S.soz).map((S) => S.soz.yazi) }),
-    _ic: { ciftler, kendi, uyeler, basla, yerBul }, // deneme
+    _ic: { ciftler, kendi, uyeler, laflar, basla, yerBul }, // deneme
   };
   // arada bina var mı: duvarın arkasındaki konuşmanın yazısı çıkmaz
   function duvarVar(o, w) { if (!dizin) return false; const n = Math.ceil(uzak(w, o) / 0.7); for (let i = 1; i < n; i++) if (dizin.icinde(o.x + ((X(w) - o.x) * i) / n, o.z + ((Z(w) - o.z) * i) / n)) return true; return false; }

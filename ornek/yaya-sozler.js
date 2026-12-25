@@ -1,6 +1,7 @@
 // Sokaktaki yayaların kendi aralarındaki kısa sohbetleri (yaya-sohbet.js okur). Kişiler ve olaylar kurgu; gerçek kişi, işletme, siyaset, kavga yok.
 // Satırlar sırayla konuşulur: ilk satır A, ikinci B, üçüncü (n: 3 ise C, değilse yine A) … Yazı kısa: en çok 58 harf.
-//   m: mevsim ('kis yaz ilkbahar sonbahar') · h: hava ('acik bulutlu yagmur kar sis') · s: [başlangıç saati, bitiş) · i: ilçe kodları · n: kişi sayısı (yoksa 2; üç kişilikler yalnız üçlüde)
+//   m: mevsim ('kis yaz ilkbahar sonbahar') · h: hava ('acik bulutlu yagmur kar sis') · s: [başlangıç saati, bitiş); 24'ü aşan bitiş geceyi geçer (28: sabah 4) · i: ilçe kodları · n: kişi sayısı (yoksa 2; üç kişilikler yalnız üçlüde)
+//   is: çalışanın işi (yalnız KOLAY)
 //   {h}: karşıdakine seslenme (abi, abla, dayı, yeğenim, komşu); seslenmesi gerekmeyen satıra yazılmaz.
 
 // Karşılaşınca: iki ya da üç satır. Kürtçe yalnız yaygın selamlar (Kurmancî).
@@ -19,6 +20,15 @@ export const SELAM = [
   { t: ['Êvarbaş!', 'Êvarbaş, çawa yî?', 'Baş im, spas.'], s: [17, 24] },
 ];
 
+// Tenha sokakta biri durup ötekini beklemişse: ilk söz gelenin
+export const BULUSMA = [
+  { t: ['Beklettim mi {h}?', 'Yok, seni görünce durdum.'] },
+  { t: ['Uzaktan tanıdım seni {h}.', 'Ben de. Yürüyüşün değişmemiş.'] },
+  { t: ['Hayırdır {h}, kimi bekliyorsun?', 'Seni. Selamsız geçmeyeyim dedim.'] },
+  { t: ['Nefes nefese kaldım.', 'Acele etme, buradayım.'] },
+  { t: ['İyi ki gördüm seni {h}.', 'Ben de sana gelecektim.'] },
+];
+
 // Ayrılırken: bir ya da iki satır
 export const VEDA = [
   { t: ['Hadi görüşürüz.', 'Görüşürüz, selam söyle.'] },
@@ -28,8 +38,23 @@ export const VEDA = [
   { t: ['Bir çaya beklerim.', 'Gelirim, söz.'] },
   { t: ['Kendine iyi bak {h}.', 'Sen de.'] },
   { t: ['Hadi hayırlı işler.', 'Sana da.'] },
-  { t: ['İyi geceler {h}.', 'İyi geceler.'], s: [20, 24] },
+  { t: ['İyi geceler {h}.', 'İyi geceler.'], s: [20, 28] },
   { t: ['Bi xatirê te.', 'Oxir be.'] },
+];
+
+// Yoldan geçen → çalışan (yaya-is.js). is: 'supur kurek koli tezgah cay'; yoksa hepsine uyar
+export const KOLAY = [
+  { t: ['Kolay gelsin {h}.', 'Sağ ol {h}.'] },
+  { t: ['Kolay gelsin.', 'Eyvallah, sağ ol.'] },
+  { t: ['Kolay gelsin, çok mu kaldı?', 'Az kaldı, bitiyor.'], is: 'supur kurek koli' },
+  { t: ['Hayırlı işler {h}.', 'Sana da hayırlı günler.'], is: 'tezgah cay' },
+  { t: ['Eline sağlık, tertemiz olmuş.', 'Kapının önü evin yüzüdür.'], is: 'supur' },
+  { t: ['Süpürge iyi süpürüyor.', 'Süpürge değil, kol süpürüyor.'], is: 'supur' },
+  { t: ['Kar bitmiyor {h}.', 'Ben kürüyorum, o yağıyor.'], is: 'kurek', h: 'kar' },
+  { t: ['Bizim kapıyı da küre bari.', 'Çayı koy, geliyorum.'], is: 'kurek' },
+  { t: ['Ağır mı {h}?', 'Alıştık, sağ ol.'], is: 'koli' },
+  { t: ['Taze mi bunlar?', 'Sabah geldi, seç beğen al.'], is: 'tezgah' },
+  { t: ['Bir çay da bana {h}.', 'Dönüşte getiririm.'], is: 'cay' },
 ];
 
 export const SOHBET = [
@@ -85,6 +110,14 @@ export const SOHBET = [
   { t: ['Kaz kaç tane kaldı?', 'Beş. Biri bizi eve sokmuyor.', 'Kaz değil bekçi o.'] },
 
   // ---- düğün, komşu, ev ----
+  { t: ['Mahalleye yeni komşu gelmiş.', 'Hoş geldine gittiniz mi?', 'Tabak hazır, ekmek fırında.'] },
+  { t: ['Tabağınız hâlâ bizde.', 'Boş gönderme sakın.', 'Boş gönderir miyim hiç!'] },
+  { t: ['Kapının önünü süpürdün mü?', 'Süpürdüm, rüzgâr geri getirdi.', 'Yarın rüzgâr süpürsün.'], m: 'ilkbahar yaz sonbahar' },
+  { t: ['Damı küredin mi?', 'Yarısını. Gerisi kendi indi.', 'Altında kalma da.'], m: 'kis', h: 'kar acik bulutlu' },
+  { t: ['Kömür geldi mi size?', 'Geldi, taşıması bana kaldı.', 'Çağır, iki kova da ben taşırım.'], m: 'sonbahar kis' },
+  { t: ['Serçeler pencereye dizilmiş.', 'Ekmek kırığı koydum, ondan.', 'Yarın bütün akrabalar gelir.'], m: 'kis', s: [7, 17] },
+  { t: ['Elin buz gibi, eldiven nerede?', 'Cebimde, kirlenmesin diye.'], m: 'kis' },
+  { t: ['Sokak bugün pek sessiz.', 'Çocuklar okulda da ondan.', 'Akşamüstü görürüz.'], m: 'sonbahar kis ilkbahar', s: [9, 14] },
   { t: ['Düğün cumartesiydi, değil mi?', 'Cumartesi. Halaya hazır ol.', 'Ayakkabıyı ona göre aldım.'] },
   { t: ['Dün düğünde ne oynadın öyle!', 'Bugün yürüyemiyorum.', 'Halay başı olmak kolay mı?'] },
   { t: ['Kız isteme nasıl geçti?', 'Kahve tuzluydu, içti bitirdi.', 'Demek ki gönlü var.'] },
@@ -107,13 +140,16 @@ export const SOHBET = [
   { t: ['Telefonu çektiremedim.', 'Şu köşede çekiyor, ama eğil.', 'Eğildim. Oldu galiba.'] },
 
   // ---- saat ----
-  { t: ['Gece gece nereye?', 'Uyku tutmadı, iki adım atıyorum.', 'Bana da uğradı o uykusuzluk.'], s: [21, 24] },
+  { t: ['Gece gece nereye?', 'Uyku tutmadı, iki adım atıyorum.', 'Bana da uğradı o uykusuzluk.'], s: [21, 28] },
+  { t: ['Karanlıkta tanıyamadım seni.', 'Sesimden tanısaydın.', 'Konuşmadın ki.'], s: [21, 28] },
+  { t: ['Işığınız geç saate kadar yandı.', 'Çocuğun ödevi vardı.', 'Ödevi o yapıyor, uykusuz biz kalıyoruz.'], m: 'sonbahar kis ilkbahar' },
+  { t: ['Akşam serini çıktı, oh.', 'Kapının önüne sandalye atalım.', 'Sandalye senden, çekirdek benden.'], m: 'yaz', s: [18, 23] },
   { t: ['Fırın açılmış, koku geldi.', 'Burnun saat gibi.', 'Saatten iyi, kurulmuyor.'], s: [5, 9] },
   { t: ['Karanlık erken çöküyor.', 'Beşte akşam, altıda uyku.'], m: 'kis', s: [16, 20] },
 
   // ---- ilçeler ----
-  { t: ['Dağ bugün tepesine kadar açık.', 'Fotoğrafını çek, yarın saklanır.'], i: ['dogubayazit'], h: 'acik' },
-  { t: ['Dağın başı dumanlı bugün.', 'Şapkasını giymiş, hava döner.'], i: ['dogubayazit'], h: 'bulutlu yagmur kar sis' },
+  { t: ['Dağ bugün tepesine kadar açık.', 'Fotoğrafını çek, yarın saklanır.'], i: ['dogubayazit'], h: 'acik', s: [7, 17] },
+  { t: ['Dağın başı dumanlı bugün.', 'Şapkasını giymiş, hava döner.'], i: ['dogubayazit'], h: 'bulutlu', s: [7, 17] },
   { t: ['Misafirleri saraya götürdüm.', 'Beğendiler mi?', 'Dönmek istemediler, zor indirdik.'], i: ['dogubayazit'] },
   { t: ['Abdigör köftesi yaptın mı hiç?', 'Eti dövmekten kolum çıktı.', 'Yerken kolun iyiydi ama.'], i: ['dogubayazit'] },
   { t: ['Millet Bahçesi\'nde yürüyelim mi?', 'Yürüyelim. Yarısında otururuz.'], i: ['merkez'] },
@@ -129,7 +165,7 @@ export const SOHBET = [
   { t: ['Kümbete misafir götürdüm.', 'Ne dediler?', 'Taşına bakıp sustular.'], i: ['hamur'] },
   { t: ['Köprüden geçerken suya baktın mı?', 'Murat bu bahar coşmuş.', 'Kıyıya yanaşma sen de.'], i: ['tutak'], m: 'ilkbahar' },
   { t: ['Köprünün başında buluşalım.', 'Hangi başında?', 'Senin geldiğin başında.'], i: ['tutak'] },
-  { t: ['Süphan\'ın başı bembeyaz.', 'O beyazladı mı biz sobayı kurarız.'], i: ['patnos'], m: 'kis sonbahar' },
+  { t: ['Süphan\'ın başı bembeyaz.', 'O beyazladı mı biz sobayı kurarız.'], i: ['patnos'], m: 'kis sonbahar', h: 'acik bulutlu', s: [7, 17] },
   { t: ['Otogara nasıl giderim?', 'Dümdüz git, bavulluyu görünce dur.'], i: ['patnos'], s: [6, 21] },
 
   // ---- üç kişi ----
@@ -137,7 +173,10 @@ export const SOHBET = [
   { n: 3, t: ['Siz ne konuşuyorsunuz?', 'Seni.', 'İyi şeyler ama.', 'O zaman bölmeyeyim.'] },
   { n: 3, t: ['Fotoğrafımızı kim çekecek?', 'Üçümüz de çıkalım.', 'Kolu uzun olan çeksin.'] },
   { n: 3, t: ['Bir halaya yeteriz.', 'Davul yok.', 'Ben ağzımla çalarım.', 'Çalma, dağılalım.'] },
-  { n: 3, t: ['Bu karda nereye üçünüz?', 'Kar küremeye.', 'Kürek nerede?', 'Biri getirir demiştik.'], m: 'kis' },
+  { n: 3, t: ['Bu karda nereye üçünüz?', 'Kar küremeye.', 'Kürek nerede?', 'Biri getirir demiştik.'], h: 'kar' },
+  { n: 3, t: ['Yağmurda ne duruyorsunuz?', 'Dinsin diye bekliyoruz.', 'Dinmezse?', 'Çay demleriz.'], h: 'yagmur' },
+  { n: 3, t: ['Bu soğukta ayaküstü olmaz.', 'Bizim soba yanıyor.', 'O zaman sen önden yürü.'], m: 'kis' },
+  { n: 3, t: ['Selamsız geçiyordun!', 'Dalmışım, kusura bakmayın.', 'Çaya gel, affedelim.'] },
   { n: 3, t: ['Pazara mı, eve mi?', 'Eve.', 'Pazara.', 'Tamam, çaya.'], s: [8, 19] },
   { n: 3, t: ['Taşınacak bir dolap var.', 'Belim ağrıyor.', 'Benimki de başladı şimdi.', 'İyi, dolap da dinlensin.'] },
   { n: 3, t: ['Okey için bir kişi eksik.', 'Dün de eksikti.', 'Dördüncü hep evde kalıyor.'], s: [14, 24] },

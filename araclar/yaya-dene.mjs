@@ -1,20 +1,23 @@
-// node araclar/yaya-dene.mjs — şehrin yayaları (ornek/yaya-npc.js): duvara giren, takılan, araç yolunda yürüyen, iç içe geçen var mı;
-// çarşı, cadde ve mahallede kaç kişi var; kare başına kaç ms. Tarayıcısız, yarım dakika. Çizim denenmez (yaya-kalabalik-dene.mjs).
+// node araclar/yaya-dene.mjs [ilçe] — şehrin yayaları (ornek/yaya-npc.js): duvara giren, takılan, araç yolunda yürüyen, iç içe geçen var mı;
+// çarşı, cadde ve mahallede kaç kişi var; yürüyenin arkasından giden oyuncunun yolu kapanıyor mu; kare başına kaç ms. Tarayıcısız, yarım dakika. Çizim denenmez (yaya-kalabalik-dene.mjs).
 import fs from 'node:fs';
 import * as THREE from '../ornek/lib/three.module.js';
-import { MAHALLELER, mahalleVeriHazirla } from '../ornek/mahalle.js';
-import { varsayilanTanim } from '../ornek/bina.js';
-import { binaDizini, yolDizini } from '../ornek/sahne.js';
-import { sokakKur } from '../ornek/sokak.js';
-import { yayaNpcKur } from '../ornek/yaya-npc.js';
+const ILCE = process.argv[2] ?? 'dogubayazit'; globalThis.location = new URL(`http://x/?ilce=${ILCE}`); // ilce.js yüklenirken okur
+const { mahalleVeriHazirla, mahalleleriYukle } = await import('../ornek/mahalle.js'), { VERI } = await import('../ornek/ilce.js'), { varsayilanTanim } = await import('../ornek/bina.js'), { binaDizini, yolDizini } = await import('../ornek/sahne.js'), { sokakKur } = await import('../ornek/sokak.js'), { yayaNpcKur } = await import('../ornek/yaya-npc.js');
 
 const oku = (f) => JSON.parse(fs.readFileSync(new URL('../ornek/' + f, import.meta.url))), sorun = [];
-const sehir = oku('veri/sehir.json'), bolgeler = oku('veri/bolgeler.json'), zemin = { y: () => 0 }; mahalleVeriHazirla(sehir, {}, [...MAHALLELER, 'sinirlar'].map((a) => oku(`veri/mahalle/${a}.json`)));
-const dizin = binaDizini(sehir.binalar), yd = yolDizini(sehir.yollar), tanim = new Map(sehir.binalar.map((b) => [b.id, Object.assign(varsayilanTanim(b), b.ek)]));
-sokakKur(sehir, zemin, bolgeler, (_, o = {}) => new THREE.MeshLambertMaterial({ color: o.color ?? '#fff', vertexColors: !!o.vertexColors }), {}, dizin, tanim, yd); zemin.yolUstunde = yd.uzerinde;
+const al = (f) => { try { return oku(f); } catch { return null; } }, sehir = oku(VERI + 'sehir.json'), bolgeler = al(VERI + 'bolgeler.json') ?? {}, zemin = { y: () => 0 }; mahalleVeriHazirla(sehir, {}, await mahalleleriYukle(async (y) => al(y)));
+const dizin = binaDizini(sehir.binalar), yd = yolDizini(sehir.yolDolgu ? [...sehir.yollar, ...sehir.yolDolgu] : sehir.yollar), baglam = { yolMesafe: (x, z) => yd.mesafe(x, z) }, tanim = new Map(); sehir.binalar.forEach((b, i) => { const id = b.id ?? 'i' + i; if (!b.ozel && b.p.length >= 6) tanim.set(id, Object.assign(varsayilanTanim({ ...b, id }, baglam), b.ek)); });
+sokakKur(sehir, zemin, bolgeler, (_, o = {}) => new THREE.MeshLambertMaterial({ color: o.color ?? '#fff', vertexColors: !!o.vertexColors }), {}, dizin, tanim, yd); zemin.yolUstunde = yd.uzerinde; zemin.yayaMi = yd.yaya;
 const J = oku('modeller/yaya/yaya.json'); let bas = 0; const yer = J.kisi.map((k) => Object.fromEntries(Object.entries(J.klip[k.c]).map(([ad, c]) => { const s = { bas, n: c.n, ks: c.ks, hiz: c.hiz * k.bacak }; bas += c.n; return [ad, s]; })));
 let tohum = 7; const rasgele = () => { tohum = (tohum * 1664525 + 1013904223) >>> 0; return tohum / 4294967296; };
-const YER = [['çarşı', -3972, -2863, 60], ['Ağrı Caddesi', -4709, -3032, 30], ['merkez sokağı', -4100, -2900, 15], ['Çiftepınar', -4900, -2900, 4], ['Abdigör', -4350, -2100, 4], ['şehir dışı', -9000, -9000, 0]];
+// [ad, x, z, en az kişi]; öbür ilçelerde yer elle yazılmaz: en kalabalık durak, iki tenha durak, şehir dışı
+function yerSec() {
+  const N = yayaNpcKur(null, sehir, zemin, bolgeler, 1, { dizin, veri: { yer }, rasgele }), D = N.hatlar.flatMap((h) => [...h.x].map((_, i) => [h, i])), T = []; let no = 99, en = 0, K = null; const sira = () => (no = (no * 48271) % 2147483647) / 2147483647, agir = (h, i, R) => { let t = 0; N.cevre(h.x[i], h.z[i], R, (g, j, u) => { if (u < R) t += g.w[j]; }); return t; };
+  for (let d = 0; d < 6000 && (d < 1500 || T.length < 2); d++) { const [h, i] = D[Math.floor(sira() * D.length)]; if (!N.gecerli(h, i)) continue; const y = agir(h, i, 34); if (y > en) { en = y; K = ['çarşı', h.x[i], h.z[i], 15]; } if (T.length < 2 && y < 6 && agir(h, i, 135) > 8 && !T.some((q) => Math.hypot(q[1] - h.x[i], q[2] - h.z[i]) < 200)) T.push([`tenha sokak ${T.length + 1}`, h.x[i], h.z[i], 3]); }
+  return [K, ...T, ['şehir dışı', 1e5, 1e5, 0]];
+}
+const YER = ILCE === 'dogubayazit' ? [['çarşı', -3972, -2863, 60], ['Ağrı Caddesi', -4709, -3032, 30], ['merkez sokağı', -4142, -2932, 15], ['Çiftepınar', -4900, -2900, 4], ['Abdigör', -4350, -2100, 4], ['şehir dışı', -9000, -9000, 0]] : yerSec(), CARSI = { x: YER[0][1], z: YER[0][2] };
 for (const [ad, X, Z, az] of YER) for (const mobil of ad === 'çarşı' ? [false, true] : [false]) {
   const N = yayaNpcKur(null, sehir, zemin, bolgeler, mobil ? 30 : 96, { mobil, dizin, veri: { yer }, rasgele }), say = {}, iz = new Map(); const govde = [0, 0]; let icerde = 0, yolda = 0, kaldirimli = 0, ic = 0, sicrama = 0, ornek = 0, t = 0, enUzun = 0; const D = 1 / 30, SURE = 90;
   for (let k = 0; k < SURE / D; k++) {
@@ -26,9 +29,15 @@ for (const [ad, X, Z, az] of YER) for (const mobil of ad === 'çarşı' ? [false
   }
   for (const w of N.yayalar) if (!w.gizli) say[w.tur] = (say[w.tur] ?? 0) + 1; const top = Object.values(say).reduce((a, b) => a + b, 0), takili = [...iz].filter(([w, e]) => SURE / D - e[2] > 20 / D && e[3] < 3).length;
   console.log(`${ad}${mobil ? ' (telefon)' : ''}: ${top} kişi ${JSON.stringify(say)} · duvarda ${icerde}/${ornek} · gövdede ${govde[0]}, park eden arabada ${govde[1]} · araç yolunda ${yolda}/${kaldirimli} · iç içe ${ic} · sıçrama ${sicrama} · takılı ${takili} · ${(t / (SURE / D)).toFixed(3)} ms/kare, en uzun ${enUzun.toFixed(1)}`);
-  if (top < (mobil ? az * 0.4 : az) || (!az && top)) sorun.push(`${ad}: kişi sayısı ${top}`); if (icerde > ornek * 0.003) sorun.push(`${ad}: duvarda yaya`); if (yolda > kaldirimli * 0.12) sorun.push(`${ad}: araç yolunda yürüyen çok`); if (sicrama) sorun.push(`${ad}: sıçrama`); if (takili > 1) sorun.push(`${ad}: takılı yaya`);
+  if (top < (mobil ? az * 0.4 : az) || (!az && top)) sorun.push(`${ad}: kişi sayısı ${top}`); if (icerde > ornek * 0.003) sorun.push(`${ad}: duvarda yaya`); if (yolda > kaldirimli * (ILCE === 'dogubayazit' ? 0.12 : 0.25)) /* küçük çarşıda kavşak sık, karşıya geçen çok */ sorun.push(`${ad}: araç yolunda yürüyen çok`); if (sicrama) sorun.push(`${ad}: sıçrama`); if (takili > 1) sorun.push(`${ad}: takılı yaya`);
 }
 // araba kalabalığın içine gelince: önündeki yaya yana çekilir, araba gidince yerine döner
-{ const N = yayaNpcKur(null, sehir, zemin, bolgeler, 96, { dizin, veri: { yer }, rasgele }), A = { x: -3972, z: -2863, hiz: 0 }; for (let k = 0; k < 60; k++) N.guncelle(1 / 30, A, A, true); let ic = 0, or = 0; const w = N.yayalar.filter((q) => !q.gizli && q.tur === 'yuru').sort((a, b) => Math.hypot(a.x - A.x, a.z - A.z) - Math.hypot(b.x - A.x, b.z - A.z))[0]; A.x = w.x + Math.sin(w.yon) * 5; A.z = w.z + Math.cos(w.yon) * 5;
+{ const N = yayaNpcKur(null, sehir, zemin, bolgeler, 96, { dizin, veri: { yer }, rasgele }), A = { ...CARSI, hiz: 0 }; for (let k = 0; k < 60; k++) N.guncelle(1 / 30, A, A, true); let ic = 0, or = 0; const w = N.yayalar.filter((q) => !q.gizli && q.tur === 'yuru').sort((a, b) => Math.hypot(a.x - A.x, a.z - A.z) - Math.hypot(b.x - A.x, b.z - A.z))[0]; A.x = w.x + Math.sin(w.yon) * 5; A.z = w.z + Math.cos(w.yon) * 5;
   for (let k = 0; k < 600; k++) { N.guncelle(1 / 30, A, A, true); if (k % 5 === 0) for (const q of N.yayalar) if (!q.gizli && q.tur === 'yuru') { or++; if (Math.hypot(q.x + q.kx - A.x, q.z + q.kz - A.z) < 0.9) ic++; } } console.log(`duran arabanın içinden geçen ${ic}/${or}`); if (ic > 6) sorun.push('yaya duran arabanın içinden geçiyor'); }
+// çift yolda kaldırım hattı öbür yolun üstüne düşmesin: art arda 7 ve daha çok durak (28 m) araç yolundaysa karşıya geçiş değildir
+{ const N = yayaNpcKur(null, sehir, zemin, bolgeler, 1, { dizin, veri: { yer }, rasgele }); let uzun = 0; for (const h of N.hatlar) if (!h.yaya) for (let i = 0, n = 0; i <= h.x.length; i++) { if (i < h.x.length && h.kaldirim[i] && N.gecerli(h, i) && yd.uzerinde(h.x[i], h.z[i])) n++; else { if (n > 6) uzun += n; n = 0; } } console.log(`araç yolu boyunca giden kaldırım hattı: ${uzun * 4} m`); if (uzun) sorun.push('kaldırım hattı araç yolu boyunca gidiyor'); }
+// oyuncu yürüyenin arkasından biraz hızlı gider: yaya durup yolunu kesmesin
+{ let kap = 0, top = 0; for (let d = 0; d < 6; d++) { const N = yayaNpcKur(null, sehir, zemin, bolgeler, 96, { dizin, veri: { yer }, rasgele }), P = { ...CARSI }; for (let k = 0; k < 30; k++) N.guncelle(1 / 30, P, null, false); const w = N.yayalar.filter((q) => !q.gizli && q.tur === 'yuru').sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[d]; if (!w) continue; P.x = w.x - Math.sin(w.yon) * 1.2; P.z = w.z - Math.cos(w.yon) * 1.2;
+    for (let k = 0; k < 900 && !w.gizli; k++) { const tx = w.x + w.kx + Math.sin(w.yon) * 2, tz = w.z + w.kz + Math.cos(w.yon) * 2, u = Math.hypot(tx - P.x, tz - P.z) || 1, x = P.x, z = P.z; if (u > 6) break; P.x += ((tx - P.x) / u) * 1.6 / 30; P.z += ((tz - P.z) / u) * 1.6 / 30; for (const q of N.yayalar) if (!q.gizli) { const a = P.x - q.x - q.kx, b = P.z - q.z - q.kz, m = Math.hypot(a, b); if (m < 0.54 && m > 0) { P.x += (a / m) * (0.54 - m); P.z += (b / m) * (0.54 - m); } } top++; if (Math.hypot(P.x - x, P.z - z) * 30 < 0.5) kap++; N.guncelle(1 / 30, P, null, false); } }
+  console.log(`arkadan yürüyen oyuncunun yolu kapalı: ${kap}/${top} kare`); if (kap > top * 0.12) sorun.push('yaya arkadan gelenin yolunu kesiyor'); }
 console.log(sorun.length ? 'SORUN\n' + sorun.join('\n') : 'sorun yok'); process.exitCode = sorun.length ? 1 : 0;
