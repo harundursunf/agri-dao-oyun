@@ -121,29 +121,32 @@ export function* koyZeminAdim(o) {
     }
     for (let i = 0; i < n - 1; i++) for (let q = 0; q < m - 1; q++) { const a = b0 + i * m + q, c = a + m; I.push(a, a + 1, c, a + 1, c + 1, c); }
   }
+  // Örtü arazinin üstünde 5 cm durur; köşeleri arazinin 20 m'lik ağına denk gelmezse kırık yerde toprak örtünün üstüne çıkar, örtüde keskin kenarlı
+  // açık yamalar açılırdı. Köşeler o ağın bölüntüsüne (adım 20'yi tam böler) konur, köşegen de aynıdır: her küçük üçgen tek bir arazi üçgeninin içinde kalır.
+  // renk(u, v, x, z): [r, g, b, alfa]; u, v: örtünün içinde -1..1
+  function ortuKafes(P, C, U, I, cx, cz, a, c, adim, dy, renk) {
+    const i0 = Math.floor((cx - a) / adim), i1 = Math.ceil((cx + a) / adim), j0 = Math.floor((cz - c) / adim), j1 = Math.ceil((cz + c) / adim), n = i1 - i0 + 1, b0 = P.length / 3;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = i * adim, z = j * adim; P.push(x, yer(x, z) + dy, z); U.push(x / 3.1, z / 3.1); C.push(...renk((x - cx) / a, (z - cz) / c, x, z)); }
+    for (let j = 0; j < j1 - j0; j++) for (let i = 0; i < n - 1; i++) { const q = b0 + j * n + i, w = q + n; if (C[q * 4 + 3] + C[q * 4 + 7] + C[w * 4 + 3] + C[w * 4 + 7] > 0) I.push(q, w, q + 1, q + 1, w, w + 1); }
+  }
   // evlerin arası otlu (fotoğraflardaki gibi; Doğubayazıt'ın onaylı toprağı aynen kalır): evlere 38 m'den yakın yerde geniş, kenarı sönen
   // yeşil-saman lekeler. Aynı ağda ve evin toprağının altında; yolun üstüne taşmaz
   function* cayirKur(bolge, P, C, U, I) {
-    if (DOGU || mobil) return; const CG = 24, K = 4, // telefonda yok: ekranı bir kat daha boyar
+    if (DOGU || mobil) return; const CG = 24, // telefonda yok: ekranı bir kat daha boyar
       x0 = bolge.x - LG / 2, z0 = bolge.z - LG / 2;
     for (let i = 0; i < LG / CG; i++) { yield; for (let j = 0; j < LG / CG; j++) {
       const gx = x0 + (i + 0.5) * CG, gz = z0 + (j + 0.5) * CG, x = gx + (H(gx, gz, 240) - 0.5) * CG * 0.7, z = gz + (H(gz, gx, 241) - 0.5) * CG * 0.7, yog = VN(x * 0.021, z * 0.021, 242); if (yog < 0.34 || Math.hypot(x - o.x, z - o.z) > o.R - 20 || !bolge.L.some((b) => Math.hypot(b.p[0][0] - x, b.p[0][1] - z) < 38)) continue;
-      const a = CG * (0.56 + 0.26 * H(x, z, 243)), kuv = Math.min(0.92, 0.35 + yog), b0 = P.length / 3;
-      for (let q = 0; q <= K; q++) for (let w = 0; w <= K; w++) { const u = (w / K) * 2 - 1, v = (q / K) * 2 - 1, px = x + u * a, pz = z + v * a, t = VN(px * 0.06, pz * 0.06, 244), al = w && q && w < K && q < K && !yolMu(px, pz, 0.6) ? kuv * Math.max(0, 1.1 - 0.5 * (u * u + v * v)) : 0; P.push(px, yer(px, pz) + 0.045, pz); U.push(px / 3.1, pz / 3.1); C.push(0.56 + 0.34 * t, 0.66 + 0.22 * t, 0.38 + 0.26 * t, al); }
-      for (let q = 0; q < K; q++) for (let w = 0; w < K; w++) { const c = b0 + q * (K + 1) + w, d = c + K + 1; I.push(c, d, c + 1, c + 1, d, d + 1); }
+      const a = CG * (0.56 + 0.26 * H(x, z, 243)), kuv = Math.min(0.92, 0.35 + yog);
+      ortuKafes(P, C, U, I, x, z, a, a, 5, 0.045, (u, v, px, pz) => { const t = VN(px * 0.06, pz * 0.06, 244), ic = Math.min(1, 2 - 2 * Math.abs(u)) * Math.min(1, 2 - 2 * Math.abs(v)); return [0.56 + 0.34 * t, 0.66 + 0.22 * t, 0.38 + 0.26 * t, Math.abs(u) < 1 && Math.abs(v) < 1 && !yolMu(px, pz, 0.6) ? kuv * ic * Math.max(0, 1.1 - 0.5 * (u * u + v * v)) : 0]; });
     } }
   }
   function* lekeKur(bolge) {
-    const P = [], C = [], U = [], I = [], K = mobil ? 4 : 6; let say = 0; yield* cayirKur(bolge, P, C, U, I);
+    const P = [], C = [], U = [], I = []; let say = 0; yield* cayirKur(bolge, P, C, U, I);
     for (const b of bolge.L) {
       if (++say % 3 === 0) yield;
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of b.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, pay = 5 + 5 * H(cx, cz, 220), a = (x1 - x0) / 2 + pay, c = (z1 - z0) / 2 + pay, b0 = P.length / 3, ton = 0.82 + 0.25 * H(cz, cx, 221);
-      for (let j = 0; j <= K; j++) for (let i = 0; i <= K; i++) {
-        const u = (i / K) * 2 - 1, v = (j / K) * 2 - 1, x = cx + u * a, z = cz + v * c, kenar = Math.max(0, Math.max(Math.abs(u) * a - (a - pay), Math.abs(v) * c - (c - pay)) / pay);
-        P.push(x, yer(x, z) + 0.05, z); U.push(x / 3.1, z / 3.1); C.push(ton, ton * 0.97, ton * 0.92, Math.max(0, 1 - Math.hypot(kenar, 0.3 * Math.abs(u * v))) * (i && j && i < K && j < K ? 1 : 0));
-      }
-      for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { const q = b0 + j * (K + 1) + i, w = q + K + 1; I.push(q, w, q + 1, q + 1, w, w + 1); }
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, pay = 5 + 5 * H(cx, cz, 220), a = (x1 - x0) / 2 + pay, c = (z1 - z0) / 2 + pay, ton = 0.82 + 0.25 * H(cz, cx, 221);
+      ortuKafes(P, C, U, I, cx, cz, a, c, mobil ? 20 / 3 : 4, 0.05, (u, v) => { const kenar = Math.max(0, Math.max(Math.abs(u) * a - (a - pay), Math.abs(v) * c - (c - pay)) / pay); return [ton, ton * 0.97, ton * 0.92, Math.abs(u) < 1 && Math.abs(v) < 1 ? Math.max(0, 1 - Math.hypot(kenar, 0.3 * Math.abs(u * v))) : 0]; });
     }
     for (const b of bolge.L) { const iz = KOY_IZ.get(b.p); if (iz) { izKur(iz(), P, C, U, I); yield; } } // toprağın üstüne: patikalar
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); yield; g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); yield; g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); yield; g.setIndex(I); yield; g.computeVertexNormals(); yield; // adım adım: büyük bölgede kare takılmasın
