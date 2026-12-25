@@ -242,6 +242,7 @@ export function oyunUiKur(ctx, {
   const basarimSet = new Set(kayit.basarimlar);
   const garaj = { renk: kayit.garaj?.renk ?? '#d9842b', plaka: kayit.garaj?.plaka ?? '04 AGR 04' };
   let gorevler = null;
+  if (ctx.yolAgi) isler.tarif = ctx.yolAgi; // kurye ve görev yolları da ortak ağdan (isler.ag trafiğin, değişmez)
   let basladiMi = false; // Oyna'ya basılana kadar yer yazılmaz: menüdeyken kaldığı yerin üstüne başlangıç yeri yazılırdı
 
   function kaydet() {
@@ -364,8 +365,8 @@ export function oyunUiKur(ctx, {
 
     if (isH) {
       sonRota = isler.rota(px, pz);
-    } else if (gorevler?.rotaYol?.() && isler.ag) {
-      sonRota = isler.ag.bul(px, pz, h.x, h.z);
+    } else if (gorevler?.rotaYol?.() && isler.yol) {
+      sonRota = isler.yol(px, pz, h);
     } else {
       sonRota = { nokta: [[px, pz], [h.x, h.z]], uzunluk: Math.hypot(h.x - px, h.z - pz) };
     }

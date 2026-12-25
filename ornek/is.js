@@ -29,10 +29,13 @@ function kapi(T, yolMesafe) {
   return en;
 }
 
+const yolBoyu = (n) => { let L = 0; for (let i = 1; i < n.length; i++) L += Math.hypot(n[i][0] - n[i - 1][0], n[i][1] - n[i - 1][1]); return L; }; // ağın uzunluğu yol türüne göre ağırlıklı
+
 export class IsYoneticisi {
   // d: dunyaKur sonucu; yollar: sehir.yollar
   constructor(d, { yollar = [], tohum = Date.now() } = {}) {
-    this.ag = new YolAgi(yollar);
+    this.ag = new YolAgi(yollar); // trafik de bu ağda yürür (dugum, komsu, kova)
+    this.tarif = null; // yol tarifi için ortak ağ (yol-agi.js; oyun-ui.js verir): araca kapalı çarşıyı bilir. Yoksa this.ag
     this.r = rastgele(tohum | 0);
     const ym = d.bina?.baglam?.yolMesafe;
     this.dukkanlar = []; this.konutlar = [];
@@ -55,9 +58,9 @@ export class IsYoneticisi {
       if (!alis || !teslim) break;
       const kus = Math.hypot(teslim.x - alis.x, teslim.z - alis.z);
       if (kus < 250 || kus > 2600) continue;
-      const rota = this.ag.bul(alis.x, alis.z, teslim.x, teslim.z);
+      const rota = this.tarif ? this.tarif.bul(alis.x, alis.z, teslim.x, teslim.z, true) : this.ag.bul(alis.x, alis.z, teslim.x, teslim.z); // true: yayayken de araba yolu ölçülür
       if (!rota) continue;
-      const yuk = yukSec(alis.ad, this.r), mesafe = rota.uzunluk;
+      const yuk = yukSec(alis.ad, this.r), mesafe = yolBoyu(rota.nokta);
       const ucret = Math.round((40 + mesafe * 0.09) * yuk.carpan / 5) * 5;
       const sure = Math.round(mesafe / (yuk.acil ? 9 : 7.5) + 45);
       const sanaUzaklik = Math.hypot(alis.x - x, alis.z - z);
@@ -83,5 +86,6 @@ export class IsYoneticisi {
   }
   darbe(siddet = 1) { if (this.etkin?.asama === 'teslim') this.etkin.hasar += siddet; }
   hedef() { const e = this.etkin; return e ? (e.asama === 'alis' ? e.alis : e.teslim) : null; }
-  rota(x, z) { const h = this.hedef(); return h ? this.ag.bul(x, z, h.x, h.z) : null; }
+  yol(x, z, h) { const r = (this.tarif ?? this.ag).bul(x, z, h.x, h.z); return r && { ...r, uzunluk: yolBoyu(r.nokta) }; } // h'ye yol, uzunluk gerçek metre
+  rota(x, z) { const h = this.hedef(); return h ? this.yol(x, z, h) : null; }
 }

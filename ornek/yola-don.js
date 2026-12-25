@@ -28,7 +28,7 @@ export function yerUygun(x, z, yon, { zemin, dizin, engeller = [], burun = 2.2, 
   for (const [a, b] of [[0, 0], [6, 0], [-6, 0], [0, 5], [0, -5]]) if (zemin.kopruY?.(x + fx * a + fz * b, z + fz * a - fx * b) != null) return 'köprü';
   for (const e of engeller) if (cizgiYakin(e.p, x, z, e.r)) return e.ne;
   for (const q of ILCELER[ILCE]?.kapilar ?? []) { const ic = (q.x - x) * q.yon; if (ic < KAPI_PAY && ic > -1500 && Math.abs(z - q.z) < 320) return 'kapı'; } // sınırın ötesi: öbür ilçe açılırdı
-  if (zemin.yayaMi?.(x, z)) return 'yaya';
+  for (const a of [0, 4, 8, 12]) if (zemin.yayaMi?.(x + fx * a, z + fz * a)) return a ? 'ön kapalı' : 'yaya'; // araca kapalı çarşı ağzına bakarak durmasın
   if ((zemin.camur?.(x, z) ?? 0) > 0.3) return 'çamur';
   const tur = zemin.zeminTuru?.(x, z); if (tur === 'camur' || tur === 'buz') return 'çamur';
   const E = yariEn + 0.25;

@@ -4,7 +4,7 @@ const kasa = new Map();
 let stil = null;
 export function temaRenk(ad, yedek = '#fff') { // ad: '--rota' gibi
   let v = kasa.get(ad); if (v !== undefined) return v;
-  if (typeof document === 'undefined') return yedek;
+  if (typeof document === 'undefined' || typeof getComputedStyle === 'undefined') return yedek;
   stil ??= getComputedStyle(document.documentElement);
   v = stil.getPropertyValue(ad).trim() || yedek; kasa.set(ad, v); return v;
 }

@@ -121,7 +121,7 @@ function donusYaz(d, mesafe) { // araç içi ekran ve kart aynı sözü kullanı
 export function navigasyonKur(ctx, { bildir = () => {} } = {}) {
   const { sahne, zemin } = ctx;
   let hedef = null, rota = null, kum = null, donusler = null, ilerS = 0, ilerI = 0, sapmaSure = 0, sapti = false, tersSure = 0, sonHesap = -1e9, bekleme = 1.5, donusBekle = false, zaman = 0, adimSure = 0, kartKapali = false, sonDurum = null, yolYok = false, disari = 0, sonuDendi = false, varis = null, varisT = 0; // disari: yolun bittiği yerden hedefe (m)
-  const hesapYer = { x: Infinity, z: Infinity };
+  const hesapYer = { x: Infinity, z: Infinity }; let hesapYaya = false, hesapSurum;
   // --- yön kartı (sürüş ekranı kendi kartını gösterince kartGizle ile kapanır) ---
   const kart = document.createElement('div');
   kart.id = 'navKart';
@@ -183,7 +183,7 @@ export function navigasyonKur(ctx, { bildir = () => {} } = {}) {
   }
   function hesapla() {
     if (!hedef) return false;
-    const k = konum(); sonHesap = zaman; hesapYer.x = k.x; hesapYer.z = k.z;
+    const k = konum(); sonHesap = zaman; hesapYer.x = k.x; hesapYer.z = k.z; hesapYaya = YAYAN.has(ctx.kip.aktifAd); hesapSurum = ctx.yolAgi?.surum;
     const r = rotaBul(k); yolYok = !r;
     rotaKur(r ?? { noktalar: [[k.x, k.z], [hedef.x, hedef.z]], uzunluk: Math.hypot(hedef.x - k.x, hedef.z - k.z) }); // yol yoksa kuş uçuşu
     if (!r) bekleme = 15; // hedefin yolu ağdan kopuk: sonuçsuz arama bütün ağı gezer, sık yinelenmez
@@ -279,6 +279,7 @@ export function navigasyonKur(ctx, { bildir = () => {} } = {}) {
       // tarlada 12 sn) ve araç yer değiştirmeden yinelenmez: tarlada dolaşırken ya da dururken rota titremesin, telefon takılmasın.
       sapmaSure = sapma > SAPMA ? sapmaSure + 0.2 : 0; sapti = sapmaSure > 0.3;
       const gecen = zaman - sonHesap;
+      if (gecen > 1 && (hesapYaya !== YAYAN.has(ctx.kip.aktifAd) || hesapSurum !== ctx.yolAgi?.surum)) hesapla(); // inip binince (araba çarşıya giremez, yürüyen girer) ve ağ genişleyince yol yenilenir
       if (sapmaSure > (sapma > 50 ? 0.1 : 0.3) && gecen > Math.min(bekleme, 3) && Math.hypot(k.x - hesapYer.x, k.z - hesapYer.z) > 25 && (gecen > bekleme || (!yolYok && ctx.yolAgi?.enYakinYol?.(k.x, k.z, 60)?.d < 12))) {
         bekleme = gecen < 14 ? Math.min(12, bekleme * 2) : 1.5; hesapla(); // hesapla, yol bulamazsa aralığı kendisi uzatır
       }
