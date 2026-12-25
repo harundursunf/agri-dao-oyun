@@ -1,6 +1,6 @@
 // Patnos'un camileri: uydudan (yer, boy, yön, minare gölgesi) ve videolardan okunan ölçüler. Çizim: patnos-cami.js
 //   Koordinat oyunun metresi (x doğu, z güney); aci: caminin doğu ekseninin güneye dönüşü (derece). Yerler dam kayması düşülerek tabana indirildi.
-//   Kaynak: Esri uydu görüntüsü ve OSM (yer), Harun'un videoları v1, v2, v4, v8, v11 (büyük cami ve eski taş cami). Küçük camilerin cephesi TAHMİN: uydudan yalnız dam, boy, yön, minare görünür.
+//   Kaynak: Esri uydu görüntüsü ve OSM (yer), Harun'un videoları v1, v2, v4, v8, v11 ve 25 Aralık 2026 cami videoları (büyük cami, avlu, eski taş cami). Küçük camilerin cephesi TAHMİN: uydudan yalnız dam, boy, yön, minare görünür.
 
 // ---- Büyük cami (merkez) ----
 export const BUYUK = { O: [-58.6, -30.4], aci: 7.5 };
@@ -16,6 +16,8 @@ export const CIM = [
 export const BANK = [[-37.8, -30.6], [-34.1, -29.7]];
 // süslü çift kollu avlu direkleri (videoda görülen düzen; metre yeri yaklaşık)
 export const DIREK = [[-57, -66.5], [-45.6, -58.8], [-36.4, -60], [-31, -53.6], [-21.6, -48.6], [-42.6, -43.6], [-31.6, -39.2], [-68.4, -51.8], [-66.4, -40.6], [-23.6, -33.2]];
+// avlunun yapraklı ağaçları: çim yatakların içinde [x, z, boy]; videolardaki sıklık, tek tek yeri yaklaşık. Aşağıdaki [u, v] caminin yerel metresi
+export const AVLU_AGAC = [[-15, -38.4, 5.2], [-15.6, -30, 4.8], [-18, -27.8, 5.4], [-7.4, -39.2, 4.4], [-7.2, -27, 4.6], [-23.2, -12.6, 5.4], [-23, -6.9, 4.8], [-15.4, -12.4, 4.6], [20.6, -25.3, 5.2], [17.4, -20.9, 4.6], [31.2, -21.4, 5.4], [27.8, -17.3, 4.8], [38.4, -18.4, 5.2], [39.9, -13.4, 4.8]].map(([u, v, h]) => { const r = (BUYUK.aci * Math.PI) / 180, k = (n) => Math.round(n * 10) / 10; return [k(BUYUK.O[0] + Math.cos(r) * u - Math.sin(r) * v), k(BUYUK.O[1] + Math.sin(r) * u + Math.cos(r) * v), h]; });
 // Hizmet yapısı: avlunun batısında, koyu kırma damlı
 export const HIZMET = { O: [-101.5, -4.5], aci: 12, en: 11, boy: 15 };
 
