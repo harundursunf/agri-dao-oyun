@@ -1352,6 +1352,7 @@ async function basla() {
     window.__yayalar = yayalar; // deneme
     if (kalabalikOran < 1) yayalar.sinirla(kalabalikOran);
     import('./yaya-sohbet.js').then(({ yayaSohbetKur }) => yayaSohbetKur(yayalar, { ctx, zemin, dizin: d.dizin, mobil: MOBIL, saat: () => zaman?.saat ?? 12 })).catch((h) => console.warn('yaya sohbeti kurulamadı', h)); // yayalar kendi aralarında konuşur
+    import('./yaya-is.js').then(({ yayaIsKur }) => { window.__yayaIs = yayaIsKur(yayalar, { dukkanlar: isler.dukkanlar, zemin, dizin: d.dizin, mobil: MOBIL, derle, hava: () => ctx.hava?.durum(), geceAl: () => zaman?.gece ?? 0 }); }).catch((h) => console.warn('çalışan yayalar kurulamadı', h)); // dükkân önünde süpüren, koli taşıyan, tezgâh düzelten, çay götüren
   });
   sonra('balon', () => {
     if (DOGU && !balonKip) {
