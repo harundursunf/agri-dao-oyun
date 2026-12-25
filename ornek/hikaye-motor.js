@@ -335,7 +335,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
   // ---- adım mantığı: { yazi, hedef, oran } döner ----
   function adimYurut(g, a, K, dt) {
     const E = S.etkin, tasitta = TASIT.includes(K.kip), yaya = YURUR.includes(K.kip), dur = K.hiz < 1.6;
-    if (!burada(a)) { const y = dunya.ilceYolu?.(a.ilce) ?? null; return { yazi: `${y?.ilceAd ?? 'Öbür'} ilçesine geç`, hedef: y }; }
+    if (!burada(a)) { const y = dunya.ilceYolu?.(a.ilce) ?? null; return { yazi: y?.ilceAd ? `${y.ilceAd} ilçesine geç` : 'Öbür ilçeye geç', hedef: y }; }
     // gereken araç
     const gerek = liste(oku(a, 'arac')).filter((t) => dunya.aracVar?.(t) !== false), yanlis = gerek.length && tasitta && K.tur && !gerek.includes(K.tur);
     if (yanlis && !['konus', 'telefon', 'topla'].includes(a.tur)) {

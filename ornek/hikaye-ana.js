@@ -27,9 +27,9 @@ export const HIKAYE = {
     apo: { ad: 'Apo', is: 'Çaycı', govde: null, renk: '#f0b64a', ilce: 'dogubayazit', yer: { x: -63.5, z: -21522.5, yon: -2.06 } }, // gövdesini cay-ocagi.js çizer
     mirza: { ad: 'Mirza', is: 'Kantarcı', govde: 3, boya: ['#4b5563', '#2f3238', null], renk: '#b9c86a' },
     kenan: { ad: 'Kenan Hoca', is: 'Köy öğretmeni', govde: 0, boya: ['#6d6a5a', '#3a3f4a', null], renk: '#a9c98f' },
-    hidir: { ad: 'Hıdır Emmi', is: 'Kaplıca bekçisi', govde: 1, renk: '#8fd0c4' },
-    sulo: { ad: 'Sülo', is: 'Balıkçı', govde: 2, renk: '#79c8e6' },
-    yusuf: { ad: 'Karcı Yusuf', is: 'Kar küreyici', govde: 2, renk: '#e39a63' },
+    hidir: { ad: 'Hıdır Emmi', is: 'Kaplıca bekçisi', govde: 1, boya: ['#5f6b4a', '#4a4036', null], renk: '#8fd0c4' },
+    sulo: { ad: 'Sülo', is: 'Balıkçı', govde: 2, boya: ['#2f5d5a', '#37414d', null], renk: '#79c8e6' },
+    yusuf: { ad: 'Karcı Yusuf', is: 'Kar küreyici', govde: 2, boya: ['#a8562c', '#3b3f4a', null], renk: '#e39a63' },
   },
   yerler: {
     otogar: { x: -4003, z: 667.5, ad: 'Otogar', r: 15 },

@@ -217,14 +217,14 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
     if (!oldu) bildir('Yol burada kısalmıyor, sürmeye devam'); return oldu;
   }
 
-  // ---- dayının yedek bidonu: görev sürerken depo 10'un altına inerse bir kez 60'a çıkar. Hak görev başında ve her depo doldurmada yenilenir, kayıttadır ----
+  // ---- dayının yedek bidonu: görev sürerken depo 10'un altına inerse bir kez 80'e çıkar. Hak görev başında ve her depo doldurmada yenilenir, kayıttadır ----
   let bidonArac = null, bidonOnce = 0;
   function bidonBak(konusuyor) {
     const kip = ctx.kip.aktifAd, s = kip === 'arac' ? surus : kip === 'arazi' ? arazi() : null; if (!s || !Number.isFinite(s.yakit)) return;
     if (s !== bidonArac) { bidonArac = s; bidonOnce = s.yakit; } const E = motor.kayit().etkin, once = bidonOnce; bidonOnce = s.yakit; if (!E) return;
     if (E.bidon && once < 90 && s.yakit >= 90) motor.bidon(false); // depo doldu (istasyon, emanet araç, görevin kendisi)
     if (E.bidon || s.yakit >= 10 || konusuyor || motor.kayit().ertele || mesgul()) return;
-    s.yakit = bidonOnce = 60; motor.bidon(true); bildir('Bagajda Dayı\'nın yedek bidonu varmış, depoya boşalttın');
+    s.yakit = bidonOnce = 80; motor.bidon(true); bildir(emanetTur ? 'Bagajda yedek bidon varmış, depoya boşalttın' : 'Bagajda Dayı\'nın yedek bidonu varmış, depoya boşalttın');
   }
 
   // ---- yedek yol tarifi (sürüş ekranı kendi çizgisini kurmadıysa) ----
