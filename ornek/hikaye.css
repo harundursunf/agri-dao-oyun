@@ -89,7 +89,7 @@ html.dok-acik #hkKisalt { min-height: var(--dokun); }
 #hkDefter .hkIsler li.bitti { color: #857a66; }
 
 /* öbür ekranlar açıkken */
-html.menu-acik #hkKart, html.menu-acik #hkAlt, html.menu-acik #hkTel, html.menu-acik #hkOran, html.menu-acik #hkBitti, html.foto-mod #hkKart, html.foto-mod #hkAlt, html.foto-mod #hkTel, html.foto-mod #hkOran, html.konusma-acik #hkKart, html.konusma-acik #hkAlt, html.konusma-acik #hkTel, html.konusma-acik #hkOran, html.menu-acik #hkKisalt, html.foto-mod #hkKisalt, html.konusma-acik #hkKisalt { display: none !important; }
+html.menu-acik #hkKart, html.menu-acik #hkAlt, html.menu-acik #hkTel, html.menu-acik #hkOran, html.menu-acik #hkBitti, html.foto-mod #hkKart, html.foto-mod #hkAlt, html.foto-mod #hkTel, html.foto-mod #hkOran, html.konusma-acik #hkKart, html.konusma-acik #hkAlt, html.konusma-acik #hkTel, html.konusma-acik #hkOran, html.menu-acik #hkKisalt, html.foto-mod #hkKisalt, html.konusma-acik #hkKisalt, html.ekran-ortulu #hkAlt, html.ekran-ortulu #hkTel, html.ekran-ortulu #hkBitti { display: none !important; } /* ekran-ortulu: harita ya da garaj; telefon konuşması orada bekler */
 
 /* telefon (dokunmatik): direksiyonla düğmelerin arasında dar bir şerit kalır */
 html.dok-acik #hkKart { left: calc(10px + env(safe-area-inset-left, 0px)); top: calc(64px + env(safe-area-inset-top, 0px)); width: min(240px, 34vw); padding: 6px 10px 7px; }

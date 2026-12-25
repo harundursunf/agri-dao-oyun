@@ -29,6 +29,7 @@ const metin = (nerede, y, sinir) => { if (typeof y !== 'string' || !y.trim()) re
 const kuran = new Map(), kosan = []; // bayrak → kuran yer sayısı
 const kur = (b) => { for (const k in b ?? {}) kuran.set(k, (kuran.get(k) ?? new Set()).add(b[k])); };
 for (const h of [...Object.values(HEPSI), yedek]) { const D = [h, h?.onsoz].filter(Boolean); for (const d of D) { for (const L of Object.values(d.konusmalar ?? {})) for (const s of L) { kur(s.bayrak); for (const q of s.sec ?? []) kur(q.bayrak); } for (const g of d.gorevler ?? []) for (const a of g.adimlar ?? []) { kur(a.bayrak); kur(a.bitince?.bayrak); if (a.memnuniyet) kur({ [`${g.id}-memnun`]: true }); } } }
+kur({ onsoz1Burada: true, onsoz2Burada: true }); // motor kurar (hikaye-motor.js onsozYeri)
 const kos = (nerede, b) => { for (const k in b ?? {}) { const v = kuran.get(k); if (!v) K(`${nerede}: hiç kurulmayan bayrak "${k}"`); else for (const d of liste(b[k])) if (typeof d === 'string' && !v.has(d)) K(`${nerede}: "${k}" hiç "${d}" olmuyor`); } };
 function konusmaBak(ad, ic, L) { // bütün bayrak ve seçim kolları gezilir
   const n = `konuşma ${ad}`; if (!Array.isArray(L) || !L.length) return K(`${n}: boş`); const et = new Map(); L.forEach((s, i) => { if (s.etiket) { if (et.has(s.etiket)) K(`${n}: etiket iki kez "${s.etiket}"`); et.set(s.etiket, i); } });
