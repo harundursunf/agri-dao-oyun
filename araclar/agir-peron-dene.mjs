@@ -1,5 +1,5 @@
 // Otobüs perondan çıkabiliyor, perona varabiliyor mu: gerçek kasaba verisi (binalar, yollar, otogar engelleri) ve gerçek sürüş fiziğiyle, tarayıcısız; ilçe başına ~10 saniye.
-//   node araclar/agir-peron-dene.mjs <merkez | patnos | dogubayazit | …>      AYRINTI=1: takıldığı yerler      YER=x,z: peron başka noktanın yakınında aransın (öneri denemek için)
+//   node araclar/agir-peron-dene.mjs <merkez | patnos | dogubayazit | …>      AYRINTI=1: takıldığı yerler      YER=x,z: peron başka noktanın yakınında aransın (öneri denemek için)      ENGEL=x,z,r: duran minibüs gibi uzak durulacak yer
 // Bakılan: peronda gövdenin çevresindeki boşluk; bekleyen yolcuların yeri; her ilçe kapısına doğru yol tarifini izleyerek ilk 200 m; kapıdan gelişte son 250 m ve peronda durma. Takılan sürücü geri çekilip yeniden dener.
 import './ilce-uc.mjs'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const ORNEK = path.join(import.meta.dirname, '../ornek/'), ilce = process.argv[2] ?? 'merkez', DT = 1 / 30;
@@ -16,7 +16,7 @@ const EK = new Map(), H = 16; engel.forEach((e) => { for (let a = Math.floor((Ma
 zemin.engelMi = (x, z) => (EK.get(Math.floor(x / H) + ',' + Math.floor(z / H)) ?? []).some(([a, b, c, d, r]) => { const ex = c - a, ez = d - b, t = Math.max(0, Math.min(1, ((x - a) * ex + (z - b) * ez) / (ex * ex + ez * ez || 1))); return Math.hypot(a + ex * t - x, b + ez * t - z) < r; });
 const dizin = SA.binaDizini(sehir.binalar.filter((b) => b.p?.length >= 6 && !b.kaldir)), yd = SA.yolDizini(sehir.altAlan ? [...sehir.yollar, ...sehir.altAlan] : sehir.yollar); zemin.yayaMi = yd.yaya; zemin.yolUstunde = yd.uzerinde;
 const ctx = { zemin, d: { dizin } }; ctx.yolAgi = Y.yolAgiKur(ctx, { sehir }); await ctx.yolAgi.ilceYukle(); const ag = ctx.yolAgi;
-const yer = O.peronYeri(ilce); if (process.env.YER) [yer.x, yer.z] = process.env.YER.split(',').map(Number); const dolu = (x, z) => dizin.icinde(x, z) || !!zemin.yayaMi(x, z) || zemin.engelMi(x, z), p = O.peronBul(yer, sehir.yollar, dolu, []);
+const yer = O.peronYeri(ilce); if (process.env.YER) [yer.x, yer.z] = process.env.YER.split(',').map(Number); const dolu = (x, z) => dizin.icinde(x, z) || !!zemin.yayaMi(x, z) || zemin.engelMi(x, z), p = O.peronBul(yer, sehir.yollar, dolu, process.env.ENGEL ? [process.env.ENGEL.split(',').map(Number)].map(([x, z, r]) => ({ x, z, r })) : []);
 console.log(`== ${ilce}: ${yer.ad} (bina ${sehir.binalar.length}, otogar engeli ${engel.length})`); if (!p) { yaz(false, 'peron yeri'); process.exit(1); }
 const yerel = (k, a, b) => [k.x + Math.cos(k.yon) * a + Math.sin(k.yon) * b, k.z - Math.sin(k.yon) * a + Math.cos(k.yon) * b], kati = (x, z) => dizin.icinde(x, z) || zemin.engelMi(x, z);
 { const ac = (f) => { for (let u = 0.1; u < 15; u += 0.1) if (f(u)) return u - 0.1; return 15; }, boyuna = (a) => { for (let b = -6.5; b <= 6.5; b += 0.5) if (kati(...yerel(p, a, b))) return true; return false; }, enine = (b) => { for (let a = -1.3; a <= 1.31; a += 0.26) if (kati(...yerel(p, a, b))) return true; return false; };

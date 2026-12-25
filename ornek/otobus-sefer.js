@@ -128,6 +128,7 @@ export function kayitDevam(k, ilce, gecis) {
 
 // ---- peron: 13 m'lik otobüsün yolun sağına, boş yere yanaşacağı yer ----
 // dolu(x, z): bina, yaya yolu, duvar; uzakDur: [{ x, z, r }] (köy minibüsü gibi duranlar). Döner: { x, z, yon, yan } (yan: ortasından kaldırıma, m)
+// Önünde 9 m boşluk olan yer yeğlenir: park etmiş arabanın dibinde duran otobüs ileri çıkamıyordu. Yakında öyle yer yoksa eski kural
 const PERON_DISI = new Set(['yaya', 'patika', 'merdiven', 'toprak']);
 export function peronBul(yer, yollar, dolu, uzakDur = []) {
   if (!yer) return null;
@@ -145,15 +146,24 @@ export function peronBul(yer, yollar, dolu, uzakDur = []) {
     }
   }
   aday.sort((a, b) => a.puan - b.puan);
-  for (const pay of [1.35, 1.1]) for (const q of aday) {
+  const dene = (q, pay) => {
     let { tx, tz } = q;
     if (!q.tek && (yer.x - q.px) * -tz + (yer.z - q.pz) * tx < -0.5) { tx = -tx; tz = -tz; } // otogar sağda kalsın
     const ofs = Math.max(0, q.g / 2 - 1.45), x = q.px - tz * ofs, z = q.pz + tx * ofs;
     let bos = !uzakDur.some((u) => Math.hypot(u.x - x, u.z - z) < u.r);
     for (let u = -6.6; bos && u <= 6.7; u += 2.2) for (const w of [-pay, 0, pay]) if (dolu(x + tx * u - tz * w, z + tz * u + tx * w)) { bos = false; break; }
-    if (bos) return { x, z, yon: Math.atan2(tx, tz), yan: q.g / 2 - ofs };
-  }
-  return null;
+    return bos ? { x, z, yon: Math.atan2(tx, tz), yan: q.g / 2 - ofs } : null;
+  };
+  const onuAcik = ({ x, z, yon }) => {
+    const tx = Math.sin(yon), tz = Math.cos(yon); if (uzakDur.some((u) => Math.hypot(u.x - x - tx * 9, u.z - z - tz * 9) < u.r)) return false;
+    for (let u = 7.7; u <= 15.5; u += 1.1) for (const w of [-0.9, 0, 0.9]) if (dolu(x + tx * u - tz * w, z + tz * u + tx * w)) return false;
+    return true;
+  };
+  let ilk = null, puan = 0;
+  for (const pay of [1.35, 1.1]) for (const q of aday) if (!ilk && (ilk = dene(q, pay))) puan = q.puan;
+  if (!ilk || onuAcik(ilk)) return ilk;
+  for (const q of aday) { if (q.puan > puan + 40) break; const y = dene(q, 1.35); if (y && onuAcik(y)) return y; }
+  return ilk;
 }
 
 // inen i. yolcu: [bagaj, gideceği yer], otobüsün yerelinde (x: sol +, z: ileri +). kapali(lx, lz): orada bina ya da engel var mı; aradaki yol da açık olmalı
