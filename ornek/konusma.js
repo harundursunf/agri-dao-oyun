@@ -12,6 +12,7 @@
 // Seçenekler 1–3 tuşları ya da dokunarak. Sağ üstte "Geç". Ses: ornek/ses/konusma/<ad>/<id>.mp3 (yoksa yazı süresiyle akar).
 // Oyunun sessiz ayarına (M) uyar. Konuşma sürerken oyun arayüzü gizlenir, kamera kip içindedir (oyuncu yürümez).
 import * as THREE from './lib/three.module.js';
+import { dudakOlc } from './konusma-dudak.js';
 
 const STIL = `
 #konusmaKatman{position:fixed;inset:0;z-index:60;display:none;pointer-events:auto;font-family:"Segoe UI",Roboto,"Noto Sans",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;--renk:#f0b64a}
@@ -184,7 +185,7 @@ export function konusmaSistemi(ctx) {
     const kisi = aktif.tanim.veri.KISILER[kim] ?? {};
     kutuEl.style.setProperty('--renk', kisi.renk ?? '#f0b64a');
     adEl.textContent = kisi.ad ?? kim.toUpperCase();
-    portreEl.innerHTML = PORTRE[kisi.portre] ?? PORTRE.genc;
+    portreEl.innerHTML = kisi.svg ?? PORTRE[kisi.portre] ?? PORTRE.genc;
   }
   // Kurmancî satır bir kerede, olduğu gibi görünür (kullanıcı: harf harf değil, kelime büyümesi de yok).
   // Yalnız karaoke temasında kelimeler ayrı span: söylenen kelime sarı (harf sayısı + noktalama duraklaması sese yayılır).
@@ -234,6 +235,7 @@ export function konusmaSistemi(ctx) {
     return ac;
   }
   function tampon(ad, id) {
+    if (aktif?.tanim.sessiz && aktif.tanim.ad === ad) return Promise.resolve(null); // yazılı konuşma (hikaye.js): ses dosyası aranmaz
     const k = `${ad}/${id}`;
     if (!tamponlar.has(k)) {
       tamponlar.set(k, (async () => {
@@ -307,6 +309,7 @@ export function konusmaSistemi(ctx) {
         bekle: Math.min(1.1, 0.45 + c.tr.length * 0.006), kaynak: null, kelimeler: null }; // cümle sonu kısa bekleme (kullanıcı: uzun beklemesin)
       satirYazisiKur(); balonYerlestir();
       satir.kaynak = cal(buf); caliyor = satir.kaynak;
+      if (satir.kaynak) satir.sesBasi = ac.currentTime;
       const k = satir.kaynak; // atlanan satırın geç gelen 'bitti' olayı yeni satırın sesini kapatmasın
       if (k) k.onended = () => { if (caliyor === k) caliyor = null; };
     });
@@ -366,6 +369,7 @@ export function konusmaSistemi(ctx) {
 
   function tus(e) {
     if (!aktif) return;
+    if (aktif.tanim.sessiz && e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); return; } // basılı kalan F yazılı satırları atlamasın
     const k = e.code;
     if (k === 'Space' || k === 'Enter' || k === 'KeyF' || k === 'NumpadEnter') ilerle();
     else if (/^(Digit|Numpad)[1-9]$/.test(k)) sec(Number(k.slice(-1)) - 1);
@@ -419,7 +423,10 @@ export function konusmaSistemi(ctx) {
         balonYerlestir();
         if (!api.dondur && satir.t >= satir.sure + satir.bekle) satirBitir();
       }
-      aktif?.tanim.sahne.konusuyor?.(satir?.kim ?? null, satir ? siddet : 0, dt, { suruyor, kalan: satir ? Math.max(0, satir.sure - satir.t) : 0 });
+      const dudak = (satir?.kim === 'oyuncu' || satir?.kim === 'apo') && satir.kaynak
+        ? dudakOlc(satir.kaynak.buffer, api.dondur || ac.state !== 'running' ? satir.t : ac.currentTime - satir.sesBasi)
+        : null;
+      aktif?.tanim.sahne.konusuyor?.(satir?.kim ?? null, satir ? siddet : 0, dt, { suruyor, dudak, kalan: satir ? Math.max(0, satir.sure - satir.t) : 0 });
     },
     kamera(c, dt) {
       if (!aktif) return;
@@ -439,22 +446,27 @@ export function konusmaSistemi(ctx) {
 
   // ---- konuşma dışı tek cümle + baş üstü balon ----
   const _v = new THREE.Vector3();
-  // konusuyor(seviye, kalan): seslenirken her kare (ağız ve el hareketi); bitince (0, 0)
+  // konusuyor(seviye, kalan, dudak) seslenirken her kare çalışır. Bitince (0, 0) gönderilir.
   function seslen(tanim, id, { konum, sesSeviye = 1, konusuyor = null } = {}) {
     const c = tanim.veri.CUMLELER[id]; if (!c) return;
     const balon = document.createElement('div'); balon.className = 'kz-balon';
     balon.innerHTML = '<span></span><i></i>'; balon.querySelector('span').textContent = c.ku; balon.querySelector('i').textContent = c.tr;
     document.body.appendChild(balon);
-    let bitis = performance.now() + 4000, bas = 0, sus = 0;
+    let bitis = performance.now() + 4000, bas = 0, sus = 0, kayit = null, sesBasi = 0;
     tampon(tanim.ad, id).then((buf) => {
       const sure = buf ? buf.duration : Math.max(1.2, Array.from(c.ku).length * 0.065);
       if (buf) { const k = seslenen = cal(buf, sesSeviye); if (k) k.onended = () => { if (seslenen === k) seslenen = null; }; bitis = performance.now() + buf.duration * 1000 + 1800; }
+      kayit = buf; sesBasi = ac?.currentTime ?? 0;
       bas = performance.now(); sus = bas + sure * 1000;
     });
     const dongu = () => {
       const n = performance.now();
       if (n > bitis || aktif) { balon.remove(); konusuyor?.(0, 0); return; }
-      if (konusuyor && bas) konusuyor(n < sus ? (seslenen && !ctx.ses?.sessiz ? sesSiddeti() : yapaySiddet((n - bas) / 1000)) : 0, Math.max(0, (sus - n) / 1000));
+      if (konusuyor && bas) {
+        const an = seslenen && ac?.state === 'running' ? ac.currentTime - sesBasi : (n - bas) / 1000;
+        const seviye = seslenen && !ctx.ses?.sessiz ? sesSiddeti() : yapaySiddet(an);
+        konusuyor(n < sus ? seviye : 0, Math.max(0, (sus - n) / 1000), n < sus && kayit ? dudakOlc(kayit, an) : null);
+      }
       const p = konum?.();
       if (p) {
         _v.copy(p).project(kamera);
@@ -469,7 +481,7 @@ export function konusmaSistemi(ctx) {
 
   const api = {
     get aktif() { return !!aktif; },
-    // tanim: { ad, veri, durum, sahne, eylemler, bitince, kalkis }
+    // tanim: { ad, veri, durum, sahne, eylemler, bitince, kalkis, sessiz } (sessiz: yazılı, ses dosyasız konuşma; kişide svg: hazır portre yerine)
     baslat(tanim) {
       if (aktif) return false;
       sesHazir();

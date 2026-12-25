@@ -7,6 +7,8 @@ const ad = process.argv[2], EL = await import(`./mahalle-el/${ad}.mjs`), K = new
 const oku = (f) => JSON.parse(fs.readFileSync(new URL(f, VERI), 'utf8')), ara = (f) => JSON.parse(fs.readFileSync(new URL(f, K), 'utf8'));
 const ham = oku('sehir.json').yollar, r2 = (v) => Math.round(v * 100) / 100, r1 = (v) => Math.round(v * 10) / 10;
 const onceki = M.MAHALLELER.filter((q) => q !== ad && q !== 'yollar').map((q) => oku(`mahalle/${q}.json`)), S0 = { yollar: structuredClone(ham) }; M.yollariDuzelt(S0, structuredClone(onceki));
+// SO: oyunda bu mahalleden önce uygulananların hâli. Sonraki bir mahalle aynı yolu değiştirdiyse S0'ın köşe sayısı tutmaz; 'sil' az kalırsa yolun eski ucu geri gelir
+const SO = { yollar: structuredClone(ham) }; { const n = M.MAHALLELER.indexOf(ad); M.yollariDuzelt(SO, structuredClone(n < 0 ? onceki : M.MAHALLELER.slice(0, n).map((q) => oku(`mahalle/${q}.json`)))); }
 // S1: refüjlü caddeler kurulmadan önceki hâl. Caddeye bağlanan uç bu hâliyle yazılır; caddeleriKur onu kolla birlikte taşır
 const S1 = { yollar: structuredClone(ham) }; M.yollariDuzelt(S1, structuredClone(onceki).map((m) => ({ ...m, caddeler: [] })));
 const cift = (p) => { const o = []; for (let i = 0; i < p.length; i += 2) o.push([p[i], p[i + 1]]); return o; };
@@ -22,7 +24,7 @@ for (const y of ara('olculen.json')) {
   for (const a of cift(EL.ARAYA[y.i] ?? [])) { let en = [Infinity]; for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], dx = p[i][0] - ax, dz = p[i][1] - az, t = Math.max(0, Math.min(1, ((a[0] - ax) * dx + (a[1] - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(ax + dx * t - a[0], az + dz * t - a[1]); if (d < en[0]) en = [d, i]; } p.splice(en[1], 0, a); if (en[0] > 3) console.warn('araya eklenen köşe eksenden', en[0].toFixed(1), 'm uzakta:', y.i); }
   { const a = S0.yollar[y.i].p, b = S1.yollar[y.i].p; for (const [k, i] of [[0, 0], [a.length - 2, p.length - 1]]) { const l = k ? b.length - 2 : 0; if (Math.hypot(a[k] - b[l], a[k + 1] - b[l + 1]) > 0.02 && Math.hypot(p[i][0] - a[k], p[i][1] - a[k + 1]) < 0.3) p[i] = [b[l], b[l + 1]]; } }
   const g = EL.GENIS?.[y.i] ?? EL.ASFALT[y.i] ?? (y.guven > 0.5 ? Math.max(3.5, Math.min(7, Math.round(y.gOlc * 2) / 2)) : y.g);
-  sokaklar.push({ not: `yol ${y.i}`, eski: uc(y.i), uc: 'bas', sil: S0.yollar[y.i].p.length / 2, p: p.flat().map(r2), ...(g !== y.g ? { g } : {}), ...(EL.YUZEY?.[y.i] ? { s: EL.YUZEY[y.i] } : {}), sabit: 1 });
+  sokaklar.push({ not: `yol ${y.i}`, eski: uc(y.i), uc: 'bas', sil: Math.max(S0.yollar[y.i].p.length, ham[y.i].p.length, SO.yollar[y.i].p.length) / 2, p: p.flat().map(r2), ...(g !== y.g ? { g } : {}), ...(EL.YUZEY?.[y.i] ? { s: EL.YUZEY[y.i] } : {}), sabit: 1 });
 }
 for (const e of EL.EK) sokaklar.push({ ...e, not: `yol ${e.eski}`, eski: uc(e.eski) });
 for (const n of EL.KALDIR ?? []) { const i = sokaklar.findIndex((e) => e.not === `yol ${n}`); if (i >= 0) sokaklar.splice(i, 1); }
@@ -106,9 +108,10 @@ P.binalar = P.binalar.filter((_, i) => !at.has(i)).map(({ no, p, ...b }) => ({ p
 const ciplak = EL.CIPLAK ? EL.ZEMIN.filter(([t]) => t === 'yamac').map(([, p]) => p) : [], ciplakta = (x, z) => ciplak.some((p) => M.icindeMi(x, z, p)) && !(EL.KORU ?? []).some((p) => M.icindeMi(x, z, p));
 const Y = ara('yesil.json'); if (ciplak.length) { Y.agac = Y.agac.filter((a) => !ciplakta(a[0], a[1])); Y.bahce = Y.bahce.filter((k) => !ciplakta((k[0] + k[2]) / 2, (k[1] + k[3]) / 2)); } P.zeminler = [...Y.bahce.map((k) => ({ t: 'bahce', k })), ...EL.ZEMIN.map(([t, p]) => ({ t, p }))];
 P.agaclar = Y.agac.filter((a) => a[2] >= (EL.AGAC_ESIK ?? 0.78) && (EL.SARI !== 0 || a[3] <= 0.4)).map(([x, z, , sari]) => { const h = hash(x, z, 5), kavak = sari < 0.4 && hash(x, z, 6) < 0.22; return [x, z, kavak ? 0 : 1, r1(kavak ? 8 + h * 7 : 3.4 + h * 3.4)]; });
+if (EL.OTO) { const oto = (x, z) => EL.OTO.some((p) => M.icindeMi(x, z, p)); P.agaclar = P.agaclar.filter((a) => oto(a[0], a[1])); P.zeminler = P.zeminler.filter((q) => !q.k || oto((q.k[0] + q.k[2]) / 2, (q.k[1] + q.k[3]) / 2)); } // OTO: ölçülen ağaç ve bahçe yalnız bu halkaların içinde geçerli (çıplak arazide gölge ağaç sanılıyor)
 if (EL.MEZARLIK) P.mezarliklar = EL.MEZARLIK;
 const mezarda = (p) => (EL.MEZARLIK ?? []).some((m) => m.duvar.some((d) => { for (let i = 2; i < d.length; i += 2) for (let k = 0; k < p.length; k += 2) { const dx = d[i] - d[i - 2], dz = d[i + 1] - d[i - 1], t = Math.max(0, Math.min(1, ((p[k] - d[i - 2]) * dx + (p[k + 1] - d[i - 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(d[i - 2] + dx * t - p[k], d[i - 1] + dz * t - p[k + 1]) < 4) return true; } return false; })); // mezarlığın kendi duvarı var
-P.duvarlar = ara('duvar.json').filter((p) => !mezarda(p)).flatMap((p) => { // yol ağzında kes: kaplamaya 0,35 m'den yakın duvar parçası çizilmez
+P.duvarlar = (EL.DUVARSIZ ? [] : ara('duvar.json')).concat(EL.DUVAR ?? []).filter((p) => !mezarda(p)).flatMap((p) => { // yol ağzında kes: kaplamaya 0,35 m'den yakın duvar parçası çizilmez
   const cik = []; let son = null; const bitir = () => { if (son && son.length >= 4) { let L = 0; for (let i = 2; i < son.length; i += 2) L += Math.hypot(son[i] - son[i - 2], son[i + 1] - son[i - 1]); if (L >= 2) cik.push(son.map(r1)); } son = null; };
   for (let i = 2; i < p.length; i += 2) { const dx = p[i] - p[i - 2], dz = p[i + 1] - p[i - 1], n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.4)); let once = null;
     for (let k = i === 2 ? 0 : 1; k <= n; k++) { const x = p[i - 2] + (dx * k) / n, z = p[i - 1] + (dz * k) / n; if (yakin.some((y) => uzak(y, x, z, 8)[0] < y.g / 2 + 0.35)) { if (son && once) son.push(...once); bitir(); once = null; continue; } if (!son) son = [x, z]; else if (k === n) son.push(x, z); once = [x, z]; } }

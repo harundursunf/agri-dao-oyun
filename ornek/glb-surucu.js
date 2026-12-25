@@ -36,7 +36,7 @@ function govdeTut(o) {
 // Araç kurulurken: sürücü GLB karakter mi olacak (çizim seçili değilse)
 export const glbSurucuSecili = () => secimDurumu.kod !== 'cizim';
 
-export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimParcalari = [], cizimKafa = null, cizimGovde = null, mobil = false }) {
+export function glbSurucuKur({ grup, goz, alcalt = 0, yTaban, elKok, R, simit = null, cizimParcalari = [], cizimKafa = null, cizimGovde = null, mobil = false }) {
   const [ex, ey, ez] = goz;
   let durum = 'bos'; // bos | yukleniyor | hazir | hata
   let kod = null, model = null, kemik = null, ustKemik = [], kolZincir = [], bas = null, icte = false, basAglar = [];
@@ -113,7 +113,8 @@ export function glbSurucuKur({ grup, goz, yTaban, elKok, R, simit = null, cizimP
     model.scale.multiplyScalar(olcek);
     model.updateMatrixWorld(true);
     const g = gozN();
-    model.position.x += ex - g.x; model.position.y += ey - g.y; model.position.z += ez - g.z;
+    model.position.x += ex - g.x; model.position.y += ey - alcalt - g.y; // alcalt: kabin gözü mindere göre yüksekse gövde bu kadar (m) aşağı oturur
+    model.position.z += ez - g.z;
     model.updateMatrixWorld(true);
 
     // direksiyon gözden ~0,6 m ileride (oyunun kabinleri çizim sürücüye göre): kollar yetişsin diye gövde öne alınır

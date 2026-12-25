@@ -1,0 +1,28 @@
+// Bir görüntüde "bu ne, hangi ağ?" sorusuna sayıyla yanıt: kameradan ızgara ışınları atar, ilk değen ağın adını, yerini ve zeminden yüksekliğini harf haritası olarak yazar.
+//   node araclar/diyadin-uzak.mjs "node araclar/diyadin-bak.mjs <etiket> x,z,y,hx,hz …"     (yalnız GitHub'da; KOY=1 köyleri yükler, EK/MEVSIM/SAAT ilce-goruntu.mjs gibi)
+import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { siraAl } from './ilce-sira.mjs';
+const [etiket, ...K] = process.argv.slice(2), KOK = path.join(import.meta.dirname, '..'), PORT = +(process.env.PORT ?? 8269), CIK = path.join(KOK, 'ciktilar/ilce-oyun/diyadin'); if (!K.length) { console.error('kullanım: node araclar/diyadin-bak.mjs <etiket> x,z,y,hx,hz …'); process.exit(1); }
+const bekle = (ms) => new Promise((r) => setTimeout(r, ms)), { chromium } = await import(process.env.PLAYWRIGHT ?? 'file:///C:/agrioyun/node_modules/playwright-core/index.mjs');
+await siraAl(2); fs.mkdirSync(CIK, { recursive: true });
+const sunucu = spawn(process.execPath, [path.join(KOK, 'araclar/ilce-sunucu.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: ['ignore', 'ignore', 'inherit'] }); let t, hata = 0;
+async function bak([kx, ky, kz, hx, hy, hz, fov]) {
+  const T = await import(new URL('./lib/three.module.js', location.href).href), Z = window.__zemin, s = window.__sahne, k = new T.PerspectiveCamera(fov, innerWidth / innerHeight, 0.1, 5000); k.position.set(kx, ky, kz); k.lookAt(hx, hy, hz);
+  s.updateMatrixWorld(true); k.updateMatrixWorld(true); const L = [], R = new T.Raycaster(); s.traverseVisible((o) => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry?.attributes?.position?.array && (!o.geometry.index || o.geometry.index.array)) L.push(o); });
+  const ad = (o) => { const A = []; for (let q = o; q && !q.isScene; q = q.parent) if (q.name) A.push(q.name); const m = Array.isArray(o.material) ? o.material[0] : o.material; return (A.slice(0, 3).reverse().join('/') || 'adsız') + ` (${m?.name || m?.type} ${o.geometry.attributes.position.count})`; };
+  const lej = new Map(), sat = []; for (let j = 0; j < 14; j++) { let c = ''; for (let i = 0; i < 40; i++) { R.setFromCamera(new T.Vector2(-1 + (2 * i + 1) / 40, 0.55 - (1.35 * j) / 13), k); R.far = 600; const h = R.intersectObjects(L, false)[0]; if (!h) { c += '.'; continue; } const a = ad(h.object); let e = lej.get(a); if (!e) lej.set(a, (e = { harf: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'[lej.size] ?? '?', n: 0, o: [] })); e.n++; if (e.o.length < 8 && (e.n % 5 === 1)) { const C = h.object.geometry.attributes.color, f = h.face; e.o.push(`${h.point.x.toFixed(1)},${h.point.z.toFixed(1)} y${(h.point.y - Z.y(h.point.x, h.point.z)).toFixed(2)} yz${(h.point.y - (Z.yuzeyY ?? Z.y).call(Z, h.point.x, h.point.z)).toFixed(2)} ${C && f ? '#' + new T.Color(C.getX(f.a), C.getY(f.a), C.getZ(f.a)).getHexString() : ''}`); } c += e.harf; } sat.push(c); }
+  return { sat, lej: [...lej].map(([a, e]) => `${e.harf} ${e.n} ${a}: ${e.o.join(' | ')}`), kamera: k.position.toArray().map((q) => +q.toFixed(1)) };
+}
+try {
+  for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await bekle(150); }
+  t = await chromium.launch({ channel: process.env.TARAYICI ?? 'msedge', args: [...(process.env.UZAK ? ['--enable-unsafe-swiftshader'] : []), '--ignore-gpu-blocklist', '--mute-audio'] }); const mobil = /mobil/.test(process.env.EK ?? ''), M = process.env.MEVSIM ?? 'yaz';
+  const s = await (await t.newContext({ viewport: mobil ? { width: 860, height: 400 } : { width: 1024, height: 576 } })).newPage(); s.setDefaultTimeout(300000); s.on('pageerror', (e) => { hata++; console.log('SAYFA HATASI', e.message.slice(0, 300)); });
+  await s.route('**/sahne.js*', async (r) => { const c = await r.fetch(), m = await c.text(); await r.fulfill({ response: c, body: m.replace('function () { this.array = null; }', 'function () {}') }); });
+  await s.goto(`http://localhost:${PORT}/?ilce=diyadin&saat=${process.env.SAAT ?? 11}&hava=${M === 'kis' ? 'kar' : 'acik'}&mevsim=${M}&${process.env.EK ?? ''}`); await s.waitForFunction(() => /FPS/.test(document.getElementById('olcum')?.textContent ?? '') || /Hata:/.test(document.body.innerText), null, { timeout: 600000 });
+  await s.waitForFunction(() => { const b = document.getElementById('menuBasla'); b?.click(); return b && !document.documentElement.classList.contains('menu-acik'); }, null, { timeout: 120000, polling: 300 }).catch(() => console.log('menü kapanmadı')); await bekle(1500);
+  if (process.env.KOY) await s.evaluate(() => window.__oyun.koyYukle?.());
+  for (const [i, q] of K.entries()) { const [x, z, y, hx, hz, hy] = q.split(',').map(Number);
+    await s.evaluate(([a, b]) => window.__oyun.testGit?.(a, b), [x, z]); if (process.env.KOY) await s.evaluate(([a, b]) => window.__koyler?.hazirla?.(a, b), [x, z]);
+    const yer = await s.evaluate(([x, y, z, hx, hy, hz]) => { const Z = window.__zemin, y0 = (Z.yuzeyY ?? Z.y).call(Z, x, z) + y, hY = Z.y(hx, hz) + (hy ?? 2.5), dx = hx - x, dy = hY - y0, dz = hz - z; window.__oyun.fotoKamera(x, y0, z, Math.atan2(dx, dz), Math.atan2(dy, Math.hypot(dx, dz))); return [x, y0, z, hx, hY, hz]; }, [x, y, z, hx, hy ?? null, hz]); await bekle(9000);
+    await s.screenshot({ path: path.join(CIK, `${etiket}-${i + 1}.jpg`), type: 'jpeg', quality: 84, timeout: 180000 }); const r = await s.evaluate(bak, [...yer, +(process.env.FOV ?? 60)]); console.log(`== ${etiket}-${i + 1} ${q}`); console.log([...r.sat, ...r.lej, 'kamera ' + r.kamera].join('\n')); }
+} catch (e) { hata++; console.log('HATA', e.message.slice(0, 400)); } finally { await t?.close().catch(() => {}); sunucu.kill(); }
+process.exit(hata ? 1 : 0);

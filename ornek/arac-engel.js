@@ -45,6 +45,19 @@ export function aracKutusuOlc(grup) {
 }
 const grupKutusu = (grup) => (grup.userData._yayaKutu ??= aracKutusuOlc(grup) ?? { yok: true });
 
+// İki araç kutusu (merkez, yön, yarı en, yarı boy) iç içeyse A'nın çıkacağı en kısa yol: { nx, nz, d } | null. Yan yana geçen araçlar birbirine değmez (daire değil, gerçek kutu).
+const _kutuN = { nx: 0, nz: 0, d: 0 };
+export function kutuCakisma(ax, az, ayon, aen, aboy, bx, bz, byon, ben, bboy) {
+  const as = Math.sin(ayon), ac = Math.cos(ayon), bs = Math.sin(byon), bc = Math.cos(byon), dx = ax - bx, dz = az - bz; let en = Infinity;
+  for (let i = 0; i < 4; i++) {
+    const nx = i === 0 ? as : i === 1 ? ac : i === 2 ? bs : bc, nz = i === 0 ? ac : i === 1 ? -as : i === 2 ? bc : -bs;
+    const ra = Math.abs(as * nx + ac * nz) * aboy + Math.abs(ac * nx - as * nz) * aen, rb = Math.abs(bs * nx + bc * nz) * bboy + Math.abs(bc * nx - bs * nz) * ben, m = dx * nx + dz * nz, g = ra + rb - Math.abs(m);
+    if (g <= 0) return null;
+    if (g < en) { en = g; const k = m < 0 ? -1 : 1; _kutuN.nx = nx * k; _kutuN.nz = nz * k; _kutuN.d = g; }
+  }
+  return _kutuN;
+}
+
 const sonuc = { x: 0, z: 0, carpti: false };
 let R = 0.3, Y = 0, BOY = 1.7;
 

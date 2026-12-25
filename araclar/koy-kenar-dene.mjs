@@ -1,0 +1,27 @@
+// node araclar/koy-kenar-dene.mjs [koyler.js yolu] — köy arazisi karolarının kenarında uçurum, yarık ve kaba arazinin altında kalan köşe var mı. Dört ilçe, tarayıcısız, saniyeler.
+// Kasaba haritasının kendi kenarı araclar/kasaba-kenar-dene.mjs'te. ornek/koyler.js içindeki kenar karışımı kodunun kendisi koşturulur (kopyası değil); ikinci yol verilirse önce/sonra kıyası yapılabilir.
+import fs from 'node:fs'; import path from 'node:path';
+const KOK = path.join(import.meta.dirname, '../ornek'), kaynak = fs.readFileSync(process.argv[2] ?? path.join(KOK, 'koyler.js'), 'utf8').replaceAll('\r\n', '\n');
+const b0 = kaynak.indexOf('  const KUSAK = U.dx;'), b1 = kaynak.indexOf('  // zemin: önce kasaba ve diğer'); if (b0 < 0 || b1 < b0) throw new Error('kenar kodu bulunamadı');
+const AsyncF = (async () => {}).constructor, kos = new AsyncF('karolar', 'U', 'K', 'KB', 'KA', 'KN', 'ANAH', 'DOLU', 'nefes', 'Y', 'mobil', kaynak.slice(b0, b1) + '\nreturn inis;'), ANAH = (a, b) => (a + 8192) * 16384 + (b + 8192);
+for (const ilce of ['', 'merkez/', 'taslicay/', 'diyadin/']) {
+  const V = path.join(KOK, 'veri', ilce), J = JSON.parse(fs.readFileSync(path.join(V, 'koyler.json'))), MT = JSON.parse(fs.readFileSync(path.join(V, 'meta.json'))), M = MT.uzak, YM = MT.yakin, Y = { ...YM, x1: YM.x0 + (YM.nx - 1) * YM.dx, z1: YM.z0 + (YM.nz - 1) * YM.dz }, K = J.karo, KB = K.boy, KA = K.adim, KN = K.n, NN = KN * KN, ham = (f) => { const b = fs.readFileSync(path.join(V, f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+  const H16 = new Uint16Array(ham('koyler.bin')), uh = new Float32Array(ham('uzak.bin')), U = { ...M, h: uh, yukseklik(x, z) { const fx = Math.min(M.nx - 1.000001, Math.max(0, (x - M.x0) / M.dx)), fz = Math.min(M.nz - 1.000001, Math.max(0, (z - M.z0) / M.dz)), i = Math.floor(fx), j = Math.floor(fz), t = fx - i, u = fz - j, k = j * M.nx + i, A = uh[k], B = uh[k + 1], C = uh[k + M.nx], D = uh[k + M.nx + 1]; return t + u <= 1 ? A + (B - A) * t + (C - A) * u : D + (C - D) * (1 - t) + (B - D) * (1 - u); } };
+  if (uh.length !== M.nx * M.nz) { console.log(ilce || 'dogubayazit', 'uzak.bin boyu tutmuyor'); continue; }
+  const karolar = new Map(); let sutun = 0; K.liste.forEach(([ti, tj], q) => { const h = new Float32Array(NN); for (let k = 0; k < NN; k++) h[k] = 1000 + H16[q * NN + k] / 10; karolar.set(ANAH(ti, tj), { ti, tj, h, x0: K.x0 + ti * KB, z0: K.z0 + tj * KB }); });
+  for (const t of karolar.values()) for (let j = 0; j < KN; j++) for (let i = 1; i < KN - 1; i++) { const a = t.h[j * KN + i - 1], b = t.h[j * KN + i], c = t.h[j * KN + i + 1]; if (Math.min(a, c) - b > 60 || b - Math.max(a, c) > 60) sutun++; }
+  const inis = await kos(karolar, U, K, KB, KA, KN, ANAH, () => false, async () => {}, Y, false); const kutuda = (x, z, p = 0) => x > Y.x0 - p && x < Y.x1 + p && z > Y.z0 - p && z < Y.z1 + p;
+  const KAT = kaynak.includes('-29 * inis(') ? 30 : 1, kabaY = (x, z) => U.yukseklik(x, z) - KAT * inis(x, z); // oyunun kendi alçaltması (24 Aralık'tan önceki sürümde pay 0..1'di)
+  let dik = 0, enc = 0, yer = null, alt = 0, altEn = 0, n = 0, dikis = 0;
+  for (const t of karolar.values()) for (let j = 0; j < KN; j++) for (let i = 0; i < KN; i++) { const v = t.h[j * KN + i], x = t.x0 + i * KA, z = t.z0 + j * KA; if (kutuda(x, z, 0.5)) continue; n++;
+    for (const w of [i ? t.h[j * KN + i - 1] : v, j ? t.h[(j - 1) * KN + i] : v]) { const d = Math.abs(v - w); if (d > 20) dik++; if (d > enc) { enc = d; yer = [x, z]; } }
+    if (i === KN - 1) { const e = karolar.get(ANAH(t.ti + 1, t.tj)); if (e && !kutuda(x + 1, z, 0.5) && Math.abs(e.h[j * KN] - v) > 0.5) dikis++; }
+    if (x > U.x0 && x < U.x0 + (U.nx - 1) * U.dx && z > U.z0 && z < U.z0 + (U.nz - 1) * U.dz) { const a = kabaY(x, z) - v; if (a > 0.05) { alt++; altEn = Math.max(altEn, a); } } }
+  // kasaba kutusunun kenarı: kasaba ağı orada kaba + 6 cm; yanındaki köy karosu ne kadar farklı (yol burada geçince araba bu basamağı atlar)
+  const karoY = (x, z) => { const t = karolar.get(ANAH(Math.floor((x - K.x0) / KB), Math.floor((z - K.z0) / KB))); if (!t) return null; const fx = (x - t.x0) / KA, fz = (z - t.z0) / KA, i = Math.min(KN - 2, Math.floor(fx)), j = Math.min(KN - 2, Math.floor(fz)), p = fx - i, q = fz - j, k = j * KN + i, A = t.h[k], B = t.h[k + 1], C = t.h[k + KN], D = t.h[k + KN + 1]; return p + q <= 1 ? A + (B - A) * p + (C - A) * q : D + (C - D) * (1 - p) + (B - D) * (1 - q); };
+  for (const [ad, q] of [['kasaba', YM], ...Object.entries(MT.ekler ?? {})]) { const B = { x0: q.x0, z0: q.z0, x1: q.x0 + (q.nx - 1) * q.dx, z1: q.z0 + (q.nz - 1) * q.dz }, L = []; let kb = 0, en = 0, yer = '', say = 0;
+    for (let x = B.x0 + 5; x < B.x1; x += 5) L.push([x, B.z0 - 0.01], [x, B.z1 + 0.01]); for (let z = B.z0 + 5; z < B.z1; z += 5) L.push([B.x0 - 0.01, z], [B.x1 + 0.01, z]);
+    for (const [x, z] of L) { if (ad !== 'kasaba' && kutuda(x, z)) continue; const v = karoY(x, z); if (v === null) continue; say++; const f = Math.abs(v - U.yukseklik(x, z) - 0.06); if (f > 0.12) kb++; if (f > en) { en = f; yer = `${Math.round(x)},${Math.round(z)}`; } }
+    if (say) console.log(`  ${ad} haritasının kenarı: ${say} noktadan basamaklı ${kb}, en çok ${en.toFixed(2)} m (${yer})`); }
+  console.log(`${ilce || 'dogubayazit/'} ${n} köşe · 20 m'de 20 m'den çok inen ${dik}, en çok ${enc.toFixed(0)} m (${yer}) · tek sütun yarık ${sutun} · kaba arazinin altında ${alt} (en çok ${altEn.toFixed(1)} m) · karo dikişi tutmayan ${dikis}`);
+}

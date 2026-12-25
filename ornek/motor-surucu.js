@@ -5,12 +5,14 @@
 //   d: { s (sürüş), yatis (motosiklet yatışı, + sağa), dur (0..1: durmuş), elcikler: [sol, sağ] Object3D }
 //   - virajda kalça ve gövde içeri kayar (hang-off), baş ufka doğru dik kalmaya çalışır
 //   - dururken sol ayak yere iner (motosiklet hafif sola yaslanır)
-//   - kask kamerası (icGorunum): baş ve kask gizlenir, kameranın çevresi kesilir (KESME), eller ve ön kollar görünür
+//   - eller: avuç elciğin arkasından ve üstünden yaslanır, parmaklar önden sarar; el, elciğin eksenine göre döner (elcik
+//     userData.eksen), bileğin burulması ön kola dağılır; kol yetişmezse gövde öne eğilir
+//   - kask kamerası (icGorunum): baş ve kask gizlenir, boyun yakanın içine toplanır; gövde, kollar ve eller olduğu gibi çizilir
 //   Karakter 'cizim' seçiliyse ya da GLB yüklenemezse sürücü görünmez (motosiklet yine sürülür).
 // Model yerel eksenleri (yatGrup): +Z ileri, +X sol, +Y yukarı.
 import * as THREE from './lib/three.module.js';
-import { glbKopya, gevsekEl, secimDurumu, KESME } from './glb-karakter.js';
-import { dunyaKonum, dunyadaDondur, yonelt, ikiKemikIK } from './iskelet-ik.js';
+import { glbKopya, gevsekEl, secimDurumu } from './glb-karakter.js';
+import { dunyaKonum, dunyadaDondur, dunyadaOtele, yonelt, ikiKemikIK } from './iskelet-ik.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
 const _p = new THREE.Vector3(), _gq = new THREE.Quaternion(), _s = new THREE.Vector3(), _k = new THREE.Vector3();
@@ -23,6 +25,8 @@ const DUZEN = {
   egim: { pelvis: 0.3, spine_01: 0.4, spine_02: 0.22, spine_03: 0.14, neck_01: -0.56, head: -0.5 }, // gövde öne eğimi
   tuck: 0.2,                         // hızda ek eğilme
 };
+const OMUZ = [-0.27, -0.16]; // kask kamerasında omuzların göze göre yeri (yukarı, ileri; m)
+const SIK = 0.8, ELCIK_R = 0.0175, BILEK_KALK = 0.25; // parmak sıkılığı (0 açık, 1 yumruk); elcik yarıçapı (m); bileğin geriye kalkışı (rad)
 const sinir = (x, a, b) => Math.max(a, Math.min(b, x));
 
 function kaskGeometrisi(mobil) {
@@ -93,12 +97,22 @@ export function motorSurucuKur(motor, { mobil = false } = {}) {
     for (const [ad, a] of Object.entries(D.egim)) don(ad, a);
     // omuzlar hafif öne-aşağı (elciklere uzanır)
     don('clavicle_l', 0.25, 0, 0, 1); don('clavicle_r', -0.25, 0, 0, 1);
-    for (const [b, q] of gevsekEl(kemik, k.klipler, 1)) b.quaternion.copy(q); // eller elciği kavrar
+    const yumruk = gevsekEl(kemik, k.klipler, 1); // parmaklar: dinlenme duruşu açık avuç, bekleme klibi yumruk; kavrama arada
+    for (const [b, q] of yumruk) b.quaternion.slerp(q, /^thumb/.test(b.name) ? SIK * 0.9 : SIK);
     model.updateMatrixWorld(true);
-    temel = new Map(Object.values(kemik).map((b) => [b, b.quaternion.clone()]));
+    temel = new Map(Object.values(kemik).map((b) => [b, [b.quaternion.clone(), b.position.clone()]]));
     for (const y of ['l', 'r']) {
       const sx = y === 'l' ? 1 : -1;
-      kollar.push({ sx, ust: B(`upperarm_${y}`), alt: B(`lowerarm_${y}`), uc: B(`hand_${y}`), orta: B(`middle_01_${y}`) });
+      const z = { y, sx, ust: B(`upperarm_${y}`), alt: B(`lowerarm_${y}`), uc: B(`hand_${y}`), orta: B(`middle_01_${y}`), p: new THREE.Vector3(), q: new THREE.Quaternion() };
+      if (z.ust && z.alt && z.uc && z.orta) {
+        // elin kendi eksenleri: F bilek → orta parmak kökü, S serçe → işaret, avuç F × S yanında (sol) ya da tersinde (sağ)
+        const w = dunyaKonum(z.uc), F = dunyaKonum(z.orta).sub(w), S = dunyaKonum(B(`index_01_${y}`) ?? z.uc).sub(dunyaKonum(B(`pinky_01_${y}`) ?? z.uc));
+        z.L = F.length(); F.normalize(); S.addScaledVector(F, -S.dot(F)).normalize();
+        const q = new THREE.Quaternion(); z.uc.matrixWorld.decompose(_v, q, _w);
+        z.elTers = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(F, S, F.clone().cross(S))).invert().multiply(q);
+        z.boy = dunyaKonum(z.ust).distanceTo(dunyaKonum(z.alt)) + dunyaKonum(z.alt).distanceTo(w);
+        kollar.push(z);
+      }
       bacaklar.push({ sx, ust: B(`thigh_${y}`), alt: B(`calf_${y}`), uc: B(`foot_${y}`), parmak: B(`ball_${y}`) });
     }
 
@@ -128,10 +142,31 @@ export function motorSurucuKur(motor, { mobil = false } = {}) {
     guncelle(0, { s: {}, yatis: 0, dur: 1, elcikler: motor.elcikler });
   }
 
+  // Elciği kavrayan elin yeri ve dönüşü (z.p bilek, z.q el kemiği): elcik ekseni boyunca başparmak içeride; avuç elciğe arkadan
+  // ve üstten yaslanır. Elin eğimi omuz–elcik doğrultusundan gelir (bilek az bükülür), elcik ekseniyle biraz çapraz tutar.
+  const _t = new THREE.Vector3(), _A = new THREE.Vector3(), _F = new THREE.Vector3(), _P = new THREE.Vector3(), _S = new THREE.Vector3();
+  const _m = new THREE.Matrix4(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
+  function kavra(z, elcik) {
+    elcik.updateWorldMatrix(true, false);
+    _A.copy(elcik.userData.eksen).transformDirection(elcik.matrixWorld); _hedef.setFromMatrixPosition(elcik.matrixWorld);
+    _S.copy(_A).negate(); // serçe → işaret: içe
+    _F.subVectors(_hedef, dunyaKonum(z.ust, _w)).normalize();
+    const capraz = sinir(_F.dot(_S), 0.05, 0.38);
+    _F.addScaledVector(_S, -_F.dot(_S)).normalize();
+    _P.crossVectors(_F, _S).multiplyScalar(z.sx); // avucun baktığı yön
+    _F.multiplyScalar(Math.cos(BILEK_KALK)).addScaledVector(_P, -Math.sin(BILEK_KALK));
+    _F.multiplyScalar(Math.cos(capraz)).addScaledVector(_S, Math.sin(capraz)).normalize();
+    _S.addScaledVector(_F, -_S.dot(_F)).normalize(); _P.crossVectors(_F, _S);
+    z.q.setFromRotationMatrix(_m.makeBasis(_F, _S, _P)).multiply(z.elTers); _P.multiplyScalar(z.sx);
+    z.p.copy(_hedef).addScaledVector(_F, -z.L * 0.88).addScaledVector(_P, -(ELCIK_R + 0.010));
+    (z.F ??= new THREE.Vector3()).copy(_F);
+  }
+  const eksik = (z) => z.p.distanceTo(dunyaKonum(z.ust, _w)) - z.boy * 0.985; // kolun yetişmediği uzaklık (m)
+
   // her kare: temel duruş, hang-off, kollar ve bacaklar IK
   const _hedef = new THREE.Vector3(), _ileri = new THREE.Vector3(), _yuk = new THREE.Vector3();
   function poz(d) {
-    for (const [b, q] of temel) b.quaternion.copy(q);
+    for (const [b, [q, p]] of temel) { b.quaternion.copy(q); b.position.copy(p); }
     const yatis = d.yatis ?? 0, dur = d.dur ?? 0, hiz = Math.abs(d.s?.hiz ?? 0);
     // hang-off: kalça virajın içine (yatış sola → +x), yatışla orantılı
     const ic = sinir(-yatis * 0.14, -0.075, 0.075) * (1 - dur);
@@ -147,17 +182,37 @@ export function motorSurucuKur(motor, { mobil = false } = {}) {
     // baş: ufka doğru (motosikletin yatışının bir kısmını geri alır), tuck'ta yukarı bakar
     if (bas) dunyadaDondur(bas, _q.setFromAxisAngle(eksen(0, 0, 1), -yatis * 0.45));
     if (tuck > 0 && kemik.neck_01) dunyadaDondur(kemik.neck_01, _q.setFromAxisAngle(eksen(1, 0, 0), -tuck * 0.9));
-    // kollar: bilek elciğin hemen arkasında, el elciği sarar
     const el = d.elcikler ?? motor.elcikler;
-    kollar.forEach((z, i) => {
-      if (!z.ust || !z.alt || !z.uc || !el?.[i]) return;
-      el[i].getWorldPosition(_hedef);
-      const tut = _w.copy(_hedef);
-      _hedef.addScaledVector(_ileri, -0.055).addScaledVector(_yuk, 0.012).addScaledVector(eksen(1, 0, 0), z.sx * 0.01);
-      _k.copy(eksen(z.sx * 0.9, -0.5, -0.6));
-      ikiKemikIK(z.ust, z.alt, z.uc, _hedef, _k);
-      if (z.orta) yonelt(z.uc, z.orta, tut.addScaledVector(_ileri, 0.03).addScaledVector(_yuk, -0.01));
-    });
+    if (el?.length > 1 && kollar.length > 1) {
+      if (icte && motor.GOZ) { // kask kamerasında omuzlar gözün altına ve arkasına gelir (yaka kameranın içine girmesin); kayma bele yayılır
+        _t.copy(dunyaKonum(kollar[0].ust, _v)).add(dunyaKonum(kollar[1].ust, _w)).multiplyScalar(-0.5);
+        if (typeof window !== 'undefined' && window.__elOlc) window.__elOlc.omuz = yat.worldToLocal(_t.clone().negate()).toArray().map((v) => +v.toFixed(2)); // deneme
+        _t.add(yat.localToWorld(_w.set(motor.GOZ[0], motor.GOZ[1] + OMUZ[0], motor.GOZ[2] + OMUZ[1]))).multiplyScalar(1 / 3);
+        for (const ad of ['spine_01', 'spine_02', 'spine_03']) if (kemik[ad]) dunyadaOtele(kemik[ad], _t);
+      }
+      for (const z of kollar) kavra(z, el[z.sx > 0 ? 0 : 1]);
+      // kol yetişmiyorsa (durunca gidon kırık) gövde o yana döner ve öne eğilir, kalanı omuzdan
+      const e = Math.max(...kollar.map(eksik));
+      if (e > 0 && kemik.spine_03) {
+        const z = kollar.reduce((a, b) => (eksik(a) > eksik(b) ? a : b));
+        dunyadaDondur(kemik.spine_03, _q.setFromAxisAngle(eksen(0, 1, 0), -z.sx * Math.min(0.35, e / 0.17)));
+        if (eksik(z) > 0) dunyadaDondur(kemik.spine_01, _q.setFromAxisAngle(eksen(1, 0, 0), Math.min(0.3, eksik(z) / 0.35)));
+      }
+      for (const z of kollar) {
+        kavra(z, el[z.sx > 0 ? 0 : 1]);
+        const acik = eksik(z);
+        if (acik > 0) dunyadaOtele(z.ust, _t.subVectors(z.p, dunyaKonum(z.ust, _w)).normalize().multiplyScalar(Math.min(0.1, acik)));
+        _k.copy(eksen(z.sx * 0.9, -0.5, -0.6)); // dirsek dışa-aşağı-geriye
+        ikiKemikIK(z.ust, z.alt, z.uc, _t.copy(z.p), _k);
+        // bileğin burulması ön kola dağılır (yoksa bilek derisi burkulur)
+        z.uc.matrixWorld.decompose(_w, _q2, _s); _q3.copy(z.q).multiply(_q2.invert());
+        dunyaKonum(z.uc, _w).sub(dunyaKonum(z.alt, _v)).normalize();
+        let bur = 2 * Math.atan2(_q3.x * _w.x + _q3.y * _w.y + _q3.z * _w.z, _q3.w); bur -= Math.round(bur / (2 * Math.PI)) * 2 * Math.PI;
+        dunyadaDondur(z.alt, _q.setFromAxisAngle(_w, bur * 0.55));
+        if (typeof window !== 'undefined' && window.__elOlc) window.__elOlc[z.y] = { uzak: +(dunyaKonum(z.uc, _v).distanceTo(z.p) * 100).toFixed(2), acik: +(acik * 100).toFixed(1), kol: +(dunyaKonum(z.ust, _v).distanceTo(z.p) / z.boy).toFixed(2), bur: +(bur * 57.3).toFixed(0), bilek: +(_w.angleTo(z.F) * 57.3).toFixed(0) }; // deneme
+        z.uc.matrixWorld.decompose(_w, _q2, _s); dunyadaDondur(z.uc, _q3.copy(z.q).multiply(_q2.invert()));
+      }
+    }
     // bacaklar: ayak tabanı basamakta; dururken sol ayak yere
     bacaklar.forEach((z) => {
       if (!z.ust || !z.alt || !z.uc) return;
@@ -191,21 +246,18 @@ export function motorSurucuKur(motor, { mobil = false } = {}) {
     basGizle();
   }
 
-  // kask kamerası: baş ve kask gizli; kameranın çevresi (boyun, omuzlar) çizilmez, ön kollar ve eller görünür
+  // kask kamerası: baş ve kask gizli, boyun köküne toplanır (yaka içe kapanır); gövde kendi yerinde, eksiksiz çizilir
   function basGizle() {
     if (bas) bas.scale.setScalar(icte ? 1e-4 : 1);
+    if (kemik?.neck_01) kemik.neck_01.scale.setScalar(icte ? 0.03 : 1);
     if (kask) kask.visible = !icte;
     for (const m of basAglar) m.visible = !icte;
-    if (icte && model?.visible) {
-      const g = motor.kabinGoz(_v);
-      KESME.value.set(g.x, g.y, g.z, 0.36); KESME.sahip = yat;
-    } else if (KESME.sahip === yat) { KESME.value.w = 0; KESME.sahip = null; }
   }
 
   return {
     guncelle,
     icGorunum(acik) { icte = !!acik; if (gorunur) basGizle(); model?.updateMatrixWorld(true); },
-    gizle() { if (model) model.visible = false; gorunur = false; if (KESME.sahip === yat) { KESME.value.w = 0; KESME.sahip = null; } },
+    gizle() { if (model) model.visible = false; gorunur = false; },
     // kask kamerası için göz (yatGrup yerelinde); sürücü yoksa null
     goz(v) {
       if (durum !== 'hazir' || !bas || !gozYerel) return null;

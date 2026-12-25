@@ -1,6 +1,7 @@
 // Ortak tabela çizici: CanvasTexture ile bina tabelaları (metin+renk+boyut önbellekli).
 // Hem oyun (ornek.js) hem düzenleyici (duzenle.js) bu modülü kullanır.
 import * as THREE from './lib/three.module.js';
+import { levhaCiz, simgeBul } from './levha-cizim.js';
 
 const DOKU_ONBELLEK = new Map();
 
@@ -33,25 +34,10 @@ export function tabelaDokusu(tab, maxAniso = 4) {
   c.width = w;
   c.height = h;
   const x = c.getContext('2d');
-  x.fillStyle = renk;
-  x.fillRect(0, 0, w, h);
-  x.strokeStyle = 'rgba(255,255,255,0.22)';
-  x.lineWidth = Math.max(2, Math.round(h * 0.05));
-  x.strokeRect(x.lineWidth / 2, x.lineWidth / 2, w - x.lineWidth, h - x.lineWidth);
-
-  if (yazi) {
-    let punto = Math.round(h * 0.58);
-    x.font = `700 ${punto}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
-    const gen = x.measureText(yazi).width;
-    if (gen > w * 0.9) {
-      punto = Math.max(12, Math.floor(punto * ((w * 0.9) / gen)));
-      x.font = `700 ${punto}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
-    }
-    x.fillStyle = yaziRenk;
-    x.textAlign = 'center';
-    x.textBaseline = 'middle';
-    x.fillText(yazi, w / 2, h / 2 + 1);
-  }
+  // tek harfli trafik levhası (P) sade kalır; ötekiler çerçeveli kutu ya da kabartma harf (yazıya göre hep aynı)
+  let tohum = 7;
+  for (const k of yazi) tohum = (tohum * 31 + k.codePointAt(0)) % 9973;
+  levhaCiz(x, 0, 0, w, h, { yazi, zemin: renk, renk: yaziRenk, bicim: yazi.length < 3 ? 'isikli' : tohum % 3 === 0 ? 'harf' : 'isikli', simge: w / h > 3 ? simgeBul(yazi) : null, tohum, kir: 0.6, yaziTipi: 'duz' });
 
   tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

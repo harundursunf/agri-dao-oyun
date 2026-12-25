@@ -85,9 +85,10 @@ try {
   }, C);
   // 1) büfeye yürü: Apo seslenir (balon)
   const [yx, yz] = yerel(1.5, 9);
+  await s.evaluate(() => { window.__balon = ''; new MutationObserver(() => { window.__balon ||= document.querySelector('.kz-balon')?.textContent ?? ''; }).observe(document.body, { childList: true }); }); // balon birkaç saniye durur: yavaş makinede kaçmasın
   await s.evaluate(([x, z, y]) => window.__oyun.testGit(x, z, 'yaya', y), [yx, yz, C.yon + Math.PI]);
   await bekle(2600);
-  const balon = await s.evaluate(() => document.querySelector('.kz-balon')?.textContent ?? '');
+  const balon = await s.evaluate(() => window.__balon);
   console.log('seslenme balonu:', JSON.stringify(balon));
   if (!/Lawo, were/.test(balon)) sorun('Apo seslenmedi');
   await foto('1-seslenme');
@@ -106,7 +107,7 @@ try {
   });
   console.log('1. sohbet satırları:', g1.join(' '));
   await bekle(1500);
-  console.log('bitti, kip:', await s.evaluate(() => window.__oyun.kip), '· kayıt:', JSON.stringify(await kayit()), '· yol tarifi:', await s.evaluate(() => document.getElementById('rotaBilgi')?.textContent?.slice(0, 80) ?? ''));
+  console.log('bitti, kip:', await s.evaluate(() => window.__oyun.kip), '· kayıt:', JSON.stringify(await kayit()), '· yol tarifi:', await s.evaluate(() => document.getElementById('seKart')?.textContent?.slice(0, 80) ?? ''));
   await foto('12-sonra');
   const k1 = await kayit(); if (k1?.seker !== 'istendi' || k1?.ziyaret !== 1) sorun('kayıt beklenmedik: ' + JSON.stringify(k1));
 

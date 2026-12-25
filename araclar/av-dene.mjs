@@ -19,7 +19,7 @@ try {
   const s = await baglam.newPage();
   s.on('pageerror', (e) => { hata++; console.log('pageerror', e.message); });
   s.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/favicon|404/.test(t)) { hata++; console.log('console', t.slice(0, 300)); } if (/av sahası|av-/.test(t)) console.log('  [konsol]', t.slice(0, 200)); });
-  await s.goto(`http://localhost:${PORT}/?hayatsiz${process.env.MOBIL ? '&mobil' : ''}`);
+  await s.goto(`http://localhost:${PORT}/?hayatsiz&hepsiacik${process.env.MOBIL ? '&mobil' : ''}`);
   await s.waitForFunction(() => !!document.getElementById('menuAv'), null, { timeout: 180000 });
   await s.click('#menuAv');
   await s.evaluate(([m, h]) => { for (const b of document.querySelectorAll('#menuAltPanel .basSecim button')) if (b.dataset.k === m || b.dataset.k === h) b.click(); }, [MEVSIM, SAAT]);

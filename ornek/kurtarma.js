@@ -284,6 +284,8 @@ export function kurtarmaKur(ctx, { bildir = () => {} } = {}) {
     if (is.asama === 'gidiyor') { kart.gizle(); return; }
     is.gecen += dt;
     const a = is.araba;
+    // araba uzaktayken kurulur; çevresinin zemini sonradan incelince havada kalmasın: kanca takılana dek saniyede bir yeniden oturur
+    if (is.asama === 'git' && a && (a.otur = (a.otur ?? 0) - dt) < 0) { a.otur = 1; poz(0); if (a.yigin) a.yigin.position.y = yerY(a.x, a.z) - 0.18; }
     // dörtlüler (yolda kalan araba)
     a.dortlu += dt; a.model.lambalar?.({ sinyal: is.asama === 'cekme' || is.asama === 'git' || is.asama === 'kanca' || is.asama === 'cekiBagla' || is.asama === 'kopuk' ? 2 : 0, sinyalYanik: a.dortlu % 0.9 < 0.45 });
     let durumYazi = '';

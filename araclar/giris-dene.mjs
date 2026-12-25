@@ -23,18 +23,15 @@ try {
   s.on('pageerror', (e) => { hata++; console.log('pageerror:', e.message); });
   const ac = async () => { await s.goto(`http://localhost:${PORT}/?saat=13${MOBIL ? '&mobil' : ''}`); await s.waitForSelector('#menuBasla', { state: 'visible', timeout: 180000 }); await bekle(600); };
 
-  // 1) ilçe seçimi
+  // 1) ilçe seçimi ("Oyna" doğrudan başlatır; ilçe ile saat ayrı düğmede)
   await ac();
-  await s.click('#menuBasla'); await bekle(400);
+  await s.click('#menuIlce'); await bekle(400);
   const ilce = await s.evaluate(() => ({ n: document.querySelectorAll('#ilceHarita .ilce').length, acik: document.querySelectorAll('#ilceHarita .ilce.acik').length, secili: document.querySelector('#ilceHarita .ilce.secili')?.dataset.ilce, devam: !document.querySelector('#ilceDevam')?.disabled }));
-  kontrol('ilçe haritası: 8 ilçe, 1 açık, Doğubayazıt seçili', ilce.n === 8 && ilce.acik === 1 && ilce.secili === 'dogubayazit' && ilce.devam, JSON.stringify(ilce));
+  kontrol('ilçe haritası: 8 ilçe açık, Doğubayazıt seçili', ilce.n === 8 && ilce.acik === 8 && ilce.secili === 'dogubayazit' && ilce.devam, JSON.stringify(ilce));
   await s.screenshot({ path: dosya('ilce') });
-  await s.click('#ilceHarita .ilce[data-ilce="patnos"]', { force: true }); await bekle(200);
-  const kilit = await s.evaluate(() => ({ devam: document.querySelector('#ilceDevam')?.disabled, yazi: document.querySelector('.ilceKart i')?.textContent }));
-  kontrol('kilitli ilçe: Devam kapalı, "Yakında"', kilit.devam === true && kilit.yazi === 'Yakında', JSON.stringify(kilit));
-  await s.click('#ilceHarita .ilce[data-ilce="dogubayazit"]', { force: true }); await bekle(200);
-  await s.click('#ilceDevam'); await bekle(300);
-  kontrol('Devam → başlangıç seçenekleri', await s.evaluate(() => !!document.querySelector('#basBasla') && /Oyuna başla/i.test(document.querySelector('#menuAltPanel h3')?.textContent ?? '')));
+  await s.click('#menuGeri, .menuGeri'); await bekle(200); await s.click('#menuSaat'); await bekle(300);
+  kontrol('saat ve mevsim seçenekleri', await s.evaluate(() => !!document.querySelector('#basBasla') && /Saat ve mevsim/i.test(document.querySelector('#menuAltPanel h3')?.textContent ?? '')));
+  await s.screenshot({ path: dosya('saat') });
 
   // 2) giriş (ilk kez)
   await s.click('#basBasla'); await bekle(900);
@@ -51,7 +48,7 @@ try {
 
   // 3) ikinci açılış: giriş yeniden oynamaz
   await ac();
-  await s.click('#menuBasla'); await bekle(300); await s.click('#ilceDevam'); await bekle(300); await s.click('#basBasla'); await bekle(1200);
+  await s.click('#menuBasla'); await bekle(1200);
   const iki = await s.evaluate(() => ({ perde: !!document.querySelector('#girisPerde'), menu: document.documentElement.classList.contains('menu-acik') }));
   kontrol('ikinci açılış: giriş yok, oyun doğrudan başlar', !iki.perde && !iki.menu, JSON.stringify(iki));
   await t.close();

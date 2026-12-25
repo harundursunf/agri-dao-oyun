@@ -6,6 +6,7 @@
 // Performans: galeri + taksi durağı toplam ≤ 6 çizim (3 + 3), telefonda sade, 600 m dışında gizlenir.
 // Yerleşim: bina (`d.dizin.icinde`) ve yol (`zemin.yolUstunde`) dışında doğrulanmış boş arsalar.
 
+import { ilceYer } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { Ag, C } from './arac-ic.js';
 import { aracModeliOlustur } from './araclar-modeller.js';
@@ -13,9 +14,9 @@ import { tabelaMesh } from './tabela.js';
 import { aracKutusuOlc, sabitAracEkle } from './arac-engel.js'; // yaya sergi araçlarının içinden geçmesin
 
 // Doğubayazıt ana caddesi kenarında doğrulanmış boş arsa (bina ve yol dışı; +Z yola bakar)
-export const GALERI = { x: -4013.9, z: -3394.0, yon: -1.611 };
+export const GALERI = ilceYer('galeri') ?? { x: -4013.9, z: -3394.0, yon: -1.611 };
 // Çarşı yakınında kaldırım kenarında doğrulanmış taksi durağı konumu (+Z yola bakar)
-export const TAKSI_DURAGI = { x: -3925.2, z: -2794.2, yon: 0.911 };
+export const TAKSI_DURAGI = ilceYer('taksiDuragi') ?? { x: -3925.2, z: -2794.2, yon: 0.911 };
 
 // Bir araç modelinin (ic:false) tüm alt ağlarını tek köşe-renkli Ag içine birleştir (tek çizim!).
 // Döner: aracın kendi eksenindeki taban kutusu (arac-engel.js; yaya çarpışması için).

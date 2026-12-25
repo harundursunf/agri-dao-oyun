@@ -10,11 +10,14 @@ import { DAG_NOKTALAR, AT_YERI } from '../dag.js';
 import { parkurKapilari } from '../dag-yerleri.js';
 import { biniciKur } from '../gezi-surucu.js';
 import { hayvanSesiKur } from '../ses-hayvan.js';
+import { govdeIlerle, govdeDon, onden, dolanKur } from '../govde-engel.js'; // kayaların içinden geçmesin
 
 const KAMERALAR = [
   { geri: 5.8, yuk: 2.6, bakYuk: 1.85 },
   { geri: 10.2, yuk: 4.4, bakYuk: 1.95 },
 ];
+
+const GOVDE = [0.95, 0.1, -0.75], GOVDE_R = 0.42, dolan = dolanKur(); // kayaya çarpan noktalar: göğüs, karın, sağrı (m) ve gövdenin yarı eni
 
 // binek türü → satın alınacak hak (at: 'at'; eşek ve katır: 'esek')
 const binekIs = (b) => (b.tur === 'at' ? 'at' : 'esek');
@@ -284,12 +287,11 @@ export function binekKipiKur(ctx) {
   const yarisEtk = {
     id: 'at-yarisi-baslat',
     x: AT_YERI.eliSeyis.x, z: AT_YERI.eliSeyis.z, r: 5.5,
-    yazi: 'F · At yarışı / tur parkuru (350 ₺)',
+    yazi: () => (yaris ? 'F · At yarışını iptal et' : 'F · At yarışı / tur parkuru (350 ₺)'),
     kosul: (c) => c.kip.aktifAd === 'binek' || c.kip.aktifAd === 'yaya',
     eylem: (c) => {
       if (yaris) {
         yaris = null; parkurGrup.visible = false;
-        yarisEtk.yazi = 'F · At yarışı / tur parkuru (350 ₺)';
         sonBildir(c, 'At yarışı iptal edildi.');
         hudGuncelle();
         return;
@@ -299,7 +301,6 @@ export function binekKipiKur(ctx) {
         c.kip.gec('binek', { binek: binekler[0] });
       }
       yaris = { kapi: 0, sure: 0 };
-      yarisEtk.yazi = 'F · At yarışını iptal et';
       parkurGrup.visible = true;
       hedefHalka.position.set(parkur[0].x, parkur[0].y + 0.35, parkur[0].z);
       hayvanSes.kisneme(0);
@@ -316,14 +317,14 @@ export function binekKipiKur(ctx) {
     new T.MeshBasicMaterial({ color: '#4cd964', side: T.DoubleSide, transparent: true, opacity: 0.78 }),
   );
   ikmalHalka.position.set(DAG_NOKTALAR.kamp2.x, zemin.y(DAG_NOKTALAR.kamp2.x, DAG_NOKTALAR.kamp2.z) + 0.45, DAG_NOKTALAR.kamp2.z);
-  ikmalHalka.visible = false;
+  ikmalHalka.visible = false; ikmalHalka.frustumCulled = false; // ornek.js uzakGizleGuncelle kökteki ağların görünürlüğünü yazar: görev yokken halka açılmasın
   sahne.add(ikmalHalka);
 
   const eliKatir = binekler.find((b) => b.id === 'eli-katir');
   const ikmalEtk = {
     id: 'katir-ikmal',
     x: () => eliKatir.x - 1.4, z: () => eliKatir.z - 1.4, r: 4.5,
-    yazi: 'F · Katıra yük bağla → 2. Kamp (500 ₺)',
+    yazi: () => (ikmal ? 'F · İkmal görevini iptal et' : 'F · Katıra yük bağla → 2. Kamp (500 ₺)'),
     kosul: (c) => (c.kip.aktifAd === 'yaya' || c.kip.aktifAd === 'binek') && !yaris,
     eylem: (c) => {
       if (ikmal) {
@@ -331,7 +332,6 @@ export function binekKipiKur(ctx) {
         ikmal.binek.model.yukAyarla(false);
         ikmal = null;
         ikmalHalka.visible = false;
-        ikmalEtk.yazi = 'F · Katıra yük bağla → 2. Kamp (500 ₺)';
         sonBildir(c, '2. Kamp ikmal görevi iptal edildi.');
         hudGuncelle();
         return;
@@ -341,7 +341,6 @@ export function binekKipiKur(ctx) {
       eliKatir.model.yukAyarla(true);
       ikmal = { binek: eliKatir };
       ikmalHalka.visible = true;
-      ikmalEtk.yazi = 'F · İkmal görevini iptal et';
       if (c.kip.aktifAd !== 'binek' || aktif !== eliKatir) {
         c.kip.gec('binek', { binek: eliKatir });
       }
@@ -385,7 +384,7 @@ export function binekKipiKur(ctx) {
   const toz = nalTozuOlustur(80);
   sahne.add(toz.points);
 
-  let hiz = 0, vy = 0, havada = false;
+  let hiz = 0, vy = 0, havada = false, urkme = 0;
   let binisGecis = 0; // 0..1 yumuşak binme geçişi
   let kamYon = 0, kamEgim = 0.24, kameraKipi = 0, ilkKare = true, kamPos = null;
   let ortamSesSayac = 6;
@@ -500,7 +499,7 @@ export function binekKipiKur(ctx) {
       const kos = !!g.basili.kos;
 
       const donHiz = hiz > 6 ? 1.55 : 2.15;
-      aktif.yon += don * donHiz * dt;
+      aktif.yon = govdeDon(c.engelIt, aktif.x, aktif.z, aktif.yon, aktif.yon + don * donHiz * dt, GOVDE, GOVDE_R);
       if (!g.fare.surukle) {
         let fark = aktif.yon - kamYon;
         fark = Math.atan2(Math.sin(fark), Math.cos(fark));
@@ -528,15 +527,22 @@ export function binekKipiKur(ctx) {
       hiz += (hedefHiz - hiz) * Math.min(1, dt * (ileri !== 0 ? 4.2 : 5.8));
       if (Math.abs(hiz) < 0.04 && ileri === 0) hiz = 0;
 
-      if (Math.abs(hiz) > 0.01) {
-        const nx = aktif.x + fx * hiz * dt;
-        const nz = aktif.z + fz * hiz * dt;
-        const icinde = c.zemin.icinde ? c.zemin.icinde(nx, nz, 55) : c.zemin.yakin.icinde(nx, nz, 55);
-        if (icinde && !c.d.dizin.icinde(nx, nz)) {
-          aktif.x = nx;
-          aktif.z = nz;
-        } else {
-          hiz *= -0.2;
+      // Kaya: gövde içine giremez. Önden gelince durur, yandan değince sıyırır; dizgine dokunulmuyorsa hayvan kayanın yanından kendisi dolanır
+      const adim = Math.abs(hiz) > 0.01 ? hiz * dt : 0;
+      const e = govdeIlerle(c.engelIt, aktif.x, aktif.z, fx * adim, fz * adim, fx, fz, GOVDE, GOVDE_R, (px, pz) => (c.zemin.icinde ? c.zemin.icinde(px, pz, 55) : c.zemin.yakin.icinde(px, pz, 55)) && !c.d.dizin.icinde(px, pz));
+      aktif.x = e.x;
+      aktif.z = e.z;
+      urkme = Math.max(0, urkme - dt);
+      if (don) dolan.birak(); else dolan.gec(dt);
+      if (e.sinir) hiz *= -0.2;
+      else if (e.carpti && adim) {
+        const yn = Math.sign(hiz), d = onden(fx * yn, fz * yn, e.nx, e.nz);
+        if (d > 0.6 && Math.abs(hiz) > 4 && !urkme) { hayvanSes.horlama(0); urkme = 2; }
+        hiz += (yn * Math.min(Math.abs(hiz), Math.abs(hedefHiz) * (1 - d)) - hiz) * Math.min(1, dt * 14);
+        if (ileri > 0 && don === 0 && d > 0.05) {
+          const eski = aktif.yon;
+          aktif.yon = govdeDon(c.engelIt, aktif.x, aktif.z, eski, eski + dolan.sec(fx, fz, e.nx, e.nz) * Math.min(1, d * 2) * 1.5 * dt, GOVDE, GOVDE_R);
+          if (aktif.yon === eski) dolan.ters();
         }
       }
 
@@ -598,7 +604,6 @@ export function binekKipiKur(ctx) {
             sevgiArtir(aktif, 15, c, `Parkur bitti (${yaris.sure.toFixed(1)} sn · +${toplam} ₺)`);
             yaris = null;
             parkurGrup.visible = false;
-            yarisEtk.yazi = 'F · At yarışı / tur parkuru (350 ₺)';
           } else {
             const sonraki = parkur[yaris.kapi];
             hedefHalka.position.set(sonraki.x, sonraki.y + 0.35, sonraki.z);
@@ -618,7 +623,6 @@ export function binekKipiKur(ctx) {
           sevgiArtir(aktif, 20, c, '2. Kamp malzemeleri ulaştırıldı (+500 ₺)');
           ikmal = null;
           ikmalHalka.visible = false;
-          ikmalEtk.yazi = 'F · Katıra yük bağla → 2. Kamp (500 ₺)';
         }
         hudGuncelle();
       }

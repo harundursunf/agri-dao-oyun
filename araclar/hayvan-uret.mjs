@@ -294,8 +294,9 @@ function yaz(ad, M, deri, tk) {
   const f = path.join(CIK, ad + '.bin'); fs.writeFileSync(f, Buffer.concat([u, J, dol, ...parca])); return fs.statSync(f).size;
 }
 
-const istek = process.argv.slice(2).filter((a) => TUR[a]);
-for (const ad of istek.length ? istek : Object.keys(TUR)) {
+export { ek, ck, ol, nok, vek, boy, bir, ara, smo, smin, rastgele, koni, elips, yuzeyAgi, Ag, tutam, sadelestir, Paket }; // köy hayvanları da kullanır (ciftlik-uret.mjs)
+const dogrudan = path.resolve(process.argv[1] ?? '') === import.meta.filename, istek = process.argv.slice(2).filter((a) => TUR[a]);
+for (const ad of !dogrudan ? [] : istek.length ? istek : Object.keys(TUR)) {
   const t0 = Date.now(), M = kur(ad), { sdf, nor } = M, adim = +(process.env.ADIM ?? 0.0125), { V, F } = yuzeyAgi(sdf, [-0.42, -0.03, -0.92], [0.42, 2.25, 1.75], adim), A = new Ag(), rr = rastgele(3);
   for (const p of V) {
     for (let i = 0; i < 3; i++) { const q = sdf(...p), g = nor(p); for (let a = 0; a < 3; a++) p[a] -= g[a] * Math.max(-adim, Math.min(adim, q)); }

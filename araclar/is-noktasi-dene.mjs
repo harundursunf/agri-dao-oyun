@@ -157,7 +157,7 @@ try {
     adim(say >= 90, 'Hepsi: köyler de listelendi', say + ' kart');
     // haritada göster (hal)
     await s.evaluate(() => document.querySelector('#telIcerik [data-harita="kasaba:hal"]').click()); await bekle(1500);
-    const hr = await s.evaluate(() => { const e = document.querySelector('#haritaSecim, .hrSecim'); return { acik: window.__harita?.gorunum?.(), kart: [...document.querySelectorAll('div')].map((d) => d.innerText).find((t) => /^📋 Hal/.test(t ?? '')) ?? null }; });
+    const hr = await s.evaluate(() => { const e = document.querySelector('#haritaSecim, .hrSecim'); return { acik: window.__harita?.gorunum?.(), kart: [...document.querySelectorAll('div')].map((d) => d.innerText).find((t) => /^Hal/.test(t ?? '')) ?? null }; });
     adim(!!hr.kart, 'Haritada göster: harita açıldı, Hal seçildi', (hr.kart ?? '').replace(/\n/g, ' | ').slice(0, 120));
     await s.screenshot({ path: path.join(CIK, ON + '-harita.png') }); console.log('→', ON + '-harita.png');
   }

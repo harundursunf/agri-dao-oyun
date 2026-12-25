@@ -103,7 +103,7 @@ export const TURBE_BAHCE = [[424, 6], [430, -1.6], [452, -0.6], [483, -4.6], [49
 export const MEZARLIK = [[506, -6], [541, -1], [550, 8], [534, 25.5], [517, 31.5], [505, 27], [500, 8]];
 
 // ---- ince arazi kutusu: kasaba ızgarasının (16 m) hücre çizgilerine hizalı ----
-export const ARAZI = { i0: 529, i1: 599, j0: 418, j1: 468, bol: 8 }; // her hücre 8'e bölünür (≈2 m)
+export const ARAZI = { i0: 625, i1: 695, j0: 418, j1: 468, bol: 8 }; // her hücre 8'e bölünür (≈2 m)
 
 // ---- geometri yardımcıları ----
 export function icindePoli(x, z, p) {

@@ -401,7 +401,7 @@ export function enduroOlustur(sec = {}, bilgi = null) {
       const dir = birim(fark(i1, i0));
       y.ayar('#1b1c1e', M.DOKULU);
       silindir(y, i0, ekle(i0, dir, 0.125), 0.017, SEG + 2);
-      elcikYerel.push(ekle(i0, dir, 0.06));
+      elcikYerel.push(Object.assign(ekle(i0, dir, 0.06), { eksen: dir }));
       y.ayar('#151618', M.PLASTIK);
       kutuM(y, ekle(i0, dir, -0.025), [0.045, 0.045, 0.05], 0.012, [0, 0, 0]);
       // manet
