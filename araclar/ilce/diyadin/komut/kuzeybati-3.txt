@@ -1,0 +1,3 @@
+// kuzeybati 3: Ağrı-Diyadin yolunda 486'nın (Göl) gerçek ağzına ortak köşe
+kare 0 0 1
+bagla 1 golsokak -666.4,-1118.2

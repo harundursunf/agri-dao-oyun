@@ -1,0 +1,3 @@
+// ondort-nisan 3: 472'nin kenarı 340 numaralı evin köşesine 12 cm giriyordu; eksen 25 cm batıya
+kare 0 0 1
+oynat 472 : -2081.7,-2157.2>-2081.91,-2157.34 -2086.7,-2149.6>-2086.91,-2149.74

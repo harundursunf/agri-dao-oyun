@@ -14,7 +14,7 @@ const OLASILIK = { ana: [0.006, 0.012, 0.012], ara: [0.018, 0.02, 0.012], sokak:
 export const kasabaToprak = (c) => { const r = new THREE.Color(c), h = r.getHSL({}); return r.setHSL(h.h, h.s * 0.48, h.l * 0.97); };
 const PARCA = 640; // küçük ve çok sayıda: az çizim çağrısı için büyük parçalar
 
-export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}, toprakRenk = null } = {}) {
+export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}, toprakRenk = null, kim = null } = {}) { // kim(x, z): orada üstte görünen yolun sırası (sahne.js kavşak kesmesi)
   const C = (h) => new THREE.Color(h);
   const CUKUR = C('#24262a'), CUKUR_KENAR = C('#55575b'), YAMA = [C('#303338'), C('#4d5056'), C('#3a3d42')], ROGAR = C('#2c2e30'), ROGAR_IC = C('#45474a');
   const KASIS_S = C('#e3b62c'), KASIS_K = C('#1e1e1e'), CAMUR = C('#6b5a44'), SU = C('#5f7378');
@@ -32,7 +32,7 @@ export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}
       const k = a + ',' + b; if (!duzen.has(k)) duzen.set(k, []); duzen.get(k).push(f);
     }
   };
-  const yuzey = (x, z, s) => zemin.y(x, z) + (payi[s] ?? yolUst);
+  const yuzey = (x, z, s) => zemin.yolYuzey?.y(x, z) ?? zemin.y(x, z) + (payi[s] ?? yolUst); // çizilen kaplamanın üstü
   // düzensiz çokgen (yelpaze): merkez + n köşe
   const leke = (x, z, r, yukseklik, renk, kenar, tohum, s, n = 9) => {
     const t = top(x, z), y0 = yuzey(x, z, s) + yukseklik, m = nokta(t, x, y0, z, renk), ilk = t.n;
@@ -56,7 +56,7 @@ export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}
     for (const a of [ilk, ilk + 1]) t.i.push(a, a + 1, a + 4, a, a + 4, a + 3);
   };
   let sayi = { cukur: 0, yama: 0, rogar: 0, kasis: 0, iz: 0 };
-  for (const y of yollar) {
+  for (const [no, y] of yollar.entries()) {
     if (y.k || y.s === 'yaya' || y.s === 'tas' || !OLASILIK[y.s]) continue;
     const [pC, pY, pR] = OLASILIK[y.s], yari = y.g / 2;
     yTur = y.s === 'toprak' ? 5 : 1;
@@ -68,6 +68,7 @@ export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}
       for (let u = 1.5; u < L; u += 3, s += 3) {
         const x = ax + tx * u, z = az + tz * u, r1 = H(x, z, 1), r2 = H(z, x, 2), yan = (H(x, z, 3) * 2 - 1) * Math.max(0, yari - 0.9);
         const cx = x - tz * yan, cz = z + tx * yan;
+        if (kim && (y.s === 'toprak' || r1 < pC + pY + pR) && kim(cx, cz) !== no) continue; // kavşakta üstün yolun altında kalan yer: öbür yolun yaması, çukuru, teker izi üstüne binmesin
         if (r1 < pC) { // çukur (toprak yolda çamurlu birikinti)
           const r = 0.35 + H(cx, cz, 4) * 0.6, der = 0.05 + H(cx, cz, 5) * 0.07, toprak = y.s === 'toprak';
           leke(cx, cz, r, 0.02, toprak ? (H(cx, cz, 6) < 0.5 ? SU : CAMUR) : CUKUR, toprak ? CAMUR : CUKUR_KENAR, 7, y.s);

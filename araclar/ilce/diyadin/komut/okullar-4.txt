@@ -1,0 +1,4 @@
+// okullar 4: 294 ile 303 düğümsüz kesişiyordu (kavşakta yol ağı bağlı değildi): ikisine de aynı köşe
+kare 0 0 1
+araya 294 : 821.38,-226.26
+araya 303 : 821.38,-226.26

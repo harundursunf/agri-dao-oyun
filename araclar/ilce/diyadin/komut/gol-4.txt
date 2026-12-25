@@ -1,0 +1,5 @@
+// gol 4: 486 ana yolun içinde 6 m geri dönüyordu, artık eksene dik girer (ana yolun köşesi kuzeybati-3); açıkta kalan toprak iz uydudaki gibi ana yola bağlandı
+kare 0 0 1
+tam 486 : -666.4,-1118.2 -671.79,-1114.63 -678.45,-1110.36 -685.12,-1106.08 -691.78,-1101.81 -699.71,-1095.9 -707.64,-1090 -715.57,-1084.09
+geri yeni 1
+yeni toprak 3.5 : -599,-1038 -582.4,-1018.2 -561.8,-996.2 -547,-971.2 -536.8,-953.5 -520.6,-930 -502.9,-900.6 -489.7,-871.2 -484.5,-852 -486.5,-846.8 -498.8,-843.2
