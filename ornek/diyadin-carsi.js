@@ -43,7 +43,7 @@ const YAMA = [[-1, [132.6, 10.35], [134.8, 10.35], [135.1, 13.3], [133, 13.3]], 
 const kenarN = (s) => ara(KUZEY, xS(s)), kenarS = (s) => ara(GUNEY, xS(s)), xS = (s) => ara(UZ.map((u, i) => [u, EKSEN[i][0]]), s);
 const parcada = (x, z) => (x < BAS || x > SON ? -1 : x < ara(KAV_B, z) ? 0 : x > ara(KAV_D, z) ? 1 : -1);
 const kutuda = (x, z) => x > BAS - 1 && x < SON + 1 && z > -20 && z < 38;
-const doseli = (x, z) => { if (!kutuda(x, z) || parcada(x, z) < 0) return null; const [s, v] = carsiSv(x, z); return v > -kenarN(s) && v < kenarS(s) ? [s, v] : null; };
+const doseli = (x, z, pay = 0) => { if (!kutuda(x, z) || parcada(x, z) < 0) return null; const [s, v] = carsiSv(x, z); return v > -kenarN(s) - pay && v < kenarS(s) + pay ? [s, v] : null; }; // pay: çizilen döşeme kenarı 25 cm aşar
 export const carsiBos = (x, z) => !!doseli(x, z);
 // Güney dükkânlarının önü sokakla aynı kotta; arada beton yağmur oluğu var (güney kenarından OLUK m içeride). Döşemenin deseni gölgelendiricide (dosemeGolgelendirici).
 export const KAL_Y = 0; const OLUK = 2.15;
@@ -104,6 +104,7 @@ function binaDuzelt(sehir) { let n = 0; for (const [[x, z], { bol, on, sagir, ..
 // ---------------- veri ----------------
 // Yürüme sokağındaki dükkânlar (genel iş kolu; sıra tahmin, videoda sokağın güneyinde bir kasap var)
 const IS = ['KASAP', 'BERBER', 'LOKANTA', 'MANAV', 'GİYİM', 'ÇAY EVİ', 'ZÜCCACİYE', 'KURUYEMİŞ', 'AYAKKABI', 'MARKET', 'TELEFON', 'TERZİ', 'FIRIN', 'TEKSTİL', 'NALBUR', 'ÇOCUK GİYİM', 'KUYUMCU', 'HALI · PERDE', 'KIRTASİYE', 'TAVUK DÖNER', 'TOPTAN GIDA', 'ECZANE'];
+let AGIZ = []; // araba yolunun döşemede bittiği yerler: [x, z, enine yön, yolun eni]
 let DUKKAN = null; // carsiVeri'nin topladığı dükkânlı binalar ve çevredeki evlerin dizini
 const ONU = { MARKET: 616, 'TOPTAN GIDA': 616, NALBUR: 960, BOYA: 960, 'HALI · PERDE': 960, FIRIN: 1120 }; // sokak-esya.js'teki dükkân önü eşyalarının üçgeni
 const cift = (y) => (Array.isArray(y.n) ? y.n : Array.from({ length: (y.p?.length ?? 0) / 2 }, (_, i) => [y.p[i * 2], y.p[i * 2 + 1]])), yaz = (y, P) => (Array.isArray(y.n) ? { ...y, n: P } : { ...y, p: P.flatMap(([x, z]) => [Math.round(x * 100) / 100, Math.round(z * 100) / 100]) });
@@ -129,6 +130,7 @@ export function carsiVeri(sehir) {
   // tabelalar: Diyadin'de orta refüj olmadığı için sokak.js cadde tabelası çizmez; dükkânlı binaların tabelası bu modülde (caddeTabela 0: iki kez çizilmesin)
   const yakin = (sehir.binalar ?? []).filter((b) => Array.isArray(b.p) && typeof b.p[0] === 'number' && Math.hypot(b.p[0] - 60, b.p[1]) < 700), L = []; let n = 0;
   for (const b of yakin) { const E = b.ek; if (!E?.caddeTabela || !E.dukkan || !Array.isArray(E.onYuz)) continue; const m = b.p.length / 2, [s, v] = carsiSv(b.p.reduce((t, q, i) => t + (i % 2 ? 0 : q), 0) / m, b.p.reduce((t, q, i) => t + (i % 2 ? q : 0), 0) / m); if (Math.abs(v) < 26 && !E.dukkanlar) { const i = Math.round(s / 6) * 5 + (v > 0 ? 0 : 3); E.dukkanlar = [0, 1, 2, 3].map((q) => IS[(i + q * 7) % IS.length]); } L.push({ ...varsayilanTanim(b), ...E, taban: b.p, ek: E }); E.caddeTabela = 0; E.tabelaVar = Math.hypot(b.p[0] - 40, b.p[1] + 10) < 270 ? 1 : 2; n++; }
+  AGIZ = []; for (const y of sehir.yollar) { if (y.s === 'yaya') continue; const Q = cift(y), uz = (a) => (q) => Math.hypot(q[0] - a[0], q[1] - a[1]) > 0.3; for (const [a, b] of [[Q[0], Q.find(uz(Q[0]))], [Q.at(-1), Q.findLast(uz(Q.at(-1)))]]) { if (!b) continue; const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, tx = (a[0] - b[0]) / l, tz = (a[1] - b[1]) / l; if (carsiBos(a[0] + tx, a[1] + tz)) AGIZ.push([a[0] + tx * 0.75, a[1] + tz * 0.75, -tz, tx, y.g]); } }
   DUKKAN = { liste: L, dizin: binaDizini(yakin) }; sehir.diyadinCarsi = true; return n + 1;
 }
 
@@ -205,6 +207,7 @@ const CIZ = {
     for (const x of [-0.7, 0.7]) if (tur) { for (const z of m ? [0] : [0.17, -0.22]) o.kutu(D, 0.05, 0.43, 0.05, [x, 0.215, z], sf); if (!m) o.kutu(D, 0.04, 0.42, 0.04, [x, 0.65, -0.3, -0.22], sf); } else o.kutu(D, 0.11, 0.43, 0.56, [x, 0.215, -0.02], { pah: 0, bic: (a, b, c) => (b > 0 ? [0, 0, -c * 0.35] : [0, 0, 0]) });
   },
   tabure(o) { tabure(o, 0, 0); },
+  duba(o) { if (o.az) return o.kutu(r('#aca696'), 0.21, 0.72, 0.21, [0, 0.36, 0], sf); o.dikey(r('#b9b2a3'), 0.13, 0.62, 8, 0, 0.31, 0, sf); o.dikey(r('#8b9094'), 0.13, 0.12, 8, 0, 0.68, 0, { pah: 0, r2: 0.07 }); }, // araba yolunun döşemeye açıldığı ağızda beton duba (yer ve biçim tahmin: araba orada duruyor, nedeni görünsün)
   kovalar(o) { // plastik leğen ve kovalar
     const C = ['#c93a34', '#2f6fb0', '#3f9a57', '#e3e1d8', '#d98a2b', '#c65a8a'], n = o.az ? 7 : 10; for (let i = 0; i < (o.az ? 4 : 6); i++) { const x = -0.95 + i * (o.az ? 0.62 : 0.38), z = i % 2 ? 0.16 : -0.08; if (i % 3 === 1) for (let k = 0; k < (o.az ? 1 : 3); k++) o.dikey(r(C[(i + k) % 6]), 0.2, 0.13, n, x, 0.065 + k * 0.05, z, { pah: 0, r2: 0.26 }); else { o.dikey(r(C[(i * 2) % 6]), 0.12, 0.28, n, x, 0.14, z, { pah: 0, r2: 0.16 }); if (!o.az) o.dikey(r('#2a2c2e'), 0.145, 0.004, n, x, 0.283, z, sf); } }
   },
@@ -216,7 +219,7 @@ const CIZ = {
   },
 };
 // yürüyeni ve arabayı durduran taban: [yarı en (X), yarı boy (Z), yükseklik, merkez x, merkez z]
-export const TABAN = { direk: [0.23, 0.23, 6], halka: [1.16, 1.16, 0.6], cop: [0.36, 0.36, 0.9], yesil: [0.32, 0.36, 1], kapali: [0.26, 0.26, 2.4], kulube: [0.92, 0.82, 2.4], manav: [1.66, 0.66, 2.3], uzun: [0.17, 0.17, 6], cay: [0.92, 1.02, 0.7, 0.34, 0.29], tezgah: [0.96, 0.5, 1, 0, 0.42], semsiye: [0.26, 0.26, 2.2], araba: [1.16, 0.51, 1, 0.17, 0], bank: [0.92, 0.32, 0.9, 0, -0.05], tabure: [0.18, 0.18, 0.46], kovalar: [1.12, 0.38, 0.4, -0.05, 0.03], kasalar: [0.8, 0.19, 0.4], levha: [0.3, 0.32, 1.05], bisiklet: [0.26, 0.86, 1] };
+export const TABAN = { direk: [0.23, 0.23, 6], halka: [1.16, 1.16, 0.6], cop: [0.36, 0.36, 0.9], yesil: [0.32, 0.36, 1], kapali: [0.26, 0.26, 2.4], kulube: [0.92, 0.82, 2.4], manav: [1.66, 0.66, 2.3], uzun: [0.17, 0.17, 6], cay: [0.92, 1.02, 0.7, 0.34, 0.29], tezgah: [0.96, 0.5, 1, 0, 0.42], semsiye: [0.26, 0.26, 2.2], araba: [1.16, 0.51, 1, 0.17, 0], bank: [0.92, 0.32, 0.9, 0, -0.05], tabure: [0.18, 0.18, 0.46], duba: [0.13, 0.13, 0.75], kovalar: [1.12, 0.38, 0.4, -0.05, 0.03], kasalar: [0.8, 0.19, 0.4], levha: [0.3, 0.32, 1.05], bisiklet: [0.26, 0.86, 1] };
 const SUSLU = new Set(['bisiklet', 'levha', 'kovalar', 'kasalar', 'tabure']); // telefonda konmaz
 
 // ---------------- kuruluş ----------------
@@ -249,6 +252,10 @@ export function carsiKur(zemin, { mobil = false } = {}) {
     ESYA.forEach(([tur, x, z, ek, ayar], i) => { if (z !== undefined) return ekle(tur, x, z, ek, ayar, i); const zz = hatZ(x), d = carsiNokta(carsiSv(x, zz)[0]); ekle(tur, x, zz, 0, ayar, i, tur === 'uzun' ? Math.atan2(-d.tz, d.tx) : Math.atan2(d.tx, d.tz)); });
     SEMSIYE.forEach(([x, z, renk, alt], i) => { ekle('semsiye', x, z, 0.2 * (i % 3), renk, i); ekle(alt, x, z, ((i * 5) % 7) * 0.03 - 0.1, null, i + 40); });
     SAKSI.forEach((q, no) => bolme(...q, SEN, 0.17, '#b9b2a3', no)); KARE.forEach(([x], no) => { const z = hatZ(x), q = carsiNokta(carsiSv(x, z)[0]), y = 0.66; bolme(x - q.tx * y, z - q.tz * y, x + q.tx * y, z + q.tz * y, y, 0.12, '#8f887c', no + 50, 'kare'); });
+    { // dubalar: yan sokakların ağzı ve asfalt sokağın iki yanı; araları 1,6–2,1 m (yaya geçer, araba geçmez)
+      const koy = (x, z) => { if ([-0.2, 0.2].every((e) => carsiBos(x + e, z + e) && carsiBos(x + e, z - e)) && !DUKKAN?.dizin.icinde(x, z) && !kapiOnunde(x, z) && !engel.some((e) => Math.hypot(e.x - x, e.z - z) < Math.hypot(e.a, e.b) + 0.5)) ekle('duba', x, z); };
+      for (const [x, z, nx, nz, g] of AGIZ) { const n = Math.max(2, Math.round(g / 1.7)); for (let i = 0; i <= n; i++) { const o = (g / 2) * ((2 * i) / n - 1); koy(x + nx * o, z + nz * o); } }
+      if (!mobil) for (const [K, yn] of [[KAV_B, -1], [KAV_D, 1]]) for (let z = 4; z < 34; z += 2) koy(ara(K, z) + yn * 0.8, z); }
     { const x = 164.4, z = hatZ(x); G.yer([x - KOK[0], kot(x, z) - KOK[1], z - KOK[2]], (o) => morAgac(o, rast(77), 0.2)); }
   } finally { Orgu.sade = eskiSade; }
 
@@ -295,7 +302,7 @@ export function carsiKur(zemin, { mobil = false } = {}) {
   const engelde = (x, z) => { for (const e of kova.get(Math.floor(x / H) * 65536 + Math.floor(z / H)) ?? []) if (icinde(e, x, z, EP)) return true; return !!onu?.engelMi(x, z); }, eskiE = zemin.engelMi, eskiA = zemin.yayaMi;
   zemin.engelMi = (x, z, ...k) => (kutuda(x, z) && engelde(x, z)) || (eskiE ? eskiE.call(zemin, x, z, ...k) : false);
   zemin.yayaMi = (x, z, ...k) => (kutuda(x, z) && carsiBos(x, z)) || (eskiA ? eskiA.call(zemin, x, z, ...k) : false); // bütün döşeme arabaya kapalı
-  if (eskiY) zemin.yuzeyY = (x, z, ...k) => { if (kutuda(x, z) && doseli(x, z)) return dosemeY(x, z); return eskiY.call(zemin, x, z, ...k); };
+  if (eskiY) zemin.yuzeyY = (x, z, ...k) => { if (kutuda(x, z) && doseli(x, z, PAY)) return dosemeY(x, z); return eskiY.call(zemin, x, z, ...k); };
 
   const geceAyarla = (g = 0) => { lm.emissiveIntensity = g * 2.4; km.emissiveIntensity = g * 1.5; if (tm) tm.emissiveIntensity = g * 0.35; }, u = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3, A = grup.children.filter((o) => !o.isBatchedMesh); geceAyarla(0);
   return { grup, geceAyarla, engel, kot, onu, tabela, turU, sayi: { cizim: grup.children.length, ucgen: Math.round(A.reduce((t, o) => t + u(o.geometry), 0)), tabela: tabela?.sayi ?? 0, dukkanOnu: onu?.yer.length ?? 0, parca: Object.fromEntries(A.map((o) => [o.name.slice(14), Math.round(u(o.geometry))])) } };
