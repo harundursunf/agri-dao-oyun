@@ -1,3 +1,5 @@
 // Köy karosu eklenen yerler: asfalt ya da stabilize yol 1 km'lik karolar arasındaki boşluğa kısa süre girip çıkıyordu. Orada arazi 200 m'lik kaba ağa karıştığı için yol birden 10–20 m iniyor ya da çıkıyordu (%40–70 yokuş).
 // Sıra numarası: x = kx·1000 − 50000, z = kz·1000 − 40000. diyadin-arazi.mjs ekler; yükselti Copernicus GLO-30'dan.
-export const yolKaro = [[38, 62], [39, 62], [41, 55], [45, 56], [42, 57], [40, 54], [32, 47], [33, 47], [38, 46], [45, 31], [56, 65], [56, 66], [57, 65], [47, 51], [55, 54], [55, 55], [56, 54], [56, 55], [57, 48], [58, 48], [31, 52], [30, 51], [30, 52]];
+export const yolKaro = [[38, 62], [39, 62], [41, 55], [45, 56], [42, 57], [40, 54], [32, 47], [33, 47], [38, 46], [45, 31], [56, 65], [56, 66], [57, 65], [47, 51], [55, 54], [55, 55], [56, 54], [56, 55], [57, 48], [58, 48], [31, 52], [30, 51], [30, 52],
+  // asfalt ve stabilize yolun kaba arazide yana yattığı (2 m'de yarım metreden çok) ya da birden dikleştiği yerler (29 karo)
+  [76, 52], [77, 52], [76, 53], [76, 51], [76, 54], [77, 53], [80, 60], [80, 61], [65, 30], [64, 29], [65, 29], [64, 30], [36, 47], [36, 48], [40, 47], [41, 47], [41, 57], [41, 56], [40, 65], [40, 66], [39, 66], [39, 67], [38, 66], [38, 67], [49, 52], [49, 58], [53, 31], [78, 44], [78, 45]];
