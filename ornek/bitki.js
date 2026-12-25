@@ -195,11 +195,13 @@ export function bitkiKur(iz, zemin, malzeme, { dizin = null, yd = null, merkez =
   // Görüş sınırının ötesinde pay bırak, yeni öbekler eklendiğinde hâlâ görünmez olsun.
   const kisTonu = new THREE.Color();
   let oran = 1, pay = 18;
-  let sonX = Infinity, sonZ = Infinity, sonSurum = -1, sonKaziDiz = 0, sonKar = yerKar();
+  let sonX = Infinity, sonZ = Infinity, sonSurum = -1, sonKaziDiz = 0, sonKar = yerKar(), sonYer = 0;
   const bekleyen = [];
   turler[0].m.onBeforeRender = (r, s, kamera) => {
     const kx = kamera.position.x, kz = kamera.position.z, kar = yerKar();
     if (Math.abs(kar - sonKar) > 0.04) { sonKar = kar; sonX = Infinity; } // kar yağıp eriyince yeniden diz
+    // köy yolları ya da bir köy sonradan yüklendi (koyler.js): oyuncu yerinden kıpırdamasa da otlar yoldan ve avludan kalkar
+    const yy = zemin.bitkiDegisti; if (yy && yy.no !== sonYer) { sonYer = yy.no; if (Math.hypot(kx - yy.x, kz - yy.z) < yy.r + 300) sonX = Infinity; }
     if (Math.hypot(kx - sonX, kz - sonZ) >= pay * .7) { sonX = kx; sonZ = kz; for (const t of turler) if (!bekleyen.includes(t)) bekleyen.push(t); }
     else if (kazi && kazi.cimSurum !== sonSurum && !bekleyen.length && performance.now() - sonKaziDiz > (kazi.mobil ? 1200 : 350)
       && kx > kazi.x0 - 100 && kx < kazi.x1 + 100 && kz > kazi.z0 - 100 && kz < kazi.z1 + 100) {

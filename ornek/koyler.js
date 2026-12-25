@@ -948,6 +948,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     for (const q of aktifDizin) if (q.icinde(x, z)) return true;
     return false;
   };
+  const bitkiDegisti = (x, z, r) => { zemin.bitkiDegisti = { no: (zemin.bitkiDegisti?.no ?? 0) + 1, x, z, r }; }; bitkiDegisti(0, 0, Infinity); // bitki.js bunu görünce otları yeniden dizer
   // Köyün toprak lekeleri (koy-zemin.js) seyrek köşeli ağ: asfaltın üstündeki görünen yüzeye oturtulunca üçgenleri yolu keskin kenarlı
   // yamalarla örtüyordu. Asfaltta ona arazinin kendisi verilir, leke kaplamanın altında kalır (toprak yolda örtü, av-yol.js, zaten lekenin üstüne çizilir)
   const lekeZemini = Object.create(zemin, { gorunurY: { value: (x, z) => { if (yolBul(x, z)?.yol.yuzey === 'asfalt') return gorunenY(x, z); zemin.ortusuz = true; const v = zemin.gorunurY(x, z); zemin.ortusuz = false; return v; } } });
@@ -1004,7 +1005,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     yield 'tabela';
     for (const t of tabelaKoy.get(k.id) ?? []) g.add(tabelaKur(t, zemin, tabelaM));
     grup.add(g);
-    k.nesne = { grup: g, yapi, hayat, yerEk };
+    k.nesne = { grup: g, yapi, hayat, yerEk }; bitkiDegisti(k.x, k.z, koyYaricap(k));
     try { isTahtasiKur(k); } catch (h) { console.warn('iş tahtası kurulamadı', k.ad, h); }
   }
   // kavaklar: köy çevresinde uydu örtüsünün ağaçlık (10) dediği 20 m hücrelere 2-4 kavak (yol, bina ve çamura girmez)
