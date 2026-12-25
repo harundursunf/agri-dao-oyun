@@ -1016,7 +1016,7 @@ async function basla() {
       let m;
       try { m = aracModeliOlustur(tur, { mobil: MOBIL, renk, romork: !!ek.romork }); } catch (h) { console.warn('araç kurulamadı', tur, h); return false; }
       for (const c of [...araba.grup.children]) if (!c.isLight && !farHedef.has(c)) araba.grup.remove(c); // eski görünüş (farlar kalır)
-      araba.grup.add(m.grup);
+      araba.grup.add(m.grup); delete araba.grup.userData._yayaKutu; // yürüyenin çarptığı kutu yeni araca göre yeniden ölçülsün (arac-engel.js)
       araba.tekerler.length = 0; araba.tekerler.push(...(m.tekerler ?? []));
       araba.onlar.length = 0; araba.onlar.push(...(m.onlar ?? []));
       araba.renkAyarla = m.renkAyarla?.bind(m) ?? (() => {}); araba.plakaAyarla = m.plakaAyarla?.bind(m) ?? (() => {});
