@@ -247,6 +247,10 @@ ADIM.acilis = { dk: 12, async kos() {
   };
   const ilk = await yuru('ilk');
   if (!ilk.b.menu) {
+    // hikâye metni ve kişileri menü kapanınca yüklenir; hedef kartı onlarla gelir (ekran kartsız makinede saniyeler sürer): süre ve kare sayısı yazılır
+    const h0 = Date.now(), k0 = await s.evaluate(() => { window.__kareSay = 0; const f = () => { window.__kareSay++; if (window.__kareSay < 1e5) requestAnimationFrame(f); }; requestAnimationFrame(f); return 0; });
+    const hedefli = await oldu(s, () => !!window.__dene.metin('#seKart') || window.__dene.durum().aktif, k0, 60); const kareN = await s.evaluate(() => window.__kareSay);
+    not(`ilk hedef ${hedefli ? '' : 'GELMEDİ, '}${((Date.now() - h0) / 1000).toFixed(1)} sn ve ${kareN} karede`); ilk.b = await durum(s);
     const yurur = ilk.b.kip === 'yaya', yol = yurur ? 2 : 6; ol(yurur ? 'yürüyüş' : 'sürüş', await sur(q, yol, 90), `${TEL && !yurur ? 'gaz pedalı' : 'W'} ile ${yol} m`); // hikâye yürüyerek başlar, usta 6 m önde
     const n = await durum(s);
     ol('ilk hedef', n.aktif || !!(await metin(s, '#seKart')), n.nav ? `${n.nav.ad} · ${Math.round(n.nav.kalan ?? 0)} m` : (await metin(s, '#seKart')) || 'ilk kez oynayana hedef gösterilmiyor');
