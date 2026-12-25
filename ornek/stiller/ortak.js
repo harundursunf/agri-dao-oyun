@@ -87,10 +87,12 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           return mix(mix(dkH(i), dkH(i + vec2(1.0, 0.0)), u.x), mix(dkH(i + vec2(0.0, 1.0)), dkH(i + vec2(1.0, 1.0)), u.x), u.y); }
         float dkF(vec2 p) { float t = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { t += a * dkN(p); p = p * 2.03 + 7.1; a *= 0.5; } return t; }
         ${kaya ? `
-        vec3 dkTumsek(vec3 p, vec3 n, float h, float k) { // yükseklik alanından normal bozma (türev tabanlı tümsek)
+        // yükseklik alanından normal bozma (türev tabanlı tümsek). KOŞULSUZ çağrılır: dFdx/dFdy if içinde kalınca sönme çizgisinde tanımsız, siyah nokta (bkz. bina-cephe.js cTumsek)
+        vec3 dkTumsek(vec3 p, vec3 n, float h, float k) {
           vec3 dpx = dFdx(p), dpy = dFdy(p); float dhx = dFdx(h), dhy = dFdy(h);
           vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);
-          return normalize(abs(det) * n - k * sign(det) * (dhx * r1 + dhy * r2));
+          vec3 s = max(abs(det), 1e-12) * n - k * sign(det) * (dhx * r1 + dhy * r2); float b = dot(s, s);
+          return b > 1e-30 ? s * inversesqrt(b) : n;
         }` : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float dkT = 1.0;
@@ -216,10 +218,10 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
     m.onBeforeCompile = (s, r) => {
       eski(s, r);
       s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        if (dkTumsekK > 0.001) normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
+        normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
     };
   }
-  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k8' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's4' : '') + (cayir ? 'ot4' : '');
+  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k9' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's4' : '') + (cayir ? 'ot4' : '');
   return m;
 }
 
