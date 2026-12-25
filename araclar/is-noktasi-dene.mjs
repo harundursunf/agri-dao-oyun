@@ -10,13 +10,13 @@ const ISTENEN = process.argv.slice(2), ister = (a) => !ISTENEN.length || ISTENEN
 const MOBIL = !!process.env.MOBIL, ON = process.env.ON ?? (MOBIL ? 'm' : 'a');
 const CIK = path.join(KOK, 'ciktilar/is-noktasi'); fs.mkdirSync(CIK, { recursive: true });
 const bekle = (ms) => new Promise((c) => setTimeout(c, ms));
-const { chromium } = await import(new URL('file:///' + (process.env.AGRI_ESKI ?? 'C:/agrioyun') + '/node_modules/playwright-core/index.mjs').href);
+const { chromium } = await import(process.env.PLAYWRIGHT ?? new URL('file:///' + (process.env.AGRI_ESKI ?? 'C:/agrioyun') + '/node_modules/playwright-core/index.mjs').href);
 const sunucu = spawn(process.execPath, [path.join(KOK, 'ornek', 'sunucu.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
 let hata = 0;
 const adim = (ok, ad, ek = '') => { if (!ok) hata++; console.log(ok ? '  ✓' : '  ✗', ad, ek); };
 try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await bekle(150); }
-  const tarayici = await chromium.launch({ channel: 'msedge', args: ['--ignore-gpu-blocklist'] });
+  const tarayici = await chromium.launch({ channel: process.env.TARAYICI ?? 'msedge', args: ['--ignore-gpu-blocklist'] });
   const baglam = await tarayici.newContext(MOBIL ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 720 } });
   const s = await baglam.newPage();
   await s.addInitScript(() => { try { localStorage.clear(); } catch {} });

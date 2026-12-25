@@ -5,6 +5,7 @@
 //   yayaIsKur(N, { dukkanlar, zemin, dizin, mobil, hava: () => ctx.hava.durum(), geceAl: () => 0..1 }) → { mod, ag, isler, yerler }
 // Deneme (tarayıcısız): node araclar/yaya-is-dene.mjs [ilçe ...]
 import * as THREE from './lib/three.module.js';
+import { canliKaynagiEkle } from './canli-engel.js'; // yaya oyuncu tezgâhın ve koli yığınının içinden geçmesin
 
 const SOL = 9, SAG = 17, SOL_K = 8, SAG_K = 16, KEM = 22; // el ve önkol kemikleri (yaya-uret.mjs KEMIK)
 const ERKEK = [0, 1, 2, 3, 4, 5], KOLI = 5, KOLI_YER = [[-0.42, 0], [0, 0], [0.42, 0], [-0.21, 1], [0.21, 1]]; // yığın: altta üç, üstte iki [yana m, kat]
@@ -70,20 +71,20 @@ export function yayaIsKur(N, { dukkanlar = [], zemin, dizin = null, mobil = fals
   // dükkânın önündeki kaldırım: durak (h, i), cephe yönü (n), kaldırım boyu (t) ve cepheye uzaklık (f)
   function onYer(d) {
     let en = 10, H = null, I = 0; N.cevre(d.x, d.z, 10, (h, i, u) => { if (u < en && (h.kaldirim[i] || h.yaya) && N.gecerli(h, i)) { en = u; H = h; I = i; } }); if (!H) return null;
-    const x = H.x[I], z = H.z[I]; let nx = H.nx[I], nz = H.nz[I]; const olc = (a, b) => { for (let t = 0.3; t < 5; t += 0.1) if (N.dolu(x + a * t, z + b * t)) return t; return 9; }; let f = olc(nx, nz);
-    if (H.yaya) { const g = olc(-nx, -nz); if (g < f) { f = g; nx = -nx; nz = -nz; } } return f < 0.9 || f > 4.6 ? null : { h: H, i: I, x, z, nx, nz, tx: nz, tz: -nx, f };
+    const x = H.x[I], z = H.z[I]; let nx = H.nx[I], nz = H.nz[I]; const olc = (a, b, u = 0) => { const X = x + b * u, Z = z - a * u; for (let t = 0.3; t < 5; t += 0.1) if (N.dolu(X + a * t, Z + b * t)) return t - 0.05; return 9; }; let f = olc(nx, nz);
+    if (H.yaya) { const g = olc(-nx, -nz); if (g < f) { f = g; nx = -nx; nz = -nz; } } return f < 0.9 || f > 4.6 ? null : { h: H, i: I, x, z, nx, nz, tx: nz, tz: -nx, f, kapi: (d.x - x) * nz - (d.z - z) * nx, cephe: (u) => olc(nx, nz, u) };
   }
-  // işin yeri: uygun değilse null. n(u, a): kaldırım boyunca u, cepheden a metre
+  // işin yeri: uygun değilse null. d(u, a): kaldırım boyunca u, oradaki cepheden a metre · k(u, b): yürünen çizgiden b metre içeride · duvar(u): orada cephe var. Eşya kapının (Y.kapi) önüne konmaz
   const PLAN = {
-    supur(Y, d) { const a = Math.min(0.78, Y.f - 0.25), L = []; for (const u of [-3.2, -2.1, -1, 0.1, 1.2, 2.3, 3.4]) { const p = d(u, a), on = bos(p[0], p[1], 0.24); if (on && (!L.length || hatBos(L.at(-1), p, 0.2))) L.push(p); else if (L.length >= 3) break; else L.length = 0; } if (L.length < 3) return null;
-      const kenar = d(0, 0.1); return { L, dayali: L.map((p) => [p[0] + Y.nx * (a - 0.14), p[1] + Y.nz * (a - 0.14)]).find(([x, z]) => !tam(x, z)) ?? kenar }; },
-    koli(Y, d) { if (Y.f < 1.5) return null; for (const s of rast(Y.x, Y.z, 5) < 0.5 ? [1, -1] : [-1, 1]) for (const u of [2.6, 1.9]) { const A = d(-u * s, Y.f + 0.32), B = d(u * s, 0.3), a = d(-u * s, Y.f - 0.32), b = d(u * s, 0.94); if ([-0.6, 0, 0.6].every((q) => { const e = d(-u * s + q, Y.f + 0.32), g = d(u * s + q, 0.3); return bos(e[0], e[1], 0.2) && !tam(g[0], g[1]); }) && bos(a[0], a[1]) && bos(b[0], b[1], 0.24) && hatBos(a, b, 0.24)) return { A, B, a, b }; } return null; },
-    tezgah(Y, d) { if (Y.f < 1.5) return null; for (const u of [0, 1.6, -1.6, 2.8, -2.8]) { const m = d(u, 0.34), p = d(u, 1.02); if ([-0.62, 0, 0.62].every((q) => { const e = d(u + q, 0.55), g = d(u + q, 0.14); return bos(e[0], e[1], 0.1) && !tam(g[0], g[1]); }) && bos(p[0], p[1])) return { m, p }; } return null; },
+    supur(Y, d, k, duvar) { const a = Math.min(0.78, Y.f - 0.25), L = [], U = []; for (const u of [-3.2, -2.1, -1, 0.1, 1.2, 2.3, 3.4]) { const p = duvar(u) ? d(u, a) : k(u, Y.f - a), on = bos(p[0], p[1], 0.24); if (on && (!L.length || hatBos(L.at(-1), p, 0.2))) { L.push(p); U.push(u); } else if (L.length >= 3) break; else L.length = U.length = 0; } if (L.length < 3) return null;
+      const u = U.find((q) => duvar(q) && Math.abs(q - Y.kapi) > 0.8 && !tam(...d(q, 0.14))); return { L, dayali: u === undefined ? null : d(u, 0.14) }; },
+    koli(Y, d, k, duvar) { if (Y.f < 1.5) return null; for (const s of rast(Y.x, Y.z, 5) < 0.5 ? [1, -1] : [-1, 1]) for (const u of [2.6, 1.9, 3.3]) { if (!duvar(u * s) || Math.abs(u * s - Y.kapi) < 1.2) continue; const A = k(-u * s, -0.42), B = d(u * s, 0.3), a = k(-u * s, 0.2), b = d(u * s, 0.94); if ([-0.6, 0, 0.6].every((q) => { const e = k(-u * s + q, -0.42), g = d(u * s + q, 0.3); return duvar(u * s + q) && bos(e[0], e[1], 0.2) && !tam(g[0], g[1]); }) && bos(a[0], a[1]) && bos(b[0], b[1], 0.24) && hatBos(a, b, 0.24)) return { A, B, a, b }; } return null; },
+    tezgah(Y, d, k, duvar) { if (Y.f < 1.5) return null; for (const q0 of [1.7, -1.7, 2.6, -2.6, 3.4, -3.4]) { const u = Y.kapi + q0, m = d(u, 0.36), p = d(u, 1.04); if (Math.abs(u) < 5 && [-0.62, 0, 0.62].every((q) => { const e = d(u, 0.57), g = d(u, 0.16), t = [Y.tx * q, Y.tz * q]; return duvar(u + q) && bos(e[0] + t[0], e[1] + t[1], 0.1) && !tam(g[0] + t[0], g[1] + t[1]); }) && bos(p[0], p[1])) return { m, p }; } return null; },
     cay(Y) { for (const s of rast(Y.x, Y.z, 6) < 0.5 ? [1, -1] : [-1, 1]) { const L = [[Y.x, Y.z]]; let uz = 0; for (let j = Y.i + s, e = L[0]; j >= 0 && j < Y.h.x.length && uz < 30; j += s) { const p = [Y.h.x[j], Y.h.z[j]]; if (!N.gecerli(Y.h, j) || !hatBos(e, p, 0.2)) break; uz += Math.hypot(p[0] - e[0], p[1] - e[1]); L.push(p); e = p; } if (uz > 11) return { L }; } return null; },
   };
   function planla(y) {
-    const Y = onYer(y); if (!Y) return { yok: true }; const d = (u, a) => [Y.x + Y.tx * u + Y.nx * (Y.f - a), Y.z + Y.tz * u + Y.nz * (Y.f - a)], q = rast(y.x, y.z, 1), sira = q < 0.34 ? ['supur', 'koli', 'tezgah', 'cay'] : q < 0.58 ? ['koli', 'cay', 'supur', 'tezgah'] : q < 0.8 ? ['tezgah', 'supur', 'cay', 'koli'] : ['cay', 'tezgah', 'supur', 'koli'];
-    for (const tur of sira) { const p = PLAN[tur](Y, d); if (p) return { tur, ...p, nx: Y.nx, nz: Y.nz, tx: Y.tx, tz: Y.tz, x: Y.x, z: Y.z }; } return { yok: true };
+    const Y = onYer(y); if (!Y) return { yok: true }; const F = new Map(), cephe = (u) => { let f = F.get(u); if (f === undefined) F.set(u, (f = Y.cephe(u))); return f; }, k = (u, b) => [Y.x + Y.tx * u + Y.nx * b, Y.z + Y.tz * u + Y.nz * b], d = (u, a) => k(u, cephe(u) - a), duvar = (u) => Math.abs(cephe(u) - Y.f) < 0.7, q = rast(y.x, y.z, 1), sira = q < 0.34 ? ['supur', 'koli', 'tezgah', 'cay'] : q < 0.58 ? ['koli', 'cay', 'supur', 'tezgah'] : q < 0.8 ? ['tezgah', 'supur', 'cay', 'koli'] : ['cay', 'tezgah', 'supur', 'koli'];
+    for (const tur of sira) { const p = PLAN[tur](Y, d, k, duvar); if (p) return { tur, ...p, nx: Y.nx, nz: Y.nz, tx: Y.tx, tz: Y.tz, x: Y.x, z: Y.z }; } return { yok: true };
   }
 
   // ---- işçi hareketleri ----
@@ -102,7 +103,7 @@ export function yayaIsKur(N, { dukkanlar = [], zemin, dizin = null, mobil = fals
     supur(is, w, dt) { // noktadan noktaya: durur, süpürür (kışın kürer), ilerler
       const p = is.p, L = p.L; if (is.asama === 'git') { const [x, z] = L[is.k], v = git(is, w, x, z, dt, 'gez', 'bekle'); if (v >= 0) return v; is.asama = 'yap'; is.sure = 5 + r() * 5; }
       const s = Math.hypot(L[is.k][0] - w.x, L[is.k][1] - w.z); if (s > 0.5) { is.asama = 'git'; return 0; } // araba ya da oyuncu itti: yerine döner
-      if (is.asama === 'son') { if (don(w, Math.atan2(p.nx, p.nz), dt) < 0.2 && (is.sure -= dt) < 0) { is.yerde.push({ tur: is.esya, x: p.dayali[0], z: p.dayali[1], yon: Math.atan2(p.nx, p.nz), dayali: true }); is.esya = null; is.bitti = true; } klip(w, 'bekle'); return 0; }
+      if (is.asama === 'son') { if (don(w, Math.atan2(p.nx, p.nz), dt) < 0.2 && (is.sure -= dt) < 0) { if (p.dayali) is.yerde.push({ tur: is.esya, x: p.dayali[0], z: p.dayali[1], yon: Math.atan2(p.nx, p.nz), dayali: true }); is.esya = null; is.bitti = true; } klip(w, 'bekle'); return 0; }
       const f = don(w, Math.atan2(p.tx * is.yon, p.tz * is.yon), dt); klip(w, f < 0.5 ? is.kis ? 'kure' : 'supur' : 'bekle'); if ((is.sure -= dt) > 0) return 0;
       if (is.omur < 0) { is.asama = 'son'; is.sure = 0.8; return 0; } if (L[is.k + is.yon] === undefined) is.yon *= -1; is.k += is.yon; is.asama = 'git'; return 0;
     },
@@ -143,9 +144,13 @@ export function yayaIsKur(N, { dukkanlar = [], zemin, dizin = null, mobil = fals
     let say = 0; for (const is of isler) if (is.w) { say++; if (gece && is.omur > 5) is.omur = 5; } if (gece || sag || say >= EN || isler.length >= EN + 2) return;
     const L = []; for (const y of yerler) { const u = Math.hypot(y.x - o.x, y.z - o.z); if (u < R && !y.is && !y.plan?.yok && vakit >= y.bekle && (u > 9 || vakit < 3)) L.push([u, y]); } L.sort((a, b) => a[0] - b[0]);
     let olc = 0; const turSay = {}; for (const is of isler) if (is.w) turSay[is.tur] = (turSay[is.tur] ?? 0) + 1;
-    for (const [, y] of L) { if (say >= EN || olc >= 3) break; if (isler.some((is) => Math.hypot(is.y.x - y.x, is.y.z - y.z) < ARA)) continue; if (!y.plan) { y.plan = planla(y); olc++; if (y.plan.yok) continue; }
+    for (const [, y] of L) { if (say >= EN || olc >= (mobil ? 1 : 3)) break; if (isler.some((is) => Math.hypot(is.y.x - y.x, is.y.z - y.z) < ARA)) continue; if (!y.plan) { y.plan = planla(y); olc++; if (y.plan.yok) continue; }
       if ((turSay[y.plan.tur] ?? 0) >= (mobil ? 1 : 2)) continue; if (ac(y, kis)) { say++; turSay[y.plan.tur] = (turSay[y.plan.tur] ?? 0) + 1; } else y.bekle = vakit + 4; }
   }
+
+  // tezgâh ve yığın yaya oyuncuyu durdurur (yan yana üç daire); araba için engel değil (hafif)
+  const engel = (p, [x, z], X, Z, R, cb) => { if (Math.abs(x - X) < R + 1 && Math.abs(z - Z) < R + 1) for (const q of [-0.44, 0, 0.44]) cb(x + p.tx * q, z + p.tz * q, 0.26, null, true); };
+  canliKaynagiEkle((X, Z, R, cb) => { if (ag.m.visible) for (const is of isler) { if (is.tur === 'tezgah') engel(is.p, is.p.m, X, Z, R, cb); else if (is.tur === 'koli') { if (is.kalan) engel(is.p, is.p.A, X, Z, R, cb); if (is.konan) engel(is.p, is.p.B, X, Z, R, cb); } } });
 
   // ---- eşyaların çizimi ----
   const _w = new THREE.Matrix4(), _l = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _p2 = new THREE.Vector3(), _q2 = new THREE.Quaternion();
