@@ -35,6 +35,7 @@ import { binekOlustur } from './binek.js';
 import { haritaSistemiKur } from './harita.js';
 import { miniHaritaKur, yerAdiKur, miniDokunKur } from './harita-tema.js';
 import { ilYolculukSurdur } from './harita-il.js'; // ilçeler arası yolculuk
+import { hikayeKur } from './hikaye.js'; // hikâye: Dayının Defteri
 import { yolaDonKur } from './yola-don.js';
 import { baglamKoruKur, baglamYeri, baglamDon } from './baglam-koru.js';
 import { temaRenk } from './tema-renk.js';
@@ -599,7 +600,7 @@ async function basla() {
   // ilçenin girişi (giris.js) bitince: ilk iş için taksi durağına yol tarifi
   const ilkIsYonlendir = () => {
     const n = ctx.isNoktalari?.noktalar().find((q) => q.tur === 'kasaba' && q.isler.includes('taksi'));
-    if (n) ctx.nav?.hedefAyarla({ x: n.x, z: n.z, ad: n.ad });
+    if (n) ctx.nav?.hedefAyarla({ x: n.x, z: n.z, ad: n.ad, varisYazi: 'Arabadan in, iş tahtasına yürü' });
     oyunUi.bildir('İlk iş: taksi durağı. Yol tarifini izle; öbür işler telefonda (İşler).');
   };
   ctx.nav = navigasyonKur(ctx, { bildir: (y) => oyunUi.bildir(y) }); // yol tarifi: haritadan hedef, rota, yön kartı, 3B ok şeridi
@@ -1179,6 +1180,7 @@ async function basla() {
     ctx.kip.guncelle = (dt) => { kipGuncelleM(dt); taksi.guncelle(dt); tasima.guncelle(dt); erzak.guncelle(dt); kurtarma.guncelle(dt); };
   }
   try { surusEkranKur(ctx, { isler, gorevler: () => gorevler, oyunUi, sehirHedef: hedef, akaryakit: AKARYAKIT_YER }); } catch (h) { console.warn('sürüş ekranı kurulamadı', h); } // ctx.surusEkran
+  try { hikayeKur(ctx, { mobil: MOBIL, bildir: (y) => oyunUi.bildir(y), isinlan: isinlanHemen }); } catch (h) { console.warn('hikâye kurulamadı', h); } // ctx.hikaye (deneme tarayıcısında yalnız ?hikaye ile; yoksa hiçbir şey kurulmaz)
   // ---- Otobüs seferi (otobus-sefer.js): ilçeler arası yolcu; kip 'arac', araç 'otobus' ----
   try {
     ctx.otobus = otobusSeferKur(ctx, { sehir, yerler, bildir: (y) => oyunUi.bildir(y), paraEkle: (tl) => ctx.ekonomi.kazan(tl, 'otobus'),

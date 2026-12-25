@@ -185,7 +185,7 @@ export function konusmaSistemi(ctx) {
     const kisi = aktif.tanim.veri.KISILER[kim] ?? {};
     kutuEl.style.setProperty('--renk', kisi.renk ?? '#f0b64a');
     adEl.textContent = kisi.ad ?? kim.toUpperCase();
-    portreEl.innerHTML = PORTRE[kisi.portre] ?? PORTRE.genc;
+    portreEl.innerHTML = kisi.svg ?? PORTRE[kisi.portre] ?? PORTRE.genc;
   }
   // Kurmancî satır bir kerede, olduğu gibi görünür (kullanıcı: harf harf değil, kelime büyümesi de yok).
   // Yalnız karaoke temasında kelimeler ayrı span: söylenen kelime sarı (harf sayısı + noktalama duraklaması sese yayılır).
@@ -235,6 +235,7 @@ export function konusmaSistemi(ctx) {
     return ac;
   }
   function tampon(ad, id) {
+    if (aktif?.tanim.sessiz && aktif.tanim.ad === ad) return Promise.resolve(null); // yazılı konuşma (hikaye.js): ses dosyası aranmaz
     const k = `${ad}/${id}`;
     if (!tamponlar.has(k)) {
       tamponlar.set(k, (async () => {
@@ -368,6 +369,7 @@ export function konusmaSistemi(ctx) {
 
   function tus(e) {
     if (!aktif) return;
+    if (aktif.tanim.sessiz && e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); return; } // basılı kalan F yazılı satırları atlamasın
     const k = e.code;
     if (k === 'Space' || k === 'Enter' || k === 'KeyF' || k === 'NumpadEnter') ilerle();
     else if (/^(Digit|Numpad)[1-9]$/.test(k)) sec(Number(k.slice(-1)) - 1);
@@ -479,7 +481,7 @@ export function konusmaSistemi(ctx) {
 
   const api = {
     get aktif() { return !!aktif; },
-    // tanim: { ad, veri, durum, sahne, eylemler, bitince, kalkis }
+    // tanim: { ad, veri, durum, sahne, eylemler, bitince, kalkis, sessiz } (sessiz: yazılı, ses dosyasız konuşma; kişide svg: hazır portre yerine)
     baslat(tanim) {
       if (aktif) return false;
       sesHazir();
