@@ -449,7 +449,7 @@ export function kamyonOlustur(sec = {}, bilgi = null) {
   const yuk = kamyonYukKur({ grup, mobil });
   return {
     grup, tekerler, onlar, tekerNoktalari: sade ? undefined : [[IZ_ON, ON_AKS], [-IZ_ON, ON_AKS], [(IZ_IC + IZ_DIS) / 2, ARKA_AKS], [-(IZ_IC + IZ_DIS) / 2, ARKA_AKS]], tekerYaricap: R_TEKER, tekerOfsetAyarla,
-    direksiyon: icm.direksiyon, ibreler: icm.ibreler, kabinGoz: icm.kabinGoz, icGorunum: icm.icGorunum, kollariGuncelle: icm.kollariGuncelle, aynalar: icm.aynalar, farNoktalari, stopNoktalari,
+    direksiyon: icm.direksiyon, ibreler: icm.ibreler, kabinGoz: icm.kabinGoz, icGorunum: icm.icGorunum, kollariGuncelle: icm.kollariGuncelle, aynalar: icm.aynalar, farNoktalari, spot: { sonum: 1.5, kisa: 70, uzun: 130 }, stopNoktalari,
     surusAyar: { ...(bilgi?.surusAyar ?? KAMYON_SURUS), tekerYaricap: R_TEKER, aks: ON_AKS - ARKA_AKS },
     renkAyarla(css) { if (css) boyaM.color.copy(C(css)); },
     plakaAyarla(yazi) { if (plakaMesh) plakaMesh.material = plakaMalz(String(yazi ?? plakaYazi).toUpperCase().trim().slice(0, 12) || plakaYazi); },
