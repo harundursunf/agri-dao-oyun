@@ -1,12 +1,13 @@
 // Sokakta yumruk (kullanıcının isteği, 2026-12-25): oyuncu yürürken Q ile (telefonda "Vur" düğmesi) yumruk atar. Değen yaya savrulup düşer,
 // biraz yerde kalır, kalkar, koşarak kaçar, 25-40 m sonra kaldırımda yürümeye döner. Yakındakiler irkilir, bir kısmı o da kaçar. Kan, yaralanma, ölüm yok.
-//   yayaYumrukKur(N, ctx) → { yayaKare(dt, durum) (kipler/yaya.js her karede sorar), vur(x, z, yon), hedef(x, z, yon), mod }   N: yayaNpcKur()
+//   yayaYumrukKur(N, ctx) → { yayaKare(dt, durum) (kipler/yaya.js her karede sorar), vur(x, z, yon), hedef(x, z, yon), yetisir(yaya, x, z) (koşup vurabilir mi; düğme buna bakar), mod }   N: yayaNpcKur()
 // Yayanın hareketleri modeller/yaya/yaya-ek-yumruk (araclar/yaya-yumruk-klip.mjs üretir). Oyuncunun vuruşu boks salonundakiyle aynı (boks-hareket.js), eldivensiz.
 // Vuruş yokken yayaKare null döner: yürüme hiç değişmez. Vurulmaz: arabada, hikâye konuşmasında, çarşı içinde, zindanda, boks salonunda, çay servisinde.
 // Deneme (tarayıcısız): node araclar/yaya-yumruk-dene.mjs
-import { VURUS, boksor, boksorIlerle, siradaki, vurabilir, vur as vurusBasla, hamleAdimi } from './boks-mac.js';
+import { VURUS, boksor, boksorIlerle, siradaki, vurabilir, vur as vurusBasla } from './boks-mac.js';
 import { boksSesKur } from './boks-ses.js';
 import { aracEngelCoz } from './arac-engel.js';
+import { canliIt } from './canli-engel.js';
 
 // Kalçanın öne (+) geriye (-) yolu, kare kare (bacak boyuyla çarpılır); klipte kalça hep kökün üstündedir. araclar/yaya-yumruk-klip.mjs yazdırır
 export const YOL = {
@@ -17,6 +18,9 @@ export const YOL = {
 };
 const KALKIS = { dus: 'kalk', duson: 'kalkon' }, YERDE = new Set(['dus', 'yat', 'kalk']);
 const TUS = 'KeyQ', UZAK = 1.3, ACI = 0.7, YAKIN = 2, EN_COK = 7; // menzil (m), yarım açı (rad), düğmenin göründüğü uzaklık, aynı anda en çok işteki yaya
+// yetişme: uzaktaki (ya da uzaklaşan) yayaya önce birkaç adım koşar, dibine gelince durup vurur. Boks duruşunda kök en çok PAY kadar ilerler: ayaklar
+// yerde kaldığı için fazlasında bacaklar açılıp kalça yere iniyor (ölçüm: 0,2 m'de 0,8 m, 0,5 m'de 0,2 m). KOS, GIRIS: koşu ve duruşa giriş hızı (m/sn); HAZIR: duruşun kurulması, PES: koşunun en uzunu (sn)
+const KOS = 3, GIRIS = 2.2, PAY = 0.2, HAZIR = 0.2, PES = 1.6, TUT = 2.25, KACAN = 1.9; // TUT: basınca hedefin arandığı uzaklık (düğme 0,15 sn'de bir bakar, yaya o arada uzaklaşır); KACAN: bundan hızlı uzaklaşan kovalanmaz
 const kis = (x, a, b) => Math.max(a, Math.min(b, x)), fark = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function yayaYumrukKur(N, ctx, { rasgele = Math.random, ses = boksSesKur(ctx) } = {}) {
@@ -81,10 +85,10 @@ export function yayaYumrukKur(N, ctx, { rasgele = Math.random, ses = boksSesKur(
   }
 
   // ---------------------------------------------------------------- altyapının çağırdığı mod
-  let dugT = 0, dugme = null, dugAcik = false;
+  let dugT = 0, dugme = null, dugAcik = false, dugSon = 9; // dugSon: hedef gideli geçen süre; düğme basılırken kaybolmasın diye yarım saniye daha durur
   const mod = N.ekle({
     ad: 'yumruk',
-    guncelle(dt, oyuncu) { O.x = oyuncu.x; O.z = oyuncu.z; if ((dugT -= dt) < 0) { dugT = 0.15; dugmeBak(); } },
+    guncelle(dt, oyuncu) { O.x = oyuncu.x; O.z = oyuncu.z; hizOlc(dt); if ((dugT -= dt) < 0) { dugT = 0.15; dugmeBak(); } },
     sur(w, dt) {
       const S = D.get(w); if (!S) { N.birak(w); return 0; }
       if (S.hal === 'kac') return kos(w, S, dt);
@@ -105,25 +109,54 @@ export function yayaYumrukKur(N, ctx, { rasgele = Math.random, ses = boksSesKur(
   }
   function vur(x, z, yon) { const w = hedef(x, z, yon); if (!w) return null; const a = Math.atan2(w.x + w.kx - x, w.z + w.kz - z); O.x = x; O.z = z; if (!dusur(w, a)) return null; gorenler(w); return w; }
 
+  // ---------------------------------------------------------------- yakındaki yayaların hızı (vuruş buna göre yetişir)
+  const H = new Map(); // yaya → { x, z, vx, vz, n }
+  function hizOlc(dt) {
+    if (dt > 0) for (const w of N.yayalar) {
+      const x = w.x + w.kx, z = w.z + w.kz; if (w.gizli || Math.abs(x - O.x) > 5 || Math.abs(z - O.z) > 5) { if (H.size) H.delete(w); continue; }
+      const h = H.get(w); if (!h || Math.hypot(x - h.x, z - h.z) > 0.6) { H.set(w, { x, z, vx: 0, vz: 0, n: 0 }); continue; } const k = h.n++ ? 1 - Math.exp(-12 * dt) : 1; h.vx += ((x - h.x) / dt - h.vx) * k; h.vz += ((z - h.z) / dt - h.vz) * k; h.x = x; h.z = z;
+    }
+  }
+  const uzaklasma = (w, x, z) => { const h = H.get(w); if (!h) return 0; const dx = w.x + w.kx - x, dz = w.z + w.kz - z, d = Math.hypot(dx, dz) || 1; return kis((dx * h.vx + dz * h.vz) / d, -2, 6); }; // + uzaklaşıyor (m/sn)
+  // koşup yetişilir mi: kaçan kovalanmaz; arada duvar, direk ya da (kaldırımdaysa) araç caddesi olmamalı
+  function yetisir(w, x, z) {
+    const dx = w.x + w.kx - x, dz = w.z + w.kz - z, d = Math.hypot(dx, dz), u = uzaklasma(w, x, z); if (d + Math.max(0, u) * 0.37 < 1.26) return true; if (u > KACAN) return false;
+    const ux = dx / d, uz = dz / d, yol = ana(x, z); for (let m = 0.35; m < d - 0.6; m += 0.3) if (engelde(x + ux * m, z + uz * m, uz * 0.2, -ux * 0.2) || (!yol && ana(x + ux * m, z + uz * m))) return false; return true;
+  }
+
   // ---------------------------------------------------------------- oyuncu: salondaki duruş ve vuruş, sokakta
   const izin = () => { const c = ctx, k = typeof document === 'undefined' ? null : document.documentElement.classList; return (!c.kip || c.kip.aktifAd === 'yaya') && !c.boks?.icerde && !c.pasaj?.icerde && !c.zindan?.icerde && !c.yaya?.tepsiAcik && !k?.contains('konusma-acik') && !k?.contains('menu-acik'); };
-  const zeminY = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y?.(x, z) ?? 0), kapali = (x, z) => !!ctx.d?.dizin?.icinde?.(x, z) || !!zemin.engelMi?.(x, z);
-  let P = null; const cikti = { x: 0, y: 0, z: 0, yon: 0, opts: { hiz: 0, boks: null, yumruk: false, zeminY } };
+  const zeminY = (x, z) => (zemin.yuzeyY ? zemin.yuzeyY(x, z) : zemin.y?.(x, z) ?? 0), kapali = (x, z) => !!ctx.d?.dizin?.icinde?.(x, z) || !!zemin.engelMi?.(x, z) || !!ctx.santiye?.yayaEngelMi?.(x, z, 0.3);
+  const engelde = (x, z, ox, oz) => kapali(x, z) || kapali(x + ox, z + oz) || kapali(x - ox, z - oz); // gövdenin ortası ve iki omzu
+  let P = null; const cikti = { x: 0, y: 0, z: 0, yon: 0, opts: { hiz: 0, boks: null, yumruk: false, zeminY, kosuyor: false, girdi: undefined, hedef: 0, fark: 0, adimCb: (k) => ctx.ses?.adimSesi?.(k) } };
+  // baktığı yönde m kadar gider; duvara, direğe, (kaldırımdaysa) caddeye girmez, koşarken önüne çıkanın yanından geçer. Gidemediyse false
+  function yuru(b, m, dolan, dt) {
+    if (Math.abs(m) < 1e-5) return true; const L = Math.abs(m), ic = kapali(b.x, b.z), yol = ana(b.x, b.z); let oldu = false;
+    for (const a of dolan ? [0, 0.5, -0.5, 1, -1] : [0]) { const ux = Math.sin(b.yon + a) * Math.sign(m), uz = Math.cos(b.yon + a) * Math.sign(m), x = b.x + ux * L, z = b.z + uz * L; if ((!ic && (kapali(x + ux * 0.3, z + uz * 0.3) || engelde(x, z, uz * 0.2, -ux * 0.2) || (a && kapali(x + Math.sin(b.yon) * 0.25, z + Math.cos(b.yon) * 0.25)))) || (!yol && ana(x + ux * 0.2, z + uz * 0.2))) continue; b.x = x; b.z = z; oldu = true; break; }
+    const e = aracEngelCoz(b.x, P.y, b.z, 0.32, ctx.d?.araba?.grup ?? null); if (e?.carpti && !kapali(e.x, e.z)) { b.x = e.x; b.z = e.z; } const c = canliIt(b.x, b.z, 0.26); if (c) { const dx = c[0] - b.x, dz = c[1] - b.z, g = Math.min(1, (2 * dt) / (Math.hypot(dx, dz) || 1)), x = b.x + dx * g, z = b.z + dz * g; if (!kapali(x, z)) { b.x = x; b.z = z; } } return oldu; // insana girdiyse yumuşakça ayrılır
+  }
   function yayaKare(dt, k) { // null: yürüme kendi işini yapar
     if (P && Math.hypot(k.x - P.b.x, k.z - P.b.z) > 0.3) P = null; // bu arada ışınlandı, arabaya bindi, konuştu: eski duruş sürmez
     const bas = !!ctx.girdi?.tusuAldi?.(TUS); if (!P && !(bas && !k.havada && izin())) return null; if (dt <= 0) return P ? cikti : null; dt = Math.min(dt, 0.05);
-    if (!P) { P = { b: boksor(k.x, k.z, k.yon), y: k.y, v: Math.min(3.4, k.hiz ?? 0), t: 0, bos: 0, el: 'l', sira: 0 }; }
-    const b = P.b; P.t += dt; if (!izin()) { P = null; return null; } if (bas) P.sira = 0.3;
-    // hedef: önündeki yaya; vururken ona döner ve kısa adımla mesafeye girer
-    const E = b.eylem, suren = () => E.l ?? E.r; let w = suren() && P.w && !P.w.gizli ? P.w : (P.w = hedef(b.x, b.z, P.t < 0.05 ? k.yon : b.yon, 2, 1.2)); if (w && YERDE.has(D.get(w)?.hal)) w = P.w = null;
-    if (P.sira > 0) { const el = P.el === 'l' ? 'r' : 'l'; if (vurabilir(b, el)) { P.el = el; P.sira = 0; P.bos = 0; const ad = siradaki(b, el); vurusBasla(b, ad, Math.max(VURUS[ad].hz, 0.2 - P.t)); ses?.savur?.(0.6); } else P.sira -= dt; }
-    const tx = w ? w.x + w.kx : 0, tz = w ? w.z + w.kz : 0, d = w ? Math.hypot(tx - b.x, tz - b.z) : 0; if (w && d > 0.05) b.yon += fark(Math.atan2(tx - b.x, tz - b.z) - b.yon) * (1 - Math.exp(-14 * dt));
-    P.v *= Math.exp(-7 * dt); let m = P.v * dt; if (w) m = d < 0.95 ? Math.min(m, 0) : Math.max(m, hamleAdimi(b, d, dt)); if (w && d < 0.7) m = -Math.min(0.7 - d, 0.6 * dt); // koşarken vurursa hızı söner; iç içe girmez
-    const nx = b.x + Math.sin(b.yon) * m, nz = b.z + Math.cos(b.yon) * m, ic = kapali(b.x, b.z); if (m && (ic || !kapali(nx + Math.sin(b.yon) * 0.3 * Math.sign(m), nz + Math.cos(b.yon) * 0.3 * Math.sign(m)))) { b.x = nx; b.z = nz; }
+    if (!P) { P = { b: boksor(k.x, k.z, k.yon), y: k.y, v: Math.min(3.4, k.hiz ?? 0), t: 0, dur: 0, yol: 0, bos: 0, el: 'l', sira: 0, kos: -1, takil: 0, bosa: false }; } // dur, yol: duruşta geçen süre ve alınan yol; kos: koşunun süresi (-1: koşmuyor); bosa: hedefsiz vuruş
+    const b = P.b; P.t += dt; if (!izin()) { P = null; return null; } if (bas && P.kos < 0) P.sira = 0.3;
+    // hedef: önündeki yaya; koşarken ve vururken aynı yayada kalır
+    const E = b.eylem, suren = () => E.l ?? E.r; if (P.bosa && !suren()) P.bosa = false; let w = P.bosa ? null : (P.kos >= 0 || suren()) && P.w && !P.w.gizli ? P.w : (P.w = hedef(b.x, b.z, P.t < 0.05 ? k.yon : b.yon, TUT, 1.35)); if (w && YERDE.has(D.get(w)?.hal)) w = P.w = null;
+    const tx = w ? w.x + w.kx : 0, tz = w ? w.z + w.kz : 0; let d = w ? Math.hypot(tx - b.x, tz - b.z) : 0; const u = w ? uzaklasma(w, b.x, b.z) : 0, el = P.el === 'l' ? 'r' : 'l', yakla = (V) => V.yak + 0.02;
+    const basla = () => { const ad = siradaki(b, el); P.el = el; P.sira = 0; P.bos = 0; P.kos = -1; vurusBasla(b, ad, Math.max(VURUS[ad].hz, HAZIR - P.dur)); ses?.savur?.(0.6); };
+    const uzak = () => { const V = VURUS[siradaki(b, el)], T = Math.max(V.hz, HAZIR - P.dur) + V.v, h = H.get(w); return Math.hypot(tx + (h?.vx ?? 0) * T - b.x, tz + (h?.vz ?? 0) * T - b.z) - Math.max(PAY, (P.v * P.v) / 24) - yakla(V) - 0.08; }; // şimdi vurursa temas anında menzilden ne kadar uzakta kalır (≤ 0: değer)
+    if (P.kos >= 0) { P.kos += dt; if (!w || d > 2.9 || P.kos > PES || P.takil > 0.15 || u > KACAN + 0.6) { P.bosa = true; w = P.w = null; d = 0; basla(); } else if (uzak() <= 0 && P.v < GIRIS + 0.15) basla(); } // yetişemedi: boşa vurur
+    else if (P.sira > 0) { if (!vurabilir(b, el)) P.sira -= dt; else if (w && uzak() > 0 && yetisir(w, b.x, b.z)) { if (!suren()) { P.kos = P.takil = P.sira = P.bos = 0; } } else basla(); }
+    const kosu = P.kos >= 0, yeni = E.l && !E.l.vurdu ? E.l : E.r && !E.r.vurdu ? E.r : null; if (kosu) P.dur = P.yol = 0; else P.dur += dt;
+    let sap = 0; if (w && d > 0.05) { sap = fark(Math.atan2(tx - b.x, tz - b.z) - b.yon); const a = kis(sap * (1 - Math.exp(-14 * dt)), -10 * dt, 10 * dt); b.yon += a; sap -= a; }
+    // hız: koşarken yetişir, dibinde yavaşlar; vururken temas anında kol boyunda kalacak kadar oynar; sonra durur. İç içe girmez
+    let hv = 0, iv = 12; if (kosu) { hv = (uzak() < 0.2 ? GIRIS : KOS) * Math.max(0, Math.cos(sap)); iv = 9; } else if (w && yeni) { const V = VURUS[yeni.ad]; hv = u + (d - yakla(V)) / Math.max(0.06, V.v - yeni.t); hv = hv > 0 ? (P.yol < PAY - P.v * P.v / 24 && P.dur < 0.25 ? Math.min(hv, 1.4) : 0) : P.yol > -PAY ? Math.max(hv, -1.2) : 0; }
+    P.v += kis(hv - P.v, -iv * dt, iv * dt); let m = P.v * dt; if (w && !kosu && !yeni && d < 0.95) m = Math.min(m, 0); if (w && d < 0.7) m = Math.min(m, -Math.min(0.7 - d, 0.6 * dt)); if (!kosu) P.yol += m;
+    if (yuru(b, m, kosu, dt)) P.takil = 0; else { P.takil += dt; P.v *= 0.5; }
     if (w) { const n = b.nisan; n.var = true; n.x = tx; n.z = tz; n.y = w.y + (kisi(w)?.boy ?? 1.72) - 0.13; n.r = 0.1; } else b.nisan.var = false;
     boksorIlerle(b, dt, (q, a) => { const v = vur(q.x, q.z, q.yon); if (v) { ses?.eldiven?.(kis(a.guc, 0.4, 1), false); if (dugme) try { navigator.vibrate?.(25); } catch { /* titreşim yok */ } } });
-    const mesgul = !!suren(); P.bos = mesgul ? 0 : P.bos + dt; if (!mesgul && P.sira <= 0 && (P.bos > 1.0 || (P.bos > 0.04 && (k.ileri || k.yan)))) { P = null; return null; } // yürümeye basınca hemen bırakır
-    P.y += (zeminY(b.x, b.z) - P.y) * Math.min(1, dt * 18); cikti.x = b.x; cikti.z = b.z; cikti.y = P.y; cikti.yon = b.yon; cikti.opts.boks = b; return cikti;
+    const mesgul = kosu || !!suren(); P.bos = mesgul ? 0 : P.bos + dt; if (!mesgul && P.sira <= 0 && (P.bos > 1.0 || (P.bos > 0.04 && (k.ileri || k.yan)))) { P = null; return null; } // yürümeye basınca hemen bırakır
+    P.y += (zeminY(b.x, b.z) - P.y) * Math.min(1, dt * 18); cikti.x = b.x; cikti.z = b.z; cikti.y = P.y; cikti.yon = b.yon; const o = cikti.opts; o.boks = kosu ? null : b; o.hiz = Math.max(0, P.v); o.kosuyor = kosu && P.v > 2.2; o.girdi = kosu ? true : undefined; o.hedef = kosu ? KOS : 0; o.fark = kosu ? sap : 0; return cikti;
   }
 
   // ---------------------------------------------------------------- telefonda "Vur": yalnız önünde 2 m içinde yaya varken; eylem düğmesinin üstünde
@@ -131,8 +164,8 @@ export function yayaYumrukKur(N, ctx, { rasgele = Math.random, ses = boksSesKur(
     if (typeof document === 'undefined') return; if (!dugme) { if (!document.documentElement.classList.contains('dok-acik')) return; const kutu = document.getElementById('dokSag'); if (!kutu) return; dugme = document.createElement('button'); dugme.type = 'button'; dugme.id = 'dokVur'; dugme.setAttribute('aria-label', 'Yumruk at');
       dugme.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V7.4a1.6 1.6 0 0 1 3.2 0V6.2a1.6 1.6 0 0 1 3.2 0v.8a1.6 1.6 0 0 1 3.2 0v1.2a1.5 1.5 0 0 1 3 0v5.2a6 6 0 0 1-6 6h-1.8a6 6 0 0 1-5.4-3.4L4.6 12.4a1.5 1.5 0 0 1 2.4-1.8z M10.2 7.4v3.2 M13.4 7v3.6 M16.6 8.2v2.6"/></svg><span>Vur</span>';
       dugme.style.cssText = 'grid-area:auto;position:absolute;right:0;bottom:100%;margin-bottom:10px;display:none'; dugme.addEventListener('pointerdown', (e) => { e.preventDefault(); ctx.girdi?.basildi?.add(TUS); dugme.classList.add('etkin'); setTimeout(() => dugme.classList.remove('etkin'), 140); }); kutu.appendChild(dugme); }
-    const k = ctx.kip?.konum?.(), ac = !!k && izin() && !!hedef(k.x, k.z, k.yon, YAKIN, 1.2); if (ac !== dugAcik) { dugAcik = ac; dugme.style.display = ac ? 'flex' : 'none'; }
+    const k = ctx.kip?.konum?.(), w = k && izin() ? hedef(k.x, k.z, k.yon, YAKIN, 1.2) : null, var_ = !!w && yetisir(w, k.x, k.z); dugSon = var_ ? 0 : dugSon + 0.15; const ac = !!k && izin() && dugSon < 0.5; if (ac !== dugAcik) { dugAcik = ac; dugme.style.display = ac ? 'flex' : 'none'; }
   }
 
-  return { mod, vur, hedef, yayaKare, halleri: D, get vuruyor() { return !!P; } };
+  return { mod, vur, hedef, yetisir, yayaKare, halleri: D, get vuruyor() { return !!P; } };
 }
