@@ -258,7 +258,11 @@ ADIM.acilis = { dk: 12, async kos() {
   }
   await s.reload({ timeout: 180e3 }); await hazirBekle(s); const iki = await yuru('dönen');
   if (!iki.b.menu) { // duraklat: bilgisayarda Esc, telefonda Telefon › Menü
-    if (TEL) { await telefonAc(q); await dokun(q, '#telMenu'); } else await tus(q, 'Escape');
+    if (TEL) { await telefonAc(q); await dokun(q, '#telMenu'); } else { // ortada kapanmakta olan bir pencere varken Esc oyunu durdurmaz (oyun-ui.js baskaAcik): ilk basış tutmazsa ortada ne olduğu yazılır, bir kez daha basılır
+      const orta = () => s.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2), acik = ['agridaGaraj', 'avBayi', 'evDuzenPanel', 'bilgiKart', 'durum'].filter((i) => { const d = document.getElementById(i)?.style.display; return d && d !== 'none'; }); return `orta: ${e ? window.__dene.ad(e) : '-'} · açık: ${acik.join(',') || '-'} · telefon ${window.__oyun?.telAcik ?? '?'}`; });
+      const once = await orta(); await tus(q, 'Escape');
+      if (!(await oldu(s, () => window.__dene.gorunur(document.getElementById('acilisMenu')), null, 5))) { not(`Esc tutmadı · basarken ${once} · 5 sn sonra ${await orta()}`); await tus(q, 'Escape'); }
+    }
     if (ol('duraklatma', await oldu(s, () => window.__dene.gorunur(document.getElementById('acilisMenu')), null, 25), await metin(s, '#menuDugmeler'))) { await foto('duraklat'); await dokun(q, '#menuBasla'); ol('duraklatmadan dönüş', await oldu(s, () => !window.__dene.menu(), null, 25)); } }
   ol('dokunuş sayısı', ilk.say <= 7 && iki.say < ilk.say, `ilk oyun ${ilk.say}, dönen oyuncu ${iki.say} (açılış yazısını geçmek sayılmadı)`);
 } };
