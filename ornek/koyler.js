@@ -1025,6 +1025,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     for (const p of agac?.userData.yerler ?? []) kare(p[0], p[1], 0.45);
     if (engel.length) { k.engelDizin = binaDizini(engel.map((p) => ({ p }))); aktifDizin.add(k.engelDizin); }
     k.engeller = engel;
+    girdi.engeller = engel; // köy eşyası direğe ve ağaca da girmesin (koy-hayati.js okur)
     yield 'hayat';
     let hayat = null;
     if (hayatMod?.koyHayatiKur) { try { hayat = hayatMod.koyHayatiKur(girdi, zemin, THREE, { mobil, yolMu: (x, z) => !!yolBul(x, z, 0.8), binaMi: (x, z) => k.dizin.icinde(x, z) }); if (hayat?.grup) g.add(hayat.grup); } catch (h) { console.warn('köy hayatı kurulamadı', k.ad, h); hayat = null; } }
