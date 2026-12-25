@@ -801,7 +801,8 @@ export function secimliKarakterKur(cizim, { mobil = AYAR.mobil } = {}) {
   // glb: ekrandaki hazır model · siradaki: inmekte olan { kod, k }. Kıyafet değişince eldeki model yenisi hazır olana dek kalır;
   // ilk model inerken kimse görünmez. Çizim karakter yalnız seçilmişse ya da hiçbir model yüklenemezse çıkar.
   let istenen = karakterSecimi(), glb = null, yuklenen = null, siradaki = null, olmadi = false, basladi = false, derleCtx = null;
-  let oncekiP = null, vOlc = 0, sonKiyafet = null;
+  let oncekiP = null, vOlc = 0, sonKiyafet = null, glbAcik = true; // glbAcik: son karede model mi istendi (binici ve otururken hayır)
+  for (const c of cizimGovde) c.visible = istenen === 'cizim'; // arabadan ilk inişte, animasyon başlamadan önceki tek karede de görünmesin
 
   const at = (k) => { grup.remove(k.grup); k.birak(); };
   const siradakiBirak = () => { if (siradaki) { at(siradaki.k); siradaki = null; } };
@@ -821,6 +822,8 @@ export function secimliKarakterKur(cizim, { mobil = AYAR.mobil } = {}) {
       if (siradaki?.k !== yeni) return;
       if (glb) at(glb);
       glb = yeni; yuklenen = kod; siradaki = null; olmadi = false;
+      yeni.animasyon(0, { hiz: 0 }); yeni.grup.visible = glbAcik; // arabadayken değiştiyse iniş karesinde duruşuyla hazır
+      if (glbAcik) for (const c of cizimGovde) c.visible = false;
     }).catch((e) => {
       if (siradaki?.k !== yeni) return;
       console.warn(`[karakter] ${kod} yüklenemedi, ${glb ? 'eldeki model kalıyor' : 'çizim karaktere dönülüyor'}:`, e?.message ?? e);
@@ -849,7 +852,8 @@ export function secimliKarakterKur(cizim, { mobil = AYAR.mobil } = {}) {
 
   function animasyon(dt, opts = {}) {
     if (!basladi || sonKiyafet !== kiyafet(istenen)) { basladi = true; yukle(istenen); }
-    const glbAktif = !!glb && !opts.binici && !opts.oturuyor;
+    glbAcik = !opts.binici && !opts.oturuyor;
+    const glbAktif = !!glb && glbAcik;
     const cizimAcik = !glbAktif && (istenen === 'cizim' || olmadi || !!opts.binici || !!opts.oturuyor); // binici: çağıran (binek.js) grubu kendisi gizler
     for (const c of cizimGovde) c.visible = cizimAcik;
     if (glb) glb.grup.visible = glbAktif;
