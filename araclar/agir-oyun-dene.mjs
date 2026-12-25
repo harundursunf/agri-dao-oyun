@@ -6,12 +6,13 @@
 //              boks     köşeye gir, torbaya vur, rakiple raunt, dışarıda yumruk işlemiyor
 //              mobil    kamyon ve otobüs ?mobil ile (kısa)
 //              gece     saat 22: otobüs ve kamyon; far, stop, tabela, salon ışığı, kabinde gösterge
+//              kusur    sonradan bulunan üç kusur: araç değişince yürüyenin çarptığı kutu, otobüsle avda tüfek alma, boks rakibi inmezse yeniden deneme
 //   Tarayıcı: PLAYWRIGHT (yoksa C:/agrioyun), TARAYICI (yoksa msedge). UZAK=1: ekran kartı yok, bekleme payı büyür. PORT, NEREDEN ve NEREYE (sefer; komşu iki ilçe, ör. merkez hamur, patnos tutak; boşsa dogubayazit diyadin).
 //   GitHub: DAL=deneme-otobus node araclar/ilce-uzak.mjs kos "node araclar/agir-oyun-dene.mjs kamyon" "node araclar/agir-oyun-dene.mjs otobus" …
 // Çıktı: ciktilar/agir/<etiket>-<sahne>-<ad>.jpg ve <etiket>-rapor.txt. Süreler oyun saniyesidir (kare başına en çok 0,05 sn): yavaş sunucuda da aynı yol gidilir.
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path';
 const KOK = path.join(import.meta.dirname, '..'), PORT = +(process.env.PORT ?? 8207), CIK = path.join(KOK, 'ciktilar', 'agir'), UZAK = !!process.env.UZAK, KAT = UZAK ? 12 : 3; fs.mkdirSync(CIK, { recursive: true });
-const arg = process.argv.slice(2), bay = (a) => arg.includes(a), [sahneler = '', ET = 'a'] = arg.filter((a) => !a.startsWith('--')), LISTE = sahneler.split(',').filter(Boolean), BILINEN = ['kamyon', 'otobus', 'sefer', 'boks', 'mobil', 'gece'];
+const arg = process.argv.slice(2), bay = (a) => arg.includes(a), [sahneler = '', ET = 'a'] = arg.filter((a) => !a.startsWith('--')), LISTE = sahneler.split(',').filter(Boolean), BILINEN = ['kamyon', 'otobus', 'sefer', 'boks', 'mobil', 'gece', 'kusur'];
 if (!LISTE.length || LISTE.some((s) => !BILINEN.includes(s))) { console.error(`kullanım: node araclar/agir-oyun-dene.mjs <${BILINEN.join(',')}> [etiket] [--mobil] [--firma]`); process.exit(2); }
 const RAPOR = path.join(CIK, `${ET}-rapor.txt`), yazi = []; let sorun = 0; const yaz = (...a) => { const s = a.join(' '); console.log(s); yazi.push(s); fs.writeFileSync(RAPOR, yazi.join('\n') + '\n'); }, adim = (ok, ad, ek = '') => { if (!ok) sorun++; yaz(`${ok ? '  tamam' : '  SORUN'} ${ad.padEnd(44)} ${ek}`); return ok; }, bekle = (ms) => new Promise((c) => setTimeout(c, ms));
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'file:///C:/agrioyun/node_modules/playwright-core/index.mjs');
@@ -211,9 +212,37 @@ async function boksIcerde(s, cek) {
   const son = await dunya(), fark = Object.keys(once).filter((k) => (k === 'gorunen' ? Math.abs(once[k] - son[k]) > 4 : typeof once[k] === 'number' && Math.abs(once[k] - son[k]) > 0.05 * Math.max(0.01, Math.abs(once[k])))); q = await durum(); adim(!q.icerde && !fark.length && !(await s.evaluate(() => document.documentElement.classList.contains('boks-acik'))), 'çıkınca dünya ve ışık eskisi gibi', `farklı: ${fark.join(', ') || 'yok'} ${JSON.stringify(once)} → ${JSON.stringify(son)}`); await cek('cikis');
 }
 
+// ---- sonradan bulunan üç kusur (2e9780f) ----
+async function kusur() {
+  yaz('== kusur'); const s = await sahneAc('&hayatsiz&hepsiacik'), cek = cekici(s, 'kusur', false), yazi = () => s.evaluate(() => String(window.__oyun.etkilesim ?? ''));
+  try {
+    // 1) kutu: sedanın yanında yürürken (kutusu ölçülür) araç otobüs olur; otobüsün burnuna yandan yürüyen dışarıda kalır, sedana dönünce aynı yoldan geçer
+    await s.evaluate(() => window.__garaj.aracUygula('sedan')); await yolaKoy(s, 100, 2.6);
+    const k = await s.evaluate(async () => { const D = window.__d, u = window.__surus, p = { x: u.x, z: u.z, yon: u.yon }, sn = Math.sin(p.yon), cs = Math.cos(p.yon), yer = (a, b) => [p.x + cs * a + sn * b, p.z - sn * a + cs * b]; let en = null;
+      for (const b of [5, 4.5, 5.5, 4, -4.5, -5]) for (const w of [1, -1]) { let ok = true; for (let a = -1.8; a <= 4.2 && ok; a += 0.3) ok = D.bos(...yer(a * w, b)); if (ok && !en) en = [w, b]; } if (!en) return null; const [w, b] = en;
+      const yuru = async () => { const [x, z] = yer(3.9 * w, b); window.__ctx.kip.gec('yaya', { x, z, yon: Math.atan2(-cs * w, sn * w) }); await D.gec(0.6); let enAz = 9; D.tus('KeyW', true); await D.gec(5, () => { const q = window.__ctx.kip.konum(), a = ((q.x - p.x) * cs - (q.z - p.z) * sn) * w; enAz = Math.min(enAz, a); return a > -1.3; }); D.birak(); await D.gec(0.3); return +enAz.toFixed(2); };
+      const o = { yer: en, once: await yuru() }; window.__garaj.aracUygula('otobus'); await D.gec(0.5); o.otobus = await yuru(); const kt = window.__araba.grup.userData._yayaKutu; o.kutu = kt && [+(kt.hx * 2).toFixed(1), +(kt.hz * 2).toFixed(1)]; return o; });
+    if (adim(!!k, 'aracın yanında yürüyecek boş yer', JSON.stringify(k))) {
+      adim(k.once < -1, 'sedanın önünden geçiliyor', `en yakın ${k.once} m`); adim(k.otobus > 1.4 && k.otobus < 3, 'otobüsün içinden geçilmiyor', `eksene en yakın ${k.otobus} m, kutu ${k.kutu}`); await cek('otobus-yaninda');
+      const g = await s.evaluate(async ([w, b]) => { const D = window.__d, u = window.__surus, sn = Math.sin(u.yon), cs = Math.cos(u.yon), x = u.x + cs * 3.9 * w + sn * b, z = u.z - sn * 3.9 * w + cs * b; window.__garaj.aracUygula('sedan'); await D.gec(0.5); window.__ctx.kip.gec('yaya', { x, z, yon: Math.atan2(-cs * w, sn * w) }); await D.gec(0.6); let enAz = 9; D.tus('KeyW', true); await D.gec(5, () => { const q = window.__ctx.kip.konum(), a = ((q.x - u.x) * cs - (q.z - u.z) * sn) * w; enAz = Math.min(enAz, a); return a > -1.3; }); D.birak(); return +enAz.toFixed(2); }, k.yer);
+      adim(g < -1, 'sedana dönünce görünmez duvar kalmıyor', `en yakın ${g} m`);
+    }
+    // 2) av: otobüsle sahadayken arkada "Tüfeği al", ön kapıda "Arabaya bin"
+    await s.evaluate(async () => { window.__garaj.aracUygula('otobus'); await window.__avaCik(); await window.__d.gec(2); });
+    const koy = (kip, a, b) => s.evaluate(async ([kip, a, b]) => { const u = window.__surus, sn = Math.sin(u.yon), cs = Math.cos(u.yon); window.__ctx.kip.gec(kip, { x: u.x + cs * a + sn * b, z: u.z - sn * a + cs * b, yon: u.yon }); await window.__d.gec(0.8); }, [kip, a, b]);
+    await koy('yaya', 0, -7.6); let y = await yazi(); adim(/Tüfeği al/.test(y), 'otobüsün arkasında tüfek yazısı', y); await cek('av-arka'); await s.evaluate(async () => { await window.__d.bas('KeyF'); await window.__d.gec(1); }); y = await s.evaluate(() => window.__ctx.kip.aktifAd); adim(y === 'av', 'F: av başladı', y);
+    await koy('av', -2.6, 5); y = await yazi(); adim(/Arabaya bin/.test(y), 'avda otobüsün ön kapısında binme yazısı', y); await koy('yaya', -2.6, 5); y = await yazi(); adim(/Arabaya bin/.test(y), 'yürürken ön kapıda binme yazısı', y); await s.evaluate(async () => { await window.__d.bas('KeyF'); await window.__d.gec(1); }); y = await s.evaluate(() => window.__ctx.kip.aktifAd); adim(y === 'arac', 'F: otobüse binildi', y);
+    // 3) boks: ilk rakibin modeli inmez, ağ gelince ringde F yeniden dener
+    await s.route(/makehuman/i, (r) => r.abort()); await s.evaluate(async () => { const g = window.__boks.giris; window.__garaj.aracUygula('sedan'); window.__oyun.testGit(g.x + 6, g.z + 4.5, 'yaya', 0); await window.__d.gec(3); const G = window.__boks.deneme.kapi(); window.__oyun.testGit(g.x, g.z, 'yaya', Math.atan2(-G.nx, -G.nz)); await window.__d.gec(1.5); await window.__d.bas('KeyF'); for (let i = 0; i < 60 && !window.__boks.icerde; i++) await window.__d.gec(0.25); await window.__d.gec(1.5); });
+    const r = await s.evaluate(async () => { const B = window.__boks.deneme; for (let i = 0; i < 60 && B.rakip.kademe !== -1 && !B.rakip.eld; i++) await window.__d.gec(0.25); window.__ctx.kip.gec('yaya', { x: B.OX + 0.7, z: B.OZ - 0.3, yon: -Math.PI / 2, y: B.OY }); await window.__d.gec(0.8); return { icerde: window.__boks.icerde, kademe: B.rakip.kademe, eld: !!B.rakip.eld }; });
+    if (adim(r.icerde && r.kademe === -1 && !r.eld, 'ağ kesikken rakip inmedi', JSON.stringify(r))) { await s.unroute(/makehuman/i); const m = await s.evaluate(async () => { const B = window.__boks.deneme, D = window.__d; await D.bas('KeyF'); for (let i = 0; i < 80 && !B.rakip.eld; i++) await D.gec(0.5); const eld = !!B.rakip.eld; await D.bas('KeyF'); for (let i = 0; i < 60 && !B.mac; i++) await D.gec(0.25); return { eld, mac: B.mac?.durum ?? null }; }); adim(m.eld && !!m.mac, 'ağ gelince F yeniden denedi, maç başladı', JSON.stringify(m)); await cek('boks-yeniden'); }
+    s.hatalar = s.hatalar.filter((h) => !/rakip yüklenemedi|makehuman/i.test(h)); // bilerek kesilen indirme
+  } catch (e) { adim(false, 'kusur sahnesi', e.message.split('\n').slice(0, 2).join(' | ')); await cek('hata'); } finally { await kapat(s, 'kusur'); }
+}
+
 try {
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await bekle(150); }
   tar = await chromium.launch({ ...(process.env.TARAYICI === 'chromium' ? {} : { channel: process.env.TARAYICI ?? 'msedge' }), args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
-  for (const a of LISTE) { if (a === 'kamyon' || a === 'otobus') await arac(a, { mobil: bay('--mobil') }); else if (a === 'mobil') { await arac('kamyon', { mobil: true, kisa: true }); await arac('otobus', { mobil: true, kisa: true }); } else if (a === 'sefer') await sefer(); else if (a === 'gece') await gece(); else await boks(); }
+  for (const a of LISTE) { if (a === 'kamyon' || a === 'otobus') await arac(a, { mobil: bay('--mobil') }); else if (a === 'mobil') { await arac('kamyon', { mobil: true, kisa: true }); await arac('otobus', { mobil: true, kisa: true }); } else if (a === 'sefer') await sefer(); else if (a === 'gece') await gece(); else if (a === 'kusur') await kusur(); else await boks(); }
 } catch (e) { adim(false, 'deneme', e.message.split('\n').slice(0, 3).join(' | ')); } finally { await tar?.close().catch(() => {}); sunucu.kill(); }
 yaz(sorun ? `TOPLAM: ${sorun} sorun` : 'TOPLAM: sorun yok'); process.exit(sorun ? 1 : 0);
