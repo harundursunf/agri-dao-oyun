@@ -99,6 +99,16 @@ if (MOBIL) {
   PROFIL.mobil = true; PROFIL.kalite = MOBIL_KALITE;
   Object.assign(AYAR, { mobil: true, binaLod: MOBIL_KALITE === 'yuksek' ? 220 : 150, binaYakin: 90, bitkiOran: { dusuk: 0.4, orta: 0.55, yuksek: 0.75 }[MOBIL_KALITE] });
 } // dünya kurulmadan önce
+// Telefon: uygulama arka plana geçince ses bağlamlarının hepsi uyur (kare döngüsü duruyor ama ses işi, motor sesi ve ses çıkışı
+// ekran kapalıyken de sürüp pili yiyordu); öne gelince yalnız burada uyutulanlar uyanır
+if (MOBIL && globalThis.AudioContext) {
+  const baglamlar = new Set(), uyuyan = new Set();
+  globalThis.AudioContext = class extends globalThis.AudioContext { constructor(...a) { super(...a); baglamlar.add(this); } };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { for (const c of baglamlar) if (c.state === 'running') { uyuyan.add(c); c.suspend().catch(() => {}); } }
+    else { for (const c of uyuyan) if (c.state !== 'closed') c.resume().catch(() => {}); uyuyan.clear(); }
+  });
+}
 // Telefonda kare sınırı: varsayılan 30 FPS. Ekran 60/90/120 Hz olsa da telefon gereğinden fazla kare çizip ısınmaz,
 // artan pay keskin görüntüye (yüksek çözünürlük) kalır. ?fps=60 başka sınır, ?fps=0 sınırsız. Bilgisayarda sınır yok.
 const KARE_SINIR = P.has('fps') ? Math.max(0, Number(P.get('fps')) || 0) : MOBIL ? 30 : 0;
@@ -1555,6 +1565,10 @@ async function basla() {
   // 4 ms pay titreşimi yutar). Atlanan anlarda hiçbir iş yapılmaz; girdi ve süre (dt) sonraki işlenen karede toplanır.
   const KARE_ARALIK = KARE_SINIR > 0 ? 1000 / KARE_SINIR : 0;
   let sonIslenen = -1e9;
+  // Telefonda sahne görünmezken (büyük harita, garaj) ya da dururken (duraklatma) saniyede 12 tur yeter, duraklatınca resim de
+  // yerinde kalır (2,5 sn'de bir tazelenir). Ekran kapanınca aynı anda tam hıza dönülür. durgunKare: duraklatmadan beri çizilen kare
+  let seyrek = false, durgunKare = 0;
+  for (const [h, ad] of [[globalThis, 'resize'], [document, 'visibilitychange']]) h.addEventListener(ad, () => { durgunKare = 0; }); // tuval boşalmış olabilir: hemen çiz
   // Ön derlemeden (stiller/canli.js) sonra eklenen gölgelendiriciler (araçlar, karakter, galeri…) ilk karede tek tek, sırayla
   // derlenip bekleniyordu. Burada hepsinin derlemesi birlikte başlatılır (beklenmez): sürücü paralel derler, ilk kare kısalır.
   // Gece başlıyorsa ilk karede farlar yanar: önce farlı türevler derlensin (gündüzküler menüde, farDerleme ile)
@@ -1566,7 +1580,8 @@ async function basla() {
   const duranAraba = duranArabaKur(araba, surus, zemin);
   renderer.setAnimationLoop((zamanDamgasi) => {
     if (KARE_ARALIK) {
-      if (zamanDamgasi - sonIslenen < KARE_ARALIK - 4) return;
+      seyrek = MOBIL && !ilkKare && ((oyunUi.duraklatAcik && durgunKare > 5) || harita.acikMi() || !!garaj?.acikMi?.());
+      if (zamanDamgasi - sonIslenen < KARE_ARALIK * (seyrek ? 2.5 : 1) - 4) return;
       sonIslenen = zamanDamgasi;
     }
     if (ilkHazir === 1 || derlemePerde) return; // ilk karenin ya da menüden kalanların gölgelendiricileri derleniyor
@@ -1744,8 +1759,10 @@ async function basla() {
       return;
     }
     // garaj açıkken (opak, tam ekran, kendi çizicisi var) arkadaki şehir görünmez: çizilmez, telefon iki sahneyi birden çizmez
-    if (ilkKare || !(garaj?.acikMi?.() || (harita.acikMi() && AYAR.kare % 30))) o.ciz(sahne, kamera); // büyük harita açıkken arka seyrek çizilir
-    if (ctx.ustCiz && !fotoMod && !garaj?.acikMi?.()) ctx.ustCiz(); // av kipinde tüfek (ayrı derinlik)
+    durgunKare = MOBIL && KARE_ARALIK && oyunUi.duraklatAcik ? durgunKare + 1 : 0; // ilk 6 kare tam hızda: uyarlamalı çözünürlük seyrek kareyi yavaşlık sanmasın
+    const cizilsin = ilkKare || !(garaj?.acikMi?.() || ((harita.acikMi() || durgunKare > 6) && AYAR.kare % 30));
+    if (cizilsin) o.ciz(sahne, kamera); // büyük harita açıkken arka seyrek çizilir
+    if (cizilsin && ctx.ustCiz && !fotoMod && !garaj?.acikMi?.()) ctx.ustCiz(); // av kipinde tüfek (ayrı derinlik); alttaki sahne çizilmediyse o da çizilmez
     it = isOlc('ciz', it); // çizime hazırlık ve gönderim (işlemci tarafı; içinde bina ayrıntısı üretimi, bitki/kaya dizme)
     if (ilkKare) {
       ilkKare = false;
@@ -1788,7 +1805,7 @@ async function basla() {
     if (simdi - haritaZamani > (MOBIL ? 100 : 33) && !oyunUi.menuAcik && !fotoMod && !garaj?.acikMi?.() && !harita.acikMi()) { haritaZamani = simdi; haritaCiz(kd); }
     kareSay++;
     // 3 sn açılış FPS ölçümü + FPS'e göre yaya/trafik kalabalık ölçeği
-    if (!otoOlcumBitti) {
+    if (seyrek) { /* bilerek seyrek: hız ölçülmez, kalabalık azaltılmaz */ } else if (!otoOlcumBitti) {
       otoOlcumSure += dt; otoOlcumKare++;
       if (otoOlcumSure >= 3.0) {
         const ort = otoOlcumKare / otoOlcumSure;
