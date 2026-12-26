@@ -73,6 +73,8 @@ function traktorSur(ctx,dt,girdi){
   }
 }
 
+// kir gölgelendiricisi araca ilk sürüşte ekleniyordu: 6 program oyuna girer girmez, çizimde derleniyordu. Açılışta önceden eklenir (kirKur ikinci kez kurmaz)
+export const kirHazirla=(tur,m,mobil)=>LASTIK[tur]&&m?kirKur(m,{mobil}):null;
 export function yolTemasiKur(){
   let golge, onceki, noktalar, kir=null;
   const iz=Array.from({length:4},()=>({x:Infinity,z:Infinity}));

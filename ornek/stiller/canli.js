@@ -93,7 +93,8 @@ export default {
     // gölgelendiricileri ilk kareden önce paralel derle (ilk saniyelerdeki takılmayı azaltır). Beklenmez: derleme ekran kartı
     // sürücüsünde sürerken ornek.js araçları ve arayüzü kurar (açılış bu kadar kısalır); ilk kare bitmiş programları kullanır,
     // bitmemiş olanı orada bekler. o.onDerleme: söz (ölçüm için), o.onDerlemeMs: süre.
-    { const t0 = performance.now(); o.onDerleme = o.renderer.compileAsync(o.sahne, o.kamera).then(() => { o.onDerlemeMs = Math.round(performance.now() - t0); console.info('gölgelendirici ön derleme süre', o.onDerlemeMs, 'ms'); }, (h) => console.warn('ön derleme atlandı', h)); }
+    if (o.onDerle) o.onDerle.toplu(o.sahne, o.kamera, o.dunya.surus); // telefon: görünür dünya sürücüye gönderilir, ilk karede beklenir (on-derle.js)
+    else { const t0 = performance.now(); o.onDerleme = o.renderer.compileAsync(o.sahne, o.kamera).then(() => { o.onDerlemeMs = Math.round(performance.now() - t0); console.info('gölgelendirici ön derleme süre', o.onDerlemeMs, 'ms'); }, (h) => console.warn('ön derleme atlandı', h)); }
 
     // ortam gölgesi (köşelerde, duvar diplerinde koyulaşma); ?ao=0 kapatır (zayıf ekran kartı için)
     // telefon: işlem geçişi (köşe gölgesi) yok; uyarlamalı çözünürlük. Keskin başlar (ornek.js: orta 1,75 / yüksek 2,0).

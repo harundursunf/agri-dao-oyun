@@ -8,6 +8,8 @@ import { isikHavuzuKur } from './isik-havuzu.js';
 import { ornekYakinKur } from './ornek-yakin.js';
 import { araziLodKur } from './arazi-lod.js';
 import { PROFIL } from './stiller/ortak.js';
+import { onDerleKur } from './on-derle.js'; // telefonda parçalı gölgelendirici derlemesi
+import { kirHazirla } from './yol-temasi.js';
 import { gunlukBaslat } from './gunluk.js';
 import { dokunmatikKur } from './dokunmatik.js';
 import { STILLER, TUM_STILLER } from './stiller/index.js';
@@ -183,6 +185,9 @@ async function basla() {
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
   document.body.prepend(renderer.domElement);
+  // telefon: derleme parça parça, donmadan (on-derle.js); renderer.compileAsync de bunun üstünden çalışır. ?parcali=0 kapatır
+  let ilkCizildi = false;
+  const onDerle = MOBIL && !FOTO && P.get('parcali') !== '0' ? onDerleKur(renderer, { durum: () => (!ilkCizildi ? 'yukleme' : !AYAR.arkaBekle ? 'menu' : performance.now() < AYAR.arkaBekle ? 'bekle' : 'oyun') }) : null;
   // telefon çizim bağlamını geri alırsa (arka plan, bellek): kaydet, sayfayı bir kez yenile, aynı yere dön
   if (!FOTO) baglamKoruKur({
     renderer, kaydet: () => oyunUi.kaydet(), yukleniyor: () => ilkKare,
@@ -277,7 +282,7 @@ async function basla() {
 
   console.time('ortam');
   yukle(76, 'Işıklar ve gölgelendiriciler hazırlanıyor…');
-  const o = { THREE, renderer, sahne, kamera, gunes, hemi, gok, GUNES, ufuk: UFUK, dunya: d, ciz: (s, k) => renderer.render(s, k) };
+  const o = { THREE, renderer, onDerle, sahne, kamera, gunes, hemi, gok, GUNES, ufuk: UFUK, dunya: d, ciz: (s, k) => renderer.render(s, k) };
   await stil.ortam?.(o);
   if (KALITE === 'dusuk') {
     o.ciz = (s, k) => renderer.render(s, k);
@@ -920,6 +925,7 @@ async function basla() {
     spot.target = hedefN;
     farIsiklari.push(spot);
   }
+  if (onDerle) onDerle.farlar = farIsiklari;
   // lambalar (arac-isiklari.js): J far kipi, Q/E sinyal, stop, geri, gösterge; iki spot sürülen araca taşınır
   ctx.isiklar = aracIsiklariKur(ctx, { farlar: farIsiklari, bildir: (y) => oyunUi.bildir(y) });
   // Far spotları görünür olunca (akşam ya da J) sahnedeki ışık sayısı değişir; three.js ışık alan BÜTÜN malzemelerin
@@ -927,6 +933,7 @@ async function basla() {
   // durumunun türevleri arka planda önceden derlenir: spotlar yalnız derleme çağrısı süresince ters çevrilir (ışıklar o an
   // toplanır) ve hemen geri alınır, çizim etkilenmez. Malzeme iki programı da saklar: far açılıp kapanınca derleme olmaz.
   const tersIsikDerle = (o) => {
+    if (onDerle) return onDerle.farIcin(o, sahne, kamera); // telefon: en son sırada, teker teker; ışığın görünürlüğüne dokunmadan
     if (!renderer.compileAsync || !farIsiklari.length) return Promise.resolve();
     const eski = farIsiklari.map((f) => f.visible);
     for (const f of farIsiklari) f.visible = !eski[0];
@@ -1316,7 +1323,7 @@ async function basla() {
     if (sahnedenAl) sahne.remove(c);
     let eklendi = false;
     const ekle = () => { if (!eklendi && !c.parent) sahne.add(c); eklendi = true; };
-    derle(c).then(ekle); setTimeout(ekle, 4000);
+    derle(c).then(ekle); setTimeout(ekle, onDerle ? 30000 : 4000); // parçalı derleme gerçekten bitince ekler
   };
   const sonraAdim = () => { // ana döngü her kareden sonra çağırır. Menüdeyken 60 ms arayla (iş menüdeyken bitsin), oyunda 250 ms;
     // Başla'dan sonraki 1,5 sn hiç (AYAR.arkaBekle: bina ayrıntısı, ertelenen binalar ve köy kurulumu da bekler)
@@ -1547,14 +1554,16 @@ async function basla() {
   // Gece başlıyorsa ilk karede farlar yanar: önce farlı türevler derlensin (gündüzküler menüde, farDerleme ile)
   const farIlkKare = ctx.isiklar?.farKip === 'kisa' || ctx.isiklar?.farKip === 'uzun' || (ctx.isiklar?.farKip === 'oto' && (zaman?.gece ?? 0) > 0.2); // arac-isiklari.js ile aynı koşul
   if (farIlkKare) tersIsikDerle(sahne);
-  else renderer.compileAsync?.(sahne, kamera).catch(() => {});
+  else if (!onDerle) renderer.compileAsync?.(sahne, kamera).catch(() => {}); // telefonda ilk karede görünenler aşağıda, ilk çizimden önce
   acilisIsaret('dongu');
+  let ilkHazir = onDerle ? 0 : 2; // telefon: 0 istenmedi, 1 ilk karenin gölgelendiricileri derleniyor (döngü bekler), 2 çizilebilir
   const duranAraba = duranArabaKur(araba, surus, zemin);
   renderer.setAnimationLoop((zamanDamgasi) => {
     if (KARE_ARALIK) {
       if (zamanDamgasi - sonIslenen < KARE_ARALIK - 4) return;
       sonIslenen = zamanDamgasi;
     }
+    if (ilkHazir === 1) return; // ilk karenin gölgelendiricileri derleniyor
     AYAR.kare = (AYAR.kare ?? 0) + 1; // kare sayacı (sahne.js: bina ayrıntısı üretiminin kare bütçesi)
     gunlukKare?.(zamanDamgasi);
     const kareBas = performance.now();
@@ -1722,6 +1731,12 @@ async function basla() {
       for (const a of araziLod) if (a.guncelle(kamera.position, oran)) break; // biri dizin yazdıysa öteki sonraki karede
       it = isOlc('arazi', it);
     }
+    if (ilkHazir === 0) { // kamera yerinde, görünecekler belli: çizmeden önce programları ve dokuları donmadan hazırla
+      ilkHazir = 1; let son = -1; kirHazirla(araba.tur, araba.model, true);
+      onDerle.ilkKare(sahne, kamera, (n, t) => { const y = Math.round((100 * n) / t); if (y !== son) { son = y; yukle(96 + y * 0.04, `Görüntü hazırlanıyor… %${y}`); } })
+        .catch((h) => console.warn('ilk kare hazırlığı', h)).then(() => { ilkHazir = 2; o.onDerlemeMs ??= onDerle.olcum.ilkMs; acilisIsaret('derleme'); });
+      return;
+    }
     // garaj açıkken (opak, tam ekran, kendi çizicisi var) arkadaki şehir görünmez: çizilmez, telefon iki sahneyi birden çizmez
     if (ilkKare || !(garaj?.acikMi?.() || (harita.acikMi() && AYAR.kare % 30))) o.ciz(sahne, kamera); // büyük harita açıkken arka seyrek çizilir
     if (ctx.ustCiz && !fotoMod && !garaj?.acikMi?.()) ctx.ustCiz(); // av kipinde tüfek (ayrı derinlik)
@@ -1729,6 +1744,7 @@ async function basla() {
     if (ilkKare) {
       ilkKare = false;
       acilisIsaret('ilkKare');
+      ilkCizildi = true; if (onDerle) renderer.compileAsync(sahne, kamera); // kalanlar menüdeyken, kare aralarında
       yukle(100, 'Hazır');
       // açılış introsu bitmeden menüye geçme (index.html; dokununca geçilir). Deneme tarayıcısında intro kapalı: hemen
       const menuyeGec = () => { durum.style.display = 'none'; oyunUi.menuGoster(); };
@@ -1736,12 +1752,12 @@ async function basla() {
       requestAnimationFrame(() => { // menü ekrana geldi: açılış süreleri günlüğe (telefon) ve konsola
         acilisIsaret('menu');
         const paralel = !!renderer.extensions?.has?.('KHR_parallel_shader_compile');
-        const v = { ...ACILIS, programlar: renderer.info.programs?.length ?? 0, onDerleme: o.onDerlemeMs ?? null, paralel, kurulum: d.kurulumSureleri };
+        const v = { ...ACILIS, programlar: renderer.info.programs?.length ?? 0, onDerleme: o.onDerlemeMs ?? null, paralel, ...(onDerle ? { parcali: { ...onDerle.olcum } } : {}), kurulum: d.kurulumSureleri };
         console.info('açılış süreleri (ms)', JSON.stringify(v));
         gunlukKare?.olay?.('yukleme', v);
         SONRA.izleBas = performance.now(); SONRA.programMenu = v.programlar;
         setTimeout(() => { // menüden sonraki 25 sn: kurulum işleri, yeni gölgelendirici sayısı, uzun kareler
-          const w = { isler: SONRA.isler, kalan: sonraKuyruk.map((q) => q.ad), programMenu: SONRA.programMenu, program: renderer.info.programs?.length ?? 0, uzunKare: SONRA.uzunKare, enUzunMs: SONRA.enUzunMs, paralel };
+          const w = { isler: SONRA.isler, kalan: sonraKuyruk.map((q) => q.ad), programMenu: SONRA.programMenu, program: renderer.info.programs?.length ?? 0, uzunKare: SONRA.uzunKare, enUzunMs: SONRA.enUzunMs, paralel, ...(onDerle ? { parcali: { ...onDerle.olcum, bekleyen: onDerle.bekleyen } } : {}) };
           console.info('açılış sonrası (ms)', JSON.stringify(w));
           gunlukKare?.olay?.('acilisSonrasi', w);
         }, 25000);
