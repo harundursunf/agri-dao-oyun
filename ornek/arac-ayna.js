@@ -48,6 +48,10 @@ void main() { vec3 r = texture2D(t, vU).rgb; r = mix(r * vec3(0.90, 0.92, 0.93) 
   const kam = new THREE.PerspectiveCamera(); kam.matrixAutoUpdate = false; kam.matrixWorldAutoUpdate = false; 
   const SIRA = aynalar.length === 3 ? [0, 1, 0, 2] : aynalar.map((_, i) => i);
   let adim = 0, kare = 0, ilk = true;
+  // telefon: ekrana girmeyen ayna (yan koltuğun aynası çoğu zaman görüş dışında) çizilmez, sırası boş geçer; öbürlerinin sıklığı değişmez.
+  // Baş çevrilip ekrana girince sırasını beklemeden tazelenir (bayat)
+  const _ps = new THREE.Matrix4(), _fr = new THREE.Frustum(), _kure = new THREE.Sphere(), bayat = aynalar.map(() => false);
+  const gorunur = (i) => { const a = aynalar[i]; _kure.center.copy(a.c).applyMatrix4(grup.matrixWorld); _kure.radius = Math.hypot(a.w, a.h) / 2 + 0.02; return _fr.intersectsSphere(_kure); };
 
   function birCiz(renderer, sahne, goz, i, uzak) {
     const a = aynalar[i], [X, Y, W, H] = yer[i];
@@ -80,12 +84,15 @@ void main() { vec3 r = texture2D(t, vU).rgb; r = mix(r * vec3(0.90, 0.92, 0.93) 
       }
       kare++;
       if (!ilk && !hepsi && mobil && kare % 3) return; // telefonda üç karede bir ayna
-      const liste = ilk || hepsi ? aynalar.map((_, i) => i) : [SIRA[adim++ % SIRA.length]];
+      let liste = ilk || hepsi ? aynalar.map((_, i) => i) : [SIRA[adim++ % SIRA.length]];
+      if (mobil && !ilk && !hepsi) { kamera.updateMatrixWorld(); _fr.setFromProjectionMatrix(_ps.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse)); const b = bayat.findIndex((x, i) => x && gorunur(i)); if (b >= 0) liste = [b]; else if (!gorunur(liste[0])) { bayat[liste[0]] = true; return; } bayat[liste[0]] = false; }
       const eskiRt = renderer.getRenderTarget(), golge = renderer.shadowMap.autoUpdate, gn = renderer.shadowMap.needsUpdate, info = renderer.info.autoReset;
       renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false; renderer.info.autoReset = false;
       mesh.visible = false; grup.updateMatrixWorld(true); kamera.updateMatrixWorld(); const goz = _g.setFromMatrixPosition(kamera.matrixWorld);
+      // telefon: sahnenin matrisleri ana çizimde zaten tazelenir; ayna için ikinci kez gezilmez (aracınki yukarıda tazelendi)
+      const matris = sahne.matrixWorldAutoUpdate; if (mobil && !ilk) sahne.matrixWorldAutoUpdate = false;
       try { for (const i of liste) birCiz(renderer, sahne, goz, i, uzak); } finally {
-        renderer.setRenderTarget(eskiRt); renderer.shadowMap.autoUpdate = golge; renderer.shadowMap.needsUpdate = gn; renderer.info.autoReset = info; mesh.visible = true; ilk = false;
+        sahne.matrixWorldAutoUpdate = matris; renderer.setRenderTarget(eskiRt); renderer.shadowMap.autoUpdate = golge; renderer.shadowMap.needsUpdate = gn; renderer.info.autoReset = info; mesh.visible = true; ilk = false;
       }
     },
     birak() { mesh.visible = false; ilk = true; if (rt) { rt.dispose(); rt = null; mat.uniforms.t.value = null; } },
