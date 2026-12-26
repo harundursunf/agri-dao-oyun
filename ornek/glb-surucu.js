@@ -187,7 +187,7 @@ export function glbSurucuKur({ grup, goz, alcalt = 0, yTaban, elKok, R, simit = 
       const Nd = Pd.clone().multiplyScalar(z.avucYon), Sd = Nd.clone().cross(Fd);
       z.dizDonus = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(Fd, Sd, Nd)).multiply(z.elTers);
     }
-    plan.sifirla(); onceki = 0;
+    plan.sifirla(); onceki = 0; coz = null;
   }
 
   // her kare: gövde ve kollar oturuş duruşuna döner, el planına (surucu-eller.js) göre bilekler simide ya da dize gider.
@@ -202,8 +202,18 @@ export function glbSurucuKur({ grup, goz, alcalt = 0, yTaban, elKok, R, simit = 
     const S = _c2.crossVectors(_S, F); return q.setFromRotationMatrix(_m.makeBasis(F, S, _S)).multiply(z.elTers);
   }
   const _c2 = new THREE.Vector3(), _A = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, _B = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+  // Direksiyon ve el planı son çözümden bu yana kıpırdamadıysa kollar yeniden çözülmez (kemiklerin yereli aynı kalır, dünya matrisini
+  // çizici tazeler). Eşik bir pikselin altında: kabinde simitte 0,2 mm, dışarıdan bakarken 2 mm.
+  let coz = null; // son çözümün { f, sol: [aci, avuc, birak], sag: […], icte }
+  function ayniMi(f, E) {
+    const p = icte ? 0.001 : 0.01;
+    if (coz && coz.icte === icte && Math.abs(coz.f - f) < p && ['sol', 'sag'].every((y) => Math.abs(coz[y][0] - E[y].aci) < p && Math.abs(coz[y][1] - E[y].avuc) < p * 0.4 && Math.abs(coz[y][2] - E[y].birak) < p * 0.4)) return true;
+    coz = { f, icte, sol: [E.sol.aci, E.sol.avuc, E.sol.birak], sag: [E.sag.aci, E.sag.avuc, E.sag.birak] }; return false;
+  }
   function kollar() {
     const simdi = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, simdi - (onceki || simdi))); onceki = simdi;
+    const f = simit ? simit.rotation.z : elKok.rotation.z, E = plan.guncelle(dt, f), yf = simit?.userData?.yaricap;
+    if (ayniMi(f, E)) return;
     for (const [b, q, p] of ustKemik) { b.quaternion.copy(q); b.position.copy(p); b.matrixAutoUpdate = true; }
     for (const z of kolZincir) { z.la = z.la0; z.lb = z.lb0; z.kA = z.kB = 1; }
     // araç bu karede ilerledi ama dünya matrisleri çizimde tazelenir: hedef (direksiyon) ve kemikler aynı karede olsun
@@ -213,7 +223,6 @@ export function glbSurucuKur({ grup, goz, alcalt = 0, yTaban, elKok, R, simit = 
     grup.matrixWorld.decompose(_p, _gq, _s);
     const cerceve = elKok.parent ?? elKok; cerceve.updateWorldMatrix(true, true);
     cerceve.matrixWorld.extractBasis(_X, _Y, _Z); _X.normalize(); _Y.normalize(); _Z.normalize(); _O.setFromMatrixPosition(cerceve.matrixWorld);
-    const f = simit ? simit.rotation.z : elKok.rotation.z, E = plan.guncelle(dt, f), yf = simit?.userData?.yaricap;
     for (const z of kolZincir) {
       const el = z.sx > 0 ? E.sol : E.sag, hs = z.sx > 0 ? -1 : 1, a = (hs > 0 ? 0 : Math.PI) + el.aci, L = z.L, bosta = el.birak;
       _r.copy(_X).multiplyScalar(Math.cos(a)).addScaledVector(_Y, Math.sin(a)); // merkezden dışa
