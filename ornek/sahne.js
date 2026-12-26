@@ -540,6 +540,20 @@ function kavsakDizini(L, K) {
   };
   return { yol, kes0, pay, kes, tek, yuzeyY };
 }
+// Arazinin sırtı yolun ortasından geçiyorsa düz şeridi deliyordu: toprak kaplamanın üstüne çıkıyor, teker gömülüyordu.
+// Delinen dörtgenin iki kesiti gerektiği kadar kalkar; iki yana en çok 12 m'de, yolun ucuna varmadan eski kotuna iner (uçtaki kavşakta basamak olmasın)
+function sirtKaldir(r, K, zemin) {
+  const at = (k) => (r.k0 + k) * KB, orta = (a) => (K[a + kYL] + K[a + kYR]) / 2; let G = null, onceki = false;
+  for (let k = 0; k < r.n - 1; k++) { // önce yalnız kesitin ekseni: kaplama araziden 36–50 cm yukarıdadır, 25 cm'den az kaldıysa iki yanındaki dörtgenlerin tamamı sınanır
+    const a = at(k), b = a + KB, dar = zemin.y(K[b], K[b + kZ]) + 0.25 > orta(b), bak = onceki || dar; onceki = dar;
+    if (!bak) continue; let en = 0;
+    for (let i = 0; i <= 4; i++) for (let j = 1; j < 8; j++) { const u = i / 4, v = j / 8, f = (q) => (K[a + q[0]] * (1 - u) + K[b + q[0]] * u) * (1 - v) + (K[a + q[1]] * (1 - u) + K[b + q[1]] * u) * v; en = Math.max(en, zemin.y(f([kLX, kRX]), f([kLZ, kRZ])) + 0.03 - f([kYL, kYR])); }
+    if (en > 0.03) { G ??= new Float64Array(r.n); G[k] = Math.max(G[k], en); G[k + 1] = Math.max(G[k + 1], en); }
+  }
+  if (!G) return; const S = (k) => K[at(k) + kS], Y = G.slice();
+  for (let k = 0; k < r.n; k++) if (G[k]) for (const y of [-1, 1]) { const R = Math.max(3, Math.min(12, y < 0 ? S(k) : r.boy - S(k))); for (let e = k + y; e >= 0 && e < r.n; e += y) { const d = Math.abs(S(e) - S(k)) / R; if (d >= 1) break; Y[e] = Math.max(Y[e], G[k] * (1 - d)); } }
+  for (let k = 0; k < r.n; k++) if (Y[k]) { K[at(k) + kYL] += Y[k]; K[at(k) + kYR] += Y[k]; }
+}
 // Şeritleri kavşaklarıyla birlikte çizer. isler: [{ y, no, c, tur, s0, cizgi, kenarCizgi }] (kesitler 3 m arayla)
 function* kavsakliSeritler(par, zemin, isler, dizin, yeni, kopruUcu) {
   let kn = 0; for (const r of isler) { r.k0 = kn; kn += r.n = kesitSay(r.y.p, 3); }
@@ -549,6 +563,8 @@ function* kavsakliSeritler(par, zemin, isler, dizin, yeni, kopruUcu) {
   const D = kavsakDizini(L, K); if (!D) return null;
   yield NEFES;
   for (const r of L) for (let o = r.k0 * KB, son = o + r.n * KB; o < son; o += KB) { const p = D.pay(r, K[o], K[o + kZ]); K[o + kYL] = zemin.y(K[o + kLX], K[o + kLZ]) + p; K[o + kYR] = zemin.y(K[o + kRX], K[o + kRZ]) + p; }
+  for (const r of L) sirtKaldir(r, K, zemin);
+  yield NEFES;
   // köprüye yanaşan yolun ucu enine de köprünün kotuna gelir (yan yatık arazide köprü ağzının bir yanında 20–40 cm basamak kalıyordu); yukarı kenar toprağın altına inmez, eksen hep köprünün kotunda
   if (kopruUcu.size) for (const r of L) if (r.boy > 9) for (const u of [0, 1]) { // kısa bağlantı parçasında öbür ucun kavşağı bozuluyordu
     const n = r.n, e = (r.k0 + (u ? n - 1 : 0)) * KB, o0 = (K[e + kYL] + K[e + kYR]) / 2, Y = kopruUcu.get(Math.round(K[e] * 2) + ',' + Math.round(K[e + kZ] * 2)); if (Y === undefined) continue;
