@@ -1,7 +1,9 @@
 // Küçük GLSL ES 3.00 denetleyicisi ve işlemcide çalıştırıcısı: gölgelendirici parçasını tarayıcısız sınar.
-//  - derle(kaynak, { tanim }) : #ifdef ayıklar, ayrıştırır, TÜR denetler (int/float karışması, tanımsız ad, yanlış vec boyu hata verir).
+//  - derle(kaynak, { tanim }) : #if / #ifdef ayıklar, ayrıştırır, TÜR denetler (int/float karışması, tanımsız ad, yanlış vec boyu hata verir).
 //  - Dönen nesne: { calistir(dortlu, uniform), dalTurev, dalDoku } : 2×2 piksel birlikte yürür (dFdx/dFdy/fwidth/texture2D gerçek komşu değerle).
 //    Türev bir if içinde kalıp komşu piksel o dala girmediyse komşunun değeri "kalıntı" sayılır (GLSL'de tanımsız): dalTurev sayar.
+//  - 'flat varying' üçgen boyunca sabittir: duz listesinde döner; koşulu onunla başlayan if dal sayılmaz.
+//  - tepeDerle(köşe metni) : bina-cephe.js'in köşeye eklediği kod; varying çıktıları ek.ek_<ad> olur.
 // Desteklenen: float/int/bool/vec2-4, fonksiyon, if/else, for, ?:, swizzle (okuma ve yazma), discard, texture2D, textureLod, textureGrad. Matris ve struct yok.
 const YERLESIK_YAZI = new Set(['if', 'else', 'for', 'return', 'discard', 'break', 'continue', 'const', 'uniform', 'varying', 'in', 'out', 'inout', 'highp', 'mediump', 'lowp', 'precision', 'struct', 'while', 'do']);
 const TUR = new Set(['float', 'int', 'bool', 'void', 'vec2', 'vec3', 'vec4', 'sampler2D']);
@@ -9,13 +11,15 @@ const boy = (t) => (t[0] === 'v' && t !== 'void' ? +t[3] : 1);
 const vec = (n) => (n === 1 ? 'float' : 'vec' + n);
 
 export function onIsle(s, tanim = {}) {
-  const D = new Map(Object.entries(tanim)), cik = [], yig = []; // yig: [etkin mi, üst etkin mi]
+  const D = new Map(Object.entries(tanim)), cik = [], yig = []; // yig: [etkin mi, bir kolu alındı mı]
+  const kosul = (e, l) => { const x = e.replace(/\bdefined\s*(?:\(\s*(\w+)\s*\)|(\w+))/g, (_, a, b) => (D.has(a ?? b) ? '1' : '0')).replace(/\b[A-Za-z_]\w*\b/g, (w) => (/^\d+$/.test(D.get(w) ?? '') ? D.get(w) : '?')); if (!/^[\d\s()!&|<>=]+$/.test(x)) throw new Error('ön işlemci: ' + l); return !!new Function(`return (${x})`)(); }; // yalnız defined(), sayı ve && || !; başkası hatadır
   for (const satir of s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).split(/\r?\n/)) {
     const l = satir.replace(/\/\/.*$/, ''), m = l.match(/^\s*#\s*(\w+)\s*(.*)$/), acik = yig.every((q) => q[0]);
     if (!m) { cik.push(acik ? l.replace(/\b[A-Za-z_]\w*\b/g, (w) => (D.has(w) && D.get(w) !== '' ? D.get(w) : w)) : ''); continue; }
     const [, k, r] = m; cik.push('');
-    if (k === 'ifdef') yig.push([D.has(r.trim())]); else if (k === 'ifndef') yig.push([!D.has(r.trim())]);
-    else if (k === 'else') yig.at(-1)[0] = !yig.at(-1)[0]; else if (k === 'endif') yig.pop();
+    const ac = (v) => yig.push([v, v]);
+    if (k === 'ifdef') ac(D.has(r.trim())); else if (k === 'ifndef') ac(!D.has(r.trim())); else if (k === 'if') ac(acik && kosul(r, l));
+    else if (k === 'elif') { const q = yig.at(-1), ust = yig.slice(0, -1).every((y) => y[0]); q[0] = ust && !q[1] && kosul(r, l); q[1] ||= q[0]; } else if (k === 'else') { const q = yig.at(-1); q[0] = !q[1]; q[1] = true; } else if (k === 'endif') yig.pop();
     else if (k === 'define') { if (acik) { const q = r.match(/^(\w+)\s*(.*)$/); D.set(q[1], q[2].trim()); } } else throw new Error('ön işlemci: ' + l);
   }
   if (yig.length) throw new Error('#endif eksik');
@@ -53,7 +57,7 @@ export function derle(kaynak, { tanim = {} } = {}) {
   const hata = (m, t = T[p]) => { throw new Error(`GLSL satır ${t.l}: ${m} (yakın: ${T.slice(Math.max(0, p - 4), p + 4).map((q) => q.v).join(' ')})`); };
   const bak = (v) => T[p].v === v && T[p].k !== 's', al = (v) => { if (v !== undefined && T[p].v !== v) hata(`"${v}" bekleniyordu, "${T[p].v}" geldi`); return T[p++]; }, varsa = (v) => (bak(v) ? (p++, true) : false);
   const F = new Map(), kapsam = [new Map()], ara = (a) => { for (let i = kapsam.length - 1; i >= 0; i--) if (kapsam[i].has(a)) return kapsam[i].get(a); return null; };
-  let fonk = null; const uni = [], vary = [], govde = [];
+  let fonk = null; const uni = [], vary = [], govde = [], duz = [];
   const tanimla = (a, t, ek = {}) => { if (kapsam.at(-1).has(a)) hata(`"${a}" aynı kapsamda iki kez tanımlı`); if (F.has(a) && kapsam.length === 1) hata(`"${a}" fonksiyon adı`); const js = '$' + a + (kapsam.length > 1 ? '_' + (yer++) : ''); const o = { t, js, ...ek }; kapsam.at(-1).set(a, o); return o; };
   const ayni = (a, b, m) => { if (a !== b) hata(`${m}: ${a} ile ${b}`); };
   const ikili = (op, a, b) => {
@@ -111,7 +115,7 @@ export function derle(kaynak, { tanim = {} } = {}) {
   const deyim = () => { if (/^(if|for|\{|;)$/.test(T[p].v)) return deyim1(); const i0 = isl, l = T[p].l, c = deyim1(), k = isl - i0; return k ? `H.isl+=${k};${SAT(l, k)}${c}` : c; };
   const deyim1 = () => {
     if (varsa(';')) return ''; if (bak('{')) return blok();
-    if (varsa('if')) { al('('); const i0 = isl, l0 = T[p].l, e = ifade(), kos = isl - i0; ayni(e.t, 'bool', 'if'); al(')'); const sabit = /^\(*\$(vMapUv|cU|cTip|duvar|cK)(_|\b|\[)/.test(e.c); if (!sabit) dal++; let c = `H.isl+=${kos + 1};${SAT(l0, kos + 1)}if(${e.c})${blok()}`; if (varsa('else')) c += ` else ${bak('if') ? `{${deyim()}}` : blok()}`; if (!sabit) dal--; return c; } // cU.x, cTip, cK: üçgen boyunca sabit
+    if (varsa('if')) { al('('); const i0 = isl, l0 = T[p].l, e = ifade(), kos = isl - i0; ayni(e.t, 'bool', 'if'); al(')'); const sabit = (duz.length ? new RegExp(`^\\(*\\$(cTip|duvar|cK|${duz.join('|')})(_|\\b|\\[)`) : /^\(*\$(vMapUv|cU|cTip|duvar|cK)(_|\b|\[)/).test(e.c); if (!sabit) dal++; let c = `H.isl+=${kos + 1};${SAT(l0, kos + 1)}if(${e.c})${blok()}`; if (varsa('else')) c += ` else ${bak('if') ? `{${deyim()}}` : blok()}`; if (!sabit) dal--; return c; } // cU.x, cTip, cK: üçgen boyunca sabit
     if (varsa('for')) { al('('); kapsam.push(new Map()); const a = bildirim(); al(';'); const b = ifade(); al(';'); const q = atama(); al(')'); const g = blok(); kapsam.pop(); return `for(${a};${b.c};${q})${g}`; }
     if (varsa('return')) { if (varsa(';')) return 'return;'; const e = ifade(); ayni(e.t, fonk.t, 'return'); al(';'); return `return ${e.c};`; }
     if (varsa('discard')) { al(';'); return 'return "at";'; } if (varsa('break')) { al(';'); return 'break;'; }
@@ -119,13 +123,13 @@ export function derle(kaynak, { tanim = {} } = {}) {
   };
   while (T[p].k !== 'son') {
     if (varsa(';')) continue; if (varsa('precision')) { al(); al(); al(';'); continue; }
-    const nit = ['uniform', 'varying', 'in', 'const'].includes(T[p].v) ? al().v : ''; if (['highp', 'mediump', 'lowp'].includes(T[p].v)) p++;
+    const flat = varsa('flat'); if (flat && !bak('varying')) hata('"flat" yalnız varying önünde'); const nit = ['uniform', 'varying', 'in', 'const'].includes(T[p].v) ? al().v : ''; if (['highp', 'mediump', 'lowp'].includes(T[p].v)) p++;
     const t = al().v; if (!TUR.has(t)) hata(`tür "${t}"`); const a = al();
     if (varsa('(')) {
       fonk = { t, a: [], gen: false, turev: false }; kapsam.push(new Map()); const P = []; if (!bak(')')) do { while (['const', 'in', 'highp'].includes(T[p].v)) p++; const pt = al().v; if (!TUR.has(pt)) hata(`tür "${pt}"`); const d = tanimla(al().v, pt); fonk.a.push(pt); P.push(d.js); } while (varsa(',')); al(')');
       const f = fonk; al('{'); let c = ''; while (!bak('}')) c += deyim(); al('}'); kapsam.pop(); if (F.has(a.v)) hata(`"${a.v}" iki kez tanımlı`); F.set(a.v, f); govde.push(`function${f.gen ? '*' : ''} f_${a.v}(${P}){${c}}`);
     } else if (nit === 'const') { al('='); const e = ifade(); ayni(t, e.t, a.v); const d = tanimla(a.v, t, { sabit: true }); govde.push(`const ${d.js}=${e.c};`); al(';'); }
-    else { const d = tanimla(a.v, t, { sabit: nit === 'uniform' || nit === 'varying' }); (nit === 'uniform' ? uni : nit === 'varying' ? vary : (govde.push(`let ${d.js}=H.yay(${boy(t)},0);`), [])).push([a.v, d.js, t]); al(';'); }
+    else { const d = tanimla(a.v, t, { sabit: nit === 'uniform' || nit === 'varying' }); if (flat) duz.push(a.v); (nit === 'uniform' ? uni : nit === 'varying' ? vary : (govde.push(`let ${d.js}=H.yay(${boy(t)},0);`), [])).push([a.v, d.js, t]); al(';'); }
   }
   H.sw = (a, ix) => ix.map((i) => a[i]);
   if (!F.has('main')) throw new Error('main yok');
@@ -148,7 +152,19 @@ export function derle(kaynak, { tanim = {} } = {}) {
     }
     return S.map((s) => s.value);
   };
-  return { calistir, dalTurev, dalDoku, js: kaynakJs, sayac: H }; // sayac.isl: skaler işlem, sayac.dok: doku okuması (sıfırla, çalıştır, oku)
+  return { calistir, dalTurev, dalDoku, duz, js: kaynakJs, sayac: H }; // sayac.isl: skaler işlem, sayac.dok: doku okuması (sıfırla, çalıştır, oku)
+}
+
+// bina-cephe.js'in köşe gölgelendiricisine eklediği kod (cTepe ve öncesi). Girdiler: iP dünya konumu, iN normal, iK uv, iC renk, iE aCep; renk: cTepe'nin sonucu.
+// Bütün varying'ler (duz: 'flat' olanlar) ek.ek_<ad> olarak döner. govde: main'e eklenen satırlar da olduğu gibi yürür; metin beklenenden başkaysa hata verir.
+export function tepeDerle(kose, { tanim = {}, govde = false } = {}) {
+  if (!kose.includes('cTepe(')) return null; const cik = [], duz = []; let [ust, alt] = kose.split('#include <begin_vertex>');
+  ust = ust.replace(/^\s*#include.*$/gm, '').replace(/\battribute \w+ \w+;/g, '').replace(/\b(flat )?varying (\w+) (\w+);/g, (_, f, t, a) => { cik.push(a); if (f) duz.push(a); return `${t} ${a};`; });
+  let ana = 'gl_FragColor = vec4(cTepe(iP, iN, iK, iC), 1.0);';
+  if (govde) { const deg = (a, b) => { if (!alt?.includes(a)) throw new Error('köşe metni değişmiş, bulunamadı: ' + a); alt = alt.replaceAll(a, b); }; deg('normalize(mat3(modelMatrix) * objectNormal)', 'iN'); deg('(modelMatrix * vec4(transformed, 1.0)).xyz', 'iP'); deg('aCep', 'iE');
+    ust += '\nvec3 vColor; vec2 vMapUv;'; cik.push('vMapUv'); ana = `vColor = iC; vMapUv = iK;\n${alt.replace(/\buv\b/g, 'iK')}\ngl_FragColor = vec4(vColor, 1.0);`; }
+  const ad = new RegExp(`\\b(${[...new Set([...cik, 'vColor'])].join('|')})\\b`, 'g');
+  return Object.assign(derle(`${ust}\nvarying vec3 iP; varying vec3 iN; varying vec2 iK; varying vec3 iC; varying vec4 iE; vec4 gl_FragColor;\nvoid main() {\n${ana}\n}`.replace(ad, 'ek_$1'), { tanim }), { cik: [...new Set(cik)], duz });
 }
 
 // RGBA8 / float doku örnekleyicisi (döşenir, doğrusal + mip; en yakın: yalnız float tablo)

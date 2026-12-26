@@ -32,21 +32,22 @@ export function zamanKur(o, { saat = 15, hiz = 1 } = {}) {
     binaM.onBeforeCompile = (sh, r) => {
       once?.call(binaM, sh, r);
       sh.uniforms.uGece = geceU; sh.uniforms.uCam = { value: new T.Vector3(cam.r, cam.g, cam.b) };
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vZk;')
+      const dk = sh.fragmentShader.includes('varying vec3 vDk;'), yer = dk ? 'vDk' : 'vZk'; // dünya konumunu dokuEkle (stiller/ortak.js) zaten taşıyorsa ikinci kez taşınmaz
+      if (!dk) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vZk;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvZk = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vZk;\nuniform float uGece;\nuniform vec3 uCam;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + (dk ? '' : 'varying vec3 vZk;\n') + 'uniform float uGece;\nuniform vec3 uCam;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         #ifdef USE_COLOR
-        {
+        if (uGece > 0.0) { // gündüz çarpan 0: nokta başına ~60 işlem boşa gitmesin
           // yalnız dik yüzey yanar: koyu çatı cam rengine yakın olunca damalı ışık veriyordu
           float camMi = (1.0 - smoothstep(0.015, 0.05, distance(vColor.rgb, uCam))) * (1.0 - smoothstep(0.25, 0.4, abs((vec4(normal, 0.0) * viewMatrix).y)));
-          vec3 h = floor(vec3(vZk.x / 1.6, vZk.y / 3.0, vZk.z / 1.6));
+          vec3 h = floor(vec3(${yer}.x / 1.6, ${yer}.y / 3.0, ${yer}.z / 1.6));
           float rs = fract(sin(dot(h, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
           totalEmissiveRadiance += uGece * camMi * step(0.5, rs) * mix(vec3(1.0, 0.72, 0.38), vec3(0.85, 0.9, 1.0), step(0.85, rs)) * 1.4;
         }
         #endif`);
     };
-    binaM.customProgramCacheKey = () => (anahtar ? anahtar() : '') + '|gece2';
+    binaM.customProgramCacheKey = () => (anahtar ? anahtar() : '') + '|gece3';
     binaM.needsUpdate = true;
   }
 

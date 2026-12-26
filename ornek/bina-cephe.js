@@ -109,16 +109,36 @@ const atlasAl = () => {
 };
 
 // ---------- gölgelendirici ----------
+// Telefon (CEPHE_HIZ): bir yüzde sabit kalan bilgi köşede bir kez çözülür, parça gölgelendiricisine 'flat' gelir (üçgenin üç köşesinde aynı). Eskiden her nokta
+// paketli uv'yi açıyor ve pencere tablosundan iki kez 128 bitlik öğe okuyordu. Kapalı yolda vMapUv = (s', h) olur, levha dokusu yalnız vCt.x = 0 iken okunur.
+const YUZ_BILGI = /* glsl */ `#ifdef CEPHE_HIZ
+flat varying vec4 vCt; // tip (0: cephe kodu yok), kenardaki pencere sayısı, kapı sütunu (yoksa -99), kip (0 ön ayar yok · 1 pencereli · 2 penceresiz · 3 dükkân · 4 dükkân, penceresiz)
+flat varying vec4 vO0; // pencere aralığı, eni, boyu, denizlik yüksekliği
+flat varying vec4 vO1; // kat boyu, zemin kat üstü, üslup + 8 × balkon aralığı (balkonsuz 0), çerçeve rengi (paketli)
+#endif
+#ifdef CEPHE_HIZ
+#define CEPHE_ICI vCt.x > 0.5
+#else
+#define CEPHE_ICI cU.x > 1.5
+#endif`;
+// konum ve normal dokuEkle'nin taşıdığıyla aynı (vDk, vDkN): telefonda ikinci kopya taşınmaz
+const KONUM = /* glsl */ `#ifdef CEPHE_DK
+#define vBk vDk
+#define vBkN vDkN
+#else
+varying vec3 vBk;
+varying vec3 vBkN;
+#endif
+`;
 const ORTAK = /* glsl */ `
 uniform sampler2D uCepheAtlas;
 uniform sampler2D uCepheOn;
 uniform float uCepheOnN;
 uniform float uGeceK;
-varying vec3 vBk;
-varying vec3 vBkN;
-varying vec4 vCep;
+${KONUM}varying vec4 vCep;
 varying vec4 vEvA;
 varying vec4 vEvB;
+${YUZ_BILGI}
 float cHs(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float cHs3(vec3 p) { return cHs(p.xz * 1.37 + vec2(p.y * 7.13, -p.y * 3.1)); }
 vec4 cOn(float K, float i) { return texture2D(uCepheOn, vec2((K * 2.0 + i + 0.5) / uCepheOnN, 0.5)); }
@@ -159,6 +179,8 @@ uniform sampler2D uCepheOn;
 uniform float uCepheOnN;
 varying vec4 vEvA;
 varying vec4 vEvB;
+${YUZ_BILGI}
+vec2 cSH;
 float cLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 // Ağrı'nın soluk ev boyaları, bina tohumuna göre yumuşak geçişli (dört yüz ayrı renge düşmesin): pembe, krem, açık sarı, yeşil, mavi
 vec3 cBoya(float r) {
@@ -169,6 +191,19 @@ vec3 cBoya(float r) {
 vec3 cTepe(vec3 p, vec3 nw, vec2 kod, vec3 c) {
   vEvA = vec4(0.0); vEvB = vec4(0.0, 0.0, 0.0, 0.75);
   float x = kod.x - 2.0, K = floor(x / 400.0), s = x - K * 400.0 - 50.0, tip = floor(kod.y / 10000.0), y = kod.y - tip * 10000.0, nB = floor(y / 100.0), h = y - nB * 100.0 - 10.0;
+#ifdef CEPHE_HIZ
+  vCt = vec4(0.0); vO0 = vec4(0.0); vO1 = vec4(0.0); vec4 hO0 = vec4(0.0), hO1 = vec4(0.0);
+  if (kod.x > 1.5) {
+    cSH = vec2(s, h); vCt = vec4(max(tip, 1.0), nB, -99.0, 0.0);
+    if (K > 0.5 && (tip < 4.5 || tip > 14.5)) {
+      hO0 = texture2D(uCepheOn, vec2((K * 2.0 + 0.5) / uCepheOnN, 0.5)); hO1 = texture2D(uCepheOn, vec2((K * 2.0 + 1.5) / uCepheOnN, 0.5));
+      float fl = mod(hO1.z, 16.0);
+      vCt.zw = vec2(mod(fl, 2.0) > 0.5 ? floor(nB / 2.0) : -99.0, 1.0 + floor(fl / 8.0) + 2.0 * mod(floor(fl / 2.0), 2.0));
+      vO0 = vec4(max(hO0.x, 0.5), hO0.yzw);
+      vO1 = vec4(max(hO1.x, 0.5), hO1.y, floor(hO1.z / 256.0) + (mod(floor(fl / 4.0), 2.0) > 0.5 ? 8.0 * floor(mod(hO1.z, 256.0) / 16.0) : 0.0), hO1.w);
+    }
+  }
+#endif
   if (kod.x < 1.5 || (tip > 2.5 && tip < 3.5) || (tip > 5.5 && tip < 14.5)) return c;
   vec3 N = normalize(nw + vec3(1e-6, 0.0, 0.0));
   if (tip > 4.5 && tip < 5.5) { // sac dam. Kalıp ve resmî yapı h = 1, nB = 0 verir: temiz kalır
@@ -186,9 +221,17 @@ vec3 cTepe(vec3 p, vec3 nw, vec2 kod, vec3 c) {
   float P = 3.2, zY = 3.0; bool yan = true, dolu = false; // yan: sokağa bakmadığı kesin yüz (sağır ya da bina.js'in seyrek pencereli yan ve arka yüzü, PEN_SEYREK)
   if (K < 0.5) { if (nB < 0.5) return c; }
   else {
+#ifdef CEPHE_HIZ
+    vec4 o1 = hO1;
+#else
     vec4 o1 = texture2D(uCepheOn, vec2((K * 2.0 + 1.5) / uCepheOnN, 0.5));
+#endif
     if (o1.z > 255.5 || o1.y < 0.6) return c; // stil = o1.z / 256
+#ifdef CEPHE_HIZ
+    vec4 o0 = hO0;
+#else
     vec4 o0 = texture2D(uCepheOn, vec2((K * 2.0 + 0.5) / uCepheOnN, 0.5));
+#endif
     P = max(o0.x, 0.5); zY = o1.y; dolu = mod(floor(o1.z / 2.0), 4.0) > 0.5; // dükkân ya da balkon
     yan = mod(o1.z, 8.0) < 0.5 && abs(o0.y - 1.1) < 0.02 && (abs(o0.x - 4.2) < 0.02 || abs(o0.x - 5.2) < 0.02); // kapı, dükkân, balkon yok ve ölçü PEN_SEYREK (4,2 ya da 5,2 × 1,1)
   }
@@ -230,6 +273,9 @@ vec3 cTepe(vec3 p, vec3 nw, vec2 kod, vec3 c) {
 `;
 
 // renk dönüşümü: bu sabitler doğrusal (linear) uzayda
+// CEPHE_DELIKSIZ (telefon): korkuluk üçgenleri ayrı ağdadır (cepheDelikAyir), bu programda discard yoktur. Bir programda discard geçmesi bile telefonun ekran
+// kartında (Adreno) derinliğe erken yazmayı ve düşük çözünürlüklü derinlik elemesini (LRZ) kapatır: öndeki binanın arkasında kalan binalar ve arazi de gölgelenir.
+// CEPHE_DELIK: o ayrı ağın küçük programı, yalnız çubuklar.
 const RENK_KODU = /* glsl */ `
 float cRough = -1.0, cMetal = 0.0, cYuk = 0.0, cBumpK = 0.0, cCam = 0.0;
 #ifndef CEPHE_MOBIL
@@ -241,9 +287,23 @@ vec2 cU = vMapUv;
 #else
 vec2 cU = vec2(0.0);
 #endif
-if (cU.x > 1.5) {
+#ifdef CEPHE_DELIK
+if (CEPHE_ICI) {
+  float cPx = length(fwidth(vViewPosition)), u = vCep.x, v = vCep.y, Hk = max(vCep.w, 0.3);
+  bool dolu = v > Hk - 0.045 || v < 0.04 || abs(v - Hk * 0.5) < 0.012 || abs(fract(u / 0.12) - 0.5) * 0.12 < 0.009;
+  if (cPx > 0.06) dolu = mod(floor(gl_FragCoord.x) + 2.0 * floor(gl_FragCoord.y), 4.0) < 1.0; // aşağıdaki korkuluk kolunun aynısı
+  if (!dolu) discard;
+  cRough = 0.5; cMetal = 0.45;
+  diffuseColor.rgb = max(diffuseColor.rgb, vec3(0.0));
+}
+#else
+if (CEPHE_ICI) {
+#ifdef CEPHE_HIZ
+  float cS = vMapUv.x, cH = vMapUv.y, cTip = vCt.x, cNB = vCt.y, cK = vCt.w; // cK: ön ayar var mı (> 0,5) ve kipi
+#else
   float cxx = cU.x - 2.0, cK = floor(cxx / 400.0), cS = cxx - cK * 400.0 - 50.0;
   float cTip = floor(cU.y / 10000.0), cyy = cU.y - cTip * 10000.0, cNB = floor(cyy / 100.0), cH = cyy - cNB * 100.0 - 10.0;
+#endif
   vec3 cN = vBkN; // köşede birim boyda, yüz düz
 #ifdef CEPHE_MOBIL
   float cPx = length(fwidth(vViewPosition));
@@ -259,7 +319,9 @@ if (cU.x > 1.5) {
   bool duvar = cTip < 4.5 || cTip > 14.5;
   if (duvar) {
     float ev = vEvA.x, yas = vEvA.y, gri = vEvA.z, ham = 0.0; // ham: örgüsü görünen (sıvasız) yer
+#ifndef CEPHE_HIZ
     vec4 o0 = vec4(0.0), o1 = vec4(0.0); if (cK > 0.5) { o0 = cOn(cK, 0.0); o1 = cOn(cK, 1.0); } // pencere ön ayarı
+#endif
     if (cTip < 1.5 || cTip > 14.5) { // sıva
       vec3 cB = cR; // kirden önceki boya: etek buradan
       cR *= (0.93 + 0.14 * grain) * (1.0 + (0.3 * blot - 0.13 + 0.15 * (orta - 0.5)) * vEvB.w);
@@ -351,33 +413,41 @@ if (cU.x > 1.5) {
     if (cTip > 14.5 && vCep.w > 0.01) {
       float u = vCep.x / max(vCep.z, 0.01) - 0.5, v = vCep.y / vCep.w;
       float m = exp(-u * u * 10.0) * smoothstep(0.0, 0.15, v) * (1.0 - v) * (0.7 + 0.3 * grain);
+#ifndef CEPHE_DELIKSIZ
       if (cK < 0.5 && m < 0.06) discard; // çıkartma duvarın tonunu bilmiyor: isin dışı çizilmez
+#endif
       cR *= 1.0 - 0.8 * m;
     }
     // ----- boyalı pencereler -----
     if (cK > 0.5) {
-      float P = max(o0.x, 0.5), Wn = o0.y, Hn = o0.z, Alt = o0.w, katY = max(o1.x, 0.5), zY = o1.y;
+#ifdef CEPHE_HIZ
+      float P = vO0.x, Wn = vO0.y, Hn = vO0.z, Alt = vO0.w, katY = vO1.x, zY = vO1.y, cerP = vO1.w;
+      float bAr = floor(vO1.z / 8.0), stil = vO1.z - bAr * 8.0, fDuk = cK - 2.0, fBal = bAr, fPenYok = 1.0 - mod(cK, 2.0);
+#else
+      float P = max(o0.x, 0.5), Wn = o0.y, Hn = o0.z, Alt = o0.w, katY = max(o1.x, 0.5), zY = o1.y, cerP = o1.w;
       float stil = floor(o1.z / 256.0), bAr = floor(mod(o1.z, 256.0) / 16.0), fl = mod(o1.z, 16.0);
       float fKapi = mod(fl, 2.0), fDuk = mod(floor(fl / 2.0), 2.0), fBal = mod(floor(fl / 4.0), 2.0), fPenYok = mod(floor(fl / 8.0), 2.0);
+#endif
       float f = cH < zY ? 0.0 : 1.0 + floor((cH - zY) / katY);
       float yT = f < 0.5 ? 0.0 : zY + (f - 1.0) * katY, fH = f < 0.5 ? zY : katY;
       float wi = floor(cS / P), sc = (wi + 0.5) * P;
       bool var = wi > -0.5 && wi < cNB - 0.5 && cH > -0.05;
+#ifdef CEPHE_HIZ
+      bool kapi = f < 0.5 && abs(wi - vCt.z) < 0.5;
+#else
       bool kapi = fKapi > 0.5 && f < 0.5 && abs(wi - floor(cNB / 2.0)) < 0.5;
+#endif
       float y0 = yT + Alt, y1 = min(yT + Alt + Hn, yT + fH - 0.2), w = Wn;
       if (kapi) { y0 = yT; y1 = yT + min(2.2, fH - 0.3); w = 1.1; }
       else if (fPenYok > 0.5) var = false;
       bool dukBand = fDuk > 0.5 && f < 0.5;
       if (dukBand) var = false;
-      bool balkonK = fBal > 0.5 && f > 0.5 && mod(wi, bAr) < 0.5 && !kapi;
+      bool balkonK = fBal > 0.5 && f > 0.5 && mod(wi, max(bAr, 1.0)) < 0.5 && !kapi;
       if (balkonK) y0 = yT + 0.05;
       bool bos = cTip > 3.5 && cTip < 4.5;
       float lx = cS - sc, ly = cH - y0, oh = y1 - y0, hw = w * 0.5;
       if (var && oh > 0.2) {
-        vec3 cT = normalize(vec3(cN.z, 0.0, -cN.x) + vec3(1e-5, 0.0, 0.0)), merkez = vBk - cT * lx - vec3(0.0, ly - oh * 0.5, 0.0);
-        float r1 = cHs3(floor(merkez * 2.0 + 0.5)), r2 = fract(r1 * 7.31 + 0.13), r3 = fract(r1 * 13.7 + 0.51), r4 = fract(r1 * 3.17 + 0.77);
         bool penc = !kapi && !bos;
-        vec3 cerc = vec3(floor(o1.w / 65536.0), mod(floor(o1.w / 256.0), 256.0), mod(o1.w, 256.0)) / 255.0;
         // Söve kenarlarında ve çıkmanın altında yumuşak temas gölgesi.
         if (stil < 0.5 && !bos) {
           vec2 dis = max(vec2(abs(lx) - hw, abs(ly - oh * 0.5) - oh * 0.5), 0.0);
@@ -389,6 +459,11 @@ if (cU.x > 1.5) {
           if (balkonK) cR *= 0.75 + 0.25 * smoothstep(0.0, 0.55, fH - (cH - yT));
           if (kapi) cR *= 1.0 - 0.32 * (1.0 - smoothstep(0.0, 0.48, abs(ly - oh))) * (1.0 - smoothstep(hw + 0.1, hw + 0.75, abs(lx)));
         }
+        // denizlik, panjur kutusu, akıntı ve pencerenin kendisi bu dikdörtgenin dışına taşmaz: duvarın geri kalanı pencere sayılarını (tohum, çerçeve rengi) hiç hesaplamaz
+        if (abs(lx) < hw + 0.14 && ly > -1.9 && ly < oh + 0.2) {
+        vec3 cT = normalize(vec3(cN.z, 0.0, -cN.x) + vec3(1e-5, 0.0, 0.0)), merkez = vBk - cT * lx - vec3(0.0, ly - oh * 0.5, 0.0);
+        float r1 = cHs3(floor(merkez * 2.0 + 0.5)), r2 = fract(r1 * 7.31 + 0.13), r3 = fract(r1 * 13.7 + 0.51), r4 = fract(r1 * 3.17 + 0.77);
+        vec3 cerc = vec3(floor(cerP / 65536.0), mod(floor(cerP / 256.0), 256.0), mod(cerP, 256.0)) / 255.0;
         // denizlik (boyalı; yakında geometri üstünü örter), altında gölge; panjur kutusu; akıntılar
         if (penc && !balkonK && abs(lx) < hw + 0.1 && ly < 0.0 && ly > -0.055) { cR = vec3(0.7, 0.68, 0.64) * (0.9 + 0.1 * grain); cRough = 0.35; cBumpK = 0.0; }
         else if (penc && !balkonK && abs(lx) < hw + 0.1 && ly <= -0.055 && ly > -0.1) cR *= 0.7;
@@ -517,6 +592,7 @@ if (cU.x > 1.5) {
             }
           }
         }
+        }
       }
       // uzak dükkân bandı (yakında vitrin geometrisi var: vCep.z = -1)
       if (dukBand && vCep.z > -0.5 && cH > 0.15 && cH < zY - 0.12) {
@@ -565,12 +641,14 @@ if (cU.x > 1.5) {
   else if (cTip < 10.5) { // beton
     cR *= (0.82 + 0.28 * grain) * (0.85 + 0.28 * blot);
     cYuk = grain * 0.2; cBumpK = 0.12 * cYakin; cRough = 0.95;
+#ifndef CEPHE_DELIKSIZ
   } else if (cTip < 11.5) { // demir korkuluk: çubuklar dışı atılır
     float u = vCep.x, v = vCep.y, Hk = max(vCep.w, 0.3);
     bool dolu = v > Hk - 0.045 || v < 0.04 || abs(v - Hk * 0.5) < 0.012 || abs(fract(u / 0.12) - 0.5) * 0.12 < 0.009;
     if (cPx > 0.06) dolu = mod(floor(gl_FragCoord.x) + 2.0 * floor(gl_FragCoord.y), 4.0) < 1.0; // çubuk pikselden ince: dörtte biri dolu (hepsi dolu olunca uzakta kapkara levhaydı)
     if (!dolu) discard;
     cRough = 0.5; cMetal = 0.45;
+#endif
   } else if (cTip < 12.5) { // dükkân vitrini: içi
     // Dükkân türü köşe renginden: r = 1 kapı solda, r = 2 kapı sağda; g × 8 = tip (0 raf · 1 tezgâh ve ayna · 2 manken · 3 boş dükkân, camı kâğıtlı ·
     // 4 cam önünde yığılı mal · 5 camlı alçak tezgâh), b = tohum. r < 0,9: tür bilinmiyor, eski görünüm.
@@ -663,6 +741,7 @@ if (cU.x > 1.5) {
   }
   diffuseColor.rgb = max(cR, vec3(0.0));
 }
+#endif
 `;
 
 // Eşikler bina tohumunun (atlasın R ve B kanalı, bulanık) yüzdeliklerinden: R %5 = 0,374 · %10 = 0,394 · %20 = 0,419 · %33 = 0,446 · %67 = 0,511 · %80 = 0,544;
@@ -670,13 +749,15 @@ if (cU.x > 1.5) {
 // Verisinde rengi olan ev renginde kalır (briket evler zaten verinin beşte biri). Gerçek yapılarda ölçü: node araclar/ilce-ev-cephe-renk.mjs <ilçe>. Paslı dam Hamur ve Tutak'ta daha çok.
 function tanimlar() {
   const dogu = ILCE === 'dogubayazit', E = dogu ? { Y: 0.374, G1: 0.545, G2: 0.6, S: 0.61, P: 0.525, E: 0.655 } : { Y: 0.386, G1: 0.48, G2: 0.532, S: 0.575, E: 0.632, P: ILCE === 'hamur' || ILCE === 'tutak' ? 0.485 : 0.51 };
-  return (CEPHE.mobil ? '#define CEPHE_MOBIL\n' : '') + (dogu || ILCE === 'tutak' ? '' : '#define CEPHE_RENK\n') + `#define CEPHE_LOD ${CEPHE.mobil ? '3.0' : '4.0'}\n#define CEPHE_DOKU ${CEPHE.mobil ? '256.0' : '512.0'}\n`
+  return (CEPHE.mobil ? '#define CEPHE_MOBIL\n#if defined( USE_MAP ) && defined( USE_COLOR )\n#define CEPHE_HIZ\n#endif\n' : '') + (dogu || ILCE === 'tutak' ? '' : '#define CEPHE_RENK\n') + `#define CEPHE_LOD ${CEPHE.mobil ? '3.0' : '4.0'}\n#define CEPHE_DOKU ${CEPHE.mobil ? '256.0' : '512.0'}\n`
     + Object.entries(E).map(([k, v]) => `#define CEPHE_${k} ${v.toFixed(3)}\n`).join('');
 }
 
-export function cepheMalzemesi(m, { mobil = false } = {}) {
+// deliksiz: ağlarda korkuluk (TIP.KORKULUK) üçgeni yok, onları cepheDelikAyir ayırır ve cepheDelik(m) çizer (sahne.js BinaParcasi)
+export function cepheMalzemesi(m, { mobil = false, deliksiz = false } = {}) {
   CEPHE.mobil = !!mobil;
   if (!m || m.userData?.cephe) return m;
+  if (deliksiz) { m.defines = { ...m.defines, CEPHE_DELIKSIZ: '' }; m.userData.deliksiz = true; }
   const atlas = atlasAl(), once = m.onBeforeCompile, anahtar = m.customProgramCacheKey?.bind(m);
   m.onBeforeCompile = (sh, r) => {
     once?.call(m, sh, r);
@@ -685,12 +766,13 @@ export function cepheMalzemesi(m, { mobil = false } = {}) {
     sh.uniforms.uCepheOnN = { value: ON_GEN };
     // gece: zaman.js aynı derlemede uGece'yi ekler (sonra); yoksa 0 (düzenleyici, fotoğraf)
     sh.uniforms.uGeceK = { get value() { return sh.uniforms.uGece ? sh.uniforms.uGece.value : 0; } };
+    const dk = CEPHE.mobil && /varying vec3 vDk;/.test(sh.fragmentShader) && /varying vec3 vDkN;/.test(sh.fragmentShader) ? '#define CEPHE_DK\n' : '';
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aCep;\nvarying vec3 vBk;\nvarying vec3 vBkN;\nvarying vec4 vCep;\n' + tanimlar() + TEPE)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBkN = normalize(mat3(modelMatrix) * objectNormal);\nvBk = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvCep = aCep;\n#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\nvColor.rgb = cTepe(vBk, vBkN, uv, vColor.rgb);\n#else\nvEvA = vEvB = vec4(0.0);\n#endif');
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCep;\n' + tanimlar() + dk + KONUM + 'varying vec4 vCep;\n' + TEPE)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBkN = normalize(mat3(modelMatrix) * objectNormal);\nvBk = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvCep = aCep;\n#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\nvColor.rgb = cTepe(vBk, vBkN, uv, vColor.rgb);\n#ifdef CEPHE_HIZ\nif (uv.x > 1.5) vMapUv = cSH;\n#endif\n#else\nvEvA = vEvB = vec4(0.0);\n#endif');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + tanimlar() + ORTAK)
-      .replace('#include <map_fragment>', '#ifdef USE_MAP\nif (vMapUv.x < 1.5) { vec4 sampledDiffuseColor = texture2D(map, vMapUv); diffuseColor *= sampledDiffuseColor; }\n#endif')
+      .replace('#include <common>', '#include <common>\n' + tanimlar() + dk + ORTAK)
+      .replace('#include <map_fragment>', '#ifdef USE_MAP\n#ifdef CEPHE_HIZ\nif (vCt.x < 0.5)\n#else\nif (vMapUv.x < 1.5)\n#endif\n{ vec4 sampledDiffuseColor = texture2D(map, vMapUv); diffuseColor *= sampledDiffuseColor; }\n#endif')
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + RENK_KODU)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (cRough >= 0.0) roughnessFactor = cRough;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = max(metalnessFactor, cMetal);\nif (cCam > 0.5) roughnessFactor = mix(0.05, roughnessFactor, 0.12);')
@@ -699,10 +781,34 @@ export function cepheMalzemesi(m, { mobil = false } = {}) {
       // son güvenlik: ışık hesabından bozuk değer çıkarsa siyah nokta yerine duvarın düz rengi (telefonda kabartı yok, gerekmez)
       .replace('#include <opaque_fragment>', '#ifndef CEPHE_MOBIL\nfloat cSon = dot(outgoingLight, vec3(1.0));\nif (isnan(cSon) || isinf(cSon)) outgoingLight = diffuseColor.rgb * 0.5;\n#endif\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + '|cephe8' + (CEPHE.mobil ? 'm' : '');
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + '|cephe9' + (CEPHE.mobil ? 'm2' : 'b');
   m.userData.cephe = true;
   m.needsUpdate = true;
   return m;
+}
+
+// korkuluk ağının malzemesi: asıl malzemenin eşi (gece ışığı dahil aynı ekler), yalnız çubukları çizen küçük program
+const _delik = new WeakMap();
+export function cepheDelik(m) {
+  let d = _delik.get(m); if (d) return d;
+  d = m.clone(); d.defines = { ...m.defines, CEPHE_DELIK: '' }; delete d.defines.CEPHE_DELIKSIZ;
+  d.onBeforeCompile = (sh, r) => m.onBeforeCompile(sh, r); d.customProgramCacheKey = () => m.customProgramCacheKey() + '|delik1'; // m'ye sonradan eklenenler (zaman.js) de geçer
+  Object.defineProperty(d, 'version', { get: () => m.version, set() {} }); // m yeniden derlenince (needsUpdate) bu da derlenir
+  _delik.set(m, d); return d;
+}
+// g'nin korkuluk üçgenlerini çıkarır, aynı köşe verisini kullanan ayrı ağ olarak verir (yoksa null)
+export function cepheDelikAyir(g) {
+  const I = g.index.array, U = g.attributes.uv.array, D = []; let n = 0;
+  for (let i = 0; i < I.length; i += 3) {
+    const k = I[i] * 2, v = U[k + 1];
+    if (v >= 110000 && v < 120000 && U[k] > 1.5) D.push(I[i], I[i + 1], I[i + 2]);
+    else { if (n !== i) { I[n] = I[i]; I[n + 1] = I[i + 1]; I[n + 2] = I[i + 2]; } n += 3; }
+  }
+  if (!D.length) return null;
+  const d = new THREE.BufferGeometry(); for (const [ad, a] of Object.entries(g.attributes)) d.setAttribute(ad, a);
+  d.setIndex(new THREE.BufferAttribute(I.constructor.from(D), 1)); d.boundingSphere = g.boundingSphere?.clone() ?? null;
+  g.setIndex(new THREE.BufferAttribute(I.slice(0, n), 1));
+  return d;
 }
 
 // gölge haritası için derinlik malzemesi: demir korkuluk çubuklarının arası gölge düşürmesin (çubuklar gibi atılır)

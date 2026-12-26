@@ -7,7 +7,7 @@
 // Sokaktan görülen: 40 m içindeki bir yol noktasından, araya bina girmeden görülen yüz. Bir dakikayı bulabilir: sırayla koş (iletisim/ilce-ev-ajan.md).
 // YER=x,z,yon (yer-goruntu.mjs biçimi): payların yerine o noktadan görülen evler tek tek, duvarlarının rengi sürüm sürüm.
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { execFileSync } from 'node:child_process'; import { pathToFileURL } from 'node:url';
-import { derle, dokuYap } from './ilce-ev-glsl.mjs';
+import { derle, tepeDerle, dokuYap } from './ilce-ev-glsl.mjs';
 const KOK = path.join(import.meta.dirname, '..'), [ilce, ...ek] = process.argv.slice(2), ORNEK = +(process.env.ORNEK ?? 900); if (!ilce) { console.log('kullanım: node araclar/ilce-ev-cephe-renk.mjs <ilçe> [ad=dosya …]'); process.exit(2); }
 const KU = pathToFileURL(path.join(KOK, 'ornek') + '/'), ham = (f) => { try { return fs.readFileSync(new URL(f, KU)); } catch { return null; } }, al = (f) => { const b = ham(f); return b && JSON.parse(b); }, kayan = (f) => { const b = ham(f); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
 globalThis.location = new URL(`http://x/?ilce=${ilce}`); globalThis.fetch = async (u) => { const b = ham(String(u)); return new Response(b ?? '', { status: b ? 200 : 404 }); }; console.info = () => {}; console.warn = () => {};
@@ -25,7 +25,7 @@ async function surum(ad, metin) {
   const C = metin ? await gecici(metin) : CP;
   const m = { userData: {} }; C.cepheMalzemesi(m, {}); const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: ISKELET }; m.onBeforeCompile(sh, null);
   const P = derle(sh.fragmentShader.replace(/#include <(\w+)>/g, (_, a) => PARCA[a] ?? `/* ${a} */`), { tanim: { USE_MAP: '' } }), a = sh.uniforms.uCepheAtlas.value.image, U = { uCepheAtlas: dokuYap(a.data, a.width, a.height), uCepheOnN: sh.uniforms.uCepheOnN.value, uGeceK: 0, map: dokuYap(new Uint8Array(4).fill(255), 1, 1), cameraPosition: [0, 0, 0] };
-  const tv = sh.vertexShader.split('// tepe sonu')[0], TP = tv.includes('cTepe(') ? derle(tv.slice(tv.indexOf('varying vec4 vCep;') + 18).replace(/varying vec4 vEv/g, 'vec4 vEv').replace(/\bvEv([AB])\b/g, 'ek_vEv$1') + '\nvarying vec3 iP; varying vec3 iN; varying vec2 iK; varying vec3 iC; vec4 gl_FragColor;\nvoid main() { gl_FragColor = vec4(cTepe(iP, iN, iK, iC), 1.0); }') : null;
+  const TP = tepeDerle(sh.vertexShader);
   for (const [k, v] of Object.entries(sh.uniforms)) if (!(k in U)) U[k] = v.value; return { ad, P, U, TP, onN: sh.uniforms.uCepheOnN.value, uz: a.width };
 }
 const V = [await surum('eski', execFileSync('git', ['show', 'HEAD:ornek/bina-cephe.js'], { cwd: KOK, encoding: 'utf8' }))]; for (const e of ek) { const [ad, f] = e.split(/=(.*)/s); V.push(await surum(ad, fs.readFileSync(f, 'utf8'))); } V.push(await surum('şimdi'));

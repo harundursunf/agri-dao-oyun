@@ -162,7 +162,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         // Dinamik hava: ıslaklık (koyulaşma + yolda parlayan su birikintileri) ve yüzey normaline göre beyaz kar örtüsü
         float dkKarM = 0.0;
         float dkBirik = 0.0;
-        if (uHavaKar > 0.005) {
+        if (uHavaKar > 0.005${binaMu ? ' && vDkN.y > 0.4' : ''}) { // bina: eğimi az yüzde (y < 0,41) örtü tam 0 çıkar, duvarda hiç hesaplanmaz
           float kN2 = dkN(vDk.xz * 0.065 + 4.1);
           float yukari = smoothstep(${binaMu ? '0.52' : '0.42'}, ${binaMu ? '0.80' : '0.76'}, vDkN.y + (kN2 - 0.5) * 0.22);
           float ortu = smoothstep(0.08, 0.88, uHavaKar + (kN2 - 0.5) * 0.32);
@@ -225,7 +225,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
     };
   }
-  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k9' : '') + havaTur + 'hv3' + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's4' : '') + (cayir ? 'ot4' : '') + (resimden ? 'gr1' : '');
+  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k9' : '') + havaTur + (binaMu ? 'hv4' : 'hv3') + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's4' : '') + (cayir ? 'ot4' : '') + (resimden ? 'gr1' : '');
   return m;
 }
 

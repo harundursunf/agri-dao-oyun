@@ -26,7 +26,7 @@ import { Surus } from './surus.js';
 export { arabaOlustur, Surus };
 import { merkezCepheleri } from './merkez-cephe.js';
 import { binaYap, binaGeometrisi, varsayilanTanim, Toplayici as BinaToplayici } from './bina.js';
-import { cepheMalzemesi, cepheDerinlik } from './bina-cephe.js';
+import { cepheMalzemesi, cepheDerinlik, cepheDelik, cepheDelikAyir } from './bina-cephe.js';
 import { normalHesap, kureHesap } from './hizli-geo.js';
 import { tarlaOrtuBagla } from './tarla-ortu.js';
 import { geziBos } from './dag-yerleri.js';
@@ -793,12 +793,14 @@ const _ayrintili = new Set(), _bosalt = function () { this.array = null; };
 let _baglamDinle = false;
 function ayrintiKoy(p, g) {
   if (!_baglamDinle) p.ayrinti.onBeforeRender = (r) => { p.ayrinti.onBeforeRender = () => {}; if (_baglamDinle || !r.domElement) return; _baglamDinle = true; r.domElement.addEventListener('webglcontextlost', () => { for (const q of [..._ayrintili]) ayrintiBirak(q); }); };
-  if (_baglamDinle) { for (const a of Object.values(g.attributes)) a.onUpload(_bosalt); g.index.onUpload(_bosalt); } // dinleyici kurulana dek (ilk parça) kopya durur
+  const dg = p.delik ? cepheDelikAyir(g) : null; // korkuluk üçgenleri kendi ağına (köşe verisi ortak)
+  if (_baglamDinle) { for (const a of Object.values(g.attributes)) a.onUpload(_bosalt); g.index.onUpload(_bosalt); dg?.index.onUpload(_bosalt); } // dinleyici kurulana dek (ilk parça) kopya durur
   p.ayrinti.geometry.dispose(); p.ayrinti.geometry = g; p.hazir = true; _ayrintili.add(p);
+  if (p.delik) { p.delik.geometry.dispose(); p.delik.geometry = dg ?? new THREE.BufferGeometry(); p.delik.visible = !!dg; }
   const R = (AYAR.binaLod ?? BINA_LOD) + (AYAR.mobil ? 320 : 480), e = _kv; // üretim eşiği (binaLod + 200) + pay: sınırda gidip gelince yeniden üretilmesin
   for (const q of [..._ayrintili]) if (q !== p && q.getWorldPosition(_lv).distanceTo(e) > R) ayrintiBirak(q);
 }
-function ayrintiBirak(p) { p.ayrinti.geometry.dispose(); p.ayrinti.geometry = new THREE.BufferGeometry(); p.hazir = false; _ayrintili.delete(p); }
+function ayrintiBirak(p) { if (p.delik) { p.delik.geometry.dispose(); p.delik.geometry = new THREE.BufferGeometry(); p.delik.visible = false; } p.ayrinti.geometry.dispose(); p.ayrinti.geometry = new THREE.BufferGeometry(); p.hazir = false; _ayrintili.delete(p); }
 class BinaParcasi extends THREE.LOD {
   constructor(tanimlar, zemin, malzeme, baglam, sade, merkez) {
     super();
@@ -806,6 +808,9 @@ class BinaParcasi extends THREE.LOD {
     this.tanimlar = tanimlar; this.zemin = zemin; this.baglam = baglam;
     const ayar = { castShadow: true, receiveShadow: true };
     this.ayrinti = Object.assign(new THREE.Mesh(new THREE.BufferGeometry(), malzeme), ayar, { customDepthMaterial: cepheDerinlik() }); // korkuluk çubukları gölgede de
+    // telefon: korkuluk çubukları ayrı ağ (bina-cephe.js cepheDelik); ayrıntının çocuğu, onunla görünür ve gizlenir
+    this.delik = malzeme.userData?.deliksiz ? Object.assign(new THREE.Mesh(new THREE.BufferGeometry(), cepheDelik(malzeme)), ayar, { customDepthMaterial: cepheDerinlik(), visible: false, name: 'bina_korkuluk' }) : null;
+    if (this.delik) this.ayrinti.add(this.delik);
     this.addLevel(this.ayrinti, 0);
     this.addLevel(Object.assign(new THREE.Mesh(sade, malzeme), ayar), AYAR.binaLod ?? BINA_LOD);
     this.hazir = false;
@@ -1292,7 +1297,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
   merkezCepheleri(binaTanim, sehir, duzen, kk, yd, dizin, zemin);
   // bina malzemesinin dokusu: dükkân levha atlası (tarayıcıda); binaların geri kalanı atlasın beyaz şeridinden örnekler
   // + gerçekçi cephe (bina-cephe.js): sıva, kir, boyalı pencereler (oda içi, perde, gece ışıkları), saç çatı
-  const binaM = cepheMalzemesi(malzeme('bina', { vertexColors: true, map: levhaAtlasi() }), { mobil: AYAR.mobil });
+  const binaM = cepheMalzemesi(malzeme('bina', { vertexColors: true, map: levhaAtlasi() }), { mobil: AYAR.mobil, deliksiz: AYAR.mobil && !ayri }); // ayri: düzenleyici binayı tek ağ kurar, korkuluğu ayırmaz
   // açılışta yalnız başlangıcın çevresindeki binalar (AYAR.binaErtele: oyun; fotoğraf ve düzenleyicide hepsi birden)
   const B = binalarOlustur(binaTanim, zemin, binaM, baglam, ayri, AYAR.binaErtele && meta.baslangic ? { x: meta.baslangic.x, z: meta.baslangic.z, r: AYAR.binaErtele } : null);
   _sure('binalar(tanım+sade)');

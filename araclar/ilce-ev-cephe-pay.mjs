@@ -2,7 +2,7 @@
 // her duvar üçgeninde köşe gölgelendiricisi (bina-cephe.js cTepe) işlemcide yürür. Yazdıkları: gri sıvalı ön yüz (bina yüzdesi), gri yan ve kör yüz
 // (alan yüzdesi), sokağa (yola 4 m'den yakın) bakan gri yan yüz, yarım sıva, boyalı etek, boyanan gri ve beyaz ev, doygunluğun ne kadarı kaldı, sokaktan gri görünen bina.
 // Bir dakikayı bulabilir: sırayla koş (iletisim/ilce-ev-ajan.md).
-import { readFileSync } from 'node:fs'; import { derle, dokuYap } from './ilce-ev-glsl.mjs';
+import { readFileSync } from 'node:fs'; import { tepeDerle, dokuYap } from './ilce-ev-glsl.mjs';
 const KOK = new URL('../ornek/', import.meta.url), ilce = process.argv[2]; if (!ilce) { console.log('kullanım: node araclar/ilce-ev-cephe-pay.mjs <ilçe>'); process.exit(2); }
 const ham = (f) => { try { return readFileSync(new URL(f, KOK)); } catch { return null; } }, al = (f) => { const b = ham(f); return b && JSON.parse(b); }, kayan = (f) => { const b = ham(f); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
 globalThis.location = new URL(`http://x/?ilce=${ilce}`); globalThis.fetch = async (u) => { const b = ham(String(u)); return new Response(b ?? '', { status: b ? 200 : 404 }); }; console.info = () => {}; console.warn = () => {};
@@ -13,7 +13,7 @@ const sehir = al(VERI + 'sehir.json'), meta = al(VERI + 'meta.json'), yakinH = k
 const zemin = new S.Zemin(new S.Izgara(meta.yakin, yakinH), new S.Izgara(meta.uzak, kayan(VERI + 'uzak.bin')), []), cizilen = sehir.yolDolgu ? [...sehir.yollar, ...sehir.yolDolgu] : sehir.yollar, yd = S.yolDizini(sehir.altAlan ? [...cizilen, ...sehir.altAlan] : cizilen), baglam = { PALET: S.PALET, yolMesafe: (x, z) => yd.mesafe(x, z) };
 // ---- cTepe'yi derle ----
 const m = { userData: {} }; CP.cepheMalzemesi(m, {}); const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '' }; m.onBeforeCompile(sh, null);
-const tv = sh.vertexShader.split('// tepe sonu')[0], TP = derle(tv.slice(tv.indexOf('varying vec4 vCep;') + 18).replace(/varying vec4 vEv/g, 'vec4 vEv').replace(/\bvEv([AB])\b/g, 'ek_vEv$1') + '\nvarying vec3 iP; varying vec3 iN; varying vec2 iK; varying vec3 iC; vec4 gl_FragColor;\nvoid main() { gl_FragColor = vec4(cTepe(iP, iN, iK, iC), 1.0); }');
+const tv = sh.vertexShader.split('// tepe sonu')[0], TP = tepeDerle(sh.vertexShader);
 const a0 = sh.uniforms.uCepheAtlas.value.image, U = { uCepheAtlas: dokuYap(a0.data, a0.width, a0.height), uCepheOn: dokuYap(CP.onDoku.image.data, CP.onDoku.image.width, 1, { yakin: true }), uCepheOnN: sh.uniforms.uCepheOnN.value }, E = Object.fromEntries([...tv.matchAll(/#define CEPHE_(\w+) ([\d.]+)/g)].map((q) => [q[1], +q[2]])), doy = (c) => { const en = Math.max(...c); return en > 0.02 ? (en - Math.min(...c)) / en : 0; };
 const s = { bina: 0, onGri: 0, on: 0, yanAlan: 0, yanGri: 0, sokakYan: 0, sokakYanGri: 0, pencAlan: 0, pencGri: 0, yarimUst: 0, yarimYan: 0, etek: 0, cimento: 0, krem: 0, briket: 0, griGor: 0, griOnce: 0 }, oran = [], oranK = [], tG = []; let on = null;
 const t = new B.Toplayici();

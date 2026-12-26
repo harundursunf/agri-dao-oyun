@@ -1,5 +1,5 @@
 // Cephe gölgelendiricisinin (ornek/bina-cephe.js) tarayıcısız denemesi: gerçek GLSL metni ilce-ev-glsl.mjs ile işlemcide yürür.
-//   node araclar/ilce-ev-cephe.mjs denetle            tür denetimi (masaüstü + telefon), dal içinde kalan türev / doku
+//   node araclar/ilce-ev-cephe.mjs denetle            tür denetimi (masaüstü + telefonun bütün yolları), dal içinde kalan türev / doku; telefonun hızlı yolu ve ayrı korkuluk programı eski yolla aynı rengi veriyor mu
 //   node araclar/ilce-ev-cephe.mjs nokta              siyah nokta: kabartının söndüğü şeritte bozuk piksel sayısı (şimdiki hâl ve HEAD~ eski hâl)
 //   node araclar/ilce-ev-cephe.mjs goruntu <etiket>   örnek duvarlar → ciktilar/ilce-ev/<etiket>-*.png (ışık sade: yalnız cephe rengi ve kabartı)
 //   node araclar/ilce-ev-cephe.mjs oluk               galvaniz sac damda titreşim (moiré): kamera 2 cm kayınca piksel değişimi, önce → şimdi
@@ -8,18 +8,19 @@
 //     SATIR='masaüstü · ön yüz · uzak 90 m' ile: o satırın işlem dökümü (hangi kod satırı kaç işlem)
 //   Ortam: ESKI=<commit> → o commit'teki bina-cephe.js ile · ILCE=eleskirt → o ilçenin tanımlarıyla · MOBIL=1 → telefon yolu · SAHNE=duvar,cati,uzak · EN=… görüntü eni
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import os from 'node:os'; import { execFileSync } from 'node:child_process'; import { pathToFileURL } from 'node:url';
-import { derle, dokuYap, KUSUR } from './ilce-ev-glsl.mjs';
+import { derle, tepeDerle, onIsle, dokuYap, KUSUR } from './ilce-ev-glsl.mjs';
 const KOK = path.join(import.meta.dirname, '..'), [is = 'denetle', etiket = 'simdi'] = process.argv.slice(2), MOBIL = !!process.env.MOBIL, CIK = path.join(KOK, 'ciktilar/ilce-ev');
 console.info = () => {}; if (process.env.ILCE) globalThis.location = { search: '?ilce=' + process.env.ILCE, href: 'http://x/' }; // ILCE=eleskirt: o ilçenin renk ve pay tanımlarıyla
+const eskiler = new Set();
 async function modul(surum) { // eski sürüm geçici dosyadan okunur (çalışma ağacına dokunulmaz)
   if (!surum) return import(pathToFileURL(path.join(KOK, 'ornek/bina-cephe.js')).href);
   const D = fs.mkdtempSync(path.join(os.tmpdir(), 'cephe-')), f = path.join(D, 'eski.mjs');
-  fs.writeFileSync(f, execFileSync('git', ['show', `${surum}:ornek/bina-cephe.js`], { cwd: KOK, encoding: 'utf8' }).replace(/'\.\/(lib\/three\.module|ilce)\.js'/g, (_, a) => `'${pathToFileURL(path.join(KOK, `ornek/${a}.js`)).href}'`)); return import(pathToFileURL(f).href);
+  fs.writeFileSync(f, execFileSync('git', ['show', `${surum}:ornek/bina-cephe.js`], { cwd: KOK, encoding: 'utf8' }).replace(/'\.\/(lib\/three\.module|ilce)\.js'/g, (_, a) => `'${pathToFileURL(path.join(KOK, `ornek/${a}.js`)).href}'`)); const M = await import(pathToFileURL(f).href); eskiler.add(M); return M;
 }
 // three.js standart malzemesinin yerine geçen sade iskelet: aynı #include adları, aynı değişkenler
 const ISKELET = `#include <common>
 varying vec2 vMapUv; varying vec3 vViewPosition; varying vec3 vNormal; varying vec3 vColor; varying vec4 gl_FragCoord; uniform sampler2D map; uniform vec3 uGunes; uniform vec3 cameraPosition;
-vec4 gl_FragColor; vec3 ek_normal;
+vec4 gl_FragColor; vec3 ek_normal; vec2 ek_pm;
 void main() {
   vec4 diffuseColor = vec4(1.0);
   #include <map_fragment>
@@ -31,18 +32,22 @@ void main() {
   #include <emissivemap_fragment>
   float gl = max(dot(normal, uGunes), 0.0);
   vec3 outgoingLight = diffuseColor.rgb * (vec3(0.42, 0.47, 0.55) * (0.75 + 0.25 * normal.y) + vec3(1.0, 0.93, 0.8) * gl) + totalEmissiveRadiance;
-  ek_normal = normal;
+  ek_normal = normal; ek_pm = vec2(roughnessFactor, metalnessFactor);
   #include <opaque_fragment>
 }`, PARCA = { common: '', map_fragment: '', color_fragment: 'diffuseColor.rgb *= vColor;', roughnessmap_fragment: '', metalnessmap_fragment: '', normal_fragment_maps: '', emissivemap_fragment: '', opaque_fragment: 'gl_FragColor = vec4(outgoingLight, 1.0);' };
-function hazirla(M, mobil) { // cepheMalzemesi'nin onBeforeCompile'ı gerçek hâliyle işler
-  const m = { userData: {} }; M.cepheMalzemesi(m, { mobil }); const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: ISKELET }; m.onBeforeCompile(sh, null);
-  const kaynak = sh.fragmentShader.replace(/#include <(\w+)>/g, (_, a) => PARCA[a] ?? `/* ${a} */`), P = derle(kaynak, { tanim: { USE_MAP: '' } });
+// yol: 'hizli' oyundaki telefon yolu (CEPHE_HIZ, CEPHE_DK) · 'deliksiz' aynısı, korkuluğu ayrılmış ana ağ (oyunun telefonda kullandığı) · 'delik' o ayrı korkuluk ağının programı · 'yedek' köşe rengi olmayan malzeme: hızlı yol kapalı
+const TASINAN = '#include <common>\nvarying vec3 vDk; varying vec3 vDkN;'; // stiller/ortak.js dokuEkle'nin taşıdıkları: hızlı yol onları kullanır
+function hazirla(M, mobil, yol = mobil && M.cepheDelik ? 'hizli' : 'yedek') { // cepheMalzemesi'nin onBeforeCompile'ı gerçek hâliyle işler
+  const hizli = yol !== 'yedek', ek = (s) => (hizli ? s.replace('#include <common>', TASINAN) : s), m0 = { userData: {}, clone: () => ({ userData: {} }) }; M.cepheMalzemesi(m0, { mobil, deliksiz: yol === 'deliksiz' });
+  const m = yol === 'delik' ? M.cepheDelik(m0) : m0, sh = { uniforms: {}, vertexShader: ek('#include <common>\n#include <begin_vertex>'), fragmentShader: ek(ISKELET) }; m.onBeforeCompile(sh, null); const T0 = { ...m.defines, ...(hizli || !mobil ? { USE_MAP: '', USE_COLOR: '' } : {}) };
+  const kaynak = sh.fragmentShader.replace(/#include <(\w+)>/g, (_, a) => PARCA[a] ?? `/* ${a} */`), tanim = { USE_MAP: '', ...T0 }, P = derle(kaynak, { tanim });
   const a = sh.uniforms.uCepheAtlas.value.image, o = sh.uniforms.uCepheOn.value.image, U = { uCepheAtlas: dokuYap(a.data, a.width, a.height), uCepheOn: dokuYap(o.data, o.width, 1, { yakin: true }), uCepheOnN: sh.uniforms.uCepheOnN.value, uGeceK: +(process.env.GECE ?? 0), map: dokuYap(new Uint8Array(4).fill(255), 1, 1), cameraPosition: [0, 0, 0] };
   for (const [k, v] of Object.entries(sh.uniforms)) if (!(k in U)) U[k] = v.value;
   // köşe gölgelendiricisindeki cTepe (tohum, ton): aynı derleyiciyle, nokta başına çağrılır; yüz boyunca sabit ya da yüksekliğe göre doğrusal olduğu için ara değerleme gerekmez
-  const tv = sh.vertexShader.split('// tepe sonu')[0], ti = tv.indexOf('varying vec4 vCep;'), TP = tv.includes('cTepe(') ? derle(tv.slice(ti + 18).replace(/varying vec4 vEv/g, 'vec4 vEv').replace(/\bvEv([AB])\b/g, 'ek_vEv$1') + '\nvarying vec3 iP; varying vec3 iN; varying vec2 iK; varying vec3 iC; vec4 gl_FragColor;\nvoid main() { gl_FragColor = vec4(cTepe(iP, iN, iK, iC), 1.0); }') : null;
-  const tepe = (D) => { if (TP) TP.calistir(D.map((g) => ({ iP: g.vBk, iN: g.vBkN, iK: g.vMapUv, iC: g.vColor })), U).forEach((r, i) => { D[i].vColor = r.renk.slice(0, 3); D[i].vEvA = r.ek.ek_vEvA; D[i].vEvB = r.ek.ek_vEvB; }); return D; };
-  return { P, U, tepe, tepeSayac: TP?.sayac, anahtar: m.customProgramCacheKey(), kaynak };
+  const TP = tepeDerle(sh.vertexShader, { tanim: { USE_COLOR: '', ...T0 }, govde: !eskiler.has(M) }), duzFark = new Set();
+  const tepe = (D) => { for (const g of D) { g.vDk = g.vBk; g.vDkN = g.vBkN; } if (TP) TP.calistir(D.map((g) => ({ iP: g.vBk, iN: g.vBkN, iK: g.vMapUv, iC: g.vColor, iE: g.vCep })), U).forEach((r, i) => { D[i].vColor = r.renk.slice(0, 3); for (const a of TP.cik) if (r.ek['ek_' + a] !== undefined) D[i][a] = r.ek['ek_' + a]; });
+    for (const a of P.duz) for (const g of D) { if (!g[a].every((v, i) => v === D[3][a][i])) duzFark.add(a); g[a] = D[3][a]; } return D; }; // 'flat': ekran kartı üçgenin bir köşesinin değerini bütün yüze yayar; yüz içinde değişen bilgi flat olamaz
+  return { P, U, tepe, tepeSayac: TP?.sayac, anahtar: m.customProgramCacheKey(), kaynak, duzFark, atar: /\bdiscard\b/.test(onIsle(kaynak, tanim)) };
 }
 function png(ad, en, boy, d) { // RGB 8 bit
   const c = (t, v) => { const b = Buffer.concat([Buffer.from(t), v]), u = Buffer.alloc(4), k = Buffer.alloc(4); u.writeUInt32BE(v.length); k.writeUInt32BE(zlib.crc32(b)); return Buffer.concat([u, b, k]); }, h = Buffer.alloc(13); h.writeUInt32BE(en); h.writeUInt32BE(boy, 4); h[8] = 8; h[9] = 2;
@@ -74,13 +79,16 @@ const cati = (M, { o, yon = 0, L, egim = 18, boy, renk, tip = M.TIP.SAC }) => { 
 let kotu = 0; const ol = (ad, iyi, ek = '') => { console.log(iyi ? 'TAMAM' : 'HATA ', ad, ek); if (!iyi) kotu++; };
 if (is === 'denetle') {
   const M = await modul(process.env.ESKI);
-  for (const mobil of [false, true]) { const ad = mobil ? 'telefon' : 'masaüstü'; try { const { P, U, tepe, anahtar } = hazirla(M, mobil); ol(`${ad}: GLSL türleri doğru`, true, anahtar); ol(`${ad}: dal içinde türev yok`, !P.dalTurev.length, P.dalTurev.join(' · ')); ol(`${ad}: dal içinde doku yok`, !P.dalDoku.length, P.dalDoku.join(' · '));
+  const YOL = [['masaüstü', false, 'yedek'], ['telefon', true, 'yedek'], ...(M.cepheDelik ? [['telefon hızlı', true, 'hizli'], ['telefon deliksiz', true, 'deliksiz'], ['telefon korkuluk', true, 'delik']] : [])], CIKTI = {};
+  for (const [ad, mobil, yol] of YOL) { try { const { P, U, tepe, anahtar, duzFark, atar } = hazirla(M, mobil, yol), C = (CIKTI[ad] = []); ol(`${ad}: GLSL türleri doğru`, true, anahtar); if (yol !== 'yedek') { ol(`${ad}: hızlı yol açık, düz bilgi var`, P.duz.length > 0, P.duz.join(' ')); ol(`${ad}: ${yol === 'deliksiz' ? "programda discard yok" : 'korkuluk çubukları atılıyor'}`, atar === (yol !== 'deliksiz')); } ol(`${ad}: dal içinde türev yok`, !P.dalTurev.length, P.dalTurev.join(' · ')); ol(`${ad}: dal içinde doku yok`, !P.dalDoku.length, P.dalDoku.join(' · '));
       // bütün tipler ve uç girdilerle yürüt: bozuk değer çıkmasın
       let bozuk = 0, say = 0; const N = [[0, 0, 1], [0.7071, 0, 0.7071], [0, 1, 0], [0, -1, 0], [0.3, 0.9, 0.1]], K = [0, M.cepheKayit({ P: 3, W: 1.3, H: 1.35, alt: 0.95, katY: 2.9, zY: 3, kapi: true, bAr: 2, balkon: true }), M.cepheKayit({ P: 2.4, W: 0.7, H: 0.6, alt: 1.6, katY: 2.7, zY: 3.4, dukkan: true, bAr: 1, stil: 2 })]; KUSUR.clear();
-      for (let tip = 1; tip <= 20; tip++) for (const k of K) for (const n of N) for (const c of [[0, 0, 0, 0], [0.4, 0.7, 2, 1.2]]) for (let q = 0; q < 24; q++) { const nn = n3(n), s = (q * 1.37) % 9 - 0.4, h = (q * 0.73) % 9 - 0.6, b = 0.002 * 4 ** (q % 5); U.cameraPosition = [0, 1.6, 8]; U.uGunes = n3([0.3, 0.8, 0.5]);
-        const D = [0, 1, 2, 3].map((i) => { const a = (i & 1) * b, e = (i >> 1) * b, uv = M.kodUV(k, s + a, tip, 3, h - e), W = [s + a - 4000, h - e, 3000]; return { vBk: W.map(Math.fround), vBkN: nn, vMapUv: [...uv].map(Math.fround), vCep: c, vViewPosition: [s + a, h - e, 7].map((v) => Math.fround(-v)), vNormal: [0.1, 0.2, 0.97], gl_FragCoord: [q + (i & 1) + 0.5, q + (i >> 1) + 0.5, 0.5, 1], vColor: tip === 12 ? [1 + (q & 1), (q % 6) / 8, 0.4] : [0.6, 0.55, 0.5] }; });
-        for (const r of P.calistir(tepe(D), U)) if (r) { say++; if (r.renk.some((v) => !Number.isFinite(v) || v < 0) || r.ek.ek_normal.some((v) => !Number.isFinite(v))) { if (!bozuk) console.log('   ilk bozuk: tip', tip, 'K', k, 'n', n, 'cep', c, r.renk); bozuk++; } } }
-      ol(`${ad}: ${say} uç girdide bozuk değer yok`, !bozuk, String(bozuk)); ol(`${ad}: şüpheli matematik yok`, !KUSUR.size, [...KUSUR].join(' · ')); } catch (h) { ol(ad, false, h.message); } }
+      for (let tip = 0; tip <= 20; tip++) for (const k of K) for (const n of N) for (const c of [[0, 0, 0, 0], [0.4, 0.7, 2, 1.2]]) for (let q = 0, kor = tip === M.TIP.KORKULUK && c[3] > 0; q < (kor ? 240 : 24); q++) { const nn = n3(n), s = (q * 1.37) % 9 - 0.4, h = (q * 0.73) % 9 - 0.6, b = 0.002 * 4 ** (q % 5); U.cameraPosition = [0, 1.6, 8]; U.uGunes = n3([0.3, 0.8, 0.5]);
+        const D = [0, 1, 2, 3].map((i) => { const a = (i & 1) * b, e = (i >> 1) * b, uv = tip ? M.kodUV(k, s + a, tip, 3, h - e) : [0.2 + a, 0.7 - e], W = [s + a - 4000, h - e, 3000]; return { vBk: W.map(Math.fround), vBkN: nn, vMapUv: [...uv].map(Math.fround), vCep: kor ? [0.0173 * q + a, 0.005 * q + e, 2, 1.2] : c, vViewPosition: [s + a, h - e, 7].map((v) => Math.fround(-v)), vNormal: [0.1, 0.2, 0.97], gl_FragCoord: [q + (i & 1) + 0.5, q + (i >> 1) + 0.5, 0.5, 1], vColor: tip === 12 ? [1 + (q & 1), (q % 6) / 8, 0.4] : [0.6, 0.55, 0.5] }; });
+        for (const r of P.calistir(tepe(D), U)) { C.push(r ? [tip, !!k, ...r.renk.slice(0, 3), ...r.ek.ek_normal, ...r.ek.ek_pm] : [tip, !!k]); if (r) { say++; if (r.renk.some((v) => !Number.isFinite(v) || v < 0) || r.ek.ek_normal.some((v) => !Number.isFinite(v))) { if (!bozuk) console.log('   ilk bozuk: tip', tip, 'K', k, 'n', n, 'cep', c, r.renk); bozuk++; } } } }
+      ol(`${ad}: ${say} uç girdide bozuk değer yok`, !bozuk, String(bozuk)); ol(`${ad}: şüpheli matematik yok`, !KUSUR.size, [...KUSUR].join(' · ')); if (yol !== 'yedek') ol(`${ad}: düz bilgi yüz içinde değişmiyor`, !duzFark.size, [...duzFark].join(' ')); } catch (h) { ol(ad, false, h.message); } }
+  // telefonun yolları birbirinin aynısını çizmeli: hızlı = yedek (bütün tipler) · korkuluğu ayrılmış ağ = hızlı (korkuluk dışında) · korkuluk programı = hızlı (yalnız korkuluk). Ön ayarsız is lekesi ağlarda yok, orada atma beklenmez.
+  if (M.cepheDelik) for (const [ad, eski, hangi] of [['telefon hızlı', 'telefon', () => true], ['telefon deliksiz', 'telefon hızlı', (t, k) => t !== M.TIP.KORKULUK && (t !== M.TIP.IS || k)], ['telefon korkuluk', 'telefon hızlı', (t) => t === M.TIP.KORKULUK]]) { const a = CIKTI[ad] ?? [], b = CIKTI[eski] ?? []; let en = 0, say = 0, atma = 0; a.forEach((r, i) => { const q = b[i]; if (!hangi(r[0], r[1])) return; say++; if (!q || r.length !== q.length) atma++; else for (let j = 2; j < r.length; j++) en = Math.max(en, Math.abs(r[j] - q[j])); }); ol(`${ad} = ${eski}: ${say} noktada renk, normal, pürüz ve metal aynı`, say > 0 && a.length === b.length && !atma && en < 1e-6, `en büyük fark ${en.toExponential(1)}, atma farkı ${atma}`); }
 } else if (is === 'nokta') {
   // çarşıdaki karenin benzeri: sola uzanan sıvalı duvar 26 m ötede, dünya konumu (-4030, -3050) dolayında
   for (const [ad, surum] of [['önce', process.env.ESKI ?? '0acf031'], ['sonra', null]]) { const M = await modul(surum), Z = hazirla(M, false), kam = { p: [-4030, 3, -3050], hedef: [-4030, 2.6, -3064], fov: 58 }, Y = [duvar(M, { o: [-4052, 0, -3051], yon: 0.45, L: 46, kat: 4, renk: '#cfd3c0' })];
