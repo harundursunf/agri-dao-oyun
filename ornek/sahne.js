@@ -314,6 +314,7 @@ function araziGeometri(iz, s) {
     if (s.kenar) for (let t = 0; t < s.kenar.length; t++) E[N0 + t] = E[s.kenar[t]];
     g.setAttribute('ekiliM', new THREE.BufferAttribute(E, 1));
   }
+  s.G = null; // eğim ve bakı yalnız yukarıdaki renkler içindi (Doğubayazıt'ta ~27 MB; sonuç dizisi oyun boyunca yaşıyor)
   g.setIndex(new THREE.BufferAttribute(s.I, 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(s.kure[0], s.kure[1], s.kure[2]), s.kure[3]);
   return g;
