@@ -1,0 +1,83 @@
+// Şemsi Türkmen Anadolu Lisesi (Ağrı Merkez, ana cadde): sivri kemerli taş taçkapı, kiremit ve krem kuşaklı uzun kanatlar, iki merdiven kulesi, arka teras, avlu, saha ve kapı (kodla çizim).
+//   SEMSI_YER | semsiVeri(sehir): dunyaKur'dan önce | semsiBos(x, z) | semsiKur(zemin, { mobil }) → { grup, geceAyarla, sayi, engel, yuruY }
+// Kaynak: iki cephe fotoğrafı ile altı kat planı okulun yayımladığı kitapçıktan (semsiturkmenanadolu.meb.k12.tr); ölçek planın yazılı kat alanından (zemin 1540 m²) ve uydudaki çatı boyundan (79 m) çıkarıldı, yer ve avlu uydudan (±1 m).
+//   Ön ve arka karışmasın: kitapçıktaki 'ön cephe' caddeye bakan güney yüzdür (planda taçkapının çıktığı taraf). Okulun adı arka terastaki levhada okunuyor; taçkapının üstündeki yazı okunmuyor, aynı ad yazıldı.
+// TAHMİN: kanatların iki ucu, taçkapının iç duvarı, arka rampa ve merdivenin ayrıntısı, tel ve kapının biçimi. Levhadaki portre ve amblem çizilmedi.
+import { bolumKur, cerceve, dunya, icinde, yuz, yuzler, duvarlar, pano, kirma, izgara, camKapi, parca, cokgen, tekPencere, serit, bayrak, TIP, yerAc, duvarAyikla } from './tutak-ortak.js';
+import { levhaKur, yazi, dolgu } from './tutak-levha.js';
+import { merdiven, prizma, yuruAlan, korkuluk, kemer, kemerDelik, kemerIc, kemerSerit, tel, kanat, rampa, merkezMi, yuvarla, yolEkle } from './okul-ortak.js';
+
+const O = [-551.8, 75.3], W = cerceve(O, 0), G = cerceve([-619.5, 90.9], 90), S = cerceve([-530.8, 30.2], -5.5), UST = [0, 1, 0], ALT = [0, -1, 0]; // W: u doğuya, v güneye (caddeye); G: araç kapısı, +v dışarıya; S: arkadaki saha
+const KIR = '#a96b54', KREM = '#dfd1b0', AYAK = '#d3c6a8', TAS = '#cfc09a', DESEN = '#ccb586', CERCEVE = '#d6ccb4', SACAK = '#4a4440', TAVAN = '#5f544b', DAM = '#93a295', DOGRAMA = '#3d332f', ORME = '#b98d5c';
+const KOT = 1.5, KH = 3.6, HK = 12.7, HO = 17.6, HT = 16.7; // KOT: zemin katın yerden yüksekliği; HK, HO, HT: kanat, orta bölüm ve taçkapı saçaklarının yerden yüksekliği
+const KOL = [[-39.7, 9.25, 'dis'], [-28.3, 9.25], [-28.3, 12.2, 'kule'], [-23.8, 12.2], [-23.8, 9.25, 'ic'], [-12.5, 9.25], [-12.5, -9.15, 'ickuzey'], [-24.2, -9.15], [-24.2, -6, 'girinti'], [-27.8, -6], [-27.8, -9.15, 'diskuzey'], [-39.7, -9.15, 'uc'], [-39.7, -2.1], [-36.9, -2.1, 'son'], [-36.9, 2.2], [-39.7, 2.2, 'uc']]; // batı kanadı; doğudaki aynasıdır
+const ORTA = [-12.5, -11, 12.5, 11.4], TAC = [-6.3, 11.4, 6.3, 15.8], SAH = 16.3, ARKA = [-12.5, -16.4, 12.5, -11];
+const dogu = [...KOL].reverse().map(([u, v]) => [-u, v]), ayna = (j) => KOL[(2 * KOL.length - 2 - j) % KOL.length][2];
+const TABAN = { bati: KOL.map((q) => W(q[0], q[1])), dogu: dogu.map((q) => W(...q)), orta: dunya(W, ORTA), tac1: dunya(W, [-6.3, 11.4, -4.2, 15.8]), tac2: dunya(W, [4.2, 11.4, 6.3, 15.8]), arka: dunya(W, [-6.5, -16.4, 6.5, -11]) };
+const KAMPUS = [[-619.4, 103.4], [-508.6, 103.4], [-511, 20], [-562, 20], [-574, 38.5], [-593, 60.5], [-615.3, 80.5], [-615.3, 88.4], [-619.4, 88.4]];
+const AVLU = [[-619.4, 88.6], [-615, 88.4], [-598, 88.4], [-596, 62], [-575, 42], [-511, 42], [-509.2, 94], [-534, 94], [-544, 101], [-546, 103.2], [-557, 103.2], [-559.5, 101], [-572, 95], [-619.4, 94.6]];
+const CIM = [[[-618.8, 95], [-572, 95.2], [-560, 101], [-557.6, 102.8], [-618.8, 102.8]], [[-509.4, 94.4], [-534, 94.4], [-543.6, 101], [-545.8, 102.8], [-509, 102.8]]];
+const YOL = [[-627.4, 90.4], [-619.5, 90.9], [-611.5, 90.9]], RAMPA = [-2.3, 2.3, -7.8, -10.3, -14.8];
+const AGAC = [[-613, 98.6, 2, 4.4], [-606, 99.2, 2, 3.8], [-598, 98.4, 2, 4.2], [-588.5, 99, 2, 3.6], [-576, 99.4, 2, 3.4], [-533, 98.8, 2, 3.6], [-523, 99.2, 2, 4], [-512.6, 98.6, 2, 5], [-512.4, 61, 2, 5.4], [-512.8, 46, 2, 4.8], [-608.5, 81.5, 2, 5.2], [-603, 79, 2, 5.8], [-599.6, 82, 2, 5], [-603.5, 73.6, 2, 5.4], [-590, 57, 2, 6], [-582.5, 47.5, 2, 6.4], [-573, 40, 2, 5.6], [-566, 28, 2, 6]];
+export const SEMSI_YER = [{ x: -552, z: 72, r: 75 }];
+export const semsiBos = (x, z) => x > -620 && x < -508 && z > 19 && z < 104 && icinde(x, z, KAMPUS);
+export function semsiVeri(sehir) { // başka ilçede ve ikinci çağrıda iş yapmaz
+  if (!merkezMi(sehir) || sehir.merkezSemsi) return 0; const n = yerAc(sehir, 'semsi', TABAN); duvarAyikla(sehir, semsiBos);
+  (sehir.sehirZemin ??= []).push({ p: yuvarla(KAMPUS), t: 'bahce' }, { p: yuvarla(AVLU), t: 'otopark' }, ...CIM.map((p) => ({ p: yuvarla(p), t: 'bahce' }))); (sehir.agacOlculu ??= []).push(yuvarla(KAMPUS)); (sehir.mahalleAgac ??= []).push(...AGAC);
+  yolEkle(sehir, YOL, 4.6); sehir.merkezSemsi = true; return n;
+}
+
+let ON = null; // levhaların yeri: çizimden sonra levhaKur okur
+function yapi(B) {
+  const z0 = B.Y(...W(0, 18)) + 0.03, y = (h) => z0 + h, kat = (k) => z0 + KOT + k * KH, pen = { stil: 0, cerceve: DOGRAMA, sove: AYAK }, q = (u, v, h) => { const w = W(u, v); return [w[0], h, w[1]]; }, ALTP = 1.05, PH = 1.55;
+  const dip = (F) => parca(B, F, 0, F.L, z0 - 0.9, kat(0) + 0.56, KIR, 0.012); // gölgelendiricinin taş subasmanı görünmesin: duvar bodruma kadar kiremit rengi
+  // kuşaklar: pencere sıraları açık renk ayaklı, aralarında krem kuşak; kalan yer kiremit rengi taş
+  const kusak = (F) => { for (let k = 0; k < 3; k++) { pano(B, F, 0, F.L, kat(k) + ALTP, kat(k) + ALTP + PH, AYAK, 0.02); if (k < 2) pano(B, F, 0, F.L, kat(k) + ALTP + PH + 0.34, kat(k + 1) + ALTP - 0.34, KREM, 0.03); } };
+  for (const [P, ad] of [[KOL.map((s) => s.slice(0, 2)), (j) => KOL[j][2]], [dogu, ayna]]) {
+    const L = duvarlar(B, P.map((s) => W(...s)), kat(0), HK - KOT, KIR, { borusuz: true }), s = P === dogu ? 1 : -1; L.forEach(dip);
+    L.forEach((F, j) => { const a = ad(j), o = F.L / 2;
+      if (['dis', 'ic', 'ickuzey', 'diskuzey'].includes(a)) { kusak(F); izgara(B, F, { kat: 3, kh: KH, n: 8, P: (F.L - 0.5) / 8, pay: 0.25, w: 0.74, h: PH, alt: ALTP, ...pen }); for (let e = 0; e < 3; e++) tekPencere(B, F, F.L * (e + 0.5) / 3, y(0.42), 1.9, 0.55, { stil: 1, cerceve: DOGRAMA, sove: '#8f5440' }); }
+      if (a === 'uc') kusak(F); if (a === 'son' || a === 'girinti') for (let k = 0; k < 3; k++) if (k || a === 'son' || s < 0) camKapi(B, F, o - 1.15, o + 1.15, kat(k) + 0.75, kat(k) + 2.75, { cerceve: DOGRAMA, kanat: 1.15, stil: 0 }); else camKapi(B, F, o - 1, o + 1, kat(0), kat(0) + 2.4, { cerceve: DOGRAMA });
+      if (a === 'kule') { parca(B, F, o - 1.62, o + 1.62, y(0.05), y(9.75), DESEN, 0.03, TIP.TAS); for (const [x0, x1] of [[-1.74, -1.5], [-0.12, 0.12], [1.5, 1.74]]) parca(B, F, o + x0, o + x1, y(0.05), y(9.9), CERCEVE, 0.09); parca(B, F, o - 1.74, o + 1.74, y(9.72), y(9.95), CERCEVE, 0.1);
+        for (const d of [-0.81, 0.81]) { for (const h of [3.45, 6.9]) tekPencere(B, F, o + d, y(h), 1.12, 1.8, { ...pen, sove: DESEN, o: 0.06 }); camKapi(B, F, o + d - 0.6, o + d + 0.6, y(0.06), y(2.35), { cerceve: DOGRAMA, kanat: 0.6, o: 0.07 }); } for (let e = 0; e < 4; e++) tekPencere(B, F, o - 1.35 + e * 0.9, y(10.75), 0.24, 0.75, { stil: 1, cerceve: DOGRAMA, sove: KIR }); } });
+    kirma(B, W, s < 0 ? [-39.7, -9.15, -8, 9.25] : [8, -9.15, 39.7, 9.25], y(HK), 1, 3.75, DAM, SACAK, TAVAN); kirma(B, W, s < 0 ? [-28.3, -2, -23.8, 12.2] : [23.8, -2, 28.3, 12.2], y(HK + 0.14), 0.85, 1.25, DAM, SACAK, TAVAN);
+  }
+  // orta bölüm: dört köşede ve taçkapının iki yanında taş ayaklar, aralarında açık renk taş panolu dar pencereler
+  const L = duvarlar(B, dunya(W, ORTA), kat(0), HO - KOT, KIR, { borusuz: true }); L.forEach(dip);
+  for (const v of [1, -1]) for (const [a, b] of [[-12.5, -11.3], [-7.7, -6.3], [6.3, 7.7], [11.3, 12.5]]) { const r = v > 0 ? [a, 11.4, b, 12.4] : [a, -12, b, -11]; yuzler(dunya(W, r)).forEach((F, i) => { if (i !== (v > 0 ? 2 : 0)) parca(B, F, 0, F.L, z0 - 0.9, y(HO - 0.05), KIR, 0); }); if (!B.mobil) for (const e of [0.32, 0.68]) { const [m, n] = [a + (b - a) * e, v > 0 ? 12.5 : -12.1]; B.kutu(...W(m, n), 0.07, 0.1, y(HO - 1.5), y(HO - 0.3), CERCEVE, { U: W.U, alt: true }); } }
+  for (const F of [L[0], L[2]]) for (const d of [-9.5, 9.5]) { const o = F.L / 2 + d; parca(B, F, o - 1.6, o + 1.6, kat(0) - 0.2, y(12.1), DESEN, 0.03, TIP.TAS); for (const [x0, x1] of [[-1.72, -1.5], [-0.09, 0.09], [1.5, 1.72]]) parca(B, F, o + x0, o + x1, kat(0) - 0.2, y(12.25), CERCEVE, 0.1); parca(B, F, o - 1.72, o + 1.72, y(12.05), y(12.25), CERCEVE, 0.11); for (const e of [-0.8, 0.8]) { for (let k = 0; k < 3; k++) tekPencere(B, F, o + e, kat(k) + 1.05, 1.15, 1.45, { ...pen, sove: DESEN, o: 0.06 }); tekPencere(B, F, o + e, y(13.7), 1.1, 1, { ...pen, sove: '#8f5440' }); } }
+  for (const F of [L[1], L[3]]) izgara(B, F, { kat: 5, kh: KH, n: 4, P: F.L / 4, pay: 0, w: 1.2, h: 1.1, alt: 1.05, atla: (s, k) => k < 4 || Math.abs(s - F.L / 2) > 6, ...pen, sove: '#8f5440' });
+  kirma(B, W, ORTA, y(HO), 1.5, 4.7, DAM, SACAK, TAVAN);
+  // taçkapı: açık renk taş, sivri kemerli derin niş; içinde kapı, önünde merdiven
+  { const [a, , c, d] = TAC, F = yuz(W(a, d), W(c, d)), n = B.mobil ? 4 : 12, N = kemer(2.1, F.L - 2.1, y(KOT), y(8.7), 5.8, { sivri: true, n }), T = y(HT); kemerDelik(B, F, [0, F.L], [z0 - 0.9, T], N, TAS); parca(B, F, 2.1, F.L - 2.1, z0 - 0.9, y(KOT), TAS, 0); kemerIc(B, F, N, -3.4, 0, '#c6b892');
+    if (!B.mobil) { kemerSerit(B, F, N, 0.28, '#ddd0ab', 0.06, { alt: false }); for (const [x0, x1, h0, h1] of [[0.3, 0.52, 1, 15.2], [F.L - 0.52, F.L - 0.3, 1, 15.2], [0.3, F.L - 0.3, 15.2, 15.42]]) parca(B, F, x0, x1, y(h0), y(h1), '#ddd0ab', 0.05); }
+    for (const s of [1.25, F.L - 1.25]) { const kn = B.mobil ? 8 : 16, R = Array.from({ length: kn }, (_, i) => { const t = (i / kn) * 2 * Math.PI; return [s + 0.42 * Math.cos(t), y(14.1) + 0.42 * Math.sin(t)]; }); cokgen(B, R.map(([p, h]) => F.P(p, h, 0.05)), '#7c6a55', F.n, TIP.METAL); }
+    for (const K of [yuz(W(c, d), W(c, 11.4)), yuz(W(a, 11.4), W(a, d))]) { parca(B, K, 0, K.L, z0 - 0.9, T, TAS, 0); const o = K.L / 2; parca(B, K, o - 0.62, o + 0.62, y(1.6), y(12.6), '#ddd0ab', 0.04); parca(B, K, o - 0.42, o + 0.42, y(5.6), y(12.3), ORME, 0.06); tekPencere(B, K, o, y(1.9), 0.84, 3.2, { ...pen, sove: TAS, o: 0.06 }); }
+    kirma(B, W, [a, 6, c, d], y(HT), 1.15, 2.6, DAM, SACAK, TAVAN); const I = yuz(W(-4.2, d - 3.4), W(4.2, d - 3.4)); parca(B, I, 0, I.L, y(KOT), y(14.6), DESEN, 0, TIP.TAS); camKapi(B, I, 1.6, 6.8, y(KOT), y(4.1), { cerceve: DOGRAMA, kanat: 0.87 }); camKapi(B, I, 1.6, 6.8, y(4.4), y(8.6), { cerceve: DOGRAMA, kanat: 0.87, stil: 0 }); parca(B, I, 1.45, 6.95, y(4.08), y(4.42), CERCEVE, 0.12);
+    const yer = B.Y(...W(0, SAH + 3)), ust = y(KOT); cokgen(B, [q(-4.2, d - 3.4, ust), q(4.2, d - 3.4, ust), q(4.2, d, ust), q(-4.2, d, ust)], '#b5afa3', UST, TIP.MERMER); cokgen(B, [q(-5.2, d, ust), q(5.2, d, ust), q(5.2, SAH, ust), q(-5.2, SAH, ust)], '#b5afa3', UST, TIP.MERMER); yuruAlan(B, W, [-4.2, d - 3.42, 4.2, d + 0.02], ust); yuruAlan(B, W, [-5.2, d - 0.02, 5.2, SAH + 0.02], ust);
+    for (const s of [-1, 1]) prizma(B, W, [[d, yer - 0.5], [SAH, yer - 0.5], [SAH, ust], [d, ust]], s < 0 ? -5.21 : 5.2, s < 0 ? -5.2 : 5.21, TAS); const m = merdiven(B, W, { u0: -5.2, u1: 5.2, v0: SAH, ust, alt: yer, bas: 0.32, renk: ['#bab5aa', '#b1aca0'], alin: '#8f8a80' }); for (const s of [-1, 1]) prizma(B, W, [[SAH, yer - 0.5], [m.uc + 0.05, yer - 0.5], [SAH, ust]], s < 0 ? -5.22 : 5.2, s < 0 ? -5.2 : 5.22, TAS);
+    B.lamba.push(q(0, d - 1.5, y(8))); for (const s of [-1, 1]) { B.engel.push([...W(s * 5.25, 11.6), ...W(s * 5.25, d), 1.02], [...W(-4.2 + (s > 0 ? 8.4 : 0), d - 3.4), ...W(0, d - 3.4), 0.1]); } ON = { on: F, y }; }
+  // arka yüz (avlu): açık renk çerçeve, desenli taş yüzey, ortada üç bölmeli pencere yüzeyi
+  { const F = L[2], o = F.L / 2, z = kat(0) - 0.05; parca(B, F, o - 6.2, o + 6.2, z, y(16.4), CERCEVE, 0.05); parca(B, F, o - 5.3, o + 5.3, z, y(15.6), DESEN, 0.09, TIP.TAS); parca(B, F, o - 3.25, o + 3.25, z, y(13), '#a89a7c', 0.1); parca(B, F, o - 3, o + 3, z, y(12.75), '#d3bf92', 0.12, TIP.TAS);
+    for (const e of [-3, -1, 1, 3]) parca(B, F, o + e - 0.11, o + e + 0.11, z, y(12.75), CERCEVE, 0.2); for (const e of [-2, 0, 2]) { for (const h of [4.65, 7.85, 11.05]) for (const d of [-0.42, 0.42]) tekPencere(B, F, o + e + d, y(h), 0.62, 1.2, { ...pen, sove: '#d3bf92', o: 0.15 }); camKapi(B, F, o + e - 0.85, o + e + 0.85, kat(0), kat(0) + 2.4, { cerceve: DOGRAMA, kanat: 0.85, o: 0.16 }); } }
+  // arka teras: ön duvarı kiremit rengi, batıda merdiven, doğuda rampa
+  { const [a, b, c, d] = ARKA, ust = kat(0) - 0.05, yer = B.Y(...W(0, b - 1.5)), F = yuz(W(c, b), W(a, b)), t = ust + 0.95; cokgen(B, [q(-6.5, b, ust), q(6.5, b, ust), q(6.5, d, ust), q(-6.5, d, ust)], '#b5afa3', UST, TIP.MERMER); yuruAlan(B, W, [-6.5, b + 0.2, 6.5, d + 0.02], ust);
+    prizma(B, W, [[b, yer - 0.8], [b + 0.25, yer - 0.8], [b + 0.25, t], [b, t]], -10.6, 10.9, KIR, { ust: '#c98a70' }); B.engel.push([...W(-10.6, b + 0.12), ...W(10.9, b + 0.12), 0.15]);
+    const X = cerceve(W(-6.5, b + 0.25), 90), D = cerceve(W(6.5, d), -90), en = d - b - 0.25; merdiven(B, X, { u0: 0, u1: en, v0: 0, ust, alt: yer, bas: 0.32, renk: ['#bab5aa', '#b1aca0'], alin: '#8f8a80' }); // X: +v batıya, D: +v doğuya
+    prizma(B, D, [[0, yer - 0.5], [5.6, yer - 0.5], [5.6, yer + 0.02], [0, ust]], 2.6, en, '#a5a198', { tip: TIP.BETON }); parca(B, yuz(W(6.5, d - 2.6), W(6.5, d)), 0, 2.6, yer - 0.5, ust, KIR, 0); parca(B, { ...yuz(W(6.5, d), W(6.5, d - 2.6)) }, 0, 2.6, yer - 0.5, ust, KIR, 0); yuruAlan(B, W, [6.5, b + 0.25, 12.1, d - 2.6], (u) => ust + ((yer + 0.02 - ust) * (u - 6.5)) / 5.6);
+    korkuluk(B, [q(6.55, d - 2.55, ust), q(12.1, d - 2.55, yer + 0.05)], { renk: '#8f9598' }); korkuluk(B, [q(6.45, d - 0.1, ust), q(6.45, d - 2.55, ust)], { renk: '#8f9598' }); ON.arka = F; ON.yer = yer;
+    bayrak(B, W(1.8, b - 1.6), 9, 1.2, 2.4); B.engel.push([...W(1.8, b - 1.6), ...W(1.81, b - 1.6), 0.72]); const p = W(4.2, b - 1.6), yp = B.Y(...p); B.boru([p[0], yp - 0.4, p[1]], [p[0], yp + 8.4, p[1]], 0.07, '#d8dbdd', { r2: 0.045, uc: true, G: B.M }); B.engel.push([...p, p[0] + 0.01, p[1], 0.12]); }
+}
+function avlu(B) {
+  const D = { h: 1.75, dh: 0.5, duvar: '#c3b9a6', ust: '#d2c9b7', demir: '#3b4042', adim: 3.2 }; tel(B, [[-619.4, 94.6], [-619.4, 103.3], [-557, 103.3]], D); tel(B, [[-546.4, 103.3], [-508.6, 103.3]], D); tel(B, [[-508.6, 103.3], [-511, 20]], { h: 0, dh: 1.9, kal: 0.3, duvar: '#d8d0bf', ust: '#e4ddce' }); tel(B, [[-615.3, 80.6], [-593, 60.5], [-574, 38.5], [-562, 20]], { ...D, ince: false });
+  for (const p of [G(-2.9, 0), G(3.5, 0), [-557.2, 103.3], [-546.2, 103.3]]) { const y = B.Y(...p); B.kutu(...p, 0.32, 0.32, y - 0.4, y + 2.2, KIR, { U: W.U, ustRenk: CERCEVE }); B.engel.push([...p, p[0] + 0.01, p[1], 0.35]); } kanat(B, G(-2.6, -0.3), G(-2.7, -3.2), { demir: '#3b4042' }); kanat(B, G(3.2, -0.3), G(3.1, -3.4), { demir: '#3b4042' }); for (const [x, y] of [[-556.9, -555.9], [-546.5, -547.5]]) kanat(B, [x, 103], [y, 99.6], { demir: '#3b4042' }); rampa(B, G, RAMPA);
+  // arkadaki saha: yeşil kaplama, beyaz çizgi, iki pota
+  B.yama([S(-15, -8), S(15, -8), S(15, 8), S(-15, 8)], 0.05, '#8ea58a'); for (const s of [-1, 1]) { const p = S(s * 14.4, 0), y = B.Y(...p), b = S(s * 13.3, 0); B.boru([p[0], y - 0.3, p[1]], [p[0], y + 2.9, p[1]], 0.08, '#8d9396', { m: 6 }); B.boru([p[0], y + 2.8, p[1]], [b[0], y + 3.2, b[1]], 0.06, '#8d9396', { m: 5 }); B.kutu(...b, 0.03, 0.9, y + 2.8, y + 3.85, '#eceae4', { U: S.U, alt: true }); B.engel.push([...p, p[0] + 0.01, p[1], 0.2]); }
+  if (B.mobil) return; const c = (P) => serit(B, P.map((k) => S(...k)), 0.09, '#eceae4', 0.075); c([[-13.6, -7], [13.6, -7]]); c([[-13.6, 7], [13.6, 7]]); c([[-13.6, -7], [-13.6, 7]]); c([[13.6, -7], [13.6, 7]]); c([[0, -7], [0, 7]]); for (const s of [-1, 1]) { c([[s * 13.6, -2.4], [s * 7.8, -2.4]]); c([[s * 13.6, 2.4], [s * 7.8, 2.4]]); c([[s * 7.8, -2.4], [s * 7.8, 2.4]]); }
+}
+const levhalar = ({ on, arka, y, yer }) => [
+  { F: on, s: [1.4, 11.2], y: [y(15.55), y(16.25)], o: 0.05, px: [1024, 74], ciz: (g, w, h) => { dolgu(g, '#cfc09a', 0, 0, w, h); yazi(g, 'ŞEMSİ TÜRKMEN ANADOLU LİSESİ', w / 2, h / 2 + 3, 62, '#40372b', { en: w - 40, ara: 4 }); } },
+  { F: arka, s: [11.5, 16.5], y: [yer + 0.2, yer + 2.65], o: 0.05, px: [530, 260], ciz: (g, w, h) => { dolgu(g, '#dcd7ca', 0, 0, w, h); yazi(g, 'ŞEMSİ TÜRKMEN ANADOLU LİSESİ', w / 2, 27, 42, '#2d2a26', { en: w - 24, ara: 1 }); dolgu(g, '#24272b', 18, 52, w - 36, h - 70); dolgu(g, '#3a3e44', 26, 60, w - 52, h - 86); } },
+];
+export const semsiKur = (zemin, { mobil = false } = {}) => { const R = bolumKur('merkez_semsi', [['yapi', O, yapi], ['avlu', W(0, -20), avlu]], zemin, mobil); return levhaKur(R, 'merkez_semsi', O, zemin, levhalar(ON), { mobil, boy: 512 }); };
+export const SEMSI_OLCU = { TABAN, YURU: [[G(0, 5), G(0, -18), W(-20, 17), W(0, 24), W(0, 13)], [W(0, 30), W(0, 24)], [W(-14, -14), W(-6, -14), W(4, -14), W(13, -14.8)]] };

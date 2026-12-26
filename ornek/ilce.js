@@ -255,7 +255,7 @@ const YAPILAR = {
     import('./diyadin-meya.js').then((m) => ({ yer: m.MEYA_YER, veri: m.meyaVeri, bos: m.meyaBos, kur: m.meyaKur })),
     import('./diyadin-toklucak.js').then((m) => ({ yer: [m.TOKLUCAK_YER], veri: m.toklucakVeri, bos: m.toklucakBos, kur: m.toklucakKur })),
   ] },
-  merkez: { zemin: true, grup: ['bulvar', 'merkez_camiler', 'millet_bahcesi', 'havalimani', 'merkez_stadyum', 'merkez_giris', 'merkez_kultur', 'merkez_carsi', 'altgecit', 'merkez_nehir', 'kamu_adalet', 'kamu_egitim', 'kamu_belediye', 'merkez_bati'], indir: () => [
+  merkez: { zemin: true, grup: ['bulvar', 'merkez_camiler', 'millet_bahcesi', 'havalimani', 'merkez_stadyum', 'merkez_giris', 'merkez_kultur', 'merkez_carsi', 'altgecit', 'merkez_nehir', 'kamu_adalet', 'kamu_egitim', 'kamu_belediye', 'merkez_bati', 'merkez_semsi', 'merkez_agridagi', 'merkez_imkb', 'merkez_atmaca'], indir: () => [
     import('./ilce-cadde.js').then((m) => ({ yer: [{ x: 0, z: 350, r: 1750 }], veri: async (sehir) => m.caddeVeri(sehir, await (await fetch('veri/merkez/cadde.json')).json()), kur: m.caddeKur })), // önce: yolları yerine oturtur
     import('./merkez-altgecit.js').then((m) => ({ yer: [m.ALTGECIT], veri: m.altGecitVeri, bos: m.altGecitBos, kur: m.altGecitKur })),
     import('./merkez-camiler.js').then((m) => ({ yer: m.MERKEZ_CAMILER, veri: m.merkezCamiVeri, bos: m.merkezCamiBos, kur: m.merkezCamiKur })),
@@ -269,6 +269,10 @@ const YAPILAR = {
     import('./merkez-kamu.js').then((m) => m.KAMU.egitim),
     import('./merkez-kamu.js').then((m) => m.KAMU.belediye),
     import('./merkez-bati.js').then((m) => ({ yer: m.BATI_YER, veri: m.batiVeri, bos: m.batiBos, kur: m.batiKur })),
+    import('./merkez-semsi.js').then((m) => ({ yer: m.SEMSI_YER, veri: m.semsiVeri, bos: m.semsiBos, kur: m.semsiKur })), // okullar
+    import('./merkez-agridagi.js').then((m) => ({ yer: m.AGRIDAGI_YER, veri: m.agridagiVeri, bos: m.agridagiBos, kur: m.agridagiKur })),
+    import('./merkez-imkb.js').then((m) => ({ yer: m.IMKB_YER, veri: m.imkbVeri, bos: m.imkbBos, kur: m.imkbKur })),
+    import('./merkez-atmaca.js').then((m) => ({ yer: m.ATMACA_YER, veri: m.atmacaVeri, bos: m.atmacaBos, kur: m.atmacaKur })),
     import('./merkez-nehir.js').then((m) => ({ yer: m.NEHIR, veri: m.nehirVeri, bos: m.nehirBos, kur: m.nehirKur })), // sonda: yolları taşıyanlardan sonra
   ] },
 };
