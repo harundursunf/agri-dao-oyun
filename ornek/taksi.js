@@ -59,7 +59,7 @@ export function taksiKur(ctx, { sehir, yerler = [], bildir = () => {} } = {}) {
     const m = { k, ...yer, halka, durum: 'bekliyor' };
     musteriler.push(m); return m;
   }
-  function musteriSil(m) { grup.remove(m.k.grup); grup.remove(m.halka); m.k.grup.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) o.geometry?.dispose(); }); const i = musteriler.indexOf(m); if (i >= 0) musteriler.splice(i, 1); }
+  function musteriSil(m) { grup.remove(m.k.grup); grup.remove(m.halka); m.k.grup.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) o.geometry?.dispose(); o.skeleton?.dispose(); }); const i = musteriler.indexOf(m); if (i >= 0) musteriler.splice(i, 1); }
 
   // ---- arayüz, işaret, rota, memnuniyet ----
   const kart = kartKur('taksiKart', (e) => { if (e === 'birak') birak('Sefer bırakıldı'); });

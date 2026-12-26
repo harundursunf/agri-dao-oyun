@@ -9,7 +9,7 @@
 import { ilceYer } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { IS_ARAC } from './ekonomi.js';
-import { GOREV_LISTE } from './gorevler.js';
+import { GOREV_LISTE, eldekiSorulsun } from './gorevler.js';
 import { TL } from './meslek-ortak.js';
 import { yolKm, erzakUcret, ILAC_PRIM } from './kis-fizik.js';
 import { dokuEkle } from './stiller/ortak.js';
@@ -242,7 +242,7 @@ export function isNoktalariKur(ctx, { sahne, zemin, mobil = false, bildir = () =
     if (s.yakinda) { bildir(`${s.ad}: yakında`); return false; }
     if (!s.acik) { bildir(s.mesaj ?? 'Bu iş şimdilik kilitli'); return false; }
     const f = BASLAT[is]; if (!f) return false;
-    f(n); return true;
+    return f(n) !== false; // false: iş başlayamadı (nedeni bildirildi), tahta açık kalır
   }
 
   // ---- pano (DOM) ----
@@ -254,6 +254,7 @@ export function isNoktalariKur(ctx, { sahne, zemin, mobil = false, bildir = () =
     pano.addEventListener('click', (e) => {
       if (e.target.closest('[data-kapat]')) { kapat(); return; }
       const b = e.target.closest('[data-bas]'); if (!b || !acikNokta) return;
+      if (b.dataset.bas === 'cay' && eldekiSorulsun(ctx.gorevler, b)) return; // çay servisi görevdir: eldeki görevin ya da kurye işinin yerine geçer
       if (baslat(acikNokta, b.dataset.bas)) kapat(); else ciz();
     });
   }

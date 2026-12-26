@@ -5,7 +5,7 @@ import { DOGU, ILCE, ILCE_AD, ILCE_GECIS, ilceAdi, ilceyeGit } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { ilceSecimCiz, girisGorulduMu, girisGoster } from './giris.js'; // ilçe seçimi (şematik harita) ve ilçenin hikâyeli girişi
 import { DAG_NOKTALAR } from './dag.js';
-import { GOREV_LISTE } from './gorevler.js';
+import { GOREV_LISTE, eldekiSorulsun } from './gorevler.js';
 import { KARAKTER_SECENEKLERI, karakterSecimi, karakterSecimiKaydet } from './glb-karakter.js';
 import { varsayilanMevsim } from './hava.js';
 import { ipucuUnut } from './ipucu.js';
@@ -508,13 +508,6 @@ export function oyunUiKur(ctx, {
         </div>`).join('');
   }
 
-  // elde kurye işi ya da görev varken yenisi: ilk basış uyarır (düğmenin yazısı değişir), ikincisi eskisini bırakıp başlatır
-  function elindekiBirak(b) {
-    const ad = isler.etkin ? 'Kurye işin' : gorevler?.aktif?.ad;
-    if (!ad || b.dataset.onay) return true;
-    b.dataset.onay = '1'; b.textContent = `${ad} bırakılır · Yine de başlat`;
-    return false;
-  }
   function sekmeCiz() {
     for (const btn of document.querySelectorAll('#telSekmeler button')) {
       btn.classList.toggle('etkin', btn.dataset.sekme === aktifSekme);
@@ -565,7 +558,7 @@ export function oyunUiKur(ctx, {
         for (const btn of telIcerik.querySelectorAll('[data-al]')) {
           btn.addEventListener('click', () => {
             const t = mevcutTeklifler[Number(btn.dataset.al)];
-            if (!t || !elindekiBirak(btn)) return;
+            if (!t || eldekiSorulsun(gorevler, btn)) return;
             if (gorevler?.aktif) gorevler.iptal();
             isler.kabul(t);
             const k = ctx.kip.konum();
@@ -608,7 +601,7 @@ export function oyunUiKur(ctx, {
       });
       for (const b of telIcerik.querySelectorAll('[data-gor]')) {
         b.addEventListener('click', () => {
-          if (gorevler?.aktif?.id !== b.dataset.gor && !elindekiBirak(b)) return;
+          if (gorevler?.aktif?.id !== b.dataset.gor && eldekiSorulsun(gorevler, b)) return;
           if (gorevler?.baslat(b.dataset.gor)) {
             const k = ctx.kip.konum();
             rotaYenile(k.x, k.z);
@@ -617,7 +610,7 @@ export function oyunUiKur(ctx, {
         });
       }
       telIcerik.querySelector('[data-gor-sabah]')?.addEventListener('click', (e) => {
-        if (gorevler?.aktif?.id !== 'ekmek' && !elindekiBirak(e.currentTarget)) return;
+        if (gorevler?.aktif?.id !== 'ekmek' && eldekiSorulsun(gorevler, e.currentTarget)) return;
         if (zaman) zaman.ayarla(6.5);
         if (gorevler?.baslat('ekmek')) {
           const k = ctx.kip.konum();

@@ -38,6 +38,15 @@ export const GOREV_LISTE = [
   { id: 'zirveGorev', ad: 'Ağrı Dağı Zirve Görevi', odul: 650, basarim: 'zirve-ustasi',     ozet: 'Eli → 1. Kamp → 2. Kamp → 5.137 m Zirve (süre + nefes yönetimi).' },
 ].filter((g) => DOGU || ['taksi', 'cay', 'ekmek'].includes(g.id)); // öbürleri saray, dağ ve balon alanı ister
 
+// Elde kurye işi ya da görev varken yenisi: düğmeye ilk basış uyarır (yazısı değişir, true döner), ikincisi eskisini bırakıp başlatır.
+// Telefondaki görev listesi (oyun-ui.js) ve iş tahtası (is-noktasi.js) aynı soruyu sorar.
+export function eldekiSorulsun(gorevler, b) {
+  const ad = gorevler?.elde?.();
+  if (!ad || b.dataset.onay) return false;
+  b.dataset.onay = '1'; b.textContent = `${ad} bırakılır · Yine de başlat`;
+  return true;
+}
+
 export function gorevYoneticisiKur(ctx, {
   isler,
   zaman,
@@ -60,10 +69,11 @@ export function gorevYoneticisiKur(ctx, {
   let sepetTuristler = [];
   let bilgiSayac = new Set();
 
+  // görev yolcusunun geometrisi ve iskeleti kendine özeldir, bırakılır; malzeme ortak, ona dokunulmaz
+  const kisiBirak = (kok) => kok.traverse((o) => { if (o.isSkinnedMesh) { o.geometry.dispose(); o.skeleton?.dispose(); } });
   function temizle() {
-    for (const o of aktifNesneler) o.parent?.remove(o);
+    for (const o of new Set([...aktifNesneler, ...sepetTuristler])) { o.parent?.remove(o); kisiBirak(o); }
     aktifNesneler = [];
-    for (const t of sepetTuristler) t.parent?.remove(t);
     sepetTuristler = [];
     slalomKapilar = [];
     bilgiSayac = new Set();
@@ -452,6 +462,7 @@ export function gorevYoneticisiKur(ctx, {
     iptal,
     bilgiOkundu,
     guncelle,
+    elde: () => (isler?.etkin ? 'Kurye işin' : aktif?.ad ?? null), // yeni görev başlarsa bırakılacak iş (eldekiSorulsun)
     hedef: () => aktif?.hedef?.() ?? null,
     bilgi: () => aktif?.bilgi?.() ?? '',
     rotaYol: () => !!aktif?.rotaYol,
