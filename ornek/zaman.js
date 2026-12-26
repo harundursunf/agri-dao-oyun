@@ -3,6 +3,7 @@
 // o: üslup ortam nesnesi (gokKur çağrılmış olmalı: o.gokMesh).
 import * as THREE from 'three';
 import { PALET } from './sahne.js';
+import { ortamDilimKur } from './ortam-dilim.js';
 
 const yumusak = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const SICAK = new THREE.Color('#ffb26b'), BEYAZ = new THREE.Color('#fff0d8'), AY = new THREE.Color('#9fb6e8');
@@ -20,7 +21,8 @@ export function zamanKur(o, { saat = 15, hiz = 1 } = {}) {
   const { THREE: T = THREE, renderer, sahne, gunes, hemi } = o;
   const u = o.gokMesh?.material.uniforms, c = new T.Color();
   const pmrem = new T.PMREMGenerator(renderer), ortamSahnesi = new T.Scene();
-  let sonOrtamYuk = null, envHedef = null;
+  let sonOrtamYuk = null, envHedef = null, ortamGirdi = '';
+  const dilim = ortamDilimKur(T, pmrem); // akan zamanda ortam ışığı karelere bölünerek yenilenir
   const ilk = { pozlama: renderer.toneMappingExposure, gunes: gunes.intensity, ortam: sahne.environmentIntensity ?? 1 };
   const lambalar = []; // sokak lambası başları (gece yanar)
   // yalnız lamba başları (direk gövdesi değil); paylaşılan malzemeyi bozmamak için kopyası
@@ -53,10 +55,10 @@ export function zamanKur(o, { saat = 15, hiz = 1 } = {}) {
 
   const z = {
     saat, hiz, ilk, // ilk: gündüz tabanı (hava.js bunu taban alır; gece açılışta karanlık birikmesin)
-    ayarla(s) { z.saat = ((s % 24) + 24) % 24; uygula(); },
-    guncelle(dt) { if (z.hiz) { z.saat = (z.saat + (dt * z.hiz) / 60) % 24; uygula(); } },
+    ayarla(s) { z.saat = ((s % 24) + 24) % 24; uygula(true); },
+    guncelle(dt) { if (z.hiz) { z.saat = (z.saat + (dt * z.hiz) / 60) % 24; uygula(); } dilim?.adim(); },
   };
-  function uygula() {
+  function uygula(hemen = false) {
     const { yukseklik, azimut } = gunesKonumu(z.saat);
     const gun = yumusak(-4, 8, yukseklik), alcak = 1 - yumusak(4, 25, yukseklik); // gündüz oranı, alçak güneş oranı
     const yon = new T.Vector3().setFromSphericalCoords(1, T.MathUtils.degToRad(90 - Math.max(yukseklik, -2)), T.MathUtils.degToRad(180 - azimut));
@@ -70,9 +72,15 @@ export function zamanKur(o, { saat = 15, hiz = 1 } = {}) {
     // gökten ortam ışığı: güneş 3°'den fazla değişince yeniden üret (pahalı)
     if (u && (sonOrtamYuk === null || Math.abs(yukseklik - sonOrtamYuk) > 3)) {
       sonOrtamYuk = yukseklik;
-      const eski = o.gokMesh.parent; ortamSahnesi.add(o.gokMesh);
-      envHedef?.dispose(); envHedef = pmrem.fromScene(ortamSahnesi);
-      sahne.environment = envHedef.texture; eski?.add(o.gokMesh);
+      // girdi aynıysa (gece güneş ufkun altında sabit, kapalı havada gök çizilmiyor) sonuç da aynıdır: üretilmez
+      const girdi = o.gokMesh.visible ? `${yon.x} ${yon.y} ${yon.z} ${u.turbidity.value} ${u.rayleigh.value}` : 'gök yok';
+      if (hemen || !envHedef || girdi !== ortamGirdi) {
+        ortamGirdi = girdi;
+        const eski = o.gokMesh.parent; ortamSahnesi.add(o.gokMesh);
+        if (dilim && envHedef && !hemen) dilim.basla(ortamSahnesi, envHedef);
+        else { dilim?.iptal(); envHedef?.dispose(); envHedef = pmrem.fromScene(ortamSahnesi); sahne.environment = envHedef.texture; }
+        eski?.add(o.gokMesh);
+      }
     }
     sahne.environmentIntensity = ilk.ortam * (0.2 + 0.8 * gun);
     // sokak lambaları: akşamdan sabaha yanar

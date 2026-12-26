@@ -7,6 +7,7 @@
 // çağıran sahnenin kendi ortamını kullanır. Yalnız durum belirgin değişince yeniden üretilir (pahalı), çizim dışında.
 import * as THREE from './lib/three.module.js';
 import { yedekOrtamIste } from './arac-ortak.js';
+import { ortamDilimKur } from './ortam-dilim.js';
 
 const DURUM = new WeakMap(); // çizici → { pmrem, sahne, u, hedef, anahtar, bekliyor, son }
 
@@ -81,6 +82,11 @@ function uret(renderer, d, hv, sis) {
     u.uGunesRenk.value.copy(g.color).multiplyScalar(Math.min(1.2, 0.35 + g.intensity / 4) * (gun > 0.5 ? 1 : 0.25) * k);
   } else u.uGunesRenk.value.setScalar(0);
   u.uKapali.value = kapali; u.uKar.value = kar;
+  if (d.hedef && (d.dilim ??= ortamDilimKur(THREE, d.pmrem))) { // aynı dokunun içine, işi karelere bölerek (ortam-dilim.js)
+    const ilerle = () => { if (d.dilim.adim()) setTimeout(ilerle, 40); };
+    d.dilim.basla(d.sahne, d.hedef, 0.1, 100); setTimeout(ilerle, 40);
+    return;
+  }
   const eski = d.hedef;
   d.hedef = d.pmrem.fromScene(d.sahne, 0, 0.1, 100);
   if (eski) setTimeout(() => eski.dispose(), 600); // eski doku birkaç kare daha bağlı kalabilir
