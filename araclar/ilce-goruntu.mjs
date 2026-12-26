@@ -12,7 +12,7 @@ try {
   const s = await (await t.newContext({ viewport: mobil ? { width: 860, height: 400 } : process.env.UZAK ? { width: 1024, height: 576 } : { width: 1280, height: 720 } })).newPage(), gor = new Set();
   const yaz = (m) => { if (gor.has(m)) return; gor.add(m); hata++; console.log(m); };
   s.on('pageerror', (e) => yaz('SAYFA HATASI ' + (e.stack ?? e.message).split('\n').slice(0, 4).join(' | ').slice(0, 420)));
-  s.on('console', (m) => { const q = m.text(); if (m.type() === 'error' && !/favicon|404/.test(q)) yaz('KONSOL ' + q.slice(0, 300)); else if (/ilçe yapısı|zemin türü/.test(q)) yaz('YAPI ' + q.slice(0, 300)); else if (/kurulum süreleri|mahalle çizimi/.test(q)) console.log(q.slice(0, 420)); });
+  s.on('console', (m) => { const q = m.text(); if (m.type() === 'error' && !/favicon|404/.test(q)) yaz('KONSOL ' + q.slice(0, 300)); else if (/ilçe yapısı|zemin türü|pencere ön ayarı/.test(q)) yaz('YAPI ' + q.slice(0, 300)); else if (/kurulum süreleri|mahalle çizimi/.test(q)) console.log(q.slice(0, 420)); });
   const M = process.env.MEVSIM ?? 'yaz', b0 = Date.now();
   await s.goto(`http://localhost:${PORT}/?ilce=${ilce}&saat=${process.env.SAAT ?? 11}&hava=${M === 'kis' ? 'kar' : 'acik'}&mevsim=${M}&${process.env.EK ?? ''}`);
   await s.waitForFunction(() => /FPS/.test(document.getElementById('olcum')?.textContent ?? '') || /Hata:/.test(document.body.innerText), null, { timeout: process.env.UZAK ? 600000 : 150000 });
@@ -29,6 +29,7 @@ try {
     await bekle(+(process.env.BEKLE ?? (process.env.UZAK ? 9000 : 1600))); await s.screenshot({ path: path.join(CIK, `${etiket}-${i + 1}.jpg`), type: 'jpeg', quality: 84, timeout: 180000 });
     console.log(`${etiket}-${i + 1}.jpg`, (await s.evaluate(() => (document.getElementById('olcum')?.textContent ?? '') + ``)).slice(0, 160), '· JS', await bellek(), 'MB');
     if (process.env.RAPOR) console.log('   ', (await s.evaluate(() => window.__cizimRaporu?.() ?? '')).slice(0, 1800));
+    if (process.env.RAPOR) console.log('    pencere tablosu (bina-cephe.js, dolarsa yeni yapı penceresiz kalır):', await s.evaluate(async () => { const { onDoku } = await import('./bina-cephe.js'), d = onDoku.image.data; let n = 0; for (let i = 8; i < d.length; i += 8) if (d[i]) n++; return `${n}/${d.length / 8 - 1}`; }).catch((e) => e.message.slice(0, 120)));
   }
   if (!process.env.HAM) console.log('bulunamayan dosyalar:', (await (await fetch(`http://localhost:${PORT}/api/eksik`)).text()).split('\n').join(' ').slice(0, 500));
 } catch (e) { hata++; console.log('HATA', e.message.slice(0, 400)); } finally { await t?.close().catch(() => {}); sunucu.kill(); }

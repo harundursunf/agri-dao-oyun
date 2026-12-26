@@ -255,7 +255,7 @@ const YAPILAR = {
     import('./diyadin-meya.js').then((m) => ({ yer: m.MEYA_YER, veri: m.meyaVeri, bos: m.meyaBos, kur: m.meyaKur })),
     import('./diyadin-toklucak.js').then((m) => ({ yer: [m.TOKLUCAK_YER], veri: m.toklucakVeri, bos: m.toklucakBos, kur: m.toklucakKur })),
   ] },
-  merkez: { zemin: true, grup: ['bulvar', 'merkez_camiler', 'millet_bahcesi', 'havalimani', 'merkez_stadyum', 'merkez_giris', 'merkez_kultur', 'merkez_carsi', 'altgecit', 'merkez_nehir', 'kamu_adalet', 'kamu_egitim', 'kamu_belediye', 'merkez_bati', 'merkez_semsi', 'merkez_agridagi', 'merkez_imkb', 'merkez_atmaca'], indir: () => [
+  merkez: { zemin: true, grup: ['bulvar', 'merkez_camiler', 'millet_bahcesi', 'havalimani', 'merkez_stadyum', 'merkez_giris', 'merkez_kultur', 'merkez_carsi', 'altgecit', 'merkez_nehir', 'kamu_adalet', 'kamu_egitim', 'kamu_belediye', 'merkez_bati', 'merkez_semsi', 'merkez_agridagi', 'merkez_imkb', 'merkez_atmaca', 'merkez_onbestemmuz', 'merkez_hatmaca', 'merkez_guzelsanat', 'merkez_spor', 'merkez_harunaslan', 'merkez_dolgun', 'merkez_fen', 'merkez_serifebaci', 'merkez_sosyal', 'merkez_tobb', 'merkez_cumhuriyet', 'merkez_semerkant', 'merkez_nacigokce', 'merkez_aihl', 'merkez_gelturan', 'merkez_ogretmenler', 'merkez_hatunoglu', 'merkez_nfk', 'merkez_sinasi', 'merkez_okul_yolu'], indir: () => [
     import('./ilce-cadde.js').then((m) => ({ yer: [{ x: 0, z: 350, r: 1750 }], veri: async (sehir) => m.caddeVeri(sehir, await (await fetch('veri/merkez/cadde.json')).json()), kur: m.caddeKur })), // önce: yolları yerine oturtur
     import('./merkez-altgecit.js').then((m) => ({ yer: [m.ALTGECIT], veri: m.altGecitVeri, bos: m.altGecitBos, kur: m.altGecitKur })),
     import('./merkez-camiler.js').then((m) => ({ yer: m.MERKEZ_CAMILER, veri: m.merkezCamiVeri, bos: m.merkezCamiBos, kur: m.merkezCamiKur })),
@@ -273,6 +273,26 @@ const YAPILAR = {
     import('./merkez-agridagi.js').then((m) => ({ yer: m.AGRIDAGI_YER, veri: m.agridagiVeri, bos: m.agridagiBos, kur: m.agridagiKur })),
     import('./merkez-imkb.js').then((m) => ({ yer: m.IMKB_YER, veri: m.imkbVeri, bos: m.imkbBos, kur: m.imkbKur })),
     import('./merkez-atmaca.js').then((m) => ({ yer: m.ATMACA_YER, veri: m.atmacaVeri, bos: m.atmacaBos, kur: m.atmacaKur })),
+    import('./merkez-onbestemmuz.js').then((m) => ({ yer: m.ONBESTEMMUZ_YER, veri: m.onbestemmuzVeri, bos: m.onbestemmuzBos, kur: m.onbestemmuzKur })),
+    import('./merkez-hatmaca.js').then((m) => ({ yer: m.HATMACA_YER, veri: m.hatmacaVeri, bos: m.hatmacaBos, kur: m.hatmacaKur })),
+    import('./merkez-guzelsanat.js').then((m) => ({ yer: m.GUZELSANAT_YER, veri: m.guzelsanatVeri, bos: m.guzelsanatBos, kur: m.guzelsanatKur })), // spor ve harunaslan ortak sokağını kullanır: onlardan önce
+    import('./merkez-spor.js').then((m) => ({ yer: m.SPOR_YER, veri: m.sporVeri, bos: m.sporBos, kur: m.sporKur })),
+    import('./merkez-harunaslan.js').then((m) => ({ yer: m.HARUNASLAN_YER, veri: m.harunaslanVeri, bos: m.harunaslanBos, kur: m.harunaslanKur })),
+    import('./merkez-dolgun.js').then((m) => ({ yer: m.DOLGUN_YER, veri: m.dolgunVeri, bos: m.dolgunBos, kur: m.dolgunKur })),
+    import('./merkez-fen.js').then((m) => ({ yer: m.FEN_YER, veri: m.fenVeri, bos: m.fenBos, kur: m.fenKur })), // serifebaci ile arasındaki çit bunda
+    import('./merkez-serifebaci.js').then((m) => ({ yer: m.SERIFEBACI_YER, veri: m.serifebaciVeri, bos: m.serifebaciBos, kur: m.serifebaciKur })),
+    import('./merkez-sosyal.js').then((m) => ({ yer: m.SOSYAL_YER, veri: m.sosyalVeri, bos: m.sosyalBos, kur: m.sosyalKur })),
+    import('./merkez-tobb.js').then((m) => ({ yer: m.TOBB_YER, veri: m.tobbVeri, bos: m.tobbBos, kur: m.tobbKur })),
+    import('./merkez-cumhuriyet.js').then((m) => ({ yer: m.CUMHURIYET_YER, veri: m.cumhuriyetVeri, bos: m.cumhuriyetBos, kur: m.cumhuriyetKur })),
+    import('./merkez-semerkant.js').then((m) => ({ yer: m.SEMERKANT_YER, veri: m.semerkantVeri, bos: m.semerkantBos, kur: m.semerkantKur })),
+    import('./merkez-nacigokce.js').then((m) => ({ yer: m.NACIGOKCE_YER, veri: m.nacigokceVeri, bos: m.nacigokceBos, kur: m.nacigokceKur })),
+    import('./merkez-aihl.js').then((m) => ({ yer: m.AIHL_YER, veri: m.aihlVeri, bos: m.aihlBos, kur: m.aihlKur })),
+    import('./merkez-gelturan.js').then((m) => ({ yer: m.GELTURAN_YER, veri: m.gelturanVeri, bos: m.gelturanBos, kur: m.gelturanKur })),
+    import('./merkez-ogretmenler.js').then((m) => ({ yer: m.OGRETMENLER_YER, veri: m.ogretmenlerVeri, bos: m.ogretmenlerBos, kur: m.ogretmenlerKur })),
+    import('./merkez-hatunoglu.js').then((m) => ({ yer: m.HATUNOGLU_YER, veri: m.hatunogluVeri, bos: m.hatunogluBos, kur: m.hatunogluKur })),
+    import('./merkez-nfk.js').then((m) => ({ yer: m.NFK_YER, veri: m.nfkVeri, bos: m.nfkBos, kur: m.nfkKur })),
+    import('./merkez-sinasi.js').then((m) => ({ yer: m.SINASI_YER, veri: m.sinasiVeri, bos: m.sinasiBos, kur: m.sinasiKur })),
+    ...Array.from({ length: 22 }, (_, i) => import('./merkez-okul-yolu.js').then((m) => m.OKUL_YOLU[i])), // okulların hepsinden sonra: yollarının kenarı
     import('./merkez-nehir.js').then((m) => ({ yer: m.NEHIR, veri: m.nehirVeri, bos: m.nehirBos, kur: m.nehirKur })), // sonda: yolları taşıyanlardan sonra
   ] },
 };

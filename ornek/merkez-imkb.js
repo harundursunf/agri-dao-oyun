@@ -5,7 +5,7 @@
 // TAHMİN: kuzey ve batı cepheler, kuzey köşkleri (uyduda gölgeleri var), teras ve merdivenin boyu, salonun iki ucu.
 import { bolumKur, cerceve, dunya, icinde, yuz, yuzler, duvarlar, kirma, izgara, camKapi, parca, cokgen, tekPencere, TIP, yerAc, duvarAyikla } from './tutak-ortak.js';
 import { levhaKur, yazi, dolgu } from './tutak-levha.js';
-import { merdiven, prizma, yuruAlan, korkuluk, kemer, kemerDelik, kemerIc, boyda, tel, kanat, kulube, rampa, merkezMi, yuvarla, yolEkle } from './okul-ortak.js';
+import { merdiven, prizma, yuruAlan, korkuluk, kemer, kemerDelik, kemerIc, boyda, tel, kanat, kulube, rampa, merkezMi, yuvarla, yolEkle, duvarKes } from './okul-ortak.js';
 
 const O = [-1376.35, 470], W = cerceve(O, 0), G = cerceve([-1333, 494.5], -90), UST = [0, 1, 0], ALT = [0, -1, 0]; // W: u doğuya, v güneye (avluya); G: kapı, +v yola
 const PEMBE = '#b7867f', KREM = '#e3d5b3', TAS = '#a49a86', SACAK = '#8a3c36', DAM = '#b65f4c', BEYAZ = '#f1efe9', DEMIR = '#2c2b2b', AYAK = '#a8615a';
@@ -20,7 +20,7 @@ const AGAC = [[-1415, 502.5, 2, 6.4], [-1409.5, 505, 2, 6.8], [-1403.5, 503, 2, 
 export const IMKB_YER = [{ x: -1376, z: 480, r: 80 }];
 export const imkbBos = (x, z) => x > -1426 && x < -1332 && z > 432 && z < 546 && icinde(x, z, KAMPUS);
 export function imkbVeri(sehir) { // başka ilçede ve ikinci çağrıda iş yapmaz
-  if (!merkezMi(sehir) || sehir.merkezImkb) return 0; const n = yerAc(sehir, 'imkb', TABAN); duvarAyikla(sehir, imkbBos);
+  if (!merkezMi(sehir) || sehir.merkezImkb) return 0; const n = yerAc(sehir, 'imkb', TABAN); duvarAyikla(sehir, imkbBos); duvarKes(sehir, imkbBos, 2.8);
   (sehir.sehirZemin ??= []).push({ p: yuvarla(KAMPUS), t: 'bahce' }, { p: yuvarla(AVLU), t: 'otopark' }, { p: yuvarla(ALTY), t: 'otopark' }); (sehir.agacOlculu ??= []).push(yuvarla(KAMPUS)); (sehir.mahalleAgac ??= []).push(...AGAC);
   yolEkle(sehir, YOL, 5); sehir.merkezImkb = true; return n;
 }

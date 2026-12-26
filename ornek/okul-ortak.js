@@ -104,10 +104,11 @@ export function kulube(B, W, r, { duvar = '#e4d7bf', dam = '#9c4d48', sacak = '#
 }
 // yolun bittiği yerden avluya inen beton rampa: servis yolu araziden 0,4 m yüksek çizilir (sahne.js YOL_PAY), araba kenara çarpmasın.
 //   W: +v dışarıya, yola bakan çerçeve; u0..u1 genişlik, va yolun son noktası, vo yuvarlak ucunun bittiği yer, vb avludaki uç
+const EG = 3.3; // yan eğim: 1 m düşü 3,3 m'de
 export function rampa(B, W, [u0, u1, va, vo, vb], yuk = 0.4, renk = '#74767a') {
   const n = B.mobil ? 2 : 5, S = [va, ...Array.from({ length: n + 1 }, (_, i) => vo + ((vb - vo) * i) / n)], h = (v) => 0.012 + (yuk - 0.022) * Math.min(1, (v - vb) / (vo - vb)), q = (u, v, e) => { const w = W(u, v); return [w[0], B.Y(...w) + e, w[1]]; }, t = terslik(W);
-  for (let i = 0; i <= n; i++) { const a = S[i], b = S[i + 1]; B.A.cok([q(u0, a, h(a)), q(u1, a, h(a)), q(u1, b, h(b)), q(u0, b, h(b))], renk, UST); for (const [u, s] of [[u0, -1], [u1, 1]]) B.A.cok([q(u, a, -0.1), q(u, b, -0.1), q(u, b, h(b)), q(u, a, h(a))], '#66686b', [W.U[0] * s, 0, W.U[1] * s]); }
-  yuruAlan(B, W, [u0, vb, u1, va], (u, v) => { const w = W(u, v); return B.Y(...w) + h(v); });
+  for (let i = 0; i <= n; i++) { const a = S[i], b = S[i + 1]; B.A.cok([q(u0, a, h(a)), q(u1, a, h(a)), q(u1, b, h(b)), q(u0, b, h(b))], renk, UST); for (const [u, s] of [[u0, -1], [u1, 1]]) B.A.cok([q(u + s * EG * h(a), a, 0.004), q(u + s * EG * h(b), b, 0.004), q(u, b, h(b)), q(u, a, h(a))], '#77756f', UST); } // yanları da eğimli: araba yandan girip çıkabilsin
+  yuruAlan(B, W, [u0 - EG * yuk, vb, u1 + EG * yuk, va], (u, v) => { const w = W(u, v), y = h(v) - Math.max(0, u0 - u, u - u1) / EG; return y > 0 ? B.Y(...w) + y : null; });
 }
 
 // küçük ladin fidanı: üst üste üç koni
@@ -123,8 +124,16 @@ export function yolEkle(sehir, P, g, s = 'servis', { kose = 4 } = {}) {
   if (en) { const uc = [en.a, en.c].find((k) => uz(k, en.q) < 1.5), q = uc ?? yuvarla([en.q]); if (!uc) en.y.p.splice(en.i, 0, ...q); p.splice(0, 2, ...q);
     if (kose) { const birim = (x, z) => { const l = Math.hypot(x, z); return [x / l, z / l]; }, e = birim(en.c[0] - en.a[0], en.c[1] - en.a[1]), d = birim(p[2] - p[0], p[3] - p[1]), t = -e[1] * d[0] + e[0] * d[1], n = t < 0 ? [e[1], -e[0]] : [-e[1], e[0]]; // n: var olan yoldan yeni yolun tarafına
       if (Math.abs(t) > 0.45) for (const y of [-1, 1]) { const m = [-d[1] * y, d[0] * y], a = en.y.g / 2 + kose, b = g / 2 + kose, D = n[0] * m[1] - n[1] * m[0], C = [q[0] + (a * m[1] - b * n[1]) / D, q[1] + (b * n[0] - a * m[0]) / D], a0 = Math.atan2(-n[1], -n[0]); let da = Math.atan2(-m[1], -m[0]) - a0; da -= Math.round(da / (2 * Math.PI)) * 2 * Math.PI;
-        (sehir.yolDolgu ??= []).push({ s, g: 3, p: yuvarla(Array.from({ length: 9 }, (_, i) => [C[0] + (kose + 1.5) * Math.cos(a0 + (da * i) / 8), C[1] + (kose + 1.5) * Math.sin(a0 + (da * i) / 8)])), dolgu: 1 }); } } }
+        (sehir.yolDolgu ??= []).push({ s, g: 3, p: yuvarla(Array.from({ length: 9 }, (_, i) => [C[0] + (kose + 1.5) * Math.cos(a0 + (da * i) / 8), C[1] + (kose + 1.5) * Math.sin(a0 + (da * i) / 8)])), dolgu: 1, okul: 1 }); } } }
   sehir.yollar.push({ s, g, k: 0, p, ad: '', kampus: 1 });
+}
+// kampüsün sokak çitinin dibinde kalan eski mahalle duvarını keser: kampüse 'pay' metreden yakın parça silinir, duvarın gerisi durur (iki duvar üst üste, kapının önü kapalı kalıyordu)
+export function duvarKes(sehir, bos, pay = 1.6) {
+  const yakin = (x, z) => bos(x, z) || Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8).some((a) => bos(x + pay * Math.cos(a), z + pay * Math.sin(a))); let n = 0; if (!sehir.mahalleDuvar) return 0;
+  sehir.mahalleDuvar = sehir.mahalleDuvar.flatMap((w) => { const d = w.p ?? w, p = Array.isArray(d[0]) ? d : Array.from({ length: d.length / 2 }, (_, i) => [d[i * 2], d[i * 2 + 1]]), L = [[]]; let kesik = false;
+    p.forEach((b, i) => { const a = p[i - 1] ?? b, m = Math.max(1, Math.ceil(uz(a, b))); for (let k = i ? 1 : m; k <= m; k++) { const q = [a[0] + ((b[0] - a[0]) * k) / m, a[1] + ((b[1] - a[1]) * k) / m]; if (yakin(...q)) { kesik = true; if (L.at(-1).length) L.push([]); } else L.at(-1).push([q, k === m]); } });
+    if (!kesik) return [w]; n++; return L.filter((q) => q.length > 1).map((q) => { const r = q.filter(([, kose], i) => kose || !i || i === q.length - 1).map(([v]) => v), y = Array.isArray(d[0]) ? r : yuvarla(r); return w.p ? { ...w, p: y } : y; }); });
+  return n;
 }
 // yol çizgisinden zemin boyası çokgeni
 export function seritCokgen(P, g) { const n = P.map((q, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = uz(a, b); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }); return [...P.map((q, i) => [q[0] + (n[i][0] * g) / 2, q[1] + (n[i][1] * g) / 2]), ...P.map((q, i) => [q[0] - (n[i][0] * g) / 2, q[1] - (n[i][1] * g) / 2]).reverse()]; }
