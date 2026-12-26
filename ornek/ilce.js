@@ -210,7 +210,7 @@ const YAPILAR = {
     import('./hamur-kamu.js').then((m) => ({ yer: m.KAMU_YER, veri: m.kamuVeri, bos: m.kamuBos, kur: m.kamuKur })),
     import('./hamur-sosik.js').then((m) => ({ yer: m.SOSIK_YER, veri: m.sosikVeri, bos: m.sosikBos, kur: m.sosikKur })),
   ] },
-  tutak: { zemin: true, grup: ['tutak_giris','tutak_kopru','tutak_karsi','tutak_mezarlik','tutak_cami','tutak_meydan','tutak_carsi','tutak_kamu','tutak_park','tutak_viyaduk'], indir: () => [
+  tutak: { zemin: true, grup: ['tutak_giris','tutak_kopru','tutak_karsi','tutak_mezarlik','tutak_cami','tutak_meydan','tutak_carsi','tutak_kamu','tutak_park','tutak_viyaduk','tutak_ogretmenevi','tutak_lise'], indir: () => [
     import('./tutak-giris.js').then((m) => ({ yer: m.GIRIS_YER, veri: m.girisVeri, bos: m.girisBos, kur: m.girisKur })),
     import('./tutak-kopru.js').then((m) => ({ yer: m.KOPRU_YER, veri: m.kopruVeri, bos: m.kopruBos, kur: m.kopruKur })),
     import('./tutak-karsi.js').then((m) => ({ yer: m.KARSI_YER, veri: m.karsiVeri, bos: m.karsiBos, kur: m.karsiKur })),
@@ -221,6 +221,8 @@ const YAPILAR = {
     import('./tutak-kamu.js').then((m) => ({ yer: m.KAMU_YER, veri: m.kamuVeri, bos: m.kamuBos, kur: m.kamuKur })),
     import('./tutak-park.js').then((m) => ({ yer: m.PARK_YER, veri: m.parkVeri, bos: m.parkBos, kur: m.parkKur })),
     import('./tutak-viyaduk.js').then((m) => ({ yer: m.VIYADUK_YER, veri: m.viyadukVeri, bos: m.viyadukBos, kur: m.viyadukKur })),
+    import('./tutak-ogretmenevi.js').then((m) => ({ yer: m.OGR_YER, veri: m.ogrVeri, bos: m.ogrBos, kur: m.ogrKur })),
+    import('./tutak-lise.js').then((m) => ({ yer: m.LISE_YER, veri: m.liseVeri, bos: m.liseBos, kur: m.liseKur })),
   ] },
   patnos: { zemin: true, grup: ['bulvar', 'patnos_giris', 'patnos_cami', 'patnos_park', 'patnos_kamu', 'patnos_stat', 'patnos_otogar', 'patnos_yerleske', 'patnos_dukkan'], indir: () => [
     import('./ilce-cadde.js').then((m) => ({ yer: [{ x: -1700, z: -700, r: 1700 }, { x: 0, z: 0, r: 700 }], veri: async (sehir) => m.caddeVeri(sehir, await (await fetch('veri/patnos/cadde.json')).json()), kur: m.caddeKur })),
