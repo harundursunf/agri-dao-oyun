@@ -16,7 +16,7 @@ import { ILCE } from './ilce.js';
 export const CEPHE = { mobil: false };
 export const TIP = { SIVA: 1, BRIKET: 2, TAS: 3, BOS: 4, SAC: 5, DAM: 6, MERMER: 7, PVC: 8, METAL: 9, BETON: 10, KORKULUK: 11, VITRIN: 12, KEPENK: 13, TENTE: 14, IS: 15 };
 export const BRIKET_RENK = new Set(['#9b968e', '#a8a39a', '#8f8a83', '#b0a898']); // bina.js varsayilanTanim: sıvasız briket evler
-const ARALIK = 400, ON_EN_COK = 399; // uv.x = 2 + K·400 + 50 + s' (s' ∈ −50..350 m); K ≤ 399 → float32 adımı < 1 cm
+const ARALIK = 400, ON_EN_COK = 650; // uv.x = 2 + K·400 + 50 + s' (s' ∈ −50..350 m); K 328–654 arasında float32 adımı aynı (1,6 cm). 399 iken Tutak'ta tablo doluyor, en son kurulan yapı penceresiz kalıyordu
 
 // köşe uv kodu: K (ön ayar), s' (pencere ızgarası başlangıcından kenar boyu, m), tip, nB (kenardaki pencere sayısı),
 // h (kottan yükseklik, m; −9,9..89,9: eğimli arazide duvar dibi kotun metrelerce altında olabilir, kırpılırsa doğrusallık bozulur)

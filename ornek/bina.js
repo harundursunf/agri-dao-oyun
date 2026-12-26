@@ -187,7 +187,7 @@ export function cokgenCati(p, enCok) {
 
 // ---------- biçim çeşidi: verisi boş alanlara konumdan tohumlu çeşit (elle ya da uydudan verilmiş alan her zaman üstündür) ----------
 // Pencere takımları [aralık, en, boy, denizlik]. Sayıları bilerek az: takım × çerçeve × kapı / balkon / dükkân başına bir pencere ön ayarı
-// harcanır (bina-cephe.js, bütün ilçede en çok 399; Doğubayazıt'ta elle verilen ölçü ve kalıp yapı çok, orada takım az; aralık eskisinden geniş değil: pencere sayısı düşmesin).
+// harcanır (bina-cephe.js, bütün ilçede en çok 650; Doğubayazıt'ta elle verilen ölçü ve kalıp yapı çok, orada takım az; aralık eskisinden geniş değil: pencere sayısı düşmesin).
 const PEN_EV = [[3.4, 1.1, 1.3, 0.9], [2.9, 1.4, 1.3, 0.9], [2.5, 1.0, 1.4, 0.85], [3.9, 1.8, 1.35, 0.85], [3.1, 1.2, 1.1, 1.05], [4.4, 2.1, 1.4, 0.85], [2.7, 0.8, 1.25, 0.95]];
 const PEN_APT = [[3.2, 1.3, 1.45, 0.9], [2.8, 1.5, 1.4, 0.9], [3.7, 2.0, 1.5, 0.85], [2.6, 1.1, 1.55, 0.85], [3.4, 1.7, 1.3, 0.95]];
 const PEN_DUK = [[3.2, 1.3, 1.45, 0.9], [2.8, 1.6, 1.4, 0.9], [3.6, 1.9, 1.5, 0.85]]; // dükkânlı binanın üst katları
