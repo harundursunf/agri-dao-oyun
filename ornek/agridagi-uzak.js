@@ -107,7 +107,8 @@ const KAR = `if (uaM > 0.001) {
 
 function malzemeKur(asil, tR, tN) {
   const m = asil.clone(), eski = asil.onBeforeCompile, anahtar = asil.customProgramCacheKey, U = { tUaR: { value: tR }, tUaN: { value: tN } };
-  m.name = 'agridagi_uzak'; m.onBeforeCompile = function (s, r) {
+  m.name = 'agridagi_uzak'; m.userData.tamMetin = true; // aşağıdaki satır aramaları arazinin kısaltılmamış metnine göre yazıldı (tarla-ortu.js araziHizlandir)
+  m.onBeforeCompile = function (s, r) {
     eski?.call(this, s, r); const F = s.fragmentShader, C1 = 'float dkKarM = 0.0;', C2 = 'diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);', C3 = 'if (uHavaKar > 0.005) {'; if (!F.includes(C1) || !F.includes(C2) || !F.includes(C3)) return; // dokuEkle'siz üslup: eski görünüş kalır
     Object.assign(s.uniforms, U, { uMevsimKar: MEVSIM_KAR });
     s.fragmentShader = F.replace('#include <common>', '#include <common>\n' + TANIM).replace(C1, BOYA).replace(C3, 'if (uHavaKar > 0.005 || (uaM > 0.001 && mkVar(vDk.y))) { // mevsim karı yağan kar 0 iken de çizilir').replace(C2, KAR)

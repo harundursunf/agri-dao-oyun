@@ -56,6 +56,41 @@ const BOYA_GLSL = `vec3 tarlaBoya(vec3 taban, vec2 p, float m, float px, float z
   return mix(taban, r, m);
 }`;
 
+// Telefon: genel arazi gölgelendiricisi görünmeyecek rengi hesaplamaz, görüntü aynı kalır. Üç kestirme:
+//   dkGor: kar yeri tam kapatmışsa (kış, eğim ~30° altı) alttaki toprak, kaya, kasaba ve köy boyası atlanır; yalnız tümsek ve kar rengi kalır.
+//   dkKaya: düz ve pürüzü düşük yerde kaya payı zaten sıfırdır; kaya adası, çatlak ve kaya rengi hesaplanmaz.
+//   gercekM: altı köy için altı ayrı geçiş eğrisi yerine en yakın sınırın tek eğrisi (açık alanlarda w = 1, kapalıda uzaklık hep eksi).
+// Metin stiller/ortak.js ile birlikte değişir: aranan satırlardan biri yoksa gölgelendirici olduğu gibi kalır ve uyarı yazılır.
+const HIZLI = [
+  ['float dkT = 1.0;', `float dkKarN = 0.5, dkKarY = 0.0;
+        if (uHavaKar > 0.005) { dkKarN = dkN(vDk.xz * 0.065 + 4.1); dkKarY = smoothstep(0.42, 0.76, vDkN.y + (dkKarN - 0.5) * 0.22); }
+        bool dkGor = uHavaKar < 0.7 || dkKarY < 0.9999 || vEkili > 0.2;
+        float dkT = 1.0; if (dkGor) {`],
+  ['diffuseColor.rgb *= dkT;', 'diffuseColor.rgb *= dkT; }'],
+  ['vec2 cz = vDk.xz +', `dkTumsekK = 0.9 * (1.0 - smoothstep(0.3, 1.1, px)) * (1.0 - smoothstep(0.4, 0.7, egim));
+          if (dkGor || dkTumsekK > 0.001) {
+          vec2 cz = vDk.xz +`],
+  ['float kN = dkF(cz / 11.0 + 5.3);', `float kN = dkF(cz / 11.0 + 5.3);
+          bool dkKaya = egim > 0.04 || egim + (kN - 0.5) * 0.36 > 0.11 || vDk.y > 2350.0;
+          if (!dkKaya) { if (dkTumsekK > 0.001) dkYuk = dkNh(cz / 6.0) * 0.2 * yakinO; } else {`],
+  ['vec3 kayaR = mix(', 'if (dkGor) { vec3 kayaR = mix('],
+  ['diffuseColor.rgb = mix(diffuseColor.rgb, kayaR, kayaM);', 'diffuseColor.rgb = mix(diffuseColor.rgb, kayaR, kayaM); }'],
+  ['- catlak * 0.06); }', '- catlak * 0.06); } } }'],
+  ['diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.10', 'if (dkGor) diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.10'],
+  ['vec4 sZ = texture2D(tSehirZ, (vDk.xz - uSehirK.xy) / uSehirK.zw); float sehirM = sZ.a * smoothstep(0.72, 0.9, vDkN.y);',
+    'vec4 sZ = vec4(0.0); float sehirM = 0.0; if (dkGor) { sZ = texture2D(tSehirZ, (vDk.xz - uSehirK.xy) / uSehirK.zw); sehirM = sZ.a * smoothstep(0.72, 0.9, vDkN.y); }'],
+  ['float koyG = gercekM(vDk.xz) * smoothstep(0.80, 0.95, vDkN.y), koyOt = 0.5;', 'float koyG = 0.0, koyOt = 0.5; if (dkGor && vDkN.y > 0.80) koyG = gercekM(vDk.xz) * smoothstep(0.80, 0.95, vDkN.y);'],
+  ['float m = 0.0; for', 'float m = -1e9; for'],
+  ['m = max(m, a.w * (1.0 - smoothstep(a.z - 60.0, a.z, distance(p, a.xy)))); } return m; }', 'm = max(m, a.z * a.w - distance(p, a.xy)); } return smoothstep(0.0, 60.0, m); }'],
+  ['float kN2 = dkN(vDk.xz * 0.065 + 4.1);', 'float kN2 = dkKarN;'],
+  ['float yukari = smoothstep(0.42, 0.76, vDkN.y + (kN2 - 0.5) * 0.22);', 'float yukari = dkKarY;'],
+];
+export function araziHizlandir(f) {
+  if (!f.includes('uniform sampler2D uDkN;')) return f; // yalnız pürüzü resimden okuyan (telefon) gölgelendirici
+  let y = f; for (const [a, b] of HIZLI) { const i = y.indexOf(a); if (i < 0) { console.warn('arazi kestirmesi uygulanamadı, satır yok:', a.slice(0, 60)); return f; } y = y.slice(0, i) + b + y.slice(i + a.length); }
+  return y;
+}
+
 export function tarlaOrtuBagla(m) {
   if (!m /* ya da telefonda düşük kalite (ornek.js bitkiOran 0,4) */ || (AYAR.mobil && AYAR.bitkiOran <= 0.4)) return m;
   const eski = m.onBeforeCompile, eskiK = m.customProgramCacheKey, CAPA = 'float dkKarM = 0.0;', KAR = 'diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);';
@@ -71,7 +106,8 @@ export function tarlaOrtuBagla(m) {
         }
         ${CAPA}`)
       .replace(KAR, `dkKarM *= 1.0 - tarlaCikan;\n          ${KAR}`);
+    if (AYAR.mobil && !this?.userData?.tamMetin) s.fragmentShader = araziHizlandir(s.fragmentShader); // tamMetin: metni sonradan kendi değiştiren malzeme (agridagi-uzak.js)
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'tarlaova4'; };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'tarlaova4' + (AYAR.mobil && !this?.userData?.tamMetin ? 'h1' : ''); };
   return m;
 }
