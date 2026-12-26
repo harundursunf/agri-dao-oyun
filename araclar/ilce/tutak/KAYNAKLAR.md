@@ -29,3 +29,8 @@ Oyuna yalnız buradaki, kaynağı yazılı bilgi girer. Kaynaklar çelişiyorsa 
 - **Alacahan Köyü Kervansarayı**: kayıtlarda geçer, günümüze ulaşmamış [Ç]. Çizilmez.
 
 - Çarşı caddesinin batı kolu (kasaba yolları 89, 98, 99, 103, 112, 205, 232): OSM'de yüzeyi parke taşı. Oyunun kasaba yolunda parke dokusu olmadığı için asfalt çizildi (`tutak-giris.js` girisVeri).
+
+## Kurum yapıları (2026-12-26)
+- **Hükümet Konağı** (−138, −101): kimliği, doğu cephesi, giriş eki ve tabelası (T.C. / TUTAK / HÜKÜMET KONAĞI) Kaymakamlığın 29.10.2025 töreni fotoğraflarından: https://www.tutak.gov.tr/29-ekim-cumhuriyet-bayrami-celenk-sunumu. Köprü caddesindeki duvarlı avlulu, köşeleri kahverengi bantlı yapı (21, −20) konak DEĞİL; MEB harita noktasına göre Gazi İlkokulu (güçlü, tabelası görülmedi).
+- **Öğretmenevi** (−96, 19): https://tutakogretmenevi.meb.k12.tr (cephe fotoğrafı 2026-12). Fotoğraf yapının önünü geniş gösteriyor; uyduda önü dar sokak, karşısı bina.
+- **Tutak Anadolu Lisesi ve Tutak Mesleki ve Teknik Anadolu Lisesi** (815, 820): aynı yapı; saçakta iki okulun da tabelası var: https://tutakanadolulisesi.meb.k12.tr (fotoğraf 2025-10), https://tutakmtal.meb.k12.tr (fotoğraf 2026-11). Yer: MEB harita noktası (39.53143, 42.78210) ve uydu. Kampüsteki ikinci yapının ne olduğu bilinmiyor.
