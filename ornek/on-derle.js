@@ -3,7 +3,7 @@
 // önce ve sonra 9–11 sn donma). Burada her program ayrı gönderilir, bittiği fenceSync ile sorulur (ana iş parçacığı beklemez),
 // ilk kullanım sorguları (link durumu, değişken listesi) o zaman yapılır. Sıra: 0 ilk karede görünenler, 1 istenenler (yeni araç,
 // köy, karakter) ve sahnede görünür olanlar, 2 gizli nesneler, 3 far açık/kapalı öbür ışık durumu.
-//   onDerleKur(renderer, { durum }) → { toplu, ilkKare, farIcin, olcum }      renderer.compileAsync bunun üstünden çalışır
+//   onDerleKur(renderer, { durum }) → { toplu, ilkKare, farIcin, bitir, olcum }      renderer.compileAsync bunun üstünden çalışır
 //     durum(): 'yukleme' (ilk kareden önce) | 'menu' | 'bekle' (Başla geçişi) | 'oyun'
 // ?parcali=0 kapatır (ornek.js).
 import * as THREE from './lib/three.module.js';
@@ -17,7 +17,7 @@ export function onDerleKur(renderer, { durum = () => 'yukleme' } = {}) {
   const gl = renderer.getContext(), paralel = renderer.extensions.has('KHR_parallel_shader_compile'), programlar = renderer.info.programs;
   const derle = renderer.compile.bind(renderer), sira = [[], [], [], []], ucusta = [], yapilan = new WeakMap();
   const olcum = { program: 0, gonderMs: 0, ilkKullanMs: 0, enUzunMs: 0, ilkSay: 0, ilkMs: 0, dokuMs: 0 };
-  let calisiyor = false, farlar = [];
+  let calisiyor = false, farlar = [], acele = false; // acele: bitir() sürüyor, sahne çizilmiyor; bütün sıralar tam hızla derlenir
 
   // Derleme kendi ışık kaydıyla yapılır (ayrı Scene): ana sahnenin ışık sürümü değişmez, bütün malzemeler yeniden yoklanmaz.
   // Işık nesneleri sahnenin kendisinindir; far türevleri için ışığın görünürlüğüne dokunulmaz, yalnız bu listeye eklenir/çıkarılır.
@@ -67,17 +67,17 @@ export function onDerleKur(renderer, { durum = () => 'yukleme' } = {}) {
     try {
       for (let nefes = performance.now(); ; ) {
         topla(); if (performance.now() - nefes > 12) { await uyu(0); nefes = performance.now(); } // yükleme ekranı canlı kalsın
-        const d = durum(); if (d === 'bekle') { await uyu(100); continue; }
+        const d = acele ? 'yukleme' : durum(); if (d === 'bekle') { await uyu(100); continue; }
         const s = sira.findIndex((l) => l.length); if (s < 0 && !ucusta.length) break;
         const pencere = d === 'yukleme' ? 6 : 1; // yüklemede sürücü hiç boş kalmasın; oyunda aynı anda tek derleme (kareler araya girsin)
-        if (s < 0 || ucusta.length >= pencere || (d === 'yukleme' && s > 1)) { await uyu(s > 1 && d === 'yukleme' && !ucusta.length ? 60 : 4); continue; }
+        if (s < 0 || ucusta.length >= pencere || (d === 'yukleme' && s > 1 && !acele)) { await uyu(s > 1 && d === 'yukleme' && !ucusta.length ? 60 : 4); continue; }
         let n = 0; const t0 = performance.now(); isikTopla(sira[s][0]); const ilk = sira[s][0];
         while (sira[s].length && !n && performance.now() - t0 < 5) { const q = sira[s][0]; if (q.sahne !== ilk.sahne || q.ters !== ilk.ters || q.ekIsik !== ilk.ekIsik) break; sira[s].shift(); n = gonder(q); kapat(q); }
         if (d === 'yukleme') { if (!n) await uyu(0); }
         else if (!n) await uyu(4);
         else if (d === 'menu') await kare();
         else if (s < 2) { await kare(); await kare(); }
-        else for (let t = 0; t < 12 && sira[0].length + sira[1].length === 0; t++) await uyu(100); // gizliler ve far türevleri oyunda seyrek
+        else for (let t = 0; t < 12 && !acele && sira[0].length + sira[1].length === 0; t++) await uyu(100); // gizliler ve far türevleri oyunda seyrek
       }
     } finally { calisiyor = false; }
   }
@@ -132,6 +132,13 @@ export function onDerleKur(renderer, { durum = () => 'yukleme' } = {}) {
       for (const o of liste) for (const m of [].concat(o.material)) if (m) { for (const k in m) al(m[k]); const u = renderer.properties.get(m).uniforms; for (const k in u) { const v = u[k]?.value; if (Array.isArray(v)) v.forEach(al); else al(v); } }
       let t = performance.now(); for (const v of dokular) { try { renderer.initTexture(v); } catch { /* çizimde yüklenir */ } if (performance.now() - t > 12) { gl.flush(); await uyu(0); t = performance.now(); } }
       olcum.dokuMs = Math.round(performance.now() - t1);
+    },
+    // menüde bitmeyenler oyuna yayılınca bir dakika boyunca saniyede bir iki kez takılıyordu (28 yerine 14 kare): Devam'a basınca
+    // yükleme ekranında biter. Çağıran bu sürede sahneyi çizmez (ornek.js derlemeBitir). ilerleme(biten, toplam)
+    async bitir(ilerleme, enCok = 25000) {
+      const kalan = () => sira.reduce((t, l) => t + l.length, 0), top = kalan(), t0 = performance.now(); if (!top && !ucusta.length) return;
+      acele = true; pompa();
+      try { while ((kalan() || ucusta.length) && performance.now() - t0 < enCok) { ilerleme?.(Math.max(0, top - kalan()), Math.max(1, top)); await uyu(80); } } finally { acele = false; olcum.bitirMs = Math.round(performance.now() - t0); }
     },
     // far açık/kapalı öbür ışık durumunun türevleri: yalnız ışık alan malzemeler, en son sırada
     farIcin(nesne, sahne, kamera) { if (!farlar.length) return Promise.resolve(); const liste = []; nesne.traverse((o) => { if (cizilir(o)) liste.push(o); }); ekle(liste, 3, { sahne, kamera, ters: true }); return Promise.resolve(); },

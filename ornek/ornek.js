@@ -807,6 +807,12 @@ async function basla() {
       isinlanHemen({ x: y.x, z: y.z, yon: y.yon ?? 0, arac: true }, y.kip === 'arazi' ? 'arazi' : y.kip === 'arac' ? 'arac' : 'yaya');
     } catch (h) { console.warn('kaldığı yere dönülemedi', h); } finally { durum.style.display = 'none'; }
   };
+  // telefon: menüde derlenemeden kalan gölgelendiriciler oyuna girmeden biter (on-derle.js bitir); bu sırada sahne çizilmez
+  let derlemePerde = false;
+  const derlemeBitir = async () => {
+    if (!onDerle?.bekleyen.some(Boolean)) return; let son = -1; derlemePerde = true; durum.style.display = 'flex'; yukle(0, 'Oyun hazırlanıyor…');
+    try { await onDerle.bitir((n, t) => { const y = Math.round((100 * n) / t); if (y !== son) { son = y; yukle(y, `Oyun hazırlanıyor… %${y}`); } }); } catch (h) { console.warn('derleme bitirilemedi', h); } finally { derlemePerde = false; durum.style.display = 'none'; }
+  };
   function isinlanHemen(durak, hedefKip) {
       if (pasaj.icerde) pasaj.cik();
       if (zindan?.icerde) zindan.cik();
@@ -974,7 +980,7 @@ async function basla() {
     uygula: baslangicUygula, gecisPerdesi: ilceGecisPerdesi,
     yerAl: () => { if (!yerHazir || pasaj.icerde || zindan?.icerde || ctx.boks?.icerde) return null; const k = ctx.kip.konum(); return { kip: ctx.kip.aktifAd, x: k.x, z: k.z, yon: k.yon ?? 0, araba: { x: surus.x, z: surus.z, yon: surus.yon }, yakit: ctx.otobus?.kendiYakit?.() ?? surus.yakit }; }, // Devam et buradan sürer; firma otobüsünün deposu yazılmaz
     isler, stiller: STILLER, aktifStil: STIL, zaman, mevsim: MEVSIM, hava: HAVA, kalite: KALITE, meta, ses, kayit, yollar: sehir.yollar,
-    onBasla: (secim) => { baslangicUygula(secim); ses.baslat(); AYAR.arkaBekle = performance.now() + 1500; if (secim?.av) avaCikKontrollu(); const hikayede = ctx.hikaye?.basla?.(secim); if (secim?.ilkGiris && !hikayede) ilkIsYonlendir(); const surdur = () => { yerHazir = true; return ilYolculukSurdur(ctx, { bildir: (y) => oyunUi.bildir(y) }); }; if (ILCE_GECIS?.tur === 'yol') ilceVarisHazirla().finally(surdur); else if (secim?.yer) kaldigiYer(secim.yer).finally(surdur); else surdur(); }, // Başla'dan sonraki 1,5 sn arka plan işleri bekler (geçiş akıcı); menüde "Ava çık" seçildiyse av sahası
+    onBasla: (secim) => { baslangicUygula(secim); ses.baslat(); AYAR.arkaBekle = performance.now() + 1500; if (secim?.av) avaCikKontrollu(); const hikayede = ctx.hikaye?.basla?.(secim); if (secim?.ilkGiris && !hikayede) ilkIsYonlendir(); const surdur = () => { yerHazir = true; return ilYolculukSurdur(ctx, { bildir: (y) => oyunUi.bildir(y) }); }; if (ILCE_GECIS?.tur === 'yol') ilceVarisHazirla().finally(surdur).finally(derlemeBitir); else if (secim?.yer) kaldigiYer(secim.yer).finally(surdur).finally(derlemeBitir); else { surdur(); derlemeBitir(); } }, // Başla'dan sonraki 1,5 sn arka plan işleri bekler (geçiş akıcı); menüde "Ava çık" seçildiyse av sahası
   });
   const gorevler = gorevYoneticisiKur(ctx, {
     isler, zaman,
@@ -1563,7 +1569,7 @@ async function basla() {
       if (zamanDamgasi - sonIslenen < KARE_ARALIK - 4) return;
       sonIslenen = zamanDamgasi;
     }
-    if (ilkHazir === 1) return; // ilk karenin gölgelendiricileri derleniyor
+    if (ilkHazir === 1 || derlemePerde) return; // ilk karenin ya da menüden kalanların gölgelendiricileri derleniyor
     AYAR.kare = (AYAR.kare ?? 0) + 1; // kare sayacı (sahne.js: bina ayrıntısı üretiminin kare bütçesi)
     gunlukKare?.(zamanDamgasi);
     const kareBas = performance.now();
