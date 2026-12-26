@@ -3,6 +3,7 @@
 // Tarayıcı kuralı gereği ilk kullanıcı tuşu/tıklamasından sonra başlar. M ile sessiz aç/kapa.
 
 import { motosikletSesiKur } from './motor-ses.js';
+import { sesAyarKur } from './ses-ayar.js';
 
 export function sesSistemiKur() {
   let ctx = null, ana = null;
@@ -13,10 +14,11 @@ export function sesSistemiKur() {
   let yolFiltre = null, yolKazanc = null, yolFiltre2 = null, elFreniOnce = false, sinyalSon = 0;
   let surtFiltre = null, surtFiltre2 = null, surtKazanc = null, carpmaSon = 0; // çarpma ve duvara sürtünme (kivilcim.js çağırır)
   let sessiz = false, hazir = false, kisik = false;
+  const ayarla = sesAyarKur(() => ctx); // her karede yinelenen ayarlar (ses-ayar.js)
 
   function baslat() {
     if (hazir) {
-      if (ctx?.state === 'suspended') ctx.resume().catch(() => {});
+      if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
       return;
     }
     const AC = globalThis.AudioContext ?? globalThis.webkitAudioContext;
@@ -184,12 +186,12 @@ export function sesSistemiKur() {
     if (!hazir || !ctx) return;
     const t = ctx.currentTime;
     const temel = 28 + (Math.max(700, rpm) / 60) * 1.12;
-    motorOsc1.frequency.setTargetAtTime(temel, t, 0.05);
-    motorOsc2.frequency.setTargetAtTime(temel * 0.503, t, 0.05);
+    ayarla(motorOsc1.frequency, temel, t, 0.05);
+    ayarla(motorOsc2.frequency, temel * 0.503, t, 0.05);
     const kesim = 150 + (rpm / 6800) * 620 + gazOrani * 280;
-    motorFiltre.frequency.setTargetAtTime(kesim, t, 0.06);
+    ayarla(motorFiltre.frequency, kesim, t, 0.06);
     const seviye = etkin ? 0.09 + gazOrani * 0.13 + (rpm / 6800) * 0.07 : 0.0001;
-    motorKazanc.gain.setTargetAtTime(seviye, t, 0.08);
+    ayarla(motorKazanc.gain, seviye, t, 0.08);
   }
 
   // motosiklet motoru (motor-ses.js): profil null ise susar. { rpm, vites } döner (gösterge için)
@@ -206,8 +208,8 @@ export function sesSistemiKur() {
     if (!hazir || !ctx) return;
     const t = ctx.currentTime;
     const s = Math.max(0, Math.min(1, siddet));
-    kaymaFiltre.frequency.setTargetAtTime(1150 + s * 420, t, 0.05);
-    kaymaKazanc.gain.setTargetAtTime(s > 0.03 ? s * 0.22 : 0.0001, t, 0.05);
+    ayarla(kaymaFiltre.frequency, 1150 + s * 420, t, 0.05);
+    ayarla(kaymaKazanc.gain, s > 0.03 ? s * 0.22 : 0.0001, t, 0.05);
   }
 
   function kapiSesi(inis = false) {
@@ -245,8 +247,8 @@ export function sesSistemiKur() {
     const t = ctx.currentTime;
     const oran = Math.max(ek, Math.max(0, Math.min(1, (rakim - 2900) / 2100)));
     const dalga = 0.85 + 0.15 * Math.sin(t * 0.9);
-    ruzgarFiltre.frequency.setTargetAtTime(280 + oran * 390 * dalga, t, 0.25);
-    ruzgarKazanc.gain.setTargetAtTime(oran > 0.02 ? oran * oran * 0.26 * dalga : 0.0001, t, 0.25);
+    ayarla(ruzgarFiltre.frequency, 280 + oran * 390 * dalga, t, 0.25);
+    ayarla(ruzgarKazanc.gain, oran > 0.02 ? oran * oran * 0.26 * dalga : 0.0001, t, 0.25);
   }
 
   function brulorGuncelle(siddet) {
@@ -254,32 +256,32 @@ export function sesSistemiKur() {
     const t = ctx.currentTime;
     const s = Math.max(0, Math.min(1, siddet));
     const tit = 0.9 + 0.1 * Math.sin(t * 28);
-    brulorFiltre.frequency.setTargetAtTime(220 + s * 320 * tit, t, 0.05);
-    brulorKazanc.gain.setTargetAtTime(s > 0.02 ? s * 0.38 * tit : 0.0001, t, 0.06);
+    ayarla(brulorFiltre.frequency, 220 + s * 320 * tit, t, 0.05);
+    ayarla(brulorKazanc.gain, s > 0.02 ? s * 0.38 * tit : 0.0001, t, 0.06);
   }
 
   function ugultuGuncelle(etkin) {
     if (!hazir || !ctx || !ugultuKazanc) return;
     const t = ctx.currentTime;
     const dalga = 0.88 + 0.12 * Math.sin(t * 1.3);
-    ugultuFiltre.frequency.setTargetAtTime(480 + 90 * Math.sin(t * 0.7), t, 0.25);
-    ugultuKazanc.gain.setTargetAtTime(etkin ? 0.075 * dalga : 0.0001, t, 0.2);
+    ayarla(ugultuFiltre.frequency, 480 + 90 * Math.sin(t * 0.7), t, 0.25);
+    ayarla(ugultuKazanc.gain, etkin ? 0.075 * dalga : 0.0001, t, 0.2);
   }
 
   function dizelGuncelle(yuk, etkin) {
     if (!hazir || !ctx || !dizelKazanc) return;
     const t = ctx.currentTime;
     const y = Math.max(0, Math.min(1, yuk));
-    dizelOsc.frequency.setTargetAtTime(26 + y * 30, t, 0.08);
-    dizelFiltre.frequency.setTargetAtTime(110 + y * 240, t, 0.08);
-    dizelKazanc.gain.setTargetAtTime(etkin ? 0.14 + y * 0.15 : 0.0001, t, 0.1);
+    ayarla(dizelOsc.frequency, 26 + y * 30, t, 0.08);
+    ayarla(dizelFiltre.frequency, 110 + y * 240, t, 0.08);
+    ayarla(dizelKazanc.gain, etkin ? 0.14 + y * 0.15 : 0.0001, t, 0.1);
   }
 
   function hidrolikGuncelle(etkin) {
     if (!hazir || !ctx || !hidroKazanc) return;
     const t = ctx.currentTime;
-    hidroOsc.frequency.setTargetAtTime(etkin ? 660 + Math.sin(t * 14) * 35 : 580, t, 0.06);
-    hidroKazanc.gain.setTargetAtTime(etkin ? 0.055 : 0.0001, t, 0.06);
+    ayarla(hidroOsc.frequency, etkin ? 660 + Math.sin(t * 14) * 35 : 580, t, 0.06);
+    ayarla(hidroKazanc.gain, etkin ? 0.055 : 0.0001, t, 0.06);
   }
 
   // 7) Kodla ortam sesleri: gündüz kuş cıvıltısı, çarşı uğultusu + uzak korna, gece cırcır böceği
@@ -337,7 +339,7 @@ export function sesSistemiKur() {
     if (!pasajda && ugultuKazanc) {
       const t = ctx.currentTime;
       const gunduz = saat >= 7 && saat <= 21;
-      ugultuKazanc.gain.setTargetAtTime(carsida && gunduz ? 0.032 : 0.0001, t, 0.35);
+      ayarla(ugultuKazanc.gain, carsida && gunduz ? 0.032 : 0.0001, t, 0.35);
     }
     if (pasajda) return;
     const gunduz = saat >= 6 && saat <= 19.2;
@@ -389,17 +391,17 @@ export function sesSistemiKur() {
     if (!hazir || !ctx || !gurultuBuf) return;
     if (!az) { if (!etkin) return; araziHazirla(); }
     const t = ctx.currentTime, v = Math.abs(hiz);
-    az.osc.frequency.setTargetAtTime(Math.max(14, (rpm / 60) * 2 * 0.5), t, 0.05); // 4 silindir: ateşleme = devir/30 (yarısı: kalın)
-    az.oFlt.frequency.setTargetAtTime(85 + gaz * 170 + (rpm / 7000) * 120, t, 0.06);
-    az.oG.gain.setTargetAtTime(etkin ? 0.05 + gaz * 0.075 : 0.0001, t, 0.08);
+    ayarla(az.osc.frequency, Math.max(14, (rpm / 60) * 2 * 0.5), t, 0.05); // 4 silindir: ateşleme = devir/30 (yarısı: kalın)
+    ayarla(az.oFlt.frequency, 85 + gaz * 170 + (rpm / 7000) * 120, t, 0.06);
+    ayarla(az.oG.gain, etkin ? 0.05 + gaz * 0.075 : 0.0001, t, 0.08);
     const cakil = etkin ? toprak * Math.min(1, v / 10) * (1 - camur) : 0;
-    az.cakil.flt.frequency.setTargetAtTime(1600 + v * 45, t, 0.1);
-    az.cakil.g.gain.setTargetAtTime(cakil > 0.02 ? cakil * 0.06 : 0.0001, t, 0.1);
+    ayarla(az.cakil.flt.frequency, 1600 + v * 45, t, 0.1);
+    ayarla(az.cakil.g.gain, cakil > 0.02 ? cakil * 0.06 : 0.0001, t, 0.1);
     const cam = etkin ? camur * Math.min(1, (v + patinaj * 5) / 6) : 0;
-    az.camur.g.gain.setTargetAtTime(cam > 0.02 ? cam * (0.11 + 0.05 * Math.sin(t * 9)) : 0.0001, t, 0.06);
+    ayarla(az.camur.g.gain, cam > 0.02 ? cam * (0.11 + 0.05 * Math.sin(t * 9)) : 0.0001, t, 0.06);
     const fis = etkin ? patinaj * (0.35 + camur * 0.65) : 0;
-    az.fis.flt.frequency.setTargetAtTime(650 + patinaj * 500, t, 0.08);
-    az.fis.g.gain.setTargetAtTime(fis > 0.03 ? fis * 0.11 : 0.0001, t, 0.06);
+    ayarla(az.fis.flt.frequency, 650 + patinaj * 500, t, 0.08);
+    ayarla(az.fis.g.gain, fis > 0.03 ? fis * 0.11 : 0.0001, t, 0.06);
     if (cam > 0.05) {
       vicikBekle -= dt * (0.6 + cam * (v * 0.5 + patinaj * 6));
       if (vicikBekle <= 0) { vicik(0.5 + Math.random() * 0.5 * cam); vicikBekle = 0.35 + Math.random() * 0.8; }
@@ -450,8 +452,8 @@ export function sesSistemiKur() {
   function surtunmeGuncelle(siddet) {
     if (!hazir || !ctx || !surtKazanc) return;
     const t = ctx.currentTime, s = Math.max(0, Math.min(1, siddet));
-    surtKazanc.gain.setTargetAtTime(s > 0.02 ? 0.05 + s * 0.2 : 0.0001, t, s > 0.02 ? 0.03 : 0.08);
-    surtFiltre.frequency.setTargetAtTime(2200 + s * 1400 + Math.random() * 500, t, 0.04);
+    ayarla(surtKazanc.gain, s > 0.02 ? 0.05 + s * 0.2 : 0.0001, t, s > 0.02 ? 0.03 : 0.08);
+    ayarla(surtFiltre.frequency, 2200 + s * 1400 + (s > 0.02 ? Math.random() * 500 : 0), t, 0.04);
   }
 
   // Sürüş: yol/lastik uğultusu (hız m/s, zemin türü)
@@ -459,9 +461,9 @@ export function sesSistemiKur() {
     if (!hazir || !ctx || !yolKazanc) return;
     const t = ctx.currentTime, v = Math.max(0, hiz), kaba = tur !== 'asfalt';
     const seviye = etkin && v > 0.5 ? Math.min(0.16, 0.012 + v * (kaba ? 0.0058 : 0.0034)) : 0.0001;
-    yolKazanc.gain.setTargetAtTime(seviye, t, 0.12);
-    yolFiltre.frequency.setTargetAtTime(kaba ? 1400 + v * 30 : 160 + v * 14, t, 0.15);
-    yolFiltre2.gain.setTargetAtTime(kaba ? 7 : 0, t, 0.2);
+    ayarla(yolKazanc.gain, seviye, t, 0.12);
+    ayarla(yolFiltre.frequency, kaba ? 1400 + v * 30 : 160 + v * 14, t, 0.15);
+    ayarla(yolFiltre2.gain, kaba ? 7 : 0, t, 0.2);
   }
   // vites geçişi: büyütmede debriyaj ve kol "tık"ı + kısa emme sesi, küçültmede ara gaz (devir sıçraması)
   function vitesSesi(yon = 1, agirlik = 1100) {

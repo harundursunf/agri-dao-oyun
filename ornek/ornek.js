@@ -108,6 +108,8 @@ if (MOBIL && globalThis.AudioContext) {
     if (document.hidden) { for (const c of baglamlar) if (c.state === 'running') { uyuyan.add(c); c.suspend().catch(() => {}); } }
     else { for (const c of uyuyan) if (c.state !== 'closed') c.resume().catch(() => {}); uyuyan.clear(); }
   });
+  // sesi kesilip kendiliğinden dönmeyen bağlam (iPhone'da arama, Siri, uygulama değiştirme) ilk dokunuşta uyanır
+  addEventListener('pointerup', () => { for (const c of baglamlar) if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); }, true);
 }
 // Telefonda kare sınırı: varsayılan 30 FPS. Ekran 60/90/120 Hz olsa da telefon gereğinden fazla kare çizip ısınmaz,
 // artan pay keskin görüntüye (yüksek çözünürlük) kalır. ?fps=60 başka sınır, ?fps=0 sınırsız. Bilgisayarda sınır yok.

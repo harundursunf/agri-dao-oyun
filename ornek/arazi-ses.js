@@ -5,6 +5,7 @@
 // egzoz patlaması (kodla: gazı yüksek devirde bırakınca ve vites büyütürken bir-üç "pat").
 // Kendi ses bağlamı; ana sesin sessiz ayarına uyar. Kayıtlar yüklenince (hazir) kipler/arazi.js kodla üretilen motoru susturur.
 import { ses as sesDosyasi } from './varlik.js';
+import { sesAyarKur } from './ses-ayar.js';
 
 const smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const ADLAR = ['dizel_rolanti', 'dizel_yuksek', 'cakil_teker', 'vinc_motor', 'camur_vicik_1', 'camur_vicik_2', 'camur_vicik_3', 'su_sicrama_1', 'su_sicrama_2', 'kapi_ac', 'kapi_kapa', 'vinc_halat_gerilme', 'adim_kar_1', 'adim_kar_2', 'adim_kar_3', 'adim_kar_4'];
@@ -52,7 +53,7 @@ export function araziSesKur(anaSes = null) {
       t += 0.07 + Math.random() * 0.07;
     }
   }
-  const b = {}, dongu = {};
+  const b = {}, dongu = {}, ayarla = sesAyarKur(() => ac);
   function baslat() {
     if (ac || typeof window === 'undefined') return ac;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
@@ -98,15 +99,15 @@ export function araziSesKur(anaSes = null) {
       // (kayıt aşırı hızlandırılınca incelip oyuncak gibi duyuluyordu), devir değişimi yumuşak
       const mt = motorAl(), rl = donguAl('dizel_rolanti', mt.suz), yk = donguAl('dizel_yuksek', mt.suz);
       const gec = smo(0.15, 0.7, r) * Math.PI * 0.5;
-      rl.g.gain.setTargetAtTime(a * Math.cos(gec) * (0.5 + gaz * 0.25), t, 0.1);
-      yk.g.gain.setTargetAtTime(a * Math.sin(gec) * (0.38 + gaz * 0.42), t, 0.1);
-      rl.s.playbackRate.setTargetAtTime(0.92 + r * 0.5, t, 0.12); yk.s.playbackRate.setTargetAtTime(0.78 + r * 0.42, t, 0.12);
-      mt.suz.frequency.setTargetAtTime(900 + 1400 * r + 4200 * gaz * (0.4 + 0.6 * r), t, 0.12);
+      ayarla(rl.g.gain, a * Math.cos(gec) * (0.5 + gaz * 0.25), t, 0.1);
+      ayarla(yk.g.gain, a * Math.sin(gec) * (0.38 + gaz * 0.42), t, 0.1);
+      ayarla(rl.s.playbackRate, 0.92 + r * 0.5, t, 0.12); ayarla(yk.s.playbackRate, 0.78 + r * 0.42, t, 0.12);
+      ayarla(mt.suz.frequency, 900 + 1400 * r + 4200 * gaz * (0.4 + 0.6 * r), t, 0.12);
       const f0 = Math.max(18, rpm / 30);
-      mt.alt.frequency.setTargetAtTime(f0, t, 0.06); mt.altSuz.frequency.setTargetAtTime(f0 * 2.4, t, 0.1);
-      mt.altK.gain.setTargetAtTime(a * (0.04 + 0.08 * gaz) * (1 - 0.5 * r), t, 0.1);
+      ayarla(mt.alt.frequency, f0, t, 0.06); ayarla(mt.altSuz.frequency, f0 * 2.4, t, 0.1);
+      ayarla(mt.altK.gain, a * (0.04 + 0.08 * gaz) * (1 - 0.5 * r), t, 0.1);
       const ck = donguAl('cakil_teker');
-      if (ck) { ck.g.gain.setTargetAtTime(a * toprak * (1 - camur) * Math.min(1, v / 9) * 0.55, t, 0.12); ck.s.playbackRate.setTargetAtTime(0.75 + Math.min(1, v / 20) * 0.5, t, 0.12); }
+      if (ck) { ayarla(ck.g.gain, a * toprak * (1 - camur) * Math.min(1, v / 9) * 0.55, t, 0.12); ayarla(ck.s.playbackRate, 0.75 + Math.min(1, v / 20) * 0.5, t, 0.12); }
       if (a && camur > 0.15 && (v > 0.4 || patinaj > 0.2)) { // çamur: çok kısık ve seyrek (kullanıcı vıcık vıcık ses istemedi)
         vicikB += dt * camur * (v * 0.12 + patinaj * 0.8);
         if (vicikB > 1) { vicikB = Math.random() * 0.3; tek(rastgele('camur_vicik', 3), 0.04 + camur * 0.04, 0.8 + Math.random() * 0.2); }
@@ -118,12 +119,12 @@ export function araziSesKur(anaSes = null) {
       }
       // fren ve ABS
       const fr = frenAl(), frenS = a * Math.max(0, Math.min(1, fren)) * Math.min(1, v / 7), karda = kar > 0.3;
-      fr.kz.gain.setTargetAtTime(frenS * (karda ? 0.34 : toprak > 0.4 ? 0.26 : 0.13), t, 0.05);
-      fr.f.frequency.setTargetAtTime(karda ? 380 + v * 14 : toprak > 0.4 ? 620 + v * 22 : 1250 + v * 45, t, 0.08);
-      fr.f.Q.setTargetAtTime(karda || toprak > 0.4 ? 0.6 : 1.6, t, 0.08);
+      ayarla(fr.kz.gain, frenS * (karda ? 0.34 : toprak > 0.4 ? 0.26 : 0.13), t, 0.05);
+      ayarla(fr.f.frequency, karda ? 380 + v * 14 : toprak > 0.4 ? 620 + v * 22 : 1250 + v * 45, t, 0.08);
+      ayarla(fr.f.Q, karda || toprak > 0.4 ? 0.6 : 1.6, t, 0.08);
       const absA = a && abs && frenS > 0.05 ? 1 : 0;
       sayac.frenEn = Math.max(sayac.frenEn, frenS); sayac.absSure += absA * dt;
-      fr.lfoK.gain.setTargetAtTime(absA * 0.42, t, 0.02); fr.absK.gain.setTargetAtTime(1 - absA * 0.42, t, 0.02); fr.tikK.gain.setTargetAtTime(absA * 0.11, t, 0.03);
+      ayarla(fr.lfoK.gain, absA * 0.42, t, 0.02); ayarla(fr.absK.gain, 1 - absA * 0.42, t, 0.02); ayarla(fr.tikK.gain, absA * 0.11, t, 0.03);
       // egzoz patlaması: yüksek devirde gazdan ayak çekilince
       patBekle = Math.max(0, patBekle - dt);
       if (a && gaz > 0.82 && rpm > 2500) gazYuksek = true;
@@ -135,15 +136,15 @@ export function araziSesKur(anaSes = null) {
     // vinç (kurtarma.js): sararken motor döngüsü (yük altında perdesi düşer) ve halat gerilme sesi
     vinc(sariyor, yuk = 0) {
       if (!ac || !b.vinc_motor) return; const d = donguAl('vinc_motor'); if (!d) return; const t = ac.currentTime;
-      d.g.gain.setTargetAtTime(sariyor && !anaSes?.sessiz ? 0.32 : 0, t, 0.06);
-      d.s.playbackRate.setTargetAtTime(1.05 - 0.22 * yuk, t, 0.12);
+      ayarla(d.g.gain, sariyor && !anaSes?.sessiz ? 0.32 : 0, t, 0.06);
+      ayarla(d.s.playbackRate, 1.05 - 0.22 * yuk, t, 0.12);
     },
     halat(g = 0.7) { tek('vinc_halat_gerilme', g * 0.5); },
     durdur() {
       if (!ac) return; const t = ac.currentTime;
-      for (const d of Object.values(dongu)) d.g.gain.setTargetAtTime(0, t, 0.1);
-      if (frenD) { frenD.kz.gain.setTargetAtTime(0, t, 0.05); frenD.tikK.gain.setTargetAtTime(0, t, 0.05); }
-      if (motor) motor.altK.gain.setTargetAtTime(0, t, 0.05);
+      for (const d of Object.values(dongu)) ayarla(d.g.gain, 0, t, 0.1);
+      if (frenD) { ayarla(frenD.kz.gain, 0, t, 0.05); ayarla(frenD.tikK.gain, 0, t, 0.05); }
+      if (motor) ayarla(motor.altK.gain, 0, t, 0.05);
     },
   };
 }

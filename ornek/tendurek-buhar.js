@@ -5,6 +5,7 @@
 import * as THREE from './lib/three.module.js';
 import { KRATER, gurultu, rastgele, smo } from './tendurek-yer.js';
 import { HAVA_U } from './stiller/ortak.js';
+import { sesAyarKur } from './ses-ayar.js';
 
 const UZAK_BIT = 2500, UZAK_SOL = 2050; // buhar bu uzaklıkta çizilmez; soluş başlangıcı (m)
 const EN_COK = { masa: 14, tel: 12 }; // en çok baca (üçgen bütçesi: masaüstü 12 bin, telefon 4 bin)
@@ -192,7 +193,7 @@ export function buharSesi(ctx, L) {
     const s1 = kay(0.87), s2 = kay(0.53), pan = ac.createStereoPanner ? al(ac.createStereoPanner()) : null; pan?.connect(b.ana); const c = pan ?? b.ana;
     d = { hepsi, kaynak, pan, tis: kol(s1, 'bandpass', 4200, 0.55, c), nefes: kol(s1, 'bandpass', 1500, 0.8, c), bogaz: kol(s2, 'lowpass', 150, 0.9, c), ruz: kol(s2, 'bandpass', 340, 0.8, b.ana), islik: kol(s2, 'bandpass', 760, 7, b.ana) };
   };
-  const ayar = (p, v, s = 0.12) => p.setTargetAtTime(v, ac.currentTime, s);
+  const ayarla = sesAyarKur(() => ac), ayar = (p, v, s = 0.12) => ayarla(p, v, ac.currentTime, s);
   return {
     get dugum() { return d?.hepsi.length ?? 0; }, kapat,
     guncelle(dt, D, ruzgar) {

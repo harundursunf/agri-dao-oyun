@@ -11,6 +11,7 @@
 // Temel ses: Hiper Sport (düzensiz ateşlemeli V4; kullanıcı en iyi bunu buldu). Diğer motosikletler bu karakterin
 // daha hafif sürümlerini kullanır (güç: sertlik, ses düzeyi, patlama azalır; motor küçüldükçe rezonanslar biraz incelir),
 // kendi devir aralıkları ve vites hızlarıyla.
+import { sesAyarKur } from './ses-ayar.js';
 const HIPER = {
   ates: [0, 90, 290, 380], silAmp: [1.06, 0.94, 1.02, 0.98], cevrim: 10,
   rolanti: 1250, kesici: 14500, kalkis: 6000, vites: [140, 185, 222, 255, 280, 299],
@@ -123,7 +124,7 @@ export function motosikletSesiKur(ctx, hedef, ad = 'sport') {
   const emmeG = ctx.createGain(); emmeG.gain.value = 0;
   emmeK.connect(emmeF); emmeF.connect(emmeG); emmeG.connect(hedef); emmeK.start(t0);
 
-  const d = { rpm: p.rolanti, vites: 1, gaz: 0, gazOnce: 0, kesinti: 0, patlamaSure: 0, sonPatlama: 0, kesici: 0, durdu: false, zaman: t0 };
+  const d = { rpm: p.rolanti, vites: 1, gaz: 0, gazOnce: 0, kesinti: 0, patlamaSure: 0, sonPatlama: 0, kesici: 0, durdu: false, zaman: t0 }, ayarla = sesAyarKur(() => ctx);
   const maxV = p.vites[p.vites.length - 1];
 
   function patlat(t, guc) {
@@ -176,15 +177,15 @@ export function motosikletSesiKur(ctx, hedef, ad = 'sport') {
     if (lr <= K[0]) w[0] = 1; else if (lr >= K[K.length - 1]) w[K.length - 1] = 1;
     else for (let i = 0; i < K.length - 1; i++) if (lr >= K[i] && lr <= K[i + 1]) { const a = (lr - K[i]) / (K[i + 1] - K[i]); w[i] = Math.cos(a * Math.PI / 2); w[i + 1] = Math.sin(a * Math.PI / 2); }
     const zs = 0.03;
-    kaynak.forEach((src, i) => { src.playbackRate.setTargetAtTime(d.rpm / p.katman[i], t, 0.012); kazanc[i].gain.setTargetAtTime(w[i], t, zs); });
+    kaynak.forEach((src, i) => { ayarla(src.playbackRate, d.rpm / p.katman[i], t, 0.012); ayarla(kazanc[i].gain, w[i], t, zs); });
     // gaz: sertlik ve parlaklık; motor freni: koyu ve gürleyen
     const yuk = d.gaz;
-    on.gain.setTargetAtTime(0.55 + yuk * 0.9 * p.sert, t, zs);
-    parlak.frequency.setTargetAtTime(p.parlak[0] + (p.parlak[1] - p.parlak[0]) * Math.min(1, 0.25 * rn + 0.75 * yuk * Math.sqrt(rn + 0.05)), t, zs);
+    ayarla(on.gain, 0.55 + yuk * 0.9 * p.sert, t, zs);
+    ayarla(parlak.frequency, p.parlak[0] + (p.parlak[1] - p.parlak[0]) * Math.min(1, 0.25 * rn + 0.75 * yuk * Math.sqrt(rn + 0.05)), t, zs);
     const seviye = p.ses * (0.09 + 0.2 * yuk + 0.16 * rn) * titreme * kesinti;
-    cikis.gain.setTargetAtTime(seviye, t, 0.02);
-    emmeF.frequency.setTargetAtTime(300 + rn * 2600, t, zs);
-    emmeG.gain.setTargetAtTime(p.emme * yuk * (0.015 + 0.09 * rn) * kesinti, t, zs);
+    ayarla(cikis.gain, seviye, t, 0.02);
+    ayarla(emmeF.frequency, 300 + rn * 2600, t, zs);
+    ayarla(emmeG.gain, p.emme * yuk * (0.015 + 0.09 * rn) * kesinti, t, zs);
     // gaz kesince egzoz patlamaları (yüksek devirden motor freni)
     if (yuk < 0.08 && d.gazOnce > 0 && rn > 0.32 && p.patlama > 0) {
       d.patlamaSure -= dt;
@@ -200,8 +201,8 @@ export function motosikletSesiKur(ctx, hedef, ad = 'sport') {
     if (d.durdu) return;
     d.durdu = true;
     const t = ctx.currentTime;
-    cikis.gain.setTargetAtTime(0.0001, t, 0.08);
-    emmeG.gain.setTargetAtTime(0, t, 0.08);
+    ayarla(cikis.gain, 0.0001, t, 0.08);
+    ayarla(emmeG.gain, 0, t, 0.08);
     setTimeout(kapat, 600);
   }
   function kapat() {

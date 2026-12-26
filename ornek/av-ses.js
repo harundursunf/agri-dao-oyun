@@ -56,13 +56,14 @@ function adimOrnegiUret(sr, tur, tohum) {
 const ZEMIN_SES = { kar: 1.0, cakil: 0.9, kuru: 0.85, yaprak: 0.7, cim: 0.6, camur: 0.85 }; // zemin başına ses düzeyi
 
 import { ses as sesDosyasi } from './varlik.js';
+import { sesAyarKur } from './ses-ayar.js';
 // kayıtlı CC0 sesler (ornek/varlik/ses/): varsa kodla üretilenin yerine çalınır; adım sesleri 4 çeşit
 const ORNEK_TEK = ['tufek_atis', 'cifte_atis', 'surgu_ac', 'surgu_kapa', 'kovan_dus', 'cifte_kir', 'cifte_kapa', 'orman_ruzgar', 'karga', 'keklik_otus', 'kanat_pirpir', 'geyik_havla', 'domuz_homur', 'kurt_ulu', 'isabet_agac', 'isabet_toprak'];
 const ORNEK_COK = { adim_kar: 4, adim_cakil: 4, adim_yaprak: 4, adim_cim: 4, adim_camur: 4, kus_civilti: 3 };
 const ADIM_ORNEK = { kar: 'adim_kar', cakil: 'adim_cakil', kuru: 'adim_yaprak', yaprak: 'adim_yaprak', cim: 'adim_cim', camur: 'adim_camur' };
 
 export function avSesiKur(anaSes = null) {
-  let c = null, ana = null, gurultu = null, yanki = null, yankiG = null, ruzgarG = null, ruzgarF = null, ruzgarKaynak = null, ruzgarOrnekte = false;
+  let c = null, ana = null, gurultu = null, yanki = null, yankiG = null, ruzgarG = null, ruzgarF = null, ruzgarKaynak = null, ruzgarOrnekte = false; const ayarla = sesAyarKur(() => c);
   const banka = {}; let adimSira = 0;
   const ornek = {}; let ornekIstendi = false; // ad → [AudioBuffer…]
   function ornekleriYukle() {
@@ -338,8 +339,8 @@ export function avSesiKur(anaSes = null) {
         const s = c.createBufferSource(); s.buffer = ornek.orman_ruzgar[0]; s.loop = true; s.connect(ruzgarF); s.start(); ruzgarKaynak = s; ruzgarOrnekte = true;
       }
       const t = c.currentTime, dal = 0.75 + 0.25 * Math.sin(t * 0.37) * Math.sin(t * 0.13);
-      ruzgarG.gain.setTargetAtTime(acik ? (0.02 + siddet * 0.05 * dal) * (ruzgarOrnekte ? 5 : 1) : 0.0001, t, 0.6);
-      ruzgarF.frequency.setTargetAtTime(ruzgarOrnekte ? 2500 + siddet * 3000 * dal : 300 + siddet * 400 * dal, t, 0.6);
+      ayarla(ruzgarG.gain, acik ? (0.02 + siddet * 0.05 * dal) * (ruzgarOrnekte ? 5 : 1) : 0.0001, t, 0.6);
+      ayarla(ruzgarF.frequency, ruzgarOrnekte ? 2500 + siddet * 3000 * dal : 300 + siddet * 400 * dal, t, 0.6);
     },
   };
 }

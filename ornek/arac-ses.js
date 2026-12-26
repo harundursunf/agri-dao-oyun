@@ -3,6 +3,7 @@
 // Kabin kamerasında dış sesler gövdenin arkasından gelir: tizler kısılır, alçak uğultu kalır, döşeme hafif tıkırdar.
 // ses.js'in ses bağlamını ve ana kazancını kullanır (M tuşu ve ses düzeyi ortak); tür tanınmıyorsa ses.js'in eski sesi sürer.
 import { ses as sesDosyasi } from './varlik.js';
+import { sesAyarKur } from './ses-ayar.js';
 
 // sira: bir çevrimde (720°) ateşleme anları ve güçleri; rez: egzoz tınıları [Hz, güç, sönme sn]; parlak: süzgeç [boşta, yükte] Hz
 const DORT = [[0, 1], [0.25, 0.92], [0.5, 1.03], [0.75, 0.95]], ALTI = [0, 1, 2, 3, 4, 5].map((i) => [i / 6, [1, 0.94, 1.02, 0.96, 1.03, 0.93][i]]);
@@ -58,7 +59,7 @@ export function aracSesKur(anaSes) {
     Promise.all(KAYIT.map(async (ad) => { const x = await sesDosyasi(ac, ad); if (x) kayit[ad] = x; })).catch(() => {});
     return true;
   }
-  const ayar = (p, v, t = 0.08) => p.setTargetAtTime(v, ac.currentTime, t);
+  const ayarla = sesAyarKur(() => ac), ayar = (p, v, t = 0.08) => ayarla(p, v, ac.currentTime, t);
   const kaynak = (buf, cik, hiz = 1) => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.loop = true; s.playbackRate.value = hiz; g.gain.value = 0; s.connect(g); g.connect(cik); s.start(0, Math.random() * buf.duration); return { s, g }; };
 
   // ---- motor ----
