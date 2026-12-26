@@ -7,6 +7,7 @@
 // altta küçük resimli araç şeridi (resimler aynı stüdyoda, açılışta kare kare çizilir ve saklanır); sağ altta plaka ve tek eylem düğmesi.
 // Oyunun kendi çizimi garaj açıkken durur (ornek.js), bu yüzden yansıma için ikinci geçiş ve kenar yumuşatma telefonda da açık.
 import * as THREE from './lib/three.module.js';
+import { PROFIL } from './stiller/ortak.js';
 import { ILCE_AD } from './ilce.js';
 import { ARAC_TURLERI, GARAJ_RENKLERI, aracBilgiAl, aracModeliOlustur, rastgelePlaka } from './araclar-modeller.js';
 import { aracKaydet, aracBirak } from './arac-birak.js';
@@ -275,6 +276,15 @@ export function garajKur(ctx = {}, secenek = {}) {
   const el = {};
   const kucukResim = new Map(); // tur → dataURL (oturum boyunca saklanır)
   let resimKuyrugu = [];
+  // Telefonda bu resimler hazır dosyadan gelir (varlik/garaj/<tür>.webp): 22 aracın modelini kurup çizmek garajın ilk açılışını 10 sn donduruyordu.
+  // Dosyası olmayan araç eskisi gibi çizilir. Bir aracın görünüşü değişince dosyalar araclar/garaj-resim-al.mjs ile yenilenir (resimCizdir).
+  let hazirResim = PROFIL.mobil;
+  const resimOku = (t) => {
+    const img = el.serit.querySelector(`.ag-g-kart[data-tur="${t}"] img`); if (!img) return;
+    img.onload = () => img.classList.add('var');
+    img.onerror = () => { img.onload = img.onerror = null; img.removeAttribute('src'); kucukResim.delete(t); resimKuyrugu.push(t); };
+    kucukResim.set(t, (img.src = new URL(`./varlik/garaj/${t}.webp`, import.meta.url).href));
+  };
 
   // ---- 3B ----
   let renderer = null, sahne = null, kamera = null, tabla = null, golge = null, zemin = null, anahtarIsik = null, ortam = null;
@@ -709,6 +719,7 @@ export function garajKur(ctx = {}, secenek = {}) {
   function dongu(t) {
     if (!acik) return;
     rafId = requestAnimationFrame(dongu);
+    if (PROFIL.kareSinir && t - sonT < 1000 / PROFIL.kareSinir - 4) return; // telefonda oyunun kare sınırı (30) burada da geçerli: her kare iki çizimdir (yansıma ve araç)
     const dt = sonT ? Math.min(0.05, (t - sonT) / 1000) : 0.016;
     sonT = t;
 
@@ -757,6 +768,7 @@ export function garajKur(ctx = {}, secenek = {}) {
     // küçük resimler: önce seçili araç ve yanındakiler
     const i0 = liste.findIndex((a) => a.tur === aktifTur);
     resimKuyrugu = liste.map((a, i) => [a.tur, Math.abs(i - i0)]).sort((a, b) => a[1] - b[1]).map(([t]) => t).filter((t) => !kucukResim.has(t));
+    if (hazirResim) resimKuyrugu.splice(0).forEach(resimOku);
     for (const [t, url] of kucukResim) { const img = el.serit.querySelector(`.ag-g-kart[data-tur="${t}"] img`); if (img && !img.src) { img.src = url; img.classList.add('var'); } }
     requestAnimationFrame(() => el.serit.querySelector('.ag-g-kart.secili')?.scrollIntoView?.({ block: 'nearest', inline: 'center' }));
 
@@ -800,5 +812,7 @@ export function garajKur(ctx = {}, secenek = {}) {
     kok = null;
   }
 
-  return { ac, kapat, acikMi: () => acik, secili: () => ({ ...kayit }), yokEt };
+  function resimCizdir() { hazirResim = false; kucukResim.clear(); for (const i of kok?.querySelectorAll('.ag-g-kart img') ?? []) { i.classList.remove('var'); i.removeAttribute('src'); } } // araclar/garaj-resim-al.mjs: sonraki açılışta hepsi çizilsin
+
+  return { ac, kapat, acikMi: () => acik, secili: () => ({ ...kayit }), yokEt, resimCizdir };
 }

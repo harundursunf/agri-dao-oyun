@@ -108,3 +108,7 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 ## Berfin: B Yüzü (kaset müziği)
 
 `ses/berfin/a.mp3`, `b.mp3`, `son.mp3` (2026-12-25): bu oyun için yazılmış özgün beste; bütün sesler `araclar/berfin-muzik.py` ile kodla üretildi, hazır örnek ses ya da var olan bir ezgi kullanılmadı.
+
+## Garaj küçük resimleri (varlik/garaj)
+
+Oyunun kendi araç modellerinin kendi çizimidir (araclar/garaj-resim-al.mjs üretir); dışarıdan kaynak yok.
