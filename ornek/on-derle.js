@@ -143,5 +143,6 @@ export function onDerleKur(renderer, { durum = () => 'yukleme' } = {}) {
     // far açık/kapalı öbür ışık durumunun türevleri: yalnız ışık alan malzemeler, en son sırada
     farIcin(nesne, sahne, kamera) { if (!farlar.length) return Promise.resolve(); const liste = []; nesne.traverse((o) => { if (cizilir(o)) liste.push(o); }); ekle(liste, 3, { sahne, kamera, ters: true }); return Promise.resolve(); },
     get bekleyen() { return sira.map((l) => l.length); },
+    get mesgul() { return ucusta.length > 0 || sira.some((l) => l.length > 0); }, // gönderilmiş ama bitmemiş derleme de sayılır
   };
 }

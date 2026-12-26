@@ -810,7 +810,7 @@ async function basla() {
   // telefon: menüde derlenemeden kalan gölgelendiriciler oyuna girmeden biter (on-derle.js bitir); bu sırada sahne çizilmez
   let derlemePerde = false;
   const derlemeBitir = async () => {
-    if (!onDerle?.bekleyen.some(Boolean)) return; let son = -1; derlemePerde = true; durum.style.display = 'flex'; yukle(0, 'Oyun hazırlanıyor…');
+    if (!onDerle?.mesgul) return; let son = -1; derlemePerde = true; durum.style.display = 'flex'; yukle(0, 'Oyun hazırlanıyor…');
     try { await onDerle.bitir((n, t) => { const y = Math.round((100 * n) / t); if (y !== son) { son = y; yukle(y, `Oyun hazırlanıyor… %${y}`); } }); } catch (h) { console.warn('derleme bitirilemedi', h); } finally { derlemePerde = false; durum.style.display = 'none'; }
   };
   function isinlanHemen(durak, hedefKip) {
