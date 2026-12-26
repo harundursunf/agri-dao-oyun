@@ -1403,7 +1403,7 @@ function* dunyaUret(meta, yakinH, uzakH, sehir, { pencereDokusu = null, stil = n
   }
   _sure('agaclar');
   const hedef = { ...meta.hedef, y: zemin.y(meta.hedef.x, meta.hedef.z) };
-  const isik = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 260, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#f2c14e', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
+  const isik = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 260, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#f2c14e', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true /* tek renk: sıra fark etmez */ }));
   isik.position.set(hedef.x, hedef.y + 130, hedef.z);
   // yaklaşınca söner (70 m'den 30 m'ye): uzaktan yön gösterir, hedefin önünde ekranı kaplamaz. Görünürlüğe dokunmaz (hikaye.js, berfin.js ve ornek.js onu kendileri kapatır)
   isik.onBeforeRender = (_r, _s, kamera) => { const m = kamera.matrixWorld.elements, t = Math.min(1, Math.max(0, (Math.hypot(m[12] - isik.position.x, m[14] - isik.position.z) - 30) / 40)); isik.material.opacity = 0.3 * t * t * (3 - 2 * t); isik.geometry.setDrawRange(0, t > 0 ? Infinity : 0); };

@@ -511,6 +511,8 @@ export function* sokakUret(sehir, zemin, bolgeler, malzeme, PALET, dizin = null,
   const yolM = malzeme('yol', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }); // sabit kaydırma: teker altını örtmez
   const donatiM = malzeme('bina', { vertexColors: true });
   donatiM.userData.outlineParameters = { visible: false };
+  // örnekli, düz ve toplu (BatchedMesh) ağ aynı malzemeyi paylaşınca three her karede programı yeniden denetler: her biçime kendi malzemesi (program ortak kalır)
+  const donatiDuzM = malzeme('bina', { vertexColors: true }), donatiTopluM = malzeme('bina', { vertexColors: true }); for (const m of [donatiDuzM, donatiTopluM]) m.userData.outlineParameters = { visible: false };
   const lambaM = malzeme('bina', { color: '#fff1c4' });
   lambaM.userData.outlineParameters = { visible: false };
   const duvarM = malzeme('bina', { vertexColors: true });
@@ -543,7 +545,7 @@ export function* sokakUret(sehir, zemin, bolgeler, malzeme, PALET, dizin = null,
   if (caddeTabela) grup.add(caddeTabela.ag);
   yield NEFES;
   if (carsi.esya.length) { // çöp kutuları, masalar, taksi kulübesi: tek ağ
-    const m = new THREE.Mesh(parcalariBirlestir(carsiEsyaParcalari(carsi.esya)), donatiM);
+    const m = new THREE.Mesh(parcalariBirlestir(carsiEsyaParcalari(carsi.esya)), donatiDuzM);
     m.name = 'carsi_esya'; m.castShadow = true; m.receiveShadow = true; grup.add(m);
   }
   const yGeo = yolAg.geometri();
@@ -576,7 +578,7 @@ export function* sokakUret(sehir, zemin, bolgeler, malzeme, PALET, dizin = null,
   yield NEFES;
 
   if (caddeTabela) { // Ağrı Cd. dükkânlarının önündeki eşya: kaldırımda, yolun ve direklerin dışında
-    const onu = dukkanOnuKur(caddeTabela.liste, zemin, donatiM, { mobil, bos: (x, z, gecit) => !binaIcinde(x, z) && !yolUstu(x, z, gecit ? 0.05 : 0.6) && (gecit || (!direkKova.yakinMi(x, z, 0.7) && !agacKova.yakinMi(x, z, 1) && !konteynerKova.yakinMi(x, z, 1.4))) && !zemin.engelMi?.(x, z) });
+    const onu = dukkanOnuKur(caddeTabela.liste, zemin, donatiTopluM, { mobil, bos: (x, z, gecit) => !binaIcinde(x, z) && !yolUstu(x, z, gecit ? 0.05 : 0.6) && (gecit || (!direkKova.yakinMi(x, z, 0.7) && !agacKova.yakinMi(x, z, 1) && !konteynerKova.yakinMi(x, z, 1.4))) && !zemin.engelMi?.(x, z) });
     if (onu) { grup.add(onu.ag); grup.userData.dukkanOnu = onu; const eskiE = zemin.engelMi; zemin.engelMi = (x, z) => onu.engelMi(x, z) || (eskiE ? eskiE(x, z) : false); }
   }
 

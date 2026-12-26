@@ -170,7 +170,7 @@ export function navigasyonKur(ctx, { bildir = () => {} } = {}) {
   geo.setAttribute('uv', new THREE.BufferAttribute(U, 2).setUsage(THREE.DynamicDrawUsage));
   geo.setIndex(I); geo.setDrawRange(0, 0);
   const doku = okDokusu();
-  const serit = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: doku, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -10 }));
+  const serit = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: doku, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -10 }));
   Object.assign(serit, { name: 'nav_serit', frustumCulled: false, renderOrder: 5, visible: false });
   sahne.add(serit);
 

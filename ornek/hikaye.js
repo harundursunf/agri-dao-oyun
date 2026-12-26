@@ -156,7 +156,7 @@ export function hikayeKur(ctx, { mobil = false, bildir = () => {}, isinlan = nul
 
   // ---- hedef halkası (tek çizim) ve toplanacak nokta halkaları (tek çizim) ----
   const renk = new THREE.Color((getComputedStyle(document.documentElement).getPropertyValue('--alt') || '#f5b041').trim() || '#f5b041');
-  const halkaYap = (ic, dis) => new THREE.RingGeometry(ic, dis, 40).rotateX(-Math.PI / 2), mat = new THREE.MeshBasicMaterial({ color: renk, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide, vertexColors: true });
+  const halkaYap = (ic, dis) => new THREE.RingGeometry(ic, dis, 40).rotateX(-Math.PI / 2), mat = new THREE.MeshBasicMaterial({ color: renk, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true /* tek renk: sıra fark etmez */, vertexColors: true });
   const sutunlu = (g, r, h) => { // halka + yukarı doğru sönen sütun, tek ağ
     const s = new THREE.CylinderGeometry(r, r, h, 20, 1, true).translate(0, h / 2, 0), A = g.toNonIndexed(), B = s.toNonIndexed(), P2 = new Float32Array([...A.attributes.position.array, ...B.attributes.position.array]), n = P2.length / 3, C = new Float32Array(n * 4), na = A.attributes.position.count;
     for (let i = 0; i < n; i++) C.set([1, 1, 1, i < na ? 1 : 0.34 * (1 - P2[i * 3 + 1] / h)], i * 4); const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(P2, 3)); o.setAttribute('color', new THREE.BufferAttribute(C, 4)); g.dispose(); s.dispose(); A.dispose(); B.dispose(); return o; };

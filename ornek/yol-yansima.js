@@ -49,7 +49,7 @@ export function yolYansimaKur(ctx, { mobil = false, araclar = null } = {}) {
   g.setIndex([0, 2, 1, 0, 3, 2]);
   const yUv = new THREE.InstancedBufferAttribute(new Float32Array(MAKS), 1);
   g.setAttribute('yUv', yUv);
-  const mat = new THREE.MeshBasicMaterial({ map: atlas(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, toneMapped: true, polygonOffset: true, polygonOffsetUnits: -4 });
+  const mat = new THREE.MeshBasicMaterial({ map: atlas(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: true, toneMapped: true, polygonOffset: true, polygonOffsetUnits: -4 });
   mat.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float yUv;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vec2(vMapUv.x * 0.5 + yUv, vMapUv.y);');
