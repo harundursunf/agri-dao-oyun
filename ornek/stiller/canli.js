@@ -32,13 +32,21 @@ const desenli = (eski, ek, katman, secenek) => dokuEkle(new THREE.MeshStandardMa
   polygonOffsetFactor: eski?.polygonOffsetFactor ?? 0, polygonOffsetUnits: eski?.polygonOffsetUnits ?? 0, metalness: 0, ...ek,
 }), katman, secenek);
 
+// Telefon: arazi opakların en sonunda, gök ondan da sonra çizilir. three.js malzeme numarasına göre dizer, arazi hep ilk çiziliyordu:
+// bütün ekran boyanıyor, sonra üstüne yol ve evler geliyordu (Diyadin çarşısında görünen arazi %1, boyanan %74). Yalnız renderOrder'ı
+// aynı olanların içinde sona kayar. Arazinin içinde önce köy karoları: kaba arazi onların altından da geçer. Arazide derinlik LESS:
+// tam eşit derinlikte eskisi gibi öbür ağ görünür.
+const sonda = (r) => { const s = r.material.userData.sonCiz ?? 0; return s === 1 && r.object.name.startsWith('koy_arazi') ? 0.5 : s; };
+const cizimSira = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || sonda(a) - sonda(b)
+  || a.material.id - b.material.id || a.materialVariant - b.materialVariant || a.z - b.z || a.id - b.id;
+
 export default {
   ad: KIS ? 'Canlı gerçekçi · kış' : 'Canlı gerçekçi',
   palet: KIS ? kisPalet : palet,
   araziRengi: gercekAraziRengi,
   malzeme(tur, oz) {
     const std = (ek) => new THREE.MeshStandardMaterial({ ...oz, metalness: 0, ...ek });
-    if (tur === 'arazi') return dokuEkle(std({ flatShading: false, roughness: 0.96 }), [[2.5, 0.08], [20, 0.1], [150, 0.07]], { sari: 0.3, sariOlcek: 220, kaya: true, havaTur: 'arazi' });
+    if (tur === 'arazi') return dokuEkle(std({ flatShading: false, roughness: 0.96, ...(PROFIL.mobil ? { depthFunc: THREE.LessDepth, userData: { sonCiz: 1 } } : {}) }), [[2.5, 0.08], [20, 0.1], [150, 0.07]], { sari: 0.3, sariOlcek: 220, kaya: true, havaTur: 'arazi' });
     // yol: kodla üretilen asfalt/çakıl dokusu, yol çizgileri, ıslaklık (yol-malzeme.js). Bilgisayarda su filmi için clearcoat
     // (pikselde ıslaklığa göre açılır; kuru yolda 0); telefonda Standard (düşük pürüzlülük + Fresnel gök yansıması)
     if (tur === 'yol') {
@@ -64,6 +72,7 @@ export default {
       const { yagmurYagdir } = await import('../yagmur.js');
       yagmurYagdir(o.sahne, o.kamera, { adet: PROFIL.mobil ? 1600 : 7000 });
     } else gokKur(o, { yukseklik: 38, azimut: 228, bulaniklik: 2.4, rayleigh: 1.3, mie: 0.004, ton: 'notr', pozlama: 1.0, gunesGucu: 3.4, gunesRengi: '#fff0d8', ortamGucu: 0.1, sis: '#c6d3de', sisYogunluk: 2.6e-5 }); // hava perspektifi: 25 km'de ~%34 pus (uzak dağlar mavimsi), 5 km'de ~%2
+    if (PROFIL.mobil) { o.renderer.setOpaqueSort(cizimSira); o.gokMesh.material.userData.sonCiz = 2; }
     o.gunes.shadow.radius = 2.5;
     // ?saat=HH(.5) : sabit gün saati (akan zaman oyun döngüsünden; bkz. zaman.js)
     // gün saati ön derlemeden ÖNCE kurulur (gece pencere gölgelendiricisi de ön derlemeye girsin, ilk karede yeniden
