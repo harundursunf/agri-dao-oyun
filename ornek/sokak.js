@@ -242,7 +242,7 @@ export function* sokakUret(sehir, zemin, bolgeler, malzeme, PALET, dizin = null,
 
   yield NEFES;
   const yolDonat = (y) => {
-    if (!y.p || y.p.length < 4 || y.s === 'toprak' || y.k) return;
+    if (!y.p || y.p.length < 4 || y.s === 'toprak' || y.k || y.kampus) return; // kampus: okul kapısından avluya giren yol, kaldırımı ve direği yok
     let bolgeYolu = false;
     for (let i = 0; i < y.p.length; i += 2) {
       if (icindeKutu(y.p[i], y.p[i + 1])) { bolgeYolu = true; break; }

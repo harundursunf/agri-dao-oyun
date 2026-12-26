@@ -31,12 +31,12 @@ export function duvarlar(B, P, y0, h, renk, ek = {}) {
 // saçak oluğu: yarım yuvarlak yerine üç yüzlü ince kanal
 const oluk = (B, F, y) => { const r = '#c4c7c5'; parca(B, F, 0, F.L, y - 0.13, y - 0.01, r, 0.11, TIP.METAL); cokgen(B, [F.P(0, y - 0.01, 0), F.P(F.L, y - 0.01, 0), F.P(F.L, y - 0.01, 0.11), F.P(0, y - 0.01, 0.11)], '#8f9492', UST, TIP.METAL); cokgen(B, [F.P(0, y - 0.13, 0), F.P(F.L, y - 0.13, 0), F.P(F.L, y - 0.13, 0.11), F.P(0, y - 0.13, 0.11)], r, ALT, TIP.METAL); };
 // dört yana eğimli nervürlü sac dam
-export function kirma(B, W, [a, b, c, d], y, sacak, yuk, renk, alt) {
+export function kirma(B, W, [a, b, c, d], y, sacak, yuk, renk, alt, tavan = '#d9d4c9') {
   const x0 = a - sacak, z0 = b - sacak, x1 = c + sacak, z1 = d + sacak, uzun = x1 - x0 >= z1 - z0, g = Math.min(x1 - x0, z1 - z0) / 2, xo = (x0 + x1) / 2, zo = (z0 + z1) / 2, q = (u, v, h = 0) => { const w = W(u, v); return [w[0], y + h, w[1]]; };
   const T0 = uzun ? [x0 + g, zo] : [xo, z0 + g], T1 = uzun ? [x1 - g, zo] : [xo, z1 - g], K = dik([x0, z0, x1, z1]), t = (p) => q(...p, yuk), k = K.map((p) => q(...p)); // K: 0 (x0,z1) 1 (x1,z1) 2 (x1,z0) 3 (x0,z0)
   const YZ = uzun ? [[k[0], k[1], t(T1), t(T0)], [k[1], k[2], t(T1)], [k[2], k[3], t(T0), t(T1)], [k[3], k[0], t(T0)]] : [[k[0], k[1], t(T1)], [k[1], k[2], t(T0), t(T1)], [k[2], k[3], t(T0)], [k[3], k[0], t(T1), t(T0)]];
   YZ.forEach((N, i) => { cokgen(B, N, renk, UST, TIP.SAC); const F = yuz(W(...K[i]), W(...K[(i + 1) % 4])); parca(B, F, 0, F.L, y - 0.24, y, alt, 0, TIP.METAL); if (!B.mobil) oluk(B, F, y); });
-  cokgen(B, K.map((p) => q(...p, -0.24)), '#d9d4c9', ALT, TIP.PVC);
+  cokgen(B, K.map((p) => q(...p, -0.24)), tavan, ALT, TIP.PVC);
 }
 // köşeleri verilen dörtgenin üstüne beşik dam: mahya kuzey kenarın ortasından güney kenarın ortasına; P sırası GB, GD, KD, KB
 export function besik(B, P, y, yuk, renk, alt, { sacak = 0.45, duvar } = {}) {
@@ -77,11 +77,11 @@ export function bayrak(B, [x, z], h, en, yon) {
     for (let i = 0; i < D; i++) { const t = [i / D, (i + 1) / D].map((k) => [kes + (2 * Math.PI - 2 * kes) * k, kesI + (2 * Math.PI - 2 * kesI) * k]); B.A.cok([q(dc + R * Math.cos(t[0][0]), en / 2 + R * Math.sin(t[0][0]), o), q(dc + R * Math.cos(t[1][0]), en / 2 + R * Math.sin(t[1][0]), o), q(ic + r * Math.cos(t[1][1]), en / 2 + r * Math.sin(t[1][1]), o), q(ic + r * Math.cos(t[0][1]), en / 2 + r * Math.sin(t[0][1]), o)], '#f6f4f0', N, { gece: [SICAK, 0.2] }); }
     const yc = ic - r + en / 3 + 0.125 * en, yr = 0.125 * en, ko = (k, e) => q(yc + e * Math.cos(Math.PI + (k * Math.PI) / 5), en / 2 + e * Math.sin(Math.PI + (k * Math.PI) / 5), o); for (let k = 0; k < 10; k += 2) B.A.cok([q(yc, en / 2, o), ko(k - 1, yr * 0.382), ko(k, yr), ko(k + 1, yr * 0.382)], '#f6f4f0', N, { gece: [SICAK, 0.2] }); }
 }
-// veri işlevlerinin ortak kısmı: P tabanlarının altındaki mahalle binasını kaldırır, tabanları 'ozel' (yalnız çarpışma) olarak ekler
+// veri işlevlerinin ortak kısmı: P tabanlarının altındaki mahalle binasını kaldırır, tabanları 'ozel' (yalnız çarpışma) olarak ekler; adı 'teras' ile başlayan taban yalnız yer açar, üstünde yürünür
 export function yerAc(sehir, on, TABAN, { sil = [], temiz = [] } = {}) {
   const T = Object.values(TABAN), O = T.map(orta), once = sehir.binalar.length, KT = [...T, ...temiz], X = KT.flat().map((q) => q[0]), Z = KT.flat().map((q) => q[1]), k = [Math.min(...X) - 30, Math.min(...Z) - 30, Math.max(...X) + 30, Math.max(...Z) + 30];
   sehir.binalar = sehir.binalar.filter((b) => { if (b.ozel || !b.p) return true; const p = cift(b.p), m = orta(p); if (m[0] < k[0] || m[0] > k[2] || m[1] < k[1] || m[1] > k[3]) return true; return !(KT.some((t) => icinde(...m, t) || p.some((q) => icinde(...q, t))) || O.some((q) => icinde(...q, p)) || sil.some((q) => icinde(...q, p))); });
-  const silinen = once - sehir.binalar.length; for (const [ad, p] of Object.entries(TABAN)) sehir.binalar.push({ id: `ozel-tutak-${on}-${ad}`, p: p.flat().map(bir), kat: 0, tarihi: 0, osm: 0, ozel: true }); return silinen;
+  const silinen = once - sehir.binalar.length; for (const [ad, p] of Object.entries(TABAN)) if (!ad.startsWith('teras')) sehir.binalar.push({ id: `ozel-tutak-${on}-${ad}`, p: p.flat().map(bir), kat: 0, tarihi: 0, osm: 0, ozel: true }); return silinen;
 }
 export const tutakMi = (sehir) => Array.isArray(sehir?.binalar) && !!sehir.yollar?.some((y) => y.ad === 'Tutak çarşısı');
 export const duvarAyikla = (sehir, bos) => { if (sehir.mahalleDuvar) sehir.mahalleDuvar = sehir.mahalleDuvar.filter((w) => !cift(w.p ?? w).some((q, i, L) => bos(...q) || (i && sirala(9, (k) => ara(L[i - 1], q, (k + 1) / 10)).some((s) => bos(...s))))); if (sehir.mahalleAgac) sehir.mahalleAgac = sehir.mahalleAgac.filter(([x, z]) => !bos(x, z)); };

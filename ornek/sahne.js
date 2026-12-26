@@ -690,7 +690,7 @@ export function yolDizini(yollar) {
   // hücre başına parça listesi tek düz dizide (hucreDizini), parçaların sayıları tek düz dizide: binaların yola bakan cephesi, sokak donatısı ve teker on binlerce kez sorar
   const H = 24, S = [], KU = [];
   for (const y of yollar) for (let i = 2; i < y.p.length; i += 2) {
-    const s = { ax: y.p[i - 2], az: y.p[i - 1], bx: y.p[i], bz: y.p[i + 1], g: y.g, sinif: y.s, ty: DOGU ? y.ty : y.cadde, ad: y.ad, k: y.k, uc: (i === 2 ? 1 : 0) | (i >= y.p.length - 2 ? 2 : 0) }, pay = y.g / 2 + 8; S.push(s);
+    const s = { ax: y.p[i - 2], az: y.p[i - 1], bx: y.p[i], bz: y.p[i + 1], g: y.g, sinif: y.s, ty: DOGU ? y.ty : y.cadde, ad: y.ad, k: y.k, kampus: y.kampus, uc: (i === 2 ? 1 : 0) | (i >= y.p.length - 2 ? 2 : 0) }, pay = y.g / 2 + 8; S.push(s);
     KU.push(Math.floor((Math.min(s.ax, s.bx) - pay) / H), Math.floor((Math.max(s.ax, s.bx) + pay) / H), Math.floor((Math.min(s.az, s.bz) - pay) / H), Math.floor((Math.max(s.az, s.bz) + pay) / H));
   }
   const F = new Float64Array(S.length * 6), { hucre, bas, dz } = hucreDizini(KU);
@@ -1136,7 +1136,7 @@ export function yuzeyKur(zemin, { sehir, kutu: kk = null, yd, saray = null, duze
   const KP = 300, KALDIRIM = 1.8, PAY = 0.06, ustte = (d) => d >= 0 && d < KALDIRIM;
   const kutuda = (x, z) => !!kk && x >= kk[0] - KP && x <= kk[2] + KP && z >= kk[1] - KP && z <= kk[3] + KP;
   const tekYol = sehir.caddeler?.length ? (q) => !!q.ty : null, yayaYol = (q) => q.sinif === 'yaya', enGenis = 1.6 + Math.max(0, ...(sehir.caddeler ?? []).map((c) => c.kaldirim)); // tekYol: refüj ve geniş kaldırım (refuj.js)
-  const tasitYolu = (q) => q.sinif !== 'yaya' && q.sinif !== 'toprak' && !q.k; // köprünün (k) kaldırımı çizilmez (sokak.js): yanında görünmez basamak kalmasın
+  const tasitYolu = (q) => q.sinif !== 'yaya' && q.sinif !== 'toprak' && !q.k && !q.kampus; // köprünün (k) ve kampüs yolunun kaldırımı çizilmez (sokak.js): yanında görünmez basamak kalmasın
   let doseme = null;
   zemin.yuzeyY = (x, z) => {
     const sy = saray?.userData?.yuzeyY?.(x, z);
