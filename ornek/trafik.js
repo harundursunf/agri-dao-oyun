@@ -111,6 +111,7 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
   const TRAKTOR_AKS = [1.075, -1.075], _o = {}; let _a = null;
   const gorunen = gorunenYuzey(zemin), yuzeyAl = (x, z) => (zemin.yuzeyKat ? yolaCek(zemin, x, z, zemin.yuzeyKat(_a, x, z)) : gorunen(x, z)); // yuzeyKat: alt geçit ve viyadükte aracın kendi katı
   let ilkYerlesim = false;
+  const bos = { x: 0, z: 0, sure: 0 }; // çevresinde yol bulunmayan son yer: oyuncu 40 m gidene ya da 1 sn geçene dek yeniden aranmaz (her araç her karede 361 göz arıyordu)
   let aktifAdet = araclar.length;
   aracKaynagiEkle((cb) => { for (let i = 0; i < aktifAdet; i++) if (araclar[i].grup.visible) cb(araclar[i].grup); });
   // sıradaki hazır olmayan aracın modelini kurar; daha kalan varsa true
@@ -138,6 +139,7 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
     const kasabada = zemin.yakin.icinde(oyuncu.x, oyuncu.z, 100);
     grup.visible = kasabada;
     if (!kasabada) return;
+    if (bos.sure > 0) bos.sure = Math.hypot(oyuncu.x - bos.x, oyuncu.z - bos.z) > 40 ? 0 : bos.sure - dt;
 
     if (!ilkYerlesim) {
       for (const a of araclar) if (a.hazir) yerlestir(a, oyuncu.x, oyuncu.z, 65, 520); // hazır olmayan aktif olmasın (başkasına engel sayılmasın)
@@ -149,7 +151,8 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
       if (!a.hazir) continue; // modeli henüz kurulmadı (kademeli)
       if (a.darbeBekle > 0) a.darbeBekle -= dt;
       if (!a.aktif || Math.hypot(a.x - oyuncu.x, a.z - oyuncu.z) > 640) {
-        if (!yerlestir(a, oyuncu.x, oyuncu.z, 180, 560)) {
+        if (bos.sure > 0 || !yerlestir(a, oyuncu.x, oyuncu.z, 180, 560)) {
+          if (!(bos.sure > 0)) { bos.x = oyuncu.x; bos.z = oyuncu.z; bos.sure = 1; }
           a.grup.visible = false;
           continue;
         }

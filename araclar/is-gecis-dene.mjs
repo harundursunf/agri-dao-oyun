@@ -1,6 +1,6 @@
 // İş ve görev geçişleri: tarayıcısız, ~15 sn. Oyunun kendi modülleri (taksi.js, gorevler.js, meslek-ortak.js rotaTakipKur) ilçenin gerçek yol ağında yürütülür.
 //   node araclar/is-gecis-dene.mjs [ilçe=diyadin]     hata varsa çıkış kodu 1
-// Bakılanlar: kapanan vardiyada ya da araçtan inince yolcu binmesin, iki yolcu birden binmesin · koşulu tutmayan görev eldekini bozmasın · yanlış yola girince rota yenilensin
+// Bakılanlar: iş tahtası (is-noktasi.js) çay servisinde eldeki işi sormadan silmesin · bırakılan yolcunun geometrisi ve iskeleti geri verilsin · yolsuz yerde trafik boşuna aranmasın · kapanan vardiyada ya da araçtan inince yolcu binmesin, iki yolcu birden binmesin · koşulu tutmayan görev eldekini bozmasın · yanlış yola girince rota yenilensin
 const { dunyaKurNode } = await import('./diyadin-dunya.mjs');
 const ilce = process.argv[2] ?? 'diyadin', D = await dunyaKurNode({ ilce, koyler: false, yapilar: ilce === 'diyadin' }), { V, d, ctx, yolAgi } = D;
 const { taksiKur } = await import('../ornek/taksi.js'), { gorevYoneticisiKur, GOREV_LISTE } = await import('../ornek/gorevler.js'), { rotaTakipKur } = await import('../ornek/meslek-ortak.js'), { IsYoneticisi } = await import('../ornek/is.js');
@@ -30,9 +30,25 @@ console.log('görevler');
   if (GOREV_LISTE.some((g) => g.id === 'balonTur')) { ctx.ekonomi.kilitBildir = () => false; G.baslat('balonTur'); bak('kilitli görev kurye işini silmiyor', isler.etkin === kurye); ctx.ekonomi.kilitBildir = () => true; }
   zaman.saat = 7; bak('sabah ekmek görevi başlıyor, kurye kapanıyor', G.baslat('ekmek') && G.aktif.id === 'ekmek' && !isler.etkin);
   G.baslat('taksi'); bak('görevden göreve geçiş: tek görev, tek yolcu', G.aktif.id === 'taksi' && kok.children.length === 1); G.baslat('cay'); bak('taksiden çaya geçiş: yolcu kalmıyor', G.aktif.id === 'cay' && !kok.children.length); G.iptal();
+  // görev yolcusu: iptalde ve görev değişince geometri ile iskelet bir kez bırakılır
+  { let kur = 0, birak = 0; const izle = () => kok.traverse((o) => { if (o.isSkinnedMesh && !o.__izle) { o.__izle = 1; kur++; o.geometry.addEventListener('dispose', () => birak++); } }); for (let i = 0; i < 4; i++) { G.baslat('taksi'); izle(); if (i % 2) G.iptal(); } G.iptal(); bak('bırakılan yolcunun geometrisi geri veriliyor', kur === 4 && birak === 4, `${kur} kuruldu, ${birak} bırakıldı`); }
+  // iş tahtası: gerçek tıklama yolu (sahte belge); ilk basış sorar, eldeki iş durur; ikincisi başlatır
+  { const { isNoktalariKur } = await import('../ornek/is-noktasi.js'), eskiKur = document.createElement; let tikla = null; document.createElement = (...a) => { const e = eskiKur(...a); e.addEventListener = (t, f) => { if (t === 'click') tikla = f; }; return e; };
+    ctx.etkilesim ??= { ekle: () => 1, sil() {} }; const eko = ctx.ekonomi; ctx.ekonomi = { ...eko, isAcikMi: () => true, para: () => 0, fiyat: () => 0, ad: () => '', isMesaji: () => null }; ctx.kip.aktifAd = 'yaya';
+    const T = isNoktalariKur(ctx, { sahne: ctx.sahne, zemin: ctx.zemin, bildir }); T.ekle({ id: 'dene', tur: 'kasaba', ad: 'Çay ocağı', x: s.x, z: s.z, isler: ['cay'] }); T.ac('dene'); document.createElement = eskiKur;
+    const dugme = () => ({ dataset: { bas: 'cay' }, textContent: 'Başla' }), bas_ = (b) => tikla({ target: { closest: (q) => (q === '[data-bas]' ? b : null) } });
+    G.baslat('taksi'); const once = G.aktif; let b = dugme(); bas_(b); bak('tahta: taksi görevi varken ilk basış soruyor, görev duruyor', G.aktif === once && /bırakılır/.test(b.textContent), b.textContent); T.kapat(); bak('tahta: onay vermeden kapatınca görev duruyor', G.aktif === once); T.ac('dene'); b = dugme(); bas_(b); bak('tahta: yeniden açılınca yine soruyor', G.aktif === once); bas_(b); bak('tahta: ikinci basış çayı başlatıyor', G.aktif?.id === 'cay'); G.iptal();
+    const k2 = { asama: 'teslim' }; isler.etkin = k2; T.ac('dene'); b = dugme(); bas_(b); bak('tahta: kurye işi varken ilk basış soruyor', isler.etkin === k2 && !G.aktif, b.textContent); bas_(b); bak('tahta: onaydan sonra kurye kapanıyor, çay başlıyor', !isler.etkin && G.aktif?.id === 'cay'); G.iptal(); T.ac('dene'); b = dugme(); bas_(b); bak('tahta: elde iş yokken tek basış yeter', G.aktif?.id === 'cay'); G.iptal(); T.kapat(); ctx.ekonomi = eko; ctx.kip.aktifAd = 'arac'; }
   // baştan sona: hedeften hedefe giderek her görev bitiyor mu
   for (const id of ['taksi', 'cay', 'ekmek']) { ctx.kip.aktifAd = 'arac'; if (!G.baslat(id)) { bak(`${id} bitiyor`, false, 'başlamadı'); continue; } if (id !== 'cay') ctx.kip.aktifAd = 'arac'; let n = 0; const yer = []; while (G.aktif && n++ < 12) { const q = G.hedef(); yer.push(q.ad); for (let i = 0; i < 5 && G.aktif; i++) G.guncelle(0.1, { x: q.x, z: q.z, y: 0, hiz: 0 }); } bak(`${id} baştan sona bitiyor`, !G.aktif && G.tamamlandiMi(id), yer.join(' → ')); if (G.aktif) G.iptal(); }
 }
+console.log('trafik');
+{ const { trafikKur } = await import('../ornek/trafik.js'), { YolAgi } = await import('../ornek/yolbul.js'), ag = new YolAgi(V.sehir.yollar.filter((y) => !y.kaldir)), T = trafikKur(ctx.sahne, ag, ctx.zemin, { adet: 8, mobil: true }), kova = ag.kova, al = kova.get; let say = 0; kova.get = function (k) { say++; return al.call(this, k); };
+  const gor = () => T.araclar.filter((a) => a.grup.visible).length, kos = (n, x, z) => { say = 0; for (let i = 0; i < n; i++) T.guncelle(1 / 30, { x, y: 0, z }, null, false); return say; };
+  let bosYer = null; const { x0, z0, x1, z1 } = ctx.zemin.yakin; for (let x = x0 + 700; x < x1 - 700 && !bosYer; x += 200) for (let z = z0 + 700; z < z1 - 700; z += 200) if (ag.dugum.every((q) => Math.hypot(q[0] - x, q[1] - z) > 700)) { bosYer = [x, z]; break; }
+  kos(60, ...bas); bak('kasabada trafik var', gor() > 0, `${gor()} araç`);
+  if (bosYer) { const n = kos(30, ...bosYer); bak('yolsuz yerde bir saniyede en çok bir iki arama', n <= 800 && !gor(), `${n} göz (${bosYer.map(Math.round)}), ${gor()} araç`); kos(10, ...bas); bak('yola dönünce trafik hemen geliyor', gor() > 0, `${gor()} araç`); } else console.log('  (yolsuz yer bulunamadı)');
+  kova.get = al; }
 console.log('iş rotası');
 { let hesap = 0; const say = { yolAgi: { get surum() { return yolAgi.surum; }, rota: (...a) => { hesap++; return yolAgi.rota(...a); } } }, dugum = ac(V.sehir.yollar.flatMap((y) => (y.s === 'yaya' ? [] : y.p.slice(0, 2)))).sort((a, b) => Math.hypot(b[0] - bas[0], b[1] - bas[1]) - Math.hypot(a[0] - bas[0], a[1] - bas[1]));
   const H = dugum.find((q) => (yolAgi.rota(...bas, ...q)?.noktalar.length ?? 0) > 12); const R = yolAgi.rota(...bas, ...H).noktalar, L = R.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - R[i][0], q[1] - R[i][1]), 0);
