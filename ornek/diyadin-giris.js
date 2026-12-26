@@ -7,7 +7,7 @@
 // PARK, uydudan: çevre yolu ve bütün iç yollar, pembe taş meydan, 32 çizgili otopark ve göbeği, kumlu çocuk alanı, turuncu saha, beyaz yuvarlak alan, kırmızı damlı küçük yapı, beton döşeme, doğu kapısı, masa ve direk yerleri.
 //   TAHMİN: küçük beyaz kareler masa, soluk çerçeveler ahşap masa, yol kenarındaki 30–33 m aralıklı noktalar aydınlatma direği sayıldı; kırmızı damlı yapı büfe; oyun takımının biçimi (kahverengi kule, turuncu kaydıraklar);
 //   sahanın basketbol için olduğu; çevre duvarının boyu (0,7 m) ve saha korkuluğu; beyaz alanın ortasındaki yuvarlak. Parkın içinde büyük ağaç görünmüyor: yalnız görünen çalı ve yol kenarı fidanları var.
-import { cerceve, dik, birlesim, icinde, orta, uz, ara, bir, sirala, cift, bolumKur } from './diyadin-kamu.js';
+import { cerceve, dik, birlesim, icinde, orta, uz, ara, bir, sirala, cift, kutular, uzakta, bolumKur } from './diyadin-kamu.js';
 
 const UST = [0, 1, 0];
 // halkayı d kadar kaydırır (saat yönünde gezilen halkada + içe); köşelerde kenara uzaklık korunur
@@ -44,11 +44,12 @@ export const girisBos = (x, z) => kapida(x, z, 1.5) || (x > -1092 && x < -904 &&
 
 // ana yolun iki yanına budanmış top ağaç sırası: yan yol ağzı, bina, park ve üst geçit atlanır; sıranın yerindeki eski ağaçlar kalkar
 function topAgac(sehir, A) {
-  const Y = (sehir.yollar ?? []).map((y) => ({ y, p: y.n ?? (y.p ? cift(y.p) : []) })), yak = (p, q) => { let e = [1e9, 0], u = 0; for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], l = uz(a, b) || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / (l * l))), m = uz(ara(a, b, t), q); if (m < e[0]) e = [m, u + t * l]; u += l; } return e; };
-  const ana = Y.filter((q) => q.p.length > 1).sort((a, b) => yak(a.p, K.O)[0] - yak(b.p, K.O)[0])[0]; if (!ana) return A; const p = ana.p, u0 = yak(p, K.O)[1], ters = p[0][0] < p.at(-1)[0], L = [], evler = (sehir.binalar ?? []).filter((b) => Array.isArray(b.p) && typeof b.p[0] === 'number' && uz(b.p, K.O) < 760).map((b) => cift(b.p));
+  const Y = (sehir.yollar ?? []).map((y) => ({ y, p: y.n ?? (y.p ? cift(y.p) : []) })), yak = (p, q) => { let en = 1e9, eu = 0, u = 0; const x = q[0], z = q[1]; for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (l * l))), m = Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t)); if (m < en) { en = m; eu = u + t * l; } u += l; } return [en, eu]; };
+  const kutu = (p) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const [x, z] of p) { if (x < a) a = x; if (x > c) c = x; if (z < b) b = z; if (z > d) d = z; } return [a, b, c, d]; }, dista = (k, q, pay) => q[0] < k[0] - pay || q[0] > k[2] + pay || q[1] < k[1] - pay || q[1] > k[3] + pay; // kutusu uzak yol ve ev atlanır
+  let ana = null, anaU = Infinity; for (const q of Y) { q.k = kutu(q.p); if (q.p.length < 2) continue; const u = yak(q.p, K.O)[0]; if (u < anaU) { anaU = u; ana = q; } } if (!ana) return A; const p = ana.p, u0 = yak(p, K.O)[1], ters = p[0][0] < p.at(-1)[0], L = [], evler = (sehir.binalar ?? []).filter((b) => Array.isArray(b.p) && typeof b.p[0] === 'number' && uz(b.p, K.O) < 760).map((b) => { const e = cift(b.p); return { e, k: kutu(e) }; });
   const bas = Math.max(4, u0 - (ters ? SIRA.once : SIRA.sonra)), son = u0 + (ters ? SIRA.sonra : SIRA.once); let u = 0, hedef = bas, no = 0; for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], l = uz(a, b) || 1, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; for (; hedef < Math.min(u + l, son); hedef += SIRA.ara) for (const s of [1, -1]) { const m = ara(a, b, (hedef - u) / l), q = [bir(m[0] + n[0] * s * SIRA.uzak), bir(m[1] + n[1] * s * SIRA.uzak)]; no++;
-    if (kapida(...q, 1.5) || icinde(...q, PARK) || Y.some((w) => w !== ana && w.p.length > 1 && yak(w.p, q)[0] < (w.y.g ?? w.y.gen ?? 6) / 2 + 2.6) || evler.some((e) => icinde(...q, e) || yak([...e, e[0]], q)[0] < 2.2)) continue; L.push([...q, 1, bir(4.1 + ((no * 37) % 9) * 0.1)]); } u += l; }
-  return [...A.filter((a) => !L.some((q) => uz(q, a) < 3.6)), ...L];
+    if (kapida(...q, 1.5) || icinde(...q, PARK) || Y.some((w) => w !== ana && w.p.length > 1 && !dista(w.k, q, (w.y.g ?? w.y.gen ?? 6) / 2 + 2.7) && yak(w.p, q)[0] < (w.y.g ?? w.y.gen ?? 6) / 2 + 2.6) || evler.some(({ e, k }) => !dista(k, q, 2.3) && (icinde(...q, e) || yak([...e, e[0]], q)[0] < 2.2))) continue; L.push([...q, 1, bir(4.1 + ((no * 37) % 9) * 0.1)]); } u += l; }
+  const [LK] = kutular([L.length ? L : [K.O]], 4); return [...A.filter((a) => dista(LK, a, 0) || !L.some((q) => Math.abs(q[0] - a[0]) < 4 && Math.abs(q[1] - a[1]) < 4 && uz(q, a) < 3.6)), ...L];
 }
 export function girisVeri(sehir) { // başka ilçede, boş veride ve ikinci çağrıda iş yapmaz
   if (!Array.isArray(sehir?.binalar) || sehir.diyadinGiris) return 0; const alan = (P) => Math.abs(P.reduce((t, q, i) => { const w = P[(i + 1) % P.length]; return t + q[0] * w[1] - w[0] * q[1]; }, 0)) / 2;
@@ -57,7 +58,7 @@ export function girisVeri(sehir) { // başka ilçede, boş veride ve ikinci ça�
   sehir.binalar = sehir.binalar.filter((b) => !eski.includes(b)); for (const [k, p] of Object.entries(TABAN)) sehir.binalar.push({ id: 'ozel-diyadin-' + k, p: p.flat().map(bir), kat: 0, tarihi: 0, osm: 0, ozel: true });
   const A = (sehir.mahalleAgac ?? []).filter(([x, z]) => !icinde(x, z, PARK) && !kapida(x, z, 0.4)); for (const a of AGAC) if (!A.some((q) => uz(q, a) < 3.5)) A.push(a); sehir.mahalleAgac = topAgac(sehir, A); // parkın içindekiler çimin koyuluğundan yanlış bulunmuştu
   const D = [...DUVAR, DUVAR[0]], yakin = (q) => D.some((b, i) => { if (!i) return false; const a = D[i - 1], l = uz(a, b) || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / (l * l))); return uz(ara(a, b, t), q) < 3.5; });
-  if (sehir.mahalleDuvar) sehir.mahalleDuvar = sehir.mahalleDuvar.filter((w) => { const p = cift(w.p ?? w), n = p.flatMap((a, i) => (i ? sirala(5, (k) => ara(p[i - 1], a, k / 4)) : [])); return n.filter((q) => yakin(q) || icinde(...q, PARK)).length * 2 < n.length; }); // parkın duvarı burada çizilir
+  const DK = kutular([DUVAR, PARK], 3.6); if (sehir.mahalleDuvar) sehir.mahalleDuvar = sehir.mahalleDuvar.filter((w) => { const p = cift(w.p ?? w); if (p.length > 1 && uzakta(p, DK)) return true; const n = p.flatMap((a, i) => (i ? sirala(5, (k) => ara(p[i - 1], a, k / 4)) : [])); return n.filter((q) => yakin(q) || icinde(...q, PARK)).length * 2 < n.length; }); // parkın duvarı burada çizilir
   const duz = (p) => p.flat().map(bir); (sehir.sehirZemin ??= []).push({ p: duz(PARK), t: 'bahce' }, ...[MEYDAN, OTOPARK].map((p) => ({ p: duz(p), t: 'otopark' }))); (sehir.agacOlculu ??= []).push(duz(PARK), duz(dik([-KAPI.yari, -KAPI.boy, KAPI.yari, KAPI.boy]).map((q) => K(...q)))); sehir.diyadinGiris = true; return eski.length;
 }
 

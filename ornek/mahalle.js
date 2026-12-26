@@ -119,9 +119,21 @@ function caddeleriKur(sehir, mahalleler) {
 //   (haritada hiç olmayan sokak) ya da { eski, kaldir: 1 } (gerçekte yok). sabit: 1 → yeri uydudan tam ölçüldü, "yollar" kaydırması bu sokağa uygulanmaz. Uydudaki gerçek yerine taşır; iki sokağın ortak köşesine iki kayıtta da aynı sayı yazılır. caddeleriKur'dan önce.
 function sokaklariDuzelt(sehir, mahalleler) {
   const degisen = [], is = []; // önce bütün sokaklar bulunur (uçlar değişmeden), sonra taşınır
+  // yolların ilk köşeleri 1 m'lik kovalarda (kayıt sırasıyla): her sokak için bütün yol listesi baştan taranmasın
+  const ilk = new Map(), ilkKova = (x, z) => Math.floor(x) * 65536 + Math.floor(z);
+  if (mahalleler.some((m) => m?.sokaklar?.length)) sehir.yollar.forEach((q, i) => { const k = ilkKova(q.p[0], q.p[1]), l = ilk.get(k); if (l) l.push(i); else ilk.set(k, [i]); });
+  const sokakBul = (ax, az, bx, bz) => { // listede bu iki uca uyan ilk yol
+    let en = Infinity;
+    for (let a = Math.floor(ax - 0.5); a <= Math.floor(ax + 0.5); a++) for (let b = Math.floor(az - 0.5); b <= Math.floor(az + 0.5); b++) for (const i of ilk.get(a * 65536 + b) ?? []) {
+      if (i >= en) break;
+      const p = sehir.yollar[i].p;
+      if (Math.hypot(p[0] - ax, p[1] - az) < 0.5 && Math.hypot(p[p.length - 2] - bx, p[p.length - 1] - bz) < 0.5) en = i;
+    }
+    return sehir.yollar[en];
+  };
   for (const m of mahalleler) for (const e of m?.sokaklar ?? []) {
     if (e.yeni) { is.push([m, e, null]); continue; }
-    const [ax, az, bx, bz] = e.eski, y = sehir.yollar.find((q) => Math.hypot(q.p[0] - ax, q.p[1] - az) < 0.5 && Math.hypot(q.p[q.p.length - 2] - bx, q.p[q.p.length - 1] - bz) < 0.5);
+    const y = sokakBul(...e.eski);
     if (y && e.kaldir) y.kaldir = 1; // gerçekte olmayan ya da iki kez kayıtlı yol: mahalleVeriHazirla en sonda listeden çıkarır (sıra numaraları o ana dek değişmez)
     else if (y) is.push([m, e, y]); else console.warn('sokak bulunamadı:', e.not ?? e.eski.join(','));
   }
@@ -168,10 +180,12 @@ export function yollariDuzelt(sehir, mahalleler) {
   const kaymaVar = kontrol.some((k) => Math.hypot(k.dx, k.dz) > 0.05);
   const kayma = (x, z) => {
     let sx = 0, sz = 0, sw = 0;
-    for (const k of kontrol) { const d = Math.hypot(x - k.x, z - k.z); if (d >= YOL_R) continue; const w = (1 - d / YOL_R) ** 2; sx += w * k.dx; sz += w * k.dz; sw += w; }
+    for (const k of kontrol) { const ex = x - k.x, ez = z - k.z; if (ex > YOL_R + 1 || ex < -YOL_R - 1 || ez > YOL_R + 1 || ez < -YOL_R - 1) continue; const d = Math.hypot(ex, ez); if (d >= YOL_R) continue; const w = (1 - d / YOL_R) ** 2; sx += w * k.dx; sz += w * k.dz; sw += w; }
     const n = Math.max(1, sw); return [sx / n, sz / n];
   };
-  const yakin = (p) => { for (let i = 0; i < p.length; i += 2) for (const k of kontrol) if (Math.abs(p[i] - k.x) < YOL_R + 150 && Math.abs(p[i + 1] - k.z) < YOL_R + 150) return true; return false; };
+  let kx0 = Infinity, kx1 = -Infinity, kz0 = Infinity, kz1 = -Infinity; const YK = YOL_R + 150;
+  for (const k of kontrol) { kx0 = Math.min(kx0, k.x - YK - 1); kx1 = Math.max(kx1, k.x + YK + 1); kz0 = Math.min(kz0, k.z - YK - 1); kz1 = Math.max(kz1, k.z + YK + 1); }
+  const yakin = (p) => { for (let i = 0; i < p.length; i += 2) { const x = p[i], z = p[i + 1]; if (x < kx0 || x > kx1 || z < kz0 || z > kz1) continue; for (const k of kontrol) if (Math.abs(x - k.x) < YK && Math.abs(z - k.z) < YK) return true; } return false; };
   const etkilenen = new Set(); let kaydirilan = 0, genislik = 0;
   for (const y of sehir.yollar ?? []) {
     if (!kaymaVar || y.sabit || !y.p?.length || !yakin(y.p)) continue;
@@ -182,10 +196,12 @@ export function yollariDuzelt(sehir, mahalleler) {
     for (let i = 0; i < yeni.length; i += 2) { const [dx, dz] = kayma(yeni[i], yeni[i + 1]); if (dx || dz) { yeni[i] = Math.round((yeni[i] + dx) * 100) / 100; yeni[i + 1] = Math.round((yeni[i + 1] + dz) * 100) / 100; degisti = true; } }
     if (degisti) { y.p = yeni; etkilenen.add(y); kaydirilan++; }
   }
+  let kutular = null; // yolların kutuları (yalnız genişlik ya da sınıf düzeltmesi varsa): 8 m'den uzak yola hiç bakılmaz
+  const kutula = () => { const Y = sehir.yollar ?? [], K = new Float64Array(Y.length * 4); Y.forEach((y, n) => { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; const p = y.p ?? []; for (let i = 0; i < p.length; i += 2) { if (p[i] < x0) x0 = p[i]; if (p[i] > x1) x1 = p[i]; if (p[i + 1] < z0) z0 = p[i + 1]; if (p[i + 1] > z1) z1 = p[i + 1]; } K[n * 4] = x0 - 9; K[n * 4 + 1] = x1 + 9; K[n * 4 + 2] = z0 - 9; K[n * 4 + 3] = z1 + 9; }); return K; };
   for (const k of kontrol) {
     if (k.g == null && !k.s) continue;
-    let en = null, enD = 8;
-    for (const y of sehir.yollar ?? []) for (let i = 2; i < (y.p?.length ?? 0); i += 2) {
+    let en = null, enD = 8, n = -4; const K = (kutular ??= kutula()), qx = k.x + k.dx, qz = k.z + k.dz;
+    for (const y of sehir.yollar ?? []) if (n += 4, qx >= K[n] && qx <= K[n + 1] && qz >= K[n + 2] && qz <= K[n + 3]) for (let i = 2; i < (y.p?.length ?? 0); i += 2) {
       const ax = y.p[i - 2], az = y.p[i - 1], ex = y.p[i] - ax, ez = y.p[i + 1] - az, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((k.x + k.dx - ax) * ex + (k.z + k.dz - az) * ez) / L2));
       const d = Math.hypot(ax + ex * t - k.x - k.dx, az + ez * t - k.z - k.dz); if (d < enD) { enD = d; en = y; }
     }
@@ -198,12 +214,13 @@ export function yollariDuzelt(sehir, mahalleler) {
 // kaydırılan ya da genişleyen yolun üstünde kalan eski binalar (dolgu, Microsoft, OSM) kalkar; çizilmiş binalara dokunulmaz
 function yoldakileriSil(sehir, yollar) {
   if (!yollar.length) return 0;
-  const H = 32, kova = new Map();
+  const H = 32, kova = new Map(), KU = new Float64Array(sehir.binalar.length * 4); // KU: tabanın kutusu (1 cm payla); sayı anahtar: a × 65536 + c
   sehir.binalar.forEach((b, k) => {
     if (b.ozel || b.tarihi || b.mahalle || !b.p?.length) return;
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (let i = 0; i < b.p.length; i += 2) { x0 = Math.min(x0, b.p[i]); x1 = Math.max(x1, b.p[i]); z0 = Math.min(z0, b.p[i + 1]); z1 = Math.max(z1, b.p[i + 1]); }
-    for (let a = Math.floor(x0 / H); a <= Math.floor(x1 / H); a++) for (let c = Math.floor(z0 / H); c <= Math.floor(z1 / H); c++) { const key = a + ',' + c; if (!kova.has(key)) kova.set(key, []); kova.get(key).push(k); }
+    KU[k * 4] = x0 - 0.01; KU[k * 4 + 1] = x1 + 0.01; KU[k * 4 + 2] = z0 - 0.01; KU[k * 4 + 3] = z1 + 0.01;
+    for (let a = Math.floor(x0 / H); a <= Math.floor(x1 / H); a++) for (let c = Math.floor(z0 / H); c <= Math.floor(z1 / H); c++) { const key = a * 65536 + c, l = kova.get(key); if (l) l.push(k); else kova.set(key, [k]); }
   });
   const sil = new Set();
   for (const y of yollar) {
@@ -212,7 +229,8 @@ function yoldakileriSil(sehir, yollar) {
       const ax = y.p[i - 2], az = y.p[i - 1], bx = y.p[i], bz = y.p[i + 1], L = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / L, tz = (bz - az) / L, yari = y.g / 2;
       for (let s = 0; s <= L; s += 2) for (const o of [0, yari * 0.7, -yari * 0.7]) {
         const x = ax + tx * s - tz * o, z = az + tz * s + tx * o;
-        for (const k of kova.get(Math.floor(x / H) + ',' + Math.floor(z / H)) ?? []) if (!sil.has(k) && icindeMi(x, z, sehir.binalar[k].p)) sil.add(k);
+        const l = kova.get(Math.floor(x / H) * 65536 + Math.floor(z / H)); if (!l) continue;
+        for (const k of l) if (x >= KU[k * 4] && x <= KU[k * 4 + 1] && z >= KU[k * 4 + 2] && z <= KU[k * 4 + 3] && !sil.has(k) && icindeMi(x, z, sehir.binalar[k].p)) sil.add(k);
       }
     }
   }
@@ -266,7 +284,9 @@ export function mahalleVeriHazirla(sehir, duzen, mahalleler) {
     }
     return false;
   };
-  const kalkar = (p) => { if (!p || p.length < 6) return false; const [mx, mz] = merkez(p); return alanlar.some((a) => icindeMi(mx, mz, a)) || ortusur(p); };
+  const alanKutu = alanlar.map((p) => { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); } return [x0 - 0.01, x1 + 0.01, z0 - 0.01, z1 + 0.01]; });
+  const alanda = (x, z) => { for (let i = 0; i < alanlar.length; i++) { const k = alanKutu[i]; if (x >= k[0] && x <= k[1] && z >= k[2] && z <= k[3] && icindeMi(x, z, alanlar[i])) return true; } return false; };
+  const kalkar = (p) => { if (!p || p.length < 6) return false; const [mx, mz] = merkez(p); return alanda(mx, mz) || ortusur(p); };
   Object.assign(sehir, { sehirZemin: zeminler, mahalleAgac: agac, otoparkArac: arac, mahalleDuvar: duvar, agacOlculu: olculu, mezarliklar: mezar });
   const once = sehir.binalar.length;
   // tarihî kayıtlar (OSM cami, kale…) korunur; ancak çizilmiş bir binayla çakışıyorsa (aynı yapının eski çizimi) kalkar

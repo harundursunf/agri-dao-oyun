@@ -11,6 +11,7 @@
 import { DOGU, VERI } from './ilce.js';
 import { refujBagla } from './refuj-acik.js';
 import { koseleriYumusat } from './yol-yumusat.js'; // köy yolu çizimiyle (koyler.js) aynı köşeler
+import { koyVerisi } from './koy-verisi.js';
 // Araca kapalı parça (adlı çarşı caddesi ve onu kesen sokakların ağzı; zemin.yayaMi, surus.js orada arabayı durdurur) ayrı bir kenardır ve
 // uzunluğuna KAPALI eklenir: araba başka yol varken oradan geçmez, ağ da kopmaz. Yaya bu eki ödemez. Hiçbir gerçek yol bu kadar uzun değil.
 const KAPALI = 1e6;
@@ -140,7 +141,7 @@ export function yolAgiKur(ctx, { sehir } = {}) {
   };
   kur();
   // ilçe yolları: koyler.json (köy dünyası aynı dosyayı indirir; tarayıcı önbelleğinden gelir)
-  const ilceYukle = () => (ilceYukleniyor ??= Promise.all([fetch(new URL('./' + VERI + 'koyler.json', import.meta.url)).then((r) => r.json()),
+  const ilceYukle = () => (ilceYukleniyor ??= Promise.all([koyVerisi(),
     DOGU ? fetch(new URL('./veri/tendurek-yol.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null]).then(([j, dag]) => { // dag: Tendürek 4x4 yolu (koyler.js de aynı dosyayı çizer)
     ilce = koseleriYumusat([...(j.yollar ?? []), ...(dag?.yollar ?? []).map((y) => ({ ...y, tur: 'toprak', yuzey: 'toprak' }))].filter((y) => y.n?.length > 1)).map((y) => ({ n: y.n, tur: y.tur, yuzey: y.yuzey, ad: y.ad ?? null, ty: !!y.ty }));
     yollar.push(...ilce); ilceVar = true; kur(); return api;

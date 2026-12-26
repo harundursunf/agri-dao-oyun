@@ -5,7 +5,8 @@
 // Seyis, dağcılar ve bölge kurulunca eklenen ayrıntı: agridagi-kamp.js
 import * as THREE from './lib/three.module.js';
 import { binekOlustur } from './binek.js';
-import { dagYerleriKur } from './dag-yerleri.js';
+import { dagYerleriUret } from './dag-yerleri.js';
+import { NEFES, sonunaDek } from './uretec.js';
 
 // Eli At Çiftliği ve 1. Kamp at alanı sabit etkileşim noktaları
 export const AT_YERI = {
@@ -53,14 +54,26 @@ function volkanikKayaGeo() {
   return g;
 }
 
-export function dagKur(zemin, malzeme, PALET) {
-  const grup = new THREE.Group();
+export const dagKur = (...a) => sonunaDek(dagUret(...a));
+// Telefonda açılışı bekletmez: grup boş ve gizli başlar, donatı menüden sonra dilim dilim ya da dağa gidilirken kurulur (ornek.js).
+// grup.userData.adim(ms): en çok ms kadar (en az bir parça) sürdürür → bitti mi. Bitince adim silinir
+export function dagErtele(zemin, malzeme, PALET) {
+  const grup = new THREE.Group(), g = dagUret(zemin, malzeme, PALET, grup); grup.name = 'dag_donati'; grup.visible = false;
+  grup.userData.adim = (ms = Infinity) => {
+    const t0 = performance.now();
+    do if (g.next().done) { delete grup.userData.adim; return true; } while (performance.now() - t0 < ms);
+    return false;
+  };
+  return grup;
+}
+export function* dagUret(zemin, malzeme, PALET, grup = new THREE.Group()) {
   grup.name = 'dag_donati';
   const dagIzgara = zemin.ekler?.find((e) => e.ad === 'dag');
   if (!dagIzgara) return grup;
 
   // 1–6) Eli at çiftliği, 1. ve 2. kamp, zirve, Küçük Ağrı eteği, taş babalı patika ve ateşler: dag-yerleri.js
-  const yerler = dagYerleriKur(zemin, { N: DAG_NOKTALAR, A: AT_YERI });
+  const yerler = yield* dagYerleriUret(zemin, { N: DAG_NOKTALAR, A: AT_YERI });
+  yield NEFES;
   grup.add(yerler.grup);
 
   // 7) Volkanik koyu bazalt kaya serpintisi (Büyük ve Küçük Ağrı yamaçlarında + kamp çevrelerinde sık)

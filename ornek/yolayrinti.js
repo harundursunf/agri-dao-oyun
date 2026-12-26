@@ -2,6 +2,7 @@
 // tekerlek izi ve su birikintisi. Konumlar her açılışta aynı (konuma bağlı sayı). Çukur ve kasis araca hissettirilir:
 // duzensizlik(x, z) → yüzeye eklenecek yükseklik farkı (m).
 import * as THREE from './lib/three.module.js';
+import { YolToplayici } from './yol-malzeme.js';
 
 const H = (x, z, t) => {
   let h = Math.imul((Math.floor(x * 3.7) | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((Math.floor(z * 5.3) | 0) + t * 977, 0xc2b2ae35);
@@ -22,11 +23,11 @@ export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}
   const top = (x, z) => {
     const k = Math.floor(x / PARCA) + ',' + Math.floor(z / PARCA);
     let t = parcalar.get(k);
-    if (!t) parcalar.set(k, (t = { p: [], c: [], b: [], i: [], n: 0 }));
+    if (!t) parcalar.set(k, (t = new YolToplayici()));
     return t;
   };
   let yTur = 1; // yol-malzeme.js niteliği (o, s, tur, w=0: yalnız doku ve ıslaklık; çizgi, iz ve büyük maske yok)
-  const nokta = (t, x, y, z, c) => { t.p.push(x, y, z); t.c.push(c.r, c.g, c.b); t.b.push(0, 0, yTur, 0); return t.n++; };
+  const nokta = (t, x, y, z, c) => t.nokta(x, y, z, c, 0, 0, yTur, 0);
   const kaydet = (x, z, r, f) => { // yükseklik farkı kaydı (kovaya)
     for (let a = Math.floor((x - r) / D); a <= Math.floor((x + r) / D); a++) for (let b = Math.floor((z - r) / D); b <= Math.floor((z + r) / D); b++) {
       const k = a + ',' + b; if (!duzen.has(k)) duzen.set(k, []); duzen.get(k).push(f);
@@ -41,19 +42,19 @@ export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}
       const px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr;
       nokta(t, px, yuzey(px, pz, s) + yukseklik, pz, kenar);
     }
-    for (let i = 0; i < n; i++) t.i.push(m, ilk + ((i + 1) % n), ilk + i); // yukarı bakan sıra
+    for (let i = 0; i < n; i++) t.ucgen(m, ilk + ((i + 1) % n), ilk + i); // yukarı bakan sıra
   };
   const dortgen = (x, z, tx, tz, uz, en, yukseklik, renk, s) => { // yola hizalı dikdörtgen
     const t = top(x, z), nx = -tz, nz = tx, P = (a, b) => { const px = x + tx * a + nx * b, pz = z + tz * a + nz * b; return nokta(t, px, yuzey(px, pz, s) + yukseklik, pz, renk); };
     const a = P(-uz / 2, -en / 2), b = P(uz / 2, -en / 2), c = P(uz / 2, en / 2), d = P(-uz / 2, en / 2);
-    t.i.push(a, c, b, a, d, c);
+    t.ucgen(a, c, b); t.ucgen(a, d, c);
   };
   // toprak yolun teker izi: ortası koyu, kenarı yolun renginde eriyen kesintisiz şerit (uçlarda koyuluk ortak: basamak yok)
   const TOPRAK = toprakRenk ?? C('#97805d'), koyuluk = (x, z) => 0.8 - 0.34 * H(x, z, 12), izRenk = new THREE.Color();
   const iz = (x, z, tx, tz, b, u0, u1, k0, k1, s) => {
     const t = top(x, z), ilk = t.n, nx = -tz, nz = tx;
-    for (const [u, k] of [[u0, k0], [u1, k1]]) for (const e of [-0.42, 0, 0.42]) { const px = x + tx * u + nx * (b + e), pz = z + tz * u + nz * (b + e); nokta(t, px, yuzey(px, pz, s) + 0.012, pz, e ? TOPRAK : izRenk.copy(TOPRAK).multiplyScalar(k)); }
-    for (const a of [ilk, ilk + 1]) t.i.push(a, a + 1, a + 4, a, a + 4, a + 3);
+    for (let q = 0; q < 2; q++) for (let j = -1; j < 2; j++) { const u = q ? u1 : u0, k = q ? k1 : k0, e = j * 0.42, px = x + tx * u + nx * (b + e), pz = z + tz * u + nz * (b + e); nokta(t, px, yuzey(px, pz, s) + 0.012, pz, e ? TOPRAK : izRenk.copy(TOPRAK).multiplyScalar(k)); }
+    for (let a = ilk; a <= ilk + 1; a++) { t.ucgen(a, a + 1, a + 4); t.ucgen(a, a + 4, a + 3); }
   };
   let sayi = { cukur: 0, yama: 0, rogar: 0, kasis: 0, iz: 0 };
   for (const [no, y] of yollar.entries()) {
@@ -98,11 +99,7 @@ export function yolAyrintiKur(yollar, zemin, malzeme, { yolUst = 0.45, payi = {}
     }
   }
   const meshler = [...parcalar.values()].filter((t) => t.n).map((t) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(t.p, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(t.c, 3));
-    if (malzeme.userData?.yolCizgiGolgelendirici) g.setAttribute('yolB', new THREE.Float32BufferAttribute(t.b, 4));
-    g.setIndex(t.i); g.computeVertexNormals(); g.computeBoundingSphere();
+    const g = t.geometri(!!malzeme.userData?.yolCizgiGolgelendirici);
     return Object.assign(new THREE.Mesh(g, malzeme), { receiveShadow: true, name: 'yol_ayrinti' });
   });
   parcalar.clear(); // ham köşe listeleri bırakılır (duzensizlik kapanışı onları bellekte tutuyordu: telefonda ~35 MB)

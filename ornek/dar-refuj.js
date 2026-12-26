@@ -13,9 +13,21 @@ const no = (a, c) => a * 65536 + c, r2 = (v) => Math.round(v * 100) / 100;
 
 function parcalar(yollar) { // yol parçalarının ızgarası
   const k = new Map();
-  yollar.forEach((y, yi) => { for (let i = 2; i < y.p.length; i += 2) { const s = { ax: y.p[i - 2], az: y.p[i - 1], bx: y.p[i], bz: y.p[i + 1], g: y.g / 2, yi }, L = Math.hypot(s.bx - s.ax, s.bz - s.az); if (L < 0.05) continue; s.tx = (s.bx - s.ax) / L; s.tz = (s.bz - s.az) / L;
+  yollar.forEach((y, yi) => { for (let i = 2; i < y.p.length; i += 2) { const s = { ax: y.p[i - 2], az: y.p[i - 1], bx: y.p[i], bz: y.p[i + 1], g: y.g / 2, yi }, L = Math.hypot(s.bx - s.ax, s.bz - s.az); if (L < 0.05) continue; s.tx = (s.bx - s.ax) / L; s.tz = (s.bz - s.az) / L; s.x0 = Math.min(s.ax, s.bx) - s.g - 0.01; s.x1 = Math.max(s.ax, s.bx) + s.g + 0.01; s.z0 = Math.min(s.az, s.bz) - s.g - 0.01; s.z1 = Math.max(s.az, s.bz) + s.g + 0.01;
     for (let a = Math.floor((Math.min(s.ax, s.bx) - 12) / H); a <= Math.floor((Math.max(s.ax, s.bx) + 12) / H); a++) for (let c = Math.floor((Math.min(s.az, s.bz) - 12) / H); c <= Math.floor((Math.max(s.az, s.bz) + 12) / H); c++) { const n = no(a, c); (k.get(n) ?? k.set(n, []).get(n)).push(s); } } });
-  return (x, z, uygun) => { let en = Infinity, kim = null; for (const s of k.get(no(Math.floor(x / H), Math.floor(z / H))) ?? []) { if (!uygun(s)) continue; const dx = s.bx - s.ax, dz = s.bz - s.az, t = Math.max(0, Math.min(1, ((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz))), d = Math.hypot(s.ax + dx * t - x, s.az + dz * t - z) - s.g; if (d < en) { en = d; kim = s; } } return { d: en, s: kim }; };
+  // kenardan öbür kola ışın: (x, z)'den (nx, nz) yönünde 10 cm adımlarla ilk hangi yolun içine giriliyor. Aday parçalar göz değişince bir kez süzülür
+  const isin = (x, z, nx, nz, uygun) => {
+    const X0 = Math.min(x, x + nx * EN_COK), X1 = Math.max(x, x + nx * EN_COK), Z0 = Math.min(z, z + nz * EN_COK), Z1 = Math.max(z, z + nz * EN_COK), son = [NaN, null];
+    for (let r = 0.1; r <= EN_COK; r += 0.1) {
+      const px = x + nx * r, pz = z + nz * r, n = no(Math.floor(px / H), Math.floor(pz / H));
+      if (n !== son[0]) { son[0] = n; son[1] = (k.get(n) ?? []).filter((s) => s.x1 >= X0 && s.x0 <= X1 && s.z1 >= Z0 && s.z0 <= Z1 && uygun(s)); }
+      let en = Infinity, kim = null; for (const s of son[1]) { if (px < s.x0 || px > s.x1 || pz < s.z0 || pz > s.z1) continue; const dx = s.bx - s.ax, dz = s.bz - s.az, t = Math.max(0, Math.min(1, ((px - s.ax) * dx + (pz - s.az) * dz) / (dx * dx + dz * dz))), d = Math.hypot(s.ax + dx * t - px, s.az + dz * t - pz) - s.g; if (d < en) { en = d; kim = s; } }
+      if (en < 0) return [r, kim];
+    }
+    return [0, null];
+  };
+  // icte: yalnız "nokta yolun içinde mi" (d < 0) sorulur; kutusu noktayı içermeyen parça atlanır
+  return Object.assign((x, z, uygun, icte = false) => { let en = Infinity, kim = null; for (const s of k.get(no(Math.floor(x / H), Math.floor(z / H))) ?? []) { if ((icte && (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1)) || !uygun(s)) continue; const dx = s.bx - s.ax, dz = s.bz - s.az, t = Math.max(0, Math.min(1, ((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz))), d = Math.hypot(s.ax + dx * t - x, s.az + dz * t - z) - s.g; if (d < en) { en = d; kim = s; } } return { d: en, s: kim }; }, { isin });
 }
 const icinde = (x, z, pay = 0) => (kova.get(no(Math.floor(x / H), Math.floor(z / H))) ?? []).some(([ax, az, bx, bz, g]) => { const dx = bx - ax, dz = bz - az, t = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1); return t > -0.05 && t < 1.05 && Math.hypot(ax + dx * t - x, az + dz * t - z) < g + pay; });
 export const darRefujBos = (x, z) => icinde(x, z, 0.3);
@@ -31,10 +43,9 @@ export function darRefujVeri(sehir, bos = null) {
       for (let i = 2; i < y.p.length; i += 2) {
         const ax = y.p[i - 2], az = y.p[i - 1], L = Math.hypot(y.p[i] - ax, y.p[i + 1] - az); if (L < 0.05) continue; const tx = (y.p[i] - ax) / L, tz = (y.p[i + 1] - az) / L, nx = -tz * w, nz = tx * w; let u = artik;
         for (; u < L; u += ADIM) {
-          const x = ax + tx * u + nx * y.g / 2, z = az + tz * u + nz * y.g / 2; let G = 0, o = null; // kenardan öbür kola
-          for (let r = 0.1; r <= EN_COK; r += 0.1) { const q = en(x + nx * r, z + nz * r, (s) => s.yi !== yi && kol[s.yi]); if (q.d < 0) { G = r; o = q.s; break; } }
+          const x = ax + tx * u + nx * y.g / 2, z = az + tz * u + nz * y.g / 2; const [G, o] = en.isin(x, z, nx, nz, (s) => s.yi !== yi && kol[s.yi]); // kenardan öbür kola
           const mx = x + nx * G / 2, mz = z + nz * G / 2;
-          if (!o || G < EN_AZ || o.yi < yi || Math.abs(o.tx * tx + o.tz * tz) < 0.94 || [[0.5, 0.4], [0.1, 0.1], [0.9, 0.1]].some(([t, pay]) => en(x + nx * G * t, z + nz * G * t, (s) => s.yi !== yi && s.yi !== o.yi).d < pay) || en(x + nx * 0.2, z + nz * 0.2, (s) => s.yi === yi).d < 0 || bos?.(mx, mz)) { bitir(); continue; }
+          if (!o || G < EN_AZ || o.yi < yi || Math.abs(o.tx * tx + o.tz * tz) < 0.94 || [[0.5, 0.4], [0.1, 0.1], [0.9, 0.1]].some(([t, pay]) => en(x + nx * G * t, z + nz * G * t, (s) => s.yi !== yi && s.yi !== o.yi).d < pay) || en(x + nx * 0.2, z + nz * 0.2, (s) => s.yi === yi, true).d < 0 || bos?.(mx, mz)) { bitir(); continue; }
           S.push({ a: [r2(x), r2(z)], b: [r2(x + nx * G), r2(z + nz * G)] });
         }
         artik = u - L;

@@ -280,7 +280,8 @@ export async function ilceYapiVeri(sehir, izgara, ortu) { // mahalle verisinden 
     const [k, b] = await Promise.all([fetch(VERI + 'zemin.json').then((r) => r.json()), fetch(VERI + 'zemin.bin').then((r) => (r.ok ? r.arrayBuffer() : null))]); if (b?.byteLength === k.nx * k.nz) sehir.zeminSinif = { ...k, d: new Uint8Array(b) };
   } catch (h) { console.warn('zemin türü okunamadı', h); }
   yapilar = (await Promise.all(YAPILAR[ILCE].indir().map((s) => s.catch((h) => { console.warn('ilçe yapısı indirilemedi', h); return null; })))).filter(Boolean);
-  for (const y of yapilar) { try { await y.veri?.(sehir); } catch (h) { console.warn('ilçe yapısının verisi hazırlanamadı', h); y.yer = []; } }
+  let son = performance.now(); // yapıların verisi uzun sürerse (Patnos, Merkez) ekran arada tazelenir
+  for (const y of yapilar) { if (performance.now() - son > 100) { await new Promise((r) => setTimeout(r, 0)); son = performance.now(); } try { await y.veri?.(sehir); } catch (h) { console.warn('ilçe yapısının verisi hazırlanamadı', h); y.yer = []; } }
   try { // en son: adı bulvar olmayan bölünmüş yolun iki kolu arasındaki çukur şerit dar refüjle dolar
     const m = await import('./dar-refuj.js'), bos = yapilar.map((y) => y.bos).filter(Boolean); if (m.darRefujVeri(sehir, (x, z) => bos.some((b) => b(x, z))).serit) yapilar.push({ yer: [{ x: I.merkez[0], z: I.merkez[1], r: 12000 }], bos: m.darRefujBos, kur: m.darRefujKur });
   } catch (h) { console.warn('dar refüj hazırlanamadı', h); }

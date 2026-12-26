@@ -3,7 +3,7 @@
 // Uydudan ölçülen: saha 91,3 × 58,4 m ve yönü, bütün çizgiler, yaylı iki uç (koyu yeşil), çevresindeki 4 m'lik turuncu şerit, kalelerin yeri, güneybatı kenarındaki
 //   alçak beyaz beton sıralar, kuzeybatı duvarı, kırmızı damlı salon (39 × 58 m, gölgeden ~9 m) ve kırmızı damlı küçük yapı. Işık direği ve çatılı tribün görünmüyor: çizilmedi.
 // TAHMİN: büyük kırmızı yapının spor salonu, küçüğün soyunma olduğu; bütün cepheler, pencere ve kapılar; beton sıraların kaç basamak olduğu (iki) ve boyu; duvarın boyu.
-import { cerceve, dik, birlesim, icinde, orta, uz, ara, bir, sirala, cift, bolumKur } from './diyadin-kamu.js';
+import { cerceve, dik, birlesim, icinde, orta, uz, ara, bir, sirala, cift, kutular, uzakta, bolumKur } from './diyadin-kamu.js';
 
 const S = cerceve([-812, -1205.5], [60.5, 68.3]), YB = 45.65, YE = 29.2; // u: uzun eksen (güneydoğuya), v: güneybatıya
 // turuncu şeridin iç ve dış kenarı: yanlarda düz, uçlarda basık yay (kose u, yan v, uc: yayın tepesi)
@@ -23,7 +23,7 @@ export function statVeri(sehir) { // başka ilçede, boş veride ve ikinci çağ
   const once = sehir.binalar.length; sehir.binalar = sehir.binalar.filter((_, i) => !O[i] || !(T.some((t) => icinde(...O[i], t)) || icinde(...O[i], HALKA)));
   for (const [k, p] of Object.entries(TABAN)) sehir.binalar.push({ id: 'ozel-diyadin-' + k, p: p.flat().map(bir), kat: 0, tarihi: 0, osm: 0, ozel: true });
   if (sehir.mahalleAgac) sehir.mahalleAgac = sehir.mahalleAgac.filter(([x, z]) => !SINIR.slice(0, 3).some((p) => icinde(x, z, p)) && !(x > DUVAR[0][0] && x < DUVAR[1][0] && Math.abs((x - DUVAR[0][0]) * 0.65 + (z - DUVAR[0][1]) * 0.76) < 0.9));
-  if (sehir.mahalleDuvar) sehir.mahalleDuvar = sehir.mahalleDuvar.filter((w) => { const p = cift(w.p ?? w), n = p.flatMap((a, i) => (i ? sirala(5, (k) => ara(p[i - 1], a, k / 4)) : [])); return !n.some((q) => icinde(...q, HALKA) || T.some((t) => icinde(...q, t))); });
+  const DK = kutular([HALKA, ...T], 0.1); if (sehir.mahalleDuvar) sehir.mahalleDuvar = sehir.mahalleDuvar.filter((w) => { const p = cift(w.p ?? w); if (uzakta(p, DK)) return true; const n = p.flatMap((a, i) => (i ? sirala(5, (k) => ara(p[i - 1], a, k / 4)) : [])); return !n.some((q) => icinde(...q, HALKA) || T.some((t) => icinde(...q, t))); });
   (sehir.sehirZemin ??= []).push({ p: AVLU.flat().map(bir), t: 'otopark' }); (sehir.agacOlculu ??= []).push(HALKA.flat().map(bir), AVLU.flat().map(bir)); sehir.diyadinStat = true; return once + T.length - sehir.binalar.length;
 }
 

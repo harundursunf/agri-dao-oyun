@@ -10,6 +10,7 @@
 //      11 bölünmüş yolun bir kolu (iki şerit + sağda kaplı banket; o > 0 sağ) · 12 tek şeritli tek yön (yalnız kenar çizgisi)
 // Dokular dünya koordinatlı (gölgelendiricide, uv gerekmez). Tek derleme: değişen her şey uniform.
 import * as THREE from './lib/three.module.js';
+import { kureHesap, normalHesap } from './hizli-geo.js';
 
 export const YOL_TUR = { eski: 0, asfalt: 1, asfaltOrta: 2, asfaltKenar: 3, stabilize: 4, toprak: 5, banket: 6, bariyer: 7, dikme: 8, dikmeBant: 9, reflektor: 10, bolunmus: 11, tekYon: 12 };
 
@@ -381,24 +382,41 @@ material.clearcoatRoughness = mix(0.12, 0.025, clamp(yolSu + yolIz * yolIslak * 
 }
 
 // ---------------- yol ağı biriktirici (yolB niteliğiyle; sahne.js kasaba yolları) ----------------
+// Bir parçanın köşe ve üçgenleri büyüyen düz dizilerde: JS listelerine göre kopyasız, çöpü az (sonuç bit bit aynı: Float32Array'e yazmak = sonda çevirmek)
+export class YolToplayici {
+  constructor() { this.n = 0; this.m = 0; this.kap = 512; this.p = new Float32Array(1536); this.c = new Float32Array(1536); this.b = new Float32Array(2048); this.i = new Uint32Array(3072); }
+  nokta(x, y, z, c, o, s, tur, w) {
+    const n = this.n++;
+    if (n === this.kap) { this.kap *= 2; for (const [ad, k] of [['p', 3], ['c', 3], ['b', 4]]) { const Y = new Float32Array(this.kap * k); Y.set(this[ad]); this[ad] = Y; } }
+    const q = n * 3, r = n * 4, p = this.p, C = this.c, b = this.b;
+    p[q] = x; p[q + 1] = y; p[q + 2] = z; C[q] = c.r; C[q + 1] = c.g; C[q + 2] = c.b; b[r] = o; b[r + 1] = s; b[r + 2] = tur; b[r + 3] = w;
+    return n;
+  }
+  ucgen(a, b, c) {
+    if (this.m + 3 > this.i.length) { const Y = new Uint32Array(this.i.length * 2); Y.set(this.i); this.i = Y; }
+    const I = this.i, m = this.m; I[m] = a; I[m + 1] = b; I[m + 2] = c; this.m = m + 3;
+  }
+  geometri(yolB = true) { // listeler bırakılır
+    const g = new THREE.BufferGeometry(), P = this.p.slice(0, this.n * 3), I = this.n > 65535 ? this.i.slice(0, this.m) : new Uint16Array(this.i.subarray(0, this.m));
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(this.c.slice(0, this.n * 3), 3));
+    if (yolB) g.setAttribute('yolB', new THREE.BufferAttribute(this.b.slice(0, this.n * 4), 4));
+    g.setIndex(new THREE.BufferAttribute(I, 1)); this.p = this.c = this.b = this.i = null;
+    g.setAttribute('normal', new THREE.BufferAttribute(normalHesap(P, I, I.length), 3)); // = computeVertexNormals, bit bit aynı
+    const k = kureHesap(P); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(k[0], k[1], k[2]), k[3]);
+    return g;
+  }
+}
 export class YolParcalar {
   constructor(parca = 256) { this.P = parca; this.m = new Map(); }
   al(x, z) {
     const k = Math.floor(x / this.P) + ',' + Math.floor(z / this.P);
     let t = this.m.get(k);
-    if (!t) this.m.set(k, (t = { p: [], c: [], b: [], i: [], n: 0, nokta(x, y, z, c, o, s, tur, w) { this.p.push(x, y, z); this.c.push(c.r, c.g, c.b); this.b.push(o, s, tur, w); return this.n++; }, ucgen(a, b, c) { this.i.push(a, b, c); } }));
+    if (!t) this.m.set(k, (t = new YolToplayici()));
     return t;
   }
   meshler(malzeme, ayar = {}) {
-    return [...this.m.values()].filter((t) => t.n).map((t) => {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(t.p, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(t.c, 3));
-      g.setAttribute('yolB', new THREE.Float32BufferAttribute(t.b, 4));
-      g.setIndex(t.n > 65535 ? new THREE.Uint32BufferAttribute(t.i, 1) : new THREE.Uint16BufferAttribute(t.i, 1));
-      g.computeVertexNormals(); g.computeBoundingSphere();
-      return Object.assign(new THREE.Mesh(g, malzeme), ayar);
-    });
+    return [...this.m.values()].filter((t) => t.n).map((t) => Object.assign(new THREE.Mesh(t.geometri(), malzeme), ayar));
   }
 }
 // kasaba yol sınıfı → tur

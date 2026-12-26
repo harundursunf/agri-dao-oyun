@@ -13,6 +13,7 @@ import { YOL_TUR, koyYolTur } from './yol-malzeme.js';
 import { anayolZinciri, anayolKur } from './anayol.js';
 import { koyGercekMi, gercekAlanlariKur, gercekAlanGuncelle, gercekAlan } from './koy-gercek.js';
 import { koseleriYumusat } from './yol-yumusat.js';
+import { koyVerisi } from './koy-verisi.js';
 import { inceEngelEkle } from './ince-engel.js';
 import { dosemeliGorunur } from './teker-temas.js';
 import { koyAgacKur } from './koy-agac.js'; // alfa kartlı kavak ve söğüt (kışın yapraksız ve karlı)
@@ -328,7 +329,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
   const isN = ctx?.isNoktalari ?? null; // iş tahtaları (is-noktasi.js): kayıt defteri her köy için, ağ yalnız yüklü köyde
   const url = (f) => new URL('./' + VERI + f, import.meta.url);
   const [veri, binH, binO, dagYolu, yolLevha] = await Promise.all([
-    fetch(url('koyler.json')).then((r) => r.json()),
+    koyVerisi().then((v) => v.veri), // yol-agi.js ile ortak: dosya bir kez indirilir, bir kez ayrıştırılır
     fetch(url('koyler.bin')).then((r) => r.arrayBuffer()),
     fetch(url('koyler-ortu.bin')).then((r) => r.arrayBuffer()),
     DOGU ? fetch(url('tendurek-yol.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null, // Tendürek 4x4 yolu (araclar/tendurek-yol.mjs); yoksa hiçbir şey değişmez

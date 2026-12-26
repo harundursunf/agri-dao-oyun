@@ -9,6 +9,7 @@ import { AYAR } from './sahne.js';
 import { TARLA_U } from './tarla-ortu.js';
 import { Parca, GOZ, geziDoku, rastgele, smo } from './gezi-parca.js';
 import { KAR_FOTO, KAR_RENK_GLSL } from './stiller/kar-renk.js';
+import { NEFES, sonunaDek } from './uretec.js';
 // stiller/ortak.js ile paylaşılan tekil değerler (oradan içe aktarılmaz: tarayıcısız denemeler 'three' adını çözemez)
 const HAVA_U = (globalThis.__agridaHavaU ??= { islaklik: { value: 0 }, kar: { value: 0 }, zaman: { value: 0 } });
 
@@ -463,9 +464,10 @@ export function yerKur(ad, zemin, { N, A }) {
   const { x: X, z: Z } = N[ad], y0 = zemin.y(X, Z), Y = (x, z) => zemin.y(X + x, Z + z) - y0, r = rastgele(ad.length * 911 + 7), P = new YerParca(), L = new Levha(), I = new Iz(Y, r), cicek = ad === 'eli' ? new Parca() : null, ek = [], G = new THREE.Group(), AY = Object.fromEntries(Object.entries(A).map(([k, v]) => [k, { x: v.x - X, z: v.z - Z }]));
   YERLER[ad]({ P, L, I, Y, r, A: AY, cicek, ek }); G.name = 'dag_' + ad; G.position.set(X, y0, Z); G.add(esyaAg(P, 'dag_' + ad + '_esya'), L.ag('dag_' + ad + '_levha'), I.ag('dag_' + ad + '_iz'), ...ek); if (cicek) { const m = cicek.ag('dag_cicek', { golge: false }); G.add(m); G.userData.cicek = m; } return G;
 }
-export function dagYerleriKur(zemin, { N, A }) {
+export const dagYerleriKur = (...a) => sonunaDek(dagYerleriUret(...a));
+export function* dagYerleriUret(zemin, { N, A }) {
   const grup = new THREE.Group(), yerler = [], atesler = [], babalar = (grup.userData.tasBabalar = []); grup.name = 'dag_yerleri';
-  for (const ad of Object.keys(YERLER)) { const g = yerKur(ad, zemin, { N, A }); grup.add(g); yerler.push({ g, x: N[ad].x, z: N[ad].z, uzak: ad === 'zirve' ? 1400 : 1100, cicek: g.userData.cicek }); }
+  for (const ad of Object.keys(YERLER)) { const g = yerKur(ad, zemin, { N, A }); grup.add(g); yerler.push({ g, x: N[ad].x, z: N[ad].z, uzak: ad === 'zirve' ? 1400 : 1100, cicek: g.userData.cicek }); yield NEFES; }
   for (const [x, z] of [[N.kamp1.x + 0.5, N.kamp1.z + 0.1], [N.eli.x - 1.2, N.eli.z - 2.5]]) { const a = atesOlustur(); a.position.set(x, zemin.y(x, z), z); grup.add(a); atesler.push({ g: a, x, z, uzak: 150 }); }
   // taş babalar: Eli → 1. kamp → 2. kamp → zirve patikası; ~1 km'lik öbekler, uzaktakiler çizilmez
   const rota = [N.eli, N.kamp1, N.kamp2, N.zirve]; let obek = null, say = 0; const r = rastgele(515), bit = () => { if (!obek || !say) return; const m = obek.P.ag('dag_tasbaba'); m.position.set(obek.x, obek.y, obek.z); grup.add(m); yerler.push({ g: m, x: obek.x, z: obek.z, uzak: 1300 }); babalar.push(m); obek = null; say = 0; };

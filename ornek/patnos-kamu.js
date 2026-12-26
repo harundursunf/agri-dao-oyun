@@ -85,7 +85,7 @@ const T = Object.values(TABAN), BOS = [...T, dunya(RW, RO), AVLU, LAVLU, IALAN];
 export const patnosKamuBos = (x, z) => ((x > -580 && x < -472 && z > -530 && z < -322) || (x > -270 && x < -80 && z > -260 && z < 10) || (x > -258 && x < -178 && z > 665 && z < 748)) && BOS.some((p) => icinde(x, z, p));
 export function patnosKamuVeri(sehir) { // başka ilçede ve ikinci çağrıda iş yapmaz
   if (!patnosMi(sehir) || sehir.patnosKamu) return 0; sehir.patnosKamu = true; const n = yerAc(sehir, 'kamu', TABAN, { temiz: [dunya(RW, RO), AVLU, IALAN, LAVLU] }); duvarAyikla(sehir, patnosKamuBos);
-  if (sehir.mahalleDuvar) sehir.mahalleDuvar = sehir.mahalleDuvar.filter((w) => { const P = cift(w.p ?? w); return !P.every((q) => parcaya(q, ...S_DUVAR) < 2.5); }); // sokak duvarı burada çizilir, iki kez olmasın
+  if (sehir.mahalleDuvar) sehir.mahalleDuvar = sehir.mahalleDuvar.filter((w) => { const p = w.p ?? w, q0 = Array.isArray(p[0]) ? p[0] : p; if (p.length && parcaya(q0, ...S_DUVAR) >= 2.5) return true; const P = cift(p); return !P.every((q) => parcaya(q, ...S_DUVAR) < 2.5); }); // sokak duvarı burada çizilir, iki kez olmasın
   yolOturt(sehir, [[[-116.7, -204.9], [-134.3, -169.5], [-149.9, -137.1]]]); yolIt(sehir, [IALAN, AVLU, ...T.slice(0, 9), ...T.slice(11)]); // otomatik oturtmada yapının içine kayan dar sokaklar dışarı alınır
   (sehir.sehirZemin ??= []).push({ p: duzYaz(AVLU), t: 'bahce' }, ...[BETON, LAVLU, IALAN, SALAN, KALAN].map((p) => ({ p: duzYaz(p), t: 'otopark' }))); (sehir.agacOlculu ??= []).push(duzYaz(AVLU), duzYaz(IALAN), duzYaz(LAVLU)); (sehir.mahalleAgac ??= []).push(...AVLU_AGAC.map(([x, z], i) => [x, z, 1, 4.2 + (i % 3) * 0.4])); return n;
 }

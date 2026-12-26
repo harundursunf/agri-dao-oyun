@@ -36,13 +36,18 @@ const solda = (P, d) => [P.x + P.tz * (P.g / 2 + d), P.z - P.tx * (P.g / 2 + d)]
 const YOLLAR = ['Ağrı Cd.', 'Doğubayazıt Çevre Yolu'];
 // refüjün eni: solda karşı kolun kenarına kadar (m); 40 m içinde yoksa ya da 2 m'den darsa 0
 function refujEni(P, karsi) {
-  for (let d = 0.5; d <= 40; d += 0.25) { const [x, z] = solda(P, d); if (karsi(x, z)) return d >= 2 ? d : 0; }
+  const yakin = karsi.dar(solda(P, 0.5), solda(P, 40)); // yalnız ışının geçebileceği parçalar (sonuç aynı)
+  for (let d = 0.5; d <= 40; d += 0.25) { const [x, z] = solda(P, d); if (yakin(x, z)) return d >= 2 ? d : 0; }
   return 0;
 }
 const karsiKol = (liste, kol) => {
   const parca = [];
   for (const k of liste) if (k !== kol && k.dogu !== kol.dogu) for (let i = 2; i < k.p.length; i += 2) parca.push([k.p[i - 2], k.p[i - 1], k.p[i], k.p[i + 1], k.g / 2]);
-  return (x, z) => parca.some(([ax, az, bx, bz, r]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * t - x, az + dz * t - z) < r; });
+  const icinde = (L) => (x, z) => L.some(([ax, az, bx, bz, r]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * t - x, az + dz * t - z) < r; });
+  return { dar: ([px, pz], [qx, qz]) => { // p → q ışınının kutusuna r'den yakın olmayan parça elenir
+    const x0 = Math.min(px, qx) - 0.01, x1 = Math.max(px, qx) + 0.01, z0 = Math.min(pz, qz) - 0.01, z1 = Math.max(pz, qz) + 0.01;
+    return icinde(parca.filter(([ax, az, bx, bz, r]) => Math.min(ax, bx) - r <= x1 && Math.max(ax, bx) + r >= x0 && Math.min(az, bz) - r <= z1 && Math.max(az, bz) + r >= z0));
+  } };
 };
 
 // sokak.js direk ağına eklenecek örnekler: [x, y, z, dönüş, ölçek x, y, z]; bos(x, z, pay): orada yol ya da bina yok mu
@@ -109,7 +114,8 @@ export function girisYoluAgi(sehir, zemin, bos, direkler, malzemeYap) {
   }
   { // "Hız Sınırı Bölgesi": Çevre Yolu'nun Ağrı Dağı'na bakan batı kesimi, refüjde (çitin arkasında)
     const liste = kollar(sehir, 'Doğubayazıt Çevre Yolu'), kol = liste.filter((k) => k.dogu).sort((a, b) => a.p[0] - b.p[0])[0];
-    if (kol) for (const p of gez(kol, 0.5, 120)) { const en = refujEni(p, karsiKol(liste, kol)), [x, z] = solda(p, en ? Math.min(PAY.cit + 1.5, en / 2 + 0.25) : 3); 
+    const karsi = kol && karsiKol(liste, kol);
+    if (kol) for (const p of gez(kol, 0.5, 120)) { const en = refujEni(p, karsi), [x, z] = solda(p, en ? Math.min(PAY.cit + 1.5, en / 2 + 0.25) : 3); 
       const direkArkada = direkler.some(([dx, , dz]) => { const ileri = (dx - x) * p.tx + (dz - z) * p.tz; return ileri > 0.6 && ileri < 1.6 && Math.hypot(dx - x, dz - z) < 2.5; });
       if (!en || !direkArkada || !bos(x, z, 0.7)) continue; yerler.hiz = [x, z]; levha(x, z, p.tx, p.tz, 2, 1.94, 2.1, R.hiz); break; }
     for (const k of liste.filter((q) => q.dogu)) {

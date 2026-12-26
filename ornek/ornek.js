@@ -104,6 +104,7 @@ PROFIL.kareSinir = KARE_SINIR;
 // iPhone/iPad (Apple GPU): kenar yumuşatma (MSAA) karo belleğinde neredeyse bedava → telefonda yalnız orada açık
 const IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 if (!FOTO && !P.has('ertelesiz')) AYAR.binaErtele = 1000; // açılışta yalnız başlangıcın 1 km çevresindeki binalar; kalanı ilk kareden sonra (sahne.js binalarOlustur)
+if (!FOTO && MOBIL && !P.has('ertelesiz')) AYAR.dagErtele = true; // Ağrı Dağı donatısı (dag.js) menüden sonra kurulur
 const STIL = TUM_STILLER.find((x) => x.kod === P.get('stil')) ?? STILLER.find((x) => x.kod === 'canli') ?? STILLER[0];
 if (FOTO) document.documentElement.classList.add('foto');
 
@@ -257,7 +258,7 @@ async function basla() {
   await Promise.race([Promise.all(['500 20px "Barlow SC"', '600 20px "Barlow SC"', '700 20px "Barlow SC"', '700 20px "Barlow C"'].map((f) => document.fonts?.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
   const ortu = yakinOrtu || uzakOrtu ? { yakin: yakinOrtu, uzak: uzakOrtu } : null;
   // arazi ağlarının hesabı Web Worker'da, yollar ve binalar kurulurken (sonuç aynı; ?arazisci=0 eski sıralı kurulum)
-  const dunyaGirdi = [meta, yakinH, new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil, ortu, duzen, bolgeler, ekler, yerler }];
+  const dunyaGirdi = [meta, yakinH, new Float32Array(uzakB), sehir, { pencereDokusu: pencereDokusuYap(renderer), stil, ortu, duzen, bolgeler, ekler, yerler, ilerle: (oran) => yukle((45 + 31 * oran).toFixed(1), `${ILCE_AD} arazisi ve yapılar kuruluyor…`) }]; // ilerle: kurulum ara ara ekrana nefes verir, çubuk yürür
   const d = P.get('arazisci') === '0' ? dunyaKur(...dunyaGirdi) : await dunyaKurIsciyle(...dunyaGirdi);
   for (const n of d.nesneler) sahne.add(n);
   // Hiç kıpırdamayan dünya (arazi, yol, bina, ağaç, elektrik, kaya, sokak donatısı, saray, yerler, tabelalar): matrisleri bir kez
@@ -704,6 +705,7 @@ async function basla() {
   const bolgeHazirla = (px, pz) => {
     if (pasaj.icerde || zindan?.icerde || ctx.boks?.icerde) return;
     const dagda = DOGU && (px > 3500 || pz < -6000);
+    if (dagda) d.gruplar.dag?.userData.adim?.(); // menüden sonraki dilimler bitmeden dağa gelindiyse kalanı şimdi
     if (d.gruplar.araziDag) d.gruplar.araziDag.visible = dagda;
     if (d.gruplar.dag) d.gruplar.dag.visible = dagda;
     if (dagda && !binekKip) {
@@ -714,6 +716,7 @@ async function basla() {
     if (agridagi?.silindi) agridagi = window.__agridagi = null;
     if (DOGU && !agridagi && agridagiUzaklik(px, pz) < AGRIDAGI.yukle) {
       agridagi = {}; // yüklenirken ikinci kez istenmesin
+      d.gruplar.dag?.userData.adim?.(); // agridagi-kamp.js eski kampların izlerini ve taş babaları buradan alır
       import('./agridagi.js').then((m) => m.agridagiKur(ctx, { sahne, zemin, mobil: MOBIL, maxAniso, uzakAg: d.gruplar.araziDag ?? null }))
         .then((t) => { agridagi = window.__agridagi = t; }).catch((h) => { console.error('agridagi yüklenemedi', h); setTimeout(() => { agridagi = null; }, 15000); });
     }
@@ -1347,6 +1350,10 @@ async function basla() {
   });
   // çarpışma kıvılcımları (kivilcim.js): duvara, engele ya da araca vurunca; duvar boyunca sürtünürken
   let kivilcim = null;
+  if (d.gruplar.dag?.userData.adim) { // Ağrı Dağı donatısı: parça parça, bitince gölgelendiricileri arka planda (grup gizliyken)
+    const dagAdim = () => { const adim = d.gruplar.dag.userData.adim; if (!adim || adim(8)) derle(d.gruplar.dag); else sonra('dagDonati', dagAdim); };
+    sonra('dagDonati', dagAdim);
+  }
   sonra('kivilcim', () => { kivilcim = kivilcimKur({ sahne, zemin, mobil: MOBIL, derle, aktif: () => ctx.kip.konum(), ses }); window.__kivilcim = kivilcim; });
   sonra('kirTrafik', () => {
     // kasaba dışı trafik (Gemini: kir-trafik.js): Gürbulak yolunda tırlar ve otobüsler, köy yollarında traktör, kamyonet, minibüs

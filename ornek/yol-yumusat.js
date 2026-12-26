@@ -1,7 +1,7 @@
 // Köy yollarının köşelerini yumuşatır: harita yolu düz parçalardan kurulu, virajlar kırık duruyordu. Köşe, iki yanından
 // kısaltılır: hafif köşe tek kirişle, sert köşe eğriyle (Bezier) bağlanır; yol ölçülen yerinden en çok SAPMA kadar ayrılır.
 // Uçlar ve başka yolla ortak noktalar (kavşak) yerinden oynamaz. Çizim, fizik (koyler.js) ve trafik (yol-agi.js) aynı sonucu kullanır.
-const SAPMA = 0.8, EN_AZ = (18 * Math.PI) / 180, SERT = (34 * Math.PI) / 180, no = (p) => Math.round(p[0] * 10) + ',' + Math.round(p[1] * 10);
+const SAPMA = 0.8, EN_AZ = (18 * Math.PI) / 180, SERT = (34 * Math.PI) / 180, no = (p) => Math.round(p[0] * 10) * 16777216 + Math.round(p[1] * 10); // sayı anahtar (10 cm; eskiden "x,z" yazısı)
 
 // Şehirlerarası yol (tur 'ana', asfalt): 1–18° arası köşeler de eğri olur, yoksa uzun yolda çizgi ve bariyer köşe köşe kırılıyordu. Eğri iki parçaya değil bütün yola
 // göre çizilir: yol haritada bölünmüşse (biri biter, öbürü aynı noktada başlar) ek yeri de yumuşar; o noktaya bağlanan yan yolun ucu eğriyle birlikte kayar (en çok SAPMA).
@@ -33,7 +33,15 @@ function anaYumusat(yollar) {
   });
 }
 
-export function koseleriYumusat(ham, sapma = SAPMA) { // [{ n: [[x, z], …] }, …] → aynı yollar, yeni n ile
+// Aynı yol listesi iki yerde yumuşatılıyor (koyler.js çizim, yol-agi.js yol tarifi): liste aynıysa (aynı nesneler, aynı sıra) son sonuç verilir.
+// Sonuçtaki yol nesneleri ortaktır: çağıran onları değiştirmez, kopyasını alır (ikisi de öyle yapıyor).
+let sonHam = null, sonSonuc = null;
+export function koseleriYumusat(ham, sapma = SAPMA) {
+  if (sapma !== SAPMA) return yumusatHesap(ham, sapma);
+  if (sonHam && sonHam.length === ham.length && ham.every((y, i) => y === sonHam[i])) { const r = sonSonuc; sonHam = sonSonuc = null; return r; } // iki kullanıcı var: ikincisi alınca bellekten bırakılır
+  sonSonuc = yumusatHesap(ham, sapma); sonHam = ham.slice(); return sonSonuc.slice();
+}
+function yumusatHesap(ham, sapma) { // [{ n: [[x, z], …] }, …] → aynı yollar, yeni n ile
   const yollar = anaYumusat(ham);
   const say = new Map();
   for (const y of yollar) for (const p of y.n) { const k = no(p); say.set(k, (say.get(k) ?? 0) + 1); }
