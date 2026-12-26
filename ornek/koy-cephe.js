@@ -131,8 +131,9 @@ let _fotoSoz = null;
 function fotoDizi(n, veri) {
   const t = new THREE.DataArrayTexture(veri, n, n, 4);
   t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true; t.anisotropy = KOY.mobil ? 2 : 8; t.needsUpdate = true;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = n > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+  // 1×1 yer tutucuda mipmap üretilmez: Adreno sürücüsü tek düzeyli dizi dokuda glGenerateMipmap'te dizinin dışını okuyup uygulamayı çökertiyor (Redmi Note 9S)
+  t.generateMipmaps = n > 1; t.anisotropy = KOY.mobil ? 2 : 8; t.needsUpdate = true;
   return t;
 }
 export function koyFotoYukle() {
