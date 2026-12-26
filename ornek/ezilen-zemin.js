@@ -53,7 +53,9 @@ export function ezilenZeminKur(ctx, { mobil = false, yolBul = null } = {}) {
   // ---- ağ: N×N hücre (köşeler tam sayı konumlu: hücre no farkı) ----
   const P = new Float32Array((N + 1) * (N + 1) * 3), I = [];
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const k = (j * (N + 1) + i) * 3; P[k] = i; P[k + 2] = j; }
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1; I.push(a, c, b, b, c, d); }
+  // Telefon: araçtan 11,8 m ötesi zaten saydam (gecis); pencere aracın 1,3 m'ye kadar gerisinde kalır. Çizilen daire bu payla 13,3 m, köşeler hiç işlenmez.
+  const daire = mobil ? (13.3 / H) ** 2 : Infinity;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { if ((i + 0.5 - N / 2) ** 2 + (j + 0.5 - N / 2) ** 2 > daire) continue; const a = j * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1; I.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(P.length), 3));
@@ -113,13 +115,20 @@ vec2 ezDalga = vec2(0.);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 if ((vEzV.y < 0.006 && vEzV.w < 0.004) || vEzCam < -0.001) discard; // katman yok (yol, bina, kenar) ya da veri henüz yok
 {
-  vec3 kar = kisKarRengi(vEzW.xz);
-  vec4 ct = texture2D(tEzCamur, vEzW.xz / 3.2) * 0.65 + texture2D(tEzCamur, vEzW.xz / 11.0 + 0.4) * 0.35;
-  vec3 cam = mix(vec3(dot(ct.rgb, vec3(0.3, 0.59, 0.11))), ct.rgb, 0.5) * vec3(0.98, 0.88, 0.74) * mix(vec3(0.85), vec3(0.55, 0.5, 0.46), smoothstep(0.6, 1.0, vEzCam));
-  float sikis = smoothstep(0.01, 0.12, vEzV.z);                                    // teker sıkıştırdı
-  float dibe = smoothstep(vEzV.y - 0.07, vEzV.y - 0.01, vEzV.z) * step(0.03, vEzV.z); // oluk zemine indi
+  // Kare pencerenin son 3 metresinde yüzey zemine eğiliyor. Bu eğim
+  // görünmeden önce alttaki sabit zemine geç. Olukları daha uzun tut.
+  float uzaklik = distance(vEzW.xz, uEzMerkez);
+  float izPayi = smoothstep(0.001, 0.025, max(vEzV.z, vEzV.w));
+  float gecis = smoothstep(mix(3.5, 8.0, izPayi), 11.8, uzaklik);
+  if (1.0 - gecis < 0.002) discard; // görünmeyecek nokta: dokular okunmadan
   // kışın çamur yalnız ıslak orta kısımda görünür (kenarı karın altında); yazın çamur her yerde
   float camG = mix(1.,smoothstep(0.7, 0.92, vEzCam),smoothstep(0.3, 0.8, uEzKar));
+  vec3 kar = vec3(0.0), cam = vec3(0.0); vec4 ct = vec4(0.0); // yalnız payı olan yüzeyin dokusu okunur
+  if (camG < 1.0) kar = kisKarRengi(vEzW.xz);
+  if (camG > 0.0) { ct = texture2D(tEzCamur, vEzW.xz / 3.2) * 0.65 + texture2D(tEzCamur, vEzW.xz / 11.0 + 0.4) * 0.35;
+  cam = mix(vec3(dot(ct.rgb, vec3(0.3, 0.59, 0.11))), ct.rgb, 0.5) * vec3(0.98, 0.88, 0.74) * mix(vec3(0.85), vec3(0.55, 0.5, 0.46), smoothstep(0.6, 1.0, vEzCam)); }
+  float sikis = smoothstep(0.01, 0.12, vEzV.z);                                    // teker sıkıştırdı
+  float dibe = smoothstep(vEzV.y - 0.07, vEzV.y - 0.01, vEzV.z) * step(0.03, vEzV.z); // oluk zemine indi
   vec3 c = mix(kar * mix(1.0, 0.78, sikis) * mix(vec3(1.0), vec3(0.92, 0.95, 1.0), sikis), cam * mix(1.0, 0.72, sikis), camG);
   c = mix(c, vec3(0.085, 0.066, 0.05), dibe * (1.0 - camG) * 0.85);                // karın altındaki ıslak toprak
   if (camG>.5 || uEzInce>.5) {
@@ -163,11 +172,6 @@ if ((vEzV.y < 0.006 && vEzV.w < 0.004) || vEzCam < -0.001) discard; // katman yo
   diffuseColor.a *= mix(1.,smoothstep(.015,.105,vEzV.y)*(.62+.38*ezik),vEzYol);
   }
   }
-  // Kare pencerenin son 3 metresinde yüzey zemine eğiliyor. Bu eğim
-  // görünmeden önce alttaki sabit zemine geç. Olukları daha uzun tut.
-  float uzaklik = distance(vEzW.xz, uEzMerkez);
-  float izPayi = smoothstep(0.001, 0.025, max(vEzV.z, vEzV.w));
-  float gecis = smoothstep(mix(3.5, 8.0, izPayi), 11.8, uzaklik);
   diffuseColor.a *= 1.0 - gecis;
   if (diffuseColor.a < 0.002) discard;
   diffuseColor.rgb = c;
@@ -200,7 +204,7 @@ if(ezSu>.015){
 #endif
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'ezilenZemin8' + (mobil ? 'm' : '');
+  m.customProgramCacheKey = () => 'ezilenZemin9' + (mobil ? 'm' : '');
   const mesh = new THREE.Mesh(g, m);
   mesh.name = 'ezilen_zemin'; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.visible = false;
   mesh.renderOrder = 1.1; // Düz teker izi (1) yakın olukları örtmesin. Uzakta yalnız düz iz kalır.
