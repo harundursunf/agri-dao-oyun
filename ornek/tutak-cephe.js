@@ -20,7 +20,7 @@ export class Cephe extends Orgu {
 
 // yüz üstünde dikdörtgen; s, y düzleminde kod: K ön ayar, s0 ızgaranın başı, kot h = 0 olan yükseklik
 const dortgen = (F, a, b, y0, y1, o) => [[a, y0], [b, y0], [b, y1], [a, y1]].map(([s, y]) => ({ s, y, p: F.P(s, y, o) }));
-function bas(B, F, a, b, y0, y1, o, renk, { K = 0, s0 = 0, tip = TIP.SIVA, nB = 0, kot = y0, cep } = {}) { if (b - a < 0.01 || y1 - y0 < 0.01) return; const Q = dortgen(F, a, b, y0, y1, o); B.C.cok(Q.map((q) => q.p), renk, F.n, { kod: (i) => [K, Q[i].s - s0, tip, nB, Q[i].y - kot], cep: cep && ((i) => cep(Q[i].s, Q[i].y)) }); }
+function bas(B, F, a, b, y0, y1, o, renk, { K = 0, s0 = 0, tip = TIP.SIVA, nB = 0, kot = y0, cep, us = (s) => s - s0, uy = (y) => y - kot } = {}) { if (b - a < 0.01 || y1 - y0 < 0.01) return; const Q = dortgen(F, a, b, y0, y1, o); B.C.cok(Q.map((q) => q.p), renk, F.n, { kod: (i) => [K, us(Q[i].s), tip, nB, uy(Q[i].y)], cep: cep && ((i) => cep(Q[i].s, Q[i].y)) }); }
 // sıvalı ya da başka malzemeli düz parça (subasman taşı çıkmasın diye yükseklik 0,5'in altına inmez)
 export const parca = (B, F, a, b, y0, y1, renk, o = 0.03, tip = TIP.SIVA) => bas(B, F, a, b, y0, y1, o, renk, { tip, kot: y0 - 0.5 });
 export const cokgen = (B, N, renk, dis, tip = TIP.SIVA, ek = {}) => B.C.cok(N, renk, dis, { kod: () => [0, 40, tip, 0, 5], ...ek });
@@ -53,14 +53,17 @@ function cevre(B, F, s, y, w, h, sove, k = 0.1) {
 export function izgara(B, F, { kat, kh, n, P, pay, w, h, alt = 1.05, atla, stil = 0, cerceve = '#f1efe9', sove = '#f3f1ec' }) {
   const D = F.duvar; if (!D || D.iz || n < 1) return false; h = Math.min(h, kh - alt - 0.2); D.iz = { kat, kh, n, P, pay, w, h, alt, atla, stil, cerceve, sove }; return true;
 }
+// Pencere tablosu 650 satır (bina-cephe.js): benzer boylar ortak satıra yazılır, kod gerçek boya gerilir; geometri değişmez, yalnız doğrama kalınlığı en çok %10, doğrama rengi 8/255 oynar
+const yakinBoy = (v) => { const a = v < 1 ? 0.1 : v < 2 ? 0.2 : 0.4; return Math.max(a, Math.round(v / a) * a); };
+const yakinRenk = (r) => (/^#[0-9a-f]{6}$/i.test(r) ? '#' + [1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(r.slice(i, i + 2), 16) / 16) * 16).toString(16).padStart(2, '0')).join('') : r);
 // tek pencere: s orta, y alt kenar
 export function tekPencere(B, F, s, y, w, h, { stil = 0, cerceve = '#f1efe9', sove = '#f3f1ec', o = 0.045, N, sadeCam = false } = {}) {
-  const P = w + 0.5, K = cepheKayit({ P, W: w, H: h, alt: 1, katY: h + 1.6, zY: 0.5, bAr: 1, cerceve, stil }), k = { K, s0: s - P / 2, nB: 1, kot: y - 1.5 };
-  if (N) { const Q = N.map(([a, b]) => F.P(a, b, o)); B.C.cok(Q, sove, F.n, { kod: (i) => [K, N[i][0] - k.s0, TIP.SIVA, 1, N[i][1] - k.kot] }); return; } // biçimli (kemer, daire): köşeler [s, y]
-  bas(B, F, s - w / 2, s + w / 2, y, y + h, o, sove, k); if (!sadeCam) cevre(B, F, s, y, w, h, sove);
+  const W = yakinBoy(w), H = yakinBoy(h), P = W + 0.5, K = cepheKayit({ P, W, H, alt: 1, katY: H + 1.6, zY: 0.5, bAr: 1, cerceve: yakinRenk(cerceve), stil }), us = (a) => P / 2 + (a - s) * W / w, uy = (b) => 1.5 + (b - y) * H / h;
+  if (N) { const Q = N.map(([a, b]) => F.P(a, b, o)); B.C.cok(Q, sove, F.n, { kod: (i) => [K, us(N[i][0]), TIP.SIVA, 1, uy(N[i][1])] }); return; } // biçimli (kemer, daire): köşeler [s, y]
+  bas(B, F, s - w / 2, s + w / 2, y, y + h, o, sove, { K, nB: 1, us, uy }); if (!sadeCam) cevre(B, F, s, y, w, h, sove);
 }
 // camlı kapı takımı: s0..s1 arası kanatlar
-export function camKapi(B, F, s0, s1, y0, y1, { cerceve = '#e8eae9', kanat = 0.82, stil = 1, o = 0.06 } = {}) { const n = Math.max(1, Math.round((s1 - s0) / kanat)), P = (s1 - s0) / n, K = cepheKayit({ P, W: P - 0.03, H: y1 - y0 - 0.05, alt: 0, katY: y1 - y0 + 1, zY: 0.5, bAr: 1, cerceve, stil }); F.duvar?.kes.push([s0, s1, y0, y1]); bas(B, F, s0, s1, y0, y1, o, cerceve, { K, s0, nB: n, kot: y0 - 0.5 }); }
+export function camKapi(B, F, s0, s1, y0, y1, { cerceve = '#e8eae9', kanat = 0.82, stil = 1, o = 0.06 } = {}) { const n = Math.max(1, Math.round((s1 - s0) / kanat)), p = (s1 - s0) / n, P = yakinBoy(p), H = yakinBoy(y1 - y0), K = cepheKayit({ P, W: P - 0.03, H: H - 0.05, alt: 0, katY: H + 1, zY: 0.5, bAr: 1, cerceve: yakinRenk(cerceve), stil }); F.duvar?.kes.push([s0, s1, y0, y1]); bas(B, F, s0, s1, y0, y1, o, cerceve, { K, nB: n, us: (a) => (a - s0) * P / p, uy: (b) => 0.5 + (b - y0) * H / (y1 - y0) }); }
 // kapı önü: sahanlık (en yarı genişlik, derin) ve toprağa inen basamaklar; yaya üstünde yürür
 export function basamak(B, F, s, en, derin, y0, renk = ['#c6c0b4', '#bdb7ab']) {
   const o = (v) => { const p = F.P(s, 0, v); return [p[0], p[2]]; }, uc = o(derin + 0.6), yer = Math.min(B.Y(...o(derin * 0.5)), B.Y(...uc)), g = Math.max(0.04, y0 - B.Y(...uc)), n = Math.min(9, Math.max(1, Math.ceil(g / 0.18))), D = 0.3;
