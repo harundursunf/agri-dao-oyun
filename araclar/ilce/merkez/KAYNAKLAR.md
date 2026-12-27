@@ -32,3 +32,19 @@ Fotoğrafı bulunan cepheler fotoğraftan, yer ve taban uydudan. “Tahmin” ya
 
 ## Kamu yapıları (2026-12-27)
 - **Ağrı Valiliği** (−1446, 268), `ornek/merkez-valilik.js`: Ulu Cami'nin batısındaki Hükümet Konağı. Giriş cephesi İhlas Haber Ajansı fotoğrafından (2024-10): https://cdn.iha.com.tr (20241013aw307016-0.jpg); avlu, uzun kanat, geçit, Defterdarlık girişi ve tabela kaidesi haber ve gezgin fotoğraflarından; arka cephe ve yeni ziyaretçi girişi Doğubayazıt Gazetesi'nin 2026-06-26 tarihli haberinden. Taban uydudan (±1 m). Tahmin: giriş bloğunun güney yüzü, doğu bloğunun caddeye ve güneye bakan yüzleri, ziyaretçi girişinin avlu yanı ve caddeye inen döşemesi, güney avlusunun cadde kapısı, kuzey kapısının ayakları ve kulübesi. Arma, portre ve büst çizilmedi. Kaldırılan: batıdaki bahçede gerçekte olmayan dört ev; binayı dolaşan yolun bahçe duvarının içinden geçen doğu kolu.
+
+## İlkokul ve ortaokullar (2026-12-27)
+Fotoğraflar okulların kendi MEB sitelerinden, tabanlar uydudan (Bing 19). Amblem, portre, büst çizilmedi; tabelada yalnız okunan yazı ya da Bakanlıktaki ad var. Görünmeyen yan ve arka cephelerin hepsi tahmin.
+- **15 Nisan İlkokulu** (−27, 460), `ornek/merkez-onbesnisan.js`: agri15nisan.meb.k12.tr, 2022-08. Tahmin: arka ve yan yüzler, saha çizgileri, batı ve güney sınırı.
+- **Ramiz Erdem İlkokulu** (488, 322), `ornek/merkez-ramiz.js`: ramizerdemilkokulu.meb.k12.tr, 2019-11 ve 2026-04 (renkler yeniden). Tahmin: bahçe kapısı, kuzey, doğu ve güney duvarı.
+- **Alpaslan Ortaokulu** (−779, 91), `ornek/merkez-alpaslan.js`: agrialpaslanortaokulu.meb.k12.tr, 2020-10 ve 2026-10. Kuledeki "ALPARSLAN İLKÖĞRETİM OKULU" yazısı fotoğraftaki gibi. Tahmin: kuzey cephe, uç cepheler, saha teli.
+- **Hürriyet İlkokulu** (606, −830) ve 1961 ek binası, `ornek/merkez-hurriyet.js`: agrihurriyetilkokulu.meb.k12.tr, 2026-10 (iki fotoğraf). Tahmin: ek binanın üç yüzü, batı ve güney duvarları, araba kapısı.
+- **Cumhuriyet İlkokulu** (445, −260) ve **Cumhuriyet Ortaokulu** (446, −291), `ornek/merkez-cumhuriyetilk.js`: agricumhuriyetilkokulu.meb.k12.tr 2021-12, agricumhuriyetortaokulu.meb.k12.tr 2017-01. Tahmin: bahçe duvarı ve kapılar, ortaokulun çatısındaki yüksek bölüm (yalnız uydudan).
+- **Atatürk İlkokulu** (93, −563), `ornek/merkez-ataturk.js`: agriataturkilkokulu.meb.k12.tr, 2024-06 ve 2022-03. Tahmin: arkadaki dört katlı blok, avlu kapısı.
+- **100.Yıl Gazi İlkokulu** (−558, 1411), `ornek/merkez-yuzyilgazi.js`: 100ylgazi.meb.k12.tr, 2019-11. Tahmin: kuzey ve batı yüzler, doğu sundurmasının içi, kapı kanatları.
+- **Fatih Sultan Mehmet İlkokulu ve Ortaokulu** (500, −1604), aynı yapı, `ornek/merkez-fsm.js`: agrifsmortaokulu.meb.k12.tr, 2016-01 ve 2017-11 (web.archive.org kopyası); boya o yılların, taban uydunun. Tahmin: batı, kuzey ve güney yüzler, bahçe sınırı.
+- **Şehit Hikmet Koman İlkokulu** (−345, −211), `ornek/merkez-hikmet.js`: sehithikmetkomanilkokulu.meb.k12.tr, 2026-07. Tahmin: arka ve yan cepheler, arka bahçe çiti.
+- **Şeyh Edebali İlkokulu** (−374, 77), `ornek/merkez-edebali.js`: agriseyhedebaliilkokulu.meb.k12.tr, 2020-03 ve 2026-11 (2026 hâli çizildi). Tahmin: doğu ve arka cephe, araba kapısının yeri (hiçbir fotoğrafta yok).
+
+## Yaya çarşısının ağzı (2026-12-27)
+- **Hanibaba Bulvarı × Cumhuriyet Caddesi × Eski Van Caddesi** (145, 101), `ornek/merkez-carsiagzi.js`: tarihi bilinmeyen bir sosyal medya videosundan (balkondan kavşak); çekim yeri caminin dört minaresinden hesaplandı. Çarşının gece hâli (`ornek/merkez-carsi.js`) ikinci bir gece videosundan. Tahmin: refüjün iki ucu, terasın derinliği ve arkası, dükkân ışıklarının s 0–103 arasındaki renkleri; dükkân adları genel ad.
