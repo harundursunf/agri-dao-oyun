@@ -85,6 +85,15 @@ export function* koyZeminAdim(o) {
       L.forEach(([x, z, r], i) => { const a = H(x, z, 210), b = H(z, x, 211); koy(ag, i, x, zemin.y(x, z) - r * 0.18, z, r * (0.9 + 0.7 * a), r * (0.65 + 0.4 * b), r * (0.8 + 0.4 * b), a * 6.28, (a - 0.5) * 0.7, (b - 0.5) * 0.7); ag.setColorAt(i, _c.set(RENK[Math.floor(b * RENK.length)]).multiplyScalar(0.95 + 0.4 * a)); });
       ag.computeBoundingSphere(); grup.add(ag);
     }
+    // oyulmuş zeminin taşları (koy-ince-zemin.js): yarın bazalt blokları ve molozu, dere yatağının çakılı
+    const T = (zemin.ince?.kayalar ?? []).filter(([x, z]) => Math.hypot(x - o.x, z - o.z) < o.R + 150), BAZALT = ['#4b433d', '#5a4f47', '#403a36', '#6a5848', '#554b45'], CAKIL = ['#8a8175', '#756a5e', '#9a8f80', '#625a52'];
+    for (const cakil of [false, true]) {
+      const L = T.filter((q) => (q[3] === 2) === cakil); if (!L.length) continue; yield;
+      const ag = new THREE.InstancedMesh(tasGeometrisi(0), koyMalzeme(true), L.length); ag.name = cakil ? 'koy_cakil' : 'koy_bazalt'; ag.castShadow = !cakil && !mobil; ag.receiveShadow = true;
+      L.forEach(([x, z, r, cins], i) => { const a = H(x, z, 214), b = H(z, x, 215), R = cakil ? CAKIL : BAZALT; koy(ag, i, x, zemin.y(x, z) + (cins ? r * 0.1 : -r * 0.05), z, r * (0.85 + 0.5 * a), r * (cins === 2 ? 0.6 : 0.8 + 0.6 * b), r * (0.85 + 0.5 * b), a * 6.28, (a - 0.5) * 0.6, (b - 0.5) * 0.6); ag.setColorAt(i, _c.set(R[Math.floor(a * R.length)]).multiplyScalar(0.85 + 0.4 * b));
+        if (cins === 1 && r > 0.6) { const k = r * 0.8; engeller.push([x - k, z - k, x + k, z - k, x + k, z + k, x - k, z + k]); } });
+      ag.computeBoundingSphere(); grup.add(ag);
+    }
   }
 
   const aglar = []; let toprakM = null, dokular = null;
@@ -125,6 +134,7 @@ export function* koyZeminAdim(o) {
   // açık yamalar açılırdı. Köşeler o ağın bölüntüsüne (adım 20'yi tam böler) konur, köşegen de aynıdır: her küçük üçgen tek bir arazi üçgeninin içinde kalır.
   // renk(u, v, x, z): [r, g, b, alfa]; u, v: örtünün içinde -1..1
   function ortuKafes(P, C, U, I, cx, cz, a, c, adim, dy, renk) {
+    if (zemin.ince?.inceMi(cx - a, cz - c, cx + a, cz + c)) adim = zemin.ince.adim; // oyulmuş dere yatağının yanı: arazi orada daha sık gözlü (koy-ince-zemin.js)
     const i0 = Math.floor((cx - a) / adim), i1 = Math.ceil((cx + a) / adim), j0 = Math.floor((cz - c) / adim), j1 = Math.ceil((cz + c) / adim), n = i1 - i0 + 1, b0 = P.length / 3;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = i * adim, z = j * adim; P.push(x, yer(x, z) + dy, z); U.push(x / 3.1, z / 3.1); C.push(...renk((x - cx) / a, (z - cz) / c, x, z)); }
     for (let j = 0; j < j1 - j0; j++) for (let i = 0; i < n - 1; i++) { const q = b0 + j * n + i, w = q + n; if (C[q * 4 + 3] + C[q * 4 + 7] + C[w * 4 + 3] + C[w * 4 + 7] > 0) I.push(q, w, q + 1, q + 1, w, w + 1); }

@@ -58,7 +58,9 @@ try {
     }
     return eski;
   }, [enCok, kez]);
-  sure('köy kuruldu'); await s.evaluate(() => { window.__yavas = false; }); await bekle(1200); console.log('  ' + (await durul(arg.includes('--koysuz') ? 1200 : 12000))); sure('duruldu');
+  sure('köy kuruldu'); await s.evaluate(() => { window.__yavas = false; });
+  await s.waitForFunction(() => getComputedStyle(document.getElementById('durum')).display === 'none', null, { timeout: 120000, polling: 250 }).catch(() => { hata++; console.log('yükleme perdesi kapanmadı'); }); sure('perde kapandı'); // telefonda gölgelendirici hazırlığı
+  await bekle(1200); console.log('  ' + (await durul(arg.includes('--koysuz') ? 1200 : 12000))); sure('duruldu');
   const zh = (x, z) => s.evaluate(([x, z]) => window.__zemin.y(x, z), [x, z]);
   for (const c of CEKIM) {
     const [bas, ...geri] = c.split(':'), [ad, git] = bas.split('@');

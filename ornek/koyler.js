@@ -13,6 +13,7 @@ import { YOL_TUR, koyYolTur } from './yol-malzeme.js';
 import { anayolZinciri, anayolKur } from './anayol.js';
 import { koyGercekMi, gercekAlanlariKur, gercekAlanGuncelle, gercekAlan } from './koy-gercek.js';
 import { koseleriYumusat } from './yol-yumusat.js';
+import { inceZeminKur, inceAgEkle } from './koy-ince-zemin.js';
 import { koyVerisi } from './koy-verisi.js';
 import { inceEngelEkle } from './ince-engel.js';
 import { dosemeliGorunur } from './teker-temas.js';
@@ -328,12 +329,13 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
   let apiRef = null; // dönen nesne (tarlaHucreleri gibi yöntemlere iç işlevlerden erişim)
   const isN = ctx?.isNoktalari ?? null; // iş tahtaları (is-noktasi.js): kayıt defteri her köy için, ağ yalnız yüklü köyde
   const url = (f) => new URL('./' + VERI + f, import.meta.url);
-  const [veri, binH, binO, dagYolu, yolLevha] = await Promise.all([
+  const [veri, binH, binO, dagYolu, yolLevha, inceTanim] = await Promise.all([
     koyVerisi().then((v) => v.veri), // yol-agi.js ile ortak: dosya bir kez indirilir, bir kez ayrıştırılır
     fetch(url('koyler.bin')).then((r) => r.arrayBuffer()),
     fetch(url('koyler-ortu.bin')).then((r) => r.arrayBuffer()),
     DOGU ? fetch(url('tendurek-yol.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null, // Tendürek 4x4 yolu (araclar/tendurek-yol.mjs); yoksa hiçbir şey değişmez
     fetch(url('anayol-levha.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null), // ana yolun mesafe levhaları (araclar/anayol-levha-yaz.mjs)
+    DOGU && new URLSearchParams(location.search).get('incezemin') !== '0' ? fetch(url('koy/zemin.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null, // dere yatağı ve yar (araclar/koy-zemin-yaz.mjs; ?incezemin=0 kapatır)
   ]);
   for (const y of dagYolu?.yollar ?? []) if (veri.yollar.some((q) => Math.hypot(q.n[0][0] - y.n[0][0], q.n[0][1] - y.n[0][1]) < 2)) veri.yollar.push({ tur: 'toprak', yuzey: 'toprak', ad: y.ad ?? null, gen: y.gen, n: y.n }); // yalnız göl yolunun ucuna bağlanabiliyorsa
   // ayrıntılı köyler (uydudan ev ev çizilmiş, araclar/koy-ayrinti.mjs): veri/koy/<ad>.json kaba Microsoft tabanlarının,
@@ -508,7 +510,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
   };
   const karoYukle = (t) => {
     if (t.ince) return;
-    t.ince = Object.assign(new THREE.Mesh(tozla(araziOlustur(t, { duvar: 40 })), araziM), { receiveShadow: true, name: 'koy_arazi' });
+    t.ince = Object.assign(new THREE.Mesh(inceAgEkle(t, tozla(araziOlustur(t, { duvar: 40 }))), araziM), { receiveShadow: true, name: 'koy_arazi' });
     grup.add(t.ince); sadeGizle(t, true);
   };
   const karoBirak = (t) => {
@@ -580,6 +582,16 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
   // --- dereler ve göletler (OSM): suda ve kıyısında araç çamurdaki gibi zorlanır ---
   const DERE_GEN = { river: 7, canal: 3, stream: 2.2, ditch: 1.2, drain: 1.2 };
   const dereler = koseleriYumusat((veri.dereler ?? []).filter((r) => r.n.length > 1), 2).map((r) => ({ ...r, gen: DERE_GEN[r.tur] ?? 2 }));
+  // ince zemin: yatağı ve yarı olan köyde (Esnemez) arazi o gözlerde gerçekten oyulur (koy-ince-zemin.js); yatağın suyu da buradan gelir
+  const yolKenari = (x, z, enCok) => { // en yakın yolun kenarına uzaklık (yolBul yalnız 2,3 m öteyi görür)
+    let e = enCok; const bak = new Set(); for (const a of [x - enCok, x + enCok]) for (const c of [z - enCok, z + enCok]) bak.add(kovaAnah(Math.floor(a / SH), Math.floor(c / SH)));
+    for (const k of bak) for (const s of segKova.get(k) ?? []) { const ex = s.bx - s.ax, ez = s.bz - s.az, t = Math.min(1, Math.max(0, ((x - s.ax) * ex + (z - s.az) * ez) / (ex * ex + ez * ez || 1))); e = Math.min(e, Math.hypot(s.ax + ex * t - x, s.az + ez * t - z) - s.yol.gen / 2); }
+    return e;
+  };
+  if (inceTanim) try {
+    const T = Object.values(inceTanim); await nefes();
+    zemin.ince = await inceZeminKur({ nefes, karolar: karolar.values(), tanim: T, evler: veri.koyler.filter((k) => inceTanim[k.id]).flatMap((k) => k.binalar.map((b) => b.p)), yolUzak: yolKenari, mobil }); for (const t of T) dereler.push(...t.dereler); await nefes();
+  } catch (h) { console.warn('köy ince zemini kurulamadı', h); }
   const sular = (veri.sular ?? []).map((q) => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of q.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p: q.p, x0, z0, x1, z1 }; });
   const dereKova = new Map();
   for (const r of dereler) for (let i = 1; i < r.n.length; i++) {
@@ -676,10 +688,10 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
   const hucreAl = (x, z) => { const ti = Math.floor((x - K.x0) / KB), tj = Math.floor((z - K.z0) / KB), k = ANAH(ti, tj); let h = hucreler.get(k); if (!h) hucreler.set(k, (h = { k, ti, tj, parca: [], camur: [], mesh: null, durum: null })); return h; };
   for (const r of dereler) {
     if (DOLU()) await nefes();
-    const pts = ornekle(r.n, 5); let cur = null, curK = null;
+    const pts = ornekle(r.n, r.ince ? 2.5 : 5); let cur = null, curK = null;
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
-      if (kasabada(mx, mz) || ozelde(mx, mz)) { curK = null; continue; }
+      if (kasabada(mx, mz) || ozelde(mx, mz) || (r.ince && yolKenari(mx, mz, 9) < zemin.ince.dolgu + 0.3)) { curK = null; continue; } // oyulmuş yatakta su yol dolgusunun altından geçer
       const h = hucreAl(mx, mz);
       if (h.k !== curK) { cur = { r, pts: [a] }; curK = h.k; (h.dere ??= []).push(cur); }
       cur.pts.push(b);
@@ -698,7 +710,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
       const x = ax + dx * t, z = az + dz * t; if (kasabada(x, z) || ozelde(x, z) || menfezler.some((m) => m.yol === y.yol && Math.hypot(m.x - x, m.z - z) < 14)) continue;
       const tx = ex / el, tz = ez / el, w = y.yol.gen / 2, dn = (dx * -tz + dz * tx) / dl, dt = (dx * tx + dz * tz) / dl, yan = [], boy = Math.min(18, r.gen / sin + 1.8);
       for (const sg of [1, -1]) { // o: yol ekseninden uzaklık, kay: suyun duvara vardığı yerin yol boyunca kayması
-        const o = w + (y.yol.tur === 'ana' ? 1.1 : 0.7), kay = Math.max(-7, Math.min(7, (dt / dn) * sg * (o + 0.3))), cx = x + tx * kay - tz * sg * o, cz = z + tz * kay + tx * sg * o;
+        const o = w + (r.ince ? zemin.ince.dolgu : y.yol.tur === 'ana' ? 1.1 : 0.7), kay = Math.max(-7, Math.min(7, (dt / dn) * sg * (o + 0.3))), cx = x + tx * kay - tz * sg * o, cz = z + tz * kay + tx * sg * o;
         if ([-0.5, -0.25, 0, 0.25, 0.5].some((f) => { const v = yolBul(cx + tx * boy * f, cz + tz * boy * f, 0.35); return v && v.d < 0.35; })) continue; // başka yolun (ya da kıvrılan yolun) üstüne duvar konmaz
         yan.push({ sg, cx, cz });
       }
@@ -730,7 +742,7 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     iz: new THREE.Color(PALET.yol.toprak).multiplyScalar(0.7),
     ot: new THREE.Color(PALET.yol.toprak).lerp(PALET.arazi.yesil, 0.55),
     banket: new THREE.Color(PALET.yol.toprak).lerp(PALET.arazi.bozkir, 0.4).multiplyScalar(0.92),
-    kiyi: new THREE.Color(PALET.arazi.yesil).multiplyScalar(0.9), kiyiIslak: RENK('#5a5040'), su2: new THREE.Color(PALET.su).multiplyScalar(0.85),
+    kiyi: new THREE.Color(PALET.arazi.yesil).multiplyScalar(0.9), kiyiIslak: RENK('#5a5040'), su2: new THREE.Color(PALET.su).multiplyScalar(0.85), suInce: RENK('#5b6357'), kiyiInce: new THREE.Color(PALET.arazi.yesil).lerp(RENK('#5a5040'), 0.55),
     cizgi: PALET.cizgi, camur: RENK('#4a3a29'), camurKoyu: RENK('#33281d'), camurAcik: RENK('#5f4c38'), su: RENK('#3c4243'),
   });
   let YR = null;
@@ -886,13 +898,13 @@ export async function koylerKur({ d, sahne, renderer, kamera, mobil = false, ctx
     // dereler: su şeridi ve iki yanda yeşil kıyı (bozkırda dere boyu çimenlidir)
     for (const { r, pts: P0 } of h.dere ?? []) {
       if (P0.length < 2) continue;
-      const w = r.gen / 2, pts = kirikEkle(P0, w, 0.07), n = pts.length, kiyi = r.tur === 'river' ? 3.5 : 2.2;
-      const kesit = [[-w - kiyi, YR.kiyi, -0.04], [-w, YR.kiyiIslak, 0.05], [-w + 0.01, YR.su2, 0.07], ...(w > 2 ? [[0, YR.su2, 0.07]] : []), [w - 0.01, YR.su2, 0.07], [w, YR.kiyiIslak, 0.05], [w + kiyi, YR.kiyi, -0.04]];
+      const w = r.gen / 2, pts = kirikEkle(P0, w, 0.07), n = pts.length, kiyi = r.tur === 'river' ? 3.5 : r.ince ? 1.3 : 2.2;
+      const su = r.ince ? YR.suInce : YR.su2, kiyiC = r.ince ? YR.kiyiInce : YR.kiyi, kesit = [[-w - kiyi, kiyiC, -0.04], [-w, YR.kiyiIslak, 0.05], [-w + 0.01, su, 0.07], ...(w > 2 ? [[0, su, 0.07]] : []), [w - 0.01, su, 0.07], [w, YR.kiyiIslak, 0.05], [w + kiyi, kiyiC, -0.04]];
       const satir = [];
       for (let k = 0; k < n; k++) {
         const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
-        const [x, z] = pts[k];
-        satir.push(kesit.map(([o, col, dy]) => { const px = x - tz * o, pz = z + tx * o; return T.k(px, gorunenY(px, pz) + dy, pz, gurul(col, px, pz)); }));
+        const [x, z] = pts[k], en = r.ince ? 0.72 + 0.3 * Math.sin(x * 0.23 + z * 0.17) + 0.22 * Math.sin(x * 0.09 - z * 0.31) : 1; // köy deresi: eni değişen ince su
+        satir.push(kesit.map(([o0, col, dy]) => { const o = o0 * en, px = x - tz * o, pz = z + tx * o; return T.k(px, gorunenY(px, pz) + dy, pz, gurul(col, px, pz)); }));
       }
       // arazinin kırığı suyu yine de deliyorsa (yol şevinin dibi, dar vadi) şerit orada o kadar yükselir
       const Q = kesit.length - 2, kalk = new Float32Array(n), sutun = w > 2 ? [1, (Q + 1) >> 1, Q] : [1, Q];
