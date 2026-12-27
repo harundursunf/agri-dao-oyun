@@ -90,7 +90,7 @@ function tasDuvar(B, P, ust, { kal = 0.42, adim = 9, resim = false } = {}) {
 function avlu(B) {
   PANEL.length = 0; const y0 = B.Y(...W(0.5, 7)) + 0.256; // yapıyla aynı sıfır
   // avluyu ikiye bölen taş duvar: terasta yüksek, basamağın dibinden doğuya alçak
-  tasDuvar(B, [W(DUVAR(VA + 0.1), VA + 0.1), W(DUVAR(7), 7)], () => y0 + 1.95, { kal: 0.28, resim: true }); tasDuvar(B, [W(DUVAR(6.7), 6.7), W(DUVAR(36.9), 36.9)], (p) => B.Y(...p) + 1.6, { adim: 5.1, resim: true });
+  tasDuvar(B, [W(DUVAR(VA + 0.1), VA + 0.1), W(DUVAR(7), 7)], () => y0 + 1.95, { kal: 0.28, resim: true }); tasDuvar(B, [W(DUVAR(6.7), 6.7), W(DUVAR(35.2), 35.2)], (p) => B.Y(...p) + 1.6, { adim: 5.1, resim: true });
   tasDuvar(B, [[484, -1648.6], [512, -1647.3], [551.6, -1644]], (p) => B.Y(...p) + 1.35, { kal: 0.36, adim: 14 }); // kuzey sınırı
   tel(B, [[476.6, -1648.5], [474.6, -1648.4], [471.2, -1567], [470, -1532.4]], { duvar: '#a39b90', ust: '#b9b2a8', dh: 0.45, h: 1.6, demir: '#4b4f50', ince: false }); tel(B, [[551.6, -1644], [551.5, -1621]], { duvar: '#a39b90', ust: '#b9b2a8', dh: 0.45, h: 1.6, demir: '#4b4f50', ince: false });
   for (const p of [[476.6, -1648.5], [484, -1648.6]]) { const y = B.Y(...p); B.kutu(...p, 0.24, 0.24, y - 0.5, y + 1.9, '#8a8279', { ustRenk: '#a19a90' }); B.engel.push([...p, p[0] + 0.01, p[1], 0.24]); } // girişin iki ayağı

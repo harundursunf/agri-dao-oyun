@@ -155,6 +155,7 @@ function wc(B) {
   kutu((SAG - 7.3) / 2, -0.06, (SAG + 7.3) / 2, 0.14, YT - 0.1, YT + 0.08, kap, { alt: true });
   // çarşı döşemesinden terasa basamak
   { const S = cerceve(W(BU, (ARKA + BV) / 2), 126), y0 = Math.max(Y(...W(SOL, ARKA)), Y(...W(SOL, BV))) + 0.5; merdiven(B, S, { u0: -1.06, u1: 1.1, v0: 0, ust: YT, alt: y0, bas: (BU - SOL) / (Math.max(2, Math.round((YT - y0) / 0.165)) - 1), renk: ['#a7a298', '#a09b91'], alin: '#847d73' }); }
+  yuruCok(B, [[SOL - 0.25, ARKA], [SOL + 0.2, ARKA], [SOL + 0.2, BV], [SOL - 0.25, BV]].map((q) => W(...q)), (x, z) => Y(x, z) + 0.52); // döşeme ile ilk basamak arasında 6 cm'lik yarık kalıyordu
   const ray = [[BU + 0.05, BV + 0.06], [SOL + 0.1, BV + 0.06], [SOL + 0.1, -2.25], [-7.25, -0.1], [SAG - 0.1, -0.1], [SAG - 0.1, ARKA + 0.1]].map(([u, v]) => w3(u, v, YT + 0.06)); korkuluk(B, ray, { h: 1, renk: '#c2c7c9', adim: 1.5, bar: [0.28, 0.52, 0.76, 1] });
   // terasın arkası: koyu yeşil örtü çit
   { const F = yuz(W(BU, ARKA + 0.12), W(SAG - 0.1, ARKA + 0.12)), n = B.mobil ? 2 : 6; for (let i = 0; i < n; i++) for (const s of [-1, 1]) B.A.cok([F.P((F.L * i) / n, YT), F.P((F.L * (i + 1)) / n, YT), F.P((F.L * (i + 1)) / n, YT + 2.3 - 0.05 * (i & 1)), F.P((F.L * i) / n, YT + 2.25)], ['#22322a', '#263830'][i & 1], F.n.map((v) => v * s)); for (let i = 0; i <= n; i++) { const p = F.P((F.L * i) / n, YT); B.boru(p, [p[0], YT + 2.4, p[2]], 0.035, '#8f9392', { m: 4 }); } B.engel.push([...F.a, ...F.b, 0.1]); }

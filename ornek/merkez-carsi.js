@@ -82,8 +82,17 @@ const DOGU = [[117, 'SİGORTA'], [121, 'OPTİK'], [126, 'TELEFON'], [133, 'GİY�
 const TENTE = [[1, 214.5, '#2f5a45'], [1, 121, null], [1, 135, null], [1, 157, '#c9bda2'], [1, 177, null], [1, 223, '#8f2f36'], [-1, 210, '#e6dcc4'], [-1, 219, '#e6dcc4'], [-1, 153, '#e6dcc4'], [-1, 166, null], [-1, 192, '#3a4a44']]; // [yan, s, renk]; null: tente yok
 const AGAC = [131.6, 92.6, 1, 6.2]; // otelin bulvara bakan köşesindeki sokak ağacı
 let CEPHE = []; // caddeye bakan dükkân yüzleri: [ax, az, cx, cz, nx, nz, s, yan, dükkân sayısı, dükkân yüksekliği, balkon, taban]; gece ışığı için
+// çarşının iki ucunda ona değen araba yolları: [ax, az, bx, bz, yarı en]. Yaya yolunun ucu bu yolların ortasına kadar girer; araba orada görünmeyen bir şeye çarpıyordu
+let UC = []; const UC_PAY = 14;
+function uclar(sehir) {
+  const c = (sehir.yollar ?? []).find((y) => y.s === 'yaya' && y.ad === 'Cumhuriyet Caddesi'); if (!c) return []; const L = [];
+  for (const [ux, uz] of [c.p.slice(0, 2), c.p.slice(-2)]) for (const y of sehir.yollar) if (y.s !== 'yaya') for (let i = 2; i < y.p.length; i += 2) if (parcaUzak(ux, uz, y.p[i - 2], y.p[i - 1], y.p[i], y.p[i + 1]) < 6) L.push([y.p[i - 2], y.p[i - 1], y.p[i], y.p[i + 1], y.g / 2 + 0.35, ux, uz]);
+  return L;
+}
+const parcaUzak = (x, z, ax, az, bx, bz) => { const ex = bx - ax, ez = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))); return Math.hypot(ax + ex * t - x, az + ez * t - z); };
+const ucYolu = (x, z) => UC.some(([ax, az, bx, bz, g, ux, uz]) => Math.abs(x - ux) < UC_PAY && Math.abs(z - uz) < UC_PAY && parcaUzak(x, z, ax, az, bx, bz) < g);
 export function carsiVeri(sehir) {
-  if (!Array.isArray(sehir?.binalar) || sehir.merkezCarsi) return 0; CEPHE = []; const ADLAR = new Set(IS_KOLLARI.map((k) => k[0])); let n = 0;
+  if (!Array.isArray(sehir?.binalar) || sehir.merkezCarsi) return 0; CEPHE = []; UC = uclar(sehir); const ADLAR = new Set(IS_KOLLARI.map((k) => k[0])); let n = 0;
   for (const b of sehir.binalar) {
     const E = b.ek, p = b.p; if (!E?.caddeTabela || !Array.isArray(E.onYuz) || !p || !kutuda(p[0], p[1])) continue;
     // cadde-tabela.js ile aynı sıra: ön yüzler, her yüzde dışarıdan bakınca soldan sağa ~5,1 m'lik dükkânlar
@@ -247,6 +256,7 @@ function isikYeri(zemin, KOK, kot, mobil) {
 // ---------------- kuruluş ----------------
 export function carsiKur(zemin, { mobil = false, susIsik = false } = {}) {
   const grup = new THREE.Group(), KOK = [CARSI.x, zemin.y(CARSI.x, CARSI.z), CARSI.z]; grup.name = 'merkez_carsi'; grup.position.set(...KOK);
+  if (UC.length && zemin.yayaMi) { const eskiA = zemin.yayaMi; zemin.yayaMi = (x, z, ...k) => !ucYolu(x, z) && eskiA.call(zemin, x, z, ...k); }
   // döşemenin kotu (sokak.js ile aynı); döşemenin dışında oyunun yürüme yüzeyi. Oyun yolu yokken (stüdyo) çıplak arazi.
   const dosemede = (s, v) => s > 1 && s < 262 && Math.abs(v) < 6.88 && (Math.abs(v) < 4.5 || (s > (v < 0 ? 1 : 8) && s < 260 && (s < 106.9 || s > 115.4))), dosemeY = (x, z) => Math.max(zemin.y(x, z) + 0.48, zemin.yolYuzey.y(x, z) ?? -Infinity) + 0.04, eskiY = zemin.yuzeyY;
   const kot = (x, z, s, v) => (zemin.yolYuzey && dosemede(s, v) ? dosemeY(x, z) : eskiY ? eskiY.call(zemin, x, z) : zemin.y(x, z)) - 0.005;
