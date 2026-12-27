@@ -91,11 +91,25 @@ export function araziHizlandir(f) {
   return y;
 }
 
+// Köy dere yatağının sık ağında (koy-ince-zemin.js, yatakM niteliği) kaya kabartmasının eğime bağlı payı söner: o pay eğimin ekran türevinden
+// çıkıyor, 2 m'lik üçgenlerde eğim çabuk değişince her üçgen ayrı ton alıyor, yamaçta keskin kenarlı koyu lekeler görünüyordu.
+const YATAK_CAPA = 'float ince = mix(0.5,';
+function yatakBagla(s) {
+  if (!s.fragmentShader.includes(YATAK_CAPA) || !s.fragmentShader.includes('float kayaY')) return;
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float yatakM;\nvarying float vYatakM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvYatakM = yatakM;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vYatakM;').replace(YATAK_CAPA, `kayaY *= 1.0 - vYatakM;\n          ${YATAK_CAPA}`);
+}
+
 export function tarlaOrtuBagla(m) {
-  if (!m /* ya da telefonda düşük kalite (ornek.js bitkiOran 0,4) */ || (AYAR.mobil && AYAR.bitkiOran <= 0.4)) return m;
+  if (!m) return m;
+  if (AYAR.mobil && AYAR.bitkiOran <= 0.4) { // telefonda düşük kalite (ornek.js bitkiOran 0,4): tarla yok
+    const eski = m.onBeforeCompile, eskiK = m.customProgramCacheKey;
+    m.onBeforeCompile = function (s, r) { eski?.call(this, s, r); yatakBagla(s); }; m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'yatak1'; };
+    return m;
+  }
   const eski = m.onBeforeCompile, eskiK = m.customProgramCacheKey, CAPA = 'float dkKarM = 0.0;', KAR = 'diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);';
   m.onBeforeCompile = function (s, r) {
-    eski?.call(this, s, r); if (!s.fragmentShader.includes(CAPA) || !s.vertexShader.includes('vDk = ')) return; // dokuEkle'siz üslup: dokunma
+    eski?.call(this, s, r); yatakBagla(s); if (!s.fragmentShader.includes(CAPA) || !s.vertexShader.includes('vDk = ')) return; // dokuEkle'siz üslup: dokunma
     s.uniforms.uMevsimT = TARLA_U.mevsim; const sehir = /float sehirM\b/.test(s.fragmentShader) ? ' * (1.0 - sehirM)' : ''; // kasaba içi zeminde (sehir-zemin.js) tarla olmaz
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float ekiliM;\nvarying float vEkili;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEkili = ekiliM;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vEkili;\n${TARLA_GLSL}\n${BOYA_GLSL}`)
@@ -108,6 +122,6 @@ export function tarlaOrtuBagla(m) {
       .replace(KAR, `dkKarM *= 1.0 - tarlaCikan;\n          ${KAR}`);
     if (AYAR.mobil && !this?.userData?.tamMetin) s.fragmentShader = araziHizlandir(s.fragmentShader); // tamMetin: metni sonradan kendi değiştiren malzeme (agridagi-uzak.js)
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'tarlaova4' + (AYAR.mobil && !this?.userData?.tamMetin ? 'h1' : ''); };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'tarlaova5' + (AYAR.mobil && !this?.userData?.tamMetin ? 'h1' : ''); };
   return m;
 }

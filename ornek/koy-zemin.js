@@ -86,7 +86,7 @@ export function* koyZeminAdim(o) {
       ag.computeBoundingSphere(); grup.add(ag);
     }
     // oyulmuş zeminin taşları (koy-ince-zemin.js): yarın bazalt blokları ve molozu, dere yatağının çakılı
-    const T = (zemin.ince?.kayalar ?? []).filter(([x, z]) => Math.hypot(x - o.x, z - o.z) < o.R + 150), BAZALT = ['#4b433d', '#5a4f47', '#403a36', '#6a5848', '#554b45'], CAKIL = ['#8a8175', '#756a5e', '#9a8f80', '#625a52'];
+    const T = zemin.ince?.kayalar(o.x, o.z, o.R + 150) ?? [], BAZALT = ['#4b433d', '#5a4f47', '#403a36', '#6a5848', '#554b45'], CAKIL = ['#8a8175', '#756a5e', '#9a8f80', '#625a52'];
     for (const cakil of [false, true]) {
       const L = T.filter((q) => (q[3] === 2) === cakil); if (!L.length) continue; yield;
       const ag = new THREE.InstancedMesh(tasGeometrisi(0), koyMalzeme(true), L.length); ag.name = cakil ? 'koy_cakil' : 'koy_bazalt'; ag.castShadow = !cakil && !mobil; ag.receiveShadow = true;
@@ -134,9 +134,9 @@ export function* koyZeminAdim(o) {
   // açık yamalar açılırdı. Köşeler o ağın bölüntüsüne (adım 20'yi tam böler) konur, köşegen de aynıdır: her küçük üçgen tek bir arazi üçgeninin içinde kalır.
   // renk(u, v, x, z): [r, g, b, alfa]; u, v: örtünün içinde -1..1
   function ortuKafes(P, C, U, I, cx, cz, a, c, adim, dy, renk) {
-    if (zemin.ince?.inceMi(cx - a, cz - c, cx + a, cz + c)) adim = zemin.ince.adim; // oyulmuş dere yatağının yanı: arazi orada daha sık gözlü (koy-ince-zemin.js)
+    const oyuk = zemin.ince?.inceMi(cx - a, cz - c, cx + a, cz + c); if (oyuk) adim = zemin.ince.adim; // oyulmuş dere yatağının yanı: arazi orada daha sık gözlü (koy-ince-zemin.js); örtü yatakta söner, suyu kapatmaz
     const i0 = Math.floor((cx - a) / adim), i1 = Math.ceil((cx + a) / adim), j0 = Math.floor((cz - c) / adim), j1 = Math.ceil((cz + c) / adim), n = i1 - i0 + 1, b0 = P.length / 3;
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = i * adim, z = j * adim; P.push(x, yer(x, z) + dy, z); U.push(x / 3.1, z / 3.1); C.push(...renk((x - cx) / a, (z - cz) / c, x, z)); }
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = i * adim, z = j * adim; P.push(x, yer(x, z) + dy, z); U.push(x / 3.1, z / 3.1); const r = renk((x - cx) / a, (z - cz) / c, x, z); if (oyuk && r[3]) r[3] *= 1 - Math.min(1, Math.max(0, (zemin.ince.derin(x, z) - 0.15) / 0.5)); C.push(...r); }
     for (let j = 0; j < j1 - j0; j++) for (let i = 0; i < n - 1; i++) { const q = b0 + j * n + i, w = q + n; if (C[q * 4 + 3] + C[q * 4 + 7] + C[w * 4 + 3] + C[w * 4 + 7] > 0) I.push(q, w, q + 1, q + 1, w, w + 1); }
   }
   // evlerin arası otlu (fotoğraflardaki gibi; Doğubayazıt'ın onaylı toprağı aynen kalır): evlere 38 m'den yakın yerde geniş, kenarı sönen

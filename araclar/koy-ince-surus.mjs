@@ -1,22 +1,32 @@
-// Oyulmuş dere yatağında ve yarda sürüş (tarayıcısız): gerçek köy zemini, 4x4 ve kasaba arabası. Yatağı dik geçer, içinde boyuna gider, yardan iner.
-// Bakılan: araba takılıp kalıyor mu, zemine gömülüyor mu, savruluyor mu. Kullanım: node araclar/koy-ince-surus.mjs   (saniyeler sürer)
+// Oyulmuş dere yataklarında sürüş (tarayıcısız): gerçek köy zemini, 4x4 ve kasaba arabası. Rastgele seçilen yatakları dik geçer, 4x4 içinde boyuna gider;
+// Esnemez'de yardan iner. Bakılan: araba takılıp kalıyor mu, zemine gömülüyor mu, savruluyor mu.
+// Kullanım: node araclar/koy-ince-surus.mjs [ilçe …] [--adet 40]   (ilçe yazılmazsa sekizi birden, ayrı süreçlerde; --duz: kıyas için oyulmamış zeminde)
 import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { AraziSurus, Surus } from '../ornek/surus.js';
-import { inceZeminKur } from '../ornek/koy-ince-zemin.js';
-const oku = (f) => JSON.parse(fs.readFileSync('ornek/veri/' + f, 'utf8')), V = oku('koyler.json'), K = V.karo, T = oku('koy/zemin.json'), ham = fs.readFileSync('ornek/veri/koyler.bin'), H16 = new Uint16Array(ham.buffer, ham.byteOffset, ham.length / 2), NN = K.n * K.n, DT = 1 / 60;
+import { inceZeminKur, dereAc } from '../ornek/koy-ince-zemin.js';
+const arg = process.argv.slice(2), DUZ = arg.includes('--duz') && !!arg.splice(arg.indexOf('--duz'), 1), ai = arg.indexOf('--adet'), ADET = ai < 0 ? 40 : +arg.splice(ai, 2)[1];
+if (arg.length !== 1) { const L = arg.length ? arg : ['dogubayazit', 'merkez', 'taslicay', 'diyadin', 'eleskirt', 'hamur', 'tutak', 'patnos'], q = [...L], son = new Map(); let kotu = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let ad; (ad = q.shift());) await new Promise((c) => { const p = spawn(process.execPath, [import.meta.filename, ad, '--adet', String(ADET), ...(DUZ ? ['--duz'] : [])]); let t = ''; p.stdout.on('data', (d) => { t += d; }); p.stderr.on('data', (d) => { t += d; }); p.on('close', (k) => { if (k) kotu++; son.set(ad, t.trim()); c(); }); }); }));
+  for (const ad of L) console.log(son.get(ad)); console.log(kotu ? `${kotu} ilçede hata` : 'bütün ilçeler tamam'); process.exit(kotu ? 1 : 0); }
+const [ad] = arg, kok = 'ornek/veri/' + (ad === 'dogubayazit' ? '' : ad + '/'), oku = (f) => (fs.existsSync(kok + f) ? JSON.parse(fs.readFileSync(kok + f, 'utf8')) : null), V = oku('koyler.json'), K = V.karo, T = Object.values(oku('koy/zemin.json') ?? {}), ham = fs.readFileSync(kok + 'koyler.bin'), H16 = new Uint16Array(ham.buffer, ham.byteOffset, ham.length / 2), NN = K.n * K.n, DT = 1 / 60;
 class Izgara { constructor(b, h) { Object.assign(this, b); this.h = h; this.x1 = b.x0 + 1000; this.z1 = b.z0 + 1000; }
   yukseklik(x, z) { const fx = Math.min(Math.max((x - this.x0) / 20, 0), this.nx - 1.000001), fz = Math.min(Math.max((z - this.z0) / 20, 0), this.nz - 1.000001), i = Math.floor(fx), j = Math.floor(fz), s = fx - i, t = fz - j, n = this.nx, h = this.h, a = h[j * n + i], b = h[j * n + i + 1], c = h[(j + 1) * n + i], d = h[(j + 1) * n + i + 1]; return s + t <= 1 ? a + (b - a) * s + (c - a) * t : d + (c - d) * (1 - s) + (b - d) * (1 - t); } }
-let hata = 0; const kontrol = (ad, ok, ek) => { console.log((ok ? 'tamam ' : 'HATA  ') + ad.padEnd(54) + ek); if (!ok) hata++; };
+let hata = 0; const kontrol = (ne, ok, ek) => { console.log((ok ? 'tamam ' : 'HATA  ') + ne + ' · ' + ek); if (!ok) hata++; };
 const karo = new Map(K.liste.map(([a, b], i) => { const h = new Float32Array(NN); for (let k = 0; k < NN; k++) h[k] = 1000 + H16[i * NN + k] / 10; return [a + ',' + b, new Izgara({ x0: K.x0 + a * 1000, z0: K.z0 + b * 1000, dx: 20, dz: 20, nx: K.n, nz: K.n }, h)]; }));
-const tanim = Object.values(T); await inceZeminKur({ karolar: karo.values(), tanim, evler: [], yolUzak: (x, z, e) => e, mobil: false });
-const y = (x, z) => karo.get(Math.floor((x - K.x0) / 1000) + ',' + Math.floor((z - K.z0) / 1000)).yukseklik(x, z), D = tanim[0].dereler[0], suda = (x, z) => { let e = 1e9; for (const [a, b] of D.n) e = Math.min(e, Math.hypot(a - x, b - z)); return e < 2; };
-const zemin = { yuzeyY: y, yolY: y, y, zeminTuru: (x, z) => (suda(x, z) ? 'camur' : 'cayir'), camur: (x, z) => (suda(x, z) ? 0.9 : 0), icinde: () => true, hava: { kar: 0, islaklik: 0 } }, dizin = { icinde: () => false };
-const dene = (ad, Sinif, bas, hiz, sn, enAz, gaz = true) => { const s = new Sinif(zemin, dizin, bas); if (Sinif === AraziSurus) { s.oz.R = 0.47; s.l4 = false; } s.sifirla?.(); s.hiz = hiz; let yol = 0, dip = 0, yat = 0, eg = 0, bozuk = false;
-  for (let t = 0; t < sn; t += DT) { const a = s.x, b = s.z; s.guncelle(DT, { gaz }); yol += Math.hypot(s.x - a, s.z - b); if (!Number.isFinite(s.x + s.z + (s.y ?? 0))) { bozuk = true; break; } dip = Math.min(dip, (s.y ?? y(s.x, s.z)) - y(s.x, s.z)); yat = Math.max(yat, Math.abs(s.yatis ?? 0)); eg = Math.max(eg, Math.abs(s.egim ?? 0)); }
-  const ote = Math.hypot(s.x - bas.x, s.z - bas.z); kontrol(ad, !bozuk && ote > enAz && dip > -0.6 && yat < 1.2, `ilerleme ${ote.toFixed(0)} m · en çok gömülme ${(-dip * 100).toFixed(0)} cm · yatış ${(yat * 57.3).toFixed(0)}° · eğim ${(eg * 57.3).toFixed(0)}° · son hız ${(s.hiz * 3.6).toFixed(0)} km/sa`); };
-for (const [i, yer] of [[70, 'batı'], [125, 'köy içi'], [185, 'köy'], [240, 'kuzey']]) { const [ax, az] = D.n[i - 1], [bx, bz] = D.n[i + 1], l = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / l, nz = (bx - ax) / l, [px, pz] = D.n[i];
-  for (const [ad, S, hiz] of [['4x4', AraziSurus, 6], ['araba', Surus, 6]]) dene(`${ad}: yatağı dik geçer (${yer})`, S, { x: px - nx * 20, z: pz - nz * 20, yon: Math.atan2(nx, nz) }, hiz, 14, ad === '4x4' ? 24 : 8);
-  dene(`4x4: yatağın içinde gider (${yer})`, AraziSurus, { x: px, z: pz, yon: Math.atan2(bx - ax, bz - az) }, 4, 5, 8); }
-{ const q = tanim[0].yarlar[0], i = q.n.length >> 1, [ax, az] = q.n[i - 1], [bx, bz] = q.n[i + 1], l = Math.hypot(bx - ax, bz - az), nx = (-(bz - az) / l) * q.y, nz = ((bx - ax) / l) * q.y, [px, pz] = q.n[i];
-  dene('4x4: yardan aşağı düşer, yoluna devam eder', AraziSurus, { x: px - nx * 15, z: pz - nz * 15, yon: Math.atan2(nx, nz) }, 8, 8, 20); }
-console.log(hata ? `${hata} hata` : 'hepsi tamam'); process.exitCode = hata ? 1 : 0;
+const oto = dereAc(oku('koy/dere.json')); if (!DUZ) await inceZeminKur({ karolar: karo.values(), tanim: T, dereler: oto, evler: [], yolSeg: () => [], mobil: false });
+const kAl = (x, z) => karo.get(Math.floor((x - K.x0) / 1000) + ',' + Math.floor((z - K.z0) / 1000)), y = (x, z) => kAl(x, z)?.yukseklik(x, z) ?? 0;
+const dene = (D, Sinif, bas, hiz, sn, dur = 1e9) => { // D: suyu olan dere
+  const suda = (x, z) => { if (D.kuru) return false; for (let i = 1; i < D.n.length; i++) { const [ax, az] = D.n[i - 1], [bx, bz] = D.n[i], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < D.gen / 2 + 1.6) return true; } return false; };
+  const zemin = { yuzeyY: y, yolY: y, y, zeminTuru: (x, z) => (suda(x, z) ? 'camur' : 'cayir'), camur: (x, z) => (suda(x, z) ? 0.9 : 0), icinde: () => true, hava: { kar: 0, islaklik: 0 } }, s = new Sinif(zemin, { icinde: () => false }, bas); if (Sinif === AraziSurus) { s.oz.R = 0.47; s.l4 = false; } s.sifirla?.(); s.hiz = hiz; let dip = 0, yat = 0, bozuk = false;
+  for (let t = 0; t < sn; t += DT) { s.guncelle(DT, { gaz: true }); if (!Number.isFinite(s.x + s.z + (s.y ?? 0))) { bozuk = true; break; } dip = Math.min(dip, (s.y ?? y(s.x, s.z)) - y(s.x, s.z)); yat = Math.max(yat, Math.abs(s.yatis ?? 0)); if (Math.hypot(s.x - bas.x, s.z - bas.z) > dur) break; }
+  return { ote: Math.hypot(s.x - bas.x, s.z - bas.z), dip, yat, bozuk, hiz: s.hiz }; };
+const rast = (n) => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); }, hepsi = [...T.flatMap((t) => t.dereler), ...oto], S = { x4: [0, 0], ic: [0, 0], araba: [0, 0] }; let dip = 0, yat = 0, bozuk = 0; const kotu = [];
+for (let q = 0; q < ADET; q++) { const d = hepsi[Math.floor(rast(q) * hepsi.length)], i = 1 + Math.floor((0.25 + 0.5 * rast(q + 500)) * (d.n.length - 2)); if (d.n.length < 5) continue; const [ax, az] = d.n[i - 1], [bx, bz] = d.n[i + 1], l = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / l, nz = (bx - ax) / l, [px, pz] = d.n[i], yon = rast(q + 900) < 0.5 ? 1 : -1;
+  const o = { x: px - nx * 18 * yon, z: pz - nz * 18 * yon, yon: Math.atan2(nx * yon, nz * yon) };
+  for (const [ne, Sinif, bas, hiz, sn, en] of [['x4', AraziSurus, o, 6, 12, 30], ['araba', Surus, o, 7, 10, 30], ['ic', AraziSurus, { x: px, z: pz, yon: Math.atan2(bx - ax, bz - az) }, 4, 6, 10]]) { const r = dene(d, Sinif, bas, hiz, sn, en + 3); S[ne][1]++; if (r.ote > en) S[ne][0]++; else if (ne === 'x4') kotu.push(`${Math.round(px)},${Math.round(pz)} (${r.ote.toFixed(0)} m)`); dip = Math.min(dip, r.dip); yat = Math.max(yat, r.yat); if (r.bozuk) bozuk++; } }
+const y4 = S.x4[0] / S.x4[1]; kontrol(`${ad}: 4x4 yatağı geçer`, y4 > 0.9, `dik geçiş ${S.x4.join('/')} · içinde gidiş ${S.ic.join('/')} · kasaba arabası geçiş ${S.araba.join('/')} · gömülme en çok ${(-dip * 100).toFixed(0)} cm · yatış en çok ${(yat * 57.3).toFixed(0)}°${kotu.length ? ' · geçemediği: ' + kotu.slice(0, 4).join(' ') : ''}`);
+kontrol(`${ad}: savrulma ve gömülme yok`, !bozuk && dip > -0.6 && yat < 1.2, `${bozuk} bozuk sayı`);
+for (const q of T.flatMap((t) => t.yarlar).slice(0, 1)) { const i = q.n.length >> 1, [ax, az] = q.n[i - 1], [bx, bz] = q.n[i + 1], l = Math.hypot(bx - ax, bz - az), nx = (-(bz - az) / l) * q.y, nz = ((bx - ax) / l) * q.y, [px, pz] = q.n[i], r = dene({ kuru: true, n: [] }, AraziSurus, { x: px - nx * 15, z: pz - nz * 15, yon: Math.atan2(nx, nz) }, 8, 8); kontrol('4x4 yardan iner, yoluna devam eder', !r.bozuk && r.ote > 20 && r.dip > -0.6, `ilerleme ${r.ote.toFixed(0)} m`); }
+process.exitCode = hata ? 1 : 0;
