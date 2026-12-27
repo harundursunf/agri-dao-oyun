@@ -48,3 +48,14 @@ Fotoğraflar okulların kendi MEB sitelerinden, tabanlar uydudan (Bing 19). Ambl
 
 ## Yaya çarşısının ağzı (2026-12-27)
 - **Hanibaba Bulvarı × Cumhuriyet Caddesi × Eski Van Caddesi** (145, 101), `ornek/merkez-carsiagzi.js`: tarihi bilinmeyen bir sosyal medya videosundan (balkondan kavşak); çekim yeri caminin dört minaresinden hesaplandı. Çarşının gece hâli (`ornek/merkez-carsi.js`) ikinci bir gece videosundan. Tahmin: refüjün iki ucu, terasın derinliği ve arkası, dükkân ışıklarının s 0–103 arasındaki renkleri; dükkân adları genel ad.
+
+## Üniversite kampüsü (2026-12-27)
+Ağrı İbrahim Çeçen Üniversitesi, merkez kampüs. Görünüşler üniversitenin tanıtım filminden, havadan çekilmiş YouTube videolarından (VNsCC6tslP4, scmk8mJGKlE, WW_Ch7ZOZ_4, gaOm5jvcbGE, kcWy3YIFbhE) ve kapı ile İktisadi'nin haber fotoğraflarından; tabanlar, yollar, bahçeler uydudan (Bing 19). Amblem çizilmedi (yerinde boş daire); tabelada yalnız okunan yazı var. Okunmayan yazılar ve adı bilinmeyen yapılar yazısız.
+- **Ana kapı ve caddesi** (−5119, 220), `ornek/merkez-unikapi.js`: haritada 6–7 m kayık duran cadde uydudaki yerine alındı. Tahmin: kapının iç yüzü, kulübenin yanları, tel çitin boyu.
+- **Rektörlük** (−5024, 25), `ornek/merkez-rektorluk.js`. Tahmin: arka ve yan yüzler, merdivenlerin yönü.
+- **Kültür ve Kongre Merkezi ile Merkez Kütüphane** (−4912, −498), `ornek/merkez-unikongre.js`: ölçüler beş karenin birlikte çözülmesinden (±0,4 m). Tahmin: salonun batı girişi, kuzey yüzü, iki avlu arasındaki geçit.
+- **Merkezî Yemekhane** (−4815, −229), lacivert-beyaz spor salonu (−4732, −345), taş alınlıklı alçak yapı (−4855, −154), `ornek/merkez-uniyemek.js`. Tahmin: arka yüzler; son ikisinin adı bilinmiyor.
+- **Fen-Edebiyat** (−4889, 25), **İktisadi ve İdari Bilimler** (−5112, −79), **Enstitüler** (−4618, −69), **Spor Bilimleri ve Yabancı Diller** (−4566, −235), adı bilinmeyen beyaz yapı (−4739, −101), `ornek/merkez-unifakulte.js`. Fen-Edebiyat ile İktisadi'nin yeri üniversitenin planından; İktisadi'nin kuzey ucundaki "Turizm İşletmeciliği ve Otelcilik" yazısı güçlü ama kesin değil. Tahmin: Spor Bilimleri'nin arkası, adsız yapının önü, kısa yüzler.
+- **İslami İlimler** (−4766, −664) ve ikizi **Meslek Yüksekokulu** (−5145, −614), `ornek/merkez-uniislami.js`. Tahmin: arka cephe, kuzey taçkapısı, Yüksekokul'un yan ve arka yüzleri (yeri uydudaki tek ikiz taban olduğu için seçildi).
+- **Eğitim Fakültesi** (−4989, −291), göbek, iki desenli meydan, bayrak direği, `ornek/merkez-uniegitim.js`. Tahmin: batı yüzleri, güneydeki alçak blok, meydan deseninin çizgileri; çukur bahçe düz çizildi, iki yelken biçimli anıt çizilmedi.
+- Çizilmeyen: Tıp, Eczacılık ve Merkezî Laboratuvar'ın hangi yapı olduğu bulunamadı.

@@ -255,7 +255,7 @@ const YAPILAR = {
     import('./diyadin-meya.js').then((m) => ({ yer: m.MEYA_YER, veri: m.meyaVeri, bos: m.meyaBos, kur: m.meyaKur })),
     import('./diyadin-toklucak.js').then((m) => ({ yer: [m.TOKLUCAK_YER], veri: m.toklucakVeri, bos: m.toklucakBos, kur: m.toklucakKur })),
   ] },
-  merkez: { zemin: true, grup: ['bulvar', 'merkez_camiler', 'millet_bahcesi', 'havalimani', 'merkez_stadyum', 'merkez_giris', 'merkez_kultur', 'merkez_carsi', 'merkez_carsiagzi', 'altgecit', 'merkez_nehir', 'kamu_adalet', 'kamu_egitim', 'kamu_belediye', 'merkez_bati', 'merkez_semsi', 'merkez_agridagi', 'merkez_imkb', 'merkez_atmaca', 'merkez_onbestemmuz', 'merkez_hatmaca', 'merkez_guzelsanat', 'merkez_spor', 'merkez_harunaslan', 'merkez_dolgun', 'merkez_fen', 'merkez_serifebaci', 'merkez_sosyal', 'merkez_tobb', 'merkez_cumhuriyet', 'merkez_semerkant', 'merkez_nacigokce', 'merkez_aihl', 'merkez_gelturan', 'merkez_ogretmenler', 'merkez_hatunoglu', 'merkez_nfk', 'merkez_sinasi', 'merkez_valilik', 'merkez_onbesnisan', 'merkez_ramiz', 'merkez_alpaslan', 'merkez_hurriyet', 'merkez_cumhuriyetilk', 'merkez_ataturk', 'merkez_yuzyilgazi', 'merkez_fsm', 'merkez_hikmet', 'merkez_edebali', 'merkez_okul_yolu'], indir: () => [
+  merkez: { zemin: true, grup: ['bulvar', 'merkez_camiler', 'millet_bahcesi', 'havalimani', 'merkez_stadyum', 'merkez_giris', 'merkez_kultur', 'merkez_carsi', 'merkez_carsiagzi', 'altgecit', 'merkez_nehir', 'kamu_adalet', 'kamu_egitim', 'kamu_belediye', 'merkez_bati', 'merkez_semsi', 'merkez_agridagi', 'merkez_imkb', 'merkez_atmaca', 'merkez_onbestemmuz', 'merkez_hatmaca', 'merkez_guzelsanat', 'merkez_spor', 'merkez_harunaslan', 'merkez_dolgun', 'merkez_fen', 'merkez_serifebaci', 'merkez_sosyal', 'merkez_tobb', 'merkez_cumhuriyet', 'merkez_semerkant', 'merkez_nacigokce', 'merkez_aihl', 'merkez_gelturan', 'merkez_ogretmenler', 'merkez_hatunoglu', 'merkez_nfk', 'merkez_sinasi', 'merkez_valilik', 'merkez_onbesnisan', 'merkez_ramiz', 'merkez_alpaslan', 'merkez_hurriyet', 'merkez_cumhuriyetilk', 'merkez_ataturk', 'merkez_yuzyilgazi', 'merkez_fsm', 'merkez_hikmet', 'merkez_edebali', 'merkez_unikapi', 'merkez_rektorluk', 'merkez_unikongre', 'merkez_uniyemek', 'merkez_unifakulte_fen', 'merkez_unifakulte_iibf', 'merkez_unifakulte_enstitu', 'merkez_unifakulte_spor', 'merkez_unifakulte_adsiz', 'merkez_uniislami', 'merkez_uniegitim', 'merkez_okul_yolu'], indir: () => [
     import('./ilce-cadde.js').then((m) => ({ yer: [{ x: 0, z: 350, r: 1750 }], veri: async (sehir) => m.caddeVeri(sehir, await (await fetch('veri/merkez/cadde.json')).json()), kur: m.caddeKur })), // önce: yolları yerine oturtur
     import('./merkez-altgecit.js').then((m) => ({ yer: [m.ALTGECIT], veri: m.altGecitVeri, bos: m.altGecitBos, kur: m.altGecitKur })),
     import('./merkez-camiler.js').then((m) => ({ yer: m.MERKEZ_CAMILER, veri: m.merkezCamiVeri, bos: m.merkezCamiBos, kur: m.merkezCamiKur })),
@@ -304,7 +304,14 @@ const YAPILAR = {
     import('./merkez-fsm.js').then((m) => ({ yer: m.FSM_YER, veri: m.fsmVeri, bos: m.fsmBos, kur: m.fsmKur })),
     import('./merkez-hikmet.js').then((m) => ({ yer: m.HIKMET_YER, veri: m.hikmetVeri, bos: m.hikmetBos, kur: m.hikmetKur })),
     import('./merkez-edebali.js').then((m) => ({ yer: m.EDEBALI_YER, veri: m.edebaliVeri, bos: m.edebaliBos, kur: m.edebaliKur })),
-    ...Array.from({ length: 33 }, (_, i) => import('./merkez-okul-yolu.js').then((m) => m.OKUL_YOLU[i])), // okulların hepsinden sonra: yollarının kenarı
+    import('./merkez-unikapi.js').then((m) => ({ yer: m.UNIKAPI_YER, veri: m.unikapiVeri, bos: m.unikapiBos, kur: m.unikapiKur })),
+    import('./merkez-rektorluk.js').then((m) => ({ yer: m.REKTORLUK_YER, veri: m.rektorlukVeri, bos: m.rektorlukBos, kur: m.rektorlukKur })),
+    import('./merkez-unikongre.js').then((m) => ({ yer: m.UNIKONGRE_YER, veri: m.unikongreVeri, bos: m.unikongreBos, kur: m.unikongreKur })),
+    import('./merkez-uniyemek.js').then((m) => ({ yer: m.UNIYEMEK_YER, veri: m.uniyemekVeri, bos: m.uniyemekBos, kur: m.uniyemekKur })),
+    ...Array.from({ length: 5 }, (_, i) => import('./merkez-unifakulte.js').then((m) => m.UNIFAKULTE[i])), // beş fakülte ayrı ayrı uyur
+    ...Array.from({ length: 2 }, (_, i) => import('./merkez-uniislami.js').then((m) => m.UNIISLAMI[i])), // İslami İlimler ve ikizi Meslek Yüksekokulu
+    import('./merkez-uniegitim.js').then((m) => ({ yer: m.UNIEGITIM_YER, veri: m.uniegitimVeri, bos: m.uniegitimBos, kur: m.uniegitimKur })),
+    ...Array.from({ length: 36 }, (_, i) => import('./merkez-okul-yolu.js').then((m) => m.OKUL_YOLU[i])), // okulların hepsinden sonra: yollarının kenarı
     import('./merkez-nehir.js').then((m) => ({ yer: m.NEHIR, veri: m.nehirVeri, bos: m.nehirBos, kur: m.nehirKur })), // sonda: yolları taşıyanlardan sonra
   ] },
 };
