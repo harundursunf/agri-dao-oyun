@@ -614,7 +614,7 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
   const zenginEv = (b, p, alan, cx, cz, rc, dik, ahir, temelUst, alt, yMax) => {
     const h = (s) => H(cx, cz, 200 + s), oz = (s) => H(cz, cx, 260 + s), dolu = (b.dolu = []);
     // --- çatı: veride varsa o; yoksa köyün düz dam payına göre ---
-    const uydu = b.cati != null, kat = Math.max(1, Math.min(3, Math.round(b.kat ?? (!ahir && alan > 85 && alan < 260 && h(2) < 0.13 ? 2 : 1))));
+    const uydu = b.cati != null, kat = Math.max(1, Math.min(3, Math.round(b.kat ?? (!ahir && alan > 85 && alan < 260 && h(2) < 0.015 ? 2 : 1)))); // köyde iki katlı ev çok seyrek (Harun, 2026-12-27; önce %13'tü)
     let cati = CATI_AD[b.cati] ?? null;
     if (!cati) { const kose = p.length > 4 && !dik; cati = !rc || h(1) < US.duz + (ahir ? 0.08 : -0.03) - (kat > 1 ? 0.2 : 0) || (alan > 330 && (kose || rc.b > 8)) ? 'dam' : !ahir && alan < 40 && h(6) < 0.3 ? 'tek' : h(3) < US.kirma * (ahir ? 0.65 : 0.95) * (rc.a / rc.b < 1.35 ? 1.35 : 0.9) ? 'kirma' : 'besik'; }
     if (!rc) cati = 'dam';
@@ -925,7 +925,7 @@ export function* koyYapilariAdim(girdi, zemin, _THREE, secenek = {}) {
     if (zengin) kapiK = zenginEv(b, p, alan, cx, cz, rc, dik, ahir, temelUst, alt, yMax);
     else {
     // kat sayısı: veri ya da oyuncunun "Evini düzenle" seçimi (1–3); yoksa büyük evlerin bir kısmı iki katlı
-    const kat = Math.max(1, Math.min(3, Math.round(b.kat ?? (!ahir && alan > 85 && r2 < 0.14 ? 2 : 1)))), ikiKat = kat >= 2;
+    const kat = Math.max(1, Math.min(3, Math.round(b.kat ?? (!ahir && alan > 85 && r2 < 0.015 ? 2 : 1)))), ikiKat = kat >= 2;
     let duvarC, duvarD, cerC = r5 < 0.3 ? C.cerMavi : r5 < 0.8 ? C.cerBeyaz : C.cerAhsap;
     if (b.duvar && DUVAR_TUR[b.duvar]) { // oyuncunun seçtiği duvar (renk verilmişse o)
       const dt = DUVAR_TUR[b.duvar]; duvarD = dt.d; duvarC = b.duvarRenk ? R(b.duvarRenk) : dt.c;
