@@ -1,14 +1,16 @@
-// Hangi ilçe açık? Oyun açılırken bir kez karar verilir; bütün veri yolları ve ilçeye özgü yerler buradan okunur. Bu dosyanın içe aktarması yoktur.
-//   - Seçim sırası: adresteki ?ilce=merkez → son seçilen (localStorage) → Doğubayazıt.
+// Hangi ilçe açık? Oyun açılırken bir kez karar verilir; bütün veri yolları ve ilçeye özgü yerler buradan okunur. Tek içe aktarması ilce-kilit.js'tir.
+//   - Seçim sırası: adresteki ?ilce=merkez → son seçilen (localStorage) → oyuncunun başladığı ilçe → Doğubayazıt. Kilitli ilçe atlanır.
 //   - Doğubayazıt'ın verisi ornek/veri/ kökünde, öbür ilçelerinki ornek/veri/<ilçe>/ altında. İki ilçe aynı anda bellekte durmaz:
 //     ilçe değişince sayfa yeni ilçeyle baştan yüklenir (telefon belleği). Para, araçlar, başarımlar ortak kayıtta kalır.
 //   - Arabayla geçiş: ana yolun harita kenarında bir "kapı" var (kapilar). Araba kapıyı geçince öbür ilçe yüklenir, oyuncu orada aynı yolda,
 //     aynı araçla devam eder (varis). Yeni ilçe yapılınca aradaki kapılar ona bağlanır; Diyadin'in iki kapısı gerçek ilçe sınırındadır.
-//   - Yeni ilçe: ILCELER'e bir kayıt + giris.js'te acik: true. Yer tablosu: node araclar/ilce-yer.mjs <ilçe> …
+//   - Yeni ilçe: ILCELER'e bir kayıt + ilce-sema.js'e bir satır. Yer tablosu: node araclar/ilce-yer.mjs <ilçe> …
 // ilceYer(ad): Doğubayazıt'ta undefined döner (dosyadaki eski değer geçerli kalır: `ilceYer('galeri') ?? { … }`); başka ilçede tablodaki yer,
 // tabloda yoksa haritanın çok dışında bir nokta (Doğubayazıt koordinatı asla başka ilçeye sızmaz).
 
-const DEPO = 'agrida_ilce_v1', GECIS_DEPO = 'agrida_gecis_v1';
+import { ILCE_UCRET, basIlce, ilceAcikMi } from './ilce-kilit.js';
+
+const DEPO = 'agrida_ilce_v1', GECIS_DEPO = 'agrida_gecis_v1', UCRET = `${ILCE_UCRET.toLocaleString('tr-TR')} ₺`;
 export const ILCELER = {
   eleskirt: {
     ad: 'Eleşkirt', veri: 'veri/eleskirt/', merkez: [100, 170],
@@ -158,8 +160,12 @@ const gecerli = (k) => (typeof k === 'string' && Object.hasOwn(ILCELER, k) ? k :
 const adres = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
 const depoOku = (d, k) => { try { return globalThis[d]?.getItem(k) ?? null; } catch { return null; } };
 
-export const ILCE = gecerli(adres?.get('ilce')) ?? gecerli(depoOku('localStorage', DEPO)) ?? 'dogubayazit';
+const acik = (k) => (gecerli(k) && ilceAcikMi(k) ? k : null); // kilitli ilçe adresle de açılmaz
+export const ILCE = acik(adres?.get('ilce')) ?? acik(depoOku('localStorage', DEPO)) ?? gecerli(basIlce()) ?? 'dogubayazit';
 export const DOGU = ILCE === 'dogubayazit';
+// Yerin (arazi, kasaba toprağı, yol, çakıl kenar) yansıtma payı. Uyduda (Sentinel-2) kasabanın kuru toprağı ışığın ~%15'ini yansıtır, oyunun paleti ~%27 idi: zemin duvarlara göre
+// 1,7 kat parlak duruyor, kasaba soluk ve kumlu görünüyordu. Gölgelendiriciler rengi en sonda bununla çarpar (stiller/ortak.js arazi, yol-malzeme.js); öbür ilçelerde 1: değişmez.
+export const YER_KISIK = DOGU ? 0.72 : 1;
 const I = ILCELER[ILCE];
 export const ILCE_AD = I.ad, VERI = I.veri, ILCE_MERKEZ = I.merkez;
 export const ilceAdi = (id) => ILCELER[id]?.ad ?? id;
@@ -177,8 +183,8 @@ export const ILCE_GECIS = (() => {
 // Yoldan gelindiyse oyunun başlangıç yeri: geldiği ilçeye bakan kapının içi
 export const ilceVaris = () => (ILCE_GECIS?.tur === 'yol' ? I.kapilar.find((k) => k.hedef === ILCE_GECIS.kapi)?.varis ?? null : null);
 
-export function ilceyeGit(id, gecis = {}) {
-  if (!gecerli(id) || typeof location === 'undefined') return false;
+export function ilceyeGit(id, gecis = {}) { // bütün ilçe değişimleri buradan geçer: kilitliyse false (çağıran önce ilceAcikMi'ye bakar)
+  if (!acik(id) || typeof location === 'undefined') return false;
   try { localStorage.setItem(DEPO, id); } catch { /* depolama kapalı: adresle gidilir */ }
   try { sessionStorage.setItem(GECIS_DEPO, JSON.stringify({ ...gecis, ilce: id })); } catch { /* geçiş bilgisi olmadan menüden başlar */ }
   const u = new URL(location.href);
@@ -190,7 +196,49 @@ export function ilceyeGit(id, gecis = {}) {
 // ---- İlçenin kendi büyük yapıları (cami, park …): modülleri yalnız o ilçe açılınca indirilir, yapı yaklaşınca kurulur ----
 // Bir yapı: { yer: [{ x, z, r }], veri(sehir), bos?(x, z), kur(zemin, { mobil }) → { grup, geceAyarla?(0..1) } }. grup: sahnedeki grubun adı (uzakta gizlenir).
 const YAPILAR = {
-  taslicay: { zemin: true, grup: ['bulvar', 'taslicay_kiyi', 'taslicay_nehir', 'taslicay_stat', 'taslicay_carsi', 'taslicay_hastane', 'taslicay_karsi', 'taslicay_dogu', 'taslicay_istasyon'], indir: () => [
+  dogubayazit: { zemin: true, grup: ['dogu_zafer', 'dogu_savasay', 'dogu_eryilmaz', 'dogu_hakankilic', 'dogu_yassuboga', 'dogu_selahaddin', 'dogu_nisan14', 'dogu_hem', 'dogu_omercoktin', 'dogu_ahmedihanilise', 'dogu_yunusemre', 'dogu_fethisekin', 'dogu_fatimatu', 'dogu_medine', 'dogu_yil75', 'dogu_ahmediorta', 'dogu_fatih', 'dogu_hasancoktin', 'dogu_ishakorta', 'dogu_kemalpasa', 'dogu_mehmetakif', 'dogu_nuhungemisi', 'dogu_aysunkaralar', 'dogu_gurhan', 'dogu_ybo', 'dogu_ilkadim', 'dogu_halifeyusuf', 'dogu_cemile', 'dogu_kurtulus', 'dogu_ozyegin', 'dogu_mesem', 'dogu_agridagi', 'dogu_mehmetbayar', 'dogu_gazi', 'merkez_okul_yolu', 'dogubayazit_dere', 'cevre_yolu', 'kavsak_ev', 'agri_gobek', 'sokak_kenar'], indir: () => [ // öbür yapıları ornek.js kurar (avm.js, stadyum.js, saray-cevre.js…)
+    import('./cevre-yolu.js').then((m) => m.CEVRE_YOLU), // bölünmüş yolların refüjleri, dört dönel kavşak; başta: yolları düzeltir. Dizi verebilir (parça parça kurulur)
+    import('./kavsak-ev.js').then((m) => m.KAVSAK_EV), // Iğdır kavşağının ve çevre yolunun evleri, dükkânları, tır bahçeleri
+    import('./agri-gobek.js').then((m) => m.AGRI_GOBEK), // Ağrı Caddesi göbeği ve çevresi
+    import('./sokak-kenar.js').then((m) => m.SOKAK_KENAR), // ara sokakların ve İshakpaşa yolunun kenarı
+    import('./dogu-zafer.js').then((m) => ({ yer: m.ZAFER_YER, veri: m.zaferVeri, bos: m.zaferBos, kur: m.zaferKur })),
+    import('./dogu-savasay.js').then((m) => ({ yer: m.SAVASAY_YER, veri: m.savasayVeri, bos: m.savasayBos, kur: m.savasayKur })),
+    import('./dogu-eryilmaz.js').then((m) => ({ yer: m.ERYILMAZ_YER, veri: m.eryilmazVeri, bos: m.eryilmazBos, kur: m.eryilmazKur })),
+    import('./dogu-hakankilic.js').then((m) => ({ yer: m.HAKANKILIC_YER, veri: m.hakankilicVeri, bos: m.hakankilicBos, kur: m.hakankilicKur })),
+    import('./dogu-yassuboga.js').then((m) => ({ yer: m.YASSUBOGA_YER, veri: m.yassubogaVeri, bos: m.yassubogaBos, kur: m.yassubogaKur })),
+    import('./dogu-selahaddin.js').then((m) => ({ yer: m.SELAHADDIN_YER, veri: m.selahaddinVeri, bos: m.selahaddinBos, kur: m.selahaddinKur })),
+    import('./dogu-nisan14.js').then((m) => ({ yer: m.NISAN14_YER, veri: m.nisan14Veri, bos: m.nisan14Bos, kur: m.nisan14Kur })),
+    import('./dogu-hem.js').then((m) => ({ yer: m.HEM_YER, veri: m.hemVeri, bos: m.hemBos, kur: m.hemKur })),
+    import('./dogu-omercoktin.js').then((m) => ({ yer: m.OMERCOKTIN_YER, veri: m.omercoktinVeri, bos: m.omercoktinBos, kur: m.omercoktinKur })),
+    import('./dogu-ahmedihanilise.js').then((m) => ({ yer: m.AHMEDIHANILISE_YER, veri: m.ahmedihaniliseVeri, bos: m.ahmedihaniliseBos, kur: m.ahmedihaniliseKur })),
+    import('./dogu-yunusemre.js').then((m) => ({ yer: m.YUNUSEMRE_YER, veri: m.yunusemreVeri, bos: m.yunusemreBos, kur: m.yunusemreKur })),
+    import('./dogu-fethisekin.js').then((m) => ({ yer: m.FETHISEKIN_YER, veri: m.fethisekinVeri, bos: m.fethisekinBos, kur: m.fethisekinKur })),
+    import('./dogu-fatimatu.js').then((m) => ({ yer: m.FATIMATU_YER, veri: m.fatimatuVeri, bos: m.fatimatuBos, kur: m.fatimatuKur })),
+    import('./dogu-medine.js').then((m) => ({ yer: m.MEDINE_YER, veri: m.medineVeri, bos: m.medineBos, kur: m.medineKur })),
+    import('./dogu-yil75.js').then((m) => ({ yer: m.YIL75_YER, veri: m.yil75Veri, bos: m.yil75Bos, kur: m.yil75Kur })),
+    import('./dogu-ahmediorta.js').then((m) => ({ yer: m.AHMEDIORTA_YER, veri: m.ahmediortaVeri, bos: m.ahmediortaBos, kur: m.ahmediortaKur })),
+    import('./dogu-fatih.js').then((m) => ({ yer: m.FATIH_YER, veri: m.fatihVeri, bos: m.fatihBos, kur: m.fatihKur })),
+    import('./dogu-hasancoktin.js').then((m) => ({ yer: m.HASANCOKTIN_YER, veri: m.hasancoktinVeri, bos: m.hasancoktinBos, kur: m.hasancoktinKur })),
+    import('./dogu-ishakorta.js').then((m) => ({ yer: m.ISHAKORTA_YER, veri: m.ishakortaVeri, bos: m.ishakortaBos, kur: m.ishakortaKur })),
+    import('./dogu-kemalpasa.js').then((m) => ({ yer: m.KEMALPASA_YER, veri: m.kemalpasaVeri, bos: m.kemalpasaBos, kur: m.kemalpasaKur })),
+    import('./dogu-mehmetakif.js').then((m) => ({ yer: m.MEHMETAKIF_YER, veri: m.mehmetakifVeri, bos: m.mehmetakifBos, kur: m.mehmetakifKur })),
+    import('./dogu-nuhungemisi.js').then((m) => ({ yer: m.NUHUNGEMISI_YER, veri: m.nuhungemisiVeri, bos: m.nuhungemisiBos, kur: m.nuhungemisiKur })),
+    import('./dogu-aysunkaralar.js').then((m) => ({ yer: m.AYSUNKARALAR_YER, veri: m.aysunkaralarVeri, bos: m.aysunkaralarBos, kur: m.aysunkaralarKur })),
+    import('./dogu-gurhan.js').then((m) => ({ yer: m.GURHAN_YER, veri: m.gurhanVeri, bos: m.gurhanBos, kur: m.gurhanKur })),
+    import('./dogu-ybo.js').then((m) => ({ yer: m.YBO_YER, veri: m.yboVeri, bos: m.yboBos, kur: m.yboKur })),
+    import('./dogu-ilkadim.js').then((m) => ({ yer: m.ILKADIM_YER, veri: m.ilkadimVeri, bos: m.ilkadimBos, kur: m.ilkadimKur })),
+    import('./dogu-halifeyusuf.js').then((m) => ({ yer: m.HALIFEYUSUF_YER, veri: m.halifeyusufVeri, bos: m.halifeyusufBos, kur: m.halifeyusufKur })),
+    import('./dogu-cemile.js').then((m) => ({ yer: m.CEMILE_YER, veri: m.cemileVeri, bos: m.cemileBos, kur: m.cemileKur })),
+    import('./dogu-kurtulus.js').then((m) => ({ yer: m.KURTULUS_YER, veri: m.kurtulusVeri, bos: m.kurtulusBos, kur: m.kurtulusKur })),
+    import('./dogu-ozyegin.js').then((m) => ({ yer: m.OZYEGIN_YER, veri: m.ozyeginVeri, bos: m.ozyeginBos, kur: m.ozyeginKur })),
+    import('./dogu-mesem.js').then((m) => ({ yer: m.MESEM_YER, veri: m.mesemVeri, bos: m.mesemBos, kur: m.mesemKur })),
+    import('./dogu-agridagi.js').then((m) => ({ yer: m.AGRIDAGI_YER, veri: m.agridagiVeri, bos: m.agridagiBos, kur: m.agridagiKur })),
+    import('./dogu-mehmetbayar.js').then((m) => ({ yer: m.MEHMETBAYAR_YER, veri: m.mehmetbayarVeri, bos: m.mehmetbayarBos, kur: m.mehmetbayarKur })),
+    import('./dogu-gazi.js').then((m) => ({ yer: m.GAZI_YER, veri: m.gaziVeri, bos: m.gaziBos, kur: m.gaziKur })),
+    ...Array.from({ length: 31 }, (_, i) => import('./merkez-okul-yolu.js').then((m) => m.OKUL_YOLU[i])), // okulların hepsinden sonra: yollarının kenarı
+    import('./kasaba-dere-veri.js').then((m) => m.kasabaDereAc('veri/dere.json', 'dogubayazit_dere')), // kasabanın içinden kuzeye inen dereler
+  ] },
+  taslicay: { zemin: true, grup: ['bulvar', 'taslicay_kiyi', 'taslicay_nehir', 'taslicay_stat', 'taslicay_carsi', 'taslicay_hastane', 'taslicay_karsi', 'taslicay_dogu', 'taslicay_istasyon', 'taslicay_dere'], indir: () => [
     import('./ilce-cadde.js').then((m) => ({ yer: [{ x: -350, z: -530, r: 900 }], veri: async (sehir) => m.caddeVeri(sehir, await (await fetch('veri/taslicay/cadde.json')).json()), kur: m.caddeKur })), // önce: yolları yerine oturtur
     import('./taslicay-kiyi.js').then((m) => ({ yer: [m.KIYI], veri: m.kiyiVeri, bos: m.kiyiBos, kur: m.kiyiKur })),
     import('./taslicay-nehir.js').then((m) => ({ yer: m.NEHIR_YER, veri: async (sehir) => m.nehirVeri(sehir, await (await fetch('veri/taslicay/nehir.json')).json()), bos: m.nehirBos, kur: m.nehirKur })), // kıyıdan sonra: yatak onun alanına girmez
@@ -201,16 +249,18 @@ const YAPILAR = {
     import('./taslicay-dogu.js').then((m) => m.DOGU),
     import('./taslicay-dogu.js').then((m) => m.ISTASYON),
     import('./balikgolu.js').then((m) => ({ yer: [m.BALIKGOLU], veri: m.balikVeri, bos: m.balikBos, kur: m.balikKur })), // görünürlüğünü kendi yönetir: 'grup' listesine girmez
+    import('./kasaba-dere-veri.js').then((m) => m.kasabaDereAc('veri/taslicay/dere.json', 'taslicay_dere')), // kasabanın içinden Murat'a inen dere; sonda: yatak yollara ve evlere göre daralır
   ] },
-  hamur: { zemin: true, grup: ['hamur_giris','hamur_kanyon','hamur_kumbet','hamur_cami','hamur_kamu','hamur_sosik'], indir: () => [
+  hamur: { zemin: true, grup: ['hamur_giris','hamur_kanyon','hamur_kumbet','hamur_cami','hamur_kamu','hamur_sosik','hamur_dere'], indir: () => [
     import('./hamur-giris.js').then((m) => ({ yer: m.GIRIS_YER, veri: m.girisVeri, bos: m.girisBos, kur: m.girisKur })),
     import('./hamur-kanyon.js').then((m) => ({ yer: m.KANYON_YER, veri: m.kanyonVeri, bos: m.kanyonBos, kur: m.kanyonKur })),
     import('./hamur-kumbet.js').then((m) => ({ yer: m.KUMBET_YER, veri: m.kumbetVeri, bos: m.kumbetBos, kur: m.kumbetKur })),
     import('./hamur-cami.js').then((m) => ({ yer: m.CAMI_YER, veri: m.camiVeri, bos: m.camiBos, kur: m.camiKur })),
     import('./hamur-kamu.js').then((m) => ({ yer: m.KAMU_YER, veri: m.kamuVeri, bos: m.kamuBos, kur: m.kamuKur })),
     import('./hamur-sosik.js').then((m) => ({ yer: m.SOSIK_YER, veri: m.sosikVeri, bos: m.sosikBos, kur: m.sosikKur })),
+    import('./kasaba-dere-veri.js').then((m) => m.kasabaDereAc('veri/hamur/dere.json', 'hamur_dere')), // kasabanın iki yanındaki dereler; sonda: yatak yollara ve evlere göre daralır
   ] },
-  tutak: { zemin: true, grup: ['tutak_giris','tutak_kopru','tutak_karsi','tutak_mezarlik','tutak_cami','tutak_meydan','tutak_carsi','tutak_kamu','tutak_park','tutak_viyaduk','tutak_ogretmenevi','tutak_lise'], indir: () => [
+  tutak: { zemin: true, grup: ['tutak_giris','tutak_kopru','tutak_karsi','tutak_mezarlik','tutak_cami','tutak_meydan','tutak_carsi','tutak_kamu','tutak_park','tutak_viyaduk','tutak_ogretmenevi','tutak_lise', 'tutak_dere'], indir: () => [
     import('./tutak-giris.js').then((m) => ({ yer: m.GIRIS_YER, veri: m.girisVeri, bos: m.girisBos, kur: m.girisKur })),
     import('./tutak-kopru.js').then((m) => ({ yer: m.KOPRU_YER, veri: m.kopruVeri, bos: m.kopruBos, kur: m.kopruKur })),
     import('./tutak-karsi.js').then((m) => ({ yer: m.KARSI_YER, veri: m.karsiVeri, bos: m.karsiBos, kur: m.karsiKur })),
@@ -223,8 +273,9 @@ const YAPILAR = {
     import('./tutak-viyaduk.js').then((m) => ({ yer: m.VIYADUK_YER, veri: m.viyadukVeri, bos: m.viyadukBos, kur: m.viyadukKur })),
     import('./tutak-ogretmenevi.js').then((m) => ({ yer: m.OGR_YER, veri: m.ogrVeri, bos: m.ogrBos, kur: m.ogrKur })),
     import('./tutak-lise.js').then((m) => ({ yer: m.LISE_YER, veri: m.liseVeri, bos: m.liseBos, kur: m.liseKur })),
+    import('./kasaba-dere-veri.js').then((m) => m.kasabaDereAc('veri/tutak/dere.json', 'tutak_dere')), // kasabanın içinden Murat'a inen dereler; sonda: yatak yollara ve evlere göre daralır
   ] },
-  patnos: { zemin: true, grup: ['bulvar', 'patnos_giris', 'patnos_cami', 'patnos_park', 'patnos_kamu', 'patnos_stat', 'patnos_otogar', 'patnos_yerleske', 'patnos_dukkan'], indir: () => [
+  patnos: { zemin: true, grup: ['bulvar', 'patnos_giris', 'patnos_cami', 'patnos_park', 'patnos_kamu', 'patnos_stat', 'patnos_otogar', 'patnos_yerleske', 'patnos_dukkan', 'patnos_fenlisesi', 'patnos_fuatsezgin', 'patnos_bahriergenc', 'patnos_patnosataturk', 'patnos_cengiztopel', 'patnos_safiturk', 'patnos_ziraat', 'patnos_tahayasin', 'patnos_onbestemmuz', 'patnos_mimarsinan', 'patnos_yuzyil', 'patnos_ertugrulorta', 'patnos_ertugrulilk', 'patnos_suphanorta', 'patnos_suphanilk', 'patnos_keremsahin', 'patnos_ondortnisan', 'patnos_meslek', 'patnos_cengizcikrik', 'patnos_sutlupinar', 'patnos_yunusemreorta', 'patnos_selahaddin', 'patnos_nadirbayar', 'patnos_imkb', 'patnos_patnosanadolu', 'patnos_nenehatun', 'patnos_suphanana', 'patnos_cicekbahcesi', 'patnos_ozelegitim', 'patnos_ram', 'patnos_alparslan', 'patnos_cumhuriyet', 'patnos_mehmetakif', 'patnos_tesis', 'patnos_yetmisbes', 'patnos_cikrikorta', 'patnos_kartanesi', 'merkez_okul_yolu', 'patnos_gevi'], indir: () => [
     import('./ilce-cadde.js').then((m) => ({ yer: [{ x: -1700, z: -700, r: 1700 }, { x: 0, z: 0, r: 700 }], veri: async (sehir) => m.caddeVeri(sehir, await (await fetch('veri/patnos/cadde.json')).json()), kur: m.caddeKur })),
     import('./patnos-giris.js').then((m) => ({ yer: m.GIRIS_YER, veri: m.girisVeri, bos: m.girisBos, kur: m.girisKur })),
     import('./patnos-cami.js').then((m) => ({ yer: m.PATNOS_CAMI_YER, veri: m.patnosCamiVeri, bos: m.patnosCamiBos, kur: m.patnosCamiKur })),
@@ -234,8 +285,47 @@ const YAPILAR = {
     import('./patnos-otogar.js').then((m) => ({ yer: m.PATNOS_OTOGAR_YER, veri: m.patnosOtogarVeri, bos: m.patnosOtogarBos, kur: m.patnosOtogarKur })),
     import('./patnos-yerleske.js').then((m) => ({ yer: m.PATNOS_YERLESKE_YER, veri: m.patnosYerleskeVeri, bos: m.patnosYerleskeBos, kur: m.patnosYerleskeKur })),
     import('./patnos-dukkan.js').then((m) => ({ yer: [{ x: -110, z: 90, r: 480 }], veri: m.patnosDukkanVeri, kur: m.patnosDukkanKur })),
+    import('./patnos-fenlisesi.js').then((m) => ({ yer: m.FENLISESI_YER, veri: m.fenlisesiVeri, bos: m.fenlisesiBos, kur: m.fenlisesiKur })),
+    import('./patnos-fuatsezgin.js').then((m) => ({ yer: m.FUATSEZGIN_YER, veri: m.fuatsezginVeri, bos: m.fuatsezginBos, kur: m.fuatsezginKur })),
+    import('./patnos-bahriergenc.js').then((m) => ({ yer: m.BAHRIERGENC_YER, veri: m.bahriergencVeri, bos: m.bahriergencBos, kur: m.bahriergencKur })),
+    import('./patnos-patnosataturk.js').then((m) => ({ yer: m.PATNOSATATURK_YER, veri: m.patnosataturkVeri, bos: m.patnosataturkBos, kur: m.patnosataturkKur })),
+    import('./patnos-cengiztopel.js').then((m) => ({ yer: m.CENGIZTOPEL_YER, veri: m.cengiztopelVeri, bos: m.cengiztopelBos, kur: m.cengiztopelKur })),
+    import('./patnos-safiturk.js').then((m) => ({ yer: m.SAFITURK_YER, veri: m.safiturkVeri, bos: m.safiturkBos, kur: m.safiturkKur })),
+    import('./patnos-ziraat.js').then((m) => ({ yer: m.ZIRAAT_YER, veri: m.ziraatVeri, bos: m.ziraatBos, kur: m.ziraatKur })),
+    import('./patnos-tahayasin.js').then((m) => ({ yer: m.TAHAYASIN_YER, veri: m.tahayasinVeri, bos: m.tahayasinBos, kur: m.tahayasinKur })),
+    import('./patnos-onbestemmuz.js').then((m) => ({ yer: m.ONBESTEMMUZ_YER, veri: m.onbestemmuzVeri, bos: m.onbestemmuzBos, kur: m.onbestemmuzKur })),
+    import('./patnos-mimarsinan.js').then((m) => ({ yer: m.MIMARSINAN_YER, veri: m.mimarsinanVeri, bos: m.mimarsinanBos, kur: m.mimarsinanKur })),
+    import('./patnos-yuzyil.js').then((m) => ({ yer: m.YUZYIL_YER, veri: m.yuzyilVeri, bos: m.yuzyilBos, kur: m.yuzyilKur })),
+    import('./patnos-ertugrulorta.js').then((m) => ({ yer: m.ERTUGRULORTA_YER, veri: m.ertugrulortaVeri, bos: m.ertugrulortaBos, kur: m.ertugrulortaKur })),
+    import('./patnos-ertugrulilk.js').then((m) => ({ yer: m.ERTUGRULILK_YER, veri: m.ertugrulilkVeri, bos: m.ertugrulilkBos, kur: m.ertugrulilkKur })),
+    import('./patnos-suphanorta.js').then((m) => ({ yer: m.SUPHANORTA_YER, veri: m.suphanortaVeri, bos: m.suphanortaBos, kur: m.suphanortaKur })),
+    import('./patnos-suphanilk.js').then((m) => ({ yer: m.SUPHANILK_YER, veri: m.suphanilkVeri, bos: m.suphanilkBos, kur: m.suphanilkKur })),
+    import('./patnos-keremsahin.js').then((m) => ({ yer: m.KEREMSAHIN_YER, veri: m.keremsahinVeri, bos: m.keremsahinBos, kur: m.keremsahinKur })),
+    import('./patnos-ondortnisan.js').then((m) => ({ yer: m.ONDORTNISAN_YER, veri: m.ondortnisanVeri, bos: m.ondortnisanBos, kur: m.ondortnisanKur })),
+    import('./patnos-meslek.js').then((m) => ({ yer: m.MESLEK_YER, veri: m.meslekVeri, bos: m.meslekBos, kur: m.meslekKur })),
+    import('./patnos-cengizcikrik.js').then((m) => ({ yer: m.CENGIZCIKRIK_YER, veri: m.cengizcikrikVeri, bos: m.cengizcikrikBos, kur: m.cengizcikrikKur })),
+    import('./patnos-sutlupinar.js').then((m) => ({ yer: m.SUTLUPINAR_YER, veri: m.sutlupinarVeri, bos: m.sutlupinarBos, kur: m.sutlupinarKur })),
+    import('./patnos-yunusemreorta.js').then((m) => ({ yer: m.YUNUSEMREORTA_YER, veri: m.yunusemreortaVeri, bos: m.yunusemreortaBos, kur: m.yunusemreortaKur })),
+    import('./patnos-selahaddin.js').then((m) => ({ yer: m.SELAHADDIN_YER, veri: m.selahaddinVeri, bos: m.selahaddinBos, kur: m.selahaddinKur })),
+    import('./patnos-nadirbayar.js').then((m) => ({ yer: m.NADIRBAYAR_YER, veri: m.nadirbayarVeri, bos: m.nadirbayarBos, kur: m.nadirbayarKur })),
+    import('./patnos-imkb.js').then((m) => ({ yer: m.IMKB_YER, veri: m.imkbVeri, bos: m.imkbBos, kur: m.imkbKur })),
+    import('./patnos-patnosanadolu.js').then((m) => ({ yer: m.PATNOSANADOLU_YER, veri: m.patnosanadoluVeri, bos: m.patnosanadoluBos, kur: m.patnosanadoluKur })),
+    import('./patnos-nenehatun.js').then((m) => ({ yer: m.NENEHATUN_YER, veri: m.nenehatunVeri, bos: m.nenehatunBos, kur: m.nenehatunKur })),
+    import('./patnos-suphanana.js').then((m) => ({ yer: m.SUPHANANA_YER, veri: m.suphananaVeri, bos: m.suphananaBos, kur: m.suphananaKur })),
+    import('./patnos-cicekbahcesi.js').then((m) => ({ yer: m.CICEKBAHCESI_YER, veri: m.cicekbahcesiVeri, bos: m.cicekbahcesiBos, kur: m.cicekbahcesiKur })),
+    import('./patnos-ozelegitim.js').then((m) => ({ yer: m.OZELEGITIM_YER, veri: m.ozelegitimVeri, bos: m.ozelegitimBos, kur: m.ozelegitimKur })),
+    import('./patnos-ram.js').then((m) => ({ yer: m.RAM_YER, veri: m.ramVeri, bos: m.ramBos, kur: m.ramKur })),
+    import('./patnos-alparslan.js').then((m) => ({ yer: m.ALPARSLAN_YER, veri: m.alparslanVeri, bos: m.alparslanBos, kur: m.alparslanKur })),
+    import('./patnos-cumhuriyet.js').then((m) => ({ yer: m.CUMHURIYET_YER, veri: m.cumhuriyetVeri, bos: m.cumhuriyetBos, kur: m.cumhuriyetKur })),
+    import('./patnos-mehmetakif.js').then((m) => ({ yer: m.MEHMETAKIF_YER, veri: m.mehmetakifVeri, bos: m.mehmetakifBos, kur: m.mehmetakifKur })),
+    import('./patnos-tesis.js').then((m) => ({ yer: m.TESIS_YER, veri: m.tesisVeri, bos: m.tesisBos, kur: m.tesisKur })),
+    import('./patnos-yetmisbes.js').then((m) => ({ yer: m.YETMISBES_YER, veri: m.yetmisbesVeri, bos: m.yetmisbesBos, kur: m.yetmisbesKur })),
+    import('./patnos-cikrikorta.js').then((m) => ({ yer: m.CIKRIKORTA_YER, veri: m.cikrikortaVeri, bos: m.cikrikortaBos, kur: m.cikrikortaKur })),
+    import('./patnos-kartanesi.js').then((m) => ({ yer: m.KARTANESI_YER, veri: m.kartanesiVeri, bos: m.kartanesiBos, kur: m.kartanesiKur })),
+    ...Array.from({ length: 36 }, (_, i) => import('./merkez-okul-yolu.js').then((m) => m.OKUL_YOLU[i])), // okulların hepsinden sonra: yollarının kenarı
+    import('./kasaba-dere-veri.js').then((m) => m.kasabaDereAc('veri/patnos/gevi.json', 'patnos_gevi')), // Gevi Çayı; sonda: yolları ve evleri yerine koyanlardan sonra (yatak onlara göre daralır)
   ] },
-  eleskirt: { zemin: true, grup: ['eleskirt_giris', 'eleskirt_kanal', 'eleskirt_cami', 'eleskirt_stat', 'eleskirt_kamu', 'eleskirt_carsi'], indir: () => [
+  eleskirt: { zemin: true, grup: ['eleskirt_giris', 'eleskirt_kanal', 'eleskirt_cami', 'eleskirt_stat', 'eleskirt_kamu', 'eleskirt_carsi', 'eleskirt_dere'], indir: () => [
     import('./ilce-cadde.js').then((m) => ({ yer: [{ x: 225, z: 380, r: 190 }], veri: async (sehir) => m.caddeVeri(sehir, await (await fetch('veri/eleskirt/cadde.json')).json()), kur: m.caddeKur })), // önce: bulvarın yollarını yerine oturtur
     import('./eleskirt-giris.js').then((m) => ({ yer: m.GIRIS_YER, veri: m.girisVeri, bos: m.girisBos, kur: m.girisKur })),
     import('./eleskirt-kanal.js').then((m) => ({ yer: m.KANAL_YER, veri: m.kanalVeri, bos: m.kanalBos, kur: m.kanalKur })),
@@ -243,8 +333,9 @@ const YAPILAR = {
     import('./eleskirt-stat.js').then((m) => ({ yer: m.STAT_YER, veri: m.statVeri, bos: m.statBos, kur: m.statKur })),
     import('./eleskirt-kamu.js').then((m) => ({ yer: m.KAMU_YER, veri: m.kamuVeri, bos: m.kamuBos, kur: m.kamuKur })),
     import('./eleskirt-carsi.js').then((m) => ({ yer: m.CARSI_YER, veri: m.carsiVeri, bos: m.carsiBos, kur: m.carsiKur })), // en son: dükkân adları öteki yapılardan sonra
+    import('./kasaba-dere-veri.js').then((m) => m.kasabaDereAc('veri/eleskirt/dere.json', 'eleskirt_dere')), // kanaldan önceki dere, Şeryen Çayı ve kuzeyin yarıkları; sonda: yatak yollara ve evlere göre daralır
   ] },
-  diyadin: { zemin: true, grup: ['diyadin_carsi', 'diyadin_kamu', 'diyadin_stat', 'diyadin_giris', 'diyadin_kanyon', 'diyadin_taskopru', 'diyadin_kaplica', 'diyadin_meya', 'diyadin_toklucak'], indir: () => [
+  diyadin: { zemin: true, grup: ['diyadin_carsi', 'diyadin_kamu', 'diyadin_stat', 'diyadin_giris', 'diyadin_kanyon', 'diyadin_taskopru', 'diyadin_kaplica', 'diyadin_meya', 'diyadin_toklucak', 'diyadin_dere'], indir: () => [
     import('./diyadin-kanyon.js').then((m) => ({ yer: m.KANYON_YER, veri: m.kanyonVeri, bos: m.kanyonBos, kur: m.kanyonKur })), // önce: nehri ve köprüleri yerine koyar
     import('./diyadin-kamu.js').then((m) => ({ yer: m.KAMU_YER, veri: m.kamuVeri, bos: m.kamuBos, kur: m.kamuKur })),
     import('./diyadin-stat.js').then((m) => ({ yer: m.STAT_YER, veri: m.statVeri, bos: m.statBos, kur: m.statKur })),
@@ -254,8 +345,9 @@ const YAPILAR = {
     import('./diyadin-kaplica.js').then((m) => ({ yer: m.KAPLICA_YER, veri: m.kaplicaVeri, bos: m.kaplicaBos, kur: m.kaplicaKur })),
     import('./diyadin-meya.js').then((m) => ({ yer: m.MEYA_YER, veri: m.meyaVeri, bos: m.meyaBos, kur: m.meyaKur })),
     import('./diyadin-toklucak.js').then((m) => ({ yer: [m.TOKLUCAK_YER], veri: m.toklucakVeri, bos: m.toklucakBos, kur: m.toklucakKur })),
+    import('./kasaba-dere-veri.js').then((m) => m.kasabaDereAc('veri/diyadin/dere.json', 'diyadin_dere')), // kasabanın dereleri ve kuzey hendeği; sonda: yatak yollara ve evlere göre daralır
   ] },
-  merkez: { zemin: true, grup: ['bulvar', 'merkez_camiler', 'millet_bahcesi', 'havalimani', 'merkez_stadyum', 'merkez_giris', 'merkez_kultur', 'merkez_carsi', 'merkez_carsiagzi', 'altgecit', 'merkez_nehir', 'kamu_adalet', 'kamu_egitim', 'kamu_belediye', 'merkez_bati', 'merkez_semsi', 'merkez_agridagi', 'merkez_imkb', 'merkez_atmaca', 'merkez_onbestemmuz', 'merkez_hatmaca', 'merkez_guzelsanat', 'merkez_spor', 'merkez_harunaslan', 'merkez_dolgun', 'merkez_fen', 'merkez_serifebaci', 'merkez_sosyal', 'merkez_tobb', 'merkez_cumhuriyet', 'merkez_semerkant', 'merkez_nacigokce', 'merkez_aihl', 'merkez_gelturan', 'merkez_ogretmenler', 'merkez_hatunoglu', 'merkez_nfk', 'merkez_sinasi', 'merkez_valilik', 'merkez_onbesnisan', 'merkez_ramiz', 'merkez_alpaslan', 'merkez_hurriyet', 'merkez_cumhuriyetilk', 'merkez_ataturk', 'merkez_yuzyilgazi', 'merkez_fsm', 'merkez_hikmet', 'merkez_edebali', 'merkez_unikapi', 'merkez_rektorluk', 'merkez_unikongre', 'merkez_uniyemek', 'merkez_unifakulte_fen', 'merkez_unifakulte_iibf', 'merkez_unifakulte_enstitu', 'merkez_unifakulte_spor', 'merkez_unifakulte_adsiz', 'merkez_uniislami', 'merkez_uniegitim', 'merkez_okul_yolu'], indir: () => [
+  merkez: { zemin: true, grup: ['bulvar', 'merkez_camiler', 'millet_bahcesi', 'havalimani', 'merkez_stadyum', 'merkez_giris', 'merkez_kultur', 'merkez_carsi', 'merkez_carsiagzi', 'altgecit', 'merkez_nehir', 'kamu_adalet', 'kamu_egitim', 'kamu_belediye', 'merkez_bati', 'merkez_semsi', 'merkez_agridagi', 'merkez_imkb', 'merkez_atmaca', 'merkez_onbestemmuz', 'merkez_hatmaca', 'merkez_guzelsanat', 'merkez_spor', 'merkez_harunaslan', 'merkez_dolgun', 'merkez_fen', 'merkez_serifebaci', 'merkez_sosyal', 'merkez_tobb', 'merkez_cumhuriyet', 'merkez_semerkant', 'merkez_nacigokce', 'merkez_aihl', 'merkez_gelturan', 'merkez_ogretmenler', 'merkez_hatunoglu', 'merkez_nfk', 'merkez_sinasi', 'merkez_valilik', 'merkez_onbesnisan', 'merkez_ramiz', 'merkez_alpaslan', 'merkez_hurriyet', 'merkez_cumhuriyetilk', 'merkez_ataturk', 'merkez_yuzyilgazi', 'merkez_fsm', 'merkez_hikmet', 'merkez_edebali', 'merkez_unikapi', 'merkez_rektorluk', 'merkez_unikongre', 'merkez_uniyemek', 'merkez_unifakulte_fen', 'merkez_unifakulte_iibf', 'merkez_unifakulte_enstitu', 'merkez_unifakulte_spor', 'merkez_unifakulte_adsiz', 'merkez_uniislami', 'merkez_uniegitim', 'merkez_baydar', 'merkez_istiklal', 'merkez_karabekir', 'merkez_yunus', 'merkez_yuzyilorta', 'merkez_yavuzorta', 'merkez_yavuzilk', 'merkez_ekbina', 'merkez_soma', 'merkez_turgut', 'merkez_ismet', 'merkez_aksemilk', 'merkez_aksemorta', 'merkez_kupkiran', 'merkez_ertugrul', 'merkez_tekdal', 'merkez_murat', 'merkez_vefa', 'merkez_temmuzilk', 'merkez_eyyubi', 'merkez_cecen', 'merkez_okul_yolu', 'merkez_yesil', 'merkez_dere'], indir: () => [
     import('./ilce-cadde.js').then((m) => ({ yer: [{ x: 0, z: 350, r: 1750 }], veri: async (sehir) => m.caddeVeri(sehir, await (await fetch('veri/merkez/cadde.json')).json()), kur: m.caddeKur })), // önce: yolları yerine oturtur
     import('./merkez-altgecit.js').then((m) => ({ yer: [m.ALTGECIT], veri: m.altGecitVeri, bos: m.altGecitBos, kur: m.altGecitKur })),
     import('./merkez-camiler.js').then((m) => ({ yer: m.MERKEZ_CAMILER, veri: m.merkezCamiVeri, bos: m.merkezCamiBos, kur: m.merkezCamiKur })),
@@ -311,8 +403,31 @@ const YAPILAR = {
     ...Array.from({ length: 5 }, (_, i) => import('./merkez-unifakulte.js').then((m) => m.UNIFAKULTE[i])), // beş fakülte ayrı ayrı uyur
     ...Array.from({ length: 2 }, (_, i) => import('./merkez-uniislami.js').then((m) => m.UNIISLAMI[i])), // İslami İlimler ve ikizi Meslek Yüksekokulu
     import('./merkez-uniegitim.js').then((m) => ({ yer: m.UNIEGITIM_YER, veri: m.uniegitimVeri, bos: m.uniegitimBos, kur: m.uniegitimKur })),
-    ...Array.from({ length: 36 }, (_, i) => import('./merkez-okul-yolu.js').then((m) => m.OKUL_YOLU[i])), // okulların hepsinden sonra: yollarının kenarı
+    import('./merkez-baydar.js').then((m) => ({ yer: m.BAYDAR_YER, veri: m.baydarVeri, bos: m.baydarBos, kur: m.baydarKur })),
+    import('./merkez-istiklal.js').then((m) => ({ yer: m.ISTIKLAL_YER, veri: m.istiklalVeri, bos: m.istiklalBos, kur: m.istiklalKur })),
+    import('./merkez-karabekir.js').then((m) => ({ yer: m.KARABEKIR_YER, veri: m.karabekirVeri, bos: m.karabekirBos, kur: m.karabekirKur })),
+    import('./merkez-yunus.js').then((m) => ({ yer: m.YUNUS_YER, veri: m.yunusVeri, bos: m.yunusBos, kur: m.yunusKur })),
+    import('./merkez-yuzyilorta.js').then((m) => ({ yer: m.YUZYILORTA_YER, veri: m.yuzyilortaVeri, bos: m.yuzyilortaBos, kur: m.yuzyilortaKur })),
+    import('./merkez-yavuzorta.js').then((m) => ({ yer: m.YAVUZORTA_YER, veri: m.yavuzortaVeri, bos: m.yavuzortaBos, kur: m.yavuzortaKur })),
+    import('./merkez-yavuzilk.js').then((m) => ({ yer: m.YAVUZILK_YER, veri: m.yavuzilkVeri, bos: m.yavuzilkBos, kur: m.yavuzilkKur })),
+    import('./merkez-ekbina.js').then((m) => ({ yer: m.EKBINA_YER, veri: m.ekbinaVeri, bos: m.ekbinaBos, kur: m.ekbinaKur })),
+    import('./merkez-soma.js').then((m) => ({ yer: m.SOMA_YER, veri: m.somaVeri, bos: m.somaBos, kur: m.somaKur })),
+    import('./merkez-turgut.js').then((m) => ({ yer: m.TURGUT_YER, veri: m.turgutVeri, bos: m.turgutBos, kur: m.turgutKur })),
+    import('./merkez-ismet.js').then((m) => ({ yer: m.ISMET_YER, veri: m.ismetVeri, bos: m.ismetBos, kur: m.ismetKur })),
+    import('./merkez-aksemilk.js').then((m) => ({ yer: m.AKSEMILK_YER, veri: m.aksemilkVeri, bos: m.aksemilkBos, kur: m.aksemilkKur })),
+    import('./merkez-aksemorta.js').then((m) => ({ yer: m.AKSEMORTA_YER, veri: m.aksemortaVeri, bos: m.aksemortaBos, kur: m.aksemortaKur })),
+    import('./merkez-kupkiran.js').then((m) => ({ yer: m.KUPKIRAN_YER, veri: m.kupkiranVeri, bos: m.kupkiranBos, kur: m.kupkiranKur })),
+    import('./merkez-ertugrul.js').then((m) => ({ yer: m.ERTUGRUL_YER, veri: m.ertugrulVeri, bos: m.ertugrulBos, kur: m.ertugrulKur })),
+    import('./merkez-tekdal.js').then((m) => ({ yer: m.TEKDAL_YER, veri: m.tekdalVeri, bos: m.tekdalBos, kur: m.tekdalKur })),
+    import('./merkez-murat.js').then((m) => ({ yer: m.MURAT_YER, veri: m.muratVeri, bos: m.muratBos, kur: m.muratKur })),
+    import('./merkez-vefa.js').then((m) => ({ yer: m.VEFA_YER, veri: m.vefaVeri, bos: m.vefaBos, kur: m.vefaKur })),
+    import('./merkez-temmuzilk.js').then((m) => ({ yer: m.TEMMUZILK_YER, veri: m.temmuzilkVeri, bos: m.temmuzilkBos, kur: m.temmuzilkKur })),
+    import('./merkez-eyyubi.js').then((m) => ({ yer: m.EYYUBI_YER, veri: m.eyyubiVeri, bos: m.eyyubiBos, kur: m.eyyubiKur })),
+    import('./merkez-cecen.js').then((m) => ({ yer: m.CECEN_YER, veri: m.cecenVeri, bos: m.cecenBos, kur: m.cecenKur })),
+    ...Array.from({ length: 56 }, (_, i) => import('./merkez-okul-yolu.js').then((m) => m.OKUL_YOLU[i])), // okulların hepsinden sonra: yollarının kenarı
+    import('./merkez-yesil.js').then((m) => ({ yer: m.YESIL_YER, veri: m.yesilVeri, bos: m.yesilBos, kur: m.yesilKur })), // üniversite yolunun korusu, park, ağaçlar: okul yolundan sonra, yoksa parkın yolu bir okula yazılır
     import('./merkez-nehir.js').then((m) => ({ yer: m.NEHIR, veri: m.nehirVeri, bos: m.nehirBos, kur: m.nehirKur })), // sonda: yolları taşıyanlardan sonra
+    import('./kasaba-dere-veri.js').then((m) => m.kasabaDereAc('veri/merkez/dere.json', 'merkez_dere')), // Şeriyan Çayı ve kuzeyin, doğunun küçük dereleri; sonda: yatak yollara ve evlere göre daralır
   ] },
 };
 export const ILCE_YAPI_GRUP = YAPILAR[ILCE]?.grup ?? [];
@@ -324,20 +439,37 @@ export async function ilceYapiVeri(sehir, izgara, ortu) { // mahalle verisinden 
   if (YAPILAR[ILCE].zemin) try { // kent içi zeminin türü (araclar/ilce-zemin-sinif.py): beton/taş ve yeşil payı
     const [k, b] = await Promise.all([fetch(VERI + 'zemin.json').then((r) => r.json()), fetch(VERI + 'zemin.bin').then((r) => (r.ok ? r.arrayBuffer() : null))]); if (b?.byteLength === k.nx * k.nz) sehir.zeminSinif = { ...k, d: new Uint8Array(b) };
   } catch (h) { console.warn('zemin türü okunamadı', h); }
-  yapilar = (await Promise.all(YAPILAR[ILCE].indir().map((s) => s.catch((h) => { console.warn('ilçe yapısı indirilemedi', h); return null; })))).filter(Boolean);
+  yapilar = (await Promise.all(YAPILAR[ILCE].indir().map((s) => s.catch((h) => { console.warn('ilçe yapısı indirilemedi', h); return null; })))).flat().filter(Boolean);
   let son = performance.now(); // yapıların verisi uzun sürerse (Patnos, Merkez) ekran arada tazelenir
-  for (const y of yapilar) { if (performance.now() - son > 100) { await new Promise((r) => setTimeout(r, 0)); son = performance.now(); } try { await y.veri?.(sehir); } catch (h) { console.warn('ilçe yapısının verisi hazırlanamadı', h); y.yer = []; } }
-  try { // en son: adı bulvar olmayan bölünmüş yolun iki kolu arasındaki çukur şerit dar refüjle dolar
+  for (const y of yapilar) { if (performance.now() - son > 100) { await new Promise((r) => setTimeout(r, 0)); son = performance.now(); } sehir.yapiYeri = y.yer; try { await y.veri?.(sehir); } catch (h) { console.warn('ilçe yapısının verisi hazırlanamadı', h); y.yer = []; } }
+  delete sehir.yapiYeri; // yalnız veri işlevleri için: duvar ayıklama yapının çevresi dışına bakmasın (tutak-ortak.js uzakDuvar)
+  if (!DOGU) try { // en son: adı bulvar olmayan bölünmüş yolun iki kolu arasındaki çukur şerit dar refüjle dolar
     const m = await import('./dar-refuj.js'), bos = yapilar.map((y) => y.bos).filter(Boolean); if (m.darRefujVeri(sehir, (x, z) => bos.some((b) => b(x, z))).serit) yapilar.push({ yer: [{ x: I.merkez[0], z: I.merkez[1], r: 12000 }], bos: m.darRefujBos, kur: m.darRefujKur });
   } catch (h) { console.warn('dar refüj hazırlanamadı', h); }
+  yapilar.sort((p, q) => !!q.once - !!p.once); // kurulma sırası: dere yatağının suyu ve duvarı öbür yapıları beklemez (arazide yeri açık duruyor)
 }
 // sehir-zemin.js'in haritasına (r yamaç, g beton, b yeşil, a kent içi) uydudan ölçülen türü işler; elle verilmiş otopark, bahçe ve yamaç olduğu gibi kalır
 export function ilceZeminBoya(d, nx, nz, x0, z0, H, S) {
-  if (!S) return;
+  if (!S) return; if (S.uc) return zeminUc(d, nx, nz, x0, z0, H, S);
   for (let k = 0, o = 0; k < nz; k++) { const j = Math.floor((z0 + (k + 0.5) * H - S.z0) / S.h); for (let i = 0; i < nx; i++, o += 4) {
     if (!d[o + 3] || d[o] || d[o + 1] || d[o + 2] || j < 0 || j >= S.nz) continue; const q = Math.floor((x0 + (i + 0.5) * H - S.x0) / S.h); if (q < 0 || q >= S.nx) continue;
     const v = S.d[j * S.nx + q]; d[o + 1] = (v >> 4) * 17; d[o + 2] = (v & 15) * 17;
   } }
+}
+// Doğubayazıt'ın zemini (araclar/bazit-zemin.py): hücrede üç pay: kuru ot → r, beton/çakıl → g, yeşil → b. Türü çizilmemiş toprak boyanır, çizilmiş bahçe yalnız çeşitlenir
+function zeminUc(d, nx, nz, x0, z0, H, S) {
+  const T = [0, 1, 2].map((c) => Float32Array.from({ length: 256 }, (_, v) => (c === 0 ? ((v >> 3) & 7) / 7 : c === 1 ? (v >> 6) / 3.6 : (v & 7) / 7) * 255)), ara = H < S.h; // masaüstünde hücreden küçük: komşularla yumuşatılır
+  const I0 = new Int32Array(nx), F = new Float32Array(nx); for (let i = 0; i < nx; i++) { const u = (x0 + (i + 0.5) * H - S.x0) / S.h - (ara ? 0.5 : 0); I0[i] = Math.floor(u); F[i] = u - I0[i]; }
+  for (let k = 0, o = 0; k < nz; k++) {
+    const v = (z0 + (k + 0.5) * H - S.z0) / S.h - (ara ? 0.5 : 0), j = Math.floor(v), f = v - j; if (j < 0 || j >= S.nz - 1) { o += nx * 4; continue; }
+    for (let i = 0; i < nx; i++, o += 4) {
+      if (!d[o + 3] || d[o] || d[o + 1]) continue; const q = I0[i]; if (q < 0 || q >= S.nx - 1) continue; const bahce = d[o + 2] === 255; if (d[o + 2] && !bahce) continue;
+      const a = j * S.nx + q, A = S.d[a]; let r, g, b;
+      if (ara) { const B = S.d[a + 1], C = S.d[a + S.nx], D = S.d[a + S.nx + 1], e = F[i], p = (1 - e) * (1 - f), s = e * (1 - f), t = (1 - e) * f, w = e * f, [R, G, Y] = T; r = R[A] * p + R[B] * s + R[C] * t + R[D] * w; g = G[A] * p + G[B] * s + G[C] * t + G[D] * w; b = Y[A] * p + Y[B] * s + Y[C] * t + Y[D] * w; }
+      else { r = T[0][A]; g = T[1][A]; b = T[2][A]; }
+      if (bahce) { d[o] = r * 0.5; d[o + 2] = 140 + b * 0.45; } else { d[o] = r; d[o + 1] = g; d[o + 2] = b; }
+    }
+  }
 }
 export const ilceBos = (x, z) => !!suda?.(x, z) || yapilar.some((y) => y.bos?.(x, z)); // yabani ot, kaya, ağaç konmayacak yer
 export function ilceYapiKur(px, pz, zemin, sahne, mobil, dizin) { // bolgeHazirla: çağrı başına en çok bir yapı kurulur
@@ -350,9 +482,9 @@ export function ilceYapiKur(px, pz, zemin, sahne, mobil, dizin) { // bolgeHazirl
 export const ilceYapiGece = (g) => { for (const y of yapilar) if (y.kurulu && y.gece !== g) { y.gece = g; y.kurulu.geceAyarla?.(g); } };
 
 // Haritadaki geçiş noktaları (yol tarifi ve hızlı yolculuk)
-export const ILCE_KAPI_DURAK = I.kapilar.map((k) => ({ id: 'ilce-' + k.hedef, ilce: k.hedef, ad: `${ilceAdi(k.hedef)} yolu`, x: k.x - k.yon * 40, z: k.z, yon: 0, arac: true, not: `Buradan ${ilceAdi(k.hedef)} ilçesine geçilir` }));
+export const ILCE_KAPI_DURAK = I.kapilar.map((k) => ({ id: 'ilce-' + k.hedef, ilce: k.hedef, ad: `${ilceAdi(k.hedef)} yolu`, x: k.x - k.yon * 40, z: k.z, yon: 0, arac: true, get not() { return ilceAcikMi(k.hedef) ? `Buradan ${ilceAdi(k.hedef)} ilçesine geçilir` : `${ilceAdi(k.hedef)} kilitli · ${UCRET}`; } }));
 
-// Kapı denetimi (her karede; ucuz). ui: { bildir, kaydet, isVar }, kapanis(ad): "yükleniyor" perdesi
+// Kapı denetimi (her karede; ucuz). ui: { bildir, kaydet, isVar }, kapanis(ad): "yükleniyor" perdesi, kilit(kapı, kip): kilitli ilçenin sınırı (oyun durur, kart açılır)
 let gidiyor = false, uyarilan = ILCE_GECIS?.tur === 'yol' ? { q: I.kapilar.find((k) => k.hedef === ILCE_GECIS.kapi) } : null; // yeni gelinen kapı uyarmaz (3 km uzaklaşınca yeniden uyarır)
 export function ilceKapisi(k, kip, ui) {
   if (gidiyor) return;
@@ -361,9 +493,11 @@ export function ilceKapisi(k, kip, ui) {
     if (ic < -1500) continue; // sınırın çok ötesindeki köye hızlı yolculukla gelinmiş olabilir
     if (ic > 3000) { if (uyarilan?.q === q) uyarilan = null; continue; }
     if (Math.abs(k.z - q.z) > 260 + Math.max(0, ic) * 0.6) continue;
-    const arabada = kip === 'arac' || kip === 'arazi', ad = ilceAdi(q.hedef);
+    const arabada = kip === 'arac' || kip === 'arazi', ad = ilceAdi(q.hedef), kilitli = !ilceAcikMi(q.hedef);
     if (ic > 0) {
-      if (ic < 1200 && uyarilan?.q !== q) { uyarilan = { q }; ui.bildir(`${ad} yolu: sınırı geçince ${ad} açılır${ui.isVar?.() ? '. Elindeki iş yarım kalır' : ''}`); }
+      if (ic < 1200 && uyarilan?.q !== q) { uyarilan = { q }; ui.bildir(kilitli ? `${ad} yolu: ilçe kilitli, sınırda ${UCRET} ile açılır` : `${ad} yolu: sınırı geçince ${ad} açılır${ui.isVar?.() ? '. Elindeki iş yarım kalır' : ''}`); }
+    } else if (arabada && kilitli) {
+      ui.kilit?.(q, kip); return;
     } else if (arabada) {
       gidiyor = true; ui.kaydet?.(); ui.kapanis?.(ad);
       setTimeout(() => ilceyeGit(q.hedef, { tur: 'yol', kapi: ILCE, kip }), 60); // perde bir kez çizilsin

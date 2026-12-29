@@ -1,0 +1,7 @@
+{ "ad": "", "durum": "tamam", "kaynak": "bing", "not": "Köyün içinden dolanan yeşil kıyılı büyük derenin doğu parçası elle okundu; köy içindeki kıvrımlarda yükselti verisi 10 m şaşırtıyor, yatak oyulamıyor, orada haritadaki su çizimi duruyor. Kuzeydoğudaki vadi yatağı sarının 10 m batısında. Belirsiz: kuzeydoğuda yolun yanındaki geniş gri çakıl şeridi (-14160,7450), yol da olabilir; çizilmedi.",
+  "dereler": [
+    {"not":"büyük derenin köyün doğusundaki parçası","kuru":0,"derin":2.6,"en":3.6,"yamac":5,"su":2.8,"bas":1,"son":1,"n":[[-14150,8058],[-14129,8066],[-14101,8080],[-14073,8105],[-14048,8133],[-14023,8164],[-14002,8198],[-13986,8232],[-13974,8260],[-13955,8281],[-13930,8294],[-13906,8288],[-13878,8269],[-13850,8244],[-13819,8235],[-13782,8238],[-13732,8247],[-13683,8257],[-13633,8263]]},
+    {"not":"kuzeydoğudaki vadi yatağı","kuru":1,"derin":1.6,"en":1.7,"yamac":3.4,"son":1,"n":[[-14100,7244],[-14104,7272],[-14112,7300],[-14124,7336],[-14136,7360],[-14148,7376],[-14164,7392],[-14180,7416],[-14192,7436],[-14208,7456],[-14224,7480],[-14244,7500],[-14260,7520],[-14272,7541]]},
+    {"not":"güneydeki pınarın yeşil deresi, tarla kenarından yola iner","kuru":0,"derin":1,"en":0.9,"yamac":2,"su":0.5,"n":[[-14410,8530],[-14406,8490],[-14398,8462],[-14386,8434],[-14376,8406],[-14370,8386],[-14354,8354],[-14334,8326],[-14326,8302],[-14306,8270],[-14290,8242],[-14282,8214],[-14275,8184]]}
+  ],
+  "sil": [[-14235,7505,32,"yerine 10 m batıdaki gerçek yatak okundu"]] }

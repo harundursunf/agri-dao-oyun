@@ -1,3 +1,0 @@
-// aynı bina iki kez kayıtlıydı (fatih-kd çiziyor)
-kare 0 0 1
-sil 1012

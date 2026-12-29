@@ -1,0 +1,9 @@
+{ "ad": "İndere", "durum": "tamam", "kaynak": "bing (kuzeyi için esri de)",
+  "not": "Büyük dere haritadaki hâliyle doğru. Güneyden gelen vadi deresi uydudan yeniden okundu; ana yolun kuzeyinde nereden geçtiği iki uyduda da seçilmiyor (belirsiz), yolda bitirildi. Yamacı dolanan ark (-8560,9400)–(-8650,9750) çizilmedi.",
+  "dereler": [
+    { "not": "güneydeki vadi deresi, köyün batı evlerinin yanından yola", "kuru": 0, "derin": 1.5, "en": 1.2, "yamac": 2.6, "su": 0.6,
+      "n": [[-8817,9678],[-8810,9651],[-8820,9630],[-8803,9613],[-8790,9597],[-8781,9580],[-8785,9555],[-8781,9534],[-8785,9518],[-8774,9505],[-8775,9488],[-8770,9467],[-8754,9449],[-8748,9430],[-8749,9413],[-8736,9399],[-8733,9380],[-8740,9359],[-8736,9338],[-8735,9318],[-8731,9295,1.3],[-8729,9275,1.1],[-8727,9258,1],[-8722,9240,0.9]] },
+    { "not": "batıdaki yol kavşağının yanındaki yeşil dere", "kuru": 0, "derin": 1.2, "en": 1.2, "yamac": 2.3, "su": 0.6,
+      "n": [[-9550,9020],[-9540,9036],[-9533,9049],[-9519,9068],[-9504,9080],[-9486,9086],[-9474,9091],[-9466,9102],[-9448,9114],[-9431,9119],[-9415,9126],[-9396,9130],[-9381,9132],[-9369,9137],[-9354,9134],[-9335,9133],[-9319,9143],[-9303,9147],[-9290,9157],[-9278,9161]] }
+  ],
+  "sil": [[-8697, 9330, 30, "tarlanın ortasında; dere 35 m batıda"], [-8697, 9270, 28, "aynı"]] }

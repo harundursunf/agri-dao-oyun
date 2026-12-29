@@ -7,6 +7,7 @@ import * as THREE from './lib/three.module.js';
 import { AYAR, Izgara } from './sahne.js';
 import { HAVA_U, KAR_FOTO, KAR_RENK_GLSL } from './stiller/ortak.js';
 import { doku } from './varlik.js';
+import { pusGLSL } from './pus.js';
 import { dagYuzeyi } from './tendurek-arazi.js';
 import { KRATER, TENDUREK_KUTU, gurultu, rastgele, smo } from './tendurek-yer.js';
 
@@ -115,7 +116,8 @@ function malzemeKur(mobil, renk) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.14, 0.16, 0.19) * kKar * (uKarFotoVar > 0.5 ? 0.3 : 1.0);')
       // arazinin yükseklik sisiyle aynı (stiller/ortak.js): dağ ovanın pusunun üstünde kalır
       .replace('#include <fog_fragment>', `#ifdef USE_FOG
-        { float dkSisK = mix(1.0, 0.08, smoothstep(cameraPosition.y + 200.0, cameraPosition.y + 2200.0, vKp.y + ${KOT.toFixed(1)}));
+        { ${pusGLSL(`(vKp.y + ${KOT.toFixed(1)})`)}
+          float dkSisK = mix(1.0, 0.08, smoothstep(cameraPosition.y + 200.0, cameraPosition.y + 2200.0, vKp.y + ${KOT.toFixed(1)}));
           #ifdef FOG_EXP2
             float fogFactor = 1.0 - exp(-fogDensity * fogDensity * dkSisK * dkSisK * vFogDepth * vFogDepth);
           #else
@@ -124,7 +126,7 @@ function malzemeKur(mobil, renk) {
           gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor); }
       #endif`);
   };
-  m.customProgramCacheKey = () => 'tendurek-krater-v7' + (mobil ? 'm' : '');
+  m.customProgramCacheKey = () => 'tendurek-krater-v8' + (mobil ? 'm' : '');
   return { m, hazir, birak() { m.dispose(); tRenk.dispose(); for (const t of Object.values(yedek)) t.dispose(); } }; // fotoğraf dokuları varlik.js'in ortak önbelleğinde: bırakılmaz
 }
 

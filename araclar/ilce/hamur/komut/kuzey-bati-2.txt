@@ -1,3 +1,0 @@
-kare 0 0 1
-// mavi örtü
-sil 1008

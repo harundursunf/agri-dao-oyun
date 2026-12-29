@@ -1,0 +1,7 @@
+{ "ad": "mezra", "durum": "tamam", "kaynak": "bing",
+  "not": "üç kuru yatak da uyduda açık seçik; derinlikler tahmin",
+  "dereler": [
+    { "not": "evlerin batısındaki kuru yarık, kuzeye iner", "kuru": 1, "derin": 1.1, "en": 0.8, "yamac": 1.9, "su": 0.6, "n": [[5250, 8625], [5298, 8587], [5330, 8533], [5357, 8496], [5385, 8460], [5403, 8424], [5407, 8396], [5412, 8351], [5407, 8319], [5385, 8292], [5348, 8265], [5330, 8228], [5307, 8210], [5280, 8208]] },
+    { "not": "güneydeki kısa, derin oyuk", "kuru": 1, "derin": 1.6, "en": 1, "yamac": 2.7, "su": 0.7, "n": [[5355, 8625], [5380, 8610], [5405, 8592], [5450, 8592], [5480, 8595]] },
+    { "not": "doğudaki dik kıyılı, yeşil tabanlı dere", "kuru": 1, "derin": 2, "en": 1.4, "yamac": 3.3, "su": 1, "n": [[5689, 8535], [5716, 8524], [5735, 8510], [5753, 8492], [5780, 8469], [5807, 8451], [5840, 8415]] }
+  ] }

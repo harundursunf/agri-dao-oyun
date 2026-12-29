@@ -1,4 +1,0 @@
-// Patnos yolunun çevre yolunu geçtiği yer: haritada köprü (yol 36) ama oyunda iki yol aynı kotta; köprü uçlarında 0,2–0,3 m basamak ve asfaltı kesen toprak şerit kalıyordu. Yerine aynı eksende düz yol.
-kare 0 0 1
-kaldir 36
-yeni ana 9 : -437.4,673.6 -428.6,649.2 -420.9,631.4 -416.8,623.6

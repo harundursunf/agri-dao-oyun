@@ -91,7 +91,7 @@ const hex = (c) => '#' + c.getHexString();
 export class Toplayici {
   // Köşe ve dizin verisi büyüdükçe iki katına çıkan tamponlarda (eskiden JS dizilerine push: bina ayrıntısı üretiminin ~%15'i).
   // Konum, renk ve doku koordinatı 64 bit: yonlu() ve sondaki float32 çevirisi eskisiyle aynı sayıları görür.
-  constructor() { this.kap = 2048; this.p = new Float64Array(6144); this.c = new Float64Array(6144); this.u = new Float64Array(4096); this.i = new Uint32Array(6144); this.ni = 0; this.n = 0; this.a = null; }
+  constructor() { this.kap = 2048; this.p = new Float64Array(6144); this.c = new Float64Array(6144); this.u = new Float64Array(4096); this.i = new Uint32Array(6144); this.ni = 0; this.n = 0; this.a = null; this.yN = null; } // yN: [köşe, nx, ny, nz] elle verilen normaller
   _buyut() {
     const k = this.kap * 2, b = (eski, adim) => { const y = new eski.constructor(k * adim); y.set(eski); return y; };
     this.p = b(this.p, 3); this.c = b(this.c, 3); this.u = b(this.u, 2); if (this.a) this.a = b(this.a, 4);
@@ -131,7 +131,7 @@ export class Toplayici {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u.subarray(0, n * 2), 2));
     if (this.a) g.setAttribute('aCep', new THREE.Float32BufferAttribute(this.a.subarray(0, n * 4), 4));
     g.setIndex(n > 65535 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1));
-    const P = g.attributes.position.array, N = normalHesap(P, g.index.array, g.index.count);
+    const P = g.attributes.position.array, N = normalHesap(P, g.index.array, g.index.count); if (this.yN) for (const [k, x, y, z] of this.yN) { N[k * 3] = x; N[k * 3 + 1] = y; N[k * 3 + 2] = z; }
     if (ofset) kaydirHesap(P, N, ofset[0], ofset[1], ofset[2]);
     g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
     const k = kureHesap(P);
@@ -449,7 +449,7 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
   const kapiK = dukkan ? -1 : kapiKenar(E, on, T, T.pAralik, T.pEn); let girisKondu = false;
   // Pencere ön ayarı az harcansın: tek katlıda kat boyu (duvar üst sınırı yeter), balkonsuzda balkon aralığı, tek katlı dükkân yüzünde pencere ölçüsü
   // görüntüyü değiştirmez → ortak kayıt. Yer kalmadıysa (0) sık kullanılan ölçüye düşülür.
-  const katY = kat === 1 ? 3 : T.katYuk, zY1 = kat === 1 && konut ? (zYuk <= 3.3 ? 3 : zYuk <= 4.4 ? 4.4 : zYuk) : zYuk, cerK = { '#cfcac0': '#efece6', '#8a7558': '#6b4a36' }[T.cerceve] ?? T.cerceve, kayit = (o) => cepheKayit({ katY, zY: o.dukkan ? zYuk : zY1, bAr: 2, cerceve: cerK, stil, ...o }); // kirli beyaz ile beyaz, iki ahşap tonu ortak
+  const katY = kat === 1 ? 3 : T.katYuk, zY1 = kat === 1 && konut ? (zYuk <= 3.3 ? 3 : zYuk <= 4.4 ? 4.4 : zYuk) : zYuk, cerK = { '#cfcac0': '#efece6', '#8a7558': '#6b4a36' }[T.cerceve] ?? T.cerceve, kayit = (o) => cepheKayit({ katY, zY: o.dukkan ? zYuk : zY1, bAr: 2, cerceve: cerK, stil: konut && T.temiz ? 1 : stil, ...o }); // kirli beyaz ile beyaz, iki ahşap tonu ortak
   const onBellek = new Map(), onAl = (kapi, dukK, balK, penYok, O = PEN_ON) => {
     const fl = (kapi ? 1 : 0) + (dukK ? 2 : 0) + (balK ? 4 : 0) + (penYok ? 8 : 0) + '|' + O[0] + '|' + O[1];
     let K = onBellek.get(fl);
@@ -463,7 +463,7 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
   };
   const PEN_ON = [T.pAralik, T.pEn, T.pBoy, T.pAlt], onNorm = E.find((e) => on.has(e.k)) ?? null;
   // duvar dörtgeni: köşeler pencere ızgarasını taşır (K: ön ayar, s' = s − pay, nB, h = y − kot)
-  const temiz = cami || tarihi || T.tur === 'resmi'; // kör yüzü ve damı yıpranmış çizilmez (bina-cephe.js: K = 0 ve nB > 0 konutun kör yüzü)
+  const temiz = cami || tarihi || T.tur === 'resmi' || !!T.temiz; // kör yüzü ve damı yıpranmış çizilmez (bina-cephe.js: K = 0 ve nB > 0 konutun kör yüzü)
   const duvar = (e, y0, y1, c, tip, K, nB, pay, isaret = false, sA = 0, sB = e.L) => {
     if (y1 - y0 < 0.01 || sB - sA < 0.01) return;
     if (!K && temiz) nB = 0;
@@ -685,6 +685,10 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
     for (let i = 0; i < n; i++) { // her kenardan bir eğik yüz; sac olukları eğim yönünde
       const j = (i + 1) % n, ex = p[j * 2] - p[i * 2], ez = p[j * 2 + 1] - p[i * 2 + 1], L = Math.hypot(ex, ez) || 1, k = (x, z) => ((x - p[i * 2]) * ex + (z - p[i * 2 + 1]) * ez) / L, y = (Q, m, yy) => { const [u, v] = kodUV(0, k(Q[m * 2], Q[m * 2 + 1]) + 100, TIP.SAC, eN, damH(Q === I ? eB : 0)); return t.nokta(Q[m * 2], yy, Q[m * 2 + 1], catiRenk, u, v); };
       const a = y(D, i, ust), b = y(D, j, ust), c = y(I, j, yI), d = y(I, i, yI); t.yonlu(a, b, c, 0, 1, 0); t.yonlu(a, c, d, 0, 1, 0);
+      if (DOGU && L < 4.2) { // cephedeki küçük basamak: damda ışın gibi ayrı bir şerit parlamasın, iki yanındaki eğimin ışığını ve oluk yönünü alır
+        const o = (i + n - 1) % n, q = (j + 1) % n, ax = p[i * 2] - p[o * 2], az = p[i * 2 + 1] - p[o * 2 + 1], bx = p[q * 2] - p[j * 2], bz = p[q * 2 + 1] - p[j * 2 + 1], la = Math.hypot(ax, az) || 1, lb = Math.hypot(bx, bz) || 1;
+        if ((ax * bx + az * bz) / (la * lb) > 0.94) { const s = alan(p) > 0 ? 1 : -1, dx = (az / la + bz / lb) * s, dz = -(ax / la + bx / lb) * s, dl = Math.hypot(dx, dz), Y = yI - ust, X = kirik.d + T.tasma, h = Math.hypot(X, Y); for (const k of [a, b, c, d]) (t.yN ??= []).push([k, ((dx / dl) * Y) / h, X / h, ((dz / dl) * Y) / h]); }
+      }
     }
     for (const [Q, yy, ren, tip, yon] of [[I, yI, catiRenk, TIP.SAC, 1], [D, ust - 0.02, alt, TIP.BETON, -1]]) { // üst düzlük ve saçak altı
       const v2 = [], bas = t.n; for (let i = 0; i < Q.length; i += 2) { v2.push(new THREE.Vector2(Q[i], Q[i + 1])); const [u, v] = kodUV(0, (Q[i] - cx0) * ux + (Q[i + 1] - cz0) * uz + 100, tip, 0, damH(0)); t.nokta(Q[i], yy, Q[i + 1], ren, u, v); }
@@ -716,19 +720,20 @@ export function binaYap(tanim, zemin, t, baglam = {}, { sade = false } = {}) {
     damY = (x, z) => { const a = Math.abs((x - O.cx) * ux + (z - O.cz) * uz), b = Math.abs((x - O.cx) * vx + (z - O.cz) * vz); return ust + (H * Math.max(0, T.cati === 'besik' ? hv - b : Math.min(hv - b, hu - a))) / hv; };
     const eN = damNB(Math.hypot(hv, H)), sacUV = (a, b) => kodUV(0, a, TIP.SAC, eN, damH((1 - Math.abs(b) / hv) * Math.hypot(hv, H)));
     const P = (a, b, y, c, tip = TIP.SAC) => { const [u, v] = tip === TIP.SAC ? sacUV(a, b) : kodUV(0, a, tip, 0, y - kot); return t.nokta(O.cx + ux * a + vx * b, y, O.cz + uz * a + vz * b, c, u, v); };
-    const C = [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].map(([a, b]) => P(a, b, ust, catiRenk));
-    const R1 = P(-rl, 0, ust + H, catiRenk), R2 = P(rl, 0, ust + H, catiRenk);
+    const koseler = () => [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].map(([a, b]) => P(a, b, ust, catiRenk)), sirt = () => [P(-rl, 0, ust + H, catiRenk), P(rl, 0, ust + H, catiRenk)], C = koseler(), [R1, R2] = sirt();
+    // Doğubayazıt: her eğimin köşesi kendine ait. Ortak köşede normal ortalanıyor, yüz boyunca dönüyordu; bina-cephe.js oluk yönünü normalden bulduğundan sac levha deseni piksel piksel bozulup damda beyaz benek saçıyordu
+    const Ca = DOGU ? koseler() : C, [Ra, Rb] = DOGU ? sirt() : [R1, R2], Cy = DOGU ? koseler() : C, [Ry, Rz] = DOGU ? sirt() : [R1, R2];
     const dis = (a, b) => [ux * a + vx * b, vz * b + uz * a];
     const ekle4 = (A, B, Cc, D, da, db, dy) => { const [dx, dz] = dis(da, db); t.yonlu(A, B, Cc, dx, dy, dz); t.yonlu(A, Cc, D, dx, dy, dz); };
     ekle4(C[0], C[1], R2, R1, 0, -1, 1);
-    ekle4(C[2], C[3], R1, R2, 0, 1, 1);
+    ekle4(Ca[2], Ca[3], Ra, Rb, 0, 1, 1);
     if (T.cati === 'besik') { // alınlıklar: duvar rengi (sıva, penceresiz)
       const g = [P(hu, -hv, ust, cephe, duvarTip), P(hu, hv, ust, cephe, duvarTip), P(rl, 0, ust + H, cephe, duvarTip), P(-hu, hv, ust, cephe, duvarTip), P(-hu, -hv, ust, cephe, duvarTip), P(-rl, 0, ust + H, cephe, duvarTip)];
       let [dx, dz] = dis(1, 0); t.yonlu(g[0], g[1], g[2], dx, 0, dz);
       [dx, dz] = dis(-1, 0); t.yonlu(g[3], g[4], g[5], dx, 0, dz);
     } else {
-      let [dx, dz] = dis(1, 0); t.yonlu(C[1], C[2], R2, dx, 1, dz);
-      [dx, dz] = dis(-1, 0); t.yonlu(C[3], C[0], R1, dx, 1, dz);
+      let [dx, dz] = dis(1, 0); t.yonlu(Cy[1], Cy[2], Rz, dx, 1, dz);
+      [dx, dz] = dis(-1, 0); t.yonlu(Cy[3], Cy[0], Ry, dx, 1, dz);
     }
     if (T.tasma > 0.05) { // saçak altı
       const alt = catiRenk.clone().multiplyScalar(0.6), S = [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].map(([a, b]) => P(a, b, ust - 0.02, alt, TIP.BETON));

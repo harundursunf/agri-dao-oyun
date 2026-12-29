@@ -1,3 +1,0 @@
-// hastane 3: 492'nin ana yoldaki ucu taşınan düğüme
-kare 0 0 1
-oynat 492 : -722.1,-1204.6>-727.5,-1204.2

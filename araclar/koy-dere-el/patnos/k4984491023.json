@@ -1,0 +1,5 @@
+{ "ad": "Göl", "durum": "tamam", "kaynak": "bing", "not": "Köyün doğusundaki geniş kuru dere yatağının asıl oyuğu batı kenarında; sarı çizgi 40 m doğudaydı, uydudan okunup kuzeye, yola dek uzatıldı. Vadi tabanı geniş ve düz, eski kollar silik.",
+  "dereler": [
+    {"not":"geniş kuru dere: vadinin batı kenarından kuzeye iner","kuru":1,"derin":1.5,"en":1.8,"yamac":3.2,"su":1,"bas":1,"n":[[-3524,20496],[-3549,20464],[-3576,20432],[-3591,20395],[-3610,20360],[-3629,20326],[-3645,20293],[-3652,20264],[-3650,20236],[-3644,20207],[-3637,20183],[-3625,20150],[-3615,20117],[-3608,20093],[-3603,20062],[-3587,20032]]}
+  ],
+  "sil": [[-3613,20217,42,"yatak 30 m batıda, elle okundu"],[-3610,20279,38,"yatak 35 m batıda, elle okundu"],[-3591,20345,24,"yatak 25 m batıda, elle okundu"]] }

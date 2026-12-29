@@ -1,2 +1,0 @@
-// kuru tarlalar sararmış ağaç sanılmıştı (2360 sahte ağaç)
-sari 0

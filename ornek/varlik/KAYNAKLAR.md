@@ -112,3 +112,7 @@ Bu klasördeki tüm doku ve ses dosyaları **CC0 1.0 (Creative Commons Zero — 
 ## Garaj küçük resimleri (varlik/garaj)
 
 Oyunun kendi araç modellerinin kendi çizimidir (araclar/garaj-resim-al.mjs üretir); dışarıdan kaynak yok.
+
+## Telefon sürüş ekranı (varlik/direksiyon, varlik/ekran)
+
+Direksiyon ve pedal resimleri oyunun kendi araç modellerinin çizimidir (araclar/direksiyon-resim.mjs üretir). Ayarlar'daki üç ekran resmi oyunun kendi ekranıdır (araclar/ekran-bak.mjs üretir). Dışarıdan kaynak yok.

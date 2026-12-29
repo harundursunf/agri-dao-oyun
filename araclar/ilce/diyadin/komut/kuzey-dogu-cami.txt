@@ -1,4 +1,0 @@
-// Kubbeli cami (182,-786)
-sil 469
-kare 0 0 1
-e 1 d 173,-779.3 185.1,-776.9 187,-792.3 175.1,-793.3 | #c9ccc8 | {"tur":"cami","katYuk":9,"kubbe":10.2,"kubbeRenk":"#97a5ab","minare":1,"minareYuk":33,"cephe":"#e6e4dc","dukkan":false,"zeminde":1}

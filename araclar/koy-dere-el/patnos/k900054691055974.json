@@ -1,0 +1,8 @@
+{ "ad": "", "durum": "tamam", "kaynak": "bing",
+  "not": "Haritada adı yok. Batıdan evlere inen kuru derenin aşağısı komşu mahallenin dosyasında (k900055410055646) çizili; buraya yalnız yukarısı ve güneydeki derin yarlı yarık eklendi. Belirsiz: batı deresinin evlerin arasından yola nereden geçtiği; güney yamaçtaki kısa oyuklar yatak sayılmadı.",
+  "dereler": [
+    { "not": "batı yamacındaki kuru derenin yukarısı", "kuru": 1, "derin": 1.5, "en": 1.1, "yamac": 2.6, "su": 0.4, "bas": 1, "son": 1,
+      "n": [[4159,6103],[4177,6080],[4193,6053],[4200,6021],[4211,5998],[4232,5978],[4259,5953],[4291,5944],[4323,5934],[4350,5923],[4380,5913],[4400,5915]] },
+    { "not": "güneydeki yarlı yarık", "kuru": 1, "derin": 2.2, "en": 1.4, "yamac": 3.6, "su": 0.4,
+      "n": [[4520,6416,1.2],[4549,6411],[4570,6403],[4595,6391],[4616,6380],[4637,6368],[4653,6349],[4670,6332],[4687,6312],[4703,6293,1.6],[4716,6288,1.3],[4732,6264,1.3],[4745,6243,1.2],[4762,6222,1.1],[4782,6210,1],[4791,6195,1],[4807,6166,0.9],[4824,6141,0.7]] }
+  ] }

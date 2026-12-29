@@ -1,7 +1,0 @@
-// ketenpinar 2. düzeltme: 295 dondurulunca ayrılan uçlar
-kare 0 0 1
-uc 247 bas 609.92,367.11
-uc 311 bas 686.92,320.81
-uc 279 son 1027.2,338.9
-geri tam 276
-geri tam 273

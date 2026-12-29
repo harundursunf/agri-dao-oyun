@@ -1,0 +1,5 @@
+{ "ad": "Akören", "durum": "tamam", "kaynak": "bing",
+  "not": "Yolun güneyindeki ince dere uydudaki yerine çizildi. Derinlik tahmin. belirsiz: (-6330,22906) çevresinde 15 m kadar yatak seçilmiyor, iki ucu birleştirildi; köyün içindeki kuzey-güney taş duvarlı çizgi çizilmedi.",
+  "dereler": [
+    {"not": "yolun güneyindeki ince dere", "kuru": 0, "derin": 0.9, "en": 0.7, "yamac": 1.6, "su": 0.7, "n": [[-6180,22976],[-6192,22973],[-6197,22963],[-6203,22957],[-6212,22954],[-6220,22958],[-6230,22955],[-6242,22953],[-6250,22948],[-6253,22941],[-6262,22940],[-6271,22935],[-6274,22927],[-6276,22920],[-6286,22918],[-6296,22915],[-6312,22913],[-6322,22907],[-6332,22904],[-6352,22902],[-6360,22908],[-6370,22912],[-6382,22912],[-6394,22913],[-6411,22903],[-6426,22889],[-6440,22880],[-6461,22876]]}
+  ] }

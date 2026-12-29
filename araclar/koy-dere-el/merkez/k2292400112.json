@@ -1,0 +1,13 @@
+{ "ad": "Hıdır", "durum": "tamam", "kaynak": "bing", "not": "Köyün batısında birbirine bağlı dar, koyu su yarıkları var; hepsi (10370,-10) çevresinde birleşiyor. Arazi çok düz: akış yönü yükselti verisinden, kesin değil; kuzeybatıdaki yeşil yatak ortasında iki yana ayrılıyor sayıldı. Güneydeki geniş çayır çukurunda (10690,300)-(10650,420) belli bir yatak görünmüyor, çizilmedi.",
+  "dereler": [
+    { "not": "köyün kuzeybatısındaki koyu ıslak yarık", "kuru": 0, "derin": 1.2, "en": 1.1, "yamac": 2.4, "su": 0.6, "son": 1,
+      "n": [[10478, -118], [10464, -99], [10447, -69], [10429, -47], [10407, -32], [10390, -16], [10373, -3], [10362, 10], [10351, 25], [10347, 40], [10349, 52], [10361, 71]] },
+    { "not": "batıdaki ağaçlıktan çıkan su yarığı, tarlada bitiyor", "kuru": 0, "derin": 1.1, "en": 0.9, "yamac": 2, "su": 0.6,
+      "n": [[10450, 85], [10425, 71], [10402, 65], [10380, 70], [10360, 72], [10335, 90], [10310, 107], [10288, 122], [10272, 126], [10250, 116], [10237, 107], [10220, 110]] },
+    { "not": "kırmızı çatılı evin güneyindeki kısa kol", "kuru": 0, "derin": 1, "en": 0.8, "yamac": 1.8, "su": 0.5, "son": 1,
+      "n": [[10448, 38], [10437, 15], [10427, -5], [10415, -11], [10400, -11], [10383, -9]] },
+    { "not": "kuzeybatıdaki yeşil yatağın güney yarısı", "kuru": 0, "derin": 1, "en": 1.2, "yamac": 2.4, "su": 0.6, "son": 1,
+      "n": [[10262, -136], [10273, -130], [10294, -106], [10316, -86], [10333, -64], [10351, -34], [10362, -18], [10373, -3]] },
+    { "not": "kuzeybatıdaki yeşil yatağın kuzey yarısı", "kuru": 0, "derin": 1, "en": 1.2, "yamac": 2.4, "su": 0.6,
+      "n": [[10251, -140], [10229, -147], [10207, -152], [10188, -166], [10177, -182], [10171, -203], [10170, -234], [10170, -255]] }
+  ] }

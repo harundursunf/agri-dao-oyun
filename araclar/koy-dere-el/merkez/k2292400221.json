@@ -1,0 +1,5 @@
+{ "ad": "Ziyaret", "durum": "tamam", "kaynak": "bing", "not": "Düz ova köyü; ağaç sıraları ark ve bahçe kıyısı. Doğudaki dere köyden 700 m uzak, köy yolunun altından geçtiği için çizildi. Güneydeki ıslak çayır izleri evlerden uzak, çizilmedi.",
+  "dereler": [
+    { "not": "doğudaki dere, köy yolunun altından geçer", "kuru": 0, "derin": 1.4, "en": 1.3, "yamac": 2.6, "su": 0.8,
+      "n": [[-4715, -9334], [-4731, -9312], [-4748, -9288], [-4749, -9256], [-4756, -9234], [-4774, -9216], [-4790, -9194], [-4799, -9162], [-4801, -9131], [-4796, -9100], [-4790, -9075], [-4783, -9050], [-4790, -9018], [-4796, -8981], [-4785, -8956], [-4777, -8919], [-4774, -8894], [-4784, -8856], [-4796, -8819], [-4806, -8788], [-4813, -8750], [-4815, -8713]] }
+  ] }

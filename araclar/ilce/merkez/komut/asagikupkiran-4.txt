@@ -1,5 +1,0 @@
-// 322 iki evin arasındaki dar toprak geçit: 91'in duvarına girmesin diye aralığın ortasına alındı
-kare 0 0 1
-tam 322 : 379,1908.9 381.2,1905.6 388.5,1901 392.5,1897.8 398,1894.9 404,1892.2 409.86,1890.37
-gen 322:2.5
-yuzey 322:toprak

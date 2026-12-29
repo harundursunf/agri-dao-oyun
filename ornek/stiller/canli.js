@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { gercekAraziRengi } from './gercek.js';
 import { dokuEkle, gokKur, HAVA_U, PROFIL } from './ortak.js';
 import { yolGolgelendiriciEkle } from '../yol-malzeme.js';
+import { DOGU } from '../ilce.js';
 
 const palet = {
   arazi: { yesil: '#8f9a4c', bozkir: '#bea676', kahve: '#977c5c', kaya: '#6f5b4a', gri: '#7c766e', kar: '#f6f8fa' }, // bozkır: soluk bej-kahve (turuncu değil)
@@ -18,6 +19,8 @@ const palet = {
 // Kış (?mevsim=kis): karlı arazi ve damlar, karlı ağaçlar, ıslak asfalt, kapalı gök, kar yağışı
 const KIS = typeof location !== 'undefined' && new URLSearchParams(location.search).get('mevsim') === 'kis';
 const YAGMUR = !KIS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('hava') === 'yagmur';
+const YER = DOGU && !KIS && typeof location !== 'undefined' && new URLSearchParams(location.search).get('yerrenk') !== '0'; // arazi rengi uydudan (yer-renk.js)
+const GOK = DOGU && typeof location !== 'undefined' && new URLSearchParams(location.search).get('gok') !== '0'; // görünen gök videolardaki mavide (gokKur gercek)
 const kisPalet = {
   ...palet,
   arazi: { yesil: '#e8edf2', bozkir: '#f1f4f7', kahve: '#d4d8dd', kaya: '#6d6661', gri: '#8d8b88', kar: '#f7f9fb' },
@@ -44,9 +47,10 @@ export default {
   ad: KIS ? 'Canlı gerçekçi · kış' : 'Canlı gerçekçi',
   palet: KIS ? kisPalet : palet,
   araziRengi: gercekAraziRengi,
+  yerRengi: YER,
   malzeme(tur, oz) {
     const std = (ek) => new THREE.MeshStandardMaterial({ ...oz, metalness: 0, ...ek });
-    if (tur === 'arazi') return dokuEkle(std({ flatShading: false, roughness: 0.96, ...(PROFIL.mobil ? { depthFunc: THREE.LessDepth, userData: { sonCiz: 1 } } : {}) }), [[2.5, 0.08], [20, 0.1], [150, 0.07]], { sari: 0.3, sariOlcek: 220, kaya: true, havaTur: 'arazi' });
+    if (tur === 'arazi') return dokuEkle(std({ flatShading: false, roughness: 0.96, ...(PROFIL.mobil ? { depthFunc: THREE.LessDepth, userData: { sonCiz: 1 } } : {}) }), [[2.5, 0.08], [20, 0.1], [150, 0.07]], { sari: YER ? 0.06 : 0.3, sariOlcek: 220, kaya: true, havaTur: 'arazi', yerRenk: YER });
     // yol: kodla üretilen asfalt/çakıl dokusu, yol çizgileri, ıslaklık (yol-malzeme.js). Bilgisayarda su filmi için clearcoat
     // (pikselde ıslaklığa göre açılır; kuru yolda 0); telefonda Standard (düşük pürüzlülük + Fresnel gök yansıması)
     if (tur === 'yol') {
@@ -71,7 +75,7 @@ export default {
       o.gokMesh.visible = false; o.sahne.background = new THREE.Color('#8f98a3');
       const { yagmurYagdir } = await import('../yagmur.js');
       yagmurYagdir(o.sahne, o.kamera, { adet: PROFIL.mobil ? 1600 : 7000 });
-    } else gokKur(o, { yukseklik: 38, azimut: 228, bulaniklik: 2.4, rayleigh: 1.3, mie: 0.004, ton: 'notr', pozlama: 1.0, gunesGucu: 3.4, gunesRengi: '#fff0d8', ortamGucu: 0.1, sis: '#c6d3de', sisYogunluk: 2.6e-5 }); // hava perspektifi: 25 km'de ~%34 pus (uzak dağlar mavimsi), 5 km'de ~%2
+    } else gokKur(o, { yukseklik: 38, azimut: 228, bulaniklik: 2.4, rayleigh: 1.3, mie: 0.004, ton: 'notr', pozlama: 1.0, gunesGucu: 3.4, gunesRengi: '#fff0d8', ortamGucu: 0.1, sis: '#c6d3de', sisYogunluk: 2.6e-5, gercek: GOK }); // hava perspektifi: 25 km'de ~%34 pus (uzak dağlar mavimsi), 5 km'de ~%2
     if (PROFIL.mobil) { o.renderer.setOpaqueSort(cizimSira); o.gokMesh.material.userData.sonCiz = 2; }
     o.gunes.shadow.radius = 2.5;
     // ?saat=HH(.5) : sabit gün saati (akan zaman oyun döngüsünden; bkz. zaman.js)
@@ -82,13 +86,14 @@ export default {
     if (!KIS && !YAGMUR) {
       let kayitli; try { kayitli = JSON.parse(localStorage.getItem('agrida_kayit_v1') ?? 'null')?.saat; } catch {}
       const { zamanKur } = await import('../zaman.js');
-      o.zaman = zamanKur(o, { saat: saat !== null ? +saat : kayitli ?? 16, hiz: saat !== null ? 0 : 1 });
+      o.zaman = zamanKur(o, { saat: saat !== null ? +saat : kayitli ?? 16, hiz: saat !== null ? 0 : 1, yer: o.yerYansi });
     } else o.zaman = { saat: 12, hiz: 0, gece: 0, yukseklik: 30, guncelle() {}, ayarla() {} };
 
     // kaldırım: 40×20 cm kilit taşı; yaya çarşısı: caddeye hizalı taş plak
     const s = o.dunya.gruplar.sokak, kaldirim = s?.getObjectByName('kaldirim') ?? s?.getObjectByName('kaldirim_yaya'), doseme = s?.getObjectByName('yaya_doseme');
     if (kaldirim) kaldirim.material = desenli(kaldirim.material, { roughness: 0.9 }, [[3, 0.04]], { parke: { en: 0.4, boy: 0.2, harc: 0.012, koyu: 0.35 } });
     if (doseme) doseme.material = desenli(doseme.material, { roughness: 0.85, map: doseme.material.map }, [[4, 0.03]], {});
+    if (doseme && DOGU) (await import('../carsi-doseme.js')).carsiKisBagla(doseme.material); // kışın çiğnenmiş çarşı
 
     // gölgelendiricileri ilk kareden önce paralel derle (ilk saniyelerdeki takılmayı azaltır). Beklenmez: derleme ekran kartı
     // sürücüsünde sürerken ornek.js araçları ve arayüzü kurar (açılış bu kadar kısalır); ilk kare bitmiş programları kullanır,

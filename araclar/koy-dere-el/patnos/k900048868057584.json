@@ -1,0 +1,5 @@
+{ "ad": "", "durum": "tamam", "kaynak": "bing", "not": "Düz bahçe ve tarla alanı. Batıdaki kıvrımlı dere Yalçınkaya dosyasındaki yatağın yukarı devamı olarak ana yola dek uzatıldı; ağaçlığın içindeki parçası (-1330,7180) tahmin. Belirsiz: ağaç sıralı düz ark (-1500,7030) sulama, çizilmedi.",
+  "dereler": [
+    {"not":"batıdaki kıvrımlı dere: ana yoldan ağaçlığa, çayırda kıvrılıp batıya","kuru":0,"derin":1.6,"en":1.6,"yamac":3.4,"su":0.9,"son":1,"n":[[-1292,7224],[-1308,7208],[-1336,7180],[-1360,7148],[-1380,7124],[-1400,7112],[-1432,7096],[-1468,7092],[-1488,7092],[-1499,7089],[-1506,7079],[-1512,7083],[-1513,7096],[-1524,7098],[-1533,7090],[-1535,7077],[-1544,7071],[-1560,7083],[-1580,7080],[-1594,7080],[-1607,7086]]},
+    {"not":"güneydoğudaki tarla kenarı kuru dere, köy yoluna iner","kuru":1,"derin":1.4,"en":1.2,"yamac":2.8,"n":[[-567,7987],[-579,7976],[-594,7979],[-609,7984],[-639,7975],[-681,7960],[-711,7941],[-753,7938],[-789,7935],[-832,7938],[-874,7944],[-922,7944],[-958,7938],[-980,7932]]}
+  ] }

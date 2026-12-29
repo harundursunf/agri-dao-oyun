@@ -15,6 +15,7 @@ import { ekinKur } from './ekin.js';
 import { URUNLER, yukKur } from './yuk.js';
 import { MEVSIM_NO, TARLA_U } from './tarla-ortu.js';
 import { ALET_BILGI, ALET_TURLERI, tarimAletiAgaEkle, tarimAletiOlustur } from './tarim-aletleri.js';
+import { tussuz } from './telefon-ekran.js';
 
 export const TARLA_KAYIT_ANAHTAR = 'agrida_tarla_v1';
 
@@ -1276,7 +1277,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
         hudAletEl.textContent = `Tank %${tY}`;
         hudDolguEl.style.width = `${Math.min(100, tY)}%`;
         hudYuzdeEl.textContent = `Biçilen %${hasY}`;
-        hudTusEl.textContent = tY >= 95 ? 'Römorka boşalt (F)' : 'Olgun buğdayı biç';
+        hudTusEl.textContent = tY >= 95 ? tussuz('Römorka boşalt (F)') : 'Olgun buğdayı biç';
       } else {
         const sur = Math.round(parselYuzde(p, 'surulmus'));
         const ek = Math.round(parselYuzde(p, 'ekili'));
@@ -1285,7 +1286,7 @@ export function tarlaKur(ctx = {}, sec = {}) {
         hudBasEl.textContent = `${aktifKoy.koy.ad} · ${p.donum} dönüm`;
         hudAletEl.textContent = takiliAlet
           ? `${takiliAlet.bilgi.kisa} (${takiliAlet.inik ? 'İnik' : 'Kalkık'})`
-          : (traktorMu ? 'Alet tak (F)' : 'Traktör seç (K)');
+          : tussuz(traktorMu ? 'Alet tak (F)' : 'Traktör seç (K)');
         hudDolguEl.style.width = `${Math.min(100, yuzde)}%`;
         hudYuzdeEl.textContent = `${modEk ? 'Ekim' : 'Sürüm'} %${yuzde}`;
         hudTusEl.textContent = 'V · İndir/Kaldır';

@@ -1,0 +1,3 @@
+// koy-dere-sunucu.mjs açıksa işi ona yaptırır (veri bellekte hazır, her seferinde yeniden yüklenmez); kapalıysa null döner ve betik işi kendisi yapar.
+import http from 'node:http'; export const KAPI = { bak: 8291, uret: 8292 };
+export const sunucudan = (is, arg) => new Promise((coz) => { const g = JSON.stringify({ is, arg, yer: process.cwd() }), q = http.request({ host: '127.0.0.1', port: KAPI[is], method: 'POST', timeout: 600000, agent: false }, (c) => { let t = ''; c.setEncoding('utf8'); c.on('data', (d) => { t += d; }); c.on('end', () => { try { coz(JSON.parse(t)); } catch { coz(null); } }); }); q.on('error', () => coz(null)); q.end(g); });

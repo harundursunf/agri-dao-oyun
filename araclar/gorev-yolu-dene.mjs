@@ -1,6 +1,6 @@
 // Hikâye görevlerinin yollarını tarayıcısız, baştan sona SÜRER (ışınlanma yok): oyunun kendi dünyası (sahne.js, koyler.js, ilçe yapıları), gerçek arazi yüksekliği,
 // yol tarifi (yol-agi.js), araba fiziği (surus.js + arac-surus.js yayları), bina, duvar, direk, ağaç, park etmiş araç, köy avluları; sürücü hikaye-surucu.mjs. Trafik ve yaya yok.
-//   node araclar/gorev-yolu-dene.mjs <ilçe> [görev …]     ilçe başına 20–60 sn; ilçeleri tek tek koş. Görev verilirse yalnız onlar (ör. tutak tutak-3 onsoz-3)
+//   node araclar/gorev-yolu-dene.mjs <ilçe> [görev …]     ilçe başına 20–60 sn; ilçeleri tek tek koş. Görev verilirse yalnız onlar (ör. tutak tutak-3 onsoz-3 tutak-is-1; bilinmeyen ad hata verir)
 //   HIZ=14 (m/sn, düz yolda tavan) · KIS=1 (kar örtüsü, kaygan yol, tavan 10 m/sn; Eleşkirt'in kar görevlerinde kendiliğinden) · ARAC=suv (oyuncunun kendi arabası; yoksa sedan) · MOBIL=1 · AYRINTI=1 (sürücünün satırları) · BAK=x,z (o yerin krokisi, sürmeden) · DUZELT='dosya.js|eski|yeni' (düzeltmeyi yalnız bellekte dene) · DURUM=1 (temiz ayaklar da)
 // Her ayak: rota, uzunluk, süre, takıldığı yer (5 sn ilerlemiyorsa), en dik yer, yol dışı, yakıt (depo görevdeki gibi dolar), hedefe en çok ne kadar yaklaştığı.
 // Takılan yer başka hız ve çizgiyle üç kez daha denenir: orada takılmadan geçiyorsa "sürücü", yine takılıyorsa "zor", hiçbirinde geçemiyorsa (yolun üstündeyse) yol kapalı sayılır (KIRMIZI; ilk sürüş R ile ya da şans eseri geçmiş olabilir).
@@ -79,14 +79,18 @@ function gorevYollari(ob, ic, g, bas, secim) {
     if (a.tur === 'konus' || a.tur === 'yolcu') for (const k of a.tur === 'konus' ? liste(a.kisi).slice(0, 1) : liste(a.kisi)) { const q = kisiY[k] === undefined ? (bilgi(k)?.yer ? yerAl(bilgi(k).yer) : null) : kisiY[k]; if (q) ek(q, { kisi: true, r: a.tur === 'yolcu' ? M.R.binme : 45 }); }
     for (const [k, v] of Object.entries(a.kisiler ?? {})) kisiY[k] = v === null ? null : yerAl(v);
     const yurur = a.kip === 'yaya' || a.tur === 'topla' || a.tur === 'islem'; for (const r of [a.yer, ...(a.yerler ?? [])]) if (r) { const y = yerAl(r); ek(y, { kisi: yurur, yurur, r: yurur ? 45 : a.r ?? y?.r ?? (['yukle', 'bosalt'].includes(a.tur) ? M.R.yuk : M.R.git) }); }
-    let depo = hedefler.depo; for (const h of hedefler) { const yk = h.kisi && yer && uzk(yer, h.b) < 120 ? yolAgi.enYakinYol(h.b.x, h.b.z, 120)?.d ?? 120 : 0; if (yk > 12) { if (uzk(yer, h.b) > 30) not.push(`${ad}: kişi araç yolundan ${yk.toFixed(0)} m içeride, arabadan ${uzk(yer, h.b).toFixed(0)} m yürünür (yürüyüş denenmedi)`); continue; } // çarşı içi gibi yerler görevde de yürünür
+    let depo = hedefler.depo; for (const h of hedefler) { const yk = h.kisi && yer && (h.b.patika || uzk(yer, h.b) < 120) ? yolAgi.enYakinYol(h.b.x, h.b.z, 120)?.d ?? 120 : 0; if (yk > 12) { if (uzk(yer, h.b) > 30) not.push(`${ad}: kişi araç yolundan ${yk.toFixed(0)} m içeride, arabadan ${uzk(yer, h.b).toFixed(0)} m yürünür (yürüyüş denenmedi)`); continue; } // çarşı içi gibi yerler görevde de yürünür; patika: true yazan yere hiç araba sürülmez
       if (yer && uzk(yer, h.b) > (h.yurur ? 60 : 25)) { const no = [ob === 'ana', yer.x, yer.z, h.b.x, h.b.z, arac, kar].map((v) => (typeof v === 'number' ? Math.round(v / 6) : v)).join(); if (!gorulen.has(no)) { gorulen.add(no); AYAK.push({ gorev: g.id, ad, a: yer, ...h, arac, kar, depo, sure: a.sure, bolluk: a.bolluk }); } depo = false; yer = h.b; } else if (!h.yurur && !h.kisi) yer = h.b; }
     if (depo) AYAK.push({ gorev: g.id, dolum: true });
     if (['yolcu', 'indir'].includes(a.tur) && a.yer && yer) for (const k of liste(a.kisi)) kisiY[k] = yerAl(a.inis ?? { ...yer, kenar: true });
   });
   return yer;
 }
-{ let yer = V.baslangic; await cevreHazirla([[yer.x, yer.z]]); for (const [ob, ic] of [['önsöz', onsoz], [ilce, icerik], ['ana', ana]]) for (const g of ic.gorevler ?? []) { if (ob === 'ana' && !g.adimlar.some((a) => a.ilce === ilce)) continue; AYAK.push({ gorev: g.id, dolum: true }); const bas = ob === 'ana' ? (g.adimlar.find((a) => a.ilce)?.ilce === ilce ? V.baslangic : KAPILAR[0]?.varis ?? yer) : yer; const n = AYAK.length, son = gorevYollari(ob, ic, g, bas, 0); gorevYollari(ob, ic, g, bas, 1); if (g.adimlar[0].tur === 'konus' && liste(g.adimlar[0].kisi)[0] === g.veren && AYAK[n]?.ad?.includes(' adım 1 (')) [AYAK[n - 1], AYAK[n]] = [AYAK[n], AYAK[n - 1]]; /* depo görevi verenle konuşunca dolar */ yer = son; } }
+// telefondaki ilçe görevleri (gorev-<ilçe>.js)
+const yan = await import(`../ornek/gorev-${ilce}.js`).then((m) => m.GOREV, () => null), telefon = { ...yan, kisiler: { ...icerik.kisiler, ...yan?.kisiler }, yerler: { ...icerik.yerler, ...yan?.yerler } };
+{ let yer = V.baslangic; await cevreHazirla([[yer.x, yer.z]]); for (const [ob, ic] of [['önsöz', onsoz], [ilce, icerik], ['telefon', telefon], ['ana', ana]]) for (const g of ic.gorevler ?? []) { if (ob === 'ana' && !g.adimlar.some((a) => a.ilce === ilce)) continue; AYAK.push({ gorev: g.id, dolum: true }); const bas = ob === 'ana' ? (g.adimlar.find((a) => a.ilce)?.ilce === ilce ? V.baslangic : KAPILAR[0]?.varis ?? yer) : yer; const n = AYAK.length, son = gorevYollari(ob, ic, g, bas, 0); gorevYollari(ob, ic, g, bas, 1); if (g.adimlar[0].tur === 'konus' && liste(g.adimlar[0].kisi)[0] === g.veren && AYAK[n]?.ad?.includes(' adım 1 (')) [AYAK[n - 1], AYAK[n]] = [AYAK[n], AYAK[n - 1]]; /* depo görevi verenle konuşunca dolar */ yer = son; } }
+
+{ const yok = SUZ.filter((q) => !AYAK.some((A) => A.gorev === q)); if (yok.length) { console.error(`${ilce}: bu görev yok: ${yok.join(' ')}`); process.exit(2); } }
 
 // ---- araç ----
 const AD = { KeyW: 'gaz', KeyS: 'fren', KeyA: 'sol', KeyD: 'sag', Space: 'elFreni' }, yayli = aracSurusKur(), donus = yolaDonKur(ctx, { sehir: V.sehir }); let S = null, tur = null, model = null, g = {};

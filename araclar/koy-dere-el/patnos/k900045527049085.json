@@ -1,0 +1,6 @@
+{ "ad": "", "durum": "tamam", "kaynak": "bing",
+  "not": "Evlerin kuzeyindeki geniş boz düzlük mevsimlik su tabanı gibi; onun güney kıyısında, tarla setinin dibinden giden sığ koyu yatak okundu (güven orta). belirsiz: düzlüğün ortasında ayrı bir yatak seçilmiyor, çizilmedi.",
+  "dereler": [
+    { "not": "tarla setinin dibindeki sığ yatak", "kuru": 1, "derin": 0.9, "en": 1.5, "yamac": 2.2,
+      "n": [[-4487,-1042],[-4513,-1048],[-4540,-1052],[-4560,-1062],[-4583,-1067],[-4607,-1076],[-4630,-1085],[-4653,-1089],[-4677,-1087],[-4697,-1078],[-4717,-1067],[-4737,-1053],[-4750,-1035],[-4770,-1021],[-4790,-1018],[-4813,-1017],[-4847,-1007],[-4870,-993]] }
+  ] }

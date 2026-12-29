@@ -6,7 +6,9 @@
 //   5. Kayak slalom (4.450 m yamaçta 10 bayraklı kapı, süre yarışı)
 //   6. Balon turist turu (sepete 2 turist → +140 m yüksel & 25 sn süzül → yumuşak iniş)
 //   7. Ağrı Dağı zirve görevi (Eli → 1. Kamp → 2. Kamp → Zirve, süre ve nefes yönetimi)
-import { DOGU, ilceListe, ilceYer } from './ilce.js';
+// Her ilçenin görevleri ayrıdır (Harun, 2026-12-28): buradakiler Doğubayazıt'ın, taksi Ağrı Merkez'in. Öbür ilçelerinki gorev-<ilçe>.js'te,
+// hikâye motoruyla oynar (hikaye.js). Çay servisi ayrıca her ilçede iş noktasından alınır (is-noktasi.js), o iştir.
+import { ILCE, ilceListe, ilceYer } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { karakterOlustur } from './karakter.js';
 import { DAG_NOKTALAR } from './dag.js';
@@ -28,15 +30,16 @@ const CAY_OCAGI = ilceYer('cay') ? { ad: 'Çarşı Çay Ocağı', ...ilceYer('ca
 const FIRIN = ilceYer('simit') ? { ad: 'Çarşı Fırını', ...ilceYer('simit') } : { ad: 'Çarşı Fırını', x: -3995, z: -2888 };
 const SARAY_GIRIS = { ad: 'İshak Paşa Sarayı', x: 56, z: 58 };
 
-export const GOREV_LISTE = [
-  { id: 'taksi',      ad: 'Taksi / Dolmuş Şoförü',  odul: 240, basarim: 'taksi-soforu',     ozet: 'Duraktan yolcu al, hedefe güvenle bırak.' },
+export const GOREV_HEPSI = [
+  { id: 'taksi',      ilce: 'merkez', ad: 'Taksi / Dolmuş Şoförü',  odul: 240, basarim: 'taksi-soforu',     ozet: 'Duraktan yolcu al, hedefe güvenle bırak.' },
   { id: 'cay',        ad: 'Çay Ocağı Servisi',      odul: 240, basarim: 'cay-ustasi',       ozet: 'Yürüyerek elde tepsiyle 3 dükkâna çay götür (koşarsan dökülür!).' },
   { id: 'rehber',     ad: 'Turist Rehberi',         odul: 450, basarim: 'rehber',           ozet: 'Otogardan 2 turist al, Saray\'a götür, 2 tarihî bilgi kartı gezdir.' },
   { id: 'ekmek',      ad: 'Sabah Ekmeği Dağıtımı',  odul: 360, basarim: 'sabah-ekmegi',     ozet: '06:00–09:00 arası fırından 3 mahalle bakkalına sıcak ekmek.' },
   { id: 'slalom',     ad: 'Kayak Slalom',           odul: 380, basarim: 'slalom-sampiyonu', ozet: 'Ağrı Dağı kar yamacında 10 bayraklı kapıdan süreyle geç.' },
   { id: 'balonTur',   ad: 'Balon Turist Turu',      odul: 420, basarim: 'balon-kaptani',    ozet: 'Sepete 2 turist al, +140 m yüksel, 25 sn manzara göster ve in.' },
   { id: 'zirveGorev', ad: 'Ağrı Dağı Zirve Görevi', odul: 650, basarim: 'zirve-ustasi',     ozet: 'Eli → 1. Kamp → 2. Kamp → 5.137 m Zirve (süre + nefes yönetimi).' },
-].filter((g) => DOGU || ['taksi', 'cay', 'ekmek'].includes(g.id)); // öbürleri saray, dağ ve balon alanı ister
+];
+export const GOREV_LISTE = GOREV_HEPSI.filter((g) => (g.ilce ?? 'dogubayazit') === ILCE); // telefonda görünenler
 
 // Elde kurye işi ya da görev varken yenisi: düğmeye ilk basış uyarır (yazısı değişir, true döner), ikincisi eskisini bırakıp başlatır.
 // Telefondaki görev listesi (oyun-ui.js) ve iş tahtası (is-noktasi.js) aynı soruyu sorar.
@@ -122,7 +125,7 @@ export function gorevYoneticisiKur(ctx, {
 
   function tamamla(ekPrim = 0, aciklama = '') {
     if (!aktif) return;
-    const tanim = GOREV_LISTE.find((g) => g.id === aktif.id);
+    const tanim = GOREV_HEPSI.find((g) => g.id === aktif.id);
     const toplam = (tanim?.odul ?? 200) + Math.round(ekPrim);
     tamamSet.add(aktif.id);
     onOdul?.(toplam, tanim?.ad ?? aktif.ad);
@@ -141,7 +144,7 @@ export function gorevYoneticisiKur(ctx, {
 
   function baslat(id) {
     // önce yeni görevin bütün koşulları: biri tutmazsa eldeki göreve, yolcuya ve kurye işine dokunulmaz
-    const tanim = GOREV_LISTE.find((g) => g.id === id);
+    const tanim = GOREV_HEPSI.find((g) => g.id === id);
     if (!tanim) return false;
     // kayak takımı ve balon bileti satın alınmadan bu görevler başlamaz (fiyat ve eksik para söylenir)
     if ((id === 'slalom' || id === 'balonTur') && ctx.ekonomi && !ctx.ekonomi.kilitBildir(id === 'slalom' ? 'kayak' : 'balon')) return false;
@@ -154,6 +157,7 @@ export function gorevYoneticisiKur(ctx, {
     }
     temizle(); aktif = null;
     if (isler?.etkin) isler.etkin = null;
+    ctx.hikaye?.gorevBirak?.(); // süren ilçe görevi (gorev-<ilçe>.js)
 
     if (id === 'taksi') {
       const k = ctx.kip.konum();
@@ -462,7 +466,7 @@ export function gorevYoneticisiKur(ctx, {
     iptal,
     bilgiOkundu,
     guncelle,
-    elde: () => (isler?.etkin ? 'Kurye işin' : aktif?.ad ?? null), // yeni görev başlarsa bırakılacak iş (eldekiSorulsun)
+    elde: () => (isler?.etkin ? 'Kurye işin' : aktif?.ad ?? ctx.hikaye?.gorevAdi?.() ?? null), // yeni görev başlarsa bırakılacak iş (eldekiSorulsun)
     hedef: () => aktif?.hedef?.() ?? null,
     bilgi: () => aktif?.bilgi?.() ?? '',
     rotaYol: () => !!aktif?.rotaYol,

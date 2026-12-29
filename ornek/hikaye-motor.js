@@ -30,7 +30,8 @@
 //   odul      ₺, görev başına bir kez verilir. Ölçü: kısa kasaba işi 100–400, köy seferi 500–1.500. İlçenin bütün görevleri toplam
 //             3.000–3.500 ₺ etsin: önsöz (770 ₺) ve ilk ilçe bitince ilk araba (4.500 ₺) alınabilsin (denetim toplamı yazar)
 //   odulSec   [{ bayrakVarsa: { … }, odul: 0, neden: '…' }]  ilk uyan satır odul'un yerine geçer
-//   sart      { bitti: ['hamur-1'], bayrak: { … }, imza: 8 }   hepsi sağlanınca görev görünür (imza: toplanan imza sayısı)
+//   sart      { bitti: ['hamur-1'], bayrak: { … }, imza: 8, ilce: ['hamur', 'tutak'] }   hepsi sağlanınca görev görünür (imza: toplanan imza
+//             sayısı; ilce: bu ilçeler oyuncuya açık olmalı, ilce-kilit.js)
 //   imza      true: bu görev bitince ilçenin sözü tutulmuş sayılır, defteri imzalar (ilçe başına bir görev)
 //   arac      görev boyunca gereken araç: 'kamyonet', ['kamyonet', 'panelvan'], 'kamyon', 'kesif' (4x4) … Oyuncuda yoksa emanet verilir,
 //             görev bitince geri alınır; sahiplik ve garaj kaydı değişmez. Sırayla ilk bulunan verilir ('kamyon' yoksa 'kamyonet').
@@ -44,12 +45,15 @@
 //   git       { tur: 'git', yer: 'kumbet', dur: true, kip: 'arac', r: 14 }              dur: durması gerekir · kip: 'arac' (taşıtla) | 'yaya' (yürüyerek)
 //   yolcu     { tur: 'yolcu', kisi: 'bese', yer: 'kumbet', sohbet: [ …satırlar… ] }     kişi arabaya biner, yolda konuşur, varınca iner.
 //             kisi dizi olabilir. yer yazılmazsa yalnız biner (arada başka adımlar olabilir). memnuniyet: true → sert sürüşte
-//             bayrak '<görev id>-memnun' false olur, sakin sürüşte true.
+//             bayrak '<görev id>-memnun' false olur, sakin sürüşte true. Yük için git adımında yazılır (kırılacak yük: sonra bosalt).
+//             sarsinti: kaç sarsıntıda bozulur (yazılmazsa 4)
 //             sohbet git adımında da olur. Satırda ara: 40 → önceki sözden sonra 40 sn daha beklenir (uzun yolda sözler yola yayılsın)
 //   indir     { tur: 'indir', kisi: 'bese', yer: 'kumbet', sohbet: [ … ] }              önceki adımda binen kişi burada iner
 //   yukle     { tur: 'yukle', yer: 'depo', yuk: { tur: 'un', adet: 6, ad: '6 çuval un' } }  arabayla yanaş, dur, F; 2–8 sn sürer
 //   bosalt    { tur: 'bosalt', yer: 'koy' }                                              yük aynı yolla iner
 //   topla     { tur: 'topla', yerler: [ 'a', 'b', { x, z } ], ad: 'odun', eylem: 'Odunu al' }   yürüyerek her noktada F (en çok 12 nokta)
+//             nesne: 'dal' → halkanın içinde o eşya durur, alınınca kalkar (noktada da yazılabilir: { x, z, nesne: 'simit' }) · sonra: 'fidan' → alınan
+//             noktada bundan sonra o durur, görev bitince kalkar. Türler hikaye-esya.js'te (ESYA_TURLERI)
 //   islem     { tur: 'islem', yer: 'araba', eylem: 'Takviye kablosunu bağla', sn: 7 }    F'ye bir kez basılır, çubuk dolar; uzaklaşınca kesilir
 //             yigin: 'kar' → o yerde kar yığını durur (önceki adımlarda, yaklaşırken de), çubuk doldukça alçalıp kaybolur. Yeri ve boyu başkaysa
 //             yigin: { tur: 'kar', yer: 'kar-1', r: 3 }  (r: yarıçap, metre). Arabanın duracağı noktaya koyma, içinde kalır
@@ -71,7 +75,7 @@
 //                 sart ile atlanan adımdaki kisiler de geçerli sayılır: böyle adıma kisiler yazma
 //   bozukAraba    { x, z, yon, arac: 'hatchback', renk: '#8a2f2b' } ya da yerler anahtarı (arac ve renk orada da yazılabilir): bu adımdan sonra
 //                 orada kaputu açılmayan, duran bir araba görünür (null: kalkar). arac: sedan, hatchback, sportif, suv, kamyonet, panelvan, minibus, taksi
-//   esya          [{ tur: 'sandalye' | 'tabure', x, z, yon }, …] bu adımdan sonra yerde duran eşya (en çok 12; hepsi tek çizim, çarpması yok). Liste
+//   esya          [{ tur: 'sandalye', x, z, yon }, …] bu adımdan sonra yerde duran eşya (türler: hikaye-esya.js; en çok 12, tek çizim, çarpması yok). Liste
 //                 bir önceki listenin yerine geçer: eklemek için eskileri de yaz. null: kalkar. tabure'de kapali: true → katlanmış, yerde yatar.
 //                 yon: oturanın baktığı yön (kişilerdeki gibi)
 //   depo          true: adım başlarken arabanın deposu dolar (kişi doldurur; bitince.soz ile söylet). Dolu depo 56–86 km gider. Görev
@@ -105,6 +109,12 @@
 // KAYIT: localStorage 'agrida_hikaye_v1'. Her adımda yazılır. Sayfa kapanınca görev aynı adımdan sürer; oyuncu ilçenin başlangıç yerinde
 //   açılır, süre yeniden hesaplanır, yük ve yolcu arabada sayılır. İlçe değişince ilçenin görevi bekler, geri gelince sürer;
 //   önsöz (onsoz-1…3) bulunduğu görevin başından yeni ilçede sürer.
+//
+// İLÇE GÖREVLERİ: ornek/gorev-<ilçe>.js, GOREV adında tek nesne. Telefondaki Görevler sekmesinden başlar; her ilçenin listesi ayrıdır, aynı iş iki ilçede olmaz.
+//   Biçim aynı: { ilce, kisiler, yerler, konusmalar, gorevler }. İlçenin hikâyesindeki kişi ve yerler adıyla kullanılabilir. Farkları:
+//   · kimlik '<ilçe>-is-1'; sart, imza ve otomatik yok; hep açıktır, yeniden yapılabilir, ödül her seferinde verilir
+//   · süren hikâye görevi kenarda bekler (kayıtta park), bu bitince ya da ✕ ile bırakılınca kaldığı adımdan sürer; arabada yolcu ya da yük varken başlamaz
+//   · başlarken depo dolmaz (uzun yolda depo: true yaz), kurduğu bayraklar her başlayışta silinir, ilçe değişince bırakılmış sayılır
 //
 // SINIRLAR: aynı anda tek görev. Etkin görev bırakılabilir (baştan alınır), ara verilebilir (kaldığı yerde durur). Paraya bağlı adım yoktur.
 //   Konuşma anında kişinin yanında olmak gerekir; oyuncu uzaktaysa motor yalnız hedefi gösterir. Balon, kayak, av ve şantiye kiplerinde
@@ -169,7 +179,7 @@ export function konusmaSonucu(satirlar, bayrak, secimler = []) {
 }
 
 const saglamYer = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, y]) => Number.isFinite(y?.x) && Number.isFinite(y?.z))); // kişi → indiği yer
-export const bosKayit = () => ({ v: 1, bayrak: {}, bitti: {}, imza: {}, etkin: null, bekleyen: {}, ertele: false, secili: null, odenecek: null, onsozYer: null });
+export const bosKayit = () => ({ v: 1, bayrak: {}, bitti: {}, imza: {}, etkin: null, bekleyen: {}, ertele: false, secili: null, odenecek: null, onsozYer: null, yan: {}, park: null }); // yan: ilçe görevi → kaç kez yapıldı · park: o sürerken bekleyen hikâye
 export function kayitCoz(yazi) { // bozuk ya da eski kayıt oyunu durdurmaz
   let k = null; try { k = typeof yazi === 'string' ? JSON.parse(yazi) : yazi; } catch {}
   const b = bosKayit(); if (!k || typeof k !== 'object' || Array.isArray(k) || k.v !== 1) return b;
@@ -179,6 +189,8 @@ export function kayitCoz(yazi) { // bozuk ya da eski kayıt oyunu durdurmaz
   if (k.etkin && typeof k.etkin.id === 'string') b.etkin = k.etkin;
   b.ertele = !!k.ertele; b.secili = typeof k.secili === 'string' ? k.secili : null;
   if (k.odenecek && Number.isFinite(k.odenecek.tl)) b.odenecek = k.odenecek;
+  if (k.yan && typeof k.yan === 'object' && !Array.isArray(k.yan)) b.yan = Object.fromEntries(Object.entries(k.yan).filter(([, n]) => Number.isInteger(n) && n > 0));
+  if (k.park && typeof k.park === 'object') b.park = { etkin: typeof k.park.etkin?.id === 'string' ? k.park.etkin : null, ertele: !!k.park.ertele, secili: typeof k.park.secili === 'string' ? k.park.secili : null };
   if (k.onsozYer && typeof k.onsozYer.ilce === 'string' && k.onsozYer.yer && typeof k.onsozYer.yer === 'object') b.onsozYer = { ilce: k.onsozYer.ilce, yer: saglamYer(k.onsozYer.yer) };
   return b;
 }
@@ -189,7 +201,8 @@ export function kayitCoz(yazi) { // bozuk ya da eski kayıt oyunu durdurmaz
 //   yer(y, neSorulur) → { x, z, yon, ad, r } | null   koy ve kenar çözümü ('kisi' | 'arac'); null: henüz hazır değil
 //   yol(a, b) → metre | null              yol ağıyla uzunluk (null: hesaplanamadı)
 //   yolaUzak(yer) → arabanın çıkabildiği en yakın yola metre (araca kapalı çarşıdaki kişi için "Arabadan in" daha uzakta çıkar)
-//   ilceYolu(ilce) → { x, z, ad } | null  öbür ilçeye geçiş yeri
+//   ilceYolu(ilce) → { x, z, ad, ilceAd, kilitli, harita } | null  öbür ilçeye geçiş yeri (kilitli: ilçe daha açılmadı · harita: açık yol yok, haritadan geçilir)
+//   ilceAcik(ilce) → ilçe oyuncuya açık mı (yoksa hepsi açık sayılır)
 //   depoDoldur() · klavye() → tuş adı yazılsın mı (telefonda hayır)
 //   konusma({ tur: 'yuz' | 'telefon', id, kisi, kisiler, satirlar, bayrak }, bitti(secimler)) → true: başladı
 //   konusuyorMu() → konuşma ekranda mı (motorun kilitlenmemesi için)
@@ -200,7 +213,7 @@ export function kayitCoz(yazi) { // bozuk ya da eski kayıt oyunu durdurmaz
 //   aracVar(tur) → bu araç türü oyunda var mı · emanetYenile(tur) → emaneti yeniden ver
 //   sahne(s)  bildirimsel sahne: { kisiler: [{ id, kisi, x, z, yon, hedefte }], emanet, hava, mevsim, yuk, telefon, noktalar, yigin, esya, binen }
 //   kaydet(kayit) · bitti({ gorev, odul, imza, neden })
-export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null, kayit = null }) {
+export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null, yan = null, kayit = null }) {
   const S = kayitCoz(kayit), G = new Map(), ONSOZ = [];
   let mesgul = 0, mesgulSn = 0, sira = 0, durumNesne = null, durumT = 0, bosSn = 0, sonSahne = '', eylemNesne = null, kapandi = false, yerler = new Map(), sohbetT = 0, uyariT = 0;
 
@@ -210,13 +223,14 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
   for (const g of O?.gorevler ?? []) { ekle(g, O, 'onsoz'); ONSOZ.push(g.id); }
   for (const g of icerik?.gorevler ?? []) ekle(g, icerik, 'ilce');
   for (const g of ana?.gorevler ?? []) ekle(g, ana, 'ana');
+  for (const g of yan?.gorevler ?? []) ekle(g, yan, 'yan'); // telefondaki ilçe görevleri
   const kisiBilgi = (g, id) => g?.ic.kisiler?.[id] ?? icerik?.kisiler?.[id] ?? O?.kisiler?.[id] ?? ana?.kisiler?.[id] ?? ORTAK_KISILER[id] ?? null;
   const onsozBitti = () => ONSOZ.every((id) => S.bitti[id]);
   const onsozYeri = () => { for (const n of [1, 2]) S.bayrak[`onsoz${n}Burada`] = S.bitti[`onsoz-${n}`]?.ilce === ilce; }; // önsözün ortasında ilçe değişince: orada tanışılan kişi burada anılmaz
-  const sartUyar = (s) => !s || (liste(s.bitti).every((id) => S.bitti[id]) && bayrakUyar(s.bayrak, S.bayrak) && Object.keys(S.imza).length >= (s.imza ?? 0));
+  const sartUyar = (s) => !s || (liste(s.bitti).every((id) => S.bitti[id]) && bayrakUyar(s.bayrak, S.bayrak) && Object.keys(S.imza).length >= (s.imza ?? 0) && liste(s.ilce).every((i) => dunya.ilceAcik?.(i) !== false));
   function adaylar() { // başlatılabilecek görevler
     if (!onsozBitti()) { const id = ONSOZ.find((q) => !S.bitti[q]); return id ? [G.get(id)] : []; }
-    return [...G.values()].filter((g) => g.kaynak !== 'onsoz' && !S.bitti[g.id] && sartUyar(g.sart));
+    return [...G.values()].filter((g) => g.kaynak !== 'onsoz' && g.kaynak !== 'yan' && !S.bitti[g.id] && sartUyar(g.sart));
   }
 
   // ---- yerler ----
@@ -289,10 +303,10 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
     Object.assign(E, { adim: i, evre: 0, sayac: 0, ilerleme: [], kaldi: false, sohbet: 0, _soz: 0, gecti: [...(E.gecti ?? []).filter((q) => q < i), i] }); sayAd = ''; sureKur(a); sohbetT = 0; uyariT = 0;
     for (const k in a.kisiler ?? {}) delete E.yerlesim[k]; // inen yolcunun yeri: yeni adım başka yer söylüyorsa o geçer
     if (burada(a) && ['yolcu', 'indir', 'yukle', 'bosalt', 'sefer'].includes(a.tur)) vardiya();
-    if (a.depo || (i === 0 && burada(a))) { E.bidon = 0; dunya.depoDoldur?.(); }
+    if (a.depo || (i === 0 && burada(a) && g.kaynak !== 'yan')) { E.bidon = 0; dunya.depoDoldur?.(); }
     kaydet(); tazele();
   }
-  function vardiya() { const L = dunya.vardiyaKapat?.() ?? []; if (L.length) dunya.bildir?.(`${L.join(' ve ')} kapandı: önce hikâye işi`); }
+  function vardiya() { const L = dunya.vardiyaKapat?.() ?? []; if (L.length) dunya.bildir?.(`${L.join(' ve ')} kapandı: önce ${gorev()?.kaynak === 'yan' ? 'bu görev' : 'hikâye işi'}`); }
   function sureKur(a) { const E = S.etkin; E.kalan = null; E.sure = 0; if (Number.isFinite(a?.sure)) E.kalan = E.sure = a.sure; }
   function adimBitir() {
     const g = gorev(), a = adimAl(); if (!a) return;
@@ -302,7 +316,22 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
     adimGir(S.etkin.adim + 1);
   }
   function odulBul(g) { const s = (g.odulSec ?? []).find((q) => bayrakUyar(q.bayrakVarsa, S.bayrak)); return { tl: Math.max(0, Math.round((s ? s.odul : g.odul) ?? 0)), neden: s?.neden ?? null }; }
+  // ilçe görevi (telefondan, kaynak 'yan'): süren hikâye görevi kenara konur, sonra kaldığı adımdan sürer
+  const yanMi = () => gorev()?.kaynak === 'yan';
+  const yanEngel = () => { const E = S.etkin; return mesgul ? 'Önce konuşmayı bitir' : E && !yanMi() && E.binen.length ? 'Önce arabandaki yolcuyu bırak' : E && !yanMi() && E.yuk ? 'Önce arabandaki yükü bırak' : null; };
+  function yanBaslat(id) {
+    const g = G.get(id); if (g?.kaynak !== 'yan' || yanEngel()) return false;
+    if (!yanMi()) S.park = { etkin: S.etkin, ertele: S.ertele, secili: S.secili };
+    for (const a of g.adimlar) for (const b of [a.bayrak, a.bitince?.bayrak, ...(g.ic.konusmalar?.[a.konusma] ?? []).flatMap((s) => [s.bayrak, ...(s.sec ?? []).map((q) => q.bayrak)]), { [`${id}-memnun`]: 1 }]) for (const k in b ?? {}) delete S.bayrak[k]; // önceki seferin seçimleri
+    S.etkin = null; const oldu = baslat(id); if (oldu) vardiya(); return oldu;
+  }
+  function parktanAl() { const p = S.park; S.park = null; S.etkin = p?.etkin ?? null; S.ertele = !!p?.ertele; S.secili = p?.secili ?? null; bosSn = 0; durumNesne = null; }
+  function yanBitir(g) { // ödül sırası gorevBitir'deki gibi: önce yazılır, sonra ödenir, sonra silinir
+    const { tl, neden } = odulBul(g); S.yan[g.id] = (S.yan[g.id] ?? 0) + 1; S.odenecek = tl > 0 ? { id: g.id, ad: g.ad, tl } : null; parktanAl(); kaydet();
+    odemeYap(); dunya.bitti?.({ gorev: g, odul: tl, imza: false, neden }); etkinAl(); kaydet(); tazele();
+  }
   function gorevBitir(g) {
+    if (g.kaynak === 'yan') { yanBitir(g); return; }
     const { tl, neden } = odulBul(g), yeniImza = !!g.imza && !S.imza[ilce];
     // önce "bitti ve ödenecek" yazılır, sonra ödenir, sonra silinir: sayfa tam bu anda kapansa ödül ne yok olur ne iki kez verilir
     S.bitti[g.id] = { t: Date.now(), ilce, odul: tl }; if (g.imza) S.imza[g.kaynak === 'ana' ? g.imzaIlce ?? ilce : ilce] = true;
@@ -329,10 +358,10 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
     if (basladi === false && mesgul === no) { mesgul = 0; return false; }
     return true;
   }
-  function yolSohbeti(g, a, dt, hareketli) { // yolda alt yazı: ilk söz 3 sn sonra, sonrakiler satırın okunma süresi kadar arayla
+  function yolSohbeti(g, a, dt, hareketli) { // yolda alt yazı: ilk söz 3 sn sonra, sonrakiler satırın okunma süresi kadar arayla; önceki adımın sözü ekrandaysa bitmesini bekler
     const E = S.etkin, L = a.sohbet; if (!L?.length || E.sohbet >= L.length || !hareketli) return;
     sohbetT -= dt; if (E.sohbet === 0 && !E._soz) { E._soz = 1; sohbetT = 3; }
-    if (sohbetT > 0) return;
+    if (sohbetT > 0 || dunya.yaziVar?.()) return;
     while (E.sohbet < L.length && !bayrakUyar(L[E.sohbet].bayrakVarsa, S.bayrak)) E.sohbet++;
     const s = L[E.sohbet++]; if (!s) return; soz(g, s); sohbetT = 2.6 + s.yazi.length * 0.075 + (L[E.sohbet]?.ara ?? 0);
   }
@@ -343,7 +372,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
   // ---- adım mantığı: { yazi, hedef, oran } döner ----
   function adimYurut(g, a, K, dt) {
     const E = S.etkin, tasitta = TASIT.includes(K.kip), yaya = YURUR.includes(K.kip), dur = K.hiz < 1.6;
-    if (!burada(a)) { const y = dunya.ilceYolu?.(a.ilce) ?? null; return { yazi: y?.ilceAd ? `${y.ilceAd} ilçesine geç` : 'Öbür ilçeye geç', hedef: y }; }
+    if (!burada(a)) { const y = dunya.ilceYolu?.(a.ilce) ?? null; return { yazi: !y?.ilceAd ? 'Öbür ilçeye geç' : y.kilitli ? `${y.ilceAd} kilitli: haritadan açabilirsin` : y.harita ? `${y.ilceAd} ilçesine haritadan geç` : `${y.ilceAd} ilçesine geç`, hedef: y?.kilitli || y?.harita ? null : y }; }
     // gereken araç
     const gerek = liste(oku(a, 'arac')).filter((t) => dunya.aracVar?.(t) !== false), yanlis = gerek.length && tasitta && K.tur && !gerek.includes(K.tur);
     if (yanlis && !['konus', 'telefon', 'topla'].includes(a.tur)) {
@@ -402,9 +431,9 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
         if (kimler.length) {
           E.binen = E.binen.filter((k) => !kimler.includes(k)); if (!E.binen.length) E.tasit = null;
           kimler.forEach((k, i) => { const in0 = yerCoz(g, a.inis ?? { ...y, kenar: true }, 'kisi') ?? y; E.yerlesim[k] = { x: in0.x + i * 0.9, z: in0.z + i * 0.5, yon: in0.yon ?? 0 }; });
-          if (a.memnuniyet) S.bayrak[`${g.id}-memnun`] = (E.sars ?? 0) < 4; E.sars = 0;
+          if (a.memnuniyet) S.bayrak[`${g.id}-memnun`] = (E.sars ?? 0) < (a.sarsinti ?? 4); E.sars = 0;
           dunya.ses?.('kapi');
-        }
+        } else if (a.memnuniyet) { S.bayrak[`${g.id}-memnun`] = (E.sars ?? 0) < (a.sarsinti ?? 4); E.sars = 0; }
         adimBitir(); return null;
       }
       case 'yukle': case 'bosalt': {
@@ -414,7 +443,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
         if (E.evre === 1) {
           if (!yakin || !aracYakin || (tasitta && !dur)) { E.evre = 0; E.sayac = 0; return { yazi: `Yarım kaldı: ${hedef.ad} yanında dur`, hedef }; }
           E.sayac += dt; if (E.sayac < sn) return { yazi: a.tur === 'yukle' ? `Yükleniyor: ${ne}` : `İndiriliyor: ${ne}`, hedef, oran: E.sayac / sn };
-          E.yuk = a.tur === 'yukle' ? kopya(yuk) : null; if (a.tur === 'yukle') E.tasit = tasitta ? K.kip : E.tasit ?? 'arac'; else if (!E.binen.length) E.tasit = null; dunya.ses?.('yuk'); adimBitir(); return null;
+          E.yuk = a.tur === 'yukle' ? kopya(yuk) : null; if (a.tur === 'yukle') { E.tasit = tasitta ? K.kip : E.tasit ?? 'arac'; E.darbe = K.darbe ?? 0; } else if (!E.binen.length) E.tasit = null; dunya.ses?.('yuk'); adimBitir(); return null;
         }
         if (a.tur === 'bosalt' && tasitta && E.tasit && K.kip !== E.tasit) return { yazi: 'Yük öbür arabada', hedef: t ? { x: t.x, z: t.z, ad: 'Araba' } : hedef };
         if (!aracYakin && !tasitta) return { yazi: uzak(K, y) > 40 && t ? 'Arabaya dön' : 'Arabayı yanaştır', hedef: t ? { x: t.x, z: t.z, ad: 'Araba' } : hedef };
@@ -450,7 +479,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
       case 'bekle': {
         const y = a.yer ? yerCoz(g, a.yer) : null, sn = a.sn ?? 5, hedef = y && { x: y.x, z: y.z, ad: y.ad ?? 'Hedef' };
         if (y && a.kip === 'yaya' && inilir(y, uzak(K, y))) return { yazi: 'Arabadan in', hedef };
-        if (y && uzak(K, y) > (a.r ?? y.r ?? R.git)) return { yazi: a.yazi ?? `${hedef.ad} yanında bekle`, hedef };
+        if (y && uzak(K, y) > (a.r ?? y.r ?? R.git)) return { yazi: a.yazi && (!y.ad || uzak(K, y) < 80) ? a.yazi : `${hedef.ad} yanında bekle`, hedef }; // sayfa yeniden açıldıysa uzaktadır
         if (a.kip === 'yaya' && !yaya) return { yazi: tasitta ? 'Arabadan in' : a.yazi ?? 'Biraz bekle', hedef };
         E.sayac += dt; if (E.sayac >= sn) { adimBitir(); return null; }
         return { yazi: a.yazi ?? 'Biraz bekle', hedef, oran: E.sayac / sn };
@@ -484,6 +513,13 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
     const L = []; for (let i = E.adim; i < g.adimlar.length && L.length < 4; i++) { const q = g.adimlar[i]; if (!q.yigin || Object.entries(q.bayrakVarsa ?? {}).some(([k, d]) => k in S.bayrak && !bayrakUyar({ [k]: d }, S.bayrak))) continue; const y = yerCoz(g, q.yigin.yer ?? q.yer, 'kisi'); if (y && !L.some((o) => uzak(o, y) < 1)) L.push({ x: y.x, z: y.z, r: q.yigin.r ?? 3, tur: q.yigin.tur ?? q.yigin, simdi: i === E.adim }); }
     return L;
   }
+  // toplanacak noktalar: { x, z, nesne } (halkanın içindeki eşya) · bitti: alındı, halkası yok, yerinde `sonra` eşyası durur (dikilen fidan görev bitene dek kalır)
+  function noktalar(g, E, a) {
+    const L = [], koy = (y, nesne, bitti) => { const p = !bitti || nesne ? yerCoz(g, y, 'kisi') : null; if (p) L.push({ x: p.x, z: p.z, ...(nesne && { nesne }), ...(bitti && { bitti }) }); };
+    for (const q of g.adimlar.slice(0, E.adim)) if (q.tur === 'topla' && q.sonra && bayrakUyar(q.bayrakVarsa, S.bayrak)) for (const y of q.yerler) koy(y, q.sonra, true);
+    if (a.tur === 'topla') a.yerler.forEach((y, i) => { const al = E.ilerleme.includes(i); koy(y, al ? a.sonra : y?.nesne ?? a.nesne, al); });
+    return L;
+  }
   function tazele() {
     const E = S.etkin, g = gorev(), a = adimAl(), K = new Map(), hedefKisi = a && ['konus', 'yolcu'].includes(a.tur) ? liste(a.kisi) : [];
     const koy = (gg, id) => { if (K.size >= SINIR.kisi || K.has(id) || E?.binen?.includes(id)) return; const y = kisiYeri(gg, id), b = kisiBilgi(gg, id); if (y && b) K.set(id, { id, ad: b.ad, govde: b.govde === undefined ? 0 : b.govde, boya: b.boya ?? null, x: y.x, z: y.z, yon: y.yon ?? 0, hedefte: hedefKisi.includes(id) }); };
@@ -494,7 +530,7 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
       kisiler: [...K.values()], emanet: gerek.length ? gerek : null, hava: acik ? oku(a, 'hava') ?? null : null, mevsim: acik ? oku(a, 'mevsim') ?? null : null,
       yuk: acik ? E.yuk : null, binen: acik ? E.binen : [], bozukAraba: acik ? bozukYer(g, E) : null,
       yigin: acik ? yiginlar(g, E) : [], esya: acik ? esyalar(g, E) : [],
-      noktalar: acik && a.tur === 'topla' ? a.yerler.map((y, i) => (E.ilerleme.includes(i) ? null : yerCoz(g, y, 'kisi'))).filter(Boolean).map((y) => ({ x: y.x, z: y.z })) : [],
+      noktalar: acik ? noktalar(g, E, a) : [],
     };
     const y = JSON.stringify(s); if (y !== sonSahne) { sonSahne = y; try { dunya.sahne?.(s); } catch (h) { dunya.uyari?.('sahne', h); } }
     durumT = 0;
@@ -545,9 +581,12 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
     if (k >= 0 && k < E.adim) { E.binen = []; E.yuk = null; E.tasit = null; adimGir(k); return true; }
     E.kaldi = false; E.evre = 0; E.sayac = 0; sureKur(a); kaydet(); tazele(); return true;
   }
-  function birak() { if (!S.etkin) return false; mesgul = 0; S.etkin = null; S.ertele = true; bosSn = 0; durumNesne = null; bekleyenAl(); kaydet(); tazele(); return true; }
+  function birak() {
+    if (!S.etkin) return false; mesgul = 0; if (yanMi()) { eylemNesne = null; parktanAl(); etkinAl(); kaydet(); tazele(); return true; } // ilçe görevi: hikâye kaldığı yerden
+    S.etkin = null; S.ertele = true; bosSn = 0; durumNesne = null; bekleyenAl(); kaydet(); tazele(); return true;
+  }
   function kapatGorev() { // hedef kartındaki ✕: görev, kartı ve yol çizgisi kalkar; adım kaybolmaz, defterden sürer. Süren konuşma sayılmaz, sonra baştan açılır
-    const E = S.etkin; if (!E) return false; if (mesgul) { mesgul = 0; mesgulSn = 0; E.evre = 0; E.sayac = 0; } eylemNesne = null; araVer(true); return true;
+    const E = S.etkin; if (!E) return false; if (yanMi()) return birak(); if (mesgul) { mesgul = 0; mesgulSn = 0; E.evre = 0; E.sayac = 0; } eylemNesne = null; araVer(true); return true;
   }
   function araVer(v = true) { S.ertele = !!v; bosSn = 0; durumNesne = null; kaydet(); tazele(); }
 
@@ -566,9 +605,10 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
     const B = S.bekleyen[ilce]; if (!B || S.etkin) return; delete S.bekleyen[ilce];
     const g = G.get(B.id); if (g && !S.bitti[B.id] && onar(B, g)) { S.etkin = B; acilis(); } kaydet();
   }
-  (function ac() {
-    onsozYeri(); const E = S.etkin;
-    if (E) {
+  function etkinAl() { // açılışta ve ilçe görevinden dönüşte: S.etkin bu ilçede sürebiliyorsa sürer
+    if (S.etkin?.kaynak === 'yan' && !(S.etkin.ilce === ilce && G.has(S.etkin.id) && onar(S.etkin, G.get(S.etkin.id)))) parktanAl(); // ilçe değişti ya da içerik yenilendi: bırakılmış sayılır
+    const E = S.etkin;
+    if (E && E.kaynak !== 'yan') {
       const g = G.get(E.id), bastan = () => { S.etkin = null; const er = S.ertele; baslat(E.id); S.ertele = er; };
       if (E.kaynak === 'onsoz' && !S.bitti[E.id]) { if (!g) S.etkin = null; else if (E.ilce !== ilce || !onar(E, g)) bastan(); }
       else if (S.bitti[E.id]) S.etkin = null;
@@ -577,12 +617,16 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
       else if (!onar(E, g)) bastan();
     }
     if (S.etkin) acilis(); else bekleyenAl();
-    odemeYap(); kaydet(); tazele();
-  })();
+  }
+  onsozYeri(); if (S.etkin?.kaynak !== 'yan') S.park = null; etkinAl(); odemeYap(); kaydet(); tazele();
 
   return {
     ilce, gorevler: G, onsozSirasi: ONSOZ,
-    guncelle, baslat, yenidenDene, birak, araVer, kapatGorev, tazele,
+    guncelle, yenidenDene, birak, araVer, kapatGorev, tazele,
+    baslat: (id) => (G.get(id)?.kaynak === 'yan' ? yanBaslat(id) : baslat(id)),
+    yanEngel, // ilçe görevi şimdi başlayamıyorsa nedeni
+    yanListe: () => [...G.values()].filter((g) => g.kaynak === 'yan').map((g) => ({ id: g.id, ad: g.ad, ozet: g.ozet ?? '', odul: Math.max(g.odul ?? 0, ...(g.odulSec ?? []).map((q) => q.odul)), say: S.yan[g.id] ?? 0, etkin: S.etkin?.id === g.id })), // odul: en çok alınabilecek
+    parkta: () => (S.park?.etkin ? G.get(S.park.etkin.id)?.ad ?? null : null), // ilçe görevi sürerken bekleyen hikâye görevi
     durum: () => durumNesne,
     eylem: () => eylemNesne,
     konusuyor: () => !!mesgul,
@@ -603,8 +647,8 @@ export function motorKur({ dunya, ilce, icerik = null, ana = null, onsoz = null,
       const E = S.etkin, g = gorev(), A = new Set(adaylar().map((q) => q.id));
       return {
         ilce, imza: { ...S.imza }, onsozBitti: onsozBitti(), ertele: S.ertele, bitenSayi: Object.keys(S.bitti).length,
-        etkin: g ? { id: g.id, ad: g.ad, ozet: g.ozet ?? '', ...adimSay(g), kaldi: !!E.kaldi } : null,
-        gorevler: [...G.values()].map((q) => ({ id: q.id, ad: q.ad, ozet: q.ozet ?? '', veren: kisiBilgi(q, q.veren)?.ad ?? '', odul: odulBul(q).tl, kaynak: q.kaynak, imza: !!q.imza, durum: S.bitti[q.id] ? 'bitti' : E?.id === q.id ? 'etkin' : A.has(q.id) ? 'acik' : 'kapali' })),
+        etkin: g ? { id: g.id, ad: g.ad, ozet: g.ozet ?? '', kaynak: g.kaynak, ...adimSay(g), kaldi: !!E.kaldi } : null,
+        gorevler: [...G.values()].filter((q) => q.kaynak !== 'yan').map((q) => ({ id: q.id, ad: q.ad, ozet: q.ozet ?? '', veren: kisiBilgi(q, q.veren)?.ad ?? '', odul: odulBul(q).tl, kaynak: q.kaynak, imza: !!q.imza, durum: S.bitti[q.id] ? 'bitti' : E?.id === q.id ? 'etkin' : A.has(q.id) ? 'acik' : 'kapali' })),
         bekleyen: Object.keys(S.bekleyen),
       };
     },

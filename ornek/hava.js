@@ -163,9 +163,10 @@ export function havaKur(ctx = {}, sec = {}) {
     const gece = Math.max(0, Math.min(1, o?.zaman?.gece ?? 0));
     karMesh?.userData?.isikAyarla?.(1 - 0.72 * gece); // gece taneler parlamaz
     const kapali = Math.max(bulut, sisY * 0.85, yagmurY, karY);
+    (HAVA_U.gunesYok ??= { value: 0 }).value = kapali * (1 - gece); // ıslak yerde güneş parlaması (stiller/ortak.js)
     { // araç boyasının yansıma ortamı (arac-ortam.js) bu durumu okur: gök kapalılığı, gece, yerdeki kar, güneş ışığı
       const hv = (sahne.userData.hava ??= {});
-      hv.kapali = kapali; hv.gece = gece; hv.kar = HAVA_U.kar.value; hv.gunes = gunes;
+      hv.kapali = kapali; hv.gece = gece; hv.kar = HAVA_U.kar.value; hv.gunes = gunes; hv.yagmur = yagmurY; // yagmur: ortam ışığı (zaman.js)
     }
 
     // Hedef sis yoğunluğu ve rengi (açık → bulutlu → yağmur/kar → yoğun sabah sisi ~110 m görüş)

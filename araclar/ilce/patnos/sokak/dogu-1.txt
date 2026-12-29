@@ -1,3 +1,0 @@
-kapat
-# evlere giden ortak çıkmaz
-d 465,-300 452,-301 444,-309 438,-317

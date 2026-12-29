@@ -1,4 +1,0 @@
-// Kubbeli cami (517,350)
-kare 0 0 1
-esil 517,350
-e 1 d 508,341.6 519.6,340.4 522,357 509.4,358.2 | #cfd0cc | {"tur":"cami","katYuk":6,"kubbe":11.4,"kubbeRenk":"#9aa3a6","minare":0,"minareYuk":24,"cephe":"#e6e4dc","dukkan":false,"zeminde":1}

@@ -1,0 +1,5 @@
+{ "ad": "Edremit", "durum": "tamam", "kaynak": "bing", "not": "Köyün kuzey ucundan başlayıp yolun altından geçen, tarlaların arasından kuzeydoğuya inen sığ kuru yatak okundu. Köyün ortasındaki kısmı toprak yolla karışıyor, çizilmedi. Belirsiz: yolun iki yanındaki kumlu yayvan yer (6440-6600, 8110) çevresinde yatak kıyısı silik. Derinlik tahmin.",
+  "dereler": [
+    { "not": "köyün kuzey ucundan kuzeydoğuya inen sığ kuru yatak", "kuru": 1, "derin": 0.9, "en": 1.1, "yamac": 2.2, "su": 0.5, "n": [[6123, 8251], [6133, 8241], [6157, 8222], [6188, 8209], [6204, 8201], [6231, 8190], [6254, 8179], [6278, 8170], [6300, 8165], [6332, 8161], [6366, 8159], [6389, 8156], [6413, 8152], [6442, 8152], [6454, 8144], [6468, 8128], [6489, 8116], [6511, 8116], [6537, 8114], [6563, 8106], [6589, 8093], [6611, 8081], [6646, 8074], [6664, 8067], [6680, 8057], [6698, 8047], [6717, 8038], [6735, 8032], [6756, 8024], [6772, 8016], [6788, 8004], [6801, 7996], [6814, 7986], [6830, 7978], [6848, 7968], [6864, 7958], [6875, 7947], [6891, 7932], [6904, 7916], [6919, 7900], [6930, 7889], [6943, 7875]] }
+  ],
+  "sil": [] }

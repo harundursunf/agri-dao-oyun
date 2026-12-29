@@ -1,0 +1,5 @@
+{ "ad": "k900057460049899", "durum": "tamam", "kaynak": "bing", "not": "Köyün doğusundan inen kumlu kuru dere ve yolun kuzeyindeki yeşil su yolu uydudan okundu. Doğudaki uzun düz hat (7900,-80)→(8010,260) sulama arkı, köy içindeki ağaçlı ince hat da ark olabilir: çizilmedi.",
+  "dereler": [
+    {"not":"köyün doğusundan inen kumlu dere","kuru":1,"derin":1.3,"en":1.2,"yamac":2.4,"su":0.7,"n":[[7825,-153],[7821,-125],[7825,-96],[7827,-67],[7839,-47],[7833,-33],[7806,-8],[7800,13],[7776,33],[7773,54],[7746,79],[7729,104],[7700,125],[7676,163],[7671,188],[7654,217],[7625,258],[7600,300]]},
+    {"not":"yolun kuzeyindeki yeşil su yolu","kuru":0,"derin":1.1,"en":1.1,"yamac":2.2,"su":0.5,"n":[[7740,-206],[7716,-192],[7674,-188],[7637,-175],[7612,-170],[7578,-163],[7537,-167],[7503,-174],[7476,-179],[7428,-179],[7374,-185],[7328,-181],[7295,-171],[7274,-183],[7245,-198],[7220,-213]]}
+  ] }

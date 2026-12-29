@@ -46,7 +46,7 @@ export function kurtarmaKur(ctx, { bildir = () => {} } = {}) {
   const isaret = isaretKur(sahne, { renk: '#ff9b3d', ad: 'kurtarma_hedef' });
   const rota = rotaTakipKur(ctx, { mobil });
   let isAcik = false, teklifler = null, is = null, ozet = null, ozetSure = 0, uyariBekle = 0;
-  const TUS = mobil ? { el: 'el freni (P) düğmesini basılı tut', g: '"Vinç" düğmesini basılı tut', elKisa: 'P: el freni', gKisa: 'Vinç düğmesi: sar' }
+  const TUS = mobil ? { el: 'el freni düğmesini basılı tut', g: '"Vinç" düğmesini basılı tut', elKisa: 'El freni', gKisa: 'Vinç düğmesi: sar' }
     : { el: 'el frenini çek (Boşluk)', g: "G'yi basılı tut", elKisa: 'Boşluk: el freni', gKisa: 'G basılı: vinci sar' };
 
   // ---- çağrılar: toprak/stabilize köy yolunda bir yer (köy merkezlerinden uzak, eğimi az) ----
@@ -160,7 +160,7 @@ export function kurtarmaKur(ctx, { bildir = () => {} } = {}) {
   function dugmeKur() {
     const sut = document.getElementById('dokSag'); if (!sut || vincDugme) return;
     vincDugme = document.createElement('button'); vincDugme.type = 'button'; vincDugme.id = 'dokVinc';
-    vincDugme.innerHTML = '<span>⟲ Vinç (basılı tut)</span>'; vincDugme.style.display = 'none';
+    vincDugme.innerHTML = '<span>Vinç: basılı tut</span>'; vincDugme.style.display = 'none';
     const bas = (e) => { e.preventDefault(); dugmeBasili = true; try { vincDugme.setPointerCapture(e.pointerId); } catch {} };
     const birakD = () => { dugmeBasili = false; };
     vincDugme.addEventListener('pointerdown', bas); vincDugme.addEventListener('pointerup', birakD); vincDugme.addEventListener('pointercancel', birakD); vincDugme.addEventListener('lostpointercapture', birakD);

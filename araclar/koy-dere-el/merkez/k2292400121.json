@@ -1,0 +1,4 @@
+{ "ad": "Kavacık", "durum": "tamam", "kaynak": "bing", "not": "Köyün güneydoğusundaki ağaçlı dere eklendi. Kuzeydeki sarı çizgi uyduda beton sulama kanalı (açık, geniş), dokunulmadı. Belirsiz: derenin güneyindeki ikinci kuru iz (8550,-6807)→(8430,-6827), çizilmedi.",
+"dereler": [
+{ "not": "doğudan gelip ırmağa inen dere", "kuru": 0, "derin": 1.6, "en": 1.5, "yamac": 3.2, "su": 0.9, "bas": 0, "son": 1, "n": [[8650,-6935],[8610,-6942],[8570,-6942],[8530,-6947],[8505,-6940],[8475,-6930],[8450,-6917],[8425,-6905],[8405,-6887],[8390,-6865],[8380,-6845],[8370,-6822],[8350,-6806],[8335,-6809],[8320,-6812],[8295,-6802],[8270,-6790],[8245,-6782],[8215,-6780],[8190,-6767],[8165,-6752],[8140,-6742],[8130,-6730],[8130,-6710],[8137,-6692]] }
+], "sil": [] }

@@ -1,0 +1,6 @@
+{ "ad": "Aşağı Aladağ", "durum": "tamam", "kaynak": "bing",
+  "not": "Ana derenin güneyi kopuksuz çizildi, doğudan gelen dere köyün içinden ana dereye bağlandı. Batıdaki ince koyu çizgi taş set ya da ark, çizilmedi. Derinlik tahmin. belirsiz: doğu deresinin evlerle yol arasındaki son 80 m'si.",
+  "dereler": [
+    {"not": "ana derenin güneyi", "kuru": 0, "derin": 1.8, "en": 1.5, "yamac": 3.1, "su": 1.6, "n": [[3794,21450],[3790,21402],[3776,21378],[3745,21364],[3725,21346],[3717,21322],[3723,21291],[3732,21257],[3728,21229],[3704,21202],[3694,21178],[3684,21146],[3674,21119],[3669,21091],[3671,21070],[3690,21050],[3712,21036],[3736,21025]]},
+    {"not": "doğudan gelen derenin köy içindeki ucu", "kuru": 0, "derin": 0.9, "en": 0.7, "yamac": 1.6, "su": 0.7, "n": [[3985,20959],[3975,20952],[3967,20947],[3952,20944],[3941,20930],[3931,20919],[3915,20922],[3893,20930]]}
+  ] }

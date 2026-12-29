@@ -1,0 +1,5 @@
+{ "ad": "Yüncüler", "durum": "tamam", "kaynak": "bing", "not": "Köyün doğusundan ve güneyinden dolanan derin tahliye kanalı uydudan okundu; batıdaki dereye katılıyor. Batıdaki dere oyunda doğru yerde, güneye uzatıldı.",
+  "dereler": [
+    {"not":"köyün doğusundan ve güneyinden dolanan tahliye kanalı","kuru":0,"derin":1.8,"en":1.6,"yamac":3,"su":0.9,"son":1,"n":[[-7510,587],[-7546,580],[-7587,580],[-7642,600],[-7696,669],[-7751,714],[-7810,750],[-7869,732],[-7924,696],[-7969,682],[-8005,678],[-8031,670],[-8045,696],[-8055,769],[-8065,887],[-8078,978],[-8105,996],[-8169,978],[-8224,969],[-8271,960]]},
+    {"not":"batıdaki derenin güneye devamı","kuru":0,"derin":1.7,"en":1.6,"yamac":3,"su":0.9,"bas":1,"n":[[-8284,909],[-8275,941],[-8275,964],[-8285,1005],[-8301,1055]]}
+  ] }

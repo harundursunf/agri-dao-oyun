@@ -1,0 +1,10 @@
+{ "ad": "Uçarkaya", "durum": "tamam", "kaynak": "bing", "not": "Köyün içinden geçen iki dere (sarı) uydudakiyle aynı. Belirsiz: kuzeydeki tarlaların arasındaki geniş yeşil şeritler (18750,-7300)-(18720,-7080) tarla sınırı/set; batıdaki yeşil çukur (18350,-6830)-(18280,-6700).",
+  "dereler": [
+{ "not": "doğudaki yarığın güneydoğudan gelen kızıl kolu (güven orta)", "kuru": 1, "derin": 1, "en": 0.9, "yamac": 2, "su": 0.6, "bas": 0, "son": 1, "n": [[18857,-6321],[18847,-6339],[18836,-6354],[18824,-6366],[18811,-6377],[18795,-6387],[18780,-6394],[18769,-6398]] },
+    { "not": "güneydeki aşınmış yamaçtan evlerin arasına inen yarık (güven yüksek)", "kuru": 1, "derin": 1.0, "en": 0.9, "yamac": 2.0, "su": 0.6, "bas": 0, "son": 0,
+      "n": [[18624,-6305],[18612,-6330],[18608,-6355],[18606,-6400],[18602,-6430],[18599,-6458]] },
+    { "not": "onun doğusundaki yarık (güven orta)", "kuru": 1, "derin": 1.0, "en": 0.9, "yamac": 2.0, "su": 0.6, "bas": 0, "son": 0,
+      "n": [[18746,-6305],[18752,-6345],[18754,-6380],[18768,-6398]] },
+    { "not": "güneybatıdaki kızıl yarık, ana yolun yanına iner (güven orta)", "kuru": 1, "derin": 1.0, "en": 0.9, "yamac": 2.0, "su": 0.6, "bas": 0, "son": 0,
+      "n": [[18544,-6268],[18532,-6278],[18519,-6286],[18498,-6297],[18478,-6309],[18457,-6321],[18433,-6332],[18423,-6345],[18420,-6354]] }
+  ] }

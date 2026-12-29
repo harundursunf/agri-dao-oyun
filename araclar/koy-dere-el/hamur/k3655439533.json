@@ -1,0 +1,5 @@
+{ "ad": "Şehit", "durum": "tamam", "kaynak": "bing",
+  "not": "Doğudan gelen kuru yarık köyün altındaki yatağa bağlandı. Derinlik tahmin. belirsiz: köyün içinden inen su yolu, izi seçilmiyor.",
+  "dereler": [
+    {"not": "doğudan gelen kuru yarık", "kuru": 1, "derin": 0.9, "en": 0.7, "yamac": 1.6, "n": [[-2661,18486],[-2693,18500],[-2728,18504],[-2764,18507],[-2787,18492],[-2799,18478],[-2819,18460],[-2834,18439],[-2846,18435],[-2869,18441],[-2899,18445],[-2922,18449],[-2952,18454],[-2981,18448],[-3008,18436],[-3025,18425],[-3031,18401],[-3042,18385],[-3075,18380],[-3117,18377]]}
+  ] }

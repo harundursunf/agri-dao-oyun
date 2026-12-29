@@ -1,0 +1,10 @@
+{ "ad": "mezra", "durum": "tamam", "kaynak": "bing",
+  "not": "evlerin arasındaki parça çizilmedi: (4970,8815)-(4830,8840) uyduda seçilmiyor; derinlikler tahmin",
+  "dereler": [
+    { "not": "evlerin doğusundaki oluk", "kuru": 1, "derin": 1.1, "en": 0.8, "yamac": 1.9, "su": 0.6, "n": [[5095, 8750], [5060, 8755], [5030, 8765], [5010, 8780], [4985, 8800], [4970, 8815]] },
+    { "not": "batı evlerinin dibindeki dik yarık", "kuru": 1, "derin": 1.4, "en": 0.9, "yamac": 2.3, "su": 0.7, "n": [[4830, 8840], [4805, 8855], [4780, 8862], [4750, 8862], [4715, 8855], [4690, 8840], [4670, 8815], [4660, 8800]] },
+    { "not": "güney evlerinin batısındaki ince yarık", "kuru": 1, "derin": 0.9, "en": 0.7, "yamac": 1.6, "su": 0.5, "n": [[5160, 8965], [5195, 8955], [5220, 8965], [5245, 8975], [5275, 8950], [5315, 8952], [5345, 8940]] },
+    { "not": "onun kuzeyindeki ince yarık", "kuru": 1, "derin": 0.9, "en": 0.7, "yamac": 1.6, "su": 0.5, "n": [[5190, 8927], [5245, 8920], [5295, 8890], [5340, 8870], [5400, 8845]] },
+    { "not": "kuzey yamacındaki ince yarık", "kuru": 1, "derin": 0.9, "en": 0.7, "yamac": 1.6, "su": 0.5, "n": [[5000, 8510], [4990, 8480], [4980, 8450], [4960, 8410], [4930, 8370]] },
+    { "not": "kuzey yamacındaki ikinci yarık", "kuru": 1, "derin": 0.9, "en": 0.7, "yamac": 1.6, "su": 0.5, "n": [[5030, 8450], [5000, 8410], [4970, 8365]] }
+  ] }

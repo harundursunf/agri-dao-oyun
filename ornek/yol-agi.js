@@ -122,7 +122,7 @@ export function yolAgiKur(ctx, { sehir } = {}) {
   let ag = null, surum = 0, ilceYukleniyor = null, ilceVar = false;
   const kasaba = [...(sehir?.yollar ?? []), ...(sehir?.altYollar ?? [])].filter((y) => y.s !== 'yaya' && y.p?.length >= 4).map((y) => {
     const n = []; for (let i = 0; i < y.p.length; i += 2) n.push([y.p[i], y.p[i + 1]]);
-    return { n, tur: y.s, yuzey: y.s === 'toprak' ? 'toprak' : 'asfalt', ad: y.ad ?? null, g: y.g, kasaba: true, ty: !!y.ty };
+    return { n, tur: y.s, yuzey: y.s === 'toprak' ? 'toprak' : 'asfalt', ad: y.ad ?? null, g: y.g, kasaba: true, ty: !!(y.ty || y.tek) };
   });
   yollar.push(...kasaba);
   let ilce = [], kurulan = null;

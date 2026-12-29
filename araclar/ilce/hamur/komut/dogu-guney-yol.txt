@@ -1,4 +1,0 @@
-node araclar/ilce-yol-tasi.mjs hamur dogu 77 "24,-17 44,-24.5 66,-36 87,-50.5 102,-58" --uygula
-node araclar/ilce-yol-tasi.mjs hamur guney 44 "354.5,381 356,389 365,410 372.5,435 378.7,460 384,478 383,492 378,500" --uygula
-node araclar/ilce-yol-tasi.mjs hamur guney 41 "76,420 68,440 58,470 50,500 41,530 36,560" 30 --uygula
-node araclar/ilce-yol-tasi.mjs hamur dogu 60 "318,-51.5 326,-55.5 333.3,-60.3 345,-66.3 355,-72.5 365.7,-77 378,-80 390,-82" --uygula

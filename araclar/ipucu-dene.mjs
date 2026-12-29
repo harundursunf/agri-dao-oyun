@@ -16,13 +16,13 @@ const bak = (ad, tamam, ek = '') => { if (!tamam) kusur++; console.log(`  ${tama
 
 // ---- modüller: ağır olanların yerine küçük karşılıklar; ?s=<ad> her sahnede ilce, giris, ipucu, oyun-ui'yi baştan yükler; ?s=eski… eski kayıttan ----
 const YEDEK = {
-  'gorevler.js': "export const GOREV_LISTE = [{ id: 'a', ad: 'Deneme görevi', ikon: '', ozet: '', odul: 1 }];",
+  'gorevler.js': "export const GOREV_HEPSI = [], GOREV_LISTE = [{ id: 'a', ad: 'Deneme görevi', ikon: '', ozet: '', odul: 1 }]; export const eldekiSorulsun = () => false;",
   'glb-karakter.js': "export const KARAKTER_SECENEKLERI = [{ kod: 'ana', ad: 'Ana karakter' }]; export const karakterSecimi = () => 'ana'; export const karakterSecimiKaydet = () => {};",
   'hava.js': "export const varsayilanMevsim = () => 'kis';",
   'dag.js': 'export const DAG_NOKTALAR = { zirve: { x: 14603, z: -20135 } };',
   'araclar-modeller.js': "export const ARAC_TURLERI = [{ tur: 'sedan', ad: 'Eski taksi' }, { tur: 'kamyonet', ad: 'Kamyonet' }];",
 };
-const TAZE = new Set(['ilce.js', 'giris.js', 'ipucu.js', 'oyun-ui.js']);
+const TAZE = new Set(['ilce-kilit.js', 'ilce-sema.js', 'ilce.js', 'giris.js', 'ipucu.js', 'oyun-ui.js']);
 registerHooks({
   resolve(s, c, n) {
     const r = n(s, c), ad = r.url.startsWith(ORNEK) ? r.url.slice(ORNEK.length).split('?')[0] : '';
@@ -184,6 +184,23 @@ if (kos('akis')) {
     dokun('#menuGeri'); bak('av bölümünde "Geri" doğrudan oyuna döner', !O.ui.menuAcik && !O.uygulanan.length);
     O.isler.para = 9000; O.ctx.ekonomi.satinAl('tufek'); O.ui.avAc(); dokun('#avBasla'); const u = O.uygulanan.at(-1); bak('tüfek alınınca açılır; dokunulmayan saat ve mevsim değişmez', av === 1 && !O.ui.menuAcik && u.saat === 'kayit' && u.mevsim === 'kis', JSON.stringify(u));
     O.ctx.kip.aktifAd = 'av'; bak('av sahasındayken yeniden açılmaz', O.ui.avAc() === false && !O.ui.menuAcik); O.ctx.kip.aktifAd = 'binek'; bak('at üstünde açılmaz', O.ui.avAc() === false && !O.ui.menuAcik); }
+  // ilçe kilidi (ilce-kilit.js): soru cevaplanınca sıradaki adım, kilitli ilçeyi menüden ve telefondan açma, sınırdaki kart, av sahası
+  { const kilitli = async (S = sayfa()) => { yeniDepo(); const no = `yeni${sahneNo + 1}`, K = await import(`../ornek/ilce-kilit.js?s=${no}`); K.basSec('hamur'); const { ekonomiKur } = await import(`../ornek/ekonomi.js?s=${no}`); S.ekonomi = (isler) => ekonomiKur({ isler }); return { K, O: await oyun('yeni', S) }; };
+    const ad = () => el('#menuAltPanel h3').textContent; const { K, O } = await kilitli();
+    bak('soru cevaplanınca menü saat ve mevsimle açılır, ilçe yeniden sorulmaz', ad() === 'Hamur · Saat ve mevsim', ad()); dokun('#menuGeri'); const L = document.querySelectorAll('.ilceListe button.kilitli').length; bak('Geri: ilçe adımında yedi ilçe kilitli', ad() === 'İlçe seç' && L === 7, `${ad()} ${L}`);
+    dokun('#ilceDevam'); dokun('#basBasla'); if (el('#girisPerde')) dokun('#girisGec'); bak('oyun başladı', O.basla.length === 1);
+    tus('Escape'); dokun('#menuIlce'); dokun('.ilceListe button[data-ilce="tutak"]'); bak('para yokken kilitli ilçe açılamaz', el('#ilceDevam').disabled && el('#ilceDevam').textContent === 'Aç · 5.000 ₺' && /5\.000 ₺ daha biriktir/.test(el('.ilceKart').textContent), el('.ilceAlt').textContent);
+    O.isler.para = 12000; dokun('.ilceListe button[data-ilce="tutak"]'); dokun('#ilceDevam'); bak('açılınca 5.000 ₺ düşer, sayfa değişmez', O.isler.para === 7000 && K.ilceAcikMi('tutak') && !yenilenen.length && el('#ilceDevam').textContent === 'Buraya git' && el('#menuAlt').textContent.endsWith('7.000 ₺'), `${O.isler.para} ${el('#menuAlt').textContent}`);
+    dokun('#ilceDevam'); ilerlet(100); bak('ikinci basış o ilçeye götürür', yenilenen.length === 1 && /ilce=tutak|invalid/.test(yenilenen[0]), yenilenen.join());
+    // sınır kartı
+    { const { K: K2, O: O2 } = await kilitli(); let don = 0; dokun('#basBasla'); if (el('#girisPerde')) dokun('#girisGec'); O2.isler.para = 1600; const git = { tur: 'yol', kapi: 'hamur', kip: 'arac' };
+      O2.ui.ilceKilitAc('merkez', git, () => don++); bak('sınırda para yetmezse yalnız geri dönülür', O2.ui.duraklatAcik && el('#kilitAc').disabled && /3\.400 ₺ daha biriktir/.test(el('#menuAltPanel').textContent), el('#menuAltPanel').textContent);
+      tus('Escape'); bak('Esc: araba geri döner, oyun sürer', don === 1 && !O2.ui.menuAcik); O2.ui.ilceKilitAc('merkez', git, () => don++); dokun('#kilitDon'); bak('"Geri dön" de aynı', don === 2 && !O2.ui.menuAcik);
+      O2.isler.para = 5000; O2.ui.ilceKilitAc('merkez', git, () => don++); dokun('#kilitAc'); ilerlet(100); const g = JSON.parse(sessionStorage.getItem('agrida_gecis_v1') ?? 'null'); bak('"Aç ve geç": ödenir, yoldan geçilir', O2.isler.para === 0 && K2.ilceAcikMi('merkez') && yenilenen.length === 1 && g?.tur === 'yol' && g.kapi === 'hamur' && g.ilce === 'merkez' && don === 2, JSON.stringify(g)); }
+    // telefon ve av
+    { const { K: K3, O: O3 } = await kilitli(); dokun('#basBasla'); if (el('#girisPerde')) dokun('#girisGec'); O3.isler.para = 6000; dokun('#telBtn'); dokun('#telSekmeler button[data-sekme="cuzdan"]'); dokun('[data-ilceal="patnos"]'); bak('telefon Cüzdan\'dan da açılır', O3.isler.para === 1000 && K3.ilceAcikMi('patnos') && !el('[data-ilceal="patnos"]') && document.querySelectorAll('[data-ilceal]').length === 6, `${O3.isler.para}`); O3.ui.telefonKapat();
+      O3.ui.avAc(); bak('Doğubayazıt kilitliyken av açılmaz', el('#avBasla').disabled && /Doğubayazıt kilitli · 5\.000 ₺/.test(el('#avBasla').textContent), el('#avBasla').textContent); }
+  }
   // kaldığı yer, kapanırken kayıt
   { yeniDepo(); let yer = { kip: 'arac', x: 10.123, z: 20, yon: 1, araba: { x: 10.123, z: 20, yon: 1 }, yakit: 63.4 }; const S = sayfa(); S.secenek = { yerAl: () => yer }; const O = await oyun('yeni', S), oku = () => JSON.parse(localStorage.getItem('agrida_kayit_v1') ?? 'null');
     O.ui.kaydet(); bak('Oyna denmeden yer yazılmaz', !oku().yer); basla(); O.isler.para = 77; olay('pagehide'); bak('pagehide kaydeder', oku().para === 77 && oku().yer?.x === 10.12 && oku().yer.ilce === 'dogubayazit' && oku().yer.yakit === 63.4, JSON.stringify(oku().yer));
@@ -322,6 +339,7 @@ if (kos('yer')) {
           if (e.sinif.includes('basSecim')) e.satirIci.gridTemplateColumns = Array(e.cocuk.length).fill(`${(ic - 8 * (e.cocuk.length - 1)) / e.cocuk.length}px`).join(' ');
           if (e.id === 'ilceHarita') { const [, , vw, vh] = e.oznit.viewBox.split(' ').map(Number); e.ic = [a, a * vh / vw]; }
           if (e.sinif.includes('menuLogo')) e.ic = [genis, genis * 213 / 960];
+          if (e.sinif.includes('ekranSecim')) { const w = (ic - 20) / 3; e.satirIci.gridTemplateColumns = `${w}px ${w}px ${w}px`; for (const k of e.cocuk) Object.assign(k.cocuk[0].satirIci, { width: `${w - 4}px`, height: `${(w - 4) * 222 / 492}px` }); } // sürüş ekranı kartları (resim: varlik/ekran)
           if (e.sinif.includes('menuKilit')) e.ic = [13, 13];
           if (['menuBasla', 'menuDevam'].includes(e.id)) e.satirIci.gridColumn = 'span 2'; // 1 / -1
         });

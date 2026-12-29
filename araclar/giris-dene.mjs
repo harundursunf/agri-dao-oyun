@@ -23,7 +23,7 @@ try {
   for (const AKIS of ['hikaye', 'eski'].filter(ister)) {
     const eski = AKIS === 'eski', ek = eski ? 'eski-' : ''; console.log(`--- ${eski ? 'hikâyesiz giriş (?hikaye=0)' : 'hikâyeli giriş'} ---`);
     const bag = await t.newContext({ viewport: MOBIL ? { width: 915, height: 412 } : { width: 1280, height: 720 } }); // her akış boş kayıtla başlar
-    await bag.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }));
+    await bag.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false })); await bag.addInitScript((await import('./ilce-acik.mjs')).hepsiAcik); // ilk soru ve kilit: ilk-soru-dene.mjs
     const s = await bag.newPage();
     s.on('pageerror', (e) => { hata++; console.log('pageerror:', e.message); });
     const oldu = (f, arg = null, sn = 60) => s.waitForFunction(f, arg, { timeout: sn * 1000, polling: 200 }).then(() => true, () => false);

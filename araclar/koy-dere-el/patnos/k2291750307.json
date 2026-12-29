@@ -1,0 +1,4 @@
+{ "ad": "Esenbel", "durum": "tamam", "kaynak": "bing", "not": "Köyün kuzeyinden batıdaki sazlığa inen ince dere uydudan okundu. Batısı geniş sazlık, içinde kıyısı belli yatak yok. Belirsiz: sazlığın doğu kenarını izleyen koyu hat (5770,22170)→(5760,22420) evlere 200 m'den uzak, çizilmedi.",
+  "dereler": [
+    {"not":"kuzeyden köyün yanına inen ince dere","kuru":0,"derin":0.9,"en":0.9,"yamac":1.8,"su":0.4,"n":[[5881,21705],[5886,21733],[5886,21757],[5884,21783],[5868,21809],[5867,21843],[5856,21871],[5838,21890],[5822,21905]]}
+  ] }

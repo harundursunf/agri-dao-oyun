@@ -1,7 +1,7 @@
 // Hikâyenin ekranı: defter paneli (sekiz ilçe, sekiz söz, imzalar, ilçenin görevleri), telefon konuşması, yolda alt yazı, yedek hedef kartı,
 // görev bitti kartı. Oyun kuralı yok: ne gösterileceğini hikaye.js söyler. Görünüş hikaye.css'tedir.
 //   defterKur({ veri, komut, klavye }) → { kart, oran, altyazi, telefon, bitti, ac, kapat, acikMi, guncelle, dugmeYerlestir }
-//   veri(): motor.defter() · komut(ad, id): 'birak' | 'dene' | 'ara' | 'surdur' | 'sec'
+//   veri(): motor.defter() + acik(ilce): ilçe oyuncuya açık mı · komut(ad, id): 'birak' | 'dene' | 'ara' | 'surdur' | 'sec'
 import { konusmaYuru } from './hikaye-motor.js';
 
 // sekiz söz (defterin sayfası). Kişilerin asıl içeriği hikaye-<ilçe>.js'te; burada yalnız defterde yazan tek satır
@@ -91,12 +91,12 @@ export function defterKur({ veri, komut, klavye = () => true } = {}) {
   function ciz() {
     const v = veri(); if (!v) return; const yap = (k, id) => () => { komut(k, id); if (k === 'ara' || k === 'birak') ciz(); else kapat(); }, imzaSay = Object.keys(v.imza).length, E = v.etkin; sayfa.textContent = '';
     sayfa.append(el('button', { type: 'button', sinif: 'hkKapat', 'aria-label': 'Kapat', yazi: '×', bas: kapat }), el('h2', { yazi: 'Dayının Defteri' }), el('p', { sinif: 'hkAcik', yazi: v.onsozBitti ? `Sekiz ilçede sekiz söz. Tutulan: ${imzaSay}` : 'Rıza Dayı kırk yıl boyunca verdiği sözleri buraya yazmış.' }));
-    if (E) sayfa.append(el('div', { sinif: 'hkEtkin' }, el('div', {}, el('b', { yazi: E.ad }), el('span', { yazi: v.ertele ? 'Ara verildi, kaldığı yerde bekliyor' : E.kaldi ? 'Süre doldu, yeniden denenebilir' : `${E.ozet} (${E.adim}/${E.adimSayisi})` })), v.ertele ? dugme('Sürdür', yap('surdur'), true) : E.kaldi ? dugme('Yeniden dene', yap('dene'), true) : dugme('Ara ver', yap('ara')), dugme('Bırak, baştan al', yap('birak'))));
+    if (E) sayfa.append(el('div', { sinif: 'hkEtkin' }, el('div', {}, el('b', { yazi: E.ad }), el('span', { yazi: v.ertele ? 'Ara verildi, kaldığı yerde bekliyor' : E.kaldi ? 'Süre doldu, yeniden denenebilir' : `${E.ozet} (${E.adim}/${E.adimSayisi})` })), v.ertele ? dugme('Sürdür', yap('surdur'), true) : E.kaldi ? dugme('Yeniden dene', yap('dene'), true) : E.kaynak === 'yan' ? null : dugme('Ara ver', yap('ara')), dugme(E.kaynak === 'yan' ? 'Bırak' : 'Bırak, baştan al', yap('birak')))); // yan: telefondan başlayan ilçe görevi, bırakılınca hikâye sürer
     else if (v.ertele) sayfa.append(el('div', { sinif: 'hkEtkin' }, el('div', {}, el('b', { yazi: 'Hikâyeye ara verdin' }), el('span', { yazi: 'İstediğin zaman sürdür.' })), dugme('Sürdür', yap('surdur'), true)));
-    if (v.onsozBitti) sayfa.append(el('ul', { sinif: 'hkSozler' }, ...SOZLER.map(([id, ilce, kisi, soz]) => el('li', { sinif: `${v.imza[id] ? 'imzali' : ''} ${id === v.ilce ? 'burada' : ''}`.trim() }, el('b', { yazi: ilce }), document.createTextNode(soz), v.imza[id] ? el('span', { sinif: 'hkImzaAt', yazi: kisi }) : id === v.ilce ? el('small', { sinif: 'hkBurada', yazi: 'Şimdi buradasın' }) : null))));
+    if (v.onsozBitti) sayfa.append(el('ul', { sinif: 'hkSozler' }, ...SOZLER.map(([id, ilce, kisi, soz]) => el('li', { sinif: `${v.imza[id] ? 'imzali' : ''} ${id === v.ilce ? 'burada' : ''}`.trim() }, el('b', { yazi: ilce }), document.createTextNode(soz), v.imza[id] ? el('span', { sinif: 'hkImzaAt', yazi: kisi }) : id === v.ilce ? el('small', { sinif: 'hkBurada', yazi: 'Şimdi buradasın' }) : v.acik?.(id) === false ? el('small', { sinif: 'hkBurada', yazi: 'Kilitli ilçe' }) : null))));
     const L = v.gorevler.filter((g) => (v.onsozBitti ? g.kaynak === 'ilce' || (g.kaynak === 'ana' && g.durum !== 'bitti') : g.kaynak === 'onsoz') && g.durum !== 'kapali'), kalan = v.gorevler.filter((g) => g.kaynak === 'ilce' && g.durum === 'kapali').length; // ana: ilçeler arası görev, bitince bu ilçenin listesinde durmaz
     if (L.length) sayfa.append(el('h3', { yazi: v.onsozBitti ? 'Bu ilçede' : 'İlk işler' }), el('ul', { sinif: 'hkIsler' }, ...L.map((g) => el('li', { sinif: g.durum }, el('div', {}, document.createTextNode(g.ad), el('small', { yazi: g.durum === 'bitti' ? 'Tamam' : g.veren ? `${g.ozet} (${g.veren})` : g.ozet })), el('em', { yazi: g.durum === 'bitti' ? '✓' : TL(g.odul) }), g.durum === 'acik' && !E && v.onsozBitti ? dugme('Yol göster', yap('sec', g.id)) : null))));
-    if (v.onsozBitti && !E && !L.some((g) => g.durum === 'acik')) sayfa.append(el('p', { yazi: imzaSay >= SOZLER.length && v.gorevler.every((g) => g.durum === 'bitti') ? 'Defter doldu, bekleyen söz kalmadı. Yol yine senin.' : 'Bu ilçede bekleyen söz yok. Haritadan başka ilçeye geçebilirsin.' })); else if (v.onsozBitti && kalan) sayfa.append(el('p', { sinif: 'hkAcik', yazi: `Bu ilçede ${kalan} iş daha var, sırası gelince açılır.` }));
+    if (v.onsozBitti && !E && !L.some((g) => g.durum === 'acik')) sayfa.append(el('p', { yazi: imzaSay >= SOZLER.length && v.gorevler.every((g) => g.durum === 'bitti') ? 'Defter doldu, bekleyen söz kalmadı. Yol yine senin.' : SOZLER.some(([i]) => !v.imza[i] && i !== v.ilce && v.acik?.(i) !== false) ? 'Bu ilçede bekleyen söz yok. Haritadan başka ilçeye geçebilirsin.' : 'Bu ilçede bekleyen söz yok. Haritadan yeni bir ilçe açabilirsin.' })); else if (v.onsozBitti && kalan) sayfa.append(el('p', { sinif: 'hkAcik', yazi: `Bu ilçede ${kalan} iş daha var, sırası gelince açılır.` }));
     if (v.bekleyen.length) sayfa.append(el('p', { sinif: 'hkAcik', yazi: `Yarım kalan iş: ${v.bekleyen.map((i) => SOZLER.find((s) => s[0] === i)?.[1] ?? i).join(', ')}` }));
   }
   function ac() { if (acik) return; acik = true; ciz(); sinif(panel, 'gor', true); sayfa.scrollTop = 0; }
@@ -106,7 +106,7 @@ export function defterKur({ veri, komut, klavye = () => true } = {}) {
   const btn = el('button', { type: 'button', id: 'defterBtn', bas: () => (acik ? kapat() : ac()) });
   function dugmeYerlestir() {
     const dok = document.documentElement.classList.contains('dok-acik'), ev = (dok && document.getElementById('sagAyar')) || document.getElementById('sagDugmeler'); if (!ev || (btn.parentElement === ev && btn.dataset.d === String(dok))) return;
-    btn.dataset.d = String(dok); btn.innerHTML = dok ? `${DEFTER}<span>DEFTER</span>` : 'Defter <kbd>Z</kbd>'; btn.style.flexBasis = dok ? '' : '100%'; ev.append(btn);
+    btn.dataset.d = String(dok); btn.innerHTML = dok ? `${DEFTER}<span>Defter</span>` : 'Defter <kbd>Z</kbd>'; btn.style.flexBasis = dok ? '' : '100%'; ev.append(btn);
   }
 
   return {

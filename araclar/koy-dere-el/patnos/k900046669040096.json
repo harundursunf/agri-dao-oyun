@@ -1,0 +1,4 @@
+{ "ad": "", "durum": "tamam", "kaynak": "bing", "not": "Köyün kuzeyindeki tarlaların arasından geçen küçük kıvrımlı dere oyunda yoktu, yola kadar okundu; yolun batısında iz siliniyor. belirsiz: köyün ortasındaki yeşil su birikintisi (-3342,-9943) gölcük, çizilmedi.", "dereler": [
+ { "not": "tarlaların arasındaki küçük dere", "kuru": 0, "derin": 1, "en": 0.8, "yamac": 2, "su": 0.5, "bas": 1,
+   "n": [[-3370,-10009],[-3350,-10008],[-3327,-10002],[-3312,-9997],[-3293,-9996],[-3273,-9992],[-3257,-9989],[-3247,-9983],[-3230,-9978],[-3212,-9981],[-3200,-9975],[-3183,-9971],[-3162,-9973],[-3143,-9967],[-3127,-9975],[-3107,-9982],[-3080,-9975],[-3062,-9969]] }
+], "sil": [] }

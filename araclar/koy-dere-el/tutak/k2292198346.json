@@ -1,0 +1,4 @@
+{ "ad": "Burnubulak", "durum": "tamam", "kaynak": "bing", "not": "Köy ova kenarında; doğusundaki açık renk kıvrımlı çizgiler lav düzlüğünün kayalık kenarı, yatak değil. Batısındaki sazlı göl yatak değil, ayağı çizildi. Kuzeydoğuda (-1520,19960) ince kumlu iz patika da olabilir: belirsiz.",
+  "dereler": [
+    { "not": "batıdaki sazlı gölün ayağı", "kuru": 0, "derin": 1, "en": 1.4, "yamac": 2, "su": 1.2, "n": [[-2303, 20262], [-2312, 20285], [-2323, 20302], [-2329, 20325], [-2330, 20348], [-2350, 20359]] }
+  ] }

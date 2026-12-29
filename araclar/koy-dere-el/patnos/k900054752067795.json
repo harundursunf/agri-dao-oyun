@@ -1,0 +1,12 @@
+{ "ad": "", "durum": "tamam", "kaynak": "bing", "not": "Güneydeki yamaçtan köye inen dört ince kuru yarık ve doğudaki belirgin oyuk eklendi; hepsi kuzeye akar, köyün içinde izleri kayboluyor. Belirsiz: batıdaki yarığın (4622,17756)→(4648,17706) arasındaki devamı ince koyu bir çizgi (ark ya da duvar), çizilmedi.", "dereler": [
+ { "not": "köyün ortasına inen yarık", "kuru": 1, "derin": 1.3, "en": 0.9, "yamac": 2.2,
+   "n": [[4662,18028],[4672,18012],[4680,17999],[4682,17985],[4685,17971],[4691,17951],[4701,17938],[4710,17928],[4715,17919],[4726,17912],[4734,17906],[4741,17897]] },
+ { "not": "köyün doğu kenarına inen yarık", "kuru": 1, "derin": 1.2, "en": 0.8, "yamac": 2,
+   "n": [[4770,18011],[4771,17996],[4767,17984],[4767,17975],[4771,17963],[4776,17951],[4781,17938],[4785,17923],[4793,17910],[4796,17896],[4797,17888]] },
+ { "not": "caminin güneyindeki yarık", "kuru": 1, "derin": 1.1, "en": 0.8, "yamac": 2,
+   "n": [[4604,17860],[4606,17843],[4608,17826],[4611,17811],[4615,17799],[4618,17785],[4620,17770]] },
+ { "not": "doğudaki tarlaların arasındaki ince yarık", "kuru": 1, "derin": 1, "en": 0.8, "yamac": 1.9,
+   "n": [[4810,18147],[4817,18130],[4823,18108],[4830,18086],[4835,18058],[4839,18036],[4843,18013],[4847,17992],[4851,17976],[4855,17960]] },
+ { "not": "doğudaki geniş oyuk", "kuru": 1, "derin": 1.6, "en": 1.4, "yamac": 3.2,
+   "n": [[4895,18102],[4897,18086],[4900,18067],[4902,18040],[4905,18020],[4910,18000],[4917,17982],[4922,17967],[4925,17955]] }
+], "sil": [] }

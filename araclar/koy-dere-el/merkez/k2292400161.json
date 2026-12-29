@@ -1,0 +1,9 @@
+{ "ad": "Sarıdoğan", "durum": "tamam", "kaynak": "bing", "not": "Köyün ırmağı, su kanalı ve doğudan gelen dere (sarı) uydudakiyle aynı (en çok 10-15 m fark). Kuzeydeki derenin yoldan sonrası ve batı yamacındaki iki yarık eklendi.",
+  "dereler": [
+    { "not": "kuzeydeki dere, yolun altından ırmağa", "kuru": 0, "derin": 1.3, "en": 1.2, "yamac": 2.8, "su": 0.8, "bas": 1, "son": 1,
+      "n": [[15510,-3450],[15480,-3428],[15455,-3415],[15428,-3408],[15412,-3390],[15398,-3374],[15380,-3368],[15360,-3366],[15335,-3362],[15311,-3355],[15306,-3335],[15302,-3315],[15296,-3295],[15280,-3282],[15261,-3271]] },
+    { "not": "batı yamacından ırmağa inen derin yarık", "kuru": 1, "derin": 1.6, "en": 1.6, "yamac": 3.2, "su": 1, "bas": 0, "son": 1,
+      "n": [[14980,-3456],[15010,-3454],[15045,-3459],[15080,-3462],[15110,-3472],[15140,-3486],[15168,-3488]] },
+    { "not": "batıdaki yarık, yolun altından kanala", "kuru": 1, "derin": 1.6, "en": 1.6, "yamac": 3.2, "su": 1, "bas": 0, "son": 1,
+      "n": [[14930,-2644],[14950,-2625],[14972,-2614],[15005,-2616],[15030,-2618],[15052,-2622],[15074,-2621]] }
+  ] }

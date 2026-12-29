@@ -1,2 +1,0 @@
-// üst üste bindiği için gizlenen yol lekeleri
-sil 1006 1008

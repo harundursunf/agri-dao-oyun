@@ -1,4 +1,4 @@
-// İlçe kasabalarında evin çevresi (Doğubayazıt dışındaki yedi ilçe): avlu zemini, kapıdan yola patika, sebze bahçesi, odun, çamaşır, park etmiş araç …
+// İlçe kasabalarında evin çevresi: avlu zemini, kapıdan yola patika, sebze bahçesi, odun, çamaşır, park etmiş araç …
 // Yer elle yazılmaz: evin tabanı, kapısı (bina.js binaKapisi), yolu ve çevresindeki her şey ölçülür; tohum evin yerinden, aynı ev hep aynı görünür.
 //   hayatAlani({ … }) → { evler, plan(i, mobil) }   saf yerleşim, three kullanmaz (araclar/ilce-ev-hayat.mjs bunu dener)
 //   ilceHayatKur(ctx, { d, sehir, sahne, zemin, bolgeler, mobil, derle }) → { grup, guncelle(kamera), sayi() }
@@ -16,6 +16,7 @@ import { SEHIR_U } from './sehir-zemin.js';
 
 // ================= eşya: ölçü (yarı en, yarı boy), en çok eğim, uzaktan da çizilir mi, içinden geçilmez mi, renkler =================
 const PLASTIK = ['#f1efe9', '#f1efe9', '#2f6aa8', '#3b7d4c', '#8e2f2c', '#d8c9a4'], VARIL = ['#2c5f96', '#8c4a33', '#4b6b52', '#5d6367', '#b9b4a8'];
+const OT_TON = DOGU ? ['#b9ba96', '#c3b98a', '#c9b680', '#b5a267'] : ['#ffffff', '#ffffff', '#f2e6b8', '#e9d59a']; // Doğubayazıt'ta ot kurak ve soluk (yerin gerçek yansıtma payı: ilce.js YER_KISIK)
 export const ESYA = {
   odun: { hw: 1.12, hd: 0.34, egim: 0.2, uzak: 1, kati: 1, dar: [1, 1, 0.42] }, odunKisa: { hw: 0.72, hd: 0.34, egim: 0.2, uzak: 1, kati: 1, dar: [1, 0.9, 0.42] }, kutuk: { hw: 0.75, hd: 0.55, egim: 0.25 },
   tezek: { hw: 0.74, hd: 0.74, egim: 0.25, uzak: 1, kati: 1 }, briket: { hw: 0.64, hd: 0.36, egim: 0.2, uzak: 1, kati: 1 }, kum: { hw: 1.03, hd: 1.05, egim: 0.28, uzak: 1 },
@@ -27,7 +28,7 @@ export const ESYA = {
   sandalye: { hw: 0.3, hd: 0.3, egim: 0.14, renk: PLASTIK }, bisiklet: { hw: 0.56, hd: 0.24, egim: 0.14, dar: [1, 1, 0.72], renk: ['#c23a2e', '#2f66b0', '#e8b52a', '#d85a94', '#3f8f57'] },
   top: { hw: 0.12, hd: 0.12, egim: 0.1, renk: ['#f4f2ec', '#e25a2c', '#e9c22f', '#3f7fc4'] }, elarabasi: { hw: 0.36, hd: 0.78, egim: 0.18, renk: ['#3e7a4c', '#b5392d', '#2f5f94', '#6b6f71'] },
   romork: { hw: 1, hd: 2.15, egim: 0.12, uzak: 1, kati: 1, renk: ['#b43a2b', '#2f6a9c', '#3f7a45', '#8f5a35'] }, komur: { hw: 0.62, hd: 0.36, egim: 0.2, dar: [0.9, 0.9, 0.45] }, kumes: { hw: 0.72, hd: 0.5, egim: 0.18, uzak: 1, kati: 1 },
-  kurek: { hw: 0.24, hd: 0.2, egim: 0.25, dar: [1, 1, 0.75] }, kova: { hw: 0.36, hd: 0.18, egim: 0.2, dar: [1, 1, 0.8], renk: ['#3a78b8', '#c2453a', '#d9d6cc', '#4a8a5c'] }, ot: { hw: 0.55, hd: 0.17, egim: 0.35, dar: [1, 1, 0.6], renk: ['#ffffff', '#ffffff', '#f2e6b8', '#e9d59a'] }, otluk: { hw: 0.5, hd: 0.45, egim: 0.35, renk: ['#ffffff', '#ffffff', '#f2e6b8', '#e9d59a'] }, basamak: { hw: 0.65, hd: 0.45, egim: 1, uzak: 1 },
+  kurek: { hw: 0.24, hd: 0.2, egim: 0.25, dar: [1, 1, 0.75] }, kova: { hw: 0.36, hd: 0.18, egim: 0.2, dar: [1, 1, 0.8], renk: ['#3a78b8', '#c2453a', '#d9d6cc', '#4a8a5c'] }, ot: { hw: 0.55, hd: 0.17, egim: 0.35, dar: [1, 1, 0.6], renk: OT_TON }, otluk: { hw: 0.5, hd: 0.45, egim: 0.35, renk: OT_TON }, basamak: { hw: 0.65, hd: 0.45, egim: 1, uzak: 1 },
   odunluk: { hw: 1.42, hd: 0.8, egim: 0.18, uzak: 1, kati: 1 }, branda: { hw: 1.25, hd: 0.9, egim: 0.22, uzak: 1, kati: 1, renk: ['#66798a', '#a39f90', '#737e66', '#8d8163'] }, telcit: { hw: 0.5, hd: 0.05, egim: 0.3, uzak: 1, kati: 1 },
   cit: { hw: 0.5, hd: 0.04, egim: 0.3, uzak: 1, kati: 1 }, duvarcik: { hw: 0.5, hd: 0.09, egim: 0.3, uzak: 1, kati: 1 },
   domates: { hw: 1.2, hd: 0.3, egim: 0.3, uzak: 1 }, lahana: { hw: 1.2, hd: 0.3, egim: 0.3, uzak: 1 }, sogan: { hw: 1.2, hd: 0.27, egim: 0.3, uzak: 1 }, misir: { hw: 1.2, hd: 0.35, egim: 0.3, uzak: 1 }, karik: { hw: 1.2, hd: 0.25, egim: 0.3, uzak: 1 },
@@ -92,9 +93,10 @@ export function konutMu(T) {
 export function hayatAlani({ tanimlar, ozel = [], duvarlar = [], yolMesafe, engelMi = () => false, bos = () => false, yasak = [], kutu = null, y = () => 0, kaldirimMi = () => false, kapiBul, merkez = [0, 0], arsa = true }) {
   const T = [...tanimlar].filter((t) => t.taban?.length >= 6), P = [...T.map((t) => t.taban), ...ozel.filter((p) => p?.length >= 6)], K = new Float32Array(P.length * 4); P.forEach((p, k) => kutuYaz(K, k, p)); const binaAl = kovaKur(K);
   const D = []; for (const q of duvarlar) { const p = q.p ?? q; for (let i = 2; i < p.length; i += 2) D.push(p[i - 2], p[i - 1], p[i], p[i + 1]); }
-  { const dolu = [], B2 = D.length / 4; for (let k = 0; k < B2; k++) { const [a, b, c, e] = D.slice(k * 4, k * 4 + 4); dolu.push([0.3, 0.5, 0.7].some((s) => engelMi(a + (c - a) * s, b + (e - b) * s))); } // çizilen duvar engeldir; hiçbiri engel değilse duvarlar daha kurulmamıştır, hepsi sayılır
-    if (dolu.filter(Boolean).length > B2 * 0.3) for (let k = B2 - 1; k >= 0; k--) if (!dolu[k]) D.splice(k * 4, 4); }
-  const DK = new Float32Array(D.length); for (let k = 0; k < D.length / 4; k++) kutuYaz(DK, k, D.slice(k * 4, k * 4 + 4)); const duvarAl = kovaKur(DK);
+  const DK = new Float32Array(D.length); for (let k = 0; k < D.length / 4; k++) kutuYaz(DK, k, D.slice(k * 4, k * 4 + 4)); const duvarHep = kovaKur(DK);
+  // çizilen duvar engeldir (evin içinde kalan çizilmez). Evin sırası gelince sorulur: bahce-duvar.js duvarı karo karo hesaplar, baştan hepsi sorulursa bütün kasabanınki hesaplanır (telefonda 11 MB). İlk 120 parçanın onda biri bile engel değilse duvarlar daha kurulmamıştır, hepsi sayılır
+  const cizik = new Uint8Array(D.length / 4), ciziliMi = (k) => (cizik[k] ||= [0.3, 0.5, 0.7].some((s) => engelMi(D[k * 4] + (D[k * 4 + 2] - D[k * 4]) * s, D[k * 4 + 1] + (D[k * 4 + 3] - D[k * 4 + 1]) * s)) ? 1 : 2) === 1; let kurulu = null;
+  const duvarAl = (...q) => { const S = duvarHep(...q); if (!S.size) return S; if (kurulu === null) { const n = Math.min(120, cizik.length); let v = 0; for (let k = 0; k < n; k++) v += ciziliMi(k); kurulu = v > n * 0.1; } if (kurulu) for (const k of S) if (!ciziliMi(k)) S.delete(k); return S; };
   const kapilar = new Map(), kapiL = (k) => { let q = kapilar.get(k); if (!q) kapilar.set(k, (q = T[k] ? [kapiBul(T[k]) ?? []].flat() : [])); return q; }, kapi = (k) => kapiL(k)[0] ?? null;
   const kaldirimda = (x, z) => !!kutu && x > kutu[0] - 312 && x < kutu[2] + 312 && z > kutu[1] - 312 && z < kutu[3] + 312;
   const evler = []; T.forEach((t, k) => { if (!konutMu(t)) return; const x = (K[k * 4] + K[k * 4 + 1]) / 2, z = (K[k * 4 + 2] + K[k * 4 + 3]) / 2; evler.push({ k, x, z }); });
@@ -412,10 +414,10 @@ export function oturt(e, zemin, M = new THREE.Matrix4()) {
   return M.set(c * a, 0, s * g, e.x, sx * a, by, sz * g, y, -s * a, 0, c * g, e.z, 0, 0, 0, 1);
 }
 
-// hikâyenin yerleri (kişiler, bekleyen arabalar, işaretler): önlerine eşya konmaz
+// hikâyenin ve ilçe görevlerinin yerleri (kişiler, bekleyen arabalar, işaretler): önlerine eşya konmaz
 export async function hikayeYerleri() {
   const Y = [], gez = (o, n) => { if (!o || typeof o !== 'object' || n > 7) return; if (typeof o.x === 'number' && typeof o.z === 'number') Y.push([o.x, o.z, 2.6]); for (const v of Object.values(o)) gez(v, n + 1); };
-  try { gez(Object.values(await import(`./hikaye-${ILCE}.js`)), 0); } catch { /* hikâyesi yoksa boş */ } return Y;
+  for (const ad of ILCE === 'dogubayazit' ? ['hikaye'] : ['hikaye', 'gorev']) try { gez(Object.values(await import(`./${ad}-${ILCE}.js`)), 0); } catch { /* yoksa boş */ } return Y;
 }
 
 // ================= oyundaki kurulum =================
@@ -452,7 +454,7 @@ export function lekeMalzemesi(R) {
 }
 
 export function ilceHayatKur(ctx, { d, sehir, sahne, zemin, bolgeler = null, mobil = false, derle = null } = {}) {
-  if (DOGU || !sehir) return null;
+  if (!sehir) return null;
   const R = mobil ? 50 : 108, ORTA = mobil ? 0 : 56, YAKIN = mobil ? 0 : 27, ENCOK = mobil ? 260 : 1900, ARAC = 16, PAY_MS = mobil ? 0.8 : 1.2;
   const yasak = yasakYerler(ctx.isNoktalari?.noktalar?.() ?? []); let hazir = false; hikayeYerleri().then((l) => { yasak.push(...l); hazir = true; }, () => { hazir = true; });
   const kb = B.binaKapilari ?? B.binaKapisi, kapiBul = kb ? (T) => kb(T, d.bina.baglam) : () => null;

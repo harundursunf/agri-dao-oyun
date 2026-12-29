@@ -1,0 +1,6 @@
+{ "ad": "Kazanbey", "durum": "tamam", "kaynak": "bing", "not": "Köyün güney ucundaki pınarlardan çayıra ve sazlığa inen iki ince dere uydudan okundu; oyunda yoktu. Köyün kuzeyi ve doğusu tarla, yatak yok. Belirsiz, çizilmedi: çayırın ortasındaki üçüncü soluk iz, sazlığın içindeki su yolları. Derinlik tahmin.",
+  "dereler": [
+    { "not": "köyün güneybatı ucundan sazlığa inen ince dere", "kuru": 0, "derin": 1, "en": 1.2, "yamac": 2.3, "su": 0.7, "n": [[2725, 18328], [2711, 18345], [2688, 18365], [2668, 18376], [2665, 18398], [2655, 18425], [2649, 18458], [2648, 18492], [2636, 18517], [2641, 18538], [2661, 18565], [2675, 18592], [2681, 18618], [2695, 18652]] },
+    { "not": "evlerin altından gelen kısa kol", "kuru": 0, "derin": 0.8, "en": 0.9, "yamac": 1.9, "su": 0.5, "son": 1, "n": [[2661, 18337], [2664, 18353], [2668, 18374]] },
+    { "not": "çayırın doğusundaki ince dere", "kuru": 0, "derin": 0.9, "en": 1.1, "yamac": 2.1, "su": 0.6, "n": [[2741, 18358], [2761, 18385], [2785, 18412], [2798, 18445], [2798, 18492], [2775, 18508], [2761, 18532]] }
+  ], "sil": [] }

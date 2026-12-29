@@ -1,0 +1,6 @@
+{ "ad": "Bayıraltı", "durum": "tamam", "kaynak": "bing",
+  "not": "Güneydeki ıslak, yeşil dere (kaynak suyu) kuzeye akar; ağaçların altında kayboluyor, orada bitirildi. Irmak geniş çakıllı yatak, eski çizgi yatağın içinde, dokunulmadı. Batıdaki yamaç dibi çift çizgi ve doğudaki yol boyu düz hat sulama kanalı sayıldı, çizilmedi. Derinlik tahmin.",
+  "dereler": [
+    { "not": "güneydeki ıslak dere", "kuru": 0, "derin": 1, "en": 1.6, "yamac": 2.1, "su": 1.1,
+      "n": [[-5695, -470], [-5698, -488], [-5698, -503], [-5706, -509], [-5720, -510], [-5733, -514], [-5745, -523], [-5745, -538], [-5753, -553], [-5759, -570], [-5765, -585], [-5767, -598], [-5775, -605], [-5785, -611], [-5791, -618], [-5790, -626], [-5794, -636], [-5802, -637], [-5811, -630], [-5818, -620], [-5826, -625], [-5836, -633], [-5843, -640], [-5853, -641], [-5854, -651], [-5855, -665], [-5860, -676], [-5864, -685], [-5863, -703], [-5860, -720], [-5861, -731], [-5866, -741], [-5866, -760], [-5864, -775]] }
+  ] }

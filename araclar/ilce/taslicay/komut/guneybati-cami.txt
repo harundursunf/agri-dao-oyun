@@ -1,8 +1,0 @@
-// Kubbeli cami (-335,-354)
-sil 341
-kare 0 0 1
-e 1 d -340.6,-346.3 -326.8,-343.2 -324,-359.8 -338.1,-362.6 | #aeb4b4 | {"tur":"cami","katYuk":6.5,"kubbe":7.5,"kubbeRenk":"#aab2b4","minare":1,"minareYuk":20,"cephe":"#b9c6cf","dukkan":false,"zeminde":1}
-// Çarşı camisi (-54,-122)
-kare 0 0 1
-e 1 k -60.8,-129.5 -43.3,-129.5 -44.3,-110.5 -61.3,-112.5 | #5b4438 | {"tur":"resmi","katYuk":8.5,"cephe":"#cdbfae","pEn":1.1,"pBoy":2.4,"pAlt":1.3,"pAralik":3.2,"dukkan":false,"balkon":false,"silme":true,"zeminde":1}
-e 1 d -57,-130.1 -57.2,-126.5 -60.8,-126.7 -60.6,-130.3 | #8f8a84 | {"tur":"cami","katYuk":2,"kubbe":2,"kubbeRenk":"#8a9397","minare":1,"minareYuk":30,"cephe":"#cdbfae","dukkan":false,"pencere":false,"zeminde":1}

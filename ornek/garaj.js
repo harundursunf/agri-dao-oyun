@@ -55,14 +55,14 @@ export function garajKayitYaz(veri) {
 // Kategoriler ve şeritteki sıra (listede olmayan türler sona eklenir)
 const KATEGORI = [
   ['tumu', 'TÜMÜ', null],
-  ['oto', 'OTOMOBİL', ['sedan', 'station', 'hatchback', 'taksi', 'sportif', 'makam', 'suv', 'kesif', 'spor', 'luks']],
+  ['oto', 'OTOMOBİL', ['sedan', 'station', 'hatchback', 'taksi', 'sportif', 'makam', 'suv', 'kesif', 'spor', 'luks', 'buyuksuv']],
   ['ticari', 'TİCARİ', ['kamyonet', 'pikap', 'panelvan', 'kamyon', 'minibus', 'otobus']],
   ['motor', 'MOTOSİKLET', ['enduro', 'naked', 'motor', 'hiper']],
   ['tarim', 'TARIM', ['traktor', 'bicerdover']],
 ];
 const SIRA = KATEGORI.flatMap(([, , l]) => l ?? []);
 // Sınıf satırına ek (açıklamalardaki gerçek bilgiden)
-const SINIF_EK = { station: 'ESKİ USUL · PORT BAGAJ', kesif: 'DÖRT ÇEKER · 4H / 4L', luks: '2+2 GRAN TURİZMO', sportif: '5 KAPI · OTOMATİK', makam: '4 KAPI · OTOMATİK', pikap: 'ÇİFT KABİN · DÖRT ÇEKER', kamyon: 'KASALI · ARKA ÇİFT TEKER', otobus: '2+1 · 45 YOLCU', suv: 'DÖRT ÇEKER', spor: 'ÜSTÜ AÇIK · İKİ KİŞİLİK', motor: '1000 CC', hiper: 'V4 MOTOR', enduro: '450 CC', naked: '900 CC', taksi: 'ŞEHİR TAKSİSİ' };
+const SINIF_EK = { station: 'ESKİ USUL · PORT BAGAJ', kesif: 'DÖRT ÇEKER · 4H / 4L', luks: '2+2 GRAN TURİZMO', buyuksuv: 'V8 · DÖRT ÇEKER', sportif: '5 KAPI · OTOMATİK', makam: '4 KAPI · OTOMATİK', pikap: 'ÇİFT KABİN · DÖRT ÇEKER', kamyon: 'KASALI · ARKA ÇİFT TEKER', otobus: '2+1 · 45 YOLCU', suv: 'DÖRT ÇEKER', spor: 'ÜSTÜ AÇIK · İKİ KİŞİLİK', motor: '1000 CC', hiper: 'V4 MOTOR', enduro: '450 CC', naked: '900 CC', taksi: 'ŞEHİR TAKSİSİ' };
 const buyuk = (s) => String(s ?? '').toLocaleUpperCase('tr-TR');
 
 const IKON = {
@@ -348,6 +348,23 @@ export function garajKur(ctx = {}, secenek = {}) {
     boyutla();
   }
 
+  // ---- telefon belleği (denetim: araclar/garaj-bellek.mjs) ----
+  // Garaj opak ve tam ekran: açıkken oyunun çizim yüzeyi, kapalıyken garajınki tek noktaya iner. Araç dokuları (iç mekân fotoğrafları, 1024'lük) iki
+  // çizicide birden durmaz: garaja geçen oyununkinden, garaj kapanınca garajınkinden silinir; three.js gerekince resimden yeniden yükler. iPhone sayfayı ~2 GB'ta öldürüyor.
+  const HAFIF = PROFIL.mobil && !!ctx.renderer?.properties, garajDoku = new Set();
+  const anaYuzey = (acikMi) => { if (HAFIF) { if (acikMi) ctx.renderer.setSize(window.innerWidth, window.innerHeight); else ctx.renderer.setSize(1, 1, false); } };
+  function dokuGecir(grup) { // grup: vitrindeki araç; null: hepsi bırakılır
+    if (!HAFIF) return;
+    const D = new Set(), ekle = (t) => { if (t?.isTexture && !t.isRenderTargetTexture && t !== ortam) D.add(t); };
+    grup?.traverse((o) => { for (const m of [o.material].flat()) if (m) {
+      for (const k in m) ekle(m[k]);
+      const u = renderer.properties.has(m) ? renderer.properties.get(m).uniforms : null; // onBeforeCompile ile eklenen dokular
+      for (const k in u) for (const v of [u[k]?.value].flat()) ekle(v);
+    } });
+    for (const t of garajDoku) if (!D.has(t)) { garajDoku.delete(t); t.dispose(); }
+    for (const t of D) if (!garajDoku.has(t)) { garajDoku.add(t); if (ctx.renderer.properties.has(t)) t.dispose(); }
+  }
+
   function yerlestir(grup) {
     grup.position.set(0, 0, 0);
     const b = new THREE.Box3().setFromObject(grup), c = b.getCenter(new THREE.Vector3());
@@ -382,7 +399,7 @@ export function garajKur(ctx = {}, secenek = {}) {
   function yansimaYenile() {
     yansimaSil();
     if (!aktifModel?.grup) return;
-    yansima = aktifModel.grup.clone(true);
+    yansima = aktifModel.grup.clone(true); surucuGizle(yansima); // model derlenirken gelen GLB sürücü yansımada çiziliyor, dokularıyla 25 MB tutuyordu
     yansima.scale.y = -1;
     yansima.position.y = -aktifModel.grup.position.y;
     tabla.add(yansima);
@@ -399,7 +416,7 @@ export function garajKur(ctx = {}, secenek = {}) {
     if (kutlamaSure > 0 || el.kutla?.classList.contains('acik')) { kutlamaSure = 0; el.kutla?.classList.remove('acik'); if (anahtarIsik) anahtarIsik.intensity = 2.3; }
     let m = null;
     try {
-      m = aracKaydet(aracModeliOlustur(aktifTur, { renk: aktifRenk, plaka: aktifPlaka, mobil: false, romork: aktifTur === 'traktor' && romorkAcik }));
+      m = aracKaydet(aracModeliOlustur(aktifTur, { renk: aktifRenk, plaka: aktifPlaka, mobil: PROFIL.mobil && aktifTur === 'buyuksuv', romork: aktifTur === 'traktor' && romorkAcik }));
       surucuGizle(m.grup);
     } catch (h) { console.warn('garaj: araç kurulamadı', aktifTur, h); m = null; }
     arayuzGuncelle(m?.surusAyar);
@@ -418,6 +435,7 @@ export function garajKur(ctx = {}, secenek = {}) {
       aktifModel.renkAyarla?.(aktifRenk); aktifModel.plakaAyarla?.(aktifPlaka); // derleme sırasında değişmiş olabilir
       boy.copy(yerlestir(aktifModel.grup));
       tabla.add(aktifModel.grup);
+      dokuGecir(aktifModel.grup);
       yansimaYenile();
       golge.scale.set(boy.x * 1.45, boy.z * 1.22, 1);
     } else yansimaYenile();
@@ -694,7 +712,7 @@ export function garajKur(ctx = {}, secenek = {}) {
     document.body.appendChild(kok);
   }
 
-  function pencereBoyut() { if (acik) boyutla(); }
+  function pencereBoyut() { if (acik) { anaYuzey(false); boyutla(); } } // oyun da aynı olayda kendi yüzeyini büyütür (ornek.js)
   function tusDinle(e) {
     if (!acik || e.key !== 'Escape') return;
     e.preventDefault(); e.stopPropagation(); kapat();
@@ -761,7 +779,7 @@ export function garajKur(ctx = {}, secenek = {}) {
 
     acik = true;
     kok.classList.add('acik');
-    sahneKur();
+    sahneKur(); anaYuzey(false); boyutla();
     hedefYaw = yaw = -0.72; otoDurakla = 0;
     el.ipucu.classList.remove('gizli');
     onizlemeYukle(aktifTur);
@@ -787,7 +805,7 @@ export function garajKur(ctx = {}, secenek = {}) {
     acik = false;
     cancelAnimationFrame(rafId);
     rafId = 0;
-    kok?.classList.remove('acik');
+    if (!HAFIF) kok?.classList.remove('acik');
     ekoBirak?.(); ekoBirak = null;
     window.removeEventListener('resize', pencereBoyut);
     window.removeEventListener('keydown', tusDinle, true);
@@ -797,6 +815,13 @@ export function garajKur(ctx = {}, secenek = {}) {
     if (aktifModel) { tabla?.remove(aktifModel.grup); modelSil(aktifModel, renderer, false); aktifModel = null; }
     yansimaSil();
     renderer?.renderLists?.dispose(); // son çizim listesi modeli tutuyordu
+    if (HAFIF) {
+      dokuGecir(null); renderer?.setSize(1, 1, false); anaYuzey(true);
+      // oyunun yüzeyi boş başlar: garaj, arkada ilk kare çizilene dek perde olarak kalır
+      const { render } = ctx.renderer.info, kare = render.frame, bas = performance.now();
+      const bak = () => { if (acik) return; if (render.frame > kare || performance.now() - bas > 1500) kok?.classList.remove('acik'); else requestAnimationFrame(bak); };
+      requestAnimationFrame(bak);
+    }
     hazir = false; sahneKutu?.classList.remove('hazir');
     onKapat?.();
   }

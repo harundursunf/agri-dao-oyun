@@ -1,0 +1,6 @@
+{ "ad": "Çivrik", "durum": "tamam", "kaynak": "bing", "not": "Köyün batı kenarındaki kısa yarık ve doğudaki sulak çukurdan yola inen küçük su eklendi. Evlerin arasındaki koyu izler avlu çamuru, çizilmedi.", "dereler": [
+ { "not": "köyün batı kenarındaki kısa yarık", "kuru": 1, "derin": 1.1, "en": 0.9, "yamac": 2,
+   "n": [[1248,-12271],[1241,-12264],[1235,-12256],[1227,-12249],[1220,-12242],[1213,-12237]] },
+ { "not": "doğudaki sulak çukurdan gelen küçük su", "kuru": 0, "derin": 1, "en": 0.8, "yamac": 1.8, "su": 0.7,
+   "n": [[1504,-12236],[1511,-12229],[1520,-12223],[1529,-12224],[1536,-12232],[1539,-12241],[1543,-12252],[1549,-12263],[1562,-12274]] }
+], "sil": [] }

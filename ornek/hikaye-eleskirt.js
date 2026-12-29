@@ -196,7 +196,7 @@ export const HIKAYE = {
       { kim: 'yusuf', yazi: 'Yok. Bu sefer göğe baktım.' },
     ],
     'nurten-hazir': [
-      { kim: 'nurten', yazi: 'Yine sen! Bu sefer farları söndürdüm, arabayı da evde bırakıyorum.', bayrakVarsa: { eleskirtNurten: true } },
+      { kim: 'nurten', yazi: 'Yine sen! O çukuru hâlâ kapatmadılar, bu sefer arabayı evde bırakıyorum.', bayrakVarsa: { eleskirtNurten: true } },
       { kim: 'nurten', yazi: 'Yusuf Amca\'nın anlattığı sensin demek. Ben Nurten, veteriner. Çantam hazır.', bayrakVarsa: { eleskirtNurten: false } },
       { kim: 'sen', yazi: 'Sarıkız bekliyormuş.' },
       { kim: 'nurten', yazi: 'Sarıkız bekler de buzağı beklemez. Hadi.' },
@@ -238,48 +238,55 @@ export const HIKAYE = {
       bahri: { ad: 'Bahri Emmi', is: 'Radyo dinliyor', govde: 4, boya: ['#5b5140', '#3c3a36', null], renk: '#d8c08a', yer: { x: 6120.8, z: 1318.2, yon: -2.36 } },
     },
     yerler: {
+      bakkal: { x: -136.5, z: 192.2, ad: 'Bakkal', r: 14 },
+      'kurek-depo': { x: 320.9, z: 428.7, ad: 'Kış deposu', r: 14 },
       durak: { ...Y.inis, r: 15 }, // Hastane Durağı
       'durak-kaldirim': Y.inisKisi,
       kalan: { ...Y.kalan, ad: 'Yolda kalan araba', r: 16 },
-      'nurten-araba': { ...Y.araba, ad: 'Nurten Hanım\'ın arabası' },
-      eczane: { ...Y.eczane, ad: 'Eczane', r: 14 },
-      uzunyazi: { x: 6118.3, z: 1315.7, ad: 'Uzunyazı köyü', r: 18 }, // eczaneden 5,5 km, asfalt, en dik yeri %5
+      'nurten-araba': { ...Y.araba, ad: 'Nurten Hanım\'ın arabası' }, // yatik: görevin çukuru, iki tekeri kaldırımdan düşük
+      elektrikci: { x: 138.6, z: 151.3, ad: 'Elektrikçi', r: 14 },
+      uzunyazi: { x: 6118.3, z: 1315.7, ad: 'Uzunyazı köyü', r: 18 }, // çarşıdan 5,5 km, asfalt, en dik yeri %5
     },
     gorevler: [
       {
-        id: 'onsoz-1', ad: 'Dayının arabası', veren: 'yusuf', ozet: 'Arabayı Karcı Yusuf\'tan teslim al, onu durağa bırak.', odul: 120, arac: 'sedan', aracYazi: 'Dayının arabasına geç',
+        id: 'onsoz-1', ad: 'Yusuf\'un kürekleri', veren: 'yusuf', ozet: 'Arabayı Karcı Yusuf\'tan teslim al, sağda solda kalan küreklerini topla.', odul: 120, arac: 'sedan', aracYazi: 'Dayının arabasına geç',
         adimlar: [
           { tur: 'konus', kisi: 'yusuf', konusma: 'tanis', yazi: 'Arabanın yanındaki Karcı Yusuf ile konuş' },
+          { tur: 'yolcu', kisi: 'yusuf' },
+          { tur: 'yukle', yer: 'bakkal', yuk: { tur: 'koli', adet: 1, ad: '1 kürek' }, eylem: 'Küreği al', sn: 2, yazi: 'Birinci kürek bakkalda', bitince: { soz: { kim: 'yusuf', yazi: 'Bakkala "fırtına geliyor" deyip bırakmıştım. Fırtına gelmedi, kürek kaldı.' } } },
+          { tur: 'yukle', yer: 'kurek-depo', yuk: { tur: 'koli', adet: 3, ad: '3 kürek' }, eylem: 'Kürekleri al', sn: 3, yazi: 'İki kürek de kış deposunda', bitince: { soz: { kim: 'yusuf', yazi: 'Depoya da "bu sefer kesin" demiştim. Kesin değilmiş.' } } },
           {
-            tur: 'yolcu', kisi: 'yusuf', yer: 'durak', inis: 'durak-kaldirim', yazi: 'Karcı Yusuf\'u durağa bırak',
+            tur: 'indir', kisi: 'yusuf', yer: 'durak', inis: 'durak-kaldirim', yazi: 'Kürekler tamam, Yusuf\'u durağa bırak',
             sohbet: [
               { kim: 'yusuf', yazi: 'Bugün dolu yağar. Çay bardağının buğusundan belli.' },
               { kim: 'sen', yazi: 'Buğudan bilmek oluyor mu?' },
               { kim: 'yusuf', yazi: 'Geçen sefer olmadı. Ama bardak güzeldi.' },
             ],
-            bitince: { soz: { kim: 'yusuf', yazi: 'Eyvallah yeğenim. Defteri ıslatma, içinde benim de sözüm var.' } },
           },
+          { tur: 'bosalt', yer: 'durak', eylem: 'Kürekleri indir', sn: 3, yazi: 'Kürekleri durağa indir', bitince: { soz: { kim: 'yusuf', yazi: 'Eyvallah yeğenim. Defteri ıslatma, içinde benim de sözüm var.' } } },
         ],
       },
       {
-        id: 'onsoz-2', ad: 'Yolda kalan', veren: 'yusuf', ozet: 'Aküsü biten veteriner Nurten yolun kenarında bekliyor.', odul: 200, arac: 'sedan', aracYazi: 'Dayının arabasına geç',
+        id: 'onsoz-2', ad: 'Çukurdaki teker', veren: 'yusuf', ozet: 'Veteriner Nurten\'in tekeri çukura düşmüş. Altına tahta koy, arabayı it.', odul: 200, arac: 'sedan', aracYazi: 'Dayının arabasına geç',
         odulSec: [{ bayrakVarsa: { hocaYoldas: true }, odul: 0, neden: 'Para almadın. Nurten Hanım bunu unutmaz.' }],
         adimlar: [
           { tur: 'telefon', kisi: 'dayi', konusma: 'yolda-kalan', bozukAraba: 'nurten-araba', kisiler: { yusuf: 'durak-kaldirim' } }, // Yusuf indiği yerde kalır
           { tur: 'git', yer: 'kalan', dur: true, kip: 'arac', yazi: 'Yolda kalan Nurten Hanım\'a git' },
-          { tur: 'konus', kisi: 'nurten', konusma: 'aku' },
-          { tur: 'islem', yer: 'nurten-araba', kip: 'yaya', eylem: 'Takviye kablosunu bağla', surerken: 'Kablo bağlanıyor, motor dönüyor', sn: 7 },
+          { tur: 'konus', kisi: 'nurten', konusma: 'cukur' },
+          { tur: 'islem', yer: 'nurten-araba', kip: 'yaya', eylem: 'Arkaya geç, arabayı it', surerken: 'Teker dönüyor, araba yerinde sayıyor', sn: 4, bitince: { soz: { kim: 'nurten', yazi: 'Olmuyor! Şu çevrede tahta parçaları olacak, birkaçını tekerin altına koyalım.' } } },
+          { tur: 'topla', ad: 'tahta', nesne: 'tahta', eylem: 'Tahtayı al', yazi: 'Çevreden üç tahta bul', yerler: [{ x: 215.5, z: 555 }, { x: 213.3, z: 562.1, soz: { kim: 'nurten', yazi: 'Çivili olmasın, lastiğe pansuman yapamam!' } }, { x: 236.1, z: 550.3 }] },
+          { tur: 'islem', yer: 'nurten-araba', kip: 'yaya', eylem: 'Tahtaları koy, bir daha it', surerken: 'Bir, iki, üç… kımıldadı!', sn: 7 },
           { tur: 'konus', kisi: 'nurten', konusma: 'borc' },
         ],
       },
       {
-        id: 'onsoz-3', ad: 'İlk söz', veren: 'yusuf', ozet: 'Bahri Emmi\'nin ilacını eczaneden al, Uzunyazı\'ya yetiştir.', odul: 450, arac: 'sedan', aracYazi: 'Dayının arabasına geç',
+        id: 'onsoz-3', ad: 'Radyo susmasın', veren: 'yusuf', ozet: 'Bahri Emmi\'nin radyosunun pili bitiyor. Dört pil al, Uzunyazı\'ya yetiştir.', odul: 450, arac: 'sedan', aracYazi: 'Dayının arabasına geç',
         odulSec: [{ bayrakVarsa: { hocaYoldas: true }, odul: 650, neden: 'Yolda yaptığın iyilik geri döndü: +200 ₺' }],
         adimlar: [
-          { tur: 'telefon', kisi: 'dayi', konusma: 'ilac', bozukAraba: 'nurten-araba', kisiler: { yusuf: null } },
-          { tur: 'yukle', yer: 'eczane', yuk: { tur: 'ilac', adet: 1, ad: 'ilaç paketi' }, eylem: 'İlaç paketini al', sn: 2, yazi: 'Eczaneden ilaç paketini al' },
-          { tur: 'git', yer: 'uzunyazi', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'İlacı yetiştir: Uzunyazı köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'İki kalem pile yetişmeye çalışan tek taksi benimdir herhâlde.' }, ...KOY_YOLU] },
-          { tur: 'konus', kisi: 'bahri', konusma: 'ilac-teslim' },
+          { tur: 'telefon', kisi: 'dayi', konusma: 'pil', bozukAraba: 'nurten-araba', kisiler: { yusuf: null } },
+          { tur: 'yukle', yer: 'elektrikci', yuk: { tur: 'koli', adet: 1, ad: 'dört pil' }, eylem: 'Pilleri al', sn: 2, yazi: 'Elektrikçiden radyonun pillerini al' },
+          { tur: 'git', yer: 'uzunyazi', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'Pilleri yetiştir: Uzunyazı köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'Dört kalem pile yetişmeye çalışan tek taksi benimdir herhâlde.' }, ...KOY_YOLU] },
+          { tur: 'konus', kisi: 'bahri', konusma: 'pil-teslim' },
           { tur: 'telefon', kisi: 'dayi', konusma: 'sekiz-soz' },
         ],
       },
@@ -295,7 +302,7 @@ export const HIKAYE = {
         { etiket: 'b', kim: 'yusuf', yazi: 'İyi. "Dizim havayı senden iyi biliyor" deyip benimle eğleniyor.' },
         { etiket: 'c', kim: 'sen', yazi: 'Torpidodaki defter ne?' },
         { kim: 'yusuf', yazi: 'Rıza\'nın sözleri. Kime ne dediyse yazmış, benimki de içinde, kışı bekliyor.' },
-        { kim: 'yusuf', yazi: 'Al anahtarı. Beni de durağa bırak, şoförlere hava raporu vereceğim.' },
+        { kim: 'yusuf', yazi: 'Al anahtarı. Küreklerim sağda solda kaldı, toplayalım, sonra beni durağa bırak.' },
       ],
       'yolda-kalan': [
         { kim: 'dayi', yazi: 'Yeğenim, ben Rıza Dayın. Arabanın sesi iyi geliyor, seninki nasıl?' },
@@ -303,36 +310,36 @@ export const HIKAYE = {
         { kim: 'dayi', yazi: 'Oh, demek hava güzel geçecek.', bayrakVarsa: { eleskirtTanis: true } },
         { kim: 'sen', yazi: 'İyiyim dayı. Senin dizin nasıl?', bayrakVarsa: { eleskirtTanis: false } },
         { kim: 'dayi', yazi: 'Diz oturuyor, ben oturamıyorum.', bayrakVarsa: { eleskirtTanis: false } },
-        { kim: 'dayi', yazi: 'Şimdi dinle: veteriner Nurten yolda kalmış, aküsü bitmiş. Kablo bagajda, kazağımın altında.' },
+        { kim: 'dayi', yazi: 'Şimdi dinle: veteriner Nurten\'in tekeri çukura düşmüş. Eldiven bagajda, kazağımın altında.' },
         { kim: 'sen', yazi: 'Kazağı sana getireyim mi?' },
         { kim: 'dayi', yazi: 'Kalsın, yolda üşüyen olur. Hadi, yolda kalanı bırakmayız biz.' },
       ],
-      aku: [
-        { kim: 'nurten', yazi: 'Bir ineğe koştum, farları açık unutmuşum. İnek iyi, araba kötü.', bayrak: { eleskirtNurten: true } },
-        { kim: 'sen', yazi: 'Rıza Dayım yolladı. Kablo bende.' },
-        { kim: 'nurten', yazi: 'Ben hastayı kulağından tutarım, bunun kulağı yok. Sen bağla, ben çalıştırayım.' },
+      cukur: [
+        { kim: 'nurten', yazi: 'Bir ineğe koştum, çukuru görmedim. İnek iyi, araba topallıyor.', bayrak: { eleskirtNurten: true } },
+        { kim: 'sen', yazi: 'Rıza Dayım yolladı. Arkadan bir iteyim.' },
+        { kim: 'nurten', yazi: 'Ben hastayı kulağından tutarım, bunun kulağı yok. Sen it, ben gaza basayım.' },
       ],
       borc: [
-        { kim: 'nurten', yazi: 'Çalıştı! Keçiler de böyle öksürür, sonra düzelir. Borcum ne?' },
+        { kim: 'nurten', yazi: 'Çıktı! Keçiler de böyle inat eder, sonra bir zıplar. Borcum ne?' },
         { sec: [{ yazi: 'İki yüz lira yeter.', bayrak: { hocaPara: true }, git: 'para' }, { yazi: 'Borç yok, yolda kalandan para almam.', bayrak: { hocaYoldas: true }, git: 'yoldas' }] },
         { etiket: 'para', kim: 'nurten', yazi: 'Al, helal olsun. Ben muayeneye geleydim daha çok alırdım.', git: 'son' },
         { etiket: 'yoldas', kim: 'nurten', yazi: 'Bana da köylüler böyle yapar, sonra kapımda bir tepsi yumurta bulurum. Görürsün.' },
       ],
-      ilac: [
-        { kim: 'dayi', yazi: 'Yolda kalan yoluna gitmiş, eline sağlık yeğenim. Şimdi doğru eczaneye.' },
-        { kim: 'dayi', yazi: 'Bahri Emmi\'nin ilacı hazır, köyden inemiyor. Radyosunu yalnız bırakmaz.' },
-        { kim: 'sen', yazi: 'Radyosunu mu?' },
-        { kim: 'dayi', yazi: 'Haberleri kaçırırım diye korkar. Pakete iki pil koydurdum, ilaçtan çok ona sevinir.' },
+      pil: [
+        { kim: 'dayi', yazi: 'Yolda birine el uzatmışsın, eline sağlık yeğenim. Şimdi doğru çarşıya.' },
+        { kim: 'dayi', yazi: 'Bahri Emmi\'nin radyosu kısılmış, pili bitiyor. Köyden inip alamıyor.' },
+        { kim: 'sen', yazi: 'Neden inemiyor?' },
+        { kim: 'dayi', yazi: 'Radyosunu yalnız bırakmaz. "Ben yokken haber çıkarsa kim dinleyecek?" diyor.' },
         { kim: 'sen', yazi: 'Hangi köy?' },
-        { kim: 'dayi', yazi: 'Uzunyazı. İlacın saati var, oyalanma.' },
+        { kim: 'dayi', yazi: 'Uzunyazı. Ajans başlamadan varırsan, bana da haberleri anlatır.' },
       ],
-      'ilac-teslim': [
+      'pil-teslim': [
         { kim: 'bahri', yazi: 'Şşt, yavaş. Radyonun pili bitiyor, spiker fısıldamaya başladı.' },
-        { kim: 'sen', yazi: 'Rıza Dayım yolladı. İlacın burada, yanında iki de pil var.' },
-        { kim: 'bahri', yazi: 'Pil! Rıza pili unutmamış! Aa, ilaç da varmış.' },
-        { kim: 'sen', yazi: 'Asıl o ilaç için geldim Bahri Emmi.' },
-        { kim: 'bahri', yazi: 'Rıza bana söz vermişti: "Radyon susmadan gelirim." Bir kere susmadı.' },
-        { kim: 'bahri', yazi: 'Yolda çalıştırdığın arabanın sahibi aradı, "borcumu ona ver" dedi. Al, iki yüz lira.', bayrakVarsa: { hocaYoldas: true } },
+        { kim: 'sen', yazi: 'Rıza Dayım yolladı. Pillerin burada Bahri Emmi.' },
+        { kim: 'bahri', yazi: 'Ver, ver! Bak, kendine geldi. Adam yarım saattir bana sır veriyordu.' },
+        { kim: 'sen', yazi: 'Ne diyormuş?' },
+        { kim: 'bahri', yazi: 'Hava durumunu. Rıza bana söz vermişti: "Radyon susmadan gelirim." Bir kere susmadı.' },
+        { kim: 'bahri', yazi: 'Yolda yardım ettiğin biri aradı, "borcumu ona ver" dedi. Al, iki yüz lira.', bayrakVarsa: { hocaYoldas: true } },
         { kim: 'sen', yazi: 'Ben de susturmam.' },
         { kim: 'bahri', yazi: 'Yolun açık olsun evlat. Havayı radyodan dinle, Yusuf\'tan değil.', bayrakVarsa: { eleskirtTanis: true } },
         { kim: 'bahri', yazi: 'Yolun açık olsun evlat. Havayı radyodan dinle.', bayrakVarsa: { eleskirtTanis: false } },

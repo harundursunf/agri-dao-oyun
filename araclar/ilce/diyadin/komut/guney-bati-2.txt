@@ -1,3 +1,0 @@
-// guney-bati: eve giden toprak yolun ağzı 79 numaralı evin batısına alındı
-kare 0 0 1
-yoynat 104.11,1831.3>v21:95,1829 104,1815>100.5,1818 106,1797>103.5,1799

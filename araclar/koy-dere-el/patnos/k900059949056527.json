@@ -1,0 +1,6 @@
+{ "ad": "k900059949056527", "durum": "tamam", "kaynak": "bing", "not": "Güneydeki yamaçtan inen iki kuru yarık ve doğudaki yeşil eski yatak uydudan okundu; ırmak oyunda doğru yerde. Belirsiz: ırmağın iki yanındaki sazlık çöküntüler, güneydoğudaki tarla yarığı (10340,6780).",
+  "dereler": [
+    {"not":"güneydeki yamaçtan köyün yoluna inen yarık","kuru":1,"derin":1.3,"en":1.1,"yamac":2.3,"su":0.4,"n":[[9860,6735],[9888,6712],[9921,6693],[9950,6679],[9983,6670],[10007,6651],[10020,6627]]},
+    {"not":"batıdaki yamaçtan inen ince yarık","kuru":1,"derin":0.9,"en":0.9,"yamac":1.8,"su":0.3,"n":[[9636,6718],[9659,6704],[9693,6694],[9721,6674],[9740,6655],[9755,6636],[9767,6612]]},
+    {"not":"doğudaki yeşil eski ırmak yatağı","kuru":1,"derin":1,"en":1.8,"yamac":2.4,"su":0.6,"n":[[10505,6610],[10464,6565],[10456,6523],[10421,6510],[10388,6489],[10364,6441],[10337,6393],[10313,6336],[10275,6294],[10226,6239],[10193,6215]]}
+  ] }

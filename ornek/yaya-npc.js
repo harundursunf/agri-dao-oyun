@@ -38,8 +38,8 @@ export function yayaNpcKur(sahne, sehir, zemin, bolgeler, adet = 64, { mobil = f
       const h = { x: new Float32Array(n), z: new Float32Array(n), nx: new Float32Array(n), nz: new Float32Array(n), w: new Float32Array(n), ok: new Int8Array(n), kaldirim: new Uint8Array(n), yaya, yan: Math.sign(s) || 1, en };
       for (let i = 0; i < n; i++) {
         const a = Q[Math.max(0, i - 1)], b = Q[Math.min(n - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, x = Q[i][0], z = Q[i][1];
-        const kal = yaya || !!(DOGU ? y.ty : y.cadde) || (y.s !== 'toprak' && kutuda(x, z, 300)), d = yaya ? s : s * (kal ? en / 2 + 0.95 : en / 2 - 0.45); h.kaldirim[i] = kal ? 1 : 0; h.nx[i] = nx * h.yan; h.nz[i] = nz * h.yan; h.x[i] = x + nx * d; h.z[i] = z + nz * d;
-        h.w[i] = ADIM * (yaya ? YOGUN.yaya : (DOGU ? y.ty : y.cadde) ? YOGUN.cadde : kutuda(x, z, 0) && kal ? YOGUN.merkez : kal ? YOGUN.cevre : y.s === 'toprak' ? YOGUN.toprak : YOGUN.mahalle);
+        const dar = y.kal?.some((k) => k.yan === h.yan && k.en > 1 && i * ADIM > k.s0 && i * ADIM < k.s1), kal = yaya || !!(DOGU ? y.ty : y.cadde) || !!dar || (y.s !== 'toprak' && !y.duz && kutuda(x, z, 300)), d = yaya ? s : s * (kal ? en / 2 + 0.95 : en / 2 - 0.45); h.kaldirim[i] = kal ? 1 : 0; h.nx[i] = nx * h.yan; h.nz[i] = nz * h.yan; h.x[i] = x + nx * d; h.z[i] = z + nz * d;
+        h.w[i] = ADIM * (yaya ? YOGUN.yaya : (DOGU ? y.ty : y.cadde) ? YOGUN.cadde : kutuda(x, z, 0) && kal ? YOGUN.merkez : kal || (y.duz && kutuda(x, z, 300)) ? YOGUN.cevre : y.s === 'toprak' ? YOGUN.toprak : YOGUN.mahalle);
         const k = anah(h.x[i], h.z[i]); let l = izgara.get(k); if (!l) izgara.set(k, l = []); l.push(h, i);
       }
       hatlar.push(h);

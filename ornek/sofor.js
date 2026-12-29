@@ -14,6 +14,7 @@ import { aracKaynagiEkle } from './arac-engel.js'; // yaya minibüsün içinden 
 import { karakterOlustur } from './karakter.js';
 import { durakTabelasi } from './is-esya.js';
 import { ilceListe } from './ilce.js';
+import { tussuz } from './telefon-ekran.js';
 
 const OZ = { max: 24, maxGeri: 6, torkTaban: 3.5, torkEk: 2.3, cekis: 8.8, fren: 12.5, camurMu: 0.2, camurDirenc: 1.0, kazmaCeza: 0.5, burun: 3.1, yariEn: 1.0, aks: 3.4, dikEsik: 0.5 };
 const KAMERALAR = [
@@ -203,7 +204,7 @@ export function soforKur(ctx, { sehir, yerler = [], bildir = () => {}, paraEkle 
   Object.assign(kart.style, { position: 'fixed', top: 'calc(10px + env(safe-area-inset-top, 0px))', left: '50%', transform: 'translateX(-50%)', zIndex: 6, display: 'none', minWidth: '220px', maxWidth: 'min(460px, 52vw)', background: 'rgba(24, 20, 16, 0.86)', border: '1px solid rgba(226, 183, 74, 0.55)', borderRadius: '6px', padding: '7px 10px', color: '#f3ead8', font: '600 12.5px var(--yazi)', lineHeight: '1.35', pointerEvents: 'auto', textAlign: 'left' });
   document.body.appendChild(kart);
   let kartHtml = '';
-  const kartYaz = (html) => { if (html === kartHtml) return; kartHtml = html; kart.innerHTML = html; kart.style.display = html ? 'block' : 'none'; };
+  const kartYaz = (html) => { if (html === kartHtml) return; kartHtml = html; kart.innerHTML = tussuz(html); kart.style.display = html ? 'block' : 'none'; };
   kart.addEventListener('click', (e) => { const b = e.target.closest('[data-sofor]'); if (!b) return; const a = b.dataset.sofor; if (a === 'birak') birak(); else if (a.startsWith('teklif')) teklifKabul(+a.slice(6)); });
 
   // --- ev ve hedef seçimi ---

@@ -1,0 +1,12 @@
+{ "ad": "Dizginkale", "durum": "tamam", "kaynak": "bing", "not": "Güneydoğudaki tepelerden inen yarık ile köyün kuzeydoğu kenarından geçen kumlu sel yatağı okundu; oyunda yoktu. Göletin üstünden, evlerin arasından ve yolun kenarından geçen çizgiler uyduda yok, silindi. Yolun güneyindeki hendek doğru, dokunulmadı. Derinlikler tahmin.",
+  "dereler": [
+    { "not": "güneydoğudaki yarık, yol hendeğine iner", "kuru": 1, "derin": 1.5, "en": 1, "yamac": 2.6, "son": 1,
+      "n": [[-4995, 26715, 0.8], [-4993, 26688], [-4982, 26665], [-4958, 26662], [-4936, 26659], [-4905, 26643], [-4877, 26629], [-4855, 26611], [-4832, 26588], [-4823, 26561], [-4802, 26525], [-4809, 26502], [-4808, 26488], [-4795, 26477], [-4789, 26460], [-4797, 26437], [-4800, 26425], [-4786, 26407], [-4793, 26383], [-4803, 26367], [-4812, 26345], [-4812, 26336]] },
+    { "not": "ona batıdan karışan kısa kol", "kuru": 1, "derin": 1, "en": 0.8, "yamac": 1.9, "son": 1,
+      "n": [[-5068, 26711, 0.5], [-5052, 26698], [-5036, 26688], [-5017, 26680], [-5000, 26675], [-4984, 26666]] },
+    { "not": "iki tepenin arasındaki ince yarık", "kuru": 1, "derin": 1, "en": 0.8, "yamac": 1.9,
+      "n": [[-5110, 26508, 0.5], [-5082, 26483], [-5064, 26462], [-5045, 26432], [-5035, 26412, 0.6]] },
+    { "not": "köyün kuzeydoğu kenarındaki kumlu sel yatağı", "kuru": 1, "derin": 1, "en": 1.2, "yamac": 2.1,
+      "n": [[-4957, 26187, 0.5], [-4977, 26180], [-4993, 26170], [-5007, 26157], [-5027, 26147], [-5038, 26137], [-5050, 26127], [-5070, 26122], [-5087, 26113], [-5090, 26102], [-5100, 26083], [-5120, 26072], [-5137, 26060], [-5153, 26043], [-5180, 26023], [-5200, 26008], [-5215, 25990], [-5236, 25973], [-5257, 25958], [-5280, 25940], [-5300, 25925], [-5330, 25893], [-5352, 25868], [-5367, 25846]] }
+  ],
+  "sil": [[-5570, 26398, 45, "yol kenarı ve avlular; yatak yok"], [-5640, 26425, 50, "yol kenarı; yatak yok"], [-5710, 26428, 45, "yol kenarı; yatak yok"], [-5365, 26315, 45, "gölet ve set; yatak yok"], [-5475, 26385, 45, "evlerin arası; yatak yok"], [-5300, 26170, 50, "yol ve evler; yatak yok"], [-5265, 26115, 40, "yol ve evler; yatak yok"], [-5230, 26065, 40, "evlerin arası; yatak yok"], [-5240, 26010, 35, "evlerin arası; yatak yok"]] }

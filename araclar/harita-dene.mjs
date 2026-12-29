@@ -112,7 +112,7 @@ try {
   const tb = t.locator('button', { hasText: /Başla|Oyna|Devam/ }).first(); if (await tb.count()) await tb.click({ force: true }).catch(() => {});
   await bekle(800); await t.evaluate(() => window.__oyun.koyYukle());
   const t1 = Date.now();
-  await t.locator('#haritaBtn').click().catch(() => t.keyboard.press('KeyH')); await bekle(1500);
+  await t.locator('#harita').click().catch(() => t.keyboard.press('KeyH')); await bekle(1500); // telefonda küçük haritaya dokununca açılır
   tamam('telefonda harita açıldı', await t.evaluate(() => document.getElementById('haritaModal').style.display === 'flex'), `${Date.now() - t1} ms`);
   await t.screenshot({ path: path.join(CIK, '9-telefon.png') });
   hata += th.length; if (th.length) console.log('telefon sayfa hataları: ' + th.join(' | '));

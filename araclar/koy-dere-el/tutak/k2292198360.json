@@ -1,0 +1,10 @@
+{ "ad": "Güneşgören", "durum": "tamam", "kaynak": "bing",
+  "not": "Batıdaki ana dere ile güney deresinin hazır çizgisi uyduya uyuyor, bırakıldı. Köyün ortasındaki koruluktan ana dereye inen çakıllı yatak ve kuzeybatıdaki iki kısa yarık eklendi. Koruluğun kuzeyinde yatak görünmüyor. Derinlik tahmin.",
+  "dereler": [
+    { "not": "köy içinden ana dereye inen yatak", "kuru": 0, "derin": 1.1, "en": 1.8, "yamac": 2.2, "su": 0.5,
+      "n": [[-5337,-8142],[-5338,-8128],[-5336,-8119],[-5334,-8107],[-5331,-8095],[-5337,-8084],[-5345,-8075],[-5354,-8062],[-5363,-8056],[-5372,-8047],[-5377,-8033],[-5385,-8022],[-5393,-8014],[-5395,-8003],[-5394,-7988],[-5391,-7972]] },
+    { "not": "kuzeybatıdaki yarık", "kuru": 1, "derin": 1.2, "en": 0.9, "yamac": 2.1,
+      "n": [[-5762,-8516],[-5773,-8503],[-5786,-8490],[-5799,-8475],[-5804,-8462],[-5808,-8445],[-5813,-8437]] },
+    { "not": "kuzeybatıdaki sığ çayırlı oluk", "kuru": 1, "derin": 0.8, "en": 1.2, "yamac": 2,
+      "n": [[-5890,-8586],[-5888,-8553],[-5880,-8530],[-5879,-8512],[-5874,-8497],[-5877,-8488]] }
+  ] }

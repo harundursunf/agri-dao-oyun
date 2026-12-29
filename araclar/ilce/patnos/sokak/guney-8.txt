@@ -1,3 +1,0 @@
-kapat
-# evlerin arasına giren ortak çıkmaz
-e 612,3018 604,3004 603,2985 607,2970

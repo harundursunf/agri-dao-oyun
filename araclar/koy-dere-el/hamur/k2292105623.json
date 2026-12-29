@@ -1,0 +1,8 @@
+{ "ad": "Karakazan", "durum": "tamam", "kaynak": "bing",
+  "not": "Köyün içindeki kuru derenin ve kuzeydeki ana derenin kopuk yerleri tamamlandı; batıdaki ince yarık ve güneydoğu kolu uydudaki yerine çizildi. Derinlik tahmin.",
+  "dereler": [
+    {"not": "köy içindeki kuru derenin kopuk yeri, yolun altından", "kuru": 1, "derin": 1.3, "en": 1, "yamac": 2.2, "n": [[-3822,22612],[-3820,22575],[-3806,22548],[-3785,22530],[-3766,22519],[-3754,22506],[-3753,22493],[-3749,22476]]},
+    {"not": "kuzeydeki ana derenin kopuk yeri", "kuru": 0, "derin": 1.6, "en": 1.4, "yamac": 2.8, "su": 1.1, "n": [[-3649,22330],[-3636,22355],[-3625,22378],[-3617,22394]]},
+    {"not": "batı kolu, yolun güneyindeki ince yarık", "kuru": 1, "derin": 0.9, "en": 0.7, "yamac": 1.6, "n": [[-4040,22920],[-4000,22912],[-3975,22895],[-3955,22880],[-3940,22860],[-3915,22826],[-3885,22810],[-3852,22800]]},
+    {"not": "güneydoğu kolu, uydudaki yeri", "kuru": 0, "derin": 1.3, "en": 1, "yamac": 2.2, "su": 0.8, "n": [[-3030,23249],[-3047,23220],[-3072,23207],[-3088,23195],[-3103,23178],[-3113,23153],[-3126,23132],[-3140,23107],[-3147,23082],[-3152,23057],[-3150,23037],[-3140,23020],[-3128,23007],[-3122,22991],[-3121,22974],[-3120,22953],[-3120,22937],[-3122,22912],[-3128,22893],[-3141,22869],[-3143,22845],[-3148,22815],[-3152,22797]]}
+  ] }

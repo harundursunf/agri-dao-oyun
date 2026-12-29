@@ -1,0 +1,11 @@
+{ "ad": "Kalender", "durum": "tamam", "kaynak": "bing", "not": "Murat düz kanalın içinde (sarı doğru). İki yanındaki eski kollar sulu ve belirgin. (13990,0) çevresindeki kuru eski kıvrım, akışı belirsiz diye çizilmedi. (14490,-480)→(14240,-395) ince çizgi ark.",
+  "dereler": [
+    { "not": "Murat'ın doğusundaki eski kol: ağaçlı, sulu; evlerin batısından ana yola iner, yolun kuzeyinden Murat'a döner (güven yüksek)", "kuru": 0, "derin": 1.8, "en": 1.8, "yamac": 3.2, "su": 1.2,
+      "n": [[14330,-640],[14305,-600],[14275,-565],[14245,-530],[14222,-503],[14216,-487],[14235,-475],[14246,-450],[14240,-420],[14230,-390],[14205,-370],[14182,-355],[14163,-330],[14162,-300],[14152,-260],[14145,-220],[14138,-196],[14100,-186],[14050,-184],[14008,-186]] },
+    { "not": "Murat'ın batısındaki eski kol (güven orta)", "kuru": 0, "derin": 1.4, "en": 1.4, "yamac": 2.6, "su": 0.9,
+      "n": [[14120,-620],[14128,-603],[14130,-580],[14124,-560],[14111,-549],[14113,-533],[14122,-518],[14122,-496],[14131,-479],[14140,-468],[14120,-450],[14096,-430]] },
+    { "not": "köyün güneyindeki yol kıyısı su yatağı (güven orta)", "kuru": 0, "derin": 1.2, "en": 1.2, "yamac": 2.2, "su": 0.8,
+      "n": [[13909,-165],[13914,-140],[13924,-116],[13937,-97]] },
+    { "not": "güneydoğudaki yeşil çayır deresi (güven yüksek)", "kuru": 0, "derin": 1.2, "en": 1.1, "yamac": 2.2, "su": 0.7,
+      "n": [[14145,-78],[14140,-50],[14142,-15],[14127,15],[14115,50],[14095,95],[14090,125],[14066,145],[14060,170],[14030,190],[14015,230],[13995,245],[13980,280]] }
+  ] }

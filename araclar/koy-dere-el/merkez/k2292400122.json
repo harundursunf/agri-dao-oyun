@@ -1,0 +1,5 @@
+{ "ad": "Kavakköy", "durum": "tamam", "kaynak": "bing", "not": "Irmak, doğu kolu ve köyün içinden geçen batı kolu (sarı) doğru; batı kolunun yukarısı eklendi. Belirsiz, çizilmedi: (19665,-2985)-(19990,-2780) yamaç boyunca giden ince hat (ark ya da patika), (19540,-2713)-(19800,-2674) ince iz (patika gibi).",
+  "dereler": [
+    { "not": "batı kolunun yukarısı", "kuru": 1, "derin": 1.6, "en": 1.5, "yamac": 3, "su": 0.9, "son": 1,
+      "n": [[19651,-2963],[19659,-2935],[19676,-2924],[19697,-2913],[19715,-2899],[19715,-2867],[19726,-2849],[19745,-2831],[19756,-2808],[19776,-2783],[19780,-2770],[19773,-2749],[19775,-2722],[19795,-2716],[19806,-2706],[19805,-2688],[19815,-2670],[19831,-2665]] }
+  ], "sil": [] }

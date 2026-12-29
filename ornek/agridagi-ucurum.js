@@ -6,6 +6,7 @@
 import * as THREE from './lib/three.module.js';
 import { HAVA_U, KAR_FOTO, KAR_RENK_GLSL } from './stiller/ortak.js';
 import { doku } from './varlik.js';
+import { pusGLSL } from './pus.js';
 import { AGRI_U } from './agridagi-arazi.js';
 import { mevsimKarGLSL } from './agridagi-uzak.js';
 import { AGRIDAGI, AGRIDAGI_KUTU as B, KUCUK, MEVSIM_KAR, UCURUM, gurultu, korunan, rastgele, smo } from './agridagi-yer.js';
@@ -215,7 +216,8 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.14, 0.16, 0.19) * kKar * kTaze * (uKarFotoVar > 0.5 ? 0.3 : 1.0);')
         // arazinin yükseklik sisiyle aynı (stiller/ortak.js)
         .replace('#include <fog_fragment>', () => `#ifdef USE_FOG
-          { float dkSisK = mix(1.0, 0.08, smoothstep(cameraPosition.y + 200.0, cameraPosition.y + 2200.0, vE.y));
+          { ${pusGLSL('vE.y')}
+            float dkSisK = mix(1.0, 0.08, smoothstep(cameraPosition.y + 200.0, cameraPosition.y + 2200.0, vE.y));
             #ifdef FOG_EXP2
               float fogFactor = 1.0 - exp(-fogDensity * fogDensity * dkSisK * dkSisK * vFogDepth * vFogDepth);
             #else
@@ -224,7 +226,7 @@ function malzemeKur(mobil, tIz, BL, uydu) { // uydu: arazinin renk dokusu (AGRI_
             gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor); }
         #endif`);
     };
-    m.customProgramCacheKey = () => 'agridagi-ucurum-13' + (mobil ? 'm' : '') + (ornek ? 'i' : '') + (uydu ? 'u' : ''); return m;
+    m.customProgramCacheKey = () => 'agridagi-ucurum-14' + (mobil ? 'm' : '') + (ornek ? 'i' : '') + (uydu ? 'u' : ''); return m;
   };
   const ortu = yap(false), kaya = yap(true);
   return { ortu, kaya, U, hazir, birak() { ortu.dispose(); kaya.dispose(); tIz.dispose(); for (const t of Object.values(yedek)) t.dispose(); } }; // fotoğraflar varlik.js'in ortak önbelleğinde: bırakılmaz

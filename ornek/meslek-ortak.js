@@ -1,6 +1,7 @@
 // Mesleklerin (taksi.js, tasima.js) ortak parçaları: üst orta bilgi kartı, yerde parlayan hedef işareti, rota izleme
 // (ortak yol ağı ctx.yolAgi; yoksa düz çizgi), sürüş memnuniyeti ve küçük yardımcılar.
 import * as THREE from './lib/three.module.js';
+import { tussuz } from './telefon-ekran.js';
 
 export const TL = (v) => `${Math.round(v).toLocaleString('tr-TR')} ₺`;
 export const KM = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(m)} m`);
@@ -17,7 +18,7 @@ export function kartKur(id, tikla) {
   let html = '';
   kart.addEventListener('click', (e) => { const b = e.target.closest('[data-is]'); if (b) tikla?.(b.dataset.is); });
   return {
-    yaz(h) { if (h === html) return; html = h; kart.innerHTML = h; kart.style.display = h ? 'block' : 'none'; },
+    yaz(h) { if (h === html) return; html = h; kart.innerHTML = tussuz(h); kart.style.display = h ? 'block' : 'none'; },
     gizle() { this.yaz(''); },
   };
 }

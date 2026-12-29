@@ -1,3 +1,0 @@
-// stat: 63 cami (minaresi kuzeybatı köşesinde), kat gölge ve doğu duvarından 2
-kare 0 0 1
-kat 63:2

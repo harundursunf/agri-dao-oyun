@@ -1,0 +1,5 @@
+{ "ad": "", "durum": "tamam", "kaynak": "bing",
+  "not": "köyün güneyi beyaz tuzlu düz, üstünde oyuk yatak yok",
+  "dereler": [
+    { "not": "kuzeyden inen açık renkli, çok sığ çakıl seli", "kuru": 1, "derin": 0.8, "en": 2.5, "yamac": 3, "su": 0.8, "n": [[-14225, -11750], [-14227, -11687], [-14233, -11642], [-14267, -11596], [-14300, -11567], [-14308, -11537], [-14329, -11508], [-14331, -11479]] }
+  ] }

@@ -1,6 +1,0 @@
-// iki beyaz blok: dam köşeleri uydudan yeniden (önceki dam, görünen kuzeydoğu duvarını da içine alıyordu); katlar 24. saniyedeki kareden
-kare 0 0 1
-sil 37 57
-e 6 k 58,175 66,163 83,180.6 73.5,191.5 | #e6e6e2
-e 5 d 33.8,138 46,147.5 23.5,176.7 11.3,167.2 | #e2e0d8
-e 4 d 11.3,167.2 23.5,176.7 15.6,187 3.4,177.5 | #e6e6e2

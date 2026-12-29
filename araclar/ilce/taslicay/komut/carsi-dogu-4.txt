@@ -1,4 +1,0 @@
-// yol 115: altı katlı beyaz bina ile komşu evin arasındaki dar geçit, ana caddeye iner
-kare 0 0 1
-tam 115 : 231.1,111.1 233.8,105 235.7,98 238.5,88 241.48,74.53
-gen 115:3.5

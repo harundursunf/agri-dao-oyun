@@ -1,0 +1,7 @@
+{ "ad": "Arifbey", "durum": "tamam", "kaynak": "bing + esri", "not": "Büyük ırmağın köy yakasındaki asıl kolu okundu (eski çizgi çakılın ortasındaydı), doğudaki sığ kuru çukur ve sulak iz eklendi (ikisi orta güven). Belirsiz: köyün kuzeybatısındaki eski kol (16955,7205)-(17295,7129), su görünmüyor, çizilmedi. Derinlik tahmin.",
+  "dereler": [
+    { "not": "büyük ırmağın köy yakasındaki kolu", "kuru": 0, "derin": 2.2, "en": 3, "yamac": 4.6, "su": 2.6, "bas": 1, "son": 1, "n": [[16885,7009],[16985,7034],[17085,7067],[17135,7079],[17185,7074],[17245,7059],[17315,7050],[17355,7071],[17370,7109],[17380,7144],[17415,7151],[17460,7159],[17505,7166],[17550,7164],[17585,7149],[17625,7139],[17665,7124],[17705,7106],[17735,7091],[17785,7081]] },
+    { "not": "doğudaki tarla kenarı çukuru", "kuru": 1, "derin": 0.9, "en": 0.9, "yamac": 1.7, "n": [[17720,7547],[17703,7527],[17687,7503],[17680,7483],[17670,7457],[17657,7433],[17637,7413],[17627,7403]] },
+    { "not": "doğudaki sulak iz", "kuru": 0, "derin": 0.7, "en": 0.7, "yamac": 1.3, "su": 0.4, "n": [[17683,7317],[17710,7318],[17733,7323],[17747,7333],[17770,7337],[17787,7347],[17803,7357],[17823,7367],[17850,7368]] }
+  ],
+  "sil": [[17435,7122,45,"çakılın ortası, kol güneyde"],[17510,7136,45,"çakılın ortası"],[17660,7166,45,"çakılın ortası"],[17725,7174,45,"çakılın ortası"]] }

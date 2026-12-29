@@ -1,0 +1,4 @@
+{ "ad": "Mollaibrahim", "durum": "tamam", "kaynak": "bing", "not": "Köyün güneyinden geçen ağaçlı ırmak sarıda doğru, yalnız köprünün doğusundaki parça oyunda yoktu, uydudan okundu. Çevresi sulanan düz tarla: başka yatak görünmüyor, tarla arkları çizilmedi. Derinlik tahmin.",
+  "dereler": [
+    { "not": "ırmağın köprünün doğusundaki parçası", "tur": "river", "kuru": 0, "derin": 1.8, "en": 4.2, "yamac": 5, "su": 4, "bas": 1, "son": 1, "n": [[-3890, 3379], [-3926, 3366], [-3972, 3366], [-3994, 3375], [-4004, 3393], [-4007, 3432], [-4007, 3500], [-4015, 3518], [-4040, 3529], [-4065, 3546], [-4094, 3558], [-4133, 3556], [-4158, 3571], [-4187, 3596], [-4215, 3618], [-4240, 3633]] }
+  ], "sil": [] }

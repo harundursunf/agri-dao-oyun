@@ -1,0 +1,6 @@
+{ "ad": "Aşağıkent", "durum": "tamam", "kaynak": "bing", "not": "Köyün içinden geçen kuru yatağın yeri uydudan okundu (sarı 5-12 m kayık). Belirsiz: yatağın batıdaki yukarı ucu (yol yatağın içinde); köyün kuzeyindeki yol kıyısı oluğu. Doğudaki çayırın içindeki ince menderesli su (20040,-26000)-(20090,-25830) evlere 300 m, çizilmedi.",
+  "dereler": [
+    { "not": "köyün ortasından geçen kuru yatak (güven yüksek)", "kuru": 1, "derin": 1.6, "en": 1.6, "yamac": 3.2, "su": 1, "bas": 0, "son": 0,
+      "n": [[19220,-26148],[19265,-26168],[19290,-26181],[19320,-26192],[19345,-26200],[19370,-26202],[19395,-26198],[19412,-26192],[19431,-26180],[19447,-26171],[19462,-26167],[19492,-26157],[19521,-26147],[19545,-26149],[19562,-26146],[19585,-26139],[19604,-26128],[19623,-26117],[19642,-26107],[19665,-26102],[19710,-26089],[19730,-26080],[19750,-26064],[19770,-26037]] }
+  ],
+  "sil": [[19945,-26240,85,"uyduda çayır, belirgin yatak yok"]] }

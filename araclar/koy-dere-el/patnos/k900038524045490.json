@@ -1,0 +1,6 @@
+{ "ad": "", "durum": "tamam", "kaynak": "bing",
+  "not": "Kayalığın altından yola inen sığ kuru yarık okundu. Güneydeki açık renkli düz şerit kazılmış hat, dere değil.",
+  "dereler": [
+    { "not": "kayalığın altından yola inen sığ kuru yarık", "kuru": 1, "derin": 1, "en": 0.9, "yamac": 2.8, "bas": 0, "son": 0,
+      "n": [[-11832,-4711],[-11790,-4709],[-11767,-4708],[-11740,-4708],[-11719,-4722],[-11692,-4730],[-11667,-4733],[-11636,-4741],[-11615,-4764],[-11600,-4775],[-11580,-4779],[-11560,-4787],[-11535,-4791],[-11500,-4790]] }
+  ], "sil": [] }

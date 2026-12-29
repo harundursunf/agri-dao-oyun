@@ -43,10 +43,10 @@ function kati(zemin, g, kutular) {
 }
 
 // 1) Akaryakıt istasyonu (kanopi, 2 pompa adası, market kulübesi, "AKARYAKIT" tabelası)
-function akaryakitKur(zemin, maxAniso) {
+function akaryakitKur(zemin, maxAniso, yuk = 0) {
   const g = new THREE.Group();
   const { x: cx, z: cz } = AKARYAKIT_YER;
-  const cy = zemin.y(cx, cz);
+  const cy = zemin.y(cx, cz) + yuk;
   g.position.set(cx, cy, cz);
   g.rotation.y = AKARYAKIT_YER.yon ?? 0.25;
 
@@ -411,7 +411,7 @@ export function hayatKur(ctx, { sehir, maxAniso = 4, paraHarca = null, bildir = 
   const grup = new THREE.Group();
   grup.name = 'gundelik_hayat';
 
-  const akaryakit = akaryakitKur(zemin, maxAniso);
+  const akaryakit = akaryakitKur(zemin, maxAniso, sehir?.gobek ? 0.33 : 0); // gobek-veri.js ISTASYON_YUK: Doğubayazıt göbeğinin beton önü
   const esnaf = esnafKur(zemin, maxAniso);
   const isiklar = trafikIsiklariKur(zemin);
   const dolmus = dolmusSistemiKur(sehir, zemin, maxAniso);

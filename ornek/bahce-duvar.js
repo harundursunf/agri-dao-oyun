@@ -78,7 +78,7 @@ function kesimler(p, ic, kapiAl) {
   return R.filter((k) => k.kapi || k.b - k.a > 0.35);
 }
 
-// duvarlar: [[x, z, x, z, …] ya da { p: [x, z, …], tur: [duvar, harpuşta, yükseklik] } (kapısız, tek tür: mezarlık), …].
+// duvarlar: [[x, z, x, z, …] ya da { p: [x, z, …], tur: [duvar, harpuşta, yükseklik], serit } (kapısız, tek tür: mezarlık, düz cadde duvarı; serit 0 briket, 1 sıva, 2 badana), …].
 // kapilar (isteğe bağlı): { tanimlar, bul(tanım) → kapılar } (bul: bina.js binaKapilari; yalnız duvarın yanındaki binalara sorulur) ya da hazır kapı dizisi; verilirse kapının önüne dik gelen duvar da kesilir, bahçe kapısı evin kapısının karşısına konur.
 // Döner: { ag, engelMi(x, z), sayi, hepsi() } ya da null; sayi ve hepsi bütün karoları hesaplatır (deneme betikleri için)
 export function bahceDuvarKur(duvarlar, zemin, { mobil = false, malzemeYap, binaIcinde = () => false, kapilar = null } = {}) {
@@ -104,7 +104,7 @@ export function bahceDuvarKur(duvarlar, zemin, { mobil = false, malzemeYap, bina
   const kapiAl = kapilar ? (ax, az, bx, bz) => { const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz), l = new Set();
     if (bekleyen.size) for (let i = Math.floor(x0 / 64); i <= Math.floor(x1 / 64); i++) for (let j = Math.floor(z0 / 64); j <= Math.floor(z1 / 64); j++) { const a = anahtar(i, j), b = bekleyen.get(a); if (!b) continue; bekleyen.delete(a); for (const o of b) if (o.T) { for (const c of kapilar.bul(o.T)) kapiKoy(c); o.T = null; } }
     for (let i = Math.floor(x0 / 16); i <= Math.floor(x1 / 16); i++) for (let j = Math.floor(z0 / 16); j <= Math.floor(z1 / 16); j++) for (const c of kapiKova.get(anahtar(i, j)) ?? []) l.add(c); return l; } : null;
-  const isle = (q) => { const p = q.p ?? q, ozel = q.p ? q.tur : null, KAL = ozel ? 0.32 : 0.2;
+  const isle = (q) => { const p = q.p ?? q, ozel = q.p ? q.tur : null, ozelSerit = q.serit ?? 0, KAL = ozel ? 0.32 : 0.2;
     const S = [0]; for (let i = 2; i < p.length; i += 2) S.push(S.at(-1) + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1])); const top = S.at(-1), yer = (s) => { let k = 1; while (k < S.length - 1 && S[k] < s) k++; const t = (s - S[k - 1]) / (S[k] - S[k - 1] || 1); return [p[k * 2 - 2] + (p[k * 2] - p[k * 2 - 2]) * t, p[k * 2 - 1] + (p[k * 2 + 1] - p[k * 2 - 1]) * t]; };
     const K = ozel ? [] : kesimler(p, binaIcinde, kapiAl), kal = []; let bas = 0, ucB = null; // kalan parçalar: [a, b, a ucundaki ev, b ucundaki ev]
     for (const k of K) { if (k.a - bas >= ARTIK) kal.push([bas, k.a, ucB, k.ya]); bas = k.b; ucB = k.yb; } if (!K.length || top - bas >= ARTIK) kal.push([bas, top, ucB, null]);
@@ -117,7 +117,7 @@ export function bahceDuvarKur(duvarlar, zemin, { mobil = false, malzemeYap, bina
     for (let q = 0; q + 1 < kes.length; q++) {
       const s0 = kes[q], s1 = kes[q + 1], k = q % 2 === 1, [hx, hz] = yer((s0 + s1) / 2); if (s1 - s0 < 0.3) continue;
       if (k) { const [ax, az] = yer(s0), [bx, bz] = yer(s1), h0 = hash(hx, hz, 6), [, tur, R] = KAPI.find((t) => h0 < t[0]), r = R[Math.floor(hash(hx, hz, 11) * R.length)]; ekle(1, ax, az, bx, bz, duvarRenk, KAPI_BOY - 0.15 + hash(hx, hz, 12) * 0.25, tur, 0, renkAl(r, r), 0.92 + hash(hx, hz, 13) * 0.14, 0.07); engel(ax, az, bx, bz); kapi++; continue; }
-      const h0 = hash(hx, hz, 7), T = ozel ?? TUR.find((t) => h0 < t[3]), rn = renkAl(T[0], T[1]), rk = ozel ? 1 : 0.9 + hash(hx, hz, 8) * 0.18, h = T[2] + (ozel ? 0 : (hash(hx, hz, 9) - 0.5) * 0.3), serit = ozel ? 0 : T[4], pay = hash(hx, hz, 10) * 3.2; duvarRenk = rn;
+      const h0 = hash(hx, hz, 7), T = ozel ?? TUR.find((t) => h0 < t[3]), rn = renkAl(T[0], T[1]), rk = ozel ? 1 : 0.9 + hash(hx, hz, 8) * 0.18, h = T[2] + (ozel ? 0 : (hash(hx, hz, 9) - 0.5) * 0.3), serit = ozel ? ozelSerit : T[4], pay = hash(hx, hz, 10) * 3.2; duvarRenk = rn;
       const orta = (s, yon) => { const [x, z] = yer(s), [x2, z2] = yer(s - yon * 0.3), L = Math.hypot(x - x2, z - z2) || 1, tx = (x - x2) / L, tz = (z - z2) / L, X = x + tx * 0.8, Z = z + tz * 0.8; return binaIcinde(X, Z) && binaIcinde(X - tz * 0.9, Z + tx * 0.9) && binaIcinde(X + tz * 0.9, Z - tx * 0.9); }; // uç cephenin ortasına mı dayanıyor (köşe değil)
       const al = !ozel && s0 === bas0 && !evA?.[0] && orta(s0, -1), am = !ozel && s1 === son0 && !evB?.[0] && orta(s1, 1), al1 = al ? (s1 - s0 < 2.2 ? s1 : s0 + ALCAK_BOY) : s0, am0 = am && al1 < s1 ? (s1 - al1 < 2.2 ? al1 : s1 - ALCAK_BOY) : s1; boy += s1 - s0;
       for (const [s0_, s1_, h_] of [[s0, al1, ALCAK], [al1, am0, h], [am0, s1, ALCAK]]) { if (s1_ - s0_ < 0.05) continue; const nok = [s0_, ...S.filter((s) => s > s0_ + 0.4 && s < s1_ - 0.4), s1_];

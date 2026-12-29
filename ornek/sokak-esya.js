@@ -11,7 +11,17 @@ const kur = (ciz, mobil = false) => { const e = Orgu.sade; Orgu.sade = mobil; co
 export const esyaGeo = (ciz, mobil = false) => kur(ciz, mobil).duzGeometri();
 
 // ---------------- aydınlatma direği (6,3 m; lamba yüzü sokak.js 'lamba_basi': 0; 6,16; 1,24) ----------------
-export function direkCiz(o) {
+// galvaniz: Doğubayazıt'ın direği (videolar v04, v05): ince, açık gri, hafif yukarı bakan düz tek kol, yassı başlık
+export function direkCiz(o, galvaniz = false) {
+  if (galvaniz) {
+    const G = r('#b3b7b6'), K = r('#8d9394'), B = r('#c6cac8');
+    o.kutu(K, 0.36, 0.03, 0.36, [0, 0.015, 0], { pah: 0 });
+    o.torna(G, [[0, 0.105], [0.5, 0.1], [0.56, 0.08], [3.2, 0.064], [6.02, 0.046]], 10, [0, 0.03, 0, 0, 0, PI / 2]);
+    o.kutu(K, 0.1, 0.32, 0.02, [0, 0.85, -0.086], { pah: 0 });
+    o.boru(G, [[0, 5.94, 0], [0, 6.01, 0.14], [0, 6.21, 0.96]], 0.032, 4, 6);
+    o.profil(B, yuvar([[0.86, 6.185, 0.02], [1.52, 6.188, 0.03], [1.52, 6.235, 0.03], [1.12, 6.28, 0.08], [0.88, 6.272, 0.03]], 0.02, 2), 0.26, null, { pah: 0.02 });
+    return;
+  }
   const G = r('#878d92'), K = r('#5d6368');
   o.kutu(K, 0.34, 0.03, 0.34, [0, 0.015, 0], { pah: 0 });
   o.torna(G, [[0, 0.1], [0.55, 0.095], [0.62, 0.072], [4.6, 0.05], [5.5, 0.044]], 8, [0, 0.03, 0, 0, 0, PI / 2]);
@@ -19,7 +29,11 @@ export function direkCiz(o) {
   o.boru(G, [[0, 5.5, 0], [0, 5.95, 0.08], [0, 6.2, 0.36], [0, 6.26, 0.95]], 0.036, 6, 6);
   o.profil(K, yuvar([[0.86, 6.2, 0.02], [1.52, 6.18, 0.03], [1.48, 6.26, 0.05], [1.2, 6.34, 0.1], [0.9, 6.31, 0.04]], 0.03, 2), 0.27, null, { pah: 0.02 });
 }
-export function direkSadeCiz(o) { // uzaktakiler: ayrıntılının içinde kalan ince hâl (yakinGiydir)
+export function direkSadeCiz(o, galvaniz = false) { // uzaktakiler: ayrıntılının içinde kalan ince hâl (yakinGiydir)
+  if (galvaniz) {
+    o.torna(r('#b3b7b6'), [[0.03, 0.084], [0.56, 0.068], [6.0, 0.036]], 5, [0, 0, 0, 0, 0, PI / 2]);
+    o.kutu(r('#b3b7b6'), 0.042, 0.042, 0.92, [0, 6.105, 0.54, -0.24], { pah: 0 }); o.kutu(r('#c6cac8'), 0.22, 0.05, 0.58, [0, 6.225, 1.18], { pah: 0 }); return;
+  }
   const G = r('#878d92'), K = r('#5d6368');
   o.torna(G, [[0.03, 0.08], [0.7, 0.056], [5.5, 0.036], [5.86, 0.03]], 5, [0, 0, 0, 0, 0, PI / 2]);
   o.kutu(G, 0.045, 0.045, 0.94, [0, 6.05, 0.44, -0.464], { pah: 0 }); o.kutu(K, 0.22, 0.07, 0.5, [0, 6.235, 1.17], { pah: 0 });

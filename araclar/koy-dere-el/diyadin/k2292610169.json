@@ -1,0 +1,6 @@
+{ "ad": "Kuşlu", "durum": "tamam", "kaynak": "bing",
+  "not": "Köyün iki deresinin kendiliğinden çizgisi uyduyla örtüşüyor, bırakıldı; yalnız kuzey ve batı kolun yukarısı uzatıldı (ikisi de çayır deresi, sığ). belirsiz: güneydoğudaki taşlı yeşil çukur (-20650,6900), oyuk iz yok, çizilmedi. Derinlikler tahmin.",
+  "dereler": [
+    {"not":"kuzeyden gelen çayır deresinin yukarısı","kuru":0,"derin":1.1,"en":1.1,"yamac":2.2,"su":0.8,"n":[[-21333,6080],[-21329,6097],[-21329,6113],[-21321,6142],[-21315,6172],[-21306,6201],[-21294,6226],[-21285,6238],[-21272,6247]]},
+    {"not":"batıdan gelen çayır deresinin yukarısı","kuru":0,"derin":1.1,"en":1.1,"yamac":2.2,"su":0.8,"n":[[-21450,6376],[-21429,6367],[-21408,6367],[-21387,6367],[-21367,6363],[-21350,6374],[-21337,6377],[-21325,6375]]}
+  ] }

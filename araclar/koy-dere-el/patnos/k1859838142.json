@@ -1,0 +1,6 @@
+{ "ad": "Gomik", "durum": "tamam", "kaynak": "bing", "not": "Köyün batısındaki kumlu dere yolun kuzeyine doğru uzatıldı, evlerin batısındaki sel yarığı eklendi. Güneydeki ana derenin devamı haritadaki çizgiye oturuyor, oyuldu. Belirsiz: yamaçtaki öteki ince yarıklar (tarla kenarında kayboluyor), çizilmedi.",
+  "dereler": [
+    {"not":"batıdaki kumlu dere: yolun altından geçer","kuru":1,"derin":1.4,"en":1.4,"yamac":2.6,"su":0.8,"son":1,"n":[[4367,-9317],[4373,-9282],[4394,-9278],[4411,-9250],[4440,-9238],[4465,-9237],[4482,-9217],[4503,-9212],[4507,-9185],[4523,-9170],[4536,-9146],[4540,-9108],[4547,-9067],[4561,-9038],[4570,-9000],[4575,-8942],[4582,-8908],[4594,-8875],[4608,-8840],[4615,-8800],[4619,-8776]]},
+    {"not":"evlerin batısındaki sel yarığı","kuru":1,"derin":1,"en":0.9,"yamac":1.9,"su":0.5,"n":[[5119,-9488],[5083,-9450],[5057,-9421],[5023,-9367],[4994,-9325],[4982,-9283],[4973,-9242],[4957,-9204],[4944,-9175],[4932,-9125],[4915,-9067],[4903,-9025],[4897,-9000]]},
+    {"not":"ana derenin güneybatıdaki devamı","kuru":0,"derin":1.8,"en":2,"yamac":3.6,"su":1.1,"bas":1,"n":[[4882,-8625],[4872,-8608],[4870,-8575],[4844,-8575],[4819,-8585],[4808,-8567],[4803,-8533],[4773,-8538],[4769,-8492],[4765,-8454]]}
+  ] }

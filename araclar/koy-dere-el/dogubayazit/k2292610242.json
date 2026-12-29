@@ -1,0 +1,7 @@
+{ "ad": "Yağmurdüşen", "durum": "tamam", "kaynak": "bing",
+  "not": "köyün güneyindeki kuru dere asfalta kadar elle çizildi (sarısı doğruydu ama kısaydı ve doğuda birkaç metre güneyde kalıyordu). Asfaltın doğusundaki sel yelpazesi oyuk değil, dik köşeli koyu çizgiler ark, çizilmedi",
+  "dereler": [
+    { "not": "güneydeki kuru dere, asfalta kadar", "kuru": 1, "derin": 1.2, "en": 1, "yamac": 2.1, "su": 0.7, "n": [[-23950, -10772], [-23923, -10757], [-23897, -10732], [-23877, -10710], [-23855, -10691], [-23833, -10677], [-23812, -10664], [-23783, -10657], [-23757, -10653], [-23730, -10651], [-23700, -10645], [-23672, -10638], [-23635, -10626], [-23606, -10611], [-23582, -10597], [-23568, -10583], [-23554, -10568]] },
+    { "not": "güney yamacındaki ince yarık", "kuru": 1, "derin": 0.8, "en": 0.7, "yamac": 1.5, "su": 0.5, "n": [[-24030, -10542], [-24001, -10545], [-23959, -10535], [-23925, -10550], [-23892, -10569], [-23863, -10592], [-23840, -10616]] },
+    { "not": "onun kuzeyindeki ince yarık", "kuru": 1, "derin": 0.8, "en": 0.7, "yamac": 1.5, "su": 0.5, "n": [[-24030, -10469], [-23963, -10469], [-23911, -10450], [-23868, -10435], [-23830, -10416], [-23792, -10402], [-23744, -10392], [-23697, -10388]] }
+  ] }

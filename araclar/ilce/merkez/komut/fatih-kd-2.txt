@@ -1,3 +1,0 @@
-// ana cadde (1012) uydudaki yerine alındı (5–8 m batı); ona bağlı sokakların ucu birlikte taşındı
-kare 0 0 1
-oynat 1629 : 347.5,-1988.6>340.7,-1988.6

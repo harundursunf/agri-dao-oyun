@@ -2,7 +2,7 @@ import * as T from './lib/three.module.js';
 import { kirKur } from './arac-kir.js'; // çamur, toz ve kar araca yapışır
 
 // lastik eni (m): yerde bıraktığı izin genişliği
-const LASTIK = { sedan:.185, taksi:.185, station:.165, hatchback:.195, sportif:.225, makam:.235, pikap:.265, suv:.245, luks:.27, spor:.265, kamyonet:.225, panelvan:.225, minibus:.225, kamyon:.29, otobus:.31 };
+const LASTIK = { sedan:.185, taksi:.185, station:.165, hatchback:.195, sportif:.225, bozkir:.215, ailevan:.195, ova:.215, makam:.235, pikap:.265, suv:.245, luks:.27, buyuksuv:.285, spor:.265, kamyonet:.225, panelvan:.225, minibus:.225, kamyon:.29, otobus:.31 };
 const TOZ_RENK=[.96,.80,.58], KURU_IZ={ renk:[.215,.142,.076], guc:.40, omur:320 }, CAYIR_IZ={ renk:[.20,.14,.075], guc:.24, omur:220 }, CAMUR_IZ={ renk:[.120,.078,.044], guc:.78, omur:700 }, SU_RENK=[.90,.93,.97], DUMAN=[.80,.80,.82], KAUCUK={ renk:[.014,.014,.016], omur:260 };
 
 // Araçların altında ana gölge haritasından bağımsız, yumuşak temas gölgesi.
@@ -135,7 +135,7 @@ export function yolTemasiKur(){
             karda&&toprak?{renk:[.095,.08,.072],guc:.69}:lastik&&!karda&&!traktor?(islak>.1?CAMUR_IZ:kuruCayir?CAYIR_IZ:KURU_IZ):undefined);
         }else if(mesafe<2.5&&tur==='asfalt'&&camur<.1&&(sertKayma>0||(kis&&kar>.3))){
           // asfaltta: kayan ya da kilitlenen lastiğin siyah izi; karlı yolda ezilmiş kar izi
-          if(kis)e.tekerIz.birak('teker',(son.x+x)/2,(son.z+z)/2,Math.atan2(x-son.x,z-son.z),en,mesafe+.04,'kar',{renk:[.30,.32,.36],guc:.42*kar,omur:420});
+          if(kis){if(!Z.yolYuzey?.kurenmis?.(x,z))e.tekerIz.birak('teker',(son.x+x)/2,(son.z+z)/2,Math.atan2(x-son.x,z-son.z),en,mesafe+.04,'kar',{renk:[.30,.32,.36],guc:.42*kar,omur:420});} // kürenmiş ıslak asfaltta kar izi kalmaz
           else if(i>=2||s.abs||s.onKayma>.3){KAUCUK.guc=Math.min(.72,.22+sertKayma*.62);e.tekerIz.birak('teker',(son.x+x)/2,(son.z+z)/2,Math.atan2(x-son.x,z-son.z),en*.94,mesafe+.05,'cakil',KAUCUK);}
         }
         son.x=x;son.z=z;

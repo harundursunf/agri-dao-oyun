@@ -1,0 +1,8 @@
+{ "ad": "", "durum": "tamam", "kaynak": "bing", "not": "Yol kenarındaki pınardan çıkıp evlerin doğusundan kuzeye inen ince su yolu ile güneydeki tarlaların arasındaki yarık okundu; ikisi de oyunda yoktu. Oyundaki tek çizginin yerinde yatak yok, silindi. Derinlikler tahmin.",
+  "dereler": [
+    { "not": "pınardan kuzeye inen ince dere", "kuru": 0, "derin": 1.1, "en": 0.9, "yamac": 2, "su": 0.5,
+      "n": [[-13242, 25177, 0.5], [-13228, 25172], [-13215, 25167], [-13203, 25164], [-13202, 25152], [-13202, 25143], [-13193, 25136], [-13188, 25108], [-13186, 25067], [-13184, 25033], [-13181, 25008], [-13173, 24988], [-13161, 24960], [-13154, 24942], [-13163, 24922], [-13170, 24898], [-13174, 24875], [-13168, 24842], [-13182, 24821], [-13194, 24804, 0.7]] },
+    { "not": "güneydeki tarlaların arasındaki yarık", "kuru": 1, "derin": 1, "en": 0.9, "yamac": 1.9,
+      "n": [[-13224, 25625, 0.5], [-13222, 25600], [-13222, 25578], [-13225, 25542], [-13217, 25521], [-13205, 25504], [-13192, 25496], [-13180, 25486, 0.6]] }
+  ],
+  "sil": [[-13140, 25540, 50, "yatak yok"], [-13140, 25460, 50, "yatak yok"], [-13148, 25390, 50, "yatak yok"], [-13154, 25325, 45, "yatak yok"]] }

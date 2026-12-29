@@ -1,0 +1,12 @@
+{ "ad": "Baldere", "durum": "tamam", "kaynak": "bing", "not": "ana dere uyduyla karşılaştırıldı: haritadan gelen çizgi 5–15 m içinde doğru, dar boğazda yükselti verisi kaba olduğu için o bırakıldı. Kuzeyden gelen kol baştan okundu; güneydoğu mahallesinin yarığı ve batı yakasından inen üç kol eklendi. Doğudaki kayalık vadinin sarısı bırakıldı: kaya blokları arasında yatak seçilmiyor", "dereler": [
+ { "not": "kuzeyden gelen kol", "kuru": 0, "derin": 1.6, "en": 1.8, "yamac": 3.6, "su": 1.1,
+   "n": [[-5947,14880],[-5950,14910],[-5952,14935],[-5960,14965],[-5974,14990],[-5985,15015],[-6000,15035],[-6025,15054],[-6042,15070],[-6050,15095],[-6046,15120],[-6036,15140],[-6030,15156],[-6036,15172],[-6052,15180],[-6078,15180]] },
+ { "not": "güneydoğu mahallesinin kuzeyinden inen dik kenarlı yarık", "kuru": 1, "derin": 1.5, "en": 1.1, "yamac": 2.6,
+   "n": [[-5000,16205],[-5020,16220],[-5040,16254],[-5060,16275],[-5085,16294],[-5100,16300],[-5125,16305],[-5150,16312],[-5170,16320],[-5200,16325],[-5225,16330],[-5248,16334]] },
+ { "not": "batı yamacından inen yarık", "kuru": 1, "derin": 1.2, "en": 0.9, "yamac": 2.4,
+   "n": [[-5990,15837],[-5968,15836],[-5945,15812],[-5905,15790],[-5865,15775],[-5835,15752],[-5810,15733],[-5786,15723]] },
+ { "not": "batı yakasındaki çayırlıktan sızan kaynak suyu", "kuru": 0, "derin": 0.9, "en": 0.8, "yamac": 2, "su": 0.6,
+   "n": [[-5780,16048],[-5740,16046],[-5700,16042],[-5665,16040],[-5640,16033],[-5620,16016],[-5600,16000],[-5585,15990],[-5568,15984]] },
+ { "not": "batıdaki tarlaların ucundan inen otlu yarık", "kuru": 1, "derin": 1.1, "en": 0.9, "yamac": 2.2,
+   "n": [[-5510,16287],[-5500,16260],[-5475,16225],[-5442,16197],[-5418,16177],[-5402,16156]] }
+], "sil": [] }

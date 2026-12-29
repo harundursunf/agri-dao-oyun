@@ -116,7 +116,7 @@ html.foto-mod #evDuzenIpucu,html.foto-mod #evDuzenPanel{display:none!important}
         sure = 0.25;
         const yaya = ctx.kip.aktifAd === 'yaya', k = ctx.kip.konum();
         hedef = yaya ? ctx.koyler.binaBul(k.x, k.z, 5) : null;
-        if (hedef) { ipucu.innerHTML = `<kbd>G</kbd> · ${hedef.ad} · ev ${hedef.sira}: evini düzenle`; ipucu.style.display = 'block'; }
+        if (hedef) { ipucu.innerHTML = `${document.documentElement.classList.contains('dok-acik') ? '' : '<kbd>G</kbd> · '}${hedef.ad} · ev ${hedef.sira}: evini düzenle`; ipucu.style.display = 'block'; }
         else ipucu.style.display = 'none';
       }
       if (hedef && girdi.tusuAldi?.('KeyG')) ac(hedef);

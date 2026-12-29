@@ -1,14 +1,14 @@
 // Patnos'un merkezindeki ve dönel kavşağının çevresindeki büyük binalar (kodla çizim). Batı yolu boyundaki yerleşkeler ve spor tesisleri burada değil.
 //   PATNOS_KAMU_YER | patnosKamuVeri(sehir): dunyaKur'dan önce | patnosKamuBos(x, z) | patnosKamuKur(zemin, { mobil }) → { grup, geceAyarla, sayi, engel, yuruY }
 // Kaynak: Nisan 2025 tarihli uydu görüntüsü (tabanlar ve damlar, ±1 m; dam kayması düzeltildi) ve kullanıcının verdiği videolar (havadan 2025 yazı ve güzü, araç kamerası Nisan 2025): kat sayısı, cephe düzeni, renkler.
-//   1 lacivert-gri damlı geniş taş bina (−526, −402) · 2 krem yüksek bina (−531, −499) · 3 yanındaki alçak, şeftali rengi yapı (−489, −485) · 4 L biçimli dikey pencere bantlı bina (−125, −30)
-//   5 bitmemiş büyük beton yapı (−194, −202), etrafı mavi sac perdeli · 6 uzun beyaz bina (−216, 707)
-// TAHMİN: yükseklikler (gölgeden, ±1,5 m), pencere sayıları, videoda görünmeyen yüzler (1'in kuzeyi, 2'nin doğusu ve kuzeyi, 4'ün güneyi ve doğusu, 6'nın güneydoğusu), kapıların yeri, 5'in çelik iskeletinin aralığı ve vinç boyu.
+//   1 lacivert-gri damlı geniş taş bina (−526, −402) · 2 krem yüksek bina (−531, −499) · 3 yanındaki alçak, şeftali rengi yapı (−489, −485) · 4 (−125, −30) artık burada değil: 100. Yıl İlkokulu, patnos-yuzyil.js
+//   5 bitmemiş büyük beton yapı (−194, −202), etrafı mavi sac perdeli · 6 (−216, 707) artık burada değil: 75. Yıl Ortaokulu, patnos-yetmisbes.js
+// TAHMİN: yükseklikler (gölgeden, ±1,5 m), pencere sayıları, videoda görünmeyen yüzler (1'in kuzeyi, 2'nin doğusu ve kuzeyi), kapıların yeri, 5'in çelik iskeletinin aralığı ve vinç boyu.
 //   Yapıların adı yazılmaz: tabela ve arma yok, yalnız iki bayrak direği.
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { TIP, kodUV, cepheKayit, cepheMalzemesi } from './bina-cephe.js';
-import { Orgu, bolumKur as hamKur, icinde, sirala, uz, ara, orta, cift, SICAK, cerceve, dik, dunya, yuz, yuzler, levha, kare, donel, parkLambasi, bayrak, patnosMi, duzYaz, yerAc, duvarAyikla, yolOturt, yolIt, parcaya, renkAl } from './patnos-park.js';
+import { Orgu, bolumKur as hamKur, icinde, sirala, uz, ara, orta, SICAK, cerceve, dik, dunya, yuz, yuzler, levha, kare, donel, parkLambasi, bayrak, patnosMi, duzYaz, yerAc, duvarAyikla, yolOturt, yolIt, renkAl } from './patnos-park.js';
 
 const UST = [0, 1, 0], ALT = [0, -1, 0];
 // ==================== cephe: kasaba evlerinin malzemesi (bina-cephe.js) büyük yapılarda ====================
@@ -73,21 +73,19 @@ function bolumKur(ad, BOLUM, zemin, mobil) {
 // ==================== yerler ====================
 const RW = cerceve([-526.3, -402.4], 9.6), RR = [[-32.6, -9.4, 32.6, 6.3], [-43, -11.6, -32.6, 12.1], [32.6, -11.6, 43, 12.1]], RO = [-9.6, 6.3, 10.8, 17.4]; // resmî taş bina: ana kol, iki uç, ortadaki çıkma
 const KW = cerceve([-545.6, -518.1], 8.7), KR = [0.6, 0.6, 28.2, 37.2], TW = cerceve([-488.9, -485.4], 13.5), TR = [[-14.4, -15.8, 4.6, 15.8], [4.6, -20.8, 13, 17]];
-const LW = cerceve([-97.05, -46.4], 25.5), LR = [[-49.6, 7.6, -16.6, 26.1], [-20.2, 14.6, -0.7, 53.6], [-16.6, 0.7, -0.7, 14.6]];
-const IW = cerceve([-194.05, -202], 25.5), IR = [-43, -24.6, 62.5, 24.6], IB = [-62.5, -29, -43, 24.6], SW = cerceve([-216.3, 706.7], -46.6), SR = [-28.4, -9.9, 28.4, 9.9], SE = [-14, 9.9, 12, 15.3];
+const IW = cerceve([-194.05, -202], 25.5), IR = [-43, -24.6, 62.5, 24.6], IB = [-62.5, -29, -43, 24.6];
 const AVLU = [[-577.2, -408], [-577, -374.4], [-563, -359], [-540.5, -344], [-509, -328.2], [-503.8, -325.6], [-499.6, -327.4], [-485.6, -371], [-475.8, -412.4], [-577.4, -429.2]], BETON = [[-577, -408], [-577, -386], [-570.5, -384], [-563, -367], [-552, -354], [-540, -346.5], [-520, -339], [-510, -341], [-495.6, -341.6], [-486.2, -371], [-476.2, -412.2], [-577.2, -428.9]];
-const AVLU_AGAC = [[-568.9, -382.6], [-566.6, -374.2], [-561.1, -366.9], [-555.3, -360.3], [-548.6, -355], [-540.6, -350.8]], S_DUVAR = [[-256.4, 717.5], [-206.9, 670.1]];
+const AVLU_AGAC = [[-568.9, -382.6], [-566.6, -374.2], [-561.1, -366.9], [-555.3, -360.3], [-548.6, -355], [-540.6, -350.8]];
 const PERDE = [[-64.1, 26.2], [63, 26.2]].map((q) => IW(...q)), PERDE_B = [[-64.1, 26.2], [-64.1, -30]].map((q) => IW(...q));
-const TABAN = { tas0: dunya(RW, RR[0]), tas1: dunya(RW, RR[1]), tas2: dunya(RW, RR[2]), krem: dunya(KW, KR), alcak0: dunya(TW, TR[0]), alcak1: dunya(TW, TR[1]), l0: dunya(LW, LR[0]), l1: dunya(LW, LR[1]), l2: dunya(LW, LR[2]), beton0: dunya(IW, IR), beton1: dunya(IW, IB), beyaz: dunya(SW, SR), beyazek: dunya(SW, SE) };
-const LAVLU = dunya(LW, [-50, 26.1, -20.2, 53.6]), IALAN = dunya(IW, [-64.3, -30.2, 63.2, 26.4]), SALAN = dunya(SW, [-33, -17, 33, 20]), KALAN = dunya(KW, [-3, -4, 30, 42]);
-export const PATNOS_KAMU_YER = [{ x: -526, z: -420, r: 115 }, { x: -165, z: -120, r: 145 }, { x: -216, z: 707, r: 48 }];
-const T = Object.values(TABAN), BOS = [...T, dunya(RW, RO), AVLU, LAVLU, IALAN];
-export const patnosKamuBos = (x, z) => ((x > -580 && x < -472 && z > -530 && z < -322) || (x > -270 && x < -80 && z > -260 && z < 10) || (x > -258 && x < -178 && z > 665 && z < 748)) && BOS.some((p) => icinde(x, z, p));
+const TABAN = { tas0: dunya(RW, RR[0]), tas1: dunya(RW, RR[1]), tas2: dunya(RW, RR[2]), krem: dunya(KW, KR), alcak0: dunya(TW, TR[0]), alcak1: dunya(TW, TR[1]), beton0: dunya(IW, IR), beton1: dunya(IW, IB) };
+const IALAN = dunya(IW, [-64.3, -30.2, 63.2, 26.4]), KALAN = dunya(KW, [-3, -4, 30, 42]);
+export const PATNOS_KAMU_YER = [{ x: -526, z: -420, r: 115 }, { x: -165, z: -120, r: 145 }];
+const T = Object.values(TABAN), BOS = [...T, dunya(RW, RO), AVLU, IALAN];
+export const patnosKamuBos = (x, z) => ((x > -580 && x < -472 && z > -530 && z < -322) || (x > -270 && x < -80 && z > -260 && z < 10)) && BOS.some((p) => icinde(x, z, p));
 export function patnosKamuVeri(sehir) { // başka ilçede ve ikinci çağrıda iş yapmaz
-  if (!patnosMi(sehir) || sehir.patnosKamu) return 0; sehir.patnosKamu = true; const n = yerAc(sehir, 'kamu', TABAN, { temiz: [dunya(RW, RO), AVLU, IALAN, LAVLU] }); duvarAyikla(sehir, patnosKamuBos);
-  if (sehir.mahalleDuvar) sehir.mahalleDuvar = sehir.mahalleDuvar.filter((w) => { const p = w.p ?? w, q0 = Array.isArray(p[0]) ? p[0] : p; if (p.length && parcaya(q0, ...S_DUVAR) >= 2.5) return true; const P = cift(p); return !P.every((q) => parcaya(q, ...S_DUVAR) < 2.5); }); // sokak duvarı burada çizilir, iki kez olmasın
-  yolOturt(sehir, [[[-116.7, -204.9], [-134.3, -169.5], [-149.9, -137.1]]]); yolIt(sehir, [IALAN, AVLU, ...T.slice(0, 9), ...T.slice(11)]); // otomatik oturtmada yapının içine kayan dar sokaklar dışarı alınır
-  (sehir.sehirZemin ??= []).push({ p: duzYaz(AVLU), t: 'bahce' }, ...[BETON, LAVLU, IALAN, SALAN, KALAN].map((p) => ({ p: duzYaz(p), t: 'otopark' }))); (sehir.agacOlculu ??= []).push(duzYaz(AVLU), duzYaz(IALAN), duzYaz(LAVLU)); (sehir.mahalleAgac ??= []).push(...AVLU_AGAC.map(([x, z], i) => [x, z, 1, 4.2 + (i % 3) * 0.4])); return n;
+  if (!patnosMi(sehir) || sehir.patnosKamu) return 0; sehir.patnosKamu = true; const n = yerAc(sehir, 'kamu', TABAN, { temiz: [dunya(RW, RO), AVLU, IALAN] }); duvarAyikla(sehir, patnosKamuBos);
+  yolOturt(sehir, [[[-116.7, -204.9], [-134.3, -169.5], [-149.9, -137.1]]]); yolIt(sehir, [IALAN, AVLU, ...T.slice(0, 6)]); // otomatik oturtmada yapının içine kayan dar sokaklar dışarı alınır
+  (sehir.sehirZemin ??= []).push({ p: duzYaz(AVLU), t: 'bahce' }, ...[BETON, IALAN, KALAN].map((p) => ({ p: duzYaz(p), t: 'otopark' }))); (sehir.agacOlculu ??= []).push(duzYaz(AVLU), duzYaz(IALAN)); (sehir.mahalleAgac ??= []).push(...AVLU_AGAC.map(([x, z], i) => [x, z, 1, 4.2 + (i % 3) * 0.4])); return n;
 }
 
 // ==================== çizim ====================
@@ -127,16 +125,7 @@ function alcakYapi(B) {
     const [a, b, c, d] = r, s = 0.5, eg = (hb - ha) / (c - a), q = (u, v, o = 0) => { const w = W(u, v); return [w[0], y0 + ha + eg * (u - a) + 0.22 + o, w[1]]; }, a1 = i ? a : a - s, c1 = i ? c + s : c + 0.15, K = dik([a1, b - s, c1, d + s]); cokgen(B, K.map((p) => q(...p)), '#eceff0', UST, TIP.SAC); cokgen(B, K.map((p) => q(...p, -0.24)), '#d9d4c9', ALT, TIP.PVC); K.forEach((p, j) => { const o = K[(j + 1) % 4], F = yuz(W(...p), W(...o)); cokgen(B, [q(...p, -0.24), q(...o, -0.24), q(...o), q(...p)], '#dfe3e4', F.n, TIP.METAL); }); });
   const F = yuz(W(13, 17), W(13, -20.8)); parca(B, F, 14, 18, y0, y0 + 3.2, '#7c868d', 0.05, TIP.KEPENK); parca(B, F, 22, 23.2, y0, y0 + 2.2, '#6a747b', 0.05, TIP.METAL);
 }
-// 4: L biçimli, gri-mavi, beyaz çerçeveli koyu dikey pencere bantları, vişne nervürlü dam; kuzeydoğu köşesinde ayrı damlı alçak blok
-function lBina(B) {
-  const m = B.mobil, W = LW, y0 = enUst(B, [...dunya(W, LR[0]), ...dunya(W, LR[1])]) + 0.3, kh = 3.15, h = 13, H = [h, h, 9.2], DU = '#a6b3bf', KOYU = '#535a60', DAM = '#a81f3d', DK = '#7e1a30';
-  const L = govde(B, W, LR, H, y0, DU, (F, i, k, acik) => { const n = Math.max(1, Math.round(F.L / 3.55)), P = F.L / n, kat = i === 2 ? 3 : 4, gor = (e, y) => [0.2, 0.5, 0.8].every((t) => acik((e + t) * P, y)), bant = (e) => i !== 2 && F.L > 12 && e > 0 && e < n - 1; F.duvar.ek.push([0, F.L, y0 - 0.5, y0 + 0.75, '#6d747a', 0.02]);
-    izgara(B, F, { kat, kh, n, P, w: 1.55, h: 1.9, alt: 0.95, sove: null, atla: (s, c) => !gor(Math.floor(s / P), c * kh + 1) }); for (let e = 0; e < n; e++) { const s = (e + 0.5) * P; let a = 0; while (a < kat && !gor(e, a * kh + 1)) a++; if (a === kat) continue; if (bant(e)) { const t0 = y0 + a * kh + 0.8, t1 = y0 + 12.35; F.duvar.ek.push([s - 1, s + 1, t0, t1, KOYU, 0.02]); for (const [p, q, r, u] of [[s - 1.12, s - 1, t0 - 0.12, t1 + 0.12], [s + 1, s + 1.12, t0 - 0.12, t1 + 0.12], [s - 1, s + 1, t1, t1 + 0.12], [s - 1, s + 1, t0 - 0.12, t0]]) parca(B, F, p, q, r, u, '#eef0ef', m ? 0.03 : 0.09); } else for (let c = a; c < kat; c++) cevre(B, F, s, y0 + c * kh + 0.95, 1.55, 1.9, '#eef0ef'); } });
-  { const F = L[1][2]; F.duvar.ek.push([0, F.L, y0 + 9.2, y0 + 12.9, '#56616c', 0.03]); } // alçak bloğun damının arkasında kalan koyu gri duvar
-  kirma(B, W, [LR[0][0], LR[0][1], LR[0][2] + 6, LR[0][3]], y0 + h + 0.3, 0.75, 3.1, DAM, DK); kirma(B, W, LR[1], y0 + h + 0.31, 0.75, 3.3, DAM, DK); kirma(B, W, [LR[2][0], LR[2][1], LR[2][2], LR[2][3] + 0.1], y0 + 9.5, 0.65, 2.7, '#b8203f', DK);
-  // iç köşede kırmızı saçaklı giriş (güney kolunun batı yüzü), avlunun döşemesi
-  const F = L[1][3], s = F.L - 14.5 > 4 ? 28 : F.L / 2; camKapi(B, F, s - 1.8, s + 1.8, y0, y0 + 2.6); const q = (a, y, o) => F.P(s + a, y0 + y, o); cokgen(B, [q(-4, 3.6, 0), q(4, 3.6, 0), q(4, 3, 2.6), q(-4, 3, 2.6)], DAM, UST, TIP.SAC); cokgen(B, [q(-4, 3.5, 0), q(4, 3.5, 0), q(4, 2.9, 2.6), q(-4, 2.9, 2.6)], '#d9d4c9', ALT, TIP.PVC); for (const a of [-3.8, 3.8]) { const p = q(a, 0, 2.4); B.boru([p[0], B.Y(p[0], p[2]) - 0.4, p[2]], [p[0], y0 + 3, p[2]], 0.09, '#8d9398', { m: m ? 4 : 6 }); B.engel.push([p[0], p[2], p[0], p[2], 0.15]); } basamak(B, F, s, 3, 2.2, y0); B.lamba.push(q(0, 2.7, 1.8)); B.alan(LAVLU, 0.12, '#aba497'); for (const [u, v] of [[-36, 38], [-26, 48], [-46, 50]]) parkLambasi(B, W(u, v), 0.12, 5);
-}
+// 4: L biçimli bina 100. Yıl İlkokulu çıktı; fotoğrafından patnos-yuzyil.js çizer
 // 5: bitmemiş beton yapı: geri çekik kolonlu zemin kat, penceresiz beton bant, üstte açıkta kolonlar ve çelik iskelet, sarı vinç, mavi sac perde
 function insaat(B) {
   const m = B.mobil, W = IW, y0 = enUst(B, dunya(W, [-62.5, -29, 62.5, 24.6])) + 0.1, U = W.U, BET = ['#b4b0a7', '#a9a59c', '#bdb8ae'], DOS = 12.1, k = (u, v, a, b, h0, h1, r, o) => B.kutu(...W(u, v), a, b, y0 + h0, y0 + h1, r, { U, ...o }), p3 = (u, v, h) => { const w = W(u, v); return [w[0], y0 + h, w[1]]; };
@@ -156,17 +145,8 @@ function insaat(B) {
   // mavi sac perde: sokak yüzünde ve batı ucunda
   for (const [P, Q] of [PERDE, PERDE_B]) { const L = uz(P, Q), n = Math.round(L / (m ? 14 : 5)), d = [(Q[0] - P[0]) / L, (Q[1] - P[1]) / L], N = [-d[1], 0, d[0]]; for (let i = 0; i < n; i++) { const a = ara(P, Q, i / n), b = ara(P, Q, (i + 1) / n), ya = B.Y(...a), yb = B.Y(...b), r = ['#2f63a8', '#2b5a9b', '#356bb2'][i % 3]; for (const s of [1, -1]) cokgen(B, [[a[0], ya - 0.3, a[1]], [b[0], yb - 0.3, b[1]], [b[0], yb + 2.2, b[1]], [a[0], ya + 2.2, a[1]]], r, N.map((v) => v * s), TIP.SAC); if (!m) B.kutu(...a, 0.05, 0.05, ya - 0.4, ya + 2.3, '#8d9398', { U: d }); } B.engel.push([...P, ...Q, 0.12]); }
 }
-// 6: uzun beyaz bina: üç kat, caddeye bakan yüzünde koyu turkuaz-gri dikey bantlar, vişne kırma dam, kırmızı giriş saçağı
-function beyazBina(B) {
-  const m = B.mobil, W = SW, y0 = enUst(B, dunya(W, SR)) + 0.35, kh = 3.65, h = 11.5, DU = '#eceeed', BANT = '#54717d', L = yuzler(dunya(W, SR)); L.forEach((F, k) => { duvarKaydet(B, F, y0, y0 + h, DU); B.engel.push([...F.a, ...F.b, 0.15]); F.duvar.ek.push([0, F.L, y0 - 0.6, y0 + 0.55, '#a7a9a7', 0.03]); const cadde = k === 2, n = cadde ? 15 : Math.round(F.L / 3.8), P = F.L / n; izgara(B, F, { kat: 3, kh, n, P, w: 1.5, h: 2, alt: 1, sove: null, atla: (s) => cadde && Math.floor(s / P) === 6 });
-    for (let e = 0; e < n; e++) { const s = (e + 0.5) * P, bant = cadde && ((e > 0 && e < 6) || (e > 7 && e < 14)); if (cadde && e === 6) { for (const d of [-0.9, 0.9]) parca(B, F, s + d - 0.2, s + d + 0.2, y0 + 0.5, y0 + h, '#dfe2e1', m ? 0.03 : 0.16); continue; } if (cadde) F.duvar.ek.push([s - (bant ? 0.98 : 0.8), s + (bant ? 0.98 : 0.8), y0 + 0.8, y0 + 10.6, bant ? BANT : '#8fa0a6', 0.02]); else for (let c = 0; c < 3; c++) cevre(B, F, s, y0 + c * kh + 1, 1.5, 2, '#d3d9da'); } });
-  kirma(B, W, SR, y0 + h + 0.3, 0.8, 2.9, '#a32a3c', '#e4e6e5', 0.35);
-  { const P = dunya(W, SE), F0 = yuzler(P); F0.forEach((F, k) => { if (k === 2) return; duvarKaydet(B, F, y0, y0 + 3.9, DU); B.engel.push([...F.a, ...F.b, 0.15]); if (k === 0) { izgara(B, F, { kat: 1, kh: 3.9, n: 7, P: F.L / 7, w: 2, h: 1.9, alt: 1, sove: '#d3d9da' }); camKapi(B, F, F.L / 2 - 1.6, F.L / 2 + 1.6, y0, y0 + 2.6); basamak(B, F, F.L / 2, 2.6, 1.8, y0); B.lamba.push(F.P(F.L / 2, y0 + 2.9, 1.5)); } }); B.kutu(...orta(P), 13.4, 3.1, y0 + 3.9, y0 + 4.15, '#d5d8d7', { U: W.U, alt: true }); }
-  { const F = L[2], s = 46.5, q = (a, y, o) => F.P(s + a, y0 + y, o); cokgen(B, [q(-3.6, 3.3, 0), q(3.6, 3.3, 0), q(3.6, 2.75, 2.8), q(-3.6, 2.75, 2.8)], '#a32a3c', UST, TIP.SAC); cokgen(B, [q(-3.6, 3.2, 0), q(3.6, 3.2, 0), q(3.6, 2.65, 2.8), q(-3.6, 2.65, 2.8)], '#d9d4c9', ALT, TIP.PVC); const G = { ...F, P: (a, y, o) => F.P(a, y, o + 2.8) }; parca(B, G, s - 3.6, s + 3.6, y0 + 2.6, y0 + 2.8, '#8a2030', 0, TIP.METAL); for (const a of [-3.4, 3.4]) { const p = q(a, 0, 2.6); B.boru([p[0], B.Y(p[0], p[2]) - 0.4, p[2]], [p[0], y0 + 2.75, p[2]], 0.08, '#8d9398', { m: m ? 4 : 6 }); B.engel.push([p[0], p[2], p[0], p[2], 0.15]); } camKapi(B, F, s - 1.5, s + 1.5, y0, y0 + 2.4); basamak(B, F, s, 2.6, 2, y0); B.lamba.push(q(0, 2.4, 1.8)); }
-  B.bordur(S_DUVAR, { h: 1.25, kal: 0.25, renk: '#a5a199', ust: '#bab6ad', engel: true });
-}
 export function patnosKamuKur(zemin, { mobil = false } = {}) {
-  return bolumKur('patnos_kamu', [['bati', [-526, -430], (B) => { tasBina(B); kremBina(B); alcakYapi(B); }], ['merkez', [-165, -120], (B) => { lBina(B); insaat(B); }], ['guney', [-216, 707], beyazBina]], zemin, mobil);
+  return bolumKur('patnos_kamu', [['bati', [-526, -430], (B) => { tasBina(B); kremBina(B); alcakYapi(B); }], ['merkez', [-165, -120], (B) => { insaat(B); }]], zemin, mobil);
 }
 // deneme betiği için: yürünen hatlar (avlular ve kapı önleri)
-export const PATNOS_KAMU_OLCU = { TABAN, YURU: [[[-560, -376], [-535, -372], [-528, -362], [-510, -352]], [LW(-40, 45), LW(-24, 40)], [SW(-20, 19.4), SW(20, 19.4)]] };
+export const PATNOS_KAMU_OLCU = { TABAN, YURU: [[[-560, -376], [-535, -372], [-528, -362], [-510, -352]]] };

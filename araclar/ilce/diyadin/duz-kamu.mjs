@@ -1,4 +1,0 @@
-// Diyadin futbol sahası: yükselti verisindeki ±0,6 m'lik kabarma düzlenir; kot, sahanın altındaki araziye en iyi uyan düzlemdir (güneydoğuya binde 6, kuzeydoğuya binde 5 yükselir).
-// Yalnız şeridin içindeki düğümler değişir; kuzey ve güney köşede ev gözüne değen düğümler dışarıda bırakıldı. Çizim: ornek/diyadin-stat.js (aynı çerçeve).
-const O = [-812, -1205.5], U = [0.6631, 0.7485], yerel = (x, z) => [(x - O[0]) * U[0] + (z - O[1]) * U[1], -(x - O[0]) * U[1] + (z - O[1]) * U[0]], W = (u, v) => [O[0] + U[0] * u - U[1] * v, O[1] + U[1] * u + U[0] * v];
-export const alanlar = [{ p: [[-43, -20], [-28, -34], [47, -34], [50, -12], [46, 2], [36, 10], [34, 33], [-47, 33], [-55, 10], [-43, 6]].map((q) => W(...q)), kot: (x, z) => { const [u, v] = yerel(x, z); return 1916.13 + 0.0056 * u - 0.0046 * v; }, omuz: 0, solma: 6 }];

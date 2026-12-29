@@ -23,7 +23,7 @@ try {
   const hizli = async () => { await s.waitForFunction(() => { if (document.documentElement.classList.contains('menu-acik')) document.getElementById('menuBasla')?.click(); return window.__oyun?.testGit && !document.documentElement.classList.contains('menu-acik'); }, null, { timeout: 120000, polling: 300 }); };
 
   if (KIP === 'akis') {
-    await bag.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false })); // gerçek menü
+    await bag.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false })); await bag.addInitScript((await import('./ilce-acik.mjs')).hepsiAcik); // gerçek menü, ilçeler açık
     await git(''); await bekle(800); await cek('1-basla'); ol('ilk açılışta "Devam et" ve "Ava çık" yok', !(await s.locator('#menuDevam, #menuAv').count()));
     await dokun('#menuBasla'); await bekle(300); await cek('2-ilce'); await dokun('#ilceDevam'); await bekle(300); await cek('3-saat');
     const akis = await s.evaluate(() => document.querySelector('.basSecim[data-grup="hiz"] .etkin')?.dataset.k); ol('akış baştan "Gerçek"', akis === '0.0166667', akis);

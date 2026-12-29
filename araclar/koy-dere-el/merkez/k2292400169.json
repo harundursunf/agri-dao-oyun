@@ -1,0 +1,5 @@
+{ "ad": "Soğan Eleşkirt", "durum": "tamam", "kaynak": "bing", "not": "Düz ova köyü; ırmağın geniş kum yatağı köyün güneyinden geçiyor, sarı ana kolda. Başka yarık yok. Belirsiz: kum yatağının köy tarafındaki yan kolları (yıldan yıla değişir), çizilmedi.",
+  "dereler": [
+    { "not": "ırmağın sarının başladığı yerden yukarısı (köyün batısı) (güven yüksek)", "kuru": 0, "derin": 2.2, "en": 2.4, "yamac": 4.5, "su": 1.8, "bas": 0, "son": 1,
+      "n": [[-13395,-4792],[-13351,-4792],[-13320,-4790],[-13302,-4750],[-13284,-4715],[-13277,-4662],[-13258,-4609],[-13245,-4565],[-13222,-4538]] }
+  ] }

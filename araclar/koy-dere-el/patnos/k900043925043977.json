@@ -1,0 +1,5 @@
+{ "ad": "", "durum": "tamam", "kaynak": "bing", "not": "Mahallenin 300 m doğusundan, yolun altından geçen düz dere okundu; oyunda yoktu. Dereyle yol arasındaki eski kıvrım izleri sığ ve otlu, çizilmedi. Yol kenarındaki beton kanal ve evlerin arası dere değil. Derinlik tahmin.",
+  "dereler": [
+    { "not": "doğudaki dere", "kuru": 0, "derin": 1.3, "en": 1.1, "yamac": 2.3, "su": 0.7,
+      "n": [[-5732, -6580, 0.9], [-5733, -6567], [-5728, -6550], [-5715, -6533], [-5698, -6513], [-5687, -6500], [-5677, -6485], [-5663, -6463], [-5645, -6437], [-5625, -6412], [-5613, -6397], [-5603, -6381], [-5593, -6363], [-5580, -6347], [-5560, -6317], [-5550, -6300], [-5543, -6250], [-5532, -6177], [-5525, -6105], [-5516, -6032], [-5507, -5960]] }
+  ] }

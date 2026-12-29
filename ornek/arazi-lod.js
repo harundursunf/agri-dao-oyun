@@ -13,6 +13,7 @@ export function araziLodKur(mesh, { nx, nz, kare = 64, adimlar = [1, 2, 4, 8], y
   if (!idx || !(idx.array instanceof Uint32Array)) return null;
   const ANA = (nx - 1) * (nz - 1) * 6;
   if (idx.count < ANA) return null; // delikli ağ (dağ, meteor) desteklenmez
+  const delik = mesh.userData.delik ?? null; // kasaba-oyuk.js: göz başına 1, dere yatağının deldiği göz (yerine ayrı ağ oturur); tam ayrıntıda atlanır, iri kademede üstü kapanır
   const A = idx.array, P = g.attributes.position.array;
   const duvarI = idx.count > ANA ? A.slice(ANA, idx.count) : null; // dış kenar eteği (araziOlustur duvar): hep çizilir
 
@@ -22,7 +23,8 @@ export function araziLodKur(mesh, { nx, nz, kare = 64, adimlar = [1, 2, 4, 8], y
     const cw = Math.min(kare, nx - 1 - ci), ch = Math.min(kare, nz - 1 - cj);
     // iri kademe karede her yönde en az iki hücre ister (kenar hücresinin yelpaze köşesi iç tarafta kalsın)
     const kad = adimlar.filter((s) => s === 1 || (Math.ceil(cw / s) >= 2 && Math.ceil(ch / s) >= 2));
-    kareler.push({ ci, cj, cw, ch, kad, hata: null, kutu: null, L: -1, bellek: [] });
+    let del = false; if (delik) for (let j = cj; j < cj + ch && !del; j++) for (let i = ci; i < ci + cw; i++) if (delik[j * (nx - 1) + i]) { del = true; break; }
+    kareler.push({ ci, cj, cw, ch, kad, hata: null, kutu: null, L: -1, bellek: [], del });
   }
 
   // kare kutusu ve kademe başına en büyük yükseklik farkı (iri hücrenin iki üçgeniyle aradeğerleme, araziOlustur ile aynı köşegen)
@@ -79,7 +81,8 @@ export function araziLodKur(mesh, { nx, nz, kare = 64, adimlar = [1, 2, 4, 8], y
     return w;
   };
   // tam ayrıntı (özgün ağın aynısı) saklanmaz (bellek), her seferinde sıkı bir döngüyle yazılır
-  const uret1 = (t, D, w) => {
+  const uret1 = (t, D, w, atla = false) => {
+    if (atla && t.del) { for (let j = t.cj; j < t.cj + t.ch; j++) for (let i = t.ci; i < t.ci + t.cw; i++) { if (delik[j * (nx - 1) + i]) continue; const a = j * nx + i, c = a + nx; D[w] = a; D[w + 1] = c; D[w + 2] = a + 1; D[w + 3] = a + 1; D[w + 4] = c; D[w + 5] = c + 1; w += 6; } return w; }
     for (let j = t.cj, j1 = t.cj + t.ch; j < j1; j++) {
       let a = j * nx + t.ci;
       for (const son = a + t.cw; a < son; a++) { const c = a + nx; D[w] = a; D[w + 1] = c; D[w + 2] = a + 1; D[w + 3] = a + 1; D[w + 4] = c; D[w + 5] = c + 1; w += 6; }
@@ -90,7 +93,7 @@ export function araziLodKur(mesh, { nx, nz, kare = 64, adimlar = [1, 2, 4, 8], y
   const tampon = new Uint32Array(kare * kare * 6);
   const hazirla = (t) => { for (let q = 1; q < t.kad.length; q++) if (!t.bellek[q]) t.bellek[q] = tampon.slice(0, uret(t, t.kad[q], tampon, 0)); };
   const yaz = (t, w) => {
-    if (t.L === 0) return uret1(t, A, w);
+    if (t.L === 0) return uret1(t, A, w, true);
     const D = t.bellek[t.L];
     A.set(D, w);
     return w + D.length;
@@ -99,7 +102,7 @@ export function araziLodKur(mesh, { nx, nz, kare = 64, adimlar = [1, 2, 4, 8], y
   const sec = (t, cx, cy, cz) => {
     const [x0, y0, z0, x1, y1, z1] = t.kutu;
     const d = Math.hypot(Math.max(x0 - cx, 0, cx - x1), Math.max(y0 - cy, 0, cy - y1), Math.max(z0 - cz, 0, cz - z1));
-    if (d < yakin) return 0;
+    if (d < (t.del ? yakin * 3 : yakin)) return 0; // yatak 900 m'ye kadar kapanmaz
     let L = 0;
     for (let q = 1; q < t.kad.length && t.hata[q] <= d * ora; q++) L = q;
     return L;

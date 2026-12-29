@@ -9,7 +9,7 @@
 import { ilceYer } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { IS_ARAC } from './ekonomi.js';
-import { GOREV_LISTE, eldekiSorulsun } from './gorevler.js';
+import { GOREV_HEPSI, eldekiSorulsun } from './gorevler.js';
 import { TL } from './meslek-ortak.js';
 import { yolKm, erzakUcret, ILAC_PRIM } from './kis-fizik.js';
 import { dokuEkle } from './stiller/ortak.js';
@@ -19,7 +19,7 @@ const GEREKEN_YAKINLIK = 16; // pano açıkken bu kadar uzaklaşınca kapanır (
 
 // ---- iş bilgisi: telefonda, haritada ve panoda aynı satırlar ----
 // ucret(nokta): kısa metin; nasil: başlatınca ne yapılır; yakinda: iş henüz yok (sonraki sohbet)
-const caySonuc = () => GOREV_LISTE.find((g) => g.id === 'cay')?.odul ?? 240;
+const caySonuc = () => GOREV_HEPSI.find((g) => g.id === 'cay')?.odul ?? 240;
 const tasimaUcret = (n) => {
   const km = n?.tur === 'koy' ? (Math.hypot(n.x - CARSI.x, n.z - CARSI.z) * 1.3) / 1000 : null;
   const t = (kg) => Math.round((150 + 42 * km + kg * 0.12) / 5) * 5;

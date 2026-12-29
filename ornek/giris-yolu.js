@@ -1,15 +1,14 @@
-// Kasaba girişi (batı): bölünmüş yolların orta refüjüne aydınlatma direği ve tel çit, girişteki iki mavi levha.
+// Kasaba girişi (batı): çevre yolunun batı ucundaki refüje yeşil tel çit, girişteki iki mavi levha. Refüjlerin kendisi, direkleri ve ağaçları cevre-yolu.js'te.
 // Kaynak: kullanıcının 2026-12-22 videosu (ciktilar/merkez/gercek/video3, ilk yarı):
 //   - Ağrı yönünden gelen bölünmüş yolda, sağda iki ayaklı "DOĞUBAYAZIT" levhası. Videodaki yer haritanın dışında kalıyor olabilir;
 //     oyunda Ağrı Cd.'nin haritadaki batı ucuna konur.
 //   - Çevre Yolu'nda, refüjde "Hız Sınırı Bölgesi 50" levhası, yanında yeşil tel çit ve direkler. Yer: Ağrı Dağı yolun tam ucunda görünüyor
 //     (zirve 51–52°, videoda ~1° sağda); bu açı yalnız Çevre Yolu'nun batı ucunda var (53,4°).
-// Direkler sokak.js'in direk ağına katılır (yeni çizim yok); levha ve çit tek ağ, tek çizim. Yollar sehir.json'da iki ayrı tek yön.
+// Levha ve çit tek ağ, tek çizim. Yollar sehir.json'da iki ayrı tek yön.
 import * as THREE from './lib/three.module.js';
 
-const DIREK_ARA = 36, DIREK_BOY = 1.5, CIT_BOY = 1.35, CIT_PANEL = 2.5;
+const CIT_BOY = 1.35, CIT_PANEL = 2.5, CIT = [-7290, -6500]; // çit yalnız bu x aralığında (doğu ucu tahmin)
 const BATI = -5380; // bölünmüş kesimin doğu sınırı (x)
-const PAY = { direk: 0.9, cit: 1.5 }; // yol kenarından refüjün içine (m)
 
 // doğuya giden kol: sağdan akış, refüj solda. Gidiş yönünde noktalar { x, z, tx, tz, g }, adım metrede bir
 function kollar(sehir, ad) {
@@ -33,39 +32,8 @@ function* gez(kol, adim, bas = adim / 2) {
 }
 // gidiş yönünün solunda, yol kenarından d metre içeride
 const solda = (P, d) => [P.x + P.tz * (P.g / 2 + d), P.z - P.tx * (P.g / 2 + d)];
-const YOLLAR = ['Ağrı Cd.', 'Doğubayazıt Çevre Yolu'];
-// refüjün eni: solda karşı kolun kenarına kadar (m); 40 m içinde yoksa ya da 2 m'den darsa 0
-function refujEni(P, karsi) {
-  const yakin = karsi.dar(solda(P, 0.5), solda(P, 40)); // yalnız ışının geçebileceği parçalar (sonuç aynı)
-  for (let d = 0.5; d <= 40; d += 0.25) { const [x, z] = solda(P, d); if (yakin(x, z)) return d >= 2 ? d : 0; }
-  return 0;
-}
-const karsiKol = (liste, kol) => {
-  const parca = [];
-  for (const k of liste) if (k !== kol && k.dogu !== kol.dogu) for (let i = 2; i < k.p.length; i += 2) parca.push([k.p[i - 2], k.p[i - 1], k.p[i], k.p[i + 1], k.g / 2]);
-  const icinde = (L) => (x, z) => L.some(([ax, az, bx, bz, r]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * t - x, az + dz * t - z) < r; });
-  return { dar: ([px, pz], [qx, qz]) => { // p → q ışınının kutusuna r'den yakın olmayan parça elenir
-    const x0 = Math.min(px, qx) - 0.01, x1 = Math.max(px, qx) + 0.01, z0 = Math.min(pz, qz) - 0.01, z1 = Math.max(pz, qz) + 0.01;
-    return icinde(parca.filter(([ax, az, bx, bz, r]) => Math.min(ax, bx) - r <= x1 && Math.max(ax, bx) + r >= x0 && Math.min(az, bz) - r <= z1 && Math.max(az, bz) + r >= z0));
-  } };
-};
-
-// sokak.js direk ağına eklenecek örnekler: [x, y, z, dönüş, ölçek x, y, z]; bos(x, z, pay): orada yol ya da bina yok mu
-export function girisDirekleri(sehir, zemin, bos) {
-  const out = [];
-  for (const ad of YOLLAR) {
-    const liste = kollar(sehir, ad);
-    for (const kol of liste) {
-      const karsi = karsiKol(liste, kol);
-      for (const P of gez(kol, DIREK_ARA, kol.dogu ? 10 : 10 + DIREK_ARA / 2)) { // iki sıra şaşırtmalı
-        const en = P.x > BATI ? 0 : refujEni(P, karsi); if (!en) continue;
-        const [x, z] = solda(P, Math.min(PAY.direk, en / 2)); if (!bos(x, z, 0.4)) continue;
-        out.push([x, zemin.y(x, z) - 0.05, z, Math.atan2(-P.tz, P.tx), 1, DIREK_BOY, 1.7]); // kol yola uzanır
-      }
-    }
-  }
-  return out;
-}
+// sokak.js direk ağına eklenecek örnekler: artık yok (eski iki sıra tek kollu direğin yerine refüjün ortasında çift kollular var: cevre-yolu.js)
+export const girisDirekleri = () => [];
 
 // ---- levha ve çit: 1024 × 512 atlas; tel çit saydam pikselli ----
 function atlas() {
@@ -91,7 +59,7 @@ function atlas() {
   return { t, R };
 }
 
-// direkler: girisDirekleri'nin sonucu (levha bir direğin hemen önüne konur, direk yazıyı kapatmaz); malzemeYap(map): üslubun malzemesi (alphaTest'li, iki yüzlü)
+// malzemeYap(map): üslubun malzemesi (alphaTest'li, iki yüzlü). Refüj yoksa (sehir.darRefujBos) yalnız "DOĞUBAYAZIT" levhası kurulur
 export function girisYoluAgi(sehir, zemin, bos, direkler, malzemeYap) {
   if (typeof document === 'undefined') return null;
   const P = [], N = [], U = [], I = [], { t, R } = atlas();
@@ -100,8 +68,8 @@ export function girisYoluAgi(sehir, zemin, bos, direkler, malzemeYap) {
     for (let i = 0; i < 4; i++) N.push(n[0], n[1] ?? 0, n[2]); U.push(u0, v0, u1, v0, u1, v1, u0, v1); I.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
   // iki ayaklı levha: ortası (x, z), gelen sürücüye (−t) bakar
-  const levha = (x, z, tx, tz, en, boy, alt, uv) => {
-    const y = zemin.y(x, z), n = [-tx, 0, -tz], s = [-tz, tx], q = (a, d) => [x + s[0] * a - tx * d, z + s[1] * a - tz * d]; // a: sürücünün sağına
+  const levha = (x, z, tx, tz, en, boy, alt, uv, y = zemin.y(x, z)) => {
+    const n = [-tx, 0, -tz], s = [-tz, tx], q = (a, d) => [x + s[0] * a - tx * d, z + s[1] * a - tz * d]; // a: sürücünün sağına
     yuz(q(-en / 2, 0.06), q(en / 2, 0.06), y + alt, y + alt + boy, y + alt, y + alt + boy, uv, n);
     yuz(q(en / 2, 0.03), q(-en / 2, 0.03), y + alt, y + alt + boy, y + alt, y + alt + boy, R.direk, [tx, 0, tz]);
     for (const a of [-en * 0.32, en * 0.32]) for (const [k0, k1, m] of [[[-0.05, 0.02], [0.05, 0.02], n], [[0.05, 0.02], [0.05, -0.08], [s[0], 0, s[1]]], [[0.05, -0.08], [-0.05, -0.08], [tx, 0, tz]], [[-0.05, -0.08], [-0.05, 0.02], [-s[0], 0, -s[1]]]])
@@ -112,20 +80,18 @@ export function girisYoluAgi(sehir, zemin, bos, direkler, malzemeYap) {
     const kol = kollar(sehir, 'Ağrı Cd.').filter((k) => k.dogu).sort((a, b) => a.p[0] - b.p[0])[0];
     if (kol) for (const p of gez(kol, 4, 90)) { const [x, z] = solda({ ...p, g: -p.g }, -3.8); if (!bos(x, z, 1)) continue; yerler.ad = [x, z]; levha(x, z, p.tx, p.tz, 3.2, 0.95, 2, R.ad); break; }
   }
-  { // "Hız Sınırı Bölgesi": Çevre Yolu'nun Ağrı Dağı'na bakan batı kesimi, refüjde (çitin arkasında)
-    const liste = kollar(sehir, 'Doğubayazıt Çevre Yolu'), kol = liste.filter((k) => k.dogu).sort((a, b) => a.p[0] - b.p[0])[0];
-    const karsi = kol && karsiKol(liste, kol);
-    if (kol) for (const p of gez(kol, 0.5, 120)) { const en = refujEni(p, karsi), [x, z] = solda(p, en ? Math.min(PAY.cit + 1.5, en / 2 + 0.25) : 3); 
-      const direkArkada = direkler.some(([dx, , dz]) => { const ileri = (dx - x) * p.tx + (dz - z) * p.tz; return ileri > 0.6 && ileri < 1.6 && Math.hypot(dx - x, dz - z) < 2.5; });
-      if (!en || !direkArkada || !bos(x, z, 0.7)) continue; yerler.hiz = [x, z]; levha(x, z, p.tx, p.tz, 2, 1.94, 2.1, R.hiz); break; }
-    for (const k of liste.filter((q) => q.dogu)) {
-      const karsi = karsiKol(liste, k);
-      for (const p of gez(k, CIT_PANEL)) {
-        const en = p.x > BATI ? 0 : refujEni(p, karsi); if (!en) continue;
-        const uc = (y) => solda({ ...p, x: p.x + (p.tx * CIT_PANEL * y) / 2, z: p.z + (p.tz * CIT_PANEL * y) / 2 }, Math.min(PAY.cit, en * 0.38)), a = uc(-1), b = uc(1);
-        if (!bos(a[0], a[1], 0.5) || !bos(b[0], b[1], 0.5)) continue;
-        const ya = zemin.y(a[0], a[1]), yb = zemin.y(b[0], b[1]); yuz(a, b, ya - 0.03, ya + CIT_BOY, yb - 0.03, yb + CIT_BOY, R.cit, [-p.tz, 0, p.tx]);
-      }
+  const bosMu = sehir.darRefujBos, kot = (x, z) => sehir.refujKot?.(x, z, zemin) ?? zemin.y(x, z);
+  if (bosMu) for (const k of kollar(sehir, 'Doğubayazıt Çevre Yolu').filter((q) => q.dogu)) {
+    // "Hız Sınırı Bölgesi": Çevre Yolu'nun Ağrı Dağı'na bakan batı kesiminde, refüjün ortasında, bir direğin hemen önünde (direk yazıyı kapatmaz)
+    if (!yerler.hiz && k.p[0] < -7000) for (const p of gez(k, 0.5, 120)) {
+      const d = (sehir.refujDirek ?? []).find(([x, z]) => Math.abs((x - p.x) * p.tx + (z - p.z) * p.tz) < 0.3 && Math.hypot(x - p.x, z - p.z) < 14); if (!d) continue;
+      const x = d[0] - p.tx * 1.1, z = d[1] - p.tz * 1.1; if (!bosMu(x, z)) continue; yerler.hiz = [x, z]; levha(x, z, p.tx, p.tz, 2, 1.94, 2.1, R.hiz, kot(x, z)); break;
+    }
+    // çit: refüjün üstünde, bordürden 1,1 m içeride (direkler ve fidanlar ortada)
+    for (const p of gez(k, CIT_PANEL)) {
+      if (p.x < CIT[0] || p.x > CIT[1]) continue; let d = 0; while (d < 6 && !bosMu(...solda(p, d))) d += 0.1; if (d >= 6 || !bosMu(...solda(p, d + 2.6))) continue;
+      const uc = (y) => solda({ ...p, x: p.x + (p.tx * CIT_PANEL * y) / 2, z: p.z + (p.tz * CIT_PANEL * y) / 2 }, d + 1.1), a = uc(-1), b = uc(1); if (!bosMu(...a) || !bosMu(...b)) continue;
+      const ya = kot(...a), yb = kot(...b); yuz(a, b, ya - 0.03, ya + CIT_BOY, yb - 0.03, yb + CIT_BOY, R.cit, [-p.tz, 0, p.tx]);
     }
   }
   if (!I.length) return null;

@@ -1,0 +1,7 @@
+{ "ad": "Hallaç", "durum": "tamam", "kaynak": "bing",
+  "not": "Belirsiz: doğudaki geniş açık renkli kuru vadi (15560,4490)→(15290,4318), oyuk yolla iç içe. Evlerin arasındaki koyu ince çizgiler sulama arkı.",
+  "dereler": [
+    { "not": "ırmağın doğudaki devamı", "kuru": 0, "derin": 1.6, "en": 2, "yamac": 3, "su": 1.7, "bas": 1, "n": [[15293, 4443], [15307, 4449], [15313, 4466], [15323, 4478], [15340, 4482], [15352, 4497], [15369, 4505], [15386, 4505], [15400, 4516], [15423, 4522], [15438, 4539]] },
+    { "not": "ırmağın kuzeyindeki sulu eski kol", "kuru": 0, "derin": 1, "en": 1.8, "yamac": 2.4, "su": 1.4, "n": [[14298, 3849], [14344, 3880], [14398, 3915], [14413, 3942], [14421, 3980], [14428, 4010]] },
+    { "not": "güneybatıdan ırmağa açılan sığ, kuru sel ağzı", "kuru": 1, "derin": 0.9, "en": 3, "yamac": 3.5, "su": 0.9, "n": [[14282, 4257], [14294, 4218], [14325, 4191], [14359, 4153], [14378, 4115], [14405, 4084], [14428, 4049], [14436, 4022]] }
+  ] }

@@ -68,7 +68,7 @@ export const HIKAYE = {
     // ---- sekiz imza: son bölüm ----
     {
       id: 'ana-sekiz-sandalye', ad: 'Sekiz Sandalye', veren: 'dayi', otomatik: true, ozet: 'Dayı Merkez\'de taksi bekliyor. Yolcu da o, bavul da onun; yol Apo\'nun çay ocağına.', odul: 1500,
-      sart: { imza: 8, bitti: ['ana-son-sayfa'] },
+      sart: { imza: 8, bitti: ['ana-son-sayfa'], ilce: ['merkez', 'dogubayazit'] },
       adimlar: [
         { tur: 'telefon', kisi: 'dayi', konusma: 'sekiz-oldu' },
         { ...MERKEZ, tur: 'konus', kisi: 'riza', konusma: 'taksi', yazi: 'Dayı Çarşı Durağı\'nda taksi bekliyor' },
@@ -181,7 +181,7 @@ export const HIKAYE = {
     },
     // ---- üç imza: Hamur'dan Tutak'a bir emanet ----
     {
-      id: 'ana-emanet', ad: 'Bese Nine\'nin emaneti', veren: 'dayi', otomatik: true, ozet: 'Hamur\'da Bese Nine\'den emaneti al, Tutak\'ta Sait Usta\'ya götür. Bilmecesiyle beraber.', odul: 600, sart: { imza: 3 },
+      id: 'ana-emanet', ad: 'Bese Nine\'nin emaneti', veren: 'dayi', otomatik: true, ozet: 'Hamur\'da Bese Nine\'den emaneti al, Tutak\'ta Sait Usta\'ya götür. Bilmecesiyle beraber.', odul: 600, sart: { imza: 3, ilce: ['hamur', 'tutak'] }, // iki ilçe de açılmadan telefon gelmez
       adimlar: [
         { tur: 'telefon', kisi: 'dayi', konusma: 'emanet-var' },
         { ...HAMUR, tur: 'konus', kisi: 'bese', konusma: 'kayis' },

@@ -87,5 +87,6 @@ function malzeme(mobil) {
 export function bolumKur(ad, BOLUM, zemin, mobil) {
   const L = [], R = hamKur(ad, BOLUM.map(([ek, o, ciz]) => [ek, o, (B) => { B.C = new Cephe(); B.duvarL = []; ciz(B); duvarBas(B); if (B.C.i.length) L.push([ek, o, B.C]); }]), zemin, mobil); if (!L.length) return R;
   const { m, uGece } = malzeme(mobil); for (const [ek, [x, z], C] of L) { const K = [x, zemin.y(x, z), z], o = new THREE.Mesh(C.geo(K), m); o.name = `${ad}_${ek}_cephe`; o.position.set(...K); o.castShadow = !mobil; o.receiveShadow = true; o.updateMatrix(); o.matrixAutoUpdate = false; R.grup.add(o); o.updateMatrixWorld(true); R.sayi.cizim++; R.sayi.ucgen += C.i.length / 3; }
-  const gece = R.geceAyarla; return { ...R, geceAyarla: (g = 0) => { gece(g); uGece.value = g; } };
+  L.length = 0; const gece = R.geceAyarla; // örgü listeleri bırakılır (gece ayarı bu kapsamı canlı tutuyor)
+  return { ...R, geceAyarla: (g = 0) => { gece(g); uGece.value = g; } };
 }

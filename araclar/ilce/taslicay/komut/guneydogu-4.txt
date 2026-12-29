@@ -1,2 +1,0 @@
-// brandalı yığınlar sararmış ağaç sanılmasın
-sari 0

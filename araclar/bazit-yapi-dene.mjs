@@ -1,0 +1,20 @@
+// Doğubayazıt'ın bütün yapı modüllerini (ornek/ilce.js) oyundaki gibi kurar; yapı başına çizim, üçgen, kurulum süresi ve bozuk (NaN) köşe yazar. Tarayıcısız, ~6 sn.
+//   node araclar/bazit-yapi-dene.mjs [mobil]
+import './ilce-uc.mjs'; import fs from 'node:fs'; import { registerHooks } from 'node:module';
+const KOK = new URL('../ornek/', import.meta.url), ham = (f) => { try { return fs.readFileSync(new URL(f, KOK)); } catch { return null; } }, al = (f) => { const b = ham(f); return b && JSON.parse(b); }, kayan = (f) => { const b = ham(f); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
+const bos = () => new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'data' ? new Uint8ClampedArray(4) : k === 'width' || k === 'height' ? 1 : bos()), set: () => true, apply: () => bos() }), oge = () => ({ width: 1, height: 1, style: {}, getContext: () => bos(), addEventListener() {}, removeEventListener() {}, appendChild() {}, setAttribute() {}, toDataURL: () => '', set src(v) {} }), depo = () => ({ getItem: () => null, setItem() {}, removeItem() {} });
+globalThis.document = { createElement: oge, createElementNS: oge, body: oge(), getElementById: () => null, documentElement: oge() }; globalThis.sessionStorage = depo(); globalThis.localStorage = depo(); globalThis.location = new URL('http://x/?ilce=dogubayazit'); globalThis.Image = class { set src(v) {} addEventListener() {} };
+globalThis.fetch = async (u) => { const b = ham(String(u)); return new Response(b ?? '', { status: b ? 200 : 404 }); };
+registerHooks({ resolve: (s, c, n) => (s === 'three' ? { url: new URL('lib/three.module.js', KOK).href, shortCircuit: true } : s.startsWith('three/addons/') ? { url: new URL('lib/jsm/' + s.slice(13), KOK).href, shortCircuit: true } : n(s, c)) });
+const I = (f) => import(new URL(f, KOK)), S = await I('sahne.js'), M = await I('mahalle.js'), L = await I('ilce.js'), sehir = al('veri/sehir.json'), meta = al('veri/meta.json'), yakinH = kayan('veri/yakin.bin');
+if (process.argv[2] === 'mobil') S.AYAR.mobil = true; const mobil = !!S.AYAR.mobil;
+M.mahalleVeriHazirla(sehir, {}, await M.mahalleleriYukle(async (y) => al(y))); (await I('bazit-yol.js')).bazitYolVeri?.(sehir, al('veri/yol-ton.json'));
+const izgara = new S.Izgara(meta.yakin, yakinH);
+await L.ilceYapiVeri(sehir, izgara, new Uint8Array(ham('veri/yakin-ortu.bin')));
+const zemin = new S.Zemin(izgara, new S.Izgara(meta.uzak, kayan('veri/uzak.bin')), []); S.yollarOlustur([...sehir.yollar, ...(sehir.yolDolgu ?? [])], sehir.dereler, zemin);
+const THREE = await I('lib/three.module.js'), sahne = new THREE.Scene(); console.error = () => {}; // three.js NaN'ı kendisi de yazar
+let n = 0, bozuk = 0, TC = 0, TU = 0; const T0 = performance.now(); for (let tur = 0; tur < 400; tur++) { const b = performance.now(); let bitti = true; const c0 = sahne.children.length; for (let x = -6800; x <= -2000 && bitti; x += 600) for (let z = -5000; z <= 600 && bitti; z += 600) { L.ilceYapiKur(x, z, zemin, sahne, mobil, null); if (sahne.children.length !== c0) bitti = false; } if (bitti) break; const g = sahne.children.at(-1), ms = performance.now() - b; let ciz = 0, uc = 0, nan = [];
+  g.traverse((o) => { if (!o.isMesh && !o.isLine && !o.isPoints) return; ciz++; const G = o.geometry, P = G.attributes.position?.array ?? []; uc += (G.index ? G.index.count : P.length / 3) / 3 * (o.count ?? 1); let k = 0; for (let i = 0; i < P.length; i++) if (!(P[i] === P[i])) k++; if (o.isInstancedMesh) for (const v of o.instanceMatrix.array) if (!(v === v)) k++; for (const v of o.matrix.elements) if (!(v === v)) k++; if (k) nan.push(`${o.name || o.type}: ${k}`); });
+  console.log(`${g.name || '(adsız)'} · ${ciz} çizim · ${Math.round(uc / 1000)} bin üçgen · ${ms.toFixed(0)} ms${nan.length ? ' · NaN ' + nan.join(', ') : ''}`); n++; TC += ciz; TU += uc; if (nan.length) bozuk++; }
+console.log(bozuk ? `${bozuk} BOZUK yapı` : 'bozuk köşe yok', '·', n, 'yapı', TC, 'çizim', Math.round(TU / 1000), 'bin üçgen', Math.round(performance.now() - T0), 'ms', mobil ? 'telefon' : 'masaüstü');
+process.exit(bozuk ? 1 : 0);

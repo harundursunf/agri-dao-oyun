@@ -1,0 +1,16 @@
+{
+  "ad": "",
+  "durum": "tamam",
+  "kaynak": "bing",
+  "not": "bakıldı: eksik yok, köy lav akıntısının dibinde; oyunun çizdiği dere lavla toprağın arasındaki düz çukurdan ve avlulardan geçiyor, uyduda oyuk yatak yok",
+  "dereler": [],
+  "sil": [
+    [20870, -3530, 60, "lav kenarı, yatak izi yok"],
+    [20800, -3455, 60, "lav kenarı, yatak izi yok"],
+    [20700, -3425, 60, "lav kenarı, yatak izi yok"],
+    [20600, -3420, 60, "evlerin arası, yatak izi yok"],
+    [20530, -3380, 60, "evlerin arası, yatak izi yok"],
+    [20505, -3300, 60, "avluların içi, yatak izi yok"],
+    [20503, -3220, 60, "düz toprak, yatak izi yok"]
+  ]
+}

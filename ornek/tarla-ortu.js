@@ -93,18 +93,32 @@ export function araziHizlandir(f) {
 
 // Köy dere yatağının sık ağında (koy-ince-zemin.js, yatakM niteliği) kaya kabartmasının eğime bağlı payı söner: o pay eğimin ekran türevinden
 // çıkıyor, 2 m'lik üçgenlerde eğim çabuk değişince her üçgen ayrı ton alıyor, yamaçta keskin kenarlı koyu lekeler görünüyordu.
-const YATAK_CAPA = 'float ince = mix(0.5,';
+const YATAK_CAPA = 'float ince = mix(0.5,', KAR_ONCE = 'float dkKarM = 0.0;', KAR_SON = 'diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);';
+// Yatağın kendi boyası (yatakT: x = tabanın payı, + kuru çakıl, − sulu; y = çıplak toprak kıyı). Köşe rengi yetmiyordu: köyün içindeki toprak boyası ve ot dokusu onu örtüyor,
+// kuru yatak çevresiyle aynı görünüyordu. y eksiyse bazalt yarın dibi: koyu kızıl kahve cüruf toprağı (Esnemez fotoğrafları). Karda rüzgâr alan kıyı yer yer açık kalır, taban hafif gölgeli: yatak kışın da seçilir.
+const YATAK_BOYA = `if (abs(vYatakT.x) + vYatakT.y > 0.01) {
+          float yA = dkN(vDk.xz * 0.55 + 7.3), yB = dkN(vDk.xz * 2.7 + 1.9), yT = abs(vYatakT.x), yU = 1.0 - smoothstep(0.10, 0.45, length(fwidth(vDk.xz)));
+          vec3 cakil = mix(vec3(0.270, 0.222, 0.165), vec3(0.405, 0.348, 0.270), yA) * mix(1.0, 0.74 + 0.52 * yB, yU), yas = mix(vec3(0.130, 0.120, 0.072), vec3(0.215, 0.190, 0.120), yA) * mix(1.0, 0.82 + 0.36 * yB, yU);
+          vec3 kiyi = mix(vec3(0.150, 0.100, 0.066), vec3(0.265, 0.185, 0.122), dkN(vec2(vDk.x + vDk.z, vDk.y * 6.0) * 0.45)) * mix(1.0, 0.80 + 0.40 * yB, yU);
+          diffuseColor.rgb = mix(diffuseColor.rgb, kiyi, clamp(vYatakT.y, 0.0, 1.0) * (0.62 + 0.34 * yA));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vYatakT.x > 0.0 ? cakil : yas, smoothstep(0.15, 0.75, yT + (yB - 0.5) * 0.35 * yU) * 0.88);
+        }
+        if (vYatakT.y < -0.01) {
+          float cA = dkN(vDk.xz * 0.47 + 5.1), cB = dkN(vDk.xz * 3.1 + 8.7), cU = 1.0 - smoothstep(0.10, 0.45, length(fwidth(vDk.xz)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.066, 0.045, 0.035), vec3(0.148, 0.092, 0.060), cA) * mix(1.0, 0.70 + 0.60 * cB, cU), 0.9 * smoothstep(0.10, 0.62, -vYatakT.y + (cA - 0.5) * 0.55 + (cB - 0.5) * 0.25 * cU));
+        }`;
 function yatakBagla(s) {
-  if (!s.fragmentShader.includes(YATAK_CAPA) || !s.fragmentShader.includes('float kayaY')) return;
-  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float yatakM;\nvarying float vYatakM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvYatakM = yatakM;');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vYatakM;').replace(YATAK_CAPA, `kayaY *= 1.0 - vYatakM;\n          ${YATAK_CAPA}`);
+  if (!s.fragmentShader.includes(YATAK_CAPA) || !s.fragmentShader.includes('float kayaY')) return; const boya = s.fragmentShader.includes(KAR_ONCE) && s.fragmentShader.includes(KAR_SON);
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float yatakM;\nattribute vec2 yatakT;\nvarying float vYatakM;\nvarying vec2 vYatakT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvYatakM = yatakM; vYatakT = yatakT;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vYatakM;\nvarying vec2 vYatakT;').replace(YATAK_CAPA, `kayaY *= 1.0 - vYatakM;\n          ${YATAK_CAPA}`);
+  if (boya) s.fragmentShader = s.fragmentShader.replace(KAR_ONCE, `${YATAK_BOYA}\n        ${KAR_ONCE}`).replace(KAR_SON, `if (abs(vYatakT.x) + vYatakT.y > 0.01) { dkKarM *= 1.0 - 0.80 * clamp(vYatakT.y, 0.0, 1.0) * smoothstep(0.34, 0.60, dkN(vDk.xz * 0.42 + 3.1) + 0.12 * (dkN(vDk.xz * 2.1) - 0.5)); karRenk *= 1.0 - 0.17 * min(1.0, abs(vYatakT.x)); }\n          if (vYatakT.y < -0.01) dkKarM *= 1.0 - 0.86 * smoothstep(0.42, 0.72, -vYatakT.y * 0.8 + (dkN(vDk.xz * 0.42 + 3.1) - 0.5) * 0.8 + (dkN(vDk.xz * 2.1) - 0.5) * 0.25);\n          ${KAR_SON}`);
 }
 
 export function tarlaOrtuBagla(m) {
   if (!m) return m;
   if (AYAR.mobil && AYAR.bitkiOran <= 0.4) { // telefonda düşük kalite (ornek.js bitkiOran 0,4): tarla yok
     const eski = m.onBeforeCompile, eskiK = m.customProgramCacheKey;
-    m.onBeforeCompile = function (s, r) { eski?.call(this, s, r); yatakBagla(s); }; m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'yatak1'; };
+    m.onBeforeCompile = function (s, r) { eski?.call(this, s, r); yatakBagla(s); }; m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'yatak4'; };
     return m;
   }
   const eski = m.onBeforeCompile, eskiK = m.customProgramCacheKey, CAPA = 'float dkKarM = 0.0;', KAR = 'diffuseColor.rgb = mix(diffuseColor.rgb, karRenk, dkKarM);';
@@ -122,6 +136,6 @@ export function tarlaOrtuBagla(m) {
       .replace(KAR, `dkKarM *= 1.0 - tarlaCikan;\n          ${KAR}`);
     if (AYAR.mobil && !this?.userData?.tamMetin) s.fragmentShader = araziHizlandir(s.fragmentShader); // tamMetin: metni sonradan kendi değiştiren malzeme (agridagi-uzak.js)
   };
-  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'tarlaova5' + (AYAR.mobil && !this?.userData?.tamMetin ? 'h1' : ''); };
+  m.customProgramCacheKey = function () { return (eskiK?.call(this) ?? '') + 'tarlaova7' + (AYAR.mobil && !this?.userData?.tamMetin ? 'h1' : ''); };
   return m;
 }

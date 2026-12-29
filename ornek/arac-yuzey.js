@@ -47,19 +47,28 @@ export function cokgenUzaklik(P) {
     return ic ? -Math.sqrt(d) : Math.sqrt(d);
   };
 }
-// (u, v) düzleminde çokgen bölgesi. izd(p) → [u, v]; kosul(p): yüzeyin yalnız ilgili yanı
-export function bolge(noktalar, izd, { r = 0, kosul = null, adim = 5 } = {}) {
+// (u, v) düzleminde çokgen bölgesi. izd(p) → [u, v]; kosul(p): yüzeyin yalnız ilgili yanı (kosul.kutu: koşulun geçerli olabileceği kutu)
+// kutu: bölgeyi içine alan [x0, x1, y0, y1, z0, z1]; bilinen üç izdüşümde kendiliğinden bulunur, kesimde uzaktaki üçgenler hesapsız geçilir
+export function bolge(noktalar, izd, { r = 0, kosul = null, adim = 5, kutu = null } = {}) {
   const P = cokgen(noktalar, r, adim), f = cokgenUzaklik(P);
   const g = (p) => { if (kosul && !kosul(p)) return 1; const [u, v] = izd(p); return f(u, v); };
+  let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [u, v] of P) { u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+  const a = kutu ?? (izd === YAN ? [-9, 9, v0, v1, u0, u1] : izd === YUZ ? [u0, u1, v0, v1, -9, 9] : izd === UST ? [u0, u1, -9, 9, v0, v1] : null), b = kosul?.kutu;
+  g.kutu = a && b ? a.map((q, i) => (i & 1 ? Math.min(q, b[i]) : Math.max(q, b[i]))) : a ?? b ?? null;
   g.cizgi = P; g.uv = f;
   return g;
 }
 export const YAN = (p) => [p[2], p[1]], YUZ = (p) => [p[0], p[1]], UST = (p) => [p[0], p[2]];
 
+// Üçgenin bütün köşeleri kutunun aynı yanından 0,2 m'den uzakta mı (bölge ona değemez); kenarları 0,36 m'den kısa mı (0,2 / 0,55: bölünmez)
+const disarida = (K, A, B, C) => (A[2] < K[4] - 0.2 && B[2] < K[4] - 0.2 && C[2] < K[4] - 0.2) || (A[2] > K[5] + 0.2 && B[2] > K[5] + 0.2 && C[2] > K[5] + 0.2) || (A[1] < K[2] - 0.2 && B[1] < K[2] - 0.2 && C[1] < K[2] - 0.2) || (A[1] > K[3] + 0.2 && B[1] > K[3] + 0.2 && C[1] > K[3] + 0.2) || (A[0] < K[0] - 0.2 && B[0] < K[0] - 0.2 && C[0] < K[0] - 0.2) || (A[0] > K[1] + 0.2 && B[0] > K[1] + 0.2 && C[0] > K[1] + 0.2);
+const kisa = (A, B, C) => uzak(A, B) < 0.36 && uzak(B, C) < 0.36 && uzak(C, A) < 0.36;
+
 // ---------------------------------------------------------------------------------------------
 export class Sac {
   // tol: sadeleştirmede yüzeyin en çok kayacağı pay (m; kesim kenarında üçte biri), aci: parlaklık normalinin en çok sapması (derece)
-  constructor(normal, { tol = 0, aci = 3, kilit = new Set(), zincir = new Map() } = {}) { this.normal = normal; this.uc = []; this.tol = tol; this.aci = aci; this.kilit = kilit; this.zincir = zincir; this.temiz = false; }
+  // uyum: kesim çizgisi bir kenar boyunca bu paydan (m) az eğriliyorsa kenar ince boya inmeden bırakılır (en çok 5 × ince; 0: hep ince)
+  constructor(normal, { tol = 0, aci = 3, uyum = 0, kilit = new Set(), zincir = new Map() } = {}) { this.normal = normal; this.uc = []; this.tol = tol; this.aci = aci; this.uyum = uyum; this.kilit = kilit; this.zincir = zincir; this.temiz = false; }
   // satır × sütun ızgara (yüz: i artan × j artan çapraz çarpımı dışa bakar; ters: çevrilir)
   izgara(satir, sutun, nokta, { tur = 0, ters = false, normaller = null } = {}) {
     this.temiz = false;
@@ -73,45 +82,57 @@ export class Sac {
     return this;
   }
   // Bölgeyi yüzeyden ayırır: dönen { uc, kenar }; geri kalan this.uc içinde kalır. ince: kesim çizgisi boyunca en büyük kenar (m)
+  // f.kutu = [x0, x1, y0, y1, z0, z1] verilirse (bölgeyi içine alan kutu) uzaktaki üçgenlerde f hiç hesaplanmaz; sonuç değişmez
   kes(f, ince = 0.008, { delme = false, gecici = false } = {}) {
-    const ic = [], dis = [], kenar = [], degmez = [], bak = new Map();
+    const ic = [], dis = [], kenar = [], dT = [], dD = [], bak = new Map(), K = f.kutu ?? null;
     // Bölme kararı kenarın kendisine bağlı: komşu iki üçgen ortak kenarı aynı yerden böler, arada boşluk kalmaz
-    let is = []; for (const T of this.uc) { const a = f(T.p[0]), b = f(T.p[1]), c = f(T.p[2]); if (a > 0.2 && b > 0.2 && c > 0.2 && uzak(T.p[0], T.p[1]) < 0.36 && uzak(T.p[1], T.p[2]) < 0.36 && uzak(T.p[2], T.p[0]) < 0.36) dis.push(T); else is.push([T, a, b, c]); }
-    const bolunur = (p, q, a, b) => { const L = uzak(p, q); return L > ince && Math.min(Math.abs(a), Math.abs(b)) < ((a < 0) !== (b < 0) ? 1e9 : L * 0.55); };
-    const orta = (p, q, m, n) => { const x = p[0] + q[0], y = p[1] + q[1], z = p[2] + q[2], k = [x / 2, y / 2, z / 2], a = anahtar(k); let r = bak.get(a); if (!r) { r = [k, birim([m[0] + n[0], m[1] + n[1], m[2] + n[2]]), f(k)]; bak.set(a, r); } return r; };
-    for (let tur = 0; tur < 9 && is.length; tur++) {
-      const son = [];
-      for (const k of is) {
-        const [T, a, b, c] = k, [A, B, C] = T.p, [x, y, z] = T.n, t = T.t, u = bolunur(A, B, a, b), v = bolunur(B, C, b, c), w = bolunur(C, A, c, a), say = u + v + w;
-        if (!say) { degmez.push(k); continue; }
-        const ek = (p, q, r) => son.push([{ p: [p[0], q[0], r[0]], n: [p[1], q[1], r[1]], t }, p[2], q[2], r[2]]);
-        const V = [[A, x, a], [B, y, b], [C, z, c]], O = [u && orta(A, B, x, y), v && orta(B, C, y, z), w && orta(C, A, z, x)];
-        if (say === 3) { ek(V[0], O[0], O[2]); ek(O[0], V[1], O[1]); ek(O[2], O[1], V[2]); ek(O[0], O[1], O[2]); }
-        else if (say === 1) { const i = u ? 0 : v ? 1 : 2, j = (i + 1) % 3, m = (i + 2) % 3; ek(V[i], O[i], V[m]); ek(O[i], V[j], V[m]); }
-        else { const m = !u ? 0 : !v ? 1 : 2, i = (m + 1) % 3, j = (m + 2) % 3; // m → i kenarı bütün; öbür ikisi bölünür
-          ek(O[i], V[j], O[j]); if (uzak(V[m][0], O[i][0]) < uzak(V[i][0], O[j][0])) { ek(V[m], V[i], O[i]); ek(V[m], O[i], O[j]); } else { ek(V[m], V[i], O[j]); ek(V[i], O[i], O[j]); } }
-      }
-      is = son;
+    let iT = [], iD = [];
+    for (const T of this.uc) {
+      const p = T.p, A = p[0], B = p[1], C = p[2]; if (K && disarida(K, A, B, C) && kisa(A, B, C)) { dis.push(T); continue; }
+      const a = f(A), b = f(B), c = f(C); if (a > 0.2 && b > 0.2 && c > 0.2 && kisa(A, B, C)) dis.push(T); else { iT.push(T); iD.push(a, b, c); }
     }
-    for (const k of [...degmez, ...is]) {
-      const T = k[0], d = [k[1], k[2], k[3]], s = [d[0] < 0, d[1] < 0, d[2] < 0], say = s[0] + s[1] + s[2];
-      if (say === 3) { ic.push(T); continue; } if (say === 0) { dis.push(T); continue; }
-      const tek = say === 1 ? s.indexOf(true) : s.indexOf(false), i = tek, j = (tek + 1) % 3, m = (tek + 2) % 3;
+    const uyum = this.uyum, bolunur = (p, q, a, b) => { const L = uzak(p, q); if (L <= ince || ((a < 0) === (b < 0) && Math.min(Math.abs(a), Math.abs(b)) >= L * 0.55)) return false; return !uyum || L > ince * 5 || Math.abs(f([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]) - (a + b) / 2) > uyum; };
+    const orta = (p, q, m, n) => { const x = p[0] + q[0], y = p[1] + q[1], z = p[2] + q[2], k = [x / 2, y / 2, z / 2], a = anahtar(k); let r = bak.get(a); if (!r) { r = [k, birim([m[0] + n[0], m[1] + n[1], m[2] + n[2]]), f(k)]; bak.set(a, r); } return r; };
+    for (let tur = 0; tur < 9 && iT.length; tur++) {
+      const sT = [], sD = [], ek = (p, q, r, t) => { sT.push({ p: [p[0], q[0], r[0]], n: [p[1], q[1], r[1]], t }); sD.push(p[2], q[2], r[2]); };
+      for (let k = 0; k < iT.length; k++) {
+        const T = iT[k], p = T.p, A = p[0], B = p[1], C = p[2], a = iD[k * 3], b = iD[k * 3 + 1], c = iD[k * 3 + 2], u = bolunur(A, B, a, b), v = bolunur(B, C, b, c), w = bolunur(C, A, c, a), say = u + v + w;
+        if (!say) { dT.push(T); dD.push(a, b, c); continue; }
+        const [x, y, z] = T.n, t = T.t, V = [[A, x, a], [B, y, b], [C, z, c]], O = [u && orta(A, B, x, y), v && orta(B, C, y, z), w && orta(C, A, z, x)];
+        if (say === 3) { ek(V[0], O[0], O[2], t); ek(O[0], V[1], O[1], t); ek(O[2], O[1], V[2], t); ek(O[0], O[1], O[2], t); }
+        else if (say === 1) { const i = u ? 0 : v ? 1 : 2, j = (i + 1) % 3, m = (i + 2) % 3; ek(V[i], O[i], V[m], t); ek(O[i], V[j], V[m], t); }
+        else { const m = !u ? 0 : !v ? 1 : 2, i = (m + 1) % 3, j = (m + 2) % 3; // m → i kenarı bütün; öbür ikisi bölünür
+          ek(O[i], V[j], O[j], t); if (uzak(V[m][0], O[i][0]) < uzak(V[i][0], O[j][0])) { ek(V[m], V[i], O[i], t); ek(V[m], O[i], O[j], t); } else { ek(V[m], V[i], O[j], t); ek(V[i], O[i], O[j], t); } }
+      }
+      iT = sT; iD = sD;
+    }
+    const ayir = (T, d0, d1, d2) => {
+      const s0 = d0 < 0, s1 = d1 < 0, s2 = d2 < 0, say = s0 + s1 + s2; if (say === 3) { ic.push(T); return; } if (say === 0) { dis.push(T); return; }
+      const d = [d0, d1, d2], i = say === 1 ? (s0 ? 0 : s1 ? 1 : 2) : (!s0 ? 0 : !s1 ? 1 : 2), j = (i + 1) % 3, m = (i + 2) % 3;
       const kes1 = (u, v) => { let t = d[u] / (d[u] - d[v]); if (t < 0.02) t = 0; else if (t > 0.98) t = 1; return { p: kar(T.p[u], T.p[v], t), n: birim(kar(T.n[u], T.n[v], t)) }; };
       const e = kes1(i, j), g = kes1(i, m), uc1 = { p: [T.p[i], e.p, g.p], n: [T.n[i], e.n, g.n], t: T.t };
       const iki = [{ p: [e.p, T.p[j], T.p[m]], n: [e.n, T.n[j], T.n[m]], t: T.t }, { p: [e.p, T.p[m], g.p], n: [e.n, T.n[m], g.n], t: T.t }];
-      if (say === 1) { ic.push(uc1); dis.push(...iki); kenar.push([e, g]); } else { dis.push(uc1); ic.push(...iki); kenar.push([g, e]); }
-    }
+      if (say === 1) { ic.push(uc1); dis.push(iki[0], iki[1]); kenar.push([e, g]); } else { dis.push(uc1); ic.push(iki[0], iki[1]); kenar.push([g, e]); }
+    };
+    for (let k = 0; k < dT.length; k++) ayir(dT[k], dD[k * 3], dD[k * 3 + 1], dD[k * 3 + 2]);
+    for (let k = 0; k < iT.length; k++) ayir(iT[k], iD[k * 3], iD[k * 3 + 1], iD[k * 3 + 2]);
     if (!delme) this.uc = dis; // delme: yalnız kopyasını al, yüzey bütün kalsın
     const parca = new Sac(this.normal, this); parca.uc = ic; parca.kenar = this.tol && !gecici ? kenarBirlestir(kenar, this.tol / 3, this.kilit, this.zincir) : kenar; if (kenar.length) this.temiz = false;
     return parca;
   }
   // Kırık çizgisi: üçgenleri f = 0 boyunca böler, yeni köşeleri gerçek yüzeye oturtur (oturt(p) → p); yüzey bütün kalır
   kirik(f, oturt, ince = 0.02) {
-    const parca = this.kes(f, ince, { gecici: true }), hepsi = [...this.uc, ...parca.uc], bak = new Map();
-    const yer = (p, n, t) => { if (Math.abs(f(p)) > ince * 1.5) return [p, n]; const a = anahtar(p); let r = bak.get(a); if (!r) { const q = oturt(p, t); r = q ? [q, this.normal(q, t)] : [p, n]; bak.set(a, r); } return r; };
-    for (const T of hepsi) for (let i = 0; i < 3; i++) { const [p, n] = yer(T.p[i], T.n[i], T.t); T.p[i] = p; T.n[i] = n; }
+    const parca = this.kes(f, ince, { gecici: true }), hepsi = this.uc.concat(parca.uc), bak = new Map(), K = f.kutu ?? null;
+    for (const T of hepsi) {
+      const P = T.p, N = T.n; if (K && disarida(K, P[0], P[1], P[2])) continue;
+      for (let i = 0; i < 3; i++) { const p = P[i]; if (Math.abs(f(p)) > ince * 1.5) continue; const a = anahtar(p); let r = bak.get(a); if (!r) { const q = oturt(p, T.t); r = q ? [q, this.normal(q, T.t)] : [p, N[i]]; bak.set(a, r); } P[i] = r[0]; N[i] = r[1]; }
+    }
     this.uc = hepsi; this.temiz = false; return this;
+  }
+  // Arka arkaya çok kesimi yalnız kutuya yakın üçgenlerle yapar: uzaktakiler her seferinde yeniden taranmaz
+  yerel(K, is) {
+    const uzakta = [], yakin = []; for (const T of this.uc) { const p = T.p; (disarida(K, p[0], p[1], p[2]) && kisa(p[0], p[1], p[2]) ? uzakta : yakin).push(T); }
+    this.uc = yakin; is(this); this.uc = uzakta.concat(this.uc); return this;
   }
   // Kesimden kalan gereksiz küçük üçgenleri birleştirir (biçim tol, parlaklık aci içinde kalır). Kesim çizgisinin köşeleri iki
   // parçada da aynıdır (kilit), aradaki noktalar (zincir) iki yanda da silinir: parçalar arasında ışık sızan aralık kalmaz
@@ -163,63 +184,75 @@ export function camYaz(ekle, uc, rgba, { yan = 0, ofset = 0 } = {}) {
 // kalan köşelerin konumu ve normali gerçek yüzeyin değeridir. Kesim kenarı yalnız kendi üstünde kısalır.
 // ---------------------------------------------------------------------------------------------
 export function ucgenBirlestir(uc, tol, aci, kilit = null, zincir = null) {
-  const bak = new Map(), P = [], N = [], F = [], komsu = [], cins = []; // cins: 1 kilitli, 2 kesim çizgisinin silinecek noktası
+  const bak = new Map(), P = [], N = [], komsu = [], cins = [], F = new Int32Array(uc.length * 3), tur = []; // cins: 1 kilitli, 2 kesim çizgisinin silinecek noktası
+  let m = 0; const v = [0, 0, 0];
   for (const T of uc) {
-    const v = T.p.map((p, i) => { const a = anahtar(p); let k = bak.get(a); if (k === undefined) { k = P.length; bak.set(a, k); P.push(zincir?.get(a) ?? p); // kesim çizgisinin ara noktası iki köşe arasındaki doğruya oturur: silinemese de aralık açmaz
-      N.push(T.n[i]); komsu.push([]); cins.push(kilit?.has(a) ? 1 : zincir?.has(a) ? 2 : 0); } return k; });
+    for (let i = 0; i < 3; i++) { const p = T.p[i], a = anahtar(p); let k = bak.get(a); if (k === undefined) { k = P.length; bak.set(a, k); P.push(zincir?.get(a) ?? p); // kesim çizgisinin ara noktası iki köşe arasındaki doğruya oturur: silinemese de aralık açmaz
+      N.push(T.n[i]); komsu.push([]); cins.push(kilit?.has(a) ? 1 : zincir?.has(a) ? 2 : 0); } v[i] = k; }
     if (v[0] === v[1] || v[1] === v[2] || v[2] === v[0]) continue;
-    const f = F.length; F.push([v[0], v[1], v[2], T.t]); for (const k of v) komsu[k].push(f);
+    F[m * 3] = v[0]; F[m * 3 + 1] = v[1]; F[m * 3 + 2] = v[2]; tur.push(T.t); komsu[v[0]].push(m); komsu[v[1]].push(m); komsu[v[2]].push(m); m++;
   }
-  const n = P.length, Q = new Float64Array(n * 10), sapma = new Float64Array(n), olu = new Uint8Array(n), sinir = new Uint8Array(n);
+  // Telefonda da hızlı koşsun diye bütün sayılar düz dizilerde: iç döngülerde yeni nesne yaratılmaz
+  const n = P.length, X = new Float64Array(n * 3), R = new Float64Array(n * 3), Q = new Float64Array(n * 10), kendi = new Float64Array(n), sapma = new Float64Array(n), olu = new Uint8Array(n), sinir = new Uint8Array(n), sil = new Uint8Array(m);
+  for (let i = 0; i < n; i++) for (let q = 0; q < 3; q++) { X[i * 3 + q] = P[i][q]; R[i * 3 + q] = N[i][q]; }
   const duzlem = (k, a, b, c, d, w) => { const o = k * 10; Q[o] += w * a * a; Q[o + 1] += w * a * b; Q[o + 2] += w * a * c; Q[o + 3] += w * a * d; Q[o + 4] += w * b * b; Q[o + 5] += w * b * c; Q[o + 6] += w * b * d; Q[o + 7] += w * c * c; Q[o + 8] += w * c * d; Q[o + 9] += w * d * d; };
-  const yuzN = (a, b, c) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; };
-  const kenarSay = new Map(), ka = (a, b) => (a < b ? a * n + b : b * n + a);
-  for (const f of F) for (let i = 0; i < 3; i++) { const k = ka(f[i], f[(i + 1) % 3]); kenarSay.set(k, (kenarSay.get(k) ?? 0) + 1); }
-  for (const f of F) {
-    const m = yuzN(P[f[0]], P[f[1]], P[f[2]]), l = Math.hypot(m[0], m[1], m[2]); if (l < 1e-14) continue; const a = m[0] / l, b = m[1] / l, c = m[2] / l, p = P[f[0]], d = -(a * p[0] + b * p[1] + c * p[2]);
+  const tekKenar = (a, b) => { let c = 0; const L = komsu[a]; for (let i = 0; i < L.length; i++) { const o = L[i] * 3; if (F[o] === b || F[o + 1] === b || F[o + 2] === b) c++; } return c === 1; };
+  for (let f = 0; f < m; f++) {
+    const o = f * 3, p = F[o] * 3, q = F[o + 1] * 3, r = F[o + 2] * 3, ux = X[q] - X[p], uy = X[q + 1] - X[p + 1], uz = X[q + 2] - X[p + 2], vx = X[r] - X[p], vy = X[r + 1] - X[p + 1], vz = X[r + 2] - X[p + 2];
+    const mx = uy * vz - uz * vy, my = uz * vx - ux * vz, mz = ux * vy - uy * vx, l = Math.hypot(mx, my, mz); if (l < 1e-14) continue; const a = mx / l, b = my / l, c = mz / l, d = -(a * X[p] + b * X[p + 1] + c * X[p + 2]);
     for (let i = 0; i < 3; i++) {
-      duzlem(f[i], a, b, c, d, 1); const j = (i + 1) % 3; if (kenarSay.get(ka(f[i], f[j])) !== 1) continue;
-      const q = P[f[i]], r = P[f[j]], ex = r[0] - q[0], ey = r[1] - q[1], ez = r[2] - q[2]; let nx = ey * c - ez * b, ny = ez * a - ex * c, nz = ex * b - ey * a; const L = Math.hypot(nx, ny, nz); sinir[f[i]]++; sinir[f[j]]++; if (L < 1e-12) continue; nx /= L; ny /= L; nz /= L;
-      const e = -(nx * q[0] + ny * q[1] + nz * q[2]); duzlem(f[i], nx, ny, nz, e, 9); duzlem(f[j], nx, ny, nz, e, 9); // kesim kenarı: pay üçte bir
+      const g = F[o + i], h = F[o + (i + 1) % 3]; duzlem(g, a, b, c, d, 1); if (!tekKenar(g, h)) continue;
+      const g3 = g * 3, h3 = h * 3, ex = X[h3] - X[g3], ey = X[h3 + 1] - X[g3 + 1], ez = X[h3 + 2] - X[g3 + 2]; let nx = ey * c - ez * b, ny = ez * a - ex * c, nz = ex * b - ey * a; const L = Math.hypot(nx, ny, nz); sinir[g]++; sinir[h]++; if (L < 1e-12) continue; nx /= L; ny /= L; nz /= L;
+      const e = -(nx * X[g3] + ny * X[g3 + 1] + nz * X[g3 + 2]); duzlem(g, nx, ny, nz, e, 9); duzlem(h, nx, ny, nz, e, 9); // kesim kenarı: pay üçte bir
     }
   }
-  const hata = (u, v) => { const [x, y, z] = P[v]; let s = 0; for (const k of [u, v]) { const o = k * 10; s += Q[o] * x * x + 2 * Q[o + 1] * x * y + 2 * Q[o + 2] * x * z + 2 * Q[o + 3] * x + Q[o + 4] * y * y + 2 * Q[o + 5] * y * z + 2 * Q[o + 6] * y + Q[o + 7] * z * z + 2 * Q[o + 8] * z + Q[o + 9]; } return Math.abs(s); };
-  const acik = (u) => { const m = new Set(); for (const f of komsu[u]) { const g = F[f]; for (let i = 0; i < 3; i++) if (g[i] !== u) m.add(g[i]); } return m; };
-  const enAci = aci * Math.PI / 180;
+  const olc = (k, x, y, z) => { const o = k * 10; return Q[o] * x * x + 2 * Q[o + 1] * x * y + 2 * Q[o + 2] * x * z + 2 * Q[o + 3] * x + Q[o + 4] * y * y + 2 * Q[o + 5] * y * z + 2 * Q[o + 6] * y + Q[o + 7] * z * z + 2 * Q[o + 8] * z + Q[o + 9]; };
+  for (let i = 0; i < n; i++) kendi[i] = olc(i, X[i * 3], X[i * 3 + 1], X[i * 3 + 2]);
+  const enAci = aci * Math.PI / 180, iz = new Int32Array(n), say = new Int32Array(n), ks = [], ku = []; let damga = 0;
+  const cevre = (u, d) => { damga++; d.length = 0; const L = komsu[u]; for (let i = 0; i < L.length; i++) { const o = L[i] * 3; for (let q = o; q < o + 3; q++) { const k = F[q]; if (k === u) continue; if (iz[k] === damga) say[k]++; else { iz[k] = damga; say[k] = 1; d.push(k); } } } return d; };
   // u → v taşınabilir mi: üçgen ters dönmesin, incecik kalmasın, u'daki parlaklık normali korunsun. Dönen: normal sapması ya da -1
   const olur = (u, v, kat) => {
-    const p = P[u], q = P[v], nu = N[u]; let enIyi = 1e9, kalan = 0;
-    for (const fi of komsu[u]) {
-      const f = F[fi]; if (f[0] === v || f[1] === v || f[2] === v) continue; kalan++;
-      const k = f[0] === u ? 0 : f[1] === u ? 1 : 2, a = f[(k + 1) % 3], b = f[(k + 2) % 3], A = P[a], B = P[b], m0 = yuzN(p, A, B), m1 = yuzN(q, A, B), l0 = Math.hypot(...m0), l1 = Math.hypot(...m1);
-      const en = Math.max(uzak(q, A), uzak(q, B), uzak(A, B)); if (l1 < en * en * (kat > 1 ? 0.0015 : 0.012)) return -1; // incecik üçgen olmasın (kesim çizgisi noktasında daha gevşek)
-      if (l0 > 1e-13 && (m0[0] * m1[0] + m0[1] * m1[1] + m0[2] * m1[2]) < 0.8 * l0 * l1) return -1;
+    const u3 = u * 3, v3 = v * 3, px = X[u3], py = X[u3 + 1], pz = X[u3 + 2], qx = X[v3], qy = X[v3 + 1], qz = X[v3 + 2], nx = R[u3], ny = R[u3 + 1], nz = R[u3 + 2], vx = R[v3], vy = R[v3 + 1], vz = R[v3 + 2];
+    const L = komsu[u], incelik = kat > 1 ? 0.0015 : 0.012; let enC = -2, kalan = 0;
+    for (let i = 0; i < L.length; i++) {
+      const o = L[i] * 3, f0 = F[o], f1 = F[o + 1], f2 = F[o + 2]; if (f0 === v || f1 === v || f2 === v) continue; kalan++;
+      const a = (f0 === u ? f1 : f1 === u ? f2 : f0) * 3, b = (f0 === u ? f2 : f1 === u ? f0 : f1) * 3, ax = X[a], ay = X[a + 1], az = X[a + 2], bx = X[b], by = X[b + 1], bz = X[b + 2];
+      const ux = ax - qx, uy = ay - qy, uz = az - qz, wx = bx - qx, wy = by - qy, wz = bz - qz, m1x = uy * wz - uz * wy, m1y = uz * wx - ux * wz, m1z = ux * wy - uy * wx, l1 = Math.sqrt(m1x * m1x + m1y * m1y + m1z * m1z);
+      const en = Math.sqrt(Math.max(ux * ux + uy * uy + uz * uz, wx * wx + wy * wy + wz * wz, (ax - bx) * (ax - bx) + (ay - by) * (ay - by) + (az - bz) * (az - bz))); if (l1 < en * en * incelik) return -1; // incecik üçgen olmasın (kesim çizgisi noktasında daha gevşek)
+      const cx = ax - px, cy = ay - py, cz = az - pz, dx = bx - px, dy = by - py, dz = bz - pz, m0x = cy * dz - cz * dy, m0y = cz * dx - cx * dz, m0z = cx * dy - cy * dx, l0 = Math.sqrt(m0x * m0x + m0y * m0y + m0z * m0z);
+      if (l0 > 1e-13 && m0x * m1x + m0y * m1y + m0z * m1z < 0.8 * l0 * l1) return -1;
       // u yeni üçgenin (q, A, B) neresinde: oradaki ara normal
-      const w = [0, 1, 2].map((i) => m1[i] / l1), s = (X, Y) => { const e = yuzN(p, X, Y); return (e[0] * w[0] + e[1] * w[1] + e[2] * w[2]) / l1; }; let wq = s(A, B), wa = s(B, q), wb = s(q, A); const dis = Math.max(0, -wq, -wa, -wb);
-      wq = Math.max(0, wq); wa = Math.max(0, wa); wb = Math.max(0, wb); const t = wq + wa + wb || 1, na = N[a], nb = N[b], nv = N[v];
-      const x = (wq * nv[0] + wa * na[0] + wb * nb[0]) / t, y = (wq * nv[1] + wa * na[1] + wb * nb[1]) / t, z = (wq * nv[2] + wa * na[2] + wb * nb[2]) / t, c = (x * nu[0] + y * nu[1] + z * nu[2]) / (Math.hypot(x, y, z) || 1);
-      if (dis < 0.02) enIyi = Math.min(enIyi, Math.acos(Math.min(1, c)));
+      const w0 = m1x / l1, w1 = m1y / l1, w2 = m1z / l1, gx = qx - px, gy = qy - py, gz = qz - pz;
+      let wq = (m0x * w0 + m0y * w1 + m0z * w2) / l1, wa = ((dy * gz - dz * gy) * w0 + (dz * gx - dx * gz) * w1 + (dx * gy - dy * gx) * w2) / l1, wb = ((gy * cz - gz * cy) * w0 + (gz * cx - gx * cz) * w1 + (gx * cy - gy * cx) * w2) / l1;
+      if (-wq >= 0.02 || -wa >= 0.02 || -wb >= 0.02) continue;
+      wq = Math.max(0, wq); wa = Math.max(0, wa); wb = Math.max(0, wb); const t = wq + wa + wb || 1;
+      const x = (wq * vx + wa * R[a] + wb * R[b]) / t, y = (wq * vy + wa * R[a + 1] + wb * R[b + 1]) / t, z = (wq * vz + wa * R[a + 2] + wb * R[b + 2]) / t, c = (x * nx + y * ny + z * nz) / (Math.sqrt(x * x + y * y + z * z) || 1);
+      if (c > enC) enC = c;
     }
-    if (enIyi > 1e8) { const nv = N[v]; enIyi = kalan ? Math.acos(Math.min(1, nv[0] * nu[0] + nv[1] * nu[1] + nv[2] * nu[2])) : 1e9; } // kenarda: iki uç arası
-    return sapma[u] + enIyi <= enAci * kat ? enIyi : -1;
+    if (enC < -1.5) { if (!kalan) return -1; enC = vx * nx + vy * ny + vz * nz; } // kenarda: iki uç arası
+    const s = Math.acos(Math.min(1, enC)); return sapma[u] + s <= enAci * kat ? s : -1;
   };
+  const cikar = (L, f) => { let i = L.indexOf(f); if (i < 0) return; for (; i < L.length - 1; i++) L[i] = L[i + 1]; L.length--; };
   const bekle = new Float64Array(n); // çevresi değişmeyen köşe, eşik bu değeri geçene kadar yeniden denenmez
   for (const pay of [0.02, 0.12, 0.45, 1, 1]) {
     for (let u = 0; u < n; u++) {
       if (olu[u] || cins[u] === 1 || !komsu[u].length || sinir[u] > 2) continue;
       const z = cins[u] === 2 && sinir[u] ? 3 : 1, esik = tol * tol * pay * pay * z * z; if (esik <= bekle[u]) continue;
-      const ks = acik(u); let en = esik, sec = -1, sap = 0, alt = 1e9;
-      if (sinir[u]) for (const v of [...ks]) { let c = 0; for (const f of komsu[u]) { const g = F[f]; if (g[0] === v || g[1] === v || g[2] === v) c++; } if (c !== 1) ks.delete(v); } // kenar köşesi yalnız kenar boyunca
-      for (const v of ks) { const h = hata(u, v); if (h >= en) { if (h >= esik && h < alt) alt = h; continue; } const s = olur(u, v, z); if (s < 0) continue; en = h; sec = v; sap = s; }
+      cevre(u, ks); let en = esik, sec = -1, sap = 0, alt = 1e9;
+      for (let i = 0; i < ks.length; i++) {
+        const v = ks[i]; if (sinir[u] && say[v] !== 1) continue; // kenar köşesi yalnız kenar boyunca
+        const h = Math.abs(olc(u, X[v * 3], X[v * 3 + 1], X[v * 3 + 2]) + kendi[v]); if (h >= en) { if (h >= esik && h < alt) alt = h; continue; } const s = olur(u, v, z); if (s < 0) continue; en = h; sec = v; sap = s;
+      }
       if (sec < 0) { bekle[u] = alt; continue; }
-      const v = sec, ku = acik(u), kv = acik(v); let ortak = 0; for (const k of ku) if (kv.has(k)) ortak++;
+      const v = sec; cevre(v, ku); let ortak = 0; for (let i = 0; i < ks.length; i++) if (iz[ks[i]] === damga) ortak++;
       if (ortak !== (sinir[u] ? 1 : 2)) continue; // ağ düğümlenmesin
-      for (const k of ku) bekle[k] = 0; for (const k of kv) bekle[k] = 0; bekle[v] = 0;
-      for (const fi of komsu[u]) { const f = F[fi], i = f[0] === u ? 0 : f[1] === u ? 1 : 2; if (f[0] === v || f[1] === v || f[2] === v) { for (const k of [f[0], f[1], f[2]]) if (k !== u) komsu[k] = komsu[k].filter((q) => q !== fi); F[fi] = null; } else { f[i] = v; komsu[v].push(fi); } }
-      for (let q = 0; q < 10; q++) Q[v * 10 + q] += Q[u * 10 + q]; sapma[v] = Math.max(sapma[v], sapma[u] + sap); olu[u] = 1; komsu[u] = [];
+      for (let i = 0; i < ks.length; i++) bekle[ks[i]] = 0; for (let i = 0; i < ku.length; i++) bekle[ku[i]] = 0; bekle[v] = 0;
+      const L = komsu[u]; for (let i = 0; i < L.length; i++) { const f = L[i], o = f * 3; if (F[o] === v || F[o + 1] === v || F[o + 2] === v) { for (let q = o; q < o + 3; q++) if (F[q] !== u) cikar(komsu[F[q]], f); sil[f] = 1; } else { F[F[o] === u ? o : F[o + 1] === u ? o + 1 : o + 2] = v; komsu[v].push(f); } }
+      for (let q = 0; q < 10; q++) Q[v * 10 + q] += Q[u * 10 + q]; kendi[v] = olc(v, X[v * 3], X[v * 3 + 1], X[v * 3 + 2]); sapma[v] = Math.max(sapma[v], sapma[u] + sap); olu[u] = 1; komsu[u] = [];
     }
   }
-  return F.filter(Boolean).map((f) => ({ p: [P[f[0]], P[f[1]], P[f[2]]], n: [N[f[0]], N[f[1]], N[f[2]]], t: f[3] }));
+  const cik = []; for (let f = 0; f < m; f++) if (!sil[f]) { const a = F[f * 3], b = F[f * 3 + 1], c = F[f * 3 + 2]; cik.push({ p: [P[a], P[b], P[c]], n: [N[a], N[b], N[c]], t: tur[f] }); }
+  return cik;
 }
 // Kesim kenarı parçalarını zincire dizip düz giden ara noktaları atar
 function kenarBirlestir(kenar, tol, kilit, zincir) {

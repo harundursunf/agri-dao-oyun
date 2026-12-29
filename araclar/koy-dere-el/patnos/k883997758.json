@@ -1,0 +1,4 @@
+{ "ad": "Karatoklu", "durum": "tamam", "kaynak": "bing", "not": "Büyük dere ve sulama kanalı oyunda doğru yerde. Güneydeki yeşil kıyılı dere eklendi. Tarlaların arasındaki dümdüz hendekler sulama, çizilmedi. Doğudaki geniş yeşil şerit (kanalın altındaki ıslak çayır) belirgin kıyısı olmadığı için çizilmedi.",
+"dereler": [
+ { "not": "köyün güneyindeki tarla kenarı deresi, büyük dereye kavuşuyor", "kuru": 0, "derin": 1.6, "en": 1.6, "yamac": 3, "su": 1, "n": [[1240,-3579],[1212,-3580],[1187,-3567],[1150,-3561],[1112,-3561],[1091,-3549],[1062,-3533],[1037,-3514],[1006,-3508],[981,-3514],[944,-3508],[915,-3509],[887,-3509],[866,-3508],[837,-3533],[806,-3567],[775,-3599],[753,-3627],[745,-3655],[725,-3664],[700,-3654],[675,-3636],[648,-3628]] }
+ ], "sil": [] }

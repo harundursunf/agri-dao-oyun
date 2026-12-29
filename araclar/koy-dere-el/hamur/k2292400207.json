@@ -1,0 +1,5 @@
+{ "ad": "Yoğunhisar", "durum": "tamam", "kaynak": "bing",
+  "not": "Murat'ın köyün altındaki doğu kolu eklendi; öbür çizgiler uyduda doğru. Derinlik tahmin. belirsiz: (1500,-2790) çevresindeki 80 m'lik kısa ark; tarlaların arasındaki ağaçlı çizgiler sulama arkı, çizilmedi.",
+  "dereler": [
+    {"not": "Murat'ın köyün altındaki doğu kolu", "kuru": 0, "tur": "river", "derin": 1.6, "en": 3.8, "yamac": 3.6, "su": 4.5, "n": [[472,-3525],[480,-3500],[500,-3477],[507,-3450],[520,-3420],[537,-3392],[547,-3365],[550,-3330],[555,-3290],[570,-3250],[577,-3210],[577,-3170],[575,-3135],[567,-3105],[557,-3087],[535,-3065],[515,-3062],[507,-3040],[500,-3000],[495,-2980]]}
+  ] }

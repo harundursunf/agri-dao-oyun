@@ -16,6 +16,7 @@ import { eskit } from './eskitme.js';
 import { Ag, C, LAMBA, lambaMalzemesiKur, aracIciKur } from './arac-ic.js';
 import { sporArabaOlustur, SPOR_SURUS } from './arac-gercekci.js';
 import { luksArabaOlustur, LUKS_SURUS } from './arac-luks.js';
+import { buyuksuvOlustur, BUYUKSUV_SURUS } from './arac-buyuksuv.js';
 import { sportifOlustur, SPORTIF_SURUS } from './arac-sportif.js';
 import { suvOlustur, SUV_SURUS } from './arac-suv.js';
 import { makamOlustur, MAKAM_SURUS } from './arac-makam.js';
@@ -168,6 +169,15 @@ export const ARAC_TURLERI = [
     varsayilanRenk: '#101a31',
     varsayilanPlaka: '04 GT 04',
     surusAyar: { ...LUKS_SURUS },
+  },
+  {
+    tur: 'buyuksuv',
+    ad: 'Tendürek V8',
+    etiket: 'Büyük SUV',
+    aciklama: 'Büyük, ağır ve çok güçlü lüks arazi aracı: ikiz turbo V8, dört çeker, 24" jantlar, ince LED farlar, boydan boya stop çizgisi. İçeride bordo delikli deri, koyu ahşap, yüzer iki ekran, cam tavan. 290 km/sa; karda ve toprakta da gider.',
+    varsayilanRenk: '#0b0c0e',
+    varsayilanPlaka: '04 TD 635',
+    surusAyar: { ...BUYUKSUV_SURUS },
   },
   {
     tur: 'sportif',
@@ -2256,6 +2266,7 @@ const KURUCULAR = {
   otobus: yeniYoksaEski(otobusOlustur, (b, s) => otobusKur(b, s)),
   spor: (b, s) => sporArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   luks: (b, s) => luksArabaOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
+  buyuksuv: (b, s) => buyuksuvOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   sportif: (b, s) => sportifOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   suv: (b, s) => suvOlustur({ ...(s ?? {}), plakaMalzemesi }, b),
   makam: (b, s) => makamOlustur({ ...(s ?? {}), plakaMalzemesi }, b),

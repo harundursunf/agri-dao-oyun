@@ -1,0 +1,8 @@
+{ "ad": "Hatun Komu", "durum": "tamam", "kaynak": "bing",
+  "not": "Doğudan inen belirgin yarık ve batıdaki küçük vadi ana dereye dek çizildi; köyün güneyindeki ana dere uydudaki yerine alındı. Derinlik tahmin. belirsiz: doğu yarığının yolun batısındaki son 60 m'si evlerin arasında seçilmiyor.",
+  "dereler": [
+    {"not": "ana dere, uydudaki yeri", "kuru": 0, "derin": 1.6, "en": 1.4, "yamac": 2.8, "su": 1.2, "n": [[585,4059],[592,4035],[601,4006],[607,3970],[604,3947],[607,3918],[604,3882],[614,3835],[614,3760],[616,3718]]},
+    {"not": "doğudan inen yarık, yola dek", "kuru": 1, "derin": 1.6, "en": 1.4, "yamac": 2.8, "n": [[1040,3940],[1006,3917],[976,3901],[947,3888],[924,3861],[900,3835],[876,3814],[847,3792],[818,3774],[782,3756],[747,3742],[724,3726],[705,3708]]},
+    {"not": "batıdaki küçük vadi, yola dek", "kuru": 1, "derin": 1.1, "en": 0.8, "yamac": 1.9, "n": [[229,3984],[222,3959],[222,3927],[226,3877],[238,3827],[254,3790],[285,3746],[294,3709]]},
+    {"not": "aynı vadi, yoldan ana dereye", "kuru": 1, "derin": 1.1, "en": 0.8, "yamac": 1.9, "n": [[318,3676],[330,3646],[341,3596],[360,3565],[379,3540]]}
+  ] }

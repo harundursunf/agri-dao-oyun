@@ -1,0 +1,8 @@
+{ "ad": "mezra", "durum": "tamam", "kaynak": "bing", "not": "Köylerin arasındaki vadinin kuru yarığı ile kuzey kolu çizildi. Yolun kenarındaki eski çizginin doğu yarısında yatak görünmüyor, silindi.",
+  "dereler": [
+    { "not": "vadinin kuru yarığı (yukarısı Bozoğlak dosyasında çizili)", "kuru": 1, "derin": 1.8, "en": 1.6, "yamac": 3.4, "su": 0, "n": [[9727, -293], [9720, -282], [9700, -285], [9680, -298], [9665, -290], [9640, -275], [9595, -272], [9565, -255], [9525, -245], [9480, -240], [9450, -236], [9405, -239], [9350, -240], [9310, -235], [9250, -232]] },
+    { "not": "kuzeydeki kuru kol", "kuru": 1, "derin": 1.3, "en": 1.1, "yamac": 2.4, "su": 0, "n": [[9810, -365], [9770, -368], [9735, -365], [9710, -360], [9690, -368], [9655, -382], [9625, -390], [9600, -392], [9565, -390], [9535, -395], [9510, -405], [9490, -412], [9455, -430]] },
+    { "not": "yolun üstündeki ince yarık, batı", "kuru": 1, "derin": 0.9, "en": 0.8, "yamac": 1.8, "su": 0, "n": [[8615, -552], [8600, -565], [8580, -590], [8570, -608], [8545, -622], [8515, -625], [8485, -612], [8460, -602], [8425, -608], [8396, -600]] },
+    { "not": "yolun üstündeki ince yarık, doğu", "kuru": 1, "derin": 0.9, "en": 0.8, "yamac": 1.8, "su": 0, "n": [[8842, -546], [8795, -548], [8745, -545], [8705, -546], [8685, -560]] }
+  ],
+  "sil": [[9000, -508, 45, "orada yatak görünmüyor"], [8930, -522, 50, "orada yatak görünmüyor"], [8860, -535, 35, "orada yatak görünmüyor"], [8640, -542, 40, "çizgi yolun üstündeydi"]] }

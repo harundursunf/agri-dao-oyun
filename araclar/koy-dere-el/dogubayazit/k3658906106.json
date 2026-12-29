@@ -1,0 +1,5 @@
+{ "ad": "Burun", "durum": "tamam", "kaynak": "bing",
+  "not": "köy siyah volkan kumunun kıyısında; köyün kendisinde oyuk yatak yok, kum düz sel izi",
+  "dereler": [
+    { "not": "güneydeki çiftliğin yanından geçen sığ sel yatağı", "kuru": 1, "derin": 0.9, "en": 1.6, "yamac": 2.2, "su": 0.8, "n": [[1100, -13715], [1076, -13705], [1063, -13678], [1049, -13671], [1026, -13680], [985, -13667], [954, -13676], [922, -13667], [885, -13662], [858, -13658], [822, -13669], [795, -13683], [772, -13676], [754, -13660], [735, -13642], [708, -13619], [681, -13592], [672, -13574]] }
+  ] }

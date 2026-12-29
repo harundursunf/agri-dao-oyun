@@ -1,0 +1,5 @@
+{ "ad": "Çakıroba", "durum": "tamam", "kaynak": "bing", "not": "Köyün batı mahallesinin yanındaki ağaçlı dere sarıya göre 20–25 m batıda; uydudan yeniden okundu. Doğudaki dere sarıyla uyuşuyor. Kuzeydoğudaki derin yeşil çukur vadinin dibine ıslak yatak çizildi (orta güven).",
+"dereler": [
+{ "not": "batıdaki ağaçlı dere", "kuru": 0, "derin": 1.7, "en": 1.5, "yamac": 3.2, "su": 0.9, "bas": 0, "son": 0, "n": [[16455,7000],[16438,6958],[16424,6925],[16418,6883],[16418,6844],[16425,6811],[16433,6775],[16436,6744],[16443,6717],[16430,6692],[16436,6661],[16442,6628],[16445,6594],[16456,6567],[16472,6550],[16487,6534],[16492,6514],[16494,6494],[16497,6467],[16498,6444],[16508,6425],[16525,6406],[16544,6383],[16561,6369]] },
+{ "not": "kuzeydoğudaki derin yeşil vadinin dibi", "kuru": 0, "derin": 1.4, "en": 1.8, "yamac": 3.4, "su": 1, "bas": 0, "son": 0, "n": [[17190,6650],[17170,6625],[17150,6600],[17125,6585],[17090,6570],[17065,6545],[17040,6515],[17010,6495],[16975,6475],[16945,6450],[16915,6433],[16885,6435],[16850,6440]] }
+], "sil": [[16450, 6640, 40, "uyduda dere 25 m batıda"], [16480, 6560, 30, "uyduda dere batıda"]] }

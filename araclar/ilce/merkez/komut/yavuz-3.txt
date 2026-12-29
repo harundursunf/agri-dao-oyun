@@ -1,4 +1,0 @@
-// Yavuz: yol genişliği ve alt geçidin doğu yan yolu
-kare 0 0 1
-gen 1201:9 1204:6 1261:6
-ek 966 bas 3 - : 56.1,104.7 57,54.5 57.6,-6 58,-22

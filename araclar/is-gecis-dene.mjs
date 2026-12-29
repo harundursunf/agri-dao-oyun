@@ -3,7 +3,7 @@
 // Bakılanlar: iş tahtası (is-noktasi.js) çay servisinde eldeki işi sormadan silmesin · bırakılan yolcunun geometrisi ve iskeleti geri verilsin · yolsuz yerde trafik boşuna aranmasın · kapanan vardiyada ya da araçtan inince yolcu binmesin, iki yolcu birden binmesin · koşulu tutmayan görev eldekini bozmasın · yanlış yola girince rota yenilensin
 const { dunyaKurNode } = await import('./diyadin-dunya.mjs');
 const ilce = process.argv[2] ?? 'diyadin', D = await dunyaKurNode({ ilce, koyler: false, yapilar: ilce === 'diyadin' }), { V, d, ctx, yolAgi } = D;
-const { taksiKur } = await import('../ornek/taksi.js'), { gorevYoneticisiKur, GOREV_LISTE } = await import('../ornek/gorevler.js'), { rotaTakipKur } = await import('../ornek/meslek-ortak.js'), { IsYoneticisi } = await import('../ornek/is.js');
+const { taksiKur } = await import('../ornek/taksi.js'), { gorevYoneticisiKur, GOREV_HEPSI: GOREV_LISTE } = await import('../ornek/gorevler.js'), { rotaTakipKur } = await import('../ornek/meslek-ortak.js'), { IsYoneticisi } = await import('../ornek/is.js');
 let hata = 0; const bak = (ad, ok, ek = '') => { if (!ok) hata++; console.log(`${ok ? '  tamam' : '✗ HATA '} ${ad}${ek ? ` · ${ek}` : ''}`); };
 const ac = (p) => { const L = []; for (let i = 0; i < p.length; i += 2) L.push([p[i], p[i + 1]]); return L; };
 // başlangıç: kasabanın ortasına en yakın uzun sokak; araba şeridin üstünde, yola paralel

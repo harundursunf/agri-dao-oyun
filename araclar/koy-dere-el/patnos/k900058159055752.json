@@ -1,0 +1,5 @@
+{ "ad": "k900058159055752", "durum": "tamam", "kaynak": "bing", "not": "Batıdaki evlerin yanından geçen kuru yatak ile güneydeki çeşmeden çıkan ince ıslak şerit uydudan okundu. Belirsiz: kuzeybatıdaki tarla yarığı evlerden uzak (7700,4920).",
+  "dereler": [
+    {"not":"batıdaki evlerin kuzeyinden geçen kuru yatak","kuru":1,"derin":1.2,"en":1.1,"yamac":2.2,"su":0.4,"n":[[7555,5401],[7596,5404],[7627,5410],[7659,5426],[7690,5437],[7710,5444],[7752,5453],[7783,5456],[7802,5459]]},
+    {"not":"çeşmeden çıkan ince su","kuru":0,"derin":0.7,"en":0.7,"yamac":1.4,"su":0.4,"n":[[7842,5847],[7886,5857],[7906,5880],[7948,5877],[8001,5870]]}
+  ] }

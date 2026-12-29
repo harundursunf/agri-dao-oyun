@@ -1,0 +1,9 @@
+{ "ad": "Kaçmaz", "durum": "tamam", "kaynak": "bing",
+  "not": "Kuzeyden köye inen kuru yarık, batısındaki ince yarık ve kuzeydoğudaki tek hanenin üstünden inen yarık ile alt ucundaki sel yatağı eklendi; doğuda evlerin avlusundan geçen, uyduda izi olmayan yatak kaldırıldı. Derinlik tahmin.",
+  "dereler": [
+    {"not": "kuzeyden köye inen yarık, tarlada söner", "kuru": 1, "derin": 1.3, "en": 1, "yamac": 2.2, "n": [[15709,15380],[15707,15423],[15701,15462],[15687,15468],[15691,15509],[15698,15551],[15709,15580],[15723,15609],[15726,15634],[15734,15659],[15748,15687],[15762,15716]]},
+    {"not": "onun batısındaki ince yarık", "kuru": 1, "derin": 0.9, "en": 0.7, "yamac": 1.6, "n": [[15626,15580],[15623,15623],[15626,15666],[15623,15705]]},
+    {"not": "kuzeydoğudaki tek hanenin üstünden inen yarık", "kuru": 1, "derin": 1.3, "en": 1, "yamac": 2.2, "n": [[16520,16068],[16490,16077],[16464,16083],[16438,16089],[16422,16101],[16411,16114],[16401,16129],[16388,16138],[16372,16144],[16354,16145],[16340,16138],[16327,16132]]},
+    {"not": "aynı suyun yolun batısındaki sel yatağı", "kuru": 1, "derin": 1.1, "en": 0.8, "yamac": 1.9, "n": [[16285,16133],[16256,16133],[16243,16146],[16217,16162],[16196,16175],[16185,16180]]}
+  ],
+  "sil": [[16200,16397,45,"uyduda yatak yok, evlerin avlusu"],[16120,16398,45,"uyduda yatak yok, evlerin avlusu"],[16040,16415,35,"uyduda yatak yok"]] }

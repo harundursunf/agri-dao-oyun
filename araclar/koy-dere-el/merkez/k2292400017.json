@@ -1,0 +1,5 @@
+{ "ad": "Anakaya", "durum": "tamam", "kaynak": "bing", "not": "Köy düzde; doğudaki sazlıktan çıkan ince dere ve batıdaki küçük eski yatak eklendi. Köyün içinde yatak görünmüyor.",
+"dereler": [
+{ "not": "doğudaki sazlıktan çıkan dere", "kuru": 0, "derin": 1.3, "en": 1.2, "yamac": 2.6, "su": 0.8, "bas": 0, "son": 0, "n": [[-9980,-2475],[-9960,-2445],[-9947,-2417],[-9932,-2390],[-9922,-2365],[-9910,-2340],[-9890,-2315],[-9880,-2297],[-9860,-2290],[-9840,-2280],[-9820,-2270],[-9800,-2258]] },
+{ "not": "batıdaki küçük kuru yatak", "kuru": 1, "derin": 0.9, "en": 0.9, "yamac": 2.2, "su": 0.8, "bas": 0, "son": 0, "n": [[-10600,-2491],[-10577,-2470],[-10570,-2435],[-10562,-2407],[-10540,-2392]] }
+], "sil": [] }

@@ -1,0 +1,6 @@
+{ "ad": "Fikri", "durum": "tamam", "kaynak": "bing", "not": "ana dere ve batıdan gelen kuru dere baştan okundu (sarılar 10–25 m kayık, bir yerde kopuktu); kuru derenin köy içindeki parçası köy yolunun kendisi olduğu için yolun başladığı yerde bitirildi. Ana derenin (-4925,19320) dirseğinde yükselti verisi yatağı 30 m doğuda gösterdiği için elle çizgi dirsekten başlatıldı", "dereler": [
+ { "not": "köyün güneyinden ve doğusundan geçen ana dere", "kuru": 0, "derin": 1.8, "en": 2.4, "yamac": 4.2, "su": 1.7,
+   "n": [[-4924,19308],[-4919,19296],[-4906,19281],[-4886,19258],[-4867,19238],[-4847,19223],[-4826,19211],[-4811,19202],[-4806,19188],[-4796,19177],[-4776,19164],[-4755,19149],[-4739,19129],[-4729,19110],[-4722,19085],[-4715,19060],[-4709,19039],[-4699,19014],[-4692,18989],[-4689,18965],[-4699,18942],[-4714,18930],[-4736,18924],[-4758,18917],[-4778,18904],[-4785,18888],[-4780,18874],[-4767,18864],[-4763,18849],[-4772,18832]] },
+ { "not": "batıdan gelen kuru dere", "kuru": 1, "derin": 1.5, "en": 1.4, "yamac": 3,
+   "n": [[-5210,19017],[-5196,19029],[-5180,19030],[-5169,19039],[-5156,19054],[-5142,19059],[-5128,19056],[-5114,19049],[-5092,19045],[-5076,19048],[-5062,19056],[-5050,19065],[-5034,19069],[-5017,19068],[-5003,19063],[-4989,19058]] }
+], "sil": [[-4930,19095,70,"kuru derenin kayık eski çizgisi, köyün içinden geçiyordu"]] }

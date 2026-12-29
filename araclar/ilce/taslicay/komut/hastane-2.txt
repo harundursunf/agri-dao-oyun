@@ -1,3 +1,0 @@
-// üst üste bindiği için gizlenen iki yol lekesi; videoda tek katlı görünenler; 6 iki katlı
-sil 1001 1002
-kat 22:1 57:1 16:1 6:2

@@ -1,5 +1,5 @@
 // Hikâye içeriği: Tutak (ilçenin kişisi: Sait Usta). Biçim hikaye-motor.js'in başında; denetim: node araclar/hikaye-denetle.mjs tutak
-// Önsöz: aynı üç görev, aynı kimlik ve bayraklar; arabanın yanında Sait Usta, yolda kalan Veteriner Selma, ilaç bekleyen Kadriye Teyze (Aşağı Külecik).
+// Önsöz: Tokmak çarşıda kaldı (yarı yoldan dön) · Anahtar içeride (yedeği fırından al) · Sofrada tuz yok (Aşağı Külecik, süreli). Kimlikler, bayraklar ve 770 ₺ her ilçede aynı.
 // İlçe: Davul nerede? (arama) · Gelin konvoyu (yolcular, duraklar) · Vaktinde (süreli, imza). Sait Usta'nın bahaneleri: gecikmesinin asıl nedeni yolda kimi görse
 // durup yardım etmesi; ilk iki görevde yalnız izi görünür (dana, çamurlu paça), üçüncüde öğrenilir. Düğün anlatımı kurgudur, "yörede böyledir" denmez.
 // Köyler: Gültepe 4,3 · Sincan 5,6 · Daldalık 5,7 km; hiçbirinin yolunda dik yer yok. Aşağı Külecik'e gelen yol, köyün 300 m batısındaki dik yerden geçmez (DEVAM.md).
@@ -8,7 +8,7 @@ const Y = YER.tutak;
 
 const SAIT = { ad: 'Sait Usta', is: 'Davulcu', govde: 1, boya: ['#7c3b2e', '#33363d', null], renk: '#e07f5f' };
 const DURDUGU = { ...Y.inisKisi, ad: 'Sait Usta' }, KOPRU_BASI = { x: Y.inis.x, z: Y.inis.z, ad: 'Köprü başı', r: 15 }; // önsözde indiği yer: sonra da hep orada durur
-const SELMA_ARABA = { ...Y.araba, arac: 'hatchback' }, IHSAN_ARABA = { x: 581.7, z: 2370.4, yon: 0.09, arac: 'sedan' }; // Daldalık yolunun sağı, asfaltın dışı
+const SELMA_ARABA = { ...Y.araba, arac: 'hatchback' }, IHSAN_ARABA = { x: 582.4, z: 2370.3, yon: 0.09, arac: 'sedan' }; // Daldalık yolunun sağı, asfaltın dışı
 const DAVUL = { tur: 'davul', adet: 1, ad: 'davul' };
 
 export const HIKAYE = {
@@ -54,9 +54,9 @@ export const HIKAYE = {
         {
           tur: 'topla', ad: 'eşya', eylem: 'Yerdekini al', yazi: 'Usta burada ne unutmuş, topla',
           yerler: [
-            { x: 112, z: -398, kenar: true, soz: { kim: 'sen', yazi: 'Davulun ince çubuğu. Davul yok ama iz doğru.' } },
-            { x: 100, z: -412, kenar: true, soz: { kim: 'sen', yazi: 'Omuz kayışı. Usta parça parça dökülmüş.' } },
-            { x: 128, z: -410, kenar: true, soz: { kim: 'sen', yazi: 'Bu da yarım simit. Bunu almasam da olur.' } },
+            { x: 112, z: -398, kenar: true, nesne: 'cubuk', soz: { kim: 'sen', yazi: 'Davulun ince çubuğu. Davul yok ama iz doğru.' } },
+            { x: 100, z: -412, kenar: true, nesne: 'kayis', soz: { kim: 'sen', yazi: 'Omuz kayışı. Usta parça parça dökülmüş.' } },
+            { x: 128, z: -410, kenar: true, nesne: 'simit', soz: { kim: 'sen', yazi: 'Bu da yarım simit. Bunu almasam da olur.' } },
           ],
         },
         { tur: 'telefon', kisi: 'sait', konusma: 'sait-telefon' },
@@ -286,50 +286,69 @@ export const HIKAYE = {
     },
     yerler: {
       durak: { ...KOPRU_BASI, ad: 'Köprü Başı Durağı' },
+      'yari-yol': { x: 22, z: 107.4, ad: 'Köprü yolu', r: 14 }, // dört yol ağzı: geri dönmek kolay, az ilerisi köprünün duvarlı dolgusu
+      'carsi-don': { x: -3.2, z: 0.7, ad: 'Çarşı', r: 14 }, // oyunun başladığı yer: tokmak burada kaldı
       kalan: { ...Y.kalan, ad: 'Yolda kalan araba', r: 16 },
       'selma-araba': { ...Y.araba, ad: 'Selma\'nın arabası' },
-      eczane: { ...Y.eczane, ad: 'Eczane', r: 14 },
+      firin: { x: -251.4, z: -198.9, ad: 'Fırın', r: 14 },
+      bakkal: { x: 26.1, z: -53, ad: 'Bakkal', r: 14 },
       kulecik: { ...Y.koy, ad: 'Aşağı Külecik köyü', r: 18 },
     },
     gorevler: [
       {
-        id: 'onsoz-1', ad: 'Dayının arabası', veren: 'sait', ozet: 'Arabayı Sait Usta\'dan teslim al, onu köprü başına bırak.', odul: 120,
+        id: 'onsoz-1', ad: 'Tokmak çarşıda kaldı', veren: 'sait', ozet: 'Arabayı Sait Usta\'dan teslim al, onu köprü başına bırak. Usta yolda bir şey hatırlayabilir.', odul: 120,
         arac: 'sedan', aracYazi: 'Dayının arabasına geç',
         adimlar: [
           { tur: 'konus', kisi: 'sait', konusma: 'tanis', yazi: 'Arabanın yanındaki Sait Usta ile konuş' },
+          { tur: 'yolcu', kisi: 'sait' },
           {
-            tur: 'yolcu', kisi: 'sait', yer: 'durak', inis: 'sait-yeri', yazi: 'Sait Usta\'yı köprü başına bırak',
+            tur: 'git', yer: 'yari-yol', kip: 'arac', yazi: 'Sait Usta\'yı köprü başına götür',
             sohbet: [
               { kim: 'sen', yazi: 'Geç kaldıysan gaza basayım mı usta?' },
               { kim: 'sait', yazi: 'Basma. Erken gidersem başıma bir şey geldi sanırlar.' },
-              { kim: 'sen', yazi: 'Kim bekliyor seni?' },
+            ],
+            bitince: { soz: { kim: 'sait', yazi: 'Dur yeğenim, geri dön! Tokmağım çarşıda kaldı.' } },
+          },
+          {
+            tur: 'git', yer: 'carsi-don', dur: true, kip: 'arac', yazi: 'Geri dön: Usta\'nın tokmağı çarşıda kaldı',
+            sohbet: [
+              { kim: 'sen', yazi: 'Davulu elinle çalsan olmaz mı?' },
+              { kim: 'sait', yazi: 'Olur da davul "güm" demez, "pat" der. Düğün sahibi parasını geri ister.' },
+            ],
+          },
+          { tur: 'topla', ad: 'tokmak', nesne: 'tokmak', eylem: 'Tokmağı al', yazi: 'Arabadan in, tokmağı al', yerler: [{ x: 0.9, z: -6.4 }], bitince: { soz: { kim: 'sait', yazi: 'Hah, odur! Hep yerinde durur, bir tek ben kalkıp giderim.' } } },
+          {
+            tur: 'indir', kisi: 'sait', yer: 'durak', inis: 'sait-yeri', yazi: 'Tokmak tamam: Sait Usta\'yı köprü başına bırak',
+            sohbet: [
+              { kim: 'sen', yazi: 'Kim bekliyor seni orada?' },
               { kim: 'sait', yazi: 'Bilmem. Nereye gitsem biri bekliyor oluyor.' },
             ],
-            bitince: { soz: { kim: 'sait', yazi: 'Sağ ol yeğenim. Defter torpidoda. Davulum da… Davulum neredeydi benim?' } },
+            bitince: { soz: { kim: 'sait', yazi: 'Sağ ol yeğenim. Tokmak tamam, gözlük tamam. Davulum… Davulum neredeydi benim?' } },
           },
         ],
       },
       {
-        id: 'onsoz-2', ad: 'Yolda kalan', veren: 'sait', ozet: 'Veteriner Selma\'nın aküsü bitmiş, doğumda bekleyen bir inek var.', odul: 200,
+        id: 'onsoz-2', ad: 'Anahtar içeride', veren: 'sait', ozet: 'Veteriner Selma anahtarı arabada unutmuş, koyunlar aşı bekliyor. Yedeğini fırından al.', odul: 200,
         odulSec: [{ bayrakVarsa: { hocaYoldas: true }, odul: 0, neden: 'Para almadın. Veteriner Selma bunu unutmaz.' }],
         arac: 'sedan', aracYazi: 'Dayının arabasına geç',
         adimlar: [
           { tur: 'telefon', kisi: 'dayi', konusma: 'yolda-kalan', bozukAraba: SELMA_ARABA, kisiler: { sait: 'sait-yeri' } }, // Sait Usta indiği yerde kalır
           { tur: 'git', yer: 'kalan', dur: true, kip: 'arac', yazi: 'Yolda kalan Veteriner Selma\'ya git' },
-          { tur: 'konus', kisi: 'selma', konusma: 'aku' },
-          { tur: 'islem', yer: 'selma-araba', kip: 'yaya', eylem: 'Takviye kablosunu bağla', surerken: 'Kablo bağlanıyor, motor dönüyor', sn: 7 },
+          { tur: 'konus', kisi: 'selma', konusma: 'anahtar' },
+          { tur: 'yukle', yer: 'firin', yuk: { tur: 'koli', adet: 1, ad: 'yedek anahtar' }, eylem: 'Yedek anahtarı al', sn: 2, yazi: 'Fırından yedek anahtarı al', bitince: { soz: { kim: 'sen', yazi: 'Fırıncı anahtarın yanına bir de simit koydu. "O hep ikisini birden alır" dedi.' } } },
+          { tur: 'islem', yer: 'selma-araba', kip: 'yaya', eylem: 'Arabanın kapısını aç', surerken: 'Anahtar dönüyor, kapı nazlanıyor', sn: 4, yazi: 'Yedek anahtarı Selma\'ya götür, kapıyı aç' },
           { tur: 'konus', kisi: 'selma', konusma: 'borc' },
         ],
       },
       {
-        id: 'onsoz-3', ad: 'İlk söz', veren: 'sait', ozet: 'Kadriye Teyze\'nin ilacını eczaneden al, Aşağı Külecik\'e yetiştir.', odul: 450,
+        id: 'onsoz-3', ad: 'Sofrada tuz yok', veren: 'sait', ozet: 'Kadriye Teyze sofrayı kurmuş, tuzu bitmiş. Bakkaldan al, Aşağı Külecik\'e yetiştir.', odul: 450,
         odulSec: [{ bayrakVarsa: { hocaYoldas: true, onsoz2Burada: true }, odul: 650, neden: 'Veteriner Selma borcunu ödedi: +200 ₺' }, { bayrakVarsa: { hocaYoldas: true }, odul: 650, neden: 'Yolda yaptığın iyilik geri döndü: +200 ₺' }],
         arac: 'sedan', aracYazi: 'Dayının arabasına geç',
         adimlar: [
-          { tur: 'telefon', kisi: 'dayi', konusma: 'ilac', bozukAraba: SELMA_ARABA, kisiler: { sait: 'sait-yeri' } },
-          { tur: 'yukle', yer: 'eczane', yuk: { tur: 'ilac', adet: 1, ad: 'ilaç paketi' }, eylem: 'İlaç paketini al', sn: 2, yazi: 'Eczaneden ilaç paketini al' },
-          { tur: 'git', yer: 'kulecik', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'İlacı yetiştir: Aşağı Külecik köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'Dayım "tok gitme" dedi. Sabahtan beri bir çayla duruyorum zaten.' }, ...KOY_YOLU] },
-          { tur: 'konus', kisi: 'kadriye', konusma: 'ilac-teslim' },
+          { tur: 'telefon', kisi: 'dayi', konusma: 'tuz', bozukAraba: SELMA_ARABA, kisiler: { sait: 'sait-yeri' } },
+          { tur: 'yukle', yer: 'bakkal', yuk: { tur: 'koli', adet: 1, ad: 'iki paket tuz' }, eylem: 'Tuzu al', sn: 2, yazi: 'Çarşıdaki bakkaldan iki paket tuz al' },
+          { tur: 'git', yer: 'kulecik', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'Tuzu yetiştir: Aşağı Külecik köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: 'Dayım "tok gitme" dedi. Sabahtan beri bir çayla duruyorum zaten.' }, ...KOY_YOLU] },
+          { tur: 'konus', kisi: 'kadriye', konusma: 'tuz-teslim' },
           { tur: 'telefon', kisi: 'dayi', konusma: 'sekiz-soz' },
         ],
       },
@@ -348,43 +367,48 @@ export const HIKAYE = {
       'yolda-kalan': [
         { kim: 'dayi', yazi: 'Yeğenim, ben Rıza Dayın. Sait Usta geldi mi, yoksa hâlâ bekliyor musun?', bayrakVarsa: { onsoz1Burada: true } },
         { kim: 'dayi', yazi: 'Yeğenim, ben Rıza Dayın. Arabaya bindin mi, ısındınız mı birbirinize?', bayrakVarsa: { onsoz1Burada: false } },
-        { kim: 'sen', yazi: 'Geldi dayı. Köprü başına bıraktım.', bayrakVarsa: { onsoz1Burada: true } },
+        { kim: 'sen', yazi: 'Geldi dayı. Köprü başına bıraktım, iki kere.', bayrakVarsa: { onsoz1Burada: true } },
         { kim: 'sen', yazi: 'Bindim dayı. Sesin iyi geliyor.', bayrakVarsa: { onsoz1Burada: false } },
         { kim: 'dayi', yazi: 'Aferin, günün zor işi oydu. Şimdi kolayını söyleyeyim.', bayrakVarsa: { onsoz1Burada: true } },
         { kim: 'dayi', yazi: 'Ses iyi, diz kötü. Şimdi beni dinle.', bayrakVarsa: { onsoz1Burada: false } },
-        { kim: 'dayi', yazi: 'Veteriner Selma\'nın aküsü bitmiş, yolda kalmış. Takviye kablosu bagajda, yetiş.' },
+        { kim: 'dayi', yazi: 'Veteriner Selma yolda kalmış. Arabası sağlam, anahtarı da sağlam.' },
+        { kim: 'sen', yazi: 'O zaman derdi ne?' },
+        { kim: 'dayi', yazi: 'Anahtar arabanın içinde, Selma dışında. İki yüz koyun da sıraya girmiş, aşı bekliyor.' },
       ],
-      aku: [
-        { kim: 'selma', yazi: 'Nihayet! Bir inek doğuruyor, ben burada kontak çeviriyorum.' },
-        { kim: 'sen', yazi: 'Rıza Dayım yolladı. Kablo bagajda.' },
-        { kim: 'selma', yazi: 'Rıza\'nın yeğeni! Kabloyu sen bağla, benim ellerim temiz kalsın. Marş bende.' },
+      anahtar: [
+        { kim: 'selma', yazi: 'Bakma öyle. Ben anahtarı görüyorum, o da beni görüyor. Arada kapı var.' },
+        { kim: 'sen', yazi: 'Rıza Dayım yolladı. Yedeği yok mu bunun?' },
+        { kim: 'selma', yazi: 'Fırında var. Her hafta unutuyorum diye oraya bıraktım, simitlerin yanına.' },
+        { kim: 'selma', yazi: 'Sen getir, ben de telefonda koyunları oyalayayım.' },
       ],
       borc: [
-        { kim: 'selma', yazi: 'Çalıştı! Söyleyin ineğe, geliyorum. Borcum ne kadar?' },
-        { sec: [{ yazi: 'İki yüz lira yeter.', bayrak: { hocaPara: true }, git: 'para' }, { yazi: 'Buzağıya hediyem olsun, para istemem.', bayrak: { hocaYoldas: true }, git: 'yoldas' }] },
-        { etiket: 'para', kim: 'selma', yazi: 'Al, hakkın. Doğan buzağıya bir ad lazım, yolda düşün.', git: 'son' },
+        { kim: 'selma', yazi: 'Açıldı! Haber verin koyunlara, geliyorum. Borcum ne kadar?' },
+        { sec: [{ yazi: 'İki yüz lira yeter.', bayrak: { hocaPara: true }, git: 'para' }, { yazi: 'Koyunlara hediyem olsun, para istemem.', bayrak: { hocaYoldas: true }, git: 'yoldas' }] },
+        { etiket: 'para', kim: 'selma', yazi: 'Al, hakkın. Bu sefer anahtarı boynuma asıyorum, çan gibi.', git: 'son' },
         { etiket: 'yoldas', kim: 'selma', yazi: 'Olmaz öyle ama şimdi tartışamam. Ben kimseye borçlu kalmam, bilmiş ol.' },
       ],
-      ilac: [
-        { kim: 'dayi', yazi: 'Selma aradı. Buzağı doğmuş, ayağa bile kalkmış. Eline sağlık.', bayrakVarsa: { onsoz2Burada: true } },
+      tuz: [
+        { kim: 'dayi', yazi: 'Selma aradı. Aşılar bitmiş, koyunun biri iki kere sıraya girmiş. Eline sağlık.', bayrakVarsa: { onsoz2Burada: true } },
         { kim: 'dayi', yazi: 'Yolda kalan yoluna gitmiş, eline sağlık yeğenim.', bayrakVarsa: { onsoz2Burada: false } },
-        { kim: 'dayi', yazi: 'Bir iş daha var, bu acele: Kadriye Teyze\'nin ilacı eczanede bekliyor.' },
+        { kim: 'dayi', yazi: 'Bir iş daha var, bu acele: Kadriye Teyze sofrayı kurmuş, tuzu bitmiş.' },
+        { kim: 'sen', yazi: 'Tuz için mi acele?' },
+        { kim: 'dayi', yazi: 'Kırk kişi oturmuş, kaşıklar havada bekliyor. Bakkaldan iki paket al, koş.' },
         { kim: 'sen', yazi: 'Köyü neresi?' },
         { kim: 'dayi', yazi: 'Aşağı Külecik. Tok gitme sakın, seni sofraya oturtmadan bırakmaz.' },
       ],
-      'ilac-teslim': [
+      'tuz-teslim': [
         { kim: 'kadriye', yazi: 'Rıza\'nın arabası bu! İçinden sen çıktın ama olsun, sofra hazır.' },
-        { kim: 'sen', yazi: 'İlacını getirdim Kadriye Teyze.' },
-        { kim: 'kadriye', yazi: 'Sağ ol, içerim şimdi. Sen yedin mi?' },
-        { kim: 'sen', yazi: 'Yedim, tokum.' },
+        { kim: 'sen', yazi: 'Tuzu getirdim Kadriye Teyze. Kırk kişi nerede?' },
+        { kim: 'kadriye', yazi: 'Kırk mı? Üç kişiyiz. Rıza\'ya öyle demesem yarın gelirdin.' },
+        { kim: 'sen', yazi: 'Haklısın. Ben yemeyeyim ama, tokum.' },
         { kim: 'kadriye', yazi: 'Dayın da öyle derdi, sonra üç tabak yerdi.' },
         { kim: 'kadriye', yazi: 'Veteriner Selma uğradı, sana iki yüz lira bıraktı. "Borcum" dedi.', bayrakVarsa: { hocaYoldas: true, onsoz2Burada: true } },
-        { kim: 'kadriye', yazi: 'Yolda çalıştırdığın arabanın sahibi aradı, "borcumu ona ver" dedi. Al, iki yüz lira.', bayrakVarsa: { hocaYoldas: true, onsoz2Burada: false } },
+        { kim: 'kadriye', yazi: 'Yolda yardım ettiğin biri aradı, "borcumu ona ver" dedi. Al, iki yüz lira.', bayrakVarsa: { hocaYoldas: true, onsoz2Burada: false } },
         { kim: 'sen', yazi: 'Peki, bir tabak o zaman.' },
         { kim: 'kadriye', yazi: 'Bir tabakla kalkan görülmedi bu evden. Otur evlat.' },
       ],
       'sekiz-soz': [
-        { kim: 'dayi', yazi: 'Kadriye aradı. İlacını içmiş, sen de iki tabak yemişsin. Doğru mu?' },
+        { kim: 'dayi', yazi: 'Kadriye aradı. Tuz yetişmiş, sen de iki tabak yemişsin. Doğru mu?' },
         { kim: 'sen', yazi: 'Üç. Dayı, defteri açtım. Sekiz ilçe, sekiz söz var.' },
         { kim: 'dayi', yazi: 'Söz verirken yol kısa görünüyor yeğenim. Hepsi yarım kaldı.' },
         { kim: 'dayi', yazi: 'Sait söyledi, arabaya gözün gibi bakacakmışsın. Geç söyledi ama söyledi.', bayrakVarsa: { arabaSozu: 'bakarim', onsoz1Burada: true } },

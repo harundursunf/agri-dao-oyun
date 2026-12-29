@@ -1,0 +1,9 @@
+{ "ad": "Aşağı Yenigün", "durum": "tamam", "kaynak": "bing",
+  "not": "Doğu yamacından köy yoluna inen taşlı yarık, güneydeki derin yarık ve kolu, kuzeydoğudaki kayalıktan evlere inen yarık, kuzeybatı yarığı eklendi. Batıdaki yeşil derenin çizgisi yaklaşık doğru. Derinlik tahmin. belirsiz: doğu yamacındaki sık ince çizgiler oyuntu izi, çizilmedi.",
+  "dereler": [
+    {"not": "doğu yamacından köy yoluna inen taşlı yarık", "kuru": 1, "derin": 1.5, "en": 1.2, "yamac": 2.6, "n": [[6507,12507],[6454,12497],[6404,12497],[6354,12487],[6314,12492],[6274,12477],[6246,12480],[6232,12487]]},
+    {"not": "güneydeki derin yarık, yolun altından batıya", "kuru": 1, "derin": 1.6, "en": 1.4, "yamac": 2.8, "n": [[6530,12973],[6492,12976],[6459,12978],[6431,12973],[6409,12962],[6381,12954],[6359,12943],[6337,12934],[6303,12922],[6281,12929],[6253,12937],[6226,12940],[6203,12951],[6187,12962],[6173,12973],[6159,12979],[6137,12976],[6120,12971],[6098,12962],[6070,12958],[6048,12951],[6026,12943]]},
+    {"not": "derin yarığın kısa kuzey kolu", "kuru": 1, "derin": 1.1, "en": 0.8, "yamac": 1.9, "n": [[6431,12901],[6392,12918],[6364,12932],[6350,12939]]},
+    {"not": "kuzeydoğudaki kayalıktan evlere inen yarık", "kuru": 1, "derin": 1.1, "en": 0.8, "yamac": 1.9, "n": [[6436,12217],[6420,12211],[6400,12210],[6380,12209],[6365,12206],[6352,12204],[6341,12200],[6330,12198],[6319,12201],[6300,12201],[6280,12200],[6260,12203],[6240,12206],[6226,12207]]},
+    {"not": "kuzeybatı yarığı", "kuru": 1, "derin": 1.5, "en": 1.2, "yamac": 2.6, "n": [[5969,12087],[5884,12112],[5804,12142],[5775,12157]]}
+  ] }

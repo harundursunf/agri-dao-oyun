@@ -1,0 +1,9 @@
+{ "ad": "Yukarı Dumalı", "durum": "tamam", "kaynak": "bing", "not": "Köyün batısındaki toprak yolun yanındaki ince yarık ile doğusundaki vadinin tabanındaki yarık okundu; ikisi de oyunda yoktu. Köyün içindeki koyu gri çizgiler yol, dere değil. Güneydeki çayırlık çukurda belirgin yatak yok, çizilmedi. Derinlikler tahmin.",
+  "dereler": [
+    { "not": "batıdaki toprak yolun yanından inen yarık", "kuru": 1, "derin": 1.2, "en": 0.9, "yamac": 2.2,
+      "n": [[-11112, 30752, 0.5], [-11114, 30726], [-11121, 30709], [-11140, 30690], [-11155, 30663], [-11161, 30640], [-11178, 30617], [-11192, 30594], [-11198, 30574], [-11222, 30559], [-11247, 30542], [-11268, 30535], [-11290, 30528, 0.9]] },
+    { "not": "ona doğudan karışan kısa kol", "kuru": 1, "derin": 0.9, "en": 0.8, "yamac": 1.8, "son": 1,
+      "n": [[-11048, 30798, 0.5], [-11058, 30783], [-11068, 30766], [-11078, 30750], [-11091, 30735], [-11106, 30722], [-11121, 30709]] },
+    { "not": "doğudaki vadinin tabanı", "kuru": 1, "derin": 1.5, "en": 1.3, "yamac": 2.8,
+      "n": [[-10336, 30806, 0.6], [-10345, 30770], [-10347, 30740], [-10343, 30712], [-10336, 30690], [-10330, 30665], [-10321, 30635], [-10312, 30605], [-10305, 30575], [-10296, 30545], [-10292, 30515], [-10292, 30485], [-10289, 30455], [-10284, 30420], [-10280, 30390], [-10279, 30360, 1]] }
+  ] }

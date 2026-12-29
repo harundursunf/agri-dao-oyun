@@ -1,5 +1,0 @@
-// 1099 yol kıyısındaki leke; 938 kıyısındaki tek katlının bozuk köşesi
-sil 1099
-esil 545.7,293.6
-kare 535 225 7
-e 1 d 38,432 84,408 108,498 80,520 | #c9c6ba

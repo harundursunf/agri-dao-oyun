@@ -6,6 +6,8 @@
 // Susar: menü, harita, telefon, garaj, bilgi kartı, fiş, iş tahtası, konuşma, fotoğraf modu, av ve hikâye görevi sürerken.
 //   hikayedeTemel: true verilirse hikâye görevinde yalnız "sür" ve "yürü" çıkar (konuşma sürerken yine susar).
 import { ILCE_KAPI_DURAK, ilceAdi } from './ilce.js';
+import { ilceAcikMi } from './ilce-kilit.js';
+import { ekranAl } from './telefon-ekran.js'; // "Boş ekran"da kamera ve telefon üç çizginin içindedir
 
 const ANAHTAR = 'agrida_ipucu_v1';
 const ARALIK = 5;      // iki ipucu arasında en az (sn)
@@ -23,20 +25,20 @@ export const SIRA = [
     k: 'W ile gaz ver, A ve D ile dön', d: 'Sağdaki pedala bas, direksiyonu çevir',
     uygun: (D) => D.arabada && D.durgun > 1, bitti: (D) => D.arabaYol > 15 },
   { id: 'kamera', tus: 'C', sure: 12, bekletir: 20,
-    k: 'C ile kamerayı değiştir', d: 'Kamera simgesine dokun, görüşü değiştir',
+    k: 'C ile kamerayı değiştir', d: () => (ekranAl() === 'sade' ? 'Üç çizgiye dokun, kamerayla görüşü değiştir' : 'Kamera simgesine dokun, görüşü değiştir'),
     uygun: (D) => D.arabada && D.hiz > 2, bitti: (D) => D.kamera },
   { id: 'yol', tus: '▲', sure: 14, bekletir: 20,
     k: 'Yoldaki okları izle, seni hedefe götürür', d: 'Yoldaki okları izle, seni hedefe götürür',
     uygun: (D) => D.arabada && D.navKalan > 150, bitti: (D) => D.navBas !== null && (D.navKalan === null || D.navKalan < D.navBas - 80) },
   { id: 'harita', tus: 'H', sure: 14, bekletir: 20,
-    k: 'H ile haritayı aç, gideceğin yeri seç', d: 'Harita düğmesine dokun, gideceğin yeri seç',
+    k: 'H ile haritayı aç, gideceğin yeri seç', d: 'Haritaya dokun, gideceğin yeri seç',
     uygun: () => true, bitti: (D) => D.harita },
   { id: 'is', tus: 'F', sure: 25, bekletir: 60,
     k: (D) => (D.arabada ? 'Dur, F ile in ve iş tahtasına yürü' : 'İş tahtasında F ile işleri aç, birini seç'),
     d: (D) => (D.arabada ? 'Dur, araçtan in ve iş tahtasına yürü' : 'Tahtanın yanında eylem düğmesine bas, iş seç'),
     uygun: (D) => D.tahta !== null && D.tahta < 60 && !D.isVar, bitti: (D) => D.pano || D.isVar },
   { id: 'telefon', tus: 'T', sure: 14, bekletir: 0,
-    k: 'T ile telefonu aç: işler, para, ayarlar', d: 'Daha, sonra Telefon: işler, para, ayarlar',
+    k: 'T ile telefonu aç: işler, para, ayarlar', d: () => (ekranAl() === 'sade' ? 'Üç çizgide telefon var: işler, para, ayarlar' : 'Telefon simgesine dokun: işler, para, ayarlar'),
     uygun: () => true, bitti: (D) => D.telefon },
 ];
 // Duruma göre, sıradan önce gelir. acele: aralık kısalır (yine de başka ipucunun üstüne çıkmaz)
@@ -55,13 +57,13 @@ export const DURUMA = [
     uygun: (D) => D.kip === 'arac' && D.yakit < 22 && !D.yakitOneri, bitti: (D) => D.harita || D.yakit > 40 },
   { id: 'gece', tus: 'J', sure: 12,
     k: (D) => (D.far === 'kapali' ? 'Hava karardı, J ile farları yak' : 'Farlar kendiliğinden yandı, J ile değiştir'),
-    d: (D) => (D.far === 'kapali' ? 'Hava karardı, Daha içinden farı aç' : 'Farlar yandı, Daha içinden değiştir'),
+    d: (D) => (D.far === 'kapali' ? 'Hava karardı, üç çizgiye dokun, farı aç' : 'Farlar yandı, üç çizgiye dokunup değiştir'),
     uygun: (D) => D.arabada && D.gece > 0.5, bitti: (D) => D.farDegisti },
   { id: 'koy', tus: 'F', sure: 14,
     k: 'Köyde de iş var, tahtada F ile bak', d: 'Köyde de iş var, tahtanın yanına git',
     uygun: (D) => D.koyTahta !== null && D.koyTahta < 60 && !D.isVar, bitti: (D) => D.pano },
   { id: 'kapi', tus: '➜', sure: 12,
-    k: (D) => `Yolun sonu ${D.kapi}, geçince yeni ilçe açılır`, d: (D) => `Yolun sonu ${D.kapi}, geçince yeni ilçe açılır`,
+    k: (D) => `Yolun sonu ${D.kapi}${D.kapiKilitli ? ', kilitli. Sınırda para ödeyip açarsın' : ', geçince yeni ilçe açılır'}`, d: (D) => `Yolun sonu ${D.kapi}${D.kapiKilitli ? ', kilitli. Sınırda para ödeyip açarsın' : ', geçince yeni ilçe açılır'}`,
     uygun: (D) => D.arabada && D.kapi !== null, bitti: () => false },
 ];
 const HEPSI = [...DURUMA, ...SIRA], TAKILDI = DURUMA[0];
@@ -90,7 +92,7 @@ const depoYaz = (s) => { try { localStorage.setItem(ANAHTAR, JSON.stringify({ bi
 export const ipucuUnut = () => { try { localStorage.removeItem(ANAHTAR); } catch {} }; // ayarlar: oyun kurulmadan da sıfırlanabilsin
 
 const EL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.6V4.7a1.7 1.7 0 0 1 3.4 0v5.5l4.9 1a2.4 2.4 0 0 1 1.9 2.7l-.5 4a3 3 0 0 1-3 2.6h-3.3a3.4 3.4 0 0 1-2.7-1.3l-4-5a1.6 1.6 0 0 1 2.4-2.1z"/></svg>';
-const ENGEL_ID = ['dokDireksiyon', 'dokFren', 'dokGaz', 'dokSurus', 'dokJoy', 'dokMakine', 'dokTarlaBtn', 'gosterge', 'evDuzenIpucu', 'nefesKutu', 'binekHud'];
+const ENGEL_ID = ['dokDireksiyon', 'dokFren', 'dokGaz', 'dokSurus', 'dokJoy', 'dokMakine', 'dokTarlaBtn', 'gosterge', 'evDuzenIpucu', 'nefesKutu', 'binekHud', 'harita', 'sagDugmeler', 'hkAlt'];
 
 export function ipucuKur(ctx, { bildir = () => {}, telAcik = null, hikayedeTemel = false } = {}) {
   const kok = document.documentElement, $ = (id) => document.getElementById(id);
@@ -132,7 +134,7 @@ export function ipucuKur(ctx, { bildir = () => {}, telAcik = null, hikayedeTemel
     D.kapi = null;
     if (!gorulen.has('kapi') && D.arabada) for (const q of ILCE_KAPI_DURAK) {
       const dx = q.x - k.x, dz = q.z - k.z, u = Math.hypot(dx, dz);
-      if (u > 1250 && u < 2600 && (dx * Math.sin(k.yon ?? 0) + dz * Math.cos(k.yon ?? 0)) / u > 0.5) D.kapi = ilceAdi(q.ilce); // 1,2 km'den sonra ilce.js kendi bildirimini verir
+      if (u > 1250 && u < 2600 && (dx * Math.sin(k.yon ?? 0) + dz * Math.cos(k.yon ?? 0)) / u > 0.5) { D.kapi = ilceAdi(q.ilce); D.kapiKilitli = !ilceAcikMi(q.ilce); } // 1,2 km'den sonra ilce.js kendi bildirimini verir
     }
   }
 
@@ -165,7 +167,7 @@ export function ipucuKur(ctx, { bildir = () => {}, telAcik = null, hikayedeTemel
   }
   function engeller() {
     const L = [], ekle = (e) => {
-      if (!e || e.style.display === 'none' || e.style.visibility === 'hidden') return;
+      if (!e || e.style.display === 'none' || e.style.visibility === 'hidden' || (e.id === 'hkAlt' && !e.classList.contains('gor'))) return; // alt yazı susunca da yerinde durur, saydamdır
       const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1) L.push({ l: r.left, t: r.top, r: r.right, b: r.bottom });
     };
     for (const id of ENGEL_ID) ekle($(id));

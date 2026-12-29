@@ -1,0 +1,7 @@
+{ "ad": "Küncük", "durum": "tamam", "kaynak": "bing",
+  "not": "Köyün içinden geçen dere kopuksuz, uydudaki yerine çizildi; batıdan inen küçük yarık eklendi. Derinlik tahmin. belirsiz: derenin yol boyunca giden yukarısı; (558,13767) çevresindeki otlu ince iz, evde kayboluyor.",
+  "dereler": [
+    {"not": "köyün içinden geçen dere", "kuru": 0, "derin": 1.1, "en": 0.8, "yamac": 1.9, "su": 0.8, "n": [[475,13558],[496,13604],[525,13610],[546,13617],[567,13629],[587,13644],[608,13650],[627,13667],[627,13687],[633,13708],[650,13725],[665,13746],[679,13767],[694,13790],[703,13818],[706,13837],[704,13856],[702,13879],[708,13898],[723,13904],[742,13910],[760,13919],[781,13923],[803,13940],[824,13950],[845,13969],[866,13987],[880,14000],[891,14017],[899,14031],[916,14033],[930,14040],[943,14054],[970,14058],[999,14065],[1024,14071],[1043,14079],[1057,14096],[1078,14104]]},
+    {"not": "batıdan inen küçük yarık", "kuru": 1, "derin": 0.9, "en": 0.7, "yamac": 1.6, "n": [[619,13960],[661,13950],[696,13944],[708,13929],[719,13908]]}
+  ],
+  "sil": [[994,14081,14,"kaba çizgi, dere kuzeyde"],[1013,14087,14,"kaba çizgi, dere kuzeyde"],[1032,14093,13,"kaba çizgi, dere kuzeyde"],[1050,14099,11,"kaba çizgi, dere kuzeyde"]] }

@@ -9,6 +9,7 @@
 // kapıya kurar, son ilçeye varınca siler. Menüden ilçe seçilirse yolculuk silinir; oyuncu yol tarifini ✕ ile bitirirse de silinir.
 import { ILCE, ILCELER, ILCE_GECIS, ILCE_KAPI_DURAK, ilceAdi } from './ilce.js';
 import { ILCELER as KONUM } from './giris.js';
+import { ILCE_UCRET, ilceAcikMi } from './ilce-kilit.js'; // kilitli ilçe buradan da açılır; yolu kilitli ilçeden geçen yolculuk başlamaz
 
 // Gerçek yol uzunluğu (km): ilçeye girilen yerden (varis) çıkılan kapıya, "carsi" ilçe merkezi. Oyunun kendi yol ağında ölçüldü:
 // node araclar/harita-il-dene.mjs uzunluk <ilçe>. Yol verisi ya da kapı değişince yeniden ölçülür.
@@ -53,7 +54,7 @@ function tarifKur(ctx, hedef) {
   return d;
 }
 export function ilYolculukBaslat(ctx, hedef) {
-  if (hedef === ILCE || !sonrakiKapi(hedef)) return null;
+  if (hedef === ILCE || !sonrakiKapi(hedef) || !ilYolu(ILCE, hedef).every(ilceAcikMi)) return null;
   try { sessionStorage.setItem(DEPO, hedef); } catch { /* depolama kapalı: yalnız bu ilçede yol tarifi */ }
   return tarifKur(ctx, hedef);
 }
@@ -90,6 +91,8 @@ function stil() {
 .ilH text{font:600 9.5px var(--yazi);letter-spacing:.04em;fill:var(--fg);pointer-events:none} .ilH text.kucuk{font-size:7.5px;fill:var(--mut)}
 .ilH .nokta{fill:var(--fg);stroke:var(--bg2);stroke-width:1.5} .ilH .halka{fill:none;stroke:none;stroke-width:1.8}
 .ilH .burada .nokta{fill:var(--alt)} .ilH .burada text{fill:var(--alt)} .ilH .burada text:not(.kucuk){font-weight:700;font-size:11px}
+.ilH .kilitli .nokta{fill:var(--bg2);stroke:var(--mut)} .ilH .kilitli text{fill:var(--mut)} .ilH .asma{fill:none;stroke:var(--mut);stroke-width:1.3} .ilH .asma rect{fill:var(--mut);stroke:none}
+.ilH button:disabled{opacity:.5;cursor:default}
 .ilH .ara .nokta{fill:var(--rota)} .ilH .secili .nokta{fill:var(--hedef)} .ilH .secili .halka{stroke:var(--hedef)} .ilH .secili text{font-weight:700;font-size:11px}
 .ilH g.ilce:focus{outline:none} .ilH g.ilce:focus-visible .halka{stroke:var(--fg)}`;
   document.head.appendChild(s);
@@ -100,8 +103,8 @@ export function ilHaritaSvg(secili = null) {
   const kenarlar = KENAR.map(([a, b]) => `<polyline class="kenar${ANA.has(a) && ANA.has(b) ? ' ana' : ''}" points="${nk(a)} ${nk(b)}"/>`).join('');
   const P = yol?.filter((i) => NOKTA.has(i)).map(nk).join(' '), gecilen = P ? `<polyline class="gecilen alt" points="${P}"/><polyline class="gecilen ust" points="${P}"/>` : '';
   const ilceler = [...NOKTA.values()].map((q) => {
-    const [dx, dy, hiza] = YAZI[q.id] ?? YAZI_VAR, burada = q.id === ILCE, sec = q.id === secili && !burada, ara = !burada && !sec && yol?.includes(q.id);
-    return `<g class="ilce${burada ? ' burada' : ''}${sec ? ' secili' : ''}${ara ? ' ara' : ''}" data-ilce="${q.id}" tabindex="0" role="button" aria-label="${q.ad}${burada ? ', buradasın' : ''}"><circle class="halka" cx="${F(q.x)}" cy="${F(q.y)}" r="10"/><circle class="nokta" cx="${F(q.x)}" cy="${F(q.y)}" r="${burada || sec ? 6.5 : 5}"/>`
+    const [dx, dy, hiza] = YAZI[q.id] ?? YAZI_VAR, burada = q.id === ILCE, sec = q.id === secili && !burada, ara = !burada && !sec && yol?.includes(q.id), kilitli = !ilceAcikMi(q.id);
+    return `<g class="ilce${burada ? ' burada' : ''}${sec ? ' secili' : ''}${kilitli ? ' kilitli' : ara ? ' ara' : ''}" data-ilce="${q.id}" tabindex="0" role="button" aria-label="${q.ad}${burada ? ', buradasın' : kilitli ? ', kilitli' : ''}"><circle class="halka" cx="${F(q.x)}" cy="${F(q.y)}" r="10"/><circle class="nokta" cx="${F(q.x)}" cy="${F(q.y)}" r="${kilitli ? 8 : burada || sec ? 6.5 : 5}"/>${kilitli ? `<g class="asma" transform="translate(${F(q.x - 3.5)} ${F(q.y - 4.6)}) scale(.7)"><path d="M2.2 5V3.6a2.8 2.8 0 0 1 5.6 0V5"/><rect x="0.6" y="4.8" width="8.8" height="6.4" rx="1.2"/></g>` : ''}`
       + `<text x="${F(q.x + dx)}" y="${F(q.y + dy)}" text-anchor="${hiza}">${q.ad}</text>${burada ? `<text class="kucuk" x="${F(q.x + (hiza === 'middle' ? 0 : dx))}" y="${F(q.y + (hiza !== 'middle' ? 15 : dy > 0 ? dy + 9 : 16))}" text-anchor="${hiza}">Buradasın</text>` : ''}</g>`;
   }).join('');
   return `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Ağrı ilçeleri">${kenarlar}${DAG}${gecilen}${ilceler}</svg>`;
@@ -124,11 +127,12 @@ export function ilHaritasiKur(kap, { ctx, sec = null } = {}) {
     if (!acik) { acik = true; ilkKapi = ''; secili = yolculuk() ?? secili; } // açılışta: süren yolculuk seçili gelir, kapıya kalan yol yeniden ölçülür
     const yol = secili && secili !== ILCE ? ilYolu(ILCE, secili) : null, d = yol ? sonrakiKapi(secili) : null, surer = !!yol && yolculuk() === secili && !!ctx?.nav?.aktif?.();
     const v = d ? kapiyaKm(d) : null, top = v !== null ? ilYolKm(yol, v) : null; // uzunluk yalnız ölçülebiliyorsa yazılır
-    const baslik = yol ? yol.map(ilceAdi).join('<i>→</i>') : ilceAdi(ILCE);
-    const not = !secili ? 'Gitmek istediğin ilçeye dokun' : !yol ? (secili === ILCE ? 'Buradasın' : 'Bu ilçeye yol yok')
+    const baslik = yol ? yol.map(ilceAdi).join('<i>→</i>') : ilceAdi(ILCE), kilitli = yol?.find((i) => !ilceAcikMi(i)) ?? null; // yoldaki ilk kilitli ilçe
+    const eksik = kilitli ? Math.max(0, ILCE_UCRET - (ctx?.ekonomi?.para() ?? 0)) : 0, TL = (n) => `${Math.round(n).toLocaleString('tr-TR')} ₺`;
+    const not = kilitli ? `${kilitli === secili ? 'Bu ilçe' : `Yol üstündeki ${ilceAdi(kilitli)}`} kilitli${eksik ? ` · ${TL(eksik)} daha biriktir` : ''}` : !secili ? 'Gitmek istediğin ilçeye dokun' : !yol ? (secili === ILCE ? 'Buradasın' : 'Bu ilçeye yol yok')
       : `${top !== null ? `Yaklaşık ${km(top)} km` : ''}${top !== null && yol.length > 2 ? ' · ' : ''}${yol.length > 2 ? `önce ${ilceAdi(d.ilce)}` : ''}`;
     kok.innerHTML = `<div class="ilUst"><div class="ilYazi"><div class="ilYol">${baslik}</div><div class="ilNot">${not}</div></div>`
-      + (d && sec ? '<button type="button" data-il="kapi">Kapıyı göster</button>' : '') + (d ? `<button type="button" class="ana" data-il="${surer ? 'bitir' : 'git'}">${surer ? 'Yolculuğu bitir' : 'Yola çık'}</button>` : '') + `</div>${ilHaritaSvg(secili)}`;
+      + (d && sec ? '<button type="button" data-il="kapi">Kapıyı göster</button>' : '') + (kilitli ? `<button type="button" class="ana" data-il="ac" data-ilce="${kilitli}"${eksik ? ' disabled' : ''}>${ilceAdi(kilitli)} · Aç · ${TL(ILCE_UCRET)}</button>` : d ? `<button type="button" class="ana" data-il="${surer ? 'bitir' : 'git'}">${surer ? 'Yolculuğu bitir' : 'Yola çık'}</button>` : '') + `</div>${ilHaritaSvg(secili)}`;
   }
   // dokunulan yere en yakın ilçe (Merkez ile Hamur yan yana: küçük daireye denk getirmek gerekmesin)
   function ilceBul(e) {
@@ -138,8 +142,9 @@ export function ilHaritasiKur(kap, { ctx, sec = null } = {}) {
     return en;
   }
   kok.addEventListener('click', (e) => {
-    const b = e.target.closest('button')?.dataset.il;
+    const dugme = e.target.closest('button'), b = dugme?.dataset.il;
     if (b === 'git') { if (ilYolculukBaslat(ctx, secili)) { if (ctx.harita?.kapat) ctx.harita.kapat(); else ciz(); } }
+    else if (b === 'ac') { ctx.ekonomi?.ilceAl(dugme.dataset.ilce, ilceAdi(dugme.dataset.ilce)); ciz(); }
     else if (b === 'bitir') { ilYolculukBitir(); ctx.nav?.iptal(true); ciz(); }
     else if (b === 'kapi') sec(sonrakiKapi(secili));
     else if (e.target.closest('svg')) { const i = ilceBul(e); if (i) { secili = i; ciz(); } }

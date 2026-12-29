@@ -34,10 +34,10 @@ function cakilBagla(m) {
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
       { vec3 a = texture2D(map, vMapUv).rgb, b = texture2D(map, mat2(0.81, 0.59, -0.59, 0.81) * vMapUv * 0.61 + 0.31).rgb; float w = smoothstep(0.3, 0.7, dkN(vDk.xz / 2.7 + 3.0)), uz = distance(cameraPosition, vDk);
         vec3 t = mix(a, b, w), ort = vec3(dot(textureLod(map, vMapUv, 12.0).rgb, vec3(0.3, 0.55, 0.15))); float iz = dkF(vDk.xz / 13.0 + 5.0), toz = dkF(vDk.xz / 1.9 + 8.0);
-        t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, 0.45); t = mix(t, ort, 0.45 + 0.5 * smoothstep(8.0, 42.0, uz)) / max(ort.r, 0.02) * vec3(0.80, 0.735, 0.64);
+        t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, 0.45); t = mix(t, ort, 0.45 + 0.5 * smoothstep(8.0, 42.0, uz)) / max(ort.r, 0.02) * vec3(0.57, 0.525, 0.455); // beyaz çakıl güneşte kâğıt gibi yanıyordu; yerin gerçek yansıtma payı (ilce.js YER_KISIK)
         diffuseColor.rgb *= t * mix(0.8, 1.12, iz) * mix(0.9, 1.08, toz); }
 #endif`); };
-  m.customProgramCacheKey = () => (eskiK ? eskiK.call(m) : '') + '|sarayCakil3';
+  m.customProgramCacheKey = () => (eskiK ? eskiK.call(m) : '') + '|sarayCakil4';
 }
 
 // ---- malzeme takımı (bir kez) ----

@@ -1,5 +1,0 @@
-// Güney camisi (277,2139)
-sil 213
-kare 0 0 1
-e 1 k 271.7,2128.8 284,2132 280.2,2150.4 267.7,2146.9 | #9fc3c2 | {"tur":"resmi","katYuk":6.5,"cephe":"#d8cfbd","pEn":1.1,"pBoy":2.4,"pAlt":1.3,"pAralik":3.2,"dukkan":false,"balkon":false,"silme":true,"zeminde":1}
-e 1 d 274.5,2133.4 275.4,2129.7 271.8,2128.9 271,2132.6 | #8f8a84 | {"tur":"cami","katYuk":2,"kubbe":2,"kubbeRenk":"#8a9397","minare":1,"minareYuk":27,"cephe":"#d8cfbd","dukkan":false,"pencere":false,"zeminde":1}

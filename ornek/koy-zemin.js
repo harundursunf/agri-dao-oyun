@@ -6,6 +6,7 @@ import { doku } from './varlik.js';
 import { otMesafe } from './ot-mesafe.js';
 import { koyMalzeme, tasGeometrisi, H, VN } from './koy-yapilari.js';
 import { DOGU } from './ilce.js';
+import { kayaDiz, kayaMalzemesi, obekGeometrisi, yumruGeometrisi, yuzGeometrisi } from './koy-kaya.js';
 
 function otKarti() { // iki çapraz kart; normaller yukarı (araziyle aynı ışık)
   const P = [], N = [], U = [], I = [];
@@ -46,6 +47,7 @@ function otMalzemeleri([kuru, yesil, cali], mobil) {
     m.customProgramCacheKey = () => 'koy-ot-3'; otMesafe(m, OT_R(mobil) - 6); return m;
   }));
 }
+const kayaM = (mobil) => kayaMalzemesi(mobil, koyMalzeme(true).userData.gece); // kayalı köyün tek kaya malzemesi (koy-kaya.js)
 const zeminDokulari = () => Promise.all([doku('ot_kuru_1.png'), doku('ot_yesil_1.png'), doku('cali_kuru_1.png'), doku('arsa_toprak_renk')]);
 // açılışta bir kez: ot ve toprak lekesi gölgelendiricileri önceden derlenir, ilk köye girerken takılmasın
 export async function koyZeminIsit(renderer, sahne, kamera, mobil) {
@@ -53,33 +55,40 @@ export async function koyZeminIsit(renderer, sahne, kamera, mobil) {
   for (const m of otMalzemeleri(d, mobil)) if (m) { const a = new THREE.InstancedMesh(kart, m, 1); a.setMatrixAt(0, new THREE.Matrix4()); a.setColorAt(0, new THREE.Color(1, 1, 1)); a.receiveShadow = true; a.frustumCulled = false; g.add(a); }
   if (_toprakM) { const p = new THREE.PlaneGeometry(1, 1); p.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(16).fill(1), 4)); const a = new THREE.Mesh(p, _toprakM); a.receiveShadow = true; g.add(a); }
   { const t = tasGeometrisi(0), b = new THREE.BatchedMesh(1, t.attributes.position.count, t.attributes.position.count, koyMalzeme(true)); b.addInstance(b.addGeometry(t)); b.setColorAt(0, new THREE.Color(1, 1, 1)); b.castShadow = !mobil; b.receiveShadow = true; b.frustumCulled = false; g.add(b); } // avlu eşyası (koy-hayati.js)
+  { const t = yumruGeometrisi(0, 1), a = new THREE.InstancedMesh(t, kayaM(mobil), 1), b = new THREE.Mesh(t, kayaM(mobil)); a.setMatrixAt(0, new THREE.Matrix4()); a.setColorAt(0, new THREE.Color(1, 1, 1)); for (const q of [a, b]) { q.castShadow = !mobil; q.receiveShadow = true; q.frustumCulled = false; g.add(q); } } // kayalık köyler
   g.position.set(kamera.position.x, kamera.position.y - 1000, kamera.position.z); sahne.add(g);
   try { await renderer.compileAsync(g, kamera, sahne); } catch { /* eski tarayıcı: ilk çizimde derlenir */ }
   sahne.remove(g); g.traverse((n) => { if (n.isInstancedMesh || n.isBatchedMesh) n.dispose(); n.geometry?.dispose(); });
 }
 export function* koyZeminAdim(o) {
-  const { zemin, yolMu, binaMi, mobil } = o, grup = new THREE.Group(); grup.name = 'koy_zemin';
+  const { zemin, yolMu, binaMi, mobil } = o, taslik = o.kaya?.pay ?? null, tasRenk = o.kaya?.renk ?? 0, grup = new THREE.Group(); grup.name = 'koy_zemin';
   const yer = (x, z) => Math.max(zemin.y(x, z), zemin.gorunurY?.(x, z) ?? -1e9), engeller = [];
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
   const koy = (ag, i, x, y, z, sx, sy, sz, a, egX = 0, egZ = 0) => ag.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(egX, a, egZ)), _s.set(sx, sy, sz)));
 
   // ---- yamaç kayaları: eğimli ve taşlık yerlerde kümeler ----
   {
-    let Y = []; const G = 13, EN = mobil ? 320 : 1500, RENK = ['#6d5a4c', '#5c544d', '#7a5f4f', '#665a50', '#54504c'];
-    for (let x = o.x - o.R; x < o.x + o.R; x += G, yield) for (let z = o.z - o.R; z < o.z + o.R; z += G) {
-      const jx = x + (H(x, z, 201) - 0.5) * G, jz = z + (H(z, x, 202) - 0.5) * G; if (Math.hypot(jx - o.x, jz - o.z) > o.R) continue;
+    let Y = []; const G = taslik ? 7 : 13, yarBoy = taslik && !o.kaya.sik ? o.kaya.yarlar.reduce((t, y) => t + y.n.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - y.n[i - 1][0], p[1] - y.n[i - 1][1]) : 0), 0), 0) : 0, EN = taslik ? Math.round(mobil ? 760 - yarBoy * 0.4 : 2700 - yarBoy * 1.4) : mobil ? 320 : 1500, RENK = ['#6d5a4c', '#5c544d', '#7a5f4f', '#665a50', '#54504c'];
+    const KT = taslik?.kutu ?? [1e9, 1e9, -1e9, -1e9], gz = (v, m) => m + Math.floor((v - m) / G) * G; // kayalık köyün evlerinden uzakta da olsa taşlık şerit dolar
+    for (let x = gz(Math.min(o.x - o.R, KT[0]), o.x - o.R); x < Math.max(o.x + o.R, KT[2]); x += G, yield) for (let z = gz(Math.min(o.z - o.R, KT[1]), o.z - o.R); z < Math.max(o.z + o.R, KT[3]); z += G) {
+      const jx = x + (H(x, z, 201) - 0.5) * G, jz = z + (H(z, x, 202) - 0.5) * G; const pay = taslik?.(jx, jz) ?? 0; if (pay < 0.02 && Math.hypot(jx - o.x, jz - o.z) > o.R) continue;
+      const kura = H(jx, jz, 204);
+      if (taslik && kura > (o.kaya.sik ? 0.05 : 0.3) + Math.sqrt(pay)) continue;
       const eg = Math.hypot(zemin.y(jx + 5, jz) - zemin.y(jx - 5, jz), zemin.y(jx, jz + 5) - zemin.y(jx, jz - 5)) / 10, tasli = VN(jx * 0.011, jz * 0.011, 203);
-      if (H(jx, jz, 204) > Math.min(0.8, Math.max(0, (eg - 0.09) * 3.2) + Math.max(0, tasli - 0.66) * 1.3)) continue;
-      const n = 1 + Math.floor(H(jz, jx, 205) * 4), buyuk = 0.3 + 1.0 * H(jx, jz, 206) ** 2 + Math.min(0.5, eg);
+      const olasilik = Math.min(0.8, Math.max(0, (eg - 0.09) * 3.2) + Math.max(0, tasli - 0.66) * 1.3);
+      if (kura > (taslik ? (o.kaya.sik ? 0.045 : 0.3) * olasilik + Math.sqrt(pay) * (0.5 + 0.6 * tasli) : olasilik)) continue;
+      const n = 1 + Math.floor(H(jz, jx, 205) * (pay > 0.2 ? 6 : 4)), buyuk = 0.3 + (1 + pay * 0.76) * H(jx, jz, 206) ** 2 + Math.min(0.5, eg);
       for (let q = 0; q < n; q++) {
-        const px = jx + (H(jx + q, jz, 207) - 0.5) * 5 * Math.min(1, q), pz = jz + (H(jz + q, jx, 208) - 0.5) * 5 * Math.min(1, q), r = buyuk * (q ? 0.25 + 0.45 * H(px, pz, 209) : 1);
+        let px = jx + (H(jx + q, jz, 207) - 0.5) * 5 * Math.min(1, q), pz = jz + (H(jz + q, jx, 208) - 0.5) * 5 * Math.min(1, q), r = buyuk * (q ? 0.25 + 0.45 * H(px, pz, 209) : 1);
+        if (taslik && q) { const a = H(jx + q, jz, 207) * 6.283, d = (buyuk + r) * (0.62 + 0.5 * H(jz + q, jx, 208)); px = jx + Math.cos(a) * d; pz = jz + Math.sin(a) * d; } // kayalı köyde küme birbirine yaslanır
         if ([[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].some(([a, b]) => yolMu(px + a * (1 + r), pz + b * (1 + r), 1.2) || binaMi(px + a * (1 + r), pz + b * (1 + r)))) continue;
+        if (taslik && o.engelMi?.(px, pz)) continue;
         Y.push([px, pz, r]);
       }
     }
     if (Y.length > EN) { const oran = EN / Y.length; Y = Y.filter(([x, z]) => H(x, z, 212) < oran).slice(0, EN); } // sınır aşılırsa köyün her yanından eşit seyreltilir
-    for (const [x, z, r] of Y) if (r > 0.55) { const k = r * 0.8; engeller.push([x - k, z - k, x + k, z - k, x + k, z + k, x - k, z + k]); }
-    for (const iri of [true, false]) { // iri kaya ayrıntılı ve gölgeli, küçüğü yalın
+    if (!taslik) for (const [x, z, r] of Y) if (r > 0.55) { const k = r * 0.8; engeller.push([x - k, z - k, x + k, z - k, x + k, z + k, x - k, z + k]); }
+    for (const iri of taslik ? [] : [true, false]) { // iri kaya ayrıntılı ve gölgeli, küçüğü yalın
       const L = Y.filter(([, , r]) => (r > 0.75) === iri); if (!L.length) continue;
       const ag = new THREE.InstancedMesh(tasGeometrisi(iri && !mobil ? 1 : 0), koyMalzeme(true), L.length); ag.name = 'koy_kaya'; ag.castShadow = iri && !mobil; ag.receiveShadow = true;
       L.forEach(([x, z, r], i) => { const a = H(x, z, 210), b = H(z, x, 211); koy(ag, i, x, zemin.y(x, z) - r * 0.18, z, r * (0.9 + 0.7 * a), r * (0.65 + 0.4 * b), r * (0.8 + 0.4 * b), a * 6.28, (a - 0.5) * 0.7, (b - 0.5) * 0.7); ag.setColorAt(i, _c.set(RENK[Math.floor(b * RENK.length)]).multiplyScalar(0.95 + 0.4 * a)); });
@@ -87,7 +96,15 @@ export function* koyZeminAdim(o) {
     }
     // oyulmuş zeminin taşları (koy-ince-zemin.js): yarın bazalt blokları ve molozu, dere yatağının çakılı
     const T = zemin.ince?.kayalar(o.x, o.z, o.R + 150) ?? [], BAZALT = ['#4b433d', '#5a4f47', '#403a36', '#6a5848', '#554b45'], CAKIL = ['#8a8175', '#756a5e', '#9a8f80', '#625a52'];
-    for (const cakil of [false, true]) {
+    if (taslik) { // kayalı köy (koy-kaya.js): yarın dik yüzü tek parça ağ, dibinde ve yamaçta yumrulu kayalar, moloz
+      const d = yield* kayaDiz({ yarlar: zemin.ince ? o.kaya.yarlar : [], tasRenk, yamac: Y, zemin, H, VN, mobil, yolMu, binaMi, engelMi: o.engelMi }), M = kayaM(mobil); for (const p of d.engel) engeller.push(p);
+      const ekle = (ag, ad, golge) => { ag.name = ad; ag.position.set(o.x, 0, o.z); ag.updateMatrix(); ag.castShadow = golge && !mobil; ag.receiveShadow = true; grup.add(ag); return ag; }; // köyün ortasına göre: desen küçük sayılarla
+      for (const L of d.yuz) { yield; ekle(new THREE.Mesh(yuzGeometrisi(L, o.x, o.z), M), 'koy_kaya_yuzu', true); }
+      const orn = function* (geo, L, ad, golge) { if (!L.length) return; yield; const ag = ekle(new THREE.InstancedMesh(geo(), M, L.length), ad, golge); L.forEach(([m, c], i) => { m.elements[12] -= o.x; m.elements[14] -= o.z; ag.setMatrixAt(i, m); ag.setColorAt(i, c); }); ag.computeBoundingSphere(); };
+      for (const [no, L] of d.iri.entries()) yield* orn(() => yumruGeometrisi(no, mobil ? 3 : 5), L, 'koy_kaya', true);
+      yield* orn(() => yumruGeometrisi(0, mobil ? 2 : 3), d.ufak, 'koy_kaya', false); yield* orn(() => yumruGeometrisi(1, 2), d.kucuk, 'koy_kaya', false); yield* orn(() => obekGeometrisi(mobil), d.obek, 'koy_moloz', false);
+    }
+    for (const cakil of taslik ? [true] : [false, true]) {
       const L = T.filter((q) => (q[3] === 2) === cakil); if (!L.length) continue; yield;
       const ag = new THREE.InstancedMesh(tasGeometrisi(0), koyMalzeme(true), L.length); ag.name = cakil ? 'koy_cakil' : 'koy_bazalt'; ag.castShadow = !cakil && !mobil; ag.receiveShadow = true;
       L.forEach(([x, z, r, cins], i) => { const a = H(x, z, 214), b = H(z, x, 215), R = cakil ? CAKIL : BAZALT; koy(ag, i, x, zemin.y(x, z) + (cins ? r * 0.1 : -r * 0.05), z, r * (0.85 + 0.5 * a), r * (cins === 2 ? 0.6 : 0.8 + 0.6 * b), r * (0.85 + 0.5 * b), a * 6.28, (a - 0.5) * 0.6, (b - 0.5) * 0.6); ag.setColorAt(i, _c.set(R[Math.floor(a * R.length)]).multiplyScalar(0.85 + 0.4 * b));
@@ -104,7 +121,7 @@ export function* koyZeminAdim(o) {
     otMalzemeleri(dokular, mobil);
     const ot = (m, n) => { if (!m) return null; const ag = new THREE.InstancedMesh(kart, m, n); ag.count = 0; ag.frustumCulled = false; ag.receiveShadow = true; ag.name = 'koy_ot'; ag.setColorAt(0, _c.setScalar(1)); grup.add(ag); aglar.push(ag); return ag; };
     const A = [ot(_otM[0], N), ot(_otM[1], DOGU ? N >> 2 : N >> 1), ot(_otM[2], N >> 3)];
-    const tas = new THREE.InstancedMesh(tasGeometrisi(0), koyMalzeme(true), N >> 1); tas.count = 0; tas.frustumCulled = false; tas.receiveShadow = true; tas.name = 'koy_yer_tasi'; tas.setColorAt(0, _c.setScalar(1)); grup.add(tas); aglar.push(tas); A.push(tas);
+    const tas = new THREE.InstancedMesh(taslik ? yumruGeometrisi(0, 2) : tasGeometrisi(0), taslik ? kayaM(mobil) : koyMalzeme(true), taslik ? Math.round(N * 0.85) : N >> 1); tas.count = 0; tas.frustumCulled = false; tas.receiveShadow = true; tas.name = 'koy_yer_tasi'; tas.setColorAt(0, _c.setScalar(1)); grup.add(tas); aglar.push(tas); A.push(tas);
     durum = { A, R };
   }
 
@@ -171,11 +188,12 @@ export function* koyZeminAdim(o) {
     for (let i = i0; i <= i1; i++) {
       for (let j = j0; j <= j1; j++) {
         const gx = i * G, gz = j * G, x = gx + (H(gx, gz, 230) - 0.5) * G * 1.4, z = gz + (H(gz, gx, 231) - 0.5) * G * 1.4;
-        if (Math.hypot(x - kx, z - kz) > R || Math.hypot(x - o.x, z - o.z) > o.R) continue;
-        const s = H(gx, gz, 232), yog = VN(x * 0.07, z * 0.07, 233) * 0.65 + VN(x * 0.29, z * 0.29, 234) * 0.35, sinif = s < Math.max(0.05, (yog - (DOGU ? 0.26 : 0.2)) * (DOGU ? 1.5 : 1.8)) ? 0 : s > 0.93 ? 3 : -1;
-        if (sinif < 0 || yolMu(x, z, sinif ? 0.2 : 0.5) || binaMi(x, z) || (sinif < 3 && basik.has(basikNo(x, z))) || o.engelMi?.(x, z) || (zemin.camur?.(x, z) ?? 0) > 0.3) continue;
+        if (Math.hypot(x - kx, z - kz) > R) continue;
+        const pay = taslik?.(x, z) ?? 0, disi = Math.hypot(x - o.x, z - o.z) > o.R; if (disi && pay < 0.03) continue;
+        const s = H(gx, gz, 232), yog = VN(x * 0.07, z * 0.07, 233) * 0.65 + VN(x * 0.29, z * 0.29, 234) * 0.35, sinif = s < Math.max(0.05, (yog - (DOGU ? 0.26 : 0.2)) * (DOGU ? 1.5 : 1.8)) * (1 - pay * 0.72) ? 0 : s > 0.93 - pay * 0.55 ? 3 : -1;
+        if (sinif < 0 || (disi && sinif < 3) || yolMu(x, z, sinif ? 0.2 : 0.5) || binaMi(x, z) || (sinif < 3 && basik.has(basikNo(x, z))) || o.engelMi?.(x, z) || (zemin.camur?.(x, z) ?? 0) > 0.3) continue;
         const r = H(z, x, 235), y = yer(x, z);
-        if (sinif === 3) { L[3].push([x, y + 0.01, z, 0.035 + 0.13 * r * r, r]); continue; }
+        if (sinif === 3) { L[3].push([x, y + 0.01, z, 0.035 + (0.13 + 0.32 * pay) * r * r, r]); continue; }
         const yes = VN(x * 0.035, z * 0.035, 236) > (DOGU ? 0.6 : 0.47) && r < (DOGU ? 0.6 : 0.7), cal = !yes && r > 0.975;
         L[cal ? 2 : yes ? 1 : 0].push([x, y, z, cal ? 0.5 + 0.7 * H(x, z, 237) : 0.32 + 0.6 * H(x, z, 237) ** 1.6, H(z, x, 238)]);
       }
@@ -184,7 +202,7 @@ export function* koyZeminAdim(o) {
     L.forEach((l, t) => {
       const ag = A[t]; if (!ag) return; const n = Math.min(l.length, ag.instanceMatrix.count);
       for (let i = 0; i < n; i++) { const [x, y, z, w, r] = l[i];
-        if (t === 3) { koy(ag, i, x, y, z, w * (1 + r * 0.6), w * 0.75, w, r * 40, r - 0.5, 0.3 - r * 0.6); ag.setColorAt(i, _c.set(r < 0.6 ? '#8d7d6a' : '#665b51').multiplyScalar(0.8 + 0.5 * r)); }
+        if (t === 3) { koy(ag, i, x, y, z, w * (1 + r * 0.6), w * 0.75, w, r * 40, r - 0.5, 0.3 - r * 0.6); ag.setColorAt(i, _c.set(r < 0.6 ? '#8d7d6a' : '#665b51').multiplyScalar((0.8 + 0.5 * r) * (taslik ? [1, 1.35, 1.8, 1.2][tasRenk] : 1))); }
         else { koy(ag, i, x, y - 0.02, z, w, w * (t === 2 ? 0.8 : 0.45 + 0.3 * r), w, r * 6.28); const k = H(x, z, 239); ag.setColorAt(i, _c.setRGB(0.85 + 0.35 * k, 0.86 + 0.32 * k, 0.86 + 0.2 * k)); } }
       ag.count = n; ag.instanceMatrix.needsUpdate = true; ag.instanceColor.needsUpdate = true;
     });
@@ -197,7 +215,7 @@ export function* koyZeminAdim(o) {
       if (!dokular || !acik || D > o.R + LR + LG) { if (D > o.R + LR + LG) for (const q of bolgeler.values()) if (q.ag) q.ag.visible = false; return; }
       if (toprakM) { let en = null; for (const q of bolgeler.values()) { const u = Math.hypot(q.x - x, q.z - z) - LG * 0.7; if (q.ag) q.ag.visible = u < LR + 80; else if (u < LR && (!en || u < en.u)) en = { u, q }; } 
         if (en && !lekeIs) lekeIs = lekeKur(en.q); if (lekeIs) { const t = performance.now(); while (performance.now() - t < 2.5) if (lekeIs.next().done) { lekeIs = null; mx = 1e9; break; } return; } } // bölge karelere bölünür; bitince ot patikalara göre yenilenir
-      if (D > o.R + 100) return;
+      if (D > o.R + 100 && !(taslik && x > taslik.kutu[0] - 60 && x < taslik.kutu[2] + 60 && z > taslik.kutu[1] - 60 && z < taslik.kutu[3] + 60)) return;
       if (!durum) { otKur(); return; }
       if (!is) { if (Math.hypot(x - mx, z - mz) < 12) return; mx = x; mz = z; is = yenile(x, z); }
       const t = performance.now(); while (performance.now() - t < 3) if (is.next().done) { is = null; break; }

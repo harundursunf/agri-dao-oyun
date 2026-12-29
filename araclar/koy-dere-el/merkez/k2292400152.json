@@ -1,0 +1,5 @@
+{ "ad": "Ozanlar", "durum": "tamam", "kaynak": "bing", "not": "Düz ova köyü. Batıdaki çayır deresi okundu. Köy içindeki ağaç sıraları ark: çizilmedi. Belirsiz, çizilmedi: güneybatıdaki sığ ıslak şerit (1258,-5372)-(1343,-5000); zemin boyunca inmiyor, eski ark ya da sızıntı olabilir.",
+  "dereler": [
+    { "not": "batıdaki çayır deresi, ana yolun altından", "kuru": 0, "derin": 1.2, "en": 1.2, "yamac": 2.4, "su": 0.8,
+      "n": [[947, -5918], [913, -5904], [890, -5882], [878, -5854], [866, -5830], [851, -5801], [833, -5779], [825, -5749], [818, -5720], [808, -5692], [789, -5668], [761, -5654], [739, -5637], [723, -5611], [702, -5578], [686, -5539], [667, -5499], [637, -5474], [625, -5442], [625, -5400]] }
+  ] }

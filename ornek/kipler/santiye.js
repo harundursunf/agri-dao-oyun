@@ -277,12 +277,12 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       yardim = `Sıkıştırılan <b>${Math.round(aktif.alan)} m²</b> · ${aktif.titresim ? 'titreşim açık' : T('titreşimi düğmeden aç', 'V ile titreşimi aç')} · dökülen gevşek toprağın üstünden geç`;
     } else if (aktif.id === 'yukleyici') {
       if (km.yuk >= km.maxYuk - 0.15) yardim = T('Kamyon doldu! Makineden in → kamyona bin → döküm alanına götür', 'Kamyon doldu! F ile in → kamyona bin → döküm alanına götür');
-      else if (kasaUstunde) yardim = T('Kova kamyon kasasının üstünde · "4 Boşalt"a bas', 'Kova kamyon kasasının üstünde · 4 ya da X ile boşalt');
-      else if (kp.kovaYuk < 0.3) yardim = T('"1 Kazı" ile kovayı indir, toprağa ya da yığına doğru sür → kova dolar', '1 ile kovayı yere indir, toprağa ya da yığına doğru sür → kova dolar');
-      else yardim = T('"3 Kaldır"a bas, kamyonun yanına yanaş, "4 Boşalt"a bas (yere de dökebilirsin)', '3 ile kaldır, kamyonun yanına yanaş, 4 ile boşalt (yere de dökebilirsin)');
+      else if (kasaUstunde) yardim = T('Kova kamyon kasasının üstünde · "Boşalt"a bas', 'Kova kamyon kasasının üstünde · 4 ya da X ile boşalt');
+      else if (kp.kovaYuk < 0.3) yardim = T('"Kazı" ile kovayı indir, toprağa ya da yığına doğru sür → kova dolar', '1 ile kovayı yere indir, toprağa ya da yığına doğru sür → kova dolar');
+      else yardim = T('"Kaldır"a bas, kamyonun yanına yanaş, "Boşalt"a bas (yere de dökebilirsin)', '3 ile kaldır, kamyonun yanına yanaş, 4 ile boşalt (yere de dökebilirsin)');
     } else if (aktif.id === 'kepce') {
       if (km.yuk >= km.maxYuk - 0.15) yardim = T('Kamyon doldu! Makineden in → Kamyona bin → Döküm alanına götür', 'Kamyon doldu! F ile in → Kamyona bin → Döküm alanına götür');
-      else if (kp.kovaYuk < 0.25) yardim = T('Kovayı "Bom ▼" ile yere indir → otomatik kazar', 'Kovayı yere indir (I/K veya sağ tık ↓) → otomatik kazar');
+      else if (kp.kovaYuk < 0.25) yardim = T('Kovayı "Bom in" ile yere indir → otomatik kazar', 'Kovayı yere indir (I/K veya sağ tık ↓) → otomatik kazar');
       else if (kasaUstunde) yardim = T('Kamyon kasası üstündesin! "Boşalt"a bas', 'Kamyon kasası üstündesin! M veya fare tekerleğiyle dök');
       else yardim = T('Kabini yeşil halkalı kamyon kasasına çevir', 'Kabini yeşil halkalı kamyon kasasına çevir (J/L veya sağ tık)');
     } else if (aktif.id === 'dozer') {
@@ -438,7 +438,7 @@ export function santiyeKipiKur(ctx, { maxAniso = 4, paraEkle = null, bildir = nu
       }
 
       const ileri = (g.basili.gaz ? 1 : 0) - (g.basili.fren ? 1 : 0);
-      const don = (g.basili.sol ? 1 : 0) - (g.basili.sag ? 1 : 0);
+      const don = g.basili.direksiyon ? Math.max(-1, Math.min(1, g.basili.direksiyon)) : (g.basili.sol ? 1 : 0) - (g.basili.sag ? 1 : 0); // telefondaki direksiyon ara değer verir
       const islak = islaklik(aktif.x, aktif.z);
       let hidroEtkin = false;
 

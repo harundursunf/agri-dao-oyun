@@ -1,4 +1,0 @@
-// 151: ölçülen taban ara sokağın içindeki saçağı da kaplıyordu
-sil 151
-kare 0 0 1
-e 1 d 26.9,1.25 36.2,3.75 35,10.6 25.6,7.5

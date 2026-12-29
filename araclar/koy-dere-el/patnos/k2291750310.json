@@ -1,0 +1,6 @@
+{ "ad": "Gençali", "durum": "tamam", "kaynak": "bing", "not": "Köyün doğusundaki sulak çayırda iki ince dere bataklığa iner, uydudan okundu. Yolun kuzeyinde evlerin arasından geçen sarı çizgi silindi (uyduda yatak yok, iki yanı sulak çayır). Belirsiz, çizilmedi: batıdaki yolun iki yanındaki kısa çukur (375,19100 çevresi). Derinlik tahmin.",
+  "dereler": [
+    { "not": "köyün pınar tarafından bataklığa inen dere", "kuru": 0, "derin": 1, "en": 1.4, "yamac": 2.4, "su": 0.9, "n": [[1248, 18856], [1278, 18872], [1300, 18906], [1320, 18940], [1364, 18960], [1412, 18974], [1460, 18986], [1508, 18998]] },
+    { "not": "çayırın içindeki ince dere", "kuru": 0, "derin": 0.9, "en": 1.1, "yamac": 2.1, "su": 0.7, "son": 1, "n": [[1224, 18670], [1228, 18706], [1256, 18738], [1284, 18762], [1304, 18788], [1328, 18820], [1334, 18848], [1326, 18884], [1319, 18934]] }
+  ],
+  "sil": [[1250, 18594, 32, "evlerin arası, uyduda yatak yok"], [1272, 18542, 32, "yol ve evler, uyduda yatak yok"], [1308, 18502, 32, "çiftlik avlusu, uyduda yatak yok"], [1352, 18466, 32, "çiftlik avlusu, uyduda yatak yok"]] }

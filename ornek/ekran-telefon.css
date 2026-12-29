@@ -1,0 +1,162 @@
+/* Telefonda araba, 4x4 ve minibüs sürerken üç görünüş; oyuncu Ayarlar'dan seçer (telefon-ekran.js), ilk açana "araba" gelir.
+     html[data-ekran]    araba  arabanın kendi direksiyonu, metal pedallar, öne yatık navigasyon, hız direksiyonun yanında
+                         sade   yol görünsün: ince saydam halka, kenarı eriyen harita, dolan pedal; kamera ve telefon menünün içinde
+                         buyuk  büyük direksiyon, hız simidin arasında; küçük harita yerine üstte yol şeridi (#seSerit), düğmeler sağ kenarda
+     html.dok-surus      bu üç kipten biri · html.dok-durgun  araç duruyor: inme kapısı ve görevi bırakma düğmesi çıkar
+     html[data-yigin]    sağda üst üste duran düğme sayısı (Bin, Yükle, Yola dön, Vinç); yoksa boş
+   Ölçüler ekranın boyuna göredir (--yk: yüzde biri). Düğmelerin görünüşü index.html'de, öbür kiplerin yeri mobil.css'te.
+   Denetim: node araclar/ekran-yerlesim.mjs */
+
+html.dok-surus {
+  --S: min(calc(49.4 * var(--yk)), 214px);              /* direksiyonun çapı */
+  --dSol: 12px; --dAlt: 8px;                            /* direksiyonun soldan ve alttan uzaklığı */
+  --gazG: min(calc(17 * var(--yk)), 74px); --gazH: calc(var(--gazG) * 2.328);
+  --frenG: min(calc(23.9 * var(--yk)), 104px); --frenH: calc(var(--frenG) * 0.957);
+  --pedAlt: 12px;
+  --frR: calc(25px + var(--gazG));                      /* frenin sağdan uzaklığı */
+  --efR: calc(35px + var(--gazG) + var(--frenG));       /* el freninin sağdan uzaklığı; kapı bunun solunda, yığın üstünde */
+  --yR: var(--efR); --yB: 64px;                         /* yığının sağdan ve alttan uzaklığı */
+  --aL: calc(var(--S) + 24px); --aB: 94px;              /* alt yazının soldan ve alttan uzaklığı */
+  --hR: 226px;                                          /* küçük haritanın sol kenarı (sağdan, 8 px payla) */
+}
+html.dok-surus[data-makine="arazi"], html.dok-surus[data-makine="tarla"] { --yR: calc(var(--frR) + 142px); } /* frenin üstünde 4L / 4H, Kurtar ya da alet düğmesi var: yığın onların solunda */
+@media (max-width: 735px) { html.dok-surus { --yB: 94px; } } /* dar ekranda yığın hızın üstüne biner: bir sıra yukarı */
+
+/* ---- ortak yerler ---- */
+html.dok-surus #dokDireksiyon { left: calc(var(--dSol) + var(--m-sol)); bottom: calc(var(--dAlt) + var(--m-bot)); width: var(--S); height: var(--S); }
+html.dok-acik.dok-surus #dokDireksiyon::after { inset: -4px; }
+html.dok-surus #dokPedal { right: calc(14px + var(--m-sag)); bottom: calc(var(--pedAlt) + var(--m-bot)); gap: 11px; }
+html.dok-surus #dokunmatik #dokFren { width: var(--frenG); height: var(--frenH); }
+html.dok-surus #dokunmatik #dokGaz { width: var(--gazG); height: var(--gazH); }
+html.dok-acik.dok-surus #dokunmatik #dokElFreni { position: fixed; right: calc(var(--efR) + var(--m-sag)); bottom: calc(8px + var(--m-bot)); width: 44px; height: 44px; background: none; }
+/* araçtan inme kapısı: el freninin solunda, yalnız durunca */
+html.dok-acik.dok-surus #dokunmatik #dokEylem.cikis { display: none; position: fixed; right: calc(var(--efR) + 56px + var(--m-sag)); bottom: calc(8px + var(--m-bot)); width: 44px; height: 44px; }
+html.dok-acik.dok-surus.dok-durgun #dokunmatik #dokEylem.cikis { display: flex; }
+/* yığın: vinç, yola dön, yapılacak iş (en altta) */
+html.dok-acik.dok-surus #dokSag { right: calc(var(--yR) + var(--m-sag)); bottom: calc(var(--yB) + var(--m-bot)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+html.dok-surus #dokSag #dokYola { order: 1; }
+html.dok-surus #dokSag #dokEylem { order: 2; }
+/* 4x4 (4L / 4H, Kurtar) ve traktörün alet düğmesi: frenin üstünde */
+html.dok-surus #dokMakine { right: calc(var(--frR) + var(--m-sag)); bottom: calc(var(--pedAlt) + var(--frenH) + 8px + var(--m-bot)); }
+html.dok-surus .dokGrup[data-makine="arazi"] { grid-template-columns: 62px 62px; gap: 8px; }
+html.dok-acik.dok-surus #dokMakine .dokGrup button { grid-column: auto !important; height: 44px; padding: 0; }
+html.dok-surus #dokTarlaBtn { right: calc(var(--frR) + var(--m-sag)); bottom: calc(var(--pedAlt) + var(--frenH) + 8px + var(--m-bot)); }
+/* sağ üst düğmeler 44 px: haritanın altında kamera, telefon, menü (öbür kiplerde kamera sağ alttaki #dokKamera) */
+html.dok-surus #sagDugmeler { top: calc(136px + var(--m-top)); right: calc(10px + var(--m-sag)); width: 148px; }
+html.dok-surus #sagDugmeler > button { width: 44px; height: 44px; }
+html.dok-surus #sagDugmeler > #kamBtn { display: grid; order: -1; }
+html.dok-surus #dokunmatik #dokKamera { display: none; }
+html.dok-surus #dokunmatik #dokEylem.cikis.etkin { background: none; color: #fff; }
+/* alt yazı ve telefon konuşması (hikaye.css): direksiyonla sağdaki düğmelerin arasında, hızın ve yığının üstünde */
+html.dok-acik.dok-surus #hkAlt, html.dok-acik.dok-surus #hkTel { left: calc(var(--aL) + var(--m-sol)); right: calc(var(--yR) + var(--m-sag)); bottom: calc(var(--aB) + var(--m-bot)); }
+html.dok-acik.dok-surus[data-ekran="sade"] #hkAlt, html.dok-acik.dok-surus[data-ekran="sade"] #hkTel { right: calc(var(--yR) + 28px + var(--m-sag)); }
+html.dok-acik.dok-surus[data-yigin="1"] #hkAlt, html.dok-acik.dok-surus[data-yigin="1"] #hkTel { right: calc(max(var(--yR), var(--hR)) + var(--m-sag)); bottom: calc(var(--yB) + 56px + var(--m-bot)); }
+/* iki ve üç düğmede görev yazısının hizasına çıkar: onun sağından başlar */
+html.dok-acik.dok-surus[data-yigin="2"] #hkAlt, html.dok-acik.dok-surus[data-yigin="2"] #hkTel, html.dok-acik.dok-surus[data-yigin="3"] #hkAlt, html.dok-acik.dok-surus[data-yigin="3"] #hkTel { left: calc(max(var(--aL), 30vw + 22px) + var(--m-sol)); right: calc(max(var(--yR), var(--hR)) + var(--m-sag)); bottom: calc(var(--yB) + 112px + var(--m-bot)); }
+html.dok-acik.dok-surus[data-yigin="3"] #hkAlt, html.dok-acik.dok-surus[data-yigin="3"] #hkTel { bottom: calc(var(--yB) + 168px + var(--m-bot)); }
+html.dok-acik.dok-surus #hkOran { bottom: calc(var(--aB) + var(--m-bot)); }
+html.dok-acik.dok-surus #bfKat > #bfKasetKap { left: auto; top: auto; right: calc(var(--frR) + var(--m-sag)); bottom: calc(var(--pedAlt) + var(--frenH) + 14px + var(--m-bot)); } /* Berfin'in kasedi (berfin-ekran.js): frenin üstünde */
+
+/* ---- 1) araba ---- */
+html[data-ekran="araba"] #dokSurus { left: calc(8px + var(--m-sol)); bottom: calc(var(--S) + 5px + var(--m-bot)); width: calc(var(--S) + 2px); }
+html[data-ekran="araba"] #harita { top: calc(12px + var(--m-top)); right: calc(14px + var(--m-sag)); width: 204px; height: 118px; border-radius: 9px; }
+html[data-ekran="araba"] #sagAyar { right: calc(226px + var(--m-sag)); }
+html[data-ekran="araba"] #ustOrta { right: calc(232px + var(--m-sag)); }
+html[data-ekran="araba"] #gosterge { top: auto; right: auto; left: calc(var(--S) + 28px + var(--m-sol)); bottom: calc(12px + var(--m-bot)); display: grid; grid-template-columns: auto auto; gap: 11px 8px; }
+html[data-ekran="araba"] #hiz { min-width: 2ch; font-size: 58px; line-height: 0.8; text-align: right; }
+html[data-ekran="araba"] #gosterge .gYan, html[data-ekran="sade"] #gosterge .gYan { align-items: flex-start; justify-content: space-between; }
+html[data-ekran="araba"] #vites { align-self: flex-start; font-size: 22px; line-height: 1; }
+html[data-ekran="araba"] #gosterge .ddYakit { display: flex; grid-column: 1 / span 2; }
+
+/* ---- 2) sade ---- */
+html[data-ekran="sade"] {
+  --S: min(calc(47.3 * var(--yk)), 205px); --dSol: 16px; --dAlt: 14px;
+  --frenG: 62px; --gazG: 62px; --frenH: min(calc(28.5 * var(--yk)), 124px); --gazH: min(calc(40.7 * var(--yk)), 176px); --pedAlt: 16px;
+  --frR: 90px; --efR: 166px; --aL: calc(var(--S) + 26px); --aB: 74px; --hR: 208px;
+}
+html[data-ekran="sade"] #dokDireksiyon::before { display: none; }
+html[data-ekran="sade"] #dokDireksiyon .simit > img { display: none; }
+html[data-ekran="sade"] #dokDireksiyon .simit > .halka { display: block; }
+/* halkanın içinde: iki sinyal, altlarında korna */
+html[data-ekran="sade"] #dokSurus { left: calc(0.29 * var(--S) - 6px + var(--m-sol)); bottom: calc(0.577 * var(--S) - 8px + var(--m-bot)); width: calc(0.42 * var(--S) + 44px); }
+html[data-ekran="sade"] #dokunmatik .dIk::after { inset: 0; }
+html[data-ekran="sade"] #dokunmatik .dIk.korna { display: grid; position: absolute; left: calc(0.21 * var(--S)); top: calc(0.287 * var(--S)); }
+/* pedal: basınca dolan çerçeve */
+html[data-ekran="sade"] #dokPedal { right: calc(18px + var(--m-sag)); gap: 10px; }
+html[data-ekran="sade"] #dokunmatik #dokFren, html[data-ekran="sade"] #dokunmatik #dokGaz { background: rgba(12, 14, 17, 0.36); border: 1.6px solid rgba(255, 255, 255, 0.75); border-radius: 12px; transform: none; filter: none; }
+html[data-ekran="sade"] #dokunmatik .pedal i { display: block; position: absolute; inset: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.86); transform: scaleY(0); transform-origin: 50% 100%; transition: transform 0.14s; }
+html[data-ekran="sade"] #dokunmatik #dokFren i { background: #e8574c; }
+html[data-ekran="sade"] #dokunmatik .pedal.etkin i { transform: scaleY(0.86); }
+html[data-ekran="sade"] #dokunmatik .pedal span { display: block; position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font: 600 13px/1.2 var(--yazi); color: #fff; text-shadow: var(--golge); }
+html[data-ekran="sade"] #dokunmatik #dokGaz.etkin span { color: #15171a; text-shadow: none; }
+/* sağ üst: kenarı eriyen harita (saydamlığı harita-tema.js çizer) ve menü */
+html[data-ekran="sade"] #harita { top: calc(0px + var(--m-top)); right: calc(58px + var(--m-sag)); width: 142px; height: 142px; border-radius: 0; box-shadow: none; }
+html[data-ekran="sade"] #sagDugmeler { top: calc(8px + var(--m-top)); width: 44px; }
+html[data-ekran="sade"] #sagAyar { right: calc(62px + var(--m-sag)); }
+html[data-ekran="sade"] #sagAyar #kamBtn { display: flex; }
+html[data-ekran="sade"] #ustOrta { right: calc(214px + var(--m-sag)); }
+/* hız alt ortada: rakamın sağ kenarı ortada durur, birim ve vites sağında */
+html[data-ekran="sade"] #gosterge { top: auto; right: max(50vw, calc(317px + var(--m-sag))); bottom: calc(20px + var(--m-bot)); display: block; }
+html[data-ekran="sade"] #hiz { display: block; font-size: 52px; line-height: 0.8; text-align: right; }
+html[data-ekran="sade"] #gosterge .gYan { position: absolute; left: calc(100% + 7px); top: 0; bottom: 0; }
+html[data-ekran="sade"] #vites { align-self: flex-start; font-size: 20px; line-height: 1; }
+html[data-ekran="sade"] #gosterge .ddYakit.dusuk { display: flex; position: absolute; right: 0; bottom: calc(100% + 8px); } /* yakıt ancak azalınca */
+/* görev: ok ve uzaklık; ne yapılacağı yeni görevde birkaç saniye (surus-ekran.js .yeni) ve araç dururken yazar */
+html[data-ekran="sade"]:not(.dok-durgun) #seKart:not(.yeni) .seYazi, html[data-ekran="sade"]:not(.dok-durgun) #seKart:not(.yeni) .seDetay, html[data-ekran="sade"]:not(.dok-durgun) #seKart:not(.yeni) .seIki { display: none; }
+
+/* ---- 3) buyuk ---- */
+html[data-ekran="buyuk"] {
+  --S: min(calc(64.1 * var(--yk)), 270px); --dSol: 8px; --dAlt: 4px; --yB: 64px;
+  --aL: calc(var(--S) + 20px); --aB: 64px; --hR: 0px;
+  --kY: clamp(2px, calc(60.4 * var(--yk) - 202px), 14px); /* sağ kenardaki sütunun tepesi: basık ekranda gazın üstüne inmesin */
+}
+html[data-ekran="buyuk"] #dokSurus { left: calc(4px + var(--m-sol)); bottom: calc(var(--S) - 6px + var(--m-bot)); width: calc(var(--S) + 8px); }
+html[data-ekran="buyuk"] #harita { display: none; }
+/* sağ kenarda sütun: harita, telefon, kamera, menü */
+html[data-ekran="buyuk"] #sagDugmeler { top: calc(var(--kY) + var(--m-top)); right: 0; width: calc(50px + var(--m-sag)); height: 184px; padding: 3px calc(3px + var(--m-sag)) 3px 3px; flex-direction: column; justify-content: flex-start; gap: 1px; background: rgba(14, 15, 18, 0.72); border-radius: 10px 0 0 10px; }
+html[data-ekran="buyuk"] #sagDugmeler > #haritaBtn { display: grid; }
+html[data-ekran="buyuk"] #sagDugmeler > #kamBtn { order: 0; }
+html[data-ekran="buyuk"] #sagDugmeler > button::after { inset: 0; }
+html.dok-acik[data-ekran="buyuk"] #dokunmatik #dokGaz::after { inset: -4px -12px -10px -5px; } /* sütunun dibi gazın tepesine yakın */
+html[data-ekran="buyuk"] #sagAyar { right: calc(62px + var(--m-sag)); }
+/* hız, vites, yakıt simidin arasında; direksiyon önünden geçer */
+html[data-ekran="buyuk"] #gosterge { top: auto; right: auto; left: calc(var(--dSol) + var(--m-sol)); bottom: calc(var(--dAlt) + var(--m-bot)); width: var(--S); height: var(--S); display: block; border-radius: 50%; background: radial-gradient(closest-side, rgba(10, 11, 13, 0.72) 57%, rgba(10, 11, 13, 0.3) 70%, rgba(10, 11, 13, 0) 71%); }
+html[data-ekran="buyuk"] #gosterge .gYan { position: static; display: block; }
+html[data-ekran="buyuk"] #hiz { position: absolute; left: 0; right: 0; top: 18.3%; font-size: calc(var(--S) * 0.198); line-height: 0.8; text-align: center; }
+html[data-ekran="buyuk"] #gosterge .birim { position: absolute; left: 0; right: 0; top: 34.1%; font-size: 12px; line-height: 1; text-align: center; color: #c3c7cc; }
+html[data-ekran="buyuk"] #vites { position: absolute; left: 24.6%; top: 62.7%; font-size: calc(var(--S) * 0.095); line-height: 1; }
+html[data-ekran="buyuk"] #gosterge .ddYakit { display: flex; position: absolute; left: 68.3%; top: 61.9%; flex-direction: column; align-items: flex-start; gap: 5px; }
+html[data-ekran="buyuk"] #gosterge .ddYakit b { width: 22px; }
+/* üst ortada yol şeridi: ok, dönüşe kalan, nereye; sağında toplam yol ve saat (surus-ekran.js). Görevin kendisi solda yazıyla */
+html.dok-acik.se-var[data-ekran="buyuk"] #ust { max-width: calc(50vw - 157px - var(--m-sol)); }
+html[data-ekran="buyuk"] #seKart .seYol { display: none; }
+html[data-ekran="buyuk"] #seKart .seYazi { grid-column: 1 / span 2; grid-row: 1; } /* süre ve bırakma düğmesiyle aynı satırda */
+html[data-ekran="buyuk"] #seKart .seDetay, html[data-ekran="buyuk"] #seKart .seIki { display: none; }
+html.dok-acik[data-ekran="buyuk"] #ustOrta { top: calc(55px + var(--m-top)); left: calc(var(--S) + 24px + var(--m-sol)); right: calc(var(--frR) + var(--frenG) + 8px + var(--m-sag)); } /* direksiyonla frenin arasında: uzun iş kartı pedala inmesin */
+#seSerit { display: none; }
+html[data-ekran="buyuk"] #seSerit { position: fixed; top: 0; left: calc(50vw - 131px); width: 262px; height: calc(52px + var(--m-top)); box-sizing: border-box; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; grid-template-rows: 24px 16px; column-gap: 12px; row-gap: 1px; align-items: center; padding: calc(5px + var(--m-top)) 14px 0; border: 0; border-radius: 0 0 12px 12px; background: rgba(14, 15, 18, 0.8); color: #fff; font: 600 13px/1.1 var(--yazi); text-align: left; text-shadow: none; pointer-events: auto; }
+#seSerit .ssOk { grid-row: 1 / span 2; width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+#seSerit .ssOk.dolgu { fill: currentColor; stroke-width: 2; }
+#seSerit .ssUzak { font: 700 24px/1 var(--yaziDar); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#seSerit .ssToplam { text-align: right; font: 700 18px/1 var(--yaziDar); font-variant-numeric: tabular-nums; color: var(--alt); white-space: nowrap; }
+#seSerit .ssYazi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d5d8dc; }
+#seSerit .ssSaat { text-align: right; font-variant-numeric: tabular-nums; color: #c3c7cc; }
+
+/* ---- dar ya da basık ekran: uzun iş kartı (yolcu, yük seçimi) hıza ve düğmelere inmez, kendi içinde kayar ---- */
+@media (max-width: 735px), (max-height: 350px) {
+  html.dok-surus #ustOrta > [id$="Kart"] { max-height: calc(100 * var(--yk) - 138px - var(--m-bot)); overflow-y: auto; touch-action: pan-y; }
+  html[data-ekran="buyuk"] #ustOrta > [id$="Kart"] { max-height: calc(100 * var(--yk) - 170px - var(--m-bot)); }
+}
+/* ---- basık ekran (350 px ve altı: adres çubuğu açık yan telefon): pedal, direksiyon ve harita biraz küçülür ---- */
+@media (max-height: 350px) {
+  html[data-ekran="araba"] { --S: calc(48.2 * var(--yk)); }
+  html[data-ekran="araba"] #gosterge { left: calc(var(--S) + 32px + var(--m-sol)); }
+  html[data-ekran="araba"] #sagDugmeler { top: calc(134px + var(--m-top)); }
+  html[data-ekran="araba"], html[data-ekran="buyuk"] { --gazG: calc(15 * var(--yk)); --kY: 2px; --aB: 98px; }
+  html.dok-acik.dok-surus #dokDireksiyon::after { inset: -2px; }
+  html[data-ekran="araba"] #dokunmatik .dIk::after { inset: -4px -4px 0; }
+  html[data-ekran="araba"] #dokunmatik #dokMakine button::after, html[data-ekran="araba"] #dokTarlaBtn::after { inset: 0 -4px -4px; }
+  html.dok-surus.dok-acik { --yB: 62px; }
+  html[data-ekran="sade"] #harita { width: 124px; height: 124px; }
+}
+@media (max-height: 350px) and (max-width: 735px) { html.dok-surus.dok-acik { --yB: 88px; } }

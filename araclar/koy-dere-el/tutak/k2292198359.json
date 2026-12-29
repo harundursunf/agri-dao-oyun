@@ -1,0 +1,5 @@
+{ "ad": "Gültepe", "durum": "tamam", "kaynak": "bing", "not": "Murat'ın çizgisi yatağın içinde, dokunulmadı. Köyün güneybatısındaki dere yatağına oturtuldu (10-15 m kaymıştı). Yolun doğusundaki koyu düz çizgi boru ya da ark hendeği, çizilmedi.",
+  "dereler": [
+    { "not": "güneyden gelip ağaçların arasından Murat'a inen dere", "kuru": 0, "derin": 1.8, "en": 1.8, "yamac": 3.4, "su": 1.2, "n": [[-2812, 2696], [-2814, 2664], [-2820, 2640], [-2824, 2612], [-2828, 2580], [-2837, 2556], [-2842, 2536], [-2844, 2516], [-2844, 2492], [-2851, 2469], [-2867, 2456], [-2881, 2446], [-2889, 2431], [-2895, 2415], [-2903, 2393], [-2922, 2374], [-2943, 2359], [-2960, 2341], [-2976, 2325], [-2992, 2314], [-3006, 2307]] }
+  ],
+  "sil": [] }

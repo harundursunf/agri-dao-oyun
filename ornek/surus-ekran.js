@@ -5,11 +5,13 @@
 //   Hedef başka ilçedeyse kart o ilçenin yoluna götürür (harita-il.js sonrakiKapi; yoksa yalnız komşu ilçe kapısı).
 // Eski #navKart, #rotaBilgi ve #ust'taki sabit hedef adı bu kartla kalktı. #ust kutusu duruyor (menü, fotoğraf ve konuşma gizleme kuralları
 // ona bağlı; saat onun içinde), kart onun içine girer. Görünüş: ekran-surus.css. Deneme: node araclar/ekran-hedef-dene.mjs
+// Telefonda "Büyük direksiyon" ekranında (html[data-ekran="buyuk"]) aynı bilgi üst ortadaki yol şeridine de yazılır (#seSerit, ekran-telefon.css).
 // Hız: kaynaklar saniyede 4 kez okunur, ok saniyede 15 kez döner; DOM'a yalnız değişen değer yazılır.
 import { ILCE, ILCELER, ILCE_KAPI_DURAK, ilceAdi, ilceYer } from './ilce.js';
+import { ILCE_UCRET, ilceAcikMi } from './ilce-kilit.js';
 import * as NAV from './navigasyon.js'; // kumHesapla, kollariBul, donusleriBul: iş rotasında da yalnız gerçek kavşak söylensin
 
-const OKU_SN = 0.25, OK_SN = 1 / 15, YAKIN_M = 100, VARIS_M = 12;
+const OKU_SN = 0.25, OK_SN = 1 / 15, YAKIN_M = 100, VARIS_M = 12, YENI_SN = 7;
 const YAKIT_AZ = 15, YAKIT_TAMAM = 20, ONERI_SN = 14, DAG_Y = 2200; // yakıt: % · DAG_Y: bunun üstünde rakım araçta da görünür (m)
 
 // ---- yazı biçimleri ----
@@ -18,6 +20,7 @@ export const uzakYazi = (m) => (m >= 9950 ? `${Math.round(m / 1000)} km` : m >= 
 const donusUzak = (m) => (m >= 300 && m < 975 ? `${Math.round(m / 50) * 50} m` : uzakYazi(m));
 export const sureYazi = (sn) => { const s = Math.max(0, Math.ceil(sn)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const tl = (v) => `${Math.round(v).toLocaleString('tr-TR')} ₺`;
+const buyuk = (s) => s.slice(0, 1).toLocaleUpperCase('tr') + s.slice(1); // ilk harf
 
 // ---- simgeler (48×48; çizgi ya da dolgu, renk currentColor). Sola dönüşler sağın aynadaki hâli ----
 const OK = {
@@ -31,7 +34,7 @@ const OK = {
 const X_SIMGE = 'M12 12l24 24M36 12 12 36', POMPA = 'M10 42V11a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v31M6 42h28M15 16h10M30 22h4a4 4 0 0 1 4 4v8a3 3 0 0 0 6 0V17l-7-7';
 
 // Dönüş bilgisini (navigasyon.js donus: { aci, tip, ne, mesafe }) simgeye ve kısa yazıya çevirir; eşikler ve sözler orayla aynı.
-// yolAd: dönülen yolun adı; ek almasın diye iki nokta ile sona gelir ("300 m sonra sağa: Ağrı Cd.")
+// yolAd: dönülen yolun adı; ek almasın diye iki nokta ile sona gelir ("300 m sonra sağa: Ağrı Cd."). uzak, soz: aynı yazının iki parçası (yol şeridi)
 export function donusCoz(d, yolAd = '') {
   const ne = typeof d?.ne === 'string' ? d.ne : ''; let a = d?.aci;
   if (d?.tip === 'geri') return { tur: 'geri', ayna: false, yazi: 'Geri dön' };
@@ -40,7 +43,7 @@ export function donusCoz(d, yolAd = '') {
   if (d?.tip === 'duz' || b < 0.3 || !sayiMi(d?.mesafe)) return { tur: 'duz', ayna: false, yazi: 'Yolu izle' };
   const yan = a > 0 ? 'sağa' : 'sola', viraj = d.tip === 'viraj', sonra = sayiMi(d.sonra) ? (d.sonra > 0 ? ', hemen sağa' : ', hemen sola') : ne.match(/, hemen s[ao][ğl]a/)?.[0] ?? '';
   const soz = (viraj ? `keskin ${a > 0 ? 'sağ' : 'sol'} viraj` : b > 2.4 ? 'geri dön' : b > 0.8 ? yan : `hafif ${yan}`) + (sonra || (yolAd && !viraj && b <= 2.4 ? `: ${yolAd}` : ''));
-  return { tur: !viraj && b > 2.4 ? 'geri' : b > 0.8 ? 'sag' : 'hafif', ayna: a < 0, yazi: d.mesafe >= 30 ? `${donusUzak(d.mesafe)} sonra ${soz}` : viraj ? soz[0].toLocaleUpperCase('tr') + soz.slice(1) : `Şimdi ${soz}` };
+  return { tur: !viraj && b > 2.4 ? 'geri' : b > 0.8 ? 'sag' : 'hafif', ayna: a < 0, yazi: d.mesafe >= 30 ? `${donusUzak(d.mesafe)} sonra ${soz}` : viraj ? buyuk(soz) : `Şimdi ${soz}`, uzak: d.mesafe >= 30 ? donusUzak(d.mesafe) : 'Şimdi', soz: buyuk(soz) };
 }
 
 // ---- iş rotası (noktalar: [[x, z], …]): kalan yol, rotadan uzaklık ve sıradaki dönüş (1 km içinde) ----
@@ -147,10 +150,26 @@ export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi
       orta.insertBefore(e, once); yerlesen.add(ORTA[i]);
     }
     if (!binekVar) { const b = $('binekHud'); if (b) { ust.appendChild(b); binekVar = true; } } // at: kartın altında
-    if (!tarlaVar) { const t = $('tarlaHud'); if (t) { oznitelik(t, 'data-ipucu-engel', ''); tarlaVar = true; } }
+    if (!tarlaVar) { const t = $('tarlaHud'); if (t) { oznitelik(t, 'data-ipucu-engel', ''); if (kok.classList.contains('dok-acik')) orta.insertBefore(t, yakitBtn); tarlaVar = true; } } // telefonda alt ortada yer yok
   }
   yerlestir();
   ctx.nav?.kartGizle?.(true);
+
+  // ---- telefon, "Büyük direksiyon": üst ortada yol şeridi. #ust'un içinde durur: menüde, haritada, konuşmada onunla birlikte gizlenir ----
+  let serit = null; const seritVar = () => kok.dataset.ekran === 'buyuk';
+  function seritKur() { // yalnız bu ekran seçilince kurulur; dokununca büyük harita açılır
+    const e = kur('button', '', ust, 'seSerit'); e.type = 'button'; e.setAttribute('aria-label', 'Haritayı aç'); oznitelik(e, 'data-ipucu-engel', '');
+    serit = { ok: simge('ssOk', '', e), uzak: kur('b', 'ssUzak', e), toplam: kur('b', 'ssToplam', e), yazi: kur('span', 'ssYazi', e), saat: kur('span', 'ssSaat', e) };
+    e.addEventListener('click', () => $('haritaBtn')?.click());
+  }
+  // s: kartın kaynağı (yoksa bulunulan yer yazar) · d: sıradaki dönüş · uzak: hedefe kalan yol (m) · vardi
+  function seritYaz(s, d, uzak, vardi) {
+    if (!serit) seritKur();
+    const y = ctx.yerAdi, yer = y?.cadde?.() || y?.ad?.() || ILCELER[ILCE]?.ad || '', km = uzak === null || uzak === undefined ? '' : uzakYazi(uzak);
+    const L = !km ? [s ? s.ad : yer, s ? s.yazi : yer === y?.ad?.() ? '' : y?.ad?.() ?? '', ''] : vardi ? ['Burada', s.yazi, ''] : d?.uzak ? [d.uzak, d.soz, km] : d && d.tur !== 'yon' ? [d.yazi, s.yazi, km] : [km, d?.yazi ?? s.yazi, ''];
+    metin(serit.uzak, L[0]); metin(serit.yazi, L[1]); metin(serit.toplam, L[2]); metin(serit.saat, $('saatGosterge')?.textContent ?? '');
+    if (!km) okTuru('varis'); // hedef yok: yer imi
+  }
 
   // ---- kaynaklar: her biri null ya da { kaynak, ad, sira, yazi, hedef, rota, sure, detay, birak, kart } ----
   const uyarilan = new Set();
@@ -173,7 +192,7 @@ export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi
     const d = dene('hikâye görevi', () => ctx.hikaye?.durum?.()); if (!d || typeof d !== 'object') return null;
     const ilce = ilceKod(d.ilce); let hedef = nokta(d.hedef), yazi = yaziMi(d.yazi) || hedef?.ad || '', detay = '';
     const ad = yaziMi(d.ad); if (!ad && !yazi && !hedef) return null;
-    if (ilce !== ILCE) { const q = kapiBul(ilce); hedef = nokta(q); yazi = q ? `${ilceAdi(q.ilce ?? ilce)} yoluna git` : `${ilceAdi(ilce)} ilçesine git`; if (q?.ilce && q.ilce !== ilce) detay = `Görev yeri: ${ilceAdi(ilce)}`; }
+    if (ilce !== ILCE) { const q = kapiBul(ilce); hedef = nokta(q); yazi = q ? `${ilceAdi(q.ilce ?? ilce)} yoluna git` : `${ilceAdi(ilce)} ilçesine git`; if (q?.ilce && q.ilce !== ilce) detay = `Görev yeri: ${ilceAdi(ilce)}`; if (!ilceAcikMi(q?.ilce ?? ilce)) detay = `${ilceAdi(q?.ilce ?? ilce)} kilitli · sınırda ${ILCE_UCRET.toLocaleString('tr-TR')} ₺`; }
     const sira = sayiMi(d.adimSayisi) && d.adimSayisi > 1 && sayiMi(d.adim) ? `${Math.min(d.adimSayisi, Math.max(1, d.adim))}/${d.adimSayisi}` : '';
     return { kaynak: 'hikaye', ad: ad || 'Görev', sira, yazi, hedef, rota: null, sure: sayiMi(d.kalanSure) ? d.kalanSure : null, detay, birak: d.oneri ? null : () => ctx.hikaye?.bitir?.(), kart: null, oran: sayiMi(d.oran) ? Math.min(1, Math.max(0, d.oran)) : null, oneri: !!d.oneri };
   }
@@ -293,13 +312,13 @@ export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi
 
   // ---- kartı yaz ----
   const bilgi = { kaynak: 'bos', ad: '', sira: '', yazi: '', hedef: null, uzaklik: null, donus: null, yon: null, kalanSure: null, rotada: false }; // hedefBilgi(): hep aynı nesne
-  let zaman = 0, okuT = 0, okT = 0, yerT = 0, ortulu = false, simdiki = null, okDoner = false, okAci = 0, sonAnahtar = '', sonAdim = '', gecis = false, gizliKart = null, sonKip = '', dagda = false;
-  const okTuru = (tur, ayna) => { oznitelik(ok.yol, 'd', OK[tur].d); sinif(ok.svg, 'dolgu', !!OK[tur].dolgu); okDoner = tur === 'yon'; if (!okDoner) donme(ok.svg, ayna ? 'scaleX(-1)' : 'none'); };
+  let zaman = 0, okuT = 0, okT = 0, yerT = 0, yeniT = 0, ortulu = false, simdiki = null, okDoner = false, okAci = 0, sonAnahtar = '', sonAdim = '', gecis = false, gizliKart = null, sonKip = '', dagda = false;
+  const okTuru = (tur, ayna) => { okDoner = tur === 'yon'; for (const o of serit ? [ok, serit.ok] : [ok]) { oznitelik(o.yol, 'd', OK[tur].d); sinif(o.svg, 'dolgu', !!OK[tur].dolgu); if (!okDoner) donme(o.svg, ayna ? 'scaleX(-1)' : 'none'); } };
   function okDondur(k) {
     const h = simdiki?.hedef; if (!h) return;
     const a = aciHesap(k, h); bilgi.yon = a;
     let f = (a - okAci) % (2 * Math.PI); if (f > Math.PI) f -= 2 * Math.PI; else if (f < -Math.PI) f += 2 * Math.PI;
-    okAci += f; donme(ok.svg, `rotate(${Math.round((okAci * 180) / Math.PI / 2) * 2}deg)`); // 2° adım: titreme DOM'a yazılmaz; açı birikir, 359°'den 0°'ye ters dönmez
+    okAci += f; const y = `rotate(${Math.round((okAci * 180) / Math.PI / 2) * 2}deg)`; donme(ok.svg, y); if (serit) donme(serit.ok.svg, y); // 2° adım: titreme DOM'a yazılmaz; açı birikir, 359°'den 0°'ye ters dönmez
   }
   // iş rotası aracın arkasına gidiyorsa 1 sn sonra "Geri dön" (oyuncunun kendi yol tarifinde bunu navigasyon.js söyler)
   let tersBas = null;
@@ -323,8 +342,9 @@ export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi
     const s = hik ?? isK ?? navK ?? varisK, iki = s === hik && hik ? (isK && !isK.kart ? isK : navK) : s === isK && isK ? navK : null;
     simdiki = s; goster(kart, !!s); sinif(kok, 'se-dolu', !!s);
     // işin kendi kartı: bu kart onu anlatırken ve hedef uzaktayken gizli
-    let gizle = null;
+    let gizle = null; const seritte = seritVar(); if (seritte && !serit) seritKur();
     if (!s) {
+      if (seritte) seritYaz(null);
       Object.assign(bilgi, { kaynak: 'bos', ad: '', sira: '', yazi: '', hedef: null, uzaklik: null, donus: null, yon: null, kalanSure: null, rotada: false });
       sonAnahtar = ''; okDoner = false;
     } else {
@@ -342,8 +362,10 @@ export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi
       const oranVar = sayiMi(s.oran); goster(oranEl, oranVar); if (oranVar) donme(oranIc, `scaleX(${Math.round(s.oran * 20) / 20})`); // yükleme, bekleme, toplama
       goster(sureEl, s.sure !== null); if (s.sure !== null) { metin(sureEl, sureYazi(s.sure)); sinif(sureEl, 'az', s.sure <= 15); }
       goster(yol, !!h);
+      if (!h && seritte) seritYaz(s);
       if (h) {
         const vardi = kus < VARIS_M, d = kus > 60 ? donus : null; // son 60 m'de dönüş yerine ok hedefin kendisini gösterir
+        if (seritte) seritYaz(s, d, uzak, vardi);
         metin(uzakEl, vardi ? 'Burada' : uzakYazi(uzak)); metin(donusEl, d ? d.yazi : ''); goster(donusEl, !!d);
         if (vardi) okTuru('varis'); else if (d) okTuru(d.tur, d.ayna); else okTuru('yon');
         sinif(kart, 'yakin', uzak < YAKIN_M);
@@ -352,7 +374,8 @@ export function surusEkranKur(ctx, { isler = null, gorevler = () => null, oyunUi
       } else { okDoner = false; sinif(kart, 'yakin', false); }
       bitirIs = s.birak; goster(bitir, !!s.birak);
       const an = `${s.kaynak}|${s.ad}|${s.sira}|${h && s.kaynak !== 'hikaye' ? Math.round(h.x / 40) + ',' + Math.round(h.z / 40) : ''}|${s.kaynak === 'hikaye' ? s.yazi : ''}`;
-      if (an !== sonAnahtar) { sonAnahtar = an; gecis = !gecis; sinif(kart, 'gecA', gecis); sinif(kart, 'gecB', !gecis); } // iki eş canlandırma sırayla: yeniden başlatmak için yerleşim hesabı gerekmez
+      if (an !== sonAnahtar) { sonAnahtar = an; yeniT = zaman + YENI_SN; gecis = !gecis; sinif(kart, 'gecA', gecis); sinif(kart, 'gecB', !gecis); } // iki eş canlandırma sırayla: yeniden başlatmak için yerleşim hesabı gerekmez
+      sinif(kart, 'yeni', zaman < yeniT); // telefonda "Boş ekran": ne yapılacağı yalnız bu sırada yazar (ekran-telefon.css)
     }
     const y2 = satir2(iki, k, nd2); metin(ikiEl, y2); goster(ikiEl, !!y2);
     if (gizle !== gizliKart) { if (gizliKart) $(gizliKart)?.classList.remove('seGizli'); if (gizle) $(gizle)?.classList.add('seGizli'); gizliKart = gizle; }

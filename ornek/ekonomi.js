@@ -2,18 +2,19 @@
 // Fiyatlar oyun içi değerlerdir (gerçek piyasa fiyatı değildir); kazançlarla dengelenmiştir: bir köy seferi ~500–1.500 ₺,
 // kurye işi ~100–300 ₺, taksi seferi ~100–400 ₺ → ilk araç alımı ~15–25 dakikalık oyunla.
 // Arayüz (ctx.ekonomi): para(), harca(tl) → bool, kazan(tl, neden), sahipMi(tur), satinAl(tur) → bool, fiyat(tur),
-//   aracListesi() → [{ tur, ad, fiyat, sahip }], degisince(fn) → kaldırma işlevi (garaj ve telefon güncel kalsın)
+//   ilceAl(id, ad) → bool (kilitli ilçeyi açar), aracListesi() → [{ tur, ad, fiyat, sahip }], degisince(fn) → kaldırma işlevi (garaj ve telefon güncel kalsın)
 // Kayıt: localStorage 'agrida_araclar_v1' = { surum: 2, sahip: ['sedan', ...], kazanc: { neden: toplam } }
 // Yeni oyun: 0 ₺, yalnız eski taksi (sedan). surum yoksa kayıt eski (sınırsız para dönemi): bakiye en çok ESKI_BAKIYE_SINIRI olur,
 // elindeki araçlar (4x4 dahil) kalır.
 import { ARAC_TURLERI } from './araclar-modeller.js';
+import { ILCE_UCRET, ilceAcYaz, ilceAcikMi } from './ilce-kilit.js';
 
 export const ARAC_KAYIT = 'agrida_araclar_v1';
 const HEPSI_ACIK = typeof location !== 'undefined' && new URLSearchParams(location.search).has('hepsiacik');
 const KAYIT_SURUM = 2;
 export const ESKI_BAKIYE_SINIRI = 5000; // sınırsız paradan kalan bakiye, eski kayıt ilk açılışta buna indirilir (kullanıcı kararı 2026-12-20)
 const ANA_KAYIT = 'agrida_kayit_v1'; // oyun-ui.js kaydı: varsa oyuncu daha önce oynamıştır
-export const ARAC_FIYAT = { sedan: 0, station: 4500, hatchback: 6000, kamyonet: 9000, panelvan: 11000, taksi: 12000, traktor: 15000, minibus: 18000, bicerdover: 25000, spor: 40000, luks: 60000, sportif: 30000, makam: 32000, pikap: 28000, kamyon: 22000, otobus: 48000, motor: 35000, suv: 45000, enduro: 22000, naked: 28000, hiper: 55000, kesif: 50000 }; // sedan: baştan oyuncunun (eski taksi); kesif (4x4): artık bedava değil, en üst basamak
+export const ARAC_FIYAT = { sedan: 0, station: 4500, hatchback: 6000, kamyonet: 9000, panelvan: 11000, taksi: 12000, traktor: 15000, minibus: 18000, bicerdover: 25000, spor: 40000, luks: 60000, buyuksuv: 75000, sportif: 30000, makam: 32000, pikap: 28000, kamyon: 22000, otobus: 48000, motor: 35000, suv: 45000, enduro: 22000, naked: 28000, hiper: 55000, kesif: 50000 }; // sedan: baştan oyuncunun (eski taksi); kesif (4x4): artık bedava değil, en üst basamak
 
 // Araç dışı satın alınanlar (kayıtta aynı 'sahip' listesinde durur). Fiyatlar oyun içi.
 const MAGAZA = "Telefon › Cüzdan'dan"; // mağaza: telefonun Cüzdan sekmesi (mag: true olanlar orada satılır)
@@ -145,6 +146,12 @@ export function ekonomiKur({ isler, kaydet = () => {}, bildir = () => {}, mevcut
       if (!api.harca(f)) { bildir(`Yetersiz bakiye: ${TL(f)} gerekli (bakiye ${TL(api.para())})`); return false; }
       kayit.sahip.push(tur); yaz(); haber();
       bildir(`${api.ad(tur)} satın alındı · −${TL(f)}`);
+      return true;
+    },
+    ilceAl(id, ad) { // kilitli ilçeyi açar (ilce-kilit.js): bir kez ödenir
+      if (ilceAcikMi(id)) return true;
+      if (!api.harca(ILCE_UCRET)) { bildir(`Yetersiz bakiye: ${TL(ILCE_UCRET)} gerekli (bakiye ${TL(api.para())})`); return false; }
+      ilceAcYaz(id); haber(); bildir(`${ad} açıldı · −${TL(ILCE_UCRET)}`);
       return true;
     },
     aracListesi: () => ARAC_TURLERI.map((a) => ({ tur: a.tur, ad: a.ad, fiyat: api.fiyat(a.tur), sahip: api.sahipMi(a.tur) })),

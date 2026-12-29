@@ -1,0 +1,5 @@
+{ "ad": "k900065625055349", "durum": "tamam", "kaynak": "bing", "not": "Kuzeyde çakıllı ana derenin eksik parçası ve yolun güneyindeki sazlık eski yatak eklendi; köyün içinden geçen dere oyunda doğru yerde. Belirsiz: evlerin doğusundaki ağaç sırası (15800,5360) ark olabilir; doğudaki geniş çayır çöküntüsünde (15880,5900) yatak kıyısı yok, çizilmedi.",
+  "dereler": [
+    {"not":"çakıllı ana derenin kuzey parçası","kuru":0,"derin":1.7,"en":2.6,"yamac":3.6,"su":1.6,"bas":1,"son":1,"n":[[15656,4944],[15613,4949],[15571,4963],[15548,4990],[15513,5030],[15483,5050],[15452,5048],[15406,5053],[15360,5063],[15325,5079],[15306,5102],[15292,5133],[15287,5171],[15263,5184],[15240,5202],[15235,5233],[15247,5285],[15274,5312],[15309,5327]]},
+    {"not":"yolun güneyindeki sazlık eski yatak","kuru":0,"derin":0.9,"en":1.6,"yamac":2,"su":0.8,"n":[[15225,5920],[15218,5950],[15221,5980],[15230,6010],[15240,6040],[15253,6070],[15263,6105],[15280,6145],[15300,6175],[15325,6193],[15360,6198]]}
+  ] }

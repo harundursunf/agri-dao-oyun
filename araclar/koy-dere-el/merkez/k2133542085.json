@@ -1,0 +1,6 @@
+{ "ad": "mezra", "durum": "tamam", "kaynak": "bing", "not": "Köyün yanındaki ırmak (sarı) doğru. Doğudaki kısa sarı çizgi yerin altından geçen su tüneli, uyduda yatak yok; kaldırıldı. Belirsiz: evlerden kuzeybatıya ırmağa inen ağaç sırası (9400,-17000)-(9280,-17080) su yolu olabilir.",
+  "dereler": [
+    { "not": "güneybatıdaki yarık, kuzeybatıya iner", "kuru": 1, "derin": 1.0, "en": 0.9, "yamac": 2.0, "su": 0.6, "bas": 0, "son": 0,
+      "n": [[9345,-16705],[9315,-16720],[9290,-16732],[9260,-16745],[9238,-16752],[9215,-16770],[9200,-16790],[9190,-16810],[9160,-16822],[9132,-16830]] }
+  ],
+  "sil": [[9937,-17193,70,"yer altındaki su tüneli, uyduda dere yok"]] }

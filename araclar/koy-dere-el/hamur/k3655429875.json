@@ -1,0 +1,9 @@
+{ "ad": "Yazılı", "durum": "tamam", "kaynak": "bing",
+  "not": "Doğudan gelip köyün kuzey kenarından kuzeybatıya giden kuru dere ve güneyden evlerin yanından inen ince yarık eklendi. Derinlik tahmin. belirsiz: köyün doğusunda yatak sığ.",
+  "dereler": [
+    {"not": "doğudan gelen kuru dere, birinci yola dek", "kuru": 1, "derin": 1.1, "en": 0.8, "yamac": 1.9, "n": [[-5728,21354],[-5758,21319],[-5793,21289],[-5834,21266],[-5858,21254],[-5878,21225],[-5911,21204]]},
+    {"not": "aynı dere, iki yolun arası", "kuru": 1, "derin": 1.1, "en": 0.8, "yamac": 1.9, "n": [[-5946,21186],[-5993,21169],[-6034,21166],[-6078,21159],[-6120,21146]]},
+    {"not": "aynı derenin köyün batısındaki belirgin parçası", "kuru": 1, "derin": 1.3, "en": 1, "yamac": 2.2, "n": [[-6184,21118],[-6201,21106],[-6225,21097],[-6260,21088],[-6289,21082],[-6313,21065],[-6336,21047],[-6360,21026],[-6384,21009],[-6407,21000]]},
+    {"not": "güneyden inen yarık, yolun güneyi", "kuru": 1, "derin": 0.9, "en": 0.7, "yamac": 1.6, "n": [[-6070,21472],[-6070,21433],[-6082,21406],[-6095,21372],[-6106,21339],[-6112,21311],[-6123,21283]]},
+    {"not": "aynı yarık, evlerin yanından dereye", "kuru": 1, "derin": 0.9, "en": 0.7, "yamac": 1.6, "n": [[-6131,21266],[-6131,21242],[-6139,21218],[-6154,21200],[-6165,21191],[-6172,21180],[-6175,21166],[-6177,21152],[-6181,21142],[-6183,21130],[-6184,21119]]}
+  ] }

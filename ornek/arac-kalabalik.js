@@ -235,8 +235,8 @@ const BEYAZ = ['#f2f1ed', '#eceae4', '#f4f4f2'], RENKLER = [...BEYAZ, ...BEYAZ, 
 const PARK_TUR = [['sedan', 0.37], ['hatchback', 0.24], ['suv', 0.13], ['sportif', 0.07], ['kamyonet', 0.09], ['panelvan', 0.07], ['taksi', 0.03]];
 const kes = (v) => v - Math.floor(v);
 // r: 0..1 sayı üreten işlev (tohum → sayı); yer: [x, y, z, yön]; zemin verilirse araç yolun eğimine yatar; yalnizBinek: dar park yerinde kamyonet ve panelvan durmaz
-export function parkAraci([x, y, z, yon], r, zemin = null, yalnizBinek = false) {
-  let v = r(71) * (yalnizBinek ? 0.81 : 0.97 + 0.03), tur = 'sedan'; for (const [t, pay] of PARK_TUR) { tur = t; if ((v -= pay) < 0) break; }
+export function parkAraci([x, y, z, yon], r, zemin = null, yalnizBinek = false, belli = null) { // belli: araç türü rastgele değil (duraktaki taksi)
+  let v = r(71) * (yalnizBinek ? 0.81 : 0.97 + 0.03), tur = 'sedan'; for (const [t, pay] of PARK_TUR) { tur = t; if ((v -= pay) < 0) break; } if (belli) tur = belli;
   const renk = new THREE.Color(tur === 'taksi' ? '#f0b81a' : /kamyonet|panelvan/.test(tur) && r(72) < 0.7 ? BEYAZ[Math.floor(r(73) * 3)] : RENKLER[Math.floor(r(73) * RENKLER.length)]);
   const m = new THREE.Matrix4(), a = { tur, renk, m, durum: [r(75) * 6.28, r(76) < 0.35 ? (r(77) - 0.5) * 0.9 : 0, 0, 0.02 + 0.96 * kes(r(78) * 3.7)] }, e = yon + (r(74) - 0.5) * 0.07;
   return zemin ? parkOturt(a, zemin, x, z, e, y - zemin.y(x, z)) : (m.makeRotationY(e).setPosition(x, y, z), a);

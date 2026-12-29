@@ -1,0 +1,7 @@
+{ "ad": "İsaağa", "durum": "tamam", "kaynak": "bing",
+  "not": "Güneydeki küçük kuru yarık ve batıdaki çalı sıralı çayır deresi uydudan okundu (ikincisi güven orta). Köyün ortasından geçen uzun çizgi vadi tabanında; uyduda belirgin iz yok, yeri mantıklı, bırakıldı. Derinlikler tahmin.",
+  "dereler": [
+    {"not":"güneydeki küçük kuru yarık, kuzeydoğuya iner","kuru":1,"derin":1.1,"en":0.8,"yamac":1.9,"su":0.6,"n":[[-4590,58],[-4585,43],[-4567,27],[-4545,6],[-4522,-14],[-4504,-35],[-4485,-55],[-4467,-85],[-4449,-110],[-4438,-130],[-4417,-148],[-4395,-169],[-4376,-185]]},
+    {"not":"batıdaki çalı sıralı çayır deresi","kuru":0,"derin":1.1,"en":0.9,"yamac":2,"su":0.7,"n":[[-4777,-384],[-4744,-405],[-4730,-438],[-4707,-463],[-4690,-501],[-4682,-512],[-4670,-524],[-4658,-540],[-4636,-565]]}
+  ],
+  "sil": [[-4635,-520,55,"çayırda dere izi yok; asıl yatak 30 m kuzeybatıdaki çalı sırası"]] }

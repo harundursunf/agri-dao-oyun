@@ -1,0 +1,4 @@
+{ "ad": "Hacılar", "durum": "tamam", "kaynak": "bing", "not": "Köyün doğusundan geçen dere haritadaki çizgiyle doğru yerdeydi; güneydoğudaki kopuk parça tamamlandı. Köy içinde başka yatak görülmedi.",
+  "dereler": [
+    {"not":"derenin güneydoğudaki kopuk parçası","kuru":0,"derin":1.8,"en":1.8,"yamac":3.6,"su":1,"bas":1,"son":1,"n":[[-3786,8373],[-3799,8363],[-3813,8343],[-3814,8323],[-3823,8303],[-3827,8277],[-3837,8260],[-3856,8253],[-3863,8240],[-3866,8227],[-3879,8207],[-3883,8190],[-3893,8173],[-3906,8160],[-3916,8143],[-3926,8127],[-3939,8110],[-3956,8097],[-3974,8080]]}
+  ] }

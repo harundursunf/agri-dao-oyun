@@ -4,12 +4,15 @@
 import { DOGU, ILCE, ILCE_AD, ILCE_GECIS, ilceAdi, ilceyeGit } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { ilceSecimCiz, girisGorulduMu, girisGoster } from './giris.js'; // ilçe seçimi (şematik harita) ve ilçenin hikâyeli girişi
+import { ILCE_UCRET, ilceAcikMi, yeniSecildi } from './ilce-kilit.js'; // başlangıç ilçesi bedava, öbürleri kilitli
+import { ILCELER as SEMA } from './ilce-sema.js';
 import { DAG_NOKTALAR } from './dag.js';
 import { GOREV_LISTE, eldekiSorulsun } from './gorevler.js';
 import { KARAKTER_SECENEKLERI, karakterSecimi, karakterSecimiKaydet } from './glb-karakter.js';
 import { varsayilanMevsim } from './hava.js';
 import { ipucuUnut } from './ipucu.js';
 import { temaRenk } from './tema-renk.js';
+import { EKRANLAR, ekranAl, ekranSec } from './telefon-ekran.js'; // telefonda sürüş ekranı seçimi
 
 const KAYIT_ANAHTAR = 'agrida_kayit_v1';
 
@@ -498,6 +501,15 @@ export function oyunUiKur(ctx, {
   }
 
   // Mağaza: araç dışı eşya ve haklar (ekonomi.js ESYA, mag: true); alınan "Alındı" olur
+  const TLY = (n) => `${Math.round(n).toLocaleString('tr-TR')} ₺`;
+  function ilcelerHtml() { // kilitli ilçeler (ilce-kilit.js)
+    const L = SEMA.filter((q) => !ilceAcikMi(q.id)), eksik = Math.max(0, ILCE_UCRET - isler.para); if (!L.length) return '';
+    return `<div class="telAltBaslik">Kilitli ilçeler (${L.length})</div>` + L.map((q) => `
+        <div class="telKart">
+          <div class="telSatir"><b>${q.ad}</b><span class="ucret">${TLY(ILCE_UCRET)}</span></div>
+          <button type="button" class="telBtnAltin" data-ilceal="${q.id}" ${eksik ? 'disabled' : ''}>${eksik ? `Eksik ${TLY(eksik)}` : 'Aç'}</button>
+        </div>`).join('');
+  }
   function magazaHtml() {
     const e = ctx.ekonomi; if (!e?.magaza) return '';
     const para = e.para();
@@ -569,7 +581,8 @@ export function oyunUiKur(ctx, {
         }
       }
     } else if (aktifSekme === 'gorev') {
-      const tamamSay = gorevler?.tamamlananlar?.().length ?? 0;
+      const ilceGorev = ctx.hikaye?.gorevler?.() ?? []; // gorev-<ilçe>.js: her ilçede başka (Doğubayazıt'ta boş, onunkiler GOREV_LISTE'de)
+      const tamamSay = GOREV_LISTE.filter((g) => gorevler?.tamamlandiMi?.(g.id)).length + ilceGorev.filter((g) => g.say).length, tumSay = GOREV_LISTE.length + ilceGorev.length;
       const akt = gorevler?.aktif ?? null;
       const sSaat = zaman?.saat ?? 16;
       const sabahMi = sSaat >= 6.0 && sSaat < 9.0;
@@ -579,26 +592,35 @@ export function oyunUiKur(ctx, {
           <small>${gorevler.bilgi()}</small>
           <button type="button" id="gorIptalBtn" class="telBtnKirmizi">Görevi iptal et</button>
         </div>` : '';
-      const listeHtml = GOREV_LISTE.map((g) => {
-        const bitti = gorevler?.tamamlandiMi?.(g.id);
-        const ekmekSaatDisi = g.id === 'ekmek' && !sabahMi && zaman;
-        return `
+      const gorevKart = (g, bitti, dugme) => `
           <div class="telKart ${bitti ? 'basarimAcik' : ''}">
             <div class="telSatir"><b>${bitti ? '✓ ' : ''}${g.ad}</b><span class="ucret">${g.odul} ₺</span></div>
             <small>${g.ozet}</small>
-            ${ekmekSaatDisi
-              ? `<button type="button" class="telBtnAltin" data-gor-sabah="1">06:30'a al & Başlat</button>`
-              : `<button type="button" class="telBtnAltin" data-gor="${g.id}">${akt?.id === g.id ? 'Yeniden başlat' : 'Başlat'}</button>`}
+            ${dugme}
           </div>`;
+      const ilceHtml = ilceGorev.map((g) => gorevKart(g, g.say, g.etkin ? '<button type="button" class="telBtnKirmizi" data-yanbirak="1">Görevi bırak</button>' : `<button type="button" class="telBtnAltin" data-yan="${g.id}">Başlat</button>`)).join('');
+      const listeHtml = GOREV_LISTE.map((g) => {
+        const bitti = gorevler?.tamamlandiMi?.(g.id);
+        const ekmekSaatDisi = g.id === 'ekmek' && !sabahMi && zaman;
+        return gorevKart(g, bitti, ekmekSaatDisi
+          ? `<button type="button" class="telBtnAltin" data-gor-sabah="1">06:30'a al & Başlat</button>`
+          : `<button type="button" class="telBtnAltin" data-gor="${g.id}">${akt?.id === g.id ? 'Yeniden başlat' : 'Başlat'}</button>`);
       }).join('');
       telIcerik.innerHTML =
-        hikayeHtml() + aktifHtml + `<div class="telAltBaslik">Görevler (${tamamSay}/${GOREV_LISTE.length})</div>` + listeHtml;
+        hikayeHtml() + aktifHtml + `<div class="telAltBaslik">${ILCE_AD} görevleri (${tamamSay}/${tumSay})</div>` + ilceHtml + listeHtml + `<div class="telBos">${tumSay ? 'Öbür ilçelerin görevleri başka.' : 'Görevler hazırlanıyor.'}</div>`;
       $('hikayeYol')?.addEventListener('click', () => yolTarifi(hikayeDurum()?.hedef));
       $('gorIptalBtn')?.addEventListener('click', () => {
         gorevler?.iptal();
         rotaYenile(0, 0);
         sekmeCiz();
       });
+      for (const b of telIcerik.querySelectorAll('[data-yan]')) {
+        b.addEventListener('click', () => {
+          const engel = ctx.hikaye.gorevEngel(); if (engel) { bildir(engel); return; }
+          if (!eldekiSorulsun(gorevler, b) && ctx.hikaye.gorevBasla(b.dataset.yan)) { rotaYenile(0, 0); telefonKapat(); }
+        });
+      }
+      telIcerik.querySelector('[data-yanbirak]')?.addEventListener('click', () => { ctx.hikaye.gorevBirak(); sekmeCiz(); });
       for (const b of telIcerik.querySelectorAll('[data-gor]')) {
         b.addEventListener('click', () => {
           if (gorevler?.aktif?.id !== b.dataset.gor && eldekiSorulsun(gorevler, b)) return;
@@ -627,10 +649,11 @@ export function oyunUiKur(ctx, {
       telIcerik.innerHTML =
         `<div class="telBakiyeKutu"><small>Toplam Bakiye</small><b>${isler.para.toLocaleString('tr-TR')} ₺</b><small>${isler.gecmis.length} tamamlanan teslimat</small></div>` +
         (gecmisHtml || '<div class="telBos">Henüz teslimat yok. İlk işini İşler sekmesinden al.</div>') +
-        magazaHtml();
+        ilcelerHtml() + magazaHtml();
       for (const b of telIcerik.querySelectorAll('[data-magaza]')) {
         b.addEventListener('click', () => { ctx.ekonomi?.satinAl(b.dataset.magaza); sekmeCiz(); });
       }
+      for (const b of telIcerik.querySelectorAll('[data-ilceal]')) b.addEventListener('click', () => { ilceAl(b.dataset.ilceal); sekmeCiz(); });
     } else if (aktifSekme === 'damga') {
       const damgaHtml = DAMGA_YERLERI.map((d) => {
         const varMi = damgaSet.has(d.id);
@@ -661,6 +684,7 @@ export function oyunUiKur(ctx, {
         </div>
         <div class="telAltBaslik">Görünüm & Hava</div>
         <div class="telAyar">
+          ${dokunmadaMi() ? `<label>Sürüş ekranı<select id="ayEkran">${EKRANLAR.map((e) => `<option value="${e.kod}" ${e.kod === ekranAl() ? 'selected' : ''}>${e.ad}</option>`).join('')}</select></label>` : ''}
           <label>Hava<select id="ayHava"><option value="acik" ${hava === 'acik' ? 'selected' : ''}>Açık</option><option value="yagmur" ${hava === 'yagmur' ? 'selected' : ''}>Yağmur</option><option value="kar" ${hava === 'kar' ? 'selected' : ''}>Kar (Kış)</option></select></label>
           <label>Görsel üslup<select id="ayStil">${stilSecenek}</select></label>
           <label><span id="aySaatYazi">Gün saati (${saatMetin})</span><input id="aySaat" type="range" min="0" max="23.9" step="0.25" value="${sVal}" ${zaman ? '' : 'disabled'}></label>
@@ -673,7 +697,7 @@ export function oyunUiKur(ctx, {
           </div>
           <label>Zaman akışı<select id="ayHiz">${HIZ_SECENEK.map(([k, ad, alt]) => `<option value="${k}" ${zaman && Math.abs(zaman.hiz - Number(k)) < 1e-4 ? 'selected' : ''}>${ad} · ${alt}</option>`).join('')}</select></label>
           <label>Kalite<select id="ayKalite"><option value="oto" ${kalite === 'oto' ? 'selected' : ''}>Otomatik</option><option value="normal" ${kalite === 'normal' ? 'selected' : ''}>Normal</option><option value="dusuk" ${kalite === 'dusuk' ? 'selected' : ''}>Düşük</option></select></label>
-          <button type="button" id="aySes" class="telBtnAltin">${ses.sessiz ? 'Sesi Aç (M)' : 'Sesi Kapat (M)'}</button>
+          <button type="button" id="aySes" class="telBtnAltin">${ses.sessiz ? 'Sesi Aç' : 'Sesi Kapat'}${dokunmadaMi() ? '' : ' (M)'}</button>
         </div>`;
       for (const b of telIcerik.querySelectorAll('[data-grenk]')) {
         b.addEventListener('click', () => {
@@ -694,6 +718,7 @@ export function oyunUiKur(ctx, {
         bildir(`Plaka güncellendi: ${garaj.plaka}`);
         sekmeCiz();
       });
+      $('ayEkran')?.addEventListener('change', (e) => ekranSec(e.target.value));
       $('ayHava')?.addEventListener('change', (e) => havaDegistir(e.target.value));
       $('ayHiz')?.addEventListener('change', (e) => { if (!zaman) return; zaman.hiz = Number(e.target.value); baslangicYaz({ ...baslangicOku(), hiz: e.target.value }); bildir(`Zaman akışı: ${HIZ_SECENEK.find((x) => x[0] === e.target.value)?.[2] ?? ''}`); });
       $('ayStil')?.addEventListener('change', (e) => urlDegistir({ stil: e.target.value }));
@@ -723,7 +748,7 @@ export function oyunUiKur(ctx, {
 
   // ---- Açılış menüsü ve duraklatma: aynı ekran (menü ilk kare çizilince DOM'a eklenir: donmuş siyah ekran ve erken tıklama olmaz) ----
   // Başla: önce ilçe, sonra gün saati, mevsim ve zaman akışı, sonra oyun (ilçenin başlangıç yerinde). Devam et: kaldığı yerden, tek dokunuş.
-  // Duraklatma (Esc; telefonda Daha → Duraklat) oyunu durdurur, "Devam et" sürdürür. "Ava çık" oyunun içinde, Garaj'ın yanındadır (avAc).
+  // Duraklatma (Esc; telefonda üç çizgi → Duraklat) oyunu durdurur, "Devam et" sürdürür. "Ava çık" oyunun içinde, Garaj'ın yanındadır (avAc).
   const kok = document.documentElement;
   let menuEl = null, altEl = null, durak = false;
   let menuAcik = !kok.classList.contains('foto');
@@ -866,12 +891,31 @@ export function oyunUiKur(ctx, {
     setTimeout(() => ilceyeGit(id, gecis), 60);
   }
 
+  const altYaz = () => { const e = $('menuAlt'); if (e) e.textContent = `${durak ? 'Duraklatıldı · ' : ''}${TLY(isler.para ?? 0)}`; };
+  const ilceAl = (id) => { const oldu = !!ctx.ekonomi?.ilceAl(id, ilceAdi(id)); altYaz(); return oldu; };
+
+  // Kilitli ilçe: oyun durur, tek kart. gecis: ilçe açılınca ilceyeGit'e verilen geçiş; don(): vazgeçince (sınırda araba geri döner).
+  // Sınırda ilce.js ilceKapisi, haritada kapı durağı açar (ikisi de ornek.js'ten)
+  function ilceKilitAc(id, gecis, don = null) {
+    if (menuAcik || !duraklatAc()) return false;
+    const ad = ilceAdi(id), eksik = Math.max(0, ILCE_UCRET - (isler.para ?? 0)), isVar = isler.etkin || gorevler?.aktif;
+    const vazgec = () => { don?.(); menuKapat(); };
+    panelAc(''); menuEl.classList.add('hazir'); geriYol = vazgec;
+    altEl.innerHTML = `<h3>Kilitli ilçe</h3><div class="hazirAd">${ad}</div>`
+      + `<div class="basNot">${eksik ? `Açmak için ${TLY(eksik)} daha biriktir.` : `Bir kez ödersin, hep açık kalır.${isVar ? ' Elindeki iş yarım kalır.' : ''}`}</div>`
+      + `<button type="button" id="kilitAc" class="basBasla"${eksik ? ' disabled' : ''}>${eksik ? `Kilitli · ${TLY(ILCE_UCRET)}` : `Aç ve geç · ${TLY(ILCE_UCRET)}`}</button>`
+      + `<div class="hazirAlt"><button type="button" id="kilitDon">${don ? 'Geri dön' : 'Vazgeç'}</button></div>`;
+    $('kilitAc')?.addEventListener('click', () => { if (ilceAl(id)) ilceyeGec(id, gecis); });
+    $('kilitDon')?.addEventListener('click', vazgec);
+    return true;
+  }
+
   // açılışta Başla'nın ilk adımı (seçince saat ve mevsim gelir), duraklatmada "İlçe değiştir"
   function ilceCiz() {
     const yeni = !durak, S = { ...sec, ilce: yeniIlce ?? ILCE }, isVar = durak && (isler.etkin || gorevler?.aktif);
     panelAc(yeni ? 'menuBasla' : 'menuIlce'); if (yeni) yeniIlce = S.ilce;
     ilceSecimCiz(altEl, S, {
-      geri: panelKapat, uyari: isVar ? 'Elindeki iş yarım kalır' : '', yeni,
+      geri: panelKapat, uyari: isVar ? 'Elindeki iş yarım kalır' : '', yeni, para: () => ctx.ekonomi?.para() ?? 0, al: ilceAl,
       devam: () => {
         if (yeni) { yeniIlce = S.ilce; saatCiz(); return; }
         if (S.ilce === ILCE) { panelKapat(); basla(); return; }
@@ -906,6 +950,7 @@ export function oyunUiKur(ctx, {
   // Ava çık → mevsim ve gün saati (baştan şu anki hâl seçili: dokunulmazsa hava ve ışık değişmez) → doğrudan av sahasına (Yiğityatağı dağı, kipler/av.js)
   // av tüfeği yoksa kilitli (fiyat ve ad ekonomi.js'ten): { yazi, not } | null
   function avKilit() {
+    if (!ilceAcikMi('dogubayazit')) return { yazi: `Doğubayazıt kilitli · ${TLY(ILCE_UCRET)}`, not: 'Av sahası Doğubayazıt\'ta. Önce ilçeyi aç: Duraklat, İlçe değiştir.' };
     const E = ctx.ekonomi; if (!E?.isAcikMi || E.isAcikMi('av')) return null;
     const TL = (v) => `${Math.round(v).toLocaleString('tr-TR')} ₺`, f = E.fiyat('tufek'), eksik = f - E.para();
     return { yazi: `${E.ad('tufek')} gerekir · ${TL(f)}`, not: `Doğubayazıt'taki Av Bayii'nden alınır. ${eksik > 0 ? `${TL(eksik)} daha biriktir.` : 'Paran yetiyor.'}` };
@@ -927,11 +972,14 @@ export function oyunUiKur(ctx, {
     });
   }
 
-  let ayarSekme = 'goruntu';
+  let ayarSekme = null; // telefonda ilk açılan: sürüş ekranı (resimli üç kart; seçilen hemen geçerli olur)
   function ayarCiz() {
+    const dokun = dokunmadaMi(); ayarSekme ??= dokun ? 'ekran' : 'goruntu';
     const secenek = (L, secili) => L.map(([k, ad]) => `<option value="${k}" ${k === secili ? 'selected' : ''}>${ad}</option>`).join('');
     const satir = (ad, ic) => `<div class="ayarSatir"><span>${ad}</span>${ic}</div>`;
-    const govde = ayarSekme === 'goruntu'
+    const govde = ayarSekme === 'ekran'
+      ? `<div class="ekranSecim">${EKRANLAR.map((e) => `<button type="button" data-ek="${e.kod}" class="${e.kod === ekranAl() ? 'etkin' : ''}"><img src="varlik/ekran/${e.kod}.webp" width="492" height="222" alt=""><b>${e.ad}</b><small>${e.alt}</small></button>`).join('')}</div>`
+      : ayarSekme === 'goruntu'
       ? satir('Kalite', `<select id="mKal">${secenek([['oto', 'Otomatik (FPS)'], ['normal', 'Normal'], ['dusuk', 'Düşük']], kalite)}</select>`)
         + satir('Hava', `<select id="mHava">${secenek([['acik', 'Açık'], ['yagmur', 'Yağmur'], ['kar', 'Kar (Kış)']], hava)}</select>`)
         + satir('Görsel üslup', `<select id="mStil">${secenek(stiller.map((s, i) => [s.kod, `${i + 1}. ${s.ad}`]), aktifStil.kod)}</select>`)
@@ -942,8 +990,9 @@ export function oyunUiKur(ctx, {
           + satir('Damga · Başarım', `<b>${damgaSet.size}/${DAMGA_YERLERI.length} · ${basarimSet.size}/${BASARIMLAR.length}</b>`)
         : satir('Ses', `<button type="button" id="mSes">${ses.sessiz ? 'Kapalı, aç' : 'Açık, kapat'}</button>`);
     panelYaz('menuAyarlar', 'Ayarlar',
-      `<div class="menuSekmeBar">${[['goruntu', 'Görüntü'], ['dunya', 'Oyun'], ['ses', 'Ses']].map(([k, ad]) => `<button type="button" data-as="${k}" class="${ayarSekme === k ? 'etkin' : ''}">${ad}</button>`).join('')}</div>${govde}`);
+      `<div class="menuSekmeBar">${[...(dokun ? [['ekran', 'Sürüş ekranı']] : []), ['goruntu', 'Görüntü'], ['dunya', 'Oyun'], ['ses', 'Ses']].map(([k, ad]) => `<button type="button" data-as="${k}" class="${ayarSekme === k ? 'etkin' : ''}">${ad}</button>`).join('')}</div>${govde}`);
     for (const b of altEl.querySelectorAll('[data-as]')) b.addEventListener('click', () => { ayarSekme = b.dataset.as; ayarCiz(); });
+    for (const b of altEl.querySelectorAll('[data-ek]')) b.addEventListener('click', () => { ekranSec(b.dataset.ek); for (const q of altEl.querySelectorAll('[data-ek]')) q.classList.toggle('etkin', q === b); });
     $('mStil')?.addEventListener('change', (e) => urlDegistir({ stil: e.target.value }));
     $('mHava')?.addEventListener('change', (e) => havaDegistir(e.target.value));
     $('mKarakter')?.addEventListener('change', (e) => karakterSecimiKaydet(e.target.value));
@@ -956,8 +1005,8 @@ export function oyunUiKur(ctx, {
   const TUS_TEMEL = [[['W', 'A', 'S', 'D'], 'Sür, yürü'], [['Boşluk'], 'El freni, zıpla'], [['F'], 'Bin, in, konuş, iş al'], [['C'], 'Kamera'], [['H'], 'Harita'], [['T'], 'Telefon'], [['Shift'], 'Koş'], [['Esc'], 'Duraklat']];
   const TUS_EK = () => [[['Fare'], 'Sürükle, çevrene bak'], [['J'], 'Far'], [['Q', 'E'], 'Sinyal'], [['B'], 'Korna'], [['K'], 'Garaj'], [['R'], ctx.yolaDon?.don ? 'Yola dön; yayayken arabana dön' : 'Başa dön'], [['M'], 'Ses'], [['P'], 'Fotoğraf'],
     [['J', 'L', 'I', 'K', 'U', 'O', 'N', 'M'], 'Kepçe: kabin, bom, kol, kova'], [['R', 'G'], 'Dozer bıçağı'], [['B'], 'Kamyon damperi'], [['Tık'], 'Av: ateş (ilk tık fareyi kilitler)'], [['Sağ tık', 'V'], 'Av: dürbün'], [['R', 'C', 'Shift'], 'Av: doldur, çömel, koş']];
-  const DOKUN = [['Direksiyon', 'Solda. Çevir, dön'], ['Pedallar', 'Sağda. Uzun olan gaz, geniş olan fren'], ['Kamera simgesi', 'Görüşü değiştirir'], ['Ekranın sağı', 'Sürükle, çevrene bak'],
-    ['Eylem düğmesi', 'Bin, in, konuş, iş al'], ['Yürürken', 'Ekranın solunda parmağını sürükle'], ['Harita, Daha', 'Sağ üstte. Telefon, far ve ses Daha içinde'], ['Duraklat', 'Daha, Duraklat']];
+  const DOKUN = [['Direksiyon', 'Tut, çevir. Yavaşken bol, hızlıyken az'], ['Pedallar', 'Sağdaki gaz, solundaki fren'], ['Korna', 'Direksiyonun ortasına bas'], ['Kapı simgesi', 'Araçtan in. Durunca çıkar'],
+    ['Sarı düğme', 'Bin, konuş, iş al'], ['Yürürken', 'Ekranın solunda parmağını sürükle'], ['Ekranın sağı', 'Sürükle, çevrene bak'], ['Küçük harita', 'Dokun, büyür'], ['Üç çizgi', 'Garaj, far, hava, ses, duraklat'], ['Ayarlar', 'Üç sürüş ekranından birini seç']];
   function kontrolCiz(hepsi = false) {
     const tus = ([L, ne]) => `<div>${L.map((t) => `<kbd>${t}</kbd>`).join('')}</div><div>${ne}</div>`;
     panelYaz('menuKontroller', 'Kontroller', dokunmadaMi()
@@ -990,7 +1039,7 @@ export function oyunUiKur(ctx, {
     $('menuBasla')?.addEventListener('click', basla);
     $('menuDevam')?.addEventListener('click', devamEt);
     for (const [id, , f] of D) $(id)?.addEventListener('click', f);
-    $('menuAlt').textContent = `${durak ? 'Duraklatıldı · ' : ''}${(isler.para ?? 0).toLocaleString('tr-TR')} ₺`;
+    altYaz();
     panelKapat();
   }
 
@@ -1002,6 +1051,7 @@ export function oyunUiKur(ctx, {
     if (ILCE_GECIS?.tur === 'basla') { menuEl.style.display = 'none'; oyunaGec(sec); return; } // Başla'da başka ilçe seçildi: saat ve mevsim orada seçilmişti, oyun kendiliğinden başlar
     menuEl.style.display = 'flex';
     if (ILCE_GECIS?.tur === 'menu') hazirCiz();
+    else if (yeniSecildi() && !oynandiMi(kayit)) { yeniIlce = ILCE; saatCiz(); } // "Oyun nereden başlasın?" az önce cevaplandı: ilçe yeniden sorulmaz
   }
 
   // ---- Etkin iş ya da görev: hedef kartı (surus-ekran.js) ve harita için tek kaynak ----
@@ -1106,7 +1156,7 @@ export function oyunUiKur(ctx, {
     etkinBilgi,
     isIptal() { if (isler.etkin) { isler.etkin = null; bildir('İş bırakıldı'); } else gorevler?.iptal(); rotaYenile(0, 0); }, // hedef kartındaki ✕ (surus-ekran.js)
     duraklat: () => duraklatAc(),
-    avAc,
+    avAc, ilceKilitAc,
     get duraklatAcik() { return durak; },
     baglaGorevler(g) { gorevler = g; },
     basarimAc,

@@ -1,0 +1,6 @@
+{ "ad": "Dereköy", "durum": "tamam", "kaynak": "bing",
+  "not": "Batıdaki dar vadiden gelip köyün güney kıyısından Murat'a inen ağaçlı dere ağaç şeridinin ortasından okundu (sarısı 25 m kuzeyde, evlerin güneyinde yarıda bitiyordu). Murat ırmağı haritadaki gibi. Kuzeydeki (11470,-5460)→(12180,-5510) kuru dere evlerden 500 m uzakta, çizilmedi. Derinlik tahmin.",
+  "dereler": [
+    { "not": "köyün güneyinden Murat'a inen ağaçlı dere", "kuru": 0, "derin": 1.8, "en": 1.5, "yamac": 3.1, "su": 0.8, "son": 1,
+      "n": [[11160,-4992],[11185,-4986],[11207,-4981],[11235,-4975],[11250,-4962],[11263,-4948],[11285,-4940],[11303,-4931],[11310,-4917],[11311,-4902],[11319,-4889],[11335,-4878],[11347,-4867],[11360,-4853],[11376,-4845],[11391,-4842],[11410,-4841],[11441,-4838],[11467,-4829],[11490,-4817],[11507,-4798],[11520,-4778],[11538,-4765],[11555,-4756],[11566,-4741],[11572,-4721],[11582,-4702],[11597,-4682],[11606,-4661],[11616,-4644],[11633,-4634],[11647,-4622],[11656,-4606],[11667,-4589]] }
+  ] }

@@ -5,6 +5,7 @@
 //   miniHaritaKur: oyuncunun çevresindeki 720 m'lik kare saklanır; araç karenin kenarına yaklaşınca yenisi arka tuvalde dilim dilim çizilip
 //     yer değiştirir (takılma yok). Hızla giderken uzaklaşır, dururken yaklaşır. Yol, simge ve yazı kalınlığı ekrandaki gerçek boyuta göre
 //     (telefonda daire 164 yerine 104 piksel: çizgiler ona göre kalınlaşır). Yakındaki akaryakıt, galeri, taksi, minibüs ve iş yerleri simgeyle.
+//     Telefonda renkler NAVI (koyu, sade); biçimi seçilen sürüş ekranına göre değişir (BICIM): öne yatık yol, kenarı eriyen daire ya da hiç.
 //   miniDokunKur: küçük haritaya dokununca / basılı tutunca ne olacağı.
 //   yerAdiKur: küçük haritanın altında bulunulan mahalle (ve adı varsa cadde); yeni mahalleye girince ekranda kısa süre büyük yazı.
 // nokta çokgenin içinde mi (p: [x, z, x, z, …])
@@ -37,6 +38,10 @@ export const TEMALAR = {
     tonAlfa: 0.16,
   },
 };
+// Telefondaki küçük harita: arabanın navigasyonu gibi koyu, üç gri; mahalle rengi ve bina çizgisi yok
+const gri = (c) => [c, '#20252b'];
+const NAVI = { koyu: true, bos: '#20252b', kent: '#262c33', su: '#2c5870', bina: '#353c45', binaKenar: '#353c45', vurgu: '#ffffff', tonAlfa: 0,
+  yol: { ana: gri('#98a2ac'), ara: gri('#7a8590'), sokak: gri('#5b656f'), servis: gri('#4c555e'), tas: gri('#5b656f'), yaya: gri('#6d6353'), toprak: gri('#625b4e'), stabilize: gri('#6c6557') } };
 const ANAHTAR = 'agrida_harita_tema', dinleyen = new Set();
 let secili = 'gunduz';
 try { const k = new URLSearchParams(location.search).get('haritatema') ?? localStorage.getItem(ANAHTAR); if (TEMALAR[k]) secili = k; } catch {}
@@ -112,21 +117,52 @@ export function yolKutusu(y) {
 // ---- küçük harita ----
 const D = 164, R = D / 2, KARE = 720, BH = 200; // daire (birim); saklanan karenin kenarı (m); bina kovası (m)
 const ORTA = 0.46;                  // birim/m: çizgi kalınlıklarının hesaplandığı orta uzaklık (±178 m)
-const YAKIN = [135, 116], UZAK = [265, 235], HIZ_UZAK = 25; // görünen yarıçap (m) [bilgisayar, telefon]: dururken, hızlıyken (m/sn)
+const HIZ_UZAK = 25;                // en uzak görünüşe varılan hız (m/sn)
+// kare: saklanan karenin kenarı (m) · yakin, uzak: görünen yarıçap, dururken ve hızlıyken (m; yol biçiminde oyuncunun önünde görünen uzaklık)
+// orta: orta uzaklıkta 1 m'nin boyu (birim) · kalin: yolların en az kalınlığının çarpanı
+const BICIM = {
+  daire: { kare: KARE, orta: ORTA, yakin: 135, uzak: 265, kalin: 1 },      // bilgisayar
+  yuvarlak: { kare: KARE, orta: ORTA, yakin: 116, uzak: 235, kalin: 1.2 }, // telefon: yürüyüş, hayvan, iş makinesi…
+  sade: { kare: KARE, orta: ORTA, yakin: 140, uzak: 265, kalin: 1.4 },     // "Boş ekran": kenarı eriyen daire
+  yol: { kare: 960, orta: 0.62, yakin: 190, uzak: 320, kalin: 2.2 },       // "Arabanın direksiyonu": öne yatık yol
+  yok: null,                                                               // "Büyük direksiyon": yerine yol şeridi (surus-ekran.js)
+};
+const EKRAN_BICIM = { araba: 'yol', sade: 'sade', buyuk: 'yok' }; // html[data-ekran] → biçim (telefon-ekran.js)
+// Öne yatık harita (CSS pikseli): EN × BOY kutu; altta SERIT boyunda cadde adı ve saat. Yer düzlemi 46° yatık, bakış uzaklığı PP; oyuncu kutunun (OX, OY) noktasında.
+//   Düzlemde d (aşağı +), ekranda ortadan u uzaklık: u = (QQ + d·cos) · s,  s = PP / (PP − d·sin)
+const EN = 204, BOY = 118, SERIT = 22, ACIK = BOY - SERIT, PP = 230, QQ = 47.6, KC = Math.cos(0.803), KS = Math.sin(0.803), OX = EN / 2, OY = 77, DW = 324, DH = 186, DUST = 178; // DW × DH: düzlem tuvali, DUST: üst kenarının d'si (−)
+const duzlemD = (y) => { const u = y - ACIK / 2; return (PP * (u - QQ)) / (KC * PP + u * KS); }, duzlemS = (d) => PP / (PP - d * KS), OD = duzlemD(OY); // OD: oyuncunun d'si (−23,7)
 const EN_AZ = { ana: 4.6, ara: 3.5, yaya: 1.7, sokak: 2.4, tas: 2.2, servis: 1.6, stabilize: 2.1, toprak: 1.8 }; // yolun ekrandaki en az kalınlığı (piksel)
 const SIRA = { ana: 3, ara: 2, yaya: 2 };
 const SIMGE_YEDEK = { benzin: '#e5484d', galeri: '#5b8def', taksi: '#f5b041', minibus: '#3fa7a0', is: '#8a63d2', kapi: '#4a7f3f' }; // harita-simge.js yüklenemezse nokta rengi
 export function miniHaritaKur(ctx, { canvas, sehir, mobil = false, yerler = [] }) {
-  const dpr = Math.min(mobil ? 1.5 : 2, Math.max(1, window.devicePixelRatio || 1)), Q = ORTA * 1.2 * dpr, mi = mobil ? 1 : 0; // Q: karede piksel/m
-  canvas.width = canvas.height = Math.round(D * dpr);
-  const m = canvas.getContext('2d'), tuval = () => { const c = document.createElement('canvas'); c.width = c.height = Math.ceil(KARE * Q); return c; };
-  let on = tuval(), arka = null; // görünen kare, hazırlanan kare
-  let kx = NaN, kz = NaN, surum = '', is = null, yaricap = YAKIN[mi], sonT = 0;
+  mobil ||= document.documentElement.classList.contains('dok-acik'); // dokunmatik ekranlı bilgisayar da telefon düzenini görür
+  const dpr = Math.min(mobil ? 1.5 : 2, Math.max(1, window.devicePixelRatio || 1)), YDP = Math.min(2, Math.max(1, window.devicePixelRatio || 1)); // YDP: öne yatık haritanın sıklığı (altında yazı var)
+  const m = canvas.getContext('2d'), kokEl = document.documentElement;
+  let bicim = '', B = BICIM.daire, Q = 1; // Q: karede piksel/m
+  const tuval = () => { const c = document.createElement('canvas'); c.width = c.height = Math.ceil(B.kare * Q); return c; };
+  let on = null, arka = null; // görünen kare, hazırlanan kare
+  let kx = NaN, kz = NaN, surum = '', is = null, yaricap = 0, sonT = 0;
   // U: ekrandaki 1 pikselin birim karşılığı (telefonda 164 / 104). Tuvalin sayfadaki boyutu değişince yenilenir; her karede ölçülmez.
   let U = 1;
-  const boyutla = (w) => { const v = w > 20 ? Math.min(2, Math.max(1, D / w)) : U; if (Math.abs(v - U) > 0.02) { U = v; surum = ''; simgeKasa.clear(); } };
+  const boyutla = (w) => { const v = bicim === 'yol' ? 1 : w > 20 ? Math.min(2, Math.max(1, D / w)) : U; if (Math.abs(v - U) > 0.02) { U = v; surum = ''; simgeKasa.clear(); } };
   const simgeKasa = new Map();
-  boyutla(canvas.clientWidth || (mobil ? 104 : D));
+  let duzlem = null, dilimler = null, seritYazi = '', erime = null; // yol biçimi: yer düzlemi tuvali, satır satır aktarma çizelgesi, alttaki yazının son hâli · sade: kenar geçişi
+  function bicimKur(ad) { // telefonda arabaya binince, inince ya da Ayarlar'dan ekran değişince
+    bicim = ad; B = BICIM[ad]; is = null; kx = kz = NaN; surum = ''; seritYazi = '';
+    for (const c of [on, arka, ad === 'yol' ? null : duzlem]) if (c) c.width = c.height = 0; // bellek hemen boşalsın (iPhone)
+    on = arka = null; if (ad !== 'yol') duzlem = null; if (!B) return;
+    Q = ad === 'yol' ? B.orta * dpr : B.orta * 1.2 * dpr; yaricap = B.yakin; simgeKasa.clear();
+    if (ad === 'yol') { canvas.width = Math.round(EN * YDP); canvas.height = Math.round(BOY * YDP); } else canvas.width = canvas.height = Math.round(D * dpr);
+    boyutla(canvas.clientWidth || (mobil ? 104 : D)); on = tuval();
+    if (ad === 'yol') {
+      duzlem ??= document.createElement('canvas'); duzlem.width = Math.round(DW * YDP); duzlem.height = Math.round(DH * YDP);
+      dilimler = []; const N = Math.round(ACIK * YDP), k = duzlem.width / DW; // iki ekran pikseli = bir dilim: [kaynak x, y, en, boy, ekrandaki y]
+      for (let y = 0; y < N; y += 2) { const d0 = duzlemD(y / YDP), d1 = duzlemD((y + 2) / YDP), en = EN / duzlemS((d0 + d1) / 2); dilimler.push([(DW / 2 - en / 2) * k, (d0 + DUST) * k, en * k, (d1 - d0) * k, y]); }
+    }
+    if (ad === 'sade') { erime = m.createRadialGradient(R, R, R * 0.6, R, R, R); erime.addColorStop(0, '#000'); erime.addColorStop(1, 'rgba(0,0,0,0)'); }
+  }
+  bicimKur(mobil ? 'yuvarlak' : 'daire');
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver((L) => boyutla(L[0].contentRect.width)).observe(canvas);
   temaDinle(() => { surum = ''; simgeKasa.clear(); });
   const kova = new Map(), koyKova = new Map(); let koySay = 0;
@@ -135,9 +171,9 @@ export function miniHaritaKur(ctx, { canvas, sehir, mobil = false, yerler = [] }
   let yaya = null;
   // Bir kareyi g'ye çizer; her yield'de durabilir (dilimli çizim). U ve tema baştan alınır: ortasında değişirse kare zaten yeniden istenir.
   function* kareAdim(g, x, z, T) {
-    const x0 = x - KARE / 2, z0 = z - KARE / 2, x1 = x0 + KARE, z1 = z0 + KARE, W = g.canvas.width, px1 = U * dpr * 1.2, cevir = (a, b) => [(a - x0) * Q, (b - z0) * Q]; // px1: orta uzaklıkta ekranın 1 pikseli
+    const x0 = x - B.kare / 2, z0 = z - B.kare / 2, x1 = x0 + B.kare, z1 = z0 + B.kare, W = g.canvas.width, px1 = (U * Q) / B.orta, cevir = (a, b) => [(a - x0) * Q, (b - z0) * Q]; // px1: orta uzaklıkta ekranın 1 pikseli
     g.fillStyle = T.bos; g.fillRect(0, 0, W, W);
-    kentCiz(g, cevir, 1 / Q, sehir, T); mahalleCiz(g, cevir, sehir, T, { cizgi: mobil ? 0 : 1.4 * dpr });
+    kentCiz(g, cevir, 1 / Q, sehir, T); if (T.tonAlfa) mahalleCiz(g, cevir, sehir, T, { cizgi: 1.4 * dpr });
     yield;
     g.lineCap = g.lineJoin = 'round';
     g.strokeStyle = T.su;
@@ -163,11 +199,11 @@ export function miniHaritaKur(ctx, { canvas, sehir, mobil = false, yerler = [] }
     for (const L of [yaya, ctx.yolAgi?.yollar ?? []]) for (const y of L) {
       if (++say % 500 === 0) yield;
       const k = yolKutusu(y); if (k[2] < x0 - 20 || k[0] > x1 + 20 || k[3] < z0 - 20 || k[1] > z1 + 20) continue;
-      const tur = y.tur === 'yaya' ? 'yaya' : y.yuzey === 'toprak' || y.yuzey === 'stabilize' ? y.yuzey : y.tur, w = Math.round(Math.max((EN_AZ[tur] ?? 2.2) * px1, yolGen(y) * Q * 1.15) * 2) / 2, a = `${tur}|${w}`;
+      const tur = y.tur === 'yaya' ? 'yaya' : y.yuzey === 'toprak' || y.yuzey === 'stabilize' ? y.yuzey : y.tur, w = Math.round(Math.max((EN_AZ[tur] ?? 2.2) * B.kalin * px1, yolGen(y) * Q * 1.15) * 2) / 2, a = `${tur}|${w}`;
       let q = S.get(a); if (!q) S.set(a, (q = { w, renk: yolRenk(T, y), sira: SIRA[y.tur] ?? (tur === 'toprak' || tur === 'stabilize' ? 0 : 1), L: [] })); q.L.push(y);
     }
-    const B = [...S.values()].sort((a, b) => a.sira - b.sira || a.w - b.w);
-    for (const dolgu of [0, 1]) for (const q of B) {
+    const cizilecek = [...S.values()].sort((a, b) => a.sira - b.sira || a.w - b.w);
+    for (const dolgu of [0, 1]) for (const q of cizilecek) {
       g.strokeStyle = q.renk[dolgu ? 0 : 1]; g.lineWidth = dolgu ? q.w : q.w + 1.5 * px1;
       for (let i = 0; i < q.L.length; i += 40) {
         g.beginPath();
@@ -179,8 +215,9 @@ export function miniHaritaKur(ctx, { canvas, sehir, mobil = false, yerler = [] }
       }
     }
   }
-  function kareCiz(x, z) { is = null; const a = kareAdim(on.getContext('2d'), x, z, tema()); while (!a.next().done); kx = x; kz = z; } // bütünü birden (ilk kare, ışınlanma, deneme)
-  function kareIste(x, z) { arka ??= tuval(); is = { x, z, surum, a: kareAdim(arka.getContext('2d'), x, z, tema()) }; }
+  const renkler = () => (mobil ? NAVI : tema());
+  function kareCiz(x, z) { is = null; const a = kareAdim(on.getContext('2d'), x, z, renkler()); while (!a.next().done); kx = x; kz = z; } // bütünü birden (bilgisayarda ilk kare, ışınlanma; deneme)
+  function kareIste(x, z) { arka ??= tuval(); is = { x, z, surum, a: kareAdim(arka.getContext('2d'), x, z, renkler()) }; }
   function kareIlerle(butce) { // hazırlanan kareyi sürdür; bitince görünen kareyle yer değiştirir
     const t = performance.now(); let bitti = false;
     do bitti = is.a.next().done; while (!bitti && performance.now() - t < butce);
@@ -214,69 +251,119 @@ export function miniHaritaKur(ctx, { canvas, sehir, mobil = false, yerler = [] }
     simgeKasa.set(tur, c); return c;
   }
 
-  // k: { x, z, yon, hiz }; isaretler: [{ x, z, renk, r, kenarda, tur }] (kenarda: daire dışındaysa çerçevede yön ucuyla gösterilir; tur: harita-simge.js simgesi)
-  function ciz(k, { kuzey = false, rota = null, isaretler = [] } = {}) {
-    const T = tema(), simdi = performance.now(), dt = Math.min(0.25, Math.max(0, (simdi - sonT) / 1000)); sonT = simdi;
-    // uzaklık: hızlanınca ~2 sn'de açılır, yavaşlayınca daha ağır kapanır (kavşakta gidip gelmesin)
-    const h = Math.min(1, Math.max(0, ((k.hiz ?? 0) - 2) / (HIZ_UZAK - 2))), ist = YAKIN[mi] + (UZAK[mi] - YAKIN[mi]) * h;
-    yaricap += (ist - yaricap) * Math.min(1, dt * (ist > yaricap ? 0.9 : 0.45));
-    const O = R / yaricap; // birim/m
-    // saklanan kare: gerekirse yenisini hazırla (gidilen yöne kaydırılmış), kenara varmadan bitir
-    const s = `${temaAdi()}|${ctx.yolAgi?.surum ?? 0}|${ctx.koyler?.koyler?.length ?? 0}|${U.toFixed(2)}`, pay = KARE / 2 - yaricap - Math.max(Math.abs(k.x - kx), Math.abs(k.z - kz)); // pay: görüntünün karenin kenarına uzaklığı (m)
-    if (!(pay > -KARE / 3)) { surum = s; kareCiz(k.x, k.z); } // ilk kare ya da ışınlanma
-    else {
-      const eski = s !== surum || (is && is.surum !== s); if (eski) surum = s;
-      if (eski || (!is && pay < Math.max(14, (k.hiz ?? 0) * 1.1))) { const on2 = Math.min(KARE / 2 - yaricap - 15, (k.hiz ?? 0) * 5, 110); kareIste(k.x + Math.sin(k.yon) * on2, k.z + Math.cos(k.yon) * on2); }
-      if (is) kareIlerle(pay < 0 ? 12 : mobil ? 2.5 : 3);
-    }
-    yakinTara(k, simdi);
-    const a = kuzey ? 0 : k.yon - Math.PI, c = Math.cos(a), n = Math.sin(a);
-    m.setTransform(dpr, 0, 0, dpr, 0, 0); m.fillStyle = T.bos; m.fillRect(0, 0, D, D); // köşeleri sayfa biçimi (border-radius) keser
-    m.save(); m.translate(R, R); m.rotate(a);
-    m.imageSmoothingEnabled = true; m.drawImage(on, (kx - KARE / 2 - k.x) * O, (kz - KARE / 2 - k.z) * O, KARE * O, KARE * O);
-    if (rota?.length > 1) { // etkin işin rotası; görünmeyen parçaları atlanır
-      const G = yaricap * 1.5; let cizili = false; m.lineCap = m.lineJoin = 'round'; m.beginPath();
+  // etkin işin rotası (turuncu) ve yol tarifi: g'nin orijini oyuncu, birim O (birim/m); görünmeyen parçalar atlanır. e: çizginin eni (4 → bilgisayardaki kalınlık)
+  function rotaCiz(g, k, rota, O, G, e) {
+    if (rota?.length > 1) {
+      let cizili = false; g.lineCap = g.lineJoin = 'round'; g.beginPath();
       for (let i = 1; i < rota.length; i++) {
         const ax = rota[i - 1][0] - k.x, az = rota[i - 1][1] - k.z, bx = rota[i][0] - k.x, bz = rota[i][1] - k.z;
         if ((ax < -G && bx < -G) || (ax > G && bx > G) || (az < -G && bz < -G) || (az > G && bz > G)) { cizili = false; continue; }
-        if (!cizili) m.moveTo(ax * O, az * O); m.lineTo(bx * O, bz * O); cizili = true;
+        if (!cizili) g.moveTo(ax * O, az * O); g.lineTo(bx * O, bz * O); cizili = true;
       }
-      m.strokeStyle = temaRenk('--rotaKenar', 'rgba(8,30,44,0.85)'); m.lineWidth = 6.6 * U; m.stroke(); m.strokeStyle = temaRenk('--isRota', '#ff8a1f'); m.lineWidth = 4 * U; m.stroke();
+      g.strokeStyle = temaRenk('--rotaKenar', 'rgba(8,30,44,0.85)'); g.lineWidth = 1.65 * e; g.stroke(); g.strokeStyle = temaRenk('--isRota', '#ff8a1f'); g.lineWidth = e; g.stroke();
     }
-    ctx.nav?.miniCiz(m, { x0: k.x, z0: k.z, menzil: yaricap * 4 }, O, 1 / U);
-    m.restore();
-    // çevredeki yerler: yazısız simge; üst üste binen ikincisi çizilmez
-    const boy = 16 * U; let konan = 0;
-    for (const q of yakin) {
-      const dx = (q.x - k.x) * O, dz = (q.z - k.z) * O, px = dx * c - dz * n, py = dx * n + dz * c; q.px = NaN;
-      if (px * px + py * py > (R - boy * 0.6) ** 2) continue;
-      let dolu = false; for (const e of yakin) { if (e === q) break; if (Math.abs(e.px - px) < boy * 0.8 && Math.abs(e.py - py) < boy * 0.8) { dolu = true; break; } } if (dolu) continue;
-      q.px = px; q.py = py; const t = simge(q.tur, boy); m.drawImage(t, R + px - t.birim / 2, R + py - t.birim / 2, t.birim, t.birim); if (++konan >= 8) break;
-    }
-    const KR = R - 9 * U; // kenardaki işaretlerin durduğu halka
-    for (const i of isaretler) {
-      const dx = (i.x - k.x) * O, dz = (i.z - k.z) * O; let px = dx * c - dz * n, py = dx * n + dz * c; const L = Math.hypot(px, py), dis = L > KR, r = (i.r ?? 5.5) * U * (i.kenarda ? 1.05 : 0.9);
-      if (dis && !i.kenarda) continue;
-      m.fillStyle = i.renk; m.strokeStyle = '#fff'; m.lineWidth = 1.6 * U;
-      if (dis) { px *= KR / L; py *= KR / L; // daire dışı: çerçevede, ucu hedefe bakan damla
-        const ux = px / KR, uy = py / KR, X = R + px, Y = R + py, u = r * 0.92;
-        m.beginPath(); m.moveTo(X + ux * r * 1.75, Y + uy * r * 1.75); m.arc(X, Y, u, Math.atan2(uy, ux) + 0.95, Math.atan2(uy, ux) - 0.95 + 6.2832); m.closePath(); m.stroke(); m.fill();
-      } else { m.beginPath(); m.arc(R + px, R + py, r, 0, 6.2832); m.fill(); m.stroke(); if (i.kenarda) { m.fillStyle = '#fff'; m.beginPath(); m.arc(R + px, R + py, r * 0.36, 0, 6.2832); m.fill(); } }
-    }
-    const B = Math.min(1.35, U); // oyuncu oku ve kuzey işareti
-    m.save(); m.translate(R, R); if (kuzey) m.rotate(Math.PI - k.yon); m.scale(B, B);
-    m.fillStyle = T.vurgu; m.strokeStyle = '#fff'; m.lineWidth = 2.2; m.lineJoin = 'round'; m.beginPath(); m.moveTo(0, -11); m.lineTo(7.5, 8); m.lineTo(0, 4); m.lineTo(-7.5, 8); m.closePath(); m.fill(); m.stroke(); m.restore();
-    const N = 7.4 * B, X = R + n * (R - N - 1), Z = R - c * (R - N - 1);
-    m.fillStyle = temaRenk('--kotu', '#e5383b'); m.beginPath(); m.arc(X, Z, N, 0, 6.2832); m.fill(); m.fillStyle = '#fff'; m.font = `700 ${10.5 * B}px "Barlow SC", system-ui, sans-serif`; m.textAlign = 'center'; m.fillText('K', X, Z + 3.8 * B); m.textAlign = 'left';
+    ctx.nav?.miniCiz(g, { x0: k.x, z0: k.z, menzil: G * 2.7 }, O, 4 / e);
   }
-  return (window.__miniHarita = { ciz, kareCiz, get yaricap() { return yaricap; }, get hazirlaniyor() { return !!is; } }); // deneme: kareCiz süresi, uzaklık
+  // hedef işareti: içerideyse nokta, dışarıdaysa kenarda, ucu hedefe (ux, uy) bakan damla
+  function isaretCiz(i, X, Y, dis, ux, uy) {
+    const r = (i.r ?? 5.5) * U * (i.kenarda ? 1.05 : 0.9); m.fillStyle = i.renk; m.strokeStyle = '#fff'; m.lineWidth = 1.6 * U; m.beginPath();
+    if (dis) { m.moveTo(X + ux * r * 1.75, Y + uy * r * 1.75); m.arc(X, Y, r * 0.92, Math.atan2(uy, ux) + 0.95, Math.atan2(uy, ux) - 0.95 + 6.2832); m.closePath(); m.stroke(); m.fill(); }
+    else { m.arc(X, Y, r, 0, 6.2832); m.fill(); m.stroke(); if (i.kenarda) { m.fillStyle = '#fff'; m.beginPath(); m.arc(X, Y, r * 0.36, 0, 6.2832); m.fill(); } }
+  }
+  function oyuncuOku(X, Y, b, aci, T) {
+    m.save(); m.translate(X, Y); if (aci) m.rotate(aci); m.scale(b, b); m.lineJoin = 'round'; m.beginPath(); m.moveTo(0, -11); m.lineTo(7.5, 8); m.lineTo(0, 4); m.lineTo(-7.5, 8); m.closePath();
+    m.fillStyle = T.vurgu; if (mobil) { m.strokeStyle = 'rgba(0,0,0,0.6)'; m.lineWidth = 3.4; m.stroke(); m.fill(); } else { m.strokeStyle = '#fff'; m.lineWidth = 2.2; m.fill(); m.stroke(); }
+    m.restore();
+  }
+  // çevredeki yerler: yazısız simge; üst üste binen ikincisi çizilmez. yer(dx, dz) → ekrandaki [x, y] ya da null (görünmüyor)
+  function yakinCiz(k, boy, yer) {
+    let konan = 0;
+    for (const q of yakin) {
+      q.px = NaN; const p = yer(q.x - k.x, q.z - k.z); if (!p) continue;
+      let dolu = false; for (const e of yakin) { if (e === q) break; if (Math.abs(e.px - p[0]) < boy * 0.8 && Math.abs(e.py - p[1]) < boy * 0.8) { dolu = true; break; } } if (dolu) continue;
+      q.px = p[0]; q.py = p[1]; const t = simge(q.tur, boy); m.drawImage(t, p[0] - t.birim / 2, p[1] - t.birim / 2, t.birim, t.birim); if (++konan >= 8) break;
+    }
+  }
+
+  // k: { x, z, yon, hiz }; isaretler: [{ x, z, renk, r, kenarda, tur }] (kenarda: görünmüyorsa çerçevede yön ucuyla gösterilir; tur: harita-simge.js simgesi)
+  function ciz(k, { kuzey = false, rota = null, isaretler = [] } = {}) {
+    if (mobil) { const b = EKRAN_BICIM[kokEl.dataset.ekran] ?? 'yuvarlak'; if (b !== bicim) bicimKur(b); if (!B) return; }
+    const T = renkler(), simdi = performance.now(), dt = Math.min(0.25, Math.max(0, (simdi - sonT) / 1000)), yolMu = bicim === 'yol', hiz = k.hiz ?? 0; sonT = simdi;
+    // uzaklık: hızlanınca ~2 sn'de açılır, yavaşlayınca daha ağır kapanır (kavşakta gidip gelmesin)
+    const h = Math.min(1, Math.max(0, (hiz - 2) / (HIZ_UZAK - 2))), ist = B.yakin + (B.uzak - B.yakin) * h;
+    yaricap += (ist - yaricap) * Math.min(1, dt * (ist > yaricap ? 0.9 : 0.45));
+    // karenin örtmesi gereken yer: oyuncunun çevresi; öne yatık haritada merkezi onun önünde
+    const sn = Math.sin(k.yon), cs = Math.cos(k.yon), ileri = yolMu ? yaricap * 0.47 : 0, gerek = yolMu ? yaricap * 1.17 : yaricap, gx = k.x + sn * ileri, gz = k.z + cs * ileri;
+    // saklanan kare: gerekirse yenisini hazırla (gidilen yöne kaydırılmış), kenara varmadan bitir
+    const s = `${mobil ? 'navi' : temaAdi()}|${ctx.yolAgi?.surum ?? 0}|${ctx.koyler?.koyler?.length ?? 0}|${U.toFixed(2)}`, pay = B.kare / 2 - gerek - Math.max(Math.abs(gx - kx), Math.abs(gz - kz)); // pay: görüntünün karenin kenarına uzaklığı (m)
+    if (!(pay > -B.kare / 3)) { // ilk kare, ışınlanma, telefonda biçim değişimi
+      if (!mobil) { surum = s; kareCiz(gx, gz); }
+      else { if (!is || is.surum !== s || Math.hypot(is.x - gx, is.z - gz) > 150) { surum = s; kareIste(gx, gz); } kareIlerle(12); } // telefonda bir kareyi bekletmez: yarım saniyede dolar
+    } else {
+      const eski = s !== surum || (is && is.surum !== s); if (eski) surum = s;
+      if (eski || (!is && pay < Math.max(14, hiz * 1.1))) { const on2 = Math.max(0, Math.min(B.kare / 2 - gerek - 15, hiz * 5, 110)); kareIste(gx + sn * on2, gz + cs * on2); }
+      if (is) kareIlerle(pay < 0 ? 12 : mobil ? 2.5 : 3);
+    }
+    yakinTara(k, simdi);
+    const a = kuzey && !yolMu ? 0 : k.yon - Math.PI, c = Math.cos(a), n = Math.sin(a);
+    if (yolMu) { yolCiz(k, T, a, c, n, rota, isaretler); return; }
+    const O = R / yaricap; // birim/m
+    m.setTransform(dpr, 0, 0, dpr, 0, 0); m.fillStyle = T.bos; m.fillRect(0, 0, D, D); // köşeleri sayfa biçimi (border-radius) keser
+    m.save(); m.translate(R, R); m.rotate(a);
+    m.imageSmoothingEnabled = true; if (kx === kx) m.drawImage(on, (kx - B.kare / 2 - k.x) * O, (kz - B.kare / 2 - k.z) * O, B.kare * O, B.kare * O);
+    rotaCiz(m, k, rota, O, yaricap * 1.5, (mobil ? 5 : 4) * U);
+    m.restore();
+    if (bicim === 'sade') { m.globalCompositeOperation = 'destination-in'; m.fillStyle = erime; m.fillRect(0, 0, D, D); m.globalCompositeOperation = 'source-over'; }
+    const boy = 16 * U, KR = R - 9 * U; // KR: kenardaki işaretlerin durduğu halka
+    yakinCiz(k, boy, (x, z) => { const px = (x * c - z * n) * O, py = (x * n + z * c) * O; return px * px + py * py > (R - boy * 0.6) ** 2 ? null : [R + px, R + py]; });
+    for (const i of isaretler) {
+      const dx = (i.x - k.x) * O, dz = (i.z - k.z) * O, px = dx * c - dz * n, py = dx * n + dz * c, L = Math.hypot(px, py), dis = L > KR; if (dis && !i.kenarda) continue;
+      if (dis) isaretCiz(i, R + (px * KR) / L, R + (py * KR) / L, true, px / L, py / L); else isaretCiz(i, R + px, R + py, false);
+    }
+    const N0 = Math.min(1.35, U); oyuncuOku(R, R, N0, kuzey ? Math.PI - k.yon : 0, T);
+    if (mobil) return;
+    const N = 7.4 * N0, X = R + n * (R - N - 1), Z = R - c * (R - N - 1); // kuzey işareti
+    m.fillStyle = temaRenk('--kotu', '#e5383b'); m.beginPath(); m.arc(X, Z, N, 0, 6.2832); m.fill(); m.fillStyle = '#fff'; m.font = `700 ${10.5 * N0}px "Barlow SC", system-ui, sans-serif`; m.textAlign = 'center'; m.fillText('K', X, Z + 3.8 * N0); m.textAlign = 'left';
+  }
+
+  // ---- öne yatık harita: kare ve rota yer düzlemine çizilir, oradan satır satır yatırılarak ekrana aktarılır; simgeler dik durur ----
+  function yolCiz(k, T, a, c, n, rota, isaretler) {
+    const O = (DUST + OD) / yaricap, g = duzlem.getContext('2d'), dk = duzlem.width / DW; // O: düzlemde CSS pikseli / m
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = T.bos; g.fillRect(0, 0, duzlem.width, duzlem.height);
+    g.setTransform(dk, 0, 0, dk, (DW / 2) * dk, (DUST + OD) * dk); g.rotate(a); g.imageSmoothingEnabled = true;
+    if (kx === kx) g.drawImage(on, (kx - B.kare / 2 - k.x) * O, (kz - B.kare / 2 - k.z) * O, B.kare * O, B.kare * O);
+    rotaCiz(g, k, rota, O, yaricap * 1.7, 7.5);
+    m.setTransform(1, 0, 0, 1, 0, 0); m.imageSmoothingEnabled = true;
+    for (const d of dilimler) m.drawImage(duzlem, d[0], d[1], d[2], d[3], 0, d[4], canvas.width, 2);
+    m.setTransform(YDP, 0, 0, YDP, 0, 0); m.save(); m.beginPath(); m.rect(0, 0, EN, ACIK); m.clip();
+    const yer = (x, z) => { // dünyada oyuncuya göre (m) → kutuda [x, y]. Arkadaki uzak nokta aynı doğrultuda yaklaştırılır (bakış noktasının arkasına düşmesin)
+      let px = (x * c - z * n) * O, d = OD + (x * n + z * c) * O; if (d > 90) { px *= (90 - OD) / (d - OD); d = 90; }
+      const s = duzlemS(d); return [OX + px * s, ACIK / 2 + (QQ + d * KC) * s];
+    };
+    yakinCiz(k, 16, (x, z) => { const p = yer(x, z); return p[0] < 6 || p[0] > EN - 6 || p[1] < 6 || p[1] > ACIK - 6 || Math.hypot(p[0] - OX, p[1] - OY) < 15 ? null : p; });
+    for (const i of isaretler) {
+      const p = yer(i.x - k.x, i.z - k.z), KK = 10, dis = p[0] < KK || p[0] > EN - KK || p[1] < KK || p[1] > ACIK - KK; if (dis && !i.kenarda) continue;
+      if (!dis) { isaretCiz(i, p[0], p[1], false); continue; }
+      const ux = p[0] - OX, uy = p[1] - OY, t = Math.min(ux ? ((ux > 0 ? EN - KK : KK) - OX) / ux : Infinity, uy ? ((uy > 0 ? ACIK - KK : KK) - OY) / uy : Infinity), L = Math.hypot(ux, uy) || 1; // oyuncudan hedefe giden doğrunun kutunun kenarını kestiği yer
+      isaretCiz(i, OX + ux * t, OY + uy * t, true, ux / L, uy / L);
+    }
+    oyuncuOku(OX, OY, 1, 0, T); m.restore();
+    // altta cadde (yoksa mahalle) adı ve saat: yalnız değişince
+    const ad = ctx.yerAdi?.cadde?.() || ctx.yerAdi?.ad?.() || '', saat = document.getElementById('saatGosterge')?.textContent ?? '', yazi = `${ad}|${saat}`;
+    if (yazi === seritYazi) return; seritYazi = yazi;
+    m.fillStyle = '#12151a'; m.fillRect(0, ACIK, EN, SERIT); m.font = '600 13px "Barlow SC", system-ui, sans-serif'; m.textBaseline = 'middle';
+    m.fillStyle = '#a9b0b8'; m.textAlign = 'right'; m.fillText(saat, EN - 9, ACIK + SERIT / 2 + 1);
+    let y = ad; while (y.length > 3 && m.measureText(y).width > 144) y = y.slice(0, y.length - (y === ad ? 1 : 2)).trimEnd() + '…';
+    m.fillStyle = '#fff'; m.textAlign = 'left'; m.fillText(y, 9, ACIK + SERIT / 2 + 1); m.textBaseline = 'alphabetic';
+  }
+  return (window.__miniHarita = { ciz, kareCiz, get yaricap() { return yaricap; }, get hazirlaniyor() { return !!is; }, get bicim() { return bicim; } }); // deneme: kareCiz süresi, uzaklık
 }
 
-// Küçük haritaya dokunma: kısa dokunuş → dokun() (büyük harita), 0,5 sn basılı tutma → tut() (kuzey / araç yönü). Parmak kayarsa ikisi de olmaz.
+// Küçük haritaya dokunma: kısa dokunuş → dokun() (büyük harita), 0,5 sn basılı tutma → tut() (kuzey / araç yönü; öne yatık haritada yok). Parmak kayarsa ikisi de olmaz.
 export function miniDokunKur(canvas, { dokun, tut }) {
   let zaman = 0, x = 0, y = 0, basili = false; const birak = () => { clearTimeout(zaman); basili = false; };
   Object.assign(canvas.style, { cursor: 'pointer', touchAction: 'manipulation', userSelect: 'none', webkitUserSelect: 'none', webkitTouchCallout: 'none' });
-  canvas.addEventListener('pointerdown', (e) => { if (e.button) return; basili = true; x = e.clientX; y = e.clientY; clearTimeout(zaman); zaman = setTimeout(() => { if (basili) { basili = false; tut(); } }, 500); });
+  canvas.addEventListener('pointerdown', (e) => { if (e.button) return; basili = true; x = e.clientX; y = e.clientY; clearTimeout(zaman); zaman = setTimeout(() => { if (basili && document.documentElement.dataset.ekran !== 'araba') { basili = false; tut(); } }, 500); });
   canvas.addEventListener('pointermove', (e) => { if (basili && Math.hypot(e.clientX - x, e.clientY - y) > 14) birak(); });
   canvas.addEventListener('pointerup', () => { const kisa = basili; birak(); if (kisa) dokun(); });
   canvas.addEventListener('pointercancel', birak); canvas.addEventListener('pointerleave', birak);
@@ -297,7 +384,8 @@ export function yerAdiKur(ctx, { sehir }) {
   #yerGiris b{display:block;font:700 clamp(24px,4.2vw,42px)/1.05 var(--yaziDar);letter-spacing:.03em}
   #yerGiris small{font:600 clamp(12px,1.5vw,15px)/1.4 var(--yazi);letter-spacing:.22em;color:var(--alt)}
   html.dok-acik #yerAdi{position:fixed;margin:0;top:calc(113px + env(safe-area-inset-top,0px));right:calc(2px + env(safe-area-inset-right,0px));width:116px}
-  html.dok-acik #yerAdi>span{max-width:116px;padding:0 7px;font-size:12px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} html.dok-acik #yerAdi small{display:none}
+  html.dok-acik #yerAdi>span{max-width:116px;padding:0;background:none;font:600 13px/14px var(--yazi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} html.dok-acik #yerAdi small{display:none}
+  html.dok-surus #yerAdi{display:none}
   html.dok-acik #yerGiris{top:27%}
   html.menu-acik #yerAdi,html.menu-acik #yerGiris,html[data-kip="santiye"] #yerGiris,html.foto-mod #yerAdi,html.foto-mod #yerGiris,html.foto #yerAdi,html.foto #yerGiris,.konusma-acik #yerAdi,.konusma-acik #yerGiris{display:none!important}`;
   document.head.appendChild(stil);

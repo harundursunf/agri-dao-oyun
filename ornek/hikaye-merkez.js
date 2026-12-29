@@ -243,48 +243,72 @@ export const HIKAYE = {
       fadime: { ad: 'Fadime Hala', is: 'Kazların sahibi', govde: 6, boya: ['#4f6f74', '#443c36', '#f0e6d2'], renk: '#e8b7c0', yer: { x: 1473.8, z: -5573.2, yon: -2.88 } },
     },
     yerler: {
-      durak: { ...Y.inis, r: 15 }, // Çarşı Durağı
-      'durak-kaldirim': Y.inisKisi,
+      'araba-yeri': { x: -1120, z: 123.4, ad: 'Dayının arabası' }, // oyunun başladığı yer
+      postane: { x: 59, z: -271.8, ad: 'Postane', r: 15 },
+      'postane-onu': { x: 59, z: -268.3, yon: 3.14 },
       kalan: { ...Y.kalan, ad: 'Yolda kalan araba', r: 16 },
       'hoca-araba': { ...Y.araba, ad: 'Faruk Hoca\'nın arabası' },
-      eczane: { ...Y.eczane, ad: 'Eczane', r: 14 },
-      ozanlar: { x: 1473, z: -5576.1, ad: 'Ozanlar köyü', r: 18 }, // eczaneden 5,0 km, yolun çoğu asfalt, en dik yeri %4
+      stat: { x: -826.4, z: -12, ad: 'Stadın güney kapısı', r: 15 }, // merkez-stadyum.js KAPI
+      'stat-kisi': { x: -819.2, z: -13.3, yon: -1.57 },
+      elektrikci: { x: 95, z: 100.5, ad: 'Elektrikçi', r: 14 },
+      ozanlar: { x: 1473, z: -5576.1, ad: 'Ozanlar köyü', r: 18 }, // çarşıdan 6 km, yolun çoğu asfalt, en dik yeri %4
     },
     gorevler: [
       {
-        id: 'onsoz-1', ad: 'Dayının arabası', veren: 'gulizar', ozet: 'Arabayı Gülizar Abla\'dan teslim al, onu çarşıya bırak.', odul: 120, arac: 'sedan', aracYazi: 'Dayının arabasına geç',
+        id: 'onsoz-1', ad: 'Rafa sığmayan emanet', veren: 'gulizar', ozet: 'Arabayı Gülizar Abla\'dan teslim al, sahibi bulunan kutuyu postaneye bırak.', odul: 120, arac: 'sedan', aracYazi: 'Dayının arabasına geç',
         adimlar: [
-          { tur: 'konus', kisi: 'gulizar', konusma: 'tanis', yazi: 'Arabanın yanındaki Gülizar Abla ile konuş' },
+          { tur: 'konus', kisi: 'gulizar', konusma: 'tanis', yazi: 'Arabanın yanındaki Gülizar Abla ile konuş', esya: [{ tur: 'kutu', x: -1118.3, z: 127.8, yon: 2.7 }] },
+          { tur: 'yukle', yer: 'araba-yeri', yuk: { tur: 'koli', adet: 1, ad: 'emanet kutusu' }, eylem: 'Emanet kutusunu arabaya koy', sn: 2, yazi: 'Emanet kutusunu arabaya koy' },
           {
-            tur: 'yolcu', kisi: 'gulizar', yer: 'durak', inis: 'durak-kaldirim', yazi: 'Gülizar Abla\'yı çarşıya bırak',
+            tur: 'yolcu', kisi: 'gulizar', yer: 'postane', inis: 'postane-onu', esya: null, yazi: 'Gülizar Abla\'yı postaneye götür',
             sohbet: [
-              { kim: 'gulizar', yazi: 'Bu koltuğa az mı oturdum. Yayı hep aynı yerden batar.' },
+              { kim: 'sen', yazi: 'Kutudan tıkırtı geliyor. Ne var içinde?' },
+              { kim: 'gulizar', yazi: 'Takma diş. Sahibi İzmir\'de çıktı, üç yıldır çorba içiyormuş.' },
+              { kim: 'sen', yazi: 'İnsan dişini otogarda nasıl unutur?' },
+              { kim: 'gulizar', yazi: 'Otobüs kalkıyordu. Acele eden, ağzındakini bile unutur.' },
+              { ara: 14, kim: 'gulizar', yazi: 'Bu koltuğa az mı oturdum. Yayı hep aynı yerden batar.' },
               { kim: 'sen', yazi: 'Yaptırmamış mı?' },
               { kim: 'gulizar', yazi: 'Söyledim. "Müşteri uyumasın, yolu görsün" dedi.' },
             ],
-            bitince: { soz: { kim: 'gulizar', yazi: 'Sağ ol yeğenim. Ben hep otogardayım, bavulsuz da gelebilirsin.' } },
           },
+          { tur: 'bosalt', yer: 'postane', eylem: 'Kutuyu postaneye ver', sn: 2, yazi: 'Kutuyu postaneye ver', bitince: { soz: { kim: 'gulizar', yazi: 'Adam haftaya elma yer. Sağ ol yeğenim. Ben hep otogardayım, bavulsuz da gelebilirsin.' } } },
         ],
       },
       {
-        id: 'onsoz-2', ad: 'Yolda kalan', veren: 'gulizar', ozet: 'Aküsü biten Faruk Hoca yolda, takımı sahada topsuz bekliyor.', odul: 200, arac: 'sedan', aracYazi: 'Dayının arabasına geç',
+        id: 'onsoz-2', ad: 'Topsuz takım', veren: 'gulizar', ozet: 'Faruk Hoca yolda kaldı, takımı statta topsuz bekliyor. Hocayı ve topları yetiştir.', odul: 200, arac: 'sedan', aracYazi: 'Dayının arabasına geç',
         odulSec: [{ bayrakVarsa: { hocaYoldas: true }, odul: 0, neden: 'Para almadın. Faruk Hoca bunu unutmaz.' }],
         adimlar: [
-          { tur: 'telefon', kisi: 'dayi', konusma: 'yolda-kalan', bozukAraba: 'hoca-araba', kisiler: { gulizar: 'durak-kaldirim' } }, // Gülizar indiği yerde kalır
+          { tur: 'telefon', kisi: 'dayi', konusma: 'yolda-kalan', bozukAraba: 'hoca-araba', kisiler: { gulizar: 'postane-onu' } }, // Gülizar indiği yerde kalır
           { tur: 'git', yer: 'kalan', dur: true, kip: 'arac', yazi: 'Yolda kalan Faruk Hoca\'ya git' },
-          { tur: 'konus', kisi: 'faruk', konusma: 'aku' },
-          { tur: 'islem', yer: 'hoca-araba', kip: 'yaya', eylem: 'Takviye kablosunu bağla', surerken: 'Kablo bağlanıyor, motor dönüyor', sn: 7 },
+          { tur: 'konus', kisi: 'faruk', konusma: 'toplar' },
+          { tur: 'yukle', yer: 'kalan', yuk: { tur: 'koli', adet: 1, ad: 'top filesi' }, eylem: 'Top filesini al', sn: 2, yazi: 'Hocanın bagajından top filesini al' },
+          {
+            tur: 'yolcu', kisi: 'faruk', yer: 'stat', inis: 'stat-kisi', yazi: 'Faruk Hoca\'yı stada götür',
+            sohbet: [
+              { kim: 'faruk', yazi: 'Kaptanımız dokuz yaşında ama çok sıkı. Geç kalana tur koşturur.' },
+              { kim: 'sen', yazi: 'Hocasına da mı?' },
+              { kim: 'faruk', yazi: 'Kural herkese. Geçen hafta dört tur koştum, bitirince alkışladılar.' },
+            ],
+          },
+          { tur: 'bosalt', yer: 'stat', eylem: 'Top filesini indir', sn: 2, yazi: 'Top filesini indir', bitince: { soz: { kim: 'faruk', yazi: 'Eyvah, filenin ağzı açıkmış! Toplar kaçıyor!' } } },
+          {
+            tur: 'topla', ad: 'top', nesne: 'top', eylem: 'Topu yakala', yazi: 'Kaçan topları yakala',
+            yerler: [
+              { x: -809.4, z: 8.4 }, { x: -808.5, z: 19, soz: { kim: 'faruk', yazi: 'Elle tutma! Dur, tamam, antrenmanda olur.' } }, { x: -839.7, z: 16.2 },
+              { x: -839.8, z: 0.7, soz: { kim: 'faruk', yazi: 'Güzel hareket! Kaptan görse seni kadroya yazar.' } }, { x: -842, z: -18.3 },
+            ],
+          },
           { tur: 'konus', kisi: 'faruk', konusma: 'borc' },
         ],
       },
       {
-        id: 'onsoz-3', ad: 'İlk söz', veren: 'gulizar', ozet: 'Fadime Hala\'nın ilacını eczaneden al, Ozanlar\'a yetiştir.', odul: 450, arac: 'sedan', aracYazi: 'Dayının arabasına geç',
+        id: 'onsoz-3', ad: 'Kırk yumurta, bir ampul', veren: 'gulizar', ozet: 'Fadime Hala\'nın kuluçka lambası söndü. Ampulleri al, Ozanlar\'a yetiştir.', odul: 450, arac: 'sedan', aracYazi: 'Dayının arabasına geç',
         odulSec: [{ bayrakVarsa: { hocaYoldas: true }, odul: 650, neden: 'Yolda yaptığın iyilik geri döndü: +200 ₺' }],
         adimlar: [
-          { tur: 'telefon', kisi: 'dayi', konusma: 'ilac', bozukAraba: 'hoca-araba', kisiler: { gulizar: null } },
-          { tur: 'yukle', yer: 'eczane', yuk: { tur: 'ilac', adet: 1, ad: 'ilaç paketi' }, eylem: 'İlaç paketini al', sn: 2, yazi: 'Eczaneden ilaç paketini al' },
-          { tur: 'git', yer: 'ozanlar', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, yazi: 'İlacı yetiştir: Ozanlar köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: '"Kazlardan korkma, koşma yeter." Sağ ol dayı, çok rahatladım.' }, ...KOY_YOLU] },
-          { tur: 'konus', kisi: 'fadime', konusma: 'ilac-teslim' },
+          { tur: 'telefon', kisi: 'dayi', konusma: 'ampul', bozukAraba: 'hoca-araba', kisiler: { gulizar: null } },
+          { tur: 'yukle', yer: 'elektrikci', yuk: { tur: 'koli', adet: 1, ad: 'iki ampul' }, eylem: 'Ampulleri al', sn: 2, yazi: 'Çarşıdaki elektrikçiden iki ampul al' },
+          { tur: 'git', yer: 'ozanlar', dur: true, kip: 'arac', sure: 'oto', bolluk: 1.1, memnuniyet: true, sarsinti: 5, yazi: 'Ampulleri kırmadan yetiştir: Ozanlar köyü', bozukAraba: null, sohbet: [{ kim: 'sen', yazi: '"Kazlardan korkma, koşma yeter." Sağ ol dayı, çok rahatladım.' }, ...KOY_YOLU] },
+          { tur: 'konus', kisi: 'fadime', konusma: 'ampul-teslim' },
           { tur: 'telefon', kisi: 'dayi', konusma: 'sekiz-soz' },
         ],
       },
@@ -300,42 +324,43 @@ export const HIKAYE = {
         { etiket: 'b', kim: 'gulizar', yazi: 'Dizi iyi, çenesi daha iyi. Kızının evinde oturduğu yerden yol tarif ediyor.' },
         { etiket: 'c', kim: 'sen', yazi: 'Önce ona uğrayayım.' },
         { kim: 'gulizar', yazi: 'Uğrama dedi: "Önce defter, sonra çay." Defter torpidoda, al anahtarı.' },
-        { kim: 'gulizar', yazi: 'Beni de çarşıya bırakıver. Yürürsem her bavulun başında duruyorum.' },
+        { kim: 'gulizar', yazi: 'Beni de postaneye bırak. Şu kutunun sahibi çıktı, üç yıl sonra.' },
       ],
       'yolda-kalan': [
         { kim: 'dayi', yazi: 'Alo, taksi durağı mı? Bir araba istiyorum, şoförü yeğenim olsun.' },
         { kim: 'sen', yazi: 'Dayı! Nasılsın?' },
-        { kim: 'dayi', yazi: 'Telefonda koşuyorum, öyle iyiyim. Beni bırak, Faruk Hoca yolda kalmış, aküsü bitmiş.' },
-        { kim: 'dayi', yazi: 'Çocuklara futbol öğretir. Takım sahada bekliyor, topların hepsi onun bagajında.' },
-        { kim: 'sen', yazi: 'Bizde takviye kablosu var mı?' },
-        { kim: 'dayi', yazi: 'Bagajda, battaniyenin altında. Yolda kalanı bırakmayız biz yeğenim.' },
+        { kim: 'dayi', yazi: 'Telefonda koşuyorum, öyle iyiyim. Beni bırak, Faruk Hoca\'nın arabası yolda kalmış.' },
+        { kim: 'dayi', yazi: 'Çocuklara futbol öğretir. Takım statta ısınıyor, topların hepsi onun bagajında.' },
+        { kim: 'sen', yazi: 'Arabayı mı iteyim dayı?' },
+        { kim: 'dayi', yazi: 'Arabayı tamirci iter, sen hocayla topları taşı. Çocuk bekletilmez yeğenim, büyür gider.' },
       ],
-      aku: [
+      toplar: [
         { kim: 'faruk', yazi: 'Durdun! On beş araba geçti, hepsi korna çalıp moral verdi.' },
-        { kim: 'sen', yazi: 'Rıza Dayım yolladı hocam. Kablo bende.' },
-        { kim: 'faruk', yazi: 'O zaman kısa pas oynuyoruz: sen kabloyu bağla, ben marşa basayım.' },
+        { kim: 'sen', yazi: 'Rıza Dayım yolladı hocam. Toplar nerede?' },
+        { kim: 'faruk', yazi: 'Bagajda. Kısa pas oynuyoruz: sen fileyi al, ben yanına oturayım.' },
       ],
       borc: [
-        { kim: 'faruk', yazi: 'Çalıştı! Çocuklar yarım saattir topsuz ısınıyor. Söyle, borcum ne?' },
-        { sec: [{ yazi: 'İki yüz lira yeter hocam.', bayrak: { hocaPara: true }, git: 'para' }, { yazi: 'Olmaz hocam, yolda kalandan para almam.', bayrak: { hocaYoldas: true }, git: 'yoldas' }] },
-        { etiket: 'para', kim: 'faruk', yazi: 'Al, hakkındır. Kaptan bunun hesabını sorar benden. Dokuz yaşında ama çok sıkı.', git: 'son' },
+        { kim: 'faruk', yazi: 'Beşi de tamam! Çocuklar içeride yarım saattir topsuz ısınıyor. Söyle, borcum ne?' },
+        { sec: [{ yazi: 'İki yüz lira yeter hocam.', bayrak: { hocaPara: true }, git: 'para' }, { yazi: 'Olmaz hocam, çocukların topundan para almam.', bayrak: { hocaYoldas: true }, git: 'yoldas' }] },
+        { etiket: 'para', kim: 'faruk', yazi: 'Al, hakkındır. Bir gün maça da gel, kaptan seni kenarda ısıtır.', git: 'son' },
         { etiket: 'yoldas', kim: 'faruk', yazi: 'Bir sıfır öne geçtin yani. Maç daha bitmedi, ben bunu eşitlerim.' },
       ],
-      ilac: [
-        { kim: 'dayi', yazi: 'Yolda kalan araba çalışmış, aferin. Duydum, sevindim, belli etmiyorum.' },
-        { kim: 'dayi', yazi: 'Şimdi acele bir iş. Fadime Hala\'nın ilacı eczanede hazır, köyden inemiyor.' },
-        { kim: 'sen', yazi: 'Neden inemiyor?' },
-        { kim: 'dayi', yazi: 'Kazları yalnız bırakamıyor. Geçen sefer bıraktı, komşunun bahçesini yediler.' },
+      ampul: [
+        { kim: 'dayi', yazi: 'Yolda birine el atmışsın, aferin. Duydum, sevindim, belli etmiyorum.' },
+        { kim: 'dayi', yazi: 'Şimdi acele bir iş. Fadime Hala\'nın kırk kaz yumurtası kuluçkada, lambası sönmüş.' },
+        { kim: 'sen', yazi: 'Bir ampul için mi acele?' },
+        { kim: 'dayi', yazi: 'Yumurta üşürse yavru çıkmaz. Yavru çıkmazsa Fadime bana küser, kazlar da küser.' },
         { kim: 'sen', yazi: 'Hangi köy dayı?' },
-        { kim: 'dayi', yazi: 'Ozanlar. İlacın saati var, oyalanma. Kazlardan korkma, koşma yeter.' },
+        { kim: 'dayi', yazi: 'Ozanlar. Ampulü çarşıdan al, yolda kırma. Kazlardan da korkma, koşma yeter.' },
       ],
-      'ilac-teslim': [
+      'ampul-teslim': [
         { kim: 'fadime', yazi: 'Bak, kovalamadılar seni. Rıza\'nın arabasını tanıdılar, bir ona saygıları var.' },
-        { kim: 'sen', yazi: 'İlacını getirdim Fadime Hala.' },
-        { kim: 'fadime', yazi: 'Rıza bana söz verdi: "İlacın gecikirse kazlar beni kovalasın" dedi.' },
-        { kim: 'sen', yazi: 'Kovaladılar mı hiç?' },
-        { kim: 'fadime', yazi: 'Bir kere. Arabanın üstüne çıktı, ilacı oradan uzattı.' },
-        { kim: 'fadime', yazi: 'Yolda çalıştırdığın arabanın sahibi aradı, "borcumu ona ver" dedi. Al, iki yüz lira.', bayrakVarsa: { hocaYoldas: true } },
+        { kim: 'sen', yazi: 'Ampulleri getirdim Fadime Hala.' },
+        { kim: 'fadime', yazi: 'İkisi de sağlam! Biri lambaya, biri yedeğe. Kırk yumurta artık üşümez.', bayrakVarsa: { 'onsoz-3-memnun': true } },
+        { kim: 'fadime', yazi: 'Biri kırılmış. Olsun, Rıza\'nın arabasını bilirim, ondan iki tane istedim.', bayrakVarsa: { 'onsoz-3-memnun': false } },
+        { kim: 'sen', yazi: 'Dayım hiç geç kaldı mı?' },
+        { kim: 'fadime', yazi: 'Bir kere. Kazlar kovaladı, arabanın üstüne çıktı, ampulü oradan uzattı.' },
+        { kim: 'fadime', yazi: 'Yolda yardım ettiğin biri aradı, "borcumu ona ver" dedi. Al, iki yüz lira.', bayrakVarsa: { hocaYoldas: true } },
         { kim: 'sen', yazi: 'Sağ ol hala. Ben üstüne çıkmadan gideyim.' },
         { kim: 'fadime', yazi: 'Spas, evlat. Giderken de koşma, oyun sanıyorlar.' },
       ],

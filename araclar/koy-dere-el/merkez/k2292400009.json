@@ -1,0 +1,4 @@
+{ "ad": "Akbulgur", "durum": "tamam", "kaynak": "bing", "not": "Köyün güneyinde başlayan küçük dere eklendi. Köy düzde; içinde yatak görünmüyor. Doğudaki geniş kuru çayır (x -8150) evlere 400 m'den uzak, çizilmedi.",
+"dereler": [
+{ "not": "köyün güneyinden başlayan dere", "kuru": 0, "derin": 1.4, "en": 1.3, "yamac": 2.8, "su": 0.8, "bas": 0, "son": 0, "n": [[-8945,-9265],[-8940,-9240],[-8941,-9210],[-8935,-9180],[-8942,-9150],[-8955,-9130],[-8965,-9108],[-8980,-9090],[-8990,-9068],[-9008,-9048],[-9012,-9025],[-9020,-9000],[-9021,-8970],[-9018,-8940],[-9018,-8910],[-9017,-8885],[-9003,-8865],[-9000,-8850]] }
+], "sil": [] }

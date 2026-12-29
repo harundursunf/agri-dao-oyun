@@ -1,4 +1,0 @@
-// dış veriden gelen, uyduda bina olmayan kayıtlar silindi; ağaç gölgesinden şişen katlar düzeltildi
-kare 0 0 1
-sil 1009 1014 1025 1040 1041 1043 1046 1047 1056 1058 1060 1061 1065 1069 1070 1071 1077 1079 1081 1084 1085 1088 1089 1094 1101
-kat 74:1

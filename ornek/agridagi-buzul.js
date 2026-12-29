@@ -9,6 +9,7 @@ import { AGRIDAGI, AGRIDAGI_KUTU as K, KORU, MEVSIM_KAR, gurultu, korunan, rastg
 import { HAVA_U, KAR_FOTO, KAR_RENK_GLSL } from './stiller/ortak.js';
 import { mevsimKarGLSL } from './agridagi-uzak.js';
 import { doku } from './varlik.js';
+import { pusGLSL, pusKalan } from './pus.js';
 
 export const MER = { x: 14600, y: 4500, z: -20900 }; // köşeler buna göre: dünya kökünden 25 km uzakta titremesin
 // Buzun uçuruma döküldüğü kenarlar (yükselti verisinde eğimin birden arttığı çizgi). t: kenardan aşağı metre aralığı, dolu: blok sıklığı
@@ -117,7 +118,8 @@ const H3 = `float bH(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32)
     return mix(mix(mix(bH(i), bH(i + vec3(1,0,0)), u.x), mix(bH(i + vec3(0,1,0)), bH(i + vec3(1,1,0)), u.x), u.y), mix(mix(bH(i + vec3(0,0,1)), bH(i + vec3(1,0,1)), u.x), mix(bH(i + vec3(0,1,1)), bH(i + vec3(1,1,1)), u.x), u.y), u.z); }`;
 // arazinin yükseklik sisiyle aynı (stiller/ortak.js): dağ ovanın pusunun üstünde kalır
 const SIS = (y) => `#ifdef USE_FOG
-  { float bSisK = mix(1.0, 0.08, smoothstep(cameraPosition.y + 200.0, cameraPosition.y + 2200.0, ${y} + ${MER.y.toFixed(1)}));
+  { ${pusGLSL(`(${y} + ${MER.y.toFixed(1)})`)}
+    float bSisK = mix(1.0, 0.08, smoothstep(cameraPosition.y + 200.0, cameraPosition.y + 2200.0, ${y} + ${MER.y.toFixed(1)}));
     #ifdef FOG_EXP2
       float fogFactor = 1.0 - exp(-fogDensity * fogDensity * bSisK * bSisK * vFogDepth * vFogDepth);
     #else
@@ -193,7 +195,7 @@ function yarikMalzeme(tYar, mobil) {
         reflectedLight.indirectDiffuse += yRenk * bGunR * vec3(0.030, 0.055, 0.072) * ic * yS * (0.3 + 0.7 * max(0.0, bGun.y)); } // buzun içinden süzülen ışık`)
       .replace('#include <fog_fragment>', SIS('vYp.y')).replace('#include <premultiplied_alpha_fragment>', '').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb *= gl_FragColor.a;');
   };
-  m.customProgramCacheKey = () => 'agridagi-yarik-v6' + (mobil ? 'm' : ''); return m;
+  m.customProgramCacheKey = () => 'agridagi-yarik-v7' + (mobil ? 'm' : ''); return m;
 }
 
 // ---------- katı buz ağı ----------
@@ -371,7 +373,7 @@ function buzMalzeme(mobil) {
         float w = max(0.0, (dot(normalize(vBn), bGun) + 0.75) / 1.75); reflectedLight.directDiffuse += diffuseColor.rgb * bGunR * vec3(0.045, 0.065, 0.075) * w * w * bSaf * (0.35 + 0.65 * a); } // ışık buzun içine sızar: gölgedeki yüz de hafif mavi parlar`)
       .replace('#include <fog_fragment>', SIS('vBp.y'));
   };
-  m.customProgramCacheKey = () => 'agridagi-buz-v9' + (mobil ? 'm' : ''); return m;
+  m.customProgramCacheKey = () => 'agridagi-buz-v10' + (mobil ? 'm' : ''); return m;
 }
 
 // ---------- yakın kar yüzeyi ----------
@@ -422,7 +424,7 @@ function yuzeyMalzeme(mobil) {
           oran += vec3(1.0, 0.98, 0.94) * smoothstep(0.9972, 0.9995, dot(t, H)) * (1.0 - smoothstep(0.16, 0.34, d)) * 1.2 * (1.0 - uGece) * (1.0 - smoothstep(18.0, 45.0, uz)) * min(1.0, dot(G, vec3(0.33))); }`}
         #ifdef USE_FOG
           #ifdef FOG_EXP2
-            mas *= exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+            mas *= exp(-fogDensity * fogDensity * vFogDepth * vFogDepth) * ${pusKalan()};
           #else
             mas *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
           #endif

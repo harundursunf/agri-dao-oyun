@@ -168,7 +168,7 @@ export function ekranKur(ctx = {}, { mobil = false } = {}) {
   function sozSondur() { if (!sozAcik) return; sozAcik = ''; oyalan = 0; for (const y of yuva) y.e.classList.remove('gor'); gor(sozEl, false); }
 
   // ---- telefonda yer ölçümü: yalnız söz ya da seçenek gelince, ekran boyu değişince ve görünürken yarım saniyede bir (eylem düğmesinin yazısı uzayabilir) ----
-  const ALT_ENGEL = '#dokDireksiyon,#dokJoy,#dokSurus,#dokFren,#dokGaz,#dokSag>button,#dokMakine,#dokTarlaBtn,#tuslar,#gosterge', UST_ENGEL = '#gosterge,#harita,#sagDugmeler,#seKart';
+  const ALT_ENGEL = '#dokDireksiyon,#dokJoy,#dokSurus,#dokFren,#dokGaz,#dokSag>button,#dokMakine,#dokTarlaBtn,#tuslar,#gosterge', UST_ENGEL = '#gosterge,#harita,#sagDugmeler,#seKart,#seSerit';
   const kutular = (secici) => { const L = []; for (const e of document.querySelectorAll(secici)) { const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1) L.push({ l: r.left - 4, t: r.top - 4, r: r.right + 4, b: r.bottom + 4 }); } return L; };
   let olcT = 0;
   function sozYeri() {

@@ -1,0 +1,7 @@
+{ "ad": "Mollakara", "durum": "tamam", "kaynak": "bing",
+  "not": "Doğudaki kuru yarık, güneydoğu evlerinin altındaki kısa yarık ve batı çıkışındaki söğüt sıralı küçük dere uydudan okundu (sonuncusu ağaç sırasından, güven orta). Derinlikler tahmin.",
+  "dereler": [
+    {"not":"doğudaki kuru yarık","kuru":1,"derin":1.7,"en":1,"yamac":2.8,"su":0.8,"n":[[-6922,14195],[-6956,14164],[-6977,14137],[-6982,14106],[-6974,14074],[-6972,14048],[-6993,14027],[-7014,14001],[-7045,13974],[-7077,13948],[-7093,13922],[-7095,13890],[-7082,13848],[-7082,13832],[-7103,13801],[-7114,13779],[-7135,13772],[-7151,13753],[-7166,13732],[-7182,13714]]},
+    {"not":"güneydoğu evlerinin altındaki kısa kuru yarık","kuru":1,"derin":1.4,"en":1,"yamac":2.5,"su":0.8,"n":[[-7324,14011],[-7327,13979],[-7311,13953],[-7306,13937]]},
+    {"not":"batı çıkışındaki söğüt sıralı küçük dere","kuru":0,"derin":1,"en":0.8,"yamac":1.8,"su":0.6,"n":[[-7622,13680],[-7644,13678],[-7661,13675],[-7676,13676],[-7701,13687],[-7733,13680],[-7754,13673],[-7772,13651]]}
+  ] }

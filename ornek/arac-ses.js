@@ -16,6 +16,7 @@ const MOTOR = {
   makam:     { sira: DORT, rol: 760, max: 6400, rez: [[90, 1, 0.024], [250, 0.40, 0.012], [640, 0.13, 0.006]], sert: 0.95, parlak: [340, 2300], emme: 0.5, ses: 0.84, turbo: 0.5 },
   suv:       { sira: ALTI, rol: 720, max: 5900, rez: [[88, 1, 0.026], [230, 0.4, 0.012], [560, 0.14, 0.006]], sert: 1.0, parlak: [340, 2200], emme: 0.5, ses: 0.88, turbo: 0.35 },
   luks:      { sira: V8, rol: 640, max: 6400, rez: [[74, 1, 0.034], [168, 0.62, 0.018], [430, 0.24, 0.008]], sert: 1.6, parlak: [400, 3200], emme: 0.6, ses: 1.1, pat: 0.45 },
+  buyuksuv:  { sira: V8, rol: 620, max: 6300, rez: [[66, 1, 0.038], [150, 0.66, 0.020], [390, 0.26, 0.009]], sert: 1.5, parlak: [360, 2900], emme: 0.55, ses: 1.08, turbo: 0.55, pat: 0.35 },
   spor:      { sira: ALTI, rol: 900, max: 7900, rez: [[118, 1, 0.020], [372, 0.72, 0.010], [1080, 0.34, 0.005]], sert: 1.9, parlak: [560, 5200], emme: 1.0, ses: 1.12, pat: 1 },
   pikap:     { dizel: 1.04, rol: 760, max: 4200, ses: 0.86, turbo: 0.6 },
   kamyon:    { dizel: 0.80, rol: 620, max: 2900, ses: 1.0, turbo: 0.8 }, otobus: { dizel: 0.72, rol: 580, max: 2500, ses: 0.92, turbo: 0.9 },

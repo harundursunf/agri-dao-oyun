@@ -1,9 +1,0 @@
-// Bulutpınar
-@ -10200 22100
-// naylon örtü, saman, düz toprak
-sil 6 32 37 17
-ev -450,88 -424,116 -480,172 dam toprak
-ev -634,308 -586,324 -604,380 dam toprak
-ahir 373,374 418,374 418,401 dam toprak
-// köyün güneybatı ucuna inen yol
-yolekle toprak -576,365 -620,420 -665,480 -700,530

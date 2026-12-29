@@ -394,7 +394,7 @@ try {
 
   if (KIP === 'menu' || KIP === 'hepsi') {
     const c = await tar.newContext({ viewport: { width: 1280, height: 720 } });
-    await c.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false })); // yoksa menü kendiliğinden geçilir
+    await c.addInitScript((await import('./ilce-acik.mjs')).hepsiAcik); await c.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false })); // yoksa menü kendiliğinden geçilir
     const s = await c.newPage();
     s.on('pageerror', (e) => sorun(`pageerror ${e.message}`));
     await s.goto(`http://localhost:${PORT}/?saat=12&hava=acik&mevsim=yaz`);

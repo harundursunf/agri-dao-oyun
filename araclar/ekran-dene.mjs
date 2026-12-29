@@ -58,7 +58,7 @@ const liste = (L, n = 6) => L.slice(0, n).map((q) => (q.b ? `${q.a} × ${q.b}${q
 
 // ---- sayfanın içine konanlar (oyunun dosyasına dokunmadan) ----
 function sayfaKur({ gercekMenu }) {
-  if (gercekMenu) Object.defineProperty(navigator, 'webdriver', { get: () => false }); // yoksa menü deneme tarayıcısında kendiliğinden geçiliyor
+  if (gercekMenu) { Object.defineProperty(navigator, 'webdriver', { get: () => false }); try { localStorage.setItem('agrida_ilceler_v1', JSON.stringify({ surum: 1, bas: 'dogubayazit', acik: ['dogubayazit', 'merkez', 'diyadin', 'taslicay', 'eleskirt', 'hamur', 'tutak', 'patnos'] })); } catch {} } // yoksa menü deneme tarayıcısında kendiliğinden geçiliyor; ilçeler açık: ilk soru çıkmasın
   const P = globalThis.WebGL2RenderingContext?.prototype;
   if (P) for (const ad of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const o = P[ad]; P[ad] = function (...a) { if (!window.__cizme) return o.apply(this, a); }; }
   // oyunun ctx nesnesi: etkileşim kayıtlarının koşul işlevine verilir, oradan alınır (ornek.js window.__ctx koyarsa gerek kalmaz)
@@ -330,7 +330,7 @@ ADIM.ipucu = { dk: 12, async kos() {
   if (!ol('oyun başladı', !(await durum(s)).menu)) return;
   await oldu(s, () => !!window.__ctx, null, 60); await s.evaluate(() => { const c = window.__ctx; if (c?.hikaye) { window.__hikayeEski = c.hikaye; c.hikaye = null; } }); // hikâye görevi sürerken ipuçları susuyor
   const gorulen = [], YAP = {
-    sur: () => sur(q, 22, 90), kamera: async () => { if (TEL) { if (!(await dokun(q, '#dokKamera'))) await tus(q, 'KeyC'); } else await tus(q, 'KeyC'); },
+    sur: () => sur(q, 22, 90), kamera: async () => { if (TEL) { if (!(await dokun(q, '#kamBtn||#dokKamera'))) await tus(q, 'KeyC'); } else await tus(q, 'KeyC'); },
     // rotanın 130 m ilerisine konur (W ile düz sürünce ilk virajda duvara girer)
     yol: async () => { const p = await s.evaluate(() => { const n = (window.__ctx?.nav ?? window.__nav)?.rotaNoktalari?.(); if (!n) return null; let m = 0; for (let i = 1; i < n.length; i++) { m += Math.hypot(n[i][0] - n[i - 1][0], n[i][1] - n[i - 1][1]); if (m > 130) return n[i]; } return null; }); if (!p) return; const y = (await yolYeri(s, p[0], p[1])) ?? { x: p[0], z: p[1], yon: 0 }; await git(s, y.x, y.z, 'arac', y.yon); }, harita: async () => { await haritaAc(q); await haritaKapat(q); },
     telefon: async () => { await telefonAc(q); if (!TEL || !(await dokun(q, '#telKapat'))) await tus(q, 'KeyT'); },

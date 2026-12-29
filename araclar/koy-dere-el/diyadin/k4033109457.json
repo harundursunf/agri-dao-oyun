@@ -1,0 +1,6 @@
+{ "ad": "mezra", "durum": "tamam", "kaynak": "bing",
+  "not": "Batı evlerine güneyden inen dere okundu; kuzeydeki derenin sarısı doğru. belirsiz: evlerin altındaki yeşil çizgi ark olabilir; doğu evlerinin güneyindeki yeşil vadi dibinde oyuk iz yok, çizilmedi.",
+  "dereler": [
+    { "not": "batı evlerine güneyden inen dere", "kuru": 1, "derin": 1.4, "en": 1.2, "yamac": 2.5,
+      "n": [[-15950,-1035],[-15935,-1060],[-15922,-1085],[-15905,-1120],[-15897,-1150],[-15890,-1175],[-15892,-1197],[-15877,-1210],[-15877,-1235],[-15880,-1260],[-15860,-1265],[-15850,-1285],[-15845,-1310],[-15847,-1335],[-15850,-1360],[-15845,-1390],[-15850,-1410],[-15840,-1430],[-15825,-1450],[-15805,-1470],[-15790,-1485],[-15760,-1495],[-15735,-1510],[-15710,-1520]] }
+  ] }

@@ -44,6 +44,14 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
   const sinirAdet = Math.min(adet, isMobil ? 8 : 22);
   const araclar = [];
 
+  // oyuncu bölünmüş yoldaysa (çevre yolu, Ağrı Cd.) doğan araçların çoğu da o yola konur: araç sayısı aynı, iki yönde akan trafik videolardaki gibi sık
+  let anaDugum = null, anaSor = { x: 1e9, z: 1e9, var: false };
+  function anaYolda(x, z) {
+    if (!anaDugum) { anaDugum = new Uint8Array(yolAgi.dugum.length); for (const k of yolAgi.tek ?? []) if (!yolAgi.halka?.has(k)) anaDugum[parseInt(k, 10)] = 1; } // 'u>v': tek yönlü kenarın başı (dönel kavşak hariç)
+    if (Math.hypot(x - anaSor.x, z - anaSor.z) > 30) { const u = yolAgi.enYakin(x, z); anaSor = { x, z, var: u >= 0 && anaDugum[u] === 1 && Math.hypot(yolAgi.dugum[u][0] - x, yolAgi.dugum[u][1] - z) < 60 }; }
+    return anaSor.var;
+  }
+
   function yerlestir(a, ox, oz, minR = 140, maxR = 540) {
     // Oyuncu çevresindeki kovalardan rastgele uygun bir yol kenarı seç
     const gx = Math.floor(ox / 64), gz = Math.floor(oz / 64);
@@ -62,8 +70,15 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
       }
     }
     if (!aday.length) return false;
-    const u = aday[Math.floor(Math.random() * aday.length)];
-    const kom = yolAgi.komsu[u];
+    let u = aday[Math.floor(Math.random() * aday.length)], kom = yolAgi.komsu[u];
+    if (anaYolda(ox, oz) && Math.random() < 0.75) {
+      const ana = aday.filter((q) => anaDugum[q]);
+      for (let k = 0; k < 8 && ana.length; k++) {
+        const q = ana[Math.floor(Math.random() * ana.length)], [qx, qz] = yolAgi.dugum[q];
+        if (araclar.some((b) => b !== a && b.aktif && Math.hypot(b.x - qx, b.z - qz) < 45)) continue; // başka aracın dibinde doğmasın
+        u = q; kom = yolAgi.komsu[q].filter(([v]) => yolAgi.tek.has(q + '>' + v)); break;
+      }
+    }
     const [v] = kom[Math.floor(Math.random() * kom.length)];
     a.u = u;
     a.v = v;
@@ -187,7 +202,8 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
         }
       }
 
-      const hedef = onEngel ? 0 : a.hedefHiz;
+      const kol = yolAgi.serit?.get(a.u + '>' + a.v), donemec = kol && (1 - a.t) * L < 34 && (yolAgi.komsu[a.v]?.length ?? 0) > 1; // bölünmüş yolda 55–65 km/sa; kol ayrılan yere yaklaşınca yavaşlar
+      const hedef = onEngel ? 0 : a.hedefHiz * (kol && !donemec && a.tur !== 'traktor' && !yolAgi.halka?.has(a.u + '>' + a.v) ? 1.95 : 1); // dönel kavşakta hızlanmaz
       a.hiz += (hedef - a.hiz) * Math.min(1, dt * (onEngel ? 6.5 : 2.2));
       if (a.hiz < 0.05 && onEngel) a.hiz = 0;
 
@@ -201,7 +217,8 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
           const ileriKol = kom.filter(([w]) => w !== onceki);
           const secenek = ileriKol.length ? ileriKol : kom;
           if (secenek.length) {
-            a.v = secenek[Math.floor(Math.random() * secenek.length)][0];
+            const duz = kol && Math.random() < 0.75 ? secenek.filter(([w]) => yolAgi.serit.has(a.u + '>' + w)) : null, L2 = duz?.length ? duz : secenek; // bölünmüş yoldaki aracın çoğu yolda kalır
+            a.v = L2[Math.floor(Math.random() * L2.length)][0];
             a.t = 0;
           } else {
             a.aktif = false;
@@ -223,7 +240,8 @@ export function trafikKur(sahne, yolAgi, zemin, { adet = 22, darbeCb = null, gec
         a.enBak = 0.25; const yol = zemin.yolYuzey, yolda = (q, s) => yol.y(nuX + ndx * a.t + nfx * s - nfz * q, nuZ + ndz * a.t + nfz * s + nfx * q) !== null; a.enYan = 1.5;
         if (yol && yolda(0, 0)) while (a.enYan > 0.65 && !(yolda(a.enYan + 0.85, 1) && yolda(a.enYan + 0.85, 5))) a.enYan -= 0.2;
       }
-      const yanHedef = tekYon ? -1 : a.acil ? (a.acil > 1 ? -0.7 : 0.1) : a.enYan ?? 1.5;
+      const S = tekYon ? yolAgi.serit?.get(a.u + '>' + a.v) : null;
+      const yanHedef = S ? S[a.tur === 'traktor' || a.tur === 'minibus' ? S.length - 1 : i % S.length] : tekYon ? -1 : a.acil ? (a.acil > 1 ? -0.7 : 0.1) : a.enYan ?? 1.5;
       const donuyor = Math.sin(a.yon) * nfx + Math.cos(a.yon) * nfz < 0.75; // köşeyi dönerken şeride hemen geçer (yoksa köşede park eden araca sürtüyor)
       a.yan = a.yan === undefined || donuyor ? yanHedef : a.yan + (yanHedef - a.yan) * Math.min(1, dt * 1.5);
       a.x = nuX + ndx * a.t - nfz * a.yan;

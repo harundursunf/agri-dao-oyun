@@ -1,0 +1,10 @@
+{ "ad": "", "durum": "tamam", "kaynak": "bing",
+  "not": "Tepeden evlere ve tarlalara inen üç kısa kuru yarık uydudan okundu.",
+  "dereler": [
+    { "not": "tepeden evlerin arkasına inen kuru yarık", "kuru": 1, "derin": 1.4, "en": 0.9, "yamac": 2.8, "bas": 0, "son": 0,
+      "n": [[9897,10281],[9883,10309],[9870,10322],[9849,10341],[9829,10372],[9814,10389],[9799,10404],[9786,10420],[9776,10437],[9768,10449]] },
+    { "not": "evlerin güneydoğusundaki kuru yarık", "kuru": 1, "derin": 1.2, "en": 0.9, "yamac": 2.8, "bas": 0, "son": 0,
+      "n": [[9857,10583],[9844,10607],[9827,10633],[9814,10652],[9799,10678],[9779,10704]] },
+    { "not": "tarlanın içindeki ince yarık", "kuru": 1, "derin": 0.9, "en": 0.7, "yamac": 2, "bas": 0, "son": 0,
+      "n": [[9927,10533],[9905,10557],[9892,10572],[9890,10596],[9889,10622],[9897,10657],[9918,10678],[9930,10700],[9930,10735],[9924,10770],[9915,10807]] }
+  ], "sil": [] }

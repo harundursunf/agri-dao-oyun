@@ -1,0 +1,9 @@
+{ "ad": "Kamışlı", "durum": "tamam", "kaynak": "bing",
+  "not": "Çiftliğin güneyindeki ağaçlı dere ve ikinci kolu, batıdan yolun altından gelen dere ve nehre ağzı, doğu yakadaki küçük su çizildi. Kuzeydeki kıvrımlar eski, sazlık nehir yatağı, çizilmedi. Derinlik tahmin. belirsiz: doğu yakadaki küçük su.",
+  "dereler": [
+    {"not": "çiftliğin güneyinden geçen ağaçlı dere", "kuru": 0, "derin": 1.1, "en": 0.8, "yamac": 1.9, "su": 0.8, "n": [[-3270,-2235],[-3250,-2265],[-3250,-2300],[-3242,-2325],[-3225,-2342],[-3200,-2357],[-3175,-2361],[-3150,-2362],[-3130,-2372],[-3110,-2390],[-3095,-2405],[-3082,-2425],[-3077,-2445],[-3080,-2465],[-3070,-2487]]},
+    {"not": "batıdan yolun altından gelen dere", "kuru": 0, "derin": 1.1, "en": 0.8, "yamac": 1.9, "su": 0.8, "n": [[-3310,-2675],[-3270,-2675],[-3230,-2678],[-3205,-2670],[-3175,-2670],[-3150,-2685],[-3125,-2691],[-3110,-2675],[-3090,-2665],[-3079,-2655]]},
+    {"not": "derenin nehre ağzı", "kuru": 0, "derin": 1.1, "en": 0.8, "yamac": 1.9, "su": 0.8, "n": [[-2915,-2412],[-2885,-2422],[-2870,-2442],[-2852,-2457]]},
+    {"not": "güneydeki ağaçlı ikinci kol", "kuru": 0, "derin": 0.9, "en": 0.7, "yamac": 1.6, "su": 0.7, "n": [[-3095,-2250],[-3085,-2285],[-3075,-2320],[-3055,-2345],[-3030,-2370],[-3005,-2397],[-2995,-2411]]},
+    {"not": "doğu yakadaki küçük su", "kuru": 0, "derin": 0.9, "en": 0.7, "yamac": 1.6, "su": 0.7, "n": [[-2350,-2715],[-2390,-2712],[-2450,-2715],[-2480,-2695],[-2500,-2675],[-2530,-2665],[-2565,-2662],[-2595,-2660]]}
+  ] }

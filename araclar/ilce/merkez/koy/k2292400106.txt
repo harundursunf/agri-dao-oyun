@@ -1,5 +1,0 @@
-// Hacısefer
-sil 15 16 20 37   // kamyon, saman, araçlar
-sil 28            // gölgesi yok, yığın
-tur 48 ev
-tur 4 ev

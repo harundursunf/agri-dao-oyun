@@ -1,5 +1,5 @@
 // Hikâye içeriği: Doğubayazıt. Biçimin açıklaması hikaye-motor.js'in başında; denetim: node araclar/hikaye-denetle.mjs dogubayazit
-// Önsöz (ilk üç görev) öbür ilçelere de örnektir: yazılmayan ilçede aynı üç görev hazır metinle oynanır (hikaye-onsoz.js). Görev kimlikleri
+// Önsöz (ilk üç görev) her ilçede başkadır; önsözü yazılmamış ilçede hazır metin oynanır (hikaye-onsoz.js). Yalnız görev kimlikleri
 // (onsoz-1, onsoz-2, onsoz-3) ve şu bayraklar her ilçede aynı kalmalı: arabaSozu ('bakarim' | 'dayim'), hocaPara, hocaYoldas; toplam ödül iki kolda da 770 ₺.
 // İlçenin kendi görevleri `gorevler` dizisine yazılır; o zaman `kisi: 'apo'` ve kisiler.apo eklenir (Apo'nun gövdesi oyunda var: govde: null).
 
@@ -202,8 +202,8 @@ export const HIKAYE = {
       { kim: 'sen', yazi: 'Gülsüm Teyze sensin herhâlde. Apo\'ya su alacaktım.' },
       { kim: 'gulsum', yazi: 'Al. Onun çayında iyi olan tek şey benim suyum.' },
       { kim: 'gulsum', yazi: 'Haberin senden önce geldi, yolda kalandan para almamışsın. Bunu bir kenara yazdım.', bayrakVarsa: { hocaYoldas: true } },
-      { kim: 'gulsum', yazi: 'Haberin senden önce geldi, takviyeye iki yüz lira almışsın. Al tabii. Bedava işin kıymeti bilinmez.', bayrakVarsa: { hocaPara: true, hocaYoldas: false } },
-      { kim: 'sen', yazi: 'Araba yolda kalmıştı, haberi hiç kalmamış.' },
+      { kim: 'gulsum', yazi: 'Haberin senden önce geldi, yardıma iki yüz lira almışsın. Al tabii. Bedava işin kıymeti bilinmez.', bayrakVarsa: { hocaPara: true, hocaYoldas: false } },
+      { kim: 'sen', yazi: 'Biz yolda durduk, haber hiç durmamış.' },
       { kim: 'gulsum', yazi: 'İki bidonu yükle. Depona da benzin koyarım, kapağını sıkı kapa.' },
       { kim: 'gulsum', yazi: 'Bak bakalım, çaya kaç şeker atıyor. Dönüşte bana diyeceksin.' },
     ],
@@ -321,7 +321,7 @@ export const HIKAYE = {
       durak: { x: -3916.4, z: -2787.7, ad: 'Taksi durağı', r: 15 },
       'durak-kaldirim': { x: -3914.3, z: -2786.5, yon: -2.09 }, // Şerif Usta inince burada durur
       kalan: { x: -4470.8, z: -3208, ad: 'Yolda kalan araba', r: 16 },
-      'hoca-araba': { x: -4474.1, z: -3203.5, yon: 0.94, ad: 'Hocanın arabası' },
+      'hoca-araba': { x: -4473.92, z: -3203.74, yon: 0.94, ad: 'Hocanın arabası' },
       eczane: { x: -4367.7, z: -3096.5, ad: 'Eczane', r: 14 },
       yanoba: { x: -8452.2, z: -4386.9, ad: 'Yanoba köyü', r: 18 },
     },
@@ -410,7 +410,7 @@ export const HIKAYE = {
         { kim: 'zeyno', yazi: 'Dayın bana yıllar önce "ilacın bende" dedi. Bir kere aksatmadı.' },
         { kim: 'sen', yazi: 'Ben de aksatmam.' },
         { kim: 'zeyno', yazi: 'Kenan Hoca haber etti, "borcum var" dedi. Şu iki yüz lira senin.', bayrakVarsa: { hocaYoldas: true, onsoz2Burada: true } },
-        { kim: 'zeyno', yazi: 'Yolda çalıştırdığın arabanın sahibi aradı, "borcumu ona ver" dedi. Al, iki yüz lira.', bayrakVarsa: { hocaYoldas: true, onsoz2Burada: false } },
+        { kim: 'zeyno', yazi: 'Yolda yardım ettiğin biri aradı, "borcumu ona ver" dedi. Al, iki yüz lira.', bayrakVarsa: { hocaYoldas: true, onsoz2Burada: false } },
         { kim: 'zeyno', yazi: 'Spas, evlat. Yolun açık olsun.' },
       ],
       'sekiz-soz': [

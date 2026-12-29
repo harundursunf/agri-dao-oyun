@@ -1,0 +1,4 @@
+{ "ad": "Karbasan", "durum": "tamam", "kaynak": "bing", "not": "Köyün altındaki ağaçlı dere evlerin yanına dek uzatıldı; sarı çizgi 10-15 m doğudaydı, düzeltildi. Belirsiz: köy içindeki patika boyunca giden yeşil şerit (20650,-80) ark olabilir, çizilmedi.",
+  "dereler": [
+    {"not":"köyün altındaki ağaçlı dere","kuru":0,"derin":1.4,"en":1.4,"yamac":2.6,"su":0.7,"n":[[20797,72],[20803,89],[20809,108],[20816,125],[20817,145],[20830,162],[20850,174],[20861,193],[20868,211],[20882,227],[20892,242],[20889,261],[20896,278],[20899,296],[20898,323],[20900,346],[20914,369],[20927,392],[20937,408],[20939,427],[20944,450],[20948,473],[20950,496],[20950,523],[20950,546],[20953,569],[20956,585]]}
+  ] }

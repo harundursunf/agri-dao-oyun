@@ -11,7 +11,7 @@ import { otMesafe } from './ot-mesafe.js';
 const H = (x, z, t) => { let h = Math.imul((Math.floor(x * 1.31) | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((Math.floor(z * 1.77) | 0) + t * 613, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 // Kar arttıkça kısa çim gömülür, uzun saplar saman rengine döner.
 const yerKar = () => globalThis.__agridaHavaU?.kar.value ?? 0;
-const KAR_GEVEN = new THREE.Color(2.6, 2.4, 5); // köşe rengiyle (#9aa070) çarpılınca kar beyazı
+const KAR_GEVEN = new THREE.Color(3.4, 3.4, 6.4); // köşe renkleriyle (#6d6e45, #a9a477) çarpılınca kar beyazı
 const smo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // yeşil çim lekeleri (şantiye dışı): düşük frekanslı dalgalar, alanın ~%25'i
 const yesilLeke = (x, z) => Math.sin(x * 0.043 + z * 0.017) * 0.5 + Math.sin(x * 0.013 - z * 0.051) * 0.5 + Math.sin(x * 0.17 + z * 0.13) * 0.22;
@@ -68,19 +68,19 @@ function cicekObegi() { // kır çiçeği: yeşil saplar + beyaz taç (örnek re
   }
   return geometri(P, C);
 }
-function gevenYastigi() { // geven (Astragalus): alçak, dikenli, gri-yeşil yarım küre yastık
-  const g = new THREE.IcosahedronGeometry(0.42, 1), p = g.attributes.position, r = rastgele(51), P = [], C = [], N = [];
-  const alt = new THREE.Color('#4a4f2c'), ust = new THREE.Color('#9aa070'), c = new THREE.Color(), v = new THREE.Vector3(), n = new THREE.Vector3();
-  const boz = new Map();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    const anahtar = `${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`; // aynı köşe aynı bozulmayı alsın (çatlak olmasın)
-    if (!boz.has(anahtar)) boz.set(anahtar, 0.82 + r() * 0.36);
-    v.multiplyScalar(boz.get(anahtar)); v.y = Math.max(-0.05, v.y) * 0.55;
-    n.copy(v).normalize(); n.y += 1.2; n.normalize();
-    const t = Math.min(1, Math.max(0, v.y / 0.24));
-    c.copy(alt).lerp(ust, t);
-    P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); C.push(c.r, c.g, c.b);
+// geven (Astragalus): alçak, dikenli yastık. Eskisi pürüzsüz bir yarım küreydi, yeşil topak gibi duruyordu; şimdi içi koyu, üstü her yana bakan ince dikenli (124 üçgen).
+function gevenYastigi() {
+  const r = rastgele(51), P = [], C = [], N = [], ic = new THREE.Color('#3d3a26'), ust = new THREE.Color('#77744f'), dip = [new THREE.Color('#6b6a46'), new THREE.Color('#7f7a54'), new THREE.Color('#5d5f3e')], uc = [new THREE.Color('#a39d74'), new THREE.Color('#b8ab82'), new THREE.Color('#8f9068')];
+  const koy = (v, c) => { const b = Math.hypot(v[0], v[1] + 0.35, v[2]) || 1; P.push(...v); N.push(v[0] / b, (v[1] + 0.35) / b, v[2] / b); C.push(c.r, c.g, c.b); };
+  const cevre = Array.from({ length: 8 }, () => 0.8 + r() * 0.4), nokta = (k, e) => { const a = (k % 8) * 0.785 + e * 0.3, q = cevre[k % 8]; return e ? [Math.cos(a) * 0.25 * q, 0.15 * (0.85 + q * 0.15), Math.sin(a) * 0.25 * q] : [Math.cos(a) * 0.38 * q, -0.05, Math.sin(a) * 0.38 * q]; };
+  for (let k = 0; k < 8; k++) { // iç kubbe: 24 üçgen
+    const a = nokta(k, 0), b = nokta(k + 1, 0), c = nokta(k, 1), d = nokta(k + 1, 1);
+    for (const [q, w] of [[a, ic], [c, ust], [b, ic], [b, ic], [c, ust], [d, ust], [c, ust], [[0, 0.21, 0], ust], [d, ust]]) koy(q, w);
+  }
+  for (let k = 0; k < 100; k++) { // dikenler: yarım küreye eşit dağılır; yönü, boyu ve tonu dağınık (düzenli dizilince kaktüse benziyordu)
+    const y = 0.03 + 0.95 * ((k + r()) / 100), a = k * 2.39996 + (r() - 0.5) * 0.5, q = Math.sqrt(1 - y * y) * cevre[Math.floor((((a % 6.283) + 6.283) % 6.283) / 0.786) % 8], x = Math.cos(a) * q, z = Math.sin(a) * q;
+    const boy = 0.04 + r() * 0.06, en = 0.011 + r() * 0.011, c = r() * 6.283, tx = Math.cos(c) * en, tz = Math.sin(c) * en, bx = x * 0.34, by = y * 0.195 - 0.012, bz = z * 0.34, w = k % 3;
+    koy([bx - tx, by, bz - tz], dip[w]); koy([bx + tx, by, bz + tz], dip[w]); koy([bx + x * boy + (r() - 0.5) * 0.05, by + (0.45 + y * 0.6) * boy, bz + z * boy + (r() - 0.5) * 0.05], uc[(k * 7) % 3]);
   }
   return geometri(P, C, N);
 }

@@ -1,5 +1,0 @@
-// Köprü Kıran
-sil 376
-kare 0 0 1
-e 1 k 552.7,1733.2 552.3,1748.6 564.5,1748.6 564.2,1733 | #d4574f | {"tur":"resmi","katYuk":6,"cephe":"#e4ded0","pEn":1.1,"pBoy":2.4,"pAlt":1.3,"pAralik":3.2,"dukkan":false,"balkon":false,"silme":true,"zeminde":1}
-e 1 d 556.1,1736.9 552.5,1736.9 552.5,1733.1 556.1,1733.1 | #8f8a84 | {"tur":"cami","katYuk":2,"kubbe":2,"kubbeRenk":"#8a9397","minare":1,"minareYuk":24,"cephe":"#e4ded0","dukkan":false,"pencere":false,"zeminde":1}

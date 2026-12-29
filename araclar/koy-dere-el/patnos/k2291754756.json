@@ -1,0 +1,6 @@
+{ "ad": "Çatmaoluk", "durum": "tamam", "kaynak": "bing", "not": "Göletin yukarısındaki dar yarık ve köyün güneyindeki taşlı yarık okundu; tarla ile göletin üstünden geçen eski çizgi silindi. belirsiz: göletten çıkıp yolun kuzey kenarından giden hendek (-8280,23741)→(-8148,23829) yola yapışık, çizilmedi.", "dereler": [
+ { "not": "göletin üstündeki dar yarık", "kuru": 0, "derin": 1.2, "en": 0.8, "yamac": 2.2, "su": 0.5,
+   "n": [[-8331,23696],[-8336,23682],[-8338,23666],[-8339,23652],[-8341,23638],[-8343,23621],[-8345,23604],[-8342,23592],[-8332,23581],[-8321,23568],[-8306,23557]] },
+ { "not": "köyün güneyindeki taşlı yarık", "kuru": 1, "derin": 1.5, "en": 1, "yamac": 2.7,
+   "n": [[-8131,24152],[-8126,24135],[-8125,24116],[-8121,24103],[-8109,24094],[-8098,24082],[-8089,24067],[-8086,24050],[-8087,24030],[-8088,24005],[-8087,23985],[-8091,23966]] }
+], "sil": [[-8311,23650,18,"tarla, dere batısında"],[-8305,23675,18,"tarla, dere batısında"],[-8296,23703,18,"gölet"],[-8285,23728,16,"gölet"]] }

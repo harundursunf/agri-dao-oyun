@@ -1,0 +1,5 @@
+{ "ad": "Doğutepe", "durum": "tamam", "kaynak": "bing", "not": "İki dere (sarı) doğru yerde; doğudakinin ortası kopuk. Belirsiz: köyün güneybatısındaki geniş yeşil çayır (yatak izi yok).",
+  "dereler": [
+    { "not": "doğudaki derenin sarıda kopuk olan orta bölümü (güven yüksek)", "kuru": 0, "derin": 1.3, "en": 1.2, "yamac": 2.8, "su": 0.8, "bas": 1, "son": 1,
+      "n": [[11913,9881],[11919,9873],[11931,9867],[11928,9856],[11912,9845],[11909,9820],[11900,9802],[11882,9790],[11878,9775],[11882,9760],[11884,9740],[11878,9725],[11868,9712],[11859,9700]] }
+  ] }

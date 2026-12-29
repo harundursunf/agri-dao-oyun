@@ -1,0 +1,10 @@
+{
+  "ad": "Bayramyazı",
+  "durum": "tamam",
+  "kaynak": "bing",
+  "not": "Köyün içinden geçen dere ve ırmak sarısı uydudaki yatakta (≤5 m). Doğu evlerinin altındaki kaynak suyu yarığı elle çizildi. Dere, güneydeki yolun altında evlerin dibinde kısa kopuyor (kapalı, görünmüyor). Çizilmedi: doğudaki uzun kıvrım sulama kanalı, ağaç sıraları ark. Belirsiz: kuzeybatıda (5300,700)–(5200,900) koyu yeşil çizgi, evlerden 250 m.",
+  "dereler": [
+    { "not": "doğu evlerinin altından çayıra inen ince yarık", "kuru": 1, "derin": 1, "en": 0.8, "yamac": 1.8,
+      "n": [[5863,1574],[5872,1579],[5884,1585],[5894,1586],[5902,1594],[5907,1604],[5918,1615],[5924,1626],[5931,1640],[5937,1648],[5940,1657],[5943,1665],[5951,1673]] }
+  ]
+}

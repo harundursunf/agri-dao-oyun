@@ -44,6 +44,13 @@ html #acilisMenu #menuAltPanel { flex: 0 1 640px; width: auto; min-width: 0; max
 #menuAltPanel .basSecim button.etkin { border-color: var(--alt); color: var(--fg); background: var(--altSoluk); }
 #menuAltPanel .basBasla { min-height: 46px; background: var(--alt); color: var(--altYazi); border-radius: var(--kose); box-shadow: 0 -8px 14px var(--panel); }
 #menuAltPanel .basBasla:disabled { opacity: 0.4; cursor: default; }
+/* telefonda sürüş ekranı seçimi: resimli üç kart (varlik/ekran, araclar/ekran-bak.mjs … kart üretir) */
+.ekranSecim { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.ekranSecim button { padding: 0 0 8px; overflow: hidden; border: 2px solid transparent; border-radius: var(--kose); background: var(--cam); color: var(--fg); text-align: left; cursor: pointer; }
+.ekranSecim button.etkin { border-color: var(--alt); }
+.ekranSecim img { display: block; width: 100%; height: auto; }
+.ekranSecim b, .ekranSecim small { display: block; margin: 7px 10px 0; font: 600 14px/1.2 var(--yazi); }
+.ekranSecim small { margin-top: 2px; font-size: 12px; color: var(--mut); }
 .kontrolGrid { gap: 8px 14px; font-size: 13.5px; }
 .kontrolGrid kbd { padding: 1px 6px; font-size: 12px; border-color: var(--mut); color: var(--fg); }
 .kontrolGrid b { color: var(--alt); }
@@ -66,11 +73,15 @@ html #acilisMenu #menuAltPanel { flex: 0 1 640px; width: auto; min-width: 0; max
 #ilceHarita .ilce .nokta { fill: var(--mut); stroke: var(--panel); stroke-width: 1; }
 #ilceHarita .ilce.acik .nokta { fill: var(--alt); }
 #ilceHarita .ilce.acik text { fill: var(--fg); font-weight: 700; font-size: 10px; }
+#ilceHarita .ilce .asma path { fill: none; stroke: var(--mut); stroke-width: 1.4; } #ilceHarita .ilce .asma rect { fill: var(--mut); }
+#ilceHarita .ilce.kilitli.secili text { fill: var(--fg); } #ilceHarita .ilce.kilitli.secili .asma path { stroke: var(--fg); } #ilceHarita .ilce.kilitli.secili .asma rect { fill: var(--fg); }
 #ilceHarita .ilce .halka { fill: none; stroke: transparent; stroke-width: 1.4; }
 #ilceHarita .ilce.secili.acik .halka { stroke: var(--alt); animation: ilceNabiz 1.9s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes ilceNabiz { 0% { transform: scale(0.7); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
 .ilceListe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.ilceListe button { min-height: var(--dokun); padding: 4px 10px; border: 1px solid var(--cizgi); border-radius: var(--kose); background: var(--cam); color: var(--fg); font: 600 14px var(--yazi); text-align: left; cursor: pointer; }
+.ilceListe button { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; min-height: var(--dokun); padding: 4px 10px; border: 1px solid var(--cizgi); border-radius: var(--kose); background: var(--cam); color: var(--fg); font: 600 14px var(--yazi); text-align: left; cursor: pointer; }
+.ilceListe button.kilitli { color: var(--mut); }
+.kilitSimge { flex: none; width: 13px; height: 13px; }
 .ilceListe button.etkin { border-color: var(--alt); background: var(--altSoluk); }
 .ilceAlt { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 10px; }
 .ilceKart { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 4px 0 4px 10px; border-left: 2px solid var(--alt); }
@@ -173,3 +184,28 @@ html.menu-acik #ipucu, html.foto #ipucu, html.foto-mod #ipucu, html.konusma-acik
 html.dok-acik #telMenu, html.dok-acik .telBtnSade { min-height: var(--dokun); font-size: 12.5px; }
 
 @media (prefers-reduced-motion: reduce) { .ipSimge, .ipSimge svg, #girisPerde, #girisIc.gir, #ilceHarita .halka { animation: none !important; } #ipucu { transition: none; } }
+
+/* "Oyun nereden başlasın?" (bas-soru.js): oyun yüklenmeden, fırtınalı gecenin önünde. Logo ve yükleme çubuğu soru bitince döner. */
+html.bas-soru #durum .iIcerik, html.bas-soru #durum .iGec { display: none; }
+#basSor { position: fixed; inset: 0; z-index: 13; display: flex; overflow: auto; color: var(--fg); background: radial-gradient(ellipse 90% 80% at 50% 45%, rgba(8, 9, 12, 0.72), rgba(8, 9, 12, 0.35) 70%, transparent); }
+#basSor .bsIc { box-sizing: border-box; width: min(900px, 100%); margin: auto; padding: max(12px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); }
+#basSor h1 { margin: 0; font: 700 clamp(28px, 4.2vw, 48px)/1.05 var(--yaziDar); letter-spacing: 0.02em; text-shadow: var(--golge); }
+#basSor p { margin: 6px 0 16px; font: 500 clamp(14px, 1.3vw, 17px)/1.4 var(--yazi); color: var(--mut); text-shadow: var(--golge); }
+#basSor .ilceSecim, #basSor .ilceAlt { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; }
+#basSor #ilceHarita { border: 1px solid var(--cizgi); }
+#basSor .ilceListe button { min-height: 52px; font-size: 16px; }
+#basSor .ilceListe button:focus-visible, #basSor .basBasla:focus-visible { outline: 2px solid var(--alt); outline-offset: 2px; }
+#basSor .ilceAlt { margin-top: 14px; }
+#basSor .ilceKart b { font-size: 24px; } #basSor .ilceKart span { font-size: 14px; }
+#basSor .basBasla { position: static; min-height: 52px; border-radius: var(--kose); box-shadow: none; }
+#basSor .basBasla:disabled { opacity: 0.4; cursor: default; }
+@media (max-height: 520px) and (orientation: landscape) {
+  #basSor h1 { font-size: 26px; } #basSor p { margin: 2px 0 8px; font-size: 13px; }
+  #basSor .ilceSecim, #basSor .ilceAlt { gap: 10px; } #basSor .ilceAlt { margin-top: 8px; }
+  #basSor .bsIc { width: min(760px, 100%); padding-top: 8px; padding-bottom: 8px; }
+  #basSor .ilceListe button { min-height: 44px; font-size: 14px; } #basSor .basBasla { min-height: 46px; }
+  #basSor .ilceKart b { font-size: 20px; } #basSor .ilceKart span { font-size: 12.5px; }
+}
+@media (orientation: portrait) and (max-width: 640px) { /* telefon dik tutuluyor: alt alta */
+  #basSor .ilceSecim, #basSor .ilceAlt { grid-template-columns: minmax(0, 1fr); }
+}

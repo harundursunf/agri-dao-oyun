@@ -1,0 +1,5 @@
+{ "ad": "Uğurtaş", "durum": "tamam", "kaynak": "bing",
+  "not": "Okulun altından geçen güney deresi eklendi; ana derenin çizgisi uyduda doğru. Derinlik tahmin. belirsiz: ana derenin güneyindeki ağaçlı ince kol (14817,4293)–(14442,4214) sulama arkı olabilir, çizilmedi.",
+  "dereler": [
+    {"not": "güney deresi, okulun altından","kuru": 0,"derin": 1.1,"en": 0.8,"yamac": 1.9,"su": 0.8,"n": [[15392,4659],[15350,4664],[15309,4659],[15284,4639],[15242,4639],[15209,4622],[15192,4605],[15159,4597],[15109,4593],[15067,4580],[15025,4572],[15000,4559],[14975,4543],[14942,4530],[14909,4509],[14875,4503],[14842,4503],[14800,4514],[14763,4514],[14734,4530],[14700,4547],[14650,4543],[14609,4551],[14567,4559],[14525,4572],[14484,4597],[14442,4618]]}
+  ] }

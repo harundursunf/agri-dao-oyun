@@ -1,0 +1,6 @@
+{ "ad": "Yeşilyurt", "durum": "tamam", "kaynak": "bing",
+  "not": "Güneydeki evlerin altında, çayırın içinden kıvrılarak giden sulak yeşil dere okundu; yolun dibindeki göze gibi yerden başlıyor. belirsiz: köyün batısındaki tarla kenarı çizgisi (-345,20775) - (-160,20950) hendek ya da ark olabilir, çizilmedi; ortadaki evlerin çevresindeki tarlalarda oyuk iz yok.",
+  "dereler": [
+    { "not": "güney evlerinin altındaki çayır deresi", "derin": 1.1, "en": 1.5, "yamac": 2.2, "su": 1.2,
+      "n": [[-3,21297],[17,21291],[33,21292],[38,21299],[35,21312],[27,21325],[13,21338],[0,21353],[-7,21370],[-13,21387],[-9,21407],[0,21422],[17,21437],[37,21453],[48,21470],[60,21483],[77,21482],[93,21472],[113,21460],[133,21452],[157,21450],[177,21442],[190,21430],[199,21420],[204,21408],[218,21404],[230,21398],[245,21388],[255,21377],[270,21367],[287,21362],[303,21353],[313,21343],[317,21328],[330,21318],[335,21303],[343,21298]] }
+  ] }

@@ -11,6 +11,7 @@
 import * as THREE from './lib/three.module.js';
 import { AYAR } from './sahne.js';
 import { ILCE, ILCELER, ILCE_GECIS, ILCE_MERKEZ, ilceAdi } from './ilce.js';
+import { ILCE_UCRET, ilceAcikMi } from './ilce-kilit.js';
 import { aracModeliOlustur } from './araclar-modeller.js';
 import { aracOturt, gorunenYuzey } from './teker-temas.js';
 import { aracKaynagiEkle } from './arac-engel.js'; // yaya duran otobüsün içinden geçmesin
@@ -69,7 +70,7 @@ export function bacak(yol, i) { // yolun i. ilçesinde gidilecek uzunluk
 }
 export const yolUzunluk = (yol, bas = 0) => { let m = 0; for (let i = bas; i < yol.length; i++) m += bacak(yol, i); return m; };
 export function seferPlani(ilce, hedef) {
-  const yol = ilceYolu(ilce, hedef); if (!yol || yol.length < 2 || !peronYeri(ilce) || !peronYeri(hedef)) return null;
+  const yol = ilceYolu(ilce, hedef); if (!yol || yol.length < 2 || !yol.every(ilceAcikMi) || !peronYeri(ilce) || !peronYeri(hedef)) return null; // kilitli ilçeden geçen sefer yok
   return { hedef, yol, mesafe: Math.round(yolUzunluk(yol)) };
 }
 // seçilebilir seferler: komşu ilçeler, sonra iki ilçe ötesi (yakından uzağa); donus: listede başa alınacak ilçe
@@ -472,8 +473,10 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
   const kart = kartKur('otobusKart', (e) => { if (e === 'birak') birakIste(); else if (e === 'atla') atla(); else if (e === 'yol') yolTarifi(); else if (e.startsWith('teklif')) basla(teklif?.[+e.slice(6)]); });
   const yolTarifi = () => ctx.nav?.hedefAyarla?.({ x: peron?.x ?? yer.x, z: peron?.z ?? yer.z, ad: yer.ad });
   const ozetYazi = () => `${B(`Sefer tamam · ${ozet.nereden} - ${kisaAd(ILCE)}`)}<br>${ozet.yolcu} yolcu · <b>${TL(ozet.toplam)}</b>${ozet.bahsis ? ` (bahşiş ${TL(ozet.bahsis)})` : ''}${ozet.kesinti ? ` · kesinti ${TL(ozet.kesinti)}` : ''} · ${ozet.dk} dk · memnuniyet %${ozet.m}`;
+  const KILITLI = `Öbür ilçeler kilitli. Sefer için komşu ilçeyi aç · ${TL(ILCE_UCRET)}`;
   function kartCiz() {
     if (!sefer) {
+      if (teklif && !teklif.length) return kart.yaz(`${B(yer.ad)}<br>${KILITLI}${firma ? `<br>${dugme('birak', 'Otobüsü bırak (X)')}` : ''}`);
       if (teklif) {
         const bas = ozetSure > 0 && ozet ? ozetYazi() + '<br>' : '';
         return kart.yaz(`${bas}${B(`${yer.ad} · sefer seç`)}${firma ? ' <small>(kazancın yarısı senin)</small>' : ''}<br>` + teklif.map((t, i) => dugme('teklif' + i, `${i + 1}) ${t.hedef === donus ? 'Dönüş: ' : ''}${kisaAd(t.hedef)} · ${Math.round(t.mesafe / 1000)} km · ${t.yolcu} yolcu · ~${TL(ucretHesap({ ...t, m: 75, firma }).toplam)}`)).join('<br>') + (firma ? `<br>${dugme('birak', 'Otobüsü bırak (X)')}` : ''));
@@ -589,7 +592,7 @@ export function otobusSeferKur(ctx, { sehir, bildir = () => {}, paraEkle = () =>
     durum: () => (sefer ? { asama: sefer.asama, hedefIlce: sefer.hedef, hedefAd: peronYeri(sefer.hedef)?.ad ?? ilceAdi(sefer.hedef), yolcu: icerde(), kalan: Math.round(kalanToplam()), memnuniyet: Math.round(sefer.m), ucret: ucretHesap(sefer).toplam, firma, sonraki: hedefYazi(), hedefYer: hedefNokta(), atlanabilir: atlanabilir() } : null),
     seferBasla(hedef = null) { // peronda, otobüsteyken hemen başlar; peronda yayaysa firma otobüsüyle; uzaktaysa yol tarifi kurulur ve varınca başlar (false döner)
       if (sefer || !yer) return false;
-      const h = hedef ?? seferListesi(ILCE, donus)[0]?.hedef, p = h && h !== ILCE ? seferPlani(ILCE, h) : null; if (!p) return false;
+      const h = hedef ?? seferListesi(ILCE, donus)[0]?.hedef, p = h && h !== ILCE ? seferPlani(ILCE, h) : null; if (!p) { bildir(KILITLI); return false; }
       const k = ctx.kip.konum?.() ?? s, yakin = peron && Math.hypot(k.x - peron.x, k.z - peron.z) < 30;
       if (yakin && !suruyor() && !otobusuVar() && !firmaBin()) return false;
       if (yakin && suruyor() && peronda() && Math.abs(s.hiz) < 1) return basla({ ...p, yolcu: EN_AZ + Math.floor(Math.random() * (EN_COK - EN_AZ + 1)) });

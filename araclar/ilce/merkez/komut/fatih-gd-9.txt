@@ -1,3 +1,0 @@
-// eski birlesik bina kalkti (yerine uc parca)
-kare 0 0 1
-esil 600,-1297.35

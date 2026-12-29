@@ -1,0 +1,6 @@
+{ "ad": "Demirtepe", "durum": "tamam", "kaynak": "bing",
+  "not": "doğudaki ikinci ince yarık evlere 230 metreden uzak ve yola karışıyor, çizilmedi; asfaltın batısında göle inen kısım seçilmiyor",
+  "dereler": [
+    { "not": "köyün kuzey ucundaki geniş yarık", "kuru":1,"derin":2,"en":2.4,"yamac":3.6,"su":0.9, "n": [[1621, -8776], [1605, -8762], [1591, -8749], [1582, -8735], [1580, -8722], [1580, -8709], [1566, -8698], [1544, -8692], [1522, -8680], [1507, -8669]] },
+    { "not": "kuzeydoğudan kıvrılarak gelen ince yarık", "kuru":1,"derin":1.3,"en":0.9,"yamac":2,"su":0.7, "n": [[1850, -8900], [1832, -8880], [1805, -8875], [1797, -8860], [1790, -8845], [1777, -8832], [1765, -8810], [1747, -8782], [1730, -8762], [1710, -8754], [1685, -8743], [1660, -8748], [1636, -8743], [1625, -8736], [1609, -8732], [1594, -8727], [1582, -8724]] }
+  ] }

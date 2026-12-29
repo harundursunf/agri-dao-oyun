@@ -77,7 +77,8 @@ if (V.I.DOGU) { (await import('../ornek/stadyum.js')).stadyumZeminDuzle(V.meta.y
 const d = S0.dunyaKur(V.meta, yakinH, new Float32Array(ham('uzak.bin')), V.sehir, { bolgeler: J('bolgeler.json'), duzen: {}, yerler: V.yerler, ekler: Object.fromEntries(Object.entries(V.meta.ekler ?? {}).map(([k, b]) => [k, new Float32Array(ham(b.dosya))])) });
 const zemin = d.zemin, sahne = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(), eksik = [], temelY = zemin.yuzeyY; // temelY: ilçe yapıları yüzeyi sarmadan önceki kasaba yüzeyi
 // kaldırım ve yaya döşemesi üçgenleri (sokak.js'in çizdiği)
-const kaldirim = new zemin.yolYuzey.constructor(8); for (const ad of ['yaya_doseme', 'kaldirim_yaya']) d.gruplar.sokak?.getObjectByName(ad)?.traverse((m) => { if (!m.isMesh) return; const P = m.geometry.attributes.position.array, I = m.geometry.index.array; for (let i = 0; i + 2 < I.length; i += 3) { const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3]; if (Math.abs((P[b + 2] - P[c + 2]) * (P[a] - P[c]) + (P[c] - P[b]) * (P[a + 2] - P[c + 2])) > 1e-3) kaldirim.ucgen(P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]); } }); kaldirim.bitir();
+const kaldirim = new zemin.yolYuzey.constructor(8); for (const ad of ['yaya_doseme', 'kaldirim_yaya']) d.gruplar.sokak?.getObjectByName(ad)?.traverse((m) => { if (!m.isMesh) return; const P = m.geometry.attributes.position.array, I = m.geometry.index.array; for (let i = 0; i + 2 < I.length; i += 3) { const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3]; if (Math.abs((P[b + 2] - P[c + 2]) * (P[a] - P[c]) + (P[c] - P[b]) * (P[a + 2] - P[c + 2])) > 1e-3) kaldirim.ucgen(P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]); } });
+d.gruplar.sokak?.traverse((m) => { if (!m.isMesh || m.name !== 'refuj') return; const P = m.geometry.attributes.position.array, I = m.geometry.index.array, alt = (i) => { const f = P[i + 1] - zemin.y(P[i], P[i + 2]); return f > 0.45 && f < 0.8; }; for (let i = 0; i + 2 < I.length; i += 3) { const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3]; if (alt(a) && alt(b) && alt(c) && Math.abs((P[b + 2] - P[c + 2]) * (P[a] - P[c]) + (P[c] - P[b]) * (P[a + 2] - P[c + 2])) > 1e-2) kaldirim.ucgen(P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]); } }); kaldirim.bitir(); // orta refüjün üstü
 const koyD = await koylerKur({ d, sahne, renderer: { compileAsync: async () => {}, compile() {}, capabilities: { getMaxAnisotropy: () => 1 } }, kamera, mobil: true, ctx: null });
 const koyYuzeyY = zemin.yuzeyY; // sonradan kurulan ilçe yapılarının çoğu yalnız yuzeyY'yi sarar, köylerin gorunurY'si onları görmez
 const ctx = { zemin, d: { ...d, surus: null }, sahne, koyler: koyD, girdi: { basili: {} }, kip: { aktifAd: 'yaya', aktif: null, konum: () => ({ x: 0, y: 0, z: 0 }) } }, yolAgi = (ctx.yolAgi = yolAgiKur(ctx, { sehir: V.sehir })); await yolAgi.ilceYukle();
@@ -93,8 +94,10 @@ function gorunen(x, z) {
   const u = zemin.yuzeyY(x, z); if (Math.abs(u - koyYuzeyY(x, z)) > 0.004) return u; // yapının döşemesi
   if (!zemin.yakin.icinde(x, z, 2)) return zemin.gorunurY(x, z);
   const k = zemin.kopruY(x, z), sar = zemin.gorunurY(x, z), alt = temelY(x, z); if (Math.abs(sar - alt) > 0.02) return sar; // ilçe yapısının döşemesi ya da köy yolunun ucu
-  return k ?? Math.max(zemin.y(x, z), zemin.yolYuzey.y(x, z) ?? -1e9, kaldirim.y(x, z) ?? -1e9);
+  return k ?? Math.max(zemin.y(x, z), zemin.yolYuzey.y(x, z) ?? -1e9, kaldirim.y(x, z) ?? -1e9, etekY(x, z));
 }
+// kaldırımsız sokağın çakıl eteği (sokak-etek.js; yalnız Doğubayazıt): karosu burada hesaplatılır, kot çizilen üçgenden okunur
+function etekY(x, z) { const E = zemin.etek; if (!E) return -1e9; const a = Math.floor(x / 48), b = Math.floor(z / 48), k = (a + 4096) * 8192 + b + 4096; if (E.karolar.get(k) === undefined) E.hesapla(a, b); return E.y(x, z) ?? -1e9; }
 yaz(`${ilce}${mobil ? ' (telefon)' : ''}: dünya ${gecen()} sn${eksik.length ? ', eksik: ' + [...new Set(eksik)].slice(0, 3).join(' | ') : ''}`);
 
 // ---- sayım: bir öbek ölçüm (tekerler) → dağılım; sınır: [gömülü, havada] cm ----
