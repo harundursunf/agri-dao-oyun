@@ -20,11 +20,12 @@ export function karYagdir(sahne, kamera, { adet = 6000, kutu = 50, hiz = 1.4, yo
       uHiz: { value: hiz },
       uYogunluk: { value: yogunluk },
       uRuzgar: { value: ruzgar },
+      uKabin: { value: 0 },    // 1: kabin kamerası; arabanın içine yağmaz
       uPx: { value: 1 },       // çizim yüksekliği / 720 (tane boyutu ekranda sabit kalsın)
       uIsik: { value: 1 },     // gök ışığı (gündüz 1, gece ~0,25)
     },
     vertexShader: `
-      uniform float uZaman, uKutu, uHiz, uRuzgar, uPx; uniform vec3 uKamera;
+      uniform float uZaman, uKutu, uHiz, uRuzgar, uPx, uKabin; uniform vec3 uKamera;
       varying float vAlfa;
       void main() {
         vec3 p = position;
@@ -40,7 +41,7 @@ export function karYagdir(sahne, kamera, { adet = 6000, kutu = 50, hiz = 1.4, yo
         float boy = (0.7 + 0.7 * h2) * 75.0 / max(uz, 0.5);      // 720 piksel yükseklikte: 10 m'de ~7 piksel, 25 m'de ~3
         gl_PointSize = max(1.7, clamp(boy, 2.2, 9.0) * uPx);
         // çok yakındaki tane söner (ekranı kaplamasın); uzakta nokta kadar ve soluk; kutunun kenarında yumuşak biter
-        vAlfa = smoothstep(0.7, 2.6, uz) * (0.5 + 0.5 * clamp(boy / 5.0, 0.0, 1.0)) * (1.0 - smoothstep(uKutu * 0.34, uKutu * 0.5, uz));
+        vAlfa = smoothstep(0.7 + uKabin * 1.6, 2.6 + uKabin, uz) * (0.5 + 0.5 * clamp(boy / 5.0, 0.0, 1.0)) * (1.0 - smoothstep(uKutu * 0.34, uKutu * 0.5, uz));
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
@@ -65,6 +66,7 @@ export function karYagdir(sahne, kamera, { adet = 6000, kutu = 50, hiz = 1.4, yo
   noktalar.onBeforeRender = (r) => {
     m.uniforms.uZaman.value = performance.now() / 1000;
     if (kamera?.position) m.uniforms.uKamera.value.copy(kamera.position);
+    m.uniforms.uKabin.value = r.kabinde ? 1 : 0;
     m.uniforms.uPx.value = Math.max(0.5, r.getDrawingBufferSize(_b).y / 720);
   };
   noktalar.userData.ayarla = (y, r = 0.7) => {

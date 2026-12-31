@@ -11,6 +11,7 @@ import { yagmurYagdir } from './yagmur.js';
 import { karYagdir } from './kar.js';
 import { koyIslaklikAyarla, koyKarAyarla } from './koy-yapilari.js';
 import { bulutGokKur } from './bulut-gok.js';
+import { YENI } from './ilce.js';
 
 export const HAVA_TURLERI = ['acik', 'bulutlu', 'yagmur', 'kar', 'sis'];
 export const MEVSIMLER = ['ilkbahar', 'yaz', 'sonbahar', 'kis'];
@@ -42,7 +43,7 @@ const MEVSIM_AGIRLIK = {
 // Her hava türünün hedef atmosfer parametreleri
 const HAVA_HEDEF = {
   acik:    { bulut: 0.00, yagmur: 0.00, kar: 0.00, sis: 0.00, ruzgar: 0.22, gunesCarp: 1.00, ortamCarp: 1.00, pozCarp: 1.00, sisYogun: 2.6e-5, gokRenk: '#b8cde0', sisRenk: '#c6d3de' },
-  bulutlu: { bulut: 0.72, yagmur: 0.00, kar: 0.00, sis: 0.15, ruzgar: 0.46, gunesCarp: 0.48, ortamCarp: 0.85, pozCarp: 0.88, sisYogun: 4.8e-5, gokRenk: '#9ba5b0', sisRenk: '#9fa9b4' },
+  bulutlu: { bulut: 0.72, yagmur: 0.00, kar: 0.00, sis: YENI ? 0.03 : 0.15 /* Doğubayazıt'ta hava kapalıyken dağlar berrak görünür (video v05); uzaklık pusu ayrıca pus.js'te */, ruzgar: 0.46, gunesCarp: 0.48, ortamCarp: 0.85, pozCarp: 0.88, sisYogun: 4.8e-5, gokRenk: '#9ba5b0', sisRenk: '#9fa9b4' },
   yagmur:  { bulut: 0.96, yagmur: 1.00, kar: 0.00, sis: 0.35, ruzgar: 0.88, gunesCarp: 0.26, ortamCarp: 0.72, pozCarp: 0.76, sisYogun: 9.5e-5, gokRenk: '#6f7b88', sisRenk: '#7c8692' },
   kar:     { bulut: 0.78, yagmur: 0.00, kar: 1.00, sis: 0.12, ruzgar: 0.72, gunesCarp: 0.68, ortamCarp: 1.25, pozCarp: 0.96, sisYogun: 1.4e-4, gokRenk: '#cfd7e0', sisRenk: '#d4dce4' },
   sis:     { bulut: 0.65, yagmur: 0.00, kar: 0.00, sis: 1.00, ruzgar: 0.14, gunesCarp: 0.52, ortamCarp: 0.92, pozCarp: 0.92, sisYogun: 1.15e-2, gokRenk: '#d3dbe2', sisRenk: '#d5dde4' },
@@ -163,9 +164,10 @@ export function havaKur(ctx = {}, sec = {}) {
     const gece = Math.max(0, Math.min(1, o?.zaman?.gece ?? 0));
     karMesh?.userData?.isikAyarla?.(1 - 0.72 * gece); // gece taneler parlamaz
     const kapali = Math.max(bulut, sisY * 0.85, yagmurY, karY);
+    (HAVA_U.gunesYok ??= { value: 0 }).value = kapali * (1 - gece); // ıslak yerde güneş parlaması (stiller/ortak.js)
     { // araç boyasının yansıma ortamı (arac-ortam.js) bu durumu okur: gök kapalılığı, gece, yerdeki kar, güneş ışığı
       const hv = (sahne.userData.hava ??= {});
-      hv.kapali = kapali; hv.gece = gece; hv.kar = HAVA_U.kar.value; hv.gunes = gunes;
+      hv.kapali = kapali; hv.gece = gece; hv.kar = HAVA_U.kar.value; hv.gunes = gunes; hv.yagmur = yagmurY; // yagmur: ortam ışığı (zaman.js)
     }
 
     // Hedef sis yoğunluğu ve rengi (açık → bulutlu → yağmur/kar → yoğun sabah sisi ~110 m görüş)

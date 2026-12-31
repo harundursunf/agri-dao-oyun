@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { doku } from '../varlik.js';
 import { SEHIR_U, SEHIR_GLSL, SEHIR_BOYA } from '../sehir-zemin.js';
+import { YER_KISIK } from '../ilce.js';
+import { pusGLSL } from '../pus.js';
 import { GERCEK_U, GERCEK_GLSL } from '../koy-gercek.js';
 import { KAR_RENK_GLSL, KAR_FOTO } from './kar-renk.js';
 import { gurultuU, GURULTU_GLSL } from '../gurultu-doku.js';
@@ -26,6 +28,7 @@ export const HAVA_U = (globalThis.__agridaHavaU ??= {
   kar: { value: 0 },      // 0..1: karda arazi, damlar ve yolda yüzey normaline göre biriken beyaz örtü
   zaman: { value: 0 },    // sn: birikintide hafif damla titreşimi
 });
+HAVA_U.gunesYok ??= { value: 0 }; // 0..1: gündüz bulutun ardında kalan güneş (hava.js yazar); ıslak yerde güneş parlaması olmaz, gece far yansıması kalır. Nesneyi önce başka dosya kurmuş olabilir
 // Fotoğraf dokulu kar (CC0 kar_renk / kar_normal, kis-zemin.js yükler): araziye düşen kar düz beyaz değil, gerçek kar yüzeyi.
 // var = 0 iken (doku yok ya da yüklenmedi) eski düz kar rengi kalır.
 // Arazi, yol, kar seti ve teker altındaki katman aynı kar rengini kullanır.
@@ -41,7 +44,7 @@ export const HARITA_UFUK = (globalThis.__agridaHaritaUfuk ??= { value: new THREE
 // yolYeni: yol-malzeme.js gölgelendiricisi ekleniyor; yol niteliği taşıyan ağlarda (vYolTur ≥ 1) eski ıslaklık kodu çalışmaz
 // karFoto: karı fotoğraf dokusuyla çiz (KAR_FOTO); varsayılan yalnız arazi. karNormal: kar dokusunun normali (telefonda kapalı)
 const GURULTU_HESAP = typeof location !== 'undefined' && new URLSearchParams(location.search).get('gurultu') === 'hesap'; // telefonda eski yol (önce/sonra kıyası)
-export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null, kaya = false, havaTur = 'genel', yolYeni = false, karFoto = havaTur === 'arazi' } = {}) {
+export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null, kaya = false, havaTur = 'genel', yolYeni = false, karFoto = havaTur === 'arazi', yerRenk = false } = {}) { // yerRenk: arazinin köşe rengi uydudan (yer-renk.js), yakındaki ot fotoğrafı onu örtmez
   if (PROFIL.mobil && PROFIL.kalite === 'dusuk') kaya = false; // düşük kalitede piksel başına gürültü hesabı yok
   const f = (v) => v.toFixed(4);
   const yolMu = havaTur === 'yol';
@@ -55,7 +58,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
     });
   }
   m.onBeforeCompile = (s) => {
-    s.uniforms.uHavaIslak = HAVA_U.islaklik;
+    s.uniforms.uHavaIslak = HAVA_U.islaklik; if (!binaMu) s.uniforms.uGunesYok = HAVA_U.gunesYok;
     s.uniforms.uHavaKar = HAVA_U.kar;
     s.uniforms.uHavaZaman = HAVA_U.zaman;
     if (resimden) Object.assign(s.uniforms, gurultuU());
@@ -77,7 +80,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
       .replace('#include <common>', `#include <common>
         varying vec3 vDk;
         varying vec3 vDkN;
-        uniform float uHavaIslak;
+        uniform float uHavaIslak;${binaMu ? '' : '\n        uniform float uGunesYok;'}
         uniform float uHavaKar;
         ${havaTur === 'arazi' ? 'uniform vec4 uHaritaSinir; uniform vec3 uHaritaUfuk;' : ''}
         uniform float uHavaZaman;
@@ -94,6 +97,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         // yükseklik alanından normal bozma (türev tabanlı tümsek). KOŞULSUZ çağrılır: dFdx/dFdy if içinde kalınca sönme çizgisinde tanımsız, siyah nokta (bkz. bina-cephe.js cTumsek)
         vec3 dkTumsek(vec3 p, vec3 n, float h, float k) {
           vec3 dpx = dFdx(p), dpy = dFdy(p); float dhx = dFdx(h), dhy = dFdy(h);
+          if (k < 1e-4) return n; // uzakta kabartma yok; sırt çizgisinde türevler taşıp siyah nokta bırakıyordu
           vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);
           vec3 s = max(abs(det), 1e-12) * n - k * sign(det) * (dhx * r1 + dhy * r2); float b = dot(s, s);
           return b > 1e-30 ? s * inversesqrt(b) : n;
@@ -156,11 +160,13 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         if(yakinOt>.001 && uHavaKar<.93){
           vec3 ot = texture2D(tCayir,vDk.xz*.17).rgb * vec3(1.1,.94,.71);
           if (koyG > 0.001) { float otL = dot(ot, vec3(0.3, 0.59, 0.11)); ot = mix(ot, diffuseColor.rgb * (0.30 + 3.1 * otL), koyG * mix(0.95, 0.72, koyOt)); } // köyde dokunun yalnız ayrıntısı
+          ${yerRenk ? 'ot = mix(ot, diffuseColor.rgb * (0.30 + 3.1 * dot(ot, vec3(0.3, 0.59, 0.11))), 0.88);' : ''}
           float oran = smoothstep(.71,.94,vDkN.y)*(1.-smoothstep(.38,.74,diffuseColor.g));
           diffuseColor.rgb=mix(diffuseColor.rgb,ot,oran*yakinOt*.72);
         }` : ''}
         // Dinamik hava: ıslaklık (koyulaşma + yolda parlayan su birikintileri) ve yüzey normaline göre beyaz kar örtüsü
-        float dkKarM = 0.0;
+        float dkKarM = 0.0;${havaTur === 'arazi' && YER_KISIK < 1 ? `
+        diffuseColor.rgb *= mix(${f(YER_KISIK)}, 1.0, smoothstep(0.44, 0.64, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)))); // gerçek yansıtma payı (ilce.js); dağın karı ve buzulu parlak kalır` : ''}
         float dkBirik = 0.0;
         if (uHavaKar > 0.005${binaMu ? ' && vDkN.y > 0.4' : ''}) { // bina: eğimi az yüzde (y < 0,41) örtü tam 0 çıkar, duvarda hiç hesaplanmaz
           float kN2 = dkN(vDk.xz * 0.065 + 4.1);
@@ -191,6 +197,11 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
           ${yolMu ? 'roughnessFactor = mix(roughnessFactor, 0.05, dkBirik);' : ''}
         }
         if (dkKarM > 0.01) roughnessFactor = mix(roughnessFactor, 0.90, dkKarM);`)
+      .replace('#include <lights_fragment_end>', binaMu ? '#include <lights_fragment_end>' : `#include <lights_fragment_end>
+        reflectedLight.directSpecular *= 1.0 - 0.88 * uGunesYok;
+        #ifdef USE_CLEARCOAT
+          clearcoatSpecularDirect *= 1.0 - 0.88 * uGunesYok;
+        #endif`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if (dkKarM > 0.01) totalEmissiveRadiance += vec3(0.14, 0.16, 0.19) * dkKarM${karFoto ? ' * (uKarFotoVar > 0.5 ? 0.3 : 1.0)' : ''};`); // fotoğraf karda ışık gölgeyi göstersin (düz parlama yok)
     // Arazide yükseklik sisi: kameradan 200–2200 m yüksekteki yamaçlarda sis 12 kat seyrek. Karda, yağmurda ova puslu kalır,
@@ -198,6 +209,7 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
     if (havaTur === 'arazi') s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
         {
           float dkSisK = mix(1.0, 0.08, smoothstep(cameraPosition.y + 200.0, cameraPosition.y + 2200.0, vDk.y));
+          ${pusGLSL('vDk.y')}
           #ifdef FOG_EXP2
             float fogFactor = 1.0 - exp(- fogDensity * fogDensity * dkSisK * dkSisK * vFogDepth * vFogDepth);
           #else
@@ -225,18 +237,61 @@ export function dokuEkle(m, katmanlar, { sari = 0, sariOlcek = 250, parke = null
         normal = dkTumsek(-vViewPosition, normal, dkYuk, dkTumsekK);`);
     };
   }
-  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k9' : '') + havaTur + (binaMu ? 'hv4' : 'hv3') + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's4' : '') + (cayir ? 'ot4' : '') + (resimden ? 'gr1' : '');
+  m.customProgramCacheKey = () => 'dk' + JSON.stringify(katmanlar) + sari + sariOlcek + JSON.stringify(parke) + (kaya ? 'k10' : '') + havaTur + (binaMu ? 'hv4' : 'hv5') + (yolYeni ? 'y2' : '') + (karFoto ? 'kf2' : '') + (karNormal ? 'n' : '') + (havaTur === 'arazi' ? 's8' : '') + (yerRenk ? 'yr1' : '') + (cayir ? 'ot7' : '') + (resimden ? 'gr1' : '');
   return m;
+}
+
+// Görünen göğün rengi (gokKur a.gercek; ortam ışığına dokunmaz). Modelin öğle göğü ekranın 4-10 katı parlak çıkıyor, ton eşleme onu soluk mora
+// (178, 207, 253) sıkıştırıyordu. Film eğrisi (1 - e^-x) yukarıyı koyu, ufku açık bırakır. Ölçü Doğubayazıt videoları: ufuktan ~18° yukarıda
+// 85, 152, 230; ~9°'de 124, 190, 238; ufukta 179, 225, 232. Güneş alçalınca (24° → 7°) modelin kendi rengine döner: gün batımı değişmez.
+// Gece: kapkara yerine lacivert (ton eşlemenin en koyu yerde kıstığı pay hesaba katılı), ufukta kasabanın ışığı, yıldızlar ve ay ışığının geldiği yönde ay
+// (zaman.js: güneşin karşısı, yükseklik payı 0,55).
+function gercekGok(m, mobil = false) {
+  // Aynı dört gürültü katını farklı doğrultulara yay. Ufka doğru seyrek, kenarı parçalı bulutlar.
+  const f = m.fragmentShader
+    .replace('p = p * 2.0 + drift;', 'p = mat2(1.80, 1.35, -1.35, 1.80) * p + drift;')
+    .replace('cloudUV *= cloudScale;', 'cloudUV *= cloudScale * mix(1.0, 1.62, gercek);')
+    .replace('fbm( cloudUV * 1000.0, evolve ) * 0.7 + 0.5', 'fbm( cloudUV * 1000.0, evolve ) * 0.7 + 0.5 - gercek * 0.043')
+    .replace('void main() {', `
+		float yildiz( vec3 d ) { // küp yüzüne açılır (tepede sıkışma yok); hücre ~1°, en çok bir yıldız, piksel boyunda
+			vec3 a = abs( d ); vec2 p = a.x > a.y && a.x > a.z ? d.yz / a.x + 2.0 : a.y > a.z ? d.xz / a.y + 5.0 : d.xy / a.z + 9.0; p *= ${mobil ? '38.0' : '52.0'};
+			vec2 h = floor( p ), g = gradient( h + 17.0 ), k = gradient( h + 91.0 ); float par = k.x * 0.5 + 0.5; if ( par < 0.62 ) return 0.0;
+			float r = length( p - h - 0.5 - g * 0.36 ), px = max( length( fwidth( d ) ) * ${mobil ? '38.0' : '52.0'} * 0.75, 0.018 );
+			return ( 1.0 - smoothstep( px * 0.45, px * 1.25, r ) ) * pow( ( par - 0.62 ) / 0.38, 5.0 );
+		}
+		void main() {`)
+    .replace('vec3( 0.0, 0.0003, 0.00075 );', `vec3( 0.0, 0.0003, 0.00075 );
+			float gercek = uOrtam > 0.0 ? 0.0 : smoothstep( 0.12, 0.4, vSunDirection.y ), guc = pow( max( vSunE, 1.0 ), - 1.5 );
+			if ( gercek > 0.0 ) texColor = mix( texColor, 1.04 - exp( - texColor * min( 1.0, 1700.0 * guc ) * vec3( 1.09, 1.13, 1.54 ) ), gercek );`)
+    .replace('// Clouds', `float gece = uOrtam > 0.0 ? 0.0 : 1.0 - smoothstep( - 0.03, 0.09, vSunDirection.y );
+			if ( gece > 0.0 ) {
+				float yG = max( direction.y, 0.0 ); vec3 ay = normalize( vec3( - vSunDirection.x, 0.55, - vSunDirection.z ) ), gG = mix( vec3( 0.0285, 0.0315, 0.0415 ), vec3( 0.049, 0.0525, 0.064 ), pow( 1.0 - yG, 5.0 ) );
+				float aA = dot( direction, ay ); gG += vec3( 0.030, 0.034, 0.045 ) * pow( max( aA, 0.0 ), 60.0 ) + vec3( 0.10, 0.11, 0.13 ) * pow( max( aA, 0.0 ), 1500.0 );
+				gG += vec3( 0.95, 0.97, 1.0 ) * yildiz( direction ) * smoothstep( 0.02, 0.22, yG ) * ( 1.0 - smoothstep( 0.93, 0.99, aA ) ) * gece * gece * gece; // alacada yıldız yok
+				gG = mix( gG, vec3( 0.92, 0.93, 0.95 ), smoothstep( 0.999945, 0.999965, aA ) * gece ); texColor += gG * gece;
+			}
+
+			// Clouds`)
+    .replace('cloudColor *= max( dayFactor, 0.03 );', `cloudColor *= max( dayFactor, 0.03 ); cloudColor += vec3( 0.040, 0.043, 0.052 ) * gece;
+				if ( gercek > 0.0 ) { vec3 bz = mix( vec3( dot( cloudColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ), cloudColor, 0.15 ); cloudColor = mix( cloudColor, 1.04 - exp( - bz * min( 1.0, 5200.0 * guc ) ), gercek ); } // bulut beyazdır, göğün mavisini almaz`)
+    .replace('// Occlude the sun disc', 'alpha = mix( alpha, 1.0 - ( 1.0 - alpha ) * ( 1.0 - alpha ), gercek ); // altındaki mavi az sızsın\n\t\t\t\t// Occlude the sun disc')
+    .replace('mix( texColor, cloudColor, Fex )', 'mix( texColor, cloudColor, mix( Fex, vec3( dot( Fex, vec3( 0.3333 ) ) ), gercek ) )');
+  if (f.split('gercek').length < 8 || f.split('gece').length < 5 || !f.includes('float yildiz')) console.warn('gök eğrisi eklenemedi (Sky.js değişmiş)'); else m.fragmentShader = f;
 }
 
 // Fiziksel gök (Preetham), gökten ortam ışığı (PMREM), güneş yönü, ton eşleme ve pus.
 // a: { ton ('aces' | 'agx' | 'notr'), yukseklik (°), azimut (° pusula: 0 kuzey, 90 doğu, 180 güney), bulaniklik, rayleigh, mie, mieG,
-//      pozlama, gunesGucu, gunesRengi, ortamGucu, hemiGucu, sis, sisYogunluk }
+//      pozlama, gunesGucu, gunesRengi, ortamGucu, hemiGucu, sis, sisYogunluk, gercek (görünen gök film eğrisiyle) }
 export function gokKur(o, a) {
   const { renderer, sahne, gunes, hemi, kamera } = o;
   const gok = new Sky();
   gok.scale.setScalar(450000);
   const u = gok.material.uniforms;
+  // uOrtam: yalnız ortam ışığı üretilirken (zaman.js) gök bu oranda solar; modelin mavisi gerçeğinden çok koyudur, gölgedeki yol ve duvarlar masmavi çıkıyordu
+  u.uOrtam = { value: 0 };
+  gok.material.fragmentShader = 'uniform float uOrtam;\n' + gok.material.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );',
+    'gl_FragColor = vec4( uOrtam > 0.0 ? mix( texColor, vec3( dot( texColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ), uOrtam ) : texColor, 1.0 );');
+  if (a.gercek) gercekGok(gok.material, PROFIL.mobil);
   u.turbidity.value = a.bulaniklik ?? 3;
   u.rayleigh.value = a.rayleigh ?? 1.2;
   u.mieCoefficient.value = a.mie ?? 0.005;

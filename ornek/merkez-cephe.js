@@ -1,8 +1,10 @@
 import * as BINA from './bina.js';
-import { alan, karistir, tersCevir, LEVHALAR, levhaUV } from './bina.js';
+import { alan, karistir, tersCevir, tabanOlcu, LEVHALAR, levhaUV } from './bina.js';
 import { TIP, kodUV } from './bina-cephe.js';
 import { IS_KOLLARI } from './cadde-tabela.js';
-import { DOGU, ILCE } from './ilce.js';
+import { DOGU, YENI, ILCE } from './ilce.js';
+import { VITRIN_RESIM, VITRIN_IS, VITRIN_KARMA, vitrinKod } from './vitrin-tur.js';
+import { GORUNUS } from './levha.js';
 import { merkezdeMi } from './mahalle.js';
 import { AYAR } from './sahne.js';
 
@@ -120,6 +122,11 @@ const MAL_TUR = { // iş kolu → [eşya, …]; yer bulan ilki konur
 const YAZI = { MARKET: ['BAKKAL'], 'TOPTAN GIDA': ['BAKKAL', 'ZÜCCACİYE'], 'KURUYEMİŞ': ['BAKKAL', 'PASTANE'], 'SU BAYİİ': ['BAKKAL'], 'GİYİM': ['TUHAFİYE', 'TERZİ'], 'ÇOCUK GİYİM': ['TUHAFİYE', 'TERZİ'], 'SPOR GİYİM': ['TUHAFİYE', 'TERZİ'], 'TEKSTİL': ['TUHAFİYE', 'TERZİ'], 'HALI · PERDE': ['TUHAFİYE', 'ZÜCCACİYE'], 'AYAKKABI': ['TUHAFİYE', 'TERZİ'], 'TAVUK DÖNER': ['LOKANTA'], CAFE: ['ÇAY EVİ', 'PASTANE'], 'KAHVALTI SALONU': ['ÇAY EVİ', 'LOKANTA'], BOYA: ['NALBUR'], 'ELEKTRİK': ['NALBUR'], 'İNŞAAT': ['NALBUR', 'EMLAK'], 'OTO PARÇA': ['NALBUR'], 'MOBİLYA': ['ZÜCCACİYE'], 'SİGORTA': ['EMLAK'], 'BİLGİSAYAR': ['KIRTASİYE'], TELEFON: ['KIRTASİYE', 'OPTİK'], 'ÇİÇEKÇİ': ['TUHAFİYE'] };
 const YAZI_IS = { BAKKAL: 'MARKET', 'TUHAFİYE': 'GİYİM' }, YAZI_SIK = [...LEVHALAR, 'BAKKAL', 'BERBER', 'LOKANTA', 'ÇAY EVİ', 'TUHAFİYE', 'NALBUR', 'BAKKAL', 'BERBER', 'ÇAY EVİ', 'KASAP'];
 const LEVHA_ZEMIN = ['#b3261e', '#2f5d3a', '#a01d24', '#f1ede4', '#7a4422', '#f0c53a', '#1f3f78', '#22252b', '#6d2a63', '#efe3ea', '#f6f7f5', '#f6f7f5', '#17171a', '#5a1420', '#cfc6b2', '#2b4a66', '#2a62b5', '#f4f1e8', '#1c1b1a', '#b5371f', '#54361f', '#1e5a4a', '#3a8a34', '#f3c831', '#f1f0ec', '#1f7a72', '#efe6d6', '#7b2a4f', '#ef8a1d', '#2b3a48', '#f3c51d', '#16365c', '#0f6f86', '#f2f5f6', '#d25a22', '#f7e3e1']; // levha.js GORUNUS zeminleri (ad × 2 düzen): levhanın iki yanı yazının zemininde sürsün
+// ilçenin sokak kayıtlarında olmayan levha adının yerine kayıtta geçen ad (taslicay-guncel.js; dunyaKur'dan önce). L: [[eski, yeni, alt satır, görünüş, görünüş, içi]]; sik: kaydı olmayan dükkânın adları
+export function levhaDegis(L, sik) {
+  for (const [eski, yeni, alt, g1, g2, ic] of L) { const i = LEVHALAR.indexOf(eski); if (i < 0) continue; LEVHALAR[i] = yeni; GORUNUS[yeni] = [alt, g1, g2]; LEVHA_ZEMIN[i * 2] = g1[0]; LEVHA_ZEMIN[i * 2 + 1] = g2[0]; if (ic) { YAZI_IS[yeni] = ic; YAZI[ic] = [yeni]; } }
+  for (const ad in YAZI) YAZI[ad] = YAZI[ad].filter((y) => LEVHALAR.includes(y)); if (sik) YAZI_SIK.splice(0, YAZI_SIK.length, ...sik);
+}
 const KAPI_SAG = true; // kapı malın karşı yanında çizilir (bina-cephe.js vitrin dalı: köşe rengi r = 2 kapı sağda)
 export const malYan = (x, z) => (KAPI_SAG && rast(x, z) < 0.5 ? -1 : 1); // (x, z) ortalı dükkânda kapının karşı yanı: −1 sol, 1 sağ
 export const KANCA = typeof BINA.dukkanCizerKur === 'function'; // bina.js'te dükkân kancası var mı; yoksa bina.js ve çarşı modülleri eskisi gibi çizer
@@ -137,6 +144,7 @@ const NOTR = ['#8d8678', '#a39a86', '#6f6a62', '#5b646c', '#7f7566'], SUS = {
 };
 const TENTE_SANS = { MANAV: 0.8, 'ÇAY EVİ': 0.55, LOKANTA: 0.5, CAFE: 0.55, 'TAVUK DÖNER': 0.5, MARKET: 0.5, BAKKAL: 0.55, 'KURUYEMİŞ': 0.45, KASAP: 0.4, FIRIN: 0.4, 'KAHVALTI SALONU': 0.45, 'ZÜCCACİYE': 0.35, PASTANE: 0.35 };
 const TENTE_RENK = ['#8a3a33', '#2f5d4e', '#35506a', '#a0692f', '#7a2f3a', '#c2b594', '#59683c', '#444a50'], KEPENK_RENK = ['#a3a8aa', '#8b9092', '#b4b1a8', '#6d7478', '#7f8a94', '#8c7f6c'], CERCEVE = ['#d9d8d2', '#a4a8aa', '#3b3d3f', '#6b452b', '#d9d8d2', '#5c6468'];
+const SACAKLI = ILCE === 'taslicay' || ILCE === 'diyadin' || (ILCE === 'eleskirt' && YENI); // tek katlı dükkânda eğik damın saçağı, levhası ve alnı (Taşlıçay'da denendi, Diyadin'de de aynı düzen)
 const ILCE_TENTE = { eleskirt: ['#9c2a2c', '#8c2a2b', '#7f2b2c', '#2f4157', '#a03230', '#2d5a3c'] }; // Eleşkirt: videoda kırmızı ve koyu tenteler
 const ALIN_RENK = ['#c9c5ba', '#8f979b', '#5f7285', '#7d4a40', '#d8d0bd', '#4f6b5d'], BANT = [['#7b2c2a', 0], ['#1f3f6e', 0], ['#2f5d4e', 0], ['#e4e0d5', 1], ['#d9b13c', 1], ['#33363a', 0]];
 
@@ -157,13 +165,14 @@ export function dukkanKart(x, z, ad, { tente = false, tenteRenk = null, kapali =
   const r = (k) => karistir(x, z, 300 + k), sec = (L, k) => L[Math.floor(r(k) * L.length)], k0 = r(1), kepenk = kapali === true ? 'kapali' : kapali === null && k0 < 0.17 ? 'kapali' : k0 < 0.26 ? 'yari' : 'acik';
   const sans = Math.max(TENTE_SANS[ad] ?? 0.2, tente ? 0.78 : 0, ILCE_TENTE[ILCE] ? 0.35 : 0), t0 = r(3), tr = r(4);
   return {
-    kepenk, yari: 0.3 + 0.35 * r(5), kepenkRenk: sec(KEPENK_RENK, 6), vitrin: VITRIN_TIP[ad] ?? 0, tohum: r(7),
+    kepenk, yari: DOGU ? 0.12 + 0.2 * r(5) : 0.3 + 0.35 * r(5), kepenkRenk: sec(KEPENK_RENK, 6), vitrin: VITRIN_TIP[ad] ?? 0, tohum: r(7),
     tente: t0 < sans ? (kepenk === 'kapali' ? 'toplu' : tr < 0.36 ? 'cizgili' : tr < 0.76 ? 'duz' : 'kisa') : t0 < sans + 0.1 ? 'toplu' : 'yok', tenteRenk: tenteRenk && r(8) < 0.7 ? tenteRenk : sec(ILCE_TENTE[ILCE] ?? TENTE_RENK, 9),
     cerceve: sec(CERCEVE, 10), kaplama: r(11) < 0.35, alin: r(12), alinTur: r(13), alinRenk: sec(ALIN_RENK, 14), parapet: r(15) < 0.28, lamba: r(16) < 0.2, klima: r(17), bant: sec(BANT, 18), levhaDuzen: r(18) < 0.55 ? 0 : 1, bantBoy: 0.6 + 0.45 * r(19), bantEn: 0.62 + 0.38 * r(20),
     kapiSag: rast(x, z) < 0.5, // kaldırım malı bu dükkânda sola konur (sokak-esya.js dukkanOnuKur ile aynı seçim): kapı sağda
   };
 }
 
+const sacakOnde = (p, on) => { const O = tabanOlcu(p), r = (O.aci * Math.PI) / 180, ux = Math.cos(r), uz = Math.sin(r); return on.some((e) => { const k = dukkanKenar(p, e), d = ((k.ax + k.bx) / 2 - O.cx) * k.nx + ((k.az + k.bz) / 2 - O.cz) * k.nz; return Math.abs(k.nx * ux + k.nz * uz) * O.boy / 2 + Math.abs(-k.nx * uz + k.nz * ux) * O.en / 2 - d > 0.1; }); };
 function dukkanCesitle(tanimlar, sehir, duzen, yd, dizin, zemin) {
   const ekler = new Map(); sehir.binalar.forEach((b, i) => { if (b.ek?.dukkan) ekler.set(b.id ?? 'i' + i, b.ek); });
   const yakin = new Map(), H = 14, mallar = [], kapilar = [], sonAd = [], sonYazi = [], mobil = !!AYAR.mobil;
@@ -173,17 +182,18 @@ function dukkanCesitle(tanimlar, sehir, duzen, yd, dizin, zemin) {
     // boy: yanındaki tek katlı dükkânla aynı olmaz
     if (t.kat === 1 && !t.ustYapi) {
       const a = Math.floor(x / H), c = Math.floor(z / H), var_ = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of yakin.get((a + i) * 65536 + c + j) ?? []) var_.push([Math.hypot(q[0] - x, q[1] - z), q[2]]);
-      const bas = Math.floor(karistir(x, z, 111) * TEK_BOY.length), aday = TEK_BOY.map((_, i) => (bas + i) % TEK_BOY.length).sort((m, n) => maliyet(var_, m) - maliyet(var_, n)); yaz('dYuk', TEK_BOY[aday[0]]);
+      const bas = Math.floor(karistir(x, z, 111) * TEK_BOY.length), aday = TEK_BOY.map((_, i) => (bas + i) % TEK_BOY.length).sort((m, n) => maliyet(var_, m) - maliyet(var_, n)); yaz('dYuk', TEK_BOY[aday[0]]); if (SACAKLI && t.sove) yaz('sove', null); // söve kuşağı tek katta levhanın ortasından geçiyordu
       const k = a * 65536 + c; if (!yakin.has(k)) yakin.set(k, []); yakin.get(k).push([x, z, aday[0]]);
-      if (t.cati !== 'duz' && karistir(z, x, 112) < 0.5) yaz('tasma', 0.06), yaz('alinli', 1); else if (t.cati === 'duz') yaz('alinli', 1); // eğik damlıda alın saçağın önünde durur: o binanın saçağı kısa
+      if (t.cati !== 'duz' && SACAKLI && sacakOnde(p, t.onYuz)) yaz('sacakli', 1); // köşesi kesik tabanda çatı dikdörtgene oturur, saçak yüzün önüne taşar: alın çizilmez, levha saçağın altında kalır (dukkanCiz)
+      else if (t.cati !== 'duz' && karistir(z, x, 112) < 0.5) yaz('tasma', 0.06), yaz('alinli', 1); else if (t.cati === 'duz') yaz('alinli', 1); // eğik damlıda alın saçağın önünde durur: o binanın saçağı kısa
     }
     const kendi = KANCA && !E.patnosDukkan && !(E.tabelaVar === 1 || (E.tabelaVar === 2 && !mobil)); // tabelaVar: 1 çarşı modülü çizer, 2 yalnız masaüstünde çizer
     if (!t.bolme) { // patnos-dukkan.js kendi bölmesini verir
       const B = {}, adlar = [], verilen = (t.dukkanlar ?? []).filter((ad) => IS_AD.includes(ad));
       for (const e of t.onYuz) { const k = dukkanKenar(p, e), S = k.L >= 2.6 ? caddeBolme(k.ax, k.az, k.bx, k.bz) : []; if (!S.length) continue;
-        for (const q of S) { const L = kendi ? YAZI_SIK : SECIM, son = kendi ? sonYazi : sonAd; let ad = verilen[adlar.length];
+        for (const q of S) { const L = kendi ? YAZI_SIK : SECIM, son = kendi ? sonYazi : sonAd, V = E.isListe?.[adlar.length]; let ad = V?.ad ?? verilen[adlar.length]; if (V?.kapali != null) q.kapali = V.kapali; if (E.dograma) q.cerceve = E.dograma; // isListe: sokak kaydından (taslicay-guncel.js)
           if (!ad) { let i = Math.floor(rast(k.az + q.s * 1.7, k.ax) * L.length); for (let a = 0; a < 9 && son.includes(L[i]); a++) i = (i + 7) % L.length; ad = L[i]; if (kendi) q.yazi = ad, ad = YAZI_IS[ad] ?? ad; }
-          else if (kendi) { const Y = LEVHALAR.includes(ad) ? [ad] : YAZI[ad] ?? []; q.yazi = Y.find((y) => !sonYazi.slice(-2).includes(y)) ?? Y[0] ?? LEVHALAR[Math.floor(rast(q.s, k.az) * LEVHALAR.length)]; }
+          else if (kendi) { const Y = V?.yazi != null ? [V.yazi] : LEVHALAR.includes(ad) ? [ad] : YAZI[ad] ?? []; q.yazi = Y.find((y) => !sonYazi.slice(-2).includes(y)) ?? Y[0] ?? LEVHALAR[Math.floor(rast(q.s, k.az) * LEVHALAR.length)]; }
           adlar.push((q.ad = ad)); sonAd.push(ad); if (sonAd.length > 4) sonAd.shift(); if (q.yazi) { sonYazi.push(q.yazi); if (sonYazi.length > 4) sonYazi.shift(); } }
         B[e] = S; }
       yaz('bolme', B); yaz('dukkanlar', adlar);
@@ -255,36 +265,38 @@ function dukkanCiz(t, e, T, o) {
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = ((i + 0.5) / n) * 2 * Math.PI, u = Math.cos(a), v = Math.sin(a), dx = e.ex * u + e.nx * v, dz = e.ez * u + e.nz * v; t.yonlu(A[i], A[j], B[j], dx, 0, dz); t.yonlu(A[i], B[j], B[i], dx, 0, dz); t.yonlu(m, U[i], U[j], 0, 1, 0); } };
   const yerel = (d) => (a, b) => [...N(a, b, d), a];
   { // dükkânla kaldırım arasında çıplak toprak kalmasın: arazinin 3 cm üstünde beton önlük (kaldırım döşemesi varsa onun altında kalır), yola girmez
-    const s0 = S[0].s, s1 = S[S.length - 1].s + S[S.length - 1].en, n = Math.max(1, Math.round((s1 - s0) / (mobil ? 5 : 2.4))), yol = (s, d) => { const v = N(s, 0, d); return baglam?.yolMesafe?.(v[0], v[2]) ?? 9; }, D = [0.9, 1.8, 2.7, 3.4], A = Array.from({ length: n + 1 }, (_, i) => { const s = s0 + ((s1 - s0) * i) / n; let d = 0; for (const q of D) { if (yol(s, q) < 0.15) break; d = q; } return [s, d]; }), h = (s, d) => { const v = N(s, 0, d); return [v[0], zemin.y(v[0], v[2]) + 0.03, v[2]]; }, c = rk(['#b3aea3', '#a7a39a', '#bcb4a4'][Math.floor(karistir(e.ax, e.az, 339) * 3)]);
+    const s0 = S[0].s, s1 = S[S.length - 1].s + S[S.length - 1].en, n = Math.max(1, Math.round((s1 - s0) / (mobil ? 5 : 2.4))), yol = (s, d) => { const v = N(s, 0, d); return baglam?.yolMesafe?.(v[0], v[2]) ?? 9; }, D = [0.9, 1.8, 2.7, 3.4], A = Array.from({ length: n + 1 }, (_, i) => { const s = s0 + ((s1 - s0) * i) / n; let d = 0; for (const q of D) { if (yol(s, q) < 0.15) break; d = q; } return [s, d]; }), h = (s, d) => { const v = N(s, 0, d); return [v[0], zemin.y(v[0], v[2]) + 0.03, v[2]]; }, c = rk((['taslicay', 'tutak', 'diyadin', 'patnos', 'eleskirt'].includes(ILCE) && YENI ? ['#8b877e', '#827e76', '#918b7f'] : ['#b3aea3', '#a7a39a', '#bcb4a4'])[Math.floor(karistir(e.ax, e.az, 339) * 3)]); // Taşlıçay, Tutak, Diyadin: parkenin yanında beyaz şerit gibi parlıyordu
     for (let i = 0; i < n; i++) { const [a, da] = A[i], [b, db] = A[i + 1]; if (!da || !db) continue; const kac = mobil ? 1 : 2; for (let k = 0; k < kac; k++) { const p = k / kac, r = (k + 1) / kac; dort(h(a, da * p), h(b, db * p), h(b, db * r), h(a, da * r), c, 0, 1, 0, TIP.BETON, a, kot + 0.4); } }
   }
 
   for (const q of S) {
     const [cx, , cz] = N(q.s + q.en / 2, 0, 0), K = dukkanKart(cx, cz, q.ad, { tente: !!T.tente, tenteRenk: T.tenteRenk, kapali: q.kapali ?? null }), b0 = q.s + 0.05, b1 = q.s + q.en - 0.05, R = (k) => karistir(cz, cx, 340 + k), is = q.yazi && !YAZI_IS[q.yazi] ? q.yazi : q.ad; // vitrin tabeladaki işe uyar
+    if (q.cerceve) { K.cerceve = q.cerceve; K.kaplama = false; }
     let a0 = q.s + 0.17, a1 = q.s + q.en - 0.17; // apartman kapısına denk gelen dükkânın büyük parçası kalır
     if (gir >= 0) { const g0 = 0.3 + gir * w - 0.05, g1 = g0 + gEn + 0.1; if (g1 > a0 && g0 < a1) { if (g0 - a0 > a1 - g1) a1 = Math.min(a1, g0); else a0 = Math.max(a0, g1); } }
     const W = a1 - a0, y0 = kot + 0.15, y1 = Y - 0.95; if (W < 0.9) { q.dar = 1; continue; }
     // vitrin ya da inik kepenk
-    if (K.kepenk !== 'kapali') yerelYuz(t, yerel(0.05), a0, a1, y0, y1, { r: KAPI_SAG && K.kapiSag ? 2 : 1, g: (q.vitrin = VITRIN_TIP[is] ?? 0) / 8, b: K.tohum }, TIP.VITRIN, kot);
+    if (K.kepenk !== 'kapali') yerelYuz(t, yerel(0.05), a0, a1, y0, y1, VITRIN_RESIM ? { r: KAPI_SAG && K.kapiSag ? 4 : 3, g: vitrinKod(VITRIN_IS[is] ?? VITRIN_KARMA[Math.floor(K.tohum * 7.99)]), b: K.tohum } : { r: KAPI_SAG && K.kapiSag ? 2 : 1, g: (q.vitrin = VITRIN_TIP[is] ?? 0) / 8, b: K.tohum }, TIP.VITRIN, kot);
     if (K.kepenk !== 'acik') { const k = K.kepenk === 'kapali' ? 1 : K.yari; yerelYuz(t, yerel(0.08), a0 - 0.05, a1 + 0.05, k === 1 ? kot + 0.03 : y1 - (y1 - y0) * k, y1, rk(K.kepenkRenk), TIP.KEPENK, kot); if (!mobil) kt(a0, a1, 0.08, 0.12, (k === 1 ? kot + 0.03 : y1 - (y1 - y0) * k), (k === 1 ? kot + 0.03 : y1 - (y1 - y0) * k) + 0.07, '#5d6163', 'oua'); }
     kt(a0 - 0.06, a1 + 0.06, 0, 0.13, y1, y1 + 0.2, K.kepenkRenk, mobil ? 'oa' : 'oualr', TIP.METAL); // kepenk kutusu
     // çerçeve ya da dükkâna özgü kaplama (iki yan ve lento)
     { const g = K.kaplama ? Math.min(0.16, a0 - b0 + 0.02) : 0.07, h = K.kaplama ? K.bant[0] : K.cerceve, d = K.kaplama ? 0.045 : 0.09; kt(a0 - g, a0, 0, d, kot, y1, h, mobil ? 'o' : 'olr', TIP.PVC); kt(a1, a1 + g, 0, d, kot, y1, h, mobil ? 'o' : 'olr', TIP.PVC); }
     if (K.parapet && K.kepenk !== 'kapali' && W > 2.6 && !mobil) { const h = 0.32 + 0.2 * R(1), sag = KAPI_SAG && K.kapiSag; kt(sag ? a0 : a0 + 1.14, sag ? a1 - 1.14 : a1, 0.05, 0.12, kot + 0.02, kot + 0.15 + h, K.kaplama ? K.bant[0] : ['#8d857a', '#b9b2a4', '#6f5648', '#a7adb0'][Math.floor(R(2) * 4)], 'oulr', TIP.MERMER); } // camın altında alçak duvar
-    if (K.kepenk !== 'kapali' && SUS[is]) { q.sus = SUS[is][0]; vitrinSus(SUS[is], { a0, a1, sag: KAPI_SAG && K.kapiSag, alt: y0 + (K.parapet && W > 2.6 && !mobil ? 0.34 + 0.2 * R(1) : 0.07), ust: (K.kepenk === 'yari' ? y1 - (y1 - y0) * K.yari : y1) - 0.06, kot, tohum: K.tohum, mobil, rk, dort, N, e }); }
+    if (K.kepenk !== 'kapali' && SUS[is] && (!VITRIN_RESIM || SUS[is][0] === 'ilan')) { // cam önündeki mal resimde varsa ayrıca çizilmez
+      q.sus = SUS[is][0]; vitrinSus(SUS[is], { a0, a1, sag: KAPI_SAG && K.kapiSag, alt: y0 + (K.parapet && W > 2.6 && !mobil ? 0.34 + 0.2 * R(1) : 0.07), ust: (K.kepenk === 'yari' ? y1 - (y1 - y0) * K.yari : y1) - 0.06, kot, tohum: K.tohum, mobil, rk, dort, N, e }); }
     // eşik: dükkân zemini kaldırımdan yüksekse kapının önünde basamak
     if (K.kepenk !== 'kapali') { const c = (KAPI_SAG && K.kapiSag ? a1 : a0) + (KAPI_SAG && K.kapiSag ? -0.54 : 0.54), g = kot + 0.12 - yer(c, 0.35); if (g > 0.14 && g < 1.5) { const n = Math.min(7, Math.max(1, Math.ceil(g / 0.19) - 1)), son = N(c, 0, n * 0.3 + (g < 1 ? 0.9 : 1.2)); if ((baglam?.yolMesafe?.(son[0], son[2]) ?? 9) > 0) for (let i = 0; i < n; i++) { const yy = kot + 0.12 - (i * g) / (n + 1); kt(c - 0.62, c + 0.62, 0, 0.32 + i * 0.3, yy - g / (n + 1) - (i === n - 1 ? 0.3 : 0), yy, '#b9b4a9', mobil ? 'ou' : 'oulr', TIP.BETON); } } }
 
     // tabela: caddeyi çizen modül yoksa levha burada (yazı atlası bina.js'inki)
     if (T.levhaKendi) {
-      const i = LEVHALAR.indexOf(q.yazi), h = T.balkon ? Math.min(0.74, K.bantBoy) : K.bantBoy, g = Math.min(q.en - 0.1, Math.max(2.2, q.en * K.bantEn)), c = (b0 + b1) / 2, yT = Y - (T.balkon ? 0.93 : 0.76), duzen = K.levhaDuzen; q.tabAlt = yT; kt(c - g / 2, c + g / 2, 0, 0.18, yT, yT + h, LEVHA_ZEMIN[i * 2 + duzen] ?? K.bant[0], mobil ? 'oalr' : 'oualr');
+      const i = LEVHALAR.indexOf(q.yazi), h = T.balkon ? Math.min(0.74, K.bantBoy) : SACAKLI && tek && !duz && !T.alinli ? Math.min(0.56, K.bantBoy) : K.bantBoy, g = Math.min(q.en - 0.1, Math.max(2.2, q.en * K.bantEn)), c = (b0 + b1) / 2, yT = Y - (T.balkon ? 0.93 : 0.76), duzen = K.levhaDuzen; q.tabAlt = yT; kt(c - g / 2, c + g / 2, 0, 0.18, yT, yT + h, LEVHA_ZEMIN[i * 2 + duzen] ?? K.bant[0], mobil ? 'oalr' : 'oualr', YENI ? TIP.PVC : 0);
       const yaziKoy = (duzen, g, h, yT) => { const [u0, v0, u1, v1] = levhaUV(i, duzen), en = Math.min(g - 0.12, 4.4, (h - 0.06) * 8), H = en / 8, ym = yT + h / 2, B = rk('#ffffff'), P = (s, y, u, v) => t.nokta(...N(s, y, 0.187), B, u, v), a = P(c - en / 2, ym - H / 2, u0, v0), b = P(c + en / 2, ym - H / 2, u1, v0), d = P(c + en / 2, ym + H / 2, u1, v1), f = P(c - en / 2, ym + H / 2, u0, v1); t.ucgen(a, b, d); t.ucgen(a, d, f); }; if (i >= 0) yaziKoy(duzen, g, h, yT);
-      if (i >= 0 && T.kat > 1 && !T.balkon && !T.ustYapi && h < 0.86 && q.en > 3 && R(5) < (ILCE === 'merkez' ? 0.28 : 0.08)) { const g2 = Math.min(3.4, q.en * 0.7), y2 = yT + h + 0.1; kt(c - g2 / 2, c + g2 / 2, 0, 0.18, y2, y2 + 0.42, LEVHA_ZEMIN[i * 2 + 1 - duzen], mobil ? 'o' : 'oualr'); yaziKoy(1 - duzen, g2, 0.42, y2); q.cift = 1; } // üst üste iki levha (birinci kat penceresinin altında kalır)
+      if (i >= 0 && T.kat > 1 && !T.balkon && !T.ustYapi && h < 0.86 && q.en > 3 && R(5) < (ILCE === 'merkez' ? 0.28 : 0.08)) { const g2 = Math.min(3.4, q.en * 0.7), y2 = yT + h + 0.1; kt(c - g2 / 2, c + g2 / 2, 0, 0.18, y2, y2 + 0.42, LEVHA_ZEMIN[i * 2 + 1 - duzen], mobil ? 'o' : 'oualr', YENI ? TIP.PVC : 0); yaziKoy(1 - duzen, g2, 0.42, y2); q.cift = 1; } // üst üste iki levha (birinci kat penceresinin altında kalır)
     }
     // alın: tabelanın arkasında yükselen duvar ya da sac (yalnız tek katlı): sıranın üst çizgisi dükkândan dükkâna oynar
     if (tek && T.alinli) {
       const sac = K.alinTur > 0.68, h = K.alin < 0.3 ? 0 : 0.18 + 0.62 * ((K.alin - 0.3) / 0.7), taban = duz ? ust - 0.02 : Y - 0.7, u = (duz ? ust : Y + 0.18) + h;
-      if (h || !duz) kt(b0 - 0.05, b1 + 0.05, -0.16, 0.18, taban, u, K.alinTur < 0.45 ? T.zemin ?? T.cephe : K.alinRenk, 'oulr', sac ? TIP.METAL : TIP.SIVA), dort(N(b0 - 0.05, taban, -0.16), N(b1 + 0.05, taban, -0.16), N(b1 + 0.05, u, -0.16), N(b0 - 0.05, u, -0.16), rk('#8f8a80'), -e.nx, 0, -e.nz, TIP.BETON, b0, taban);
+      if (h || !duz) kt(b0 - 0.05, b1 + 0.05, -0.16, SACAKLI ? 0.15 : 0.18 /* levha kutusunun önü de 0,18: aynı düzlemde levhanın rengi duvara karışıyordu */, taban, u, K.alinTur < 0.45 ? T.zemin ?? T.cephe : K.alinRenk, 'oulr', sac ? TIP.METAL : TIP.SIVA), dort(N(b0 - 0.05, taban, -0.16), N(b1 + 0.05, taban, -0.16), N(b1 + 0.05, u, -0.16), N(b0 - 0.05, u, -0.16), rk('#8f8a80'), -e.nx, 0, -e.nz, TIP.BETON, b0, taban);
       if (h && !mobil) kt(b0 - 0.08, b1 + 0.08, -0.19, 0.21, u, u + 0.06, '#a9a69d', 'oulr', TIP.BETON); // harpuşta
     }
     // tente
@@ -307,7 +319,7 @@ function dukkanCiz(t, e, T, o) {
     if (K.lamba && !mobil && !T.balkon && (!tek || duz)) { const n = q.en > 3.6 ? 3 : 2, y = Y + 0.42; for (let i = 0; i < n; i++) { const s = q.s + (q.en * (i + 0.5)) / n; kt(s - 0.012, s + 0.012, 0, 0.62, y, y + 0.024, '#2d2f31', 'olr'); kt(s - 0.07, s + 0.07, 0.52, 0.72, y - 0.07, y + 0.03, '#2d2f31', 'oulr'); dort(N(s - 0.06, y - 0.071, 0.53), N(s + 0.06, y - 0.071, 0.53), N(s + 0.06, y - 0.071, 0.71), N(s - 0.06, y - 0.071, 0.71), rk('#efe9d6'), 0, -1, 0); } q.lamba = 1; }
   }
   for (const m of T.dukkanMal?.[o.k] ?? []) malCiz(m, { kt, silindir, N, yer, dort, rk, e });
-  if (!mobil && T.kat > 1 && !T.ustYapi) ustKat(T, e, o, { kt, N, dort, rk, Y });
+  if (!mobil && T.kat > 1 && !T.ustYapi && !T.cikma) ustKat(T, e, o, { kt, N, dort, rk, Y });
   return true;
 }
 // dükkânın üst katı: klima dış ünitesi (denizliğin altında, iki pencerenin arasında) ve seyrek çamaşır ipi

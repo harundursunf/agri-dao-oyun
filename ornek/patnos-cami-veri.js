@@ -30,7 +30,7 @@ export const TAS_DUVAR = [[-107.3, -62], [-106.6, -87.5]];
 export const DOGU = { O: [358.6, -87.9], aci: 9.5, min: [[348.7, -103.5], [372.8, -98.5]] };
 
 // ---- Küçük camiler ----
-//   m: taban merkezi, a: açı, en × boy (doğu-batı × kuzey-güney), h: saçak, dam: kirma | duz | piramit, kubbe: { r, v, h } (v: merkezden güneye), min: [x, z, boy], s: şerefe sayısı,
+//   m: taban merkezi, a: açı, en × boy (doğu-batı × kuzey-güney), h: saçak, dam: kirma | duz | piramit, kubbe: { r, v, h } (v: merkezden güneye), min: [x, z, boy], s: şerefe sayısı, bant: gövdede kırmızı bilezikler,
 //   ek: [x0, z0, x1, z1, yükseklik, dam rengi] dünya eksenli ek yapı, d: duvar, r: dam, mr: minare gövdesi, kum: çizim kümesi (masaüstünde 5, telefonda 3)
 const GRI = '#b4b9ba', KIRMIZI = '#8f3f37', KIREMIT = '#7c342c', KAHVE = '#6d5247', PEMBE = '#b27a70', GUMUS = '#b9bec2', TURKUAZ = '#a3bdbd', MAVI = '#a9c6d2';
 export const KUCUK = [
@@ -49,6 +49,7 @@ export const KUCUK = [
   { ad: 'merkez-guney', kum: 2, m: [407.8, 531.8], a: 4, en: 11, boy: 15.4, h: 5, r: KAHVE, min: [402.2, 529, 25], d: '#dcd5c6' },
   { ad: 'merkez-orta', kum: 2, m: [194.6, 129.7], a: 15, en: 11, boy: 14, h: 5, r: GRI, min: [186.9, 123.3, 20], teras: [3.1, 3.5], d: '#e2d9c4' },
   { ad: 'kubbeli-dogu', kum: 2, m: [667, 582.4], a: 1, en: 11.3, boy: 16.5, h: 6, dam: 'duz', r: '#aaa79f', kubbe: { r: 5.4, v: 3, h: 4.6, on: 3, onR: 1.3, onV: -6.3 }, d: '#dcd6ca' },
+  { ad: 'merkez-gb', kum: 2, m: [-553.8, 1131.9], a: 9, en: 13.2, boy: 14.7, h: 6, r: '#9a6a52', min: [-557.8, 1122.6, 20], tasMin: true, mr: '#8f8578', ek: [-555.4, 1120.8, -549.2, 1124.6, 3, '#9aa0a0'], d: '#ddd0b2' }, // Temmuz 2024 sokak kaydı (no 362): 2 katlı krem, paslı sac dam, camekânlı giriş, taş minare; minarenin yeri ve boyu TAHMİN
   { ad: 'kuzey-1', kum: 3, m: [-40.5, -1158.6], a: 13, en: 10, boy: 21.5, h: 4.5, r: PEMBE, min: [-45.5, -1164.4, 19], d: '#ded7c9', gomulu: true },
   { ad: 'kuzey-2', kum: 3, m: [-390.2, -773], a: 2, en: 12, boy: 16, h: 6.5, r: KIRMIZI, min: [-397, -778.7, 25], ek: [-393.2, -783.7, -387.2, -781, 3, MAVI], d: '#e0cfc6' },
   { ad: 'kuzey-3', kum: 3, m: [-431.8, -1411.5], a: -2, en: 11, boy: 14.2, h: 5.5, r: KAHVE, min: [-438.8, -1417.5, 17], mr: '#8f8578', tasMin: true, d: '#d8d0c0' },
@@ -58,6 +59,14 @@ export const KUCUK = [
   { ad: 'dogu-2', kum: 4, m: [448.5, -741.3], a: 10, en: 11.2, boy: 13.4, h: 4.5, r: KIRMIZI, min: [448.6, -750, 22], d: '#e3ddd0' },
   { ad: 'dogu-3', kum: 4, m: [724.4, -1223.6], a: 3, en: 10, boy: 12, h: 4.5, r: '#9d8d80', min: [719.6, -1233.2, 20], d: '#d9d2c3' },
   { ad: 'dogu-4', kum: 4, m: [1231.7, -501.3], a: 4, en: 12, boy: 19.7, h: 5.5, r: '#b06d5c', min: [1225, -507.3, 26], ek: [1229.5, -513.6, 1233.9, -511.5, 3, '#b06d5c'], d: '#e2dccd' },
-  { ad: 'dogu-5', kum: 4, m: [1548.5, -1373.1], a: 7, en: 10.4, boy: 13.8, h: 4.5, r: GRI, min: [1543.6, -1381, 27], d: '#ddd6c7' },
+  { ad: 'dogu-5', kum: 4, m: [1548.5, -1373.1], a: 7, en: 10.4, boy: 13.8, h: 6, r: GRI, min: [1543.6, -1381, 27], d: '#ddd0b2' }, // Aralık 2023 sokak kaydı (no 437): 2 katlı, krem sıva, kemerli pencere, taş etek
   { ad: 'dogu-6', kum: 4, m: [2292.4, -407.5], a: 7.5, en: 14.2, boy: 19.8, h: 5, r: '#83483b', min: [2281.3, -403.5, 22], d: '#e0d9cb' },
+  { ad: 'gd-1061', kum: 2, m: [976.1, 1372.2], a: 10, en: 9.8, boy: 12.4, h: 6, r: GRI, min: [967.7, 1375.4, 22], d: '#cbcac4', bant: true }, // Aralık 2023 sokak kaydı (no 529): 2 katlı açık gri, gri kırma dam, kırmızı bantlı tek şerefeli beyaz minare; minarenin tam yeri ve boyu TAHMİN
+  { ad: 'gb-411', kum: 1, m: [-1826, 896.3], a: 9.5, en: 15.2, boy: 16.2, h: 6.5, r: '#a8544c', min: [-1821.4, 909.6, 16], d: '#8db093', bant: true }, // Aralık 2023 sokak kaydı (no 549): 2 katlı yeşil, kemerli beyaz pencere, kırmızımsı dam, kırmızı bilezikli beyaz minare; minare boyu TAHMİN
+  { ad: 'gb-606', kum: 0, m: [-1411.2, 3106.9], a: 1, en: 12, boy: 19, h: 6.5, r: GRI, min: [-1418.9, 3095, 18], kr: '#4f7f5c', d: '#e6d9a0' }, // Kasım 2023 sokak kaydı (no 639): 2 katlı açık sarı, gri kırma dam, yeşil külahlı tek şerefeli minare; minarenin yeri gölgesinden, boyu TAHMİN
+  { ad: 'gb-710', kum: 1, m: [-3191.8, 1913.6], a: -10, en: 11.5, boy: 15, h: 6.5, r: GRI, min: [-3199.3, 1906.4, 22], kr: '#d6d8d4', d: '#e4dfd2', bant: true }, // Temmuz 2024 sokak kaydı (no 710): 2 katlı kirli beyaz, üst sıra kemerli, gri kırma dam, beyaz tek şerefeli minare; yeri iki yönün kesişiminden, boyu TAHMİN
+  { ad: 'kd-432', kum: 4, m: [1566.2, -1897.2], a: 16.5, en: 13, boy: 16.8, h: 6.5, r: '#b6bbb7', min: [1564.5, -1910.5, 22], mr: '#e6e6e0', kr: '#d6d8d4', bant: true, d: '#93b89c' }, // Aralık 2023 sokak kaydı (no 431-433): 2 katlı yeşil sıva, gri kırma dam, kırmızı bantlı tek şerefeli minare; minare yeri uydudan, boyu sokaktan ölçüldü
+  { ad: 'kd-606', kum: 4, m: [2200.3, -2154.2], a: 3.5, en: 13.2, boy: 16.2, h: 4.6, r: GRI, min: [2194.1, -2164.3, 20.5], mr: '#e6e6e0', kr: '#e2e3df', bant: true, d: '#dba9a4' }, // Aralık 2023 sokak kaydı (no 606): tek yüksek katlı pembe sıva, gri kırma dam, kırmızı bantlı minare; yeri gölgesinden, boyu sokaktan
+  { ad: 'kd-593', kum: 4, m: [2183.3, -1529], a: 15.5, en: 8.2, boy: 19.8, h: 5, r: PEMBE, min: [2180.3, -1539.5, 32], s: 2, mr: '#e2ddd0', kr: '#c4c8c8', d: '#d59468' }, // Aralık 2023 ve Temmuz 2024 sokak kaydı (no 593): turuncu sıvalı uzun yapı, pembe dam (uydu 2025), iki şerefeli minare; boyu sokaktan iki yerden (30 ve 34 m)
+  { ad: 'gb-678', kum: 1, m: [-2463.2, 1185], a: -1.5, en: 11.2, boy: 14.3, h: 4, r: GRI, min: [-2459.7, 1176.2, 25], mr: '#e8e8e4', kr: '#e2e3df', bant: true, d: '#93b0d6' }, // Temmuz 2024 sokak kaydı (no 678, 679): tek katlı açık mavi, kemerli pencere, gri kırma dam, kırmızı bantlı tek şerefeli minare; boyu sokaktan
 ];

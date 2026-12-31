@@ -4,7 +4,8 @@
 // direklerin yarısında lale biçimli ışık süsü, refüj başlarında beton blok + mavi "sağdan gidiniz" ve sarı-siyah levha.
 // Bordür sokak.js'in kaldırım ağına, ağaçlar ortak ağaç listesine girer; toprak, çit, levha ve süs tek ağ ('refuj', tek çizim).
 import * as THREE from './lib/three.module.js';
-
+import { doku } from './varlik.js';
+import { DOGU } from './ilce.js';
 
 const YUK = 0.65; // yol kaplaması 0,5 (YOL_PAY.ana) + bordür 0,15
 const BORDUR = 0.2, CIT_BOY = 0.95, CIT_UC = 3.4, DIREK_ARA = 28, AGAC_ARA = 5.6;
@@ -37,22 +38,37 @@ function nokta(E, hedef, s) {
   }
 }
 const ara = (R, s) => nokta(R.c.eksen, R.bas + s, s);
+// Yuvarlak kesitli çit (Doğubayazıt). KESIT: orta çizgiden uzaklık (m), yükseklik payı, doku payı (0 dip, 1 üst). Yüzey ~0,9 m'de bir bölünür, her halka ayrı şişer.
+const KESIT_CIT = [[0.80, 0, 0.0], [0.90, 0.42, 0.46], [0.78, 0.80, 0.90], [0.42, 0.97, 0.44], [0, 1.0, 0.90]];
+const citSis = (s, k, y) => 1 + 0.07 * Math.sin(s * 1.31 + k * 2.1 + y) + 0.05 * Math.sin(s * 3.7 + k * 1.3 - y * 2);
+// Yaprak kartının iki yüzü de verilen normalle aydınlanır (three arka yüzün normalini çevirir, kartların yarısı kararırdı)
+function yapraklikIsik(m) {
+  const eski = m.onBeforeCompile, anahtar = m.customProgramCacheKey?.bind(m);
+  m.onBeforeCompile = (s, r) => { eski?.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal;'); };
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + '|citYaprak1';
+}
 export const refujYakin = (liste, x, z, d) => liste.some((R) => R.P.some((p) => Math.abs(p.x - x) < d && Math.abs(p.z - z) < d));
 
 // ---- doku: 1024 × 1024 (telefonda yarısı). Üst çeyrek çit (4 m, yana döner), ikinci çeyrek toprak, alt yarı levha, süs, beton
 function atlas(kis, mobil) {
-  const S = mobil ? 512 : 1024, c = document.createElement('canvas'); c.width = c.height = S;
+  const S = mobil && !DOGU ? 512 : 1024, c = document.createElement('canvas'); c.width = c.height = S;
   const g = c.getContext('2d', { willReadFrequently: true }); g.scale(S / 1024, S / 1024); g.lineCap = 'round';
   let n = 1; const r = () => rast(n++, kis ? 3 : 5);
   // çit: altta sık, üstte seyrek; yanda kesintisiz (taşan dal öbür uçta yinelenir)
-  const renk = kis ? ['#5a4836', '#6d5843', '#7d6850', '#4a3b2d', '#8a7459'] : ['#3f5c2c', '#4d6f35', '#5c8040', '#34502a', '#6d8f4a'];
+  const renk = kis ? ['#5a4836', '#6d5843', '#7d6850', '#4a3b2d', '#8a7459'] : ['#34412a', '#46552c', '#627235', '#778444', '#98a352'];
   const kez = (x, ciz) => { ciz(x); if (x < 60) ciz(x + 1024); if (x > 964) ciz(x - 1024); };
-  g.fillStyle = kis ? 'rgba(74,60,46,0.92)' : 'rgba(46,70,34,1)';
-  g.beginPath(); g.moveTo(0, 256); for (let x = 0; x <= 1024; x += 16) g.lineTo(x, (kis ? 120 : 44) + 12 * Math.sin((x / 1024) * Math.PI * 14) + 9 * Math.sin((x / 1024) * Math.PI * 46)); g.lineTo(1024, 256); g.fill();
+  g.fillStyle = kis ? 'rgba(74,60,46,0.92)' : '#35432a';
+  g.beginPath(); g.moveTo(0, 256); for (let x = 0; x <= 1024; x += 16) g.lineTo(x, (kis ? 120 : 69) + 12 * Math.sin((x / 1024) * Math.PI * 14) + 9 * Math.sin((x / 1024) * Math.PI * 46)); g.lineTo(1024, 256); g.fill();
   for (let i = 0; i < (kis ? 1500 : 5200); i++) {
-    const x = r() * 1024, y0 = kis ? 256 - r() * 90 : 250 - r() * 214, k = renk[Math.floor(r() * renk.length)];
+    const x = r() * 1024, y0 = kis ? 256 - r() * 90 : 250 - r() * 217, k = renk[Math.floor(r() * renk.length)];
     if (kis) { const b = 60 + r() * 130, e = (r() - 0.5) * 46; kez(x, (X) => { g.strokeStyle = k; g.lineWidth = 1.6 + r() * 2; g.beginPath(); g.moveTo(X, y0); g.quadraticCurveTo(X + e * 0.2, y0 - b * 0.6, X + e, Math.max(8, y0 - b)); g.stroke(); }); }
-    else { const b = 4 + r() * 6, a = r() * 3; kez(x, (X) => { g.fillStyle = k; g.beginPath(); g.ellipse(X, y0, b, b * 0.6, a, 0, 7); g.fill(); }); }
+    else {
+      // Birbirinin üzerine düşen küçük yaprak kümeleri. Üstte taze sürgün, altta gölgeli yaprak.
+      const dal = Math.sin(x * Math.PI / 64 + y0 * 0.035) + Math.sin(x * Math.PI / 16 - y0 * 0.07);
+      const b = 4 + r() * 6, a = r() * 3, ton = Math.floor(r() * 4.6 + dal * 0.66 + (120 - y0) * 0.012);
+      const y = y0 + dal * 9;
+      kez(x, (X) => { g.fillStyle = renk[Math.min(4, Math.max(0, ton))]; g.beginPath(); g.ellipse(X, y, b, b * 0.54, a, 0, 7); g.fill(); });
+    }
   }
   // toprak: kuru ot ve taş
   g.fillStyle = kis ? '#6e6152' : '#7b6b52'; g.fillRect(0, 256, 1024, 256);
@@ -64,15 +80,18 @@ function atlas(kis, mobil) {
   // sarı-siyah eğik çizgi
   g.save(); g.beginPath(); g.rect(272, 532, 192, 256); g.clip(); g.fillStyle = '#f3c81c'; g.fillRect(272, 532, 192, 256); g.strokeStyle = '#17181a'; g.lineWidth = 38; for (let k = -3; k < 6; k++) { g.beginPath(); g.moveTo(250, 560 + k * 84 + 110); g.lineTo(490, 560 + k * 84 - 40); g.stroke(); } g.restore(); yer('serit', 272, 532, 192, 256);
   for (const [ad, x, k] of [['beton', 0, '#9b978e'], ['demir', 128, '#8b9196'], ['arka', 256, '#777c80']]) { g.fillStyle = k; g.fillRect(x, 820, 120, 120); for (let i = 0; i < 160; i++) { g.fillStyle = r() < 0.5 ? 'rgba(40,38,34,0.10)' : 'rgba(255,255,255,0.08)'; g.fillRect(x + r() * 112, 820 + r() * 112, 3 + r() * 6, 3 + r() * 5); } yer(ad, x, 820, 120, 120, 20); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = mobil ? 2 : 8;
+  { g.fillStyle = kis ? '#6b5d45' : '#6c7040'; g.fillRect(0, 942, 512, 82); const ot = kis ? ['#7d6c4c', '#594b36', '#8f7a55', '#6a6a42'] : ['#5d7236', '#7c8a48', '#8b8a55', '#4d5f30', '#86683f']; for (let i = 0; i < 1500; i++) { g.fillStyle = ot[Math.floor(r() * ot.length)]; g.fillRect(r() * 508, 943 + r() * 76, 1.5 + r() * 3, 2 + r() * 4); } yer('cim', 0, 942, 512, 82, 4); } // korkuluklu refüjün otu (yalnız refuj-korkuluk.js'in caddesi)
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = mobil ? (DOGU ? 4 : 2) : 8;
+  // çit: gerçek yaprak ve dal fotoğrafından şerit (araclar/cit-yaprak.py); gelene dek yukarıda çizilen durur
+  if (DOGU) doku(kis ? 'cit_kis.webp' : 'cit_yaz.webp').then((f) => { if (!f) return; g.clearRect(0, 0, 1024, 256); g.drawImage(f.image, 0, 0, 1024, 256, 0, 0, 1024, 256); for (let i = 0; i < 4; i++) g.drawImage(f.image, i * 256, 256, 256, 256, 512 + (i % 2) * 256, 512 + (i >> 1) * 256, 256, 256); f.dispose(); t.needsUpdate = true; });
   return { t, R };
 }
 
 // ag: sokak.js'in kaldırım ağı (yonluDortgen); agacYer, direkYer, laleYer: örnek listeleri; malzemeYap(map): üslup malzemesi (alphaTest'li, iki yüzlü)
-export function refujKur(liste, zemin, { ag, agacYer, direkYer, laleYer, bordurRenk, malzemeYap, mobil = false }) {
+export function refujKur(liste, zemin, { ag, renkAg = ag, agacYer, direkYer, laleYer, bordurRenk, malzemeYap, mobil = false }) {
   if (!liste.length) return null;
   const P = [], N = [], U = [], I = [], tarayici = typeof document !== 'undefined';
-  const A = tarayici ? { yaz: atlas(false, mobil), kis: atlas(true, mobil) } : null, bos = [0, 0, 1, 1], R = A?.yaz.R ?? { ok: bos, serit: bos, beton: bos, demir: bos, arka: bos };
+  const A = tarayici ? { yaz: atlas(false, mobil), kis: atlas(true, mobil) } : null, bos = [0, 0, 1, 1], R = A?.yaz.R ?? { ok: bos, serit: bos, beton: bos, demir: bos, arka: bos, cim: bos };
   const yuz = (a, b, c, d, [u0, v0, u1, v1], n) => { const k = P.length / 3; P.push(...a, ...b, ...c, ...d); for (let i = 0; i < 4; i++) N.push(...n); U.push(u0, v0, u1, v0, u1, v1, u0, v1);
     // yüzün sırası normaline uysun: ters yüzü köşe gölgesi geçişi (GTAO) görmez, arkasını simsiyah boyar
     const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], on = (e[1] * f[2] - e[2] * f[1]) * n[0] + (e[2] * f[0] - e[0] * f[2]) * n[1] + (e[0] * f[1] - e[1] * f[0]) * n[2] >= 0;
@@ -87,21 +106,60 @@ export function refujKur(liste, zemin, { ag, agacYer, direkYer, laleYer, bordurR
   for (const O of liste) {
     const h = O.c.refuj / 2, en = (s) => { const d = Math.min(s, O.boy - s); return d >= 1.3 ? h : h * (0.42 + 0.58 * Math.sqrt(1 - (1 - d / 1.3) ** 2)); };
     const yer = (p, d, y) => { const x = p.x + p.nx * d, z = p.z + p.nz * d; return [x, zemin.y(x, z) + y, z]; };
+    const yuvarlakCit = (c0, c1, boy) => {
+      const n = Math.max(1, Math.ceil((c1.s - c0.s) / (mobil ? 1.2 : 0.8))), v0 = 0.755, vB = 0.2; let onceki = null;
+      const kose = (p, d, y, n3, u, v) => { P.push(...yer(p, d, y)); N.push(...n3); U.push(u, v); return P.length / 3 - 1; };
+      for (let i = 0; i <= n; i++) {
+        const p = i === 0 ? c0 : i === n ? c1 : ara(O, c0.s + ((c1.s - c0.s) * i) / n), H = boy(p.s), halka = [];
+        for (const y of [-1, 1]) KESIT_CIT.forEach(([d, h, v], k) => {
+          const w = d * (k < 4 ? citSis(p.s, k, y) : 1), yk = YUK - 0.05 + H * h * (k ? 0.98 + 0.05 * Math.sin(p.s * 2.3 + k * 1.7 + (k < 4 ? y : 0)) : 1), q = [0.99, 0.975, 0.82, 0.28, 0][k] * y, up = Math.sqrt(1 - q * q) + 0.12;
+          halka.push(kose(p, w * y, yk, [p.nx * q, up, p.nz * q], p.s / 4 + (y > 0 ? 0.37 : 0) + k * 0.013, v0 + vB * v * 0.98));
+        });
+        if (onceki) for (const s of [0, 5]) for (let k = 0; k < 4; k++) { const a = onceki[s + k], b = halka[s + k], c = halka[s + k + 1], d = onceki[s + k + 1]; I.push(...(s ? [a, b, c, a, c, d] : [a, c, b, a, d, c])); }
+        onceki = halka; if (i === n) break;
+        for (let q = 0, kac = Math.round(((c1.s - c0.s) / n) * (mobil ? 20 : 30)); q < kac; q++) { // yüzeyden taşan sürgünler: üst kenarın düz çizgisini kırar (levhanın sağ altındaki dört hücre)
+          const r = (m) => rast(p.s * 13.7 + q * 3.1 + i, m), z = ara(O, p.s + (r(1) * (c1.s - c0.s)) / n), y = r(2) < 0.5 ? -1 : 1, ust = r(3) < 0.66, d = y * (ust ? 0.08 + 0.7 * r(4) : 0.8), yk = YUK + boy(z.s) * (ust ? 0.94 - 0.2 * (Math.abs(d) / 0.78) ** 3 : 0.25 + 0.5 * r(5));
+          const e = 0.13 + 0.09 * r(6), ac = (r(7) - 0.5) * 1.3, ex = z.tx * Math.cos(ac) + z.nx * Math.sin(ac), ez = z.tz * Math.cos(ac) + z.nz * Math.sin(ac), h = e * (ust ? 1.5 : 1.7), dis = ust ? (Math.abs(d) - 0.2) * 0.25 : 0.2, yat = (r(8) - 0.5) * 0.16;
+          const hc = Math.floor(r(9) * 4), u0 = 0.502 + (hc % 2) * 0.25, u1 = u0 + 0.246, v0 = 0.252 - (hc >> 1) * 0.25, v1 = v0 + 0.246, n3 = [z.nx * y * 0.45, 0.93, z.nz * y * 0.45], B = yer(z, d, yk), k0 = P.length / 3;
+          for (const [a, b, u, v] of [[-e, 0, u0, v0], [e, 0, u1, v0], [e, 1, u1, v1], [-e, 1, u0, v1]]) { P.push(B[0] + ex * a + (z.nx * y * dis + z.tx * yat) * b, B[1] + h * (b ? 0.62 : -0.38), B[2] + ez * a + (z.nz * y * dis + z.tz * yat) * b); N.push(...n3); U.push(u, v); }
+          I.push(k0, k0 + 1, k0 + 2, k0, k0 + 2, k0 + 3);
+        }
+      }
+    };
+    // yaprak kartı: çit dokusunun dört hücresinden biri; m: çalının ortası (normal oradan dışa bakar)
+    const kart = (p, d, yk, e, ac, hc, m) => {
+      const ex = p.tx * Math.cos(ac) + p.nx * Math.sin(ac), ez = p.tz * Math.cos(ac) + p.nz * Math.sin(ac), u0 = 0.502 + (hc % 2) * 0.25, v0 = 0.252 - (hc >> 1) * 0.25, B = yer(p, d, YUK - 0.03 + yk), n3 = [(B[0] - m.x) * 1.4, 0.9, (B[2] - m.z) * 1.4], k0 = P.length / 3;
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(B[0] + ex * a * e, B[1] + b * e, B[2] + ez * a * e); N.push(...n3); U.push(u0 + (a > 0 ? 0.246 : 0), v0 + (b > 0 ? 0.246 : 0)); }
+      I.push(k0, k0 + 1, k0 + 2, k0, k0 + 2, k0 + 3);
+    };
+    const suslu = false;
     for (let k = 1; k < O.P.length; k++) {
       const a = O.P[k - 1], b = O.P[k], ea = en(a.s), eb = en(b.s);
-      for (const y of [1, -1]) { // bordür
+      for (const y of suslu ? [] : [1, -1]) { // bordür
         ag.yonluDortgen(yer(a, (ea - BORDUR) * y, YUK), yer(b, (eb - BORDUR) * y, YUK), yer(b, eb * y, YUK), yer(a, ea * y, YUK), 0, 1, 0, bordurRenk);
         ag.yonluDortgen(yer(a, ea * y, YUK - 0.2), yer(b, eb * y, YUK - 0.2), yer(b, eb * y, YUK), yer(a, ea * y, YUK), a.nx * y, 0, a.nz * y, bordurRenk);
       }
       const u0 = a.s / 4, u1 = b.s / 4; // toprak
-      yuz(yer(a, ea - BORDUR, YUK - 0.03), yer(b, eb - BORDUR, YUK - 0.03), yer(b, BORDUR - eb, YUK - 0.03), yer(a, BORDUR - ea, YUK - 0.03), [u0, 0.512, u1, 0.738], [0, 1, 0]);
+      yuz(yer(a, ea - BORDUR, YUK - 0.03), yer(b, eb - BORDUR, YUK - 0.03), yer(b, BORDUR - eb, YUK - 0.03), yer(a, BORDUR - ea, YUK - 0.03), suslu ? R.cim : [u0, 0.512, u1, 0.738], [0, 1, 0]); if (suslu) continue;
       if (a.s < 1.2 || b.s > O.boy - 1.2) continue;
       // çit: iki yanda birer sıra + ortada bir sıra + üst; uçta beton bloğa kadar
       const c0 = a.s < CIT_UC ? ara(O, Math.min(CIT_UC, b.s)) : a, c1 = b.s > O.boy - CIT_UC ? ara(O, Math.max(O.boy - CIT_UC, a.s)) : b;
       if (c1.s - c0.s < 0.2) continue;
       const v0 = 0.7535, v1 = 0.998, boy = (s) => CIT_BOY * (0.94 + 0.1 * Math.sin(s * 0.37) + 0.05 * Math.sin(s * 1.9));
-      for (const [d, kay] of [[0.66, 0], [-0.66, 0.37], [0, 0.71]]) yuz(yer(c0, d, YUK - 0.05), yer(c1, d, YUK - 0.05), yer(c1, d, YUK + boy(c1.s)), yer(c0, d, YUK + boy(c0.s)), [c0.s / 4 + kay, v0, c1.s / 4 + kay, v1], [c0.nx * (Math.sign(d) || 1) * 0.96, 0.28, c0.nz * (Math.sign(d) || 1) * 0.96]); // eğik normal: kışın kar dalları tümden beyaza boyamasın
-      yuz(yer(c0, 0.68, YUK + boy(c0.s) * 0.72), yer(c1, 0.68, YUK + boy(c1.s) * 0.72), yer(c1, -0.68, YUK + boy(c1.s) * 0.72), yer(c0, -0.68, YUK + boy(c0.s) * 0.72), [c0.s / 4 + 0.2, v0 + 0.09, c1.s / 4 + 0.2, v0 + 0.2], [c0.nx * 0.9, 0.44, c0.nz * 0.9]);
+      // Çitin üstü düz bir şerit çizmesin. İki omuz ortada birleşir, kenardaki sürgünler farklı boylarda biter.
+      const tepe = (p, yan) => yer(p, yan * (0.61 + 0.05 * Math.sin(p.s * 1.2 + yan)), YUK + boy(p.s) * (0.81 + 0.08 * Math.sin(p.s * 2.3 + yan)));
+      const sirt = (p) => yer(p, 0.15 * Math.sin(p.s), YUK + boy(p.s) * 0.95);
+      if (DOGU) { yuvarlakCit(c0, c1, boy); continue; }
+      for (const y of [-1, 1]) {
+        const t0 = tepe(c0, y), t1 = tepe(c1, y), u = c0.s / 4 + y * 0.19, v = c1.s / 4 + y * 0.19;
+        yuz(yer(c0, y * 0.58, YUK - 0.04), yer(c1, y * 0.58, YUK - 0.04), t1, t0, [u, v0, v, 0.946], [c0.nx * y * 0.97, 0.24, c0.nz * y * 0.97]);
+        yuz(t0, t1, sirt(c1), sirt(c0), [u + 0.25, 0.805, v + 0.25, 0.96], [c0.nx * y * 0.53, 0.85, c0.nz * y * 0.53]);
+      }
+      // Dalların üst uçları ortada kesintisiz bir çizgi hâline gelmesin.
+      for (const y of [-1, 1]) {
+        const uc = (p) => yer(p, y * (0.24 + 0.16 * Math.sin(p.s * 2.6)), YUK + boy(p.s) * (1.04 + 0.09 * Math.sin(p.s * 2.1 + y)));
+        yuz(yer(c0, y * 0.53, YUK + 0.38), yer(c1, y * 0.53, YUK + 0.38), uc(c1), uc(c0), [c0.s / 4 + y * 0.09, v0 + 0.08, c1.s / 4 + y * 0.09, v1], [c0.nx * 0.88 * y, 0.47, c0.nz * 0.88 * y]);
+      }
     }
     // direkler ve lale süsü
     const nD = Math.max(1, Math.round((O.boy - 10) / DIREK_ARA)), dY = [];
@@ -114,7 +172,7 @@ export function refujKur(liste, zemin, { ag, agacYer, direkYer, laleYer, bordurR
     for (let s = 5.5; s < O.boy - 5; s += AGAC_ARA) {
       const q = s + (rast(agac, 1) - 0.5) * 1.1; if (dY.some((d) => Math.abs(d - q) < 1.6)) continue;
       const p = ara(O, q), r = rast(agac++, 2); if (r > 0.94) continue; // yer yer kurumuş, eksik
-      agacYer.push({ x: p.x, y: zemin.y(p.x, p.z) + YUK, z: p.z, yon: r * 6.28, tur: 2, boy: 4.2 + r * 1.3, en: 2.1 + rast(agac, 4) * 0.8 });
+      agacYer.push({ x: p.x, y: zemin.y(p.x, p.z) + YUK, z: p.z, yon: r * 6.28, tur: 2, boy: 4.1 + rast(agac, 7) * 1.65, en: 2.35 + rast(agac, 4) * 1.1 });
     }
     // burunlar: beton blok, direğinde levha; gelen sürücüye bakar
     for (const uc of [0, 1]) {
@@ -125,10 +183,10 @@ export function refujKur(liste, zemin, { ag, agacYer, direkYer, laleYer, bordurR
       yuz(q(0.24, 0.045, 1.4), q(-0.24, 0.045, 1.4), q(-0.24, 0.045, 2.6), q(0.24, 0.045, 2.6), R.arka, [-n[0], 0, -n[2]]);
     }
   }
-  const g = new THREE.BufferGeometry();
+  const g = new THREE.BufferGeometry(); if (typeof location !== 'undefined' && /cizimdok/.test(location.search)) console.info('refuj üçgen', I.length / 3);
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
   g.computeBoundingSphere();
-  const m = new THREE.Mesh(g, malzemeYap(A?.yaz.t ?? null)); m.name = 'refuj'; m.receiveShadow = true; m.castShadow = !mobil;
+  const mat = malzemeYap(A?.yaz.t ?? null); if (DOGU) yapraklikIsik(mat); const m = new THREE.Mesh(g, mat); m.name = 'refuj'; m.receiveShadow = true; m.castShadow = !mobil;
   // mevsim: yerde kar varsa kahverengi dal (koy-agac.js ile aynı eşik); doku değişir, gölgelendirici yeniden derlenmez
   if (A) m.onBeforeRender = () => { const t = globalThis.__agridaHavaU?.kar.value > 0.35 ? A.kis.t : A.yaz.t; if (m.material.map !== t) m.material.map = t; };
   return m;

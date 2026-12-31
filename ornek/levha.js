@@ -6,7 +6,7 @@ import { LEVHALAR, LEVHA_DUZEN, LEVHA_ATLAS } from './bina.js';
 import { levhaCiz } from './levha-cizim.js';
 
 // ad: [alt satır, [zemin, yazı, biçim], [zemin, yazı, biçim]]
-const GORUNUS = {
+export const GORUNUS = {
   BAKKAL: ['EKMEK · SÜT · GAZETE', ['#b3261e', '#ffffff', 'isikli'], ['#2f5d3a', '#f3e6bf', 'teneke']],
   KASAP: ['DANA · KUZU · KIYMA', ['#a01d24', '#ffffff', 'harf'], ['#f1ede4', '#a01d24', 'serit']],
   FIRIN: ['EKMEK · PİDE · SİMİT', ['#7a4422', '#ffe3ad', 'ahsap'], ['#f0c53a', '#6b2d12', 'isikli']],

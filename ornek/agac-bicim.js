@@ -7,7 +7,7 @@ import * as THREE from './lib/three.module.js';
 export const TURLER = [ // doğal ölçü (m): boy, taç eni; kart: dal kartının eni, boyu (m); n: kart sayısı (ayrıntı 1)
   { ad: 'kavak', boy: 13, en: 3.9, kart: [1.2, 1.6], n: 205, kabuk: 0 },
   { ad: 'sogut', boy: 8.5, en: 9.4, kart: [2.4, 3.0], n: 120, kabuk: 1 },
-  { ad: 'sokak', boy: 7.2, en: 6, kart: [1.4, 1.5], n: 150, kabuk: 1 },
+  { ad: 'sokak', boy: 7.2, en: 6, kart: [1.45, 1.55], n: 300, kabuk: 1 },
   { ad: 'meyve', boy: 5, en: 5.6, kart: [1.2, 1.3], n: 125, kabuk: 1 },
 ];
 const rastgele = (tohum) => { let a = tohum >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -45,7 +45,7 @@ function iskelet(tur, r) {
   const topak = Array.from({ length: 9 }, () => { const y = A.alt + (0.95 - A.alt) * r(), a = r() * TAU, k = Math.sqrt(1 - y * y); return V(Math.cos(a) * k, y, Math.sin(a) * k); }); // tacın öbekleri: siluet düz top gibi olmasın
   for (let i = 0; i < A.hedef; i++) {
     const y = A.alt + (1 - A.alt) * ((i + r()) / A.hedef), a = i * 2.39996 + r() * 0.5, k = Math.sqrt(Math.max(0, 1 - y * y)), e = V(Math.cos(a) * k, y, Math.sin(a) * k), top = Math.max(...topak.map((q) => q.dot(e)));
-    const uz = (A.ic[0] + (A.ic[1] - A.ic[0]) * Math.sqrt(r())) * (0.8 + 0.24 * Math.max(0, (top - 0.7) / 0.3)), h = e.clone().multiplyScalar(uz).multiply(A.yari).add(A.orta);
+    const uz = (A.ic[0] + (A.ic[1] - A.ic[0]) * Math.sqrt(r())) * (0.8 + 0.24 * Math.max(0, (top - 0.7) / 0.3)), h = e.clone().multiplyScalar(uz).multiply(A.yari); if (tur === 2) { const dar = 1.06 - 0.42 * Math.max(0, y) ** 1.3 - 0.16 * Math.max(0, -y); h.x *= dar; h.z *= dar; h.y *= y > 0 ? 1.14 : 1; } h.add(A.orta); // sokak ağacı: tepesi sivrilen yumurta taç
     let en = dugum[0], enD = 1e9; for (const q of dugum) { const m = q.distanceToSquared(h) + (q.y > h.y ? 1.5 : 0); if (m < enD) { enD = m; en = q; } }
     const d = h.clone().sub(en), L = Math.max(0.3, d.length()), p = kol(en, d.normalize().add(V(0, 0.25, 0)), L, 0.03 * (tur === 1 ? 1.6 : 1), 0.009, 3, 2, V(0, -0.25, 0)), yat = V(e.x, 0, e.z); if (yat.lengthSq() < 1e-4) yat.set(1, 0, 0); yat.normalize();
     if (tur === 1) { // sürgün, taç yüzeyi boyunca dışarı kıvrılıp sarkar
@@ -68,15 +68,19 @@ export function agacGeometrisi(tur, { tohum = 1, ayrinti = 1, ince = true } = {}
     });
     for (let i = 0; i < p.length - 1; i++) for (let s = 0; s < S; s++) { const a = b0 + i * (S + 1) + s, b = a + S + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
   }
-  const sayi = Math.round(T.n * ayrinti), buyut = 1 / Math.sqrt(Math.min(1.6, ayrinti)), cu = (tur * 480 + 3) / 2048, cw = 474 / 2048, sark = tur === 1;
+  const sayi = Math.round(T.n * ayrinti), buyut = (tur === 2 ? 0.74 : 0.94) / Math.sqrt(Math.min(1.6, tur === 2 ? Math.max(0.72, ayrinti) : ayrinti)), cu = (tur * 480 + 3) / 2048, cw = 474 / 2048, sark = tur === 1;
   for (let i = 0; i < sayi; i++) {
     const [p, d, b] = K.uc[Math.floor(((i + 0.5) / sayi) * K.uc.length + r() * 0.5) % K.uc.length], w = T.kart[0] * b * buyut * (0.85 + r() * 0.3), h = T.kart[1] * b * buyut * (0.85 + r() * 0.3), a = r() * TAU, ayna = r() < 0.5;
     ex.set(Math.abs(d.y) > 0.9 ? 1 : 0, Math.abs(d.y) > 0.9 ? 0 : 1, 0).cross(d).normalize(); ey.crossVectors(d, ex); const yan = ex.clone().multiplyScalar(Math.cos(a)).addScaledVector(ey, Math.sin(a)), dik = V(0, 0, 0).crossVectors(yan, d), b0 = P.length / 3;
+    // Aynı daldaki yapraklar birlikte aydınlanır. Dıştaki sürgünler açık, içteki dallar serin tonda.
+    // Kartlar küçülünce güneşin geçeceği boşluklar ve ağacın kendi dalları görünür.
     const p0 = p.clone().addScaledVector(d, sark ? 0 : -h * 0.22);
+    const dalTonu = 0.5 + 0.5 * Math.sin(a * 9.0 + i * 2.4);
     for (let j = 0; j < 3; j++) for (let s = 0; s < 2; s++) { // boyuna iki parça, ortası hafif bombeli (yandan da incelmez)
       const v = j / 2, q = p0.clone().addScaledVector(d, v * h).addScaledVector(yan, (s - 0.5) * w).addScaledVector(dik, (v * (1 - v) * 4 - 0.5) * h * 0.13);
       n.set(q.x - K.orta.x, q.y - K.orta.y, q.z - K.orta.z).divide(K.yari); const uz = n.length(), ic = Math.min(1, 0.42 + 0.62 * Math.min(1, uz) ** 1.6) * (0.86 + 0.14 * Math.max(-1, Math.min(1, n.y))); n.y += 0.35; n.normalize();
-      P.push(q.x, q.y, q.z); N.push(n.x, n.y, n.z); U.push(cu + cw * (ayna ? 1 - s : s), sark ? 0.998 - v * 0.496 : 0.502 + v * 0.496); C.push(ic, ic, ic); Y.push(1);
+      P.push(q.x, q.y, q.z); N.push(n.x, n.y, n.z); U.push(cu + cw * (ayna ? 1 - s : s), sark ? 0.998 - v * 0.496 : 0.502 + v * 0.496); const acik = ic * (0.66 + dalTonu * 0.76) * (0.74 + 0.55 * v);
+      C.push(acik * (0.93 + dalTonu * 0.18), acik, acik * (1.05 - dalTonu * 0.19)); Y.push(1);
     }
     for (let j = 0; j < 2; j++) { const q = b0 + j * 2; I.push(q, q + 1, q + 3, q, q + 3, q + 2); }
   }

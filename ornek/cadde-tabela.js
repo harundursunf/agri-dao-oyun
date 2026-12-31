@@ -3,6 +3,7 @@
 // adlarıdır, gerçek işletme adı değil. T.dukkanlar: ['ECZANE', …] verilirse o bina o adlarla başlar. Tek doku, tek çizim.
 import * as THREE from './lib/three.module.js';
 import { levhaCiz } from './levha-cizim.js';
+import { TABELA_YER } from './vitrin-tur.js';
 
 // [yazı, zemin, yazı rengi, alt satır]
 export const IS_KOLLARI = [
@@ -44,7 +45,7 @@ export function caddeTabelalari(binalar, zemin, malzemeYap, { mobil = false, kap
     if (!T.mahalle || !T.dukkan || !Array.isArray(T.onYuz) || !T.caddeTabela) continue;
     const p = T.taban, n = p.length / 2; let A2 = 0, yMax = -Infinity;
     for (let i = 0; i < n; i++) { const j = (i + 1) % n; A2 += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; yMax = Math.max(yMax, zemin.y(p[i * 2], p[i * 2 + 1])); }
-    const yon = A2 > 0 ? 1 : -1, ozel = (T.dukkanlar ?? []).map((ad) => IS_KOLLARI.findIndex((q) => q[0] === ad)).filter((k) => k >= 0); let sira = 0;
+    const yon = A2 > 0 ? 1 : -1, ozel = (T.dukkanlar ?? []).map((ad) => IS_KOLLARI.findIndex((q) => q[0] === ad)).filter((k) => k >= 0); let sira = 0; const yerler = []; TABELA_YER.set(T, yerler); // camın içi tabelaya uysun (bina.js)
     for (const e of T.onYuz) {
       const j = (e + 1) % n; let ax = p[e * 2], az = p[e * 2 + 1], bx = p[j * 2], bz = p[j * 2 + 1];
       const L = Math.hypot(bx - ax, bz - az); if (L < 2.6) continue;
@@ -55,7 +56,7 @@ export function caddeTabelalari(binalar, zemin, malzemeYap, { mobil = false, kap
       const pay = Array.from({ length: kac }, (_, i) => 0.8 + 0.4 * rast(ax + i * 3.1, az)), topPay = pay.reduce((a, b) => a + b, 0); let s = 0.2;
       for (let i = 0; i < kac; i++) {
         const en = ((L - 0.4) * pay[i]) / topPay, r = rast(ax + s, bz); let k = sira < ozel.length ? ozel[sira] : Math.floor(rast(az + s * 1.7, ax) * IS_KOLLARI.length); if (k === onceki) k = (k + 7) % IS_KOLLARI.length; onceki = k; sira++;
-        const h = T.balkon ? 0.76 : en < 3.4 ? 0.72 : r < 0.18 ? 1.15 : 0.78 + r * 0.22, y0 = taban - (T.balkon ? 0.95 : 0.8 + (r > 0.7 ? 0.06 : 0)), y1 = y0 + h, // balkonlu binada tabela balkon döşemesinin altında biter
+        const h = T.sacakAlti ? 0.56 : T.balkon ? 0.76 : en < 3.4 ? 0.72 : r < 0.18 ? 1.15 : 0.78 + r * 0.22, y0 = taban - (T.balkon ? 0.95 : 0.8 + (r > 0.7 ? 0.06 : 0)), y1 = y0 + h, // balkonlu binada tabela balkon döşemesinin altında biter; sacakAlti (tutak-dukkan.js): tek katlı, eğik damlı dükkânda saçağın altında
           o = 0.2 + rast(s, ax) * 0.1, a = s + 0.05, b = s + en - 0.05;
         const q = (t, y, d = o) => [ax + sx * t + nx * d, y, az + sz * t + nz * d], uv = hucre(k), om = (a + b) / 2, yari = Math.min((b - a) / 2, h * 2), n3 = [nx, 0, nz];
         if (kapali?.(ax + sx * om + nx * 0.6, az + sz * om + nz * 0.6)) { s += en; continue; } // önünde başka bina var
@@ -66,7 +67,7 @@ export function caddeTabelalari(binalar, zemin, malzemeYap, { mobil = false, kap
         renk.set(IS_KOLLARI[k][1]).multiplyScalar(0.6); const yan = [renk.r, renk.g, renk.b], bos = [0.5, 0.05, 0.5, 0.05];
         yuz(q(a, y1), q(b, y1), q(b, y1, 0), q(a, y1, 0), [0, 1, 0], bos, yan); yuz(q(a, y0, 0), q(b, y0, 0), q(b, y0), q(a, y0), [0, -1, 0], bos, yan);
         yuz(q(a, y0, 0), q(a, y0), q(a, y1), q(a, y1, 0), [-sx, 0, -sz], bos, yan); yuz(q(b, y0), q(b, y0, 0), q(b, y1, 0), q(b, y1), [sx, 0, sz], bos, yan);
-        liste.push({ x: ax + sx * om, z: az + sz * om, nx, nz, en: b - a, ad: IS_KOLLARI[k][0] }); s += en;
+        { const q = { x: ax + sx * om, z: az + sz * om, nx, nz, en: b - a, ad: IS_KOLLARI[k][0] }; liste.push(q); yerler.push(q); } s += en;
       }
     }
   }

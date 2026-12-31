@@ -2,7 +2,7 @@
 // Vitrini, kepengi, tenteyi, alnı ve klimayı merkez-cephe.js'in ortak dükkân düzeni çizer (aynı bölme: E.bolme); buradaki çizimleri yalnız o düzen yokken kullanılır.
 // Hangi binanın dükkân olduğu elle listelenmez: mahalle verisindeki tabanların caddeye ya da çarşı sokağına bakan yüzünden HESAPLANIR (parçalar yeniden
 // kurulunca da çalışır). Vitrini ve yarı inik kepengi ortak bina üreticisi çizer (bina.js, ek.dukkan + ek.onYuz); buradaki parçalar onun önüne oturur.
-// Yazılar genel iş kolu adıdır, gerçek işletme adı değildir; hangi dükkânın hangi iş kolu olduğu TAHMİN. Görünüş: 2025 sürüş videosu ve drone videosu.
+// Yazılar genel iş kolu adıdır, gerçek işletme adı değildir; iş kolu patnos-guncel.js tablosundan (2025 videosu, sokak kayıtları), orada olmayan binanınki TAHMİN. Görünüş: 2025 sürüş videosu ve drone videosu.
 //   patnosDukkanVeri(sehir): dunyaKur'dan önce, mahalle ve cadde verisi işlendikten sonra → dükkân olan bina sayısı
 //   patnosDukkanKur(zemin, { mobil }) → { grup, geceAyarla, engelMi, liste, sayi } ya da null
 import * as THREE from './lib/three.module.js';
@@ -10,6 +10,7 @@ import { AYAR, binaDizini } from './sahne.js';
 import { levhaCiz } from './levha-cizim.js';
 import { dukkanOnuKur, IS_ONU } from './sokak-esya.js';
 import { kapiOnunde, malYan, KANCA } from './merkez-cephe.js';
+import { yapiGuncelle } from './patnos-guncel.js';
 
 // Koordinatlar ham Esri 2025 karesinden (patnos-bak.py, KAY 0: oyunun kasabadaki çerçevesi).
 export const PATNOS_DUKKAN_YER = {
@@ -32,7 +33,12 @@ const IS = [
   ['TEKSTİL', '#ded8ca', '#352f6b', 'KUMAŞ', 'isikli'], ['TERZİ', '#cfc7b6', '#3a3230', '', 'teneke'], ['TOPTAN GIDA', '#f2f1ec', '#1d6b35', '', 'serit'], ['ÇİĞ KÖFTE', '#b3261e', '#ffe14a', '', 'isikli'],
   ['OTO PARÇA', '#26282c', '#ff8b2b', '', 'serit'], ['LASTİK', '#dfe4e7', '#1d3f66', 'BALANS · ROT', 'isikli'], ['BİLGİSAYAR', '#173a5e', '#8fd0f2', '', 'isikli'], ['SİGORTA', '#e8eef4', '#1f4f94', '', 'isikli'],
   ['YEM · TOHUM', '#dfe6c8', '#3d5c1f', 'TARIM', 'serit'], ['SOBA · BORU', '#4a4d50', '#f1efe9', '', 'teneke'], ['KAHVALTI SALONU', '#24513a', '#f4ecd4', '', 'ahsap'], ['BİJUTERİ', '#f2dce6', '#8d2f63', 'HEDİYELİK', 'isikli'],
+  // kepenk ve tenteyi ortak düzen çizerken (KANCA) dokuda boşalan yere: yalnız kayıttan gelir, tahminle dağıtılmaz
+  ['CAFE', '#26282b', '#e7d9b8', 'KAHVE · TATLI', 'harf'], ['SEYAHAT', '#1f4f94', '#ffffff', 'OTOBÜS BİLETİ', 'isikli'], ['UCUZLUK', '#c4242b', '#ffe14a', 'HER ŞEY BURADA', 'isikli'], ['BANKA', '#2f8fd0', '#ffffff', '', 'isikli'], ['KARGO', '#e9edf0', '#1f4f94', '', 'isikli'], ['ÇİÇEKÇİ', '#2f6b45', '#f4ecd4', '', 'harf'],
 ];
+const TEMEL = 40; // tahminle dağıtılan iş kolları; dokudaki 10 satır × 4
+const IS_NO = Object.fromEntries(IS.map(([ad], i) => [ad, i]));
+const IC = { SEYAHAT: 'EMLAK', BANKA: 'SİGORTA', KARGO: 'SİGORTA', UCUZLUK: 'ZÜCCACİYE', 'BİJUTERİ': 'ZÜCCACİYE', 'LASTİK': 'OTO PARÇA', 'YEM · TOHUM': 'TOPTAN GIDA', 'SOBA · BORU': 'NALBUR', 'OTO KİRALAMA': 'EMLAK', 'ÇİĞ KÖFTE': 'TAVUK DÖNER' }; // camın arkasında resmi olmayan iş kolu → ona benzeyen (vitrin-tur.js)
 const YAN_SOKAK = new Set(['OTO PARÇA', 'LASTİK', 'NALBUR', 'YEM · TOHUM', 'SOBA · BORU', 'TERZİ', 'TOPTAN GIDA', 'ELEKTRİK', 'MOBİLYA', 'ÇAY EVİ']); // caddede seyrek, sokakta sık
 const YAN_LEVHA = [['E', '#ffffff', '#d01f2a'], ['BERBER', '#20242b', '#ffffff'], ['LOKANTA', '#a51f26', '#ffffff'], ['TELEFON', '#1d56a8', '#ffffff'], ['ALTIN', '#1a1a1c', '#dcb24a'], ['DÖNER', '#e2a017', '#7a1410'], ['ÇAY', '#56371f', '#f2dfb6'], ['EMLAK', '#f3c51d', '#1c1c1e']];
 const YAN_AD = { ECZANE: 0, BERBER: 1, LOKANTA: 2, TELEFON: 3, ALTIN: 4, 'TAVUK DÖNER': 5, 'ÇAY EVİ': 6, EMLAK: 7 };
@@ -59,10 +65,12 @@ function yolDizini(yollar, K) { // 24 m'lik kovalarda yol parçaları
 let SEHIR = null;
 export function patnosDukkanVeri(sehir) {
   SEHIR = sehir; const Y = PATNOS_DUKKAN_YER, K = Y.kutu, adaylar = []; if (!sehir?.binalar?.length || !sehir.yollar?.length) return 0;
+  yapiGuncelle(sehir); // bugünkü kat, renk, dükkân (patnos-guncel.js)
   const cevre = sehir.binalar.filter((b) => duzMu(b) && b.p[0] > K[0] - 60 && b.p[0] < K[2] + 60 && b.p[1] > K[1] - 60 && b.p[1] < K[3] + 60); if (!cevre.length) return 0;
+  for (const b of sehir.binalar) if (b.ek?.kayit && !cevre.includes(b)) cevre.push(b); // çarşı kutusunun dışındaki mahalle dükkânları
   const evler = binaDizini(cevre), yakinYol = yolDizini(sehir.yollar, K); let n = 0;
   for (const b of cevre) {
-    const [x, z] = orta(b.p), E0 = b.ek ?? {}, tur = E0.tur, A = alan2(b.p); if (x < K[0] || x > K[2] || z < K[1] || z > K[3] || b.tarihi || b.ozel || b.kalip || E0.kalip || E0.ozel || ['cami', 'resmi', 'tarihi', 'okul'].includes(tur)) continue;
+    const [x, z] = orta(b.p), E0 = b.ek ?? {}, tur = E0.tur, A = alan2(b.p); if (E0.kayit) { adaylar.push([b, E0.onYuz, Math.min(hatta(x, z, Y.cadde), hatta(x, z, Y.inen)) < 40, E0.kat ?? b.kat ?? 1]); continue; } if (E0.dukkansiz) continue; if (x < K[0] || x > K[2] || z < K[1] || z > K[3] || b.tarihi || b.ozel || b.kalip || E0.kalip || E0.ozel || ['cami', 'resmi', 'tarihi', 'okul'].includes(tur)) continue;
     if (Math.abs(A) / 2 < 12 || Math.abs(A) / 2 > 1500) continue; const cd = hatta(x, z, Y.cadde), in_ = hatta(x, z, Y.inen), uz = Math.min(cd, in_); if (uz > Y.uzak) continue;
     const L = [];
     for (let i = 0; i < b.p.length / 2; i++) {
@@ -78,22 +86,32 @@ export function patnosDukkanVeri(sehir) {
   }
   for (const [b, on, ana, kat] of adaylar) {
     b.dukkan = true; const E = (b.ek ??= {}), L0 = kenar(b.p, on[0]).L;
-    Object.assign(E, { dukkan: true, onYuz: on, onKot: true, dYuk: kat > 1 ? 3.7 : 3.4, levha: -1, tabela: '', tente: false, caddeTabela: 0, parmaklik: false, malBaska: 1, tabelaRenk: '#3a3b3d', giris: kat > 2 && on.length === 1 && L0 >= 9 ? 0 : false, patnosDukkan: ana ? 1 : 2 });
+    Object.assign(E, { dukkan: true, onYuz: on, onKot: true, dYuk: kat > 1 ? 3.7 : 3.4, levha: -1, tabela: '', tente: E.kayit ? !!E.tente : false, caddeTabela: 0, parmaklik: false, malBaska: 1, tabelaRenk: '#3a3b3d', giris: kat > 2 && on.length === 1 && L0 >= 9 && !(L0 - 3 < (E.isler?.[on[0]]?.length ?? 0) * 3) ? 0 : false, patnosDukkan: ana ? 1 : 2 });
     if (E.tur === 'depo') E.tur = 'mustakil'; n++;
   }
   bolmeKur(adaylar.map((q) => q[0]), (x, z) => !!evler.icinde(x, z)); return n;
 }
+function isSec(r2, r3, E, onceki) { // tahminle iş kolu: komşusuyla aynı olmaz
+  let k = Math.floor(r2 * TEMEL); for (let a = 0; a < 6 && (onceki.includes(k) || (E.patnosDukkan === 1 && YAN_SOKAK.has(IS[k][0]) && r3 > 0.25)); a++) k = (k + 7) % TEMEL; onceki.shift(); onceki.push(k); return k;
+}
+// kayıttaki yüz: sokaktan bakana soldan sağa verilen iş kolları eni paylaşır. ? tahminle dolar, - kepenk kapalı ve levhasız, 0 camekân boş ve levhasız
+function kayitli(S, e, L, E, onceki) {
+  const gir = E.giris === 0 && e.L >= 9 ? 2.4 : 0, sigan = Math.max(1, Math.floor((e.L - 0.6 - gir) / 2.4)), AD = L.slice(0, sigan), pay = AD.map((_, i) => 0.88 + 0.24 * rast(e.ax + i * 3.1, e.az)), top = pay.reduce((a, b) => a + b, 0); let s = 0.3 + gir;
+  AD.forEach((ad, i) => { const en = ((e.L - 0.6 - gir) * pay[i]) / top, om = s + en / 2, ox = e.ax + e.ex * om + e.nx * 0.8, oz = e.az + e.ez * om + e.nz * 0.8, r2 = rast(oz, ox), r3 = rast(ox * 1.3, oz * 0.7), r4 = rast(oz * 1.9, ox * 0.4), bos = ad === '-' || ad === '0';
+    const k = bos ? IS_NO['SİGORTA'] : IS_NO[ad] ?? (ad === '?' ? isSec(r2, r3, E, onceki) : (YOK.add(ad), isSec(r2, r3, E, onceki))); S.push({ s, en, k, ad: IC[IS[k][0]] ?? IS[k][0], kapali: ad === '-', bos, r2, r3, r4 }); s += en; });
+}
+export const YOK = new Set(); // tabloda yazılıp levhası olmayan iş kolu adları (denetim için)
 // Cephelerin dükkânlara bölünmesi ve iş kolları → E.bolme: { kenar: [{ s, en, i (bölme sırası), k (iş kolu), ad, kapali, r2, r3, r4 }] }. Bölmeler bina.js ile aynı:
 // (L − 0,6) / 4 vitrin; apartman girişi varsa soldan 2,4 m. İş kolu komşusuyla aynı olmaz, caddede sokak işi seyrektir.
 function bolmeKur(L, evde) {
   const onceki = [-1, -1, -1];
   for (const b of L) { const E = b.ek, A = alan2(b.p), B = {};
-    for (const n of E.onYuz) { const e = kenar(b.p, n, A), S = (B[n] = []), kac = Math.max(1, Math.round((e.L - 0.6) / 4)), gir = E.giris === 0 && e.L >= 9 ? 2.4 : 0, w = (e.L - 0.6 - gir) / kac;
+    for (const n of E.onYuz) { const e = kenar(b.p, n, A), S = (B[n] = []), verilen = E.isler?.[n]; if (verilen?.length) { kayitli(S, e, verilen, E, onceki); continue; }
+      const kac = Math.max(1, Math.round((e.L - 0.6) / 4)), gir = E.giris === 0 && e.L >= 9 ? 2.4 : 0, w = (e.L - 0.6 - gir) / kac;
       for (let i = 0; i < kac;) {
         const r = rast(e.ax + i * 3.1, e.az), kacB = i + 1 < kac && (w < 3.2 || r < 0.42) ? 2 : 1, s0 = 0.3 + gir + i * w, en = kacB * w; i += kacB; const om = s0 + en / 2, ox = e.ax + e.ex * om + e.nx * 0.8, oz = e.az + e.ez * om + e.nz * 0.8; if (evde(ox, oz)) continue;
-        const r2 = rast(oz, ox), r3 = rast(ox * 1.3, oz * 0.7), r4 = rast(oz * 1.9, ox * 0.4); let k = Math.floor(r2 * IS.length);
-        for (let a = 0; a < 6 && (onceki.includes(k) || (E.patnosDukkan === 1 && YAN_SOKAK.has(IS[k][0]) && r3 > 0.25)); a++) k = (k + 7) % IS.length; onceki.shift(); onceki.push(k);
-        S.push({ s: s0, en, k, ad: IS[k][0], kapali: r3 < 0.13, r2, r3, r4 });
+        const r2 = rast(oz, ox), r3 = rast(ox * 1.3, oz * 0.7), r4 = rast(oz * 1.9, ox * 0.4); let k = isSec(r2, r3, E, onceki);
+        S.push({ s: s0, en, k, ad: IC[IS[k][0]] ?? IS[k][0], kapali: r3 < 0.13, r2, r3, r4 });
       } }
     E.bolme = B; }
 }
@@ -101,11 +119,13 @@ function bolmeKur(L, evde) {
 // ---- tek doku: üstte 40 tabela (4 × 10), altta levha, meyve, kepenk, raf, tente ----
 const B16 = 1 / 16, HUCRE = { yan: (k) => [k, 10, 1, 1], meyve: (k) => [8 + k * 2, 10, 2, 1], kepenk: [0, 11, 4, 2], raf: [4, 11, 4, 2], aski: [8, 11, 4, 2], dolap: [12, 11, 2, 2], cuval: [14, 11, 2, 1], kasa: [14, 12, 2, 1], tente: (k) => [k * 4, 13, 4, 1], pano: [0, 14, 2, 2], branda: (k) => [2 + k * 2, 14, 2, 2], renk: (k) => [12 + (k % 8) / 4, 14 + Math.floor(k / 8) * 0.4, 0.25, 0.4], beyaz: [14, 14, 2, 2] };
 const uvAl = ([a, c, w, h], k = 0.03) => [(a + k) * B16, 1 - (c + h - k) * B16, (a + w - k) * B16, 1 - (c + k) * B16];
-const tabelaUV = (i) => { const x = (i % 4) / 4, y = Math.floor(i / 4) * B16; return [x + 0.001, 1 - y - B16 + 0.0006, x + 0.249, 1 - y - 0.0006]; };
+// ilk 40 levha üstteki on satırda; sonrakiler KANCA varken kullanılmayan tente (satır 13) ve kepenk (satır 11, 12) gözlerinde
+const levhaYer = (i) => (i < TEMEL ? [i % 4, Math.floor(i / 4)] : i < TEMEL + 4 ? [i - TEMEL, 13] : [0, 11 + i - TEMEL - 4]);
+const tabelaUV = (i) => { const [sut, sat] = levhaYer(i), x = sut / 4, y = sat * B16; return [x + 0.001, 1 - y - B16 + 0.0006, x + 0.249, 1 - y - 0.0006]; };
 function atlas(mobil) {
   const W = mobil ? 1024 : 2048, B = W / 16, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, W);
-  IS.forEach(([yazi, zemin, renk, alt, bicim], i) => levhaCiz(g, (i % 4) * W / 4, Math.floor(i / 4) * B, W / 4, B, { yazi, alt, zemin, renk, bicim, tohum: i + 5 }));
-  IS.forEach(([, zemin], k) => { const [a, d, w, h] = HUCRE.renk(k); g.fillStyle = zemin; g.fillRect(a * B, d * B, w * B, h * B); }); // tabelanın yazısız kısmı: düz panel
+  IS.slice(0, TEMEL).forEach(([yazi, zemin, renk, alt, bicim], i) => levhaCiz(g, (i % 4) * W / 4, Math.floor(i / 4) * B, W / 4, B, { yazi, alt, zemin, renk, bicim, tohum: i + 5 }));
+  IS.slice(0, TEMEL).forEach(([, zemin], k) => { const [a, d, w, h] = HUCRE.renk(k); g.fillStyle = zemin; g.fillRect(a * B, d * B, w * B, h * B); }); // tabelanın yazısız kısmı: düz panel
   const alanda = ([a, d, w, h], ciz) => { g.save(); g.beginPath(); g.rect(a * B, d * B, w * B, h * B); g.clip(); g.translate(a * B, d * B); ciz(w * B, h * B); g.restore(); }; let t = 1; const r = () => rast(t++, 3.7), sec = (L) => L[Math.floor(r() * L.length)];
   YAN_LEVHA.forEach(([yazi, zemin, renk], k) => alanda(HUCRE.yan(k), (w, h) => { g.fillStyle = zemin; g.fillRect(0, 0, w, h); g.strokeStyle = renk; g.lineWidth = w * 0.05; g.strokeRect(w * 0.05, h * 0.05, w * 0.9, h * 0.9); g.fillStyle = renk; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${yazi.length === 1 ? h * 0.8 : h * 0.4}px "Arial Narrow", Arial, sans-serif`; g.fillText(yazi, w / 2, h * 0.53, w * 0.8); }));
   [['#e58a1f', '#f0a03a', '#d97613'], ['#b8262b', '#c93a34', '#d9b84a'], ['#4f8a35', '#6aa345', '#3c6f2c'], ['#cf3a28', '#e04b33', '#b82e22']].forEach((R, k) => alanda(HUCRE.meyve(k), (w, h) => { g.fillStyle = '#2c2118'; g.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { const x = r() * w, y = r() * h, m = h * (0.09 + r() * 0.04); g.fillStyle = sec(R); g.beginPath(); g.arc(x, y, m, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.arc(x - m * 0.3, y - m * 0.35, m * 0.3, 0, 7); g.fill(); } g.strokeStyle = '#8a6a42'; g.lineWidth = h * 0.09; g.strokeRect(0, 0, w / 2, h); g.strokeRect(w / 2, 0, w / 2, h); }));
@@ -116,6 +136,7 @@ function atlas(mobil) {
   alanda(HUCRE.cuval, (w, h) => { ['#d8c08a', '#a8743c', '#e4dcc4'].forEach((k, i) => { g.fillStyle = '#c9bd9f'; g.fillRect((i * w) / 3, 0, w / 3, h); g.fillStyle = k; g.beginPath(); g.ellipse(((i + 0.5) * w) / 3, h / 2, w * 0.13, h * 0.4, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(60,40,20,.35)'; for (let q = 0; q < 60; q++) { const a = r() * 6.28, d = Math.sqrt(r()); g.fillRect(((i + 0.5) * w) / 3 + Math.cos(a) * d * w * 0.12, h / 2 + Math.sin(a) * d * h * 0.37, 2, 2); } }); });
   alanda(HUCRE.kasa, (w, h) => { g.fillStyle = '#3a2a1c'; g.fillRect(0, 0, w, h); for (let s = 0; s < 3; s++) { g.fillStyle = ['#a67c4a', '#b58a55', '#9c7140'][s]; g.fillRect(0, h * (0.03 + s * 0.33), w, h * 0.25); } g.fillStyle = '#8a6236'; for (const x of [0, 0.31, 0.64, 0.95]) g.fillRect(w * x, 0, w * 0.05, h); });
   [['#b3261e', '#efe9dc'], ['#2f6f9f', '#efe9dc'], ['#3f8a4e', '#efe9dc'], ['#d9a21b', '#7a3a1c']].forEach((R, k) => alanda(HUCRE.tente(k), (w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = R[i % 2]; g.fillRect((i * w) / 16, 0, w / 16 + 1, h); } const G = g.createLinearGradient(0, 0, 0, h); G.addColorStop(0, 'rgba(0,0,0,.18)'); G.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = G; g.fillRect(0, 0, w, h); }));
+  if (KANCA) IS.slice(TEMEL).forEach(([yazi, zemin, renk, alt, bicim], j) => { const [sut, sat] = levhaYer(TEMEL + j); levhaCiz(g, sut * W / 4, sat * B, W / 4, B, { yazi, alt, zemin, renk, bicim, tohum: j + 45 }); });
   alanda(HUCRE.pano, (w, h) => { g.fillStyle = '#6d4424'; g.fillRect(0, 0, w, h); g.fillStyle = '#23302a'; g.fillRect(w * 0.07, h * 0.06, w * 0.86, h * 0.88); g.fillStyle = '#f0ead8'; g.textAlign = 'center'; g.font = `700 ${h * 0.14}px Arial`; g.fillText('GÜNÜN', w / 2, h * 0.22); g.fillText('MENÜSÜ', w / 2, h * 0.37); g.fillStyle = 'rgba(240,234,216,.6)'; for (let i = 0; i < 5; i++) g.fillRect(w * 0.2, h * (0.47 + i * 0.085), w * (0.35 + r() * 0.25), h * 0.025); });
   ['#a83a30', '#31608f', '#5c7a4a', '#c9b27a', '#8c8f90'].forEach((k, i) => alanda(HUCRE.branda(i), (w, h) => { g.fillStyle = k; g.fillRect(0, 0, w, h); for (let q = 0; q < 26; q++) { g.fillStyle = q % 2 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.09)'; const x = r() * w; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w * 0.05, 0); g.lineTo(x + w * (r() * 0.3 - 0.1), h); g.fill(); } }));
   const d = new THREE.CanvasTexture(c); d.colorSpace = THREE.SRGBColorSpace; d.anisotropy = mobil ? 2 : 8; return d;
@@ -130,7 +151,7 @@ function toplayici() { // konum, yön, renk, doku: tek ağ
 const renkle = (h, k) => { const c = new THREE.Color(h); return [c.r * k, c.g * k, c.b * k]; }, BEYAZ = uvAl(HUCRE.beyaz, 0.3);
 
 export function patnosDukkanKur(zemin, { mobil = false } = {}) {
-  if (!SEHIR?.binalar) return null; const Y = PATNOS_DUKKAN_YER, K = Y.kutu, cevre = SEHIR.binalar.filter((b) => duzMu(b) && b.p[0] > K[0] - 80 && b.p[0] < K[2] + 80 && b.p[1] > K[1] - 80 && b.p[1] < K[3] + 80), L = cevre.filter((b) => b.ek?.patnosDukkan && b.ek.dukkan && Array.isArray(b.ek.onYuz)); if (!L.length) return null;
+  if (!SEHIR?.binalar) return null; const Y = PATNOS_DUKKAN_YER, K = Y.kutu, cevre = SEHIR.binalar.filter((b) => duzMu(b) && (b.ek?.kayit || (b.p[0] > K[0] - 80 && b.p[0] < K[2] + 80 && b.p[1] > K[1] - 80 && b.p[1] < K[3] + 80))), L = cevre.filter((b) => b.ek?.patnosDukkan && b.ek.dukkan && Array.isArray(b.ek.onYuz)); if (!L.length) return null;
   const evler = binaDizini(cevre), evde = (x, z) => !!evler.icinde(x, z), yakinYol = yolDizini(SEHIR.yollar ?? [], K), yolda = (x, z, pay) => yakinYol(x, z).some(([ax, az, bx, bz, g]) => parcaya(x, z, ax, az, bx, bz)[0] < g + pay), su = (SEHIR.dereler ?? []).map((d) => [d.p ?? [], (d.g ?? 6) / 2 + 1]), suda = (x, z) => su.some(([p, g]) => hatta(x, z, p) < g);
   const T = toplayici(), M = toplayici(), liste = [], ince = [], engeller = [], lambalar = [], say = { bina: L.length, tabela: 0, kepenk: 0, tente: 0, yanLevha: 0, mal: 0, tezgah: 0 };
   const bos = (x, z, gecit) => !evde(x, z) && !kapiOnunde(x, z) && !yolda(x, z, gecit ? 0.4 : 0.5) && !zemin.engelMi?.(x, z);
@@ -140,10 +161,10 @@ export function patnosDukkanKur(zemin, { mobil = false } = {}) {
       const q = (s, y, o) => [e.ax + e.ex * s + e.nx * o, kot + y, e.az + e.ez * s + e.nz * o];
       for (const D of E.bolme?.[e.i] ?? []) {
         const { k, r2, r3, r4 } = D, s0 = D.s + 0.04, s1 = D.s + D.en - 0.04, om = (s0 + s1) / 2, en = s1 - s0, [ox, , oz] = q(om, 0, 0.8);
-        const [ad, zemRenk] = IS[k], tekDuz = kat === 1 && E.cati === 'duz', y0 = zY - (tekDuz ? 0.86 : 0.98), boy = E.balkon && kat > 2 ? 0.78 : tekDuz ? 1.05 + r4 * 0.25 : 0.86 + r4 * 0.1, y1 = y0 + boy, o = 0.2 + r4 * 0.08, uv = tabelaUV(k), yari = en < boy * 6.2 ? en / 2 : boy * 2.4, kn = uvAl(HUCRE.renk(k), 0.06), yan = renkle(zemRenk, 0.6);
-        T.dort(q(om - yari, y0, o), q(om + yari, y0, o), q(om + yari, y1, o), q(om - yari, y1, o), uv); if (en / 2 > yari + 0.02) { T.dort(q(s0, y0, o), q(om - yari, y0, o), q(om - yari, y1, o), q(s0, y1, o), kn); T.dort(q(om + yari, y0, o), q(s1, y0, o), q(s1, y1, o), q(om + yari, y1, o), kn); }
-        M.dort(q(s0, y0, 0), q(s1, y0, 0), q(s1, y0, o), q(s0, y0, o), BEYAZ, yan); if (!mobil) M.dort(q(s0, y1, o), q(s1, y1, o), q(s1, y1, 0), q(s0, y1, 0), BEYAZ, yan); if (!mobil || E.patnosDukkan === 1) { M.dort(q(s0, y0, 0), q(s0, y0, o), q(s0, y1, o), q(s0, y1, 0), BEYAZ, yan); M.dort(q(s1, y0, o), q(s1, y0, 0), q(s1, y1, 0), q(s1, y1, o), BEYAZ, yan); } say.tabela++; // telefonda sokak tabelasının yanı ve üstü çizilmez
-        const [mx, , mz] = q(om, 0, 0), kapali = D.kapali; liste.push({ x: mx, z: mz, nx: e.nx, nz: e.nz, en, ad, ana: E.patnosDukkan === 1, kapali });
+        const [ad, zemRenk] = IS[k], tekDuz = kat === 1 && E.cati === 'duz', y0 = zY - (tekDuz ? 0.86 : 0.98), boy = E.balkon && kat > 2 ? 0.78 : tekDuz ? 1.05 + r4 * 0.25 : 0.86 + r4 * 0.1, y1 = y0 + boy, o = 0.2 + r4 * 0.08, uv = tabelaUV(k), yari = en < boy * 6.2 ? en / 2 : boy * 2.4, kn = k < TEMEL ? uvAl(HUCRE.renk(k), 0.06) : [uv[0] + 0.006, uv[1] + 0.02, uv[0] + 0.012, uv[1] + 0.04], yan = renkle(zemRenk, 0.6);
+        if (!D.bos) { T.dort(q(om - yari, y0, o), q(om + yari, y0, o), q(om + yari, y1, o), q(om - yari, y1, o), uv); if (en / 2 > yari + 0.02) { T.dort(q(s0, y0, o), q(om - yari, y0, o), q(om - yari, y1, o), q(s0, y1, o), kn); T.dort(q(om + yari, y0, o), q(s1, y0, o), q(s1, y1, o), q(om + yari, y1, o), kn); }
+        M.dort(q(s0, y0, 0), q(s1, y0, 0), q(s1, y0, o), q(s0, y0, o), BEYAZ, yan); if (!mobil) M.dort(q(s0, y1, o), q(s1, y1, o), q(s1, y1, 0), q(s0, y1, 0), BEYAZ, yan); if (!mobil || E.patnosDukkan === 1) { M.dort(q(s0, y0, 0), q(s0, y0, o), q(s0, y1, o), q(s0, y1, 0), BEYAZ, yan); M.dort(q(s1, y0, o), q(s1, y0, 0), q(s1, y1, 0), q(s1, y1, o), BEYAZ, yan); } say.tabela++; } // telefonda sokak tabelasının yanı ve üstü çizilmez
+        const [mx, , mz] = q(om, 0, 0), kapali = D.kapali; liste.push({ x: mx, z: mz, nx: e.nx, nz: e.nz, en, ad: D.bos ? '' : ad, ana: E.patnosDukkan === 1, kapali });
         if (kapali && KANCA) { say.kepenk++; continue; }
         if (kapali) { M.dort(q(s0 + 0.06, 0.02, 0.12), q(s1 - 0.06, 0.02, 0.12), q(s1 - 0.06, y0, 0.12), q(s0 + 0.06, y0, 0.12), uvAl(HUCRE.kepenk), [[0.62, 0.65, 0.68], [0.8, 0.8, 0.8], [0.42, 0.5, 0.6], [0.55, 0.47, 0.4]][Math.floor(r4 * 4)]); say.kepenk++; continue; }
         const genis = [0.2, 0.5, 0.8].every((t) => { const [x, , z] = q(s0 + en * t, 0, 1.45); return !evde(x, z) && !yolda(x, z, 0.25); });

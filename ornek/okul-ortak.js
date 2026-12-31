@@ -1,6 +1,6 @@
 // Okul yapılarının ortak çizim parçaları: 24 derslikli Milli Eğitim tip projesinin gövdesi, taş merdiven, kemer, kampüs teli, kulübe, kapı rampası. Örgü ve cephe: tutak-ortak.js.
 //   mebGovde(B, K): Tutak Anadolu Lisesi (tutak-lise.js) ile Ağrı Dağı Anadolu Lisesi (merkez-agridagi.js) aynı tip yapıdır; renkler, zemin kotu ve giriş K'den gelir.
-import { cerceve, dunya, yuz, yuzler, pano, duvarlar, kirma, izgara, camKapi, parca, cokgen, tekPencere, uz, ara, TIP } from './tutak-ortak.js';
+import { cerceve, dunya, yuz, yuzler, pano, duvarlar, kirma, izgara, camKapi, parca, cokgen, tekPencere, uz, ara, TIP, uzakDuvar } from './tutak-ortak.js';
 
 const UST = [0, 1, 0], ALT = [0, -1, 0];
 export const terslik = (W) => { const O = W(0, 0); return (x, z) => { const dx = x - O[0], dz = z - O[1]; return [dx * W.U[0] + dz * W.U[1], dx * W.V[0] + dz * W.V[1]]; }; };
@@ -116,6 +116,8 @@ export function ladin(B, [x, z], h) { const y = B.Y(x, z), m = B.mobil ? 5 : 9; 
 
 // ================= Merkez verisi =================
 export const merkezMi = (sehir) => Array.isArray(sehir?.binalar) && !!sehir.yollar?.some((y) => y.ad === 'Hanibaba Bulvarı');
+export const doguMi = (sehir) => Array.isArray(sehir?.binalar) && !!sehir.yollar?.some((y) => y.ad === 'Rıfkı Başkaya Cd.'); // Doğubayazıt'ın verisi mi (merkezMi gibi)
+export const patnosMi = (sehir) => Array.isArray(sehir?.binalar) && !!sehir.yollar?.some((y) => y.ad === 'Mahmut Sürer Caddesi'); // Patnos'un verisi mi
 export const yuvarla = (P) => P.flat().map((v) => Math.round(v * 100) / 100);
 // yeni yol; ilk noktası var olan bir yolun üstündeyse o yola aynı düğüm konur (yol tarifi ve trafik yalnız ortak düğümde döner)
 // kose: iki yolun arasındaki köşelerin yuvarlatma yarıçapı (araba dönerken yoldan düşmesin); kapı ayağı yakınsa küçük verilir, 0: yok
@@ -129,8 +131,8 @@ export function yolEkle(sehir, P, g, s = 'servis', { kose = 4 } = {}) {
 }
 // kampüsün sokak çitinin dibinde kalan eski mahalle duvarını keser: kampüse 'pay' metreden yakın parça silinir, duvarın gerisi durur (iki duvar üst üste, kapının önü kapalı kalıyordu)
 export function duvarKes(sehir, bos, pay = 1.6) {
-  const yakin = (x, z) => bos(x, z) || Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8).some((a) => bos(x + pay * Math.cos(a), z + pay * Math.sin(a))); let n = 0; if (!sehir.mahalleDuvar) return 0;
-  sehir.mahalleDuvar = sehir.mahalleDuvar.flatMap((w) => { const d = w.p ?? w, p = Array.isArray(d[0]) ? d : Array.from({ length: d.length / 2 }, (_, i) => [d[i * 2], d[i * 2 + 1]]), L = [[]]; let kesik = false;
+  const H = Array.from({ length: 16 }, (_, i) => [pay * Math.cos((i * Math.PI) / 8), pay * Math.sin((i * Math.PI) / 8)]), uzakta = uzakDuvar(sehir), yakin = (x, z) => { if (bos(x, z)) return true; for (const [a, b] of H) if (bos(x + a, z + b)) return true; return false; }; let n = 0; if (!sehir.mahalleDuvar) return 0;
+  sehir.mahalleDuvar = sehir.mahalleDuvar.flatMap((w) => { if (uzakta(w)) return [w]; const d = w.p ?? w, p = Array.isArray(d[0]) ? d : Array.from({ length: d.length / 2 }, (_, i) => [d[i * 2], d[i * 2 + 1]]), L = [[]]; let kesik = false;
     p.forEach((b, i) => { const a = p[i - 1] ?? b, m = Math.max(1, Math.ceil(uz(a, b))); for (let k = i ? 1 : m; k <= m; k++) { const q = [a[0] + ((b[0] - a[0]) * k) / m, a[1] + ((b[1] - a[1]) * k) / m]; if (yakin(...q)) { kesik = true; if (L.at(-1).length) L.push([]); } else L.at(-1).push([q, k === m]); } });
     if (!kesik) return [w]; n++; return L.filter((q) => q.length > 1).map((q) => { const r = q.filter(([, kose], i) => kose || !i || i === q.length - 1).map(([v]) => v), y = Array.isArray(d[0]) ? r : yuvarla(r); return w.p ? { ...w, p: y } : y; }); });
   return n;

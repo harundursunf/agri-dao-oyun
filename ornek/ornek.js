@@ -1,5 +1,5 @@
 // Tarayıcı tarafı: çizici, kipler (arac/yaya), ses, gösterge ve mini harita. Dünyanın kendisi sahne.js'te.
-import { DOGU, ILCE as ILCE_KOD, ILCE_AD, ILCE_GECIS, ILCE_MERKEZ, VERI, ilceKapisi, ILCE_YAPI_GRUP, ilceVaris, ilceYapiGece, ilceYapiKur, ilceYapiVeri, ilceYer, ilceyeGit } from './ilce.js';
+import { DOGU, YENI, ILCE as ILCE_KOD, ILCE_AD, ILCE_GECIS, ILCE_MERKEZ, VERI, ilceKapisi, ILCE_YAPI_GRUP, ilceVaris, ilceYapiGece, ilceYapiKur, ilceYapiVeri, ilceYer, ilceyeGit } from './ilce.js';
 import * as THREE from './lib/three.module.js';
 import { dunyaKur, dunyaKurIsciyle, araziIsciHazirla, gokOlustur, yenidenOrnekle, AYAR, binaKumeGrupla, binaKumesiOlustur } from './sahne.js';
 import { surusAyarindan } from './surus.js';
@@ -10,6 +10,8 @@ import { araziLodKur } from './arazi-lod.js';
 import { PROFIL } from './stiller/ortak.js';
 import { onDerleKur } from './on-derle.js'; // telefonda parçalı gölgelendirici derlemesi
 import { kirHazirla } from './yol-temasi.js';
+import { GOLGE, golgeKur, golgeKurPc, HAFIF, parcalariKur, pcParcalariKur } from './golge-hafif.js'; // telefonda güneş gölgesi
+import { sokakYansiGuncelle } from './sokak-yansi.js'; // araba boyasında sokağın yansıması
 import { gunlukBaslat } from './gunluk.js';
 import { dokunmatikKur } from './dokunmatik.js';
 import { STILLER, TUM_STILLER } from './stiller/index.js';
@@ -193,7 +195,8 @@ async function basla() {
   const renderer = new THREE.WebGLRenderer({ antialias: MOBIL ? IOS && MOBIL_KALITE !== 'dusuk' : KALITE !== 'dusuk', powerPreference: 'high-performance' });
   renderer.setPixelRatio(mevcutPR);
   renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = !MOBIL || MOBIL_KALITE === 'yuksek'; // telefonda yalnız yüksek kalitede gölge
+  const hafifGolge = MOBIL && MOBIL_KALITE !== 'dusuk' && GOLGE; const pcGolge = !MOBIL && KALITE !== 'dusuk' && GOLGE; if (MOBIL) parcalariKur(); else if (pcGolge) pcParcalariKur(); HAFIF.acik = hafifGolge; HAFIF.isik = hafifGolge || pcGolge; // telefonda hafif gölge, düşük kalitede yok (golge-hafif.js)
+  renderer.shadowMap.enabled = !MOBIL || hafifGolge;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
   document.body.prepend(renderer.domElement);
@@ -289,12 +292,13 @@ async function basla() {
   if (!P.has('dondurma')) sahne.matrixAutoUpdate = false;
   if (FOTO && d.tabelalar?.length) sahne.add(dondur(tabelaGrupKur(d.tabelalar, renderer.capabilities.getMaxAnisotropy())));
   const { surus, araba, zemin, hedef } = d;
+  const golgeH = hafifGolge ? golgeKur({ renderer, sahne, gunes, GUNES, zemin }) : pcGolge ? golgeKurPc({ renderer, sahne, gunes, GUNES }) : null; window.__golgeH = golgeH; // deneme tutamağı
   console.timeEnd('dunyaKur');
   acilisIsaret('dunya');
 
   console.time('ortam');
   yukle(76, 'Işıklar ve gölgelendiriciler hazırlanıyor…');
-  const o = { THREE, renderer, onDerle, sahne, kamera, gunes, hemi, gok, GUNES, ufuk: UFUK, dunya: d, ciz: (s, k) => renderer.render(s, k) };
+  const o = { THREE, renderer, onDerle, sahne, kamera, gunes, hemi, gok, GUNES, ufuk: UFUK, dunya: d, ciz: (s, k) => renderer.render(s, k), yerYansi: +(P.get('yeryansi') ?? (YENI ? 1.25 : 0)) };
   await stil.ortam?.(o);
   if (KALITE === 'dusuk') {
     o.ciz = (s, k) => renderer.render(s, k);
@@ -562,7 +566,7 @@ async function basla() {
     gok.position.copy(kamera.position);
     const t = golgeMerkez ?? (araba.grup.visible ? araba.grup.position : new THREE.Vector3(0, zemin.y(0, 0), 0));
     gunes.position.set(t.x + GUNES.x * 500, t.y + GUNES.y * 500, t.z + GUNES.z * 500);
-    gunes.target.position.copy(t);
+    gunes.target.position.copy(t); golgeH?.guncelle();
     durum.style.display = 'none';
     let kare = 0;
     window.__fotoKam = (x, y, z, bx, by, bz, fov = 46) => {
@@ -572,7 +576,7 @@ async function basla() {
       kamera.lookAt(bx, by, bz);
       gok.position.copy(kamera.position);
       gunes.position.set(bx + GUNES.x * 500, by + GUNES.y * 500, bz + GUNES.z * 500);
-      gunes.target.position.set(bx, by, bz);
+      gunes.target.position.set(bx, by, bz); golgeH?.guncelle();
       o.ciz(sahne, kamera);
       o.ciz(sahne, kamera);
     };
@@ -960,6 +964,7 @@ async function basla() {
     return p ? p.catch(() => {}) : Promise.resolve();
   };
   const isikHavuzu = isikHavuzuKur(sahne, zemin, { mobil: MOBIL }); // gece sokak ve köy lambalarının altında ışık havuzu + hale
+  if (golgeH?.gok) golgeH.gok.lambalar = isikHavuzu.kaynaklar; // telefonda duvar ve arabalar da lambadan aydınlanır (gok-isigi.js)
   // Telefon: sokak donatısı ve elektrik direkleri yalnız kameranın çevresinde çizilir (ornek-yakin.js; kasabada ~430 bin üçgen →
   // ~100 bin). Mesafe nesne boyuna göre (yarıçap × 250, 250–1500 m; ağaç ~1 km): kesilen örnek ekranda birkaç noktadan küçük. Lamba başı
   // direğiyle aynı mesafede (aynı konum listesi). Elektrik direkleri 250 m içinde tam, ötesinde izolatörsüz sade (hiç kaybolmaz).
@@ -1441,12 +1446,14 @@ async function basla() {
     trafik?.sinirla?.(kalabalikOran);
   };
   const dusukKaliteUygula = (cokYavas = false) => {
-    Object.assign(gunes.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75 });
-    gunes.shadow.camera.updateProjectionMatrix();
+    if (!golgeH) { // telefonun hafif gölgesi kendi alanını kurar
+      Object.assign(gunes.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75 });
+      gunes.shadow.camera.updateProjectionMatrix();
+    }
     if (cokYavas) {
       o.ciz = (s, k) => renderer.render(s, k);
       o.boyut = null;
-      gunes.castShadow = false;
+      if (!golgeH) gunes.castShadow = false; // telefonda kapatmak bütün gölgelendiricileri yeniden derletir (donma), kazancı 3 ms
     }
     kalabalikUygula(cokYavas ? 0.35 : 0.6);
     sahne.getObjectByName('bitki')?.oran?.(cokYavas ? 0.45 : 0.7); // bitki alanı küçülür
@@ -1745,7 +1752,8 @@ async function basla() {
 
     gok.position.copy(kamera.position);
     gunes.position.set(k.x + GUNES.x * 500, k.y + GUNES.y * 500, k.z + GUNES.z * 500);
-    gunes.target.position.set(k.x, k.y, k.z);
+    gunes.target.position.set(k.x, k.y, k.z); golgeH?.guncelle(ctx, surus, araba, zaman.gece);
+    sokakYansiGuncelle(surus, d.dizin, !garaj?.acikMi?.());
 
     ornekYakin?.guncelle(kamera.position.x, kamera.position.z); // telefonda yakındaki sokak donatısı ve direkler (20 m'de bir)
     it = isOlc('etkilesim', it);

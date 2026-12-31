@@ -34,10 +34,32 @@ function cakilBagla(m) {
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
       { vec3 a = texture2D(map, vMapUv).rgb, b = texture2D(map, mat2(0.81, 0.59, -0.59, 0.81) * vMapUv * 0.61 + 0.31).rgb; float w = smoothstep(0.3, 0.7, dkN(vDk.xz / 2.7 + 3.0)), uz = distance(cameraPosition, vDk);
         vec3 t = mix(a, b, w), ort = vec3(dot(textureLod(map, vMapUv, 12.0).rgb, vec3(0.3, 0.55, 0.15))); float iz = dkF(vDk.xz / 13.0 + 5.0), toz = dkF(vDk.xz / 1.9 + 8.0);
-        t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, 0.45); t = mix(t, ort, 0.45 + 0.5 * smoothstep(8.0, 42.0, uz)) / max(ort.r, 0.02) * vec3(0.80, 0.735, 0.64);
+        t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, 0.45); t = mix(t, ort, 0.45 + 0.5 * smoothstep(8.0, 42.0, uz)) / max(ort.r, 0.02) * vec3(0.57, 0.525, 0.455); // beyaz çakıl güneşte kâğıt gibi yanıyordu; yerin gerçek yansıtma payı (ilce.js YER_KISIK)
         diffuseColor.rgb *= t * mix(0.8, 1.12, iz) * mix(0.9, 1.08, toz); }
 #endif`); };
-  m.customProgramCacheKey = () => (eskiK ? eskiK.call(m) : '') + '|sarayCakil3';
+  m.customProgramCacheKey = () => (eskiK ? eskiK.call(m) : '') + '|sarayCakil4';
+}
+
+// küp parke yol (İshak Paşa yolu videosu): fotoğraf taşının kendi rengi, derzinde ve kenarında toz, teker izinde cilalanmış taş, aşınmış beyaz çizgiler.
+// aYol: (eksenden uzaklık, yol boyu, yarı genişlik; 0: çizgisiz alan, eksi: çizgisiz yol) m. Karda teker izi açılır.
+function parkeYol(asil) {
+  const m = asil.clone(), eski = asil.onBeforeCompile; m.roughness = 0.88; m.userData.outlineParameters = { visible: false }; if (!eski) return m; m.defaultAttributeValues = { ...(asil.defaultAttributeValues ?? {}), aYol: [0, 0, 0] };
+  m.onBeforeCompile = (s, r) => { eski.call(asil, s, r); if (!s.fragmentShader.includes('varying vec3 vDk;') || !s.fragmentShader.includes('float dkT = 1.0;')) return; const kar = s.fragmentShader.includes('float dkKarM');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aYol; varying vec3 vYl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvYl = aYol;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vYl;').replace('float dkT = 1.0;', `vec3 pyTas; float pyIz = 0.0; {
+        float tn = smoothstep(0.44, 0.56, dkN(vMapUv * vec2(0.83, 1.31) + 4.7)); vec3 px = mix(texture2D(map, vMapUv).rgb, texture2D(map, vMapUv + vec2(0.383, 0.5)).rgb, tn) / 0.118; float pl = dot(px, vec3(0.3, 0.55, 0.15));
+        float n1 = dkF(vDk.xz * 0.19 + 2.1), n2 = dkF(vDk.xz * 1.3 + 6.3), yA = abs(vYl.x), yW = abs(vYl.z), yol = step(0.5, yW), kenar = yol * smoothstep(yW - 1.5, yW, yA + (n2 - 0.5) * 1.3);
+        float dz = abs(yA - yW * 0.5) - 0.78; pyIz = yol * exp(-dz * dz / 0.14); // iki şeridin teker izleri
+        vec3 t = vColor.rgb * mix(vec3(pl), px, 0.45); t *= mix(0.62, 1.1, smoothstep(0.32, 1.0, pl)) * (0.84 + 0.32 * n1); t *= 1.0 - 0.13 * pyIz; // derz koyu, taşın sırtı açık
+        vec3 toz = vec3(0.215, 0.172, 0.130) * (0.85 + 0.3 * n2); float derz = 1.0 - smoothstep(0.3, 0.75, pl); // taşın arası: toz dolu
+        t = mix(t, toz, clamp(0.05 + 0.26 * smoothstep(0.48, 0.74, n1 * 0.45 + n2 * 0.55) + 0.6 * kenar + 0.06 * derz, 0.0, 0.8) * (1.0 - 0.35 * pyIz));
+        if (vYl.z > 0.5) { float fo = max(fwidth(vYl.x), 0.002), orta = (1.0 - smoothstep(0.055 - fo, 0.055 + fo, yA)) * step(fract(vYl.y / 6.0), 0.52), yan = 1.0 - smoothstep(0.06 - fo, 0.06 + fo, abs(yA - yW + 0.55));
+          float as = smoothstep(0.30, 0.55, n2 * 0.55 + dkN(vDk.xz * 5.1) * 0.25 + 0.2 * min(pl, 1.4)) * (0.55 + 0.45 * smoothstep(0.3, 0.6, dkN(vec2(vYl.y * 0.07, yA)))); t = mix(t, vec3(0.60, 0.585, 0.54) * (0.75 + 0.25 * min(pl, 1.3)), max(orta * 0.55, yan * 0.72) * as * (1.0 - 0.5 * derz)); }
+        diffuseColor.rgb = pyTas = t; }
+      float dkT = 1.0;`);
+    if (kar) s.fragmentShader = s.fragmentShader.replace('#include <alphamap_fragment>', `if (uHavaKar > 0.005 && pyIz > 0.0) { float k1 = dkF(vDk.xz * 0.55 + 3.0), k2 = dkF(vDk.xz * 2.7 + 9.0), kk = 1.0 - 0.9 * smoothstep(0.30, 0.95, pyIz * (0.62 + 0.9 * k1) + (k1 - 0.5) * 1.3 + (k2 - 0.5) * 0.7); diffuseColor.rgb = mix(pyTas * 0.58, diffuseColor.rgb, mix(1.0, kk, smoothstep(0.0, 0.3, uHavaKar))); dkKarM *= kk; } // tekerin geçtiği yerde kar ezilip erir
+      #include <alphamap_fragment>`); };
+  m.customProgramCacheKey = () => (asil.customProgramCacheKey?.() ?? '') + '|parkeYol1'; return m;
 }
 
 // ---- malzeme takımı (bir kez) ----
@@ -47,6 +69,7 @@ export function esyaTakimi(malzeme, { mobil = false, maxAniso = 4 } = {}) {
   const px = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
   const foto = (ad, rgb, ek = {}) => { const m = malzeme('bina', { vertexColors: true, map: px(...rgb), ...ek }); if (tar) doku(ad + '_renk').then((t) => { if (t) m.map = t; }); return m; };
   const cakil = foto('cakil', [150, 146, 138]); cakil.roughness = 0.97; cakilBagla(cakil); const ahsap = foto('ic_ahsap', [150, 110, 76]); ahsap.roughness = 0.72;
+  const yolparke = parkeYol(T.parke); if (tar) { doku('saray_parke_renk').then((t) => { if (t) yolparke.map = t; }); if (!mobil) doku('saray_parke_normal', { renk: false }).then((t) => { if (t) yolparke.normalMap = t; }); }
   const metal = malzeme('bina', { vertexColors: true, side: THREE.DoubleSide }); metal.roughness = 0.6; metal.metalness = 0.1;
   const cam = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.34, roughness: 0.06, metalness: 0.5, envMapIntensity: 1.3, side: THREE.DoubleSide });
   const isik = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.5 }); // köşe rengi parlamayı da boyar
@@ -54,10 +77,10 @@ export function esyaTakimi(malzeme, { mobil = false, maxAniso = 4 } = {}) {
   const yaprak = malzeme('agac', { vertexColors: true, map: tar ? yaprakOlustur() : px(90, 110, 50), alphaTest: 0.38, side: THREE.DoubleSide });
   const havuz = new THREE.MeshBasicMaterial({ color: 0xffb46a, map: tar ? radyal() : null, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, fog: false });
   const tabela = malzeme('bina', { map: tar ? tabelaCiz(maxAniso) : null, side: THREE.DoubleSide }); if (tar) { tabela.emissive = new THREE.Color(0xffffff); tabela.emissiveMap = tabela.map; tabela.emissiveIntensity = 0; }
-  const S = { tas: OLCEK.tas, moloz: OLCEK.moloz, sur: OLCEK.sur, parke: OLCEK.parke, kaya: 5, cakil: 2.2, ahsap: 1.6, metal: 1, cam: 1, isik: 1, yaprak: 1, havuz: 1, tabela: 1 };
-  const M = { ...T, cakil, ahsap, metal, cam, isik, yaprak, havuz, tabela };
-  return (_takim = { M, mobil, kume: () => { const A = {}; for (const k in S) { A[k] = new Ag(S[k]); if (['tas', 'moloz', 'sur', 'parke', 'kaya'].includes(k)) A[k].pat = -6; } return A; },
-    ekle: (grup, A, on, golgesiz = []) => { let u = 0; for (const k in A) { const ag = A[k]; if (!ag.k) continue; const m = new THREE.Mesh(ag.geometri(), M[k]); m.name = on + k; const g = !['parke', 'cakil', 'cam', 'isik', 'havuz', 'tabela', ...golgesiz].includes(k); m.castShadow = g; m.receiveShadow = !['cam', 'isik', 'havuz'].includes(k); if (k === 'havuz') m.renderOrder = 3; if (k === 'cam') m.renderOrder = 2; m.matrixAutoUpdate = false; grup.add(m); u += ag.i.length / 3; } return u; },
+  const S = { tas: OLCEK.tas, moloz: OLCEK.moloz, sur: OLCEK.sur, parke: OLCEK.parke, yolparke: 1.55, kaya: 5, cakil: 2.2, ahsap: 1.6, metal: 1, cam: 1, isik: 1, yaprak: 1, havuz: 1, tabela: 1 };
+  const M = { ...T, yolparke, cakil, ahsap, metal, cam, isik, yaprak, havuz, tabela };
+  return (_takim = { M, mobil, kume: () => { const A = {}; for (const k in S) { A[k] = new Ag(S[k]); if (['tas', 'moloz', 'sur', 'parke', 'yolparke', 'kaya'].includes(k)) A[k].pat = -6; } return A; },
+    ekle: (grup, A, on, golgesiz = []) => { let u = 0; for (const k in A) { const ag = A[k]; if (!ag.k) continue; const m = new THREE.Mesh(ag.geometri(), M[k]); m.name = on + k; const g = !['parke', 'yolparke', 'cakil', 'cam', 'isik', 'havuz', 'tabela', ...golgesiz].includes(k); m.castShadow = g; m.receiveShadow = !['cam', 'isik', 'havuz'].includes(k); if (k === 'havuz') m.renderOrder = 3; if (k === 'cam') m.renderOrder = 2; m.matrixAutoUpdate = false; grup.add(m); u += ag.i.length / 3; } return u; },
     gece: (g) => { isik.emissiveIntensity = 0.05 + 2.4 * g; havuz.opacity = 0.42 * g; havuz.visible = g > 0.02; tabela.emissiveIntensity = 0.75 * g; } });
 }
 // yaprak öbeği: ince dallar üstünde yüzlerce küçük yaprak (köşe rengi yeşili verir)
@@ -72,7 +95,7 @@ function radyal() { const c = tuval(128), g = c.getContext('2d'), r = g.createRa
 function tabelaCiz(an) {
   const c = tuval(1024, 512), g = c.getContext('2d'), yaz = (t, x, y, f, r) => { g.font = f; g.fillStyle = r; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); };
   g.fillStyle = '#3a2314'; g.fillRect(0, 0, 1024, 128); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${i % 2 ? '20,10,5' : '120,78,45'},0.16)`; g.fillRect(0, (i * 47) % 128, 1024, 2); } g.strokeStyle = '#d9b27a'; g.lineWidth = 5; g.strokeRect(10, 10, 1004, 108); yaz('SEYİR TERAS KAFE', 512, 68, '700 70px Georgia, serif', '#f3dcae');
-  g.fillStyle = '#1d2624'; g.fillRect(0, 128, 1024, 128); yaz('MÜZE CAFE', 512, 194, '600 78px "Segoe UI", sans-serif', '#f2ede2');
+  g.fillStyle = '#8e1a30'; g.fillRect(0, 128, 1024, 128); yaz('MÜZE CAFE', 512, 194, '600 78px "Segoe UI", sans-serif', '#f2ede2');
   g.fillStyle = '#0f6a66'; g.fillRect(0, 256, 512, 64); yaz('GİŞE', 256, 290, '700 50px "Segoe UI", sans-serif', '#ffffff'); g.fillStyle = '#7a1220'; g.fillRect(512, 256, 512, 64); yaz('İSHAK PAŞA SARAYI', 768, 290, '700 42px "Segoe UI", sans-serif', '#ffffff');
   for (const [x, bas, l] of [[0, 'ÇAY · KAHVE', ['Semaver çayı', 'Türk kahvesi', 'Ayran', 'Limonata']], [512, 'MUTFAK', ['Gözleme', 'Bal kaymak', 'Abdigör köftesi', 'Katmer']]]) { g.fillStyle = '#20231f'; g.fillRect(x, 320, 512, 192); g.strokeStyle = '#8a5a30'; g.lineWidth = 12; g.strokeRect(x + 6, 326, 500, 180); yaz(bas, x + 256, 356, '700 34px Georgia, serif', '#f0c98a'); l.forEach((s, i) => yaz(s, x + 256, 394 + i * 30, '26px Georgia, serif', '#ece7da')); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = an; return t;
@@ -99,7 +122,7 @@ export function saksi(A, e, w = 1, d = 0.34, h = 0.4, cicek = true, tohum = 1) {
   e.kutu(A.ahsap, -w / 2, 0, -d / 2, w / 2, h, d / 2, R.ahsap); e.kutu(A.metal, -w / 2 + 0.03, h - 0.03, -d / 2 + 0.03, w / 2 - 0.03, h + 0.01, d / 2 - 0.03, C(0.06, 0.04, 0.025)); const Rr = rastgele(tohum * 977 + 3), n = Math.round(w / 0.16);
   for (let i = 0; i < n; i++) { const a = -w / 2 + 0.08 + ((w - 0.16) * (i + 0.5)) / n, q = e.alt(a, h, (Rr() - 0.5) * d * 0.5, Rr() * 3); yaprakKart(A, q.P(0, 0.12, 0), 0.34, C(0.55, 0.75, 0.4), Rr); if (cicek) for (let k = 0; k < 3; k++) { const p = q.P((Rr() - 0.5) * 0.2, 0.2 + Rr() * 0.16, (Rr() - 0.5) * 0.2), s = 0.035 + Rr() * 0.025, r = Rr() < 0.7 ? C(0.52, 0.02, 0.03) : C(0.62, 0.12, 0.2); A.metal.ucgen([p[0] - s, p[1], p[2]], [p[0] + s, p[1], p[2]], [p[0], p[1] + s * 1.4, p[2]], r); A.metal.ucgen([p[0], p[1], p[2] - s], [p[0], p[1], p[2] + s], [p[0], p[1] + s * 1.4, p[2]], r); } }
 }
-function yaprakKart(A, p, s, renk, Rr, merkez = null) { // rastgele yönlü yaprak kartı (normal dışa: yumuşak gölge)
+export function yaprakKart(A, p, s, renk, Rr, merkez = null) { // rastgele yönlü yaprak kartı (normal dışa: yumuşak gölge)
   const a = Rr() * 6.283, b = (Rr() - 0.5) * 1.5, ux = Math.cos(a), uz = Math.sin(a), vx = -Math.sin(a) * Math.sin(b), vy = Math.cos(b), vz = Math.cos(a) * Math.sin(b), h = s / 2, ag = A.yaprak, q = (i, j) => [p[0] + ux * h * i + vx * h * j, p[1] + vy * h * j, p[2] + uz * h * i + vz * h * j];
   let n = merkez ? [p[0] - merkez[0], (p[1] - merkez[1]) + s * 0.4, p[2] - merkez[2]] : [ux * 0.2, 1, uz * 0.2]; const L = Math.hypot(...n) || 1; n = n.map((v) => v / L); const i = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y], k) => ag._ekle(q(x, y), n, renk, [[0, 0], [1, 0], [1, 1], [0, 1]][k])); ag.i.push(i[0], i[1], i[2], i[0], i[2], i[3]);
 }
